@@ -157,7 +157,7 @@ MonoBehaviour:
   _fullLightIntensity: 0
   _seaLevelExpansion: 0.25
   _vacuumExpansion: 5
-  _vacuumIntensity: 0.5
+  _vacuumIntensity: 0.12
   _vacuumLength: 0.85
 --- !u!1001 &5156454024660180550
 PrefabInstance:

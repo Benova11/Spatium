@@ -18,6 +18,14 @@ namespace Spatium.Gameplay.Vehicles
             Trail = trail;
         }
 
+        /// <summary>The dust its engines blow off the ground; a sibling in the scene, like the smoke.</summary>
+        public SurfaceDustView Dust { get; private set; }
+
+        public void SetDust(SurfaceDustView dust)
+        {
+            Dust = dust;
+        }
+
         public void SetPose(Vector3 position, Quaternion rotation)
         {
             transform.SetPositionAndRotation(position, rotation);

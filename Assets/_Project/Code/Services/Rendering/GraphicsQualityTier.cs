@@ -15,8 +15,12 @@ namespace Spatium.Services.Rendering
         [SerializeField] float _maxShadowDistance = 1400f;
         [Tooltip("Whether the near-surface volumetric cloud layer may be drawn (the planet shader's painted layer stands in when not).")]
         [SerializeField] bool _volumetricClouds = true;
+        [Tooltip("Terrain detail: a terrain patch splits while its edge is longer than this many metres per metre of distance from the " +
+                 "camera (32 cells a patch: 0.3 puts a cell under 0.6° of view).")]
+        [SerializeField] double _terrainSplitRatio = 0.3;
 
         public int SunShadowResolution => _sunShadowResolution;
+        public double TerrainSplitRatio => _terrainSplitRatio;
         public float MaxShadowDistance => _maxShadowDistance;
         public bool VolumetricClouds => _volumetricClouds;
     }

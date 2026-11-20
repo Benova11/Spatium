@@ -75,6 +75,7 @@ namespace Spatium.EditorTools.Setup
                 ("_graphicsQuality", AssetDatabase.LoadAssetAtPath<GraphicsQualityTier>(PresentationContentBuilder.GraphicsQualityHighPath)),
                 ("_launchFacilities", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sites.LaunchFacilityLibraryAsset>(ArtImportBuilder.LaunchFacilitiesPath)),
                 ("_vehicleEffects", AssetDatabase.LoadAssetAtPath<VehicleEffectsAsset>(ArtImportBuilder.VehicleEffectsPath)),
+                ("_terrain", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Terrain.TerrainSettings>(PresentationContentBuilder.TerrainSettingsPath)),
                 ("_graphicsQualityService", quality),
                 ("_cameraRig", AssetDatabase.LoadAssetAtPath<CameraRigSettings>(VehicleContentBuilder.CameraRigPath)),
                 ("_flightControl", AssetDatabase.LoadAssetAtPath<FlightControlSettings>(VehicleContentBuilder.FlightControlPath)),
@@ -193,7 +194,8 @@ namespace Spatium.EditorTools.Setup
             light.lightUnit = LightUnit.Lux;
             light.intensity = 0.25f; // full-moon illuminance, lux
             data.EnableShadows(false);
-            data.interactsWithSky = true;
+            // The sky shader draws the companion with its own maps (ADR-0021, Sprint 4 T7); this light only lights objects.
+            data.interactsWithSky = false;
             data.celestialBodyShadingSource = HDAdditionalLightData.CelestialBodyShadingSource.ReflectSunLight;
             data.sunLightOverride = sun;
             data.angularDiameter = 0.52f;

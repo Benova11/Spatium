@@ -41,6 +41,7 @@ namespace Spatium.EditorTools.Content
 
         /// <summary>The exhaust smoke prefab's address.</summary>
         const string ExhaustTrailAddress = "FX/ExhaustTrail";
+        const string SurfaceDustAddress = "FX/SurfaceDust";
 
         /// <summary>The mount's sidecar node that marks where the vehicle's stack bottom rests.</summary>
         const string VehicleNode = "node_vehicle";
@@ -101,6 +102,7 @@ namespace Spatium.EditorTools.Content
             count += ImportFolder(FacilitiesRoot, "Facilities", null);
             WriteLaunchFacilities();
             BuildExhaustTrail();
+            BuildSurfaceDust();
             AssetDatabase.SaveAssets();
             Debug.Log($"[ArtImportBuilder] Imported {count} art asset(s).");
         }
@@ -367,7 +369,8 @@ namespace Spatium.EditorTools.Content
             float length = exitRadius * (vacuum ? 10f : 75f);
             // Ambient pressure (EnginePlumeView.SetOutput): a booster's plume widens from narrow and long at sea level to a broad,
             // fainter, shorter plume by staging altitude; a vacuum engine's is tuned for vacuum and only narrows in thick air.
-            float seaLevelExpansion = vacuum ? 0.5f : 0.25f, vacuumExpansion = vacuum ? 1.6f : 5f;
+            // In vacuum a vacuum engine's exhaust expands to a broad, faint cone (Sprint 4 T7: the lander's plume over the Moon).
+            float seaLevelExpansion = vacuum ? 0.5f : 0.25f, vacuumExpansion = vacuum ? 2.6f : 5f;
             float vacuumLength = vacuum ? 1f : 0.85f;
 
             var plume = new GameObject("Plume " + marker.name);
@@ -382,9 +385,11 @@ namespace Spatium.EditorTools.Content
             renderer.enabled = false;
 
             var view = plume.AddComponent<EnginePlumeView>();
-            ContentUtil.Write(view, ("_renderer", renderer), ("_fullIntensity", vacuum ? 12000f : 220000f), ("_fullLightIntensity", 0f),
+            ContentUtil.Write(view, ("_renderer", renderer), ("_fullIntensity", vacuum ? 4500f : 220000f), ("_fullLightIntensity", 0f),
                 ("_seaLevelExpansion", seaLevelExpansion), ("_vacuumExpansion", vacuumExpansion),
-                ("_vacuumIntensity", vacuum ? 1f : 0.5f), ("_vacuumLength", vacuumLength));
+                // In vacuum a low-expansion (sea-level) nozzle's exhaust is under-expanded: it balloons wide and its glow thins
+                // out — a methalox plume over sunlit regolith is faint (Sprint 4 T7).
+                ("_vacuumIntensity", vacuum ? 1f : 0.12f), ("_vacuumLength", vacuumLength));
             return view;
         }
 
@@ -605,6 +610,98 @@ namespace Spatium.EditorTools.Content
                 MakeAddressable(PrefabUtility.SaveAsPrefabAsset(root, ExhaustTrailPath), ExhaustTrailAddress);
                 var effects = ContentUtil.LoadOrCreate<VehicleEffectsAsset>(VehicleEffectsPath, out _);
                 effects.EditorAuthor(ExhaustTrailAddress);
+                EditorUtility.SetDirty(effects);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        const string SurfaceDustPath = PrefabRoot + "/FX/SurfaceDust.prefab";
+
+        /// <summary>
+        /// Regolith blown off airless ground by a firing engine (Sprint 4 T7): thin sheets of grains thrown radially outward a few
+        /// degrees above the ground, ballistic under lunar gravity (0.165 g), no drag, a second of flight — drawn as streaks
+        /// stretched along their velocity. Unlit: its brightness is authored for sunlit regolith at daylight exposure (nits).
+        /// </summary>
+        static void BuildSurfaceDust()
+        {
+            const string texturePath = FxRoot + "/puff.png";
+            const string materialPath = FxRoot + "/SurfaceDust.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("HDRP/Unlit"));
+                AssetDatabase.CreateAsset(material, materialPath);
+            }
+
+            material.SetFloat("_SurfaceType", 1f);
+            material.SetFloat("_BlendMode", 0f);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetTexture("_UnlitColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
+            material.SetColor("_UnlitColor", Color.white);
+            material.SetColor("_EmissiveColor", Color.black);
+            HDMaterial.ValidateMaterial(material);
+            EditorUtility.SetDirty(material);
+
+            var root = new GameObject("SurfaceDust");
+            try
+            {
+                var particles = root.AddComponent<ParticleSystem>();
+                ParticleSystem.MainModule main = particles.main;
+                main.loop = true;
+                main.playOnAwake = true;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.maxParticles = 4000;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.65f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(40f, 120f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.3f);
+                main.gravityModifier = 1.62f / 9.81f;
+                // Sunlit regolith (albedo ≈ 0.1 under 128 klx ≈ 4,000 nits), thin.
+                main.startColor = new Color(3900f, 3700f, 3400f, 0.16f);
+
+                ParticleSystem.EmissionModule emission = particles.emission;
+                emission.rateOverTime = 0f;
+
+                // A disc on the ground (the shape's circle turned into the X–Z plane): grains leave it radially.
+                ParticleSystem.ShapeModule shape = particles.shape;
+                shape.shapeType = ParticleSystemShapeType.Circle;
+                shape.radius = 4.5f;
+                shape.radiusThickness = 1f;
+                shape.rotation = new Vector3(90f, 0f, 0f);
+
+                // A few degrees up off the ground (a few m/s against tens to a hundred along it).
+                ParticleSystem.VelocityOverLifetimeModule lift = particles.velocityOverLifetime;
+                lift.enabled = true;
+                lift.space = ParticleSystemSimulationSpace.Local;
+                lift.x = new ParticleSystem.MinMaxCurve(0f, 0f);
+                lift.y = new ParticleSystem.MinMaxCurve(1.5f, 5f);
+                lift.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+
+                ParticleSystem.ColorOverLifetimeModule colour = particles.colorOverLifetime;
+                colour.enabled = true;
+                var gradient = new Gradient();
+                gradient.SetKeys(
+                    new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.06f), new GradientAlphaKey(0.6f, 0.6f), new GradientAlphaKey(0f, 1f) });
+                colour.color = gradient;
+
+                var renderer = root.GetComponent<ParticleSystemRenderer>();
+                renderer.sharedMaterial = material;
+                renderer.renderMode = ParticleSystemRenderMode.Stretch;
+                renderer.velocityScale = 0.07f;
+                renderer.lengthScale = 1.5f;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.sortMode = ParticleSystemSortMode.Distance;
+
+                var view = root.AddComponent<SurfaceDustView>();
+                ContentUtil.Write(view, ("_particles", particles), ("_fullRate", 3000f));
+
+                Directory.CreateDirectory(Path.GetDirectoryName(SurfaceDustPath)!);
+                MakeAddressable(PrefabUtility.SaveAsPrefabAsset(root, SurfaceDustPath), SurfaceDustAddress);
+                var effects = ContentUtil.LoadOrCreate<VehicleEffectsAsset>(VehicleEffectsPath, out _);
+                effects.EditorAuthorDust(SurfaceDustAddress);
                 EditorUtility.SetDirty(effects);
             }
             finally

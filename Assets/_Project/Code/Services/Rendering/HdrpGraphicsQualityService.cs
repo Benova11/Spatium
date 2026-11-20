@@ -29,6 +29,7 @@ namespace Spatium.Services.Rendering
             }
 
             shadows.maxShadowDistance.Override(tier.MaxShadowDistance);
+            _sky.SetShadowFloor(tier.MaxShadowDistance);
             _sky.SetVolumetricCloudsAllowed(tier.VolumetricClouds);
         }
     }

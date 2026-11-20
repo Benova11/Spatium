@@ -36,6 +36,8 @@ namespace Spatium.Gameplay.Cameras
 
         public Vector3 Position { get; private set; }
 
+        public Vector3 Forward { get; private set; } = Vector3.forward;
+
         public void SetOrbit(float azimuthDegrees, float elevationDegrees, float distance)
         {
             _azimuth = azimuthDegrees;
@@ -87,6 +89,7 @@ namespace Spatium.Gameplay.Cameras
             Vector3 focusPoint = _focus.FocusPoint;
             Vector3 position = focusPoint - orbit * Vector3.forward * _distance;
             Position = position;
+            Forward = (focusPoint - position).normalized;
             _view.SetPose(position, Quaternion.LookRotation(focusPoint - position, up));
         }
     }

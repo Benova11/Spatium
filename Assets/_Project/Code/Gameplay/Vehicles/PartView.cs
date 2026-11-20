@@ -10,6 +10,7 @@ namespace Spatium.Gameplay.Vehicles
     public sealed class PartView : MonoBehaviour
     {
         EnginePlumeView[] _plumes = System.Array.Empty<EnginePlumeView>();
+        PartMechanismView _mechanism;
 
         public string PartId { get; private set; }
 
@@ -24,6 +25,23 @@ namespace Spatium.Gameplay.Vehicles
         public void SetPlumes(EnginePlumeView[] plumes)
         {
             _plumes = plumes;
+        }
+
+        /// <summary>The part's moving pieces (legs), if its art has any; set once when the view is built.</summary>
+        public void SetMechanism(PartMechanismView mechanism)
+        {
+            _mechanism = mechanism;
+        }
+
+        /// <summary>
+        /// Poses the part's mechanism: 0 stowed, 1 deployed, and how far a leg's strut is compressed, m (no-op for a part without one).
+        /// </summary>
+        public void SetDeployment(float fraction, float compression)
+        {
+            if (_mechanism != null)
+            {
+                _mechanism.SetDeployment(fraction, compression);
+            }
         }
 
         public void SetLocalPose(Vector3 position, Quaternion rotation)

@@ -22,7 +22,7 @@ namespace Spatium.EditorTools.Dev
     /// Usage: <c>tools/art/play-capture.sh &lt;scenario&gt;</c>.
     /// </summary>
     [InitializeOnLoad]
-    static class PlayCapture
+    static partial class PlayCapture
     {
         const string ScenarioKey = "Spatium.PlayCapture.Scenario";
 
@@ -518,7 +518,7 @@ namespace Spatium.EditorTools.Dev
         }
 
         /// <summary>The scripted scenarios. Times are seconds of game time since the session started.</summary>
-        static class Scenarios
+        static partial class Scenarios
         {
             public static List<Step> Build(string name)
             {
@@ -711,7 +711,13 @@ namespace Spatium.EditorTools.Dev
                         Shot(2.0, "02_menu_closed");
                         break;
                     default:
-                        throw new ArgumentException("Unknown scenario: " + name);
+                        // The Moon's look captures (Sprint 4 T7) live in PlayCapture.Moon.cs.
+                        if (!BuildMoon(name, steps))
+                        {
+                            throw new ArgumentException("Unknown scenario: " + name);
+                        }
+
+                        break;
                 }
 
                 steps.Sort((a, b) => a.At.CompareTo(b.At));

@@ -67,6 +67,24 @@ namespace Spatium.Core.Terrain
             return new HeightSample(h, dLat, dLon);
         }
 
+        /// <summary>
+        /// The sample spacing the field has at a place, rad of latitude (read-only; for presentation: what scale of relief the data
+        /// resolve there): the base grid's, blended toward each detail grid's by that grid's weight.
+        /// </summary>
+        public double SampleSpacingAt(double latitude, double longitude)
+        {
+            double spacing = System.Math.Abs(_base.Layout.LatitudeStep);
+            for (int i = 0; i < _details.Length; i++)
+            {
+                if (Weight(_details[i], latitude, longitude, out double w, out _, out _))
+                {
+                    spacing += w * (System.Math.Abs(_details[i].Layout.LatitudeStep) - spacing);
+                }
+            }
+
+            return spacing;
+        }
+
         /// <summary>An upper bound of the height between two latitudes (rad, either order), m.</summary>
         public double MaxHeightInBand(double latitudeA, double latitudeB)
         {

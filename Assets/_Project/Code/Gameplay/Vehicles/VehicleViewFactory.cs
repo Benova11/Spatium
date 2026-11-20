@@ -36,9 +36,11 @@ namespace Spatium.Gameplay.Vehicles
             {
                 view = new GameObject().AddComponent<VehicleView>();
                 view.SetTrail(Object.Instantiate(_effects.ExhaustTrail, _root));
+                view.SetDust(Object.Instantiate(_effects.SurfaceDust, _root));
             }
 
             view.Trail.gameObject.SetActive(true);
+            view.Dust.gameObject.SetActive(true);
             view.name = name;
             view.transform.SetParent(_root, false);
             view.gameObject.SetActive(true);
@@ -50,6 +52,7 @@ namespace Spatium.Gameplay.Vehicles
             PartView view = _pool.TryGetValue(partId, out Stack<PartView> stack) && stack.Count > 0 ? stack.Pop() : Build(partId);
             view.Bind(partId, instanceId);
             view.SetEngineOutput(0f, 0f);
+            view.SetDeployment(0f, 0f);
             view.gameObject.SetActive(true);
             return view;
         }
@@ -79,6 +82,8 @@ namespace Spatium.Gameplay.Vehicles
             vehicle.Trail.SetEmission(Vector3.zero, 0f);
             vehicle.Trail.Clear();
             vehicle.Trail.gameObject.SetActive(false);
+            vehicle.Dust.Clear();
+            vehicle.Dust.gameObject.SetActive(false);
             vehicle.gameObject.SetActive(false);
             _vehiclePool.Push(vehicle);
         }
@@ -125,6 +130,8 @@ namespace Spatium.Gameplay.Vehicles
                 {
                     view.SetPlumes(authored.Plumes);
                 }
+
+                view.SetMechanism(instance.GetComponentInChildren<PartMechanismView>(true));
             }
             else
             {

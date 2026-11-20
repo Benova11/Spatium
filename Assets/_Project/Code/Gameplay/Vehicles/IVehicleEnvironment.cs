@@ -1,4 +1,5 @@
 using Spatium.Core.Bodies;
+using Spatium.Core.Math;
 using Spatium.Gameplay.Space;
 
 namespace Spatium.Gameplay.Vehicles
@@ -25,5 +26,13 @@ namespace Spatium.Gameplay.Vehicles
         /// it (a broad, faint vacuum plume), logarithmic between — a plume's width follows the exit-to-ambient pressure ratio.
         /// </summary>
         float PlumeExpansion(BodyId body, double radius);
+
+        /// <summary>
+        /// Where an exhaust from <paramref name="nozzle"/> (BCI, m) meets loose ground: the ground point under it (BCI), the ground's
+        /// up there (BCI unit) and how strongly it blows dust (0–1: full on the ground, none from
+        /// <see cref="ScenePresentationSettings.DustOnsetHeight"/> up). False where nothing is blown — a body with air (its pads are
+        /// built) or without height data.
+        /// </summary>
+        bool TryGetDustGround(BodyId body, Vector3d nozzle, double time, out Vector3d ground, out Vector3d up, out float strength);
     }
 }

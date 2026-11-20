@@ -59,6 +59,9 @@ namespace Spatium.Gameplay.Bodies
         [SerializeField] string[] _heightGridAddresses = Array.Empty<string>();
         [Tooltip("Width of a regional tile's blend into the grid below it, in the tile's cells.")]
         [SerializeField] double _heightGridBlendCells = 32.0;
+        [Tooltip("The lowest ground of the height data relative to the reference radius, m (negative below it; LOLA: −9,130 m). " +
+            "A bound for the terrain's culling and the sky's sphere under it.")]
+        [SerializeField] double _lowestGround;
 
         public string Id => _id;
         public string DisplayName => _displayName;
@@ -90,6 +93,9 @@ namespace Spatium.Gameplay.Bodies
 
         /// <summary>A regional tile's blend width, cells.</summary>
         public double HeightGridBlendCells => _heightGridBlendCells;
+
+        /// <summary>The lowest ground of the height data relative to the reference radius, m.</summary>
+        public double LowestGround => _lowestGround;
 
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the content builders; not available in a player.</summary>

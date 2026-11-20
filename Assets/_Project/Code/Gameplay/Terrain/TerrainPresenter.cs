@@ -1,0 +1,293 @@
+using System;
+using System.Collections.Generic;
+using Spatium.Core.Bodies;
+using Spatium.Core.Math;
+using Spatium.Core.Terrain;
+using Spatium.Gameplay.Cameras;
+using Spatium.Gameplay.Session;
+using Spatium.Gameplay.Space;
+using Spatium.Gameplay.Bodies;
+using UnityEngine;
+
+namespace Spatium.Gameplay.Terrain
+{
+    /// <summary>
+    /// Draws the ground of the origin's body from terrain patches while <see cref="ITerrainActivation"/> says so (ADR-0021's
+    /// local terrain): each frame it takes the patches the builders finished (a bounded number, uploaded into pooled views),
+    /// asks the quadtree what to draw from the camera's place, starts the builds it asks for, and poses the drawn patches
+    /// through the floating origin — patch centres are body-fixed doubles, rotated with the body and offset from the origin in
+    /// double before they are narrowed. Runs after the camera (it reads this frame's camera position).
+    /// </summary>
+    public sealed class TerrainPresenter : IFramePresenter, ITerrainPatchCache, IDisposable
+    {
+        sealed class Entry
+        {
+            public TerrainPatchView View;
+            public Vector3d Centre;
+            public double Extent;
+            public double MinHeight;
+            public double MaxHeight;
+            public int LastDrawn;
+            public int LastWanted;
+            public bool Visible;
+        }
+
+        readonly IFloatingOrigin _origin;
+        readonly ICameraPose _camera;
+        readonly IBodyFrames _frames;
+        readonly IBodyCatalog _bodies;
+        readonly ITerrainActivation _activation;
+        readonly ITerrainPatchSelection _selection;
+        readonly ITerrainBuildQueue _builds;
+        readonly ITerrainPatchViews _views;
+
+        readonly Dictionary<TerrainPatchKey, Entry> _built = new Dictionary<TerrainPatchKey, Entry>();
+        readonly HashSet<TerrainPatchKey> _building = new HashSet<TerrainPatchKey>();
+        readonly Stack<Entry> _spareEntries = new Stack<Entry>();
+        readonly List<TerrainPatchKey> _draw = new List<TerrainPatchKey>();
+        readonly List<TerrainPatchKey> _request = new List<TerrainPatchKey>();
+        readonly List<TerrainPatchKey> _evict = new List<TerrainPatchKey>();
+        readonly TerrainSettings _settings;
+        readonly ITerrainRelief _relief;
+        readonly Spatium.Services.Rendering.IShadowRangeReader _shadows;
+        readonly ITerrainReliefMaps _reliefMaps;
+        BodyId _body;
+        int _frame;
+
+        public TerrainPresenter(IFloatingOrigin origin, ICameraPose camera, ISolarSystem solarSystem, ITerrainActivation activation,
+            ITerrainPatchSelection selection, ITerrainBuildQueue builds, TerrainContext context)
+        {
+            _origin = origin;
+            _camera = camera;
+            _frames = solarSystem.Frames;
+            _bodies = solarSystem.Bodies;
+            _activation = activation;
+            _selection = selection;
+            _builds = builds;
+            _views = context.Views;
+            _settings = context.Settings;
+            _relief = context.Relief;
+            _shadows = context.Shadows;
+            _reliefMaps = context.ReliefMaps;
+        }
+
+        /// <summary>Asked by the selection while it walks: a built patch it asks about is wanted this frame (kept from eviction).</summary>
+        public bool IsBuilt(TerrainPatchKey key)
+        {
+            if (!_built.TryGetValue(key, out Entry entry))
+            {
+                return false;
+            }
+
+            entry.LastWanted = _frame;
+            return true;
+        }
+
+        public bool TryGetHeights(TerrainPatchKey key, out double lowest, out double highest)
+        {
+            if (_built.TryGetValue(key, out Entry entry))
+            {
+                lowest = entry.MinHeight;
+                highest = entry.MaxHeight;
+                return true;
+            }
+
+            lowest = highest = 0;
+            return false;
+        }
+
+        /// <summary>How many patches are drawn this frame (diagnostics).</summary>
+        public int DrawnCount => _draw.Count;
+
+        /// <summary>The deepest level drawn this frame, and the patches built and in flight (diagnostics).</summary>
+        public string Diagnostics()
+        {
+            int deepest = 0;
+            var perLevel = new int[24];
+            for (int i = 0; i < _draw.Count; i++)
+            {
+                deepest = System.Math.Max(deepest, _draw[i].Level);
+                perLevel[_draw[i].Level]++;
+            }
+
+            var levels = new System.Text.StringBuilder();
+            for (int i = 0; i <= deepest; i++)
+            {
+                levels.Append(i == 0 ? "" : ",").Append(perLevel[i]);
+            }
+
+            return $"drawn={_draw.Count} deepest=L{deepest} built={_built.Count} building={_building.Count} requested={_request.Count} " +
+                   $"per level: {levels}";
+        }
+
+        public void Present(float frameSeconds)
+        {
+            _frame++;
+            BodyId body = _origin.Body;
+            double radius = _bodies.Get(body).Radius;
+            if (body != _body)
+            {
+                ReleaseAll();
+                _body = body;
+            }
+
+            if (!_activation.IsActive(body, _origin.Position.Magnitude - radius, out BodyHeightField field))
+            {
+                HideAll();
+                DropFinished(body);
+                return;
+            }
+
+            TakeFinished(body);
+
+            QuaternionD inertialFromBody = _frames.BodyFixedToInertial(body, _origin.Time);
+            Vector3d cameraInertial = _origin.Position + SceneSpace.ToCore(_camera.Position);
+            Vector3d cameraBody = inertialFromBody.Inverse.Rotate(cameraInertial);
+            Vector3d forwardBody = inertialFromBody.Inverse.Rotate(SceneSpace.ToCore(_camera.Forward));
+            _reliefMaps.TryGet(field, out TerrainReliefMap reliefMap);
+            _selection.Select(new TerrainView(cameraBody, forwardBody, radius, _relief.LowestGround(body), field, reliefMap), this, _draw, _request);
+
+            for (int i = 0; i < _request.Count; i++)
+            {
+                TerrainPatchKey key = _request[i];
+                if (_building.Contains(key))
+                {
+                    continue;
+                }
+
+                if (!_builds.TryStart(body, key, field, radius))
+                {
+                    break;
+                }
+
+                _building.Add(key);
+            }
+
+            Quaternion sceneRotation = SceneSpace.ToScene(inertialFromBody);
+            double castRange = _shadows.ShadowRange;
+            for (int i = 0; i < _draw.Count; i++)
+            {
+                Entry entry = _built[_draw[i]];
+                entry.View.SetPose(_origin.ToScene(body, inertialFromBody.Rotate(entry.Centre)), sceneRotation);
+                // Only patches within the shadow range cast (their near side, the patch's half-diagonal ≈ its bounds' extent).
+                entry.View.SetCastsShadows((cameraBody - entry.Centre).Magnitude - entry.Extent < castRange);
+                entry.LastDrawn = _frame;
+                if (!entry.Visible)
+                {
+                    entry.View.SetVisible(true);
+                    entry.Visible = true;
+                }
+            }
+
+            HideUndrawnAndEvict();
+        }
+
+        /// <summary>The scope is ending: the view pool destroys the views and meshes; this only forgets them.</summary>
+        public void Dispose()
+        {
+            _built.Clear();
+            _building.Clear();
+        }
+
+        void TakeFinished(BodyId body)
+        {
+            for (int n = 0; n < _settings.MaxUploadsPerFrame && _builds.TryTakeFinished(out TerrainPatchData patch); n++)
+            {
+                _building.Remove(patch.Key);
+                if (!patch.Failed && patch.Body == body && !_built.ContainsKey(patch.Key))
+                {
+                    Entry entry = _spareEntries.Count > 0 ? _spareEntries.Pop() : new Entry();
+                    entry.View = _views.Acquire(body, patch);
+                    entry.Centre = patch.Centre;
+                    entry.Extent = 0.5 * (patch.BoundsMax - patch.BoundsMin).magnitude;
+                    entry.MinHeight = patch.MinHeight;
+                    entry.MaxHeight = patch.MaxHeight;
+                    entry.LastDrawn = _frame;
+                    entry.LastWanted = _frame;
+                    entry.Visible = false;
+                    _built.Add(patch.Key, entry);
+                }
+
+                _builds.Recycle(patch);
+            }
+        }
+
+        /// <summary>While the patches do not draw the body, finished builds are dropped (the body may come back into range later).</summary>
+        void DropFinished(BodyId body)
+        {
+            while (_builds.TryTakeFinished(out TerrainPatchData patch))
+            {
+                _building.Remove(patch.Key);
+                _builds.Recycle(patch);
+            }
+        }
+
+        void HideUndrawnAndEvict()
+        {
+            _evict.Clear();
+            int spare = _built.Count - _settings.CacheCapacity;
+            foreach (KeyValuePair<TerrainPatchKey, Entry> pair in _built)
+            {
+                Entry entry = pair.Value;
+                if (entry.LastDrawn == _frame)
+                {
+                    continue;
+                }
+
+                if (entry.Visible)
+                {
+                    entry.View.SetVisible(false);
+                    entry.Visible = false;
+                }
+
+                // Over capacity: release patches neither drawn nor asked about for a second (children still waiting for a
+                // sibling are asked about every frame, so they stay).
+                if (spare > 0 && _frame - entry.LastWanted > 60)
+                {
+                    _evict.Add(pair.Key);
+                    spare--;
+                }
+            }
+
+            for (int i = 0; i < _evict.Count; i++)
+            {
+                Release(_evict[i]);
+            }
+        }
+
+        void HideAll()
+        {
+            foreach (KeyValuePair<TerrainPatchKey, Entry> pair in _built)
+            {
+                if (pair.Value.Visible)
+                {
+                    pair.Value.View.SetVisible(false);
+                    pair.Value.Visible = false;
+                }
+            }
+        }
+
+        void ReleaseAll()
+        {
+            _evict.Clear();
+            foreach (KeyValuePair<TerrainPatchKey, Entry> pair in _built)
+            {
+                _evict.Add(pair.Key);
+            }
+
+            for (int i = 0; i < _evict.Count; i++)
+            {
+                Release(_evict[i]);
+            }
+        }
+
+        void Release(TerrainPatchKey key)
+        {
+            Entry entry = _built[key];
+            _views.Release(entry.View);
+            entry.View = null;
+            _built.Remove(key);
+            _spareEntries.Push(entry);
+        }
+    }
+}

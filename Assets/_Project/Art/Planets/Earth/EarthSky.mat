@@ -27,6 +27,18 @@ Material:
         m_Texture: {fileID: 2800000, guid: 871e27013289d4d1a9b7f34fc78d05ed, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _CompanionClouds:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CompanionDay:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CompanionNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _DetailFar:
         m_Texture: {fileID: 2800000, guid: 022b64d4034ba4254b82189b49e8528f, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -47,21 +59,42 @@ Material:
         m_Texture: {fileID: 2800000, guid: 330dfbe4b37494bbca4731159f72a5c9, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SurfaceNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Airless: 0
     - _CloudAlbedo: 0.85
     - _CloudLongitudeOffset: 0
     - _CloudOpacity: 1
     - _CloudShadow: 0.6
+    - _CompanionAtmosphere: 0
+    - _CompanionContrast: 1
+    - _CompanionHasClouds: 0
+    - _CompanionHasNormal: 0
+    - _CompanionIrradiance: 0
+    - _CompanionLunar: 0
+    - _CompanionScale: 1
     - _DetailLocalRange: 60000
     - _DetailRange: 90000
     - _HasClouds: 1
+    - _HasCompanion: 0
     - _HasOcean: 1
+    - _HasSurfaceNormal: 0
+    - _LunarPhotometry: 0
     - _NightIntensity: 2
     - _OceanGloss: 0.55
     - _OceanRoughness: 0.12
+    - _OppositionAmplitude: 0.4
+    - _OppositionWidth: 0.07
+    - _SkyRadianceCalibration: 1.2
     - _StarIntensity: 0.02
+    - _SurfaceContrast: 1
+    - _SurfaceScale: 1
     m_Colors:
+    - _CompanionTint: {r: 1, g: 1, b: 1, a: 1}
     - _DetailFarMean: {r: 0.4509804, g: 0.3882353, b: 0.19215687, a: 1}
     - _DetailGroundTint: {r: 0.62, g: 0.84, b: 0.44, a: 1}
     - _DetailNearMean: {r: 0.6117647, g: 0.45490196, b: 0.33333334, a: 1}

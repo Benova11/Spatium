@@ -17,6 +17,7 @@ namespace Spatium.Gameplay.Vehicles
         readonly IAssetService _assets;
         readonly VehicleEffectsAsset _effects;
         string _loaded;
+        string _loadedDust;
 
         public EffectVisualLibrary(IAssetService assets, VehicleEffectsAsset effects)
         {
@@ -25,6 +26,8 @@ namespace Spatium.Gameplay.Vehicles
         }
 
         public ExhaustTrailView ExhaustTrail { get; private set; }
+
+        public SurfaceDustView SurfaceDust { get; private set; }
 
         public async UniTask ExecuteAsync(CancellationToken cancellationToken = default)
         {
@@ -38,6 +41,16 @@ namespace Spatium.Gameplay.Vehicles
             }
 
             ExhaustTrail = trail;
+
+            string dust = _effects.SurfaceDustAddress;
+            _loadedDust = dust;
+            GameObject dustPrefab = await _assets.LoadAsync<GameObject>(dust, cancellationToken);
+            if (!dustPrefab.TryGetComponent(out SurfaceDustView dustView))
+            {
+                throw new InvalidOperationException($"'{dust}' has no {nameof(SurfaceDustView)} at its root. Re-run the art import.");
+            }
+
+            SurfaceDust = dustView;
         }
 
         public void Dispose()
@@ -48,7 +61,14 @@ namespace Spatium.Gameplay.Vehicles
                 _loaded = null;
             }
 
+            if (_loadedDust != null)
+            {
+                _assets.Release(_loadedDust);
+                _loadedDust = null;
+            }
+
             ExhaustTrail = null;
+            SurfaceDust = null;
         }
     }
 }

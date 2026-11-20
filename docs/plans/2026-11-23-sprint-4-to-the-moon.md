@@ -24,7 +24,7 @@ reference values, acceptance numbers), `docs/ux/2026-11-22-planning-and-landing.
 | T4 | Core: flight-computer programs — node execution (half-Δv ignition, in-step cut-off), descent program (braking → approach → terminal), coasting drift at ×1, marker proposal in auto-staging | engineer (opus) | in progress | | `sprint4/t4-programs` |
 | T5 | Engine + UI: map planning (target, node gizmo, patches, encounter read-outs, node panel), burn read-outs, warp to event | engineer (opus) | in progress | | UX §1–4, §7; `sprint4/t5-map-planning` |
 | T6 | Engine + UI: landing instruments (surface column, STOP gauge, cross-pointer, legs), landing-site target, cameras | engineer (opus) | todo | | UX §5; after T3/T4 |
-| T7 | Look: the Moon from orbit and on the surface (terrain rendering from the LOLA field, regolith, airless lighting), lander plume and dust | engineer (opus) | in progress | | `sprint4/t7-moon-surface` |
+| T7 | Look: the Moon from orbit and on the surface (terrain rendering from the LOLA field, regolith, airless lighting), lander plume and dust | engineer (opus) | built | 1✅2✅3✅5✅4⏳ | `sprint4/t7-moon-surface`, ADR-0024: cube-sphere terrain patches below 400 km from the Core height field (pads meet it within 1 cm; strut compression drawn), regolith shader (HDRP Lit fork) with shader-only craters/grain and lunar photometry, companion bodies drawn in the sky shader, dust, `moon_*` captures. Not built: rocks, geomorphing (LOD pops), earthshine on objects unverified |
 | T8 | Reviews (unity-reviewer, astrodynamicist), mission-runner end to end (Earth → lunar landing), gauntlet, status | producer | todo | | |
 
 ## Decisions taken by the producer under the standing approval (GM may overturn)

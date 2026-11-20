@@ -195,6 +195,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f2d6b763040c94588907d0db71551ef1
+    m_Address: FX/SurfaceDust
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f8866cf7d1e9e4935aba3172b83f21e6
     m_Address: Parts/leg_lander
     m_ReadOnly: 0

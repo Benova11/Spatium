@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc5b0e2f1ac5e4b46b3df69f84671782, type: 3}
+  m_Name: TerrainSettings
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Terrain.TerrainSettings
+  _activationAltitude: 400000
+  _skyGroundMargin: 1000
+  _maxLevel: 14
+  _resolution: 32
+  _skirtPerCell: 0.3
+  _detailPeriod: 8192
+  _builderThreads: 3
+  _maxBuildsInFlight: 12
+  _maxUploadsPerFrame: 16
+  _cacheCapacity: 900

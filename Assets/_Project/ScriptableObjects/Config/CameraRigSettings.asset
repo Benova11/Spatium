@@ -22,4 +22,4 @@ MonoBehaviour:
   _defaultAzimuthDegrees: 205
   _zoomDampingSeconds: 0.12
   _nearClip: 0.5
-  _farClip: 400000
+  _farClip: 3000000
