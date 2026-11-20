@@ -31,7 +31,21 @@ MonoBehaviour:
   _railsSurfaceMargin: 2000
   _railsBoundaryTolerance: 1
   _destructionSpeed: 12
-  _penetrationTolerance: 0.001
+  _hullStiffness: 2000000
+  _hullDampingRatio: 0.5
+  _bumpStopStiffness: 1000000
+  _bumpStopDampingRatio: 0.5
+  _friction: 0.6
+  _maxContactFrequency: 25
+  _stickFrequency: 12.5
+  _stickDampingRatio: 1
+  _settleSpeed: 0.05
+  _settleRate: 0.005
+  _settleDwell: 1
+  _bounceWindow: 2
+  _maxSinkRate: 3
+  _maxHorizontalSpeed: 1
+  _maxSlope: 0.20943951023931953
   _saturationAngle: 0.2
   _maxNaturalFrequency: 4
   _padRadius: 200

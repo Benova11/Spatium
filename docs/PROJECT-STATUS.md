@@ -9,8 +9,8 @@
 - **Current plan:** [`plans/2026-11-23-sprint-4-to-the-moon.md`](plans/2026-11-23-sprint-4-to-the-moon.md) · built,
   kept until their verdicts: [Sprint 3](plans/2026-11-22-sprint-3-assembly.md),
   [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md), [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 4 T1 (ascent guidance), T2 (manoeuvre nodes and multi-patch prediction), T3 (lunar
-  terrain and leg contact) in flight.
+- **Current focus:** Sprint 4 T4 (node-execution and descent programs), T5 (map planning UI), T7 (the Moon's
+  surface) in flight; T1 (ascent guidance), T2 (planning maths), T3 (lunar terrain, leg contact) merged.
 - **Overall health:** 🟢 M1 and M2 run in the game (pad → ascent through the atmosphere → staging → orbit → map →
   warp; structural break-up); the assembly hall runs end to end without UI panels. All verified by scripted
   headless captures only. Gate 6 (Ben's verdicts) is open.

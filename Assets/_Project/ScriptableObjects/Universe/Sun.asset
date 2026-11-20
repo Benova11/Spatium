@@ -44,3 +44,5 @@ MonoBehaviour:
   _mapTexture: {fileID: 0}
   _surfaceFrameCeiling: 0
   _altitudeDatumLabel: DATUM
+  _heightGridAddresses: []
+  _heightGridBlendCells: 32

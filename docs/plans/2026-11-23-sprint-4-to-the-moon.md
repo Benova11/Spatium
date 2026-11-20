@@ -18,13 +18,13 @@ reference values, acceptance numbers), `docs/ux/2026-11-22-planning-and-landing.
 
 | # | Task | Owner | State | Gates | Notes |
 |---|------|-------|-------|-------|-------|
-| T1 | Core: ascent guidance (UPFG-lite across stages, g-limit, cut-off freeze, perigee-insertion mode), `SensedDeltaV`, payload marker (`AscentStageLimit`) | engineer (opus) | in progress | | brief §A; `sprint4/t1-ascent-guidance` |
+| T1 | Core: ascent guidance (explicit insertion across stages, g-limit, cut-off freeze), `SensedDeltaV`, payload marker, flight programs as strategies | engineer (opus) | merged | 1✅2✅3✅5✅4✅ | LV-9 reaches orbit for kicks 2.0–4.5° (was 3–4°) and never stages past the marker; LV-1 window 5–8°, 1.19 t left. **Not built:** the perigee-insertion mode (free-radius target does not converge) — cut per the plan's cut order; auto-staging does not propose the marker; new outcomes not worded on the HUD |
 | T2 | Core: manoeuvre nodes, multi-patch prediction with events, encounter read-outs, target model, burn arithmetic, rails floor by latitude band | engineer (opus) | merged | 1✅2✅3✅5✅4⏳ | brief's reference values asserted (free return 3,158.7 m/s, SOI times, burn 578.9 s / lead 352.1 s); prediction 0.76 ms cold, 0.21 ms dragging, no allocation; not built: pre-SOI warp step-down; settings not yet on an asset |
-| T3 | Core: lunar terrain (LOLA height data, C1 interpolation, normals) and per-leg contact (spring-damper, friction, tip-over, Landed hold), leg module | engineer (opus) | in progress | | brief §D–E; `sprint4/t3-terrain-contact` |
-| T4 | Core: flight-computer programs — node execution (half-Δv ignition, in-step cut-off), descent program (braking → approach → terminal), surface read-outs (radar altitude, stop height, time to impact) | engineer (opus) | todo | | after T1 + T2 + T3 |
+| T3 | Core: lunar terrain (LOLA height data, C1 interpolation, normals, band maxima) and per-leg contact (friction, tip-over, Landed hold, touchdown report), leg module, surface read-outs | engineer (opus) | merged | 1✅2✅3✅5✅4⏳ | brief's leg-drop numbers met (0.407 m, 112.5 kN, 0.117 m); friction is a stick-spring (the brief's law crept on slopes); legs do not break (overload → hard landing); terrain decodes on the thread pool; rails margin set to the brief's 2 km |
+| T4 | Core: flight-computer programs — node execution (half-Δv ignition, in-step cut-off), descent program (braking → approach → terminal), coasting drift at ×1, marker proposal in auto-staging | engineer (opus) | in progress | | `sprint4/t4-programs` |
 | T5 | Engine + UI: map planning (target, node gizmo, patches, encounter read-outs, node panel), burn read-outs, warp to event | engineer (opus) | in progress | | UX §1–4, §7; `sprint4/t5-map-planning` |
 | T6 | Engine + UI: landing instruments (surface column, STOP gauge, cross-pointer, legs), landing-site target, cameras | engineer (opus) | todo | | UX §5; after T3/T4 |
-| T7 | Look: the Moon from orbit and on the surface (terrain rendering, regolith, lighting without atmosphere), lander plume and dust | producer + engineer | todo | | editor-serial captures |
+| T7 | Look: the Moon from orbit and on the surface (terrain rendering from the LOLA field, regolith, airless lighting), lander plume and dust | engineer (opus) | in progress | | `sprint4/t7-moon-surface` |
 | T8 | Reviews (unity-reviewer, astrodynamicist), mission-runner end to end (Earth → lunar landing), gauntlet, status | producer | todo | | |
 
 ## Decisions taken by the producer under the standing approval (GM may overturn)
@@ -44,3 +44,4 @@ terrain-aware impact and rails floor.
 
 - 2026-11-20 — Planned from the astrodynamicist's brief and the UX spec. T1, T2, T3 dispatched.
 - 2026-11-20 — T2 merged; gauntlet 1✅ 2✅ 3✅ (420) 5✅; ascent and map scenarios pass. Finding for the orbits owner: coasting at ×1 re-propagates every step and drifts ~1e-13 relative per Kepler call (≈ 140 m/day near the Moon) → T4. T5 dispatched.
+- 2026-11-20 — T1 and T3 merged (T3 after merging `development` into it); art `sprint4/art-wing-stow` merged (wings, antenna, legs stow within r 2.5 m; stow check in the Blender gate). Gauntlet 1✅ 2✅ (9) 3✅ (450) 5✅. In game: LV-1 201.0 × 200.0 km, 1.19 t left; LV-9 200.4 × 200.0 km at T+407 s, third stage and spacecraft untouched. T4 and T7 dispatched; T5 in flight.
