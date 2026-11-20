@@ -51,6 +51,7 @@ namespace Spatium.Core.Flight
                 _inputs.TryRead(vehicle.Id, out ControlInput input);
                 VehicleCommands commands = vehicle.Commands;
                 commands.Throttle = MathD.Clamp01(input.Throttle);
+                commands.ShutdownTime = input.HasShutdownTime ? input.ShutdownTime : double.NaN;
 
                 if (StageRequests.IsPending(in input, vehicle))
                 {

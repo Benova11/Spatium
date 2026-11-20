@@ -13,7 +13,7 @@ namespace Spatium.Core.Flight
         /// <summary>
         /// The input for <paramref name="vehicle"/> this step (attitude hold direction, throttle, staging), still engaged and
         /// carrying the program's memory and the vehicle's structural-break count — or disengaged with its outcome when the
-        /// program lets go on its own (<see cref="AscentOutcome.AscentStagesSpent"/>, <see cref="AscentOutcome.OrbitMissed"/>).
+        /// program lets go on its own (<see cref="ProgramOutcome.AscentStagesSpent"/>, <see cref="ProgramOutcome.OrbitMissed"/>).
         /// </summary>
         ControlInput Guide(IVehicleReader vehicle, in ControlInput input);
 

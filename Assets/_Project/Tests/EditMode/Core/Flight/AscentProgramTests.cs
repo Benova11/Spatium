@@ -18,7 +18,7 @@ namespace Spatium.Tests.EditMode.Core.Flight
         /// <summary>
         /// The two-stage launcher with its marker on the first stage (activation 0: ignition and clamp release): the first
         /// stage burns out far short of orbit, the program never fires the upper stage's activation, and it lets go with
-        /// <see cref="AscentOutcome.AscentStagesSpent"/>.
+        /// <see cref="ProgramOutcome.AscentStagesSpent"/>.
         /// </summary>
         [Test]
         public void The_program_never_fires_a_stage_past_the_payload_marker_and_lets_go_when_the_ascent_stages_are_spent()
@@ -31,9 +31,9 @@ namespace Spatium.Tests.EditMode.Core.Flight
             int steps = sim.StepUntil(() => sim.Inputs.TryRead(mission.Vehicle.Id, out ControlInput input) && !input.AscentEngaged, 30000);
 
             sim.Inputs.TryRead(mission.Vehicle.Id, out ControlInput last);
-            TestContext.WriteLine($"let go after {steps * sim.Settings.FixedStep:F1} s: {last.AscentOutcome}, stage {mission.Vehicle.CurrentStage}");
+            TestContext.WriteLine($"let go after {steps * sim.Settings.FixedStep:F1} s: {last.Outcome}, stage {mission.Vehicle.CurrentStage}");
             Assert.That(last.AscentEngaged, Is.False, "the program let go");
-            Assert.That(last.AscentOutcome, Is.EqualTo(AscentOutcome.AscentStagesSpent), "and says why");
+            Assert.That(last.Outcome, Is.EqualTo(ProgramOutcome.AscentStagesSpent), "and says why");
             Assert.That(mission.Vehicle.CurrentStage, Is.EqualTo(1), "only the marked activation fired");
             Assert.That(mission.Vehicle.IndexOfPart(TestVehicles.S2Engine), Is.GreaterThanOrEqualTo(0), "the upper stage is still attached");
             foreach (EngineStateChanged change in sim.Events.Engines)

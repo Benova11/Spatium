@@ -188,7 +188,7 @@ namespace Spatium.Tests.EditMode.Core.Structure
 
             sim.Steps(1);
             Assert.That(sim.Inputs.TryRead(vehicle.Id, out ControlInput input) && !input.AscentEngaged, Is.True, "the program disengaged");
-            Assert.That(input.AscentOutcome, Is.EqualTo(AscentOutcome.BrokenUp), "and says why");
+            Assert.That(input.Outcome, Is.EqualTo(ProgramOutcome.BrokenUp), "and says why");
 
             sim.Steps(100);
             Assert.That(sim.Inputs.TryRead(vehicle.Id, out input) && !input.AscentEngaged, Is.True, "and stays off");

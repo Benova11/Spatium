@@ -31,8 +31,8 @@ namespace Spatium.Core.Flight
     /// <see cref="AscentParameters.JettisonAltitude"/> and the dynamic pressure under
     /// <see cref="AscentParameters.JettisonDynamicPressure"/> — <b>never an activation beyond the payload marker</b>
     /// (<see cref="IVehicleReader.AscentStageLimit"/>). With those spent, no engine lit or able to relight and the thrust
-    /// gone, short of orbit, the program lets go (<see cref="AscentOutcome.AscentStagesSpent"/>); cut off with the engines
-    /// stopped and the orbit not reached, it lets go too (<see cref="AscentOutcome.OrbitMissed"/>).
+    /// gone, short of orbit, the program lets go (<see cref="ProgramOutcome.AscentStagesSpent"/>); cut off with the engines
+    /// stopped and the orbit not reached, it lets go too (<see cref="ProgramOutcome.OrbitMissed"/>).
     /// </summary>
     public sealed class GravityTurnGuidance : IAscentGuidance
     {
@@ -102,13 +102,13 @@ namespace Spatium.Core.Flight
             // prograde under the spooling-down thrust would bend the stack); stopped short of the target, the program lets go.
             if (memory.Status == PoweredGuidanceStatus.CutOff)
             {
-                return telemetry.Thrust > 0 ? input.Commanded(0.0, input.HoldDirection, last, in memory, breaks) : input.DisengagedBy(AscentOutcome.OrbitMissed);
+                return telemetry.Thrust > 0 ? input.Commanded(0.0, input.HoldDirection, last, in memory, breaks) : input.DisengagedBy(ProgramOutcome.OrbitMissed);
             }
 
             bool restartable = _modules.AnyEngineRestartable(parts);
             if (!lit && !restartable && !canStage && !(telemetry.Thrust > 0))
             {
-                return input.DisengagedBy(AscentOutcome.AscentStagesSpent);
+                return input.DisengagedBy(ProgramOutcome.AscentStagesSpent);
             }
 
             double altitude = orbit.Local.Altitude;

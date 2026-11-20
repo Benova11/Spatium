@@ -1,0 +1,38 @@
+namespace Spatium.Core.Flight
+{
+    /// <summary>
+    /// What a running program's status line says (UX §6.1 third row, §4.2 burn block), a stable id with its numbers in
+    /// <see cref="ProgramStatus"/> (meaning per kind; SI).
+    /// </summary>
+    public enum ProgramStatusKind
+    {
+        None = 0,
+
+        /// <summary>EXEC ORIENT: Value1 attitude error to the node vector (rad), Value2 time to ignition (s).</summary>
+        Orienting = 1,
+
+        /// <summary>EXEC WAIT/SETTLE: Value1 time to ignition (s), Value2 Δv of the node (m/s), Value3 attitude error (rad).</summary>
+        IgnitionIn = 2,
+
+        /// <summary>EXEC BURN/TRIM/CUT-OFF: Value1 remaining Δv (m/s), Value2 time left at the current thrust (s), Value3 attitude error (rad).</summary>
+        Burning = 3,
+
+        /// <summary>EXEC STAGE: "Press SPACE to stage - program continues". Value1 remaining Δv (m/s), Index the dry stage's activation.</summary>
+        StageToContinue = 4,
+
+        /// <summary>DESCENT ARMED: Value1 time to PDI (s), Value2 range to the site (m).</summary>
+        PdiIn = 10,
+
+        /// <summary>DESCENT BRAKING/APPROACH: Value1 range to the site (m), Value2 time to go to the gate (s), Value3 hover time left (s).</summary>
+        SiteAhead = 11,
+
+        /// <summary>DESCENT TERMINAL: Value1 the commanded descent rate (m/s, negative down), Value2 radar altitude (m).</summary>
+        RateOfDescent = 12,
+
+        /// <summary>DESCENT CONTACT/LANDED: Value1 sink rate at contact (m/s).</summary>
+        Contact = 13,
+
+        /// <summary>ASCENT: the as-built HUD shows its own ascent lines; Value1 the guidance time-to-go once guided (s).</summary>
+        Ascending = 20,
+    }
+}

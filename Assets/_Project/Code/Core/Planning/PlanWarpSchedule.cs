@@ -8,7 +8,8 @@ namespace Spatium.Core.Planning
     /// <summary>
     /// The plan's <see cref="IWarpEventSchedule"/> (UX §3.6, §5.1 "auto-drop to ×1 at ignition − lead"; §13 "node time passes at
     /// warp: warp drops at the lead"): rails jumps stop at the active vehicle's next node ignition (t_n − t½ on the current
-    /// stages, earlier nodes' Δv spent first) less <see cref="PlanningSettings.WarpArrivalLead"/>. No prediction is needed: the
+    /// stages, earlier nodes' Δv spent first) less <see cref="PlanningSettings.WarpArrivalLead"/>, and again at the ignition
+    /// itself (a player who warps on after the drop never jumps over the burn's start). No prediction is needed: the
     /// half-Δv lead depends only on the Δv and the stages. Reference changes and the floors already stop jumps in the policy.
     /// </summary>
     public sealed class PlanWarpSchedule : IWarpEventSchedule
@@ -45,10 +46,13 @@ namespace Spatium.Core.Planning
 
                 var conditions = new BurnConditions(1.0, double.PositiveInfinity, PlanBurns.DeltaVBefore(nodes, i, now), 0.0, double.PositiveInfinity);
                 double lead = _burns.Estimate(vehicle.Id, node.DeltaVMagnitude, in conditions, _segments).IgnitionLead;
-                double stop = node.Time - lead - _settings.WarpArrivalLead;
-                if (stop > after)
+                double ignition = node.Time - lead;
+                double stop = ignition - _settings.WarpArrivalLead;
+                if (stop > after || ignition > after)
                 {
-                    time = stop;
+                    // The arrival lead first; once past it, the ignition itself, so no rails jump carries the vehicle over the
+                    // burn's start (EXEC lights in the first fixed step at the ignition).
+                    time = stop > after ? stop : ignition;
                     return true;
                 }
             }

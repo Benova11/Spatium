@@ -41,6 +41,58 @@ namespace Spatium.Core.Propulsion
             return partRotation.Rotate(gimbal.Rotate(Vector3d.UnitZ));
         }
 
+        /// <summary>
+        /// The spool rule, one home: the engine's throttle after one step of <paramref name="dt"/> from <paramref name="current"/>
+        /// toward <paramref name="target"/>, moving at 1/<see cref="EngineModuleDefinition.SpoolTime"/> per second (at once when
+        /// the spool time is 0).
+        /// </summary>
+        public static double Spooled(EngineModuleDefinition engine, double current, double target, double dt) =>
+            engine.SpoolTime > 0 ? MathD.MoveTowards(current, target, dt / engine.SpoolTime) : target;
+
+        /// <summary>
+        /// The share of a step of <paramref name="dt"/> starting at <paramref name="time"/> the engines run before a commanded cut-off
+        /// at <paramref name="shutdownTime"/> (NaN for none): 1 without a cut in the step, 0 when the cut is at or before its start,
+        /// (shutdownTime − time)/dt in between (brief §B "cut-off within the step").
+        /// </summary>
+        public static double RunFraction(double shutdownTime, double time, double dt)
+        {
+            if (double.IsNaN(shutdownTime) || !(dt > 0))
+            {
+                return 1.0;
+            }
+
+            double fraction = (shutdownTime - time) / dt;
+            return fraction >= 1.0 ? 1.0 : fraction <= 0.0 ? 0.0 : fraction;
+        }
+
+        /// <summary>
+        /// The step in which an engine is cut <paramref name="fraction"/> of the way through a step of <paramref name="dt"/> (brief §B
+        /// "cut-off within the step"), one home for Propulsion and the cut-off forecast: it runs at <paramref name="running"/> until
+        /// the cut, then spools down at 1/T_spool, so the step's mean throttle is (f·θ·dt + ∫ramp)/dt and it ends the step at
+        /// <paramref name="end"/> = max(0, θ − (1 − f)·dt/T_spool) — the whole spool-down shifts with the cut instant. Without spool
+        /// it simply runs f of the step.
+        /// </summary>
+        public static double CutStepMeanThrottle(EngineModuleDefinition engine, double running, double fraction, double dt, out double end)
+        {
+            double f = MathD.Clamp01(fraction);
+            if (!(engine.SpoolTime > 0))
+            {
+                end = 0;
+                return f * running;
+            }
+
+            double ramp = (1 - f) * dt;
+            double drop = ramp / engine.SpoolTime;
+            if (running >= drop)
+            {
+                end = running - drop;
+                return (f * running * dt + 0.5 * (running + end) * ramp) / dt;
+            }
+
+            end = 0;
+            return (f * running * dt + 0.5 * running * running * engine.SpoolTime) / dt;
+        }
+
         /// <summary>Propellant mass flow, kg/s, at throttle <paramref name="throttle"/>.</summary>
         public static double MassFlow(EngineModuleDefinition engine, double throttle) =>
             engine.VacuumThrust * throttle / (engine.VacuumIsp * PhysicalConstants.StandardGravity);

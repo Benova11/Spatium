@@ -60,7 +60,9 @@ namespace Spatium.Tests.EditMode.Core.Planning
             var schedule = new PlanWarpSchedule(_rig.Universe, _burns, _rig.Planning);
             Assert.That(schedule.TryGetNextEvent(T0, out double stop), Is.True);
             Assert.That(stop, Is.EqualTo(next.ArrivalTime).Within(1e-9), "rails jumps stop where warp-to-next arrives");
-            Assert.That(schedule.TryGetNextEvent(stop, out _), Is.False, "nothing after it");
+            Assert.That(schedule.TryGetNextEvent(stop, out double ignition), Is.True, "then the ignition itself (S4 T4: no jump over the burn)");
+            Assert.That(ignition, Is.EqualTo(next.EventTime).Within(1e-9));
+            Assert.That(schedule.TryGetNextEvent(ignition, out _), Is.False, "nothing after it");
         }
 
         [Test]

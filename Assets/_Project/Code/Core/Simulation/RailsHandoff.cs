@@ -55,6 +55,12 @@ namespace Spatium.Core.Simulation
                 return WarpLimitReason.PilotInput;
             }
 
+            if (input.RequiresActiveControl && !_hold.IsHeld(vehicle))
+            {
+                // A flight program pointing the vehicle (EXEC's ORIENT, DESCENT before PDI): the hold is flown, not coasted.
+                return WarpLimitReason.Turning;
+            }
+
             if (_hold.IsHeld(vehicle))
             {
                 return WarpLimitReason.None;

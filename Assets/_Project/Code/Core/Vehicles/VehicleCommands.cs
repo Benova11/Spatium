@@ -17,5 +17,11 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>The attitude stability assist holds (captured on entering the mode or releasing manual input).</summary>
         public QuaternionD HoldAttitude { get; set; } = QuaternionD.Identity;
+
+        /// <summary>
+        /// The commanded engine cut-off instant for this step (<see cref="ControlInput.ShutdownTime"/>), s; NaN for none. Set by
+        /// the Control phase every step from the input (a one-step command: not saved).
+        /// </summary>
+        public double ShutdownTime { get; set; } = double.NaN;
     }
 }

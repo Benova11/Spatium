@@ -8,6 +8,8 @@ using Spatium.Core.Flight;
 using Spatium.Core.Gravity;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
+using Spatium.Core.Planning;
+using Spatium.Core.Prediction;
 using Spatium.Core.Propulsion;
 using Spatium.Core.Simulation;
 using Spatium.Core.Structure;
@@ -73,18 +75,36 @@ namespace Spatium.Tests.EditMode.Core.Support
             Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Modules, Stages, Insertion);
             Clock = new SimulationClock(Universe, Settings);
 
+            Ephemeris = new KeplerEphemeris(Catalog, OrbitMath);
+            PredictionSettings = PredictionSettings.Default;
+            Planning = PlanningSettings.Default;
+            Predictor = new TrajectoryPredictor(gravity, OrbitMath, Catalog, Ephemeris, new ImpactSearch(Catalog, Frames, terrain, OrbitMath, PredictionSettings),
+                new ClosestApproachSearch(Catalog, Ephemeris, OrbitMath, PredictionSettings), PredictionSettings);
+            Anchoring = new ManoeuvreAnchoring(Universe, Predictor, OrbitMath, Catalog, PredictionSettings);
+            PlanEditor = new FlightPlanEditor(Universe, Anchoring, Planning);
+            PlanReader = new FlightPlanReader(Universe);
+            Burns = new NodeBurnCalculator(Stages, Planning);
+            CutOff = new CutOffForecaster(Universe, Parts, Mass, ambient);
+            Authority = new AttitudeAuthority(Universe, Parts);
+            ExecSettings = NodeExecutionSettings.Default;
+            var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority);
+            Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, Burns, programServices, ExecSettings);
+            ExecStatus = new NodeExecutionStatus(Inputs, UniverseReader, Telemetry, ExecSettings);
+            Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec });
+            Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
+
             var targets = new AttitudeTargetTable();
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);
             Handoff = new RailsHandoff(Inputs, targets, Modules, Floor, Hold, Events, RailsSettings.Default);
             ReferenceFrames = new ReferenceFrameHandoff(gravity, Mass, Events);
-            Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new NullWarpEventSchedule());
+            Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new PlanWarpSchedule(Universe, Burns, Planning));
             WarpLimits = new WarpLimits(Universe, Handoff, Settings);
             StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Support);
             StructureReader = new StructureReader(Universe);
 
             var phases = new ISimulationPhase[]
             {
-                new GuidancePhase(Inputs, UniverseReader, new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance) })),
+                new GuidancePhase(Inputs, UniverseReader, Programs),
                 new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default), targets, new TorqueActuators(Parts)),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
@@ -101,6 +121,21 @@ namespace Spatium.Tests.EditMode.Core.Support
         }
 
         public IGravityModel Gravity { get; }
+        public KeplerEphemeris Ephemeris { get; }
+        public PredictionSettings PredictionSettings { get; }
+        public PlanningSettings Planning { get; }
+        public TrajectoryPredictor Predictor { get; }
+        public ManoeuvreAnchoring Anchoring { get; }
+        public FlightPlanEditor PlanEditor { get; }
+        public FlightPlanReader PlanReader { get; }
+        public NodeBurnCalculator Burns { get; }
+        public CutOffForecaster CutOff { get; }
+        public AttitudeAuthority Authority { get; }
+        public NodeExecutionSettings ExecSettings { get; }
+        public NodeExecutionProgram Exec { get; }
+        public NodeExecutionStatus ExecStatus { get; }
+        public FlightProgramTable Programs { get; }
+        public FlightComputer Computer { get; }
 
         /// <summary>Runs right before Integration each step (test instrumentation; no-op unless set).</summary>
         public ObserverPhase Observer { get; } = new ObserverPhase();

@@ -6,5 +6,11 @@ namespace Spatium.Core.Planning
     public sealed class NullNodeExecutionStatus : INodeExecutionStatus
     {
         public NodeExecutionPhase PhaseOf(VehicleId vehicle, int nodeId) => NodeExecutionPhase.None;
+
+        public bool TryGetBurn(VehicleId vehicle, out BurnProgress burn)
+        {
+            burn = default;
+            return false;
+        }
     }
 }
