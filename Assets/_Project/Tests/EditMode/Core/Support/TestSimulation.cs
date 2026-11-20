@@ -72,7 +72,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             Aerodynamics = new AerodynamicsPhase(Parts, Mass, Shadowing, Conditions);
             Orbits = new OrbitReader(UniverseReader, Catalog, Frames, OrbitMath, Conditions);
             Stages = new StageStack(Universe, Parts, Topology);
-            Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog);
+            CutOff = new CutOffForecaster(Universe, Parts, Mass, ambient);
+            Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog, CutOff);
             Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Modules, Stages, Insertion);
             Clock = new SimulationClock(Universe, Settings);
 
@@ -85,7 +86,6 @@ namespace Spatium.Tests.EditMode.Core.Support
             PlanEditor = new FlightPlanEditor(Universe, Anchoring, Planning);
             PlanReader = new FlightPlanReader(Universe);
             Burns = new NodeBurnCalculator(Stages, Planning);
-            CutOff = new CutOffForecaster(Universe, Parts, Mass, ambient);
             Authority = new AttitudeAuthority(Universe, Parts);
             ExecSettings = NodeExecutionSettings.Default;
             var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority);

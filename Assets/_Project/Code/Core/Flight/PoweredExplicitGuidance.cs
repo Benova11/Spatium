@@ -27,22 +27,18 @@ namespace Spatium.Core.Flight
     /// t_go under the freeze time.</item>
     /// </list>
     /// <see cref="InsertionMode.Auto"/> latches <see cref="InsertionMode.ViaApoapsis"/> when the solution has not converged
-    /// <see cref="UnconvergedTimeout"/> after it started afresh, needs more than <see cref="MaxTurn"/> of turn
-    /// (|λ̇|·t_go), the stages cannot supply |v_go|, or t_go has grown for more than <see cref="MaxGrowingCycles"/> cycles.
+    /// <see cref="GuidanceTuning.UnconvergedTimeout"/> after it started afresh, the stages cannot supply |v_go|, or t_go has grown
+    /// for more than <see cref="GuidanceTuning.MaxGrowingCycles"/> cycles (the brief's turn trigger (b), |λ̇|·t_go &gt; 0.5 rad, is
+    /// dropped: astrodynamics review). Guards: |λ·î_z| &lt; 0.1 (the downrange replacement) or a vanishing q − s·j/l make the cycle
+    /// unconverged instead of dividing by ~0.
     /// </summary>
     public sealed class PoweredExplicitGuidance : IPoweredGuidance
     {
-        /// <summary>Brief §A trigger (a), s.</summary>
-        public const double UnconvergedTimeout = 5.0;
+        /// <summary>|λ·î_z| under this makes the downrange replacement r_go,z = (S − λ·r_go,xy)/(λ·î_z) ill-conditioned: the cycle is unconverged.</summary>
+        const double MinimumDownrangeShare = 0.1;
 
-        /// <summary>Brief §A trigger (b), rad (≈ 30° of turn in the remaining burn).</summary>
-        public const double MaxTurn = 0.5;
-
-        /// <summary>Brief §A guard: cycles of growing t_go before the free-radius mode.</summary>
-        public const int MaxGrowingCycles = 10;
-
-        /// <summary>Brief §A: converged cycles required again after an ignition.</summary>
-        public const int PostIgnitionCycles = 2;
+        /// <summary>A relative size under which a denominator (q − s·j/l) counts as zero: the cycle is unconverged.</summary>
+        const double DegenerateRelative = 1e-12;
 
         readonly IGravityModel _gravity;
 
@@ -95,7 +91,7 @@ namespace Spatium.Core.Flight
         public PoweredGuidanceMemory Ignited(in PoweredGuidanceMemory memory, in PoweredTarget target, double time, int stageIndex)
         {
             PoweredGuidanceMemory next = memory;
-            next.ConvergedCycles = System.Math.Max(0, System.Math.Min(memory.ConvergedCycles, target.ConvergedCycles - PostIgnitionCycles));
+            next.ConvergedCycles = System.Math.Max(0, System.Math.Min(memory.ConvergedCycles, target.ConvergedCycles - target.Tuning.PostIgnitionCycles));
             next.ConvergingSince = time;
             next.StageIndex = stageIndex;
             return next;
@@ -137,9 +133,15 @@ namespace Spatium.Core.Flight
             Vector3d rgo = rd - (r + v * tgo + rgrav) + memory.PositionBias;
             Vector3d iz = Vector3d.Cross(memory.PlaneNormal, rd.Normalized).Normalized;
             Vector3d rgoxy = rgo - iz * Vector3d.Dot(iz, rgo);
-            double rgoz = (s - Vector3d.Dot(lambda, rgoxy)) / Vector3d.Dot(lambda, iz);
-            rgo = rgoxy + iz * rgoz;
+            double downrangeShare = Vector3d.Dot(lambda, iz);
             double lambdaDenominator = q - s * j / l;
+            if (System.Math.Abs(downrangeShare) < MinimumDownrangeShare || !(System.Math.Abs(lambdaDenominator) > DegenerateRelative * System.Math.Abs(q)))
+            {
+                return Unconverged(next, time, in target);
+            }
+
+            double rgoz = (s - Vector3d.Dot(lambda, rgoxy)) / downrangeShare;
+            rgo = rgoxy + iz * rgoz;
             Vector3d lambdaRate = (rgo - lambda * s) / lambdaDenominator;
             Vector3d thrustDirection = (lambda - lambdaRate * (j / l)).Normalized;
 
@@ -195,8 +197,8 @@ namespace Spatium.Core.Flight
             next.LambdaTime = time + j / l;
 
             if (target.Mode == InsertionMode.Auto && next.Mode == InsertionMode.Direct
-                && (lambdaRate.Magnitude * tgo > MaxTurn || BurnPlan.Capacity(stages, count) < vgo.Magnitude
-                    || next.GrowingCycles > MaxGrowingCycles || (next.ConvergedCycles < target.ConvergedCycles && time - next.ConvergingSince > UnconvergedTimeout)))
+                && (BurnPlan.Capacity(stages, count) < vgo.Magnitude || next.GrowingCycles > target.Tuning.MaxGrowingCycles
+                    || (next.ConvergedCycles < target.ConvergedCycles && time - next.ConvergingSince > target.Tuning.UnconvergedTimeout)))
             {
                 return Latched(next, time);
             }
@@ -213,7 +215,7 @@ namespace Spatium.Core.Flight
         static PoweredGuidanceMemory Unconverged(PoweredGuidanceMemory next, double time, in PoweredTarget target)
         {
             next.ConvergedCycles = 0;
-            return target.Mode == InsertionMode.Auto && next.Mode == InsertionMode.Direct && time - next.ConvergingSince > UnconvergedTimeout
+            return target.Mode == InsertionMode.Auto && next.Mode == InsertionMode.Direct && time - next.ConvergingSince > target.Tuning.UnconvergedTimeout
                 ? Latched(next, time)
                 : next;
         }

@@ -76,7 +76,7 @@ namespace Spatium.Tests.EditMode.Sim
             maxAcceleration: 4.0 * 9.80665, maxDynamicPressure: 33000.0, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
             orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
             bucketStart: BucketStart, insertionMode: Insertion, safeAltitude: SafeAltitude, freezeTime: FreezeTime,
-            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles);
+            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles, tuning: GuidanceTuning.Default);
 
         /// <summary>
         /// LV-1's program (three 16 m tanks: lift-off thrust-to-weight 1.44 on methalox): vertical to 35 m/s air speed, a 7°
@@ -92,7 +92,7 @@ namespace Spatium.Tests.EditMode.Sim
             maxAcceleration: 4.0 * 9.80665, maxDynamicPressure: 40000.0, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
             orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
             bucketStart: BucketStart, insertionMode: Insertion, safeAltitude: SafeAltitude, freezeTime: FreezeTime,
-            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles);
+            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles, tuning: GuidanceTuning.Default);
 
         /// <summary>
         /// LV-9's program (lift-off thrust-to-weight 1.32; the shipping vehicle asset's <c>AscentProgramData</c>, built by
@@ -108,7 +108,7 @@ namespace Spatium.Tests.EditMode.Sim
                 maxAcceleration: maxG * 9.80665, maxDynamicPressure: maxQ, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
                 orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
                 bucketStart: BucketStart, insertionMode: Insertion, safeAltitude: SafeAltitude, freezeTime: FreezeTime,
-            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles);
+            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles, tuning: GuidanceTuning.Default);
 
         public AscentParameters Program { get; }
         public TestSimulation Sim { get; }

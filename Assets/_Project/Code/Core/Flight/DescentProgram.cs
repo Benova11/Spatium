@@ -199,7 +199,7 @@ namespace Spatium.Core.Flight
                     break;
                 case ProgramPhase.DescentBraking:
                 case ProgramPhase.DescentApproach:
-                    command = Guided(vehicle, in input, ref memory, maxThrust, in context);
+                    command = Guided(vehicle, in input, program, ref memory, maxThrust, in context);
                     break;
                 case ProgramPhase.DescentTerminal:
                     command = Terminal(vehicle, in input, ref memory, maxThrust, now);
@@ -296,7 +296,7 @@ namespace Spatium.Core.Flight
             return near ? command.HoldingActively() : command;
         }
 
-        ControlInput Guided(IVehicleReader vehicle, in ControlInput input, ref DescentMemory memory, double maxThrust, in StepContext context)
+        ControlInput Guided(IVehicleReader vehicle, in ControlInput input, FlightProgramState program, ref DescentMemory memory, double maxThrust, in StepContext context)
         {
             double now = context.Time;
             bool braking = memory.Phase == ProgramPhase.DescentBraking;
@@ -318,6 +318,7 @@ namespace Spatium.Core.Flight
                 if (saturated && now - memory.SaturatedSince > _settings.Timings.SaturationAbort)
                 {
                     // The site is out of reach: hand back with the engine as it is (brief §D guard, "abort prompt").
+                    program.Release(ProgramOutcome.SiteUnreachable, ProgramReport.Of(FlightProgramId.Descent, memory.DeltaVUsed));
                     return input.Commanded(1.0, AttitudeMode.HoldDirection, acceleration);
                 }
             }

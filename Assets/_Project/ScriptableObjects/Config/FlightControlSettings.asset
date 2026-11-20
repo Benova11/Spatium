@@ -28,7 +28,7 @@ MonoBehaviour:
   _ascentSteeringErrorLimitDegrees: 3
   _ascentReleaseThrustToWeight: 1.2
   _ascentBucketStart: 0.8
-  _ascentInsertionMode: 1
+  _ascentInsertionMode: 0
   _ascentSafeAltitude: 150000
   _ascentFreezeTime: 4
   _ascentConvergenceTolerance: 0.01

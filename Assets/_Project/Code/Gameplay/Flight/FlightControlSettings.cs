@@ -51,6 +51,14 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _ascentConvergenceTolerance = 0.01;
         [Tooltip("... for this many cycles in a row; only then does the vehicle steer on it.")]
         [SerializeField] int _ascentConvergedCycles = 3;
+        [Tooltip("Auto insertion: unconverged this long after starting afresh, the free-radius mode latches, s.")]
+        [SerializeField] double _guidanceUnconvergedTimeout = 5;
+        [Tooltip("Auto insertion: this many cycles of growing time-to-go latch the free-radius mode.")]
+        [SerializeField] int _guidanceMaxGrowingCycles = 10;
+        [Tooltip("Converged cycles needed again after an ignition.")]
+        [SerializeField] int _guidancePostIgnitionCycles = 2;
+        [Tooltip("Unconverged this long after the hand-over or an ignition, the ascent program lets go (GuidanceDidNotConverge), s.")]
+        [SerializeField] double _guidanceConvergenceTimeout = 10;
         [Tooltip("The lift-off thrust-to-weight the default kick is tuned at (LV-1's); a design's kick scales with its excess thrust-to-weight over this (Core's AscentKick.Derived); the Unity mirror test pins it to LV-1's analysed lift-off T/W.")]
         [SerializeField] double _ascentKickReferenceThrustToWeight = 1.44;
 
@@ -76,7 +84,9 @@ namespace Spatium.Gameplay.Flight
             safeAltitude: _ascentSafeAltitude,
             freezeTime: _ascentFreezeTime,
             convergenceTolerance: _ascentConvergenceTolerance,
-            convergedCycles: _ascentConvergedCycles);
+            convergedCycles: _ascentConvergedCycles,
+            tuning: new Spatium.Core.Flight.GuidanceTuning(_guidanceUnconvergedTimeout, _guidanceMaxGrowingCycles, _guidancePostIgnitionCycles,
+                _guidanceConvergenceTimeout));
 
         public float ThrottleRatePerSecond => _throttleRatePerSecond;
         public float FineControlScale => _fineControlScale;

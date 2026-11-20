@@ -68,5 +68,14 @@ namespace Spatium.Core.Flight
 
         /// <summary>EXEC: the node it was flying left the plan (deleted or replaced) before the burn.</summary>
         NodeRemoved = 15,
+
+        /// <summary>
+        /// ASCENT: powered guidance had not converged <see cref="GuidanceTuning.ConvergenceTimeout"/> after the hand-over or the last
+        /// ignition (astrodynamics review: it used to fly prograde indefinitely); the program lets go with the engines as they are.
+        /// </summary>
+        GuidanceDidNotConverge = 16,
+
+        /// <summary>ASCENT: the stages up to the payload marker cannot give the |v_go| the converged solution needs (Value1 short by, m/s).</summary>
+        InsufficientDeltaV = 17,
     }
 }

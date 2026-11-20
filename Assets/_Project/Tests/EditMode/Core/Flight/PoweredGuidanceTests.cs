@@ -191,7 +191,7 @@ namespace Spatium.Tests.EditMode.Core.Flight
                 _startNormal = Vector3d.Cross(_r, _v).Normalized;
                 _guidance = new PoweredExplicitGuidance(_gravity);
                 _target = new PoweredTarget(radius: TargetRadius, gravitationalParameter: Mu, mode: InsertionMode.Direct, safeRadius: EarthRadius + 150000,
-                    maxAcceleration: maxAcceleration, convergenceTolerance: 0.01, convergedCycles: 3, freezeTime: 4.0);
+                    maxAcceleration: maxAcceleration, convergenceTolerance: 0.01, convergedCycles: 3, freezeTime: 4.0, tuning: GuidanceTuning.Default);
             }
 
             public List<int> CyclesToConverge { get; } = new List<int>();

@@ -33,7 +33,8 @@ namespace Spatium.Tests.EditMode.Core.Flight
             FlightProgramState last = mission.Vehicle.Program;
             TestContext.WriteLine($"let go after {steps * sim.Settings.FixedStep:F1} s: {last.Outcome}, stage {mission.Vehicle.CurrentStage}");
             Assert.That(last.Engaged, Is.False, "the program let go");
-            Assert.That(last.Outcome, Is.EqualTo(ProgramOutcome.AscentStagesSpent), "and says why");
+            Assert.That(last.Outcome, Is.AnyOf(ProgramOutcome.InsufficientDeltaV, ProgramOutcome.AscentStagesSpent),
+                "and says why (since T4 the converged guidance sees the marked stages short of v_go first: InsufficientDeltaV)");
             Assert.That(mission.Vehicle.CurrentStage, Is.EqualTo(1), "only the marked activation fired");
             Assert.That(mission.Vehicle.IndexOfPart(TestVehicles.S2Engine), Is.GreaterThanOrEqualTo(0), "the upper stage is still attached");
             foreach (EngineStateChanged change in sim.Events.Engines)

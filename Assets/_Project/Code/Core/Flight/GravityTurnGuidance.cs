@@ -68,7 +68,7 @@ namespace Spatium.Core.Flight
             && _telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry) && telemetry.Thrust <= 0
             && _orbits.TryGet(vehicle.Id, out OrbitReadout orbit) && Reached(in orbit, parameters);
 
-        public ControlInput Guide(IVehicleReader vehicle, in ControlInput input, FlightProgramState program)
+        public ControlInput Guide(IVehicleReader vehicle, in ControlInput input, FlightProgramState program, in StepContext context)
         {
             AscentParameters parameters = program.Ascent;
             PoweredGuidanceMemory memory = program.Guidance;
@@ -85,7 +85,7 @@ namespace Spatium.Core.Flight
             double dynamicPressure = orbit.Local.Air.DynamicPressure;
             double throttle = BurnThrottle(in telemetry, parameters, _modules.MinimumThrottle(parts), dynamicPressure);
 
-            double time = _universe.Time;
+            double time = context.Time;
             Vector3d r = vehicle.Position;
             QuaternionD local = _frames.LocalFrameToInertial(vehicle.ReferenceBody, _frames.ToGeodetic(vehicle.ReferenceBody, r, time), time);
             Vector3d up = local.Rotate(Vector3d.UnitZ);
@@ -124,10 +124,19 @@ namespace Spatium.Core.Flight
             }
 
             double thrustAcceleration = telemetry.Mass > 0 ? throttle * telemetry.MaxThrust / telemetry.Mass : 0;
-            InsertionStep step = _insertion.Step(vehicle, parameters, in memory, time, thrustAcceleration, telemetry.ShutdownDeltaV);
+            InsertionStep step = _insertion.Step(vehicle, parameters, in memory, in context, throttle, thrustAcceleration);
             if (step.CutOff)
             {
-                return Fly(program, input.Commanded(0.0, step.Steers ? Limited(nose, step.Direction, parameters.SteeringErrorLimit) : nose, last), step.Memory);
+                // The cut-off inside this step: the engines run up to it (Propulsion), then the throttle stays closed.
+                return Fly(program, input.Commanded(throttle, step.Steers ? Limited(nose, step.Direction, parameters.SteeringErrorLimit) : nose, last)
+                    .WithShutdownAt(step.ShutdownTime), step.Memory);
+            }
+
+            if (step.Verdict != ProgramOutcome.None)
+            {
+                Vector3d hold = step.Steers ? step.Direction : thrustAcceleration > 0 ? GravityTurn(local, in orbit, parameters) : nose;
+                program.Release(step.Verdict, ProgramReport.Of(FlightProgramId.Ascent, step.Shortfall));
+                return input.Commanded(throttle, Limited(nose, hold, parameters.SteeringErrorLimit), last);
             }
 
             // Not converged yet: the gravity turn's prograde while thrusting, the nose where it points in a gap.

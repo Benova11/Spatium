@@ -42,8 +42,10 @@ namespace Spatium.Core.Flight
             double safeAltitude,
             double freezeTime,
             double convergenceTolerance,
-            int convergedCycles)
+            int convergedCycles,
+            GuidanceTuning tuning)
         {
+            Tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
             if (!(targetAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(targetAltitude));
             if (!(pitchOverSpeed >= 0)) throw new ArgumentOutOfRangeException(nameof(pitchOverSpeed));
             if (!(pitchKick >= 0) || pitchKick >= 0.5 * System.Math.PI) throw new ArgumentOutOfRangeException(nameof(pitchKick));
@@ -143,5 +145,8 @@ namespace Spatium.Core.Flight
 
         /// <summary>… for this many cycles in a row; only then is the solution steered on.</summary>
         public int ConvergedCycles { get; }
+
+        /// <summary>The corrector's remaining tunables (Auto's triggers, re-convergence, the convergence timeout).</summary>
+        public GuidanceTuning Tuning { get; }
     }
 }

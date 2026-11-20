@@ -56,7 +56,7 @@ namespace Spatium.Core.Flight
                 return input;
             }
 
-            return _guidance.Guide(vehicle, in input, program);
+            return _guidance.Guide(vehicle, in input, program, in context);
         }
     }
 }

@@ -15,7 +15,7 @@ namespace Spatium.Core.Flight
         /// updated on <paramref name="program"/> — or released with its outcome when the program lets go on its own
         /// (<see cref="ProgramOutcome.AscentStagesSpent"/>, <see cref="ProgramOutcome.OrbitMissed"/>).
         /// </summary>
-        ControlInput Guide(IVehicleReader vehicle, in ControlInput input, FlightProgramState program);
+        ControlInput Guide(IVehicleReader vehicle, in ControlInput input, FlightProgramState program, in Simulation.StepContext context);
 
         /// <summary>
         /// The one completion rule: the target orbit is reached (closed, periapsis within
