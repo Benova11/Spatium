@@ -43,10 +43,10 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _ascentCutoffMargin = 500;
         [Tooltip("The closed loop's time-to-go floor, s (its gains grow as 1/t_go^2 near cut-off).")]
         [SerializeField] double _ascentMinTimeToGo = 5;
-        [Tooltip("The lift-off thrust-to-weight the default kick is tuned at (LV-1's); a design's kick scales with its excess thrust-to-weight over this (AscentProgramSource.DerivedKick).")]
+        [Tooltip("The lift-off thrust-to-weight the default kick is tuned at (LV-1's); a design's kick scales with its excess thrust-to-weight over this (Core's AscentKick.Derived); the Unity mirror test pins it to LV-1's analysed lift-off T/W.")]
         [SerializeField] double _ascentKickReferenceThrustToWeight = 1.44;
 
-        /// <summary>The lift-off thrust-to-weight the default kick is tuned at (<see cref="AscentProgramSource.DerivedKick"/>).</summary>
+        /// <summary>The lift-off thrust-to-weight the default kick is tuned at (<see cref="Spatium.Core.Flight.AscentKick.Derived"/>; pinned to LV-1's analysed lift-off T/W by <c>Lv1AssetMirrorTests</c>).</summary>
         public double AscentKickReferenceThrustToWeight => _ascentKickReferenceThrustToWeight;
 
         public Spatium.Core.Flight.AscentParameters AscentProgram => new Spatium.Core.Flight.AscentParameters(

@@ -1,8 +1,8 @@
 using NUnit.Framework;
 using Spatium.Core.Aerodynamics;
+using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Vehicles;
-using Spatium.Gameplay.Vehicles.Data;
 using Spatium.Tests.EditMode.Core.Support;
 using Spatium.Tests.EditMode.Core.Vehicles;
 
@@ -62,11 +62,15 @@ namespace Spatium.Tests.EditMode.Sim
                 }
             }
 
-            // The program the fast loop flies is the asset's.
-            AscentProgramData program = ShippingLv9.Asset().AscentProgram;
-            Assert.That(program.pitchOverSpeed, Is.EqualTo(AscentMission.Lv9Parameters.PitchOverSpeed), "pitch-over speed");
-            Assert.That(program.pitchKickDegrees * MathD.DegreesToRadians, Is.EqualTo(AscentMission.Lv9Parameters.PitchKick).Within(1e-12), "kick");
-            Assert.That(program.maxDynamicPressure, Is.EqualTo(AscentMission.Lv9Parameters.MaxDynamicPressure), "q limit");
+            // The program the fast loop flies is the asset's, as the game assembles it: all six vehicle values.
+            AscentParameters expected = AscentMission.Lv9Parameters, actual = ShippingLv9.Program();
+            const double Exact = 1e-12;
+            Assert.That(actual.PitchOverSpeed, Is.EqualTo(expected.PitchOverSpeed).Within(Exact).Percent, "pitch-over speed");
+            Assert.That(actual.PitchKick, Is.EqualTo(expected.PitchKick).Within(Exact).Percent, "kick");
+            Assert.That(actual.MaxAcceleration, Is.EqualTo(expected.MaxAcceleration).Within(Exact).Percent, "max acceleration");
+            Assert.That(actual.MaxDynamicPressure, Is.EqualTo(expected.MaxDynamicPressure).Within(Exact).Percent, "q limit");
+            Assert.That(actual.HandoverDynamicPressure, Is.EqualTo(expected.HandoverDynamicPressure).Within(Exact).Percent, "handover q");
+            Assert.That(actual.HandoverAltitude, Is.EqualTo(expected.HandoverAltitude).Within(Exact).Percent, "handover altitude");
         }
 
         /// <summary>The shipping LV-9's parts meet node to node (the spacecraft's radial parts turned to their hard points).</summary>
