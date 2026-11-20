@@ -57,7 +57,13 @@ namespace Spatium.Core.Flight
         /// <summary>When the solution last started converging afresh (the burn's start or an ignition), s.</summary>
         public double ConvergingSince;
 
-        /// <summary>The vehicle's stage index at the last cycle (an ignition in between restarts the convergence count).</summary>
+        /// <summary>
+        /// The vehicle's stage index at the last powered cycle; <see cref="Unpowered"/> once thrust stopped (a staging gap):
+        /// the next powered cycle is an ignition and re-converges.
+        /// </summary>
         public int StageIndex;
+
+        /// <summary><see cref="StageIndex"/> through a gap without thrust.</summary>
+        public const int Unpowered = -1;
     }
 }

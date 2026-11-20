@@ -3,16 +3,19 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Flight
 {
     /// <summary>
-    /// A scripted ascent program (a strategy; later the flight computer's ascent program): from the vehicle's state and
-    /// the parameters, the control input for this step. Stateless — everything it needs is read from the vehicle. Run once
-    /// per fixed step inside the simulation by <see cref="GuidancePhase"/> for vehicles whose input engages it. The program
-    /// disengages when its vehicle's part set changes through a structural break (not a commanded stage separation); that
-    /// rule is <see cref="GuidancePhase"/>'s, so an implementation never sees a broken vehicle.
+    /// A scripted ascent (the flight computer's ascent program, <see cref="AscentProgram"/>): from the vehicle's state and
+    /// the engaged input (its <see cref="ControlInput.Ascent"/> parameters and <see cref="ControlInput.Guidance"/> memory),
+    /// the control input for this step. Keeps no state of its own. Run once per fixed step inside the simulation for vehicles
+    /// whose input engages it; it never sees a broken vehicle (<see cref="AscentProgram"/> lets go of those first).
     /// </summary>
     public interface IAscentGuidance
     {
-        /// <summary>The input for <paramref name="vehicle"/> this step (attitude hold direction, throttle, staging).</summary>
-        ControlInput Guide(IVehicleReader vehicle, AscentParameters parameters);
+        /// <summary>
+        /// The input for <paramref name="vehicle"/> this step (attitude hold direction, throttle, staging), still engaged and
+        /// carrying the program's memory and the vehicle's structural-break count — or disengaged with its outcome when the
+        /// program lets go on its own (<see cref="AscentOutcome.AscentStagesSpent"/>, <see cref="AscentOutcome.OrbitMissed"/>).
+        /// </summary>
+        ControlInput Guide(IVehicleReader vehicle, in ControlInput input);
 
         /// <summary>
         /// The one completion rule: the target orbit is reached (closed, periapsis within

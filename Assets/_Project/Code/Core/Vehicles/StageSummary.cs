@@ -19,8 +19,10 @@ namespace Spatium.Core.Vehicles
 
         public StageSummary(int activation, string engineName, bool burning, double propellantFraction, double deltaV, double burnTime,
             double exhaustVelocity, StageEngineCondition condition, int restartsLeft,
-            double thrust = 0, double massFlow = 0, double massAtIgnition = 0, double massAtBurnout = 0, double dryMassAtIgnition = 0)
+            double thrust = 0, double massFlow = 0, double massAtIgnition = 0, double massAtBurnout = 0, double dryMassAtIgnition = 0,
+            double spoolTime = 0)
         {
+            SpoolTime = spoolTime;
             Thrust = thrust;
             MassFlow = massFlow;
             MassAtIgnition = massAtIgnition;
@@ -52,6 +54,8 @@ namespace Spatium.Core.Vehicles
         public double MassAtBurnout { get; }
         /// <summary>Dry mass of everything not yet dropped when the stage lights, kg.</summary>
         public double DryMassAtIgnition { get; }
+        /// <summary>The slowest of the stage's engines' spool times (0 to full throttle), s.</summary>
+        public double SpoolTime { get; }
 
         /// <summary>Index in the vehicle's activation list of the activation that ignites these engines (S1 = 0).</summary>
         public int Activation { get; }

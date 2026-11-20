@@ -59,15 +59,24 @@ namespace Spatium.Tests.EditMode.Sim
         /// angle of attack under 3° above 5 kPa; a smaller kick lofts the trajectory and the closed loop pays in steering, a
         /// larger one at this thrust-to-weight flattens it into the dense air and tumbles it.
         /// </summary>
-        /// <summary>The program's release, bucket, cut-off and time-to-go tunables as the shipping settings carry them (test data).</summary>
-        const double ReleaseThrustToWeight = 1.2, BucketStart = 0.8, CutoffMargin = 500.0, MinTimeToGo = 5.0;
+        /// <summary>
+        /// The program's release and bucket tunables and powered guidance's (brief §A: h_safe 150 km, T_freeze 4 s, 1 % over 3
+        /// cycles) as the shipping settings carry them (test data).
+        /// </summary>
+        const double ReleaseThrustToWeight = 1.2, BucketStart = 0.8, SafeAltitude = 150000.0, FreezeTime = 4.0, ConvergenceTolerance = 0.01;
+
+        const int ConvergedCycles = 3;
+
+        /// <summary>The insertion mode the missions fly (the shipping default).</summary>
+        public const InsertionMode Insertion = InsertionMode.Direct;
 
         public static AscentParameters Parameters => new AscentParameters(
             targetAltitude: TargetAltitude, pitchOverSpeed: 50.0, pitchKick: 6.0 * MathD.DegreesToRadians,
             handoverDynamicPressure: 1000.0, handoverAltitude: 100000.0, launchAzimuth: 0.5 * System.Math.PI,
             maxAcceleration: 4.0 * 9.80665, maxDynamicPressure: 33000.0, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
             orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
-            bucketStart: BucketStart, cutoffMargin: CutoffMargin, minTimeToGo: MinTimeToGo);
+            bucketStart: BucketStart, insertionMode: Insertion, safeAltitude: SafeAltitude, freezeTime: FreezeTime,
+            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles);
 
         /// <summary>
         /// LV-1's program (three 16 m tanks: lift-off thrust-to-weight 1.44 on methalox): vertical to 35 m/s air speed, a 7°
@@ -82,7 +91,8 @@ namespace Spatium.Tests.EditMode.Sim
             handoverDynamicPressure: 1000.0, handoverAltitude: 100000.0, launchAzimuth: 0.5 * System.Math.PI,
             maxAcceleration: 4.0 * 9.80665, maxDynamicPressure: 40000.0, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
             orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
-            bucketStart: BucketStart, cutoffMargin: CutoffMargin, minTimeToGo: MinTimeToGo);
+            bucketStart: BucketStart, insertionMode: Insertion, safeAltitude: SafeAltitude, freezeTime: FreezeTime,
+            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles);
 
         /// <summary>
         /// LV-9's program (lift-off thrust-to-weight 1.32; the shipping vehicle asset's <c>AscentProgramData</c>, built by
@@ -97,7 +107,8 @@ namespace Spatium.Tests.EditMode.Sim
                 handoverDynamicPressure: handoverQ, handoverAltitude: handoverAltitude, launchAzimuth: 0.5 * System.Math.PI,
                 maxAcceleration: maxG * 9.80665, maxDynamicPressure: maxQ, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
                 orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
-                bucketStart: BucketStart, cutoffMargin: CutoffMargin, minTimeToGo: MinTimeToGo);
+                bucketStart: BucketStart, insertionMode: Insertion, safeAltitude: SafeAltitude, freezeTime: FreezeTime,
+            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles);
 
         public AscentParameters Program { get; }
         public TestSimulation Sim { get; }

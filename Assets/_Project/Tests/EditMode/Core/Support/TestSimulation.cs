@@ -61,7 +61,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             Aerodynamics = new AerodynamicsPhase(Parts, Mass, Shadowing, Conditions);
             Orbits = new OrbitReader(UniverseReader, Catalog, Frames, OrbitMath, Conditions);
             Stages = new StageStack(Universe, Parts, Topology);
-            Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Catalog, Modules, Stages);
+            Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog);
+            Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Modules, Stages, Insertion);
             Clock = new SimulationClock(Universe, Settings);
 
             var targets = new AttitudeTargetTable();
@@ -75,7 +76,7 @@ namespace Spatium.Tests.EditMode.Core.Support
 
             var phases = new ISimulationPhase[]
             {
-                new GuidancePhase(Inputs, UniverseReader, Guidance),
+                new GuidancePhase(Inputs, UniverseReader, new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance) })),
                 new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default), targets, new TorqueActuators(Parts)),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events),
@@ -124,6 +125,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public VehicleTelemetry Telemetry { get; }
         public OrbitReader Orbits { get; }
         public GravityTurnGuidance Guidance { get; }
+        public AscentInsertion Insertion { get; }
         public SimulationClock Clock { get; }
         public SurfaceHold Hold { get; }
         public RailsHandoff Handoff { get; }

@@ -12,6 +12,8 @@ namespace Spatium.Core.Simulation
     /// expelled — for a constant-thrust burn this matches the rocket equation to O((ṁ·dt/m)²) per step).</para>
     /// <para>Rotation: <see cref="RigidBodyRotation.Step"/> (Euler's equations by RK4, rotation-vector attitude update) with
     /// the end-of-step inertia tensor and the torque held over the step.</para>
+    /// <para>The proper acceleration, held over the step, is also accumulated into <see cref="VehicleState.SensedDeltaV"/>
+    /// (what the vehicle's accelerometers sense).</para>
     /// Held vehicles (<see cref="IVehicleHold"/>) are moved by the hold instead; on-rails (<see cref="Situation.Coasting"/>)
     /// and destroyed vehicles are skipped.
     /// </summary>
@@ -62,6 +64,7 @@ namespace Spatium.Core.Simulation
                 Translate(vehicle, properAcceleration, in context);
                 Rotate(vehicle, massProperties.Inertia, forces.Torque, context.DeltaTime);
                 vehicle.ProperAcceleration = properAcceleration;
+                vehicle.SensedDeltaV += properAcceleration * context.DeltaTime;
                 forces.Clear();
             }
         }

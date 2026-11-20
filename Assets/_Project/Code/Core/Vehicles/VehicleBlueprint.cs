@@ -2,18 +2,32 @@ using System.Collections.Generic;
 
 namespace Spatium.Core.Vehicles
 {
-    /// <summary>A craft file's Core form: part placements (a tree) and the stage list, first stage to fire first.</summary>
+    /// <summary>
+    /// A craft file's Core form: part placements (a tree), the stage list (first stage to fire first) and the payload marker
+    /// <see cref="AscentStageLimit"/>.
+    /// </summary>
     public sealed class VehicleBlueprint
     {
-        public VehicleBlueprint(string name, IReadOnlyList<PartPlacement> parts, IReadOnlyList<BlueprintStage> stages)
+        /// <summary><see cref="AscentStageLimit"/> of a vehicle whose every stage belongs to the ascent (no payload stages).</summary>
+        public const int AllStages = int.MaxValue;
+
+        public VehicleBlueprint(string name, IReadOnlyList<PartPlacement> parts, IReadOnlyList<BlueprintStage> stages, int ascentStageLimit = AllStages)
         {
             Name = name;
             Parts = parts;
             Stages = stages;
+            AscentStageLimit = ascentStageLimit < 0 ? AllStages : ascentStageLimit;
         }
 
         public string Name { get; }
         public IReadOnlyList<PartPlacement> Parts { get; }
         public IReadOnlyList<BlueprintStage> Stages { get; }
+
+        /// <summary>
+        /// The payload marker (flight-dynamics brief §A): the index of the last activation a flight program may fire on its
+        /// own; the stages after it are the payload's. <see cref="AllStages"/> when there is no payload stage (a negative
+        /// value reads as that too).
+        /// </summary>
+        public int AscentStageLimit { get; }
     }
 }

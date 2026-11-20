@@ -43,6 +43,8 @@ namespace Spatium.Core.Vehicles
         public int LastStageRequestCount => Vehicle.Commands.LastStageRequestCount;
         public int StageCount => Vehicle.Stages.Count;
         public Vector3d ProperAcceleration => Vehicle.ProperAcceleration;
+        public Vector3d SensedDeltaV => Vehicle.SensedDeltaV;
+        public int AscentStageLimit => Vehicle.AscentStageLimit;
         public Vector3d GravityAcceleration => Vehicle.Forces.GravityAcceleration;
         public DynamicPressurePeak MaxDynamicPressure => Vehicle.MaxDynamicPressure;
         public int StructuralBreaks => Vehicle.StructuralBreaks;

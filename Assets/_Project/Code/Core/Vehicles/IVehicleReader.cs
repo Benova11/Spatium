@@ -70,6 +70,12 @@ namespace Spatium.Core.Vehicles
         /// <summary>Non-gravitational acceleration over the last step (what an accelerometer reads), m/s², BCI.</summary>
         Vector3d ProperAcceleration { get; }
 
+        /// <summary>The integral of the proper acceleration so far, m/s, BCI (<see cref="VehicleState.SensedDeltaV"/>).</summary>
+        Vector3d SensedDeltaV { get; }
+
+        /// <summary>The payload marker: the last activation a flight program may fire (<see cref="VehicleState.AscentStageLimit"/>).</summary>
+        int AscentStageLimit { get; }
+
         /// <summary>Gravitational acceleration at the last step's start, m/s², BCI.</summary>
         Vector3d GravityAcceleration { get; }
 

@@ -395,7 +395,7 @@ namespace Spatium.Core.Vehicles
             }
 
             // The stage's engines, their flow and thrust; the first to exhaust a propellant ends the burn.
-            double massFlow = 0, thrust = 0, burnTime = double.PositiveInfinity;
+            double massFlow = 0, thrust = 0, burnTime = double.PositiveInfinity, spool = 0;
             string engineName = null;
             int activation = key;
             bool burning = false;
@@ -436,6 +436,7 @@ namespace Spatium.Core.Vehicles
                     }
 
                     double throttle = Throttle(part, m, engine);
+                    spool = System.Math.Max(spool, engine.SpoolTime);
                     massFlow += EnginePerformance.MassFlow(engine, throttle);
                     thrust += EnginePerformance.Thrust(engine, throttle, pressure);
                     for (int r = 0; r < engine.Propellants.Count; r++)
@@ -470,7 +471,7 @@ namespace Spatium.Core.Vehicles
 
             return new StageSummary(activation, engineName ?? string.Empty, burning, fraction, deltaV, burnTime, massFlow > 0 ? thrust / massFlow : 0.0,
                 condition, restarts == int.MaxValue ? (condition == StageEngineCondition.OutOfRestarts ? 0 : -1) : restarts,
-                thrust, massFlow, mass, burned < mass ? mass - burned : 0, dryMass);
+                thrust, massFlow, mass, burned < mass ? mass - burned : 0, dryMass, spool);
         }
 
         /// <summary>Mass flow of <paramref name="resource"/> drawn from <paramref name="fromSection"/> by the stage's engines, kg/s.</summary>

@@ -20,7 +20,7 @@ namespace Spatium.Core.Flight
             Vector3d holdDirection,
             int stageRequestCount,
             AscentParameters ascent = null)
-            : this(throttle, pitch, yaw, roll, attitudeMode, holdDirection, stageRequestCount, ascent, NotStamped, AscentOutcome.None)
+            : this(throttle, pitch, yaw, roll, attitudeMode, holdDirection, stageRequestCount, ascent, NotStamped, AscentOutcome.None, default)
         {
         }
 
@@ -34,8 +34,10 @@ namespace Spatium.Core.Flight
             int stageRequestCount,
             AscentParameters ascent,
             int ascentBreakStamp,
-            AscentOutcome ascentOutcome)
+            AscentOutcome ascentOutcome,
+            in PoweredGuidanceMemory guidance)
         {
+            Guidance = ascent != null ? guidance : default;
             Ascent = ascent;
             Throttle = throttle;
             Pitch = pitch;
@@ -94,17 +96,27 @@ namespace Spatium.Core.Flight
         /// </summary>
         public AscentOutcome AscentOutcome { get; }
 
+        /// <summary>
+        /// The engaged program's memory (powered guidance, carried from step to step: the program keeps no state of its own);
+        /// <c>default</c> when no program is engaged or it has not run yet.
+        /// </summary>
+        public PoweredGuidanceMemory Guidance { get; }
+
         /// <summary>This input with the ascent program engaged with <paramref name="ascent"/> (or disengaged, for null), not yet run.</summary>
         public ControlInput WithAscent(AscentParameters ascent) =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ascent, NotStamped, AscentOutcome.None);
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ascent, NotStamped, AscentOutcome.None, default);
 
-        /// <summary>This input carrying the engaged program <paramref name="ascent"/> run on a vehicle with <paramref name="structuralBreaks"/> breaks.</summary>
-        internal ControlInput WithAscent(AscentParameters ascent, int structuralBreaks) =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ascent, structuralBreaks, AscentOutcome.None);
+        /// <summary>
+        /// The engaged program's command for this step — throttle, a held direction, the stage-request count — carrying the
+        /// program, its <paramref name="guidance"/> memory and the vehicle's <paramref name="structuralBreaks"/> count.
+        /// </summary>
+        internal ControlInput Commanded(double throttle, Vector3d direction, int stageRequestCount, in PoweredGuidanceMemory guidance, int structuralBreaks) =>
+            new ControlInput(throttle, 0, 0, 0, AttitudeMode.HoldDirection, direction.Normalized, stageRequestCount, Ascent, structuralBreaks,
+                AscentOutcome.None, in guidance);
 
         /// <summary>This input with the program disengaged by the simulation, for <paramref name="outcome"/>.</summary>
         internal ControlInput DisengagedBy(AscentOutcome outcome) =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, null, NotStamped, outcome);
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, null, NotStamped, outcome, default);
 
         /// <summary>True when any rotation axis is commanded.</summary>
         public bool HasRotationInput => Pitch != 0 || Yaw != 0 || Roll != 0;
