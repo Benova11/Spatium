@@ -139,6 +139,14 @@ namespace Spatium.Core.Flight
         /// <summary>The pilot takes over (UX §4.3): a request to disengage; the command stays as it is.</summary>
         public ControlInput DisengagedByPilot() => Requesting(FlightProgramId.None, null);
 
+        /// <summary>
+        /// This (pilot's) input carrying the request counters already sent — <paramref name="programRequests"/> and
+        /// <paramref name="trimClicks"/> — with no new request: a fresh input each frame must not look like one.
+        /// </summary>
+        public ControlInput WithRequestCounts(int programRequests, int trimClicks) =>
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, FlightProgramId.None, programRequests, null,
+                trimClicks, _shutdownTime, RequiresActiveControl, Gear);
+
         /// <summary>This input with another stage-request count (SPACE in EXEC's STAGE, UX §4.3, passes to the program).</summary>
         public ControlInput WithStageRequestCount(int stageRequestCount) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, stageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,

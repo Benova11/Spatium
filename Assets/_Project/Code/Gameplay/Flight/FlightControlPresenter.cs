@@ -9,12 +9,13 @@ namespace Spatium.Gameplay.Flight
 {
     /// <summary>
     /// Turns the player's flight intents into the active vehicle's <see cref="ControlInput"/> (a value handed to
-    /// the simulation, rules §11.1). Holds the commanded throttle, hold mode and stage count between frames.
-    /// <para>The ascent program is not flown here: engaging it writes the input with the program's
-    /// <see cref="AscentParameters"/> attached, and Core's <see cref="GuidancePhase"/> runs the guidance every fixed step
-    /// (so the result does not depend on frame rate or warp). While it flies, this presenter only reads the effective
-    /// command back for the HUD; when the program completes it disengages itself in the buffer and
-    /// <see cref="AscentCompleted"/> turns true.</para>
+    /// the simulation, rules §11.1). Holds the commanded throttle, hold mode and the request counters between frames.
+    /// <para>The flight computer's programs are not flown here: engaging one sends a counted request (with the ascent's
+    /// <see cref="AscentParameters"/>), Core's <see cref="GuidancePhase"/> engages it on the vehicle (<c>VehicleState.Program</c>)
+    /// and flies it every fixed step (so the result does not depend on frame rate or warp). While it flies, this presenter reads
+    /// the program's command back for the HUD, and every flight key goes through Core's take-over rule
+    /// (<see cref="IProgramTakeoverRules"/>): most disengage the program in the same frame and then act; SPACE in EXEC's STAGE
+    /// passes to the program as the stage it waits for, and the throttle keys in DESCENT's TERMINAL trim the descent rate.</para>
     /// </summary>
     public sealed class FlightControlPresenter : IFramePresenter, IFlightControlState, IFlightCommands, IAutopilot
     {
@@ -30,44 +31,48 @@ namespace Spatium.Gameplay.Flight
         readonly IUniverseReader _universe;
         readonly FlightControlSettings _settings;
         readonly IAscentProgramSource _program;
+        readonly IFlightComputer _computer;
+        readonly IProgramTakeoverRules _takeover;
 
         VehicleId _vehicle;
         int _stageRequests;
+        int _programRequests;
+        int _trimClicks;
+        float _lastThrottleRate;
         Vector3d _holdDirection = Vector3d.UnitZ;
-        bool _programWritten;
 
         public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings,
-            IAscentProgramSource program)
+            IAscentProgramSource program, IFlightComputer computer, IProgramTakeoverRules takeover)
         {
             _input = input;
             _buffer = buffer;
             _universe = universe;
             _settings = settings;
             _program = program;
+            _computer = computer;
+            _takeover = takeover;
         }
 
-        public bool AscentEngaged { get; private set; }
+        public bool AscentEngaged => Engaged(FlightProgramId.Ascent);
 
-        public bool AscentCompleted { get; private set; }
+        public bool AscentCompleted => _universe.TryGetVehicle(_vehicle, out IVehicleReader vehicle) && !vehicle.Program.Engaged
+                                       && vehicle.Program.Outcome == ProgramOutcome.Completed && vehicle.Program.Report.Program == FlightProgramId.Ascent;
 
-        public AscentOutcome AscentOutcome { get; private set; }
+        public ProgramOutcome Outcome => _universe.TryGetVehicle(_vehicle, out IVehicleReader vehicle) && !RequestPending(vehicle)
+            ? vehicle.Program.Outcome
+            : ProgramOutcome.None;
 
-        public void EngageAscent()
-        {
-            AscentEngaged = true;
-            AscentCompleted = false;
-            AscentOutcome = AscentOutcome.None;
-            _programWritten = false;
-        }
+        public ProgramStatus Status => _computer.Status(_vehicle);
+
+        public void EngageAscent() => Request(FlightProgramId.Ascent);
+
+        public void Engage(FlightProgramId program) => Request(program);
 
         public void Disengage()
         {
-            AscentEngaged = false;
-            _programWritten = false;
-            // Take the program off the vehicle now, so no further step flies it.
-            if (_buffer.TryRead(_vehicle, out ControlInput effective) && effective.AscentEngaged)
+            if (Engaged(FlightProgramId.None))
             {
-                _buffer.Write(_vehicle, effective.WithAscent(null));
+                Request(FlightProgramId.None);
             }
         }
 
@@ -110,26 +115,28 @@ namespace Spatium.Gameplay.Flight
 
             if (vehicle.Id != _vehicle)
             {
-                // A new active vehicle starts from its own counters (the buffer's count is per vehicle).
+                // A new active vehicle starts from its own counters (the buffer's counts are per vehicle).
                 _vehicle = vehicle.Id;
                 _stageRequests = vehicle.LastStageRequestCount;
+                _programRequests = vehicle.Program.RequestsConsumed;
+                _trimClicks = 0;
             }
 
             FlightInputFrame input = _input.Read();
+            if (RequestPending(vehicle))
+            {
+                // A request is on its way to the simulation: leave it in the buffer until a step has acted on it.
+                return;
+            }
+
             if (input.AscentToggle)
             {
-                // G: guidance on or off (UX spec §5).
-                if (AscentEngaged) Disengage(); else EngageAscent();
+                // G: the selected program on or off (UX §6.1: the default selection by context; G keeps its ascent meaning on the pad).
+                if (vehicle.Program.Engaged) Disengage(); else Request(_computer.DefaultSelection(_vehicle));
+                return;
             }
 
-            // The ascent program flies until the pilot presses any flight key: that disengages it, and the key then
-            // acts below in this same frame (a Stage press is never lost).
-            if (AscentEngaged && PilotTakesOver(input))
-            {
-                Disengage();
-            }
-
-            if (AscentEngaged && FlyAscent())
+            if (vehicle.Program.Engaged && FlyProgram(vehicle, in input))
             {
                 return;
             }
@@ -164,28 +171,31 @@ namespace Spatium.Gameplay.Flight
 
             double scale = input.FineControl ? _settings.FineControlScale : 1.0;
             _buffer.Write(_vehicle, new ControlInput(
-                ThrottleCommand, input.Pitch * scale, input.Yaw * scale, input.Roll * scale, HoldMode, _holdDirection, _stageRequests));
+                    ThrottleCommand, input.Pitch * scale, input.Yaw * scale, input.Roll * scale, HoldMode, _holdDirection, _stageRequests)
+                .WithRequestCounts(_programRequests, _trimClicks));
         }
 
-        /// <summary>Any discrete or continuous flight key (not fine control, a modifier) is the pilot taking over.</summary>
-        static bool PilotTakesOver(in FlightInputFrame input) =>
-            input.Pitch != 0 || input.Yaw != 0 || input.Roll != 0 || input.ThrottleRate != 0 || input.ThrottleFull || input.ThrottleCut
-            || input.Stage || input.StabilityToggle || input.HoldSelection >= 0;
-
         /// <summary>
-        /// One frame of the engaged program: the first frame hands it to the simulation, later ones read its effective
-        /// command back. False once the program has disengaged itself, with the program's last command kept as the pilot's:
-        /// completed when Core says so (<see cref="ControlInput.AscentOutcome"/>: orbit reached, engines stopped); otherwise the
-        /// outcome says why it let go (broke up, ascent stages spent, orbit missed) and <see cref="AscentOutcome"/> reports it.
+        /// One frame under a program: the take-over rule for every flight key; SPACE / the throttle keys passed to it where the
+        /// rule says so; else the program's command read back for the HUD. False when a key took over (the pilot flies this frame).
         /// </summary>
-        bool FlyAscent()
+        bool FlyProgram(IVehicleReader vehicle, in FlightInputFrame input)
         {
-            if (!_programWritten)
+            ProgramStatus status = _computer.Status(_vehicle);
+            FlightProgramId active = vehicle.Program.Active;
+            bool clicked = input.ThrottleRate != 0 && _lastThrottleRate == 0;
+            int trim = clicked ? System.Math.Sign(input.ThrottleRate) : 0;
+            _lastThrottleRate = input.ThrottleRate;
+            if (TakesOver(active, status.Phase, PilotInputKind.Rotation, input.Pitch != 0 || input.Yaw != 0 || input.Roll != 0)
+                || TakesOver(active, status.Phase, PilotInputKind.ThrottleRate, input.ThrottleRate != 0)
+                || TakesOver(active, status.Phase, PilotInputKind.ThrottleFull, input.ThrottleFull)
+                || TakesOver(active, status.Phase, PilotInputKind.ThrottleCut, input.ThrottleCut)
+                || TakesOver(active, status.Phase, PilotInputKind.Stage, input.Stage)
+                || TakesOver(active, status.Phase, PilotInputKind.Hold, input.StabilityToggle || input.HoldSelection >= 0))
             {
-                _buffer.Write(_vehicle, new ControlInput(ThrottleCommand, 0, 0, 0, HoldMode, _holdDirection, _stageRequests)
-                    .WithAscent(_program.Program));
-                _programWritten = true;
-                return true;
+                // Any flight key the rule does not pass on disengages the program, and acts below in this same frame.
+                Request(FlightProgramId.None);
+                return false;
             }
 
             bool read = _buffer.TryRead(_vehicle, out ControlInput effective);
@@ -194,19 +204,73 @@ namespace Spatium.Gameplay.Flight
                 ThrottleCommand = effective.Throttle;
                 HoldMode = effective.AttitudeMode;
                 _holdDirection = effective.HoldDirection;
-                _stageRequests = effective.StageRequestCount;
+                if (input.Stage)
+                {
+                    // EXEC's STAGE: the stage it waits for (it never stages by itself).
+                    _stageRequests = effective.StageRequestCount + 1;
+                    effective = effective.WithStageRequestCount(_stageRequests);
+                }
+                else
+                {
+                    _stageRequests = effective.StageRequestCount;
+                }
+
+                if (trim != 0)
+                {
+                    // DESCENT's TERMINAL: one click of descent-rate trim (+ = slower), UX §7.5.
+                    effective = effective.WithDescentRateTrim(trim);
+                    _trimClicks = effective.DescentTrimClicks;
+                }
+
+                if (input.Stage || trim != 0)
+                {
+                    _buffer.Write(_vehicle, effective);
+                }
             }
 
-            if (read && effective.AscentEngaged)
+            return true;
+        }
+
+        bool TakesOver(FlightProgramId program, ProgramPhase phase, PilotInputKind kind, bool pressed) =>
+            pressed && _takeover.Response(program, phase, kind) == TakeoverResponse.Disengage;
+
+        /// <summary>Sends a flight-computer request (engage <paramref name="program"/>, or take over for None) on the vehicle's input.</summary>
+        void Request(FlightProgramId program)
+        {
+            if (!_universe.TryGetVehicle(_vehicle, out IVehicleReader vehicle))
             {
-                return true;
+                return;
             }
 
-            AscentEngaged = false;
-            AscentOutcome = read ? effective.AscentOutcome : AscentOutcome.None;
-            AscentCompleted = AscentOutcome == AscentOutcome.Completed;
-            _programWritten = false;
-            return false;
+            _buffer.TryRead(_vehicle, out ControlInput current);
+            ControlInput baseline = current.WithRequestCounts(System.Math.Max(_programRequests, vehicle.Program.RequestsConsumed), _trimClicks);
+            ControlInput request = program == FlightProgramId.Ascent ? baseline.WithAscent(_program.Program)
+                : program == FlightProgramId.None ? baseline.DisengagedByPilot()
+                : baseline.WithProgram(program);
+            _programRequests = request.ProgramRequestCount;
+            _buffer.Write(_vehicle, request);
+        }
+
+        /// <summary>True while a sent request has not been acted on by a step yet.</summary>
+        bool RequestPending(IVehicleReader vehicle) => _programRequests > vehicle.Program.RequestsConsumed;
+
+        /// <summary>
+        /// True when <paramref name="program"/> flies the active vehicle (or <see cref="FlightProgramId.None"/>: any program), or a
+        /// request to engage it is on its way.
+        /// </summary>
+        bool Engaged(FlightProgramId program)
+        {
+            if (!_universe.TryGetVehicle(_vehicle, out IVehicleReader vehicle))
+            {
+                return false;
+            }
+
+            if (RequestPending(vehicle) && _buffer.TryRead(_vehicle, out ControlInput pending))
+            {
+                return pending.ProgramRequest != FlightProgramId.None && (program == FlightProgramId.None || pending.ProgramRequest == program);
+            }
+
+            return vehicle.Program.Engaged && (program == FlightProgramId.None || vehicle.Program.Active == program);
         }
     }
 }
