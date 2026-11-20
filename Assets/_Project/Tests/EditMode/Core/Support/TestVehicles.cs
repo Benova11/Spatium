@@ -101,5 +101,96 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new BlueprintStage(new[] { Interstage, S2Engine }),
             });
         }
+
+        // ---- LV-1, the shipping launcher ------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Part definitions mirroring the shipping LV-1 parts. <b>The home of these numbers is the part assets</b> built by
+        /// <c>EditorTools/Content/VehicleContentBuilder.cs</c>; this copy lets the headless mission fly the real vehicle and
+        /// must change with it. Kerolox at a mixture ratio of 2.36.
+        /// </summary>
+        public static PartDefinition[] Lv1Definitions()
+        {
+            const double r = 1.85, lox = 2.36 / 3.36, rp1 = 1.0 / 3.36;
+            return new[]
+            {
+                new PartDefinition("adapter_payload_3m7", "Payload adapter and avionics", Lv1AdapterDry, r, 1.2, Vector3d.Zero, Lv1Stack(1.2),
+                    new IPartModuleDefinition[] { new CommandModuleDefinition(new Vector3d(40000, 40000, 20000), 0, 10) }),
+                new PartDefinition("payload_mass_sim", "Payload mass simulator", Lv1Payload, 1.25, 4.0, Vector3d.Zero, Lv1Stack(4.0), null),
+                new PartDefinition("fairing_3m7", "Payload fairing", Lv1FairingDry, r, 9.0, Vector3d.Zero, Lv1Stack(9.0),
+                    new IPartModuleDefinition[] { new DecouplerModuleDefinition(3000, DecouplerSide.Child) }),
+                new PartDefinition("tank_3m7_l6_upper", "Upper-stage tank", 4000, r, 6.0, Vector3d.Zero, Lv1Stack(6.0),
+                    new IPartModuleDefinition[] { new TankModuleDefinition(TestParts.Lox, 100000 * lox), new TankModuleDefinition(TestParts.Rp1, 100000 * rp1) }),
+                new PartDefinition("engine_vacuum", "Vacuum engine", 550, 1.3, 4.2, Vector3d.Zero, Lv1Stack(4.2),
+                    new IPartModuleDefinition[] { Lv1Engine(930000, 348, 100, 4, 2.0, lox, rp1) }),
+                new PartDefinition("interstage_3m7", "Interstage", 1500, r, 5.0, Vector3d.Zero, Lv1Stack(5.0),
+                    new IPartModuleDefinition[] { new DecouplerModuleDefinition(60000, DecouplerSide.Child) }),
+                new PartDefinition("tank_3m7_l16", "Propellant tank 16 m", 9000, r, 16.0, Vector3d.Zero, Lv1Stack(16.0),
+                    new IPartModuleDefinition[] { new TankModuleDefinition(TestParts.Lox, 200000 * lox), new TankModuleDefinition(TestParts.Rp1, 200000 * rp1) }),
+                new PartDefinition("mount_3m7_9", "Thrust structure, nine engines", 2500, r, 2.0, Vector3d.Zero, Lv1Stack(2.0),
+                    new IPartModuleDefinition[] { new LaunchClampModuleDefinition() }),
+                new PartDefinition("engine_booster", "Booster engine", 470, 0.46, 2.8, Vector3d.Zero, Lv1Stack(2.8),
+                    new IPartModuleDefinition[] { Lv1Engine(850000, 311, 282, 5, 1.5, lox, rp1) }),
+            };
+        }
+
+        public const double Lv1AdapterDry = 1000, Lv1Payload = 13000, Lv1FairingDry = 1900;
+
+        // LV-1 blueprint instance ids (as the content builder assigns them).
+        public const int Lv1Adapter = 1, Lv1Fairing = 2, Lv1UpperTank = 3, Lv1UpperEngine = 4, Lv1Interstage = 5, Lv1Mount = 8, Lv1FirstBooster = 9, Lv1PayloadId = 18;
+
+        /// <summary>
+        /// LV-1 assembled node to node from the adapter down, as the content builder places it without art nodes (upper engine
+        /// sunk 0.3 m into the tank, boosters 0.6 m into the mount on a centre + ring-of-eight at 1.28 m). Stages: boosters
+        /// ignite · clamps release · interstage separates · upper engine ignites · fairing jettisons.
+        /// </summary>
+        public static VehicleBlueprint Lv1()
+        {
+            var parts = new List<PartPlacement>
+            {
+                TestParts.Root(Lv1Adapter, "adapter_payload_3m7"),
+                Lv1Part(Lv1Fairing, "fairing_3m7", Lv1Adapter, "stack_bottom", "stack_top", 0.6 + 4.5),
+                Lv1Part(Lv1PayloadId, "payload_mass_sim", Lv1Adapter, "stack_bottom", "stack_top", 0.6 + 2.0),
+                Lv1Part(Lv1UpperTank, "tank_3m7_l6_upper", Lv1Adapter, "stack_top", "stack_bottom", -0.6 - 3.0),
+                Lv1Part(Lv1UpperEngine, "engine_vacuum", Lv1UpperTank, "stack_top", "stack_bottom", -6.6 - 2.1 + 0.3),
+                Lv1Part(Lv1Interstage, "interstage_3m7", Lv1UpperTank, "stack_top", "stack_bottom", -6.6 - 2.5),
+                Lv1Part(6, "tank_3m7_l16", Lv1Interstage, "stack_top", "stack_bottom", -11.6 - 8.0),
+                Lv1Part(7, "tank_3m7_l16", 6, "stack_top", "stack_bottom", -27.6 - 8.0),
+                Lv1Part(Lv1Mount, "mount_3m7_9", 7, "stack_top", "stack_bottom", -43.6 - 1.0),
+            };
+
+            var boosters = new List<int>();
+            for (int i = 0; i < 9; i++)
+            {
+                double angle = (i - 1) * System.Math.PI / 4.0;
+                double x = i == 0 ? 0 : 1.28 * System.Math.Cos(angle), y = i == 0 ? 0 : 1.28 * System.Math.Sin(angle);
+                parts.Add(new PartPlacement(Lv1FirstBooster + i, "engine_booster", Lv1Mount, "stack_top", "stack_bottom",
+                    new Vector3d(x, y, -45.6 - 1.4 + 0.6), QuaternionD.Identity));
+                boosters.Add(Lv1FirstBooster + i);
+            }
+
+            return new VehicleBlueprint("LV-1", parts, new[]
+            {
+                new BlueprintStage(boosters),
+                new BlueprintStage(new[] { Lv1Mount }),
+                new BlueprintStage(new[] { Lv1Interstage }),
+                new BlueprintStage(new[] { Lv1UpperEngine }),
+                new BlueprintStage(new[] { Lv1Fairing }),
+            });
+        }
+
+        static PartPlacement Lv1Part(int id, string partId, int parent, string node, string parentNode, double z) =>
+            new PartPlacement(id, partId, parent, node, parentNode, new Vector3d(0, 0, z), QuaternionD.Identity);
+
+        static AttachNodeDefinition[] Lv1Stack(double length) => new[]
+        {
+            new AttachNodeDefinition("stack_top", new Vector3d(0, 0, 0.5 * length), Vector3d.UnitZ, 3.7),
+            new AttachNodeDefinition("stack_bottom", new Vector3d(0, 0, -0.5 * length), -Vector3d.UnitZ, 3.7),
+        };
+
+        /// <summary>LV-1 engines: 40 % minimum throttle, three restarts.</summary>
+        static EngineModuleDefinition Lv1Engine(double thrust, double ispVac, double ispSl, double gimbalDegrees, double spool, double lox, double rp1) =>
+            new EngineModuleDefinition(thrust, ispVac, ispSl, 0.4,
+                new[] { new PropellantRatio(TestParts.Lox, lox), new PropellantRatio(TestParts.Rp1, rp1) }, gimbalDegrees * MathD.DegreesToRadians, 3, spool);
     }
 }

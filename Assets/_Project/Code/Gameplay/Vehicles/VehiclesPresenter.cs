@@ -19,12 +19,15 @@ namespace Spatium.Gameplay.Vehicles
         readonly IFloatingOrigin _origin;
         readonly IVehicleViewFactory _factory;
         readonly VehicleEnvironment _environment;
+        readonly IVehicleModuleQuery _modules;
         readonly Dictionary<int, VehicleView> _views = new Dictionary<int, VehicleView>();
         readonly List<int> _stale = new List<int>();
         readonly HashSet<int> _seen = new HashSet<int>();
 
-        public VehiclesPresenter(IUniverseReader universe, ISimulationCoordinator coordinator, IFloatingOrigin origin, IVehicleViewFactory factory, VehicleEnvironment environment)
+        public VehiclesPresenter(IUniverseReader universe, ISimulationCoordinator coordinator, IFloatingOrigin origin, IVehicleViewFactory factory,
+            VehicleEnvironment environment, IVehicleModuleQuery modules)
         {
+            _modules = modules;
             _universe = universe;
             _coordinator = coordinator;
             _origin = origin;
@@ -113,20 +116,13 @@ namespace Spatium.Gameplay.Vehicles
             int firing = 0;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
-                IReadOnlyList<IPartModuleReader> modules = vehicle.Parts[i].Modules;
-                for (int m = 0; m < modules.Count; m++)
+                float level = (float)_modules.EngineLevel(vehicle.Parts[i]);
+                view.Parts[i].SetEngineLevel(level);
+                if (level > 0f)
                 {
-                    if (modules[m] is IEngineModuleReader engine)
-                    {
-                        float level = engine.Ignited && !engine.FlamedOut ? (float)engine.Throttle : 0f;
-                        view.Parts[i].SetEngineLevel(level);
-                        if (level > 0f)
-                        {
-                            totalLevel += level;
-                            nozzles += SceneSpace.ToScene(vehicle.Parts[i].Position);
-                            firing++;
-                        }
-                    }
+                    totalLevel += level;
+                    nozzles += SceneSpace.ToScene(vehicle.Parts[i].Position);
+                    firing++;
                 }
             }
 

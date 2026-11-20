@@ -43,9 +43,8 @@ namespace Spatium.Tests.EditMode.Core.Bodies
             double mu = TestBodies.EarthMu + TestBodies.MoonMu;
             double period = new KeplerOrbitMath().Period(moon.Orbit, mu);
 
-            // a = 384 400 km is the conventional mean distance, a little under the true mean semi-major axis
-            // (384 748 km), so the period lands 0.14 % short of 27.3217 d.
-            Assert.That(period, Is.EqualTo(SiderealMonth).Within(0.2).Percent);
+            // a = 384 748 km (the mean semi-major axis) with μ_E + μ_M (DE440) reproduces the sidereal month.
+            Assert.That(period / SiderealMonth - 1, Is.EqualTo(0).Within(1e-5));
 
             Vector3d start = _ephemeris.StateRelativeTo(TestBodies.Moon, TestBodies.Earth, 0).Position;
             Vector3d after = _ephemeris.StateRelativeTo(TestBodies.Moon, TestBodies.Earth, period).Position;
@@ -72,7 +71,7 @@ namespace Spatium.Tests.EditMode.Core.Bodies
             for (double t = 0; t < SiderealMonth; t += 0.25 * TestBodies.Day)
             {
                 Vector3d r = _ephemeris.StateRelativeToParent(TestBodies.Moon, t).Position;
-                Assert.That(r.Magnitude, Is.InRange(3.844e8 * (1 - 0.0549) - 1, 3.844e8 * (1 + 0.0549) + 1));
+                Assert.That(r.Magnitude, Is.InRange(TestBodies.MoonSemiMajorAxis * (1 - 0.0549) - 1, TestBodies.MoonSemiMajorAxis * (1 + 0.0549) + 1));
                 maxLatitude = System.Math.Max(maxLatitude, System.Math.Asin(r.Z / r.Magnitude));
             }
 

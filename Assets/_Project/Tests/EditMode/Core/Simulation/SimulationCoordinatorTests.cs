@@ -79,6 +79,33 @@ namespace Spatium.Tests.EditMode.Core.Simulation
         }
 
         [Test]
+        public void Fixed_step_time_stays_exact_at_the_game_epoch_over_a_million_steps()
+        {
+            // t += 0.02 against t ≈ 1e9 s rounds every step (ulp 1.2e-7 s): ~0.02 s lost over 10⁶ steps. The time is
+            // T₀ + N·h instead, exact to the last bit, and a rails jump only rebases it.
+            const int n = 1_000_000;
+            var rig = new Rig();
+            double h = rig.Settings.FixedStep;
+            rig.Universe.Time = TestBodies.GameEpoch;
+            for (int i = 0; i < n; i++)
+            {
+                rig.Coordinator.Advance(h);
+            }
+
+            Assert.That(rig.Phase.Steps, Is.EqualTo(n));
+            Assert.That(rig.Universe.Time, Is.EqualTo(TestBodies.GameEpoch + n * h).Within(1e-9));
+
+            double jumped = rig.Universe.Time + 12345.678;
+            rig.Universe.AdvanceBy(12345.678);
+            for (int i = 0; i < n; i++)
+            {
+                rig.Universe.AdvanceFixedStep(h);
+            }
+
+            Assert.That(rig.Universe.Time, Is.EqualTo(jumped + n * h).Within(1e-9));
+        }
+
+        [Test]
         public void Steps_per_frame_are_capped_and_the_excess_is_dropped_not_queued()
         {
             var rig = new Rig();

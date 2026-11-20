@@ -6,7 +6,7 @@ namespace Spatium.Core.Flight
 {
     /// <summary>
     /// First phase of a step: turns each vehicle's latest <see cref="ControlInput"/> into actuator commands — throttle,
-    /// staging (one stage per new request), and a torque demand (pilot rotation input, else the attitude mode's hold)
+    /// staging (one stage per step while a request is pending, see <see cref="StageRequests"/>), and a torque demand (pilot rotation input, else the attitude mode's hold)
     /// shared over wheels and gimbals. A vehicle with no input written gets <c>default</c> input (throttle 0, Free).
     /// </summary>
     public sealed class ControlPhase : ISimulationPhase
@@ -52,10 +52,15 @@ namespace Spatium.Core.Flight
                 VehicleCommands commands = vehicle.Commands;
                 commands.Throttle = MathD.Clamp01(input.Throttle);
 
-                if (input.StageRequestCount > commands.LastStageRequestCount)
+                if (StageRequests.IsPending(in input, vehicle))
                 {
+                    // Counted before activating, so a separation inside the activation hands the consumed count to the
+                    // new piece; taken back if nothing fired.
                     commands.LastStageRequestCount++;
-                    _staging.ActivateNextStage(universe, vehicle);
+                    if (!_staging.ActivateNextStage(universe, vehicle))
+                    {
+                        commands.LastStageRequestCount--;
+                    }
                 }
 
                 if (input.AttitudeMode != commands.AttitudeMode || input.HasRotationInput)

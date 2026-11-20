@@ -102,8 +102,7 @@ namespace Spatium.Core.Simulation
 
                 var context = new StepContext(_universe.Time, dt, _universe.StepCount);
                 _rails.Jump(_universe, in context);
-                _universe.Time += dt;
-                _universe.StepCount++;
+                _universe.AdvanceBy(dt);
                 remaining -= dt;
                 jumps++;
 
@@ -134,8 +133,7 @@ namespace Spatium.Core.Simulation
                 _phases[p].Step(_universe, in context);
             }
 
-            _universe.Time += dt;
-            _universe.StepCount++;
+            _universe.AdvanceFixedStep(dt);
         }
 
         double StepLength()

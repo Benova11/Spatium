@@ -76,6 +76,9 @@ namespace Spatium.Core.Vehicles
                 Stages = new List<int[]>(vehicle.Stages),
                 CurrentStage = vehicle.CurrentStage,
             };
+            // One stage counter: the piece keeps the consumed request count, so a controller never replays old requests on
+            // it. Its other commands start fresh (no controller yet: throttle 0, so its engines shut down).
+            other.Commands.LastStageRequestCount = vehicle.Commands.LastStageRequestCount;
             vehicle.Parts = kept;
             vehicle.InvalidatePartSet();
 
@@ -88,8 +91,8 @@ namespace Spatium.Core.Vehicles
             ApplyImpulse(childSide, point, axis * ejectionImpulse);
             ApplyImpulse(parentSide, point, axis * -ejectionImpulse);
 
-            vehicle.PreviousReferencePosition = vehicle.ReferencePosition;
-            other.PreviousReferencePosition = other.ReferencePosition;
+            vehicle.PreviousReferencePosition = vehicle.ReferencePositionFor(_mass.Get(vehicle));
+            other.PreviousReferencePosition = other.ReferencePositionFor(_mass.Get(other));
             other.PreviousAttitude = attitude;
 
             universe.Vehicles.Add(other);

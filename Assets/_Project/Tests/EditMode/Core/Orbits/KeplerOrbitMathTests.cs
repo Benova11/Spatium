@@ -253,5 +253,24 @@ namespace Spatium.Tests.EditMode.Core.Orbits
             double f = _math.EccentricAnomalyFromMean(1.0e4, 1.05);
             Assert.That(1.05 * System.Math.Sinh(f) - f, Is.EqualTo(1.0e4).Within(1e-10).Percent);
         }
+
+        [TestCase(1.0 - 1e-9)]
+        [TestCase(1.0 + 1e-9)]
+        [TestCase(1.0)]
+        public void Near_parabolic_elements_round_trip_and_propagate_without_NaN(double eccentricity)
+        {
+            // Periapsis 7000 km, speed √(μ(1+e)/r_p): a ≈ ∓3.5e15 m (∞ at e = 1, which the elements floor to |e² − 1| = 2e-10).
+            const double rp = 7.0e6;
+            StateVector peri = AtPeriapsis(rp, eccentricity, 0.4);
+            StateVector before = _math.Propagate(peri, Mu, -2000);     // on the way in
+            OrbitalElements elements = _math.ElementsFromState(before, Mu, 100.0);
+
+            Assert.That(double.IsNaN(elements.SemiMajorAxis) || double.IsInfinity(elements.SemiMajorAxis), Is.False, "finite a");
+            Assert.That(_math.PeriapsisRadius(elements), Is.EqualTo(rp).Within(1e-4).Percent, "periapsis kept to 1e-6 (a(1 − e) loses digits as e → 1)");
+
+            AssertStateClose(before, _math.StateFromElements(elements, Mu, 100.0), 1e-6);
+            AssertStateClose(peri, _math.StateFromElements(elements, Mu, 2100.0), 1e-6);
+            AssertStateClose(_math.Propagate(before, Mu, 9000), _math.StateFromElements(elements, Mu, 9100.0), 1e-6);
+        }
     }
 }

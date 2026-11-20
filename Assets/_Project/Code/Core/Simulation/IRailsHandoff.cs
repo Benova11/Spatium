@@ -14,8 +14,9 @@ namespace Spatium.Core.Simulation
     /// ground of an airless body); and, only to go <i>onto</i> rails, a pointing hold (any mode with a target) is within
     /// <see cref="RailsSettings.AttitudeTolerance"/> of its target and turning slower than
     /// <see cref="RailsSettings.AngularRateTolerance"/>. Once on rails the attitude hold is not tracked (simplification):
-    /// the vehicle keeps its body-frame angular velocity and rotates kinematically at that constant rate (inertially fixed
-    /// when at rest) — exact for a spin about a principal axis, an approximation for a general tumble. A held vehicle
+    /// the vehicle turns torque-free — Euler's equations with zero torque, integrated over the coast
+    /// (<see cref="IReferenceFrameHandoff.Coast"/>) — so a tumbling body (debris, which has no target and may go on rails
+    /// at any rate) keeps its inertial angular momentum and rotational energy; at rest it stays inertially fixed. A held vehicle
     /// (pad, landed) is on rails while no engine fires; its situation is not changed here.
     /// </para>
     /// </summary>

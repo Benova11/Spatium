@@ -78,5 +78,41 @@ namespace Spatium.Tests.EditMode.Core.Simulation
             TestContext.WriteLine($"spent stage destroyed at t = {sim.Events.Destroyed[0].Time:F1} s at {sim.Events.Destroyed[0].ImpactSpeed:F0} m/s; " +
                                   $"upper stage at {readout.Local.Altitude / 1000:F0} km, {upper.Situation}");
         }
+
+        [Test]
+        public void A_slowly_tumbling_asymmetric_vehicle_keeps_its_angular_momentum_on_rails()
+        {
+            // Two cylinders, the lower turned on its side: three different principal moments. Spun at 0.007 rad/s about a
+            // non-principal axis (below the 0.01 rad/s rails tolerance, so even a pointing vehicle could go on rails like this)
+            // and warped one orbit. Torque-free motion keeps L = R·I·ω inertially and ½ω·Iω; a constant body-rate turn would
+            // swing L around a cone (here by ~|I ω × ω|-sized amounts, tens of per cent).
+            TestSimulation sim = TestSimulation.Earth();
+            double r = TestBodies.EarthRadius + 400000;
+            var blueprint = new VehicleBlueprint("Turned", new[]
+            {
+                TestParts.Root(0, "cyl-a"),
+                new PartPlacement(1, "cyl-b", 0, "top", "bottom", new Vector3d(0, 0, -3), QuaternionD.AxisAngle(Vector3d.UnitX, System.Math.PI / 2)),
+            }, new BlueprintStage[0]);
+            var omega = new Vector3d(0.004, 0.003, 0.0045);
+            VehicleState vehicle = sim.Factory.Create(blueprint, new VehiclePlacement(TestBodies.Earth,
+                new StateVector(new Vector3d(r, 0, 0), new Vector3d(0, System.Math.Sqrt(TestBodies.EarthMu / r), 0)), QuaternionD.Identity, omega, Situation.Coasting));
+
+            Matrix3d inertia = sim.Mass.Get(vehicle).Inertia;
+            Vector3d l0 = vehicle.Attitude.Rotate(inertia * vehicle.AngularVelocity);
+            double e0 = 0.5 * Vector3d.Dot(vehicle.AngularVelocity, inertia * vehicle.AngularVelocity);
+
+            sim.Clock.RequestWarpRate(1000);
+            while (sim.Universe.Time < 5500)
+            {
+                sim.Coordinator.Advance(1.0 / 60.0);
+            }
+
+            Assert.That(vehicle.Situation, Is.EqualTo(Situation.Coasting));
+            Vector3d l1 = vehicle.Attitude.Rotate(inertia * vehicle.AngularVelocity);
+            double e1 = 0.5 * Vector3d.Dot(vehicle.AngularVelocity, inertia * vehicle.AngularVelocity);
+            TestContext.WriteLine($"|ΔL|/|L| {Vector3d.Distance(l1, l0) / l0.Magnitude:E2}, ΔE/E {(e1 - e0) / e0:E2}, ω {vehicle.AngularVelocity}");
+            Assert.That(Vector3d.Distance(l1, l0) / l0.Magnitude, Is.LessThan(1e-6), "inertial angular momentum kept");
+            Assert.That(System.Math.Abs(e1 - e0) / e0, Is.LessThan(1e-6), "rotational energy kept");
+        }
     }
 }

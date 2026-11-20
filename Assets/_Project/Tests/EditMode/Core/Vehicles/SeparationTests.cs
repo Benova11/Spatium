@@ -65,8 +65,8 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
 
             double mUpper = TestParts.PodMass + TestParts.TankS2Dry + TestParts.TankS2Lox + TestParts.TankS2Rp1 + TestParts.EngineS2Dry;
             double mLower = TestParts.DecouplerDry + TestParts.TankS1Dry + TestParts.TankS1Lox + TestParts.TankS1Rp1 + TestParts.EngineS1Dry + TestParts.ClampDry;
-            Assert.That(upper.Mass, Is.EqualTo(mUpper).Within(1e-9));
-            Assert.That(lower.Mass, Is.EqualTo(mLower).Within(1e-9));
+            Assert.That(sim.Mass.Get(upper).Mass, Is.EqualTo(mUpper).Within(1e-9));
+            Assert.That(sim.Mass.Get(lower).Mass, Is.EqualTo(mLower).Within(1e-9));
 
             // J (1/m_a + 1/m_b), the lower stage pushed down the stack (−Z), the upper up; no spin from an on-axis push.
             Vector3d relative = lower.Velocity - upper.Velocity;

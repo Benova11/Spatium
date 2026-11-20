@@ -16,10 +16,24 @@ namespace Spatium.Core.Orbits
 
         const int MaxIterations = 200;
 
+        /// <summary>
+        /// Within this of e = 1 a conic is near-parabolic: states are built from periapsis by universal-variable propagation
+        /// (the anomaly route divides by |1 − e|).
+        /// </summary>
+        const double NearParabolic = 1e-6;
+
+        /// <summary>
+        /// The closest to a parabola elements get: |e² − 1| is kept at least 2× this, on the hyperbolic side for an exact
+        /// parabola, so a stays finite (|a| ≤ p / 2e-10). The energy this changes is ~1e-10 of μ/p.
+        /// </summary>
+        const double ParabolicFloor = 1e-10;
+
         public OrbitalElements ElementsFromState(StateVector state, double mu, double time)
         {
             Describe(state, mu, out double a, out double e, out double i, out double raan, out double argP, out double nu);
-            double meanAnomaly = MeanAnomalyFromTrue(nu, e);
+            double meanAnomaly = System.Math.Abs(e - 1.0) < NearParabolic
+                ? TimeSincePeriapsis(state, mu, a, e) * System.Math.Sqrt(mu / System.Math.Abs(a * a * a))
+                : MeanAnomalyFromTrue(nu, e);
             return new OrbitalElements(a, e, i, raan, argP, meanAnomaly, time);
         }
 
@@ -27,7 +41,18 @@ namespace Spatium.Core.Orbits
         {
             double a = elements.SemiMajorAxis;
             double e = elements.Eccentricity;
+            if (double.IsInfinity(a) || double.IsNaN(a) || a == 0)
+            {
+                throw new System.ArgumentOutOfRangeException(nameof(elements), "Elements need a finite, non-zero semi-major axis (an exact parabola cannot be expressed; see OrbitalElements).");
+            }
+
+            if (System.Math.Abs(e - 1.0) < NearParabolic)
+            {
+                return NearParabolicState(elements, mu, elements.MeanAnomalyAtEpoch / MeanMotion(elements, mu) + (time - elements.Epoch));
+            }
+
             double meanAnomaly = MeanAnomalyAt(elements, mu, time);
+
             double anomaly = EccentricAnomalyFromMean(meanAnomaly, e);
 
             double x, y, vx, vy;
@@ -134,6 +159,45 @@ namespace Spatium.Core.Orbits
             double fDot = sqrtMu / (r * r0) * chi * (z * s - 1.0);
             double gDot = 1.0 - chi2 / r * c;
             return new StateVector(rVec, r0Vec * fDot + v0Vec * gDot);
+        }
+
+        /// <summary>The state <paramref name="sincePeriapsis"/> s after periapsis, by propagating the periapsis state (any conic).</summary>
+        StateVector NearParabolicState(OrbitalElements elements, double mu, double sincePeriapsis)
+        {
+            double e = elements.Eccentricity;
+            double p = elements.SemiMajorAxis * (1.0 - e) * (1.0 + e);
+            double rp = p / (1.0 + e);
+            double vp = System.Math.Sqrt(mu * p) / rp;
+            PerifocalAxes(elements, out Vector3d axisP, out Vector3d axisQ);
+            return Propagate(new StateVector(axisP * rp, axisQ * vp), mu, sincePeriapsis);
+        }
+
+        /// <summary>
+        /// Signed time since periapsis by universal variables from periapsis (σ₀ = 0): χ²C(αχ²)(1 − αr_p) = r − r_p with
+        /// sign(χ) = sign(r·v), then √μ·t = (1 − αr_p)χ³S + r_p·χ. Well conditioned at any e, unlike the anomaly route near 1.
+        /// </summary>
+        static double TimeSincePeriapsis(StateVector state, double mu, double a, double e)
+        {
+            double r = state.Position.Magnitude;
+            double p = Vector3d.Cross(state.Position, state.Velocity).SqrMagnitude / mu;
+            double rp = p / (1.0 + e);
+            double alpha = 1.0 / a;
+            double k = 1.0 - alpha * rp;
+            double sign = Vector3d.Dot(state.Position, state.Velocity) < 0 ? -1.0 : 1.0;
+            double chi = sign * System.Math.Sqrt(2.0 * System.Math.Max(0.0, r - rp) / k);
+            for (int i = 0; i < 20; i++)
+            {
+                double next = sign * System.Math.Sqrt(System.Math.Max(0.0, r - rp) / (k * StumpffFunctions.C(alpha * chi * chi)));
+                bool converged = System.Math.Abs(next - chi) <= 1e-15 * System.Math.Abs(next);
+                chi = next;
+                if (converged)
+                {
+                    break;
+                }
+            }
+
+            double z = alpha * chi * chi;
+            return (k * chi * chi * chi * StumpffFunctions.S(z) + rp * chi) / System.Math.Sqrt(mu);
         }
 
         public double SpecificEnergy(StateVector state, double mu) =>
@@ -264,7 +328,7 @@ namespace Spatium.Core.Orbits
 
             if (e < 1.0)
             {
-                dt = MathD.WrapTwoPi(deltaM) / n;
+                dt = RefineTimeToRadius(state, mu, radius, MathD.WrapTwoPi(deltaM) / n);
                 return true;
             }
 
@@ -273,8 +337,31 @@ namespace Spatium.Core.Orbits
                 return false;
             }
 
-            dt = deltaM / n;
+            dt = RefineTimeToRadius(state, mu, radius, deltaM / n);
             return true;
+        }
+
+        /// <summary>
+        /// Newton on r(t) − radius from the anomaly-based estimate (two steps at most). Near-radial and near-parabolic
+        /// conics lose digits in the anomaly route (p → 0, e → 1); the propagated radius does not.
+        /// </summary>
+        double RefineTimeToRadius(StateVector state, double mu, double radius, double dt)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                StateVector there = Propagate(state, mu, dt);
+                double r = there.Position.Magnitude;
+                double rate = Vector3d.Dot(there.Position, there.Velocity) / r;
+                double correction = (radius - r) / rate;
+                if (!(System.Math.Abs(rate) > 0) || double.IsNaN(correction) || System.Math.Abs(correction) > 1e-3 * System.Math.Max(1.0, System.Math.Abs(dt)))
+                {
+                    break;
+                }
+
+                dt += correction;
+            }
+
+            return dt;
         }
 
         public Vector3d PositionAtTrueAnomaly(OrbitalElements elements, double trueAnomaly)
@@ -317,6 +404,16 @@ namespace Spatium.Core.Orbits
             Vector3d eVec = (r * (v2 - mu / rMag) - v * Vector3d.Dot(r, v)) / mu;
             e = eVec.Magnitude;
 
+            // Near a parabola keep a finite and (a, e) consistent with p = h²/μ: e² − 1 = −p/a, |e² − 1| ≥ 2·floor.
+            double p = hMag * hMag / mu;
+            double x = -p / a;
+            if (!(System.Math.Abs(x) >= 2.0 * ParabolicFloor))
+            {
+                x = x < 0 ? -2.0 * ParabolicFloor : 2.0 * ParabolicFloor;
+                a = -p / x;
+                e = System.Math.Sqrt(1.0 + x);
+            }
+
             inclination = System.Math.Atan2(System.Math.Sqrt(h.X * h.X + h.Y * h.Y), h.Z);
 
             var node = new Vector3d(-h.Y, h.X, 0.0); // ẑ × h
@@ -342,7 +439,7 @@ namespace Spatium.Core.Orbits
             }
             else
             {
-                eHat = eVec / e;
+                eHat = eVec / eVec.Magnitude;
                 argP = MathD.WrapTwoPi(System.Math.Atan2(Vector3d.Dot(hHat, Vector3d.Cross(nodeHat, eHat)), Vector3d.Dot(nodeHat, eHat)));
             }
 

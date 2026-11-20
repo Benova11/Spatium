@@ -12,12 +12,14 @@ namespace Spatium.Core.Vehicles
     {
         readonly IPartCatalog _parts;
         readonly ISeparationService _separation;
+        readonly IVehicleModuleQuery _modules;
         readonly ISimulationEventSink _events;
 
-        public StagingService(IPartCatalog parts, ISeparationService separation, ISimulationEventSink events)
+        public StagingService(IPartCatalog parts, ISeparationService separation, IVehicleModuleQuery modules, ISimulationEventSink events)
         {
             _parts = parts;
             _separation = separation;
+            _modules = modules;
             _events = events;
         }
 
@@ -59,7 +61,7 @@ namespace Spatium.Core.Vehicles
                 }
             }
 
-            if (vehicle.Situation == Situation.Prelaunch && !IsClamped(vehicle))
+            if (vehicle.Situation == Situation.Prelaunch && !_modules.IsClamped(vehicle.Parts))
             {
                 vehicle.Situation = Situation.Flying;
                 _events.Publish(new SituationChanged(universe.Time, vehicle.Id, Situation.Prelaunch, Situation.Flying));
@@ -80,8 +82,7 @@ namespace Spatium.Core.Vehicles
                 return;
             }
 
-            bool restartsLeft = engine.Ignitions == 0 || definition.Restarts < 0 || engine.Ignitions <= definition.Restarts;
-            if (!restartsLeft)
+            if (!definition.AllowsIgnition(engine.Ignitions))
             {
                 return;
             }
@@ -159,23 +160,6 @@ namespace Spatium.Core.Vehicles
             }
 
             return null;
-        }
-
-        bool IsClamped(VehicleState vehicle)
-        {
-            for (int i = 0; i < vehicle.Parts.Count; i++)
-            {
-                List<IPartModuleState> modules = vehicle.Parts[i].Modules;
-                for (int m = 0; m < modules.Count; m++)
-                {
-                    if (modules[m] is LaunchClampModuleState clamp && !clamp.Released)
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
         }
 
         static bool Contains(int[] ids, int id)

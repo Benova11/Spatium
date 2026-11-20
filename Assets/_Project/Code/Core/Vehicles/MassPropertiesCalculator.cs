@@ -3,9 +3,11 @@ using Spatium.Core.Math;
 namespace Spatium.Core.Vehicles
 {
     /// <summary>
-    /// Mass model v0: each part's dry mass is a solid cylinder (its bounding cylinder, axis = part +Z) centred on the
-    /// part's centre of mass; each part's resources are a point mass at that same centre of mass. Inertia is summed
-    /// about the vehicle's centre of mass by the parallel-axis theorem, in the vehicle frame.
+    /// Mass model v1: each part's dry mass is a solid cylinder (its bounding cylinder, axis = part +Z) centred on the
+    /// part's centre of mass. Its resources are settled aft (thrust is along +Z): a solid cylinder of the part's radius
+    /// filling the aft fraction f = amount / capacity of the part's length L — centroid at z = −L/2 + fL/2 from the part
+    /// origin, I_transverse = m(3r² + (fL)²)/12, I_axial = m r²/2. Inertia is summed about the vehicle's centre of mass
+    /// by the parallel-axis theorem, in the vehicle frame.
     /// </summary>
     public sealed class MassPropertiesCalculator : IMassProperties
     {
@@ -23,10 +25,13 @@ namespace Spatium.Core.Vehicles
             {
                 cache.Value = Compute(vehicle);
                 cache.Valid = true;
+                cache.HasValue = true;
             }
 
             return cache.Value;
         }
+
+        public MassProperties AsBuilt(VehicleState vehicle) => vehicle.MassCache.HasValue ? vehicle.MassCache.Value : Get(vehicle);
 
         MassProperties Compute(VehicleState vehicle)
         {
@@ -36,9 +41,9 @@ namespace Spatium.Core.Vehicles
             {
                 PartState part = vehicle.Parts[i];
                 PartDefinition definition = _parts.Get(part.DefinitionId);
-                double m = definition.DryMass + ResourceMass(part);
-                total += m;
-                moment += PartCentreOfMass(part, definition) * m;
+                double resource = Resources(part, definition, out double fill);
+                total += definition.DryMass + resource;
+                moment += PartCentreOfMass(part, definition) * definition.DryMass + PropellantCentre(part, definition, fill) * resource;
             }
 
             Vector3d com = moment / total;
@@ -47,34 +52,52 @@ namespace Spatium.Core.Vehicles
             {
                 PartState part = vehicle.Parts[i];
                 PartDefinition definition = _parts.Get(part.DefinitionId);
-                double dry = definition.DryMass;
                 double r2 = definition.Radius * definition.Radius;
-                double l2 = definition.Length * definition.Length;
-                double axial = 0.5 * dry * r2;
-                double transverse = dry * (3 * r2 + l2) / 12.0;
-                Matrix3d own = Matrix3d.Diagonal(transverse, transverse, axial).Rotated(part.Rotation);
-                double m = dry + ResourceMass(part);
-                inertia = inertia + own + Matrix3d.ParallelAxis(m, PartCentreOfMass(part, definition) - com);
+                double dry = definition.DryMass;
+                inertia = inertia + Cylinder(dry, r2, definition.Length, part.Rotation)
+                                  + Matrix3d.ParallelAxis(dry, PartCentreOfMass(part, definition) - com);
+
+                double resource = Resources(part, definition, out double fill);
+                if (resource > 0)
+                {
+                    inertia = inertia + Cylinder(resource, r2, fill * definition.Length, part.Rotation)
+                                      + Matrix3d.ParallelAxis(resource, PropellantCentre(part, definition, fill) - com);
+                }
             }
 
             return new MassProperties(total, com, inertia);
         }
 
+        /// <summary>A solid cylinder's inertia about its own centre (axis = part +Z), in the vehicle frame.</summary>
+        static Matrix3d Cylinder(double mass, double radiusSquared, double length, QuaternionD rotation)
+        {
+            double axial = 0.5 * mass * radiusSquared;
+            double transverse = mass * (3 * radiusSquared + length * length) / 12.0;
+            return Matrix3d.Diagonal(transverse, transverse, axial).Rotated(rotation);
+        }
+
+        /// <summary>The settled propellant's centroid: the middle of the aft fraction <paramref name="fill"/> of the part, vehicle frame.</summary>
+        static Vector3d PropellantCentre(PartState part, PartDefinition definition, double fill) =>
+            part.Position + part.Rotation.Rotate(new Vector3d(0, 0, 0.5 * definition.Length * (fill - 1.0)));
+
         static Vector3d PartCentreOfMass(PartState part, PartDefinition definition) =>
             part.Position + part.Rotation.Rotate(definition.CentreOfMassOffset);
 
-        static double ResourceMass(PartState part)
+        /// <summary>The part's resource mass, kg, and the fraction of its tank capacity it fills (0 with no tanks).</summary>
+        static double Resources(PartState part, PartDefinition definition, out double fill)
         {
-            double sum = 0;
+            double amount = 0, capacity = 0;
             for (int m = 0; m < part.Modules.Count; m++)
             {
-                if (part.Modules[m] is TankModuleState tank)
+                if (part.Modules[m] is TankModuleState tank && definition.Modules[m] is TankModuleDefinition tankDefinition)
                 {
-                    sum += tank.Amount;
+                    amount += tank.Amount;
+                    capacity += tankDefinition.Capacity;
                 }
             }
 
-            return sum;
+            fill = capacity > 0 ? MathD.Clamp01(amount / capacity) : 0;
+            return amount;
         }
     }
 }

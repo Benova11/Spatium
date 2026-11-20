@@ -30,12 +30,15 @@ namespace Spatium.Core.Contact
         public void Hold(VehicleState vehicle, in StepContext context)
         {
             BodyId body = vehicle.ReferenceBody;
+            // The step-start pose; the reference point uses the centre of mass that state was built on.
+            Vector3d startReference = vehicle.ReferencePositionFor(_mass.AsBuilt(vehicle));
+            vehicle.PreviousReferencePosition = startReference;
+            vehicle.PreviousAttitude = vehicle.Attitude;
             SurfaceAnchor anchor = vehicle.SurfaceAnchor;
             if (!anchor.IsSet)
             {
-                // Captured from the step-start state; the reference point uses the centre of mass that state was built on.
                 QuaternionD toBodyFixed = _frames.BodyFixedToInertial(body, context.Time).Inverse;
-                anchor = new SurfaceAnchor(toBodyFixed.Rotate(vehicle.ReferencePosition), (toBodyFixed * vehicle.Attitude).Normalized);
+                anchor = new SurfaceAnchor(toBodyFixed.Rotate(startReference), (toBodyFixed * vehicle.Attitude).Normalized);
                 vehicle.SurfaceAnchor = anchor;
             }
 

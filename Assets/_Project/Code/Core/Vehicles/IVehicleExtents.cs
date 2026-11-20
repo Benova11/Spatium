@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Spatium.Core.Math;
 
 namespace Spatium.Core.Vehicles
@@ -9,7 +10,7 @@ namespace Spatium.Core.Vehicles
     public interface IVehicleExtents
     {
         /// <summary>min over every part's bounding cylinder of x·<paramref name="up"/> (vehicle frame; <paramref name="up"/> is a unit vector), m.</summary>
-        double LowestPoint(IVehicleReader vehicle, Vector3d up);
+        double LowestPoint(IReadOnlyList<IPartReader> parts, Vector3d up);
 
         /// <summary>The same for a blueprint not yet built.</summary>
         double LowestPoint(VehicleBlueprint blueprint, Vector3d up);

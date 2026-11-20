@@ -3,8 +3,8 @@ using Spatium.Core.Orbits;
 
 namespace Spatium.Core.Prediction
 {
-    /// <summary>One conic arc of a predicted trajectory about one body (immutable).</summary>
-    public sealed class TrajectoryPatch
+    /// <summary>One conic arc of a predicted trajectory about one body (an immutable value).</summary>
+    public readonly struct TrajectoryPatch
     {
         public TrajectoryPatch(
             BodyId body,

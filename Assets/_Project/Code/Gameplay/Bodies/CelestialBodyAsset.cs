@@ -28,7 +28,9 @@ namespace Spatium.Gameplay.Bodies
         [SerializeField] double _poleY;
         [SerializeField] double _poleZ = 1.0;
 
-        [Header("Orbit about the parent (mean elements at J2000)")]
+        [Header("Orbit about the parent (mean elements at their epoch)")]
+        [Tooltip("Epoch of the elements (and of the mean anomaly), s after J2000. 0 = J2000.")]
+        [SerializeField] double _elementsEpoch;
         [SerializeField] double _semiMajorAxis;
         [SerializeField] double _eccentricity;
         [SerializeField] double _inclinationDegrees;
@@ -62,6 +64,7 @@ namespace Spatium.Gameplay.Bodies
         public double LongitudeOfAscendingNodeDegrees => _longitudeOfAscendingNodeDegrees;
         public double ArgumentOfPeriapsisDegrees => _argumentOfPeriapsisDegrees;
         public double MeanAnomalyAtEpochDegrees => _meanAnomalyAtEpochDegrees;
+        public double ElementsEpoch => _elementsEpoch;
         public SkyPlanetProfile SkyProfile => _skyProfile;
         public Color MapColour => _mapColour;
         public Texture2D MapTexture => _mapTexture;

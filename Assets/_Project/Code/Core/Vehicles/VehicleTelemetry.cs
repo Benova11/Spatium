@@ -4,8 +4,10 @@ using Spatium.Core.Simulation;
 namespace Spatium.Core.Vehicles
 {
     /// <summary>
-    /// Computes <see cref="VehicleTelemetrySnapshot"/>s from the live state, allocation-free. Stage Δv and burn time
-    /// consider the engines running now, at full throttle, with vacuum Isp, on the propellant in their sections.
+    /// Computes <see cref="VehicleTelemetrySnapshot"/>s from the live state, allocation-free once warm. Stage Δv and burn
+    /// time consider the engines running now (<see cref="IVehicleModuleQuery.IsIgnited"/>), at full throttle, with vacuum
+    /// Isp, on the propellant in their sections. The running engines' demand is gathered per (section, resource) pool in
+    /// one pass over the parts, so a call is O(parts) — guidance and the HUD call it every frame.
     /// </summary>
     public sealed class VehicleTelemetry : IVehicleTelemetry
     {
@@ -14,14 +16,28 @@ namespace Spatium.Core.Vehicles
         readonly IMassProperties _mass;
         readonly IVehicleTopology _topology;
         readonly IPropellantSource _propellant;
+        readonly IVehicleModuleQuery _modules;
 
-        public VehicleTelemetry(UniverseState universe, IPartCatalog parts, IMassProperties mass, IVehicleTopology topology, IPropellantSource propellant)
+        // Demand pools, one per (section, resource) the running engines draw on; grown on demand and reused.
+        int[] _poolSection = new int[8];
+        ResourceId[] _poolResource = new ResourceId[8];
+        double[] _poolDemand = new double[8];
+        int _pools;
+
+        public VehicleTelemetry(
+            UniverseState universe,
+            IPartCatalog parts,
+            IMassProperties mass,
+            IVehicleTopology topology,
+            IPropellantSource propellant,
+            IVehicleModuleQuery modules)
         {
             _universe = universe;
             _parts = parts;
             _mass = mass;
             _topology = topology;
             _propellant = propellant;
+            _modules = modules;
         }
 
         public bool TryGet(VehicleId id, out VehicleTelemetrySnapshot telemetry)
@@ -36,20 +52,31 @@ namespace Spatium.Core.Vehicles
             double thrust = 0;
             double fullThrust = 0;
             double fullMassFlow = 0;
+            int[] sections = _topology.Get(vehicle).Section;
+            _pools = 0;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
                 PartState part = vehicle.Parts[i];
                 PartDefinition definition = _parts.Get(part.DefinitionId);
                 for (int m = 0; m < definition.Modules.Count; m++)
                 {
-                    if (definition.Modules[m] is EngineModuleDefinition engine && part.Modules[m] is EngineModuleState state)
+                    if (!(definition.Modules[m] is EngineModuleDefinition engine) || !(part.Modules[m] is EngineModuleState state))
                     {
-                        thrust += state.CurrentThrust;
-                        if (state.Ignited)
-                        {
-                            fullThrust += engine.VacuumThrust;
-                            fullMassFlow += MassFlow(engine);
-                        }
+                        continue;
+                    }
+
+                    thrust += state.CurrentThrust;
+                    if (!_modules.IsIgnited(state))
+                    {
+                        continue;
+                    }
+
+                    double flow = EnginePerformance.MassFlow(engine, 1);
+                    fullThrust += engine.VacuumThrust;
+                    fullMassFlow += flow;
+                    for (int p = 0; p < engine.Propellants.Count; p++)
+                    {
+                        AddDemand(sections[i], engine.Propellants[p].Resource, flow * engine.Propellants[p].MassFraction);
                     }
                 }
             }
@@ -65,41 +92,22 @@ namespace Spatium.Core.Vehicles
                 deltaV = burned < mass ? exhaustVelocity * System.Math.Log(mass / (mass - burned)) : double.PositiveInfinity;
             }
 
-            telemetry = new VehicleTelemetrySnapshot(mass, thrust, fullThrust, gravity, twr, vehicle.ProperAcceleration.Magnitude, deltaV, burnTime);
+            telemetry = new VehicleTelemetrySnapshot(mass, thrust, fullThrust, gravity, twr, vehicle.ProperAcceleration.Magnitude, deltaV, burnTime, fullMassFlow);
             return true;
         }
 
-        static double MassFlow(EngineModuleDefinition engine) => EnginePerformance.MassFlow(engine, 1);
-
-        /// <summary>Shortest time, at full throttle, until a propellant demanded by the running engines runs out.</summary>
+        /// <summary>Shortest time, at full throttle, until a pool the running engines draw on runs dry.</summary>
         double BurnTime(VehicleState vehicle)
         {
-            int[] sections = _topology.Get(vehicle).Section;
             double best = double.PositiveInfinity;
-            for (int i = 0; i < vehicle.Parts.Count; i++)
+            for (int k = 0; k < _pools; k++)
             {
-                PartState part = vehicle.Parts[i];
-                PartDefinition definition = _parts.Get(part.DefinitionId);
-                for (int m = 0; m < definition.Modules.Count; m++)
+                if (_poolDemand[k] > 0)
                 {
-                    if (!(definition.Modules[m] is EngineModuleDefinition engine) || !(part.Modules[m] is EngineModuleState state) || !state.Ignited)
+                    double time = _propellant.Available(vehicle, _poolSection[k], _poolResource[k]) / _poolDemand[k];
+                    if (time < best)
                     {
-                        continue;
-                    }
-
-                    // Per engine and propellant: the section's supply over every running engine's demand on that section.
-                    for (int p = 0; p < engine.Propellants.Count; p++)
-                    {
-                        ResourceId resource = engine.Propellants[p].Resource;
-                        double demand = SectionDemand(vehicle, sections, sections[i], resource);
-                        if (demand > 0)
-                        {
-                            double time = _propellant.Available(vehicle, sections[i], resource) / demand;
-                            if (time < best)
-                            {
-                                best = time;
-                            }
-                        }
+                        best = time;
                     }
                 }
             }
@@ -107,34 +115,28 @@ namespace Spatium.Core.Vehicles
             return double.IsPositiveInfinity(best) ? 0 : best;
         }
 
-        double SectionDemand(VehicleState vehicle, int[] sections, int section, ResourceId resource)
+        void AddDemand(int section, ResourceId resource, double demand)
         {
-            double demand = 0;
-            for (int i = 0; i < vehicle.Parts.Count; i++)
+            for (int k = 0; k < _pools; k++)
             {
-                if (sections[i] != section)
+                if (_poolSection[k] == section && _poolResource[k] == resource)
                 {
-                    continue;
-                }
-
-                PartState part = vehicle.Parts[i];
-                PartDefinition definition = _parts.Get(part.DefinitionId);
-                for (int m = 0; m < definition.Modules.Count; m++)
-                {
-                    if (definition.Modules[m] is EngineModuleDefinition engine && part.Modules[m] is EngineModuleState state && state.Ignited)
-                    {
-                        for (int p = 0; p < engine.Propellants.Count; p++)
-                        {
-                            if (engine.Propellants[p].Resource == resource)
-                            {
-                                demand += MassFlow(engine) * engine.Propellants[p].MassFraction;
-                            }
-                        }
-                    }
+                    _poolDemand[k] += demand;
+                    return;
                 }
             }
 
-            return demand;
+            if (_pools == _poolDemand.Length)
+            {
+                System.Array.Resize(ref _poolSection, _pools * 2);
+                System.Array.Resize(ref _poolResource, _pools * 2);
+                System.Array.Resize(ref _poolDemand, _pools * 2);
+            }
+
+            _poolSection[_pools] = section;
+            _poolResource[_pools] = resource;
+            _poolDemand[_pools] = demand;
+            _pools++;
         }
     }
 }

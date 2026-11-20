@@ -16,12 +16,20 @@ namespace Spatium.Core.Simulation
         // A coast crosses at most a handful of regions; the bound only guards against a model that keeps reporting changes.
         const int MaxChangesPerCoast = 8;
 
+        /// <summary>Largest rotation per torque-free sub-step, rad (RK4 error per sub-step ~ (ω h)⁵).</summary>
+        const double MaxTurnPerSubstep = 0.05;
+
+        /// <summary>Sub-step budget per turn (a fast tumble over a long jump takes larger, still stable, sub-steps).</summary>
+        const int MaxSubsteps = 20000;
+
         readonly IGravityModel _gravity;
+        readonly IMassProperties _mass;
         readonly ISimulationEventSink _events;
 
-        public ReferenceFrameHandoff(IGravityModel gravity, ISimulationEventSink events)
+        public ReferenceFrameHandoff(IGravityModel gravity, IMassProperties mass, ISimulationEventSink events)
         {
             _gravity = gravity;
+            _mass = mass;
             _events = events;
         }
 
@@ -35,6 +43,8 @@ namespace Spatium.Core.Simulation
 
         public void Coast(VehicleState vehicle, double time, double dt)
         {
+            vehicle.PreviousReferencePosition = vehicle.ReferencePositionFor(_mass.AsBuilt(vehicle));
+            vehicle.PreviousAttitude = vehicle.Attitude;
             double end = time + dt;
             double t = time;
             for (int i = 0; i < MaxChangesPerCoast; i++)
@@ -73,14 +83,33 @@ namespace Spatium.Core.Simulation
             _events.Publish(new ReferenceBodyChanged(change.Time, vehicle.Id, from, change.NewBody));
         }
 
-        /// <summary>Kinematic rotation at the constant body-frame rate (identity when at rest, so the attitude is untouched).</summary>
-        static void Turn(VehicleState vehicle, double dt)
+        /// <summary>
+        /// Torque-free rotation over <paramref name="dt"/> (the rails attitude rule, <see cref="IRailsHandoff"/>): Euler's
+        /// equations with zero torque in sub-steps of at most <see cref="MaxTurnPerSubstep"/> rad of rotation (at most
+        /// <see cref="MaxSubsteps"/> of them), so angular momentum is kept for any body, not only a principal-axis spin.
+        /// A vehicle at rest is untouched.
+        /// </summary>
+        void Turn(VehicleState vehicle, double dt)
         {
             Vector3d omega = vehicle.AngularVelocity;
-            if (omega.SqrMagnitude > 0 && dt != 0)
+            if (!(omega.SqrMagnitude > 0) || dt == 0)
             {
-                vehicle.Attitude = (vehicle.Attitude * QuaternionD.FromRotationVector(omega * dt)).Normalized;
+                return;
             }
+
+            Matrix3d inertia = _mass.Get(vehicle).Inertia;
+            Matrix3d inverse = inertia.Inverse;
+            double turn = omega.Magnitude * System.Math.Abs(dt);
+            int substeps = (int)System.Math.Min(MaxSubsteps, System.Math.Max(1.0, System.Math.Ceiling(turn / MaxTurnPerSubstep)));
+            double h = dt / substeps;
+            QuaternionD attitude = vehicle.Attitude;
+            for (int i = 0; i < substeps; i++)
+            {
+                RigidBodyRotation.Step(ref attitude, ref omega, in inertia, in inverse, Vector3d.Zero, h);
+            }
+
+            vehicle.Attitude = attitude;
+            vehicle.AngularVelocity = omega;
         }
     }
 }

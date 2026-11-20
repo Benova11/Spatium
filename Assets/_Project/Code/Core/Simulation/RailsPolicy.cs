@@ -105,14 +105,10 @@ namespace Spatium.Core.Simulation
 
                 if (_hold.IsHeld(vehicle))
                 {
-                    vehicle.PreviousReferencePosition = vehicle.ReferencePosition;
-                    vehicle.PreviousAttitude = vehicle.Attitude;
                     _hold.Hold(vehicle, in context);
                 }
                 else if (vehicle.Situation == Situation.Coasting)
                 {
-                    vehicle.PreviousReferencePosition = vehicle.ReferencePosition;
-                    vehicle.PreviousAttitude = vehicle.Attitude;
                     _frames.Coast(vehicle, context.Time, context.DeltaTime);
                 }
             }

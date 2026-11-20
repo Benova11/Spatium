@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Spatium.Core.Math;
 
 namespace Spatium.Core.Vehicles
@@ -16,12 +17,12 @@ namespace Spatium.Core.Vehicles
             _parts = parts;
         }
 
-        public double LowestPoint(IVehicleReader vehicle, Vector3d up)
+        public double LowestPoint(IReadOnlyList<IPartReader> parts, Vector3d up)
         {
             double lowest = double.PositiveInfinity;
-            for (int i = 0; i < vehicle.Parts.Count; i++)
+            for (int i = 0; i < parts.Count; i++)
             {
-                IPartReader part = vehicle.Parts[i];
+                IPartReader part = parts[i];
                 lowest = System.Math.Min(lowest, Lowest(_parts.Get(part.DefinitionId), part.Position, part.Rotation, up));
             }
 

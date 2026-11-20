@@ -7,6 +7,10 @@ namespace Spatium.Core.Vehicles
     public sealed class MassPropertiesCache
     {
         public bool Valid { get; set; }
+
+        /// <summary>True once <see cref="Value"/> has been computed (it stays readable, stale, after invalidation).</summary>
+        public bool HasValue { get; set; }
+
         public MassProperties Value { get; set; }
     }
 }

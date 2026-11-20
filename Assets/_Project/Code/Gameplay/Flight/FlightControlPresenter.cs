@@ -99,7 +99,7 @@ namespace Spatium.Gameplay.Flight
             {
                 // A new active vehicle starts from its own counters (the buffer's count is per vehicle).
                 _vehicle = vehicle.Id;
-                _stageRequests = _buffer.TryRead(_vehicle, out ControlInput existing) ? existing.StageRequestCount : 0;
+                _stageRequests = vehicle.LastStageRequestCount;
             }
 
             FlightInputFrame input = _input.Read();
@@ -156,6 +156,9 @@ namespace Spatium.Gameplay.Flight
             input.Pitch != 0 || input.Yaw != 0 || input.Roll != 0 || input.ThrottleRate != 0 || input.ThrottleFull || input.ThrottleCut
             || input.Stage || input.StabilityToggle || input.HoldSelection >= 0;
 
+        /// <summary>How far below the target the periapsis may be for the program to call the orbit reached, metres.</summary>
+        const double OrbitReachedTolerance = 2000.0;
+
         /// <summary>
         /// One frame of the ascent program. False once the program reports the orbit reached (target periapsis reached,
         /// its throttle closed and the engines spooled down): it has finished, and the caller disengages it with the
@@ -173,7 +176,7 @@ namespace Spatium.Gameplay.Flight
             // Closed means the engines have spooled down too (thrust 0), so the orbit the program hands over is final.
             bool orbitReached = guided.Throttle <= 0 && vehicle.Situation != Situation.Prelaunch
                                 && _orbits.TryGet(vehicle.Id, out OrbitReadout orbit)
-                                && orbit.Orbit.PeriapsisAltitude >= _ascent.TargetPeriapsisAltitude
+                                && orbit.Orbit.PeriapsisAltitude >= _ascent.TargetAltitude - OrbitReachedTolerance
                                 && _telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry) && telemetry.Thrust <= 0;
             if (orbitReached)
             {

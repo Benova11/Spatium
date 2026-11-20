@@ -11,7 +11,8 @@ namespace Spatium.Core.Vehicles
             double thrustToWeight,
             double acceleration,
             double stageDeltaV,
-            double burnTimeRemaining)
+            double burnTimeRemaining,
+            double maxMassFlow)
         {
             Mass = mass;
             Thrust = thrust;
@@ -21,6 +22,7 @@ namespace Spatium.Core.Vehicles
             Acceleration = acceleration;
             StageDeltaV = stageDeltaV;
             BurnTimeRemaining = burnTimeRemaining;
+            MaxMassFlow = maxMassFlow;
         }
 
         /// <summary>Total mass, kg.</summary>
@@ -49,5 +51,8 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>Time until the running engines exhaust a propellant at full throttle, s; 0 when none is running.</summary>
         public double BurnTimeRemaining { get; }
+
+        /// <summary>Propellant mass flow of the running (ignited) engines at full throttle, kg/s (MaxThrust / MaxMassFlow is their vacuum exhaust velocity).</summary>
+        public double MaxMassFlow { get; }
     }
 }

@@ -10,20 +10,24 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] float _fineControlScale = 0.25f;
 
         [Header("Ascent program (vacuum-tuned until the atmosphere lands)")]
-        [SerializeField] double _ascentApoapsisAltitude = 200000;
-        [SerializeField] double _ascentPeriapsisAltitude = 185000;
-        [SerializeField] double _ascentPitchOverSpeed = 60;
-        [SerializeField] double _ascentTurnEndAltitude = 250000;
-        [SerializeField] double _ascentTurnShape = 0.5;
+        [SerializeField] double _ascentTargetAltitude = 200000;
+        [SerializeField] double _ascentPitchOverSpeed = 40;
+        [SerializeField] double _ascentTurnEndAltitude = 100000;
+        [SerializeField] double _ascentTurnShape = 0.3;
         [SerializeField] double _ascentFinalPitchDegrees = 5;
+        [Tooltip("Above this altitude the open-loop turn hands over to closed-loop steering.")]
+        [SerializeField] double _ascentHandoverAltitude = 60000;
         [SerializeField] double _ascentAzimuthDegrees = 90;
         [SerializeField] double _ascentMaxAccelerationG = 4;
+        [SerializeField] double _ascentJettisonAltitude = 110000;
 
         public Spatium.Core.Flight.AscentParameters AscentProgram => new Spatium.Core.Flight.AscentParameters(
-            _ascentApoapsisAltitude, _ascentPeriapsisAltitude, _ascentPitchOverSpeed, _ascentTurnEndAltitude, _ascentTurnShape,
+            _ascentTargetAltitude, _ascentPitchOverSpeed, _ascentTurnEndAltitude, _ascentTurnShape,
             _ascentFinalPitchDegrees * Spatium.Core.Math.MathD.DegreesToRadians,
+            _ascentHandoverAltitude,
             _ascentAzimuthDegrees * Spatium.Core.Math.MathD.DegreesToRadians,
-            _ascentMaxAccelerationG * Spatium.Core.Math.PhysicalConstants.StandardGravity);
+            _ascentMaxAccelerationG * Spatium.Core.Math.PhysicalConstants.StandardGravity,
+            _ascentJettisonAltitude);
 
         public float ThrottleRatePerSecond => _throttleRatePerSecond;
         public float FineControlScale => _fineControlScale;

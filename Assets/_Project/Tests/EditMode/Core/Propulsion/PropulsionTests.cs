@@ -35,8 +35,8 @@ namespace Spatium.Tests.EditMode.Core.Propulsion
             EngineStateChanged flameOut = sim.Events.Engines.Find(e => e.Change == EngineEvent.FlamedOut);
             double deltaV = vehicle.Velocity.Magnitude;
             TestContext.WriteLine($"dv rel err {(deltaV - expectedDeltaV) / expectedDeltaV}, burn {flameOut.Time - ignition.Time} vs {expectedBurnTime}");
-            Assert.That(System.Math.Abs(deltaV - expectedDeltaV) / expectedDeltaV, Is.LessThan(1e-4), $"Δv {deltaV} vs Tsiolkovsky {expectedDeltaV}");
-            Assert.That(vehicle.Mass, Is.EqualTo(m1).Within(1e-6), "every kilogram of propellant burned");
+            Assert.That(System.Math.Abs(deltaV - expectedDeltaV) / expectedDeltaV, Is.LessThan(1e-7), $"Δv {deltaV} vs Tsiolkovsky {expectedDeltaV}");
+            Assert.That(sim.Mass.Get(vehicle).Mass, Is.EqualTo(m1).Within(1e-6), "every kilogram of propellant burned");
             // Burned to the last kilogram: the final step is pro rata, so burn time is exact to rounding.
             Assert.That(flameOut.Time - ignition.Time, Is.EqualTo(expectedBurnTime).Within(sim.Settings.FixedStep), "burn time = propellant / ṁ");
             Assert.That(Vector3d.Angle(vehicle.Velocity, Vector3d.UnitZ), Is.LessThan(1e-12), "thrust along the nose, no torque");
@@ -51,7 +51,7 @@ namespace Spatium.Tests.EditMode.Core.Propulsion
             sim.Steps(10);
 
             double propellant = Tank(vehicle, 0).Amount + Tank(vehicle, 1).Amount;
-            double m = vehicle.Mass;
+            double m = sim.Mass.Get(vehicle).Mass;
             double massFlow = TestParts.EngineS2Thrust / (TestParts.EngineS2IspVac * G0);
             Assert.That(sim.Telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry), Is.True);
             Assert.That(telemetry.StageDeltaV, Is.EqualTo(TestParts.EngineS2IspVac * G0 * System.Math.Log(m / (m - propellant))).Within(1e-9).Percent);
@@ -90,7 +90,7 @@ namespace Spatium.Tests.EditMode.Core.Propulsion
         {
             var sim = new TestSimulation(new PointMassGravity(0), new ConstantAmbient(pressure), new NoTerrain());
             VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
-            double m0 = vehicle.Mass;
+            double m0 = sim.Mass.Get(vehicle).Mass;
             sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
             sim.Steps(1);
 
@@ -106,8 +106,75 @@ namespace Spatium.Tests.EditMode.Core.Propulsion
                     "at sea level, thrust scales with Isp_sl / Isp_vac");
             }
 
-            Assert.That(m0 - vehicle.Mass, Is.EqualTo(massFlow * dt).Within(1e-9).Percent, "mass flow is the vacuum rating");
+            Assert.That(m0 - sim.Mass.Get(vehicle).Mass, Is.EqualTo(massFlow * dt).Within(1e-9).Percent, "mass flow is the vacuum rating");
             Assert.That(vehicle.Velocity.Magnitude, Is.EqualTo(expectedThrust / (m0 - 0.5 * massFlow * dt) * dt).Within(1e-9).Percent);
+        }
+
+        [Test]
+        public void Back_pressure_loss_does_not_scale_with_throttle()
+        {
+            // F = θ·F_vac − p·A_e, A_e = F_vac(1 − Isp_sl/Isp_vac)/p_sl: at θ = 0.5 and sea level F = F_vac(Isp_sl/Isp_vac − 0.5).
+            var sim = new TestSimulation(new PointMassGravity(0), new ConstantAmbient(101325.0), new NoTerrain());
+            VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
+            sim.Input(vehicle, 0.5, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(1);
+
+            double expected = TestParts.EngineS2Thrust * (TestParts.EngineS2IspSl / TestParts.EngineS2IspVac - 0.5);
+            Assert.That(EngineOf(vehicle).CurrentThrust, Is.EqualTo(expected).Within(1e-9).Percent);
+        }
+
+        [Test]
+        public void Closing_the_throttle_shuts_the_engine_down_and_reopening_it_spends_a_restart()
+        {
+            // The upper engine allows 2 restarts. Staging lights it without spending one.
+            TestSimulation sim = TestSimulation.FreeSpace();
+            VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
+            EngineModuleState engine = EngineOf(vehicle);
+            sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(2);
+            Assert.That(engine.Ignited, Is.True);
+            Assert.That(engine.Ignitions, Is.EqualTo(1));
+
+            for (int restart = 1; restart <= 2; restart++)
+            {
+                sim.Input(vehicle, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+                sim.Steps(2);
+                Assert.That(engine.Ignited, Is.False, "throttle 0 is a shutdown");
+                Assert.That(engine.CurrentThrust, Is.EqualTo(0));
+                sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
+                sim.Steps(2);
+                Assert.That(engine.Ignited, Is.True, $"restart {restart}");
+                Assert.That(engine.Ignitions, Is.EqualTo(1 + restart));
+            }
+
+            sim.Input(vehicle, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(2);
+            sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(5);
+            Assert.That(engine.Ignited, Is.False, "no restarts left: it stays off");
+            Assert.That(engine.CurrentThrust, Is.EqualTo(0));
+            Assert.That(sim.Events.Engines.FindAll(e => e.Change == EngineEvent.Shutdown).Count, Is.EqualTo(3));
+            Assert.That(sim.Events.Engines.FindAll(e => e.Change == EngineEvent.Ignited).Count, Is.EqualTo(3));
+            Assert.That(sim.Events.Engines.FindAll(e => e.Change == EngineEvent.RestartUnavailable).Count, Is.EqualTo(1), "one event per refusal");
+        }
+
+        [Test]
+        public void An_engine_staged_with_the_throttle_closed_waits_and_lights_without_a_restart()
+        {
+            // The lower engine allows no restarts at all: its staged ignition must still work, throttle closed or not.
+            TestSimulation sim = TestSimulation.FreeSpace();
+            VehicleState vehicle = sim.SpawnFlying(TestParts.TwoStage());
+            var engine = (EngineModuleState)vehicle.Parts[vehicle.IndexOfPart(TestParts.EngineS1)].Modules[0];
+            sim.Input(vehicle, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(3);
+            Assert.That(engine.Ignited, Is.True, "lit at zero throttle, not shut down");
+            Assert.That(engine.CurrentThrust, Is.EqualTo(0));
+
+            sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(1);
+            Assert.That(engine.CurrentThrust, Is.GreaterThan(0));
+            Assert.That(engine.Ignitions, Is.EqualTo(1));
+            Assert.That(sim.Events.Engines.FindAll(e => e.Change == EngineEvent.Shutdown), Is.Empty);
         }
     }
 }

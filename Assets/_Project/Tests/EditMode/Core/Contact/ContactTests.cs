@@ -16,7 +16,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
         {
             GeodeticCoordinate where = sim.Frames.ToGeodetic(vehicle.ReferenceBody, vehicle.Position, sim.Universe.Time);
             Vector3d up = vehicle.Attitude.Inverse.Rotate(vehicle.Position.Normalized);
-            return where.Altitude - Vector3d.Dot(vehicle.CentreOfMass, up) + sim.Extents.LowestPoint(vehicle, up);
+            return where.Altitude - Vector3d.Dot(sim.Mass.Get(vehicle).CentreOfMass, up) + sim.Extents.LowestPoint(vehicle.Parts, up);
         }
 
         [Test]
@@ -31,8 +31,8 @@ namespace Spatium.Tests.EditMode.Core.Contact
             Assert.That(Vector3d.Distance(vehicle.Attitude.Rotate(Vector3d.UnitY), local.Rotate(Vector3d.UnitY)), Is.LessThan(1e-12), "+Y north");
 
             // The engine bells hang lowest: their bottom is 62.25 m below the capsule origin.
-            Assert.That(sim.Extents.LowestPoint(vehicle, Vector3d.UnitZ), Is.EqualTo(-62.25).Within(1e-12));
-            GeodeticCoordinate reference = sim.Frames.ToGeodetic(site.Body, vehicle.ReferencePosition, sim.Universe.Time);
+            Assert.That(sim.Extents.LowestPoint(vehicle.Parts, Vector3d.UnitZ), Is.EqualTo(-62.25).Within(1e-12));
+            GeodeticCoordinate reference = sim.Frames.ToGeodetic(site.Body, sim.Reader(vehicle).ReferencePosition, sim.Universe.Time);
             Assert.That(reference.Altitude, Is.EqualTo(site.Location.Altitude + 62.25).Within(1e-6));
             Assert.That(reference.Latitude, Is.EqualTo(site.Location.Latitude).Within(1e-12));
             Assert.That(reference.Longitude, Is.EqualTo(site.Location.Longitude).Within(1e-12));
@@ -49,7 +49,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
             TestSimulation sim = TestSimulation.Earth();
             VehicleState vehicle = sim.SpawnOnPad(TestParts.TwoStage(), TestVehicles.Cape);
             double pad = TestVehicles.Cape.Location.Altitude;
-            double weight = vehicle.Mass * TestBodies.EarthMu / (TestBodies.EarthRadius * TestBodies.EarthRadius);
+            double weight = sim.Mass.Get(vehicle).Mass * TestBodies.EarthMu / (TestBodies.EarthRadius * TestBodies.EarthRadius);
             double throttle = 0.3;
             Assert.That(throttle * TestParts.EngineS1Thrust, Is.LessThan(weight), "TWR < 1");
 
@@ -59,9 +59,9 @@ namespace Spatium.Tests.EditMode.Core.Contact
             Assert.That(sim.Events.Touchdowns.Count, Is.EqualTo(1));
             Assert.That(sim.Events.Touchdowns[0].Speed, Is.LessThan(0.5), "it only settled");
 
-            GeodeticCoordinate start = sim.Frames.ToGeodetic(vehicle.ReferenceBody, vehicle.ReferencePosition, sim.Universe.Time);
+            GeodeticCoordinate start = sim.Frames.ToGeodetic(vehicle.ReferenceBody, sim.Reader(vehicle).ReferencePosition, sim.Universe.Time);
             sim.Steps(1000); // 20 s burning on the pad
-            GeodeticCoordinate end = sim.Frames.ToGeodetic(vehicle.ReferenceBody, vehicle.ReferencePosition, sim.Universe.Time);
+            GeodeticCoordinate end = sim.Frames.ToGeodetic(vehicle.ReferenceBody, sim.Reader(vehicle).ReferencePosition, sim.Universe.Time);
             Assert.That(vehicle.Situation, Is.EqualTo(Situation.Landed));
             Assert.That(end.Altitude, Is.EqualTo(start.Altitude).Within(1e-6), "does not sink");
             Assert.That(end.Latitude, Is.EqualTo(start.Latitude).Within(1e-12));

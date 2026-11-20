@@ -58,6 +58,13 @@ namespace Spatium.Core.Vehicles
         /// <summary>Index of the next stage to activate (= stages activated so far).</summary>
         int CurrentStage { get; }
 
+        /// <summary>
+        /// The stage-request count the vehicle has consumed (ControlInput.StageRequestCount): a controller
+        /// asks for one more stage by sending this + 1. Counts successful activations only and carries over to the pieces
+        /// of a separation, so a separated vehicle never replays requests.
+        /// </summary>
+        int LastStageRequestCount { get; }
+
         int StageCount { get; }
 
         /// <summary>Non-gravitational acceleration over the last step (what an accelerometer reads), m/s², BCI.</summary>

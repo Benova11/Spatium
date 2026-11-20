@@ -14,7 +14,8 @@ namespace Spatium.Core.Simulation
 
         /// <summary>
         /// Advances an on-rails vehicle analytically from <paramref name="time"/> by <paramref name="dt"/>, crossing any
-        /// reference changes on the way, and turns it at its constant body-frame angular velocity.
+        /// reference changes on the way, and turns it (see <see cref="IRailsHandoff"/> for the attitude rule). Records the
+        /// step-start pose as the previous one for render interpolation.
         /// </summary>
         void Coast(VehicleState vehicle, double time, double dt);
     }

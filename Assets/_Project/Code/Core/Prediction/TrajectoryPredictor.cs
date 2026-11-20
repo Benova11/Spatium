@@ -10,6 +10,8 @@ namespace Spatium.Core.Prediction
     /// Predictor v0, built only on <see cref="IGravityModel"/>, <see cref="IOrbitMath"/> and <see cref="IBodyCatalog"/>.
     /// Each patch ends at the earliest of: the horizon, the next manoeuvre node, impact with the body's
     /// reference radius, a reference change, or — when no node is pending — one full revolution of a bound orbit.
+    /// It runs several times a second on the main thread, so it allocates nothing once warm: the result is one reused
+    /// <see cref="TrajectoryPrediction"/> of value patches, valid until the next call.
     /// </summary>
     public sealed class TrajectoryPredictor : ITrajectoryPredictor
     {
@@ -18,6 +20,7 @@ namespace Spatium.Core.Prediction
         readonly IGravityModel _gravity;
         readonly IOrbitMath _orbitMath;
         readonly IBodyCatalog _catalog;
+        readonly TrajectoryPrediction _prediction = new TrajectoryPrediction();
 
         public TrajectoryPredictor(IGravityModel gravity, IOrbitMath orbitMath, IBodyCatalog catalog)
         {
@@ -41,7 +44,8 @@ namespace Spatium.Core.Prediction
                 }
             }
 
-            var patches = new List<TrajectoryPatch>();
+            TrajectoryPrediction patches = _prediction;
+            patches.Clear();
             double endOfPrediction = time + System.Math.Max(0.0, horizon);
             int nextNode = 0;
             while (nextNode < nodes.Count && nodes[nextNode].Time < time)
@@ -53,7 +57,7 @@ namespace Spatium.Core.Prediction
             double t = time;
             StateVector s = state;
 
-            while (patches.Count < maxPatches)
+            while (patches.Patches.Count < maxPatches)
             {
                 CelestialBodyDefinition definition = _catalog.Get(body);
                 double mu = definition.GravitationalParameter;
@@ -113,7 +117,7 @@ namespace Spatium.Core.Prediction
                 }
             }
 
-            return new TrajectoryPrediction(patches);
+            return patches;
         }
     }
 }
