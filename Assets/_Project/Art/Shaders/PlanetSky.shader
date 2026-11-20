@@ -24,6 +24,8 @@ Shader "Spatium/Sky/PlanetSky"
         _DetailNearMean("Near detail mean colour", Color) = (0.5, 0.5, 0.5, 1)
         _DetailFarMean("Far detail mean colour", Color) = (0.5, 0.5, 0.5, 1)
         _DetailRange("Ground detail range (m)", Float) = 90000
+        _DetailLocalRange("Local ground colour range (m)", Float) = 60000
+        _DetailGroundTint("Local ground tint", Color) = (1, 1, 1, 1)
         _HasClouds("Has clouds", Float) = 1
         _HasOcean("Has ocean", Float) = 1
     }
@@ -64,6 +66,8 @@ Shader "Spatium/Sky/PlanetSky"
     float4 _DetailNearMean;
     float4 _DetailFarMean;
     float _DetailRange;
+    float _DetailLocalRange;
+    float4 _DetailGroundTint;
 
     // Ground detail anchor, set every frame by the sky service: a surface frame fixed to the body (east and
     // north unit vectors in the scene), the scene origin's offset in that frame (metres, wrapped to the far
@@ -141,15 +145,23 @@ Shader "Spatium/Sky/PlanetSky"
         float3 hitScene = _WorldSpaceCameraPos.xyz - V * tGround;
         float2 localMetres = _DetailOriginOffset + float2(dot(hitScene, _DetailEastScene), dot(hitScene, _DetailNorthScene));
         float detailFade = _DetailStrength * saturate(1.0 - tGround / _DetailRange);
-        float3 nearDetail = SAMPLE_TEXTURE2D(_DetailNear, sampler_DetailNear, localMetres / 16.0).rgb / max(_DetailNearMean.rgb, 0.02);
-        float3 farDetail = SAMPLE_TEXTURE2D(_DetailFar, sampler_DetailFar, localMetres / 1024.0).rgb / max(_DetailFarMean.rgb, 0.02);
+        float3 nearTexel = SAMPLE_TEXTURE2D(_DetailNear, sampler_DetailNear, localMetres / 16.0).rgb;
+        float3 farTexel = SAMPLE_TEXTURE2D(_DetailFar, sampler_DetailFar, localMetres / 1024.0).rgb;
+        float3 midTexel = SAMPLE_TEXTURE2D(_DetailFar, sampler_DetailFar, localMetres / 173.0 + 0.37).rgb;
         float nearWeight = saturate(1.0 - tGround / 900.0);
-        float3 detail = lerp(farDetail, farDetail * nearDetail, nearWeight);
+        // Modulation (keeps the map's colour): far and mid tiles, plus the near tile close up.
+        float3 detail = (farTexel / max(_DetailFarMean.rgb, 0.02)) * lerp(float3(1, 1, 1), midTexel / max(_DetailFarMean.rgb, 0.02), 0.6);
+        detail = lerp(detail, detail * nearTexel / max(_DetailNearMean.rgb, 0.02), nearWeight);
+        // Local ground colour: within a few tens of kilometres the ground takes the detail textures' own
+        // colours (the map is too dark and too coarse to stand on), easing back to the map with distance.
+        float3 localGround = lerp(farTexel * (0.6 + 0.8 * midTexel), nearTexel * 1.15, nearWeight * 0.55) * _DetailGroundTint.rgb;
+        float localWeight = _DetailStrength * saturate(1.0 - tGround / _DetailLocalRange);
 
         // Water: Blue Marble oceans are dark and blue-dominant. One heuristic, here only.
         float lum = dot(albedo, float3(0.3, 0.5, 0.2));
         float water = _HasOcean * saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.0 - lum * 4.0);
         albedo *= lerp(float3(1, 1, 1), detail, detailFade * (1.0 - water));
+        albedo = lerp(albedo, localGround, localWeight * localWeight * (1.0 - water));
 
         // The primary light (the sun) drives cloud shadows and the night side.
         float3 L0 = _CelestialLightCount > 0 ? -_CelestialBodyDatas[0].forward.xyz : float3(0, 1, 0);

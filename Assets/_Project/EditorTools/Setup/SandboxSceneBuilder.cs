@@ -50,6 +50,7 @@ namespace Spatium.EditorTools.Setup
             ContentUtil.Write(cameraView, ("_camera", camera));
 
             var vehicleRoot = new GameObject("Vehicles").AddComponent<VehicleRoot>();
+            ContentUtil.Write(vehicleRoot, ("_exhaustTrailPrefab", AssetDatabase.LoadAssetAtPath<ExhaustTrailView>(ArtImportBuilder.ExhaustTrailPath)));
 
             var launchSite = new GameObject("Launch Site").AddComponent<Spatium.Gameplay.Sites.LaunchSiteView>();
             PlaceFacilities(launchSite.transform);

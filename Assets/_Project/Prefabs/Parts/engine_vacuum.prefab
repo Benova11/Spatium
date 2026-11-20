@@ -89,7 +89,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8001104257647708934}
-  m_Mesh: {fileID: 4300000, guid: 61153f85da0aa43808064ea4ea3f4c73, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 5c2c73f08729c40859c483490a772584, type: 2}
 --- !u!23 &3218055549471641062
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -153,7 +153,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.EnginePlumeView
   _renderer: {fileID: 3218055549471641062}
   _light: {fileID: 0}
-  _fullIntensity: 9000
+  _fullIntensity: 12000
   _fullLightIntensity: 0
 --- !u!1001 &5483196294173530594
 PrefabInstance:

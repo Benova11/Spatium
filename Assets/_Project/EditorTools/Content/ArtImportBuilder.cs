@@ -77,6 +77,7 @@ namespace Spatium.EditorTools.Content
             int count = 0;
             count += ImportFolder(PartsRoot, "Parts", library);
             count += ImportFolder(FacilitiesRoot, "Facilities", null);
+            BuildExhaustTrail();
             AssetDatabase.SaveAssets();
             Debug.Log($"[ArtImportBuilder] Imported {count} art asset(s).");
         }
@@ -271,20 +272,20 @@ namespace Spatium.EditorTools.Content
             // Booster engines burn at sea level (narrow, long, bright); a vacuum engine's plume is wide and faint.
             bool vacuum = sidecar.id.Contains("vacuum");
             float exitRadius = sidecar.bounding_cylinder.radius * (vacuum ? 0.95f : 0.7f);
-            float length = exitRadius * (vacuum ? 9f : 22f);
+            float length = exitRadius * (vacuum ? 10f : 75f);
 
             var plume = new GameObject("Plume " + marker.name);
             plume.transform.SetParent(root, false);
             // Sidecar positions are Blender part space = the simulation's part frame: (x, y, z) -> scene (x, z, y).
             plume.transform.localPosition = new Vector3(marker.position[0], marker.position[2], marker.position[1]);
-            plume.AddComponent<MeshFilter>().sharedMesh = PlumeMesh(exitRadius, length, vacuum ? 2.2f : 1.25f);
+            plume.AddComponent<MeshFilter>().sharedMesh = PlumeMesh(exitRadius, length, vacuum ? 2.2f : 1.9f);
             var renderer = plume.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = PlumeMaterial(vacuum);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.enabled = false;
 
             var view = plume.AddComponent<EnginePlumeView>();
-            ContentUtil.Write(view, ("_renderer", renderer), ("_fullIntensity", vacuum ? 9000f : 90000f), ("_fullLightIntensity", 0f));
+            ContentUtil.Write(view, ("_renderer", renderer), ("_fullIntensity", vacuum ? 12000f : 220000f), ("_fullLightIntensity", 0f));
             return view;
         }
 
@@ -359,6 +360,100 @@ namespace Spatium.EditorTools.Content
             Directory.CreateDirectory(FxRoot);
             AssetDatabase.CreateAsset(mesh, path);
             return mesh;
+        }
+
+        public const string ExhaustTrailPath = PrefabRoot + "/FX/ExhaustTrail.prefab";
+
+        /// <summary>The smoke a firing vehicle leaves in air: a world-space particle prefab shared by every vehicle.</summary>
+        static void BuildExhaustTrail()
+        {
+            const string texturePath = FxRoot + "/puff.png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(texturePath);
+            if (!importer.alphaIsTransparency || importer.wrapMode != TextureWrapMode.Clamp)
+            {
+                importer.alphaIsTransparency = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+            }
+
+            const string materialPath = FxRoot + "/ExhaustSmoke.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("HDRP/Unlit"));
+                AssetDatabase.CreateAsset(material, materialPath);
+            }
+
+            material.SetFloat("_SurfaceType", 1f);
+            material.SetFloat("_BlendMode", 0f);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetTexture("_UnlitColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
+            // Sunlit smoke: unlit, so its brightness is authored for daylight exposure (nits).
+            material.SetColor("_UnlitColor", new Color(1f, 1f, 1f, 1f));
+            material.SetColor("_EmissiveColor", Color.black);
+            HDMaterial.ValidateMaterial(material);
+            EditorUtility.SetDirty(material);
+
+            var root = new GameObject("ExhaustTrail");
+            try
+            {
+                var particles = root.AddComponent<ParticleSystem>();
+                ParticleSystem.MainModule main = particles.main;
+                main.loop = true;
+                main.playOnAwake = true;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.maxParticles = 1200;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(14f, 22f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(6f, 22f);
+                main.startSize = new ParticleSystem.MinMaxCurve(7f, 12f);
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+                main.gravityModifier = -0.012f;
+                main.startColor = new Color(12000f, 11600f, 11000f, 0.55f);
+
+                ParticleSystem.EmissionModule emission = particles.emission;
+                emission.rateOverTime = 0f;
+
+                ParticleSystem.ShapeModule shape = particles.shape;
+                shape.shapeType = ParticleSystemShapeType.Sphere;
+                shape.radius = 2.2f;
+
+                ParticleSystem.SizeOverLifetimeModule size = particles.sizeOverLifetime;
+                size.enabled = true;
+                size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.35f), new Keyframe(0.25f, 1.6f), new Keyframe(1f, 4.2f)));
+
+                ParticleSystem.LimitVelocityOverLifetimeModule drag = particles.limitVelocityOverLifetime;
+                drag.enabled = true;
+                drag.dampen = 0.08f;
+                drag.limit = 3f;
+
+                ParticleSystem.ColorOverLifetimeModule colour = particles.colorOverLifetime;
+                colour.enabled = true;
+                var gradient = new Gradient();
+                gradient.SetKeys(
+                    new[] { new GradientColorKey(new Color(1f, 0.82f, 0.6f), 0f), new GradientColorKey(Color.white, 0.08f), new GradientColorKey(new Color(0.85f, 0.85f, 0.87f), 1f) },
+                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.05f), new GradientAlphaKey(0.7f, 0.5f), new GradientAlphaKey(0f, 1f) });
+                colour.color = gradient;
+
+                ParticleSystem.RotationOverLifetimeModule rotation = particles.rotationOverLifetime;
+                rotation.enabled = true;
+                rotation.z = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
+
+                var renderer = root.GetComponent<ParticleSystemRenderer>();
+                renderer.sharedMaterial = material;
+                renderer.renderMode = ParticleSystemRenderMode.Billboard;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.sortMode = ParticleSystemSortMode.Distance;
+
+                var view = root.AddComponent<ExhaustTrailView>();
+                ContentUtil.Write(view, ("_particles", particles), ("_fullRate", 55f));
+
+                Directory.CreateDirectory(Path.GetDirectoryName(ExhaustTrailPath)!);
+                PrefabUtility.SaveAsPrefabAsset(root, ExhaustTrailPath);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
         }
 
         static void MakeAddressable(GameObject prefab, string address)

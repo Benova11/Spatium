@@ -13,6 +13,7 @@ namespace Spatium.Gameplay.Vehicles
         readonly IPartVisualLibrary _visuals;
         readonly IPartCatalog _parts;
         readonly Transform _root;
+        readonly ExhaustTrailView _trailPrefab;
         readonly Dictionary<string, Stack<PartView>> _pool = new Dictionary<string, Stack<PartView>>();
         readonly Stack<VehicleView> _vehiclePool = new Stack<VehicleView>();
 
@@ -21,11 +22,23 @@ namespace Spatium.Gameplay.Vehicles
             _visuals = visuals;
             _parts = parts;
             _root = root.transform;
+            _trailPrefab = root.ExhaustTrailPrefab;
         }
 
         public VehicleView CreateVehicle(string name)
         {
-            VehicleView view = _vehiclePool.Count > 0 ? _vehiclePool.Pop() : new GameObject().AddComponent<VehicleView>();
+            VehicleView view;
+            if (_vehiclePool.Count > 0)
+            {
+                view = _vehiclePool.Pop();
+            }
+            else
+            {
+                view = new GameObject().AddComponent<VehicleView>();
+                view.SetTrail(Object.Instantiate(_trailPrefab, _root));
+            }
+
+            view.Trail.gameObject.SetActive(true);
             view.name = name;
             view.transform.SetParent(_root, false);
             view.gameObject.SetActive(true);
@@ -63,6 +76,9 @@ namespace Spatium.Gameplay.Vehicles
         public void Release(VehicleView vehicle)
         {
             ReleaseParts(vehicle);
+            vehicle.Trail.SetEmission(Vector3.zero, 0f);
+            vehicle.Trail.Clear();
+            vehicle.Trail.gameObject.SetActive(false);
             vehicle.gameObject.SetActive(false);
             _vehiclePool.Push(vehicle);
         }

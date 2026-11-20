@@ -10,6 +10,14 @@ namespace Spatium.Gameplay.Vehicles
 
         public IReadOnlyList<PartView> Parts => _parts;
 
+        /// <summary>The vehicle's exhaust smoke; a sibling in the scene, not a child, so it stays behind.</summary>
+        public ExhaustTrailView Trail { get; private set; }
+
+        public void SetTrail(ExhaustTrailView trail)
+        {
+            Trail = trail;
+        }
+
         public void SetPose(Vector3 position, Quaternion rotation)
         {
             transform.SetPositionAndRotation(position, rotation);

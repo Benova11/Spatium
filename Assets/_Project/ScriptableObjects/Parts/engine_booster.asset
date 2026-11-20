@@ -29,13 +29,13 @@ MonoBehaviour:
     directionZ: 1
     size: 1.3056000471115112
   _modules:
-  - rid: 7227328989834772488
+  - rid: 7227328989905551368
   _visualAddress: Parts/engine_booster
   _visualCentreAbovePivot: -1.388599975965917
   references:
     version: 2
     RefIds:
-    - rid: 7227328989834772488
+    - rid: 7227328989905551368
       type: {class: EngineModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         vacuumThrust: 850000

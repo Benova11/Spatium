@@ -21,16 +21,18 @@ namespace Spatium.Gameplay.Vehicles
         readonly ISimulationCoordinator _coordinator;
         readonly IFloatingOrigin _origin;
         readonly IVehicleViewFactory _factory;
+        readonly VehicleEnvironment _environment;
         readonly Dictionary<int, VehicleView> _views = new Dictionary<int, VehicleView>();
         readonly List<int> _stale = new List<int>();
         readonly HashSet<int> _seen = new HashSet<int>();
 
-        public VehiclesPresenter(IUniverseReader universe, ISimulationCoordinator coordinator, IFloatingOrigin origin, IVehicleViewFactory factory)
+        public VehiclesPresenter(IUniverseReader universe, ISimulationCoordinator coordinator, IFloatingOrigin origin, IVehicleViewFactory factory, VehicleEnvironment environment)
         {
             _universe = universe;
             _coordinator = coordinator;
             _origin = origin;
             _factory = factory;
+            _environment = environment;
         }
 
         public void Present(float frameSeconds)
@@ -68,8 +70,10 @@ namespace Spatium.Gameplay.Vehicles
                 }
 
                 QuaternionD attitude = QuaternionD.Slerp(vehicle.PreviousAttitude, vehicle.Attitude, alpha);
-                view.SetPose(SceneSpace.ToScene(offset), SceneSpace.ToScene(attitude));
-                UpdateEngines(view, vehicle);
+                Vector3 scenePosition = SceneSpace.ToScene(offset);
+                Quaternion sceneRotation = SceneSpace.ToScene(attitude);
+                view.SetPose(scenePosition, sceneRotation);
+                UpdateEngines(view, vehicle, scenePosition, sceneRotation, position.Magnitude);
             }
 
             ReleaseUnseen();
@@ -105,8 +109,11 @@ namespace Spatium.Gameplay.Vehicles
             }
         }
 
-        static void UpdateEngines(VehicleView view, IVehicleReader vehicle)
+        void UpdateEngines(VehicleView view, IVehicleReader vehicle, Vector3 scenePosition, Quaternion sceneRotation, double radius)
         {
+            float totalLevel = 0f;
+            Vector3 nozzles = Vector3.zero;
+            int firing = 0;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
                 IReadOnlyList<IPartModuleReader> modules = vehicle.Parts[i].Modules;
@@ -114,10 +121,34 @@ namespace Spatium.Gameplay.Vehicles
                 {
                     if (modules[m] is IEngineModuleReader engine)
                     {
-                        view.Parts[i].SetEngineLevel(engine.Ignited && !engine.FlamedOut ? (float)engine.Throttle : 0f);
+                        float level = engine.Ignited && !engine.FlamedOut ? (float)engine.Throttle : 0f;
+                        view.Parts[i].SetEngineLevel(level);
+                        if (level > 0f)
+                        {
+                            totalLevel += level;
+                            nozzles += SceneSpace.ToScene(vehicle.Parts[i].Position);
+                            firing++;
+                        }
                     }
                 }
             }
+
+            // Smoke only forms in air: it thins with altitude and is gone in space.
+            Vector3 shift = _environment.OriginShift.ShiftThisFrame;
+            if (shift != Vector3.zero)
+            {
+                view.Trail.Shift(shift);
+            }
+
+            float air = _environment.AirFraction(vehicle.ReferenceBody, radius);
+            if (firing == 0 || air <= 0f)
+            {
+                view.Trail.SetEmission(scenePosition, 0f);
+                return;
+            }
+
+            Vector3 nozzleCentre = scenePosition + sceneRotation * (nozzles / firing);
+            view.Trail.SetEmission(nozzleCentre, Mathf.Clamp01(totalLevel / firing) * air);
         }
 
         void ReleaseUnseen()

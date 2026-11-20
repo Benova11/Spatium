@@ -53,6 +53,7 @@ Material:
     - _CloudLongitudeOffset: 0
     - _CloudOpacity: 1
     - _CloudShadow: 0.6
+    - _DetailLocalRange: 60000
     - _DetailRange: 90000
     - _HasClouds: 0
     - _HasOcean: 0
@@ -62,6 +63,7 @@ Material:
     - _StarIntensity: 0.02
     m_Colors:
     - _DetailFarMean: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    - _DetailGroundTint: {r: 1, g: 1, b: 1, a: 1}
     - _DetailNearMean: {r: 0.5, g: 0.5, b: 0.5, a: 1}
     - _SurfaceTint: {r: 0, g: 0, b: 0, a: 1}
   m_BuildTextureStacks: []
