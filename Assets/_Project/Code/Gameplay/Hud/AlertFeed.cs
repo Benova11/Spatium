@@ -1,5 +1,6 @@
 using System;
 using MessagePipe;
+using Spatium.Core.Flight;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Bodies;
@@ -272,6 +273,8 @@ namespace Spatium.Gameplay.Hud
             ClearKind(AlertKind.AscentEngaged);
             ClearKind(AlertKind.AscentDisengaged);
             ClearKind(AlertKind.AscentComplete);
+            ClearKind(AlertKind.AscentStagesSpent);
+            ClearKind(AlertKind.AscentOrbitMissed);
             if (_ascentEngaged)
             {
                 Raise(AlertKind.AscentEngaged, AlertLevel.Advisory, false, string.Empty, string.Empty, 0, 0, _settings.AdvisorySeconds);
@@ -281,6 +284,13 @@ namespace Spatium.Gameplay.Hud
                 // The program finished on its own: quote the orbit it left the vehicle on.
                 Raise(AlertKind.AscentComplete, AlertLevel.Advisory, false, _model.ReferenceBodyName, string.Empty,
                     _model.ApoapsisAltitude, _model.PeriapsisAltitude, _settings.AdvisorySeconds);
+            }
+            else if (_model.AscentOutcome == AscentOutcome.AscentStagesSpent || _model.AscentOutcome == AscentOutcome.OrbitMissed)
+            {
+                // It let go short of its orbit: a caution quoting the orbit the vehicle is left on.
+                AlertKind kind = _model.AscentOutcome == AscentOutcome.AscentStagesSpent ? AlertKind.AscentStagesSpent : AlertKind.AscentOrbitMissed;
+                Raise(kind, AlertLevel.Caution, false, _model.ReferenceBodyName, string.Empty, _model.ApoapsisAltitude, _model.PeriapsisAltitude,
+                    _settings.CautionSeconds);
             }
             else
             {
