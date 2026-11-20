@@ -30,7 +30,7 @@ def use_gpu(scene):
     scene.cycles.seed = 0
 
 
-def make_object(mesh, xf, T, slots, name, tag_names, pivot=(0.0, 0.0, 0.0), sharp_deg=35.0):
+def make_object(mesh, xf, T, slots, name, tag_names, pivot=(0.0, 0.0, 0.0), sharp_deg=35.0, clamp=False):
     """Create a triangulated, hard-surface-shaded object from a geom.Mesh using the shared UV transform."""
     me = bpy.data.meshes.new(name)
     piv = np.array(pivot, float)
@@ -42,7 +42,7 @@ def make_object(mesh, xf, T, slots, name, tag_names, pivot=(0.0, 0.0, 0.0), shar
         if isl not in xf:
             raise KeyError(f"island {isl} has no LOD0 packing")
         for u, v in uvs:
-            flat.extend(uvpack.apply_uv(xf, isl, u, v, T))
+            flat.extend(uvpack.apply_uv(xf, isl, u, v, T, clamp))
     uvl.data.foreach_set("uv", flat)
     att = me.attributes.new("spt_id", "FLOAT_VECTOR", "FACE")
     tid = {t: i + 1 for i, t in enumerate(tag_names)}

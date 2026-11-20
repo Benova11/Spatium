@@ -70,7 +70,7 @@ def tank_geo(L, lod, upper=False):
     lathe(m, _shell_profile(L, lod), seg, "shell", "paint_white", "shell", closed=True,
           density=lambda rmin, rmax, kind: 0.4 if rmax < R - W + 1e-3 else 1.0)
     dn = (6, 4, 2)[lod]
-    dseg = (64, 32, 16)[lod]
+    dseg = (48, 24, 16)[lod]
     _dome_lens(m, L - F.SKIRT, F.DOME_H, True, dseg, dn, "dome_top")
     if not upper:
         _dome_lens(m, F.SKIRT, F.DOME_H, False, dseg, dn, "dome_bot")
@@ -80,13 +80,13 @@ def tank_geo(L, lod, upper=False):
         cone = [(0.42, -d), (0.52, -d), (0.52, -d + 0.09), (R - W - 0.003, 0.48), (R - W - 0.003, 0.54),
                 (R - W - 0.035, 0.54), (0.44, -d + 0.09)]
         cone = fillet(cone, [0, 0.01, 0.02, 0, 0, 0, 0.0], F.FIL[lod], closed=True)
-        lathe(m, cone, (64, 32, 16)[lod], "cone", "al_li", "cone", closed=True, density=0.6)
+        lathe(m, cone, (48, 24, 12)[lod], "cone", "al_li", "cone", closed=True, density=0.6)
         if lod < 2:
             for k, ang in enumerate((math.radians(20), math.radians(200))):
                 cx, cy, cz = 1.35 * math.cos(ang), 1.35 * math.sin(ang), 0.36
                 prof = [(0.0, -0.22)] + [(0.22 * math.sin(t), -0.22 * math.cos(t)) for t in
-                                         np.linspace(0.0, math.pi, (12, 8)[lod] + 1)[1:-1]] + [(0.0, 0.22)]
-                lathe(m, prof, (24, 16)[lod], f"copv{k}", "composite_black", "copv", M=geom.mat_t(cx, cy, cz),
+                                         np.linspace(0.0, math.pi, (10, 6)[lod] + 1)[1:-1]] + [(0.0, 0.22)]
+                lathe(m, prof, (20, 12)[lod], f"copv{k}", "composite_black", "copv", M=geom.mat_t(cx, cy, cz),
                       density=0.6)
     _raceway(m, L, lod)
     nodes = [
@@ -230,6 +230,7 @@ def tank_surface(s, L, upper=False):
 
 
 def _spec(id_, L, tex, desc, upper=False):
+    det = ((0.0, -0.4, -0.2), 20.0, -28.0, 5.0) if upper else ((0.0, -R, 1.1), 25.0, 6.0, 3.2)
     return register(PartSpec(
         id=id_, category="tank", budget_class="tank", out_dir="Parts", tex=tex,
         build=lambda lod, L=L, u=upper: tank_geo(L, lod, u),
@@ -237,7 +238,7 @@ def _spec(id_, L, tex, desc, upper=False):
         tags=TAGS, description=desc,
         shell={"paint_white": (0.0075, 2700.0), "al_li": (0.004, 2700.0), "composite_black": (0.012, 1600.0)},
         seed={"tank_3m7_l16": 11, "tank_3m7_l8": 12}.get(id_, 13),
-        preview={"portrait": True, "detail": ((0.0, -R, 1.1), 25.0, 6.0, 3.2)}))
+        preview={"portrait": True, "detail": det, "lift": 3.0 if upper else 0.0}))
 
 
 _spec("tank_3m7_l16", 16.0, 4096, "3.7 m propellant tank section, 16 m: CH4 (lower) / LOX (upper) with a common "

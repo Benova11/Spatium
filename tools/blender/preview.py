@@ -115,10 +115,16 @@ def setup_world(sc, sun_el=32.0, sun_az=-35.0, strength=1.0):
     sc.view_settings.exposure = -0.6
 
 
-def ground(sc, size=6000.0, z=0.0, albedo=0.22):
+def ground(sc, size=6000.0, z=0.0, albedo=0.22, hole=0.0):
+    """Ground plane; with hole > 0 it leaves a square opening (for the pad apron, which is its own ground)."""
     me = bpy.data.meshes.new("ground")
     h = size / 2
-    me.from_pydata([(-h, -h, z), (h, -h, z), (h, h, z), (-h, h, z)], [], [(0, 1, 2, 3)])
+    if hole > 0:
+        o, i = h, hole
+        v = [(-o, -o, z), (o, -o, z), (o, o, z), (-o, o, z), (-i, -i, z), (i, -i, z), (i, i, z), (-i, i, z)]
+        me.from_pydata(v, [], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    else:
+        me.from_pydata([(-h, -h, z), (h, -h, z), (h, h, z), (-h, h, z)], [], [(0, 1, 2, 3)])
     o = bpy.data.objects.new("ground", me)
     m = bpy.data.materials.new("ground")
     m.use_nodes = True
@@ -148,9 +154,9 @@ def camera(sc, target, az, el, dist, lens=50.0, res=(1600, 1000)):
     co = bpy.data.objects.new("cam", cam)
     sc.collection.objects.link(co)
     a, e = math.radians(az), math.radians(el)
-    pos = Vector(target) + dist * Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
+    pos = Vector(tuple(map(float, target))) + float(dist) * Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
     co.location = pos
-    co.rotation_euler = (Vector(target) - pos).to_track_quat("-Z", "Y").to_euler()
+    co.rotation_euler = (Vector(tuple(map(float, target))) - pos).to_track_quat("-Z", "Y").to_euler()
     sc.camera = co
     sc.render.resolution_x, sc.render.resolution_y = res
     return co
@@ -193,7 +199,10 @@ def preview_part(spec, root, outdir):
                 o.location.z += zoff
         lo[2] += zoff
         hi[2] += zoff
-    ground(sc, z=0.0)
+    if spec.id == "pad_apron":
+        ground(sc, z=-0.03, hole=60.0)
+    else:
+        ground(sc, z=-0.02 if spec.category == "facility" else 0.0)
     portrait = pv.get("portrait", (hi[2] - lo[2]) > 1.6 * max(hi[0] - lo[0], hi[1] - lo[1]))
     res = (1000, 1600) if portrait else (1600, 1000)
     el = pv.get("el", 14.0)

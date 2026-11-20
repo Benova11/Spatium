@@ -81,7 +81,7 @@ def streaks(s, sel, amount, scale=1.0, seed=0, dark=(0.82, 0.80, 0.77)):
 def soot(s, sel, amount):
     """Exhaust soot: darkens and roughens; amount per texel 0..1."""
     a = np.where(sel, np.clip(amount, 0, 1), 0).astype(np.float32)
-    col = np.array(s2l((0.05, 0.045, 0.04)), np.float32)
+    col = np.array(s2l((0.17, 0.16, 0.15)), np.float32)  # soot albedo ~2.5 % linear
     s.base = s.base * (1 - a[:, None]) + col[None, :] * a[:, None]
     s.rough = s.rough * (1 - a) + 0.9 * a
     s.metal = s.metal * (1 - a)

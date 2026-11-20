@@ -20,7 +20,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 
 from spatium_art import bpyutil, standards, uvpack, pngio  # noqa: E402
-from spatium_art.surface import Surf, height_to_normal, l2s, MAT_NAMES  # noqa: E402
+from spatium_art.surface import Surf, height_to_normal, l2s, dilate  # noqa: E402
 import parts  # noqa: E402
 
 
@@ -78,10 +78,10 @@ def main():
 
     lod_objs, lod_tris, objects_meta = [], [], []
     for lod, g in enumerate(geos):
-        root = bpyutil.make_object(g.root, xf, T, slot_names, f"{spec.id}_LOD{lod}", spec.tags)
+        root = bpyutil.make_object(g.root, xf, T, slot_names, f"{spec.id}_LOD{lod}", spec.tags, clamp=lod > 0)
         objs = [root]
         for cname, cm, piv in g.children:
-            co = bpyutil.make_object(cm, xf, T, slot_names, f"{cname}_LOD{lod}", spec.tags, pivot=piv)
+            co = bpyutil.make_object(cm, xf, T, slot_names, f"{cname}_LOD{lod}", spec.tags, pivot=piv, clamp=lod > 0)
             co.parent = root
             objs.append(co)
             if lod == 0:
@@ -121,7 +121,10 @@ def main():
     aoimg = full(np.clip(s.ao, 0, 1) * np.clip(s.cavity, 0, 1), 1.0)
     H = full(s.height, 0.0)
     Pimg = maps["pos"][..., :3]
-    nrm = height_to_normal(H, Pimg, valid, gain=spec.normal_gain)
+    nrm = height_to_normal(H, Pimg, covered, gain=spec.normal_gain)
+    nrm = dilate(nrm, covered, pad + 6)
+    nrm[~(covered | valid)] = (0.0, 0.0, 1.0)
+    nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
     files = {}
     q = lambda x: np.clip(np.rint(x * 255.0), 0, 255).astype(np.uint8)
     files["BaseColor"] = f"{spec.id}_BaseColor.png"

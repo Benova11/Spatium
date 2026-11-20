@@ -30,17 +30,17 @@ def l2s(c):
 PALETTE = {
     "paint_white":     (tuple(s2l((0.82, 0.82, 0.80))), 0.38, 0.0, "paint"),
     "paint_grey":      (tuple(s2l((0.56, 0.57, 0.58))), 0.50, 0.0, "paint"),
-    "paint_dark":      (tuple(s2l((0.16, 0.165, 0.17))), 0.55, 0.0, "paint"),
-    "paint_black":     (tuple(s2l((0.035, 0.035, 0.037))), 0.50, 0.0, "paint"),
+    "paint_dark":      (tuple(s2l((0.27, 0.275, 0.28))), 0.55, 0.0, "paint"),
+    "paint_black":     (tuple(s2l((0.20, 0.20, 0.205))), 0.50, 0.0, "paint"),
     "paint_yellow":    (tuple(s2l((0.84, 0.64, 0.10))), 0.55, 0.0, "paint"),
     "paint_red":       (tuple(s2l((0.55, 0.11, 0.08))), 0.55, 0.0, "paint"),
-    "stainless":       ((0.56, 0.56, 0.55), 0.30, 1.0, "metal"),
+    "stainless":       ((0.56, 0.56, 0.55), 0.36, 1.0, "metal"),
     "al_li":           ((0.80, 0.80, 0.79), 0.38, 1.0, "metal"),
-    "composite_black": (tuple(s2l((0.055, 0.055, 0.060))), 0.42, 0.0, "composite"),
+    "composite_black": (tuple(s2l((0.21, 0.21, 0.22))), 0.42, 0.0, "composite"),
     "copper_chamber":  ((0.62, 0.36, 0.26), 0.40, 1.0, "metal"),
-    "niobium":         ((0.30, 0.295, 0.31), 0.55, 1.0, "metal"),
+    "niobium":         ((0.16, 0.155, 0.165), 0.62, 0.55, "metal"),
     "steel_nozzle":    ((0.36, 0.33, 0.31), 0.48, 1.0, "metal"),
-    "inconel":         ((0.55, 0.53, 0.50), 0.34, 1.0, "metal"),
+    "inconel":         ((0.50, 0.48, 0.45), 0.44, 1.0, "metal"),
     "titanium":        ((0.50, 0.47, 0.43), 0.40, 1.0, "metal"),
     "ablative_tan":    (tuple(s2l((0.52, 0.43, 0.32))), 0.85, 0.0, "fabric"),
     "blanket_aft":     (tuple(s2l((0.74, 0.72, 0.67))), 0.88, 0.0, "fabric"),
@@ -49,7 +49,7 @@ PALETTE = {
     "concrete":        (tuple(s2l((0.58, 0.57, 0.54))), 0.92, 0.0, "concrete"),
     "galvanised":      ((0.60, 0.61, 0.62), 0.48, 0.9, "galv"),
     "steel_painted":   (tuple(s2l((0.47, 0.48, 0.48))), 0.60, 0.0, "paint"),
-    "rubber_black":    (tuple(s2l((0.03, 0.03, 0.03))), 0.85, 0.0, "paint"),
+    "rubber_black":    (tuple(s2l((0.15, 0.15, 0.15))), 0.85, 0.0, "paint"),
 }
 MAT_NAMES = list(PALETTE)
 MAT_INDEX = {n: i + 1 for i, n in enumerate(MAT_NAMES)}  # 0 = empty texel
@@ -289,3 +289,30 @@ def height_to_normal(H, P, valid, gain=1.0):
     n = np.stack([-gain * sx, -gain * sy, np.ones_like(sx)], axis=-1)
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
     return n.astype(np.float32)
+
+
+def dilate(img, mask, iters):
+    """Grow covered texels outward (8-neighbour average) so filtering/mips never see unrelated values."""
+    img = img.copy()
+    m = mask.copy()
+    H, W = m.shape
+    for _ in range(iters):
+        acc = np.zeros_like(img)
+        cnt = np.zeros((H, W), np.float32)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dy == 0 and dx == 0:
+                    continue
+                ys = slice(max(dy, 0), H + min(dy, 0))
+                yd = slice(max(-dy, 0), H + min(-dy, 0))
+                xs = slice(max(dx, 0), W + min(dx, 0))
+                xd = slice(max(-dx, 0), W + min(-dx, 0))
+                mm = m[ys, xs]
+                acc[yd, xd] += img[ys, xs] * mm[..., None]
+                cnt[yd, xd] += mm
+        new = (~m) & (cnt > 0)
+        if not new.any():
+            break
+        img[new] = acc[new] / cnt[new][:, None]
+        m |= new
+    return img

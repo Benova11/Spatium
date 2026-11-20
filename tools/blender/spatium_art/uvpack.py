@@ -63,8 +63,10 @@ def pack(islands, T, pad):
     return S, xf
 
 
-def apply_uv(xf, key, u, v, T):
+def apply_uv(xf, key, u, v, T, clamp=False):
     umin, vmin, umax, vmax, s, x0, y0, rot = xf[key]
+    if clamp:  # LOD1/LOD2: resampled profiles may overshoot the LOD0 island by a few cm
+        u, v = min(max(u, umin), umax), min(max(v, vmin), vmax)
     if rot:
         x = x0 + (v - vmin) * s
         y = y0 + (umax - u) * s

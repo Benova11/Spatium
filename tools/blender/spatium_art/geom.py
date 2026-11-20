@@ -184,12 +184,15 @@ def _divisors(n):
 
 
 def lathe(m, prof, seg, key, mat, tag, slot=0, M=None, theta0=-math.pi / 2, max_w=3.2, density=1.0,
-          closed=False, sectors=None):
+          closed=False, sectors=None, arc=None, label=None):
     """Revolve a 2D (r, z) profile about Z.
 
     Profile order defines the outward side: walk the solid's cross-section counter-clockwise in the (r, z)
     plane (up the outside, inward over the top, down the inside). Points with r == 0 become poles.
     UVs: axial runs unroll (u = (theta - theta_c) * r, v = arc length), radial runs project planar per sector.
+    arc=(a0, a1) revolves only that angular range and caps both cut faces (needs a closed profile or poles).
+    label=f(r_mid, z_mid, dr, dz) groups segments into UV runs explicitly, so the run structure (and therefore
+    the island keys) stays identical when LOD1/LOD2 resample the profile.
     """
     pts = [(float(r), float(z)) for r, z in prof]
     n = len(pts)
@@ -200,35 +203,69 @@ def lathe(m, prof, seg, key, mat, tag, slot=0, M=None, theta0=-math.pi / 2, max_
         a, b = pts[i], pts[nxt(i)]
         cls.append("A" if abs(b[1] - a[1]) >= abs(b[0] - a[0]) else "R")
     runs = []
-    for k, i in enumerate(seg_ids):
-        if runs and runs[-1][0] == cls[k]:
-            runs[-1][1].append(i)
-        else:
-            runs.append((cls[k], [i]))
+    if label is None:
+        for k, i in enumerate(seg_ids):
+            if runs and runs[-1][0] == cls[k]:
+                runs[-1][1].append(i)
+            else:
+                runs.append((cls[k], [i]))
+    else:
+        labs = []
+        for i in seg_ids:
+            a, b = pts[i], pts[nxt(i)]
+            labs.append(label(0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]), b[0] - a[0], b[1] - a[1]))
+        groups = []
+        for k, i in enumerate(seg_ids):
+            if groups and groups[-1][0] == labs[k]:
+                groups[-1][1].append(i)
+            else:
+                groups.append((labs[k], [i]))
+        for lab, sids in groups:  # labelled runs unroll axially unless the label ends in "R"
+            runs.append(("R" if isinstance(lab, tuple) and lab[-1] == "R" else "A", sids))
     pole = [p[0] < 1e-7 for p in pts]
-    dth = TAU / seg
+    sg = [0.0]
+    for i in range(1, n):
+        sg.append(sg[-1] + math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+    span = TAU if arc is None else (arc[1] - arc[0])
+    if arc is not None:
+        theta0 = arc[0]
+    dth = span / seg
+    ncol = seg if arc is None else seg + 1
     # vertices
     vid = {}
     for i, (r, z) in enumerate(pts):
         if pole[i]:
             vid[(i, 0)] = m.verts([(0.0, 0.0, z)], M)
         else:
-            base = m.verts([(r * math.cos(theta0 + j * dth), r * math.sin(theta0 + j * dth), z) for j in range(seg)], M)
-            for j in range(seg):
+            base = m.verts([(r * math.cos(theta0 + j * dth), r * math.sin(theta0 + j * dth), z) for j in range(ncol)], M)
+            for j in range(ncol):
                 vid[(i, j)] = base + j
 
     def V(i, j):
-        return vid[(i, 0)] if pole[i] else vid[(i, j % seg)]
+        return vid[(i, 0)] if pole[i] else vid[(i, j % ncol)]
+
+    if arc is not None:  # cap both cut faces with the (r, z) cross-section
+        rs_all, zs_all = [p[0] for p in pts], [p[1] for p in pts]
+        tris = tessellate_polygon([[Vector((r, z, 0.0)) for r, z in pts]])
+        for end, j in ((0, 0), (1, seg)):
+            ic = m.island(f"{key}.cap{end}", min(rs_all), min(zs_all), max(rs_all), max(zs_all), density if not callable(density) else 1.0)
+            for t in tris:
+                a, b, c = (pts[q] for q in t)
+                cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+                if abs(cr) < 1e-12:
+                    continue
+                tt = list(t) if (cr > 0) == (end == 0) else [t[0], t[2], t[1]]
+                m.face([V(q, j) for q in tt], [pts[q] for q in tt], ic, mat, tag, slot)
 
     for ri, (kind, sids) in enumerate(runs):
         ivs = sids + [nxt(sids[-1])]
         rs = [pts[i][0] for i in ivs]
         rmax, rmin = max(rs), min(rs)
-        s_acc = {ivs[0]: 0.0}
+        s_acc = {ivs[0]: sg[ivs[0]]}  # arc length from the profile start: stable when LODs resample a run
         for i in sids:
             a, b = pts[i], pts[nxt(i)]
             s_acc[nxt(i)] = s_acc[i] + math.hypot(b[0] - a[0], b[1] - a[1])
-        L = s_acc[ivs[-1]]
+        s0, L = s_acc[ivs[0]], s_acc[ivs[-1]]
         if kind == "R" and rmin < 0.35 * rmax:
             mode, nsec = "D", 1
         else:
@@ -238,15 +275,15 @@ def lathe(m, prof, seg, key, mat, tag, slot=0, M=None, theta0=-math.pi / 2, max_
             else:
                 nsec = seg
                 for d in _divisors(seg):
-                    if TAU * rmax / d <= max_w:
+                    if span * rmax / d <= max_w:
                         nsec = d
                         break
         per = seg // nsec
-        hw = math.pi / nsec
+        hw = span / (2 * nsec)
         isl = []
         for k in range(nsec):
             if mode == "A":
-                b = (-hw * rmax, 0.0, hw * rmax, L)
+                b = (-hw * rmax, s0, hw * rmax, L)
             elif mode == "R":
                 if hw <= math.pi / 2:
                     su, vlo = rmax * math.sin(hw), rmin * math.cos(hw)
@@ -356,7 +393,7 @@ def box(m, size, key, mat, tag, slot=0, M=None, chamfer=0.01, density=1.0):
 
 # ----------------------------------------------------------------------------------------------- prism / plate
 def prism(m, outer, z0, z1, key, mat, tag, slot=0, M=None, holes=(), density=1.0, max_w=6.0, caps=True,
-          side_density=None):
+          side_density=None, bot_density=None):
     """Extrude a CCW 2D polygon (with optional CW holes) along local Z from z0 to z1."""
     loops = [list(outer)] + [list(h) for h in holes]
     # orient: outer CCW, holes CW
@@ -373,7 +410,7 @@ def prism(m, outer, z0, z1, key, mat, tag, slot=0, M=None, holes=(), density=1.0
     top = m.verts([(x, y, z1) for x, y in allp], M)
     sd = side_density if side_density is not None else density
     if caps:
-        ib = m.island(f"{key}.bot", min(xs), min(ys), max(xs), max(ys), density)
+        ib = m.island(f"{key}.bot", min(xs), min(ys), max(xs), max(ys), density if bot_density is None else bot_density)
         it = m.island(f"{key}.top", min(xs), min(ys), max(xs), max(ys), density)
         tris = tessellate_polygon([[Vector((x, y, 0.0)) for x, y in lp] for lp in loops])
         for t in tris:
