@@ -121,7 +121,7 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(NodeDelay - ignition, Is.EqualTo(estimate.IgnitionLead).Within(sim.Settings.FixedStep), "t_start = t_n − t½ to one step");
             Assert.That(System.Math.Abs(tliReport.Value1), Is.LessThanOrEqualTo(0.02), "residual ≤ 0.02 m/s (energy measure, cut-off in the step)");
             Assert.That(loss, Is.EqualTo(estimate.FiniteBurnLoss).Within(0.05 * estimate.FiniteBurnLoss), "fixed-vector loss = Robbins ± 5 %");
-            Assert.That(flown.Kind, Is.AnyOf(EncounterKind.SphereOfInfluence, EncounterKind.Impact),
+            Assert.That(flown.Kind, Is.EqualTo(EncounterKind.SphereOfInfluence).Or.EqualTo(EncounterKind.Impact),
                 "the flown path enters the Moon's sphere (uncorrected, the ω shift alone moves periselene by ~1,000 km: brief §B error budget)");
             Assert.That(correction, Is.LessThanOrEqualTo(CorrectionBudget), "the correction fits the brief's budget");
             Assert.That(mccRun.Outcome, Is.EqualTo(ProgramOutcome.Completed), "EXEC flew the MCC");
