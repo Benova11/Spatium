@@ -38,7 +38,7 @@ three render layers; everything else is content on top.
 ## Mood references
 
 `art-source/reference/mood/` — Astra mood board v1 (2026-11-20), prompts in `prompts/` and beside each frame;
-**awaiting Ben's verdict**:
+**approved by Ben 2026-11-20** as the visual target:
 
 - `2026-11-20-launch-dusk.png` — a two-stage rocket lifting off from a coastal pad at dusk; the plume lights the
   exhaust clouds, marsh and water.

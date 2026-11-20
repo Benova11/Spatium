@@ -45,7 +45,8 @@
 - **Tests:** `ArchitectureGuardTests`, unit tests for `Pcg32`, `RandomStreams` (+ serialization), `StateMachine`,
   `StateMachineManager`, `InitializeCommand`.
 - **Tooling:** `tools/gauntlet/gauntlet.sh`, `tools/docs/check-doc-budget.sh`, `tools/git/` (LFS pre-commit),
-  `tools/art/set-meshy-key.sh`; skills `spatium-architecture`, `gauntlet`, `producer`; agents `unity-reviewer`,
+  `tools/art/set-meshy-key.sh`, `tools/art/mood_generate.sh`; Blender 5.2.2 LTS at
+  `/Applications/Blender.app` (not on PATH); skills `spatium-architecture`, `gauntlet`, `producer`; agents `unity-reviewer`,
   `astrodynamicist`, `mission-runner`, `ux-designer`; Unity MCP, Blender MCP, Meshy MCP registered locally;
   official Unity plugin enabled; `unity` CLI on PATH.
 
@@ -54,22 +55,20 @@
 | # | Item | Notes |
 |---|------|-------|
 | 1 | **Game design spec** | Next. Answers the seed's ten questions; will produce ADRs (setting, crew, construction model, realism dials). |
-| 2 | Mood references | Astra mood boards (GM decision 2026-11-20): `tools/art/mood_generate.sh`, prompts in `art-source/reference/mood/prompts/`. Frames need Ben's verdict. |
-| 3 | Technical spikes before the slice | (a) Core ↔ local PhysX boundary (ADR-0011); (b) three render layers in HDRP on Metal (ADR-0012). |
-| 4 | Windows build module | Only Mac standalone is installed; ADR-0004 targets Windows too. Install via Unity Hub. |
-| 5 | HDRP Wizard | Run Window → Rendering → HDRP Wizard once interactively and fix anything it flags. |
-| 6 | Blender | 5.2.2 LTS installed at `/Applications/Blender.app` (not on PATH — call `/Applications/Blender.app/Contents/MacOS/Blender`). The gate script itself is written with the first pilot part. |
-| 7 | Meshy commercial-use rights | Confirm the plan's terms before shipping generated art. |
-| 8 | Art style bible + first pilot part | After design: look, palette, standard diameters, prompt kit, scale anchor; the gate script. |
-| 9 | First Play check | Open `Boot.unity`, press Play: expect boot → `Scenes/Sandbox` loads. Not yet run interactively. The Sandbox camera/light are built-in defaults without HDRP data — expect a dim or black frame until the scene is lit. |
-| 10 | `IAssetService` refcount | Shared handle per address has no reference counting (reviewer #8); add before a second consumer shares an address. |
-| 11 | First player build | Pin graphics APIs (Metal / DX12), check IL2CPP stripping (`link.xml` for VContainer/MessagePipe). |
-| 12 | Git | Repo initialised with LFS and hooks; nothing committed, no remote, no `development` branch yet. |
+| 2 | Technical spikes before the slice | (a) Core ↔ local PhysX boundary (ADR-0011); (b) three render layers in HDRP on Metal (ADR-0012). |
+| 3 | Windows build module | Deferred by the GM (2026-11-20): not needed now. Install via Unity Hub before the first Windows build (ADR-0004). |
+| 4 | Meshy commercial-use rights | Ben checked the plan 2026-11-20; record the outcome here before shipping generated art. |
+| 5 | Art style bible + first pilot part | After design, from the approved mood board: look, palette, standard diameters, prompt kit, scale anchor; the gate script. |
+| 6 | `IAssetService` refcount | Shared handle per address has no reference counting (reviewer #8); add before a second consumer shares an address. |
+| 7 | First player build | Pin graphics APIs (Metal / DX12), check IL2CPP stripping (`link.xml` for VContainer/MessagePipe). |
 
 ## Activity Log
 
+- **2026-11-20** — GM: mood board v1 **approved** (photoreal, grounded) — the reference for the style bible. HDRP
+  Wizard run and first Play check done by Ben in the editor. Windows build deferred. Repo pushed to
+  `Benova11/Spatium` (private).
 - **2026-11-20** — Mood board v1: four Astra frames in `art-source/reference/mood/` (launch at dusk, orbit limb,
-  lander on the surface, cockpit instruments), prompts alongside. Awaiting Ben's verdict. The launch vehicle
+  lander on the surface, cockpit instruments), prompts alongside. The launch vehicle
   resembles existing commercial rockets — mood only, not a design to copy.
 - **2026-11-20** — Phase 0: project created from Pond's setup template (docs, ADR process, SOLID rules, tooling,
   art pipeline, studio model), re-aimed at a desktop HDRP space-flight sim. ADRs 0001–0015 accepted. Headless
