@@ -68,6 +68,9 @@
 
 ## Activity Log
 
+- **2026-11-20** — Mood board v1: four Astra frames in `art-source/reference/mood/` (launch at dusk, orbit limb,
+  lander on the surface, cockpit instruments), prompts alongside. Awaiting Ben's verdict. The launch vehicle
+  resembles existing commercial rockets — mood only, not a design to copy.
 - **2026-11-20** — Phase 0: project created from Pond's setup template (docs, ADR process, SOLID rules, tooling,
   art pipeline, studio model), re-aimed at a desktop HDRP space-flight sim. ADRs 0001–0015 accepted. Headless
   scaffold ran clean; gauntlet gates 1–3 green (7 guards, 25 tests); reviewer pass APPROVE WITH NITS, findings 1–7,

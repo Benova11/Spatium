@@ -1,0 +1,8 @@
+Generate one image: a mood board frame for "Spatium", a realistic space-flight simulation for desktop.
+Look: photorealistic, physically plausible, cinematic but grounded — as if photographed by a mission camera or a documentary cinematographer. Near-future real-world hardware: engineering-true rockets, capsules and landers with believable materials (bare and painted aluminium, thermal blankets, insulation foam, scorched metal, frost).
+True scale: vehicles are small against planets and sky. Natural, physically correct light: one sun, hard shadows in vacuum, real atmospheric scattering, real exposure (no stars visible when a sunlit surface is in frame).
+Tone: serious, quiet, awe-inspiring. Nothing cartoonish, cute or humorous.
+Never: text, captions, watermarks, logos, flags, agency or company insignia, UI overlays, lens-flare excess, fantasy or sci-fi-movie spaceships, aliens, people's faces.
+Format: 16:9 landscape, 1920x1080 or larger (prefer 2048x1152), a single continuous image (not a collage).
+Subject: low orbit. The curved limb of an Earth-like planet fills the lower half of the frame: ocean, cloud systems with real depth and cast shadows, a thin blue atmosphere line at the limb, the terminator and a hint of night-side city-free darkness at one edge. In the middle distance a small crewed capsule with a service module and solar arrays, sunlit, tiny against the planet. Black space above, no visible stars.
+Compose the complete spacecraft including its solar arrays at only about 4 percent of frame width, visibly tiny against the vast planet. Single physically consistent sunlight direction, restrained photographic exposure.

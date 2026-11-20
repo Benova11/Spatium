@@ -37,8 +37,20 @@ three render layers; everything else is content on top.
 
 ## Mood references
 
-`art-source/reference/mood/` — **empty.** Ben to supply images (or approve Astra-generated mood boards) for: a
-launch at dusk, a planet limb from low orbit, a lander on a barren surface, cockpit/instrument language.
+`art-source/reference/mood/` — Astra mood board v1 (2026-11-20), prompts in `prompts/` and beside each frame;
+**awaiting Ben's verdict**:
+
+- `2026-11-20-launch-dusk.png` — a two-stage rocket lifting off from a coastal pad at dusk; the plume lights the
+  exhaust clouds, marsh and water.
+- `2026-11-20-orbit-limb.png` — the planet limb from low orbit with deep cloud systems and the terminator; a tiny
+  sunlit capsule for scale.
+- `2026-11-20-lander-surface.png` — a foil-wrapped four-legged lander on a grey airless moon, low sun, the home
+  planet in a black sky.
+- `2026-11-20-cockpit-instruments.png` — capsule interior: three dark glass displays (orbit, attitude,
+  telemetry), guarded switches, hand controller, the planet through the window.
+
+These set mood and material language only. Vehicle designs are our own (the launch frame resembles existing
+commercial rockets and is not a design reference).
 
 ## Questions for the design session
 
