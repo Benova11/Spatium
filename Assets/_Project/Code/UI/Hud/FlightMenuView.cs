@@ -53,6 +53,9 @@ namespace Spatium.UI.Hud
 
         public void SetOpen(bool open) => _root.EnableInClassList("menu-root--closed", !open);
 
+        /// <summary>True while the menu is shown (the UI gate's modal layer; read without going through the presenter).</summary>
+        public bool IsOpen => _root != null && !_root.ClassListContains("menu-root--closed");
+
         public void SetRevertToAssemblyOffered(bool offered) => _revertAssembly.EnableInClassList("menu-button--hidden", !offered);
 
         /// <summary>The confirm line: its question and the confirming button's word; a null question hides it.</summary>

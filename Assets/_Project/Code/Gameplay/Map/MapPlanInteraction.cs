@@ -16,7 +16,7 @@ namespace Spatium.Gameplay.Map
     /// click a node to select it and drag it along the path; the selected node's gizmo — six handles on springs (rate drag,
     /// <see cref="GizmoRules"/>), the wheel over a handle, the arrow / PgUp / PgDn keys with auto-repeat, <c>[</c> <c>]</c>
     /// ±10 s, <c>-</c> <c>=</c> ±1 orbit, <c>Del</c>; click a body to select it, <c>Y</c> sets or clears the target. A pointer over
-    /// the UI never reaches the map; keys typed into a field are not planning keys.
+    /// the UI or under a modal layer never reaches the map; the keys come gated by the UI (<c>UiGatedInput</c>).
     /// </summary>
     public sealed class MapPlanInteraction : IFramePresenter, IMapInteraction
     {
@@ -108,13 +108,14 @@ namespace Spatium.Gameplay.Map
             }
 
             PointerFrame pointer = _inputs.Pointer.Read();
-            bool overUi = _inputs.Ui.IsPointerOverUi(pointer.Position, _projection.ViewportPixels);
+            // Over a panel, or under a modal layer (the flight menu), the pointer is the UI's: no hover, press, drag, double-click or wheel.
+            bool overUi = _inputs.Ui.IsModal || _inputs.Ui.IsPointerOverUi(pointer.Position, _projection.ViewportPixels);
             UpdateGizmo();
             UpdateSelectedBody();
             HoveredHandle = overUi || !GizmoVisible ? -1 : HandleAt(pointer.Position);
             UpdateHover(pointer.Position, overUi || HoveredHandle >= 0 || ActiveHandle >= 0 || _movingNode != 0);
 
-            if (pointer.PrimaryHeld)
+            if (pointer.PrimaryHeld && !_inputs.Ui.IsModal)
             {
                 Drag(pointer.Position, frameSeconds);
             }
@@ -142,10 +143,8 @@ namespace Spatium.Gameplay.Map
             }
 
             _layer.SetConsumesWheel(overUi || HoveredHandle >= 0);
-            if (!_inputs.Ui.HasKeyboard && !_inputs.Ui.IsModal)
-            {
-                Keys(frameSeconds);
-            }
+            // The planning keys arrive already gated (a field typing, a modal layer up: none).
+            Keys(frameSeconds);
         }
 
         /// <summary>The selected node's screen point, its handles along the projected basis, and the Δv arrow.</summary>

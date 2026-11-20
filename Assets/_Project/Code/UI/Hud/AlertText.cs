@@ -81,6 +81,16 @@ namespace Spatium.UI.Hud
                 case AlertKind.AscentDisengaged:
                     if (changed) Text = "Ascent program disengaged - manual control";
                     break;
+                case AlertKind.AscentStagesSpent:
+                    changed |= _format.Kilometres(alert.Value, _first);
+                    changed |= _format.Kilometres(alert.Value2, _second);
+                    if (changed) Text = "Ascent stages spent short of orbit - program off, Ap " + WithUnit(_first) + " / Pe " + WithUnit(_second) + " (" + alert.Subject + ")";
+                    break;
+                case AlertKind.AscentOrbitMissed:
+                    changed |= _format.Kilometres(alert.Value, _first);
+                    changed |= _format.Kilometres(alert.Value2, _second);
+                    if (changed) Text = "Ascent program missed its orbit - program off, Ap " + WithUnit(_first) + " / Pe " + WithUnit(_second) + " (" + alert.Subject + ")";
+                    break;
                 case AlertKind.SphereOfInfluenceEntered:
                     if (changed) Text = "Entered " + alert.Subject + " sphere of influence - orbit now relative to " + alert.Subject;
                     break;

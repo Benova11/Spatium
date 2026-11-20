@@ -28,6 +28,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Planning
         CountingPredictor _predictor;
         FakeBurns _burns;
         FakeSelection _selection;
+        FakeSensed _sensed;
         PlanningSettingsAsset _settings;
         PlanningReadModel _model;
         VehicleState _vehicle;
@@ -41,12 +42,13 @@ namespace Spatium.Tests.EditMode.Gameplay.Planning
             _predictor = new CountingPredictor(_rig.Predictor);
             _burns = new FakeBurns();
             _selection = new FakeSelection();
+            _sensed = new FakeSensed();
             _settings = ScriptableObject.CreateInstance<PlanningSettingsAsset>();
             var universe = new UniverseReader(_rig.Universe, new MassPropertiesCalculator(new PartCatalog(new PartDefinition[0])));
             var prediction = new PlanningPredictionServices(_predictor, _rig.Reader, _rig.Anchoring, _rig.Encounters, new NoNextEvent(), _rig.Catalog, _rig.Ephemeris);
             var execution = new NullNodeExecutionStatus();
             var burns = new PlanningBurnServices(_burns, new NodeStateClassifier(execution, _rig.Planning), _rig.TargetReadouts, execution,
-                new NullSensedDeltaVSource());
+                _sensed);
             _model = new PlanningReadModel(universe, prediction, burns, _selection, _settings, PredictionSettings.Default);
         }
 
@@ -129,6 +131,69 @@ namespace Spatium.Tests.EditMode.Gameplay.Planning
             Assert.That(_model.DeltaVAvailable, Is.EqualTo(120.0));
             Assert.That(_model.Shortfall, Is.EqualTo(20.0).Within(1e-9));
             Assert.That(_model.Burn.HasNode && _model.Burn.NodeId == first, Is.True, "the burn read-out flies the next node");
+        }
+
+        [Test]
+        public void Anchors_read_off_the_plan_match_Core_anchoring_node_for_node()
+        {
+            // Three burns, the later ones on the patches the earlier ones leave (each node ends its patch: the boundary case).
+            int[] ids =
+            {
+                _rig.Editor.Add(_vehicle.Id, T0 + 600.0).NodeId,
+                _rig.Editor.Add(_vehicle.Id, T0 + 3000.0).NodeId,
+                _rig.Editor.Add(_vehicle.Id, T0 + 3000.5).NodeId,
+            };
+            _rig.Editor.SetComponents(_vehicle.Id, ids[0], 300.0, 20.0, -10.0);
+            _rig.Editor.SetComponents(_vehicle.Id, ids[1], -50.0, 0.0, 30.0);
+            _rig.Editor.SetComponents(_vehicle.Id, ids[2], 5.0, 5.0, 0.0);
+            _model.Present(Frame);
+
+            FlightPlan plan = _rig.Reader.PlanOf(_vehicle.Id);
+            Assert.That(_model.Nodes.Count, Is.EqualTo(3));
+            for (int i = 0; i < 3; i++)
+            {
+                PlanningNodeReadout node = _model.Nodes[i];
+                Assert.That(_rig.Anchoring.TryAnchor(_vehicle.Id, plan, node.Time, PredictionPrecision.Fine, out ManoeuvreAnchor core), Is.True);
+                Assert.That(node.HasAnchor, Is.True, $"node {i + 1}");
+                Assert.That(node.Anchor.Body, Is.EqualTo(core.Body));
+                Assert.That(node.Anchor.PatchIndex, Is.EqualTo(core.PatchIndex), $"node {i + 1} patch");
+                Assert.That(Vector3d.Distance(node.Anchor.State.Position, core.State.Position), Is.LessThan(1e-3), $"node {i + 1} position, m");
+                Assert.That(Vector3d.Distance(node.Anchor.State.Velocity, core.State.Velocity), Is.LessThan(1e-6), $"node {i + 1} velocity, m/s");
+            }
+        }
+
+        [Test]
+        public void Remaining_delta_v_counts_only_what_was_sensed_since_the_nodes_ignition()
+        {
+            // 100 m/s prograde at +600 s; the fake burn's ignition lead is 50 s, so ignition comes at +550 s.
+            int id = _rig.Editor.Add(_vehicle.Id, T0 + 600.0).NodeId;
+            _rig.Editor.SetComponents(_vehicle.Id, id, 100.0, 0.0, 0.0);
+            _sensed.Value = new Vector3d(0, 7, 0);
+            _model.Present(Frame);
+            Assert.That(_model.Burn.HasNode && _model.Burn.NodeId == id, Is.True);
+            Assert.That(_model.Burn.DeltaVRemaining, Is.EqualTo(100.0).Within(1e-9), "before ignition: the planned Δv (the ascent's sensed Δv is not this burn's)");
+            Assert.That(_model.Burn.IsSensed, Is.False);
+
+            Vector3d along = _model.Nodes[0].InertialDeltaV.Normalized;
+            _rig.Universe.Restore(T0 + 551.0, 0, 0.02);
+            _model.Present(Frame);
+            Assert.That(_model.Burn.IsSensed, Is.True, "ignition time: the baseline is taken");
+            Assert.That(_model.Burn.DeltaVRemaining, Is.EqualTo(100.0).Within(1e-9));
+
+            _sensed.Value += along * 40.0;
+            _model.Present(Frame);
+            Assert.That(_model.Burn.DeltaVRemaining, Is.EqualTo(60.0).Within(1e-6), "40 m/s along the node's vector leaves 60");
+        }
+
+        sealed class FakeSensed : ISensedDeltaVSource
+        {
+            public Vector3d Value;
+
+            public bool TryGetSensedDeltaV(VehicleId vehicle, out Vector3d sensed)
+            {
+                sensed = Value;
+                return true;
+            }
         }
 
         sealed class CountingPredictor : ITrajectoryPredictor

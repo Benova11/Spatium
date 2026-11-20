@@ -70,6 +70,7 @@ namespace Spatium.Gameplay.Hud
         public double WarpLimitAltitude { get; private set; }
         public bool AscentEngaged { get; private set; }
         public bool AscentCompleted { get; private set; }
+        public AscentOutcome AscentOutcome { get; private set; }
         public bool TrajectoryAlertsArmed { get; private set; }
         public bool Paused { get; private set; }
         public string ReferenceBodyName { get; private set; } = string.Empty;
@@ -133,6 +134,7 @@ namespace Spatium.Gameplay.Hud
             HoldMode = _control.HoldMode;
             AscentEngaged = _sources.Autopilot.AscentEngaged;
             AscentCompleted = _sources.Autopilot.AscentCompleted;
+            AscentOutcome = _sources.Autopilot.AscentOutcome;
             MaxQPassedThisFrame = false;
 
             if (!_universe.TryGetActiveVehicle(out IVehicleReader vehicle))

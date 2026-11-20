@@ -25,6 +25,15 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The ascent program reached orbit and disengaged itself. Values: apoapsis, periapsis altitude (m).</summary>
         AscentComplete,
 
+        /// <summary>
+        /// The ascent program let go with its ascent stages (up to the payload marker) spent short of orbit; it never fires the payload's.
+        /// Subject: body. Values: apoapsis, periapsis altitude (m).
+        /// </summary>
+        AscentStagesSpent,
+
+        /// <summary>The ascent program cut off and the orbit was not its target (an overshoot or short). Subject: body. Values: apoapsis, periapsis altitude (m).</summary>
+        AscentOrbitMissed,
+
         /// <summary>q·α above the caution threshold. Subject: body. Values: dynamic pressure (Pa), angle of attack (rad).</summary>
         AerodynamicLoad,
 

@@ -137,8 +137,13 @@ namespace Spatium.Core.Assembly
                 if (isConnected)
                 {
                     connected.Add(new PartState { InstanceId = id, DefinitionId = part.PartId, Position = position, Rotation = rotation });
-                    double radius = System.Math.Sqrt(position.X * position.X + position.Y * position.Y) + _parts.Get(part.PartId).Radius;
-                    maxRadius = System.Math.Max(maxRadius, radius);
+                    // The stack's outline: a stowed appendage (a folded wing, a leg) adds nothing (PartDefinition.StackRadius).
+                    PartDefinition definition = _parts.Get(part.PartId);
+                    if (!definition.Aero.IsStowed)
+                    {
+                        double radius = System.Math.Sqrt(position.X * position.X + position.Y * position.Y) + definition.StackRadius;
+                        maxRadius = System.Math.Max(maxRadius, radius);
+                    }
                 }
             }
 

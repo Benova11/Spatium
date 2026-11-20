@@ -73,6 +73,12 @@
 
 ## Activity Log
 
+- **2026-11-20** — Sprint 4 T9 (gate-4 review fixes) on `sprint4/t9-review-fixes`: keys gated by the UI in one place
+  (typing in a node field no longer warps, resets the camera or opens the menu), next event no longer predicted every
+  frame, cheaper drag frames, remaining Δv from sensed Δv, terrain loaded when a body is first reached (missing grids
+  logged, not fatal), fetch-lola pinned, map presenter split, max diameter ignores stowed parts, ascent outcomes worded.
+  Awaits merge.
+
 - **2026-11-20** — Sprint 4 T5 (map planning) built on `sprint4/t5-map-planning`: target, nodes with gizmo and
   panel, patches and encounter read-outs on the map, TARGET/BURN blocks and ADI markers, warp to next event; a free
   return planned in game (3,160 m/s, periselene 110 km, return perigee 51 km). Awaits merge and gate 4.

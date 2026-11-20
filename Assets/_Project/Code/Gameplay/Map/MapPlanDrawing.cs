@@ -243,7 +243,7 @@ namespace Spatium.Gameplay.Map
                         {
                             PlanningNodeReadout node = Planning.Nodes[e.NodeIndex];
                             bool selected = e.NodeIndex == Planning.SelectedIndex;
-                            bool next = node.State == ManoeuvreNodeState.Next || node.State == ManoeuvreNodeState.Imminent;
+                            bool next = ManoeuvreNodeStates.IsUpcoming(node.State);
                             AddMarker(MapMarkerKind.Node, MapOf(e.Body, e.State.Position, e.Time), string.Empty, double.NaN, e.Time - now,
                                 string.Empty, true, node.Id, e.NodeIndex + 1, selected || next, (int)node.State);
                         }
