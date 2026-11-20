@@ -42,7 +42,8 @@ to deep space when the planet centre is moved with the floating origin, and acce
   metres renders a planet 1000× too large with a paper-thin atmosphere.
 - HDRP attenuates directional light on opaque objects with the atmosphere of the scene's **`StaticLightingSky`**
   planet, not the camera volume's. Without one bound to the live profile, sunlight on objects is computed for a
-  default planet at the world origin and comes out black. `HdrpSkyRenderer` binds it at start.
+  default planet at the world origin and comes out black. `HdrpSkyRenderer.Initialize` binds it, run by the session's
+  first start command (`InitializeSkyCommand`), and destroys its private profile copy with the scene.
 - With a custom sky material HDRP does not pass `planetRotation` / `spaceRotation`; the adapter sets its own
   matrices on the material every frame.
 

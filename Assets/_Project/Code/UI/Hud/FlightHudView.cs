@@ -22,7 +22,7 @@ namespace Spatium.UI.Hud
     /// <summary>The flight HUD's styled regions (for state classes).</summary>
     public enum HudRegion
     {
-        Root, AlertLine, AlertBadge, WarpReason, StageAction, SpeedFrameTag, AscentChip,
+        Root, AlertLine, AlertBadge, WarpReason, StageAction, SpeedFrameTag, AscentChip, AlertAction,
     }
 
     /// <summary>
@@ -44,7 +44,7 @@ namespace Spatium.UI.Hud
             "alert-level", "alert-text", "alert-badge",
         };
 
-        static readonly string[] RegionNames = { "hud-root", "alert-line", "alert-badge", "warp-reason", "stage-action", "speed-frame", "ascent-chip" };
+        static readonly string[] RegionNames = { "hud-root", "alert-line", "alert-badge", "warp-reason", "stage-action", "speed-frame", "ascent-chip", "alert-action" };
 
         [SerializeField] UIDocument _document;
 
@@ -67,6 +67,9 @@ namespace Spatium.UI.Hud
 
         /// <summary>The ascent-program chip was clicked.</summary>
         public event Action AscentClicked;
+
+        /// <summary>The alert line's action (revert to launch, on the vehicle-lost warning) was clicked.</summary>
+        public event Action AlertActionClicked;
 
         /// <summary>The frame toggle was clicked.</summary>
         public event Action FrameToggleClicked;
@@ -109,6 +112,7 @@ namespace Spatium.UI.Hud
             root.Q("frame-toggle").RegisterCallback<ClickEvent>(_ => FrameToggleClicked?.Invoke());
             _regions[(int)HudRegion.SpeedFrameTag].RegisterCallback<ClickEvent>(_ => FrameToggleClicked?.Invoke());
             _regions[(int)HudRegion.AscentChip].RegisterCallback<ClickEvent>(_ => AscentClicked?.Invoke());
+            _regions[(int)HudRegion.AlertAction].RegisterCallback<ClickEvent>(_ => AlertActionClicked?.Invoke());
             _root = root.Q("hud-root");
 
             _ball = new AttitudeBallElement { name = "adi" };

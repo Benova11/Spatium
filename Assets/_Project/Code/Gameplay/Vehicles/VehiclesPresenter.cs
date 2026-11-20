@@ -14,9 +14,6 @@ namespace Spatium.Gameplay.Vehicles
     /// </summary>
     public sealed class VehiclesPresenter : IFramePresenter
     {
-        /// <summary>Beyond this distance from the origin a vehicle is not drawn in local space, metres.</summary>
-        const double LocalRange = 300000.0;
-
         readonly IUniverseReader _universe;
         readonly ISimulationCoordinator _coordinator;
         readonly IFloatingOrigin _origin;
@@ -51,7 +48,7 @@ namespace Spatium.Gameplay.Vehicles
 
                 Vector3d position = Vector3d.Lerp(vehicle.PreviousReferencePosition, vehicle.ReferencePosition, alpha);
                 Vector3d offset = _origin.OffsetTo(vehicle.ReferenceBody, position);
-                if (offset.SqrMagnitude > LocalRange * LocalRange)
+                if (offset.SqrMagnitude > _environment.LocalRange * _environment.LocalRange)
                 {
                     continue;
                 }

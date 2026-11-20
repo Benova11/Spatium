@@ -21,6 +21,7 @@ namespace Spatium.Gameplay.Cameras
         float _targetDistance;
         float _distance;
         bool _framed;
+        bool _clipPlanesSet;
 
         public OrbitCameraPresenter(CameraView view, ICameraInput input, ICameraFocus focus, CameraRigSettings settings, Map.IViewMode viewMode)
         {
@@ -31,7 +32,6 @@ namespace Spatium.Gameplay.Cameras
             _viewMode = viewMode;
             _azimuth = settings.DefaultAzimuthDegrees;
             _elevation = settings.DefaultElevationDegrees;
-            _view.SetClipPlanes(settings.NearClip, settings.FarClip);
         }
 
         public void SetOrbit(float azimuthDegrees, float elevationDegrees, float distance)
@@ -44,6 +44,13 @@ namespace Spatium.Gameplay.Cameras
 
         public void Present(float frameSeconds)
         {
+            if (!_clipPlanesSet)
+            {
+                // The view is driven only from the frame loop, never from construction (rules §3).
+                _clipPlanesSet = true;
+                _view.SetClipPlanes(_settings.NearClip, _settings.FarClip);
+            }
+
             if (!_framed)
             {
                 _targetDistance = _distance = Mathf.Clamp(_focus.FramingDistance, _settings.MinDistance, _settings.MaxDistance);

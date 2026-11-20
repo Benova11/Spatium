@@ -23,7 +23,7 @@ namespace Spatium.Gameplay.Flight
             _ascentApoapsisAltitude, _ascentPeriapsisAltitude, _ascentPitchOverSpeed, _ascentTurnEndAltitude, _ascentTurnShape,
             _ascentFinalPitchDegrees * Spatium.Core.Math.MathD.DegreesToRadians,
             _ascentAzimuthDegrees * Spatium.Core.Math.MathD.DegreesToRadians,
-            _ascentMaxAccelerationG * 9.80665);
+            _ascentMaxAccelerationG * Spatium.Core.Math.PhysicalConstants.StandardGravity);
 
         public float ThrottleRatePerSecond => _throttleRatePerSecond;
         public float FineControlScale => _fineControlScale;

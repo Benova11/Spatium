@@ -28,6 +28,7 @@
                     <ui:Label name="alert-level" class="t-label alert-level" text="ADVISORY" />
                     <ui:Label name="alert-text" class="t-alert alert-text" text="" />
                     <ui:Label name="alert-badge" class="t-mono-caption alert-badge" text="+1" />
+                    <ui:Label name="alert-action" class="chip alert-action alert-action--none" text="REVERT TO LAUNCH" tooltip="Revert to launch (F10)" />
                 </ui:VisualElement>
             </ui:VisualElement>
 

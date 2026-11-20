@@ -81,6 +81,7 @@ namespace Spatium.Gameplay.Hud
         public string WarpLimitBody { get; private set; } = string.Empty;
         public double WarpLimitAltitude { get; private set; }
         public bool AscentEngaged { get; private set; }
+        public bool AscentCompleted { get; private set; }
         public bool TrajectoryAlertsArmed { get; private set; }
         public bool Paused { get; private set; }
         public string ReferenceBodyName { get; private set; } = string.Empty;
@@ -127,6 +128,7 @@ namespace Spatium.Gameplay.Hud
             ThrottleCommand = _control.ThrottleCommand;
             HoldMode = _control.HoldMode;
             AscentEngaged = _sources.Autopilot.AscentEngaged;
+            AscentCompleted = _sources.Autopilot.AscentCompleted;
 
             if (!_universe.TryGetActiveVehicle(out IVehicleReader vehicle))
             {
@@ -156,7 +158,7 @@ namespace Spatium.Gameplay.Hud
             ReadStages(vehicle);
             ReadWarpLimit(vehicle);
             bool climbingUnderThrust = Thrust > 0 && VerticalSpeed > 0 && Altitude < _sources.Bodies.Get(vehicle.ReferenceBody).SurfaceFrameCeiling;
-            TrajectoryAlertsArmed = InFlight && !climbingUnderThrust;
+            TrajectoryAlertsArmed = InFlight && !climbingUnderThrust && !AscentEngaged;
         }
 
         void ReadWarpLimit(IVehicleReader vehicle)

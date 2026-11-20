@@ -34,3 +34,17 @@ the camera jitters.
 - **Negative:** everything that crosses layers (atmosphere, clouds, lighting, shadows, eclipses, particles that
   outlive an origin shift) needs explicit handling; compositing cameras in HDRP has a real cost.
 - **Follow-ups:** a rendering spike proving the three layers in HDRP on Metal and DX12 is an early task.
+
+## As built (Sprint 1)
+
+- `FocusPresenter` places the origin each frame (first after input in the frame order), from the active vehicle's
+  interpolated position; `IFloatingOrigin` holds it as (body, position in that body's inertial frame, render time).
+- **Near a surface** (below `ScenePresentationSettings.SurfaceAnchorCeiling`, 80 km) the origin is a point **fixed to
+  the rotating body**: the ground, the pad and lingering smoke stay still in the scene while the vehicle moves away
+  from the origin. Once the vehicle is more than `ReanchorDistance` (3 km) from that point, the origin re-anchors to
+  the vehicle and the jump is announced through `IOriginShift.ShiftThisFrame` for scene-space content without a
+  simulation position (the exhaust trail's particles move by it).
+- **Higher up** the origin simply **rides the focus every frame** (no threshold): nothing nearby needs to stay put.
+- **Scene axes are the inertial axes** of the origin's body (Core → scene through `SceneSpace`, a fixed axis swap),
+  so the scene does not rotate with the body; the camera takes "up" and "north" from the focus. Only local space and
+  the HDRP sky exist so far; the map is a separate rescaled layer (`MapPresenter`), not the scaled space above.

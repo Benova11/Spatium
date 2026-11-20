@@ -5,23 +5,25 @@ using UnityEngine;
 namespace Spatium.Gameplay.Vehicles
 {
     /// <summary>
-    /// What vehicle effects need to know about their surroundings: how much air there is (for smoke) and
-    /// whether the scene origin re-anchored this frame. One dependency for the vehicles presenter.
+    /// What vehicle views need to know about their surroundings: how far local space reaches, how much air there is (for
+    /// smoke) and whether the scene origin re-anchored this frame. One dependency for the vehicles presenter.
     /// </summary>
     public sealed class VehicleEnvironment
     {
-        /// <summary>Scale height used to thin smoke with altitude until the atmosphere model lands (M2), metres.</summary>
-        const double SmokeScaleHeight = 8500.0;
-
         readonly IBodyCatalog _bodies;
+        readonly ScenePresentationSettings _settings;
 
-        public VehicleEnvironment(IBodyCatalog bodies, IOriginShift originShift)
+        public VehicleEnvironment(IBodyCatalog bodies, IOriginShift originShift, ScenePresentationSettings settings)
         {
             _bodies = bodies;
+            _settings = settings;
             OriginShift = originShift;
         }
 
         public IOriginShift OriginShift { get; }
+
+        /// <summary>Beyond this distance from the origin a vehicle is not drawn in local space, m.</summary>
+        public double LocalRange => _settings.VehicleRange;
 
         /// <summary>1 at the surface of a body with an atmosphere, falling to 0 at its top; 0 on airless bodies.</summary>
         public float AirFraction(BodyId body, double radius)
@@ -38,7 +40,7 @@ namespace Spatium.Gameplay.Vehicles
                 return 0f;
             }
 
-            return Mathf.Clamp01((float)System.Math.Exp(-altitude / SmokeScaleHeight));
+            return Mathf.Clamp01((float)System.Math.Exp(-altitude / _settings.SmokeScaleHeight));
         }
     }
 }

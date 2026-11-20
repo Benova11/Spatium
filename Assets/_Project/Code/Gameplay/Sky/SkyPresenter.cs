@@ -17,14 +17,6 @@ namespace Spatium.Gameplay.Sky
     {
         // Rotation taking J2000 ecliptic axes to J2000 equatorial axes (the star map's): about +X by the obliquity.
         const double ObliquityRadians = 23.4392911 * MathD.DegreesToRadians;
-        const double SecondsPerCloudTurn = 14.0 * 86400.0;
-        const double CloudFadeStart = 18000.0;
-        const double CloudFadeEnd = 45000.0;
-        const double DetailWrapMetres = 1024.0;
-        const double SunlitExposure = 14.6;
-        const double ShadowExposure = 5.5;
-        const double TwilightDepth = 60000.0;
-        const double ExposureAdaptationSeconds = 1.5;
 
         readonly ISkyRenderer _sky;
         readonly IFloatingOrigin _origin;
@@ -32,6 +24,7 @@ namespace Spatium.Gameplay.Sky
         readonly IBodyFrames _frames;
         readonly IBodyPresentationCatalog _presentation;
         readonly ILaunchSiteFrame _site;
+        readonly SkySettings _settings;
         readonly Matrix4x4 _starsFromScene;
 
         BodyId _planet = BodyId.None;
@@ -44,7 +37,8 @@ namespace Spatium.Gameplay.Sky
             IBodyCatalog bodies,
             IBodyFrames frames,
             IBodyPresentationCatalog presentation,
-            ILaunchSiteFrame site)
+            ILaunchSiteFrame site,
+            SkySettings settings)
         {
             _sky = sky;
             _origin = origin;
@@ -52,6 +46,7 @@ namespace Spatium.Gameplay.Sky
             _frames = frames;
             _presentation = presentation;
             _site = site;
+            _settings = settings;
 
             // Takes ecliptic axes to equatorial ones: Earth's pole (0, sin ε, cos ε) must land on the star map's +Z (north).
             QuaternionD equatorialFromEcliptic = QuaternionD.AxisAngle(Vector3d.UnitX, ObliquityRadians);
@@ -70,11 +65,11 @@ namespace Spatium.Gameplay.Sky
             Vector3 centre = _origin.ToScene(planet, Vector3d.Zero);
             Quaternion sceneFromBody = SceneSpace.ToScene(_frames.BodyFixedToInertial(planet, time));
             _sky.SetPlanetPose(centre, Matrix4x4.Rotate(Quaternion.Inverse(sceneFromBody)));
-            // Volumetric clouds are a near-surface effect: full below 18 km, gone by 45 km, where the planet
+            // Volumetric clouds are a near-surface effect: full below the fade start, gone by its end, where the planet
             // shader's own cloud layer carries the view.
             double altitude = _origin.Position.Magnitude - _bodies.Get(planet).Radius;
-            _sky.SetVolumetricCloudStrength((float)MathD.Clamp01((CloudFadeEnd - altitude) / (CloudFadeEnd - CloudFadeStart)));
-            _sky.SetCloudDrift((float)((time / SecondsPerCloudTurn) % 1.0));
+            _sky.SetVolumetricCloudStrength((float)MathD.Clamp01((_settings.CloudFadeEnd - altitude) / (_settings.CloudFadeEnd - _settings.CloudFadeStart)));
+            _sky.SetCloudDrift((float)((time / _settings.CloudDriftPeriod) % 1.0));
 
             UpdateGroundDetail(planet, time);
 
@@ -102,8 +97,8 @@ namespace Spatium.Gameplay.Sky
 
             SurfaceSiteFrame frame = _site.FrameAt(time);
             Vector3d fromSite = _origin.Position - frame.Position;
-            double east = Vector3d.Dot(fromSite, frame.East) % DetailWrapMetres;
-            double north = Vector3d.Dot(fromSite, frame.North) % DetailWrapMetres;
+            double east = Vector3d.Dot(fromSite, frame.East) % _settings.DetailWrap;
+            double north = Vector3d.Dot(fromSite, frame.North) % _settings.DetailWrap;
             _sky.SetGroundDetail(SceneSpace.ToScene(frame.East), SceneSpace.ToScene(frame.North), new Vector2((float)east, (float)north), 1f);
         }
 
@@ -118,9 +113,9 @@ namespace Spatium.Gameplay.Sky
             double along = Vector3d.Dot(position, toSun);
             // The light source never shadows itself: only a planet between the focus and the Sun does.
             double clearance = along >= 0 || planet == _bodies.Root ? double.MaxValue : (position - toSun * along).Magnitude - radius;
-            double lit = MathD.Clamp01((clearance + TwilightDepth) / (2.0 * TwilightDepth));
-            double target = MathD.Lerp(ShadowExposure, SunlitExposure, lit);
-            double blend = 1.0 - System.Math.Exp(-frameSeconds / ExposureAdaptationSeconds);
+            double lit = MathD.Clamp01((clearance + _settings.TwilightDepth) / (2.0 * _settings.TwilightDepth));
+            double target = MathD.Lerp(_settings.ShadowExposure, _settings.SunlitExposure, lit);
+            double blend = 1.0 - System.Math.Exp(-frameSeconds / _settings.AdaptationSeconds);
             _exposure = _exposure < 0 ? target : MathD.Lerp(_exposure, target, blend);
             _sky.SetExposure((float)_exposure);
         }

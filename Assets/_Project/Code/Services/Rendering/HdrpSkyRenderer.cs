@@ -6,9 +6,10 @@ namespace Spatium.Services.Rendering
 {
     /// <summary>
     /// HDRP adapter for <see cref="ISkyRenderer"/>: drives the physically based sky's planet (centre, radius,
-    /// our planet material) and the celestial lights. A passive scene object — it decides nothing.
+    /// our planet material) and the celestial lights. A passive scene object — it decides nothing. Set up by
+    /// <see cref="ISkyRendererSetup.Initialize"/> from the session's start command, not in <c>Awake</c>.
     /// </summary>
-    public sealed class HdrpSkyRenderer : MonoBehaviour, ISkyRenderer
+    public sealed class HdrpSkyRenderer : MonoBehaviour, ISkyRenderer, ISkyRendererSetup
     {
         static readonly int BodyFromSceneId = Shader.PropertyToID("_BodyFromScene");
         static readonly int StarsFromSceneId = Shader.PropertyToID("_StarsFromScene");
@@ -25,6 +26,7 @@ namespace Spatium.Services.Rendering
         [SerializeField] Light _companion;
         [SerializeField] StaticLightingSky _staticLightingSky;
 
+        VolumeProfile _profile;
         VisualEnvironment _environment;
         PhysicallyBasedSky _sky;
         VolumetricClouds _clouds;
@@ -37,10 +39,16 @@ namespace Spatium.Services.Rendering
         float _fullCloudDensity;
         bool _planetHasVolumetricClouds;
 
-        void Awake()
+        public void Initialize()
         {
+            if (_profile != null)
+            {
+                return;
+            }
+
             // Volume.profile instantiates a private copy, so the shared asset is never written at runtime.
             VolumeProfile profile = _volume.profile;
+            _profile = profile;
             profile.TryGet(out _environment);
             profile.TryGet(out _sky);
             profile.TryGet(out _clouds);
@@ -59,11 +67,31 @@ namespace Spatium.Services.Rendering
             _companionData = _companion.GetComponent<HDAdditionalLightData>();
         }
 
+        /// <summary>
+        /// Leaves nothing behind when the scene goes (revert to launch reloads it): the planet material and the volume's
+        /// private profile copy, components included — HDRP's <c>Volume</c> does not destroy the copy it made.
+        /// </summary>
         void OnDestroy()
         {
             if (_material != null)
             {
                 Destroy(_material);
+            }
+
+            if (_profile != null)
+            {
+                if (_staticLightingSky != null && _staticLightingSky.profile == _profile)
+                {
+                    _staticLightingSky.profile = null;
+                }
+
+                for (int i = 0; i < _profile.components.Count; i++)
+                {
+                    Destroy(_profile.components[i]);
+                }
+
+                Destroy(_profile);
+                _profile = null;
             }
         }
 

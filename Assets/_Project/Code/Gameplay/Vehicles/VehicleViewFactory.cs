@@ -8,7 +8,7 @@ namespace Spatium.Gameplay.Vehicles
     /// Builds vehicle views under one scene root and pools part views per part id. A part with no prefab gets
     /// a plain cylinder of its bounding size, so a missing asset is visible rather than fatal.
     /// </summary>
-    public sealed class VehicleViewFactory : IVehicleViewFactory
+    public sealed class VehicleViewFactory : IVehicleViewFactory, System.IDisposable
     {
         readonly IPartVisualLibrary _visuals;
         readonly IPartCatalog _parts;
@@ -84,6 +84,16 @@ namespace Spatium.Gameplay.Vehicles
         }
 
         Material _placeholder;
+
+        /// <summary>The views are scene objects and go with the scene; the placeholder material is ours to destroy.</summary>
+        public void Dispose()
+        {
+            if (_placeholder != null)
+            {
+                Object.Destroy(_placeholder);
+                _placeholder = null;
+            }
+        }
 
         /// <summary>A plain white HDRP material for parts whose art is missing (the built-in default is not an HDRP shader).</summary>
         Material PlaceholderMaterial()

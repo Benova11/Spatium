@@ -182,12 +182,28 @@ namespace Spatium.Gameplay.Hud
 
         void EvaluateAscent()
         {
-            if (_model.AscentEngaged != _ascentEngaged)
+            if (_model.AscentEngaged == _ascentEngaged)
             {
-                _ascentEngaged = _model.AscentEngaged;
-                Raise(_ascentEngaged ? AlertKind.AscentEngaged : AlertKind.AscentDisengaged, AlertLevel.Advisory, false,
-                    string.Empty, string.Empty, 0, 0, _settings.AdvisorySeconds);
-                ClearKind(_ascentEngaged ? AlertKind.AscentDisengaged : AlertKind.AscentEngaged);
+                return;
+            }
+
+            _ascentEngaged = _model.AscentEngaged;
+            ClearKind(AlertKind.AscentEngaged);
+            ClearKind(AlertKind.AscentDisengaged);
+            ClearKind(AlertKind.AscentComplete);
+            if (_ascentEngaged)
+            {
+                Raise(AlertKind.AscentEngaged, AlertLevel.Advisory, false, string.Empty, string.Empty, 0, 0, _settings.AdvisorySeconds);
+            }
+            else if (_model.AscentCompleted)
+            {
+                // The program finished on its own: quote the orbit it left the vehicle on.
+                Raise(AlertKind.AscentComplete, AlertLevel.Advisory, false, _model.ReferenceBodyName, string.Empty,
+                    _model.ApoapsisAltitude, _model.PeriapsisAltitude, _settings.AdvisorySeconds);
+            }
+            else
+            {
+                Raise(AlertKind.AscentDisengaged, AlertLevel.Advisory, false, string.Empty, string.Empty, 0, 0, _settings.AdvisorySeconds);
             }
         }
 

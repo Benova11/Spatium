@@ -40,6 +40,7 @@ namespace Spatium.Gameplay.Map
         float _sincePrediction = float.MaxValue;
         Vector3d _focusInRoot;
         double _scale;
+        bool _viewInitialised;
 
         public MapPresenter(MapView view, MapSettings settings, MapInputs inputs, IUniverseReader universe,
             ISolarSystem system, IMapTrajectory trajectory, IBodyPresentationCatalog presentation)
@@ -52,7 +53,6 @@ namespace Spatium.Gameplay.Map
             _trajectory = trajectory;
             _presentation = presentation;
             _linePoints = new Vector3[System.Math.Max(OrbitSamples, settings.SamplesPerPatch)];
-            _view.SetVisible(false);
         }
 
         public bool MapOpen { get; private set; }
@@ -86,6 +86,14 @@ namespace Spatium.Gameplay.Map
 
         public void Present(float frameSeconds)
         {
+            if (!_viewInitialised)
+            {
+                // The view is driven only from the frame loop, never from construction (rules §3): it starts hidden
+                // unless a command opened the map before the first frame.
+                _viewInitialised = true;
+                _view.SetVisible(MapOpen);
+            }
+
             SessionInputFrame session = _inputs.Session.Read();
             if (session.MapToggle)
             {
@@ -231,7 +239,7 @@ namespace Spatium.Gameplay.Map
 
             for (int i = 0; i < _trajectory.PatchCount; i++)
             {
-                MapPatch patch = _trajectory.Patches[i];
+                IMapPatch patch = _trajectory.Patches[i];
                 Vector3d bodyInRoot = _system.PositionInRoot(patch.Body, Vector3d.Zero, time);
                 for (int p = 0; p < patch.Count; p++)
                 {
@@ -242,8 +250,10 @@ namespace Spatium.Gameplay.Map
 
                 if (patch.HasApsides)
                 {
-                    AddMarker(MapMarkerKind.Periapsis, ToMap(bodyInRoot + patch.Periapsis), string.Empty, patch.PeriapsisAltitude, patch.TimeToPeriapsis);
-                    AddMarker(MapMarkerKind.Apoapsis, ToMap(bodyInRoot + patch.Apoapsis), string.Empty, patch.ApoapsisAltitude, patch.TimeToApoapsis);
+                    AddMarker(MapMarkerKind.Periapsis, ToMap(bodyInRoot + patch.Periapsis), string.Empty, patch.PeriapsisAltitude,
+                        TimeUntil(patch.PeriapsisTime, patch.Period, time));
+                    AddMarker(MapMarkerKind.Apoapsis, ToMap(bodyInRoot + patch.Apoapsis), string.Empty, patch.ApoapsisAltitude,
+                        TimeUntil(patch.ApoapsisTime, patch.Period, time));
                 }
 
                 if (patch.End == Spatium.Core.Prediction.TrajectoryPatchEnd.Impact)
@@ -255,6 +265,22 @@ namespace Spatium.Gameplay.Map
                     AddMarker(MapMarkerKind.ReferenceChange, ToMap(bodyInRoot + patch.EndPoint), string.Empty, double.NaN, patch.EndTime - time);
                 }
             }
+        }
+
+        /// <summary>
+        /// Seconds from <paramref name="now"/> until a passage at <paramref name="passage"/> that recurs every
+        /// <paramref name="period"/>: the trajectory is refreshed only every few frames, and at high warp the vehicle may
+        /// have passed the apsis since — the next passage is then a whole number of periods later.
+        /// </summary>
+        static double TimeUntil(double passage, double period, double now)
+        {
+            double until = passage - now;
+            if (until < 0 && period > 0 && !double.IsInfinity(period))
+            {
+                until += System.Math.Ceiling(-until / period) * period;
+            }
+
+            return until;
         }
 
         Vector3d[] BodyOrbit(CelestialBodyDefinition body)

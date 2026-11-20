@@ -105,6 +105,9 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The flight computer's ascent program is flying.</summary>
         bool AscentEngaged { get; }
 
+        /// <summary>The ascent program finished on its own: the orbit is reached and it has disengaged itself.</summary>
+        bool AscentCompleted { get; }
+
         bool Paused { get; }
 
         string ReferenceBodyName { get; }
@@ -120,8 +123,8 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>
         /// The one rule for when a low periapsis is news (spec §2.5): in flight, and not while climbing under thrust below
-        /// the body's surface-frame ceiling (an underground periapsis is expected during ascent). Alerts and the
-        /// periapsis colour both follow it.
+        /// the body's surface-frame ceiling (an underground periapsis is expected during ascent), and not while the ascent
+        /// program is engaged (it is flying to orbit). Alerts and the periapsis colour both follow it.
         /// </summary>
         bool TrajectoryAlertsArmed { get; }
 

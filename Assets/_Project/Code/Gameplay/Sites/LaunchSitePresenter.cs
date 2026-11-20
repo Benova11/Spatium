@@ -8,25 +8,25 @@ namespace Spatium.Gameplay.Sites
     /// <summary>Places the launch facility in the scene: it rides the rotating body past the floating origin.</summary>
     public sealed class LaunchSitePresenter : IFramePresenter
     {
-        /// <summary>Beyond this distance the facility is not drawn, metres.</summary>
-        const double VisibleRange = 250000.0;
-
         readonly ILaunchSiteFrame _site;
         readonly IFloatingOrigin _origin;
         readonly LaunchSiteView _view;
+        readonly ScenePresentationSettings _settings;
 
-        public LaunchSitePresenter(ILaunchSiteFrame site, IFloatingOrigin origin, LaunchSiteView view)
+        public LaunchSitePresenter(ILaunchSiteFrame site, IFloatingOrigin origin, LaunchSiteView view, ScenePresentationSettings settings)
         {
             _site = site;
             _origin = origin;
             _view = view;
+            _settings = settings;
         }
 
         public void Present(float frameSeconds)
         {
             SurfaceSiteFrame frame = _site.FrameAt(_origin.Time);
             Vector3d offset = _origin.OffsetTo(_site.Body, frame.Position);
-            bool visible = offset.SqrMagnitude < VisibleRange * VisibleRange;
+            double range = _settings.LaunchSiteRange;
+            bool visible = offset.SqrMagnitude < range * range;
             _view.SetVisible(visible);
             if (visible)
             {

@@ -18,24 +18,21 @@ namespace Spatium.Gameplay.Session
         readonly IFloatingOriginControl _originControl;
         readonly Spatium.Core.Bodies.IBodyFrames _frames;
         readonly Spatium.Core.Bodies.IBodyCatalog _bodies;
-
-        /// <summary>Below this altitude the origin is anchored to the body's surface, metres.</summary>
-        const double SurfaceAnchorCeiling = 80000.0;
-
-        /// <summary>How far the vehicle may travel from the anchor before the origin moves to it, metres.</summary>
-        const double ReanchorDistance = 3000.0;
+        readonly ScenePresentationSettings _settings;
 
         bool _anchored;
         Spatium.Core.Bodies.BodyId _anchorBody;
         Vector3d _anchorInBody;
 
-        public FocusPresenter(IUniverseReader universe, ISimulationCoordinator coordinator, IFloatingOriginControl originControl, Spatium.Core.Bodies.IBodyFrames frames, Spatium.Core.Bodies.IBodyCatalog bodies)
+        public FocusPresenter(IUniverseReader universe, ISimulationCoordinator coordinator, IFloatingOriginControl originControl,
+            Spatium.Core.Bodies.IBodyFrames frames, Spatium.Core.Bodies.IBodyCatalog bodies, ScenePresentationSettings settings)
         {
             _universe = universe;
             _coordinator = coordinator;
             _originControl = originControl;
             _frames = frames;
             _bodies = bodies;
+            _settings = settings;
         }
 
         public Vector3 ShiftThisFrame { get; private set; }
@@ -50,14 +47,14 @@ namespace Spatium.Gameplay.Session
 
         /// <summary>
         /// Near a body's surface the origin is a point fixed to the rotating body, moved only when the vehicle
-        /// has travelled <see cref="ReanchorDistance"/> from it — so the ground, smoke and anything else left
+        /// has travelled <see cref="ScenePresentationSettings.ReanchorDistance"/> from it — so the ground, smoke and anything else left
         /// behind stay still in the scene. Higher up nothing is nearby, and the origin simply rides the vehicle.
         /// </summary>
         Vector3d PlaceOrigin(IVehicleReader vehicle, Vector3d vehiclePosition, double renderTime)
         {
             ShiftThisFrame = Vector3.zero;
             double radius = _bodies.Get(vehicle.ReferenceBody).Radius;
-            if (vehiclePosition.Magnitude - radius > SurfaceAnchorCeiling)
+            if (vehiclePosition.Magnitude - radius > _settings.SurfaceAnchorCeiling)
             {
                 _anchored = false;
                 return vehiclePosition;
@@ -67,7 +64,8 @@ namespace Spatium.Gameplay.Session
             if (_anchored && _anchorBody == vehicle.ReferenceBody)
             {
                 Vector3d anchor = inertialFromBody.Rotate(_anchorInBody);
-                if ((vehiclePosition - anchor).SqrMagnitude < ReanchorDistance * ReanchorDistance)
+                double reanchor = _settings.ReanchorDistance;
+                if ((vehiclePosition - anchor).SqrMagnitude < reanchor * reanchor)
                 {
                     return anchor;
                 }
@@ -113,7 +111,7 @@ namespace Spatium.Gameplay.Session
                 extent = System.Math.Max(extent, (vehicle.Parts[i].Position - vehicle.CentreOfMass).Magnitude);
             }
 
-            FramingDistance = (float)(extent * 2.6 + 12.0);
+            FramingDistance = (float)(extent * _settings.FramingExtentFactor + _settings.FramingMargin);
         }
     }
 }

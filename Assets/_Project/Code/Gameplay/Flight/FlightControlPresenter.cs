@@ -25,27 +25,35 @@ namespace Spatium.Gameplay.Flight
         readonly IUniverseReader _universe;
         readonly FlightControlSettings _settings;
         readonly IAscentGuidance _ascentGuidance;
+        readonly IOrbitReader _orbits;
+        readonly IVehicleTelemetry _telemetry;
         AscentParameters _ascent;
 
         VehicleId _vehicle;
         int _stageRequests;
         Vector3d _holdDirection = Vector3d.UnitZ;
 
-        public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings, IAscentGuidance ascentGuidance)
+        public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings,
+            IAscentGuidance ascentGuidance, IOrbitReader orbits, IVehicleTelemetry telemetry)
         {
             _input = input;
             _buffer = buffer;
             _universe = universe;
             _settings = settings;
             _ascentGuidance = ascentGuidance;
+            _orbits = orbits;
+            _telemetry = telemetry;
         }
 
         public bool AscentEngaged { get; private set; }
+
+        public bool AscentCompleted { get; private set; }
 
         public void EngageAscent()
         {
             _ascent = _settings.AscentProgram;
             AscentEngaged = true;
+            AscentCompleted = false;
         }
 
         public void Disengage() => AscentEngaged = false;
@@ -54,17 +62,31 @@ namespace Spatium.Gameplay.Flight
 
         public AttitudeMode HoldMode { get; private set; } = AttitudeMode.StabilityAssist;
 
-        public void SetThrottle(double throttle) => ThrottleCommand = MathD.Clamp01(throttle);
+        // Commands from the HUD and scripted runs are the pilot's too: each one hands control back (design §5).
+        public void SetThrottle(double throttle)
+        {
+            Disengage();
+            ThrottleCommand = MathD.Clamp01(throttle);
+        }
 
-        public void SetHoldMode(AttitudeMode mode) => HoldMode = mode;
+        public void SetHoldMode(AttitudeMode mode)
+        {
+            Disengage();
+            HoldMode = mode;
+        }
 
         public void SetHoldDirection(Vector3d direction)
         {
+            Disengage();
             _holdDirection = direction;
             HoldMode = AttitudeMode.HoldDirection;
         }
 
-        public void RequestStage() => _stageRequests++;
+        public void RequestStage()
+        {
+            Disengage();
+            _stageRequests++;
+        }
 
         public void Present(float frameSeconds)
         {
@@ -87,23 +109,14 @@ namespace Spatium.Gameplay.Flight
                 if (AscentEngaged) Disengage(); else EngageAscent();
             }
 
-            if (AscentEngaged)
+            // The ascent program flies until the pilot presses any flight key: that disengages it, and the key then
+            // acts below in this same frame (a Stage press is never lost).
+            if (AscentEngaged && !PilotTakesOver(input) && FlyAscent(vehicle))
             {
-                // The ascent program flies; any manual attitude or throttle key hands control back to the pilot.
-                bool pilotTakesOver = input.Pitch != 0 || input.Yaw != 0 || input.Roll != 0 || input.ThrottleCut || input.ThrottleRate != 0;
-                if (!pilotTakesOver)
-                {
-                    ControlInput guided = _ascentGuidance.Guide(vehicle, _ascent);
-                    ThrottleCommand = guided.Throttle;
-                    HoldMode = guided.AttitudeMode;
-                    _holdDirection = guided.HoldDirection;
-                    _stageRequests = guided.StageRequestCount;
-                    _buffer.Write(_vehicle, guided);
-                    return;
-                }
-
-                AscentEngaged = false;
+                return;
             }
+
+            AscentEngaged = false;
 
             if (input.ThrottleFull)
             {
@@ -136,6 +149,38 @@ namespace Spatium.Gameplay.Flight
             double scale = input.FineControl ? _settings.FineControlScale : 1.0;
             _buffer.Write(_vehicle, new ControlInput(
                 ThrottleCommand, input.Pitch * scale, input.Yaw * scale, input.Roll * scale, HoldMode, _holdDirection, _stageRequests));
+        }
+
+        /// <summary>Any discrete or continuous flight key (not fine control, a modifier) is the pilot taking over.</summary>
+        static bool PilotTakesOver(in FlightInputFrame input) =>
+            input.Pitch != 0 || input.Yaw != 0 || input.Roll != 0 || input.ThrottleRate != 0 || input.ThrottleFull || input.ThrottleCut
+            || input.Stage || input.StabilityToggle || input.HoldSelection >= 0;
+
+        /// <summary>
+        /// One frame of the ascent program. False once the program reports the orbit reached (target periapsis reached,
+        /// its throttle closed and the engines spooled down): it has finished, and the caller disengages it with the
+        /// vehicle coasting.
+        /// </summary>
+        bool FlyAscent(IVehicleReader vehicle)
+        {
+            ControlInput guided = _ascentGuidance.Guide(vehicle, _ascent);
+            ThrottleCommand = guided.Throttle;
+            HoldMode = guided.AttitudeMode;
+            _holdDirection = guided.HoldDirection;
+            _stageRequests = guided.StageRequestCount;
+            _buffer.Write(_vehicle, guided);
+
+            // Closed means the engines have spooled down too (thrust 0), so the orbit the program hands over is final.
+            bool orbitReached = guided.Throttle <= 0 && vehicle.Situation != Situation.Prelaunch
+                                && _orbits.TryGet(vehicle.Id, out OrbitReadout orbit)
+                                && orbit.Orbit.PeriapsisAltitude >= _ascent.TargetPeriapsisAltitude
+                                && _telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry) && telemetry.Thrust <= 0;
+            if (orbitReached)
+            {
+                AscentCompleted = true;
+            }
+
+            return !orbitReached;
         }
     }
 }

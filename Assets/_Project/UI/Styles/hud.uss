@@ -172,6 +172,15 @@
     display: none;
 }
 
+/* The alert's action (spec §2.5: [Revert to launch] on the vehicle-lost warning). */
+.alert-action {
+    margin-left: var(--space-3);
+}
+
+.alert-action--none {
+    display: none;
+}
+
 .alert-line--warning .alert-panel {
     border-color: var(--warning);
     background-color: var(--bg-panel-strong);
