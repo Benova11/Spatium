@@ -17,13 +17,13 @@ vacuum physics, and Ben can see the orbit on the map and time-warp around it —
 | # | Task | Owner | State | Gates | Notes |
 |---|------|-------|-------|-------|-------|
 | T0 | Core math types, contracts spec, .NET fast test loop, dev branch | producer | done | 1✅3✅ | `docs/specs/2026-11-20-simulation-architecture.md`, `tools/sim/core-test.sh` |
-| T1 | Spike: headless capture loop + Earth as HDRP sky from pad to orbit | producer | in progress | | editor-serial; outcome → ADR-0021 |
-| T2 | Core: bodies, frames, Kepler, ephemeris, patched-conics gravity, predictor v0 | engineer (opus) | in progress | | spec §3 |
+| T1 | Spike: headless capture loop + Earth as HDRP sky from pad to orbit | producer | done | 1✅ | ADR-0020/0021/0022; `tools/art/unity-run.sh`; play mode boots headlessly |
+| T2 | Core: bodies, frames, Kepler, ephemeris, patched-conics gravity, predictor v0 | engineer (opus) | integrating | 1✅3✅ | merged; 75 Core tests; compiles in Unity |
 | T3 | Core: clock, coordinator, phases, vehicle model, propulsion v0, integration, attitude control | engineer (opus) | in progress | | spec §4–5 |
-| T4 | UX spec: flight HUD, map view, warp controls | ux | in progress | | `docs/ux/` |
+| T4 | UX spec: flight HUD, map view, warp controls | ux | done | | `docs/ux/2026-11-20-flight-hud-and-map.md`; its 4 open questions accepted as recommended |
 | T5 | Core: rails policy + handoff, SOI phase, launch hold/pad contact v0, telemetry, sim guards, ascent mission run | engineer (opus) | todo | | after T2+T3 merge |
-| T6 | Engine: runner, floating origin, scene mapper, body/part assets + mappers, input, camera, vehicle view | producer + engineer | todo | | after T3 contracts land |
-| T7 | Art: procedural Blender parts for the test vehicle + pad; Earth/Moon/star textures (NASA public domain) | producer | todo | | pipeline gate v0 |
+| T6 | Engine: runner, floating origin, scene mapper, body/part assets + mappers, input, camera, vehicle view | producer | in progress | | bodies, origin, sky presenter, input, camera written; vehicle side waits on T3 |
+| T7 | Art: procedural Blender parts for the test vehicle + pad; Earth/Moon/star textures (NASA public domain) | engineer (opus) + producer | in progress | | NASA imagery in; cloud map procedural; parts agent running |
 | T8 | UI: HUD + map (UI Toolkit) per T4 | engineer (sonnet) + producer | todo | | after T4, T6 |
 | T9 | Look pass, audio v0 (muted in headless runs), gauntlet, astrodynamicist + reviewer pass | producer | todo | | |
 
@@ -38,3 +38,4 @@ vacuum physics, and Ben can see the orbit on the map and time-warp around it —
 ## Log
 
 - 2026-11-20 — Planned; T0 done; T2, T3, T4 dispatched; T1 started.
+- 2026-11-20 — T1 done (sky spike: Earth through HDRP PBS + forked planet shader, verified by headless captures). T2 merged. T4 delivered. T7 parts agent dispatched. Synth audio v0 and fonts in.
