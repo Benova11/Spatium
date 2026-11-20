@@ -29,6 +29,18 @@ namespace Spatium.Core.Propulsion
         public static double LimitedThrottle(EngineModuleDefinition engine, double command, double thrustLimit) =>
             System.Math.Min(MathD.Clamp(command, engine.MinThrottle, 1), System.Math.Max(MathD.Clamp01(thrustLimit), engine.MinThrottle));
 
+        /// <summary>
+        /// The engine's thrust direction: the part's +Z deflected by the gimbal commands <paramref name="gimbalX"/>,
+        /// <paramref name="gimbalY"/> (each −1..1 of the range) about the part's X and Y axes, in the frame of
+        /// <paramref name="partRotation"/>.
+        /// </summary>
+        public static Vector3d ThrustDirection(QuaternionD partRotation, EngineModuleDefinition engine, double gimbalX, double gimbalY)
+        {
+            QuaternionD gimbal = QuaternionD.AxisAngle(Vector3d.UnitX, MathD.Clamp(gimbalX, -1, 1) * engine.GimbalRange)
+                                 * QuaternionD.AxisAngle(Vector3d.UnitY, MathD.Clamp(gimbalY, -1, 1) * engine.GimbalRange);
+            return partRotation.Rotate(gimbal.Rotate(Vector3d.UnitZ));
+        }
+
         /// <summary>Propellant mass flow, kg/s, at throttle <paramref name="throttle"/>.</summary>
         public static double MassFlow(EngineModuleDefinition engine, double throttle) =>
             engine.VacuumThrust * throttle / (engine.VacuumIsp * PhysicalConstants.StandardGravity);

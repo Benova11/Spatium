@@ -94,21 +94,36 @@ namespace Spatium.Core.Vehicles
             }
 
             if (roots != 1) throw new ArgumentException($"A blueprint has exactly one root part (found {roots}).", nameof(parts));
-            // Breadth-first by repeated passes keeps blueprint order among siblings (deterministic).
+            // Breadth first, blueprint order among siblings (deterministic).
+            var children = new Dictionary<int, List<PartPlacement>>();
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (parts[i].ParentInstanceId >= 0)
+                {
+                    if (!children.TryGetValue(parts[i].ParentInstanceId, out List<PartPlacement> list))
+                    {
+                        children[parts[i].ParentInstanceId] = list = new List<PartPlacement>();
+                    }
+
+                    list.Add(parts[i]);
+                }
+            }
+
             for (int head = 0; head < ordered.Count; head++)
             {
-                int parentId = ordered[head].InstanceId;
-                for (int i = 0; i < parts.Count; i++)
+                if (!children.TryGetValue(ordered[head].InstanceId, out List<PartPlacement> list))
                 {
-                    if (parts[i].ParentInstanceId == parentId)
-                    {
-                        if (!placed.Add(parts[i].InstanceId))
-                        {
-                            throw new ArgumentException($"Duplicate part instance id {parts[i].InstanceId}.", nameof(parts));
-                        }
+                    continue;
+                }
 
-                        ordered.Add(parts[i]);
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (!placed.Add(list[i].InstanceId))
+                    {
+                        throw new ArgumentException($"Duplicate part instance id {list[i].InstanceId}.", nameof(parts));
                     }
+
+                    ordered.Add(list[i]);
                 }
             }
 
