@@ -2,7 +2,7 @@
   "id": "pad_tower",
   "category": "facility",
   "budget_class": "facility",
-  "description": "Fixed service / umbilical tower, pad frame: 9 m square steel lattice, 70 m to the roof, centre at y = +12.5 m, levels every 5 m, stair/elevator core, propellant risers, lightning mast to ~88.5 m. swing_arm is a child object pivoting on its hinge at the tower face (z = 49 m, vertical axis) reaching the upper stage.",
+  "description": "Fixed service / umbilical tower, pad frame: 9 m square steel lattice, 85 m to the roof (the stretched LV-1's nose is at 77.7 m), centre at y = +12.5 m, levels every 5 m, stair/elevator core, propellant risers, lightning mast to 107 m. Two umbilical swing arms are child objects pivoting on vertical hinges at the tower face: swing_arm at z = 65 m (upper stage) and swing_arm_lower at z = 35 m (first stage); heights in 'mechanism'.",
   "units": "metres",
   "frame": {
     "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
@@ -19,24 +19,24 @@
   },
   "bounding_cylinder": {
     "radius": 18.0098,
-    "length": 88.5,
+    "length": 107.0,
     "z_min": 0.0,
-    "z_max": 88.5
+    "z_max": 107.0
   },
   "lods": [
     {
       "name": "pad_tower_LOD0",
-      "tris": 10636,
+      "tris": 14732,
       "budget": 80000
     },
     {
       "name": "pad_tower_LOD1",
-      "tris": 8004,
+      "tris": 11092,
       "budget": 25000
     },
     {
       "name": "pad_tower_LOD2",
-      "tris": 4436,
+      "tris": 5668,
       "budget": 6000
     }
   ],
@@ -51,7 +51,22 @@
       "pivot": [
         0.0,
         8.0,
-        49.0
+        65.0
+      ],
+      "parent": "pad_tower_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "swing_arm_lower",
+      "lod_names": [
+        "swing_arm_lower_LOD0",
+        "swing_arm_lower_LOD1",
+        "swing_arm_lower_LOD2"
+      ],
+      "pivot": [
+        0.0,
+        8.0,
+        35.0
       ],
       "parent": "pad_tower_LOD<k>",
       "logical_parent": null
@@ -73,16 +88,16 @@
     "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
     "Emissive_note": null
   },
-  "texel_density_px_per_m": 103.38,
+  "texel_density_px_per_m": 89.05,
   "nodes": [],
   "markers": [
     {
       "name": "com_hint",
       "kind": "marker",
       "position": [
-        0.3209,
-        12.6526,
-        37.9722
+        0.3133,
+        12.5805,
+        45.8029
       ],
       "direction": [
         0,
@@ -92,31 +107,71 @@
     }
   ],
   "mass": {
-    "value_kg": 434372.9,
+    "value_kg": 533067.1,
     "method": "shell estimate: LOD0 surface area per material x effective wall thickness x density",
     "assumptions": {
       "steel_painted": {
         "thickness_m": 0.012,
         "density_kg_m3": 7850.0,
-        "area_m2": 3882.79
+        "area_m2": 4706.81
       },
       "galvanised": {
         "thickness_m": 0.008,
         "density_kg_m3": 7850.0,
-        "area_m2": 1092.58
+        "area_m2": 1428.12
       }
     },
     "extras": [],
     "com_hint": [
-      0.3209,
-      12.6526,
-      37.9722
+      0.3133,
+      12.5805,
+      45.8029
     ]
   },
-  "mechanism": null,
+  "mechanism": {
+    "type": "swing_arms",
+    "objects": {
+      "swing_arm": {
+        "pivot": [
+          0.0,
+          8.0,
+          65.0
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "arm_z": 65.0,
+        "serves": "upper stage (tank_3m7_l6_upper, 62.65-68.65 m above the apron)",
+        "extended_angle_deg": 0.0,
+        "retracted_angle_deg": 110.0
+      },
+      "swing_arm_lower": {
+        "pivot": [
+          0.0,
+          8.0,
+          35.0
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "arm_z": 35.0,
+        "serves": "first stage (upper tank_3m7_l16)",
+        "extended_angle_deg": 0.0,
+        "retracted_angle_deg": 110.0
+      }
+    },
+    "roof_z": 85.0,
+    "mast_top_z": 107.0,
+    "arm_end_y": 2.2,
+    "note": "author pose = extended; arms swing about the vertical axis through their pivot at the tower face"
+  },
   "generator": {
     "script": "tools/blender/build_part.py",
-    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "parts_sha256": "292da73c4bde18c51c6bbbfc3678a80fd73610b88780d3067d481355401d4481",
     "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
     "seed": 72,
     "blender": "5.2.2 LTS"
