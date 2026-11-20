@@ -30,7 +30,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         public static readonly BodyId Body = TestBodies.Earth;
 
         /// <param name="parts">The part catalog; the test parts and both launchers' mirrors when null.</param>
-        public TestSimulation(IGravityModel gravity, IAtmosphereModel atmosphere, IAmbientConditions ambient, ITerrainModel terrain, PartCatalog parts = null)
+        /// <param name="contact">The contact tunables; <see cref="ContactSettings.Default"/> when null.</param>
+        public TestSimulation(IGravityModel gravity, IAtmosphereModel atmosphere, IAmbientConditions ambient, ITerrainModel terrain, PartCatalog parts = null,
+            ContactSettings contact = null)
         {
             Gravity = gravity;
             Atmosphere = atmosphere;
@@ -84,7 +86,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events),
                 Aerodynamics,
                 new GravityPhase(gravity),
-                new ContactPhase(Frames, terrain, ContactGeometry, Mass, Stability, Events, ContactSettings.Default),
+                new ContactPhase(Frames, terrain, ContactGeometry, Mass, Stability, Events, contact ?? ContactSettings.Default),
                 new StructurePhase(StructuralModel, Separation, Mass, Events),
                 Observer,
                 new IntegrationPhase(gravity, Mass, Hold),
@@ -166,6 +168,22 @@ namespace Spatium.Tests.EditMode.Core.Support
             IAtmosphereModel atmosphere = air(catalog);
             return new TestSimulation(gravity, atmosphere, new AtmosphericAmbient(catalog, atmosphere), terrain, parts);
         }
+
+        /// <summary>
+        /// The real gravity (patched conics over the test catalog) without air, over <paramref name="terrain"/> (or the flat
+        /// spherical ground with the Cape pad), flying <paramref name="parts"/>: contact tests on the Moon.
+        /// </summary>
+        public static TestSimulation OverTerrain(ITerrainModel terrain, PartCatalog parts, ContactSettings contact = null)
+        {
+            BodyCatalog catalog = TestBodies.CreateCatalog();
+            var orbitMath = new KeplerOrbitMath();
+            var gravity = new PatchedConicsGravityModel(catalog, new KeplerEphemeris(catalog, orbitMath), orbitMath);
+            return new TestSimulation(gravity, new VacuumAtmosphere(), new VacuumAmbient(), terrain, parts, contact);
+        }
+
+        /// <summary>The flat spherical ground of <see cref="Earth()"/> (0 m on the Earth and the Moon, the Cape pad).</summary>
+        public static ITerrainModel FlatGround() => new SphericalTerrain(TestBodies.CreateCatalog(),
+            new[] { new BodySurfaceHeight(TestBodies.Earth, 0), new BodySurfaceHeight(TestBodies.Moon, 0) }, new ILaunchSite[] { TestVehicles.Cape }, 200.0);
 
         /// <summary>One point mass at every frame's origin, no ground (loop tests).</summary>
         public static TestSimulation PointMass(double mu) => new TestSimulation(new PointMassGravity(mu), new VacuumAtmosphere(), new VacuumAmbient(), new NoTerrain());

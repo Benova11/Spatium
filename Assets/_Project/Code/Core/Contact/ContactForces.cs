@@ -64,19 +64,23 @@ namespace Spatium.Core.Contact
         }
 
         /// <summary>
-        /// Velocity-clamped Coulomb friction (brief §D): F_t = −min(μF_n, m_eff|v_t|/dt)·v̂_t for the tangential slip velocity
-        /// <paramref name="slip"/> — at most what stops the slip in one step, so it never reverses it (no stick-slip chatter).
+        /// Coulomb friction, regularised as a stick spring ("bristle"): while it holds, a point is tied to its anchor on the
+        /// ground by F_t = −k_t·δ − c_t·v_t (δ the tangential offset from the anchor, v_t the tangential slip; k_t = m·ω_s²,
+        /// c_t = min(2ζ_s√(k_t·m), m/dt) on the point's apparent tangential mass m); past μF_n it slides at F_t = μF_n along
+        /// that direction (the caller then moves the anchor to keep k_t|δ| = μF_n). A point at rest on a slope below the
+        /// friction angle stays put (a velocity-level clamp alone, brief §D, lets a coupled rigid body creep: a pad below a tall
+        /// centre of mass stops by pitching, not by holding the body). Returns F_t, N; <paramref name="stiffness"/> is k_t.
         /// </summary>
-        public static Vector3d Friction(double normalForce, Vector3d slip, double effectiveMass, double dt, double friction)
+        public static Vector3d Friction(Vector3d offset, Vector3d slip, double normalForce, double tangentialMass, double dt, ContactLaws laws,
+            out double stiffness, out bool sliding)
         {
-            double speed = slip.Magnitude;
-            if (!(speed > 0))
-            {
-                return Vector3d.Zero;
-            }
-
-            double magnitude = System.Math.Min(friction * normalForce, effectiveMass * speed / dt);
-            return slip * (-magnitude / speed);
+            stiffness = tangentialMass * laws.StickFrequency * laws.StickFrequency;
+            double damping = System.Math.Min(2.0 * laws.StickDampingRatio * System.Math.Sqrt(stiffness * tangentialMass), tangentialMass / dt);
+            Vector3d force = offset * -stiffness - slip * damping;
+            double limit = laws.Friction * normalForce;
+            double size = force.Magnitude;
+            sliding = size > limit;
+            return sliding ? (size > 0 ? force * (limit / size) : Vector3d.Zero) : force;
         }
     }
 }

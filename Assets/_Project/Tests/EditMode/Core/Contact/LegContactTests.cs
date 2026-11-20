@@ -1,0 +1,365 @@
+using System;
+using NUnit.Framework;
+using Spatium.Core.Bodies;
+using Spatium.Core.Contact;
+using Spatium.Core.Flight;
+using Spatium.Core.Math;
+using Spatium.Core.Orbits;
+using Spatium.Core.Random;
+using Spatium.Core.Simulation;
+using Spatium.Core.Vehicles;
+using Spatium.Tests.EditMode.Core.Support;
+
+namespace Spatium.Tests.EditMode.Core.Contact
+{
+    /// <summary>
+    /// Contact v1 on legs (M4 brief §D, §G, §H) against closed forms: the damped-oscillator leg drop, bottoming, dissipation,
+    /// the friction angle, the static tip angle, the Landed hold under warp, lift-off and the 50 Hz stability bound.
+    /// </summary>
+    public sealed class LegContactTests
+    {
+        static readonly BodyId Moon = TestBodies.Moon;
+        static readonly GeodeticCoordinate Site = new GeodeticCoordinate(0.0, 0.4, 0.0);
+        const double Degrees = System.Math.PI / 180.0;
+
+        static double SurfaceGravity => TestBodies.MoonMu / (TestBodies.MoonRadius * TestBodies.MoonRadius);
+
+        static TestSimulation Flat(double ballast = 0, ContactSettings contact = null) =>
+            TestSimulation.OverTerrain(TestSimulation.FlatGround(), TestLander.Catalog(ballast), contact);
+
+        static TestSimulation Slope(double slope, PartCatalog parts, ContactSettings contact = null) =>
+            TestSimulation.OverTerrain(new PlaneTerrain(Moon, TestBodies.MoonRadius, Site, slope), parts, contact);
+
+        /// <summary>Contact that never settles into the hold (the free contact dynamics under test), with friction μ.</summary>
+        static ContactSettings Unheld(double friction)
+        {
+            ContactLaws d = ContactLaws.Default;
+            return new ContactSettings(12, new ContactLaws(d.HullStiffness, d.HullDampingRatio, d.BumpStopStiffness, d.BumpStopDampingRatio, friction,
+                d.MaxContactFrequency, d.StickFrequency, d.StickDampingRatio), new SettlingRule(0.05, 0.005, 1e9, 2.0), TouchdownLimits.Default);
+        }
+
+        /// <summary>
+        /// Upright over the site, pads 10 µm into the ground (the sphere curves 3.5 µm under a pad 3.5 m out), sinking at
+        /// <paramref name="sink"/>: contact starts at a step boundary, as in the 1-DOF reference.
+        /// </summary>
+        static VehicleState Drop(TestSimulation sim, VehicleBlueprint blueprint, double sink)
+        {
+            Vector3d up = sim.Frames.SurfacePosition(Moon, Site, sim.Universe.Time).Normalized;
+            return TestLander.Place(sim, blueprint, Moon, Site, QuaternionD.Identity, -1e-5, up * -sink);
+        }
+
+        /// <summary>
+        /// The 1-DOF reference (brief §D): m s̈ = m g − n(k s + c ṡ), s(0) = 0, ṡ(0) = v₀. With ω = √(nk/m), ζ = nc/(2√(nkm)),
+        /// ω_d = ω√(1 − ζ²), s_eq = mg/(nk) and x = s − s_eq = e^(−ζωt)(A cos ω_d t + B sin ω_d t), A = −s_eq,
+        /// B = (v₀ + ζωA)/ω_d; the peak is the first zero of ẋ: tan ω_d t = (Bω_d − ζωA)/(Aω_d + ζωB).
+        /// </summary>
+        static double PeakStroke(double mass, int legs, double v0, out double settled)
+        {
+            double k = legs * TestLander.LegStiffness, c = legs * TestLander.LegDamping;
+            double omega = System.Math.Sqrt(k / mass), zeta = c / (2 * System.Math.Sqrt(k * mass));
+            double omegaD = omega * System.Math.Sqrt(1 - zeta * zeta);
+            settled = mass * SurfaceGravity / k;
+            double a = -settled, b = (v0 + zeta * omega * a) / omegaD;
+            double t = System.Math.Atan2(b * omegaD - zeta * omega * a, a * omegaD + zeta * omega * b) / omegaD;
+            if (t <= 0) t += System.Math.PI / omegaD;
+            return settled + System.Math.Exp(-zeta * omega * t) * (a * System.Math.Cos(omegaD * t) + b * System.Math.Sin(omegaD * t));
+        }
+
+        static double Tilt(TestSimulation sim, VehicleState vehicle) => Vector3d.Angle(vehicle.Attitude.Rotate(Vector3d.UnitZ), vehicle.Position);
+
+        [Test]
+        public void A_3_m_s_drop_on_four_legs_matches_the_damped_oscillator_and_settles_at_mg_over_4k()
+        {
+            TestSimulation sim = Flat();
+            VehicleState lander = Drop(sim, TestLander.Blueprint(0), 3.0);
+            double mass = sim.Mass.Get(lander).Mass;
+            double reference = PeakStroke(mass, 4, 3.0, out double settled);
+
+            double peakStroke = 0, peakForce = 0;
+            int steps = sim.StepUntil(() =>
+            {
+                GroundContact contact = lander.GroundContact;
+                for (int i = 0; i < contact.Count; i++)
+                {
+                    peakStroke = System.Math.Max(peakStroke, contact[i].Compression);
+                    peakForce = System.Math.Max(peakForce, contact[i].NormalLoad);
+                }
+
+                return lander.Situation == Situation.Landed;
+            }, 500);
+
+            double settledStroke = lander.GroundContact[0].Compression;
+            TestContext.WriteLine($"mass {mass:F0} kg: peak stroke {peakStroke:F4} m (closed form {reference:F4}), peak leg force {peakForce / 1e3:F2} kN, " +
+                $"settled {settledStroke:F4} m (mg/4k {settled:F4}), landed after {steps * 0.02:F2} s");
+            Assert.That(reference, Is.EqualTo(0.416).Within(0.001), "the brief's 1-DOF value");
+            Assert.That(peakStroke, Is.EqualTo(reference).Within(3).Percent);
+            Assert.That(peakForce, Is.EqualTo(TestLander.LegDamping * 3.0).Within(1).Percent, "c·v at contact");
+            Assert.That(settledStroke, Is.EqualTo(settled).Within(1e-3));
+            Assert.That(lander.GroundContact.Count, Is.EqualTo(4));
+            Assert.That(steps * 0.02, Is.LessThan(6.0));
+
+            TouchdownReport report = lander.GroundContact.LastReport;
+            Assert.That(sim.Events.Touchdowns.Count, Is.EqualTo(1));
+            Assert.That(sim.Events.Assessed.Count, Is.EqualTo(1));
+            Assert.That(report.SinkRate, Is.EqualTo(3.0).Within(0.01));
+            Assert.That(report.Exceeded & ~TouchdownLimit.SinkRate, Is.EqualTo(TouchdownLimit.None), "at most the sink limit, which 3.0 m/s sits on");
+            Assert.That(report.Outcome, Is.Not.EqualTo(TouchdownOutcome.Tipped));
+            Assert.That(report.Legs.Count, Is.EqualTo(4));
+            Assert.That(report.Legs[0].PeakCompression, Is.EqualTo(peakStroke).Within(1e-12));
+            Assert.That(report.Legs[0].Bottomed, Is.False);
+        }
+
+        [Test]
+        public void On_two_legs_2_5_m_s_stays_in_the_stroke_and_3_m_s_bottoms_out()
+        {
+            TestSimulation sim = Flat();
+            VehicleState soft = Drop(sim, TestLander.TwoLegged(), 2.5);
+            double mass = sim.Mass.Get(soft).Mass;
+            double reference = PeakStroke(mass, 2, 2.5, out _);
+            double peak = 0;
+            for (int i = 0; i < 40; i++)
+            {
+                sim.Steps(1);
+                for (int p = 0; p < soft.GroundContact.Count; p++)
+                {
+                    peak = System.Math.Max(peak, soft.GroundContact[p].Compression);
+                }
+            }
+
+            TestContext.WriteLine($"2 legs, 2.5 m/s: peak {peak:F4} m (closed form {reference:F4}; brief 0.646)");
+            Assert.That(peak, Is.EqualTo(reference).Within(3).Percent);
+
+            TestSimulation hard = Flat();
+            VehicleState bottomed = Drop(hard, TestLander.TwoLegged(), 3.0);
+            Assert.That(PeakStroke(hard.Mass.Get(bottomed).Mass, 2, 3.0, out _), Is.GreaterThan(TestLander.LegStroke), "the closed form passes the stroke (brief: 0.748 m)");
+            bool bottomedOut = false;
+            for (int i = 0; i < 40; i++)
+            {
+                hard.Steps(1);
+                for (int p = 0; p < bottomed.GroundContact.Count; p++)
+                {
+                    bottomedOut |= bottomed.GroundContact[p].Bottomed;
+                }
+            }
+
+            Assert.That(bottomedOut, Is.True);
+            Assert.That(bottomed.Situation, Is.Not.EqualTo(Situation.Destroyed), "the bump stop holds it");
+        }
+
+        /// <summary>
+        /// Mechanical energy in the Moon's frame: ½M|v_rel|² + ½ω_rel·Jω_rel − Mμ/r − ½M|ω_B×r|² + Σ ½k s² over the pads;
+        /// <paramref name="pads"/> counts the pads in the ground.
+        /// </summary>
+        static double Energy(TestSimulation sim, VehicleState vehicle, out int pads)
+        {
+            pads = 0;
+            MassProperties mass = sim.Mass.Get(vehicle);
+            Vector3d spin = sim.Frames.AngularVelocity(Moon);
+            Vector3d vRel = vehicle.Velocity - Vector3d.Cross(spin, vehicle.Position);
+            Vector3d wRel = vehicle.AngularVelocity - vehicle.Attitude.Inverse.Rotate(spin);
+            double r = vehicle.Position.Magnitude;
+            double energy = 0.5 * mass.Mass * vRel.SqrMagnitude + 0.5 * Vector3d.Dot(wRel, mass.Inertia * wRel)
+                - mass.Mass * TestBodies.MoonMu / r - 0.5 * mass.Mass * Vector3d.Cross(spin, vehicle.Position).SqrMagnitude;
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                if (!sim.Gear.TryGetLeg(vehicle.Parts[i], out LandingLegModuleDefinition leg, out _))
+                {
+                    continue;
+                }
+
+                Vector3d pad = vehicle.Parts[i].Position + vehicle.Parts[i].Rotation.Rotate(leg.FootPosition);
+                Vector3d at = vehicle.Position + vehicle.Attitude.Rotate(pad - mass.CentreOfMass);
+                double depth = System.Math.Max(0, TestBodies.MoonRadius - at.Magnitude);
+                energy += 0.5 * leg.SpringStiffness * depth * depth;
+                pads += depth > 0 ? 1 : 0;
+            }
+
+            return energy;
+        }
+
+        [Test]
+        public void Energy_never_increases_in_contact_over_random_drops()
+        {
+            var random = new Pcg32(42, 7);
+            // Frictionless: the normal spring-dampers alone (brief §H: explicit force, dissipative while ζ ≥ ω·dt/4). Friction's stick
+            // springs store a little energy and give it back, so with friction the check is over the drop, not step by step.
+            double worst = double.NegativeInfinity;
+            for (int drop = 0; drop < 12; drop++)
+            {
+                TestSimulation sim = Flat(0, Unheld(drop % 2 == 0 ? 0.0 : ContactLaws.Default.Friction));
+                bool frictionless = drop % 2 == 0;
+                double sink = 0.5 + 2.0 * random.NextDouble();
+                double drift = random.NextDouble();
+                double heading = 2 * System.Math.PI * random.NextDouble();
+                double tilt = 4 * Degrees * random.NextDouble();
+                QuaternionD local = sim.Frames.LocalFrameToInertial(Moon, Site, 0);
+                Vector3d up = local.Rotate(Vector3d.UnitZ);
+                Vector3d horizontal = local.Rotate(new Vector3d(System.Math.Cos(heading), System.Math.Sin(heading), 0));
+                QuaternionD attitude = QuaternionD.AxisAngle(new Vector3d(-System.Math.Sin(heading), System.Math.Cos(heading), 0), tilt);
+                VehicleState lander = TestLander.Place(sim, TestLander.Blueprint(0), Moon, Site, attitude, 0.3, up * -sink + horizontal * drift);
+
+                // A pad entering the ground mid-step was free of force for that step: its spring energy ½k s² appears unpaid (at
+                // most ½k(v·dt)², the explicit scheme's entry error). Every step whose pads stay in the ground must not add energy.
+                double previous = Energy(sim, lander, out int padsBefore), start = previous;
+                for (int i = 0; i < 250; i++)
+                {
+                    sim.Steps(1);
+                    double now = Energy(sim, lander, out int padsAfter);
+                    if (frictionless && padsBefore > 0 && padsAfter == padsBefore)
+                    {
+                        worst = System.Math.Max(worst, now - previous);
+                    }
+
+                    previous = now;
+                    padsBefore = padsAfter;
+                }
+
+                TestContext.WriteLine($"drop {drop} (μ {(frictionless ? 0 : ContactLaws.Default.Friction)}): sink {sink:F2} m/s, drift {drift:F2} m/s, tilt {tilt / Degrees:F1}°: ΔE {previous - start:F0} J");
+                Assert.That(previous, Is.LessThan(start));
+            }
+
+            TestContext.WriteLine($"largest one-step rise: {worst:E2} J");
+            Assert.That(worst, Is.LessThan(1.0), "J per step: no step adds energy beyond rounding");
+        }
+
+        [Test]
+        public void Friction_holds_on_a_slope_below_the_friction_angle_and_slides_above_it()
+        {
+            // A low centre of mass (20 t of ballast under the core): it slides long before it could tip.
+            double frictionAngle = System.Math.Atan(ContactLaws.Default.Friction) / Degrees;
+            foreach (double slope in new[] { frictionAngle - 6, frictionAngle + 5 })
+            {
+                var plane = new PlaneTerrain(Moon, TestBodies.MoonRadius, Site, slope * Degrees);
+                TestSimulation sim = TestSimulation.OverTerrain(plane, TestLander.Catalog(20000));
+                VehicleState lander = TestLander.Place(sim, TestLander.Blueprint(-1.8), Moon, Site, QuaternionD.AxisAngle(Vector3d.UnitY, slope * Degrees), 0.01, Vector3d.Zero);
+                sim.Steps(250);
+                Vector3d start = BodyFixed(sim, lander);
+                double speedEarly = SurfaceSpeed(sim, lander);
+                sim.Steps(250);
+                // Along the slope (the legs' compression moves it into the plane, not along it).
+                Vector3d shift = BodyFixed(sim, lander) - start;
+                double moved = (shift - plane.Normal * Vector3d.Dot(shift, plane.Normal)).Magnitude;
+                double acceleration = (SurfaceSpeed(sim, lander) - speedEarly) / 5.0;
+                TestContext.WriteLine($"slope {slope:F1}° (friction angle {frictionAngle:F1}°): {lander.Situation}, moved {moved:E2} m from 5 to 10 s, tilt {Tilt(sim, lander) / Degrees:F1}°");
+                if (slope < frictionAngle)
+                {
+                    Assert.That(lander.Situation, Is.EqualTo(Situation.Landed));
+                    Assert.That(moved, Is.LessThan(1e-6), "it sticks: no creep from 5 s to 10 s");
+                }
+                else
+                {
+                    Assert.That(lander.Situation, Is.EqualTo(Situation.Flying));
+                    // Sliding: a = g(sin θ − μ cos θ).
+                    double expected = SurfaceGravity * (System.Math.Sin(slope * Degrees) - ContactLaws.Default.Friction * System.Math.Cos(slope * Degrees));
+                    TestContext.WriteLine($"  sliding at {acceleration:F4} m/s² (g(sinθ − μcosθ) = {expected:F4})");
+                    Assert.That(acceleration, Is.EqualTo(expected).Within(3).Percent);
+                    Assert.That(Tilt(sim, lander) / Degrees, Is.EqualTo(slope).Within(3), "slides upright, does not tip");
+                }
+            }
+        }
+
+        static Vector3d BodyFixed(TestSimulation sim, VehicleState vehicle) =>
+            sim.Frames.BodyFixedToInertial(Moon, sim.Universe.Time).Inverse.Rotate(sim.Reader(vehicle).ReferencePosition);
+
+        [Test]
+        public void It_tips_over_beyond_the_static_tip_angle_and_stands_below_it()
+        {
+            // 15 t of ballast 6 m up: the pads' nearest edge downhill is at PadRadius·cos 45°. The legs are made 20× stiffer
+            // (damping to match): the closed form is for a rigid stance, and the brief's soft struts under so tall a centre of mass
+            // add several degrees of lean (and a lander balancing on its two downhill pads does not settle).
+            PartCatalog stiff = TestLander.Catalog(15000, 20 * TestLander.LegStiffness, System.Math.Sqrt(20) * TestLander.LegDamping);
+            TestSimulation probe = Slope(0, stiff);
+            VehicleState sample = TestLander.Place(probe, TestLander.Blueprint(6.0), Moon, Site, QuaternionD.Identity, 1.0, Vector3d.Zero);
+            double margin = TestLander.PadRadius * System.Math.Cos(45 * Degrees);
+            double height = probe.Mass.Get(sample).CentreOfMass.Z + TestLander.PadDepth;
+            double tipAngle = System.Math.Atan(margin / height) / Degrees;
+            Assert.That(probe.Stability.TipLimit(sample, probe.Universe.Time) / Degrees, Is.EqualTo(tipAngle).Within(1e-9), "the read-out's closed form");
+            TestContext.WriteLine($"static tip angle atan({margin:F3}/{height:F3}) = {tipAngle:F2}°");
+            Assert.That(System.Math.Tan(tipAngle * Degrees + 3 * Degrees), Is.LessThan(ContactLaws.Default.Friction), "it tips before it slides");
+
+            foreach (double slope in new[] { tipAngle - 3, tipAngle + 3 })
+            {
+                TestSimulation sim = Slope(slope * Degrees, stiff);
+                VehicleState lander = TestLander.Place(sim, TestLander.Blueprint(6.0), Moon, Site, QuaternionD.AxisAngle(Vector3d.UnitY, slope * Degrees), 0.01, Vector3d.Zero);
+                sim.StepUntil(() => lander.Situation == Situation.Landed, 2000);
+                TouchdownReport report = lander.GroundContact.LastReport;
+                TestContext.WriteLine($"slope {slope:F1}°: tilt {Tilt(sim, lander) / Degrees:F1}°, outcome {report.Outcome}, tip limit {report.TipLimit / Degrees:F1}°");
+                if (slope < tipAngle)
+                {
+                    Assert.That(Tilt(sim, lander) / Degrees, Is.EqualTo(slope).Within(1.5));
+                    Assert.That(report.Outcome, Is.EqualTo(TouchdownOutcome.HardLanding), "standing, the slope beyond the 12° limit");
+                    Assert.That(report.Exceeded, Is.EqualTo(TouchdownLimit.Slope));
+                }
+                else
+                {
+                    Assert.That(Tilt(sim, lander) / Degrees, Is.GreaterThan(slope + 20));
+                    Assert.That(report.Outcome, Is.EqualTo(TouchdownOutcome.Tipped));
+                }
+            }
+        }
+
+        [Test]
+        public void Landed_it_stays_put_on_the_turning_Moon_through_an_hour_of_warp_and_lifts_off_under_thrust()
+        {
+            TestSimulation sim = Flat();
+            VehicleState lander = Drop(sim, TestLander.Powered(0), 1.0);
+            sim.StepUntil(() => lander.Situation == Situation.Landed, 500);
+            Vector3d anchored = BodyFixed(sim, lander);
+            double settled = lander.GroundContact[0].Compression;
+
+            sim.Clock.RequestWarpRate(1000);
+            double end = sim.Universe.Time + 3600;
+            while (sim.Universe.Time < end)
+            {
+                sim.Coordinator.Advance(0.05);
+            }
+
+            sim.Clock.RequestWarpRate(1);
+            double drift = (BodyFixed(sim, lander) - anchored).Magnitude;
+            TestContext.WriteLine($"after {sim.Universe.Time:F0} s: drift {drift:E2} m, {lander.Situation}");
+            Assert.That(lander.Situation, Is.EqualTo(Situation.Landed));
+            Assert.That(drift, Is.LessThan(1e-3));
+            Assert.That(lander.GroundContact[0].Compression, Is.EqualTo(settled), "the legs stay as they settled");
+
+            sim.Input(lander, 1.0, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.StepUntil(() => lander.Situation == Situation.Flying, 200);
+            sim.Steps(150);
+            double height = sim.Frames.ToGeodetic(Moon, sim.Reader(lander).ReferencePosition, sim.Universe.Time).Altitude - TestLander.PadDepth;
+            TestContext.WriteLine($"3 s after lift-off the pads are {height:F2} m up");
+            Assert.That(height, Is.GreaterThan(2.0));
+            Assert.That(lander.GroundContact.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Resting_on_legs_or_hull_at_50_Hz_nothing_grows_over_60_s()
+        {
+            ContactSettings noLanding = Unheld(ContactLaws.Default.Friction);
+            TestSimulation sim = Slope(10 * Degrees, TestLander.Catalog(0), noLanding);
+            VehicleState lander = TestLander.Place(sim, TestLander.Blueprint(0), Moon, Site, QuaternionD.AxisAngle(Vector3d.UnitY, 10 * Degrees), 0.0, Vector3d.Zero);
+
+            TestSimulation hull = TestSimulation.OverTerrain(TestSimulation.FlatGround(), null, noLanding);
+            QuaternionD local = hull.Frames.LocalFrameToInertial(Moon, Site, 0);
+            Vector3d origin = hull.Frames.SurfacePosition(Moon, new GeodeticCoordinate(Site.Latitude, Site.Longitude, 1.0), 0);
+            VehicleState pod = hull.Factory.Create(TestParts.PodOnly(), new VehiclePlacement(Moon,
+                new StateVector(origin, hull.Frames.RotationVelocityAt(Moon, origin)), local, local.Inverse.Rotate(hull.Frames.AngularVelocity(Moon)), Situation.Flying));
+
+            double early = 0, late = 0;
+            for (int i = 0; i < 3000; i++)
+            {
+                sim.Steps(1);
+                hull.Steps(1);
+                double speed = System.Math.Max(SurfaceSpeed(sim, lander), SurfaceSpeed(hull, pod));
+                if (i >= 500 && i < 1000) early = System.Math.Max(early, speed);
+                if (i >= 2500) late = System.Math.Max(late, speed);
+            }
+
+            TestContext.WriteLine($"largest surface speed 10–20 s: {early:E2} m/s, 50–60 s: {late:E2} m/s");
+            Assert.That(lander.Situation, Is.EqualTo(Situation.Flying));
+            Assert.That(late, Is.LessThanOrEqualTo(System.Math.Max(early, 1e-6)));
+            Assert.That(late, Is.LessThan(1e-4), "at rest");
+        }
+
+        static double SurfaceSpeed(TestSimulation sim, VehicleState vehicle) =>
+            (vehicle.Velocity - sim.Frames.RotationVelocityAt(Moon, vehicle.Position)).Magnitude;
+    }
+}

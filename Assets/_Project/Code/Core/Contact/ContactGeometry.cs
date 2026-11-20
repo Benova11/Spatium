@@ -7,6 +7,10 @@ namespace Spatium.Core.Contact
     /// <summary>The reference <see cref="IContactGeometry"/>: legs from the landing-gear reader, rims from the vehicle's extents.</summary>
     public sealed class ContactGeometry : IContactGeometry
     {
+        /// <summary>Points per part in <see cref="ContactCandidate.Key"/>: the rim points, then the pad.</summary>
+        const int PointsPerPart = 2 * VehicleExtents.RimPointsPerEnd + 1;
+        const int PadIndex = PointsPerPart - 1;
+
         readonly ILandingGearReader _gear;
         readonly IVehicleExtents _extents;
         readonly Vector3d[] _rim = new Vector3d[2 * VehicleExtents.RimPointsPerEnd];
@@ -16,6 +20,8 @@ namespace Spatium.Core.Contact
             _gear = gear;
             _extents = extents;
         }
+
+        static int Key(int partInstanceId, int index) => partInstanceId * PointsPerPart + index;
 
         public int Collect(VehicleState vehicle, double time, ref ContactCandidate[] into)
         {
@@ -33,7 +39,7 @@ namespace Spatium.Core.Contact
                 {
                     if (_gear.IsDown(leg, state, time))
                     {
-                        into[count++] = new ContactCandidate(i, part.InstanceId, part.Position + part.Rotation.Rotate(leg.FootPosition), leg);
+                        into[count++] = new ContactCandidate(i, part.InstanceId, Key(part.InstanceId, PadIndex), part.Position + part.Rotation.Rotate(leg.FootPosition), leg);
                     }
 
                     continue;
@@ -42,7 +48,7 @@ namespace Spatium.Core.Contact
                 int rim = _extents.HullRim(part, _rim);
                 for (int k = 0; k < rim; k++)
                 {
-                    into[count++] = new ContactCandidate(i, part.InstanceId, _rim[k], null);
+                    into[count++] = new ContactCandidate(i, part.InstanceId, Key(part.InstanceId, k), _rim[k], null);
                 }
             }
 

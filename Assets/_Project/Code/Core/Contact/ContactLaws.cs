@@ -18,8 +18,13 @@ namespace Spatium.Core.Contact
             double bumpStopStiffness,
             double bumpStopDampingRatio,
             double friction,
-            double maxContactFrequency)
+            double maxContactFrequency,
+            double stickFrequency,
+            double stickDampingRatio)
         {
+            if (!(stickFrequency > 0) || !(stickDampingRatio >= 0)) throw new ArgumentOutOfRangeException(nameof(stickFrequency));
+            StickFrequency = stickFrequency;
+            StickDampingRatio = stickDampingRatio;
             if (!(hullStiffness > 0) || !(bumpStopStiffness > 0) || !(maxContactFrequency > 0)) throw new ArgumentOutOfRangeException(nameof(hullStiffness));
             if (!(hullDampingRatio >= 0) || !(bumpStopDampingRatio >= 0) || !(friction >= 0)) throw new ArgumentOutOfRangeException(nameof(friction));
             HullStiffness = hullStiffness;
@@ -32,9 +37,9 @@ namespace Spatium.Core.Contact
 
         /// <summary>
         /// The design values (brief §D/§H): hull rim k 2e6 N/m at ζ 0.5; leg bump stop k 1e6 N/m at ζ 0.5; Coulomb μ 0.6
-        /// (regolith on aluminium pads, uncertain); ω_max 25 rad/s = 0.5/dt at 50 Hz.
+        /// (regolith on aluminium pads, uncertain); ω_max 25 rad/s = 0.5/dt at 50 Hz; the stick spring at ω_max/2, critically damped.
         /// </summary>
-        public static ContactLaws Default => new ContactLaws(2.0e6, 0.5, 1.0e6, 0.5, 0.6, 25.0);
+        public static ContactLaws Default => new ContactLaws(2.0e6, 0.5, 1.0e6, 0.5, 0.6, 25.0, 12.5, 1.0);
 
         /// <summary>Penalty stiffness of a hull rim point, N/m.</summary>
         public double HullStiffness { get; }
@@ -48,11 +53,17 @@ namespace Spatium.Core.Contact
         /// <summary>Damping ratio of the bump stop.</summary>
         public double BumpStopDampingRatio { get; }
 
-        /// <summary>
-        /// Coulomb friction coefficient μ of every ground contact (one home: the brief gives one value for regolith and pads).
-        /// Velocity-clamped: F_t = −min(μF_n, m_eff|v_t|/dt)·v̂_t, so it never reverses the slip within a step.
-        /// </summary>
+        /// <summary>Coulomb friction coefficient μ of every ground contact (one home: the brief gives one value for regolith and pads).</summary>
         public double Friction { get; }
+
+        /// <summary>
+        /// The natural frequency of a sticking point's tangential spring on its apparent mass, rad/s (k_t = m_app·ω_s²; see
+        /// <see cref="ContactForces.Friction"/>).
+        /// </summary>
+        public double StickFrequency { get; }
+
+        /// <summary>Damping ratio of the stick spring.</summary>
+        public double StickDampingRatio { get; }
 
         /// <summary>The highest contact natural frequency allowed, rad/s (stiffness cap k ≤ m_eff·ω²).</summary>
         public double MaxContactFrequency { get; }

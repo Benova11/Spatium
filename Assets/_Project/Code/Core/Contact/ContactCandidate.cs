@@ -6,16 +6,20 @@ namespace Spatium.Core.Contact
     /// <summary>A point of a vehicle that can touch the ground: a deployed leg's pad or a hull rim point.</summary>
     public readonly struct ContactCandidate
     {
-        public ContactCandidate(int partIndex, int partInstanceId, Vector3d point, LandingLegModuleDefinition leg)
+        public ContactCandidate(int partIndex, int partInstanceId, int key, Vector3d point, LandingLegModuleDefinition leg)
         {
             PartIndex = partIndex;
             PartInstanceId = partInstanceId;
+            Key = key;
             Point = point;
             Leg = leg;
         }
 
         public int PartIndex { get; }
         public int PartInstanceId { get; }
+
+        /// <summary>Identifies the point from step to step (its part instance and its place on the part): friction's stick anchor is kept by it.</summary>
+        public int Key { get; }
 
         /// <summary>m, vehicle frame (a pad at full extension).</summary>
         public Vector3d Point { get; }

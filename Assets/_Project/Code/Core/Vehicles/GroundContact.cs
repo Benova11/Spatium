@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Spatium.Core.Math;
 
 namespace Spatium.Core.Vehicles
 {
@@ -13,6 +14,11 @@ namespace Spatium.Core.Vehicles
     {
         ContactPointLoad[] _points = new ContactPointLoad[16];
         LegPeak[] _legs = new LegPeak[4];
+
+        // Friction's stick anchors (body-fixed, m) by contact-point key: the last step's, and the ones being written.
+        int[] _anchorKeys = new int[16], _nextKeys = new int[16];
+        Vector3d[] _anchors = new Vector3d[16], _nextAnchors = new Vector3d[16];
+        int _anchorCount, _nextCount;
 
         /// <summary>The step the points belong to; −1 before any.</summary>
         public long StepIndex { get; private set; } = -1;
@@ -65,6 +71,44 @@ namespace Spatium.Core.Vehicles
             }
 
             _points[Count++] = point;
+        }
+
+        /// <summary>The stick anchor (body-fixed) the point with <paramref name="key"/> had last step, if it was in contact.</summary>
+        public bool TryGetAnchor(int key, out Vector3d anchor)
+        {
+            for (int i = 0; i < _anchorCount; i++)
+            {
+                if (_anchorKeys[i] == key)
+                {
+                    anchor = _anchors[i];
+                    return true;
+                }
+            }
+
+            anchor = default;
+            return false;
+        }
+
+        /// <summary>Records this step's anchor for a point in contact (kept by <see cref="CommitAnchors"/>).</summary>
+        public void SetAnchor(int key, Vector3d anchor)
+        {
+            if (_nextCount == _nextKeys.Length)
+            {
+                Array.Resize(ref _nextKeys, _nextCount * 2);
+                Array.Resize(ref _nextAnchors, _nextCount * 2);
+            }
+
+            _nextKeys[_nextCount] = key;
+            _nextAnchors[_nextCount++] = anchor;
+        }
+
+        /// <summary>This step's anchors replace the last step's (points that left the ground lose theirs).</summary>
+        public void CommitAnchors()
+        {
+            (_anchorKeys, _nextKeys) = (_nextKeys, _anchorKeys);
+            (_anchors, _nextAnchors) = (_nextAnchors, _anchors);
+            _anchorCount = _nextCount;
+            _nextCount = 0;
         }
 
         /// <summary>Does the part carry ground load in the last evaluated step?</summary>

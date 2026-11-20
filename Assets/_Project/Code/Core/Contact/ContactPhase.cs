@@ -22,10 +22,10 @@ namespace Spatium.Core.Contact
     /// <para><b>Destroyed</b> when a hull point meets the ground faster than <see cref="ContactSettings.DestructionSpeed"/>
     /// (<see cref="VehicleDestroyed"/>, cause Impact, with that speed). Legs absorb; a leg past its stroke rides its bump stop
     /// and is reported bottomed, one loaded past its rating overloaded.</para>
-    /// <para><b>Touchdown:</b> the first contact deeper than <see cref="ContactSettings.PenetrationTolerance"/> after being off
-    /// the ground publishes <see cref="TouchedDown"/> (speed of the centre of mass relative to the surface) and starts the
+    /// <para><b>Touchdown:</b> the first contact after being off the ground publishes <see cref="TouchedDown"/> (speed of the centre of mass relative to the surface) and starts the
     /// report (sink rate, drift, tilt, slope, per-leg peaks). <b>Settled</b> (<see cref="SettlingRule"/>: in contact, surface
-    /// speed and relative rotation under their thresholds for the dwell) the vehicle becomes <see cref="Situation.Landed"/>,
+    /// speed and relative rotation under their thresholds for the dwell, standing on three loaded legs if it has them down, or on
+    /// its hull) the vehicle becomes <see cref="Situation.Landed"/>,
     /// held by the surface hold from this step's integration with its attitude kept (the hull rim's penalty sink, an artefact
     /// of the method, is lifted out; the legs keep their compression), and <see cref="TouchdownAssessed"/> carries the report.
     /// </para>
@@ -47,6 +47,7 @@ namespace Spatium.Core.Contact
 
         ContactCandidate[] _candidates = new ContactCandidate[64];
         Hit[] _hits = new Hit[64];
+
 
         public ContactPhase(
             IBodyFrames frames,
@@ -115,7 +116,6 @@ namespace Spatium.Core.Contact
             }
 
             int hits = 0;
-            double deepest = 0;
             for (int i = 0; i < candidates; i++)
             {
                 Vector3d arm = attitude.Rotate(_candidates[i].Point - com);
@@ -135,8 +135,7 @@ namespace Spatium.Core.Contact
                 }
 
                 Vector3d velocity = v + attitude.Rotate(Vector3d.Cross(w, _candidates[i].Point - com)) - Vector3d.Cross(spin, point);
-                _hits[hits++] = new Hit(i, depth, gap, normal, velocity);
-                deepest = System.Math.Max(deepest, depth);
+                _hits[hits++] = new Hit(i, depth, gap, point, normal, velocity);
             }
 
             if (hits == 0)
@@ -148,8 +147,7 @@ namespace Spatium.Core.Contact
             GroundContact contact = vehicle.GroundContact;
             Vector3d up = r.Normalized;
             Vector3d surfaceVelocity = v - Vector3d.Cross(spin, r);
-            bool starts = !contact.Touching && !contact.LiftingOff && deepest > _settings.PenetrationTolerance;
-            if (starts)
+            if (!contact.Touching && !contact.LiftingOff)
             {
                 StartTouchdown(vehicle, candidates, up, surfaceVelocity, here, toInertial, t);
             }
@@ -158,17 +156,23 @@ namespace Spatium.Core.Contact
             Matrix3d inverseInertia = massProperties.Inertia.Inverse;
             ContactLaws laws = _settings.Laws;
             QuaternionD toVehicle = attitude.Inverse;
-            Vector3d force = Vector3d.Zero, torque = Vector3d.Zero;
+            QuaternionD toBodyFixed = toInertial.Inverse;
+            Vector3d local = Vector3d.Zero, torque = Vector3d.Zero;
             double impact = 0, seat = 0;
+            int legsLoaded = 0;
+            bool hullLoaded = false;
             contact.Begin(context.StepIndex);
             contact.AirborneTime = 0;
+
+            // Point by point (vehicle frame from here on): the normal load, then friction.
             for (int h = 0; h < hits; h++)
             {
                 Hit hit = _hits[h];
                 ContactCandidate candidate = _candidates[hit.Candidate];
                 Vector3d arm = candidate.Point - com;
+                Vector3d normal = toVehicle.Rotate(hit.Normal);
                 double normalSpeed = Vector3d.Dot(hit.Velocity, hit.Normal);
-                ContactMass normalMass = ContactForces.Masses(arm, toVehicle.Rotate(hit.Normal), inverseMass, in inverseInertia, hits);
+                ContactMass normalMass = ContactForces.Masses(arm, normal, inverseMass, in inverseInertia, hits);
                 double load, compression;
                 bool bottomed = false;
                 if (candidate.Leg != null)
@@ -178,6 +182,8 @@ namespace Spatium.Core.Contact
                     {
                         contact.TrackLeg(candidate.PartInstanceId, compression, load, bottomed, load > candidate.Leg.MaxLoad);
                     }
+
+                    legsLoaded += load > 0 ? 1 : 0;
                 }
                 else
                 {
@@ -185,22 +191,42 @@ namespace Spatium.Core.Contact
                     compression = hit.Depth;
                     impact = System.Math.Max(impact, hit.Velocity.Magnitude);
                     seat = System.Math.Max(seat, hit.Gap);
+                    hullLoaded |= load > 0;
                 }
 
-                Vector3d slip = hit.Velocity - hit.Normal * normalSpeed;
-                double slipSpeed = slip.Magnitude;
-                double slipMass = slipSpeed > 0 ? ContactForces.EffectiveMass(arm, toVehicle.Rotate(slip / slipSpeed), inverseMass, in inverseInertia, hits) : 0;
-                Vector3d pointForce = hit.Normal * load + ContactForces.Friction(load, slip, slipMass, dt, laws.Friction);
-                Vector3d local = toVehicle.Rotate(pointForce);
-                force += pointForce;
-                torque += Vector3d.Cross(arm, local);
-                vehicle.Forces.Parts.Add(context.StepIndex, new PartForceRecord(candidate.PartIndex, candidate.PartInstanceId, PartForceSource.Contact, local, candidate.Point));
+                // Friction: the point's stick spring to its anchor on the ground (body-fixed; a new contact anchors where it is).
+                Vector3d slip = toVehicle.Rotate(hit.Velocity);
+                Vector3d tangentialSlip = slip - normal * Vector3d.Dot(slip, normal);
+                Vector3d pointFixed = toBodyFixed.Rotate(hit.Point);
+                Vector3d anchor = contact.TryGetAnchor(candidate.Key, out Vector3d kept) ? kept : pointFixed;
+                Vector3d offset = toVehicle.Rotate(toInertial.Rotate(pointFixed - anchor));
+                offset -= normal * Vector3d.Dot(offset, normal);
+                Vector3d along = offset.SqrMagnitude > 0 ? offset : tangentialSlip;
+                double tangentialMass = along.SqrMagnitude > 0
+                    ? ContactForces.EffectiveMass(arm, along.Normalized, inverseMass, in inverseInertia, hits)
+                    : normalMass.Share;
+                Vector3d friction = ContactForces.Friction(offset, tangentialSlip, load, tangentialMass, dt, laws, out double stiffness, out bool sliding);
+                if (sliding)
+                {
+                    // Slipping: the anchor follows so the spring stays at the Coulomb limit.
+                    anchor = pointFixed + toBodyFixed.Rotate(attitude.Rotate(friction / stiffness));
+                }
+
+                contact.SetAnchor(candidate.Key, anchor);
+
+                Vector3d pointForce = normal * load + friction;
+                local += pointForce;
+                torque += Vector3d.Cross(arm, pointForce);
+                vehicle.Forces.Parts.Add(context.StepIndex, new PartForceRecord(candidate.PartIndex, candidate.PartInstanceId, PartForceSource.Contact, pointForce, candidate.Point));
                 contact.Add(new ContactPointLoad(candidate.PartInstanceId, candidate.Element, candidate.Point, load, compression, bottomed));
                 if (contact.Touching)
                 {
                     contact.PeakLoad = System.Math.Max(contact.PeakLoad, load);
                 }
             }
+
+            contact.CommitAnchors();
+            Vector3d force = attitude.Rotate(local);
 
             if (impact > _settings.DestructionSpeed)
             {
@@ -212,7 +238,15 @@ namespace Spatium.Core.Contact
             vehicle.Forces.Torque += torque;
 
             Vector3d relativeRate = w - toVehicle.Rotate(spin);
-            bool still = surfaceVelocity.Magnitude < _settings.Settling.Speed && relativeRate.Magnitude < _settings.Settling.Rate;
+            // Standing on its legs needs three of them loaded (on two it is balancing on an edge); on its hull, any contact.
+            int legsDown = 0;
+            for (int i = 0; i < candidates; i++)
+            {
+                legsDown += _candidates[i].Leg != null ? 1 : 0;
+            }
+
+            bool supported = legsDown < 3 || legsLoaded >= 3 || hullLoaded;
+            bool still = supported && surfaceVelocity.Magnitude < _settings.Settling.Speed && relativeRate.Magnitude < _settings.Settling.Rate;
             contact.SettledTime = still ? contact.SettledTime + dt : 0;
             if (contact.SettledTime >= _settings.Settling.Dwell)
             {
@@ -245,6 +279,7 @@ namespace Spatium.Core.Contact
         {
             GroundContact contact = vehicle.GroundContact;
             contact.Begin(context.StepIndex);
+            contact.CommitAnchors();
             contact.SettledTime = 0;
             contact.LiftingOff = false;
             contact.AirborneTime += context.DeltaTime;
@@ -337,14 +372,18 @@ namespace Spatium.Core.Contact
         /// <summary>A candidate in contact this step.</summary>
         readonly struct Hit
         {
-            public Hit(int candidate, double depth, double gap, Vector3d normal, Vector3d velocity)
+            public Hit(int candidate, double depth, double gap, Vector3d point, Vector3d normal, Vector3d velocity)
             {
                 Candidate = candidate;
                 Depth = depth;
                 Gap = gap;
+                Point = point;
                 Normal = normal;
                 Velocity = velocity;
             }
+
+            /// <summary>Where the point is, m, BCI.</summary>
+            public Vector3d Point { get; }
 
             public int Candidate { get; }
 
