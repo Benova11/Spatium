@@ -335,7 +335,7 @@ namespace Spatium.UI.Hud
             Show(HudText.RolValue, _format.Roll(valid ? attitude.Angles.Roll : double.NaN, Field(HudText.RolValue)));
 
             int hold = HoldTable.IndexOf(_model.HoldMode);
-            _view.SetBall(HudBall.Pose(attitude, valid, _model.HoldMode));
+            _view.SetBall(HudBall.Pose(attitude, valid, _model.HoldMode, _inputs.Planning));
             _view.SetThrottle((float)(double.IsNaN(_model.ThrottleActual) ? 0 : _model.ThrottleActual), (float)_model.ThrottleCommand);
 
             if (_model.AscentEngaged != _lastAscent)
@@ -351,6 +351,14 @@ namespace Spatium.UI.Hud
                 {
                     _view.SetChipClass(i, "chip--engaged", i == hold);
                 }
+            }
+
+            // Planning UX §6.3: the MNV chip appears once a node exists (and stays while it is the held mode).
+            bool manoeuvre = _inputs.Planning.Burn.HasNode || hold == HoldTable.ManoeuvreChip;
+            if (manoeuvre != _lastManoeuvreChip)
+            {
+                _lastManoeuvreChip = manoeuvre;
+                _view.SetChipClass(HoldTable.ManoeuvreChip, "chip--hidden", !manoeuvre);
             }
         }
 
@@ -397,6 +405,7 @@ namespace Spatium.UI.Hud
         }
 
         bool _lastAir, _lastMaxQ, _lastAeroCaution, _lastThrottleLimited;
+        bool _lastManoeuvreChip = true;
         StructuralLoadLevel? _lastLoadLevel;
 
         /// <summary>

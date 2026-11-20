@@ -61,6 +61,10 @@ namespace Spatium.EditorTools.Setup
             cameraObject.GetComponent<HDAdditionalCameraData>().volumeLayerMask = 1 << 0;
             MapView map = CreateMap(mapLayer);
             (FlightHudView hud, MapOverlayView mapOverlay) = CreateHud();
+            PlanningHudView planningHud = hud.gameObject.AddComponent<PlanningHudView>();
+            ContentUtil.Write(planningHud, ("_document", hud.GetComponent<UIDocument>()));
+            MapPlanningView mapPlanning = mapOverlay.gameObject.AddComponent<MapPlanningView>();
+            ContentUtil.Write(mapPlanning, ("_document", mapOverlay.GetComponent<UIDocument>()));
             FlightMenuView flightMenu = CreateFlightMenu();
 
             var audio = new GameObject("Audio").AddComponent<Spatium.Services.Audio.UnityAudioService>();
@@ -80,6 +84,8 @@ namespace Spatium.EditorTools.Setup
                 ("_cameraRig", AssetDatabase.LoadAssetAtPath<CameraRigSettings>(VehicleContentBuilder.CameraRigPath)),
                 ("_flightControl", AssetDatabase.LoadAssetAtPath<FlightControlSettings>(VehicleContentBuilder.FlightControlPath)),
                 ("_mapSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Map.MapSettings>(VehicleContentBuilder.MapSettingsPath)),
+                ("_planningSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Planning.PlanningSettingsAsset>(PresentationContentBuilder.PlanningSettingsPath)),
+                ("_planningHud", planningHud), ("_mapPlanning", mapPlanning),
                 ("_sky", sky), ("_camera", cameraView), ("_vehicleRoot", vehicleRoot), ("_map", map), ("_launchSite", launchSite),
                 ("_hudSettings", AssetDatabase.LoadAssetAtPath<HudSettings>(UiContentBuilder.HudSettingsPath)),
                 ("_hud", hud), ("_mapOverlay", mapOverlay), ("_flightMenu", flightMenu),
@@ -159,6 +165,10 @@ namespace Spatium.EditorTools.Setup
                 ("_sphere", Resources.GetBuiltinResource<Mesh>("Sphere.fbx")),
                 ("_bodyMaterial", AssetDatabase.LoadAssetAtPath<Material>(UniverseContentBuilder.MapBodyMaterialPath)),
                 ("_lineMaterial", AssetDatabase.LoadAssetAtPath<Material>(UniverseContentBuilder.MapLineMaterialPath)),
+                ("_patternLineMaterial", AssetDatabase.LoadAssetAtPath<Material>(UniverseContentBuilder.MapPatternLineMaterialPath)),
+                ("_longDash", AssetDatabase.LoadAssetAtPath<Texture2D>(UniverseContentBuilder.MapLongDashPath)),
+                ("_shortDash", AssetDatabase.LoadAssetAtPath<Texture2D>(UniverseContentBuilder.MapShortDashPath)),
+                ("_dots", AssetDatabase.LoadAssetAtPath<Texture2D>(UniverseContentBuilder.MapDotsPath)),
                 ("_layer", layer));
             return view;
         }

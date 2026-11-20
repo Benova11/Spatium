@@ -54,7 +54,7 @@ namespace Spatium.Core.Aerodynamics
                 _x[i] = part.Position.X;
                 _y[i] = part.Position.Y;
                 // A stowed appendage is part of its host for the air: no disc of its own, so it shades and encloses nothing.
-                _radius[i] = definition.Aero.IsStowed ? 0 : definition.Radius;
+                _radius[i] = definition.StackRadius;
                 _bottom[i] = part.Position.Z - half;
                 _top[i] = part.Position.Z + half;
             }

@@ -79,6 +79,16 @@
   and lunar photometry, the Earth in the lunar sky, strut compression and leg deployment drawn, surface dust, `moon_*`
   capture scenarios. Gates 1–3, 5 green; review and GM verdict open.
 
+- **2026-11-20** — Sprint 4 T9 (gate-4 review fixes) on `sprint4/t9-review-fixes`: keys gated by the UI in one place
+  (typing in a node field no longer warps, resets the camera or opens the menu), next event no longer predicted every
+  frame, cheaper drag frames, remaining Δv from sensed Δv, terrain loaded when a body is first reached (missing grids
+  logged, not fatal), fetch-lola pinned, map presenter split, max diameter ignores stowed parts, ascent outcomes worded.
+  Awaits merge.
+
+- **2026-11-20** — Sprint 4 T5 (map planning) built on `sprint4/t5-map-planning`: target, nodes with gizmo and
+  panel, patches and encounter read-outs on the map, TARGET/BURN blocks and ADI markers, warp to next event; a free
+  return planned in game (3,160 m/s, periselene 110 km, return perigee 51 km). Awaits merge and gate 4.
+
 - **2026-11-20** — Sprint 3 (M3 Assembly) built: assembly screen, entry screen, flight menu, catalogue data for 16
   new parts, a pad per vehicle, per-vehicle ascent programs, stock LV-9 with the lunar stack (reaches orbit in
   game), two review passes fixed; gauntlet 381 tests. Sprint 4 (M4) planned from the flight-dynamics brief and the

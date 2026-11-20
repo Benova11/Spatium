@@ -61,6 +61,13 @@ namespace Spatium.Core.Vehicles
         /// <summary>Aerodynamic coefficients (<see cref="AeroCoefficients.Cylinder"/> when none are authored).</summary>
         public AeroCoefficients Aero { get; }
 
+        /// <summary>
+        /// The radius the part adds to the stack's outline, m: its <see cref="Radius"/>, or 0 for a stowed appendage
+        /// (<see cref="AeroCoefficients.IsStowed"/>: packed against its host, its deployed bounding cylinder says nothing about
+        /// the stowed envelope). The one rule the air's shadowing (<c>StackShadowing</c>) and the hall's maximum diameter read.
+        /// </summary>
+        public double StackRadius => Aero.IsStowed ? 0 : Radius;
+
         /// <summary>Joint limits (derived from the part by <see cref="StructuralLimitRules.For"/> when none are authored).</summary>
         public StructuralLimits Structure { get; }
 

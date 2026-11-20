@@ -2,6 +2,7 @@ using Spatium.Core.Assembly;
 using Spatium.Gameplay.Session;
 using Spatium.Services.Input;
 using UnityEngine;
+using Spatium.Gameplay.Ui;
 
 namespace Spatium.Gameplay.Assembly
 {
@@ -10,7 +11,7 @@ namespace Spatium.Gameplay.Assembly
     /// select, left-drag to lift a sub-assembly (dropped on release), click to place a held part (<c>Shift</c> keeps it),
     /// right-click / <c>Esc</c> to cancel (then deselect), and the edit keys. Camera input is the camera presenter's. A pointer
     /// over the screen's UI, keys typed into its text fields and every key while a sheet, the craft browser or a menu is up are
-    /// left to the UI (<see cref="IAssemblyUiGate"/>).
+    /// left to the UI (<see cref="IUiGate"/>).
     /// </summary>
     public sealed class AssemblyInputPresenter : IFramePresenter
     {
@@ -20,7 +21,7 @@ namespace Spatium.Gameplay.Assembly
         readonly IAssemblySelectionControl _selection;
         readonly IAssemblyPointerControl _control;
         readonly AssemblyInteractionSettings _settings;
-        readonly IAssemblyUiGate _ui;
+        readonly IUiGate _ui;
 
         Vector2 _lastPointer;
         bool _pointerKnown, _pressing, _overUi;
@@ -28,7 +29,7 @@ namespace Spatium.Gameplay.Assembly
         Vector2 _pressedAt;
 
         public AssemblyInputPresenter(IAssemblyInput input, IAssemblyCameraPose camera, IPartPicker picker, IAssemblySelectionControl selection,
-            IAssemblyPointerControl control, AssemblyInteractionSettings settings, IAssemblyUiGate ui)
+            IAssemblyPointerControl control, AssemblyInteractionSettings settings, IUiGate ui)
         {
             _ui = ui;
             _input = input;

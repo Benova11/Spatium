@@ -4,23 +4,26 @@ using Spatium.UI.Elements;
 namespace Spatium.UI.Hud
 {
     /// <summary>
-    /// The hold row's one table (spec §2.3, §5): each chip's label, the mode it selects and the ball marker that mode
-    /// rings. Shared by the flight HUD and the map's flight strip.
+    /// The hold row's one table (spec §2.3, §5; planning UX §4.2 adds MNV): each chip's label, the mode it selects and the
+    /// ball marker that mode rings. Shared by the flight HUD and the map's flight strip.
     /// </summary>
     static class HoldTable
     {
-        public static readonly string[] Labels = { "OFF", "STAB", "PRO", "RETRO", "NRM", "ANRM", "RAD+", "RAD−" };
+        public static readonly string[] Labels = { "OFF", "STAB", "PRO", "RETRO", "NRM", "ANRM", "RAD+", "RAD−", "MNV" };
+
+        /// <summary>The MNV chip's index: shown only once a node exists (planning UX §6.3).</summary>
+        public const int ManoeuvreChip = 8;
 
         public static readonly AttitudeMode[] Modes =
         {
             AttitudeMode.Free, AttitudeMode.StabilityAssist, AttitudeMode.Prograde, AttitudeMode.Retrograde,
-            AttitudeMode.Normal, AttitudeMode.AntiNormal, AttitudeMode.RadialOut, AttitudeMode.RadialIn,
+            AttitudeMode.Normal, AttitudeMode.AntiNormal, AttitudeMode.RadialOut, AttitudeMode.RadialIn, AttitudeMode.Manoeuvre,
         };
 
         static readonly BallMarker[] Markers =
         {
             BallMarker.None, BallMarker.None, BallMarker.Prograde, BallMarker.Retrograde, BallMarker.Normal,
-            BallMarker.AntiNormal, BallMarker.RadialOut, BallMarker.RadialIn,
+            BallMarker.AntiNormal, BallMarker.RadialOut, BallMarker.RadialIn, BallMarker.Manoeuvre,
         };
 
         /// <summary>The ball marker a mode holds; <see cref="BallMarker.None"/> for modes without one.</summary>
@@ -30,11 +33,11 @@ namespace Spatium.UI.Hud
             return i >= 0 ? Markers[i] : BallMarker.None;
         }
 
-        /// <summary>The chip label for a mode (<c>MNV</c>, <c>DIR</c> for modes without a chip yet).</summary>
+        /// <summary>The chip label for a mode (<c>DIR</c> for modes without a chip yet).</summary>
         public static string LabelOf(AttitudeMode mode)
         {
             int i = IndexOf(mode);
-            return i >= 0 ? Labels[i] : mode == AttitudeMode.Manoeuvre ? "MNV" : "DIR";
+            return i >= 0 ? Labels[i] : "DIR";
         }
 
         /// <summary>The chip index of a mode; −1 for modes without a chip.</summary>

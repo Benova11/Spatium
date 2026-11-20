@@ -164,7 +164,36 @@ namespace Spatium.EditorTools.Dev
         {
             const double Lat = MoonStart.SiteLatitudeDegrees, Lon = MoonStart.SiteLongitudeDegrees;
 
+            /// <summary>
+            /// The Moon's terrain loads when a session first reaches it (ITerrainLoader): every Moon scenario asks for it at once and
+            /// starts its steps once it is registered (about two seconds of decoding), so the lander is placed on the real ground.
+            /// </summary>
+            const double TerrainWait = 4.0;
+
             static bool BuildMoon(string name, List<Step> steps)
+            {
+                int first = steps.Count;
+                if (!BuildMoonSteps(name, steps))
+                {
+                    return false;
+                }
+
+                for (int i = first; i < steps.Count; i++)
+                {
+                    steps[i].At += TerrainWait;
+                }
+
+                steps.Add(new Step { At = 0.02, Do = c => Get<Spatium.Gameplay.Bodies.ITerrainLoader>(c).Request(new BodyId("moon")) });
+                steps.Add(new Step
+                {
+                    At = TerrainWait - 0.05,
+                    Do = c => Debug.Log("PlayCapture: Moon terrain registered=" +
+                        Get<Spatium.Core.Terrain.IHeightFieldSource>(c).TryGet(new BodyId("moon"), out _)),
+                });
+                return true;
+            }
+
+            static bool BuildMoonSteps(string name, List<Step> steps)
             {
                 void At(double t, Action<Context> action) => steps.Add(new Step { At = t, Do = action });
                 void Shot(double t, string shot) => At(t, c => Capture(c, shot));
@@ -179,10 +208,7 @@ namespace Spatium.EditorTools.Dev
                     At(to, c => FramesReport(c, what));
                 }
 
-                if (name.StartsWith("moon_", StringComparison.Ordinal))
-                {
-                    At(0.05, HideHud);
-                }
+                At(0.05, HideHud);
 
                 switch (name)
                 {

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Spatium.Gameplay.Map
 {
-    /// <summary>Tunables of the map view (UX spec §3).</summary>
+    /// <summary>Tunables of the map view (flight-HUD UX §3, planning UX §3.3, §8): camera, zoom, line widths and the line styles.</summary>
     [CreateAssetMenu(menuName = "Spatium/Config/Map", fileName = "MapSettings")]
     public sealed class MapSettings : ScriptableObject
     {
@@ -17,12 +17,29 @@ namespace Spatium.Gameplay.Map
         [SerializeField] float _minBodyDiameterUnits = 0.09f;
         [SerializeField] float _vehicleDiameterUnits = 0.07f;
         [SerializeField] int _samplesPerPatch = 256;
-        [SerializeField] int _maxPatches = 5;
-        [SerializeField] double _predictionHorizonSeconds = 40.0 * 86400.0;
-        [SerializeField] float _predictionIntervalSeconds = 0.25f;
         [SerializeField] Color _vehicleOrbitColour = new Color(0.357f, 0.761f, 0.812f);
         [SerializeField] Color _bodyOrbitColour = new Color(0.45f, 0.5f, 0.56f);
         [SerializeField] Color _vehicleColour = new Color(0.357f, 0.761f, 0.812f);
+
+        [Header("Planning lines (planning UX §3.3)")]
+        [Tooltip("text.primary: planned patches.")]
+        [SerializeField] Color _plannedColour = new Color(0.902f, 0.918f, 0.933f);
+        [Tooltip("line.strong: the target ghost and its SOI.")]
+        [SerializeField] Color _ghostColour = new Color(0.353f, 0.404f, 0.459f);
+        [Tooltip("line.subtle: the reference grid.")]
+        [SerializeField] Color _gridColour = new Color(0.165f, 0.2f, 0.239f);
+        [Tooltip("Brightness of patches 2 and 3 after the first (70 % / 45 %); later ones keep the last.")]
+        [SerializeField] float[] _laterPatchBrightness = { 0.7f, 0.45f };
+        [Tooltip("The current path after the first node: 1 px at 35 % (what happens if you do not burn).")]
+        [SerializeField] float _unburntBrightness = 0.35f;
+        [Tooltip("Thin lines (the unburnt path, the CA tie, the grid) as a fraction of the line width.")]
+        [SerializeField] float _thinWidthFraction = 0.5f;
+        [Tooltip("Dash patterns as (on, off) in screen pixels: current later patches 8/6, planned 4/4, dotted 2/3.")]
+        [SerializeField] Vector2 _longDash = new Vector2(8f, 6f);
+        [SerializeField] Vector2 _shortDash = new Vector2(4f, 4f);
+        [SerializeField] Vector2 _dots = new Vector2(2f, 3f);
+        [Tooltip("Home frames the drawn plan with this margin.")]
+        [SerializeField] double _frameMargin = 1.15;
 
         public float CameraDistanceUnits => _cameraDistanceUnits;
         public float ZoomPerNotch => _zoomPerNotch;
@@ -35,11 +52,22 @@ namespace Spatium.Gameplay.Map
         public float MinBodyDiameterUnits => _minBodyDiameterUnits;
         public float VehicleDiameterUnits => _vehicleDiameterUnits;
         public int SamplesPerPatch => _samplesPerPatch;
-        public int MaxPatches => _maxPatches;
-        public double PredictionHorizonSeconds => _predictionHorizonSeconds;
-        public float PredictionIntervalSeconds => _predictionIntervalSeconds;
         public Color VehicleOrbitColour => _vehicleOrbitColour;
         public Color BodyOrbitColour => _bodyOrbitColour;
         public Color VehicleColour => _vehicleColour;
+        public Color PlannedColour => _plannedColour;
+        public Color GhostColour => _ghostColour;
+        public Color GridColour => _gridColour;
+        public float UnburntBrightness => _unburntBrightness;
+        public float ThinWidthFraction => _thinWidthFraction;
+        public Vector2 LongDash => _longDash;
+        public Vector2 ShortDash => _shortDash;
+        public Vector2 Dots => _dots;
+        public double FrameMargin => _frameMargin;
+
+        /// <summary>The brightness of the patch <paramref name="order"/> places after the first of its kind (0 → 100 %).</summary>
+        public float LaterPatchBrightness(int order) =>
+            order <= 0 || _laterPatchBrightness == null || _laterPatchBrightness.Length == 0 ? 1f
+                : _laterPatchBrightness[System.Math.Min(order, _laterPatchBrightness.Length) - 1];
     }
 }

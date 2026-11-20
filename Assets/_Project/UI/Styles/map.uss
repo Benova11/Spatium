@@ -241,3 +241,241 @@
     color: var(--text-secondary);
     -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
 }
+
+/* ---------- Planning (planning UX §2–§3, §8) ---------- */
+
+.spacer {
+    flex-grow: 1;
+}
+
+.chip {
+    font-size: var(--t-caption);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+    letter-spacing: 0.4px;
+    color: var(--text-secondary);
+    padding: 1px 6px;
+    margin-left: var(--space-1);
+    border-width: 1px;
+    border-color: var(--line-subtle);
+    border-radius: 2px;
+    -unity-text-align: middle-center;
+}
+
+.chip:hover {
+    color: var(--text-primary);
+    border-color: var(--line-strong);
+}
+
+.chip--dimmed {
+    color: var(--text-tertiary);
+}
+
+/* Path markers: planned paths in text.primary, current in accent (labels also carry the body: never hue alone). */
+.marker--apsis .marker-glyph {
+    --glyph-color: #5BC2CF;
+}
+
+.marker--planned .marker-glyph {
+    --glyph-color: #E6EAEE;
+}
+
+.marker--target .marker-glyph,
+.marker--relative .marker-glyph {
+    --glyph-color: #D8DEE4;
+}
+
+.marker--ghost .marker-glyph,
+.marker--grid .marker-glyph {
+    width: 0;
+    height: 0;
+    margin: 0;
+}
+
+.marker--ghost .marker-label {
+    color: var(--text-secondary);
+}
+
+.marker--grid .marker-text {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.marker--grid .marker-label {
+    font-size: var(--t-caption);
+    color: var(--text-tertiary);
+}
+
+/* Node states (UX §3.5): PLANNED accent 60 %, NEXT 100 %, IMMINENT filled, MISSED tertiary, INVALID crossed. */
+.marker--node .marker-glyph,
+.marker--node-next .marker-glyph,
+.marker--node-imminent .marker-glyph,
+.marker--node-missed .marker-glyph,
+.marker--node-invalid .marker-glyph {
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    margin-top: -9px;
+}
+
+.marker--node .marker-glyph {
+    --glyph-color: rgba(91, 194, 207, 0.6);
+}
+
+.marker--node-next .marker-glyph,
+.marker--node-imminent .marker-glyph {
+    --glyph-color: #5BC2CF;
+}
+
+.marker--node-missed .marker-glyph {
+    --glyph-color: #5F6B78;
+}
+
+.marker--node-invalid .marker-glyph {
+    --glyph-color: #E3A63B;
+}
+
+.marker--node .marker-label,
+.marker--node-next .marker-label,
+.marker--node-imminent .marker-label {
+    color: var(--accent);
+}
+
+/* Hover card and object card: placed by the presenter beside their point. */
+.hover-card,
+.object-card {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 6px 10px;
+}
+
+.hover-card--none,
+.object-card--none,
+.node-panel--none,
+.node-alert--none,
+.node-keys--none,
+.strip-burn--none {
+    display: none;
+}
+
+.hover-line {
+    color: var(--text-primary);
+}
+
+.hover-hint {
+    margin-top: 2px;
+    color: var(--text-tertiary);
+}
+
+.object-card {
+    width: 200px;
+}
+
+.card-row {
+    margin-top: 2px;
+}
+
+.card-buttons {
+    margin-top: 6px;
+    margin-left: -4px;
+}
+
+/* The node panel, bottom right above the flight strip. */
+.node-panel {
+    position: absolute;
+    right: 0;
+    bottom: 56px;
+    width: 372px;
+}
+
+.node-title-text {
+    color: var(--text-primary);
+}
+
+.node-tag {
+    margin-left: 8px;
+    color: var(--accent);
+}
+
+.node-tag--caution {
+    color: var(--caution);
+}
+
+.node-row {
+    margin-top: 4px;
+}
+
+.node-at {
+    color: var(--text-primary);
+}
+
+.node-key {
+    margin-left: 10px;
+}
+
+.node-field {
+    width: 82px;
+    margin: 0;
+    padding: 0;
+}
+
+.node-field > .unity-base-text-field__input {
+    font-size: var(--t-value);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+    color: var(--text-primary);
+    background-color: rgba(42, 51, 61, 0.6);
+    border-width: 1px;
+    border-color: var(--line-subtle);
+    border-radius: 2px;
+    -unity-text-align: middle-right;
+    padding: 1px 4px;
+}
+
+.node-keys {
+    color: var(--accent);
+    margin-top: 2px;
+}
+
+.node-line {
+    margin-top: 3px;
+    color: var(--text-primary);
+}
+
+.node-alert {
+    margin-top: 4px;
+    color: var(--caution);
+    white-space: normal;
+}
+
+.node-advisory {
+    color: var(--accent);
+}
+
+.node-result-title {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top-width: 1px;
+    border-color: var(--line-subtle);
+}
+
+.node-chain {
+    margin-left: 8px;
+}
+
+.node-result {
+    margin-top: 2px;
+    margin-left: 8px;
+    color: var(--text-primary);
+}
+
+.node-result--warning {
+    color: var(--warning);
+}
+
+.node-buttons {
+    margin-top: 8px;
+    margin-left: -4px;
+}
+
+.strip-burn-text {
+    color: var(--text-primary);
+}

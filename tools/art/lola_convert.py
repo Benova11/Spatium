@@ -6,7 +6,7 @@ Standard library only. Used by tools/art/fetch-lola.sh; see that script for the 
 SHG1 (little-endian): the magic b"SHG1", int32 columns, int32 rows, then float64s: first-sample latitude and longitude
 (deg, the centre of row 0 / column 0), latitude step and longitude step (deg per sample; the latitude step is negative,
 rows run north to south), scale (m per DN), offset (m), datum radius (m); then rows x columns int16 samples, row-major.
-Height above the datum radius = offset + scale * DN. Read by Spatium.Gameplay.Terrain.HeightGridDecoder.
+Height above the datum radius = offset + scale * DN. Read by Spatium.Core.Terrain.HeightGridDecoder.
 
 PDS3 georeferencing (LOLA LDEM labels): the centre of 0-based line L is at latitude (LINE_PROJECTION_OFFSET - L) / res and
 the centre of 0-based sample S at longitude CENTER_LONGITUDE + (S - SAMPLE_PROJECTION_OFFSET) / res, in degrees.
@@ -71,8 +71,15 @@ def row_path(rows_dir, name, line):
     return os.path.join(rows_dir, f"{name[:-4]}_{line:05d}.bin")
 
 
-def window_config(rows_dir, base):
-    """A curl config fetching each window row not yet present (one range request per row, one connection)."""
+def window_config(rows_dir, base, user_agent):
+    """A curl config fetching each window row not yet present (one range request per row, one connection).
+
+    curl resets per-transfer options at each "next", so every entry carries its own: fail on HTTP errors, the generic user
+    agent, retries, a 3,072-byte ceiling (a server that ignored Range would answer with the whole 2.1 GB tile: curl stops
+    it at once) and a status line (HTTP code, bytes, file) the caller checks for a 206 of one row.
+    """
+    if '"' in user_agent or "\\" in user_agent:
+        raise SystemExit("lola_convert: the user agent must not hold quotes or backslashes")
     entries = []
     for name, lines in ((NORTH_FILE, NORTH_ROWS), (SOUTH_FILE, SOUTH_ROWS)):
         for line in lines:
@@ -80,7 +87,15 @@ def window_config(rows_dir, base):
             if os.path.exists(path) and os.path.getsize(path) == WINDOW * 2:
                 continue
             start = (line * TILE_SAMPLES_256 + FIRST_SAMPLE) * 2
-            entries.append(f'url = "{base}/{name}"\nrange = "{start}-{start + WINDOW * 2 - 1}"\noutput = "{path}"\n')
+            entries.append(
+                f'url = "{base}/{name}"\n'
+                f'range = "{start}-{start + WINDOW * 2 - 1}"\n'
+                f'output = "{path}"\n'
+                "fail\n"
+                f'user-agent = "{user_agent}"\n'
+                "retry = 3\n"
+                f"max-filesize = {WINDOW * 2}\n"
+                'write-out = "%{http_code} %{size_download} %{filename_effective}\\n"\n')
     sys.stdout.write("next\n".join(entries))
 
 
@@ -111,12 +126,12 @@ def convert_window(lbl_north, lbl_south, rows_dir, out):
 def main(argv):
     if len(argv) >= 2 and argv[1] == "global" and len(argv) == 5:
         convert_global(argv[2], argv[3], argv[4])
-    elif len(argv) >= 2 and argv[1] == "window-config" and len(argv) == 4:
-        window_config(argv[2], argv[3])
+    elif len(argv) >= 2 and argv[1] == "window-config" and len(argv) == 5:
+        window_config(argv[2], argv[3], argv[4])
     elif len(argv) >= 2 and argv[1] == "window" and len(argv) == 6:
         convert_window(argv[2], argv[3], argv[4], argv[5])
     else:
-        raise SystemExit("usage: lola_convert.py global LBL IMG OUT | window-config ROWS BASE | window LBL_N LBL_S ROWS OUT")
+        raise SystemExit("usage: lola_convert.py global LBL IMG OUT | window-config ROWS BASE USER_AGENT | window LBL_N LBL_S ROWS OUT")
 
 
 if __name__ == "__main__":
