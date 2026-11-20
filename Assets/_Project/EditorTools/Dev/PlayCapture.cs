@@ -223,6 +223,18 @@ namespace Spatium.EditorTools.Dev
             }
 
             double elapsed = Time.timeAsDouble - s_startTime;
+            if (s_hold != null)
+            {
+                // A scenario waits on something (PlayCapture.Moon.cs: the Moon's terrain): its time stands still meanwhile.
+                if (s_hold(s_context))
+                {
+                    s_startTime = Time.timeAsDouble - s_holdAt;
+                    return;
+                }
+
+                s_hold = null;
+            }
+
             while (!s_rebinding && s_next < s_steps.Count && s_steps[s_next].At <= elapsed)
             {
                 s_steps[s_next].Do(s_context);

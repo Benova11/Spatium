@@ -17,6 +17,10 @@ namespace Spatium.EditorTools.Dev
     static partial class PlayCapture
     {
         static Camera s_devCamera;
+
+        /// <summary>While set and true, the scenario's time stands still (checked by Drive); <see cref="s_holdAt"/> is when it began.</summary>
+        static Func<Context, bool> s_hold;
+        static double s_holdAt;
         static double s_frameLast;
         static readonly List<double> s_frameTimes = new List<double>();
 
@@ -166,9 +170,9 @@ namespace Spatium.EditorTools.Dev
 
             /// <summary>
             /// The Moon's terrain loads when a session first reaches it (ITerrainLoader): every Moon scenario asks for it at once and
-            /// starts its steps once it is registered (about two seconds of decoding), so the lander is placed on the real ground.
+            /// holds its time until it is registered (a few seconds of loading and decoding), so the lander is placed on the real ground.
             /// </summary>
-            const double TerrainWait = 4.0;
+            const double TerrainWait = 0.2;
 
             static bool BuildMoon(string name, List<Step> steps)
             {
@@ -186,9 +190,23 @@ namespace Spatium.EditorTools.Dev
                 steps.Add(new Step { At = 0.02, Do = c => Get<Spatium.Gameplay.Bodies.ITerrainLoader>(c).Request(new BodyId("moon")) });
                 steps.Add(new Step
                 {
-                    At = TerrainWait - 0.05,
-                    Do = c => Debug.Log("PlayCapture: Moon terrain registered=" +
-                        Get<Spatium.Core.Terrain.IHeightFieldSource>(c).TryGet(new BodyId("moon"), out _)),
+                    At = 0.05,
+                    Do = c =>
+                    {
+                        double started = Time.realtimeSinceStartupAsDouble;
+                        s_holdAt = 0.05;
+                        s_hold = ctx =>
+                        {
+                            bool waiting = !Get<Spatium.Core.Terrain.IHeightFieldSource>(ctx).TryGet(new BodyId("moon"), out _)
+                                           && Time.realtimeSinceStartupAsDouble - started < 60.0;
+                            if (!waiting)
+                            {
+                                Debug.Log($"PlayCapture: Moon terrain registered after {Time.realtimeSinceStartupAsDouble - started:F1} s (wall clock).");
+                            }
+
+                            return waiting;
+                        };
+                    },
                 });
                 return true;
             }
