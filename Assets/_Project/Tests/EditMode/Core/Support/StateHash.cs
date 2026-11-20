@@ -1,0 +1,71 @@
+using System;
+using Spatium.Core.Math;
+using Spatium.Core.Simulation;
+using Spatium.Core.Vehicles;
+
+namespace Spatium.Tests.EditMode.Core.Support
+{
+    /// <summary>A bit-exact FNV-1a hash of everything that evolves in a universe (time, vehicle states, module states).</summary>
+    public static class StateHash
+    {
+        public static ulong Of(UniverseState universe)
+        {
+            ulong h = 14695981039346656037UL;
+            h = Mix(h, universe.Time);
+            h = Mix(h, universe.StepCount);
+            for (int v = 0; v < universe.Vehicles.Count; v++)
+            {
+                VehicleState vehicle = universe.Vehicles[v];
+                h = Mix(h, vehicle.Id.Value);
+                h = Mix(h, vehicle.Position);
+                h = Mix(h, vehicle.Velocity);
+                h = Mix(h, vehicle.AngularVelocity);
+                h = Mix(h, vehicle.Attitude.X);
+                h = Mix(h, vehicle.Attitude.Y);
+                h = Mix(h, vehicle.Attitude.Z);
+                h = Mix(h, vehicle.Attitude.W);
+                h = Mix(h, (int)vehicle.Situation);
+                h = Mix(h, vehicle.CurrentStage);
+                for (int p = 0; p < vehicle.Parts.Count; p++)
+                {
+                    PartState part = vehicle.Parts[p];
+                    h = Mix(h, part.InstanceId);
+                    for (int m = 0; m < part.Modules.Count; m++)
+                    {
+                        if (part.Modules[m] is TankModuleState tank)
+                        {
+                            h = Mix(h, tank.Amount);
+                        }
+                        else if (part.Modules[m] is EngineModuleState engine)
+                        {
+                            h = Mix(h, engine.Throttle);
+                            h = Mix(h, engine.GimbalX);
+                            h = Mix(h, engine.GimbalY);
+                            h = Mix(h, engine.Ignited ? 1 : 0);
+                        }
+                    }
+                }
+            }
+
+            return h;
+        }
+
+        static ulong Mix(ulong h, Vector3d v) => Mix(Mix(Mix(h, v.X), v.Y), v.Z);
+
+        static ulong Mix(ulong h, double d) => Mix(h, BitConverter.DoubleToInt64Bits(d));
+
+        static ulong Mix(ulong h, long value)
+        {
+            unchecked
+            {
+                for (int i = 0; i < 8; i++)
+                {
+                    h ^= (byte)(value >> (8 * i));
+                    h *= 1099511628211UL;
+                }
+
+                return h;
+            }
+        }
+    }
+}

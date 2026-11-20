@@ -1,0 +1,104 @@
+using NUnit.Framework;
+using Spatium.Core.Simulation;
+using Spatium.Tests.EditMode.Core.Support;
+
+namespace Spatium.Tests.EditMode.Core.Simulation
+{
+    public sealed class SimulationCoordinatorTests
+    {
+        sealed class CountingPhase : ISimulationPhase
+        {
+            public CountingPhase(double maxStep)
+            {
+                MaxStep = maxStep;
+            }
+
+            public double MaxStep { get; }
+            public int Steps { get; private set; }
+            public double LastDeltaTime { get; private set; }
+
+            public void Step(UniverseState universe, in StepContext context)
+            {
+                Steps++;
+                LastDeltaTime = context.DeltaTime;
+            }
+        }
+
+        sealed class Rig
+        {
+            public Rig(double phaseMaxStep = double.PositiveInfinity)
+            {
+                Phase = new CountingPhase(phaseMaxStep);
+                Clock = new SimulationClock(Universe, Settings);
+                Coordinator = new SimulationCoordinator(Universe, new ISimulationPhase[] { Phase }, Settings, Clock, new NullRailsPolicy(), Events);
+            }
+
+            public UniverseState Universe { get; } = new UniverseState();
+            public SimulationSettings Settings { get; } = SimulationSettings.Default;
+            public RecordingEventSink Events { get; } = new RecordingEventSink();
+            public CountingPhase Phase { get; }
+            public SimulationClock Clock { get; }
+            public SimulationCoordinator Coordinator { get; }
+        }
+
+        [Test]
+        public void Accumulator_takes_floor_of_elapsed_over_step_and_carries_the_remainder()
+        {
+            var rig = new Rig();
+            double dt = rig.Settings.FixedStep;
+            // Frame times that never land the running total on a step boundary.
+            double[] frames = { 0.0167, 0.0331, 0.0053, 0.0417, 0.0089, 0.0601, 0.0123, 0.0274, 0.0007, 0.0333 };
+            double elapsed = 0;
+            for (int round = 0; round < 20; round++)
+            {
+                foreach (double frame in frames)
+                {
+                    rig.Coordinator.Advance(frame);
+                    elapsed += frame;
+                    long expected = (long)System.Math.Floor(elapsed / dt);
+                    Assert.That(rig.Phase.Steps, Is.EqualTo(expected), $"after {elapsed} s");
+                    Assert.That(rig.Coordinator.InterpolationAlpha, Is.EqualTo((elapsed - expected * dt) / dt).Within(1e-6));
+                }
+            }
+
+            Assert.That(rig.Universe.Time, Is.EqualTo(rig.Phase.Steps * dt).Within(1e-9));
+            Assert.That(rig.Universe.StepCount, Is.EqualTo(rig.Phase.Steps));
+        }
+
+        [Test]
+        public void Steps_per_frame_are_capped_and_the_excess_is_dropped_not_queued()
+        {
+            var rig = new Rig();
+            double dt = rig.Settings.FixedStep;
+
+            rig.Coordinator.Advance(1.0); // 50 steps due
+            Assert.That(rig.Coordinator.StepsLastFrame, Is.EqualTo(rig.Settings.MaxStepsPerFrame));
+
+            rig.Coordinator.Advance(0.5 * dt);
+            Assert.That(rig.Coordinator.StepsLastFrame, Is.EqualTo(0), "the dropped steps do not come back");
+            Assert.That(rig.Universe.Time, Is.EqualTo(rig.Settings.MaxStepsPerFrame * dt).Within(1e-12));
+        }
+
+        [Test]
+        public void The_step_is_the_smallest_phase_max_step()
+        {
+            var rig = new Rig(0.01);
+            rig.Coordinator.Advance(0.0505);
+            Assert.That(rig.Phase.Steps, Is.EqualTo(5));
+            Assert.That(rig.Phase.LastDeltaTime, Is.EqualTo(0.01));
+        }
+
+        [Test]
+        public void Warp_is_capped_at_physics_warp_while_off_rails()
+        {
+            var rig = new Rig();
+            rig.Clock.RequestWarpRate(10);
+            rig.Coordinator.Advance(0.051); // × 4 → 0.204 s → 10 steps
+
+            Assert.That(rig.Clock.WarpRate, Is.EqualTo(rig.Settings.MaxPhysicsWarpRate));
+            Assert.That(rig.Phase.Steps, Is.EqualTo(10));
+            Assert.That(rig.Events.Warps.Count, Is.EqualTo(1));
+            Assert.That(rig.Events.Warps[0].To, Is.EqualTo(rig.Settings.MaxPhysicsWarpRate));
+        }
+    }
+}

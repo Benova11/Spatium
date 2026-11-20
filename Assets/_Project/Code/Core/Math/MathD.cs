@@ -43,5 +43,11 @@ namespace Spatium.Core.Math
 
         /// <summary>The inverse hyperbolic tangent, for |x| &lt; 1.</summary>
         public static double Atanh(double x) => 0.5 * System.Math.Log((1.0 + x) / (1.0 - x));
+        /// <summary>Moves <paramref name="current"/> towards <paramref name="target"/> by at most <paramref name="maxDelta"/>.</summary>
+        public static double MoveTowards(double current, double target, double maxDelta)
+        {
+            double delta = target - current;
+            return System.Math.Abs(delta) <= maxDelta ? target : current + System.Math.Sign(delta) * maxDelta;
+        }
     }
 }
