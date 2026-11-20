@@ -1,0 +1,26 @@
+using Spatium.Core.Math;
+
+namespace Spatium.Core.Bodies
+{
+    /// <summary>
+    /// Body-fixed frames of spherical, uniformly rotating bodies. Body-fixed Z is the north pole
+    /// (<see cref="CelestialBodyDefinition.RotationAxis"/>); body-fixed X passes through latitude 0, longitude 0.
+    /// At rotation angle 0 the body-fixed X points along <c>RotationAxis × ecliptic north</c> (for the Earth:
+    /// the vernal equinox), so the Earth's <see cref="CelestialBodyDefinition.RotationAngleAtEpoch"/> is the
+    /// Greenwich sidereal angle at J2000. The angle grows by 2π per sidereal period.
+    /// </summary>
+    public interface IBodyFrames
+    {
+        /// <summary>The rotation body-fixed → inertial axes at <paramref name="time"/>.</summary>
+        QuaternionD BodyFixedToInertial(BodyId body, double time);
+
+        /// <summary>The BCI position of a geodetic coordinate at <paramref name="time"/>.</summary>
+        Vector3d SurfacePosition(BodyId body, GeodeticCoordinate where, double time);
+
+        /// <summary>Latitude, longitude and altitude (above the reference radius) of a BCI position at <paramref name="time"/>.</summary>
+        GeodeticCoordinate ToGeodetic(BodyId body, Vector3d bciPosition, double time);
+
+        /// <summary>The velocity of a point co-rotating with the body, ω × r, BCI (m/s).</summary>
+        Vector3d RotationVelocityAt(BodyId body, Vector3d bciPosition);
+    }
+}
