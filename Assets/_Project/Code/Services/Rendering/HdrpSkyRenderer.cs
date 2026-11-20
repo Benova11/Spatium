@@ -16,6 +16,7 @@ namespace Spatium.Services.Rendering
         static readonly int DetailEastId = Shader.PropertyToID("_DetailEastScene");
         static readonly int DetailNorthId = Shader.PropertyToID("_DetailNorthScene");
         static readonly int DetailOffsetId = Shader.PropertyToID("_DetailOriginOffset");
+        static readonly int DetailAbsoluteId = Shader.PropertyToID("_DetailOriginAbsolute");
         static readonly int DetailStrengthId = Shader.PropertyToID("_DetailStrength");
         static readonly int CloudOffsetId = Shader.PropertyToID("_CloudLongitudeOffset");
 
@@ -169,11 +170,12 @@ namespace Spatium.Services.Rendering
             _companionData.angularDiameter = angularDiameterDegrees;
         }
 
-        public void SetGroundDetail(Vector3 eastScene, Vector3 northScene, Vector2 originOffsetMetres, float strength)
+        public void SetGroundDetail(Vector3 eastScene, Vector3 northScene, Vector2 originOffsetMetres, Vector2 originFromSiteMetres, float strength)
         {
             _material.SetVector(DetailEastId, eastScene);
             _material.SetVector(DetailNorthId, northScene);
             _material.SetVector(DetailOffsetId, originOffsetMetres);
+            _material.SetVector(DetailAbsoluteId, originFromSiteMetres);
             _material.SetFloat(DetailStrengthId, strength);
         }
 

@@ -25,7 +25,10 @@ Shader "Spatium/Sky/PlanetSky"
         _DetailFarMean("Far detail mean colour", Color) = (0.5, 0.5, 0.5, 1)
         _DetailRange("Ground detail range (m)", Float) = 90000
         _DetailLocalRange("Local ground colour range (m)", Float) = 60000
-        _DetailGroundTint("Local ground tint", Color) = (1, 1, 1, 1)
+        _DetailGroundTint("Local ground tint", Color) = (0.86, 0.98, 0.72, 1)
+        _CoastOffset("Coast: metres east of the site", Float) = 950
+        _ShoreSand("Shore sand colour", Color) = (0.74, 0.68, 0.55, 1)
+        _SeaColor("Coastal sea colour", Color) = (0.035, 0.11, 0.16, 1)
         _HasClouds("Has clouds", Float) = 1
         _HasOcean("Has ocean", Float) = 1
     }
@@ -68,6 +71,9 @@ Shader "Spatium/Sky/PlanetSky"
     float _DetailRange;
     float _DetailLocalRange;
     float4 _DetailGroundTint;
+    float _CoastOffset;
+    float4 _ShoreSand;
+    float4 _SeaColor;
 
     // Ground detail anchor, set every frame by the sky service: a surface frame fixed to the body (east and
     // north unit vectors in the scene), the scene origin's offset in that frame (metres, wrapped to the far
@@ -75,6 +81,7 @@ Shader "Spatium/Sky/PlanetSky"
     float3 _DetailEastScene;
     float3 _DetailNorthScene;
     float2 _DetailOriginOffset;
+    float2 _DetailOriginAbsolute;   // the same offset, not wrapped: metres east/north of the anchored site
     float _DetailStrength;
 
     float4 _SurfaceTint;
@@ -157,11 +164,26 @@ Shader "Spatium/Sky/PlanetSky"
         float3 localGround = lerp(farTexel * (0.6 + 0.8 * midTexel), nearTexel * 1.15, nearWeight * 0.55) * _DetailGroundTint.rgb;
         float localWeight = _DetailStrength * saturate(1.0 - tGround / _DetailLocalRange);
 
+        // The site's coast: the map's half-kilometre water mask cannot draw a shoreline, so near the site the
+        // sea begins east of a gently wandering line, with a band of sand on the land side and surf along it.
+        float2 siteMetres = _DetailOriginAbsolute + float2(dot(hitScene, _DetailEastScene), dot(hitScene, _DetailNorthScene));
+        float coastLine = _CoastOffset + 260.0 * sin(siteMetres.y / 1700.0) + 120.0 * sin(siteMetres.y / 530.0 + 1.3) + 40.0 * sin(siteMetres.y / 170.0 + 0.7);
+        float seaward = siteMetres.x - coastLine;
+        float localSea = smoothstep(-12.0, 12.0, seaward);
+        float sandBand = saturate(1.0 - abs(seaward + 90.0) / 150.0);
+        float surf = saturate(1.0 - abs(seaward - 14.0) / 22.0) * (0.55 + 0.45 * sin(siteMetres.y / 31.0 + seaward * 0.21 - _Time.y * 0.5));
+        localGround = lerp(localGround, _ShoreSand.rgb * (0.75 + 0.5 * nearTexel.g), sandBand);
+
         // Water: Blue Marble oceans are dark and blue-dominant. One heuristic, here only.
         float lum = dot(albedo, float3(0.3, 0.5, 0.2));
         float water = _HasOcean * saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.0 - lum * 4.0);
+        // Near the site the local coast decides what is sea; far away the map does.
+        float coastWeight = localWeight * localWeight;
+        water = lerp(water, localSea, coastWeight);
         albedo *= lerp(float3(1, 1, 1), detail, detailFade * (1.0 - water));
-        albedo = lerp(albedo, localGround, localWeight * localWeight * (1.0 - water));
+        albedo = lerp(albedo, localGround, coastWeight * (1.0 - water));
+        albedo = lerp(albedo, _SeaColor.rgb, coastWeight * water);
+        albedo = lerp(albedo, float3(0.82, 0.84, 0.84), coastWeight * surf * localSea * 0.85);
 
         // The primary light (the sun) drives cloud shadows and the night side.
         float3 L0 = _CelestialLightCount > 0 ? -_CelestialBodyDatas[0].forward.xyz : float3(0, 1, 0);

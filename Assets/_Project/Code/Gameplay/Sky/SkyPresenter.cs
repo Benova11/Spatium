@@ -91,15 +91,16 @@ namespace Spatium.Gameplay.Sky
         {
             if (planet != _site.Body)
             {
-                _sky.SetGroundDetail(Vector3.right, Vector3.forward, Vector2.zero, 0f);
+                _sky.SetGroundDetail(Vector3.right, Vector3.forward, Vector2.zero, Vector2.zero, 0f);
                 return;
             }
 
             SurfaceSiteFrame frame = _site.FrameAt(time);
             Vector3d fromSite = _origin.Position - frame.Position;
-            double east = Vector3d.Dot(fromSite, frame.East) % _settings.DetailWrap;
-            double north = Vector3d.Dot(fromSite, frame.North) % _settings.DetailWrap;
-            _sky.SetGroundDetail(SceneSpace.ToScene(frame.East), SceneSpace.ToScene(frame.North), new Vector2((float)east, (float)north), 1f);
+            double east = Vector3d.Dot(fromSite, frame.East);
+            double north = Vector3d.Dot(fromSite, frame.North);
+            _sky.SetGroundDetail(SceneSpace.ToScene(frame.East), SceneSpace.ToScene(frame.North),
+                new Vector2((float)(east % _settings.DetailWrap), (float)(north % _settings.DetailWrap)), new Vector2((float)east, (float)north), 1f);
         }
 
         /// <summary>

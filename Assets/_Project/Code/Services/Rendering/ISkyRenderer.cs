@@ -29,9 +29,10 @@ namespace Spatium.Services.Rendering
 
         /// <summary>
         /// Anchors tiled ground detail to the body: a surface frame's east and north in the scene, the scene
-        /// origin's offset in that frame in metres (already wrapped), and a strength (0 = none).
+        /// origin's offset in that frame in metres — wrapped to the detail tile for precision, and unwrapped (metres
+        /// east/north of the site) for features placed around it such as the coast — and a strength (0 = none).
         /// </summary>
-        void SetGroundDetail(Vector3 eastScene, Vector3 northScene, Vector2 originOffsetMetres, float strength);
+        void SetGroundDetail(Vector3 eastScene, Vector3 northScene, Vector2 originOffsetMetres, Vector2 originFromSiteMetres, float strength);
 
         /// <summary>Camera exposure as EV100 (about 15 in full sunlight, low single digits on a night side).</summary>
         void SetExposure(float ev100);

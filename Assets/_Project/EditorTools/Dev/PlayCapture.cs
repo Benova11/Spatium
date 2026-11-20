@@ -347,7 +347,10 @@ namespace Spatium.EditorTools.Dev
                         Shot(2.0, "01_pad");
                         At(2.05, c => c.Camera.SetOrbit(150f, 12f, 55f));
                         Shot(2.3, "01b_pad_close");
-                        At(2.35, c => c.Camera.SetOrbit(125f, 6f, 150f));
+
+                        At(2.35, c => c.Camera.SetOrbit(250f, 18f, 900f));
+                        Shot(2.6, "01c_pad_coast");
+                        At(2.65, c => c.Camera.SetOrbit(125f, 6f, 150f));
                         At(2.1, c => c.Autopilot.EngageAscent());
                         Shot(5.0, "02_ignition");
                         Shot(9.0, "03_liftoff");
