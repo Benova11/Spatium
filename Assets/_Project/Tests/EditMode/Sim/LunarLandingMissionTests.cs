@@ -40,6 +40,9 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>The redesignation flown in APPROACH, m to the left of the approach.</summary>
         const double Redesignation = 150.0;
 
+        /// <summary>Brief §D lighting: the Sun 7–15° above the site at touchdown (Apollo landed at 5–14°); aimed at 11°.</summary>
+        static readonly double SunAtTouchdown = 11.0 * Degree;
+
         [SetUp]
         public void OnlyWhenRequested() => LongRunGate.RequireRequest();
 
@@ -61,7 +64,9 @@ namespace Spatium.Tests.EditMode.Sim
 
             // Geometry: the site where it will be at the landing (deorbit + half a period + braking), the orbit through it heading east.
             double deorbit = 900.0, landing = deorbit + 0.5 * period + 700.0;
-            Vector3d site = sim.Frames.SurfacePosition(Moon, new GeodeticCoordinate(SiteLatitude, SiteLongitude, 0), landing).Normalized;
+            // Lighting (brief §D): the epoch moved to the first lunar morning with the Sun 11° above the site at the landing.
+            sim.Universe.Restore(MorningEpoch(sim, sim.Universe.Time, landing), 0, sim.Settings.FixedStep);
+            Vector3d site = sim.Frames.SurfacePosition(Moon, new GeodeticCoordinate(SiteLatitude, SiteLongitude, 0), sim.Universe.Time + landing).Normalized;
             Vector3d pole = sim.Frames.AngularVelocity(Moon).Normalized;
             Vector3d east = Vector3d.Cross(pole, site).Normalized;
             Vector3d normal = Vector3d.Cross(site, east).Normalized;
@@ -182,6 +187,36 @@ namespace Spatium.Tests.EditMode.Sim
             // near-hover). Bound here as a regression guard at the measured value + 2 %; the gap is reported.
             Assert.That(done.Report.Value1, Is.LessThanOrEqualTo(2200.0), "Δv from PDI (regression bound; brief 2,000 ±5 % not met)");
             Assert.That(left, Is.GreaterThan(0.0), "propellant left in the descent stage");
+            Assert.That(landed.SunElevation / Degree, Is.InRange(7.0, 15.0), "the Sun low over the site at touchdown");
+        }
+
+        /// <summary>
+        /// The first time from <paramref name="from"/> at which the Sun, <paramref name="landing"/> seconds later, stands at
+        /// <see cref="SunAtTouchdown"/> above the site and rising (scan in 10 min steps over a synodic month, then bisection).
+        /// </summary>
+        static double MorningEpoch(TestSimulation sim, double from, double landing)
+        {
+            double Elevation(double t) => sim.SiteReadouts.SunElevation(Moon, SiteLatitude, SiteLongitude, t + landing) - SunAtTouchdown;
+            double a = from, fa = Elevation(a);
+            for (double b = from + 600.0; b < from + 31 * 86400.0; b += 600.0)
+            {
+                double fb = Elevation(b);
+                if (fa < 0 && fb >= 0)
+                {
+                    for (int i = 0; i < 40; i++)
+                    {
+                        double m = 0.5 * (a + b);
+                        if (Elevation(m) < 0) a = m; else b = m;
+                    }
+
+                    return b;
+                }
+
+                a = b;
+                fa = fb;
+            }
+
+            return from;
         }
 
         static double DescentPropellant(TestSimulation sim, VehicleState vehicle, int section) =>
