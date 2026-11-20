@@ -3,7 +3,7 @@ namespace Spatium.Core.Vehicles
     /// <summary>
     /// A vehicle's motion and attitude relative to the local surface frame below it (east, north, up). Angles in rad:
     /// heading 0..2π clockwise from north (π/2 = east) of the nose; pitch −π/2..π/2 of the nose above the horizon; roll
-    /// −π..π, positive rolled right (crew-up +Y turned toward +X), measured from the vertical plane through the nose
+    /// −π..π, positive rolled right (crew-up +Y turned toward the vehicle's right, −X), measured from the vertical plane through the nose
     /// (from north when the nose points straight up or down).
     /// </summary>
     public readonly struct LocalFlightReadout

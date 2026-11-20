@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Spatium.Core.Flight;
 using Spatium.Core.Math;
+using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Hud;
 using Spatium.Gameplay.Session;
@@ -30,6 +31,7 @@ namespace Spatium.UI.Hud
 
         readonly HudRecede _recede = new HudRecede();
         readonly AlertText _alertText;
+        readonly WarpLimitText _warpReason;
         readonly FormattedValue[] _fields = new FormattedValue[System.Enum.GetValues(typeof(HudText)).Length];
         readonly FormattedValue[,] _stageFields = new FormattedValue[MaxStageRows, 3];
         readonly string[] _stageLabels = new string[MaxStageRows];
@@ -40,6 +42,8 @@ namespace Spatium.UI.Hud
         string _lastBody, _lastDatum, _lastSpeedBody, _lastAltBody;
         HudPresence _lastPresence = (HudPresence)(-1);
         SpeedFrame _lastFrame = (SpeedFrame)(-1);
+        bool _lastAscent;
+        float _lastSafeInset = -1f;
         bool _lastHidden, _lastMap, _lastPeCaution, _lastPeWarning, _lastFlash;
         float _flash;
 
@@ -53,6 +57,7 @@ namespace Spatium.UI.Hud
             _inputs = inputs;
             _commands = commands;
             _alertText = new AlertText(format);
+            _warpReason = new WarpLimitText(format);
             for (int r = 0; r < MaxStageRows; r++)
             {
                 for (int c = 0; c < 3; c++)
@@ -117,6 +122,10 @@ namespace Spatium.UI.Hud
             _view.HoldClicked += index => _commands.Flight.SetHoldMode(HoldTable.Modes[index]);
             _view.FrameToggleClicked += () => _commands.Hud.ToggleSpeedFrame();
             _view.ThrottleDragged += fraction => _commands.Flight.SetThrottle(fraction);
+            _view.AscentClicked += () =>
+            {
+                if (_commands.Autopilot.AscentEngaged) _commands.Autopilot.Disengage(); else _commands.Autopilot.EngageAscent();
+            };
         }
 
         FormattedValue Field(HudText id)
@@ -159,6 +168,15 @@ namespace Spatium.UI.Hud
                 _view.SetRegionClass(HudRegion.Root, "hud--hidden", hidden);
             }
 
+            // Spec §2.1: on screens wider than 16:9 the HUD keeps a centred 16:9 box.
+            Vector2 panel = _view.PanelSize;
+            float inset = panel.y > 0 ? Mathf.Max(0f, (panel.x - panel.y * 16f / 9f) * 0.5f) : 0f;
+            if (Mathf.Abs(inset - _lastSafeInset) > 0.5f)
+            {
+                _lastSafeInset = inset;
+                _view.SetSideInset(inset);
+            }
+
             bool map = _inputs.ViewMode.MapOpen;
             if (map != _lastMap)
             {
@@ -197,28 +215,41 @@ namespace Spatium.UI.Hud
             IReadOnlyList<double> rungs = _commands.Ladder.Rungs;
             int current = Rung(rungs, _model.WarpEffective);
             int requested = Rung(rungs, _model.WarpRequested);
-            if (current != _lastRung || requested != _lastRequestedRung)
+            int allowed = Rung(rungs, _model.WarpLimitMax);
+            if (current != _lastRung || requested != _lastRequestedRung || allowed != _lastAllowedRung)
             {
                 _lastRung = current;
                 _lastRequestedRung = requested;
+                _lastAllowedRung = allowed;
                 for (int i = 0; i < rungs.Count; i++)
                 {
+                    // Spec §4: rungs above the limit dimmed, a tick on the highest one allowed.
                     _view.SetRungClass(i, "rung--current", i == current);
                     _view.SetRungClass(i, "rung--requested", i == requested && requested != current);
-                    _view.SetRungClass(i, "rung--limited", requested > current && i > current && i <= requested);
+                    _view.SetRungClass(i, "rung--limited", i > allowed);
+                    _view.SetRungClass(i, "rung--edge", i == allowed && allowed < rungs.Count - 1);
                 }
             }
 
-            string reason = _model.WarpLimitReason;
-            if (!ReferenceEquals(reason, _lastReason))
+            WarpLimitReason reason = _model.WarpLimitReason;
+            if (_warpReason.Update(reason, _model.WarpLimitBody, _model.WarpLimitAltitude) || reason != _lastReason)
             {
                 _lastReason = reason;
-                _view.SetText(HudText.WarpReason, reason ?? string.Empty);
-                _view.SetRegionClass(HudRegion.WarpReason, "warp-reason--empty", string.IsNullOrEmpty(reason));
+                bool none = reason == WarpLimitReason.None;
+                _view.SetText(HudText.WarpReason, none ? string.Empty : "max " + _format.WarpRung(_model.WarpLimitMax) + "x - " + _warpReason.Text);
+                _view.SetRegionClass(HudRegion.WarpReason, "warp-reason--empty", none);
             }
+            else if (reason != WarpLimitReason.None && _model.WarpLimitMax != _lastLimitMax)
+            {
+                _view.SetText(HudText.WarpReason, "max " + _format.WarpRung(_model.WarpLimitMax) + "x - " + _warpReason.Text);
+            }
+
+            _lastLimitMax = _model.WarpLimitMax;
         }
 
-        string _lastReason = "\0";
+        WarpLimitReason _lastReason = (WarpLimitReason)(-1);
+        double _lastLimitMax = -1;
+        int _lastAllowedRung = -2;
 
         static int Rung(IReadOnlyList<double> rungs, double rate)
         {
@@ -246,13 +277,15 @@ namespace Spatium.UI.Hud
             Show(HudText.ApTime, _format.TimeTo(_model.TimeToApoapsis, Field(HudText.ApTime)));
             Show(HudText.PeValue, _format.Distance(_model.PeriapsisAltitude, Field(HudText.PeValue)), HudText.PeUnit);
             Show(HudText.PeTime, _format.TimeTo(_model.TimeToPeriapsis, Field(HudText.PeTime)));
-            Show(HudText.IncValue, _format.Inclination(_model.Inclination, Field(HudText.IncValue)));
+            Show(HudText.IncValue, _format.Inclination(_model.Inclination, Field(HudText.IncValue)), HudText.IncUnit);
             Show(HudText.PerValue, _format.TimeTo(_model.Period, Field(HudText.PerValue)));
 
             // Periapsis in caution colour inside the atmosphere, warning below the surface (with the alert's word).
             double pe = _model.PeriapsisAltitude;
-            bool warning = _model.InFlight && pe < 0;
-            bool caution = _model.InFlight && !warning && pe < _model.AtmosphereHeight;
+            // Coloured only when the alert rule fires: an underground periapsis is expected while climbing under thrust.
+            bool armed = _model.TrajectoryAlertsArmed;
+            bool warning = armed && pe < 0;
+            bool caution = armed && !warning && pe < _model.AtmosphereHeight;
             if (warning != _lastPeWarning || caution != _lastPeCaution)
             {
                 _lastPeWarning = warning;
@@ -304,6 +337,12 @@ namespace Spatium.UI.Hud
             int hold = HoldTable.IndexOf(_model.HoldMode);
             _view.SetBall(HudBall.Pose(attitude, valid, _model.HoldMode));
             _view.SetThrottle((float)(double.IsNaN(_model.ThrottleActual) ? 0 : _model.ThrottleActual), (float)_model.ThrottleCommand);
+
+            if (_model.AscentEngaged != _lastAscent)
+            {
+                _lastAscent = _model.AscentEngaged;
+                _view.SetRegionClass(HudRegion.AscentChip, "chip--ascent-engaged", _lastAscent);
+            }
 
             if (hold != _lastHold)
             {

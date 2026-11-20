@@ -105,7 +105,7 @@ namespace Spatium.EditorTools.Dev
                     throw new TimeoutException("PlayCapture: the sandbox session never started.");
                 }
 
-                var scope = UnityEngine.Object.FindFirstObjectByType<SandboxLifetimeScope>();
+                var scope = UnityEngine.Object.FindAnyObjectByType<SandboxLifetimeScope>();
                 if (scope == null || scope.Container == null || !scope.Container.Resolve<ISessionGate>().IsOpen)
                 {
                     return;
@@ -317,24 +317,24 @@ namespace Spatium.EditorTools.Dev
                         Shot(268.0, "07_warp_1000x");
                         break;
                     case "hud":
-                        // Full HUD while coasting; a burn (Active, stage stack, warp limited); quiet for 8 s (receded);
-                        // the booster burned out (caution: the Alert state).
-                        Shot(2.0, "01_coast");
-                        At(2.1, c => { c.Flight.SetHoldMode(AttitudeMode.Prograde); c.Flight.RequestStage(); c.Flight.SetThrottle(1); c.Warp.SetRate(1000); });
-                        Shot(4.0, "02_burn_active");
-                        At(4.1, c => { c.Flight.SetThrottle(0); c.Warp.SetRate(1); });
-                        Shot(15.0, "03_quiet");
-                        At(15.1, c => { c.Flight.SetThrottle(1); c.Warp.SetRate(4); });
-                        Shot(58.0, "04_alert_depleted");
+                        // On the pad (full HUD, then receded after 6 s idle); the ascent program with the warp refused
+                        // (advisory, Active); climbing under thrust (no false impact warning); later in the ascent.
+                        Shot(2.0, "01_pad");
+                        Shot(9.0, "02_pad_quiet");
+                        At(9.1, c => { c.Autopilot.EngageAscent(); c.Warp.SetRate(1000); });
+                        Shot(13.0, "03_ascent_active");
+                        At(13.1, c => c.Warp.SetRate(4));
+                        Shot(30.0, "04_climb");
+                        Shot(60.0, "05_ascent_late");
                         break;
                     case "map_overlay":
-                        // A short prograde burn so the apsides separate, then the map at two zoom levels.
-                        At(0.5, c => { c.Flight.SetHoldMode(AttitudeMode.Prograde); c.Flight.RequestStage(); c.Flight.SetThrottle(1); c.Warp.SetRate(4); });
-                        At(4.5, c => { c.Flight.SetThrottle(0); c.Warp.SetRate(1); });
-                        At(5.0, c => { c.View.SetMapOpen(true); c.View.SetMapViewDistance(4.0e7); });
-                        Shot(7.0, "01_map_orbit");
-                        At(7.1, c => c.View.SetMapViewDistance(1.2e9));
-                        Shot(8.5, "02_map_moon");
+                        // The map during the ascent (suborbital: apoapsis and impact markers) at two zoom levels.
+                        At(0.5, c => c.Autopilot.EngageAscent());
+                        At(10.0, c => c.Warp.SetRate(4));
+                        At(40.0, c => { c.View.SetMapOpen(true); c.View.SetMapViewDistance(4.0e7); });
+                        Shot(42.0, "01_map_orbit");
+                        At(42.1, c => c.View.SetMapViewDistance(1.2e9));
+                        Shot(43.5, "02_map_moon");
                         break;
                     default:
                         throw new ArgumentException("Unknown scenario: " + name);

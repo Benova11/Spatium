@@ -243,7 +243,7 @@ Ladder: physics `1× 2× 4×` | rails `10× 50× 100× 1 000× 10 000× 100 000�
 | Hold normal / anti-normal | `Alt+3` / `Alt+4` | | Reserved M2: RCS, translation | `R`; `I J K L H N` |
 | Hold radial out / in | `Alt+5` / `Alt+6` | | Reserved M3+: action groups | `1`–`9` |
 | Hold manoeuvre / target | `Alt+7` / `Alt+8` | | Reserved M6: quicksave / load | `F5` / `F9` |
-| Hold off | `Alt+0` (attitude keys override while held) | | | |
+| Hold off | `Alt+0` (attitude keys override while held) | | Guidance: ascent program on / off | `G` |
 
 No key does two things in one view; `W` = nose down is the aviation stick convention. Holds use `Alt` (Option on
 macOS) to keep the number row for action groups. Every on-screen control shows its key in its tooltip.
@@ -307,11 +307,15 @@ semantic colour; every control on a key; tooltips after 400 ms with the glossary
 ## 10. As built (Sprint 1 T8, M1 column)
 
 - **Type and size:** the panel's reference is 1920×1080, *scale with screen size, expand* (16:10 grows taller,
-  ultrawide wider; the 16:9 box is not yet constrained on ultrawide). Tokens are the §6 sizes × 0.8, floored at
+  ultrawide wider, with the HUD held to a centred 16:9 box). Tokens are the §6 sizes × 0.8, floored at
   10 px, so 1080p meets the minimum and 1440p renders at about the §6 sizes (ADI 196 → 261 px).
 - **Alerts are data:** the alert feed carries kind, level, subject and values; the UI's alert-text table writes §2.5's
   words. Added one advisory for §2.2's frame switch. Vehicle-lost actions (revert, quickload) are not built.
 - **Frame hysteresis:** ORB from the ceiling up, back to SRF below ceiling − 2 km.
 - **Stage labels:** `S<activation> <ENGINE>` (e.g. `S1 BOOSTER`, `S3 VACUUM`), numbered by activation as in §2.1.
-- **Not yet:** hover read-outs and glossary tooltips, ADI ring labels, chevron along velocity, Ap/Pe flags oriented
-  to the body (they point up/down), the log of the last 20 alerts, reduce-motion and high-contrast settings.
+- **Plates:** UI Toolkit blends in linear light, so `bg.panel` is 92 % (`bg.panel` strong 97 %) to read as the
+  spec's 70 % / 90 % over a sunlit limb; Quiet dims a block's contents, not its plate.
+- **Low periapsis:** the impact and atmosphere alerts (and Pe's colour) hold off on the ground and while climbing
+  under thrust below the surface-frame ceiling; underground periapsis markers are not drawn on the map.
+- **Not yet:** hover read-outs and glossary tooltips, chevron along velocity, Ap/Pe flags oriented to the body
+  (they point up/down), the log of the last 20 alerts, reduce-motion and high-contrast settings.

@@ -30,8 +30,11 @@ namespace Spatium.UI.Elements
         public BallMarker Held;
         public bool Valid;
 
+        /// <summary>The direction markers mean something (there is a velocity to point along).</summary>
+        public bool MarkersValid;
+
         public bool Approximately(in BallPose other, float epsilon) =>
-            Valid == other.Valid && Held == other.Held
+            Valid == other.Valid && Held == other.Held && MarkersValid == other.MarkersValid
             && Near(East, other.East, epsilon) && Near(North, other.North, epsilon) && Near(Up, other.Up, epsilon)
             && Near(Prograde, other.Prograde, epsilon) && Near(Normal, other.Normal, epsilon) && Near(Radial, other.Radial, epsilon);
 
@@ -69,11 +72,26 @@ namespace Spatium.UI.Elements
         float _detail = 1f;
         BallPose _pose;
 
+        // Pitch-ring labels at ±30° and ±60° (spec §2.2), placed along the meridian under the nose.
+        static readonly float[] LabelledRings = { 30f, 60f, -30f, -60f };
+        static readonly string[] RingLabels = { "30", "60", "30", "60" };
+        readonly Label[] _ringLabels = new Label[4];
+
         public AttitudeBallElement()
         {
             pickingMode = PickingMode.Ignore;
+            AddToClassList("attitude-ball");
             generateVisualContent += Draw;
             RegisterCallback<CustomStyleResolvedEvent>(OnStyle);
+            RegisterCallback<GeometryChangedEvent>(_ => PlaceRingLabels());
+            for (int i = 0; i < _ringLabels.Length; i++)
+            {
+                var label = new Label(RingLabels[i]) { pickingMode = PickingMode.Ignore };
+                label.AddToClassList("adi-ring-label");
+                label.style.position = Position.Absolute;
+                Add(label);
+                _ringLabels[i] = label;
+            }
         }
 
         public void SetPose(in BallPose pose)
@@ -85,6 +103,30 @@ namespace Spatium.UI.Elements
 
             _pose = pose;
             MarkDirtyRepaint();
+            PlaceRingLabels();
+        }
+
+        void PlaceRingLabels()
+        {
+            Rect rect = contentRect;
+            float radius = Mathf.Min(rect.width, rect.height) * 0.5f - 11f * _detail;
+            var centre = new Vector2(rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f);
+            Vector3 up = _pose.Up;
+            Vector3 level = Vector3.forward - up * Vector3.Dot(Vector3.forward, up);
+            level = level.sqrMagnitude > 1e-6f ? level.normalized : _pose.North;
+            bool shown = _pose.Valid && _detail >= 0.75f && radius > 20f;
+            for (int i = 0; i < _ringLabels.Length; i++)
+            {
+                float elevation = LabelledRings[i] * Mathf.Deg2Rad;
+                Vector3 d = up * Mathf.Sin(elevation) + level * Mathf.Cos(elevation);
+                bool visible = shown && d.z > 0.15f;
+                _ringLabels[i].style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+                if (visible)
+                {
+                    Vector2 p = Project(centre, radius, d);
+                    _ringLabels[i].style.translate = new Translate(p.x + 3f, p.y - 7f);
+                }
+            }
         }
 
         void OnStyle(CustomStyleResolvedEvent e)
@@ -136,7 +178,11 @@ namespace Spatium.UI.Elements
             Horizon(painter, centre, radius);
             Circle(painter, centre, radius, _line, 1.5f);
             RollScale(painter, centre, radius);
-            Markers(painter, centre, radius);
+            if (_pose.MarkersValid)
+            {
+                Markers(painter, centre, radius);
+            }
+
             Waterline(painter, centre, radius);
         }
 
