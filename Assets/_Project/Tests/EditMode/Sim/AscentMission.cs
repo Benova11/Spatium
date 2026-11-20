@@ -159,9 +159,9 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>Engages the program on the vehicle's input, as the game's flight-control presenter does.</summary>
         public void Engage() => Sim.Inputs.Write(Vehicle.Id, new ControlInput(0, 0, 0, 0, AttitudeMode.StabilityAssist, Vector3d.UnitZ, 0).WithAscent(Program));
 
-        /// <summary>True once the program has disengaged itself on completion.</summary>
+        /// <summary>True once the program has disengaged itself on completion (and says so: <see cref="AscentOutcome.Completed"/>).</summary>
         public bool Completed => Sim.Inputs.TryRead(Vehicle.Id, out ControlInput input) && !input.AscentEngaged
-                                 && Sim.Guidance.IsComplete(Sim.Reader(Vehicle), Program);
+                                 && input.AscentOutcome == AscentOutcome.Completed && Sim.Guidance.IsComplete(Sim.Reader(Vehicle), Program);
 
         /// <summary>One fixed step per frame at ×1 until the program completes or <paramref name="maxSeconds"/>.</summary>
         public bool Fly(double maxSeconds)
