@@ -1,0 +1,60 @@
+namespace Spatium.Core.Flight
+{
+    /// <summary>
+    /// Why a program cannot engage (UX §6.2 refusals), a stable id; the numbers the sentence needs travel in
+    /// <see cref="ProgramRefusal"/> (named per kind below; SI).
+    /// </summary>
+    public enum ProgramRefusalKind
+    {
+        /// <summary>Available.</summary>
+        None = 0,
+
+        /// <summary>No reaction wheels or gimbals: "Programs unavailable - no attitude control".</summary>
+        NoAttitudeControl = 1,
+
+        /// <summary>The vehicle is not flying free (destroyed, or held on the ground where the program does not apply).</summary>
+        NotFlying = 2,
+
+        /// <summary>ASCENT: no ascent parameters were given with the engage.</summary>
+        NoAscentProgram = 3,
+
+        /// <summary>EXEC: the plan has no node.</summary>
+        NoManoeuvre = 10,
+
+        /// <summary>EXEC: the plan's nodes are all in the past. <see cref="ProgramRefusal.Index"/> = the last node's index (0-based).</summary>
+        ManoeuvreInPast = 11,
+
+        /// <summary>EXEC: no stage can fire for the burn (no ignitions left). <see cref="ProgramRefusal.Index"/> = the stage's activation.</summary>
+        NoIgnitionsLeft = 12,
+
+        /// <summary>EXEC: the path does not reach the next node (it ends before it). <see cref="ProgramRefusal.Index"/> = node index.</summary>
+        ManoeuvreUnreachable = 13,
+
+        /// <summary>DESCENT: the reference body has an atmosphere. <see cref="ProgramRefusal.Body"/> = the body.</summary>
+        NotAirless = 20,
+
+        /// <summary>
+        /// DESCENT: periapsis too high and the vehicle above the engage altitude. Value1 = periapsis altitude above the datum (m),
+        /// Value2 = the limit (m), Body = the body.
+        /// </summary>
+        PeriapsisTooHigh = 21,
+
+        /// <summary>DESCENT: local T/W at full throttle too low. Value1 = T/W, Value2 = needed, Body = the body.</summary>
+        ThrustToWeightLow = 22,
+
+        /// <summary>DESCENT: the engines cannot throttle below hover. Value1 = minimum throttle, Value2 = hover throttle (0..1).</summary>
+        MinimumThrottleAboveHover = 23,
+
+        /// <summary>DESCENT: the vehicle has no landing legs.</summary>
+        NoLegs = 24,
+
+        /// <summary>DESCENT: not enough Δv for the descent. Value1 = Δv needed (m/s), Value2 = Δv available (m/s).</summary>
+        DeltaVShort = 25,
+
+        /// <summary>DESCENT: no engine that can fire.</summary>
+        NoEngine = 26,
+
+        /// <summary>DESCENT: the site is on another body than the vehicle's reference body. Body = the site's body.</summary>
+        SiteOnAnotherBody = 27,
+    }
+}

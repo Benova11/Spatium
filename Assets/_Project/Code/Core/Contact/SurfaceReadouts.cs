@@ -88,20 +88,23 @@ namespace Spatium.Core.Contact
             double h = System.Math.Max(0.0, radar);
             double timeToImpact = g > 0 ? (vertical + System.Math.Sqrt(vertical * vertical + 2.0 * g * h)) / g : double.PositiveInfinity;
 
-            double accel = telemetry.MaxThrust / telemetry.Mass;
             double descent = -vertical;
             double stopHeight, ignition;
-            if (!(accel > g))
+            double cosine = Vector3d.Dot(vehicle.Attitude.Rotate(Vector3d.UnitZ), up);
+            var burn = new StopBurn(telemetry.MaxThrust * cosine, telemetry.MaxMassFlow, telemetry.Mass, g, spoolTime);
+            if (horizontal.Magnitude > System.Math.Abs(vertical))
+            {
+                // Braking still mostly horizontal: a vertical stop is not the question (the HUD hides it).
+                stopHeight = ignition = double.NaN;
+            }
+            else if (!burn.CanStop)
             {
                 stopHeight = ignition = double.PositiveInfinity;
             }
             else
             {
-                stopHeight = descent > 0 ? descent * spoolTime + descent * descent / (2.0 * (accel - g)) : 0.0;
-                // u²·a/(2g(a − g)) + t_s·u − (h + d²/(2g)) = 0, positive root; t = (u − d)/g.
-                double qa = accel / (2.0 * g * (accel - g)), qb = spoolTime, qc = -(h + descent * descent / (2.0 * g));
-                double u = (-qb + System.Math.Sqrt(qb * qb - 4.0 * qa * qc)) / (2.0 * qa);
-                ignition = System.Math.Max(0.0, (u - descent) / g);
+                stopHeight = descent > 0 ? burn.HeightLost(descent) : 0.0;
+                ignition = burn.LatestIgnition(descent, h);
             }
 
             double hoverThrottle = telemetry.MaxThrust > 0 ? telemetry.Mass * g / telemetry.MaxThrust : double.PositiveInfinity;

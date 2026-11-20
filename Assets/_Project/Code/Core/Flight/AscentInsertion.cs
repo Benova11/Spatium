@@ -15,31 +15,37 @@ namespace Spatium.Core.Flight
     /// <item>The first step with thrust after the hand-over starts the burn; each later one runs a corrector cycle, the
     /// first after a gap as an ignition (two converged cycles again). Without thrust (a staging gap), and once frozen, only
     /// the sensed Δv is taken off v_go and the last solution's steering is held.</item>
-    /// <item>Cut-off once frozen: |v_go| ≤ the Δv the engines still add as they spool down
-    /// (<see cref="VehicleTelemetrySnapshot.ShutdownDeltaV"/>), or v_go behind the thrust direction (overshoot).</item>
+    /// <item>Cut-off once frozen, inside the step (the in-step cut-off EXEC uses, brief §B; the astrodynamics review: a cut at a
+    /// step's start overshot by up to a·dt = 0.78 m/s at 4 g): <see cref="Propulsion.ICutOffForecast"/> places it so that the step's
+    /// share and the spool-down give the v_go along the thrust; v_go behind the thrust direction (overshoot) cuts at once.</item>
+    /// <item>Gives up: unconverged <see cref="GuidanceTuning.ConvergenceTimeout"/> after the hand-over or an ignition
+    /// (<see cref="ProgramOutcome.GuidanceDidNotConverge"/>); converged, Direct, on the last stage up to the marker, and that
+    /// stage short of |v_go| for the same timeout (<see cref="ProgramOutcome.InsufficientDeltaV"/>).</item>
     /// </list>
-    /// Allocation-free (scratch buffers for the stage list); one thread.
+    /// Allocation-free once warm (the stage buffers grow, never truncate); one thread.
     /// </summary>
     public sealed class AscentInsertion : IAscentInsertion
     {
-        const int MaxStages = 8;
-
         readonly IPoweredGuidance _guidance;
         readonly IStageStack _stages;
         readonly IBodyCatalog _bodies;
-        readonly StageSummary[] _summaries = new StageSummary[MaxStages];
-        readonly BurnStage[] _plan = new BurnStage[MaxStages];
+        readonly Propulsion.ICutOffForecast _cutOff;
+        StageSummary[] _summaries = new StageSummary[8];
+        BurnStage[] _plan = new BurnStage[8];
+        int _planCount;
 
-        public AscentInsertion(IPoweredGuidance guidance, IStageStack stages, IBodyCatalog bodies)
+        public AscentInsertion(IPoweredGuidance guidance, IStageStack stages, IBodyCatalog bodies, Propulsion.ICutOffForecast cutOff)
         {
             _guidance = guidance;
             _stages = stages;
             _bodies = bodies;
+            _cutOff = cutOff;
         }
 
-        public InsertionStep Step(IVehicleReader vehicle, AscentParameters parameters, in PoweredGuidanceMemory memory, double time,
-            double thrustAcceleration, double shutdownDeltaV)
+        public InsertionStep Step(IVehicleReader vehicle, AscentParameters parameters, in PoweredGuidanceMemory memory, in Simulation.StepContext context,
+            double throttle, double thrustAcceleration)
         {
+            double time = context.Time;
             if (memory.Status == PoweredGuidanceStatus.CutOff)
             {
                 return new InsertionStep(in memory, false, Vector3d.Zero);
@@ -76,13 +82,46 @@ namespace Spatium.Core.Flight
             next.HasConverged |= _guidance.IsConverged(in next, in target);
             bool steers = next.HasConverged;
             Vector3d direction = steers ? _guidance.Steering(in next, time) : Vector3d.Zero;
-            if (thrusting && next.Status == PoweredGuidanceStatus.Frozen
-                && (next.VelocityToGo.Magnitude <= shutdownDeltaV || Vector3d.Dot(next.VelocityToGo, direction) <= 0))
+            if (thrusting && next.Status == PoweredGuidanceStatus.Frozen)
             {
-                next.Status = PoweredGuidanceStatus.CutOff;
+                double along = Vector3d.Dot(next.VelocityToGo, direction);
+                double shutdown = along <= 0 ? time : double.NaN;
+                if (along > 0)
+                {
+                    Propulsion.CutOffPlan plan = _cutOff.Plan(vehicle.Id, throttle, time, context.DeltaTime, along);
+                    shutdown = plan.CutsInStep ? time + plan.Fraction * context.DeltaTime : double.NaN;
+                }
+
+                if (!double.IsNaN(shutdown))
+                {
+                    next.Status = PoweredGuidanceStatus.CutOff;
+                    return new InsertionStep(in next, steers, direction, shutdown, ProgramOutcome.None, 0.0);
+                }
             }
 
-            return new InsertionStep(in next, steers, direction);
+            ProgramOutcome verdict = ProgramOutcome.None;
+            double shortfall = 0.0;
+            if (thrusting && !next.HasConverged && next.Status == PoweredGuidanceStatus.Active
+                && time - next.ConvergingSince > parameters.Tuning.ConvergenceTimeout)
+            {
+                verdict = ProgramOutcome.GuidanceDidNotConverge;
+            }
+            else if (next.HasConverged && next.Mode == InsertionMode.Direct && next.Status != PoweredGuidanceStatus.Frozen && _planCount == 1)
+            {
+                // On the last stage only, and only when it stays short (a transient v_go after a re-convergence is not a verdict).
+                double capacity = BurnPlan.Capacity(_plan, _planCount);
+                double need = next.VelocityToGo.Magnitude;
+                bool wasShort = next.IsShort;
+                next.IsShort = capacity < need;
+                next.ShortSince = next.IsShort && !wasShort ? time : next.ShortSince;
+                if (next.IsShort && time - next.ShortSince > parameters.Tuning.ConvergenceTimeout)
+                {
+                    verdict = ProgramOutcome.InsufficientDeltaV;
+                    shortfall = need - capacity;
+                }
+            }
+
+            return new InsertionStep(in next, steers, direction, double.NaN, verdict, shortfall);
         }
 
         PoweredTarget Target(BodyId body, AscentParameters parameters)
@@ -96,13 +135,21 @@ namespace Spatium.Core.Flight
                 maxAcceleration: parameters.MaxAcceleration,
                 convergenceTolerance: parameters.ConvergenceTolerance,
                 convergedCycles: parameters.ConvergedCycles,
-                freezeTime: parameters.FreezeTime);
+                freezeTime: parameters.FreezeTime,
+                tuning: parameters.Tuning);
         }
 
         /// <summary>The stages the burn may use, in firing order, up to the payload marker; returns how many.</summary>
         int Plan(IVehicleReader vehicle)
         {
             int summaries = _stages.Compute(vehicle.Id, _summaries);
+            while (summaries == _summaries.Length)
+            {
+                _summaries = new StageSummary[_summaries.Length * 2];
+                _plan = new BurnStage[_summaries.Length];
+                summaries = _stages.Compute(vehicle.Id, _summaries);
+            }
+
             int count = 0;
             for (int k = 0; k < summaries; k++)
             {
@@ -121,6 +168,7 @@ namespace Spatium.Core.Flight
                     stage.Burning ? 0.0 : 0.5 * stage.SpoolTime);
             }
 
+            _planCount = count;
             return count;
         }
     }

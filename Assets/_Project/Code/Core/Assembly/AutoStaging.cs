@@ -6,10 +6,51 @@ namespace Spatium.Core.Assembly
     public sealed class AutoStaging : IAutoStaging
     {
         readonly IStagingTopologyBuilder _topology;
+        readonly IPayloadHardware _payload;
 
-        public AutoStaging(IStagingTopologyBuilder topology)
+        public AutoStaging(IStagingTopologyBuilder topology, IPayloadHardware payload)
         {
             _topology = topology;
+            _payload = payload;
+        }
+
+        public int ProposeAscentStageLimit(VehicleDesign design, IReadOnlyList<DesignStage> stages)
+        {
+            StagingTopology topology = _topology.Build(design);
+            var payloadSegments = new HashSet<int>();
+            int deepest = -1;
+            for (int i = 0; i < topology.Parts.Count; i++)
+            {
+                int id = topology.Parts[i];
+                if (design.TryGetPart(id, out DesignPart part) && _payload.IsPayload(part.PartId) && topology.Segment.TryGetValue(id, out int segment))
+                {
+                    payloadSegments.Add(segment);
+                    deepest = System.Math.Max(deepest, topology.Depth.TryGetValue(id, out int depth) ? depth : 0);
+                }
+            }
+
+            if (payloadSegments.Count == 0)
+            {
+                return Vehicles.VehicleBlueprint.AllStages;
+            }
+
+            int marker = Vehicles.VehicleBlueprint.NoAscentStages;
+            for (int s = 0; s < stages.Count; s++)
+            {
+                IReadOnlyList<int> ids = stages[s].PartInstanceIds;
+                for (int k = 0; k < ids.Count; k++)
+                {
+                    StageAction action = topology.ActionOf(ids[k]);
+                    // Ascent hardware lies below the payload: deeper (from the command part) than its deepest piece, off its segments.
+                    if ((action == StageAction.Ignite || action == StageAction.Release) && topology.Segment.TryGetValue(ids[k], out int segment)
+                        && !payloadSegments.Contains(segment) && topology.Depth.TryGetValue(ids[k], out int partDepth) && partDepth > deepest)
+                    {
+                        marker = s;
+                    }
+                }
+            }
+
+            return marker;
         }
 
         public IReadOnlyList<DesignStage> Build(VehicleDesign design)

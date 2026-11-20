@@ -7,7 +7,9 @@ namespace Spatium.Core.Planning
     /// revision. Node times stay in order: a move stops at the present and one <see cref="PlanningSettings.MinimumNodeSeparation"/>
     /// short of a neighbour (<see cref="PlanEditResult.Clamped"/>). A node moved into a patch about another body keeps its
     /// inertial Δv vector and takes that body's basis (<see cref="PlanEditResult.Reanchored"/>, brief §B); within one body the
-    /// components are kept. Works while paused.
+    /// components are kept. Works while paused. An add within <see cref="PlanningSettings.MinimumNodeSeparation"/> of a node is
+    /// refused (<see cref="PlanEditOutcome.TooClose"/>); a move with no room between its neighbours changes nothing
+    /// (<see cref="PlanEditOutcome.NoRoom"/>); every edit of a node EXEC is burning is refused (<see cref="PlanEditOutcome.Burning"/>).
     /// </summary>
     public interface IFlightPlanEditor
     {

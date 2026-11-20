@@ -1,8 +1,7 @@
 namespace Spatium.Core.Planning
 {
     /// <summary>
-    /// What a vehicle targets (UX §2.1). Open for growth: the landing site (a body-fixed point, UX §7.4) joins as
-    /// <c>Site</c> when it lands, together with the readout code that handles it; vehicles are out in M4.
+    /// What a vehicle targets (UX §2.1, §7.4, §12 <c>target.kind {none, body, site}</c>); vehicles are out in M4.
     /// </summary>
     public enum TargetKind
     {
@@ -11,5 +10,8 @@ namespace Spatium.Core.Planning
 
         /// <summary>A celestial body.</summary>
         Body = 1,
+
+        /// <summary>A landing site: a body-fixed point (latitude, longitude) on a body (UX §7.4; the DESCENT program's target).</summary>
+        Site = 2,
     }
 }

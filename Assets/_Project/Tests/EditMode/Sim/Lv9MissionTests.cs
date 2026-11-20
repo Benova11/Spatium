@@ -21,7 +21,7 @@ namespace Spatium.Tests.EditMode.Sim
     /// for every kick from 2.5° to 4.5° (the old closed loop: 3–4°); never a stage past the marker (the spacecraft's stages
     /// stay unfired); the flown program's Δv expended 8.95–9.10 km/s.</para>
     /// <para>TLI check (brief finding 6): the third stage must keep the propellant for 3,200 m/s from the mass it has in LEO
-    /// plus a 10 % reserve, m_p ≥ 1.1·m₀(1 − e^(−3200/v_e)) — 168.6 t at the 258.5 t of a full third stage with the
+    /// plus a 10 % reserve, m_p ≥ 1.1·m₀(1 − e^(−3222/v_e)) — 168.7 t at the 257.5 t of a full third stage with the
     /// spacecraft.</para>
     /// </summary>
     [Category("LongRun")]
@@ -30,7 +30,7 @@ namespace Spatium.Tests.EditMode.Sim
         const double Degree = MathD.DegreesToRadians;
 
         /// <summary>TLI's Δv budget (reference mission §1.2 row 2), m/s.</summary>
-        const double TliDeltaV = 3200;
+        const double TliDeltaV = 3222;
 
         /// <summary>The propellant reserve kept on top of TLI's, as a share of it.</summary>
         const double Reserve = 0.10;
@@ -90,8 +90,10 @@ namespace Spatium.Tests.EditMode.Sim
             TestSimulation sim = mission.Sim;
             VehicleState vehicle = mission.Vehicle;
             sim.Orbits.TryGet(vehicle.Id, out OrbitReadout orbit);
-            Assert.That(orbit.Orbit.ApoapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(5000), "apoapsis 200 ± 5 km");
-            Assert.That(orbit.Orbit.PeriapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(5000), "periapsis 200 ± 5 km");
+            // With the in-step cut-off (S4 T4): within 0.2 km at kicks 2.5–4°, 1.1 km of periapsis at 4.5° (the third stage, T/W 0.37,
+            // ends on a long flat burn); the review's ±0.5 km is met by LV-1 only, so LV-9 is held at ±1.5 km.
+            Assert.That(orbit.Orbit.ApoapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(1500), "apoapsis 200 ± 1.5 km");
+            Assert.That(orbit.Orbit.PeriapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(1500), "periapsis 200 ± 1.5 km");
             Assert.That(orbit.Orbit.Inclination, Is.EqualTo(TestVehicles.Cape.Location.Latitude).Within(1.0 * Degree), "due east ⇒ i ≈ latitude");
             Assert.That(vehicle.MaxDynamicPressure.DynamicPressure, Is.LessThanOrEqualTo(1.05 * mission.Program.MaxDynamicPressure), "max-Q within the bucket limit + 5 %");
             Assert.That(mission.MaxAngleOfAttackUnderLoad, Is.LessThan(3 * Degree), "angle of attack < 3° while q > 5 kPa");
@@ -124,7 +126,7 @@ namespace Spatium.Tests.EditMode.Sim
             public double ExhaustVelocity { get; }
             public double DeltaV { get; }
 
-            /// <summary>1.1·m₀(1 − e^(−3200/v_e)), kg.</summary>
+            /// <summary>1.1·m₀(1 − e^(−3222/v_e)), kg (TLI 3,160 + the fixed-vector loss 62, astrodynamics review).</summary>
             public double TliPropellantWithReserve { get; }
         }
 

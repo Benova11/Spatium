@@ -45,6 +45,12 @@ namespace Spatium.Core.Simulation
         {
             vehicle.PreviousReferencePosition = vehicle.ReferencePositionFor(_mass.AsBuilt(vehicle));
             vehicle.PreviousAttitude = vehicle.Attitude;
+            CoastAnchor anchor = vehicle.CoastAnchor;
+            if (!anchor.Continues(vehicle.ReferenceBody, vehicle.Position, vehicle.Velocity, time))
+            {
+                anchor.Anchor(vehicle.ReferenceBody, vehicle.State, time);
+            }
+
             double end = time + dt;
             double t = time;
             for (int i = 0; i < MaxChangesPerCoast; i++)
@@ -56,20 +62,24 @@ namespace Spatium.Core.Simulation
                 }
 
                 double step = change.Time - t;
-                StateVector before = _gravity.Coast(vehicle.ReferenceBody, vehicle.State, t, step);
+                StateVector before = _gravity.Coast(vehicle.ReferenceBody, anchor.State, anchor.Epoch, change.Time - anchor.Epoch);
                 Turn(vehicle, step);
                 Apply(vehicle, before, in change);
+                anchor.Anchor(vehicle.ReferenceBody, vehicle.State, change.Time);
                 t = change.Time;
             }
 
             double rest = end - t;
             if (rest > 0)
             {
-                StateVector after = _gravity.Coast(vehicle.ReferenceBody, vehicle.State, t, rest);
+                // From the anchor, not from the last step's result: no per-step re-derivation of the conic (the ×1 drift).
+                StateVector after = _gravity.Coast(vehicle.ReferenceBody, anchor.State, anchor.Epoch, end - anchor.Epoch);
                 vehicle.Position = after.Position;
                 vehicle.Velocity = after.Velocity;
                 Turn(vehicle, rest);
             }
+
+            anchor.Left(vehicle.Position, vehicle.Velocity, end);
         }
 
         void Apply(VehicleState vehicle, StateVector oldFrameState, in ReferenceChange change)

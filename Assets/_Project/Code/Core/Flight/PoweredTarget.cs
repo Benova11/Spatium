@@ -9,8 +9,9 @@ namespace Spatium.Core.Flight
     public readonly struct PoweredTarget
     {
         public PoweredTarget(double radius, double gravitationalParameter, InsertionMode mode, double safeRadius, double maxAcceleration,
-            double convergenceTolerance, int convergedCycles, double freezeTime)
+            double convergenceTolerance, int convergedCycles, double freezeTime, GuidanceTuning tuning)
         {
+            Tuning = tuning ?? GuidanceTuning.Default;
             Radius = radius;
             GravitationalParameter = gravitationalParameter;
             Mode = mode;
@@ -43,6 +44,9 @@ namespace Spatium.Core.Flight
 
         /// <summary>T_freeze, s: below this t_go the corrector stops and the steering is held.</summary>
         public double FreezeTime { get; }
+
+        /// <summary>The corrector's remaining tunables.</summary>
+        public GuidanceTuning Tuning { get; }
 
         /// <summary>√(μ/r_t), m/s.</summary>
         public double CircularSpeed => System.Math.Sqrt(GravitationalParameter / Radius);

@@ -28,9 +28,57 @@ MonoBehaviour:
   _ascentSteeringErrorLimitDegrees: 3
   _ascentReleaseThrustToWeight: 1.2
   _ascentBucketStart: 0.8
-  _ascentInsertionMode: 1
+  _ascentInsertionMode: 0
   _ascentSafeAltitude: 150000
   _ascentFreezeTime: 4
   _ascentConvergenceTolerance: 0.01
   _ascentConvergedCycles: 3
+  _guidanceUnconvergedTimeout: 5
+  _guidanceMaxGrowingCycles: 10
+  _guidancePostIgnitionCycles: 2
+  _guidanceConvergenceTimeout: 10
   _ascentKickReferenceThrustToWeight: 1.44
+  _execReadyAttitudeErrorDegrees: 0.1
+  _execReadyAngularRate: 0.005
+  _execCoastAngularRate: 0.00002
+  _execReorientErrorDegrees: 1
+  _execAttitudeLostDegrees: 10
+  _execEnergyCutOffThreshold: 100
+  _execEnergyCutOffAlignment: 0.5
+  _execTrimTime: 2
+  _execUllageTime: 0
+  _execMaxAccelerationG: 4
+  _execIgnitionTimeout: 5
+  _execDoneResidual: 0.5
+  _descentHighGateHeight: 2000
+  _descentHighGateUprange: 4000
+  _descentHighGateHorizontalSpeed: 50
+  _descentHighGateVerticalSpeed: -30
+  _descentLowGateHeight: 60
+  _descentLowGateUprange: 30
+  _descentLowGateHorizontalSpeed: 2
+  _descentLowGateVerticalSpeed: -2
+  _descentApproachMaxTiltDegrees: 45
+  _descentEngagePeriapsisAltitude: 30000
+  _descentEngageAltitude: 15000
+  _descentMinimumThrustToWeight: 1.3
+  _descentDeltaVMargin: 0.15
+  _descentBrakingThrottle: 0.9
+  _descentGateArrivalTime: 2
+  _descentTerminalUpperRate: 1.5
+  _descentTerminalLowerRate: 1
+  _descentTerminalRateSwitchAltitude: 15
+  _descentTerminalVerticalTimeConstant: 1
+  _descentTerminalHorizontalTimeConstant: 3
+  _descentTerminalMaxTiltDegrees: 15
+  _descentTrimStep: 0.5
+  _descentContactStroke: 0.02
+  _descentLegDeployLead: 30
+  _descentActiveLead: 120
+  _descentSaturationAbort: 3
+  _descentPdiRefresh: 10
+  _descentPdiScanStep: 2
+  _descentRedesignationRange: 1000
+  _descentRedesignationFloor: 500
+  _descentRealTimeBelow: 500
+  _siteFootprintRadius: 5.5

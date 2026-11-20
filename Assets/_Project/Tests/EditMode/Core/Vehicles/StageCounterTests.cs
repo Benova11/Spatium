@@ -70,5 +70,27 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
             Assert.That(vehicle.CurrentStage, Is.EqualTo(2), "the press was not lost");
             Assert.That(vehicle.Commands.LastStageRequestCount, Is.EqualTo(2));
         }
+
+        /// <summary>
+        /// A program engage on its way holds the vehicle off rails until a fixed step has acted on it (the engine-side capture
+        /// found an engage sent together with ×1000 warp waiting forever: rails coasts run no flight computer).
+        /// </summary>
+        [Test]
+        public void A_pending_program_request_keeps_the_vehicle_off_rails_until_it_is_consumed()
+        {
+            TestSimulation sim = TestSimulation.FreeSpace();
+            VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
+            sim.Input(vehicle, 0, AttitudeMode.Free, Vector3d.Zero, 0);
+            sim.Steps(1);
+            Assert.That(sim.Handoff.Assess(vehicle), Is.Not.EqualTo(WarpLimitReason.PilotInput));
+
+            sim.Inputs.TryRead(vehicle.Id, out ControlInput input);
+            sim.Inputs.Write(vehicle.Id, input.WithProgram(FlightProgramId.Execute));
+            Assert.That(sim.Handoff.Assess(vehicle), Is.EqualTo(WarpLimitReason.PilotInput), "the engage is pending");
+
+            sim.Steps(1);
+            Assert.That(vehicle.Program.RequestsConsumed, Is.EqualTo(1), "acted on (here refused: no manoeuvre)");
+            Assert.That(sim.Handoff.Assess(vehicle), Is.Not.EqualTo(WarpLimitReason.PilotInput));
+        }
     }
 }

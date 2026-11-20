@@ -82,6 +82,20 @@ namespace Spatium.Tests.EditMode.Sim
         /// propellant at 7°): the upper stage burns out short and the program lets go; above 8° it flies through max-Q at more
         /// than 3° of angle of attack.
         /// </summary>
+        /// <summary>
+        /// Below the kick window (3–4°: a lofted path the second stage cannot finish), the program does not fly on silently: it
+        /// ends in a named outcome (astrodynamics review) — orbit, or why not.
+        /// </summary>
+        [TestCase(3.0), TestCase(4.0)]
+        public void LV1_below_its_kick_window_ends_in_a_named_outcome(double kickDegrees)
+        {
+            var mission = new AscentMission(TestVehicles.Lv1(), AscentMission.Lv9(35.0, kickDegrees, 40000.0, 1000.0, 100000.0));
+            bool orbit = mission.FlyFrames(1500, 1.0 / 60.0, 4);
+            ProgramOutcome outcome = mission.Vehicle.Program.Outcome;
+            TestContext.WriteLine($"kick {kickDegrees:F1}°: orbit {orbit}, {outcome} ({mission.Vehicle.Program.Report.Value1:F1})");
+            Assert.That(outcome, Is.Not.EqualTo(ProgramOutcome.None), "a named outcome, not a silent flight");
+        }
+
         [TestCase(5.0), TestCase(6.0), TestCase(8.0)]
         public void LV1_reaches_orbit_for_every_kick_in_its_window(double kickDegrees)
         {
@@ -92,8 +106,9 @@ namespace Spatium.Tests.EditMode.Sim
             mission.Sim.Orbits.TryGet(mission.Vehicle.Id, out OrbitReadout orbit);
             TestContext.WriteLine($"kick {kickDegrees:F1}°: {orbit.Orbit.ApoapsisAltitude / 1000:F1} × {orbit.Orbit.PeriapsisAltitude / 1000:F1} km, Δv {mission.DeltaVExpended:F0} m/s, " +
                                   $"steering {mission.SteeringLoss:F0} m/s, propellant left {mission.PropellantLeft() / 1000:F2} t");
-            Assert.That(orbit.Orbit.ApoapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(5000), "apoapsis 200 ± 5 km");
-            Assert.That(orbit.Orbit.PeriapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(5000), "periapsis 200 ± 5 km");
+            // The insertion's cut-off inside the step (S4 T4) lands within 0.05 km on every kick; asserted at the review's ±0.5 km.
+            Assert.That(orbit.Orbit.ApoapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(500), "apoapsis 200 ± 0.5 km");
+            Assert.That(orbit.Orbit.PeriapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(500), "periapsis 200 ± 0.5 km");
             Assert.That(mission.MaxAngleOfAttackUnderLoad, Is.LessThan(3 * Degree), "angle of attack < 3° while q > 5 kPa");
             Assert.That(mission.Structure.MaxUtilisation, Is.LessThan(1.0), "no joint failed");
             Assert.That(mission.PropellantLeft(), Is.GreaterThan(0), "propellant to spare");

@@ -43,6 +43,14 @@ namespace Spatium.Core.Planning
                 return PlanEditResult.Refused(PlanEditOutcome.InPast, 0, plan.Revision);
             }
 
+            for (int i = 0; i < plan.Count; i++)
+            {
+                if (System.Math.Abs(plan.Nodes[i].Time - time) < _settings.MinimumNodeSeparation)
+                {
+                    return PlanEditResult.Refused(PlanEditOutcome.TooClose, plan.Nodes[i].Id, plan.Revision);
+                }
+            }
+
             if (!_anchoring.TryAnchor(vehicle, plan, time, PredictionPrecision.Fine, out ManoeuvreAnchor anchor))
             {
                 return PlanEditResult.Refused(NoAnchor(state), 0, plan.Revision);
@@ -93,7 +101,7 @@ namespace Spatium.Core.Planning
             double high = index + 1 < plan.Count ? plan.Nodes[index + 1].Time - _settings.MinimumNodeSeparation : double.PositiveInfinity;
             if (low > high)
             {
-                return new PlanEditResult(PlanEditOutcome.Applied, nodeId, node.Time, true, false, plan.Revision);
+                return PlanEditResult.Refused(PlanEditOutcome.NoRoom, nodeId, plan.Revision);
             }
 
             double target = MathD.Clamp(time, low, high);
@@ -197,6 +205,14 @@ namespace Spatium.Core.Planning
             if (!plan.TryGet(nodeId, out node))
             {
                 refusal = PlanEditResult.Refused(PlanEditOutcome.NoNode, nodeId, plan.Revision);
+                return false;
+            }
+
+            // The rule for edits during a burn (S4 review finding 13): refused while EXEC is burning that node (UX §3.5 BURNING).
+            if (state.Program.Active == Flight.FlightProgramId.Execute && state.Program.Execution.NodeId == nodeId
+                && Flight.BurnRemaining.IsIgnited(state.Program.Execution))
+            {
+                refusal = PlanEditResult.Refused(PlanEditOutcome.Burning, nodeId, plan.Revision);
                 return false;
             }
 

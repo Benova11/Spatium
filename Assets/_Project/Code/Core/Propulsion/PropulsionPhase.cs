@@ -62,7 +62,8 @@ namespace Spatium.Core.Propulsion
             Vector3d centreOfMass = _mass.Get(vehicle).CentreOfMass;
             int[] sections = _topology.Get(vehicle).Section;
             double pressure = _ambient.PressureAt(vehicle.ReferenceBody, vehicle.Position, context.Time);
-            double command = vehicle.Commands.Throttle;
+            double run = EnginePerformance.RunFraction(vehicle.Commands.ShutdownTime, context.Time, context.DeltaTime);
+            double command = run > 0 ? vehicle.Commands.Throttle : 0;
             Vector3d force = Vector3d.Zero;
             Vector3d torque = Vector3d.Zero;
             double expelled = 0;
@@ -89,16 +90,27 @@ namespace Spatium.Core.Propulsion
                     // A shut-down engine spools down to 0; a running one toward the command, raised to its minimum and
                     // capped by its thrust limit.
                     double target = state.Ignited && command > 0 ? EnginePerformance.LimitedThrottle(engine, command, state.ThrustLimit) : 0;
-                    state.Throttle = engine.SpoolTime > 0
-                        ? MathD.MoveTowards(state.Throttle, target, context.DeltaTime / engine.SpoolTime)
-                        : target;
-                    if (state.Throttle <= 0)
+                    state.Throttle = EnginePerformance.Spooled(engine, state.Throttle, target, context.DeltaTime);
+                    double throttle = state.Throttle;
+                    double rated = EnginePerformance.Thrust(engine, throttle, pressure);
+                    if (run < 1 && state.Ignited)
+                    {
+                        // Cut-off inside the step (brief §B): the engine runs until the cut instant, then spools down from there
+                        // (EnginePerformance.CutStepMeanThrottle) — the commanded instant is met to a fraction of a step.
+                        throttle = EnginePerformance.CutStepMeanThrottle(engine, throttle, run, context.DeltaTime, out double end);
+                        rated = EnginePerformance.Thrust(engine, throttle, pressure);
+                        state.Throttle = end;
+                        state.Ignited = false;
+                        _events.Publish(new EngineStateChanged(context.Time + run * context.DeltaTime, vehicle.Id, part.InstanceId, EngineEvent.Shutdown));
+                    }
+
+                    if (throttle <= 0)
                     {
                         state.CurrentThrust = 0;
                         continue;
                     }
 
-                    double need = EnginePerformance.MassFlow(engine, state.Throttle) * context.DeltaTime;
+                    double need = EnginePerformance.MassFlow(engine, throttle) * context.DeltaTime;
                     double supplied = SuppliedFraction(vehicle, sections[i], engine, need);
                     for (int p = 0; p < engine.Propellants.Count; p++)
                     {
@@ -106,7 +118,7 @@ namespace Spatium.Core.Propulsion
                         _propellant.Draw(vehicle, sections[i], ratio.Resource, need * ratio.MassFraction * supplied);
                     }
 
-                    double thrust = EnginePerformance.Thrust(engine, state.Throttle, pressure) * supplied;
+                    double thrust = rated * supplied;
                     expelled += need * supplied;
                     state.CurrentThrust = thrust;
 

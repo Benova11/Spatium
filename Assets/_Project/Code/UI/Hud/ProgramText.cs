@@ -1,0 +1,149 @@
+using Spatium.Core.Flight;
+using Spatium.UI.Formatting;
+
+namespace Spatium.UI.Hud
+{
+    /// <summary>
+    /// The flight computer's words (planning UX §6, §4.4, §7.6; HUD §10): the one table that turns Core's stable program, phase,
+    /// outcome and refusal ids and their numbers into text — the PROG chip and the alert line. A new id gets its words here.
+    /// </summary>
+    public sealed class ProgramText
+    {
+        readonly IUnitFormatter _format;
+        readonly FormattedValue _first = new FormattedValue();
+        readonly FormattedValue _second = new FormattedValue();
+
+        public ProgramText(IUnitFormatter format)
+        {
+            _format = format;
+        }
+
+        /// <summary>The program's word on the PROG chip.</summary>
+        public static string Word(FlightProgramId program)
+        {
+            switch (program)
+            {
+                case FlightProgramId.Ascent: return "ASCENT";
+                case FlightProgramId.Execute: return "EXEC";
+                case FlightProgramId.Descent: return "DESCENT";
+                default: return "PROG";
+            }
+        }
+
+        /// <summary>The phase's word (UX §6.1 phase row).</summary>
+        public static string PhaseWord(ProgramPhase phase)
+        {
+            switch (phase)
+            {
+                case ProgramPhase.AscentPad: return "PAD";
+                case ProgramPhase.AscentGravityTurn: return "TURN";
+                case ProgramPhase.AscentGuided: return "GUIDED";
+                case ProgramPhase.AscentCutOff: return "CUT-OFF";
+                case ProgramPhase.ExecOrient: return "ORIENT";
+                case ProgramPhase.ExecWait: return "WAIT";
+                case ProgramPhase.ExecSettle: return "SETTLE";
+                case ProgramPhase.ExecBurn: return "BURN";
+                case ProgramPhase.ExecStage: return "STAGE";
+                case ProgramPhase.ExecTrim: return "TRIM";
+                case ProgramPhase.ExecCutOff: return "CUT-OFF";
+                case ProgramPhase.DescentArmed: return "ARMED";
+                case ProgramPhase.DescentBraking: return "BRAKING";
+                case ProgramPhase.DescentApproach: return "APPROACH";
+                case ProgramPhase.DescentTerminal: return "TERMINAL";
+                case ProgramPhase.DescentContact: return "CONTACT";
+                case ProgramPhase.DescentLanded: return "LANDED";
+                default: return string.Empty;
+            }
+        }
+
+        /// <summary>The PROG chip: the running program and its phase ("EXEC BURN"), or the selection when none runs.</summary>
+        public static string Chip(in ProgramStatus status, FlightProgramId selection)
+        {
+            bool running = status.State == ProgramState.Armed || status.State == ProgramState.Active || status.State == ProgramState.Hold;
+            if (!running)
+            {
+                return Word(selection);
+            }
+
+            string phase = PhaseWord(status.Phase);
+            return phase.Length == 0 ? Word(status.Program) : Word(status.Program) + " " + phase;
+        }
+
+        /// <summary>The alert line when <paramref name="program"/> ended with <paramref name="outcome"/> (numbers from its report).</summary>
+        public string Ended(FlightProgramId program, ProgramOutcome outcome, double value1, double value2, string body)
+        {
+            string name = Word(program);
+            switch (outcome)
+            {
+                case ProgramOutcome.Completed:
+                    if (program == FlightProgramId.Execute)
+                    {
+                        _format.DeltaV(value2, _first);
+                        return "Manoeuvre complete - residual " + AlertText.WithUnit(_first);
+                    }
+
+                    return name + " program complete";
+                case ProgramOutcome.InterruptedByPilot: return name + " program disengaged - manual control";
+                case ProgramOutcome.BrokenUp: return name + " program off - the vehicle broke up";
+                case ProgramOutcome.PropellantExhausted:
+                    _format.DeltaV(value1, _first);
+                    return "Propellant exhausted - " + AlertText.WithUnit(_first) + " of the manoeuvre remaining, EXEC off";
+                case ProgramOutcome.AttitudeLost:
+                    _format.Degrees(value1, _first);
+                    return name + " off - attitude lost " + AlertText.WithUnit(_first) + " off the vector, engine cut";
+                case ProgramOutcome.IgnitionFailed: return "Ignition failed - the engine did not light, EXEC off";
+                case ProgramOutcome.NodeRemoved: return "EXEC off - the manoeuvre left the plan";
+                case ProgramOutcome.Landed:
+                    _format.Distance(value2, _first);
+                    _format.DeltaV(value1, _second);
+                    return "Landed " + AlertText.WithUnit(_first) + " from the site - descent used " + AlertText.WithUnit(_second) + " (" + body + ")";
+                case ProgramOutcome.LandedHard: return "Hard landing - a touchdown limit was exceeded (" + body + ")";
+                case ProgramOutcome.TippedOver: return "Vehicle tipped over on touchdown (" + body + ")";
+                case ProgramOutcome.VehicleLost: return name + " program off - vehicle lost";
+                case ProgramOutcome.SiteUnreachable: return "Site beyond reach - full thrust cannot make the gate, DESCENT off";
+                case ProgramOutcome.GuidanceDidNotConverge: return "Ascent guidance did not converge - program off";
+                case ProgramOutcome.InsufficientDeltaV:
+                    _format.DeltaV(value1, _first);
+                    return "Ascent stages " + AlertText.WithUnit(_first) + " short of orbit - program off";
+                default: return name + " program off";
+            }
+        }
+
+        /// <summary>The refusal line (UX §6.2: "EXEC unavailable - …").</summary>
+        public string Refused(FlightProgramId program, ProgramRefusalKind kind, double value1, double value2, int index, string body)
+        {
+            string head = Word(program) + " unavailable - ";
+            switch (kind)
+            {
+                case ProgramRefusalKind.NoAttitudeControl: return "Programs unavailable - no attitude control";
+                case ProgramRefusalKind.NotFlying: return head + "the vehicle is not flying";
+                case ProgramRefusalKind.NoAscentProgram: return head + "no ascent program for this vehicle";
+                case ProgramRefusalKind.NoManoeuvre: return head + "no manoeuvre planned";
+                case ProgramRefusalKind.ManoeuvreInPast: return head + "manoeuvre " + (index + 1) + " is in the past";
+                case ProgramRefusalKind.NoIgnitionsLeft: return head + "the burn's engine has no ignitions left";
+                case ProgramRefusalKind.ManoeuvreUnreachable: return head + "the path ends before manoeuvre " + (index + 1);
+                case ProgramRefusalKind.NotAirless: return head + "an atmosphere (" + body + ")";
+                case ProgramRefusalKind.PeriapsisTooHigh:
+                    _format.Kilometres(value1, _first);
+                    _format.Kilometres(value2, _second);
+                    return head + "periapsis " + AlertText.WithUnit(_first) + " above datum (" + body + "); lower it below " + AlertText.WithUnit(_second);
+                case ProgramRefusalKind.ThrustToWeightLow:
+                    _format.Ratio(value1, _first);
+                    _format.Ratio(value2, _second);
+                    return head + "T/W " + _first.Text + " (" + body + ") at full throttle; " + _second.Text + " needed";
+                case ProgramRefusalKind.MinimumThrottleAboveHover:
+                    _format.Percent(value1, _first);
+                    _format.Percent(value2, _second);
+                    return head + "minimum throttle " + AlertText.WithUnit(_first) + " exceeds hover throttle " + AlertText.WithUnit(_second);
+                case ProgramRefusalKind.NoLegs: return head + "no landing legs";
+                case ProgramRefusalKind.DeltaVShort:
+                    _format.DeltaV(value1, _first);
+                    _format.DeltaV(value2, _second);
+                    return head + "needs " + AlertText.WithUnit(_first) + ", the stage has " + AlertText.WithUnit(_second);
+                case ProgramRefusalKind.NoEngine: return head + "no engine that can fire";
+                case ProgramRefusalKind.SiteOnAnotherBody: return head + "the landing site is on another body";
+                default: return head.TrimEnd(' ', '-');
+            }
+        }
+    }
+}

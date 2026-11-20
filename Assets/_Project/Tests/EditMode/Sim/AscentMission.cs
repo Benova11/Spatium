@@ -76,7 +76,7 @@ namespace Spatium.Tests.EditMode.Sim
             maxAcceleration: 4.0 * 9.80665, maxDynamicPressure: 33000.0, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
             orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
             bucketStart: BucketStart, insertionMode: Insertion, safeAltitude: SafeAltitude, freezeTime: FreezeTime,
-            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles);
+            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles, tuning: GuidanceTuning.Default);
 
         /// <summary>
         /// LV-1's program (three 16 m tanks: lift-off thrust-to-weight 1.44 on methalox): vertical to 35 m/s air speed, a 7°
@@ -92,7 +92,7 @@ namespace Spatium.Tests.EditMode.Sim
             maxAcceleration: 4.0 * 9.80665, maxDynamicPressure: 40000.0, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
             orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
             bucketStart: BucketStart, insertionMode: Insertion, safeAltitude: SafeAltitude, freezeTime: FreezeTime,
-            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles);
+            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles, tuning: GuidanceTuning.Default);
 
         /// <summary>
         /// LV-9's program (lift-off thrust-to-weight 1.32; the shipping vehicle asset's <c>AscentProgramData</c>, built by
@@ -108,7 +108,7 @@ namespace Spatium.Tests.EditMode.Sim
                 maxAcceleration: maxG * 9.80665, maxDynamicPressure: maxQ, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
                 orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
                 bucketStart: BucketStart, insertionMode: Insertion, safeAltitude: SafeAltitude, freezeTime: FreezeTime,
-            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles);
+            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles, tuning: GuidanceTuning.Default);
 
         public AscentParameters Program { get; }
         public TestSimulation Sim { get; }
@@ -191,9 +191,9 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>Engages the program on the vehicle's input, as the game's flight-control presenter does.</summary>
         public void Engage() => Sim.Inputs.Write(Vehicle.Id, new ControlInput(0, 0, 0, 0, AttitudeMode.StabilityAssist, Vector3d.UnitZ, 0).WithAscent(Program));
 
-        /// <summary>True once the program has disengaged itself on completion (and says so: <see cref="AscentOutcome.Completed"/>).</summary>
-        public bool Completed => Sim.Inputs.TryRead(Vehicle.Id, out ControlInput input) && !input.AscentEngaged
-                                 && input.AscentOutcome == AscentOutcome.Completed && Sim.Guidance.IsComplete(Sim.Reader(Vehicle), Program);
+        /// <summary>True once the program has disengaged itself on completion (and says so: <see cref="ProgramOutcome.Completed"/>).</summary>
+        public bool Completed => !Vehicle.Program.Engaged
+                                 && Vehicle.Program.Outcome == ProgramOutcome.Completed && Sim.Guidance.IsComplete(Sim.Reader(Vehicle), Program);
 
         /// <summary>One fixed step per frame at ×1 until the program completes or <paramref name="maxSeconds"/>.</summary>
         public bool Fly(double maxSeconds)
@@ -207,6 +207,11 @@ namespace Spatium.Tests.EditMode.Sim
                 if (Completed)
                 {
                     return Finish();
+                }
+
+                if (LetGo())
+                {
+                    return false;
                 }
             }
 
@@ -231,9 +236,28 @@ namespace Spatium.Tests.EditMode.Sim
                     Sim.Clock.RequestWarpRate(1);
                     return Finish();
                 }
+
+                if (LetGo())
+                {
+                    return false;
+                }
             }
 
             return false;
+        }
+
+        /// <summary>True (and says why) once the program has let go other than by completing.</summary>
+        bool LetGo()
+        {
+            ProgramOutcome outcome = Vehicle.Program.Outcome;
+            if (outcome == ProgramOutcome.None || outcome == ProgramOutcome.Completed)
+            {
+                return false;
+            }
+
+            NUnit.Framework.TestContext.WriteLine($"the program let go at t+{Sim.Universe.Time - _launchTime:F1} s: {outcome} ({Vehicle.Program.Report.Value1:F1}), " +
+                                  $"{Vehicle.Program.Refusal}");
+            return true;
         }
 
         bool Finish()

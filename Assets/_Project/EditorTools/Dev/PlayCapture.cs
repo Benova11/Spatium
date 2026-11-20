@@ -96,11 +96,18 @@ namespace Spatium.EditorTools.Dev
             // Where the game starts: flight scenarios on the pad with the default stock vehicle (LV-1), hall scenarios per AssemblyCapture.
             var start = new Spatium.Services.Runtime.StartupOptions(AssemblyCapture.StartFor(scenario));
             VContainer.Unity.LifetimeScope.Enqueue(builder => builder.RegisterInstance<Spatium.Services.Runtime.IStartupOptions>(start));
-            if (scenario.StartsWith("plan_", StringComparison.Ordinal))
+            if (scenario.StartsWith("plan_", StringComparison.Ordinal) || scenario == "exec_tli")
             {
                 // The planning captures start the LV-9 upper stack in a parking orbit (dev only): placed before the session opens.
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
                     builder.Register<ParkingOrbitStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>());
+            }
+
+            if (scenario == "descent")
+            {
+                // The descent capture starts the LV-9 lander stack in lunar orbit (dev only): placed before the session opens.
+                VContainer.Unity.LifetimeScope.Enqueue(builder =>
+                    builder.Register<LunarOrbitStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>());
             }
 
             if (scenario == "hud_atmosphere")
@@ -725,6 +732,12 @@ namespace Spatium.EditorTools.Dev
                         break;
                     case "plan_soi":
                         PlanSoi(steps);
+                        break;
+                    case "exec_tli":
+                        ExecTli(steps);
+                        break;
+                    case "descent":
+                        Descent(steps);
                         break;
                     case "flight_menu":
                         // Esc menu on the pad: open (the flight pauses), shown with Revert to assembly when launched from the hall.

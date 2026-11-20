@@ -82,6 +82,7 @@ namespace Spatium.App.Installers
             builder.Register<DesignGeometryService>(Lifetime.Scoped).As<IDesignGeometry>();
             builder.Register<StageActionTable>(Lifetime.Scoped).As<IStageActionTable>();
             builder.Register<StagingTopologyBuilder>(Lifetime.Scoped).As<IStagingTopologyBuilder>();
+            builder.Register<PayloadHardware>(Lifetime.Scoped).As<IPayloadHardware>();
             builder.Register<AutoStaging>(Lifetime.Scoped).As<IAutoStaging>();
             builder.Register<DesignBlueprintConverter>(Lifetime.Scoped).As<IDesignBlueprintConverter>();
             builder.Register<StagingOperations>(Lifetime.Scoped).As<IStagingOperations>();

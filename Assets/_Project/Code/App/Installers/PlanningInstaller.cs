@@ -35,7 +35,11 @@ namespace Spatium.App.Installers
             builder.Register<FlightPlanEditor>(Lifetime.Scoped).As<IFlightPlanEditor>();
             builder.Register<TargetEditor>(Lifetime.Scoped).As<ITargetEditor>();
             builder.Register<NodeBurnCalculator>(Lifetime.Scoped).As<INodeBurnCalculator>();
-            builder.Register<NullNodeExecutionStatus>(Lifetime.Scoped).As<INodeExecutionStatus>();
+            // EXEC's status and the one home of a node's burn timing (Sprint 4 T4); the g-limit is EXEC's.
+            builder.Register<Spatium.Core.Flight.NodeExecutionStatus>(Lifetime.Scoped).As<INodeExecutionStatus>();
+            builder.Register<INodeBurnTiming>(resolver => new NodeBurnTiming(resolver.Resolve<Spatium.Core.Simulation.IUniverseReader>(),
+                resolver.Resolve<IFlightPlanReader>(), resolver.Resolve<INodeBurnCalculator>(), resolver.Resolve<PlanningSettings>(),
+                resolver.Resolve<Spatium.Core.Flight.NodeExecutionSettings>().MaxAcceleration), Lifetime.Scoped);
             builder.Register<NodeStateClassifier>(Lifetime.Scoped).As<INodeStateClassifier>();
             builder.Register<TargetReadoutCalculator>(Lifetime.Scoped).As<ITargetReadoutCalculator>();
             builder.Register<EncounterAnalysis>(Lifetime.Scoped).As<IEncounterAnalysis>();

@@ -1,19 +1,22 @@
+using System.Collections.Generic;
+using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.Flight
 {
     /// <summary>
     /// The ascent as a flight program: engaged by an input carrying <see cref="AscentParameters"/>
-    /// (<see cref="ControlInput.AscentEngaged"/>), flown by <see cref="IAscentGuidance"/>.
-    /// <para><b>It disengages when its vehicle's part set changes through a structural break</b> (not through a commanded
-    /// stage separation, which is part of the program): the first run stamps the input with the vehicle's
-    /// <see cref="VehicleState.StructuralBreaks"/> (<see cref="ControlInput.AscentBreakStamp"/>), and once the vehicle's count
-    /// differs the program's last command is written back disengaged (<see cref="AscentOutcome.BrokenUp"/>) — so it never
-    /// flies, or stages, what is left of the vehicle. When <see cref="IAscentGuidance.IsComplete"/> holds it disengages with
-    /// <see cref="AscentOutcome.Completed"/>; otherwise the guidance decides (and may itself let go, saying why).</para>
+    /// (engaged with <see cref="ControlInput.WithAscent"/>), flown by <see cref="IAscentGuidance"/>. When
+    /// <see cref="IAscentGuidance.IsComplete"/> holds it disengages with <see cref="ProgramOutcome.Completed"/>; otherwise the
+    /// guidance decides (and may itself let go, saying why). The structural-break rule is <see cref="GuidancePhase"/>'s.
     /// </summary>
     public sealed class AscentProgram : IFlightProgram
     {
+        static readonly ProgramPhase[] AscentPhases =
+        {
+            ProgramPhase.AscentPad, ProgramPhase.AscentGravityTurn, ProgramPhase.AscentGuided, ProgramPhase.AscentCutOff,
+        };
+
         readonly IAscentGuidance _guidance;
 
         public AscentProgram(IAscentGuidance guidance)
@@ -21,18 +24,39 @@ namespace Spatium.Core.Flight
             _guidance = guidance;
         }
 
-        public bool Engages(in ControlInput input) => input.AscentEngaged;
+        public FlightProgramId Id => FlightProgramId.Ascent;
 
-        public ControlInput Step(IVehicleReader vehicle, in ControlInput input)
+        public IReadOnlyList<ProgramPhase> Phases => AscentPhases;
+
+        /// <summary>The ascent engages on any vehicle (as built); its parameters are checked when it first runs.</summary>
+        public ProgramRefusal Availability(IVehicleReader vehicle, in ControlInput input) => ProgramRefusal.None;
+
+        public ProgramStatus Status(IVehicleReader vehicle, IFlightProgramReader program)
         {
-            if (input.AscentBreakStamp != ControlInput.NotStamped && input.AscentBreakStamp != vehicle.StructuralBreaks)
+            PoweredGuidanceMemory memory = program.Guidance;
+            ProgramPhase phase = vehicle.Situation == Situation.Prelaunch ? ProgramPhase.AscentPad
+                : memory.Status == PoweredGuidanceStatus.CutOff ? ProgramPhase.AscentCutOff
+                : memory.Status == PoweredGuidanceStatus.Idle ? ProgramPhase.AscentGravityTurn
+                : ProgramPhase.AscentGuided;
+            return ProgramStatus.Running(Id, ProgramState.Active, phase, ProgramStatusKind.Ascending,
+                memory.Status == PoweredGuidanceStatus.Idle ? double.NaN : memory.TimeToGo, double.NaN, double.NaN, -1);
+        }
+
+        public ControlInput Step(IVehicleReader vehicle, in ControlInput input, FlightProgramState program, in StepContext context)
+        {
+            if (program.Ascent == null)
             {
-                return input.DisengagedBy(AscentOutcome.BrokenUp);
+                program.Refuse(ProgramRefusal.Of(ProgramRefusalKind.NoAscentProgram));
+                return input;
             }
 
-            return _guidance.IsComplete(vehicle, input.Ascent)
-                ? input.DisengagedBy(AscentOutcome.Completed)
-                : _guidance.Guide(vehicle, in input);
+            if (_guidance.IsComplete(vehicle, program.Ascent))
+            {
+                program.Release(ProgramOutcome.Completed);
+                return input;
+            }
+
+            return _guidance.Guide(vehicle, in input, program, in context);
         }
     }
 }

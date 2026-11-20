@@ -1,0 +1,89 @@
+namespace Spatium.Core.Flight
+{
+    /// <summary>
+    /// The flight computer's state on one vehicle (<c>VehicleState.Program</c>; <b>saved</b>, rules §9/§11.1): the engaged
+    /// program and its memory, the last run's outcome, and the pilot requests already acted on. Programs keep no state of their
+    /// own; <see cref="GuidancePhase"/> runs the engaged one on this every step and writes its command to the input buffer
+    /// (the command is derived: rebuilt by the first step after a load). A save needs every field; a vehicle that splits off
+    /// starts with a fresh one (nothing engaged).
+    /// </summary>
+    public sealed class FlightProgramState : IFlightProgramReader
+    {
+        /// <summary><see cref="BreakStamp"/> of a program the simulation has not run yet.</summary>
+        public const int NotStamped = -1;
+
+        /// <summary>The engaged program; <see cref="FlightProgramId.None"/> when the pilot flies.</summary>
+        public FlightProgramId Active { get; set; }
+
+        /// <summary>The ascent's parameters while it is engaged (from the engage request); null otherwise.</summary>
+        public AscentParameters Ascent { get; set; }
+
+        /// <summary>The vehicle's structural-break count when the engaged program first ran; it lets go once that changes.</summary>
+        public int BreakStamp { get; set; } = NotStamped;
+
+        /// <summary>The ascent's powered-guidance memory.</summary>
+        public PoweredGuidanceMemory Guidance { get; set; }
+
+        /// <summary>EXEC's memory (phase, node, burn vector, sensed Δv at ignition …).</summary>
+        public NodeExecutionMemory Execution { get; set; }
+
+        /// <summary>DESCENT's memory (phase, site, gates, trim …).</summary>
+        public DescentMemory Descent { get; set; }
+
+        /// <summary>The last <see cref="ControlInput.ProgramRequestCount"/> acted on (engage / disengage requests are counted, never lost or repeated).</summary>
+        public int RequestsConsumed { get; set; }
+
+        /// <summary>The last <see cref="ControlInput.DescentTrimClicks"/> acted on.</summary>
+        public int TrimClicksConsumed { get; set; }
+
+        /// <summary>How the last run ended; <see cref="ProgramOutcome.None"/> while engaged or never run.</summary>
+        public ProgramOutcome Outcome { get; set; }
+
+        /// <summary>The last run's numbers (residual, Δv used …).</summary>
+        public ProgramReport Report { get; set; }
+
+        /// <summary>Why the last engage was refused.</summary>
+        public ProgramRefusal Refusal { get; set; }
+
+        /// <summary>True while a program flies the vehicle.</summary>
+        public bool Engaged => Active != FlightProgramId.None;
+
+        /// <summary>Engages <paramref name="program"/> afresh (memory cleared, not yet run).</summary>
+        public void Engage(FlightProgramId program, AscentParameters ascent)
+        {
+            Active = program;
+            Ascent = program == FlightProgramId.Ascent ? ascent : null;
+            BreakStamp = NotStamped;
+            Guidance = default;
+            Execution = default;
+            Descent = default;
+            Outcome = ProgramOutcome.None;
+            Report = default;
+            Refusal = default;
+        }
+
+        /// <summary>The engaged program lets go for <paramref name="outcome"/>, with <paramref name="report"/>'s numbers.</summary>
+        public void Release(ProgramOutcome outcome, in ProgramReport report)
+        {
+            Report = new ProgramReport(Active, report.NodeId, report.Value1, report.Value2, report.Residual);
+            Active = FlightProgramId.None;
+            Ascent = null;
+            BreakStamp = NotStamped;
+            Guidance = default;
+            Execution = default;
+            Descent = default;
+            Outcome = outcome;
+            Refusal = default;
+        }
+
+        /// <summary>The engaged program lets go for <paramref name="outcome"/> with no numbers.</summary>
+        public void Release(ProgramOutcome outcome) => Release(outcome, default);
+
+        /// <summary>The engage was refused for <paramref name="refusal"/>.</summary>
+        public void Refuse(in ProgramRefusal refusal)
+        {
+            Release(ProgramOutcome.Refused);
+            Refusal = refusal;
+        }
+    }
+}

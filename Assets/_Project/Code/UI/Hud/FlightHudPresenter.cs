@@ -43,6 +43,7 @@ namespace Spatium.UI.Hud
         HudPresence _lastPresence = (HudPresence)(-1);
         SpeedFrame _lastFrame = (SpeedFrame)(-1);
         bool _lastAscent;
+        string _lastChip = string.Empty;
         bool _lastAlertAction;
         float _lastSafeInset = -1f;
         bool _lastHidden, _lastMap, _lastPeCaution, _lastPeWarning, _lastFlash;
@@ -122,7 +123,16 @@ namespace Spatium.UI.Hud
             _view.ThrottleDragged += fraction => _commands.Flight.SetThrottle(fraction);
             _view.AscentClicked += () =>
             {
-                if (_commands.Autopilot.AscentEngaged) _commands.Autopilot.Disengage(); else _commands.Autopilot.EngageAscent();
+                // The PROG chip (planning UX §6.1): the selected program on or off, as G.
+                if (_commands.Autopilot.Status.State == Spatium.Core.Flight.ProgramState.Armed || _commands.Autopilot.Status.State == Spatium.Core.Flight.ProgramState.Active
+                    || _commands.Autopilot.Status.State == Spatium.Core.Flight.ProgramState.Hold)
+                {
+                    _commands.Autopilot.Disengage();
+                }
+                else
+                {
+                    _commands.Autopilot.Engage(_commands.Autopilot.Selection);
+                }
             };
             _view.AlertActionClicked += () => _commands.Session.RevertToLaunch();
             _view.SetRegionClass(HudRegion.AlertAction, "alert-action--none", true);
@@ -338,10 +348,21 @@ namespace Spatium.UI.Hud
             _view.SetBall(HudBall.Pose(attitude, valid, _model.HoldMode, _inputs.Planning));
             _view.SetThrottle((float)(double.IsNaN(_model.ThrottleActual) ? 0 : _model.ThrottleActual), (float)_model.ThrottleCommand);
 
-            if (_model.AscentEngaged != _lastAscent)
+            Spatium.Core.Flight.ProgramStatus program = _model.Program;
+            bool programRunning = program.State == Spatium.Core.Flight.ProgramState.Armed || program.State == Spatium.Core.Flight.ProgramState.Active
+                                  || program.State == Spatium.Core.Flight.ProgramState.Hold;
+            if (programRunning != _lastAscent)
             {
-                _lastAscent = _model.AscentEngaged;
+                _lastAscent = programRunning;
                 _view.SetRegionClass(HudRegion.AscentChip, "chip--ascent-engaged", _lastAscent);
+            }
+
+            // The chip names the program and its phase (planning UX §6.1 "PROG [EXEC v]"); the PROGRAM block is the UI task's.
+            string chip = ProgramText.Chip(in program, _model.ProgramSelection);
+            if (!string.Equals(chip, _lastChip, System.StringComparison.Ordinal))
+            {
+                _lastChip = chip;
+                _view.SetRegionText(HudRegion.AscentChip, chip);
             }
 
             if (hold != _lastHold)

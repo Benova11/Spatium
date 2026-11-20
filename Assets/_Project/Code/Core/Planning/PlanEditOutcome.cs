@@ -26,5 +26,14 @@ namespace Spatium.Core.Planning
 
         /// <summary>A non-finite value.</summary>
         Invalid = 7,
+
+        /// <summary>An add within <see cref="PlanningSettings.MinimumNodeSeparation"/> of an existing node (S4 review finding 13).</summary>
+        TooClose = 8,
+
+        /// <summary>A move boxed in between its neighbours (less than two separations apart): nothing changed.</summary>
+        NoRoom = 9,
+
+        /// <summary>EXEC is burning this node: "Disengage or finish the burn to edit" (UX §3.5 BURNING).</summary>
+        Burning = 10,
     }
 }

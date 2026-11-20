@@ -19,6 +19,7 @@ namespace Spatium.UI.Hud
         readonly FormattedValue _first = new FormattedValue();
         readonly FormattedValue _second = new FormattedValue();
         readonly WarpLimitText _warpReason;
+        readonly ProgramText _program;
         readonly StringBuilder _compose = new StringBuilder(96);
         int _serial = -1;
 
@@ -26,6 +27,7 @@ namespace Spatium.UI.Hud
         {
             _format = format;
             _warpReason = new WarpLimitText(format);
+            _program = new ProgramText(format);
         }
 
         public string Text { get; private set; } = string.Empty;
@@ -67,6 +69,26 @@ namespace Spatium.UI.Hud
                     {
                         string rate = _format.WarpRung(alert.Value);
                         Text = _warpReason.Text.Length == 0 ? "Warp limited to " + rate + "x" : "Warp limited to " + rate + "x - " + _warpReason.Text;
+                    }
+
+                    break;
+                case AlertKind.ProgramEngaged:
+                    if (changed) Text = ProgramText.Word((Spatium.Core.Flight.FlightProgramId)alert.Code) + " program engaged";
+                    break;
+                case AlertKind.ProgramEnded:
+                    if (changed)
+                    {
+                        Text = _program.Ended((Spatium.Core.Flight.FlightProgramId)(alert.Code / 1000), (Spatium.Core.Flight.ProgramOutcome)(alert.Code % 1000),
+                            alert.Value, alert.Value2, alert.Subject);
+                    }
+
+                    break;
+                case AlertKind.ProgramRefused:
+                    if (changed)
+                    {
+                        int.TryParse(alert.Subject2, out int index);
+                        Text = _program.Refused((Spatium.Core.Flight.FlightProgramId)(alert.Code / 1000), (Spatium.Core.Flight.ProgramRefusalKind)(alert.Code % 1000),
+                            alert.Value, alert.Value2, index, alert.Subject);
                     }
 
                     break;

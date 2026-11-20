@@ -466,11 +466,14 @@ namespace Spatium.UI.Map
 
             if (_format.Percent(_model.ThrottleCommand, _throttle)) _view.SetText(MapText.StripThrottle, _throttle.Text);
 
-            int hold = _model.AscentEngaged ? -1 : (int)_model.HoldMode;
+            Spatium.Core.Flight.ProgramStatus program = _model.Program;
+            bool running = program.State == Spatium.Core.Flight.ProgramState.Armed || program.State == Spatium.Core.Flight.ProgramState.Active
+                           || program.State == Spatium.Core.Flight.ProgramState.Hold;
+            int hold = running ? -1 - (int)program.Program * 100 - (int)program.Phase : (int)_model.HoldMode;
             if (hold != _lastHold)
             {
                 _lastHold = hold;
-                _view.SetText(MapText.StripHold, _model.AscentEngaged ? "ASCENT" : HoldTable.LabelOf(_model.HoldMode));
+                _view.SetText(MapText.StripHold, running ? Spatium.UI.Hud.ProgramText.Chip(in program, _model.ProgramSelection) : HoldTable.LabelOf(_model.HoldMode));
             }
 
             HudAttitude attitude = _model.Attitude;

@@ -14,7 +14,8 @@ namespace Spatium.Core.Simulation
     /// (<see cref="FloorRadius"/>: the top of the atmosphere, or <see cref="RailsSettings.SurfaceMargin"/> above the highest
     /// ground, in the latitude band the orbit covers, of an airless body); and, only to go <i>onto</i> rails, a pointing hold (any mode with a target) is within
     /// <see cref="RailsSettings.AttitudeTolerance"/> of its target and turning slower than
-    /// <see cref="RailsSettings.AngularRateTolerance"/>. Once on rails the attitude hold is not tracked (simplification):
+    /// <see cref="RailsSettings.AngularRateTolerance"/>; and no flight program asks for its hold to be flown
+    /// (<c>ControlInput.RequiresActiveControl</c>: that keeps it off rails either way). Once on rails the attitude hold is not tracked (simplification):
     /// the vehicle turns torque-free — Euler's equations with zero torque, integrated over the coast
     /// (<see cref="IReferenceFrameHandoff.Coast"/>) — so a tumbling body (debris, which has no target and may go on rails
     /// at any rate) keeps its inertial angular momentum and rotational energy; at rest it stays inertially fixed. A held vehicle

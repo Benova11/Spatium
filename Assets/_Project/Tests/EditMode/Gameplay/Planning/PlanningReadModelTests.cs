@@ -141,7 +141,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Planning
             {
                 _rig.Editor.Add(_vehicle.Id, T0 + 600.0).NodeId,
                 _rig.Editor.Add(_vehicle.Id, T0 + 3000.0).NodeId,
-                _rig.Editor.Add(_vehicle.Id, T0 + 3000.5).NodeId,
+                _rig.Editor.Add(_vehicle.Id, T0 + 3001.0).NodeId, // one separation on (S4 T4: an add closer is refused)
             };
             _rig.Editor.SetComponents(_vehicle.Id, ids[0], 300.0, 20.0, -10.0);
             _rig.Editor.SetComponents(_vehicle.Id, ids[1], -50.0, 0.0, 30.0);

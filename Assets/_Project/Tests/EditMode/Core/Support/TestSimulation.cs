@@ -8,6 +8,8 @@ using Spatium.Core.Flight;
 using Spatium.Core.Gravity;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
+using Spatium.Core.Planning;
+using Spatium.Core.Prediction;
 using Spatium.Core.Propulsion;
 using Spatium.Core.Simulation;
 using Spatium.Core.Structure;
@@ -31,15 +33,16 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         /// <param name="parts">The part catalog; the test parts and both launchers' mirrors when null.</param>
         /// <param name="contact">The contact tunables; <see cref="ContactSettings.Default"/> when null.</param>
+        /// <param name="catalog">The body catalog the gravity model was built on; <see cref="TestBodies"/>' when null.</param>
         public TestSimulation(IGravityModel gravity, IAtmosphereModel atmosphere, IAmbientConditions ambient, ITerrainModel terrain, PartCatalog parts = null,
-            ContactSettings contact = null)
+            ContactSettings contact = null, BodyCatalog catalog = null)
         {
             Gravity = gravity;
             Atmosphere = atmosphere;
             Terrain = terrain;
             Universe = new UniverseState { Seed = 1 };
             Settings = SimulationSettings.Default;
-            Catalog = TestBodies.CreateCatalog();
+            Catalog = catalog ?? TestBodies.CreateCatalog();
             OrbitMath = new KeplerOrbitMath();
             Frames = new BodyFrames(Catalog);
             Parts = parts ?? new PartCatalog(Concat(Concat(TestParts.Definitions(), TestVehicles.Definitions()), TestVehicles.Lv1Definitions()));
@@ -69,23 +72,52 @@ namespace Spatium.Tests.EditMode.Core.Support
             Aerodynamics = new AerodynamicsPhase(Parts, Mass, Shadowing, Conditions);
             Orbits = new OrbitReader(UniverseReader, Catalog, Frames, OrbitMath, Conditions);
             Stages = new StageStack(Universe, Parts, Topology);
-            Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog);
+            CutOff = new CutOffForecaster(Universe, Parts, Mass, ambient);
+            Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog, CutOff);
             Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Modules, Stages, Insertion);
             Clock = new SimulationClock(Universe, Settings);
+
+            Ephemeris = new KeplerEphemeris(Catalog, OrbitMath);
+            PredictionSettings = PredictionSettings.Default;
+            Planning = PlanningSettings.Default;
+            Predictor = new TrajectoryPredictor(gravity, OrbitMath, Catalog, Ephemeris, new ImpactSearch(Catalog, Frames, terrain, OrbitMath, PredictionSettings),
+                new ClosestApproachSearch(Catalog, Ephemeris, OrbitMath, PredictionSettings), PredictionSettings);
+            Anchoring = new ManoeuvreAnchoring(Universe, Predictor, OrbitMath, Catalog, PredictionSettings);
+            PlanEditor = new FlightPlanEditor(Universe, Anchoring, Planning);
+            PlanReader = new FlightPlanReader(Universe);
+            Burns = new NodeBurnCalculator(Stages, Planning);
+            BurnTiming = new NodeBurnTiming(UniverseReader, PlanReader, Burns, Planning, NodeExecutionSettings.Default.MaxAcceleration);
+            Authority = new AttitudeAuthority(Universe, Parts);
+            ExecSettings = NodeExecutionSettings.Default;
+            var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority);
+            Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, BurnTiming, programServices, ExecSettings);
+            ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings);
+            DescentSettings = DescentSettings.Default;
+            Descent = new DescentProgram(UniverseReader, PlanReader,
+                new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages), programServices, DescentSettings);
+            Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec, Descent });
+            Targets = new TargetEditor(Universe, Catalog);
+            SiteReadouts = new LandingSiteReadouts(Catalog, Ephemeris, Frames, terrain, UniverseReader, PlanReader, 5.5);
+            DescentCommands = new DescentCommands(UniverseReader, Targets, Readouts, Telemetry, DescentSettings);
+            Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
+            Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain, Planning);
 
             var targets = new AttitudeTargetTable();
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);
             Handoff = new RailsHandoff(Inputs, targets, Modules, Floor, Hold, Events, RailsSettings.Default);
             ReferenceFrames = new ReferenceFrameHandoff(gravity, Mass, Events);
-            Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new NullWarpEventSchedule());
-            WarpLimits = new WarpLimits(Universe, Handoff, Settings);
+            Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new WarpEventSchedules(new IWarpEventSchedule[]
+            {
+                new PlanWarpSchedule(UniverseReader, PlanReader, BurnTiming), new DescentWarpSchedule(UniverseReader, DescentSettings),
+            }));
+            WarpLimits = new WarpLimits(Universe, Handoff, Settings, new DescentWarpCeiling(Readouts, DescentSettings));
             StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Support);
             StructureReader = new StructureReader(Universe);
 
             var phases = new ISimulationPhase[]
             {
-                new GuidancePhase(Inputs, UniverseReader, new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance) })),
-                new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default), targets, new TorqueActuators(Parts)),
+                new GuidancePhase(Inputs, UniverseReader, Programs),
+                new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default), targets, new TorqueActuators(Parts), Gear),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
                 Aerodynamics,
@@ -101,6 +133,28 @@ namespace Spatium.Tests.EditMode.Core.Support
         }
 
         public IGravityModel Gravity { get; }
+        public KeplerEphemeris Ephemeris { get; }
+        public PredictionSettings PredictionSettings { get; }
+        public PlanningSettings Planning { get; }
+        public TrajectoryPredictor Predictor { get; }
+        public ManoeuvreAnchoring Anchoring { get; }
+        public FlightPlanEditor PlanEditor { get; }
+        public FlightPlanReader PlanReader { get; }
+        public NodeBurnCalculator Burns { get; }
+        public NodeBurnTiming BurnTiming { get; }
+        public CutOffForecaster CutOff { get; }
+        public AttitudeAuthority Authority { get; }
+        public NodeExecutionSettings ExecSettings { get; }
+        public NodeExecutionProgram Exec { get; }
+        public NodeExecutionStatus ExecStatus { get; }
+        public FlightProgramTable Programs { get; }
+        public FlightComputer Computer { get; }
+        public DescentSettings DescentSettings { get; }
+        public DescentProgram Descent { get; }
+        public TargetEditor Targets { get; }
+        public LandingSiteReadouts SiteReadouts { get; }
+        public DescentCommands DescentCommands { get; }
+        public EncounterAnalysis Encounters { get; }
 
         /// <summary>Runs right before Integration each step (test instrumentation; no-op unless set).</summary>
         public ObserverPhase Observer { get; } = new ObserverPhase();
@@ -187,6 +241,19 @@ namespace Spatium.Tests.EditMode.Core.Support
             var orbitMath = new KeplerOrbitMath();
             var gravity = new PatchedConicsGravityModel(catalog, new KeplerEphemeris(catalog, orbitMath), orbitMath);
             return new TestSimulation(gravity, new VacuumAtmosphere(), new VacuumAmbient(), terrain, parts, contact);
+        }
+
+        /// <summary>
+        /// The M4 brief's planar Earth–Moon catalog (<see cref="PlanarTestBodies"/>: e = i = 0) with patched conics, no air, flat
+        /// spherical ground: the translunar missions.
+        /// </summary>
+        public static TestSimulation PlanarVacuum(PartCatalog parts)
+        {
+            BodyCatalog catalog = PlanarTestBodies.CreateCatalog();
+            var orbitMath = new KeplerOrbitMath();
+            var gravity = new PatchedConicsGravityModel(catalog, new KeplerEphemeris(catalog, orbitMath), orbitMath);
+            var terrain = new SphericalTerrain(catalog, null, null, 0.0);
+            return new TestSimulation(gravity, new VacuumAtmosphere(), new VacuumAmbient(), terrain, parts, null, catalog);
         }
 
         /// <summary>The flat spherical ground of <see cref="Earth()"/> (0 m on the Earth and the Moon, the Cape pad).</summary>

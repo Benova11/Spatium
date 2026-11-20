@@ -151,6 +151,7 @@ namespace Spatium.App
             // Prediction and planning (Sprint 4 T2), their tunables from the planning asset (one home).
             PlanningInstaller.RegisterSettings(builder, _planningSettings);
             PlanningInstaller.RegisterCore(builder);
+            builder.RegisterInstance(_flightControl.NodeExecution);
 
             builder.Register<MassPropertiesCalculator>(Lifetime.Scoped).As<IMassProperties, IPartMassDistribution>();
             builder.Register<VehicleTopology>(Lifetime.Scoped).As<IVehicleTopology>();
@@ -193,10 +194,26 @@ namespace Spatium.App
             builder.Register<GravityTurnGuidance>(Lifetime.Scoped).As<IAscentGuidance>();
             builder.Register<AscentProgram>(Lifetime.Scoped);
 
-            // The flight programs, one table (one program flies a vehicle at a time; node execution and descent join here).
+            // The flight programs, one table (one program flies a vehicle at a time): ascent, node execution, descent (Sprint 4 T4).
+            builder.RegisterInstance(_flightControl.Descent);
+            builder.Register<CutOffForecaster>(Lifetime.Scoped).As<ICutOffForecast>();
+            builder.Register<AttitudeAuthority>(Lifetime.Scoped).As<IAttitudeAuthority>();
+            builder.Register<ProgramVehicleServices>(Lifetime.Scoped);
+            builder.Register<DescentEnvironment>(Lifetime.Scoped);
+            builder.Register<NodeExecutionProgram>(Lifetime.Scoped);
+            builder.Register<DescentProgram>(Lifetime.Scoped);
             builder.Register<IFlightProgramTable>(
-                resolver => new FlightProgramTable(new IFlightProgram[] { resolver.Resolve<AscentProgram>() }),
+                resolver => new FlightProgramTable(new IFlightProgram[]
+                {
+                    resolver.Resolve<AscentProgram>(), resolver.Resolve<NodeExecutionProgram>(), resolver.Resolve<DescentProgram>(),
+                }),
                 Lifetime.Scoped);
+            builder.Register<FlightComputer>(Lifetime.Scoped).As<IFlightComputer>();
+            builder.RegisterInstance<IProgramTakeoverRules>(ProgramTakeoverRules.Default);
+            builder.Register<DescentCommands>(Lifetime.Scoped).As<IDescentCommands>();
+            builder.Register<ILandingSiteReadouts>(resolver => new LandingSiteReadouts(resolver.Resolve<IBodyCatalog>(), resolver.Resolve<IEphemeris>(),
+                resolver.Resolve<IBodyFrames>(), resolver.Resolve<ITerrainModel>(), resolver.Resolve<IUniverseReader>(), resolver.Resolve<IFlightPlanReader>(),
+                _flightControl.SiteFootprintRadius), Lifetime.Scoped);
 
             builder.RegisterInstance(_simulation.ToRailsSettings());
             builder.RegisterInstance(_simulation.ToContactSettings());
@@ -209,8 +226,14 @@ namespace Spatium.App
             builder.Register<RailsFloor>(Lifetime.Scoped).As<IRailsFloor>();
             builder.Register<RailsHandoff>(Lifetime.Scoped).As<IRailsHandoff>();
             builder.Register<ReferenceFrameHandoff>(Lifetime.Scoped).As<IReferenceFrameHandoff>();
-            builder.Register<PlanWarpSchedule>(Lifetime.Scoped).As<IWarpEventSchedule>();
+            builder.Register<PlanWarpSchedule>(Lifetime.Scoped);
+            builder.Register<DescentWarpSchedule>(Lifetime.Scoped);
+            builder.Register<IWarpEventSchedule>(resolver => new WarpEventSchedules(new IWarpEventSchedule[]
+            {
+                resolver.Resolve<PlanWarpSchedule>(), resolver.Resolve<DescentWarpSchedule>(),
+            }), Lifetime.Scoped);
             builder.Register<RailsPolicy>(Lifetime.Scoped).As<IRailsPolicy>();
+            builder.Register<DescentWarpCeiling>(Lifetime.Scoped).As<IWarpCeiling>();
             builder.Register<WarpLimits>(Lifetime.Scoped).As<IWarpLimits>();
             builder.Register<RigidStructuralModel>(Lifetime.Scoped).As<IStructuralModel>();
             builder.Register<StructureReader>(Lifetime.Scoped).As<IStructureReader>();
@@ -288,6 +311,7 @@ namespace Spatium.App
             builder.Register<LegPoses>(Lifetime.Scoped).As<ILegPoses>();
 
             builder.Register<AscentProgramSource>(Lifetime.Scoped).As<IAscentProgramSource>();
+            builder.Register<FlightProgramControls>(Lifetime.Scoped);
             builder.Register<FlightControlPresenter>(Lifetime.Scoped).AsSelf().As<IFlightControlState, IFlightCommands, IAutopilot>();
             builder.Register<WarpPresenter>(Lifetime.Scoped).AsSelf().As<IWarpCommands, IWarpLadder>();
             builder.Register<FocusPresenter>(Lifetime.Scoped).AsSelf().As<ICameraFocus, IOriginShift>();

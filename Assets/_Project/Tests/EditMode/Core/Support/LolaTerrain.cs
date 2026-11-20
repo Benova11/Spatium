@@ -1,0 +1,50 @@
+using System.IO;
+using NUnit.Framework;
+using Spatium.Core.Bodies;
+using Spatium.Core.Terrain;
+
+namespace Spatium.Tests.EditMode.Core.Support
+{
+    /// <summary>
+    /// The real Moon from the shipped LOLA grids (LDEM_16 global + the Tranquillitatis LDEM_256 tile), as the engine side
+    /// registers them, when the Git LFS files are checked out; tests fall back to a synthetic plane otherwise.
+    /// </summary>
+    public static class LolaTerrain
+    {
+        const string Folder = "Assets/_Project/Art/Planets/Moon/";
+
+        /// <summary>The LOLA terrain over <paramref name="catalog"/> (the other bodies flat at 0 m); false when the grids are absent.</summary>
+        public static bool TryLoad(BodyCatalog catalog, out ITerrainModel terrain)
+        {
+            terrain = null;
+            byte[] global = Find("moon_lola_ldem16.bytes"), tile = Find("moon_lola_tranquillitatis_256.bytes");
+            if (global == null || tile == null)
+            {
+                return false;
+            }
+
+            var decoder = new HeightGridDecoder();
+            var registry = new HeightFieldRegistry();
+            registry.Register(TestBodies.Moon, new BodyHeightField(decoder.Decode(global, TestBodies.MoonRadius),
+                new[] { decoder.Decode(tile, TestBodies.MoonRadius) }, 32));
+            terrain = new HeightFieldTerrain(catalog, registry, new SphericalTerrain(catalog, null, null, 0.0));
+            return true;
+        }
+
+        static byte[] Find(string name)
+        {
+            string directory = TestContext.CurrentContext.TestDirectory;
+            for (int i = 0; i < 8 && directory != null; i++, directory = Path.GetDirectoryName(directory))
+            {
+                string path = Path.Combine(directory, Folder + name);
+                if (File.Exists(path) && new FileInfo(path).Length > 1024)
+                {
+                    return File.ReadAllBytes(path);
+                }
+            }
+
+            string local = Path.Combine(Directory.GetCurrentDirectory(), Folder + name);
+            return File.Exists(local) && new FileInfo(local).Length > 1024 ? File.ReadAllBytes(local) : null;
+        }
+    }
+}

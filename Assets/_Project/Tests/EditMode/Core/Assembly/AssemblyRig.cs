@@ -49,7 +49,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Geometry = new DesignGeometryService(Catalog, Extents, Kinds, Settings);
             Actions = new StageActionTable(Catalog, Kinds);
             StagingTopology = new StagingTopologyBuilder(Catalog, Actions, Kinds);
-            AutoStaging = new AutoStaging(StagingTopology);
+            AutoStaging = new AutoStaging(StagingTopology, new PayloadHardware(Catalog));
             Symmetry = new SymmetryPlanner(Catalog, Kinds, Settings);
             Converter = new DesignBlueprintConverter(Catalog, Geometry, AutoStaging, Kinds, Settings, Symmetry);
             StagingOperations = new StagingOperations(AutoStaging, Actions);

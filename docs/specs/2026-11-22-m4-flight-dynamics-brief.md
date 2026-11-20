@@ -228,6 +228,12 @@ Conditions: F 930 kN, I_sp 363 s, 258.5 t in a 200 km circular orbit (n = 1.1834
 **As built (S4 T2, `Core/Planning`):** `ManoeuvreNode` carries `FrameBody`; a move into another body's patch keeps the
 inertial Δv (1e-12). `INodeBurnCalculator`: t_b 578.9 s, t½ 352.1 s, Robbins 61.2 m/s on the reference case.
 
+**As built (S4 T4, EXEC):** `Flight.NodeExecutionProgram`, state saved on `VehicleState.Program`. Fixed inertial vector;
+energy cut-off from 100 m/s (mostly along-track), else Δv_go·û. The cut falls inside the step: `ICutOffForecast` plays the
+spool-down forward and Propulsion runs that share of the step. Measured: 100 m/s LEO residual 0.06 mm/s (2 s spool). TLI on
+LV-9 S3 (257.5 t): loss 62.4 vs Robbins 62.0 m/s (0.7 %), ω −0.38°, residual 1.8 mm/s. Post-TLI periselene −1,034 km
+(impact); MCC at +1 d 17.0 m/s by EXEC → 110.9 km.
+
 ---
 
 ## C. Earth → Moon in patched conics
@@ -415,6 +421,15 @@ At dt = 0.02 s the peak stroke is 2 % low against dt = 0.0002 s.
 - Δv from PDI to touchdown ≤ 2,000 m/s **(U ±5 %)**.
 - Throttle saturated < 5 % of BRAKE time.
 
+**As built (S4 T4, DESCENT):** `Flight.DescentProgram`. ZEM/ZEV uses the gravity model's free fall: constant g fails over
+the 15° braking arc. BRAKING flies the steadiest arrival (least |ȧ|·t/|a|) on a fixed clock below 300 s. PDI fires when it
+needs 0.90 throttle. APPROACH takes the shorter of the range and height estimates. TERMINAL and gates as above. Note: the
+control law is a = 6ZEM/t² − 2ZEV/t; "a_cmd − g" counts g twice. LongRun, LOLA site, one 150 m redesignation: Landed 27.5 m
+from the site, sink 1.00, drift 0.00 m/s, saturated 0 %, 2.98 t left. **Δv from PDI 2,158 m/s, over 2,000:** braking 1,847
+(climbs 4 km, throttle falls 0.90→0.55), approach + terminal 311. Tried and dropped: braking-throttle floor (climbs 26
+km, unreachable) and a least-Δv or shortest-feasible arrival (2,155; the linear-a profile is the limit, not t_go). Lit:
+the mission's epoch puts the Sun at 11° over the site at touchdown.
+
 ---
 
 ## E. Lunar terrain
@@ -554,8 +569,8 @@ Rec.:
 - If a player part breaks rule (1), Contact declares `MaxStep` = 0.5/ω_max and the coordinator respects it (rules §11.2).
 
 **Warp near terrain:**
-- Off rails within 5 km of the terrain, or with any leg loaded: physics warp ≤ ×4 (as built). Use ×1 below 500 m in
-  the descent program.
+- Off rails within 5 km of the terrain, or with any leg loaded: physics warp ≤ ×4 (as built). ×1 below 500 m radar
+  in DESCENT (as built: `DescentWarpCeiling`, an `IWarpCeiling` on `WarpLimits`).
 - Landed and held → rails at any rate (the hold is exact).
 - Powered descent at ×4 takes 4 steps of 0.02 s per frame. That is fine: the guidance is per step.
 

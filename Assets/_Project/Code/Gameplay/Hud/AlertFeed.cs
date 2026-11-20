@@ -52,6 +52,9 @@ namespace Spatium.Gameplay.Hud
         double _lastBreakTime = double.NaN;
         bool _checkWarpRefusal;
         bool _ascentEngaged;
+        bool _programRunning;
+        FlightProgramId _programShown;
+        ProgramState _programState;
         bool _aeroLoad;
 
         public AlertFeed(IFlightHudModel model, AlertVehicleSources vehicles, ISimulationClockControl clock, IBodyPresentationCatalog bodies,
@@ -264,6 +267,7 @@ namespace Spatium.Gameplay.Hud
 
         void EvaluateAscent()
         {
+            EvaluateProgram();
             if (_model.AscentEngaged == _ascentEngaged)
             {
                 return;
@@ -285,16 +289,69 @@ namespace Spatium.Gameplay.Hud
                 Raise(AlertKind.AscentComplete, AlertLevel.Advisory, false, _model.ReferenceBodyName, string.Empty,
                     _model.ApoapsisAltitude, _model.PeriapsisAltitude, _settings.AdvisorySeconds);
             }
-            else if (_model.AscentOutcome == AscentOutcome.AscentStagesSpent || _model.AscentOutcome == AscentOutcome.OrbitMissed)
+            else if (_model.Program.Outcome == ProgramOutcome.AscentStagesSpent || _model.Program.Outcome == ProgramOutcome.OrbitMissed)
             {
                 // It let go short of its orbit: a caution quoting the orbit the vehicle is left on.
-                AlertKind kind = _model.AscentOutcome == AscentOutcome.AscentStagesSpent ? AlertKind.AscentStagesSpent : AlertKind.AscentOrbitMissed;
+                AlertKind kind = _model.Program.Outcome == ProgramOutcome.AscentStagesSpent ? AlertKind.AscentStagesSpent : AlertKind.AscentOrbitMissed;
                 Raise(kind, AlertLevel.Caution, false, _model.ReferenceBodyName, string.Empty, _model.ApoapsisAltitude, _model.PeriapsisAltitude,
                     _settings.CautionSeconds);
             }
-            else
+            else if (_model.Program.Outcome == ProgramOutcome.InterruptedByPilot || _model.Program.Outcome == ProgramOutcome.None)
             {
                 Raise(AlertKind.AscentDisengaged, AlertLevel.Advisory, false, string.Empty, string.Empty, 0, 0, _settings.AdvisorySeconds);
+            }
+        }
+
+        /// <summary>
+        /// The flight computer's other lines (planning UX §6.2, §4.4, §7.6): EXEC/DESCENT engaged, any program's ending the ascent
+        /// alerts do not word, and refusals — raised once per change of the program's state, as Core's ids with their numbers.
+        /// </summary>
+        void EvaluateProgram()
+        {
+            ProgramStatus status = _model.Program;
+            bool running = status.State == ProgramState.Armed || status.State == ProgramState.Active || status.State == ProgramState.Hold;
+            FlightProgramId program = status.Program;
+            if (running == _programRunning && program == _programShown && status.State == _programState)
+            {
+                return;
+            }
+
+            bool started = running && (!_programRunning || program != _programShown);
+            bool ended = !running && (_programRunning || status.State == ProgramState.Refused) && status.State != _programState;
+            _programRunning = running;
+            _programShown = program;
+            _programState = status.State;
+            if (started && program != FlightProgramId.Ascent)
+            {
+                ClearKind(AlertKind.ProgramEnded);
+                ClearKind(AlertKind.ProgramRefused);
+                Raise(AlertKind.ProgramEngaged, AlertLevel.Advisory, false, string.Empty, string.Empty, 0, 0, _settings.AdvisorySeconds, (int)program);
+                return;
+            }
+
+            if (!ended)
+            {
+                return;
+            }
+
+            if (status.State == ProgramState.Refused)
+            {
+                Raise(AlertKind.ProgramRefused, AlertLevel.Advisory, false, _model.ReferenceBodyName, status.Refusal.Index.ToString(),
+                    status.Refusal.Value1, status.Refusal.Value2, _settings.AdvisorySeconds, (int)program * 1000 + (int)status.Refusal.Kind);
+                return;
+            }
+
+            // The ascent's completion, stages-spent and orbit-missed have their own lines (EvaluateAscent).
+            bool ascentWorded = program == FlightProgramId.Ascent && (status.Outcome == ProgramOutcome.Completed
+                || status.Outcome == ProgramOutcome.AscentStagesSpent || status.Outcome == ProgramOutcome.OrbitMissed
+                || status.Outcome == ProgramOutcome.InterruptedByPilot);
+            if (!ascentWorded && status.Outcome != ProgramOutcome.None)
+            {
+                bool caution = status.Outcome != ProgramOutcome.Completed && status.Outcome != ProgramOutcome.Landed
+                               && status.Outcome != ProgramOutcome.InterruptedByPilot;
+                Raise(AlertKind.ProgramEnded, caution ? AlertLevel.Caution : AlertLevel.Advisory, false, _model.ReferenceBodyName, string.Empty,
+                    status.Report.Value1, status.Report.Value2, caution ? _settings.CautionSeconds : _settings.AdvisorySeconds,
+                    (int)program * 1000 + (int)status.Outcome);
             }
         }
 

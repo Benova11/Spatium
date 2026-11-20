@@ -43,7 +43,11 @@ MonoBehaviour:
   _settleRate: 0.005
   _settleDwell: 1
   _bounceWindow: 2
+  _liftOffMargin: 0.05
+  _reachMargin: 100
   _maxSinkRate: 3
+  _maxSinkRateSloped: 2.5
+  _slopedAbove: 0.08726646259971647
   _maxHorizontalSpeed: 1
   _maxSlope: 0.20943951023931953
   _saturationAngle: 0.2

@@ -53,14 +53,15 @@ namespace Spatium.Core.Contact
         public double TimeToImpact { get; }
 
         /// <summary>
-        /// Height lost stopping the descent at full thrust from now (brief §D "suicide burn"): h = d·t_spool + d²/(2(a − g)),
-        /// d the descent rate, a = F_max/m; +∞ when full thrust cannot beat gravity; 0 when not descending, m.
+        /// Height lost stopping the descent at full thrust from now (brief §D "suicide burn"), with the mass falling as it burns and
+        /// the thrust's vertical share F·cos(tilt) (<see cref="StopBurn"/>: the rocket equation's closed form); +∞ when full thrust
+        /// cannot beat gravity; 0 when not descending; NaN while the horizontal speed exceeds the vertical one (braking), m.
         /// </summary>
         public double StopHeight { get; }
 
         /// <summary>
-        /// Seconds of coasting left before a full-thrust stop would end at the ground: with u the descent rate at ignition,
-        /// u²·a/(2g(a − g)) + t_spool·u = h + d²/(2g) and t = (u − d)/g; 0 when already late; +∞ when full thrust cannot stop it.
+        /// Seconds of coasting left before a full-thrust stop (<see cref="StopHeight"/>'s burn) would end at the ground; 0 when
+        /// already late; +∞ when full thrust cannot stop it; NaN while braking (as <see cref="StopHeight"/>).
         /// </summary>
         public double IgnitionLatest { get; }
 

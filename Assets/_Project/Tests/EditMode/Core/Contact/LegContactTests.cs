@@ -35,7 +35,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
         {
             ContactLaws d = ContactLaws.Default;
             return new ContactSettings(12, new ContactLaws(d.HullStiffness, d.HullDampingRatio, d.BumpStopStiffness, d.BumpStopDampingRatio, friction,
-                d.MaxContactFrequency, d.StickFrequency, d.StickDampingRatio), new SettlingRule(0.05, 0.005, 1e9, 2.0), TouchdownLimits.Default);
+                d.MaxContactFrequency, d.StickFrequency, d.StickDampingRatio), new SettlingRule(0.05, 0.005, 1e9, 2.0, 0.05), TouchdownLimits.Default, 100.0);
         }
 
         /// <summary>
@@ -98,7 +98,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
             Assert.That(lander.GroundContact.Count, Is.EqualTo(4));
             Assert.That(steps * 0.02, Is.LessThan(6.0));
 
-            TouchdownReport report = lander.GroundContact.LastReport;
+            TouchdownReport report = lander.Touchdown.LastReport;
             Assert.That(sim.Events.Touchdowns.Count, Is.EqualTo(1));
             Assert.That(sim.Events.Assessed.Count, Is.EqualTo(1));
             Assert.That(report.SinkRate, Is.EqualTo(3.0).Within(0.01));
@@ -116,7 +116,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
             TestSimulation sim = Flat();
             VehicleState lander = Drop(sim, TestLander.Blueprint(0), 4.5);
             sim.StepUntil(() => lander.Situation == Situation.Landed, 500);
-            TouchdownReport report = lander.GroundContact.LastReport;
+            TouchdownReport report = lander.Touchdown.LastReport;
             Assert.That(report.Legs[0].PeakLoad, Is.GreaterThan(TestLander.LegMaxLoad));
             Assert.That(report.Legs[0].Overloaded, Is.True);
             Assert.That(report.Exceeded.HasFlag(TouchdownLimit.LegOverloaded), Is.True);
@@ -297,7 +297,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
                 TestSimulation sim = Slope(slope * Degrees, stiff);
                 VehicleState lander = TestLander.Place(sim, TestLander.Blueprint(6.0), Moon, Site, QuaternionD.AxisAngle(Vector3d.UnitY, slope * Degrees), 0.01, Vector3d.Zero);
                 sim.StepUntil(() => lander.Situation == Situation.Landed, 2000);
-                TouchdownReport report = lander.GroundContact.LastReport;
+                TouchdownReport report = lander.Touchdown.LastReport;
                 TestContext.WriteLine($"slope {slope:F1}°: tilt {Tilt(sim, lander) / Degrees:F1}°, outcome {report.Outcome}, tip limit {report.TipLimit / Degrees:F1}°");
                 if (slope < tipAngle)
                 {
@@ -311,6 +311,28 @@ namespace Spatium.Tests.EditMode.Core.Contact
                     Assert.That(report.Outcome, Is.EqualTo(TouchdownOutcome.Tipped));
                 }
             }
+        }
+
+        /// <summary>
+        /// The hold's hysteresis (S4 review finding 2): landed on its legs with the engine holding T/W 1.01, the lander stays in one
+        /// state — no lift-off, no re-settling, no SituationChanged flicker (the old rule lifted off at any net upward force and
+        /// re-settled a second later, every second).
+        /// </summary>
+        [Test]
+        public void Landed_at_a_thrust_to_weight_of_1_01_it_stays_in_one_state()
+        {
+            TestSimulation sim = Flat();
+            VehicleState lander = Drop(sim, TestLander.Powered(0), 1.0);
+            sim.Input(lander, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.StepUntil(() => lander.Situation == Situation.Landed, 500);
+            int changes = sim.Events.Situations.Count;
+
+            double throttle = 1.01 * sim.Mass.Get(lander).Mass * (TestBodies.MoonMu / lander.Position.SqrMagnitude) / TestParts.EngineS2Thrust;
+            sim.Input(lander, throttle, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(1000);
+            TestContext.WriteLine($"throttle {throttle:F4}; {sim.Events.Situations.Count - changes} situation changes in 20 s, {lander.Situation}");
+            Assert.That(sim.Events.Situations.Count - changes, Is.EqualTo(0), "no flicker");
+            Assert.That(lander.Situation, Is.EqualTo(Situation.Landed));
         }
 
         [Test]

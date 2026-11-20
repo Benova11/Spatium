@@ -66,6 +66,12 @@ namespace Spatium.Core.Flight
         /// </summary>
         public int StageIndex;
 
+        /// <summary>Since when (s) the last stage of the plan has been short of |v_go| without a break (<see cref="IsShort"/>).</summary>
+        public double ShortSince;
+
+        /// <summary>True while the last stage is short of |v_go| (from <see cref="ShortSince"/>).</summary>
+        public bool IsShort;
+
         /// <summary><see cref="StageIndex"/> through a gap without thrust.</summary>
         public const int Unpowered = -1;
     }

@@ -123,8 +123,11 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The ascent program finished on its own: the orbit is reached and it has disengaged itself.</summary>
         bool AscentCompleted { get; }
 
-        /// <summary>Why the ascent program last let go on its own (Core's outcome); <see cref="AscentOutcome.None"/> while engaged or after the pilot's disengage.</summary>
-        AscentOutcome AscentOutcome { get; }
+        /// <summary>The flight computer on the active vehicle (Core's <c>ProgramStatus</c>: program, state, phase, status line, outcome, report, refusal).</summary>
+        ProgramStatus Program { get; }
+
+        /// <summary>The program G would engage now (UX §6.1 default selection by context).</summary>
+        FlightProgramId ProgramSelection { get; }
 
         bool Paused { get; }
 

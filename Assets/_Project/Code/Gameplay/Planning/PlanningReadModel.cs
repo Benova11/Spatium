@@ -408,15 +408,29 @@ namespace Spatium.Gameplay.Planning
                 _burn.BurnTime = node.Burn.BurnTime;
                 _burn.IsFiring = _burns.Execution.PhaseOf(vehicle.Id, node.Id) == NodeExecutionPhase.Burning;
 
-                Vector3d remaining = node.InertialDeltaV;
-                if (_burns.Sensed.TryGetSensedDeltaV(vehicle.Id, out Vector3d sensed) && BurnStarted(vehicle, node, in sensed))
+                if (_burns.Execution.TryGetBurn(vehicle.Id, out BurnProgress program) && program.NodeId == node.Id)
                 {
-                    remaining -= sensed - _burnStartSensed;
-                    _burn.IsSensed = true;
+                    // EXEC flies this node: Core's remaining Δv (its baseline, saved on the vehicle; under an energy cut-off the
+                    // energy-equivalent Δv to go) — one definition for the burn line, the ADI marker and the MNV hold.
+                    _burn.IsFiring = program.IsFiring;
+                    _burn.IsSensed = program.TimeToIgnition <= 0;
+                    _burn.DeltaVRemaining = program.RemainingMagnitude;
+                    _burn.RemainingDirection = program.Remaining.Normalized;
+                }
+                else
+                {
+                    // Hand-flown: the presentation-side baseline (sensed Δv from the ignition time), until Core owns one for this case too.
+                    Vector3d remaining = node.InertialDeltaV;
+                    if (_burns.Sensed.TryGetSensedDeltaV(vehicle.Id, out Vector3d sensed) && BurnStarted(vehicle, node, in sensed))
+                    {
+                        remaining -= sensed - _burnStartSensed;
+                        _burn.IsSensed = true;
+                    }
+
+                    _burn.DeltaVRemaining = remaining.Magnitude;
+                    _burn.RemainingDirection = remaining.Normalized;
                 }
 
-                _burn.DeltaVRemaining = remaining.Magnitude;
-                _burn.RemainingDirection = remaining.Normalized;
                 _burn.RemainingInVehicle = vehicle.Attitude.Inverse.Rotate(_burn.RemainingDirection);
                 _burn.AttitudeError = Vector3d.Angle(vehicle.Attitude.Rotate(Vector3d.UnitZ), _burn.RemainingDirection);
                 return;
