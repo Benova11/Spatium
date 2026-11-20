@@ -8,8 +8,9 @@ using UnityEngine;
 namespace Spatium.Gameplay.Session
 {
     /// <summary>
-    /// Keeps the floating origin on the active vehicle (its interpolated reference point), so the vehicle sits
-    /// at the scene origin and everything else is placed relative to it. Also answers what the camera looks at.
+    /// Keeps the floating origin with the active vehicle (its interpolated reference point) by the rule in
+    /// <see cref="OriginPlacement"/>, announces every origin move through <see cref="IOriginShift"/>, and answers what the
+    /// camera looks at.
     /// </summary>
     public sealed class FocusPresenter : IFramePresenter, ICameraFocus, IOriginShift
     {
@@ -20,9 +21,7 @@ namespace Spatium.Gameplay.Session
         readonly Spatium.Core.Bodies.IBodyCatalog _bodies;
         readonly ScenePresentationSettings _settings;
 
-        bool _anchored;
-        Spatium.Core.Bodies.BodyId _anchorBody;
-        Vector3d _anchorInBody;
+        readonly OriginPlacement _placement;
 
         public FocusPresenter(IUniverseReader universe, ISimulationCoordinator coordinator, IFloatingOriginControl originControl,
             Spatium.Core.Bodies.IBodyFrames frames, Spatium.Core.Bodies.IBodyCatalog bodies, ScenePresentationSettings settings)
@@ -33,6 +32,7 @@ namespace Spatium.Gameplay.Session
             _frames = frames;
             _bodies = bodies;
             _settings = settings;
+            _placement = new OriginPlacement(settings.SurfaceAnchorCeiling, settings.ReanchorDistance);
         }
 
         public Vector3 ShiftThisFrame { get; private set; }
@@ -45,45 +45,11 @@ namespace Spatium.Gameplay.Session
 
         public float FramingDistance { get; private set; } = 60f;
 
-        /// <summary>
-        /// Near a body's surface the origin is a point fixed to the rotating body, moved only when the vehicle
-        /// has travelled <see cref="ScenePresentationSettings.ReanchorDistance"/> from it — so the ground, smoke and anything else left
-        /// behind stay still in the scene. Higher up nothing is nearby, and the origin simply rides the vehicle.
-        /// </summary>
-        Vector3d PlaceOrigin(IVehicleReader vehicle, Vector3d vehiclePosition, double renderTime)
-        {
-            ShiftThisFrame = Vector3.zero;
-            double radius = _bodies.Get(vehicle.ReferenceBody).Radius;
-            if (vehiclePosition.Magnitude - radius > _settings.SurfaceAnchorCeiling)
-            {
-                _anchored = false;
-                return vehiclePosition;
-            }
-
-            QuaternionD inertialFromBody = _frames.BodyFixedToInertial(vehicle.ReferenceBody, renderTime);
-            if (_anchored && _anchorBody == vehicle.ReferenceBody)
-            {
-                Vector3d anchor = inertialFromBody.Rotate(_anchorInBody);
-                double reanchor = _settings.ReanchorDistance;
-                if ((vehiclePosition - anchor).SqrMagnitude < reanchor * reanchor)
-                {
-                    return anchor;
-                }
-
-                // Re-anchoring: what stood at the old anchor now stands this far from the new origin.
-                ShiftThisFrame = SceneSpace.ToScene(anchor - vehiclePosition);
-            }
-
-            _anchored = true;
-            _anchorBody = vehicle.ReferenceBody;
-            _anchorInBody = inertialFromBody.Inverse.Rotate(vehiclePosition);
-            return vehiclePosition;
-        }
-
         public void Present(float frameSeconds)
         {
             if (!_universe.TryGetActiveVehicle(out IVehicleReader vehicle))
             {
+                ShiftThisFrame = Vector3.zero;
                 return;
             }
 
@@ -92,13 +58,16 @@ namespace Spatium.Gameplay.Session
             QuaternionD attitude = QuaternionD.Slerp(vehicle.PreviousAttitude, vehicle.Attitude, alpha);
             double renderTime = _coordinator.RenderTime;
             Vector3d vehiclePosition = origin;
-            origin = PlaceOrigin(vehicle, vehiclePosition, renderTime);
+            QuaternionD inertialFromBody = _frames.BodyFixedToInertial(vehicle.ReferenceBody, renderTime);
+            origin = _placement.Place(vehicle.ReferenceBody, _bodies.Get(vehicle.ReferenceBody).Radius, vehiclePosition, inertialFromBody,
+                out Vector3d shift);
+            ShiftThisFrame = SceneSpace.ToScene(shift);
             _originControl.Set(vehicle.ReferenceBody, origin, renderTime);
 
             FocusPoint = SceneSpace.ToScene(vehiclePosition - origin + attitude.Rotate(vehicle.CentreOfMass));
             Vector3d up = vehiclePosition.Normalized;
             LocalUp = SceneSpace.ToScene(up);
-            Vector3d axis = _frames.BodyFixedToInertial(vehicle.ReferenceBody, renderTime).Rotate(Vector3d.UnitZ);
+            Vector3d axis = inertialFromBody.Rotate(Vector3d.UnitZ);
             Vector3d north = Vector3d.ProjectOnPlane(axis, up);
             if (north.SqrMagnitude > 1e-12)
             {

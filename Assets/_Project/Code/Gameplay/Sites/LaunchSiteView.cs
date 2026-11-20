@@ -10,6 +10,13 @@ namespace Spatium.Gameplay.Sites
             transform.SetPositionAndRotation(position, rotation);
         }
 
+        /// <summary>Parents a facility piece to the site at <paramref name="localPosition"/> (pad-frame axes).</summary>
+        public void Attach(Transform piece, Vector3 localPosition)
+        {
+            piece.SetParent(transform, false);
+            piece.localPosition = localPosition;
+        }
+
         public void SetVisible(bool visible)
         {
             if (gameObject.activeSelf != visible)

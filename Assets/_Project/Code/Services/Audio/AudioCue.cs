@@ -9,6 +9,12 @@ namespace Spatium.Services.Audio
     [CreateAssetMenu(menuName = "Spatium/Audio/Cue", fileName = "AudioCue")]
     public sealed class AudioCue : ScriptableObject
     {
+        /// <summary>
+        /// The low-pass cut-off that means "no filter", Hz (the top of human hearing). The one home of the value: a voice asked
+        /// for this or more plays unfiltered, and callers pass it when nothing muffles the sound.
+        /// </summary>
+        public const float OpenLowPassHz = 22000f;
+
         [SerializeField] AudioClip _clip;
         [Tooltip("Level of the clip at gain 1 (linear, 0..1).")]
         [SerializeField, Range(0f, 1f)] float _baseGain = 1f;

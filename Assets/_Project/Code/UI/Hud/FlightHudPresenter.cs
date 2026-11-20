@@ -107,17 +107,12 @@ namespace Spatium.UI.Hud
             _initialised = true;
             IReadOnlyList<double> rungs = _commands.Ladder.Rungs;
             var labels = new string[rungs.Count];
-            int lastPhysics = -1;
             for (int i = 0; i < rungs.Count; i++)
             {
                 labels[i] = _format.WarpRung(rungs[i]);
-                if (rungs[i] <= 4)
-                {
-                    lastPhysics = i;
-                }
             }
 
-            _view.BuildRungs(labels, lastPhysics);
+            _view.BuildRungs(labels, _commands.Ladder.PhysicsRungCount - 1);
             _view.BuildHoldChips(HoldTable.Labels);
             _view.RungClicked += index => _commands.Warp.SetRate(_commands.Ladder.Rungs[index]);
             _view.HoldClicked += index => _commands.Flight.SetHoldMode(HoldTable.Modes[index]);
@@ -381,7 +376,8 @@ namespace Spatium.UI.Hud
                 changed |= !ReferenceEquals(_stageLabels[row], stage.Label);
                 if (changed)
                 {
-                    _view.SetStageRow(row, stage.Label, _stageFields[row, 0].Text + "%", _stageFields[row, 1].Text, _stageFields[row, 2].Text);
+                    _view.SetStageRow(row, stage.Label, _stageFields[row, 0].Text + _stageFields[row, 0].Unit, _stageFields[row, 1].Text,
+                        _stageFields[row, 1].Unit, _stageFields[row, 2].Text);
                 }
 
                 _view.SetStageBar(row, (float)stage.PropellantFraction);

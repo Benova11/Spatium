@@ -74,10 +74,13 @@ namespace Spatium.Tests.EditMode.UI
         }
 
         [Test]
-        public void Utc_counts_from_J2000_noon()
+        public void Utc_is_simulation_TT_less_the_leap_seconds_and_TT_offset()
         {
-            Assert.That(Text(v => Format.Utc(0, v)), Is.EqualTo("2000-01-01 12:00:00 UTC"));
-            Assert.That(Text(v => Format.Utc(86400.0 * 366 + 3600 * 12 + 61, v)), Is.EqualTo("2001-01-02 00:01:01 UTC"), "2000 is a leap year");
+            // 2031-03-18 14:40:00 UTC is 984 883 200 calendar seconds after 2000-01-01 12:00 UTC; TT runs 69.184 s ahead
+            // (32.184 s + 37 leap seconds since 2017).
+            Assert.That(Text(v => Format.Utc(984883200.0 + 69.184, v)), Is.EqualTo("2031-03-18 14:40:00 UTC"));
+            Assert.That(Text(v => Format.Utc(984883200.0 + 69.184 - 0.5, v)), Is.EqualTo("2031-03-18 14:39:59 UTC"));
+            Assert.That(Text(v => Format.Utc(86400.0 * 366 + 3600 * 12 + 61 + 69.184, v)), Is.EqualTo("2001-01-02 00:01:01 UTC"), "2000 is a leap year");
         }
 
         [Test]

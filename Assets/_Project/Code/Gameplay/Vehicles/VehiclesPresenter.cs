@@ -18,14 +18,14 @@ namespace Spatium.Gameplay.Vehicles
         readonly ISimulationCoordinator _coordinator;
         readonly IFloatingOrigin _origin;
         readonly IVehicleViewFactory _factory;
-        readonly VehicleEnvironment _environment;
+        readonly IVehicleEnvironment _environment;
         readonly IVehicleModuleQuery _modules;
         readonly Dictionary<int, VehicleView> _views = new Dictionary<int, VehicleView>();
         readonly List<int> _stale = new List<int>();
         readonly HashSet<int> _seen = new HashSet<int>();
 
         public VehiclesPresenter(IUniverseReader universe, ISimulationCoordinator coordinator, IFloatingOrigin origin, IVehicleViewFactory factory,
-            VehicleEnvironment environment, IVehicleModuleQuery modules)
+            IVehicleEnvironment environment, IVehicleModuleQuery modules)
         {
             _modules = modules;
             _universe = universe;

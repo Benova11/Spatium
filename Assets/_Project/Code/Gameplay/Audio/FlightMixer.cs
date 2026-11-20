@@ -1,3 +1,4 @@
+using Spatium.Services.Audio;
 using UnityEngine;
 
 namespace Spatium.Gameplay.Audio
@@ -27,8 +28,11 @@ namespace Spatium.Gameplay.Audio
         public float EngineCutoff(float air)
         {
             // Interpolated in log-frequency: the ear hears octaves, so the sound closes in evenly as the air thins.
+            // Full air is no filter at all (exactly the open value, not a rounding short of it).
             float t = Mathf.Clamp01(air);
-            return Mathf.Exp(Mathf.Lerp(Mathf.Log(_settings.StructureCutoffHz), Mathf.Log(_settings.OpenCutoffHz), t));
+            return t >= 1f
+                ? AudioCue.OpenLowPassHz
+                : Mathf.Exp(Mathf.Lerp(Mathf.Log(_settings.StructureCutoffHz), Mathf.Log(AudioCue.OpenLowPassHz), t));
         }
 
         public float EnginePitch(float level) => Mathf.Lerp(_settings.EnginePitchIdle, _settings.EnginePitchFull, Mathf.Clamp01(level));

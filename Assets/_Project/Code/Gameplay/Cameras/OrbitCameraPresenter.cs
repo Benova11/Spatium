@@ -8,7 +8,7 @@ namespace Spatium.Gameplay.Cameras
     /// The external flight camera: orbits the focus at a logarithmically zoomed distance, with the local
     /// vertical as its up reference so the horizon stays level from the pad to orbit.
     /// </summary>
-    public sealed class OrbitCameraPresenter : IFramePresenter, ICameraCommands
+    public sealed class OrbitCameraPresenter : IFramePresenter, ICameraCommands, ICameraPose
     {
         readonly CameraView _view;
         readonly ICameraInput _input;
@@ -33,6 +33,8 @@ namespace Spatium.Gameplay.Cameras
             _azimuth = settings.DefaultAzimuthDegrees;
             _elevation = settings.DefaultElevationDegrees;
         }
+
+        public Vector3 Position { get; private set; }
 
         public void SetOrbit(float azimuthDegrees, float elevationDegrees, float distance)
         {
@@ -84,6 +86,7 @@ namespace Spatium.Gameplay.Cameras
             Quaternion orbit = frame * Quaternion.Euler(_elevation, _azimuth, 0f);
             Vector3 focusPoint = _focus.FocusPoint;
             Vector3 position = focusPoint - orbit * Vector3.forward * _distance;
+            Position = position;
             _view.SetPose(position, Quaternion.LookRotation(focusPoint - position, up));
         }
     }

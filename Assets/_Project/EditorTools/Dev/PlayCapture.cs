@@ -333,6 +333,47 @@ namespace Spatium.EditorTools.Dev
             Debug.Log($"PlayCapture: captured {name} — {telemetry}");
         }
 
+        static Dictionary<uint, Spatium.Core.Math.Vector3d> s_lastSmoke = new Dictionary<uint, Spatium.Core.Math.Vector3d>();
+
+        /// <summary>
+        /// Where the exhaust smoke is over the ground: every live smoke particle in the origin body's body-fixed frame (m),
+        /// matched to its last logged place by its random seed, and the largest move since then. Smoke left in the air must
+        /// stay put through origin moves (the anchor ceiling): it drifts by metres, it never jumps or follows the vehicle.
+        /// </summary>
+        static void LogSmoke(Context context)
+        {
+            var origin = context.Container.Resolve<Spatium.Gameplay.Space.IFloatingOrigin>();
+            var frames = context.Container.Resolve<Spatium.Core.Bodies.IBodyFrames>();
+            Spatium.Core.Math.QuaternionD bodyFromInertial = frames.BodyFixedToInertial(origin.Body, origin.Time).Inverse;
+            var now = new Dictionary<uint, Spatium.Core.Math.Vector3d>();
+            var buffer = new ParticleSystem.Particle[2000];
+            double largest = 0;
+            int matched = 0;
+            foreach (var trail in UnityEngine.Object.FindObjectsByType<Spatium.Gameplay.Vehicles.ExhaustTrailView>(FindObjectsSortMode.None))
+            {
+                var particles = trail.GetComponent<ParticleSystem>();
+                int n = particles.GetParticles(buffer);
+                for (int i = 0; i < n; i++)
+                {
+                    Spatium.Core.Math.Vector3d inertial = origin.Position + Spatium.Gameplay.Space.SceneSpace.ToCore(buffer[i].position);
+                    Spatium.Core.Math.Vector3d bodyFixed = bodyFromInertial.Rotate(inertial);
+                    now[buffer[i].randomSeed] = bodyFixed;
+                    if (s_lastSmoke.TryGetValue(buffer[i].randomSeed, out Spatium.Core.Math.Vector3d before))
+                    {
+                        largest = System.Math.Max(largest, Spatium.Core.Math.Vector3d.Distance(bodyFixed, before));
+                        matched++;
+                    }
+                }
+            }
+
+            s_lastSmoke = now;
+            context.Universe.TryGetActiveVehicle(out IVehicleReader vehicle);
+            double altitude = vehicle != null
+                ? vehicle.Position.Magnitude - context.Container.Resolve<Spatium.Core.Bodies.IBodyCatalog>().Get(vehicle.ReferenceBody).Radius
+                : double.NaN;
+            Debug.Log($"PlayCapture: smoke particles={now.Count} altitude={altitude / 1000:F1}km largest move over the ground since the last log={largest:F1}m ({matched} matched)");
+        }
+
         /// <summary>The audio mix a listener would hear, read from the service (the run itself is silent): <c>audio: engine_booster=0.82 ... worldbus=1.00 muted=True</c>.</summary>
         static string AudioTelemetry(Spatium.Services.Audio.IAudioDiagnostics audio)
         {
@@ -389,6 +430,17 @@ namespace Spatium.EditorTools.Dev
                         Shot(30.0, "00b_t60_from_below");
                         At(30.5, c => c.Camera.SetOrbit(140f, 12f, 140f));
                         Shot(40.0, "01_t150");
+                        // Through the surface-anchor ceiling (80 km): the smoke left below must stay put over the ground.
+                        At(59.5, c => c.Camera.SetOrbit(140f, 35f, 6000f));
+                        for (int i = 0; i < 20; i++)
+                        {
+                            At(58.0 + i * 0.5, LogSmoke);
+                        }
+
+                        Shot(60.0, "01b_t180_smoke_below_ceiling");
+                        Shot(64.5, "01c_t198_smoke_above_ceiling");
+                        Shot(67.0, "01d_t208_smoke_looking_back");
+                        At(67.5, c => c.Camera.SetOrbit(140f, 12f, 140f));
                         Shot(70.0, "02_t270");
                         Shot(110.0, "03_t430");
                         Shot(180.0, "04_t700");

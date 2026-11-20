@@ -4,8 +4,9 @@ using UnityEngine;
 namespace Spatium.Gameplay.Audio
 {
     /// <summary>
-    /// The flight soundscape's cues and tunables (rules §9): the one home of every number the mix uses. Levels are linear 0..1,
-    /// frequencies in Hz, distances in m. Seeded by <c>AudioContentBuilder</c>; the cue references are written there too.
+    /// The flight soundscape's cues and tunables (rules §9): the one home of every number the mix uses (the open low-pass value
+    /// is <see cref="AudioCue.OpenLowPassHz"/>; which engines are boosters is the part data's
+    /// <c>EngineModuleData.IsSeaLevelEngine</c>). Levels are linear 0..1, frequencies in Hz, distances in m. Seeded by <c>AudioContentBuilder</c>; the cue references are written there too.
     /// </summary>
     [CreateAssetMenu(menuName = "Spatium/Config/Flight audio", fileName = "FlightAudioSettings")]
     public sealed class FlightAudioSettings : ScriptableObject
@@ -19,16 +20,12 @@ namespace Spatium.Gameplay.Audio
         [SerializeField] AudioCue _alert;
 
         [Header("Engines")]
-        [Tooltip("An engine whose sea-level Isp is at least this fraction of its vacuum Isp is a booster; below it, a vacuum engine.")]
-        [SerializeField, Range(0f, 1f)] float _boosterMinSeaLevelIspRatio = 0.5f;
         [Tooltip("Level of the airborne component at full thrust, close up.")]
         [SerializeField, Range(0f, 1f)] float _engineAirGain = 1f;
         [Tooltip("Level of the structure-borne component at full thrust.")]
         [SerializeField, Range(0f, 1f)] float _engineStructureGain = 0.7f;
         [Tooltip("What fraction of the structure-borne level is heard in vacuum (a vehicle's own shell carries less than air does).")]
         [SerializeField, Range(0f, 1f)] float _structureTransmission = 0.5f;
-        [Tooltip("Low-pass cut-off with full air around the vehicle.")]
-        [SerializeField] float _openCutoffHz = 20000f;
         [Tooltip("Low-pass cut-off of the structure-borne sound in vacuum.")]
         [SerializeField] float _structureCutoffHz = 180f;
         [Tooltip("Pitch at idle throttle and at full throttle.")]
@@ -68,11 +65,9 @@ namespace Spatium.Gameplay.Audio
         public AudioCue StageSeparation => _stageSeparation;
         public AudioCue Alert => _alert;
 
-        public float BoosterMinSeaLevelIspRatio => _boosterMinSeaLevelIspRatio;
         public float EngineAirGain => _engineAirGain;
         public float EngineStructureGain => _engineStructureGain;
         public float StructureTransmission => _structureTransmission;
-        public float OpenCutoffHz => _openCutoffHz;
         public float StructureCutoffHz => _structureCutoffHz;
         public float EnginePitchIdle => _enginePitch.x;
         public float EnginePitchFull => _enginePitch.y;

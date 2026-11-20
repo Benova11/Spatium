@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 561ee83af66f34e54a77c1844a31ab94, type: 3}
+  m_Name: GraphicsQualityHigh
+  m_EditorClassIdentifier: Spatium.Services::Spatium.Services.Rendering.GraphicsQualityTier
+  _sunShadowResolution: 4096
+  _maxShadowDistance: 1400
+  _volumetricClouds: 1

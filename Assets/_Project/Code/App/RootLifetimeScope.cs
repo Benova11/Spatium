@@ -3,6 +3,7 @@ using Spatium.Core.Simulation;
 using Spatium.Gameplay.Bootstrap;
 using Spatium.Gameplay.Flow;
 using Spatium.Services.Assets;
+using Spatium.Services.Audio;
 using Spatium.Services.Commands;
 using Spatium.Services.Diagnostics;
 using Spatium.Services.Flow;
@@ -91,12 +92,14 @@ namespace Spatium.App
         /// <summary>The boot sequence, written out. This list <i>is</i> the startup order.</summary>
         static void RegisterBootSequence(IContainerBuilder builder)
         {
+            builder.Register<ApplyEnvironmentMuteCommand>(Lifetime.Singleton);
             builder.Register<InitAssetServiceCommand>(Lifetime.Singleton);
             builder.Register<BuildGameFlowCommand>(Lifetime.Singleton);
 
             builder.Register<IInitializeCommand>(
                 resolver => new InitializeCommand(new IAsyncCommand[]
                 {
+                    resolver.Resolve<ApplyEnvironmentMuteCommand>(),
                     resolver.Resolve<InitAssetServiceCommand>(),
                     resolver.Resolve<BuildGameFlowCommand>(),
                 }),

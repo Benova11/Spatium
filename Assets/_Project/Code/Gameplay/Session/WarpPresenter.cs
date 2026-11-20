@@ -22,6 +22,7 @@ namespace Spatium.Gameplay.Session
             _clock = clock;
 
             // The ladder's home is the simulation settings: physics rates, then rails rates.
+            PhysicsRungCount = settings.PhysicsWarpRates.Count;
             _ladder = new double[settings.PhysicsWarpRates.Count + settings.RailsWarpRates.Count];
             for (int i = 0; i < settings.PhysicsWarpRates.Count; i++)
             {
@@ -35,6 +36,8 @@ namespace Spatium.Gameplay.Session
         }
 
         public IReadOnlyList<double> Rungs => _ladder;
+
+        public int PhysicsRungCount { get; }
 
         bool Paused => _clock.RequestedWarpRate <= 0;
 

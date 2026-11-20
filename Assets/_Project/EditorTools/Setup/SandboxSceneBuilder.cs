@@ -41,6 +41,8 @@ namespace Spatium.EditorTools.Setup
             staticSky.profile = volume.sharedProfile;
             staticSky.staticLightingSkyUniqueID = (int)SkyType.PhysicallyBased;
             ContentUtil.Write(sky, ("_volume", volume), ("_sun", sun), ("_companion", companion), ("_staticLightingSky", staticSky));
+            var quality = skyObject.AddComponent<HdrpGraphicsQualityService>();
+            ContentUtil.Write(quality, ("_volume", volume), ("_sun", sun), ("_sky", sky));
 
             var cameraObject = new GameObject("Flight Camera") { tag = "MainCamera" };
             var camera = cameraObject.AddComponent<Camera>();
@@ -50,10 +52,8 @@ namespace Spatium.EditorTools.Setup
             ContentUtil.Write(cameraView, ("_camera", camera));
 
             var vehicleRoot = new GameObject("Vehicles").AddComponent<VehicleRoot>();
-            ContentUtil.Write(vehicleRoot, ("_exhaustTrailPrefab", AssetDatabase.LoadAssetAtPath<ExhaustTrailView>(ArtImportBuilder.ExhaustTrailPath)));
-
+            // The pad is built at session start from its addresses (LaunchSiteViewFactory), not placed in the scene.
             var launchSite = new GameObject("Launch Site").AddComponent<Spatium.Gameplay.Sites.LaunchSiteView>();
-            PlaceFacilities(launchSite.transform);
 
             int mapLayer = LayerMask.NameToLayer(MapLayerName);
             skyObject.layer = 0;
@@ -72,6 +72,10 @@ namespace Spatium.EditorTools.Setup
                 ("_simulation", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Session.SimulationSettingsAsset>(PresentationContentBuilder.SimulationSettingsPath)),
                 ("_scenePresentation", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Space.ScenePresentationSettings>(PresentationContentBuilder.ScenePresentationPath)),
                 ("_skySettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sky.SkySettings>(PresentationContentBuilder.SkySettingsPath)),
+                ("_graphicsQuality", AssetDatabase.LoadAssetAtPath<GraphicsQualityTier>(PresentationContentBuilder.GraphicsQualityHighPath)),
+                ("_launchFacility", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sites.LaunchFacilityAsset>(ArtImportBuilder.LaunchFacilityPath)),
+                ("_vehicleEffects", AssetDatabase.LoadAssetAtPath<VehicleEffectsAsset>(ArtImportBuilder.VehicleEffectsPath)),
+                ("_graphicsQualityService", quality),
                 ("_cameraRig", AssetDatabase.LoadAssetAtPath<CameraRigSettings>(VehicleContentBuilder.CameraRigPath)),
                 ("_flightControl", AssetDatabase.LoadAssetAtPath<FlightControlSettings>(VehicleContentBuilder.FlightControlPath)),
                 ("_mapSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Map.MapSettings>(VehicleContentBuilder.MapSettingsPath)),
@@ -85,42 +89,6 @@ namespace Spatium.EditorTools.Setup
         }
 
         public const string MapLayerName = "Map";
-
-        /// <summary>Height of the pad's vehicle plane (the mount's <c>node_vehicle</c>) above the facility origin, metres.</summary>
-        const float PadVehiclePlaneHeight = 7.05f;
-
-        /// <summary>
-        /// The facility pieces share one pad frame (origin on the ground under the vehicle axis). The launch site
-        /// view sits where the vehicle's lowest point rests, so the pad is lowered until the launch vehicle's
-        /// bottom stack plane lands on the mount's vehicle plane.
-        /// </summary>
-        static void PlaceFacilities(Transform site)
-        {
-            var vehicle = AssetDatabase.LoadAssetAtPath<VehicleBlueprintAsset>(VehicleContentBuilder.LaunchVehiclePath);
-            double lowest = double.MaxValue, mountBottom = double.MaxValue;
-            foreach (VehicleBlueprintAsset.Placement placement in vehicle.Parts)
-            {
-                double bottom = placement.z - placement.part.Length * 0.5;
-                lowest = System.Math.Min(lowest, bottom);
-                if (placement.part.Category != "engine")
-                {
-                    mountBottom = System.Math.Min(mountBottom, bottom);
-                }
-            }
-
-            float padHeight = (float)(mountBottom - lowest) - PadVehiclePlaneHeight;
-            foreach (string id in new[] { "pad_apron", "pad_mount", "pad_tower" })
-            {
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ArtImportBuilder.PrefabPath("Facilities", id));
-                if (prefab == null)
-                {
-                    continue;
-                }
-
-                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, site);
-                instance.transform.localPosition = new Vector3(0f, padHeight, 0f);
-            }
-        }
 
         /// <summary>The HUD and the map overlay: two UI documents on one panel, the HUD drawn over the overlay.</summary>
         static (FlightHudView, MapOverlayView) CreateHud()
@@ -194,9 +162,8 @@ namespace Spatium.EditorTools.Setup
             light.intensity = 128000f; // solar illuminance above the atmosphere at 1 AU, lux
             light.colorTemperature = 5778f;
             light.useColorTemperature = true;
+            // Shadow resolution and distance are the graphics quality tier's (IGraphicsQualityService, at session start).
             data.EnableShadows(true);
-            data.SetShadowResolutionOverride(true);
-            data.SetShadowResolution(4096);
             data.interactsWithSky = true;
             data.angularDiameter = 0.533f;
             return light;

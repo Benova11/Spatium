@@ -7,13 +7,12 @@ namespace Spatium.Services.Audio
     /// <summary>
     /// The scene's audio adapter (rules §10): pools of 2D <see cref="AudioSource"/>s created once, then handed out as one-shots and
     /// loop voices. It decides nothing about the mix — callers set level, pitch and filter — and does no 3D audio, because the scene
-    /// is a floating-origin window. Allocation-free after start-up. Starts muted when the runtime environment says so (headless
-    /// runs); muting zeroes <see cref="AudioListener.volume"/> while voices keep running, so diagnostics still see the mix.
+    /// is a floating-origin window. Allocation-free after start-up. The listener is silent whenever the player muted it or the
+    /// runtime environment demands silence (headless runs, <c>-spatium-mute</c>, <c>SPATIUM_MUTE</c>) — the environment always
+    /// wins; muting zeroes <see cref="AudioListener.volume"/> while voices keep running, so diagnostics still see the mix.
     /// </summary>
     public sealed class UnityAudioService : MonoBehaviour, IAudioService, IAudioDiagnostics
     {
-        const float OpenCutoffHz = 21900f;
-
         [SerializeField, Min(1)] int _oneShotVoices = 16;
         [SerializeField, Min(1)] int _loopVoices = 8;
 
@@ -24,23 +23,32 @@ namespace Spatium.Services.Audio
         readonly float[] _busGains = { 1f, 1f, 1f };
         int _activeLoops;
         bool _built;
+        bool _userMuted;
+        bool _environmentMuted;
 
-        /// <summary>Container-built method injection: reads the mute decision once from the environment service.</summary>
+        /// <summary>Container-built method injection: reads the environment's mute decision once.</summary>
         [Inject]
         void Construct(IRuntimeEnvironment environment)
         {
             Build();
-            SetMasterMuted(environment.AudioMuted);
+            _environmentMuted = environment.AudioMuted;
+            ApplyMute();
         }
 
-        public bool Muted { get; private set; }
+        /// <summary>True when nothing reaches the speakers (the player's mute or the environment's).</summary>
+        public bool Muted => _userMuted || _environmentMuted;
 
         public int ActiveLoopCount => _activeLoops;
 
         public void SetMasterMuted(bool muted)
         {
-            Muted = muted;
-            AudioListener.volume = muted ? 0f : 1f;
+            _userMuted = muted;
+            ApplyMute();
+        }
+
+        void ApplyMute()
+        {
+            AudioListener.volume = Muted ? 0f : 1f;
         }
 
         public void SetBusGain(AudioBus bus, float gain)
@@ -70,7 +78,7 @@ namespace Spatium.Services.Audio
             return default;
         }
 
-        public void PlayOneShot(AudioCue cue, float gain = 1f, float pitch = 1f, float lowPassHz = 22000f)
+        public void PlayOneShot(AudioCue cue, float gain = 1f, float pitch = 1f, float lowPassHz = AudioCue.OpenLowPassHz)
         {
             if (cue == null || cue.Clip == null)
             {
@@ -103,11 +111,11 @@ namespace Spatium.Services.Audio
             float variation = Mathf.Approximately(cue.MinPitch, cue.MaxPitch) ? cue.MinPitch : Random.Range(cue.MinPitch, cue.MaxPitch);
             AudioSource source = _oneShotSources[free];
             AudioLowPassFilter filter = _oneShotFilters[free];
-            bool open = lowPassHz >= OpenCutoffHz;
+            bool open = lowPassHz >= AudioCue.OpenLowPassHz;
             filter.enabled = !open;
             if (!open)
             {
-                filter.cutoffFrequency = Mathf.Clamp(lowPassHz, 10f, 22000f);
+                filter.cutoffFrequency = Mathf.Max(lowPassHz, 10f);
             }
 
             _oneShotCues[free] = cue;

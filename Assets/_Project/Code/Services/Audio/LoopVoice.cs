@@ -10,7 +10,6 @@ namespace Spatium.Services.Audio
     sealed class LoopVoice : ILoopVoice
     {
         const float AudibleGain = 0.0001f;
-        const float OpenCutoffHz = 21900f;
 
         readonly AudioSource _source;
         readonly AudioLowPassFilter _filter;
@@ -58,7 +57,7 @@ namespace Spatium.Services.Audio
 
             RequestedGain = Mathf.Max(0f, gain);
             _source.pitch = Mathf.Clamp(pitch, 0.1f, 3f);
-            bool open = lowPassHz >= OpenCutoffHz;
+            bool open = lowPassHz >= AudioCue.OpenLowPassHz;
             if (_filter.enabled == open)
             {
                 _filter.enabled = !open;
@@ -66,7 +65,7 @@ namespace Spatium.Services.Audio
 
             if (!open)
             {
-                _filter.cutoffFrequency = Mathf.Clamp(lowPassHz, 10f, 22000f);
+                _filter.cutoffFrequency = Mathf.Max(lowPassHz, 10f);
             }
 
             Apply();
