@@ -98,6 +98,7 @@ namespace Spatium.EditorTools.Dev
                 if (s_programStage == 3)
                 {
                     s_programStage = 4;
+                    EndScenario();
                     return;
                 }
 
@@ -276,8 +277,13 @@ namespace Spatium.EditorTools.Dev
 
             var site = c.Container.Resolve<ILandingSiteReadouts>();
             Debug.Log($"PlayCapture: descent Sun {(site.SunElevation(LunarOrbitStart.Moon, LunarOrbitStart.SiteLatitude, LunarOrbitStart.SiteLongitude, c.Universe.Time) * 180 / Math.PI).ToString("F1", Inv)} deg over the site");
+            Capture(c, "06_landed");
             s_programStage = 2;
+            EndScenario();
         }
+
+        /// <summary>Ends the scenario after the running step (its remaining probes are not needed).</summary>
+        static void EndScenario() => s_next = s_steps.Count - 1;
 
         static double Periapsis(IVehicleReader vehicle, double mu)
         {
