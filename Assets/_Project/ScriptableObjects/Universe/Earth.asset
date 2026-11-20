@@ -51,27 +51,27 @@ MonoBehaviour:
     - _altitude: 90000
       _temperature: 186.867
       _pressure: 0.18435
-      _density: 3.44e-06
+      _density: 0.00000344
     - _altitude: 100000
       _temperature: 195.081
       _pressure: 0.032012
-      _density: 5.6044e-07
+      _density: 0.00000056044
     - _altitude: 110000
       _temperature: 240
       _pressure: 0.0071493
-      _density: 9.6734e-08
+      _density: 0.000000096734
     - _altitude: 120000
       _temperature: 360
       _pressure: 0.0025366
-      _density: 2.2199e-08
+      _density: 0.000000022199
     - _altitude: 130000
       _temperature: 469.268
       _pressure: 0.0012503
-      _density: 8.1494e-09
+      _density: 0.0000000081494
     - _altitude: 140000
       _temperature: 559.627
       _pressure: 0.00072029
-      _density: 3.8313e-09
+      _density: 0.0000000038313
   _siderealRotationPeriod: 86164.0989
   _rotationAngleAtEpochDegrees: 280.46061837
   _poleX: 0

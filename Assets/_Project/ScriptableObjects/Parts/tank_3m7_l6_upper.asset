@@ -61,19 +61,19 @@ MonoBehaviour:
     directionZ: -1
     size: 3.9261999130249023
   _modules:
-  - rid: 7227328990468636676
-  - rid: 7227328990468636677
+  - rid: 7227328991450103812
+  - rid: 7227328991450103813
   _visualAddress: Parts/tank_3m7_l6_upper
   _visualCentreAbovePivot: 2.699999988079071
   references:
     version: 2
     RefIds:
-    - rid: 7227328990468636676
+    - rid: 7227328991450103812
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lox
         capacity: 39913.04347826087
-    - rid: 7227328990468636677
+    - rid: 7227328991450103813
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: ch4

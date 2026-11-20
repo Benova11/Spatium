@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 561ee83af66f34e54a77c1844a31ab94, type: 3}
-  m_Name: GraphicsQualityHigh
+  m_Name: 
   m_EditorClassIdentifier: Spatium.Services::Spatium.Services.Rendering.GraphicsQualityTier
   _sunShadowResolution: 4096
   _maxShadowDistance: 1400

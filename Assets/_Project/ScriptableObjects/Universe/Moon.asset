@@ -18,6 +18,15 @@ MonoBehaviour:
   _gravitationalParameter: 4902800000000
   _radius: 1737400
   _atmosphereHeight: 0
+  _atmosphere:
+    _seaLevelPressure: 0
+    _gasConstant: 0
+    _heatCapacityRatio: 0
+    _referenceGravity: 0
+    _geopotentialRadius: 0
+    _layeredTop: 0
+    _layers: []
+    _tail: []
   _siderealRotationPeriod: 2360591.889611759
   _rotationAngleAtEpochDegrees: 157.3546651
   _poleX: 0.023547143344316318
