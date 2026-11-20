@@ -55,5 +55,14 @@ namespace Spatium.Core.Prediction
                 destination[k] = _orbitMath.PositionAtTrueAnomaly(el, _orbitMath.TrueAnomalyFromEccentric(anomaly, e));
             }
         }
+
+        public void SampleInFrame(TrajectoryPatch patch, BodyId frameBody, Vector3d[] destination, int count) =>
+            throw new NotSupportedException("Sprint 4 T2: implemented in the next commit.");
+
+        public void SampleInFrameAt(TrajectoryPatch patch, BodyId frameBody, double frameEpoch, Vector3d[] destination, int count) =>
+            throw new NotSupportedException("Sprint 4 T2: implemented in the next commit.");
+
+        public bool TrySampleAt(TrajectoryPrediction prediction, double time, BodyId frameBody, out TrajectoryPoint point) =>
+            throw new NotSupportedException("Sprint 4 T2: implemented in the next commit.");
     }
 }

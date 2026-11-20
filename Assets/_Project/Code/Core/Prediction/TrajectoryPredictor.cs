@@ -29,12 +29,15 @@ namespace Spatium.Core.Prediction
         }
 
         public void Predict(BodyId referenceBody, StateVector state, double time, int maxPatches, double horizon, TrajectoryPrediction into) =>
-            Predict(referenceBody, state, time, maxPatches, horizon, NoNodes, into);
+            Predict(new PredictionRequest(referenceBody, state, time, maxPatches, horizon, BodyId.None, PredictionPrecision.Fine), NoNodes, into);
 
-        public void Predict(
-            BodyId referenceBody, StateVector state, double time, int maxPatches, double horizon, IReadOnlyList<ManoeuvreNode> nodes,
-            TrajectoryPrediction into)
+        public void Predict(in PredictionRequest request, IReadOnlyList<ManoeuvreNode> nodes, TrajectoryPrediction into)
         {
+            BodyId referenceBody = request.Body;
+            StateVector state = request.State;
+            double time = request.Time;
+            int maxPatches = request.MaxPatches;
+            double horizon = request.Horizon;
             if (into == null)
             {
                 throw new ArgumentNullException(nameof(into));
@@ -50,7 +53,7 @@ namespace Spatium.Core.Prediction
             }
 
             TrajectoryPrediction patches = into;
-            patches.Clear();
+            patches.Begin(request, nodes, 0, 0);
             double endOfPrediction = time + System.Math.Max(0.0, horizon);
             int nextNode = 0;
             while (nextNode < nodes.Count && nodes[nextNode].Time < time)
@@ -102,7 +105,11 @@ namespace Spatium.Core.Prediction
                 }
 
                 StateVector endState = _gravity.Coast(body, s, t, end - t);
-                patches.Add(new TrajectoryPatch(body, t, end, s, endState, elements, kind));
+                BodyId nextBody = kind == TrajectoryPatchEnd.ReferenceChange ? change.NewBody : BodyId.None;
+                TrajectoryPatchKind shape = kind == TrajectoryPatchEnd.Impact ? TrajectoryPatchKind.Impact
+                    : kind == TrajectoryPatchEnd.ReferenceChange ? (nextBody == definition.Parent ? TrajectoryPatchKind.Escape : TrajectoryPatchKind.Encounter)
+                    : elements.Eccentricity < 1.0 ? TrajectoryPatchKind.Elliptic : TrajectoryPatchKind.Hyperbolic;
+                patches.AddPatch(new TrajectoryPatch(body, t, end, s, endState, elements, kind, shape, nextBody, nextNode - 1));
 
                 if (kind == TrajectoryPatchEnd.ReferenceChange)
                 {

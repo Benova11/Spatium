@@ -55,6 +55,28 @@ namespace Spatium.Core.Terrain
             return max;
         }
 
+        /// <summary>The base height, or a pad's altitude if a pad within the pad radius of the band is higher (pads are points: a pad counts when its latitude ± its radius's angle meets the band).</summary>
+        public double MaxHeightInBand(BodyId body, double minLatitude, double maxLatitude)
+        {
+            double max = BaseHeight(body);
+            for (int i = 0; i < _pads.Length; i++)
+            {
+                ILaunchSite pad = _pads[i];
+                if (pad.Body != body || !(pad.Location.Altitude > max))
+                {
+                    continue;
+                }
+
+                double reach = _padRadius / _catalog.Get(body).Radius;
+                if (pad.Location.Latitude + reach >= minLatitude && pad.Location.Latitude - reach <= maxLatitude)
+                {
+                    max = pad.Location.Altitude;
+                }
+            }
+
+            return max;
+        }
+
         double BaseHeight(BodyId body) => _heights.TryGetValue(body, out double height) ? height : 0.0;
 
         bool TryFindPad(BodyId body, GeodeticCoordinate where, out ILaunchSite pad)
