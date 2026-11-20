@@ -28,7 +28,11 @@ namespace Spatium.Core.Assembly
                     stages.Add(previous[s] >= 0 ? built[s].WithCondition(design.Stages[previous[s]].Condition) : built[s]);
                 }
 
-                return design.WithStages(stages, true);
+                // Auto-staging proposes the payload marker while the design has none of its own (S4 T4).
+                VehicleDesign staged = design.WithStages(stages, true);
+                return staged.AscentStageLimit == Vehicles.VehicleBlueprint.AllStages
+                    ? staged.WithAscentStageLimit(_autoStaging.ProposeAscentStageLimit(staged, stages))
+                    : staged;
             }
 
             for (int s = 0; s < design.Stages.Count; s++)

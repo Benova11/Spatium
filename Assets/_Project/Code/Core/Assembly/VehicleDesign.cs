@@ -119,9 +119,39 @@ namespace Spatium.Core.Assembly
             }
         }
 
-        /// <summary>The same design with another stage list and auto flag.</summary>
+        /// <summary>
+        /// The same design with another stage list and auto flag. The payload marker is anchored to its stage's identity, not its
+        /// index (S4 review note): it follows the stage it was on through a reorder, insertion or removal
+        /// (<see cref="StageCorrespondence"/>: the new stage sharing most parts with it; if that stage is gone, the last new stage
+        /// that came from one at or before it). "All stages" and "none" stay as they are.
+        /// </summary>
         public VehicleDesign WithStages(IReadOnlyList<DesignStage> stages, bool autoStaging) =>
-            new VehicleDesign(Name, Parts, RootInstanceId, stages, autoStaging, NextInstanceId, NextSymmetryGroup, AscentStageLimit);
+            new VehicleDesign(Name, Parts, RootInstanceId, stages, autoStaging, NextInstanceId, NextSymmetryGroup, MarkerFollowing(stages));
+
+        int MarkerFollowing(IReadOnlyList<DesignStage> stages)
+        {
+            int marker = AscentStageLimit;
+            if (marker < 0 || marker >= Stages.Count || ReferenceEquals(stages, Stages))
+            {
+                return marker;
+            }
+
+            int[] previous = StageCorrespondence.Match(Stages, stages);
+            int follow = -1, before = -1;
+            for (int s = 0; s < previous.Length; s++)
+            {
+                if (previous[s] == marker)
+                {
+                    follow = s;
+                }
+                else if (previous[s] >= 0 && previous[s] < marker)
+                {
+                    before = s;
+                }
+            }
+
+            return follow >= 0 ? follow : before >= 0 ? before : VehicleBlueprint.NoAscentStages;
+        }
 
         /// <summary>The same design with another payload marker (<see cref="AscentStageLimit"/>).</summary>
         public VehicleDesign WithAscentStageLimit(int ascentStageLimit) =>

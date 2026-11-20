@@ -20,5 +20,15 @@ namespace Spatium.Core.Assembly
     {
         /// <summary>The auto stage list for <paramref name="design"/> (conditions <see cref="StageCondition.Auto"/>).</summary>
         IReadOnlyList<DesignStage> Build(VehicleDesign design);
+
+        /// <summary>
+        /// The payload marker auto-staging proposes for <paramref name="stages"/> of <paramref name="design"/> (brief §A, S4 T4): the
+        /// last activation that lights an engine or releases a clamp below the payload — in a segment holding no payload hardware
+        /// (<see cref="IPayloadHardware"/>: a landing leg, a crewed command module, a heat shield) and deeper from the command part
+        /// than the deepest payload part (so a service engine above the lander stays the payload's): the stages below the first
+        /// part that is not ascent hardware are the ascent's. A design with no payload hardware: "all stages"
+        /// (<see cref="Vehicles.VehicleBlueprint.AllStages"/>); payload hardware but no such activation: none.
+        /// </summary>
+        int ProposeAscentStageLimit(VehicleDesign design, IReadOnlyList<DesignStage> stages);
     }
 }
