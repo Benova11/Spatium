@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Spatium.Core.Contact;
+using Spatium.Core.Flight;
+using Spatium.Core.Planning;
+using Spatium.Core.Simulation;
+using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Planning;
+using UnityEngine;
+using VContainer;
+
+namespace Spatium.EditorTools.Dev
+{
+    /// <summary>
+    /// The flight computer's captures (Sprint 4 T4), driven through the game's own commands (<see cref="Spatium.Gameplay.Flight.IAutopilot"/>,
+    /// <see cref="IPlanningCommands"/>, the warp and flight commands): <c>exec_tli</c> — the plan_tli start (LV-9 upper stack
+    /// in its parking orbit, the free-return node solved), EXEC engaged, warp to the ignition, Space at STAGE, the burn at
+    /// physics warp, the residual and the post-TLI periselene logged; then a mid-course correction planned to a 110 km
+    /// periselene and flown by EXEC. <c>descent</c> — the lander stack in a 100 km lunar orbit (<see cref="LunarOrbitStart"/>):
+    /// the deorbit flown by EXEC, then DESCENT from ARMED to LANDED with the phases, read-outs and touchdown report logged.
+    /// Read-outs are <c>PlayCapture:</c> lines.
+    /// </summary>
+    static partial class PlayCapture
+    {
+        const double MidcourseAfter = 6 * 3600.0, MidcoursePeriselene = 110e3;
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        static int s_programStage;
+        static ProgramPhase s_lastPhase;
+        static int s_midcourseNode;
+        static bool s_stagePressed;
+
+        static void ExecTli(List<Step> steps)
+        {
+            void At(double t, Action<Context> action) => steps.Add(new Step { At = t, Do = action });
+
+            FreeReturnStart(steps);
+            At(1.0, c =>
+            {
+                c.Camera.SetOrbit(150f, 12f, 120f);
+                IPlanningReadModel planning = Planning(c);
+                if (planning.Nodes.Count > 0)
+                {
+                    BurnEstimate burn = planning.Nodes[0].Burn;
+                    Debug.Log($"PlayCapture: exec_tli planned {planning.Nodes[0].DeltaV.ToString("F1", Inv)} m/s, burn {burn.BurnTime.ToString("F1", Inv)} s, " +
+                              $"lead {burn.IgnitionLead.ToString("F1", Inv)} s, finite-burn loss {burn.FiniteBurnLoss.ToString("F2", Inv)} m/s");
+                }
+
+                Debug.Log($"PlayCapture: exec_tli G selects {c.Autopilot.Selection}");
+                c.Autopilot.Engage(FlightProgramId.Execute);
+                s_programStage = 0;
+                s_lastPhase = ProgramPhase.None;
+            });
+            At(1.4, c => Debug.Log($"PlayCapture: exec_tli engaged: {c.Autopilot.Status}; ; warp to ignition={Commands(c).WarpToNextEvent()}"));
+            for (int i = 0; i < 4000; i++)
+            {
+                At(1.5 + i * 0.25, WatchExecTli);
+            }
+        }
+
+        static void WatchExecTli(Context c)
+        {
+            if (s_programStage >= 4 || !c.Universe.TryGetActiveVehicle(out IVehicleReader vehicle))
+            {
+                return;
+            }
+
+            IFlightProgramReader program = vehicle.Program;
+            TrackPhase(c, vehicle, "exec_tli");
+            if (s_programStage == 0 || s_programStage == 2)
+            {
+                if (program.Outcome == ProgramOutcome.None)
+                {
+                    return;
+                }
+
+                string leg = s_programStage == 0 ? "TLI" : "MCC";
+                ProgramReport report = program.Report;
+                c.Warp.SetRate(1);
+                Capture(c, s_programStage == 0 ? "02_tli_done" : "04_mcc_done");
+                Debug.Log($"PlayCapture: exec_tli {leg} {program.Outcome} at t={c.Universe.Time.ToString("F1", Inv)}: remaining {report.Value1.ToString("F3", Inv)} m/s, " +
+                          $"residual {(report.Value2 * 1000).ToString("F1", Inv)} mm/s (P {report.Residual.X.ToString("F4", Inv)} N {report.Residual.Y.ToString("F4", Inv)} " +
+                          $"R {report.Residual.Z.ToString("F4", Inv)}); {c.Container.Resolve<Spatium.Gameplay.Hud.IFlightHudModel>().Program}");
+                s_programStage++;
+                return;
+            }
+
+            if (s_programStage == 1 || s_programStage == 3)
+            {
+                // The path's periselene after the burn (the flown node left the plan).
+                ParkingOrbitStart.Evaluate(c.Container, AddProbeNode(c), c.Universe.Time + 60.0, 0.0, out double periselene, out double perigee, out _);
+                Commands(c).DeleteNode(s_midcourseNode);
+                s_midcourseNode = 0;
+                string leg = s_programStage == 1 ? "post-TLI" : "post-MCC";
+                Debug.Log($"PlayCapture: exec_tli {leg} periselene {(periselene / 1000).ToString("F1", Inv)} km, return perigee {(perigee / 1000).ToString("F1", Inv)} km");
+                if (s_programStage == 3)
+                {
+                    s_programStage = 4;
+                    return;
+                }
+
+                // Plan the mid-course correction 6 h on: prograde Δv by secant onto a 110 km periselene.
+                PlanEditResult added = Commands(c).AddNode(c.Universe.Time + MidcourseAfter);
+                s_midcourseNode = added.NodeId;
+                double time = added.Time, x0 = 0.0, x1 = 0.5;
+                ParkingOrbitStart.Evaluate(c.Container, s_midcourseNode, time, x0, out double f0, out _, out _);
+                ParkingOrbitStart.Evaluate(c.Container, s_midcourseNode, time, x1, out double f1, out _, out _);
+                f0 -= MidcoursePeriselene;
+                f1 -= MidcoursePeriselene;
+                for (int i = 0; i < 20 && Math.Abs(f1) > 200.0 && Math.Abs(f1 - f0) > 1e-9; i++)
+                {
+                    double x2 = x1 - f1 * (x1 - x0) / (f1 - f0);
+                    x0 = x1;
+                    f0 = f1;
+                    x1 = Math.Max(-60.0, Math.Min(60.0, x2));
+                    ParkingOrbitStart.Evaluate(c.Container, s_midcourseNode, time, x1, out f1, out _, out _);
+                    f1 -= MidcoursePeriselene;
+                }
+
+                Commands(c).EndDrag();
+                Debug.Log($"PlayCapture: exec_tli MCC planned {x1.ToString("F2", Inv)} m/s prograde at +{(time - c.Universe.Time) / 3600:F1} h -> periselene " +
+                          $"{((f1 + MidcoursePeriselene) / 1000).ToString("F1", Inv)} km; G selects {c.Autopilot.Selection}");
+                c.Autopilot.Engage(FlightProgramId.Execute);
+                s_lastPhase = ProgramPhase.None;
+                s_stagePressed = false;
+                s_programStage = 2;
+                s_midcourseNode = 0;
+                return;
+            }
+        }
+
+        /// <summary>A throwaway node a minute on (Evaluate reads the path through a node with no Δv); deleted by the caller.</summary>
+        static int AddProbeNode(Context c)
+        {
+            s_midcourseNode = Commands(c).AddNode(c.Universe.Time + 60.0).NodeId;
+            return s_midcourseNode;
+        }
+
+        /// <summary>
+        /// Logs the running program's phase changes and acts on them as a pilot would: warp to the ignition once EXEC waits,
+        /// Space at STAGE, physics warp ×4 through a long burn; a shot at the first burn.
+        /// </summary>
+        static void TrackPhase(Context c, IVehicleReader vehicle, string scenario)
+        {
+            ProgramStatus status = c.Autopilot.Status;
+            ProgramPhase phase = status.Phase;
+            if (phase == s_lastPhase)
+            {
+                return;
+            }
+
+            s_lastPhase = phase;
+            c.Container.Resolve<ISurfaceReadouts>().TryGet(vehicle.Id, 0.0, out SurfaceReadout surface);
+            Debug.Log($"PlayCapture: {scenario} t={c.Universe.Time.ToString("F1", Inv)} phase {phase}: {status} | warp {c.Container.Resolve<ISimulationClock>().WarpRate:F0} " +
+                      $"limit {c.Container.Resolve<IWarpLimits>().Current().Reason} radar {surface.RadarAltitude.ToString("F0", Inv)} m " +
+                      $"v_z {surface.VerticalSpeed.ToString("F1", Inv)} v_h {surface.HorizontalSpeed.ToString("F1", Inv)} m/s mass {(vehicle.Mass / 1000).ToString("F2", Inv)} t");
+            switch (phase)
+            {
+                case ProgramPhase.ExecWait:
+                    if (!c.Container.Resolve<IWarpToEvent>().IsActive)
+                    {
+                        Debug.Log($"PlayCapture: {scenario} ; warp to ignition={Commands(c).WarpToNextEvent()}");
+                    }
+
+                    break;
+                case ProgramPhase.ExecStage:
+                    if (!s_stagePressed)
+                    {
+                        s_stagePressed = true;
+                        c.Flight.RequestStage();
+                        Debug.Log($"PlayCapture: {scenario} Space pressed at STAGE");
+                    }
+
+                    break;
+                case ProgramPhase.ExecBurn:
+                    Capture(c, scenario == "exec_tli" ? (s_programStage == 0 ? "01_tli_burn" : "03_mcc_burn") : "01_deorbit_burn");
+                    c.Warp.SetRate(4);
+                    break;
+                case ProgramPhase.DescentBraking:
+                    Capture(c, "03_braking");
+                    c.Warp.SetRate(4);
+                    break;
+                case ProgramPhase.DescentApproach:
+                    Capture(c, "04_approach");
+                    break;
+                case ProgramPhase.DescentTerminal:
+                    Capture(c, "05_terminal");
+                    break;
+                case ProgramPhase.DescentLanded:
+                    Capture(c, "06_landed");
+                    break;
+            }
+        }
+
+        static void Descent(List<Step> steps)
+        {
+            void At(double t, Action<Context> action) => steps.Add(new Step { At = t, Do = action });
+
+            steps.Add(new Step { At = 0.1, Do = c => FlyRequest(c, LunarOrbitStart.Request(c.Container)) });
+            At(0.6, c =>
+            {
+                c.Camera.SetOrbit(150f, 12f, 120f);
+                c.Flight.SetThrottle(0);
+                s_programStage = 0;
+                s_lastPhase = ProgramPhase.None;
+                s_stagePressed = false;
+                Debug.Log($"PlayCapture: descent G selects {c.Autopilot.Selection}; DESCENT now: " +
+                          $"{c.Container.Resolve<IFlightComputer>().Availability(c.Universe.ActiveVehicleId, FlightProgramId.Descent)}");
+            });
+            At(1.0, c =>
+            {
+                c.Autopilot.Engage(FlightProgramId.Execute);
+                Capture(c, "00_lunar_orbit");
+            });
+            for (int i = 0; i < 6000; i++)
+            {
+                At(1.2 + i * 0.1, WatchDescent);
+            }
+        }
+
+        static void WatchDescent(Context c)
+        {
+            if (s_programStage >= 2 || !c.Universe.TryGetActiveVehicle(out IVehicleReader vehicle))
+            {
+                return;
+            }
+
+            IFlightProgramReader program = vehicle.Program;
+            TrackPhase(c, vehicle, "descent");
+            if (program.Outcome == ProgramOutcome.None)
+            {
+                return;
+            }
+
+            ProgramReport report = program.Report;
+            if (s_programStage == 0)
+            {
+                c.Warp.SetRate(1);
+                Capture(c, "02_deorbit_done");
+                Spatium.Core.Bodies.CelestialBodyDefinition moon = c.Container.Resolve<Spatium.Core.Bodies.IBodyCatalog>().Get(LunarOrbitStart.Moon);
+                double periselene = Periapsis(vehicle, moon.GravitationalParameter) - moon.Radius;
+                Debug.Log($"PlayCapture: descent deorbit {program.Outcome}: residual {(report.Value2 * 1000).ToString("F1", Inv)} mm/s, periselene " +
+                          $"{(periselene / 1000).ToString("F2", Inv)} km; G selects {c.Autopilot.Selection}; DESCENT " +
+                          $"{c.Container.Resolve<IFlightComputer>().Availability(vehicle.Id, FlightProgramId.Descent)}");
+                c.Autopilot.Engage(FlightProgramId.Descent);
+                s_lastPhase = ProgramPhase.None;
+                s_programStage = 1;
+                // Warp toward PDI: DESCENT's own warp schedule stops the rails jump where it starts flying its hold.
+                c.Warp.SetRate(1000);
+                return;
+            }
+
+            c.Warp.SetRate(1);
+            bool touched = c.Container.Resolve<ITouchdownReader>().TryGetLastTouchdown(vehicle.Id, out TouchdownReport touchdown);
+            Debug.Log($"PlayCapture: descent {program.Outcome} at t={c.Universe.Time.ToString("F1", Inv)}: {report.Value2.ToString("F1", Inv)} m from the site, " +
+                      $"Δv from PDI {report.Value1.ToString("F1", Inv)} m/s; HUD: {c.Container.Resolve<Spatium.Gameplay.Hud.IFlightHudModel>().Program}");
+            if (touched)
+            {
+                Debug.Log($"PlayCapture: descent touchdown {touchdown.Outcome}: sink {touchdown.SinkRate.ToString("F2", Inv)} m/s, horizontal " +
+                          $"{touchdown.HorizontalSpeed.ToString("F2", Inv)} m/s, tilt {(touchdown.Tilt * 180 / Math.PI).ToString("F2", Inv)} deg, slope " +
+                          $"{(touchdown.Slope * 180 / Math.PI).ToString("F2", Inv)} deg, settled tilt {(touchdown.SettledTilt * 180 / Math.PI).ToString("F2", Inv)} deg, " +
+                          $"exceeded {touchdown.Exceeded}; mass {(vehicle.Mass / 1000).ToString("F2", Inv)} t");
+            }
+
+            var site = c.Container.Resolve<ILandingSiteReadouts>();
+            Debug.Log($"PlayCapture: descent Sun {(site.SunElevation(LunarOrbitStart.Moon, LunarOrbitStart.SiteLatitude, LunarOrbitStart.SiteLongitude, c.Universe.Time) * 180 / Math.PI).ToString("F1", Inv)} deg over the site");
+            s_programStage = 2;
+        }
+
+        static double Periapsis(IVehicleReader vehicle, double mu)
+        {
+            double r = vehicle.State.Position.Magnitude;
+            double a = 1.0 / (2.0 / r - vehicle.State.Velocity.SqrMagnitude / mu);
+            double h = Spatium.Core.Math.Vector3d.Cross(vehicle.State.Position, vehicle.State.Velocity).Magnitude;
+            return a * (1 - Math.Sqrt(Math.Max(0, 1 - h * h / (mu * a))));
+        }
+    }
+}

@@ -426,7 +426,9 @@ the 15° braking arc. BRAKING flies the steadiest arrival (least |ȧ|·t/|a|) on
 needs 0.90 throttle. APPROACH takes the shorter of the range and height estimates. TERMINAL and gates as above. Note: the
 control law is a = 6ZEM/t² − 2ZEV/t; "a_cmd − g" counts g twice. LongRun, LOLA site, one 150 m redesignation: Landed 27.5 m
 from the site, sink 1.00, drift 0.00 m/s, saturated 0 %, 2.98 t left. **Δv from PDI 2,158 m/s, over 2,000:** braking 1,847
-(climbs 4 km, throttle falls 0.90→0.55), approach + terminal 311.
+(climbs 4 km, throttle falls 0.90→0.55), approach + terminal 311. Tried and dropped: braking-throttle floor (climbs 26
+km, unreachable) and a least-Δv or shortest-feasible arrival (2,155; the linear-a profile is the limit, not t_go). Lit:
+the mission's epoch puts the Sun at 11° over the site at touchdown.
 
 ---
 
@@ -567,8 +569,8 @@ Rec.:
 - If a player part breaks rule (1), Contact declares `MaxStep` = 0.5/ω_max and the coordinator respects it (rules §11.2).
 
 **Warp near terrain:**
-- Off rails within 5 km of the terrain, or with any leg loaded: physics warp ≤ ×4 (as built). Use ×1 below 500 m in
-  the descent program.
+- Off rails within 5 km of the terrain, or with any leg loaded: physics warp ≤ ×4 (as built). ×1 below 500 m radar
+  in DESCENT (as built: `DescentWarpCeiling`, an `IWarpCeiling` on `WarpLimits`).
 - Landed and held → rails at any rate (the hold is exact).
 - Powered descent at ×4 takes 4 steps of 0.02 s per frame. That is fine: the guidance is per step.
 

@@ -44,7 +44,13 @@ namespace Spatium.EditorTools.Dev
         /// The stock LV-9 blueprint without its lower stages: every stage before the first that ignites the vacuum engine is
         /// dropped, together with the parts those stages hold and everything hanging below them.
         /// </summary>
-        public static VehicleBlueprint UpperStack(VehicleBlueprint full)
+        public static VehicleBlueprint UpperStack(VehicleBlueprint full) => Trimmed(full, "engine_vacuum", UpperStackSuffix);
+
+        /// <summary>
+        /// <paramref name="full"/> without the stages before the first that holds a <paramref name="partId"/> part: those stages'
+        /// parts and everything hanging below them dropped, the blueprint named with <paramref name="suffix"/>.
+        /// </summary>
+        public static VehicleBlueprint Trimmed(VehicleBlueprint full, string partId, string suffix)
         {
             var byId = new Dictionary<int, PartPlacement>();
             foreach (PartPlacement part in full.Parts)
@@ -57,7 +63,7 @@ namespace Spatium.EditorTools.Dev
             {
                 foreach (int id in full.Stages[i].PartInstanceIds)
                 {
-                    if (byId.TryGetValue(id, out PartPlacement part) && part.PartId == "engine_vacuum")
+                    if (byId.TryGetValue(id, out PartPlacement part) && part.PartId == partId)
                     {
                         first = i;
                     }
@@ -88,7 +94,7 @@ namespace Spatium.EditorTools.Dev
                 stages.Add(full.Stages[i]);
             }
 
-            return new VehicleBlueprint(full.Name + UpperStackSuffix, parts, stages);
+            return new VehicleBlueprint(full.Name + suffix, parts, stages);
         }
 
         static bool Below(PartPlacement part, HashSet<int> dropped, Dictionary<int, PartPlacement> byId)
@@ -246,7 +252,7 @@ namespace Spatium.EditorTools.Dev
         static double Clamp(double value, double limit) => System.Math.Max(-limit, System.Math.Min(limit, value));
 
         /// <summary>Sets the node and reads Core's encounter: periselene altitude and return perigee altitude (NaN when none).</summary>
-        static void Evaluate(IObjectResolver container, int nodeId, double time, double dv, out double periselene, out double perigee, out double soiEntry)
+        public static void Evaluate(IObjectResolver container, int nodeId, double time, double dv, out double periselene, out double perigee, out double soiEntry)
         {
             var commands = container.Resolve<IPlanningCommands>();
             commands.MoveNode(nodeId, time);
