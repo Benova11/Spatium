@@ -134,6 +134,35 @@ namespace Spatium.Tests.EditMode.Gameplay.Planning
         }
 
         [Test]
+        public void Anchors_read_off_the_plan_match_Core_anchoring_node_for_node()
+        {
+            // Three burns, the later ones on the patches the earlier ones leave (each node ends its patch: the boundary case).
+            int[] ids =
+            {
+                _rig.Editor.Add(_vehicle.Id, T0 + 600.0).NodeId,
+                _rig.Editor.Add(_vehicle.Id, T0 + 3000.0).NodeId,
+                _rig.Editor.Add(_vehicle.Id, T0 + 3000.5).NodeId,
+            };
+            _rig.Editor.SetComponents(_vehicle.Id, ids[0], 300.0, 20.0, -10.0);
+            _rig.Editor.SetComponents(_vehicle.Id, ids[1], -50.0, 0.0, 30.0);
+            _rig.Editor.SetComponents(_vehicle.Id, ids[2], 5.0, 5.0, 0.0);
+            _model.Present(Frame);
+
+            FlightPlan plan = _rig.Reader.PlanOf(_vehicle.Id);
+            Assert.That(_model.Nodes.Count, Is.EqualTo(3));
+            for (int i = 0; i < 3; i++)
+            {
+                PlanningNodeReadout node = _model.Nodes[i];
+                Assert.That(_rig.Anchoring.TryAnchor(_vehicle.Id, plan, node.Time, PredictionPrecision.Fine, out ManoeuvreAnchor core), Is.True);
+                Assert.That(node.HasAnchor, Is.True, $"node {i + 1}");
+                Assert.That(node.Anchor.Body, Is.EqualTo(core.Body));
+                Assert.That(node.Anchor.PatchIndex, Is.EqualTo(core.PatchIndex), $"node {i + 1} patch");
+                Assert.That(Vector3d.Distance(node.Anchor.State.Position, core.State.Position), Is.LessThan(1e-3), $"node {i + 1} position, m");
+                Assert.That(Vector3d.Distance(node.Anchor.State.Velocity, core.State.Velocity), Is.LessThan(1e-6), $"node {i + 1} velocity, m/s");
+            }
+        }
+
+        [Test]
         public void Remaining_delta_v_counts_only_what_was_sensed_since_the_nodes_ignition()
         {
             // 100 m/s prograde at +600 s; the fake burn's ignition lead is 50 s, so ignition comes at +550 s.

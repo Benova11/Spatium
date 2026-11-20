@@ -125,7 +125,14 @@ namespace Spatium.Gameplay.Map
             line.SetPositions(points);
             line.loop = closed;
             line.widthMultiplier = width;
-            _patterns ??= new[] { null, _longDash, _shortDash, _dots };
+            if (_patterns == null)
+            {
+                _patterns = new Texture2D[4];
+                _patterns[(int)MapLinePattern.LongDash] = _longDash;
+                _patterns[(int)MapLinePattern.ShortDash] = _shortDash;
+                _patterns[(int)MapLinePattern.Dotted] = _dots;
+            }
+
             Texture2D texture = (uint)pattern < (uint)_patterns.Length ? _patterns[(int)pattern] : null;
 
             bool patterned = texture != null && _patternLineMaterial != null;

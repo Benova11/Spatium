@@ -51,7 +51,7 @@ namespace Spatium.Gameplay.Bodies
 
         public UniTask LoadAsync(BodyId body, CancellationToken cancellationToken)
         {
-            if (body.IsNone)
+            if (body.IsNone || _disposed)
             {
                 return UniTask.CompletedTask;
             }
