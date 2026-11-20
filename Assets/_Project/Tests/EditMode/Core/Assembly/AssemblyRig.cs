@@ -32,7 +32,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Propellant = new PropellantSource(Catalog, Topology);
             Stack = new StageStack(new Spatium.Core.Simulation.UniverseState(), Catalog, Topology);
             Hold = new SurfaceHold(new BodyFrames(Bodies), Mass);
-            Structure = new RigidStructuralModel(Catalog, Mass, Mass, Topology, Hold, Modules, Extents);
+            Structure = new RigidStructuralModel(Catalog, Mass, Mass, Topology, Hold, new VehicleSupport(Modules, Extents));
             FlightConditions = new ReferenceFlightConditions();
             AerodynamicsPhase = new AerodynamicsPhase(Catalog, Mass, new StackShadowing(Catalog), FlightConditions);
 

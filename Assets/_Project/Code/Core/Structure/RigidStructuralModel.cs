@@ -14,9 +14,8 @@ namespace Spatium.Core.Structure
     /// torque about O (<see cref="ForceAccumulator"/>). An element at ρ accelerates by a + α × ρ + ω × (ω × ρ). A held vehicle
     /// (<see cref="IVehicleHold"/>: clamped on the pad, landed) does not accelerate with gravity: a = −g (the support's
     /// proper acceleration), α = 0, and the support reaction R = M·a − F, with the moment Jα + ω × Jω − τ, is an external
-    /// load on the <i>support parts</i> — the parts whose launch clamp holds (<see cref="IVehicleModuleQuery.IsClamping"/>),
-    /// else the parts within <see cref="SupportTolerance"/> of the vehicle's lowest point along g — shared in proportion to
-    /// their mass, R acting at each one's centre of mass (a stack standing on its bottom part carries its whole weight
+    /// load on the <i>support parts</i> (<see cref="IVehicleSupport"/>: the clamping parts, else the parts at the vehicle's
+    /// lowest point) — shared in proportion to their mass, R acting at each one's centre of mass (a stack standing on its bottom part carries its whole weight
     /// down to it; a stack lying on its side is supported along its length).</para>
     /// <para><b>Cut.</b> For the sub-tree S on the child side of a connection, with the connection point c (ρ_c) from
     /// <see cref="ConnectionGeometry"/>: the force the parent side applies to S is F_c = Ṗ_S − F_S and the moment about c is
@@ -39,16 +38,12 @@ namespace Spatium.Core.Structure
     /// </summary>
     public sealed class RigidStructuralModel : IStructuralModel
     {
-        /// <summary>Parts whose lowest point is within this of the vehicle's lowest (along gravity) share a held vehicle's support, m.</summary>
-        public const double SupportTolerance = 0.1;
-
         readonly IPartCatalog _parts;
         readonly IMassProperties _mass;
         readonly IPartMassDistribution _distribution;
         readonly IVehicleTopology _topology;
         readonly IVehicleHold _hold;
-        readonly IVehicleModuleQuery _modules;
-        readonly IVehicleExtents _extents;
+        readonly IVehicleSupport _supportRule;
 
         // Scratch, per part: sub-tree mass, first moment and inertia about O; external force and moment about O; support share.
         double[] _m = new double[16];
@@ -57,6 +52,7 @@ namespace Spatium.Core.Structure
         Vector3d[] _f = new Vector3d[16];
         Vector3d[] _n = new Vector3d[16];
         double[] _support = new double[16];
+        bool[] _supported = new bool[16];
         ConnectionLoad[] _loads = new ConnectionLoad[16];
 
         public RigidStructuralModel(
@@ -65,16 +61,14 @@ namespace Spatium.Core.Structure
             IPartMassDistribution distribution,
             IVehicleTopology topology,
             IVehicleHold hold,
-            IVehicleModuleQuery modules,
-            IVehicleExtents extents)
+            IVehicleSupport support)
         {
             _parts = parts;
             _mass = mass;
             _distribution = distribution;
             _topology = topology;
             _hold = hold;
-            _modules = modules;
-            _extents = extents;
+            _supportRule = support;
         }
 
         public void Evaluate(VehicleState vehicle, in StepContext context, StructuralLoads into)
@@ -138,7 +132,7 @@ namespace Spatium.Core.Structure
                 Vector3d gravity = toVehicle.Rotate(vehicle.Forces.GravityAcceleration);
                 a = -gravity;
                 alpha = Vector3d.Zero;
-                Support(vehicle, n, gravity, a * whole.Mass - force, gyroscopic - torque, root);
+                Support(vehicle, n, a * whole.Mass - force, gyroscopic - torque, root);
             }
             else
             {
@@ -246,24 +240,14 @@ namespace Spatium.Core.Structure
         /// the support parts, shared by mass: each share acts at the part's centre of mass, and the moment those forces do
         /// not supply is shared as a couple.
         /// </summary>
-        void Support(VehicleState vehicle, int n, Vector3d gravity, Vector3d reaction, Vector3d moment, int root)
+        void Support(VehicleState vehicle, int n, Vector3d reaction, Vector3d moment, int root)
         {
+            _supportRule.MarkSupported(vehicle, _supported);
             double total = 0;
             for (int i = 0; i < n; i++)
             {
-                _support[i] = _modules.IsClamping(vehicle.Parts[i]) ? _m[i] : 0;
+                _support[i] = _supported[i] ? _m[i] : 0;
                 total += _support[i];
-            }
-
-            if (!(total > 0) && gravity.SqrMagnitude > 0)
-            {
-                Vector3d up = -gravity.Normalized;
-                double lowest = _extents.LowestPoint(vehicle.Parts, up);
-                for (int i = 0; i < n; i++)
-                {
-                    _support[i] = _extents.LowestPoint(vehicle.Parts[i], up) <= lowest + SupportTolerance ? _m[i] : 0;
-                    total += _support[i];
-                }
             }
 
             if (!(total > 0))
@@ -314,6 +298,7 @@ namespace Spatium.Core.Structure
             Array.Resize(ref _f, size);
             Array.Resize(ref _n, size);
             Array.Resize(ref _support, size);
+            Array.Resize(ref _supported, size);
             Array.Resize(ref _loads, size);
         }
     }
