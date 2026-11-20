@@ -108,6 +108,7 @@ namespace Spatium.EditorTools.Setup
             var scope = new GameObject("AssemblyLifetimeScope").AddComponent<AssemblyLifetimeScope>();
             ContentUtil.Write(scope,
                 ("_partLibrary", AssetDatabase.LoadAssetAtPath<PartLibraryAsset>(VehicleContentBuilder.PartLibraryPath)),
+                ("_universe", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Bodies.UniverseAsset>(UniverseContentBuilder.UniversePath)),
                 ("_hallSettings", hall), ("_cameraSettings", cameraSettings), ("_presentation", presentation), ("_interaction", interaction),
                 ("_camera", cameraView), ("_hall", hallView), ("_designRoot", designRoot));
 

@@ -3,6 +3,7 @@ using Spatium.App.Installers;
 using Spatium.App.Storage;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Assembly;
+using Spatium.Gameplay.Bodies;
 using Spatium.Gameplay.Cameras;
 using Spatium.Gameplay.Session;
 using Spatium.Gameplay.Vehicles;
@@ -26,6 +27,7 @@ namespace Spatium.App
     {
         [Header("Data")]
         [SerializeField] PartLibraryAsset _partLibrary;
+        [SerializeField] UniverseAsset _universe;
         [SerializeField] AssemblyHallSettings _hallSettings;
         [SerializeField] AssemblyCameraSettings _cameraSettings;
         [SerializeField] AssemblyPresentationSettings _presentation;
@@ -45,8 +47,7 @@ namespace Spatium.App
             builder.RegisterInstance(_cameraSettings);
             builder.RegisterInstance(_presentation);
             builder.RegisterInstance(_interaction);
-            builder.Register<IPartCatalog>(_ => VehicleDefinitionMapper.ToCatalog(_partLibrary), Lifetime.Scoped);
-            AssemblyModelInstaller.Register(builder, _hallSettings);
+            AssemblyModelInstaller.Register(builder, _partLibrary, _universe, _hallSettings);
             builder.Register<ICraftStorage>(
                 resolver => new FileCraftStorage(new FileTextStore(resolver.Resolve<IStoragePaths>().CraftDirectory, FileCraftStorage.Extension)),
                 Lifetime.Scoped);
@@ -61,7 +62,7 @@ namespace Spatium.App
 
         void RequireReferences()
         {
-            if (_partLibrary == null || _hallSettings == null || _cameraSettings == null || _presentation == null || _interaction == null
+            if (_partLibrary == null || _universe == null || _hallSettings == null || _cameraSettings == null || _presentation == null || _interaction == null
                 || _camera == null || _hall == null || _designRoot == null)
             {
                 throw new InvalidOperationException($"{nameof(AssemblyLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");

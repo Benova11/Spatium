@@ -97,12 +97,6 @@ namespace Spatium.EditorTools.Dev
                 ? Spatium.Services.Runtime.StartScreen.Assembly
                 : Spatium.Services.Runtime.StartScreen.Sandbox);
             VContainer.Unity.LifetimeScope.Enqueue(builder => builder.RegisterInstance<Spatium.Services.Runtime.IStartupOptions>(start));
-            if (scenario == "assembly_empty")
-            {
-                // TEMPORARY until T1's Core implementations land.
-                VContainer.Unity.LifetimeScope.Enqueue(builder => builder.RegisterInstance<Spatium.Gameplay.Assembly.IAssemblyModel>(new HallOnlyModelStub()));
-            }
-
             if (scenario == "hud_atmosphere")
             {
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>

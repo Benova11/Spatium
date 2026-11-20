@@ -117,17 +117,17 @@ namespace Spatium.EditorTools.Dev
                     Shot("02_hall_inside_to_door");
                     Then(() => { Camera().SetFocusHeight(45f); Camera().SetOrbit(140f, 32f, 190f); });
                     Shot("03_hall_wide");
-                    Then(() => { Camera().SetFocusHeight(40f); Camera().SetOrbit(250f, -12f, 22f); });
-                    Shot("04_hall_up_the_gantry");
+                    Then(() => { Camera().SetFocusHeight(100f); Camera().SetOrbit(300f, -55f, 45f); });
+                    Shot("04_hall_roof_and_crane");
                     break;
 
                 case "assembly_lv1":
                     OpenLv1Copy();
                     Shot("01_lv1_full");
-                    Then(() => { Camera().SetFocusHeight(3.5f); Camera().SetOrbit(30f, -6f, 15f); });
+                    Then(() => { Camera().SetFocusHeight(4.5f); Camera().SetOrbit(30f, 14f, 12f); });
                     Shot("02_engine_cluster");
                     Then(() => Commands().BeginPlace("tank_3m7_l8"));
-                    Then(SnapToFirstCompatibleNode);
+                    Then(() => SnapToFirstCompatibleNode(NodeKind.Other));
                     Shot("03_tank_ghost_at_node");
                     Then(() => { Commands().CancelHeld(); Commands().ToggleNodesOverlay(); Camera().ResetView(); });
                     Shot("04_free_nodes_overlay");
@@ -149,28 +149,28 @@ namespace Spatium.EditorTools.Dev
                     Shot("04_tank_ghost_under_interstage");
                     Then(() => Commands().PlaceHeld());
                     Then(() => Commands().LiftPart(6), 4);
-                    Then(() => Commands().SnapHeldTo(LastCreated(), "stack_bottom"));
+                    Then(() => { Commands().SnapHeldTo(LastCreated(), "stack_bottom"); LogTarget("re-attach under the new tank " + LastCreated()); });
                     Then(() => { Commands().PlaceHeld(); Camera().ResetView(); });
                     Shot("05_tank_added");
                     Then(() => Commands().Undo());
                     Shot("06_undo");
                     Then(() => { Commands().Redo(); Camera().ResetView(); });
                     Shot("07_redo");
-                    // Symmetric placement: ×3 on a radial node when the design has one; LV-1 has none, so an engine ring refill
-                    // instead — delete one outer booster, drop an engine on its position, the ring fills (UX §4.2).
+                    // Symmetric placement on a radial node: two 8 m tanks as strap-ons (×2) — ghost, placed, then undone so the
+                    // launched vehicle is the edited LV-1.
                     Then(LogRadialNodes);
-                    Then(() => { Commands().Select(12); Commands().DeleteSelected(); });
-                    Then(() => Commands().BeginPlace("engine_booster"));
-                    Then(() => Commands().SnapHeldTo(8, "engine_3"));
-                    Then(() => Commands().PlaceHeld());
-                    Then(() => { Camera().SetFocusHeight(3.5f); Camera().SetOrbit(30f, -6f, 15f); });
-                    Shot("08_symmetry_placement");
+                    Then(() => { Commands().SymmetryNext(); Commands().BeginPlace("tank_3m7_l8"); });
+                    Then(() => SnapToFirstCompatibleNode(NodeKind.Radial));
+                    Shot("08_symmetry_x2_ghost");
+                    Then(() => { Commands().PlaceHeld(); Camera().ResetView(); });
+                    Shot("09_symmetry_x2_placed");
+                    Then(() => { Commands().Undo(); Commands().SymmetryPrevious(); Camera().ResetView(); });
                     Then(() => Leave(() => Session().Launch()));
                     Then(() => Pad().Container.Resolve<Spatium.Gameplay.Cameras.ICameraCommands>().SetOrbit(125f, 6f, 160f), 2, ArrivedOnPad);
-                    Shot("09_pad_edited_vehicle", 40);
+                    Shot("10_pad_edited_vehicle", 40);
                     Then(() => Leave(() => Pad().Container.Resolve<ISessionCommands>().RevertToAssembly()));
                     Then(() => Camera().ResetView(), 2, ArrivedInHall);
-                    Shot("10_back_in_hall");
+                    Shot("11_back_in_hall");
                     break;
 
                 default:
@@ -180,13 +180,13 @@ namespace Spatium.EditorTools.Dev
             return steps;
         }
 
-        /// <summary>Holds the ghost at the first free node the held part fits, framing it.</summary>
-        static void SnapToFirstCompatibleNode()
+        /// <summary>Holds the ghost at the first free node of <paramref name="kind"/> (any kind for Other) the held part fits, framing it.</summary>
+        static void SnapToFirstCompatibleNode(NodeKind kind)
         {
             IReadOnlyList<NodeCandidate> nodes = Interaction().Nodes;
             for (int i = 0; i < nodes.Count; i++)
             {
-                if (nodes[i].IsCompatible)
+                if (nodes[i].IsCompatible && (kind == NodeKind.Other || nodes[i].Node.Kind == kind))
                 {
                     Commands().SnapHeldTo(nodes[i].Node.InstanceId, nodes[i].Node.NodeId);
                     Camera().SetFocusHeight(nodes[i].ScenePosition.y);
@@ -212,6 +212,18 @@ namespace Spatium.EditorTools.Dev
             }
 
             Debug.Log($"PlayCapture: free radial nodes on the design: {radial}" + (radial == 0 ? " — engine ring refill on the mount instead" : string.Empty));
+        }
+
+        static void LogTarget(string what)
+        {
+            IAssemblyInteraction i = Interaction();
+            var nodes = new StringBuilder();
+            foreach (NodeCandidate n in i.Nodes)
+            {
+                nodes.Append(n.Node.InstanceId).Append(':').Append(n.Node.NodeId).Append(n.IsCompatible ? "+ " : "- ");
+            }
+
+            Debug.Log($"PlayCapture: {what}: held={i.HeldPartId}/{i.HeldInstanceId} snapped={i.IsSnapped} target={i.TargetNode} check={i.TargetCheck.Compatibility} nodes={nodes}");
         }
 
         static int LastCreated()

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Spatium.Core.Assembly;
 using Spatium.Core.Math;
+using Spatium.Core.Vehicles;
 using UnityEngine;
 
 namespace Spatium.Gameplay.Assembly
@@ -15,6 +16,7 @@ namespace Spatium.Gameplay.Assembly
         readonly IDesignLayout _layout;
         readonly IAssemblyModel _model;
         readonly IAssemblyCameraPose _camera;
+        readonly IPartCatalog _parts;
         readonly AssemblyInteractionSettings _settings;
         readonly List<NodeCandidate> _nodes = new List<NodeCandidate>();
         readonly List<SnapCandidate> _snap = new List<SnapCandidate>();
@@ -24,11 +26,12 @@ namespace Spatium.Gameplay.Assembly
         string _heldPartId;
         int _heldInstance = -1;
 
-        public NodeTargets(IDesignLayout layout, IAssemblyModel model, IAssemblyCameraPose camera, AssemblyInteractionSettings settings)
+        public NodeTargets(IDesignLayout layout, IAssemblyModel model, IAssemblyCameraPose camera, IPartCatalog parts, AssemblyInteractionSettings settings)
         {
             _layout = layout;
             _model = model;
             _camera = camera;
+            _parts = parts;
             _settings = settings;
         }
 
@@ -77,7 +80,7 @@ namespace Spatium.Gameplay.Assembly
                 {
                     var target = new AttachTarget(node.InstanceId, node.NodeId);
                     own = heldInstanceId < 0
-                        ? _model.Rules.TryFindOwnNode(design, heldPartId, target, out string found, out check) ? found : null
+                        ? OwnNodeOfNewPart(design, heldPartId, target, out check)
                         : OwnNodeOfLifted(design, geometry, heldInstanceId, target, out check);
                 }
 
@@ -123,10 +126,39 @@ namespace Spatium.Gameplay.Assembly
             rotation = _layout.ToScene(coreRotation);
         }
 
-        /// <summary>The lifted top part's first node (its parent link or a free one) that can carry the sub-assembly at <paramref name="target"/>.</summary>
+        /// <summary>
+        /// A catalogue part's node for <paramref name="target"/>: the first that fits end to end (a tank's top under a tank's
+        /// bottom), else the first that fits on the node's plane (a fairing round an adapter), else none with Core's reason.
+        /// </summary>
+        string OwnNodeOfNewPart(VehicleDesign design, string partId, AttachTarget target, out AttachCheck check)
+        {
+            if (!_model.Rules.TryFindOwnNode(design, partId, target, out string first, out check) || !_parts.TryGet(partId, out PartDefinition definition))
+            {
+                return null;
+            }
+
+            for (int i = 0; i < definition.AttachNodes.Count; i++)
+            {
+                AttachCheck candidate = _model.Rules.CheckPart(design, partId, definition.AttachNodes[i].Id, target);
+                if (candidate.IsOk && candidate.Facing == NodeFacing.Opposed)
+                {
+                    check = candidate;
+                    return definition.AttachNodes[i].Id;
+                }
+            }
+
+            return first;
+        }
+
+        /// <summary>
+        /// The lifted top part's node (its parent link or a free one) that carries the sub-assembly at <paramref name="target"/>,
+        /// end to end first, as for a new part.
+        /// </summary>
         string OwnNodeOfLifted(VehicleDesign design, DesignGeometry geometry, int top, AttachTarget target, out AttachCheck check)
         {
             check = default;
+            string fallback = null;
+            AttachCheck fallbackCheck = default;
             bool first = true;
             for (int i = 0; i < geometry.Nodes.Count; i++)
             {
@@ -137,20 +169,31 @@ namespace Spatium.Gameplay.Assembly
                 }
 
                 AttachCheck candidate = _model.Rules.CheckSubAssembly(design, top, own.NodeId, target);
-                if (candidate.IsOk)
+                if (candidate.IsOk && candidate.Facing == NodeFacing.Opposed)
                 {
                     check = candidate;
                     return own.NodeId;
                 }
 
-                if (first)
+                if (candidate.IsOk && fallback == null)
+                {
+                    fallback = own.NodeId;
+                    fallbackCheck = candidate;
+                }
+                else if (first)
                 {
                     check = candidate;
-                    first = false;
                 }
+
+                first = false;
             }
 
-            return null;
+            if (fallback != null)
+            {
+                check = fallbackCheck;
+            }
+
+            return fallback;
         }
     }
 }

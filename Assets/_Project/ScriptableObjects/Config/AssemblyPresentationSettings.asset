@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 53ea3a1bf3c34432fb1604eaa40f70fb, type: 3}
   m_Name: AssemblyPresentationSettings
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Assembly.AssemblyPresentationSettings
-  _hoverTint: {r: 16.199999, g: 16.56, b: 17.1, a: 18}
-  _selectedTint: {r: 21.42, g: 45.66, b: 48.719997, a: 60}
-  _siblingTint: {r: 8.568, g: 18.264, b: 19.487999, a: 24}
-  _looseTint: {r: 26.699999, g: 19.53, b: 6.9300003, a: 30}
+  _hoverTint: {r: 7.2, g: 7.36, b: 7.6, a: 8}
+  _selectedTint: {r: 10.71, g: 22.83, b: 24.359999, a: 30}
+  _siblingTint: {r: 4.284, g: 9.132, b: 9.7439995, a: 12}
+  _looseTint: {r: 13.349999, g: 9.765, b: 3.4650002, a: 15}
   _ghostMaterial: {fileID: 2100000, guid: f6db51615accc43658acebbe34a6a25f, type: 2}
   _ghostIncompatibleMaterial: {fileID: 2100000, guid: a46806e26de7f4049ba72c4d77c47180, type: 2}
   _nodeMarkerMesh: {fileID: 4300000, guid: 6330b8815e6a144fba2b4eed2de09c2f, type: 2}

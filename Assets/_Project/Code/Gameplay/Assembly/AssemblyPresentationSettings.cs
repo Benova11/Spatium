@@ -11,10 +11,10 @@ namespace Spatium.Gameplay.Assembly
     public sealed class AssemblyPresentationSettings : ScriptableObject
     {
         [Header("Highlight (emissive tint, nits)")]
-        [SerializeField, ColorUsage(false, true)] Color _hoverTint = new Color(0.9f, 0.92f, 0.95f) * 18f;
-        [SerializeField, ColorUsage(false, true)] Color _selectedTint = new Color(0.357f, 0.761f, 0.812f) * 60f;
-        [SerializeField, ColorUsage(false, true)] Color _siblingTint = new Color(0.357f, 0.761f, 0.812f) * 24f;
-        [SerializeField, ColorUsage(false, true)] Color _looseTint = new Color(0.89f, 0.651f, 0.231f) * 30f;
+        [SerializeField, ColorUsage(false, true)] Color _hoverTint = new Color(0.9f, 0.92f, 0.95f) * 8f;
+        [SerializeField, ColorUsage(false, true)] Color _selectedTint = new Color(0.357f, 0.761f, 0.812f) * 30f;
+        [SerializeField, ColorUsage(false, true)] Color _siblingTint = new Color(0.357f, 0.761f, 0.812f) * 12f;
+        [SerializeField, ColorUsage(false, true)] Color _looseTint = new Color(0.89f, 0.651f, 0.231f) * 15f;
 
         [Header("Ghost")]
         [SerializeField] Material _ghostMaterial;
