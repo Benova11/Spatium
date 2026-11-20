@@ -34,12 +34,18 @@ namespace Spatium.Core.Planning
         public double TimeToIgnition { get; }
 
         /// <summary>
-        /// The remaining Δv as an inertial vector, m/s (the ADI manoeuvre marker: the target velocity less the current one, so it
-        /// drifts when the burn is off): the node's vector before ignition.
+        /// The remaining Δv as an inertial vector, m/s (the ADI manoeuvre marker): Δv_go across the held node vector û plus
+        /// <see cref="RemainingMagnitude"/> along it — so it drifts when the burn is off-axis; under an energy cut-off its direction is
+        /// the held node vector. The node's vector before ignition.
         /// </summary>
         public Vector3d Remaining { get; }
 
-        /// <summary>The remaining Δv along the burn (the cut-off measure), m/s: the <c>rem</c> read-out.</summary>
+        /// <summary>
+        /// The remaining Δv along the burn, m/s: the <c>rem</c> read-out. On Δv_go: (Δv_node − (sensed − sensed at ignition))·û; on an
+        /// energy cut-off (burns of 100 m/s and more, mostly along-track): the energy-equivalent Δv to go (ε_target − ε)/|v| — it
+        /// reaches 0 at the planned post-node energy, where the sensed |Δv| has passed the node's by the gravity loss. Negative past
+        /// the target.
+        /// </summary>
         public double RemainingMagnitude { get; }
 
         /// <summary>Time left at the current thrust, s (NaN without thrust).</summary>

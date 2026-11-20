@@ -30,6 +30,9 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>The brief's mid-course correction budget for the fixed-vector TLI (§B table: 15 m/s; §C: 30 m/s for the leg).</summary>
         const double CorrectionBudget = 30.0;
 
+        /// <summary>The periselene the MCC aims at (the free return's 110 km, brief §C), m.</summary>
+        const double MccPeriselene = 110e3;
+
         [SetUp]
         public void OnlyWhenRequested() => LongRunGate.RequireRequest();
 
@@ -75,28 +78,54 @@ namespace Spatium.Tests.EditMode.Sim
             }, (int)((NodeDelay + 1200) / sim.Settings.FixedStep));
             long ms = watch.ElapsedMilliseconds;
 
-            FlightProgramState done = vehicle.Program;
+            ProgramOutcome tliOutcome = vehicle.Program.Outcome;
+            ProgramReport tliReport = vehicle.Program.Report;
             double flownDeltaV = (vehicle.SensedDeltaV - sensedAtIgnition).Magnitude;
             double loss = flownDeltaV - TliDeltaV;
             EncounterReadout flown = Encounter(sim, vehicle.ReferenceBody, vehicle.State, sim.Universe.Time, null);
             double omegaShift = Periapsis(vehicle.State, mu) - Periapsis(impulsive, mu);
-            double correction = Correction(sim, vehicle.State, sim.Universe.Time, planned, out EncounterReadout corrected);
+            // The mid-course correction (addendum: post-MCC acceptance): solved at +1 d for a 110 km periselene at the planned
+            // arrival, put in the plan, and flown by EXEC after a rails coast.
+            double mccTime = sim.Universe.Time + 86400.0;
+            double correction = Correction(sim, vehicle.State, sim.Universe.Time, mccTime, MccPeriselene, planned.PeriapsisTime, out double[] mcc,
+                out EncounterReadout corrected);
+            int mccNode = sim.PlanEditor.Add(vehicle.Id, mccTime).NodeId;
+            sim.PlanEditor.SetComponents(vehicle.Id, mccNode, mcc[0], 0, mcc[1]);
+            sim.Inputs.TryRead(vehicle.Id, out ControlInput coasting);
+            sim.Inputs.Write(vehicle.Id, coasting.Commanded(0, AttitudeMode.StabilityAssist, Vector3d.Zero));
+            sim.Clock.RequestWarpRate(10000);
+            for (int frame = 0; frame < 200000 && sim.Clock.WarpRate > 1 || frame < 2; frame++)
+            {
+                sim.Coordinator.Advance(0.1);
+            }
+
+            double arrivedAt = sim.Universe.Time;
+            sim.Clock.RequestWarpRate(1);
+            sim.Inputs.TryRead(vehicle.Id, out pilot);
+            sim.Inputs.Write(vehicle.Id, pilot.WithProgram(FlightProgramId.Execute));
+            sim.StepUntil(() => vehicle.Program.Outcome != ProgramOutcome.None
+                                 && (vehicle.Program.Report.NodeId == mccNode || vehicle.Program.Outcome != ProgramOutcome.Completed), 20000);
+            FlightProgramState mccRun = vehicle.Program;
+            EncounterReadout final = Encounter(sim, vehicle.ReferenceBody, vehicle.State, sim.Universe.Time, null);
+            TestContext.WriteLine($"MCC node {mcc[0]:F2} P, {mcc[1]:F2} R m/s at +1 d; warp stopped {mccTime - arrivedAt:F1} s before the node; " +
+                                  $"{mccRun.Outcome}, residual {mccRun.Report.Value2 * 1000:F1} mm/s; periselene after it {final.PeriapsisAltitude / 1000:F1} km");
 
             TestContext.WriteLine($"upper stack {mass / 1000:F1} t; t_b {estimate.BurnTime:F1} s, t½ {estimate.IgnitionLead:F1} s, ignition at t_n − {NodeDelay - ignition:F2} s; " +
-                                  $"{done.Outcome}, residual {done.Report.Value1:F4} m/s (energy measure), {ms} ms wall");
+                                  $"{tliOutcome}, residual {tliReport.Value1:F4} m/s (energy measure), {ms} ms wall");
             TestContext.WriteLine($"Δv flown {flownDeltaV:F1} m/s: loss {loss:F2} m/s vs Robbins {estimate.FiniteBurnLoss:F2} m/s ({(loss / estimate.FiniteBurnLoss - 1) * 100:F1} %); " +
                                   $"ω shift {omegaShift * MathD.RadiansToDegrees:F3}°");
             TestContext.WriteLine($"periselene: planned {planned.PeriapsisAltitude / 1000:F1} km at +{planned.PeriapsisTime / 3600:F2} h; flown {flown.PeriapsisAltitude / 1000:F1} km " +
                                   $"at +{flown.PeriapsisTime / 3600:F2} h; MCC at +1 d {correction:F2} m/s → {corrected.PeriapsisAltitude / 1000:F1} km at +{corrected.PeriapsisTime / 3600:F2} h");
 
-            Assert.That(done.Outcome, Is.EqualTo(ProgramOutcome.Completed));
+            Assert.That(tliOutcome, Is.EqualTo(ProgramOutcome.Completed));
             Assert.That(NodeDelay - ignition, Is.EqualTo(estimate.IgnitionLead).Within(sim.Settings.FixedStep), "t_start = t_n − t½ to one step");
-            Assert.That(System.Math.Abs(done.Report.Value1), Is.LessThanOrEqualTo(0.02), "residual ≤ 0.02 m/s (energy measure, cut-off in the step)");
+            Assert.That(System.Math.Abs(tliReport.Value1), Is.LessThanOrEqualTo(0.02), "residual ≤ 0.02 m/s (energy measure, cut-off in the step)");
             Assert.That(loss, Is.EqualTo(estimate.FiniteBurnLoss).Within(0.05 * estimate.FiniteBurnLoss), "fixed-vector loss = Robbins ± 5 %");
             Assert.That(flown.Kind, Is.AnyOf(EncounterKind.SphereOfInfluence, EncounterKind.Impact),
                 "the flown path enters the Moon's sphere (uncorrected, the ω shift alone moves periselene by ~1,000 km: brief §B error budget)");
             Assert.That(correction, Is.LessThanOrEqualTo(CorrectionBudget), "the correction fits the brief's budget");
-            Assert.That(corrected.PeriapsisAltitude, Is.EqualTo(planned.PeriapsisAltitude).Within(1000.0), "after the MCC: periselene within 1 km of the plan");
+            Assert.That(mccRun.Outcome, Is.EqualTo(ProgramOutcome.Completed), "EXEC flew the MCC");
+            Assert.That(final.PeriapsisAltitude, Is.InRange(100e3, 150e3), "post-MCC periselene 100–150 km");
         }
 
         /// <summary>The encounter with the Moon of the path from <paramref name="state"/> at <paramref name="time"/> through <paramref name="nodes"/>.</summary>
@@ -121,15 +150,15 @@ namespace Spatium.Tests.EditMode.Sim
         /// The in-plane correction (prograde, radial) at +1 d that restores the planned periselene altitude and time — Newton with
         /// finite differences; returns its magnitude, m/s.
         /// </summary>
-        static double Correction(TestSimulation sim, StateVector state, double time, EncounterReadout planned, out EncounterReadout result)
+        static double Correction(TestSimulation sim, StateVector state, double time, double at, double altitude, double arrival, out double[] components, out EncounterReadout result)
         {
-            double at = time + 86400.0;
             double[] x = { 0.0, 0.0 };
+            components = x;
             result = null;
             for (int iteration = 0; iteration < 12; iteration++)
             {
                 result = Encounter(sim, PlanarTestBodies.Earth, state, time, new[] { new ManoeuvreNode(1, at, PlanarTestBodies.Earth, x[0], 0, x[1]) });
-                double f0 = (result.PeriapsisAltitude - planned.PeriapsisAltitude) / 1000.0, f1 = (result.PeriapsisTime - planned.PeriapsisTime) / 60.0;
+                double f0 = (result.PeriapsisAltitude - altitude) / 1000.0, f1 = (result.PeriapsisTime - arrival) / 60.0;
                 if (System.Math.Abs(f0) < 0.05 && System.Math.Abs(f1) < 0.1)
                 {
                     break;
@@ -142,8 +171,8 @@ namespace Spatium.Tests.EditMode.Sim
                     shifted[j] += 0.01;
                     EncounterReadout g = Encounter(sim, PlanarTestBodies.Earth, state, time,
                         new[] { new ManoeuvreNode(1, at, PlanarTestBodies.Earth, shifted[0], 0, shifted[1]) });
-                    jacobian[0, j] = ((g.PeriapsisAltitude - planned.PeriapsisAltitude) / 1000.0 - f0) / 0.01;
-                    jacobian[1, j] = ((g.PeriapsisTime - planned.PeriapsisTime) / 60.0 - f1) / 0.01;
+                    jacobian[0, j] = ((g.PeriapsisAltitude - altitude) / 1000.0 - f0) / 0.01;
+                    jacobian[1, j] = ((g.PeriapsisTime - arrival) / 60.0 - f1) / 0.01;
                 }
 
                 double det = jacobian[0, 0] * jacobian[1, 1] - jacobian[0, 1] * jacobian[1, 0];

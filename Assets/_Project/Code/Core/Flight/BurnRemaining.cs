@@ -7,9 +7,11 @@ namespace Spatium.Core.Flight
     /// vehicle's state and sensed Δv.
     /// <list type="bullet">
     /// <item>Δv_go = Δv_node − (S − S_ignition), the inertial vector still to add (before ignition, the whole node).</item>
-    /// <item>The cut-off measure along û = unit(Δv_node): on Δv_go·û; or, for an energy cut-off, (ε_plan − ε)/(v·û) with
-    /// ε = v²/2 − μ/r — the Δv along û that would bring the osculating energy to the planned post-node energy, which recovers
-    /// the finite burn's gravity loss (the burn lands on the planned apoapsis).</item>
+    /// <item>The remaining measure along û = unit(Δv_node): on Δv_go·û; or, for an energy cut-off, the energy-equivalent Δv to go
+    /// (ε_plan − ε)/|v| (signed with v·û; ε = v²/2 − μ/r) — with an energy cut-off the sensed |Δv| passes the node's Δv some
+    /// 62 m/s before cut-off on TLI (the gravity loss it recovers), so a gauge on |Δv_node − sensed| would run past zero; this
+    /// one reaches 0 at the planned post-node energy. The cut-off itself solves the exact quadratic
+    /// (<see cref="NeededAlongNose"/>).</item>
     /// <item>The remaining vector shown on the ADI and reported as the residual: Δv_go with its along-û part replaced by that
     /// measure — so it is the measure along the burn, plus whatever was burnt across it.</item>
     /// </list>
@@ -23,8 +25,8 @@ namespace Spatium.Core.Flight
             if (memory.EnergyCutOff)
             {
                 double energy = 0.5 * velocity.SqrMagnitude - memory.GravitationalParameter / position.Magnitude;
-                double rate = Vector3d.Dot(velocity, unit);
-                return rate != 0 ? (memory.PlannedEnergy - energy) / rate : 0.0;
+                double speed = velocity.Magnitude * System.Math.Sign(Vector3d.Dot(velocity, unit));
+                return speed != 0 ? (memory.PlannedEnergy - energy) / speed : 0.0;
             }
 
             return Vector3d.Dot(ToGo(in memory, sensed), unit);
