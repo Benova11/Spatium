@@ -85,6 +85,9 @@ namespace Spatium.Core.Vehicles
         public Vector3d SensedDeltaV { get; set; }
 
         public ForceAccumulator Forces { get; } = new ForceAccumulator();
+
+        /// <summary>Where the coasting conic is anchored (derived, not saved: a load re-anchors on the first coast).</summary>
+        public CoastAnchor CoastAnchor { get; } = new CoastAnchor();
         public MassPropertiesCache MassCache { get; } = new MassPropertiesCache();
         public VehicleTopologyCache Topology { get; } = new VehicleTopologyCache();
 
