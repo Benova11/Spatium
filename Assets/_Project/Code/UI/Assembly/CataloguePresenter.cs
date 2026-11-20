@@ -13,7 +13,7 @@ namespace Spatium.UI.Assembly
     /// </summary>
     public sealed class CataloguePresenter : IFramePresenter, IDisposable
     {
-        static readonly string[] SortLabels = { "A–Z", "MASS", "SIZE" };
+        static readonly int SortCount = System.Enum.GetValues(typeof(CatalogueSort)).Length;
 
         readonly AssemblyScreenView _view;
         readonly ICatalogueModel _catalogue;
@@ -115,7 +115,7 @@ namespace Spatium.UI.Assembly
             }
 
             _list.SetFits(_catalogue.FitsSelection);
-            _list.SetSortLabel(SortLabels[(int)_catalogue.Sort]);
+            _list.SetSortLabel(AssemblyText.Sort(_catalogue.Sort));
             _list.BeginList();
             IReadOnlyList<CatalogueEntry> visible = _catalogue.Visible;
             int group = -1;
@@ -145,41 +145,8 @@ namespace Spatium.UI.Assembly
 
         void CreateCard(CatalogueEntry entry)
         {
-            string badge = entry.IsRadial ? "RADIAL" : Badge(entry);
-            string a, b;
-            switch (entry.Kind)
-            {
-                case CatalogueCardKind.Engine:
-                    _context.Format.Thrust(entry.VacuumThrust, _a);
-                    _context.Format.Isp(entry.VacuumIsp, _b);
-                    a = WithUnit(_a) + " vac";
-                    b = WithUnit(_b) + " vac";
-                    break;
-                case CatalogueCardKind.Tank:
-                    _context.Format.Mass(entry.WetMass, _a);
-                    _context.Format.Mass(entry.DryMass, _b);
-                    a = WithUnit(_a) + " wet";
-                    b = WithUnit(_b) + " dry";
-                    break;
-                case CatalogueCardKind.Decoupler:
-                    _context.Format.Mass(entry.DryMass, _a);
-                    _context.Format.Thrust(entry.AxialLimit, _b);
-                    a = WithUnit(_a);
-                    b = WithUnit(_b) + " axial";
-                    break;
-                case CatalogueCardKind.Command:
-                    _context.Format.Mass(entry.DryMass, _a);
-                    a = WithUnit(_a);
-                    b = entry.Seats + (entry.Seats == 1 ? " seat" : " seats");
-                    break;
-                default:
-                    _context.Format.Mass(entry.WetMass, _a);
-                    a = WithUnit(_a);
-                    b = string.Empty;
-                    break;
-            }
-
-            _list.CreateCard(entry.PartId, entry.Name, badge, a, b);
+            string badge = entry.IsRadial ? AssemblyText.RadialBadge : Badge(entry);
+            _list.CreateCard(entry.PartId, entry.Name, badge, _context.Text.CardFigure(entry.FirstFigure), _context.Text.CardFigure(entry.SecondFigure));
         }
 
         string Badge(CatalogueEntry entry)
@@ -224,7 +191,7 @@ namespace Spatium.UI.Assembly
             _hall.Commands.BeginPlace(partId);
         }
 
-        void OnSort() => _commands.SetSort((CatalogueSort)(((int)_catalogue.Sort + 1) % SortLabels.Length));
+        void OnSort() => _commands.SetSort((CatalogueSort)(((int)_catalogue.Sort + 1) % SortCount));
 
         void OnGroup(int group) => _commands.ToggleGroup((CatalogueGroup)group);
 

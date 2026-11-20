@@ -31,5 +31,11 @@ namespace Spatium.Meta.Crafts
 
         /// <summary><see cref="Write"/> off the main thread.</summary>
         UniTask<bool> WriteAsync(string craftId, string content, CancellationToken cancellationToken);
+
+        /// <summary>Every stored craft (id → text; null text when it cannot be read), listed and read in one job off the main thread.</summary>
+        UniTask<IReadOnlyList<KeyValuePair<string, string>>> ReadAllAsync(CancellationToken cancellationToken);
+
+        /// <summary><see cref="Delete"/> off the main thread.</summary>
+        UniTask<bool> DeleteAsync(string craftId, CancellationToken cancellationToken);
     }
 }

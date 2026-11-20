@@ -4,11 +4,12 @@ using Spatium.Core.Bodies;
 
 namespace Spatium.Gameplay.Assembly
 {
-    /// <summary>
-    /// The conditions a stage's read-outs can be given under (UX §6.1 conditions chip): Auto, the launch body's sea level, vacuum,
-    /// the Moon's surface. The one table of them; the UI words each by its <see cref="StageConditionKind"/> and body.
-    /// </summary>
-    public sealed class StageConditionChoices
+    /// <inheritdoc cref="IStageConditionChoices"/>
+    /// <remarks>
+    /// Auto, the launch body's sea level, vacuum, the Moon's surface. The one table of them; the UI words each by its
+    /// <see cref="StageConditionKind"/> and body.
+    /// </remarks>
+    public sealed class StageConditionChoices : IStageConditionChoices
     {
         /// <summary>The second body a stage can be read at (the reference mission lands on it).</summary>
         public static readonly BodyId Moon = new BodyId("moon");

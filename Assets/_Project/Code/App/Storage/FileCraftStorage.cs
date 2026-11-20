@@ -40,5 +40,9 @@ namespace Spatium.App.Storage
 
         public UniTask<bool> WriteAsync(string craftId, string content, CancellationToken cancellationToken) =>
             _files.WriteAsync(craftId, content, cancellationToken);
+
+        public UniTask<IReadOnlyList<KeyValuePair<string, string>>> ReadAllAsync(CancellationToken cancellationToken) => _files.ReadAllAsync(cancellationToken);
+
+        public UniTask<bool> DeleteAsync(string craftId, CancellationToken cancellationToken) => _files.DeleteAsync(craftId, cancellationToken);
     }
 }

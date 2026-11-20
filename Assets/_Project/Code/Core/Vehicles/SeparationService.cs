@@ -29,6 +29,7 @@ namespace Spatium.Core.Vehicles
         readonly ISimulationEventSink _events;
         readonly IVehicleHold _hold;
         readonly IVehicleSupport _support;
+        readonly IStatePointRecentring _recentring;
 
         public SeparationService(
             IPartCatalog parts,
@@ -36,7 +37,8 @@ namespace Spatium.Core.Vehicles
             IVehicleTopology topology,
             ISimulationEventSink events,
             IVehicleHold hold,
-            IVehicleSupport support)
+            IVehicleSupport support,
+            IStatePointRecentring recentring)
         {
             _parts = parts;
             _mass = mass;
@@ -44,6 +46,7 @@ namespace Spatium.Core.Vehicles
             _events = events;
             _hold = hold;
             _support = support;
+            _recentring = recentring;
         }
 
         public VehicleState Separate(UniverseState universe, VehicleState vehicle, int childPartInstanceId, double ejectionImpulse)
@@ -216,12 +219,13 @@ namespace Spatium.Core.Vehicles
             }
         }
 
+        /// <summary>The piece starts as the whole vehicle's state point, then follows its own centre of mass (v + R(ω × d)).</summary>
         void Inherit(VehicleState piece, Vector3d r, Vector3d v, Vector3d omega, Vector3d wholeCentreOfMass)
         {
-            Vector3d d = _mass.Get(piece).CentreOfMass - wholeCentreOfMass;
-            piece.Position = r + piece.Attitude.Rotate(d);
-            piece.Velocity = v + piece.Attitude.Rotate(Vector3d.Cross(omega, d));
+            piece.Position = r;
+            piece.Velocity = v;
             piece.AngularVelocity = omega;
+            _recentring.Recentre(piece, wholeCentreOfMass);
         }
 
         /// <summary>Applies an impulse (vehicle-frame vector, N·s) at a vehicle-frame point.</summary>

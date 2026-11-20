@@ -3,7 +3,8 @@ namespace Spatium.UI.Assembly
     /// <summary>
     /// The screen's multi-step actions (vehicle-assembly UX §9, §11, §12), each with its confirm sheet: unsaved changes before
     /// New / Open / Exit, cautions before Launch (blockers refuse it), overwrite and delete confirms, a custom Δv target, the
-    /// missing-parts report after opening. For the top bar, the keys, the craft browser and scripted runs.
+    /// missing-parts report after opening. For the top bar, the keys, the craft browser and scripted runs. New, Open and Exit
+    /// wait for a file operation still running before they act.
     /// </summary>
     public interface IAssemblyFlows
     {
@@ -37,7 +38,10 @@ namespace Spatium.UI.Assembly
         /// <summary>Launches: refused while a blocker stands; cautions are confirmed once.</summary>
         void Launch();
 
-        /// <summary>Asks for a custom Δv target.</summary>
+        /// <summary>Asks for a custom Δv target, pre-filled with the current target's requirement.</summary>
         void AskCustomTarget();
+
+        /// <summary>Answers the open sheet with its safe choice (Cancel, Back, OK: nothing happens); <c>Esc</c> on a sheet.</summary>
+        void Cancel();
     }
 }

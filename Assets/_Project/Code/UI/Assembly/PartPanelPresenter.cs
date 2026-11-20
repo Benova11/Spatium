@@ -7,7 +7,7 @@ namespace Spatium.UI.Assembly
     /// <summary>
     /// Drives the part panel (vehicle-assembly UX §10) for the selected part: its figures, fill sliders per resource and the
     /// thrust limiter — previewed live while dragged (the stage figures follow; nothing is committed), one undo step on
-    /// release — and its actions (detach, duplicate, delete, make root, close). Refills on a selection or design change, never
+    /// release, abandoned if the slider loses its pointer — and its actions (detach, duplicate, delete, make root, close). Refills on a selection or design change, never
     /// under a dragging slider.
     /// </summary>
     public sealed class PartPanelPresenter : IFramePresenter, IDisposable
@@ -85,6 +85,7 @@ namespace Spatium.UI.Assembly
             _panel.FillReleased -= OnFillReleased;
             _panel.ThrustDragged -= OnThrustDragged;
             _panel.ThrustReleased -= OnThrustReleased;
+            _panel.SliderCancelled -= OnSliderCancelled;
         }
 
         void Bind()
@@ -100,6 +101,7 @@ namespace Spatium.UI.Assembly
             _panel.FillReleased += OnFillReleased;
             _panel.ThrustDragged += OnThrustDragged;
             _panel.ThrustReleased += OnThrustReleased;
+            _panel.SliderCancelled += OnSliderCancelled;
         }
 
         void OnClose() => _hall.Commands.Select(-1);
@@ -152,6 +154,14 @@ namespace Spatium.UI.Assembly
             _dragging = true;
             _readouts.Commands.PreviewThrustLimit(_shown.InstanceId, limit);
             _panel.SetThrustReadout(_context.Filler.Percent(limit));
+        }
+
+        /// <summary>A drag lost its pointer: the preview ends and the panel shows the committed values again.</summary>
+        void OnSliderCancelled()
+        {
+            _dragging = false;
+            _modelRevision = -1;
+            _readouts.Commands.CancelPreview();
         }
 
         void OnThrustReleased(float limit)

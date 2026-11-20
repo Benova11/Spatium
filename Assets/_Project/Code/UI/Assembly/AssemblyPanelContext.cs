@@ -2,14 +2,15 @@ using Spatium.UI.Formatting;
 
 namespace Spatium.UI.Assembly
 {
-    /// <summary>The screen's presentation state, formatter and part-panel writer, as one dependency of its panel presenters (rules §1 facade).</summary>
+    /// <summary>The screen's presentation state, formatter, words and part-panel writer, as one dependency of its panel presenters (rules §1 facade).</summary>
     public sealed class AssemblyPanelContext
     {
-        public AssemblyPanelContext(IAssemblyUiState ui, IAssemblyUiCommands uiCommands, IUnitFormatter format, PartPanelFiller filler)
+        public AssemblyPanelContext(IAssemblyUiState ui, IAssemblyUiCommands uiCommands, IUnitFormatter format, IAssemblyText text, IPartPanelFiller filler)
         {
             Ui = ui;
             UiCommands = uiCommands;
             Format = format;
+            Text = text;
             Filler = filler;
         }
 
@@ -21,7 +22,10 @@ namespace Spatium.UI.Assembly
         /// <summary>The one formatter.</summary>
         public IUnitFormatter Format { get; }
 
+        /// <summary>The screen's words.</summary>
+        public IAssemblyText Text { get; }
+
         /// <summary>Writes part details into a part panel.</summary>
-        public PartPanelFiller Filler { get; }
+        public IPartPanelFiller Filler { get; }
     }
 }

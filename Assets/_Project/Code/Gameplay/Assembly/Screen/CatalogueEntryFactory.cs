@@ -7,11 +7,9 @@ using Spatium.Gameplay.Vehicles.Data;
 
 namespace Spatium.Gameplay.Assembly
 {
-    /// <summary>
-    /// Builds the catalogue's cards from the part library (names, categories) and Core's definitions (nodes, modules, limits):
-    /// the one place a part's category maps to a catalogue group and its modules to the card's figures.
-    /// </summary>
-    public sealed class CatalogueEntryFactory
+    /// <inheritdoc cref="ICatalogueEntryFactory"/>
+    /// <remarks>From the part library (names, categories) and Core's definitions (nodes, modules, limits).</remarks>
+    public sealed class CatalogueEntryFactory : ICatalogueEntryFactory
     {
         readonly PartLibraryAsset _library;
         readonly IPartCatalog _parts;
@@ -124,8 +122,38 @@ namespace Spatium.Gameplay.Assembly
                 }
             }
 
+            Figures(kind, part.DryMass, wet, thrust, isp, part.Structure.MaxCompression, seats, out CardFigure first, out CardFigure second);
             return new CatalogueEntry(asset.Id, asset.DisplayName, asset.Category, GroupOf(asset.Category), diameters, radial && !stack, kind,
-                part.DryMass, wet, thrust, isp, part.Structure.MaxCompression, seats, search.ToString().ToLowerInvariant());
+                part.DryMass, wet, thrust, isp, part.Structure.MaxCompression, seats, first, second, search.ToString().ToLowerInvariant());
+        }
+
+        /// <summary>The card's two figures by its kind (UX §3) — the one table of them.</summary>
+        static void Figures(CatalogueCardKind kind, double dry, double wet, double thrust, double isp, double axialLimit, int seats,
+            out CardFigure first, out CardFigure second)
+        {
+            switch (kind)
+            {
+                case CatalogueCardKind.Engine:
+                    first = new CardFigure(CardFigureQuantity.Thrust, thrust, CardFigureQualifier.Vacuum);
+                    second = new CardFigure(CardFigureQuantity.Isp, isp, CardFigureQualifier.Vacuum);
+                    break;
+                case CatalogueCardKind.Tank:
+                    first = new CardFigure(CardFigureQuantity.Mass, wet, CardFigureQualifier.Wet);
+                    second = new CardFigure(CardFigureQuantity.Mass, dry, CardFigureQualifier.Dry);
+                    break;
+                case CatalogueCardKind.Decoupler:
+                    first = new CardFigure(CardFigureQuantity.Mass, dry, CardFigureQualifier.None);
+                    second = new CardFigure(CardFigureQuantity.Thrust, axialLimit, CardFigureQualifier.Axial);
+                    break;
+                case CatalogueCardKind.Command:
+                    first = new CardFigure(CardFigureQuantity.Mass, dry, CardFigureQualifier.None);
+                    second = new CardFigure(CardFigureQuantity.Seats, seats, CardFigureQualifier.None);
+                    break;
+                default:
+                    first = new CardFigure(CardFigureQuantity.Mass, wet, CardFigureQualifier.None);
+                    second = CardFigure.None;
+                    break;
+            }
         }
 
         static void AddDistinct(List<double> values, double value)

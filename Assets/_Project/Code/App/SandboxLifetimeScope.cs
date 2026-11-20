@@ -145,6 +145,7 @@ namespace Spatium.App
             builder.Register<MassPropertiesCalculator>(Lifetime.Scoped).As<IMassProperties, IPartMassDistribution>();
             builder.Register<VehicleTopology>(Lifetime.Scoped).As<IVehicleTopology>();
             builder.Register<PropellantSource>(Lifetime.Scoped).As<IPropellantSource>();
+            builder.Register<StatePointRecentring>(Lifetime.Scoped).As<IStatePointRecentring>();
             builder.Register<SeparationService>(Lifetime.Scoped).As<ISeparationService>();
             builder.Register<StagingService>(Lifetime.Scoped).As<IStagingService>();
             builder.Register<VehicleFactory>(Lifetime.Scoped).As<IVehicleFactory>();
