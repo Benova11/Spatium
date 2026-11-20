@@ -84,7 +84,7 @@ namespace Spatium.EditorTools.Content
         public static void BuildParts()
         {
             ContentUtil.LoadOrCreate<CameraRigSettings>(CameraRigPath, out _);
-            ContentUtil.LoadOrCreate<FlightControlSettings>(FlightControlPath, out _);
+            ContentUtil.LoadOrCreateSettings<FlightControlSettings>(FlightControlPath);
             ContentUtil.LoadOrCreate<Spatium.Gameplay.Map.MapSettings>(MapSettingsPath, out _);
 
             var parts = new List<PartAsset>
