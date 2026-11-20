@@ -161,6 +161,10 @@ Spatium simulates from centimetres at a docking port to billions of metres betwe
   conics first, n-body later, behind `IGravityModel` / `ITrajectoryPredictor`. Nothing outside the model knows
   which one is running — no `if (patchedConics)` anywhere.
 
+- **A vehicle is one rigid body** ([ADR-0018](../adr/0018-rigid-vehicles-with-computed-loads.md)): mass
+  properties are computed from its parts; connection loads come from `IStructuralModel`; a break splits it into
+  rigid bodies with momentum conserved. No per-part physics bodies or joints.
+
 ### 11.4 Floating origin and scale spaces ([ADR-0012](../adr/0012-floating-origin-and-layered-scale-spaces.md))
 
 - The Unity scene is a **small window around a focus** (the active vehicle or camera). `IFloatingOrigin` owns

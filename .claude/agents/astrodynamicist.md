@@ -17,7 +17,7 @@ you are.
 ## Load first (every task)
 
 1. `docs/architecture/spatium-architecture-rules.md` §9 and §11 (units, frames, the step, rails, determinism).
-2. `docs/PROJECT-STATUS.md` for the current design spec, then the sections the brief names.
+2. `docs/specs/2026-11-20-spatium-game-design.md` §8 (what is simulated and the stated simplifications), then the sections the brief names.
 3. The brief you were given. If it names files (a contract, a simulation phase, a data table, a test), read them.
 
 ## What you do

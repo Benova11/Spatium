@@ -2,7 +2,7 @@
 
 Spatium is a solo Unity **desktop** project (macOS + Windows, HDRP): a space-flight sandbox simulation — build
 vehicles, launch, orbit, transfer and land across a true-scale system, with realistic physics, high-end visuals
-and a grounded, awe-inspiring tone. Seed pitch: `docs/specs/2026-11-20-spatium-vision-seed.md`.
+and a grounded, awe-inspiring tone. Design: `docs/specs/2026-11-20-spatium-game-design.md` (real Solar System at true scale; Earth → Moon → Earth first slice).
 
 ## Start every task
 

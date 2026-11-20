@@ -34,3 +34,7 @@ routine, easily reversed choices.
 | [0013](0013-gravity-model-behind-an-interface.md) | The gravity model sits behind an interface — patched conics first, n-body later | Accepted |
 | [0014](0014-burst-implementations-behind-core-contracts.md) | Fast paths are Burst/Jobs implementations behind Core contracts — no ECS for now | Accepted |
 | [0015](0015-studio-model-gm-producer-agent-team.md) | Studio model — Ben as GM, Claude as producer, a small agent team | Accepted |
+| [0016](0016-real-solar-system-at-true-scale.md) | The real Solar System at true scale | Accepted |
+| [0017](0017-implied-crew-no-characters.md) | Crew is implied — no characters are modelled | Accepted |
+| [0018](0018-rigid-vehicles-with-computed-loads.md) | Vehicles are rigid bodies with computed structural loads | Accepted |
+| [0019](0019-premium-early-access.md) | Premium game, released in early access | Accepted |

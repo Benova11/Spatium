@@ -5,10 +5,10 @@
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
 - **Last updated:** 2026-11-20
-- **Current phase:** Phase 0 — Project setup ✅ → **next: game design**
+- **Current phase:** Phase 1 — Game design ✅ (v1) → **next: Sprint 1 plan (milestone M1 — Orbit)**
 - **Current plan:** none open (the first sprint is planned after the design session; board rules in `docs/plans/README.md`)
-- **Current focus:** Turn the [vision seed](specs/2026-11-20-spatium-vision-seed.md) into a vision/design spec,
-  answering its §"Questions for the design session".
+- **Current focus:** Plan Sprint 1 with the `producer` skill: milestone **M1 — Orbit** of the
+  [game design](specs/2026-11-20-spatium-game-design.md) §9, starting with the two technical spikes (open item 2).
 - **Overall health:** 🟢 Project skeleton compiles; boot → sandbox flow wired; HDRP assigned; gauntlet runs.
 
 ---
@@ -20,7 +20,7 @@
 | If you are… | Read |
 |---|---|
 | writing or reviewing any C# | `docs/architecture/spatium-architecture-rules.md` — via the `spatium-architecture` skill |
-| questioning scope or design | `docs/specs/2026-11-20-spatium-vision-seed.md` (until the design spec exists) |
+| questioning scope or design | `docs/specs/2026-11-20-spatium-game-design.md` (ADRs 0016–0019) |
 | planning or dispatching work | the `producer` skill + [ADR-0015](adr/0015-studio-model-gm-producer-agent-team.md) |
 | doing art or audio work | `docs/specs/2026-11-20-art-asset-pipeline.md` + [ADR-0008](adr/0008-ai-assisted-art-pipeline.md) / [ADR-0010](adr/0010-audio-sourcing-and-pipeline.md) |
 | about to re-open a settled decision | `docs/adr/README.md`, then the ADR |
@@ -54,7 +54,7 @@
 
 | # | Item | Notes |
 |---|------|-------|
-| 1 | **Game design spec** | Next. Answers the seed's ten questions; will produce ADRs (setting, crew, construction model, realism dials). |
+| 1 | **Sprint 1 plan — M1 Orbit** | Next. A pre-assembled vehicle on a true-scale Earth: launch, orbit, map, time warp. Needs GM approval before dispatch. Design spec §13 lists the open design questions (name, launch site, frame-rate target, store). |
 | 2 | Technical spikes before the slice | (a) Core ↔ local PhysX boundary (ADR-0011); (b) three render layers in HDRP on Metal (ADR-0012). |
 | 3 | Windows build module | Deferred by the GM (2026-11-20): not needed now. Install via Unity Hub before the first Windows build (ADR-0004). |
 | 4 | Meshy commercial-use rights | Still unverified — Riser ADR-0013 records the same open question (Pro plan gives API access; commercial terms never confirmed). Generated assets are prototype-only until Ben confirms on meshy.ai and the terms are archived. |
@@ -64,6 +64,10 @@
 
 ## Activity Log
 
+- **2026-11-20** — Phase 1: design session with the GM → game design v1 and ADRs 0016–0019. Real Solar System at
+  true scale; near-future hardware; implied crew; part-by-part assembly; rigid vehicles with computed loads;
+  manual flight plus guidance assists; external/map/cockpit views; visual planning tools; first slice Earth →
+  Moon → Earth in six milestones with atmosphere, engine realism, re-entry, life support and comms; premium EA.
 - **2026-11-20** — GM: mood board v1 **approved** (photoreal, grounded) — the reference for the style bible. HDRP
   Wizard run and first Play check done by Ben in the editor. Windows build deferred. Repo pushed to
   `Benova11/Spatium` (private).

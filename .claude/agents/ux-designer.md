@@ -14,7 +14,7 @@ wireframe brief or a spec someone can build, with the reason behind each choice.
 
 ## Load first (every task)
 
-1. `docs/PROJECT-STATUS.md` for the current design spec (until it exists: `docs/specs/2026-11-20-spatium-vision-seed.md`).
+1. `docs/specs/2026-11-20-spatium-game-design.md` — pillars §1, loop §3, flight §5, views §6, planning tools §7.
    What is settled there is settled; design within it.
 2. `art-source/style/README.md` (UI language) once it exists.
 3. The brief, and any existing UX spec it names under `docs/specs/` or `docs/ux/`.

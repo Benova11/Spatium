@@ -1,7 +1,7 @@
 # Spatium — Vision Seed
 
 - **Date:** 2026-11-20
-- **Status:** Seed — the pitch as given, captured before design. The full vision/design spec supersedes this.
+- **Status:** **Superseded** by the [game design](2026-11-20-spatium-game-design.md) (2026-11-20). Kept as the record of the original pitch.
 
 > This is deliberately **not** a design. It records Ben's pitch in substance, the decisions already made, and the
 > questions the design session must answer. Nothing here is settled beyond what the ADRs say.

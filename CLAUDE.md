@@ -1,10 +1,10 @@
 # Spatium
 
-Solo Unity **desktop** project (macOS + Windows, [ADR-0004](docs/adr/0004-desktop-first-macos-and-windows.md)): a
-**space-flight sandbox simulation**. Build vehicles, launch, reach orbit, transfer and land across a true-scale
-system — realistic physics, high-end visuals, a grounded and awe-inspiring tone (no cartoon humour). Sandbox
-first; game layers later. Seed pitch: `docs/specs/2026-11-20-spatium-vision-seed.md` (the full design is the next
-piece of work).
+Solo Unity **desktop** project (macOS first, [ADR-0004](docs/adr/0004-desktop-first-macos-and-windows.md)): a
+**space-flight sandbox simulation**. Assemble a vehicle from parts, launch from Earth, fly to the Moon and back in
+the **real Solar System at true scale** — honest physics, photoreal visuals, a serious tone. Sandbox first;
+premium early access. Design: `docs/specs/2026-11-20-spatium-game-design.md` (ADRs 0016–0019: real Solar System,
+implied crew, rigid vehicles with computed loads, premium EA).
 
 Core facts that shape the code:
 
@@ -16,7 +16,8 @@ Core facts that shape the code:
 - **Gravity is swappable:** patched conics now, n-body later, behind `IGravityModel`
   ([ADR-0013](docs/adr/0013-gravity-model-behind-an-interface.md)). Fast paths are Burst implementations of Core
   contracts with parity tests; no ECS ([ADR-0014](docs/adr/0014-burst-implementations-behind-core-contracts.md)).
-- **No netcode.** Single player.
+- **A vehicle is one rigid body** with analytically computed connection loads — no joints, no wobble
+  ([ADR-0018](docs/adr/0018-rigid-vehicles-with-computed-loads.md)). **No netcode.** Single player.
 
 ## Architecture rules (read before writing any C#/Unity code)
 
