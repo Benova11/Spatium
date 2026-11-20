@@ -9,6 +9,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Support
         public float DeltaTime => 1f / 60f;
         public float UnscaledDeltaTime => 1f / 60f;
         public double RealtimeSinceStartup => 0;
+        public int FrameCount => 0;
         public bool IsOpen => true;
     }
 }

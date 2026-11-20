@@ -26,3 +26,4 @@ MonoBehaviour:
   _nodeSnappedColour: {r: 0.75, g: 0.95, b: 1, a: 1}
   _nodeMarkerMinDiameter: 0.6
   _pickCylinderMesh: {fileID: 10203, guid: 0000000000000000e000000000000000, type: 0}
+  _placeholderMaterial: {fileID: 2100000, guid: 28d6f96c276f841148a1a090e9d55462, type: 2}

@@ -1,0 +1,10 @@
+<!--
+  IL2CPP managed-code stripping: the craft file records are created and filled by Newtonsoft through reflection (fields
+  and constructors no code references directly), so the linker must keep them. Keep the whole namespace: every record
+  type lives in it.
+-->
+<linker>
+  <assembly fullname="Spatium.Meta">
+    <namespace fullname="Spatium.Meta.Crafts" preserve="all" />
+  </assembly>
+</linker>

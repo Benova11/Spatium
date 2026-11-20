@@ -18,7 +18,7 @@ namespace Spatium.Core.Assembly
             _operations = operations;
             _staging = staging;
             _history = history;
-            Design = VehicleDesign.Empty("Untitled vehicle");
+            Design = VehicleDesign.Empty(DesignNames.Untitled);
         }
 
         public VehicleDesign Design { get; private set; }
@@ -38,11 +38,15 @@ namespace Spatium.Core.Assembly
 
         public EditResult Redo() => Step(_history.TryRedo(out VehicleDesign design), design);
 
+        public EditResult Place(DesignPlacement placement) => Apply(_operations.Place(Design, placement));
         public EditResult AddRoot(string partId) => Apply(_operations.AddRoot(Design, partId));
-        public EditResult AddPart(string partId, string ownNodeId, AttachTarget target, int symmetry) => Apply(_operations.AddPart(Design, partId, ownNodeId, target, symmetry));
+        public EditResult AddPart(string partId, string ownNodeId, AttachTarget target, int symmetry, int rollSteps = 0) =>
+            Apply(_operations.AddPart(Design, partId, ownNodeId, target, symmetry, rollSteps));
         public EditResult AddLoose(string partId) => Apply(_operations.AddLoose(Design, partId));
-        public EditResult FillEngineCluster(string enginePartId, int mountInstanceId, string engineNodeId) => Apply(_operations.FillEngineCluster(Design, enginePartId, mountInstanceId, engineNodeId));
-        public EditResult Attach(int subAssemblyRoot, string ownNodeId, AttachTarget target, int symmetry) => Apply(_operations.Attach(Design, subAssemblyRoot, ownNodeId, target, symmetry));
+        public EditResult FillEngineCluster(string enginePartId, int mountInstanceId, string engineNodeId, int rollSteps = 0) =>
+            Apply(_operations.FillEngineCluster(Design, enginePartId, mountInstanceId, engineNodeId, rollSteps));
+        public EditResult Attach(int subAssemblyRoot, string ownNodeId, AttachTarget target, int symmetry, int rollSteps = 0) =>
+            Apply(_operations.Attach(Design, subAssemblyRoot, ownNodeId, target, symmetry, rollSteps));
         public EditResult Detach(int instanceId, EditScope scope) => Apply(_operations.Detach(Design, instanceId, scope));
         public EditResult DeletePart(int instanceId, EditScope scope) => Apply(_operations.DeletePart(Design, instanceId, scope));
         public EditResult DeleteSubAssembly(int instanceId, EditScope scope) => Apply(_operations.DeleteSubAssembly(Design, instanceId, scope));

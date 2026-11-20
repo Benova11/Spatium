@@ -37,7 +37,7 @@ namespace Spatium.Gameplay.Flow
 
         public AssemblyRequest CurrentAssembly { get; private set; }
 
-        public UniTask EnterStartScreenAsync(CancellationToken cancellationToken)
+        public UniTask<bool> EnterStartScreenAsync(CancellationToken cancellationToken)
         {
             switch (_options.StartAt)
             {
@@ -50,10 +50,10 @@ namespace Spatium.Gameplay.Flow
             }
         }
 
-        public UniTask EnterEntryAsync(CancellationToken cancellationToken) =>
-            LoadAsync(_config.EntrySceneAddress, ChangeTo<EntryFlowState>, cancellationToken);
+        public UniTask<bool> EnterEntryAsync(CancellationToken cancellationToken) =>
+            _loading ? UniTask.FromResult(false) : LoadAsync(_config.EntrySceneAddress, ChangeTo<EntryFlowState>, null, cancellationToken);
 
-        public UniTask EnterAssemblyAsync(AssemblyRequest request, CancellationToken cancellationToken)
+        public UniTask<bool> EnterAssemblyAsync(AssemblyRequest request, CancellationToken cancellationToken)
         {
             if (request == null)
             {
@@ -62,14 +62,15 @@ namespace Spatium.Gameplay.Flow
 
             if (_loading)
             {
-                return UniTask.CompletedTask;
+                return UniTask.FromResult(false);
             }
 
+            AssemblyRequest previous = CurrentAssembly;
             CurrentAssembly = request;
-            return LoadAsync(_config.AssemblySceneAddress, ChangeTo<AssemblyFlowState>, cancellationToken);
+            return LoadAsync(_config.AssemblySceneAddress, ChangeTo<AssemblyFlowState>, () => CurrentAssembly = previous, cancellationToken);
         }
 
-        public UniTask EnterSandboxAsync(SessionRequest request, CancellationToken cancellationToken)
+        public UniTask<bool> EnterSandboxAsync(SessionRequest request, CancellationToken cancellationToken)
         {
             if (request == null)
             {
@@ -78,40 +79,45 @@ namespace Spatium.Gameplay.Flow
 
             if (_loading)
             {
-                return UniTask.CompletedTask;
+                return UniTask.FromResult(false);
             }
 
+            SessionRequest previous = CurrentSession;
             CurrentSession = request;
-            return LoadAsync(_config.SandboxSceneAddress, ChangeTo<SandboxFlowState>, cancellationToken);
+            return LoadAsync(_config.SandboxSceneAddress, ChangeTo<SandboxFlowState>, () => CurrentSession = previous, cancellationToken);
         }
 
-        public UniTask RestartSandboxAsync(CancellationToken cancellationToken) =>
+        public UniTask<bool> RestartSandboxAsync(CancellationToken cancellationToken) =>
             EnterSandboxAsync(CurrentSession ?? _requests.StockFlight(_stock.Default), cancellationToken);
 
-        public UniTask RevertToAssemblyAsync(CancellationToken cancellationToken) =>
+        public UniTask<bool> RevertToAssemblyAsync(CancellationToken cancellationToken) =>
             EnterAssemblyAsync(CurrentSession?.ReturnToAssembly ?? _requests.LastOrNewDesign(), cancellationToken);
 
         void ChangeTo<TState>() where TState : IGameFlowState => _machine.ChangeTo<TState>();
 
         /// <summary>
         /// Loads a state's scene in single mode — the running scene is unloaded and its scope disposed — then enters the state.
-        /// One load at a time; a request during a load is ignored.
+        /// The request is recorded before the load (the new scene's scope reads it while it starts) and put back by
+        /// <paramref name="rollBack"/> when the load fails or is cancelled, so it names the scene that runs. True once entered.
         /// </summary>
-        async UniTask LoadAsync(string address, Action enter, CancellationToken cancellationToken)
+        async UniTask<bool> LoadAsync(string address, Action enter, Action rollBack, CancellationToken cancellationToken)
         {
-            if (_loading)
-            {
-                return;
-            }
-
             _loading = true;
+            bool entered = false;
             try
             {
                 await _assets.LoadSceneAsync(address, cancellationToken);
                 enter();
+                entered = true;
+                return true;
             }
             finally
             {
+                if (!entered)
+                {
+                    rollBack?.Invoke();
+                }
+
                 _loading = false;
             }
         }

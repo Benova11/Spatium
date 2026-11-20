@@ -13,6 +13,6 @@ namespace Spatium.Core.Assembly
         /// A fresh detached state of <paramref name="vehicle"/> at stage <paramref name="stageIndex"/>'s burnout (its stage
         /// list kept; attitude identity; situation flying).
         /// </summary>
-        VehicleState AtBurnout(DesignVehicle vehicle, StagePerformance performance, int stageIndex);
+        VehicleState AtBurnout(DesignVehicle vehicle, int stageIndex);
     }
 }

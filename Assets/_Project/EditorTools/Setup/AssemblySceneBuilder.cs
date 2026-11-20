@@ -214,12 +214,16 @@ namespace Spatium.EditorTools.Setup
             ring.Disc(Vector3.zero, 0.42f, 0.5f, 48, false);
             Mesh ringMesh = SaveMesh(ring, "NodeMarker");
 
-            if (presentation.NodeMarkerMesh == null || ContentUtil.Force || presentation.PickCylinderMesh == null)
+            // A plain grey for parts whose art is missing (a craft file's placeholder part, a part not yet modelled).
+            Material placeholder = Lit("AssemblyPartPlaceholder", new Color(0.6f, 0.6f, 0.6f), 0.35f, 0f, null);
+
+            if (presentation.NodeMarkerMesh == null || ContentUtil.Force || presentation.PickCylinderMesh == null || presentation.PlaceholderMaterial == null)
             {
                 ContentUtil.Write(presentation,
                     ("_ghostMaterial", ghost), ("_ghostIncompatibleMaterial", ghostBad),
                     ("_nodeMarkerMesh", ringMesh), ("_nodeMarkerMaterial", marker),
-                    ("_pickCylinderMesh", Resources.GetBuiltinResource<Mesh>("Cylinder.fbx")));
+                    ("_pickCylinderMesh", Resources.GetBuiltinResource<Mesh>("Cylinder.fbx")),
+                    ("_placeholderMaterial", placeholder));
             }
         }
 

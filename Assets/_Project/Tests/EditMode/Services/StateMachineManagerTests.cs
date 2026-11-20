@@ -14,6 +14,8 @@ namespace Spatium.Tests.EditMode.Services
             public float UnscaledDeltaTime => 0.5f;
 
             public double RealtimeSinceStartup => 0d;
+
+            public int FrameCount => 0;
         }
 
         sealed class Machine : ITickableStateMachine

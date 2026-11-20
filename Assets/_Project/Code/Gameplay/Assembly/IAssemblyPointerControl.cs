@@ -1,4 +1,3 @@
-using Spatium.Core.Assembly;
 using Spatium.Services.Input;
 using UnityEngine;
 
@@ -24,8 +23,5 @@ namespace Spatium.Gameplay.Assembly
 
         /// <summary>Turns the ghost (or rolls the selected part) by <paramref name="degrees"/>.</summary>
         void RotateBy(GhostAxis axis, float degrees);
-
-        /// <summary>Deletes the selected sub-assembly with <paramref name="scope"/> (<c>Alt</c>: this part only).</summary>
-        void DeleteSelected(EditScope scope);
     }
 }

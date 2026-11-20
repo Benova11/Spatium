@@ -248,6 +248,43 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Assert.That(budget.Margin, Is.EqualTo(s1 + s2 - MissionTargetCatalog.AscentToLeo).Within(1e-6));
         }
 
+        /// <summary>
+        /// The burnout states the CoM track and the load cases use are the stage stack's own burn: each one's mass is the
+        /// stack's mass at burnout — for LV-1, and with the upper engine moved into the first stage (one stage burning from two
+        /// sections at once).
+        /// </summary>
+        [Test]
+        public void BurnoutStates_WeighWhatTheStageStackSays()
+        {
+            var rig = new AssemblyRig();
+            rig.Editor.Load(rig.Lv1());
+            AssertBurnoutParity(rig, rig.Editor.Design, 2);
+
+            Assert.That(rig.Editor.MoveToStage(TestVehicles.Lv1UpperEngine, 0, EditScope.ThisPart).IsApplied, Is.True);
+            AssertBurnoutParity(rig, rig.Editor.Design, 1);
+        }
+
+        static void AssertBurnoutParity(AssemblyRig rig, VehicleDesign design, int propulsiveStages)
+        {
+            StagePerformance performance = rig.Performance.Evaluate(design);
+            DesignVehicle vehicle = rig.Builder.Build(design);
+            int checkedStages = 0;
+            for (int s = 0; s < performance.Stages.Count; s++)
+            {
+                if (!performance.Stages[s].IsPropulsive)
+                {
+                    continue;
+                }
+
+                double burnout = rig.Mass.Get(rig.Burnouts.AtBurnout(vehicle, s)).Mass;
+                Assert.That(burnout, Is.EqualTo(performance.Stages[s].MassAtBurnout).Within(1e-9).Percent, "stage " + s);
+                Assert.That(performance.Stages[s].MassAtBurnout, Is.LessThan(performance.Stages[s].MassAtIgnition), "stage " + s + " burns something");
+                checkedStages++;
+            }
+
+            Assert.That(checkedStages, Is.EqualTo(propulsiveStages));
+        }
+
         [Test]
         public void Preview_GivesTheMassAndTheAffectedStagesFiguresWithoutEditing()
         {
@@ -257,7 +294,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             rig.Editor.AddPart(P.Engine, "stack_top", new AttachTarget(1, "stack_bottom"), 1);
             VehicleDesign before = rig.Editor.Design;
 
-            PlacementPreview preview = rig.Preview.Preview(before, P.Leg, "radial_0", new AttachTarget(1, "radial_0"), 2);
+            PlacementPreview preview = rig.Preview.Preview(before, DesignPlacement.Part(P.Leg, "radial_0", new AttachTarget(1, "radial_0"), 2, 0));
 
             Assert.That(rig.Editor.Design, Is.SameAs(before));
             Assert.That(preview.Check.IsOk, Is.True);
@@ -271,42 +308,61 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Assert.That(preview.TwrAfter / preview.TwrBefore, Is.EqualTo(m0 / (m0 + 100)).Within(1e-12));
         }
 
+        /// <summary>
+        /// The cost of the read-outs on a vehicle at the part limit, warm (JIT and caches primed by one analysis first): a geometry
+        /// change (geometry, aerodynamics, loads redone), a tweakable change, and the stage figures alone. The budgets are
+        /// generous ceilings (about 5× a 2024 laptop in a Debug build) that catch an accidental quadratic, not a tuning target;
+        /// UX §13 asks for ≤ 100 ms or a "computing" dim.
+        /// </summary>
         [Test]
-        public void Analysis_Of300Parts_ReportsItsCost()
+        public void Analysis_Of300Parts_StaysWithinItsBudget()
         {
             var rig = new AssemblyRig();
             VehicleDesignEditor editor = rig.Editor;
             editor.AddRoot(P.Pod);
-            int last = 0;
+            int last = 0, leg = -1;
             for (int i = 0; i < 148; i++)
             {
                 last = editor.AddPart(P.Tank, "stack_top", new AttachTarget(last, "stack_bottom"), 1).AffectedInstanceIds[0];
-                editor.AddPart(P.Leg, "radial_0", new AttachTarget(last, "radial_0"), 1);
+                leg = editor.AddPart(P.Leg, "radial_0", new AttachTarget(last, "radial_0"), 1).AffectedInstanceIds[0];
             }
 
             last = editor.AddPart(P.Strut, "stack_top", new AttachTarget(last, "stack_bottom"), 1).AffectedInstanceIds[0];
             last = editor.AddPart(P.Strut, "stack_top", new AttachTarget(last, "stack_bottom"), 1).AffectedInstanceIds[0];
             editor.AddPart(P.Engine, "stack_top", new AttachTarget(last, "stack_bottom"), 1);
             Assert.That(editor.Design.ConnectedPartCount, Is.EqualTo(rig.Settings.PartLimit));
-
-            var clock = System.Diagnostics.Stopwatch.StartNew();
             rig.Analysis.Analyse(editor.Design, MissionTargetCatalog.Leo200);
-            double geometryChange = clock.Elapsed.TotalMilliseconds;
 
-            const int tweaks = 10;
+            const int runs = 5;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < runs; i++)
+            {
+                editor.Rotate(leg, 1, EditScope.ThisPart);
+                rig.Analysis.Analyse(editor.Design, MissionTargetCatalog.Leo200);
+            }
+
+            double geometryChange = clock.Elapsed.TotalMilliseconds / runs;
             clock.Restart();
-            for (int i = 0; i < tweaks; i++)
+            for (int i = 0; i < runs; i++)
             {
                 editor.SetFill(1, TestParts.Lox, 0.5 + 0.01 * i, EditScope.ThisPart);
                 rig.Analysis.Analyse(editor.Design, MissionTargetCatalog.Leo200);
             }
 
-            double tweak = clock.Elapsed.TotalMilliseconds / tweaks;
+            double tweak = clock.Elapsed.TotalMilliseconds / runs;
             clock.Restart();
-            rig.Performance.Evaluate(editor.Design);
-            double stagesOnly = clock.Elapsed.TotalMilliseconds;
-            TestContext.Progress.WriteLine($"[assembly] 300-part analysis: first (geometry, aerodynamics, loads) {geometryChange:F1} ms; " +
+            for (int i = 0; i < runs; i++)
+            {
+                editor.SetFill(1, TestParts.Lox, 0.4 + 0.01 * i, EditScope.ThisPart);
+                rig.Performance.Evaluate(editor.Design);
+            }
+
+            double stagesOnly = clock.Elapsed.TotalMilliseconds / runs;
+            TestContext.Progress.WriteLine($"[assembly] 300-part analysis, warm: after a geometry change {geometryChange:F1} ms; " +
                                            $"after a tweakable change {tweak:F1} ms; stage figures alone {stagesOnly:F1} ms.");
+            Assert.That(geometryChange, Is.LessThan(500), "a geometry change re-analyses a 300-part vehicle in well under half a second");
+            Assert.That(tweak, Is.LessThan(150), "a tweakable change stays near UX §13's 100 ms");
+            Assert.That(stagesOnly, Is.LessThan(50), "the ghost's stage figures stay cheap");
         }
 
         static int IndexOf(IReadOnlyList<LoadCase> cases, LoadCaseKind kind)

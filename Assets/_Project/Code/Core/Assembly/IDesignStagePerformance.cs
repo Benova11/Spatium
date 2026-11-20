@@ -9,5 +9,8 @@ namespace Spatium.Core.Assembly
     {
         /// <summary>The stage figures of <paramref name="design"/>, each stage under its own condition.</summary>
         StagePerformance Evaluate(VehicleDesign design);
+
+        /// <summary>The stage figures of an already built design vehicle (the full analysis builds it once and shares it).</summary>
+        StagePerformance Evaluate(DesignVehicle vehicle);
     }
 }

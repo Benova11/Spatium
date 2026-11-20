@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using Spatium.Meta.Crafts;
 using Spatium.Services.Storage;
 
@@ -9,7 +11,8 @@ namespace Spatium.App.Storage
     /// (<c>SPATIUM_SAVE_ROOT/Craft</c>, else <c>persistentDataPath/Craft</c>), through the <see cref="ITextFileStore"/> wrapper —
     /// atomic writes, sidecars (the thumbnail) deleted with the craft. A pass-through adapter: it lives with the composition
     /// root because Meta's contract and the Services wrapper meet only here (Services never references Meta).
-    /// The calls are synchronous like the contract; the UI calls the library off the main thread (UniTask thread pool).
+    /// Threading: only the async forms' I/O runs on the thread pool; the library deserializes and registers missing parts on
+    /// the main thread when they complete (the part catalog and the analysis graph are main-thread only).
     /// </summary>
     public sealed class FileCraftStorage : ICraftStorage
     {
@@ -30,5 +33,12 @@ namespace Spatium.App.Storage
         public bool Write(string craftId, string content) => _files.Write(craftId, content);
 
         public bool Delete(string craftId) => _files.Delete(craftId);
+
+        public UniTask<IReadOnlyList<string>> ListIdsAsync(CancellationToken cancellationToken) => _files.ListIdsAsync(cancellationToken);
+
+        public UniTask<string> ReadAsync(string craftId, CancellationToken cancellationToken) => _files.ReadAsync(craftId, cancellationToken);
+
+        public UniTask<bool> WriteAsync(string craftId, string content, CancellationToken cancellationToken) =>
+            _files.WriteAsync(craftId, content, cancellationToken);
     }
 }
