@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Fast loop for the pure simulation: compiles Spatium.Core and its engine-free tests with the plain
+       .NET SDK, no Unity. The Unity EditMode run in the gauntlet stays the authority. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Repo>$(MSBuildThisFileDirectory)../../../</Repo>
+    <BaseOutputPath>$(Repo)Library/core-tests/bin/</BaseOutputPath>
+    <NoWarn>$(NoWarn);NU1701;CS1591;NETSDK1138</NoWarn>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Repo)Assets/_Project/Code/Core/**/*.cs" Exclude="$(Repo)Assets/_Project/Code/Core/AssemblyInfo.cs" />
+    <Compile Include="$(Repo)Assets/_Project/Tests/EditMode/Core/**/*.cs" />
+    <Compile Include="$(Repo)Assets/_Project/Tests/EditMode/Sim/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="NUnit" Version="3.13.3" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.5.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+</Project>

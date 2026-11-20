@@ -110,3 +110,6 @@ art-source/**/scratch/
 
 # Per-machine Claude Code settings
 /.claude/settings.local.json
+
+# The plain-.NET harness for Core tests is ours, not generated
+!/tools/**/*.csproj
