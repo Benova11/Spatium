@@ -72,7 +72,7 @@ namespace Spatium.Core.Contact
             Vector3d upInVehicle = vehicle.Attitude.Inverse.Rotate(up);
 
             // The state is the centre of mass the vehicle was built on (the cache value, before this step's refresh).
-            double bottom = where.Altitude - Vector3d.Dot(vehicle.CentreOfMass, upInVehicle) + _extents.LowestPoint(vehicle, upInVehicle);
+            double bottom = where.Altitude - Vector3d.Dot(_mass.AsBuilt(vehicle).CentreOfMass, upInVehicle) + _extents.LowestPoint(vehicle.Parts, upInVehicle);
             double penetration = ground - bottom;
             if (!(penetration > _settings.PenetrationTolerance))
             {

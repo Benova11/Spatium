@@ -125,6 +125,7 @@ namespace Spatium.App
             builder.Register<StagingService>(Lifetime.Scoped).As<IStagingService>();
             builder.Register<VehicleFactory>(Lifetime.Scoped).As<IVehicleFactory>();
             builder.Register<VehicleTelemetry>(Lifetime.Scoped).As<IVehicleTelemetry>();
+            builder.Register<VehicleModuleQuery>(Lifetime.Scoped).As<IVehicleModuleQuery>();
             builder.Register<ControlInputBuffer>(Lifetime.Scoped).As<IControlInputBuffer>();
 
             builder.RegisterInstance(AttitudeControllerSettings.Default);
@@ -146,6 +147,7 @@ namespace Spatium.App
             builder.RegisterInstance(RailsSettings.Default);
             builder.RegisterInstance(ContactSettings.Default);
             builder.Register<SurfaceHold>(Lifetime.Scoped).As<IVehicleHold>();
+            builder.Register<RailsFloor>(Lifetime.Scoped).As<IRailsFloor>();
             builder.Register<RailsHandoff>(Lifetime.Scoped).As<IRailsHandoff>();
             builder.Register<ReferenceFrameHandoff>(Lifetime.Scoped).As<IReferenceFrameHandoff>();
             builder.Register<NullWarpEventSchedule>(Lifetime.Scoped).As<IWarpEventSchedule>();

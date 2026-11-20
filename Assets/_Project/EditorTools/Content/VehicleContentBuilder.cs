@@ -9,8 +9,10 @@ namespace Spatium.EditorTools.Content
 {
     /// <summary>
     /// Seeds the first part catalogue and the Sprint-1 launch vehicle ("LV-1", a two-stage kerolox launcher of the
-    /// 3.7 m family). Assets are the home of their numbers once created; this creates what is missing, or
-    /// overwrites with <c>-forceContent</c>. Sizes are provisional until the art import measures the meshes.
+    /// 3.7 m family, reference payload 13 t). Assets are the home of their numbers once created; this creates what is
+    /// missing, or overwrites with <c>-forceContent</c>. Sizes are provisional until the art import measures the meshes.
+    /// The headless mission tests fly a mirror of these numbers (<c>Tests/EditMode/Core/Support/TestVehicles.Lv1</c>):
+    /// change both together.
     /// </summary>
     public static class VehicleContentBuilder
     {
@@ -42,13 +44,17 @@ namespace Spatium.EditorTools.Content
 
             var parts = new List<PartAsset>
             {
-                Part("adapter_payload_3m7", "Payload adapter and avionics", "command", 10000, 1.85, 1.2, Stack(1.2, 3.7, 2.5),
+                Part("adapter_payload_3m7", "Payload adapter and avionics", "command", 1000, 1.85, 1.2, Stack(1.2, 3.7, 2.5),
                     new List<PartModuleData> { new CommandModuleData { torquePitch = 40000, torqueYaw = 40000, torqueRoll = 20000, crewSeats = 0, controlPriority = 10 } }),
-                Part("fairing_3m7", "Payload fairing", "structure", 1900, 1.85, 9.0, Stack(9.0, 3.7, 3.7), new List<PartModuleData>()),
+                // The reference payload: a mass simulator inside the fairing (no art: drawn as a placeholder cylinder).
+                Part("payload_mass_sim", "Payload mass simulator", "payload", 13000, 1.25, 4.0, Stack(4.0, 2.5, 2.5), new List<PartModuleData>()),
+                // Jettisoned in one piece for now: a decoupler that leaves with the fairing.
+                Part("fairing_3m7", "Payload fairing", "structure", 1900, 1.85, 9.0, Stack(9.0, 3.7, 3.7),
+                    new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 3000, staysWithParent = false } }),
                 Part("tank_3m7_l6_upper", "Upper-stage tank", "tank", 4000, 1.85, 6.0, Stack(6.0, 3.7, 3.7),
                     new List<PartModuleData> { Tank("lox", 100000 * LoxFraction), Tank("rp1", 100000 * Rp1Fraction) }),
                 Part("engine_vacuum", "Vacuum engine", "engine", 550, 1.3, 4.2, Stack(4.2, 1.25, 0),
-                    new List<PartModuleData> { Engine(930000, 348, 100, 0.4, 4, -1, 2.0) }),
+                    new List<PartModuleData> { Engine(930000, 348, 100, 0.4, 4, 3, 2.0) }),
                 Part("interstage_3m7", "Interstage", "decoupler", 1500, 1.85, 5.0, Stack(5.0, 3.7, 3.7),
                     new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 60000, staysWithParent = false } }),
                 Part("tank_3m7_l16", "Propellant tank 16 m", "tank", 9000, 1.85, 16.0, Stack(16.0, 3.7, 3.7),
@@ -58,7 +64,7 @@ namespace Spatium.EditorTools.Content
                 Part("mount_3m7_9", "Thrust structure, nine engines", "structure", 2500, 1.85, 2.0, Stack(2.0, 3.7, 3.7),
                     new List<PartModuleData> { new LaunchClampModuleData() }),
                 Part("engine_booster", "Booster engine", "engine", 470, 0.46, 2.8, Stack(2.8, 1.25, 0),
-                    new List<PartModuleData> { Engine(850000, 311, 282, 0.4, 5, -1, 1.5) }),
+                    new List<PartModuleData> { Engine(850000, 311, 282, 0.4, 5, 3, 1.5) }),
             };
 
             var library = ContentUtil.LoadOrCreate<PartLibraryAsset>(PartLibraryPath, out bool libraryCreated);
@@ -80,6 +86,7 @@ namespace Spatium.EditorTools.Content
             var parts = new List<VehicleBlueprintAsset.Placement>();
             VehicleBlueprintAsset.Placement adapter = Root(parts, 1, "adapter_payload_3m7");
             Attach(parts, 2, "fairing_3m7", "stack_bottom", adapter, "stack_top");
+            Attach(parts, 18, "payload_mass_sim", "stack_bottom", adapter, "stack_top");
             VehicleBlueprintAsset.Placement upperTank = Attach(parts, 3, "tank_3m7_l6_upper", "stack_top", adapter, "stack_bottom");
             Attach(parts, 4, "engine_vacuum", "stack_top", upperTank, HasNode(upperTank.part, "engine_0") ? "engine_0" : "stack_bottom", sink: HasNode(upperTank.part, "engine_0") ? 0.0 : 0.3);
             VehicleBlueprintAsset.Placement interstage = Attach(parts, 5, "interstage_3m7", "stack_top", upperTank, "stack_bottom");
@@ -116,7 +123,9 @@ namespace Spatium.EditorTools.Content
             {
                 new VehicleBlueprintAsset.Stage { partInstanceIds = boosters },               // ignition
                 new VehicleBlueprintAsset.Stage { partInstanceIds = new List<int> { 8 } },    // clamp release
-                new VehicleBlueprintAsset.Stage { partInstanceIds = new List<int> { 5, 4 } }, // separation + upper-stage ignition
+                new VehicleBlueprintAsset.Stage { partInstanceIds = new List<int> { 5 } },    // separation
+                new VehicleBlueprintAsset.Stage { partInstanceIds = new List<int> { 4 } },    // upper-stage ignition
+                new VehicleBlueprintAsset.Stage { partInstanceIds = new List<int> { 2 } },    // fairing jettison
             };
 
             vehicle.EditorAuthor("LV-1", parts, stages);

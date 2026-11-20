@@ -21,12 +21,15 @@ namespace Spatium.Gameplay.Vehicles
         readonly ISimulationCoordinator _coordinator;
         readonly IFloatingOrigin _origin;
         readonly IVehicleViewFactory _factory;
+        readonly IVehicleModuleQuery _modules;
         readonly Dictionary<int, VehicleView> _views = new Dictionary<int, VehicleView>();
         readonly List<int> _stale = new List<int>();
         readonly HashSet<int> _seen = new HashSet<int>();
 
-        public VehiclesPresenter(IUniverseReader universe, ISimulationCoordinator coordinator, IFloatingOrigin origin, IVehicleViewFactory factory)
+        public VehiclesPresenter(IUniverseReader universe, ISimulationCoordinator coordinator, IFloatingOrigin origin, IVehicleViewFactory factory,
+            IVehicleModuleQuery modules)
         {
+            _modules = modules;
             _universe = universe;
             _coordinator = coordinator;
             _origin = origin;
@@ -105,18 +108,11 @@ namespace Spatium.Gameplay.Vehicles
             }
         }
 
-        static void UpdateEngines(VehicleView view, IVehicleReader vehicle)
+        void UpdateEngines(VehicleView view, IVehicleReader vehicle)
         {
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
-                IReadOnlyList<IPartModuleReader> modules = vehicle.Parts[i].Modules;
-                for (int m = 0; m < modules.Count; m++)
-                {
-                    if (modules[m] is IEngineModuleReader engine)
-                    {
-                        view.Parts[i].SetEngineLevel(engine.Ignited && !engine.FlamedOut ? (float)engine.Throttle : 0f);
-                    }
-                }
+                view.Parts[i].SetEngineLevel((float)_modules.EngineLevel(vehicle.Parts[i]));
             }
         }
 

@@ -6,12 +6,27 @@ namespace Spatium.Core.Flight
     /// <summary>
     /// Reaction wheels (every command module's <see cref="CommandModuleDefinition.ReactionTorque"/>) and engine gimbals.
     /// A gimbal command g ∈ [−1, 1] about the engine part's X (or Y) axis deflects thrust by g × range; to first order its
-    /// torque is r × (T · range · (axis × d)) with r the engine's offset from the centre of mass and d the thrust axis.
-    /// The remainder after the wheels is shared over the gimbals by projection onto those torque directions.
+    /// torque is b = r × (T · range · (axis × d)) with r the engine's offset from the centre of mass and d the thrust axis.
+    /// <para>Allocation. The wheels take what they can per axis; the remainder τ goes to the gimbals by the minimum-norm
+    /// least-squares solve g = Bᵀ(BBᵀ)⁺τ over the columns b_j of every firing engine, (BBᵀ)⁺ the pseudo-inverse with
+    /// uncontrollable directions (eigenvalues below <see cref="RankTolerance"/> of the largest) removed — so a demand within
+    /// reach is delivered exactly, on every axis together. Past saturation the commands are scaled down together (the
+    /// torque keeps its direction).</para>
+    /// <para><see cref="AvailableTorque"/> reports, per vehicle axis, the wheel torque plus the largest torque the
+    /// allocation delivers about that axis alone with no command beyond ±1: 1/‖P e_i‖∞ with P = Bᵀ(BBᵀ)⁺.</para>
+    /// Allocation-free once warm.
     /// </summary>
     public sealed class TorqueActuators : ITorqueActuators
     {
+        /// <summary>Eigenvalues of BBᵀ below this fraction of the largest are uncontrollable directions.</summary>
+        const double RankTolerance = 1e-9;
+
         readonly IPartCatalog _parts;
+
+        // Scratch: gimbal torque columns (two per engine) and where each lives.
+        Vector3d[] _columns = new Vector3d[32];
+        EngineModuleState[] _owners = new EngineModuleState[32];
+        int _count;
 
         public TorqueActuators(IPartCatalog parts)
         {
@@ -21,24 +36,16 @@ namespace Spatium.Core.Flight
         public Vector3d AvailableTorque(VehicleState vehicle, in MassProperties massProperties)
         {
             Vector3d wheels = WheelTorque(vehicle);
-            double x = wheels.X, y = wheels.Y, z = wheels.Z;
-            for (int i = 0; i < vehicle.Parts.Count; i++)
+            Collect(vehicle, massProperties.CentreOfMass);
+            if (!TryPseudoInverse(out Matrix3d pseudo))
             {
-                PartState part = vehicle.Parts[i];
-                PartDefinition definition = _parts.Get(part.DefinitionId);
-                for (int m = 0; m < definition.Modules.Count; m++)
-                {
-                    if (definition.Modules[m] is EngineModuleDefinition engine && part.Modules[m] is EngineModuleState state)
-                    {
-                        GimbalTorques(part, engine, state, massProperties.CentreOfMass, out Vector3d tx, out Vector3d ty);
-                        x += System.Math.Abs(tx.X) + System.Math.Abs(ty.X);
-                        y += System.Math.Abs(tx.Y) + System.Math.Abs(ty.Y);
-                        z += System.Math.Abs(tx.Z) + System.Math.Abs(ty.Z);
-                    }
-                }
+                return wheels;
             }
 
-            return new Vector3d(x, y, z);
+            return new Vector3d(
+                wheels.X + AxisAuthority(pseudo * Vector3d.UnitX),
+                wheels.Y + AxisAuthority(pseudo * Vector3d.UnitY),
+                wheels.Z + AxisAuthority(pseudo * Vector3d.UnitZ));
         }
 
         public void Apply(VehicleState vehicle, in MassProperties massProperties, Vector3d torque)
@@ -51,51 +58,114 @@ namespace Spatium.Core.Flight
             vehicle.Forces.Torque += wheelTorque;
             Vector3d remainder = torque - wheelTorque;
 
-            Vector3d com = massProperties.CentreOfMass;
-            double authority = 0;
-            for (int pass = 0; pass < 2; pass++)
+            Collect(vehicle, massProperties.CentreOfMass);
+            if (!TryPseudoInverse(out Matrix3d pseudo))
             {
-                for (int i = 0; i < vehicle.Parts.Count; i++)
-                {
-                    PartState part = vehicle.Parts[i];
-                    PartDefinition definition = _parts.Get(part.DefinitionId);
-                    for (int m = 0; m < definition.Modules.Count; m++)
-                    {
-                        if (!(definition.Modules[m] is EngineModuleDefinition engine) || !(part.Modules[m] is EngineModuleState state))
-                        {
-                            continue;
-                        }
+                ZeroGimbals(vehicle);
+                return;
+            }
 
-                        GimbalTorques(part, engine, state, com, out Vector3d tx, out Vector3d ty);
-                        if (pass == 0)
-                        {
-                            authority += tx.SqrMagnitude + ty.SqrMagnitude;
-                        }
-                        else
-                        {
-                            state.GimbalX = authority > 0 ? MathD.Clamp(Vector3d.Dot(remainder, tx) / authority, -1, 1) : 0;
-                            state.GimbalY = authority > 0 ? MathD.Clamp(Vector3d.Dot(remainder, ty) / authority, -1, 1) : 0;
-                        }
+            // g_j = b_j · (BBᵀ)⁺ τ; scale all down together if any would pass ±1.
+            Vector3d lambda = pseudo * remainder;
+            double largest = 0;
+            for (int j = 0; j < _count; j++)
+            {
+                largest = System.Math.Max(largest, System.Math.Abs(Vector3d.Dot(_columns[j], lambda)));
+            }
+
+            double scale = largest > 1 ? 1 / largest : 1;
+            ZeroGimbals(vehicle);
+            for (int j = 0; j < _count; j += 2)
+            {
+                _owners[j].GimbalX = MathD.Clamp(Vector3d.Dot(_columns[j], lambda) * scale, -1, 1);
+                _owners[j].GimbalY = MathD.Clamp(Vector3d.Dot(_columns[j + 1], lambda) * scale, -1, 1);
+            }
+        }
+
+        /// <summary>Gathers every firing engine's two gimbal columns about the centre of mass.</summary>
+        void Collect(VehicleState vehicle, Vector3d com)
+        {
+            _count = 0;
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                PartState part = vehicle.Parts[i];
+                PartDefinition definition = _parts.Get(part.DefinitionId);
+                for (int m = 0; m < definition.Modules.Count; m++)
+                {
+                    if (!(definition.Modules[m] is EngineModuleDefinition engine) || !(part.Modules[m] is EngineModuleState state))
+                    {
+                        continue;
                     }
+
+                    double scale = state.CurrentThrust * engine.GimbalRange;
+                    if (!(scale > 0))
+                    {
+                        continue;
+                    }
+
+                    if (_count + 2 > _columns.Length)
+                    {
+                        System.Array.Resize(ref _columns, _columns.Length * 2);
+                        System.Array.Resize(ref _owners, _owners.Length * 2);
+                    }
+
+                    Vector3d d = part.Rotation.Rotate(Vector3d.UnitZ);
+                    Vector3d r = part.Position - com;
+                    _columns[_count] = Vector3d.Cross(r, Vector3d.Cross(part.Rotation.Rotate(Vector3d.UnitX), d) * scale);
+                    _columns[_count + 1] = Vector3d.Cross(r, Vector3d.Cross(part.Rotation.Rotate(Vector3d.UnitY), d) * scale);
+                    _owners[_count] = state;
+                    _owners[_count + 1] = state;
+                    _count += 2;
                 }
             }
         }
 
-        /// <summary>Torque per unit gimbal command about the part's X and Y axes, vehicle frame.</summary>
-        static void GimbalTorques(PartState part, EngineModuleDefinition engine, EngineModuleState state, Vector3d com, out Vector3d tx, out Vector3d ty)
+        /// <summary>(BBᵀ)⁺ by a symmetric eigen-decomposition; false when no gimbal has authority.</summary>
+        bool TryPseudoInverse(out Matrix3d pseudo)
         {
-            double scale = state.CurrentThrust * engine.GimbalRange;
-            if (scale <= 0)
+            double xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0;
+            for (int j = 0; j < _count; j++)
             {
-                tx = Vector3d.Zero;
-                ty = Vector3d.Zero;
-                return;
+                Vector3d b = _columns[j];
+                xx += b.X * b.X;
+                xy += b.X * b.Y;
+                xz += b.X * b.Z;
+                yy += b.Y * b.Y;
+                yz += b.Y * b.Z;
+                zz += b.Z * b.Z;
             }
 
-            Vector3d d = part.Rotation.Rotate(Vector3d.UnitZ);
-            Vector3d r = part.Position - com;
-            tx = Vector3d.Cross(r, Vector3d.Cross(part.Rotation.Rotate(Vector3d.UnitX), d) * scale);
-            ty = Vector3d.Cross(r, Vector3d.Cross(part.Rotation.Rotate(Vector3d.UnitY), d) * scale);
+            var gram = new Matrix3d(xx, xy, xz, xy, yy, yz, xz, yz, zz);
+            pseudo = SymmetricEigen.PseudoInverse(gram, RankTolerance);
+            return xx + yy + zz > 0;
+        }
+
+        /// <summary>The largest torque about one axis with no command past ±1: 1/max_j |b_j · λ| for λ = (BBᵀ)⁺e.</summary>
+        double AxisAuthority(Vector3d lambda)
+        {
+            double largest = 0;
+            for (int j = 0; j < _count; j++)
+            {
+                largest = System.Math.Max(largest, System.Math.Abs(Vector3d.Dot(_columns[j], lambda)));
+            }
+
+            return largest > 0 ? 1 / largest : 0;
+        }
+
+        void ZeroGimbals(VehicleState vehicle)
+        {
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                var modules = vehicle.Parts[i].Modules;
+                for (int m = 0; m < modules.Count; m++)
+                {
+                    if (modules[m] is EngineModuleState state)
+                    {
+                        state.GimbalX = 0;
+                        state.GimbalY = 0;
+                    }
+                }
+            }
         }
 
         Vector3d WheelTorque(VehicleState vehicle)

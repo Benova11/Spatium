@@ -29,8 +29,6 @@ namespace Spatium.Core.Simulation
                     continue;
                 }
 
-                vehicle.PreviousReferencePosition = vehicle.ReferencePosition;
-                vehicle.PreviousAttitude = vehicle.Attitude;
                 vehicle.ProperAcceleration = Vector3d.Zero;
                 _frames.Coast(vehicle, context.Time, context.DeltaTime);
             }

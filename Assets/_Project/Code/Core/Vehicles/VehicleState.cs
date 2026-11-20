@@ -10,9 +10,11 @@ namespace Spatium.Core.Vehicles
     /// the reference body's BCI frame; the vehicle frame's origin is the blueprint's reference point (part placements are
     /// measured from it), so the centre of mass moves within the vehicle frame as propellant drains.
     /// <see cref="Forces"/>, <see cref="MassCache"/> and <see cref="Topology"/> are derived, per-step data the save
-    /// mapper skips.
+    /// mapper skips. Mass-derived figures (mass, centre of mass, inertia, reference position) are not on the state: they
+    /// come from <see cref="IMassProperties"/> (or, for read-only consumers, <see cref="VehicleReader"/>), which refills the
+    /// cache when it is stale — so a state rebuilt from its saved fields alone reads correctly before any step.
     /// </summary>
-    public sealed class VehicleState : IVehicleReader
+    public sealed class VehicleState
     {
         public VehicleId Id { get; set; }
         public string Name { get; set; }
@@ -46,16 +48,12 @@ namespace Spatium.Core.Vehicles
 
         public StateVector State => new StateVector(Position, Velocity);
 
-        public Vector3d ReferencePosition => Position - Attitude.Rotate(MassCache.Value.CentreOfMass);
-
-        public double Mass => MassCache.Value.Mass;
-        public Vector3d CentreOfMass => MassCache.Value.CentreOfMass;
-        public Matrix3d Inertia => MassCache.Value.Inertia;
         public double Throttle => Commands.Throttle;
         public int StageCount => Stages.Count;
         public Vector3d GravityAcceleration => Forces.GravityAcceleration;
 
-        IReadOnlyList<IPartReader> IVehicleReader.Parts => Parts;
+        /// <summary>The vehicle-frame origin's position for a given centre of mass (vehicle frame), m, BCI.</summary>
+        public Vector3d ReferencePositionFor(in MassProperties massProperties) => Position - Attitude.Rotate(massProperties.CentreOfMass);
 
         /// <summary>Marks the mass properties stale (resource amounts changed).</summary>
         public void InvalidateMass()

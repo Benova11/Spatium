@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using NUnit.Framework;
-using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
 using Spatium.Core.Simulation;
@@ -11,8 +10,10 @@ using Spatium.Tests.EditMode.Core.Support;
 namespace Spatium.Tests.EditMode.Sim
 {
     /// <summary>
-    /// The Sprint-1 mission, headless (category LongRun): pad → scripted ascent → orbit → one orbit at ×100,000.
-    /// Vacuum physics (no drag yet).
+    /// The Sprint-1 mission, headless (category LongRun): pad → closed-loop ascent → 200 km circular orbit → one orbit at
+    /// ×100,000. Vacuum physics (no drag yet). Flown by the two-stage test launcher and by the shipping LV-1's numbers.
+    /// <para>Figures: vacuum Δv to a 200 km orbit from 28.5° N due east is ≈ 7.79 km/s orbital − 0.41 km/s from the
+    /// Earth's rotation + gravity losses; the bound of 9.0 km/s leaves gravity losses ≈ 1.6 km/s.</para>
     /// </summary>
     [Category("LongRun")]
     public sealed class MissionRunTests
@@ -20,37 +21,62 @@ namespace Spatium.Tests.EditMode.Sim
         const double G0 = 9.80665;
 
         [Test]
-        public void Scripted_ascent_from_the_Cape_reaches_orbit_and_warps_one_orbit_on_Kepler()
+        public void Test_launcher_flies_to_a_200_km_circular_orbit_and_warps_one_orbit_on_Kepler()
         {
             var mission = new AscentMission();
+            FlyAndAssert(mission, new[] { "liftoff", "booster flame-out", "upper ignition", "separation" }, TestVehicles.FirstS1Engine, TestVehicles.S2Engine);
+            WarpOneOrbit(mission);
+        }
+
+        [Test]
+        public void LV1_flies_to_a_200_km_circular_orbit_and_warps_one_orbit_on_Kepler()
+        {
+            var mission = new AscentMission(TestVehicles.Lv1());
+            FlyAndAssert(mission, new[] { "liftoff", "booster flame-out", "separation", "upper ignition", "separation" },
+                TestVehicles.Lv1FirstBooster, TestVehicles.Lv1UpperEngine);
+            Assert.That(mission.Vehicle.IndexOfPart(TestVehicles.Lv1Fairing), Is.EqualTo(-1), "fairing jettisoned");
+            Assert.That(mission.Vehicle.IndexOfPart(TestVehicles.Lv1PayloadId), Is.GreaterThanOrEqualTo(0), "payload carried to orbit");
+            WarpOneOrbit(mission);
+        }
+
+        static void FlyAndAssert(AscentMission mission, string[] sequence, int booster, int upperEngine)
+        {
             TestSimulation sim = mission.Sim;
             VehicleState vehicle = mission.Vehicle;
-            double startMass = vehicle.Mass;
-
-            Assert.That(mission.FlyToOrbit(1500), Is.True, "orbit reached\n" + mission.Table);
+            bool reached = mission.FlyToOrbit(1500);
             TestContext.WriteLine(mission.Table.ToString());
+            Assert.That(reached, Is.True, "orbit reached");
 
             Assert.That(sim.Orbits.TryGet(vehicle.Id, out OrbitReadout orbit), Is.True);
             double ap = orbit.Orbit.ApoapsisAltitude, pe = orbit.Orbit.PeriapsisAltitude;
+            double left = mission.PropellantLeft();
             TestContext.WriteLine(
                 $"orbit at T+{mission.OrbitTime:F1} s: Ap {ap / 1000:F2} km, Pe {pe / 1000:F2} km, i {orbit.Orbit.Inclination * MathD.RadiansToDegrees:F3}°; " +
-                $"Δv used {mission.DeltaVUsed:F0} m/s; max accel {mission.MaxAcceleration / G0:F2} g; mass {startMass / 1000:F1} t → {vehicle.Mass / 1000:F2} t");
+                $"Δv used {mission.DeltaVUsed:F0} m/s; max accel {mission.MaxAcceleration / G0:F3} g; " +
+                $"mass {mission.StartMass / 1000:F1} t → {sim.Mass.Get(vehicle).Mass / 1000:F2} t; propellant left {left / 1000:F2} t");
 
-            Assert.That(pe, Is.GreaterThanOrEqualTo(180000), "periapsis ≥ 180 km");
-            Assert.That(ap, Is.LessThan(300000), "apoapsis near the 200 km target");
+            Assert.That(ap, Is.EqualTo(AscentMission.TargetAltitude).Within(10000), "apoapsis 200 ± 10 km");
+            Assert.That(pe, Is.EqualTo(AscentMission.TargetAltitude).Within(10000), "periapsis 200 ± 10 km");
+            Assert.That(ap - pe, Is.LessThan(20000), "circular: Ap − Pe < 20 km");
+            Assert.That(mission.DeltaVUsed, Is.LessThan(9000), "vacuum Δv used < 9.0 km/s");
+            Assert.That(mission.MaxAcceleration, Is.LessThanOrEqualTo(AscentMission.Parameters.MaxAcceleration * 1.05), "acceleration limit + 5 %");
             Assert.That(orbit.Orbit.Inclination, Is.EqualTo(TestVehicles.Cape.Location.Latitude).Within(1.0 * MathD.DegreesToRadians), "due east ⇒ i ≈ latitude");
-            Assert.That(mission.MaxAcceleration, Is.LessThan(6 * G0), "max acceleration < 6 g");
-            Assert.That(mission.OrbitTime, Is.InRange(300.0, 1200.0), "elapsed time to orbit");
-            AssertPropellantLeft(vehicle);
-            AssertStagingSequence(sim, vehicle);
+            Assert.That(left, Is.GreaterThan(0), "propellant to spare");
+            AssertSequence(sim, vehicle, sequence, booster, upperEngine);
+        }
 
-            // Debris first: the spent stage keeps the universe off rails until it has hit the ground.
-            VehicleState spent = sim.Universe.Vehicles[1];
-            sim.StepUntil(() => spent.Situation == Situation.Destroyed, 200000);
-            sim.Steps(5);
-            Assert.That(vehicle.Situation, Is.EqualTo(Situation.Coasting), "the orbiter is on rails");
+        static void WarpOneOrbit(AscentMission mission)
+        {
+            TestSimulation sim = mission.Sim;
+            VehicleState vehicle = mission.Vehicle;
+
+            // Debris first: spent pieces keep the universe off rails until they have hit the ground; then the orbiter's hold
+            // settles (pointing and rate within the rails tolerances) and it goes on rails.
+            sim.StepUntil(() => AllDebrisDown(sim, vehicle) && vehicle.Situation == Situation.Coasting, 400000);
+            Assert.That(sim.Rails.AllOnRails(sim.Universe), Is.True, "everything on rails");
 
             // One orbit at ×100,000 against the Kepler prediction.
+            sim.Orbits.TryGet(vehicle.Id, out OrbitReadout orbit);
             double t0 = sim.Universe.Time;
             StateVector start = vehicle.State;
             double period = orbit.Orbit.Period;
@@ -70,25 +96,20 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(Vector3d.Distance(vehicle.Position, start.Position), Is.LessThan(1e-3 * start.Position.Magnitude), "back where it started");
         }
 
-        static void AssertPropellantLeft(VehicleState vehicle)
+        static bool AllDebrisDown(TestSimulation sim, VehicleState orbiter)
         {
-            double left = 0;
-            foreach (PartState part in vehicle.Parts)
+            foreach (VehicleState vehicle in sim.Universe.Vehicles)
             {
-                foreach (IPartModuleState module in part.Modules)
+                if (vehicle != orbiter && vehicle.Situation != Situation.Destroyed)
                 {
-                    if (module is TankModuleState tank)
-                    {
-                        Assert.That(tank.Amount, Is.GreaterThanOrEqualTo(0));
-                        left += tank.Amount;
-                    }
+                    return false;
                 }
             }
 
-            TestContext.WriteLine($"second-stage propellant left: {left / 1000:F2} t");
+            return true;
         }
 
-        static void AssertStagingSequence(TestSimulation sim, VehicleState vehicle)
+        static void AssertSequence(TestSimulation sim, VehicleState vehicle, string[] expected, int booster, int upperEngine)
         {
             var sequence = new List<string>();
             foreach (object e in sim.Events.All)
@@ -98,22 +119,24 @@ namespace Spatium.Tests.EditMode.Sim
                     case SituationChanged s when s.Vehicle == vehicle.Id && s.From == Situation.Prelaunch:
                         sequence.Add("liftoff");
                         break;
-                    case EngineStateChanged en when en.Change == EngineEvent.FlamedOut && en.PartInstanceId == TestVehicles.FirstS1Engine:
-                        sequence.Add("S1 flame-out");
+                    case EngineStateChanged en when en.Change == EngineEvent.FlamedOut && en.PartInstanceId == booster:
+                        sequence.Add("booster flame-out");
                         break;
-                    case StageSeparated sep:
+                    case StageSeparated _:
                         sequence.Add("separation");
                         break;
-                    case EngineStateChanged en when en.Change == EngineEvent.Ignited && en.PartInstanceId == TestVehicles.S2Engine:
-                        sequence.Add("S2 ignition");
+                    case EngineStateChanged en when en.Change == EngineEvent.Ignited && en.PartInstanceId == upperEngine:
+                        sequence.Add("upper ignition");
                         break;
                 }
             }
 
             TestContext.WriteLine("sequence: " + string.Join(" → ", sequence));
-            Assert.That(sequence, Is.EqualTo(new[] { "liftoff", "S1 flame-out", "S2 ignition", "separation" }));
-            Assert.That(sim.Events.Separations.Count, Is.EqualTo(1));
-            Assert.That(sim.Events.Separations[0].Vehicle, Is.EqualTo(vehicle.Id), "the orbiter keeps its id");
+            Assert.That(sequence, Is.EqualTo(expected));
+            foreach (StageSeparated separation in sim.Events.Separations)
+            {
+                Assert.That(separation.Vehicle, Is.EqualTo(vehicle.Id), "the orbiter keeps its id");
+            }
         }
     }
 }

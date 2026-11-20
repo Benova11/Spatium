@@ -25,10 +25,13 @@ namespace Spatium.Core.Vehicles
             {
                 cache.Value = Compute(vehicle);
                 cache.Valid = true;
+                cache.HasValue = true;
             }
 
             return cache.Value;
         }
+
+        public MassProperties AsBuilt(VehicleState vehicle) => vehicle.MassCache.HasValue ? vehicle.MassCache.Value : Get(vehicle);
 
         MassProperties Compute(VehicleState vehicle)
         {

@@ -29,31 +29,34 @@ namespace Spatium.Tests.EditMode.Core.Support
             Gravity = gravity;
             Terrain = terrain;
             Universe = new UniverseState { Seed = 1 };
-            UniverseReader = new UniverseReader(Universe);
             Settings = SimulationSettings.Default;
             Catalog = TestBodies.CreateCatalog();
             OrbitMath = new KeplerOrbitMath();
             Frames = new BodyFrames(Catalog);
-            Parts = new PartCatalog(Concat(TestParts.Definitions(), TestVehicles.Definitions()));
+            Parts = new PartCatalog(Concat(Concat(TestParts.Definitions(), TestVehicles.Definitions()), TestVehicles.Lv1Definitions()));
             Events = new RecordingEventSink();
             Mass = new MassPropertiesCalculator(Parts);
+            UniverseReader = new UniverseReader(Universe, Mass);
+            Modules = new VehicleModuleQuery(Parts);
             Topology = new VehicleTopology(Parts);
             Extents = new VehicleExtents(Parts);
             Propellant = new PropellantSource(Parts, Topology);
             Separation = new SeparationService(Parts, Mass, Topology, Events);
-            Staging = new StagingService(Parts, Separation, Events);
+            Staging = new StagingService(Parts, Separation, Modules, Events);
             Inputs = new ControlInputBuffer();
             Factory = new VehicleFactory(Universe, Parts, Mass, Events);
             Pads = new PadPlacement(Frames, Extents);
-            Telemetry = new VehicleTelemetry(Universe, Parts, Mass, Topology, Propellant);
+            Telemetry = new VehicleTelemetry(Universe, Parts, Mass, Topology, Propellant, Modules);
             Orbits = new OrbitReader(UniverseReader, Catalog, Frames, OrbitMath);
-            Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Catalog);
+            Stages = new StageStack(Universe, Parts, Topology);
+            Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Catalog, Modules, Stages);
             Clock = new SimulationClock(Universe, Settings);
 
             var targets = new AttitudeTargetTable();
             Hold = new SurfaceHold(Frames, Mass);
-            Handoff = new RailsHandoff(Inputs, targets, Catalog, terrain, Hold, Events, RailsSettings.Default);
-            ReferenceFrames = new ReferenceFrameHandoff(gravity, Events);
+            Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);
+            Handoff = new RailsHandoff(Inputs, targets, Modules, Floor, Hold, Events, RailsSettings.Default);
+            ReferenceFrames = new ReferenceFrameHandoff(gravity, Mass, Events);
             Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new NullWarpEventSchedule());
             WarpLimits = new WarpLimits(Universe, Handoff, Settings);
 
@@ -82,6 +85,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         public PartCatalog Parts { get; }
         public RecordingEventSink Events { get; }
         public MassPropertiesCalculator Mass { get; }
+        public VehicleModuleQuery Modules { get; }
+        public StageStack Stages { get; }
+        public RailsFloor Floor { get; }
         public VehicleTopology Topology { get; }
         public VehicleExtents Extents { get; }
         public PropellantSource Propellant { get; }
@@ -100,6 +106,13 @@ namespace Spatium.Tests.EditMode.Core.Support
         public RailsPolicy Rails { get; }
         public WarpLimits WarpLimits { get; }
         public SimulationCoordinator Coordinator { get; }
+
+        /// <summary>The read-only view of <paramref name="vehicle"/> (mass-derived figures through <see cref="Mass"/>).</summary>
+        public IVehicleReader Reader(VehicleState vehicle)
+        {
+            UniverseReader.TryGetVehicle(vehicle.Id, out IVehicleReader reader);
+            return reader;
+        }
 
         /// <summary>The real composition: patched conics over the test catalog, vacuum, spherical terrain (0 m) with the Cape pad.</summary>
         public static TestSimulation Earth()

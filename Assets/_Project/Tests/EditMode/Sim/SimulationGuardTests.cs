@@ -355,7 +355,7 @@ namespace Spatium.Tests.EditMode.Sim
         {
             TestSimulation sim = TestSimulation.Earth();
             VehicleState vehicle = sim.SpawnOnPad(TestVehicles.TwoStageLauncher(), TestVehicles.Cape);
-            Vector3d start = vehicle.ReferencePosition;
+            Vector3d start = sim.Reader(vehicle).ReferencePosition;
             QuaternionD startAttitude = vehicle.Attitude;
             GeodeticCoordinate place = sim.Frames.ToGeodetic(TestBodies.Earth, start, 0);
 
@@ -363,8 +363,8 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(sim.Clock.WarpRate, Is.EqualTo(100000), "a held vehicle with nothing firing is on rails");
             Assert.That(sim.Universe.Time, Is.EqualTo(TestBodies.EarthSiderealDay).Within(1e-6));
 
-            GeodeticCoordinate now = sim.Frames.ToGeodetic(TestBodies.Earth, vehicle.ReferencePosition, sim.Universe.Time);
-            double drift = Vector3d.Distance(vehicle.ReferencePosition, start);
+            GeodeticCoordinate now = sim.Frames.ToGeodetic(TestBodies.Earth, sim.Reader(vehicle).ReferencePosition, sim.Universe.Time);
+            double drift = Vector3d.Distance(sim.Reader(vehicle).ReferencePosition, start);
             TestContext.WriteLine($"after one sidereal day: {drift:E2} m from the start ({drift / start.Magnitude:E2} relative)");
             Assert.That(drift / start.Magnitude, Is.LessThan(1e-6));
             Assert.That(now.Latitude, Is.EqualTo(place.Latitude).Within(1e-12));

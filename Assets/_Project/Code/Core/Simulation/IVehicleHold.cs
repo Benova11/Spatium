@@ -11,7 +11,7 @@ namespace Spatium.Core.Simulation
         /// <summary>True if the hold, not integration, moves this vehicle this step.</summary>
         bool IsHeld(VehicleState vehicle);
 
-        /// <summary>Moves a held vehicle over the step.</summary>
+        /// <summary>Moves a held vehicle over the step (recording its step-start pose as the previous one for interpolation).</summary>
         void Hold(VehicleState vehicle, in StepContext context);
     }
 }

@@ -92,7 +92,32 @@ namespace Spatium.Core.Vehicles
                 }
             }
 
-            return new StageActivation(vehicle.CurrentStage, ignites, separates, releases);
+            return new StageActivation(vehicle.CurrentStage, ignites, separates, releases, separates && DropsRunningEngine(vehicle));
+        }
+
+        /// <summary>Does the next activation drop a section holding a lit engine?</summary>
+        bool DropsRunningEngine(VehicleState vehicle)
+        {
+            VehicleTopologyCache topology = _topology.Get(vehicle);
+            Ensure(ref _dropAt, vehicle.Parts.Count);
+            ComputeDrops(vehicle, topology);
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                if (_dropAt[topology.Section[i]] != vehicle.CurrentStage)
+                {
+                    continue;
+                }
+
+                for (int m = 0; m < vehicle.Parts[i].Modules.Count; m++)
+                {
+                    if (vehicle.Parts[i].Modules[m] is EngineModuleState engine && engine.Ignited)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         static int ActivationOf(VehicleState vehicle, int partInstanceId)
@@ -311,7 +336,7 @@ namespace Spatium.Core.Vehicles
                 deltaV = burned < mass ? thrust / massFlow * System.Math.Log(mass / (mass - burned)) : double.PositiveInfinity;
             }
 
-            return new StageSummary(activation, engineName ?? string.Empty, key < 0, fraction, deltaV, burnTime);
+            return new StageSummary(activation, engineName ?? string.Empty, key < 0, fraction, deltaV, burnTime, massFlow > 0 ? thrust / massFlow : 0.0);
         }
 
         /// <summary>Mass flow of <paramref name="resource"/> drawn from <paramref name="fromSection"/> by the stage's engines, kg/s.</summary>

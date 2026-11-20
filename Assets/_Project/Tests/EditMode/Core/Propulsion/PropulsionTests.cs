@@ -36,7 +36,7 @@ namespace Spatium.Tests.EditMode.Core.Propulsion
             double deltaV = vehicle.Velocity.Magnitude;
             TestContext.WriteLine($"dv rel err {(deltaV - expectedDeltaV) / expectedDeltaV}, burn {flameOut.Time - ignition.Time} vs {expectedBurnTime}");
             Assert.That(System.Math.Abs(deltaV - expectedDeltaV) / expectedDeltaV, Is.LessThan(1e-7), $"Δv {deltaV} vs Tsiolkovsky {expectedDeltaV}");
-            Assert.That(vehicle.Mass, Is.EqualTo(m1).Within(1e-6), "every kilogram of propellant burned");
+            Assert.That(sim.Mass.Get(vehicle).Mass, Is.EqualTo(m1).Within(1e-6), "every kilogram of propellant burned");
             // Burned to the last kilogram: the final step is pro rata, so burn time is exact to rounding.
             Assert.That(flameOut.Time - ignition.Time, Is.EqualTo(expectedBurnTime).Within(sim.Settings.FixedStep), "burn time = propellant / ṁ");
             Assert.That(Vector3d.Angle(vehicle.Velocity, Vector3d.UnitZ), Is.LessThan(1e-12), "thrust along the nose, no torque");
@@ -51,7 +51,7 @@ namespace Spatium.Tests.EditMode.Core.Propulsion
             sim.Steps(10);
 
             double propellant = Tank(vehicle, 0).Amount + Tank(vehicle, 1).Amount;
-            double m = vehicle.Mass;
+            double m = sim.Mass.Get(vehicle).Mass;
             double massFlow = TestParts.EngineS2Thrust / (TestParts.EngineS2IspVac * G0);
             Assert.That(sim.Telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry), Is.True);
             Assert.That(telemetry.StageDeltaV, Is.EqualTo(TestParts.EngineS2IspVac * G0 * System.Math.Log(m / (m - propellant))).Within(1e-9).Percent);
@@ -90,7 +90,7 @@ namespace Spatium.Tests.EditMode.Core.Propulsion
         {
             var sim = new TestSimulation(new PointMassGravity(0), new ConstantAmbient(pressure), new NoTerrain());
             VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
-            double m0 = vehicle.Mass;
+            double m0 = sim.Mass.Get(vehicle).Mass;
             sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
             sim.Steps(1);
 
@@ -106,7 +106,7 @@ namespace Spatium.Tests.EditMode.Core.Propulsion
                     "at sea level, thrust scales with Isp_sl / Isp_vac");
             }
 
-            Assert.That(m0 - vehicle.Mass, Is.EqualTo(massFlow * dt).Within(1e-9).Percent, "mass flow is the vacuum rating");
+            Assert.That(m0 - sim.Mass.Get(vehicle).Mass, Is.EqualTo(massFlow * dt).Within(1e-9).Percent, "mass flow is the vacuum rating");
             Assert.That(vehicle.Velocity.Magnitude, Is.EqualTo(expectedThrust / (m0 - 0.5 * massFlow * dt) * dt).Within(1e-9).Percent);
         }
 

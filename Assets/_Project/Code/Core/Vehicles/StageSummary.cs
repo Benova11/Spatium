@@ -7,7 +7,13 @@ namespace Spatium.Core.Vehicles
     public readonly struct StageSummary
     {
         public StageSummary(int activation, string engineName, bool burning, double propellantFraction, double deltaV, double burnTime)
+            : this(activation, engineName, burning, propellantFraction, deltaV, burnTime, 0.0)
         {
+        }
+
+        public StageSummary(int activation, string engineName, bool burning, double propellantFraction, double deltaV, double burnTime, double exhaustVelocity)
+        {
+            ExhaustVelocity = exhaustVelocity;
             Activation = activation;
             EngineName = engineName;
             Burning = burning;
@@ -15,6 +21,9 @@ namespace Spatium.Core.Vehicles
             DeltaV = deltaV;
             BurnTime = burnTime;
         }
+
+        /// <summary>The engines' combined vacuum exhaust velocity F/ṁ, m/s (0 when unknown).</summary>
+        public double ExhaustVelocity { get; }
 
         /// <summary>Index in the vehicle's activation list of the activation that ignites these engines (S1 = 0).</summary>
         public int Activation { get; }
@@ -39,11 +48,17 @@ namespace Spatium.Core.Vehicles
     public readonly struct StageActivation
     {
         public StageActivation(int index, bool ignites, bool separates, bool releases)
+            : this(index, ignites, separates, releases, false)
+        {
+        }
+
+        public StageActivation(int index, bool ignites, bool separates, bool releases, bool dropsRunningEngine)
         {
             Index = index;
             Ignites = ignites;
             Separates = separates;
             Releases = releases;
+            DropsRunningEngine = dropsRunningEngine;
         }
 
         /// <summary>The activation's index; −1 when no activation is left.</summary>
@@ -54,5 +69,11 @@ namespace Spatium.Core.Vehicles
         public bool Separates { get; }
 
         public bool Releases { get; }
+
+        /// <summary>The activation cuts off a section with an engine that is lit now.</summary>
+        public bool DropsRunningEngine { get; }
+
+        /// <summary>Separates something and nothing else: no ignition, no clamp release, no lit engine dropped (a fairing).</summary>
+        public bool IsPureJettison => Index >= 0 && Separates && !Ignites && !Releases && !DropsRunningEngine;
     }
 }
