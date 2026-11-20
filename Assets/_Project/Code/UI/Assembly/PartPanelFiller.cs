@@ -3,12 +3,12 @@ using Spatium.UI.Formatting;
 
 namespace Spatium.UI.Assembly
 {
-    /// <summary>
-    /// Writes <see cref="PartDetails"/> into a <see cref="PartPanelView"/> (vehicle-assembly UX §10): identity, mass and size,
-    /// engine and decoupler figures, joint limits, resources and the thrust limiter. Shared by the part panel and the
-    /// catalogue's hover card. Builds strings only when called (a selection or design change), never per frame.
-    /// </summary>
-    public sealed class PartPanelFiller
+    /// <inheritdoc cref="IPartPanelFiller"/>
+    /// <remarks>
+    /// Identity, mass and size, engine and decoupler figures, joint limits, resources and the thrust limiter. Builds strings
+    /// only when called (a selection or design change), never per frame.
+    /// </remarks>
+    public sealed class PartPanelFiller : IPartPanelFiller
     {
         readonly IUnitFormatter _format;
         readonly FormattedValue _a = new FormattedValue();

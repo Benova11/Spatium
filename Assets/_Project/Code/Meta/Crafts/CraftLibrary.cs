@@ -88,7 +88,7 @@ namespace Spatium.Meta.Crafts
 
         public async UniTask<CraftSaveResult> SaveAsync(CraftDocument document, CancellationToken cancellationToken)
         {
-            List<KeyValuePair<string, string>> files = await ReadAllAsync(cancellationToken);
+            IReadOnlyList<KeyValuePair<string, string>> files = await ReadAllAsync(cancellationToken);
             if (!TryPrepare(document, Saved(files), out string json, out CraftSaveResult refused))
             {
                 return refused;
@@ -111,8 +111,15 @@ namespace Spatium.Meta.Crafts
             return content != null ? Opened(content) : CraftLoadResult.Failed(CraftLoadError.UnknownCraft);
         }
 
-        public async UniTask<bool> IsNameInUseAsync(string name, string exceptCraftId, CancellationToken cancellationToken) =>
-            IsNameInUse(name, exceptCraftId, Saved(await ReadAllAsync(cancellationToken)));
+        public async UniTask<CraftLoadError> DeleteAsync(string craftId, CancellationToken cancellationToken)
+        {
+            if (IsStock(craftId))
+            {
+                return CraftLoadError.ReadOnlyStock;
+            }
+
+            return await _storage.DeleteAsync(craftId, cancellationToken) ? CraftLoadError.None : CraftLoadError.UnknownCraft;
+        }
 
         public async UniTask<CraftSaveResult> DuplicateAsync(string craftId, string newCraftId, DateTime nowUtc, CancellationToken cancellationToken)
         {
@@ -223,20 +230,11 @@ namespace Spatium.Meta.Crafts
             return files;
         }
 
-        async UniTask<List<KeyValuePair<string, string>>> ReadAllAsync(CancellationToken cancellationToken)
-        {
-            var files = new List<KeyValuePair<string, string>>();
-            IReadOnlyList<string> ids = await _storage.ListIdsAsync(cancellationToken);
-            for (int i = 0; i < ids.Count; i++)
-            {
-                files.Add(new KeyValuePair<string, string>(ids[i], await _storage.ReadAsync(ids[i], cancellationToken)));
-            }
-
-            return files;
-        }
+        /// <summary>Every stored file in one storage job (one hop back, however many crafts); deserialized by the caller, on the main thread.</summary>
+        UniTask<IReadOnlyList<KeyValuePair<string, string>>> ReadAllAsync(CancellationToken cancellationToken) => _storage.ReadAllAsync(cancellationToken);
 
         /// <summary>An entry per stored file: readable ones with their name and summary, the rest with the error (never a throw).</summary>
-        List<CraftEntry> Saved(List<KeyValuePair<string, string>> files)
+        List<CraftEntry> Saved(IReadOnlyList<KeyValuePair<string, string>> files)
         {
             var entries = new List<CraftEntry>(files.Count);
             for (int i = 0; i < files.Count; i++)

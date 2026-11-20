@@ -17,5 +17,8 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>The same for a blueprint not yet built.</summary>
         double LowestPoint(VehicleBlueprint blueprint, Vector3d up);
+
+        /// <summary>The same for one placed part of a blueprint (its rotation included).</summary>
+        double LowestPoint(PartPlacement part, Vector3d up);
     }
 }

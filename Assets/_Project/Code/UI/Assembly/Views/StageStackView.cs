@@ -185,10 +185,27 @@ namespace Spatium.UI.Assembly
                     return;
                 }
 
-                handle.ReleasePointer(e.pointerId);
+                // Drop before releasing, so the release's capture-out finds no drag left to cancel.
                 handle.RemoveFromClassList("dragging");
                 Drop();
+                handle.ReleasePointer(e.pointerId);
             });
+            handle.RegisterCallback<PointerCaptureOutEvent>(_ =>
+            {
+                // The capture was lost mid-press (focus change, another capture): the drag is abandoned, nothing drops.
+                if (_dragRow == row && _dragChip == chip)
+                {
+                    handle.RemoveFromClassList("dragging");
+                    CancelDrag();
+                }
+            });
+        }
+
+        void CancelDrag()
+        {
+            ClearMarks();
+            _dragRow = _dragChip = _targetRow = _targetGap = -1;
+            _dragging = false;
         }
 
         /// <summary>Finds the row or gap under <paramref name="position"/> (panel space) and marks it.</summary>

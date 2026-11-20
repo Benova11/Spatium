@@ -6,7 +6,7 @@ namespace Spatium.UI.Assembly
     /// <summary>What the screen's presenters read and command about the design's engineering, as one dependency (rules §1 facade).</summary>
     public sealed class AssemblyReadouts
     {
-        public AssemblyReadouts(IAssemblyScreenModel model, IAssemblyScreenCommands commands, IUnitFormatter format, AssemblyText text)
+        public AssemblyReadouts(IAssemblyScreenModel model, IAssemblyScreenCommands commands, IUnitFormatter format, IAssemblyText text)
         {
             Model = model;
             Commands = commands;
@@ -24,6 +24,6 @@ namespace Spatium.UI.Assembly
         public IUnitFormatter Format { get; }
 
         /// <summary>The screen's words.</summary>
-        public AssemblyText Text { get; }
+        public IAssemblyText Text { get; }
     }
 }

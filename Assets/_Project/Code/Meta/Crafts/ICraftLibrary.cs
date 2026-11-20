@@ -54,8 +54,8 @@ namespace Spatium.Meta.Crafts
         /// <summary><see cref="Open"/> with the I/O off the main thread (deserialized and registered on the main thread).</summary>
         UniTask<CraftLoadResult> OpenAsync(string craftId, CancellationToken cancellationToken);
 
-        /// <summary><see cref="IsNameInUse"/> with the I/O off the main thread (the UI's form: naming, renaming, a new design's name).</summary>
-        UniTask<bool> IsNameInUseAsync(string name, string exceptCraftId, CancellationToken cancellationToken);
+        /// <summary><see cref="Delete"/> with the I/O off the main thread.</summary>
+        UniTask<CraftLoadError> DeleteAsync(string craftId, CancellationToken cancellationToken);
 
         /// <summary><see cref="Duplicate"/> with the I/O off the main thread.</summary>
         UniTask<CraftSaveResult> DuplicateAsync(string craftId, string newCraftId, DateTime nowUtc, CancellationToken cancellationToken);

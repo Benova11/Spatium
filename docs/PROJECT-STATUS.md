@@ -5,8 +5,9 @@
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
 - **Last updated:** 2026-11-20
-- **Current phase:** Sprint 3 — M3 Assembly (in progress); Sprints 1 and 2 (M1, M2) built, awaiting Ben's verdicts
-- **Current plan:** [`plans/2026-11-22-sprint-3-assembly.md`](plans/2026-11-22-sprint-3-assembly.md) · Sprint 2:
+- **Current phase:** Sprint 4 — M4 To the Moon (started); Sprint 3 — M3 Assembly closing on review fixes; M1, M2 built, awaiting Ben's verdicts
+- **Current plan:** [`plans/2026-11-23-sprint-4-to-the-moon.md`](plans/2026-11-23-sprint-4-to-the-moon.md) · Sprint 3:
+  [`plans/2026-11-22-sprint-3-assembly.md`](plans/2026-11-22-sprint-3-assembly.md) · Sprint 2:
   [`plans/2026-11-21-sprint-2-atmosphere.md`](plans/2026-11-21-sprint-2-atmosphere.md) · Sprint 1 (kept until its
   verdict): [`plans/2026-11-20-sprint-1-orbit.md`](plans/2026-11-20-sprint-1-orbit.md)
 - **Current focus:** Sprint 3 T6 (assembly review fixes), T3 (assembly UI) and T5 (catalogue data, pad per

@@ -20,6 +20,9 @@ namespace Spatium.Gameplay.Assembly
         /// <summary>Distance from the camera to the focus point, m.</summary>
         float Distance { get; }
 
+        /// <summary>Increments whenever the camera's position or rotation changes (what is drawn over the hall can wait for it).</summary>
+        int PoseRevision { get; }
+
         /// <summary>The ray from the camera through a screen point (pixels from the bottom-left).</summary>
         Ray PointerRay(Vector2 screenPosition);
 

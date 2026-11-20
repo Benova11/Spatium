@@ -21,9 +21,9 @@ namespace Spatium.App.Installers
 
             // Read models (Spatium.Gameplay.Assembly).
             builder.Register<AssemblyScreenModel>(Lifetime.Scoped).AsSelf().As<IAssemblyScreenModel, IAssemblyScreenModelControl>();
-            builder.Register<StageConditionChoices>(Lifetime.Scoped);
+            builder.Register<StageConditionChoices>(Lifetime.Scoped).As<IStageConditionChoices>();
             builder.Register<AssemblyScreenCommands>(Lifetime.Scoped).As<IAssemblyScreenCommands>();
-            builder.Register<CatalogueEntryFactory>(Lifetime.Scoped);
+            builder.Register<CatalogueEntryFactory>(Lifetime.Scoped).As<ICatalogueEntryFactory>();
             builder.Register<CatalogueModel>(Lifetime.Scoped).AsSelf().As<ICatalogueModel, ICatalogueCommands>();
             builder.Register<PartDetailsQuery>(Lifetime.Scoped).As<IPartDetailsQuery>();
 
@@ -36,8 +36,8 @@ namespace Spatium.App.Installers
 
             // Presentation (Spatium.UI).
             builder.Register<UnitFormatter>(Lifetime.Scoped).As<IUnitFormatter>();
-            builder.Register<AssemblyText>(Lifetime.Scoped);
-            builder.Register<PartPanelFiller>(Lifetime.Scoped);
+            builder.Register<AssemblyText>(Lifetime.Scoped).As<IAssemblyText>();
+            builder.Register<PartPanelFiller>(Lifetime.Scoped).As<IPartPanelFiller>();
             builder.Register<AssemblyUiState>(Lifetime.Scoped).As<IAssemblyUiState, IAssemblyUiCommands>();
             builder.Register<AssemblyReadouts>(Lifetime.Scoped);
             builder.Register<AssemblyHall>(Lifetime.Scoped);

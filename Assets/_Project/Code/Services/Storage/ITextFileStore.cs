@@ -36,5 +36,14 @@ namespace Spatium.Services.Storage
 
         /// <summary><see cref="Write"/> off the main thread.</summary>
         UniTask<bool> WriteAsync(string id, string content, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Every document (id → text; null text when it cannot be read), the folder listed and read in one thread-pool job — one
+        /// hop back to the main thread however many documents there are.
+        /// </summary>
+        UniTask<IReadOnlyList<KeyValuePair<string, string>>> ReadAllAsync(CancellationToken cancellationToken);
+
+        /// <summary><see cref="Delete"/> off the main thread.</summary>
+        UniTask<bool> DeleteAsync(string id, CancellationToken cancellationToken);
     }
 }

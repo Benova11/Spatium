@@ -1,21 +1,25 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Spatium.Core.Assembly;
 using Spatium.Gameplay.Assembly;
 using Spatium.Gameplay.Session;
 using Spatium.Meta.Crafts;
+using Spatium.UI.Formatting;
 
 namespace Spatium.UI.Assembly
 {
     /// <inheritdoc cref="IAssemblyFlows"/>
     /// <remarks>
     /// One sheet at a time: the question asked is remembered (<see cref="Question"/>) with what follows its answer, and the
-    /// sheet's buttons resolve it. File operations run through the session's async forms, cancelled with the hall's scope.
-    /// Binds to the view once the document is built (a frame presenter for that only).
+    /// sheet's buttons — or <see cref="Cancel"/> — resolve it. File operations run through the session's async forms, cancelled
+    /// with the hall's scope; a flow that replaces or leaves the design (New, Open, Exit) first waits for a file operation still
+    /// running, so a requested save is never cut short or overtaken. "Save" on the unsaved-changes sheet for a design with no
+    /// file goes through Save as and carries the action asked for: it runs when that save succeeds and is dropped if the
+    /// browser closes without one. Binds to the view once the document is built (a frame presenter for that, and to drop a
+    /// carried action).
     /// </remarks>
     public sealed class AssemblyFlows : IAssemblyFlows, IFramePresenter, IDisposable
     {
@@ -42,20 +46,22 @@ namespace Spatium.UI.Assembly
         readonly ICraftFileSession _file;
         readonly IAssemblySessionCommands _session;
         readonly AssemblyReadouts _readouts;
-        readonly IAssemblyUiCommands _ui;
+        readonly AssemblyPanelContext _context;
         readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
+        readonly FormattedValue _value = new FormattedValue();
         bool _bound;
         Question _question;
-        Then _then;
-        string _argument = string.Empty, _name = string.Empty;
+        Then _then, _afterSaveAs;
+        string _argument = string.Empty, _name = string.Empty, _afterSaveAsArgument = string.Empty;
 
-        public AssemblyFlows(AssemblyScreenView view, ICraftFileSession file, IAssemblySessionCommands session, AssemblyReadouts readouts, IAssemblyUiCommands ui)
+        public AssemblyFlows(AssemblyScreenView view, ICraftFileSession file, IAssemblySessionCommands session, AssemblyReadouts readouts,
+            AssemblyPanelContext context)
         {
             _view = view;
             _file = file;
             _session = session;
             _readouts = readouts;
-            _ui = ui;
+            _context = context;
         }
 
         public bool IsAsking => _question != Question.None;
@@ -67,6 +73,12 @@ namespace Spatium.UI.Assembly
                 _bound = true;
                 _view.Sheet.Chosen += OnChosen;
                 _view.Sheet.Close();
+            }
+
+            if (_afterSaveAs != Then.Nothing && !_context.Ui.BrowserOpen && !_file.IsBusy && !IsAsking)
+            {
+                // The save-as browser closed without a save: the action that waited on it is dropped.
+                _afterSaveAs = Then.Nothing;
             }
         }
 
@@ -80,11 +92,11 @@ namespace Spatium.UI.Assembly
             }
         }
 
-        public void New() => AfterUnsaved(Then.New, string.Empty);
+        public void New() => AfterUnsaved(Then.New, string.Empty).Forget();
 
-        public void Browse() => _ui.OpenBrowser();
+        public void Browse() => _context.UiCommands.OpenBrowser();
 
-        public void Open(string craftId) => AfterUnsaved(Then.Open, craftId);
+        public void Open(string craftId) => AfterUnsaved(Then.Open, craftId).Forget();
 
         public void Save()
         {
@@ -97,14 +109,18 @@ namespace Spatium.UI.Assembly
             _file.SaveAsync(_lifetime.Token).Forget();
         }
 
-        public void SaveAs() => _ui.OpenBrowserToSave();
+        public void SaveAs()
+        {
+            _afterSaveAs = Then.Nothing;
+            _context.UiCommands.OpenBrowserToSave();
+        }
 
         public void SaveAs(string name) => SaveAsNamed(name).Forget();
 
         public void Delete(string craftId, string name) =>
-            Ask(Question.Delete, craftId, "Delete \"" + name + "\"? This cannot be undone.", null, "DELETE", "CANCEL", null);
+            Ask(Question.Delete, craftId, AssemblyText.DeletePrompt(name), null, AssemblyText.DeleteButton, AssemblyText.CancelButton, null);
 
-        public void Exit() => AfterUnsaved(Then.Exit, string.Empty);
+        public void Exit() => AfterUnsaved(Then.Exit, string.Empty).Forget();
 
         public void Launch()
         {
@@ -117,15 +133,33 @@ namespace Spatium.UI.Assembly
             int cautions = model.Checklist.CautionCount;
             if (cautions > 0)
             {
-                Ask(Question.LaunchCautions, string.Empty, "Launch with " + cautions + (cautions == 1 ? " caution?" : " cautions?"), null, "LAUNCH", "BACK", null);
+                Ask(Question.LaunchCautions, string.Empty, AssemblyText.LaunchCautionsPrompt(cautions), null, AssemblyText.LaunchButton, AssemblyText.BackButton,
+                    null);
                 return;
             }
 
             _session.Launch();
         }
 
-        public void AskCustomTarget() =>
-            Ask(Question.CustomTarget, string.Empty, "Custom Δv target, m/s", "9400", "SET", "CANCEL", null);
+        public void AskCustomTarget()
+        {
+            // Pre-filled with what the current target asks for, worded as the target menu words it.
+            double required = _readouts.Model.Target.RequiredDeltaV;
+            string field = required > 0 && _readouts.Format.DeltaV(required, _value) ? _value.Text : string.Empty;
+            Ask(Question.CustomTarget, string.Empty, AssemblyText.CustomTargetPrompt, field, AssemblyText.SetButton, AssemblyText.CancelButton, null);
+        }
+
+        public void Cancel()
+        {
+            if (!IsAsking)
+            {
+                return;
+            }
+
+            _question = Question.None;
+            _then = Then.Nothing;
+            _view.Sheet.Close();
+        }
 
         async UniTaskVoid SaveAsNamed(string name)
         {
@@ -134,37 +168,65 @@ namespace Spatium.UI.Assembly
             if (!string.IsNullOrEmpty(existing))
             {
                 _name = DesignNames.Normalise(name);
-                Ask(Question.Replace, existing, "Replace \"" + _name + "\"? The saved craft is overwritten.", null, "REPLACE", "CANCEL", null);
+                Ask(Question.Replace, existing, AssemblyText.ReplacePrompt(_name), null, AssemblyText.ReplaceButton, AssemblyText.CancelButton, null);
                 return;
             }
 
-            if (await _file.SaveAsAsync(name, _lifetime.Token) == CraftLoadError.None)
-            {
-                _ui.CloseBrowser();
-            }
+            Saved(await _file.SaveAsAsync(name, _lifetime.Token));
         }
 
-        void AfterUnsaved(Then then, string argument)
+        async UniTaskVoid SaveOver(string craftId, string name) => Saved(await _file.SaveOverAsync(craftId, name, _lifetime.Token));
+
+        /// <summary>A save from the browser finished: on success the browser closes and a carried action runs.</summary>
+        void Saved(CraftLoadError result)
         {
+            if (result != CraftLoadError.None)
+            {
+                return;
+            }
+
+            _context.UiCommands.CloseBrowser();
+            Then then = _afterSaveAs;
+            string argument = _afterSaveAsArgument;
+            _afterSaveAs = Then.Nothing;
+            Do(then, argument).Forget();
+        }
+
+        /// <summary>Waits for a file operation still running, then asks about unsaved changes (or carries straight on).</summary>
+        async UniTaskVoid AfterUnsaved(Then then, string argument)
+        {
+            await Idle();
             if (_file.IsDirty)
             {
                 _then = then;
-                Ask(Question.Unsaved, argument, "Save changes to \"" + _file.Name + "\"?", null, "SAVE", "DON'T SAVE", "CANCEL");
+                Ask(Question.Unsaved, argument, AssemblyText.SaveChangesPrompt(_file.Name), null, AssemblyText.SaveButton, AssemblyText.DontSaveButton,
+                    AssemblyText.CancelButton);
                 return;
             }
 
-            Do(then, argument);
+            await Do(then, argument);
         }
 
-        void Do(Then then, string argument)
+        async UniTask Do(Then then, string argument)
         {
+            if (then == Then.Nothing)
+            {
+                return;
+            }
+
+            await Idle();
             switch (then)
             {
                 case Then.New:
-                    _file.NewAsync(_lifetime.Token).Forget();
+                    _file.New();
                     break;
                 case Then.Open:
-                    OpenAndReport(argument).Forget();
+                    if (await _file.OpenAsync(argument, _lifetime.Token) == CraftLoadError.None)
+                    {
+                        _context.UiCommands.CloseBrowser();
+                        Report();
+                    }
+
                     break;
                 case Then.Exit:
                     _session.ExitToEntry();
@@ -172,26 +234,28 @@ namespace Spatium.UI.Assembly
             }
         }
 
-        async UniTaskVoid OpenAndReport(string craftId)
-        {
-            if (await _file.OpenAsync(craftId, _lifetime.Token) == CraftLoadError.None)
-            {
-                _ui.CloseBrowser();
-                Report();
-            }
-        }
-
-        /// <summary>Saves, then carries on with what the unsaved-changes sheet was asked for; a design with no file goes to Save as.</summary>
+        /// <summary>
+        /// Saves, then carries on with what the unsaved-changes sheet was asked for; a design with no file goes to Save as with
+        /// the action carried; a failed save carries on with nothing (the top bar shows why).
+        /// </summary>
         async UniTaskVoid SaveThen(Then then, string argument)
         {
-            if (string.IsNullOrEmpty(_file.CraftId) || await _file.SaveAsync(_lifetime.Token) != CraftLoadError.None)
+            await Idle();
+            if (string.IsNullOrEmpty(_file.CraftId))
             {
                 SaveAs();
+                _afterSaveAs = then;
+                _afterSaveAsArgument = argument;
                 return;
             }
 
-            Do(then, argument);
+            if (await _file.SaveAsync(_lifetime.Token) == CraftLoadError.None)
+            {
+                await Do(then, argument);
+            }
         }
+
+        UniTask Idle() => _file.IsBusy ? UniTask.WaitWhile(() => _file.IsBusy, cancellationToken: _lifetime.Token) : UniTask.CompletedTask;
 
         void OnChosen(int button, string field)
         {
@@ -207,7 +271,7 @@ namespace Spatium.UI.Assembly
                     SaveThen(then, argument).Forget();
                     break;
                 case Question.Unsaved when button == 1:
-                    Do(then, argument);
+                    Do(then, argument).Forget();
                     break;
                 case Question.LaunchCautions when button == 0:
                     _session.Launch();
@@ -216,11 +280,10 @@ namespace Spatium.UI.Assembly
                     SaveOver(argument, _name).Forget();
                     break;
                 case Question.Delete when button == 0:
-                    _file.Delete(argument);
+                    _file.DeleteAsync(argument, _lifetime.Token).Forget();
                     break;
                 case Question.CustomTarget when button == 0:
-                    if (double.TryParse(field?.Replace(" ", string.Empty).Replace(" ", string.Empty), NumberStyles.Float, CultureInfo.InvariantCulture,
-                            out double deltaV) && deltaV > 0)
+                    if (TryParseDeltaV(field, out double deltaV))
                     {
                         _readouts.Commands.SelectCustomTarget(deltaV);
                     }
@@ -229,12 +292,11 @@ namespace Spatium.UI.Assembly
             }
         }
 
-        async UniTaskVoid SaveOver(string craftId, string name)
+        /// <summary>A typed Δv, m/s: digits with or without the formatter's group separator.</summary>
+        static bool TryParseDeltaV(string field, out double deltaV)
         {
-            if (await _file.SaveOverAsync(craftId, name, _lifetime.Token) == CraftLoadError.None)
-            {
-                _ui.CloseBrowser();
-            }
+            string digits = field?.Replace(UnitFormatter.GroupSeparator.ToString(), string.Empty).Replace(" ", string.Empty);
+            return double.TryParse(digits, NumberStyles.Float, CultureInfo.InvariantCulture, out deltaV) && deltaV > 0;
         }
 
         /// <summary>The missing-parts report and the values the loader had to bring into range (UX §11), after an open.</summary>
@@ -247,25 +309,7 @@ namespace Spatium.UI.Assembly
                 return;
             }
 
-            var text = new StringBuilder();
-            if (missing.Count == 1)
-            {
-                text.Append("Part \"").Append(missing[0].PartId).Append("\" no longer exists - replace or delete it. It stands in as a grey placeholder.");
-            }
-            else if (missing.Count > 1)
-            {
-                text.Append(missing.Count).Append(" part definitions no longer exist (\"").Append(missing[0].PartId)
-                    .Append("\" …) - replace or delete them. They stand in as grey placeholders.");
-            }
-
-            if (repairs.Count > 0)
-            {
-                text.Append(text.Length > 0 ? " " : string.Empty).Append(repairs.Count)
-                    .Append(repairs.Count == 1 ? " tweakable was out of range and was reset" : " tweakables were out of range and were reset")
-                    .Append(" (fills to 0-100 %, thrust limits to the engine's range).");
-            }
-
-            Ask(Question.Report, string.Empty, text.ToString(), null, "OK", null, null);
+            Ask(Question.Report, string.Empty, AssemblyText.OpenReport(missing, repairs.Count), null, AssemblyText.OkButton, null, null);
         }
 
         void Ask(Question question, string argument, string message, string field, string first, string second, string third)

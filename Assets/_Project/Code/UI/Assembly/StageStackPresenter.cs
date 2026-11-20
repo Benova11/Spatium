@@ -18,7 +18,7 @@ namespace Spatium.UI.Assembly
         readonly AssemblyScreenView _view;
         readonly AssemblyReadouts _readouts;
         readonly AssemblyHall _hall;
-        readonly StageConditionChoices _conditions;
+        readonly IStageConditionChoices _conditions;
         readonly FormattedValue _a = new FormattedValue();
         readonly FormattedValue _b = new FormattedValue();
         readonly List<int> _rowStage = new List<int>();
@@ -28,7 +28,7 @@ namespace Spatium.UI.Assembly
         StageStackView _stack;
         int _revision = -1, _menuStage = -1;
 
-        public StageStackPresenter(AssemblyScreenView view, AssemblyReadouts readouts, AssemblyHall hall, StageConditionChoices conditions)
+        public StageStackPresenter(AssemblyScreenView view, AssemblyReadouts readouts, AssemblyHall hall, IStageConditionChoices conditions)
         {
             _view = view;
             _readouts = readouts;

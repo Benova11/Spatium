@@ -38,5 +38,19 @@ namespace Spatium.Meta.Crafts
             UniTask.FromResult(TryRead(craftId, out string content) ? content : null);
 
         public UniTask<bool> WriteAsync(string craftId, string content, CancellationToken cancellationToken) => UniTask.FromResult(Write(craftId, content));
+
+        public UniTask<IReadOnlyList<KeyValuePair<string, string>>> ReadAllAsync(CancellationToken cancellationToken)
+        {
+            IReadOnlyList<string> ids = ListIds();
+            var documents = new List<KeyValuePair<string, string>>(ids.Count);
+            for (int i = 0; i < ids.Count; i++)
+            {
+                documents.Add(new KeyValuePair<string, string>(ids[i], _files[ids[i]]));
+            }
+
+            return UniTask.FromResult<IReadOnlyList<KeyValuePair<string, string>>>(documents);
+        }
+
+        public UniTask<bool> DeleteAsync(string craftId, CancellationToken cancellationToken) => UniTask.FromResult(Delete(craftId));
     }
 }
