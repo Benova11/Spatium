@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 422233044059141548fb606ee4e2cbee, type: 3}
+  m_Name: MapSettings
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Map.MapSettings
+  _cameraDistanceUnits: 10
+  _zoomPerNotch: 1.25
+  _fastZoomPerNotch: 2
+  _degreesPerPixel: 0.25
+  _minViewDistance: 50
+  _maxViewDistance: 10000000000000
+  _zoomDampingSeconds: 0.12
+  _lineWidthUnits: 0.022
+  _minBodyDiameterUnits: 0.09
+  _vehicleDiameterUnits: 0.07
+  _samplesPerPatch: 256
+  _maxPatches: 5
+  _predictionHorizonSeconds: 3456000
+  _predictionIntervalSeconds: 0.25
+  _vehicleOrbitColour: {r: 0.357, g: 0.761, b: 0.812, a: 1}
+  _bodyOrbitColour: {r: 0.45, g: 0.5, b: 0.56, a: 1}
+  _vehicleColour: {r: 0.357, g: 0.761, b: 0.812, a: 1}

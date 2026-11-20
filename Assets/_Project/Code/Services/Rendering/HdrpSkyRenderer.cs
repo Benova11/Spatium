@@ -24,6 +24,10 @@ namespace Spatium.Services.Rendering
         HDAdditionalLightData _companionData;
         Material _material;
         Matrix4x4 _starsFromScene = Matrix4x4.identity;
+        Vector3 _earthAirDensity;
+        float _earthAerosolDensity;
+        float _fullCloudDensity;
+        bool _planetHasVolumetricClouds;
 
         void Awake()
         {
@@ -32,6 +36,10 @@ namespace Spatium.Services.Rendering
             profile.TryGet(out _environment);
             profile.TryGet(out _sky);
             profile.TryGet(out _clouds);
+
+            // Earth's air as HDRP computes it for its own sky: the component's defaults, read before any override.
+            _earthAirDensity = new Vector3(_sky.airDensityR.value, _sky.airDensityG.value, _sky.airDensityB.value);
+            _earthAerosolDensity = _sky.aerosolDensity.value;
             _companionData = _companion.GetComponent<HDAdditionalLightData>();
         }
 
@@ -55,18 +63,39 @@ namespace Spatium.Services.Rendering
 
             _sky.renderingMode.Override(PhysicallyBasedSky.RenderingMode.Material);
             _sky.material.Override(_material);
-            _sky.airDensityR.Override(profile.AirDensity * s_earthAirDensity.x);
-            _sky.airDensityG.Override(profile.AirDensity * s_earthAirDensity.y);
-            _sky.airDensityB.Override(profile.AirDensity * s_earthAirDensity.z);
-            _sky.aerosolDensity.Override(profile.AirDensity * s_earthAerosolDensity);
+            _sky.airDensityR.Override(profile.AirDensity * _earthAirDensity.x);
+            _sky.airDensityG.Override(profile.AirDensity * _earthAirDensity.y);
+            _sky.airDensityB.Override(profile.AirDensity * _earthAirDensity.z);
+            _sky.aerosolDensity.Override(profile.AirDensity * _earthAerosolDensity);
 
             _environment.planetRadius.Override(radiusMetres);
             _environment.centerMode.Override(VisualEnvironment.PlanetMode.Manual);
             _environment.renderingSpace.Override(RenderingSpace.World);
 
+            _planetHasVolumetricClouds = profile.VolumetricClouds && _clouds != null;
             if (_clouds != null)
             {
-                _clouds.enable.Override(profile.VolumetricClouds);
+                _fullCloudDensity = _clouds.densityMultiplier.value;
+                _clouds.enable.Override(false);
+            }
+        }
+
+        public void SetVolumetricCloudStrength(float strength)
+        {
+            if (!_planetHasVolumetricClouds)
+            {
+                return;
+            }
+
+            bool visible = strength > 0.001f;
+            if (_clouds.enable.value != visible)
+            {
+                _clouds.enable.Override(visible);
+            }
+
+            if (visible)
+            {
+                _clouds.densityMultiplier.Override(_fullCloudDensity * strength);
             }
         }
 
@@ -99,26 +128,6 @@ namespace Spatium.Services.Rendering
         public void SetCloudDrift(float turns)
         {
             _material.SetFloat(CloudOffsetId, turns);
-        }
-
-        // Earth's defaults as HDRP computes them for its own sky, captured once from a default component.
-        static readonly Vector3 s_earthAirDensity = DefaultAirDensity();
-        static readonly float s_earthAerosolDensity = DefaultAerosolDensity();
-
-        static Vector3 DefaultAirDensity()
-        {
-            var defaults = ScriptableObject.CreateInstance<PhysicallyBasedSky>();
-            var density = new Vector3(defaults.airDensityR.value, defaults.airDensityG.value, defaults.airDensityB.value);
-            DestroyImmediate(defaults);
-            return density;
-        }
-
-        static float DefaultAerosolDensity()
-        {
-            var defaults = ScriptableObject.CreateInstance<PhysicallyBasedSky>();
-            float density = defaults.aerosolDensity.value;
-            DestroyImmediate(defaults);
-            return density;
         }
 
         static Vector3 PerpendicularTo(Vector3 direction)

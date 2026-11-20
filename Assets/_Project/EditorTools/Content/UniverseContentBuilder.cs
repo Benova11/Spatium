@@ -50,6 +50,10 @@ namespace Spatium.EditorTools.Content
                 a: 3.844e8, e: 0.0549, i: 5.145, lan: moonNode, argPe: ((moonPerigee - moonNode) % 360 + 360) % 360, m0: 134.9633964,
                 surfaceCeiling: 15000, datum: "DATUM");
 
+            ContentUtil.Write(earth, ("_mapTexture", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Planets/Earth/earth_day.jpg")));
+            ContentUtil.Write(moon, ("_mapTexture", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Planets/Moon/moon_color.jpg")));
+            BuildMapMaterials();
+
             var universe = ContentUtil.LoadOrCreate<UniverseAsset>(UniversePath, out bool created);
             if (created || ContentUtil.Force)
             {
@@ -206,9 +210,9 @@ namespace Spatium.EditorTools.Content
 
             var exposure = Add<Exposure>(profile);
             exposure.mode.Override(ExposureMode.Automatic);
-            exposure.limitMin.Override(9f);
-            exposure.limitMax.Override(15.5f);
-            exposure.compensation.Override(0.3f);
+            exposure.limitMin.Override(14.3f);
+            exposure.limitMax.Override(15.2f);
+            exposure.compensation.Override(0f);
 
             var tonemapping = Add<Tonemapping>(profile);
             tonemapping.mode.Override(TonemappingMode.ACES);
@@ -218,6 +222,34 @@ namespace Spatium.EditorTools.Content
             bloom.threshold.Override(1.0f);
 
             EditorUtility.SetDirty(profile);
+        }
+
+        public const string MapBodyMaterialPath = Art + "Map/MapBody.mat";
+        public const string MapLineMaterialPath = Art + "Map/MapLine.mat";
+        public const string MapVolumeProfilePath = "Assets/_Project/Settings/Sky/MapView.asset";
+
+        static void BuildMapMaterials()
+        {
+            foreach (string path in new[] { MapBodyMaterialPath, MapLineMaterialPath })
+            {
+                if (AssetDatabase.LoadAssetAtPath<Material>(path) == null)
+                {
+                    System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+                    AssetDatabase.CreateAsset(new Material(Shader.Find("HDRP/Unlit")), path);
+                }
+            }
+
+            if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(MapVolumeProfilePath) == null)
+            {
+                var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, MapVolumeProfilePath);
+                var environment = Add<VisualEnvironment>(profile);
+                environment.skyType.Override(0); // none: the map has no sky
+                var exposure = Add<Exposure>(profile);
+                exposure.mode.Override(ExposureMode.Fixed);
+                exposure.fixedExposure.Override(0f);
+                EditorUtility.SetDirty(profile);
+            }
         }
 
         static T Add<T>(VolumeProfile profile) where T : VolumeComponent

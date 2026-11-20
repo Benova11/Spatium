@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <MainLibrary Condition="'$(MainLibrary)' == ''">$(MSBuildThisFileDirectory)../../../Library/</MainLibrary>
+    <BaseIntermediateOutputPath>$(MainLibrary)engine-check/obj/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+</Project>

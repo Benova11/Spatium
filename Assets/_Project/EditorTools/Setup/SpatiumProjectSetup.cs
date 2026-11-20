@@ -164,15 +164,26 @@ namespace Spatium.EditorTools.Setup
                 EditorSceneManager.SaveScene(boot, BootScenePath);
             }
 
-            if (!File.Exists(SandboxScenePath))
-            {
-                var sandbox = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-                new GameObject("SandboxLifetimeScope").AddComponent<SandboxLifetimeScope>();
-                EditorSceneManager.SaveScene(sandbox, SandboxScenePath);
-            }
+            EnsureLayer(SandboxSceneBuilder.MapLayerName, 8);
+
+            // The sandbox scene is generated: content first (it references the assets), then the scene.
+            Content.UniverseContentBuilder.Build();
+            Content.VehicleContentBuilder.Build();
+            SandboxSceneBuilder.Build(SandboxScenePath);
 
             // Only Boot is a build scene; the sandbox loads through Addressables (rules Sec.8).
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(BootScenePath, true) };
+        }
+
+        static void EnsureLayer(string name, int index)
+        {
+            var tagManager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            SerializedProperty layer = tagManager.FindProperty("layers").GetArrayElementAtIndex(index);
+            if (layer.stringValue != name)
+            {
+                layer.stringValue = name;
+                tagManager.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
 
         static void EnsureAddressables(GameFlowConfig config)

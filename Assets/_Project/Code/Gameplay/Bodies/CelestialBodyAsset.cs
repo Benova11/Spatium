@@ -39,6 +39,8 @@ namespace Spatium.Gameplay.Bodies
         [Header("Presentation")]
         [SerializeField] SkyPlanetProfile _skyProfile;
         [SerializeField] Color _mapColour = Color.white;
+        [Tooltip("Equirectangular surface map shown on the map view's globe.")]
+        [SerializeField] Texture2D _mapTexture;
         [Tooltip("Below this altitude the HUD defaults to the surface frame (UX spec §2.2).")]
         [SerializeField] double _surfaceFrameCeiling = 100000.0;
         [SerializeField] string _altitudeDatumLabel = "DATUM";
@@ -62,6 +64,7 @@ namespace Spatium.Gameplay.Bodies
         public double MeanAnomalyAtEpochDegrees => _meanAnomalyAtEpochDegrees;
         public SkyPlanetProfile SkyProfile => _skyProfile;
         public Color MapColour => _mapColour;
+        public Texture2D MapTexture => _mapTexture;
         public double SurfaceFrameCeiling => _surfaceFrameCeiling;
         public string AltitudeDatumLabel => _altitudeDatumLabel;
     }

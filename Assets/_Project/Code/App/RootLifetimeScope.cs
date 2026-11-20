@@ -1,4 +1,5 @@
 using System;
+using Spatium.Core.Simulation;
 using Spatium.Gameplay.Bootstrap;
 using Spatium.Gameplay.Flow;
 using Spatium.Services.Assets;
@@ -56,7 +57,18 @@ namespace Spatium.App
         /// </summary>
         static void RegisterMessaging(IContainerBuilder builder)
         {
-            builder.RegisterMessagePipe();
+            MessagePipeOptions options = builder.RegisterMessagePipe();
+
+            // Simulation domain events (Core structs), forwarded by MessagePipeSimulationEvents.
+            builder.RegisterMessageBroker<VehicleCreated>(options);
+            builder.RegisterMessageBroker<VehicleDestroyed>(options);
+            builder.RegisterMessageBroker<StageSeparated>(options);
+            builder.RegisterMessageBroker<EngineStateChanged>(options);
+            builder.RegisterMessageBroker<SituationChanged>(options);
+            builder.RegisterMessageBroker<WarpRateChanged>(options);
+            builder.RegisterMessageBroker<ReferenceBodyChanged>(options);
+            builder.RegisterMessageBroker<PartBroken>(options);
+            builder.RegisterMessageBroker<TouchedDown>(options);
         }
 
         static void RegisterServices(IContainerBuilder builder)

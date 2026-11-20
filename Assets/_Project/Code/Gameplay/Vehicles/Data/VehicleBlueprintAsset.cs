@@ -1,0 +1,53 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Spatium.Gameplay.Vehicles.Data
+{
+    /// <summary>A pre-assembled vehicle (the craft file's asset form): part placements in the vehicle frame and the stage list.</summary>
+    [CreateAssetMenu(menuName = "Spatium/Vehicles/Vehicle Blueprint", fileName = "Vehicle")]
+    public sealed class VehicleBlueprintAsset : ScriptableObject
+    {
+        [Serializable]
+        public sealed class Placement
+        {
+            public int instanceId;
+            public PartAsset part;
+            public int parentInstanceId = -1;
+            public string attachNode;
+            public string parentAttachNode;
+            [Tooltip("Part origin in the vehicle frame (+Z = nose), metres.")]
+            public double x;
+            public double y;
+            public double z;
+            [Tooltip("Rotation of the part about the vehicle +X axis in degrees (180 flips a part end for end).")]
+            public double flipDegrees;
+            [Tooltip("Rotation of the part about the stack axis in degrees.")]
+            public double spinDegrees;
+        }
+
+        [Serializable]
+        public sealed class Stage
+        {
+            public List<int> partInstanceIds = new List<int>();
+        }
+
+        [SerializeField] string _vehicleName = "Vehicle";
+        [SerializeField] List<Placement> _parts = new List<Placement>();
+        [SerializeField] List<Stage> _stages = new List<Stage>();
+
+#if UNITY_EDITOR
+        /// <summary>Editor authoring entry point for the content builders; not available in a player.</summary>
+        public void EditorAuthor(string vehicleName, List<Placement> parts, List<Stage> stages)
+        {
+            _vehicleName = vehicleName;
+            _parts = parts;
+            _stages = stages;
+        }
+#endif
+
+        public string VehicleName => _vehicleName;
+        public IReadOnlyList<Placement> Parts => _parts;
+        public IReadOnlyList<Stage> Stages => _stages;
+    }
+}

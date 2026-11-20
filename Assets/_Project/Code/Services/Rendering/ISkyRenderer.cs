@@ -24,6 +24,9 @@ namespace Spatium.Services.Rendering
         /// <summary>The other visible body (the Moon from Earth, Earth from the Moon): direction and apparent size.</summary>
         void SetCompanion(Vector3 directionToBody, float angularDiameterDegrees);
 
+        /// <summary>Strength of the near-surface volumetric cloud layer, 0 (off) to 1 (full).</summary>
+        void SetVolumetricCloudStrength(float strength);
+
         /// <summary>Longitude drift of the cloud layer in turns (0–1), so weather moves over mission time.</summary>
         void SetCloudDrift(float turns);
     }

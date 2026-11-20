@@ -11,7 +11,9 @@
         "VContainer",
         "MessagePipe",
         "MessagePipe.VContainer",
-        "UniTask"
+        "UniTask",
+        "Unity.RenderPipelines.HighDefinition.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "allowUnsafeCode": false,
     "optionalUnityReferences": [],

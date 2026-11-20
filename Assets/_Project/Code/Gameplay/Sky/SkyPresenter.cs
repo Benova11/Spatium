@@ -17,6 +17,8 @@ namespace Spatium.Gameplay.Sky
         // Rotation taking J2000 ecliptic axes to J2000 equatorial axes (the star map's): about +X by the obliquity.
         const double ObliquityRadians = 23.4392911 * MathD.DegreesToRadians;
         const double SecondsPerCloudTurn = 14.0 * 86400.0;
+        const double CloudFadeStart = 18000.0;
+        const double CloudFadeEnd = 45000.0;
 
         readonly ISkyRenderer _sky;
         readonly IFloatingOrigin _origin;
@@ -57,6 +59,10 @@ namespace Spatium.Gameplay.Sky
             Vector3 centre = _origin.ToScene(planet, Vector3d.Zero);
             Quaternion sceneFromBody = SceneSpace.ToScene(_frames.BodyFixedToInertial(planet, time));
             _sky.SetPlanetPose(centre, Matrix4x4.Rotate(Quaternion.Inverse(sceneFromBody)));
+            // Volumetric clouds are a near-surface effect: full below 18 km, gone by 45 km, where the planet
+            // shader's own cloud layer carries the view.
+            double altitude = _origin.Position.Magnitude - _bodies.Get(planet).Radius;
+            _sky.SetVolumetricCloudStrength((float)MathD.Clamp01((CloudFadeEnd - altitude) / (CloudFadeEnd - CloudFadeStart)));
             _sky.SetCloudDrift((float)((time / SecondsPerCloudTurn) % 1.0));
 
             _sky.SetSun(SceneSpace.ToScene(_origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized));

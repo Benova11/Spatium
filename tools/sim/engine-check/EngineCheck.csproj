@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compile check for the engine-side assemblies (Services, Gameplay, UI, Meta, Platform, App) without Unity:
+       one merged compilation against Unity's reference DLLs and the package assemblies Unity already built in
+       the MAIN checkout's Library/ScriptAssemblies. Catches syntax and type errors in seconds; it does not
+       enforce asmdef boundaries (ArchitectureGuardTests in Unity do). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <NoStdLib>false</NoStdLib>
+    <DisableImplicitFrameworkReferences>false</DisableImplicitFrameworkReferences>
+    <Repo>$(MSBuildThisFileDirectory)../../../</Repo>
+    <MainLibrary Condition="'$(MainLibrary)' == ''">$(Repo)Library/</MainLibrary>
+    <UnityManaged>/Applications/Unity/Hub/Editor/$(UnityVersion)/Unity.app/Contents/Resources/Scripting/Managed/</UnityManaged>
+    <BaseOutputPath>$(MainLibrary)engine-check/bin/</BaseOutputPath>
+    <NoWarn>$(NoWarn);CS0649;CS0169;CS0414;CS1591;NU1701;CS1701;CS1702;CS0436</NoWarn>
+    <DefineConstants>UNITY_6000_0_OR_NEWER;UNITY_2022_1_OR_NEWER;UNITY_STANDALONE;ENABLE_INPUT_SYSTEM</DefineConstants>
+    <DefineConstants Condition="'$(WithEditor)' == 'true'">$(DefineConstants);UNITY_EDITOR</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Repo)Assets/_Project/Code/**/*.cs" Exclude="$(Repo)Assets/_Project/Code/**/AssemblyInfo.cs" />
+    <Reference Include="$(UnityManaged)UnityEngine/*.dll" Private="false" />
+    <Reference Include="$(MainLibrary)ScriptAssemblies/*.dll" Exclude="$(MainLibrary)ScriptAssemblies/Spatium.*.dll;$(MainLibrary)ScriptAssemblies/*Editor*.dll;$(MainLibrary)ScriptAssemblies/*Tests*.dll;$(MainLibrary)ScriptAssemblies/*TestRunner*.dll" Private="false" />
+    <Reference Include="$(MainLibrary)PackageCache/com.unity.nuget.newtonsoft-json*/Runtime/Newtonsoft.Json.dll" Private="false" />
+  </ItemGroup>
+</Project>

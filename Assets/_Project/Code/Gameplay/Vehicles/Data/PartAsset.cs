@@ -1,0 +1,68 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Spatium.Gameplay.Vehicles.Data
+{
+    /// <summary>
+    /// One vehicle part: the home of its physical data (rules §9) and the address of its visual. The part
+    /// frame's origin is the centre of its bounding cylinder, whose axis is +Z (the stack axis).
+    /// </summary>
+    [CreateAssetMenu(menuName = "Spatium/Vehicles/Part", fileName = "Part")]
+    public sealed class PartAsset : ScriptableObject
+    {
+        [SerializeField] string _id = "part";
+        [SerializeField] string _displayName = "Part";
+        [SerializeField] string _category = "structure";
+
+        [Header("Physical (SI)")]
+        [SerializeField] double _dryMass;
+        [SerializeField] double _radius;
+        [SerializeField] double _length;
+        [SerializeField] double _centreOfMassZ;
+
+        [Header("Structure")]
+        [SerializeField] List<AttachNodeData> _attachNodes = new List<AttachNodeData>();
+        [SerializeReference] List<PartModuleData> _modules = new List<PartModuleData>();
+
+        [Header("Visual")]
+        [Tooltip("Addressable address of the part's prefab (pivot at the centre of the bottom attach plane, long axis +Y).")]
+        [SerializeField] string _visualAddress;
+
+#if UNITY_EDITOR
+        /// <summary>Editor authoring entry point for the content builders; not available in a player.</summary>
+        public void EditorAuthor(string id, string displayName, string category, double dryMass, double radius, double length,
+            double centreOfMassZ, List<AttachNodeData> attachNodes, List<PartModuleData> modules, string visualAddress)
+        {
+            _id = id;
+            _displayName = displayName;
+            _category = category;
+            _dryMass = dryMass;
+            _radius = radius;
+            _length = length;
+            _centreOfMassZ = centreOfMassZ;
+            _attachNodes = attachNodes;
+            _modules = modules;
+            _visualAddress = visualAddress;
+        }
+
+        /// <summary>Editor: the art import sets the size and address measured from the mesh.</summary>
+        public void EditorSetVisual(double radius, double length, string visualAddress)
+        {
+            _radius = radius;
+            _length = length;
+            _visualAddress = visualAddress;
+        }
+#endif
+
+        public string Id => _id;
+        public string DisplayName => _displayName;
+        public string Category => _category;
+        public double DryMass => _dryMass;
+        public double Radius => _radius;
+        public double Length => _length;
+        public double CentreOfMassZ => _centreOfMassZ;
+        public IReadOnlyList<AttachNodeData> AttachNodes => _attachNodes;
+        public IReadOnlyList<PartModuleData> Modules => _modules;
+        public string VisualAddress => _visualAddress;
+    }
+}

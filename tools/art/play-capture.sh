@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Boot the game headlessly in play mode, run a scripted scenario, write captures to Library/captures/<scenario>/.
+# Silent (BatchModeAudioMute). Needs the editor closed. Usage: tools/art/play-capture.sh <scenario> [timeout-seconds]
+set -u
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+UNITY="/Applications/Unity/Hub/Editor/$(sed -n 's/^m_EditorVersion: //p' "$ROOT/ProjectSettings/ProjectVersion.txt")/Unity.app/Contents/MacOS/Unity"
+SCENARIO="${1:-orbit}"; LIMIT="${2:-600}"
+LOG="$ROOT/Library/play-capture.log"
+rm -rf "$ROOT/Library/captures/$SCENARIO"
+"$UNITY" -batchmode -projectPath "$ROOT" -executeMethod Spatium.EditorTools.Dev.PlayCapture.Run -scenario "$SCENARIO" -logFile "$LOG" &
+PID=$!; WAITED=0
+while kill -0 $PID 2>/dev/null; do
+  if [ $WAITED -ge "$LIMIT" ]; then echo "play-capture: timed out after ${LIMIT}s"; kill $PID; sleep 5; kill -9 $PID 2>/dev/null; break; fi
+  sleep 2; WAITED=$((WAITED+2))
+done
+wait $PID 2>/dev/null; RC=$?
+grep -n "error CS[0-9]*" "$LOG" | grep "_Project" | sort -u | head -20
+grep "^PlayCapture:" "$LOG" | cut -c1-260
+grep -m3 -A8 "Exception: \|Exception$" "$LOG" | grep -v "^--$\|^$" | head -30
+echo "play-capture: $SCENARIO rc=$RC (${WAITED}s)"; ls "$ROOT/Library/captures/$SCENARIO" 2>/dev/null
+exit $RC

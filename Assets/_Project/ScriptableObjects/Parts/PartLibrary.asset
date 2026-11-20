@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94faec6f1d95a49f2bbf48211cc8af0e, type: 3}
+  m_Name: PartLibrary
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartLibraryAsset
+  _parts:
+  - {fileID: 11400000, guid: 799e5f9f8470b4fafba3b00d2384786f, type: 2}
+  - {fileID: 11400000, guid: 75b4915c49c46484a8758debe4ef9473, type: 2}
+  - {fileID: 11400000, guid: 22e16c83d1e9548c4a2cafb2bb60d488, type: 2}
+  - {fileID: 11400000, guid: 20bbca6479cd74918bdca28c1bdd1695, type: 2}
+  - {fileID: 11400000, guid: d0216ae2f1fe54dc08c420c95fc55454, type: 2}
+  - {fileID: 11400000, guid: ab8a017a8861948a3a59ae580861f6d8, type: 2}
+  - {fileID: 11400000, guid: 27a982600c53046d6abf17c7029bbc65, type: 2}
+  - {fileID: 11400000, guid: 1ffa6564448bd439791474516e8578bf, type: 2}
+  - {fileID: 11400000, guid: e29515a9479b9402889d554c9b4e894c, type: 2}

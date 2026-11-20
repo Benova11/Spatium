@@ -14,6 +14,7 @@ namespace Spatium.Gameplay.Cameras
         readonly ICameraInput _input;
         readonly ICameraFocus _focus;
         readonly CameraRigSettings _settings;
+        readonly Map.IViewMode _viewMode;
 
         float _azimuth;
         float _elevation;
@@ -22,12 +23,13 @@ namespace Spatium.Gameplay.Cameras
         Vector3 _reference = Vector3.forward;
         bool _framed;
 
-        public OrbitCameraPresenter(CameraView view, ICameraInput input, ICameraFocus focus, CameraRigSettings settings)
+        public OrbitCameraPresenter(CameraView view, ICameraInput input, ICameraFocus focus, CameraRigSettings settings, Map.IViewMode viewMode)
         {
             _view = view;
             _input = input;
             _focus = focus;
             _settings = settings;
+            _viewMode = viewMode;
             _azimuth = settings.DefaultAzimuthDegrees;
             _elevation = settings.DefaultElevationDegrees;
             _view.SetClipPlanes(settings.NearClip, settings.FarClip);
@@ -39,6 +41,13 @@ namespace Spatium.Gameplay.Cameras
             {
                 _targetDistance = _distance = Mathf.Clamp(_focus.FramingDistance, _settings.MinDistance, _settings.MaxDistance);
                 _framed = true;
+            }
+
+            // The map has the screen: the flight camera rests and leaves the pointer to the map.
+            _view.SetActive(!_viewMode.MapOpen);
+            if (_viewMode.MapOpen)
+            {
+                return;
             }
 
             CameraInputFrame input = _input.Read();

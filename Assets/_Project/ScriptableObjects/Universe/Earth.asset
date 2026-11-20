@@ -31,5 +31,6 @@ MonoBehaviour:
   _meanAnomalyAtEpochDegrees: -2.4731102699999923
   _skyProfile: {fileID: 11400000, guid: cca6ca8bee0244208a939ce6800bdd92, type: 2}
   _mapColour: {r: 0.36, g: 0.76, b: 0.81, a: 1}
+  _mapTexture: {fileID: 2800000, guid: e050a7e0a12784acd99bb08cfec4bbb2, type: 3}
   _surfaceFrameCeiling: 100000
   _altitudeDatumLabel: ASL

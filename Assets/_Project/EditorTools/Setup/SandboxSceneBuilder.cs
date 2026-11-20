@@ -1,0 +1,137 @@
+using Spatium.App;
+using Spatium.EditorTools.Content;
+using Spatium.Gameplay.Bodies;
+using Spatium.Gameplay.Cameras;
+using Spatium.Gameplay.Flight;
+using Spatium.Gameplay.Map;
+using Spatium.Gameplay.Vehicles;
+using Spatium.Gameplay.Vehicles.Data;
+using Spatium.Services.Rendering;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
+
+namespace Spatium.EditorTools.Setup
+{
+    /// <summary>
+    /// Writes the sandbox scene from scratch: the scope and every scene object it references. The scene is a
+    /// generated artefact — change this builder, not the scene by hand.
+    /// </summary>
+    public static class SandboxSceneBuilder
+    {
+        public static void Build(string scenePath)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            Light sun = CreateSun();
+            Light companion = CreateCompanion(sun);
+
+            var skyObject = new GameObject("Sky");
+            var volume = skyObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(UniverseContentBuilder.SkyVolumeProfilePath);
+            var sky = skyObject.AddComponent<HdrpSkyRenderer>();
+            ContentUtil.Write(sky, ("_volume", volume), ("_sun", sun), ("_companion", companion));
+
+            var cameraObject = new GameObject("Flight Camera") { tag = "MainCamera" };
+            var camera = cameraObject.AddComponent<Camera>();
+            cameraObject.AddComponent<HDAdditionalCameraData>();
+            cameraObject.AddComponent<AudioListener>();
+            var cameraView = cameraObject.AddComponent<CameraView>();
+            ContentUtil.Write(cameraView, ("_camera", camera));
+
+            var vehicleRoot = new GameObject("Vehicles").AddComponent<VehicleRoot>();
+
+            int mapLayer = LayerMask.NameToLayer(MapLayerName);
+            skyObject.layer = 0;
+            camera.cullingMask = ~(1 << mapLayer);
+            cameraObject.GetComponent<HDAdditionalCameraData>().volumeLayerMask = 1 << 0;
+            MapView map = CreateMap(mapLayer);
+
+            var scope = new GameObject("SandboxLifetimeScope").AddComponent<SandboxLifetimeScope>();
+            ContentUtil.Write(scope,
+                ("_universe", AssetDatabase.LoadAssetAtPath<UniverseAsset>(UniverseContentBuilder.UniversePath)),
+                ("_partLibrary", AssetDatabase.LoadAssetAtPath<PartLibraryAsset>(VehicleContentBuilder.PartLibraryPath)),
+                ("_launchVehicle", AssetDatabase.LoadAssetAtPath<VehicleBlueprintAsset>(VehicleContentBuilder.LaunchVehiclePath)),
+                ("_cameraRig", AssetDatabase.LoadAssetAtPath<CameraRigSettings>(VehicleContentBuilder.CameraRigPath)),
+                ("_flightControl", AssetDatabase.LoadAssetAtPath<FlightControlSettings>(VehicleContentBuilder.FlightControlPath)),
+                ("_mapSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Map.MapSettings>(VehicleContentBuilder.MapSettingsPath)),
+                ("_sky", sky), ("_camera", cameraView), ("_vehicleRoot", vehicleRoot), ("_map", map));
+
+            EditorSceneManager.SaveScene(scene, scenePath);
+        }
+
+        public const string MapLayerName = "Map";
+
+        static MapView CreateMap(int layer)
+        {
+            var mapObject = new GameObject("Map") { layer = layer };
+            var root = new GameObject("Map Root") { layer = layer };
+            root.transform.SetParent(mapObject.transform, false);
+
+            var cameraObject = new GameObject("Map Camera") { layer = layer };
+            cameraObject.transform.SetParent(mapObject.transform, false);
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.cullingMask = 1 << layer;
+            camera.fieldOfView = 40f;
+            camera.nearClipPlane = 0.05f;
+            camera.farClipPlane = 5000f;
+            camera.enabled = false;
+            var data = cameraObject.AddComponent<HDAdditionalCameraData>();
+            data.volumeLayerMask = 1 << layer;
+            data.clearColorMode = HDAdditionalCameraData.ClearColorMode.Color;
+            data.backgroundColorHDR = new Color(0.012f, 0.016f, 0.022f);
+
+            var volumeObject = new GameObject("Map Volume") { layer = layer };
+            volumeObject.transform.SetParent(mapObject.transform, false);
+            var volume = volumeObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 10;
+            volume.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(UniverseContentBuilder.MapVolumeProfilePath);
+
+            var view = mapObject.AddComponent<MapView>();
+            ContentUtil.Write(view,
+                ("_camera", camera), ("_root", root.transform),
+                ("_sphere", Resources.GetBuiltinResource<Mesh>("Sphere.fbx")),
+                ("_bodyMaterial", AssetDatabase.LoadAssetAtPath<Material>(UniverseContentBuilder.MapBodyMaterialPath)),
+                ("_lineMaterial", AssetDatabase.LoadAssetAtPath<Material>(UniverseContentBuilder.MapLineMaterialPath)),
+                ("_layer", layer));
+            return view;
+        }
+
+        static Light CreateSun()
+        {
+            var go = new GameObject("Sun");
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Directional;
+            var data = go.AddComponent<HDAdditionalLightData>();
+            light.lightUnit = LightUnit.Lux;
+            light.intensity = 128000f; // solar illuminance above the atmosphere at 1 AU, lux
+            light.colorTemperature = 5778f;
+            light.useColorTemperature = true;
+            light.shadows = LightShadows.Soft;
+            data.interactsWithSky = true;
+            data.angularDiameter = 0.533f;
+            return light;
+        }
+
+        static Light CreateCompanion(Light sun)
+        {
+            var go = new GameObject("Companion Body");
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Directional;
+            var data = go.AddComponent<HDAdditionalLightData>();
+            light.lightUnit = LightUnit.Lux;
+            light.intensity = 0.25f; // full-moon illuminance, lux
+            light.shadows = LightShadows.None;
+            data.interactsWithSky = true;
+            data.celestialBodyShadingSource = HDAdditionalLightData.CelestialBodyShadingSource.ReflectSunLight;
+            data.sunLightOverride = sun;
+            data.angularDiameter = 0.52f;
+            data.surfaceTint = new Color(0.55f, 0.55f, 0.53f);
+            return light;
+        }
+    }
+}

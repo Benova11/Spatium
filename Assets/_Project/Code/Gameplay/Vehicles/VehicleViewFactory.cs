@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using Spatium.Core.Vehicles;
+using UnityEngine;
+
+namespace Spatium.Gameplay.Vehicles
+{
+    /// <summary>
+    /// Builds vehicle views under one scene root and pools part views per part id. A part with no prefab gets
+    /// a plain cylinder of its bounding size, so a missing asset is visible rather than fatal.
+    /// </summary>
+    public sealed class VehicleViewFactory : IVehicleViewFactory
+    {
+        readonly IPartVisualLibrary _visuals;
+        readonly IPartCatalog _parts;
+        readonly Transform _root;
+        readonly Dictionary<string, Stack<PartView>> _pool = new Dictionary<string, Stack<PartView>>();
+        readonly Stack<VehicleView> _vehiclePool = new Stack<VehicleView>();
+
+        public VehicleViewFactory(IPartVisualLibrary visuals, IPartCatalog parts, VehicleRoot root)
+        {
+            _visuals = visuals;
+            _parts = parts;
+            _root = root.transform;
+        }
+
+        public VehicleView CreateVehicle(string name)
+        {
+            VehicleView view = _vehiclePool.Count > 0 ? _vehiclePool.Pop() : new GameObject().AddComponent<VehicleView>();
+            view.name = name;
+            view.transform.SetParent(_root, false);
+            view.gameObject.SetActive(true);
+            return view;
+        }
+
+        public PartView AcquirePart(string partId, int instanceId)
+        {
+            PartView view = _pool.TryGetValue(partId, out Stack<PartView> stack) && stack.Count > 0 ? stack.Pop() : Build(partId);
+            view.Bind(partId, instanceId);
+            view.SetEngineLevel(0f);
+            view.gameObject.SetActive(true);
+            return view;
+        }
+
+        public void ReleaseParts(VehicleView vehicle)
+        {
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                PartView part = vehicle.Parts[i];
+                part.gameObject.SetActive(false);
+                part.transform.SetParent(_root, false);
+                if (!_pool.TryGetValue(part.PartId, out Stack<PartView> stack))
+                {
+                    stack = new Stack<PartView>();
+                    _pool[part.PartId] = stack;
+                }
+
+                stack.Push(part);
+            }
+
+            vehicle.ClearParts();
+        }
+
+        public void Release(VehicleView vehicle)
+        {
+            ReleaseParts(vehicle);
+            vehicle.gameObject.SetActive(false);
+            _vehiclePool.Push(vehicle);
+        }
+
+        PartView Build(string partId)
+        {
+            PartDefinition definition = _parts.Get(partId);
+            var holder = new GameObject(partId);
+            var view = holder.AddComponent<PartView>();
+            Transform visual;
+            if (_visuals.TryGet(partId, out GameObject prefab))
+            {
+                GameObject instance = Object.Instantiate(prefab, holder.transform);
+                visual = instance.transform;
+                if (instance.TryGetComponent(out PartVisual authored))
+                {
+                    view.SetPlumes(authored.Plumes);
+                }
+            }
+            else
+            {
+                visual = new GameObject("Placeholder").transform;
+                visual.SetParent(holder.transform, false);
+                GameObject cylinder = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Object.Destroy(cylinder.GetComponent<Collider>());
+                cylinder.transform.SetParent(visual, false);
+                // Unity's cylinder is 2 units tall and 1 wide, centred: size it and lift its base to the pivot.
+                cylinder.transform.localScale = new Vector3((float)definition.Radius * 2f, (float)definition.Length * 0.5f, (float)definition.Radius * 2f);
+                cylinder.transform.localPosition = new Vector3(0f, (float)definition.Length * 0.5f, 0f);
+            }
+
+            // Art pivots at the bottom attach plane; the part frame's origin is the cylinder's centre.
+            visual.localPosition = new Vector3(0f, -(float)definition.Length * 0.5f, 0f);
+            visual.localRotation = Quaternion.identity;
+            return view;
+        }
+    }
+}

@@ -31,5 +31,6 @@ MonoBehaviour:
   _meanAnomalyAtEpochDegrees: 134.9633964
   _skyProfile: {fileID: 11400000, guid: bece95dc9a4f64104821f4289679a52b, type: 2}
   _mapColour: {r: 0.78, g: 0.78, b: 0.76, a: 1}
+  _mapTexture: {fileID: 2800000, guid: e6e3343d4afa141f9a628fa1e8f7af1c, type: 3}
   _surfaceFrameCeiling: 15000
   _altitudeDatumLabel: DATUM

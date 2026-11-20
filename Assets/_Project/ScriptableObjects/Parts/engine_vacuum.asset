@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac8aa8089e47046abab5a97470ae0bbb, type: 3}
+  m_Name: engine_vacuum
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartAsset
+  _id: engine_vacuum
+  _displayName: Vacuum engine
+  _category: engine
+  _dryMass: 550
+  _radius: 1.3
+  _length: 4.2
+  _centreOfMassZ: 0
+  _attachNodes:
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 2.1
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 1.25
+  _modules:
+  - rid: 7227328988982280193
+  _visualAddress: 
+  references:
+    version: 2
+    RefIds:
+    - rid: 7227328988982280193
+      type: {class: EngineModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        vacuumThrust: 930000
+        vacuumIsp: 348
+        seaLevelIsp: 100
+        minThrottle: 0.4
+        propellants:
+        - resource: lox
+          massFraction: 0.7023809523809523
+        - resource: rp1
+          massFraction: 0.2976190476190476
+        gimbalRangeDegrees: 4
+        restarts: -1
+        spoolTime: 2
