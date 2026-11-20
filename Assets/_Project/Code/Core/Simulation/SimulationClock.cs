@@ -30,6 +30,11 @@ namespace Spatium.Core.Simulation
             RequestedWarpRate = double.IsNaN(rate) ? 0 : MathD.Clamp(rate, 0, _settings.MaxWarpRate);
         }
 
+        public void OverrideRequestedWarpRate(double rate)
+        {
+            RequestWarpRate(rate);
+        }
+
         public void SetEffectiveWarpRate(double rate)
         {
             WarpRate = rate;

@@ -17,11 +17,12 @@ namespace Spatium.Tests.EditMode.Sim
         [Test]
         public void Circular_orbit_under_RK4_at_the_fixed_step_conserves_energy_and_radius_over_one_orbit()
         {
-            var sim = new TestSimulation(new PointMassGravity(EarthMu), new VacuumAmbient());
+            var sim = TestSimulation.PointMass(EarthMu);
             double r = 6.771e6; // 400 km
             double speed = System.Math.Sqrt(EarthMu / r);
             double period = 2 * System.Math.PI * System.Math.Sqrt(r * r * r / EarthMu);
             VehicleState vehicle = sim.Spawn(TestParts.PodOnly(), new Vector3d(r, 0, 0), new Vector3d(0, speed, 0), QuaternionD.Identity, Situation.Flying);
+            sim.KeepOffRails(vehicle); // the integrator is under test, not the analytic coast
             double energy0 = 0.5 * speed * speed - EarthMu / r;
 
             double worstRadius = 0;
@@ -85,7 +86,7 @@ namespace Spatium.Tests.EditMode.Sim
         /// </summary>
         static TestSimulation Fly(double[] framePattern, int steps)
         {
-            var sim = new TestSimulation(new PointMassGravity(EarthMu), new VacuumAmbient());
+            var sim = TestSimulation.PointMass(EarthMu);
             VehicleState vehicle = sim.Spawn(TestParts.TwoStage(), new Vector3d(0, 0, EarthRadius), new Vector3d(0, 465, 0),
                 QuaternionD.AxisAngle(Vector3d.UnitY, 0.05), Situation.Prelaunch);
 

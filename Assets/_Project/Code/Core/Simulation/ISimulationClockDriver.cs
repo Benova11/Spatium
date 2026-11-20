@@ -8,5 +8,11 @@ namespace Spatium.Core.Simulation
 
         /// <summary>Sets the rate in effect (the request after the coordinator's caps).</summary>
         void SetEffectiveWarpRate(double rate);
+
+        /// <summary>
+        /// Replaces the player's request (clamped like a request): the coordinator's auto-drop to ×1 when the active vehicle
+        /// reaches a boundary at warp.
+        /// </summary>
+        void OverrideRequestedWarpRate(double rate);
     }
 }

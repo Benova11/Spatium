@@ -22,5 +22,15 @@ namespace Spatium.Core.Bodies
 
         /// <summary>The velocity of a point co-rotating with the body, ω × r, BCI (m/s).</summary>
         Vector3d RotationVelocityAt(BodyId body, Vector3d bciPosition);
+
+        /// <summary>The body's spin vector ω (rad/s) in the inertial axes: along the north pole, |ω| = 2π / sidereal period.</summary>
+        Vector3d AngularVelocity(BodyId body);
+
+        /// <summary>
+        /// The local surface frame at <paramref name="where"/> → inertial axes at <paramref name="time"/>. Local axes:
+        /// <b>X = east, Y = north, Z = up</b> (radially out from the centre of the spherical body). At a pole, east is
+        /// taken along the body-fixed direction of longitude + 90° (so the frame stays defined).
+        /// </summary>
+        QuaternionD LocalFrameToInertial(BodyId body, GeodeticCoordinate where, double time);
     }
 }

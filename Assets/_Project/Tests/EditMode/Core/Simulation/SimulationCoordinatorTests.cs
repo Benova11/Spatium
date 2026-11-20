@@ -24,13 +24,26 @@ namespace Spatium.Tests.EditMode.Core.Simulation
             }
         }
 
+        /// <summary>Always physics warp (pairs with <see cref="NullRailsPolicy"/>).</summary>
+        sealed class PhysicsWarpLimits : IWarpLimits
+        {
+            readonly SimulationSettings _settings;
+
+            public PhysicsWarpLimits(SimulationSettings settings)
+            {
+                _settings = settings;
+            }
+
+            public WarpLimit Current() => new WarpLimit(_settings.MaxPhysicsWarpRate, WarpLimitReason.EngineFiring, default, default);
+        }
+
         sealed class Rig
         {
             public Rig(double phaseMaxStep = double.PositiveInfinity)
             {
                 Phase = new CountingPhase(phaseMaxStep);
                 Clock = new SimulationClock(Universe, Settings);
-                Coordinator = new SimulationCoordinator(Universe, new ISimulationPhase[] { Phase }, Settings, Clock, new NullRailsPolicy(), Events);
+                Coordinator = new SimulationCoordinator(Universe, new ISimulationPhase[] { Phase }, Settings, Clock, new NullRailsPolicy(), new PhysicsWarpLimits(Settings), Events);
             }
 
             public UniverseState Universe { get; } = new UniverseState();

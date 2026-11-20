@@ -33,6 +33,9 @@ namespace Spatium.Core.Vehicles
 
         public VehicleCommands Commands { get; set; } = new VehicleCommands();
 
+        /// <summary>Where the surface hold pins the vehicle while it is held (saved); <see cref="SurfaceAnchor.None"/> when free.</summary>
+        public SurfaceAnchor SurfaceAnchor { get; set; }
+
         public Vector3d PreviousReferencePosition { get; set; }
         public QuaternionD PreviousAttitude { get; set; } = QuaternionD.Identity;
         public Vector3d ProperAcceleration { get; set; }

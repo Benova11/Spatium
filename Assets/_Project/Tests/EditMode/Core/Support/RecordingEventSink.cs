@@ -12,15 +12,18 @@ namespace Spatium.Tests.EditMode.Core.Support
         public List<SituationChanged> Situations { get; } = new List<SituationChanged>();
         public List<VehicleCreated> Created { get; } = new List<VehicleCreated>();
         public List<WarpRateChanged> Warps { get; } = new List<WarpRateChanged>();
+        public List<VehicleDestroyed> Destroyed { get; } = new List<VehicleDestroyed>();
+        public List<ReferenceBodyChanged> ReferenceChanges { get; } = new List<ReferenceBodyChanged>();
+        public List<TouchedDown> Touchdowns { get; } = new List<TouchedDown>();
 
         public void Publish(in VehicleCreated e) { Created.Add(e); All.Add(e); }
-        public void Publish(in VehicleDestroyed e) { All.Add(e); }
+        public void Publish(in VehicleDestroyed e) { Destroyed.Add(e); All.Add(e); }
         public void Publish(in StageSeparated e) { Separations.Add(e); All.Add(e); }
         public void Publish(in EngineStateChanged e) { Engines.Add(e); All.Add(e); }
         public void Publish(in SituationChanged e) { Situations.Add(e); All.Add(e); }
         public void Publish(in WarpRateChanged e) { Warps.Add(e); All.Add(e); }
-        public void Publish(in ReferenceBodyChanged e) { All.Add(e); }
+        public void Publish(in ReferenceBodyChanged e) { ReferenceChanges.Add(e); All.Add(e); }
         public void Publish(in PartBroken e) { All.Add(e); }
-        public void Publish(in TouchedDown e) { All.Add(e); }
+        public void Publish(in TouchedDown e) { Touchdowns.Add(e); All.Add(e); }
     }
 }

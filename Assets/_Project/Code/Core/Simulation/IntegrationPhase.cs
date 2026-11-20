@@ -13,7 +13,8 @@ namespace Spatium.Core.Simulation
     /// <para>Rotation: Euler's equations ω̇ = I⁻¹(τ − ω × Iω) in the vehicle frame by RK4, with the end-of-step inertia
     /// tensor and the torque held over the step; attitude by the rotation-vector exponential of the step's rotation
     /// (Simpson's rule over ω plus the second-order Magnus correction), then renormalised.</para>
-    /// Held vehicles (<see cref="IVehicleHold"/>) are moved by the hold instead.
+    /// Held vehicles (<see cref="IVehicleHold"/>) are moved by the hold instead; on-rails (<see cref="Situation.Coasting"/>)
+    /// and destroyed vehicles are skipped.
     /// </summary>
     public sealed class IntegrationPhase : ISimulationPhase
     {
@@ -36,17 +37,17 @@ namespace Spatium.Core.Simulation
             {
                 VehicleState vehicle = universe.Vehicles[i];
                 ForceAccumulator forces = vehicle.Forces;
-                if (vehicle.Situation == Situation.Destroyed)
+                if (vehicle.Situation == Situation.Destroyed || vehicle.Situation == Situation.Coasting)
                 {
+                    // Destroyed vehicles keep their last state; coasting ones are moved by the Coast phase.
                     forces.Clear();
                     continue;
                 }
 
-                // The cached centre of mass is still the step-start one here (propulsion only invalidated it).
+                // The cached centre of mass is still the step-start one here (propulsion only invalidated it), so the
+                // hold sees the reference point consistent with the state.
                 vehicle.PreviousReferencePosition = vehicle.ReferencePosition;
                 vehicle.PreviousAttitude = vehicle.Attitude;
-                MassProperties massProperties = _mass.Get(vehicle);
-
                 if (_hold.IsHeld(vehicle))
                 {
                     _hold.Hold(vehicle, in context);
@@ -54,6 +55,8 @@ namespace Spatium.Core.Simulation
                     forces.Clear();
                     continue;
                 }
+
+                MassProperties massProperties = _mass.Get(vehicle);
 
                 double meanMass = massProperties.Mass + 0.5 * forces.MassExpelled;
                 Vector3d properAcceleration = forces.Force / meanMass;

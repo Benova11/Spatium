@@ -23,7 +23,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         // Blueprint instance ids of the two-stage stack.
         public const int Pod = 0, TankS2 = 1, EngineS2 = 2, Decoupler = 3, TankS1 = 4, EngineS1 = 5, Clamp = 6;
 
-        public static PartCatalog Catalog() => new PartCatalog(new[]
+        public static PartCatalog Catalog() => new PartCatalog(Definitions());
+
+        public static PartDefinition[] Definitions() => new[]
         {
             new PartDefinition("pod", "Pod", PodMass, 1.0, 2.0, Vector3d.Zero, StackNodes(1.0),
                 new IPartModuleDefinition[] { new CommandModuleDefinition(new Vector3d(20000, 20000, 10000), 1, 10) }),
@@ -43,7 +45,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new IPartModuleDefinition[] { Engine(EngineS2Thrust, EngineS2IspVac, EngineS2IspSl, 0.05, 2, LeanLoxFraction) }),
             new PartDefinition("cyl-a", "Cylinder A", 1000, 1.0, 2.0, Vector3d.Zero, StackNodes(1.0), null),
             new PartDefinition("cyl-b", "Cylinder B", 3000, 1.5, 4.0, Vector3d.Zero, StackNodes(2.0), null),
-        });
+        };
 
         /// <summary>The oxygen-rich engine's LOX share (the tanks hold 70 % LOX, so LOX runs out first).</summary>
         public const double LeanLoxFraction = 0.8;
