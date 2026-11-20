@@ -208,6 +208,11 @@ namespace Spatium.Tests.EditMode.Sim
                 {
                     return Finish();
                 }
+
+                if (LetGo())
+                {
+                    return false;
+                }
             }
 
             return false;
@@ -231,9 +236,28 @@ namespace Spatium.Tests.EditMode.Sim
                     Sim.Clock.RequestWarpRate(1);
                     return Finish();
                 }
+
+                if (LetGo())
+                {
+                    return false;
+                }
             }
 
             return false;
+        }
+
+        /// <summary>True (and says why) once the program has let go other than by completing.</summary>
+        bool LetGo()
+        {
+            ProgramOutcome outcome = Vehicle.Program.Outcome;
+            if (outcome == ProgramOutcome.None || outcome == ProgramOutcome.Completed)
+            {
+                return false;
+            }
+
+            NUnit.Framework.TestContext.WriteLine($"the program let go at t+{Sim.Universe.Time - _launchTime:F1} s: {outcome} ({Vehicle.Program.Report.Value1:F1}), " +
+                                  $"{Vehicle.Program.Refusal}");
+            return true;
         }
 
         bool Finish()

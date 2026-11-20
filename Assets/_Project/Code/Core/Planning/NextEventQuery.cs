@@ -14,27 +14,26 @@ namespace Spatium.Core.Planning
     /// </summary>
     public sealed class NextEventQuery : INextEventQuery
     {
-        readonly UniverseState _universe;
+        readonly IUniverseReader _universe;
+        readonly IFlightPlanReader _plans;
         readonly ITrajectoryPredictor _predictor;
-        readonly INodeBurnCalculator _burns;
-        readonly IBodyCatalog _catalog;
+        readonly INodeBurnTiming _timing;
         readonly PlanningSettings _planning;
         readonly PredictionSettings _prediction;
         readonly TrajectoryPrediction _path = new TrajectoryPrediction();
-        readonly BurnStageSegment[] _segments = System.Array.Empty<BurnStageSegment>();
 
         public NextEventQuery(
-            UniverseState universe,
+            IUniverseReader universe,
+            IFlightPlanReader plans,
             ITrajectoryPredictor predictor,
-            INodeBurnCalculator burns,
-            IBodyCatalog catalog,
+            INodeBurnTiming timing,
             PlanningSettings planning,
             PredictionSettings prediction)
         {
             _universe = universe;
+            _plans = plans;
             _predictor = predictor;
-            _burns = burns;
-            _catalog = catalog;
+            _timing = timing;
             _planning = planning;
             _prediction = prediction;
         }
@@ -42,14 +41,14 @@ namespace Spatium.Core.Planning
         public bool TryGetNext(VehicleId vehicle, out NextEvent next)
         {
             next = default;
-            if (!_universe.TryGetVehicle(vehicle, out VehicleState state) ||
+            if (!_universe.TryGetVehicle(vehicle, out IVehicleReader state) ||
                 (state.Situation != Situation.Flying && state.Situation != Situation.Coasting))
             {
                 return false;
             }
 
             double now = _universe.Time;
-            IReadOnlyList<ManoeuvreNode> nodes = (state.FlightPlan ?? FlightPlan.Empty).Nodes;
+            IReadOnlyList<ManoeuvreNode> nodes = _plans.PlanOf(vehicle).Nodes;
             var request = new PredictionRequest(state.ReferenceBody, state.State, now, _prediction.DefaultPatchLimit, _prediction.MaxHorizon,
                 BodyId.None, PredictionPrecision.Fine);
             _predictor.Predict(request, nodes, _path);
@@ -63,7 +62,7 @@ namespace Spatium.Core.Planning
                 switch (e.Kind)
                 {
                     case TrajectoryEventKind.Node:
-                        candidate = Ignition(vehicle, nodes, e, now);
+                        candidate = Ignition(vehicle, e, now);
                         break;
                     case TrajectoryEventKind.ReferenceChange:
                         candidate = new NextEvent(NextEventKind.ReferenceChange, e.Time, e.Time, e.Body, 0);
@@ -91,15 +90,14 @@ namespace Spatium.Core.Planning
         NextEvent Led(NextEventKind kind, in TrajectoryEvent e, double now) =>
             new NextEvent(kind, e.Time, System.Math.Max(now, e.Time - _planning.WarpArrivalLead), e.Body, 0);
 
-        NextEvent Ignition(VehicleId vehicle, IReadOnlyList<ManoeuvreNode> nodes, in TrajectoryEvent e, double now)
+        /// <summary>The node's ignition (<see cref="INodeBurnTiming"/>, the one home): arrival at its warp stop, never before now.</summary>
+        NextEvent Ignition(VehicleId vehicle, in TrajectoryEvent e, double now)
         {
             ManoeuvreNode node = _path.Nodes[e.NodeIndex];
-            double mu = _catalog.Get(e.Body).GravitationalParameter;
-            var anchor = new ManoeuvreAnchor(node.Time, e.Body, e.State, ManoeuvreBasis.At(e.State), mu, e.PatchIndex);
-            BurnConditions conditions = BurnConditions.At(in anchor).With(1.0, double.PositiveInfinity, PlanBurns.DeltaVBefore(nodes, e.NodeIndex, now));
-            BurnEstimate estimate = _burns.Estimate(vehicle, node.DeltaVMagnitude, in conditions, _segments);
-            double ignition = node.Time - estimate.IgnitionLead;
-            return new NextEvent(NextEventKind.NodeIgnition, ignition, System.Math.Max(now, ignition - _planning.WarpArrivalLead), e.Body, node.Id);
+            double ignition = _timing.IgnitionTime(vehicle, e.NodeIndex);
+            double stop = _timing.StopTime(vehicle, e.NodeIndex, now);
+            return new NextEvent(NextEventKind.NodeIgnition, ignition, double.IsNaN(stop) ? now : System.Math.Max(now, System.Math.Min(stop, ignition - _planning.WarpArrivalLead)),
+                e.Body, node.Id);
         }
     }
 }

@@ -19,8 +19,8 @@ namespace Spatium.Core.Flight
     /// step's start overshot by up to a·dt = 0.78 m/s at 4 g): <see cref="Propulsion.ICutOffForecast"/> places it so that the step's
     /// share and the spool-down give the v_go along the thrust; v_go behind the thrust direction (overshoot) cuts at once.</item>
     /// <item>Gives up: unconverged <see cref="GuidanceTuning.ConvergenceTimeout"/> after the hand-over or an ignition
-    /// (<see cref="ProgramOutcome.GuidanceDidNotConverge"/>); converged, Direct, and the stages up to the marker short of |v_go|
-    /// (<see cref="ProgramOutcome.InsufficientDeltaV"/>).</item>
+    /// (<see cref="ProgramOutcome.GuidanceDidNotConverge"/>); converged, Direct, on the last stage up to the marker, and that
+    /// stage short of |v_go| for the same timeout (<see cref="ProgramOutcome.InsufficientDeltaV"/>).</item>
     /// </list>
     /// Allocation-free once warm (the stage buffers grow, never truncate); one thread.
     /// </summary>
@@ -106,11 +106,15 @@ namespace Spatium.Core.Flight
             {
                 verdict = ProgramOutcome.GuidanceDidNotConverge;
             }
-            else if (next.HasConverged && next.Mode == InsertionMode.Direct && next.Status != PoweredGuidanceStatus.Frozen && _planCount > 0)
+            else if (next.HasConverged && next.Mode == InsertionMode.Direct && next.Status != PoweredGuidanceStatus.Frozen && _planCount == 1)
             {
+                // On the last stage only, and only when it stays short (a transient v_go after a re-convergence is not a verdict).
                 double capacity = BurnPlan.Capacity(_plan, _planCount);
                 double need = next.VelocityToGo.Magnitude;
-                if (capacity < need)
+                bool wasShort = next.IsShort;
+                next.IsShort = capacity < need;
+                next.ShortSince = next.IsShort && !wasShort ? time : next.ShortSince;
+                if (next.IsShort && time - next.ShortSince > parameters.Tuning.ConvergenceTimeout)
                 {
                     verdict = ProgramOutcome.InsufficientDeltaV;
                     shortfall = need - capacity;

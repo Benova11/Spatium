@@ -16,8 +16,9 @@ namespace Spatium.Core.Flight
     /// <list type="number">
     /// <item><b>Start</b> (first step): the next node (earliest at or after now) is anchored on the predicted path
     /// (<see cref="IManoeuvreAnchoring"/>); its Δv becomes an inertial vector Δv_node in the anchor body's frame, with the planned
-    /// post-node energy ε_plan = |v⁻ + Δv_node|²/2 − μ/r; the ignition is t_n − t½ (<see cref="INodeBurnCalculator"/>: the time to
-    /// half the Δv on the current stages, gaps included, at the burn's g-limit). Burns of
+    /// post-node energy ε_plan = |v⁻ + Δv_node|²/2 − μ/r; the ignition is t_n − t½ (the time to
+    /// half the Δv on the current stages, gaps included, at the burn's g-limit: <see cref="INodeBurnTiming"/>, the one home the warp
+    /// stops share). Burns of
     /// <see cref="NodeExecutionSettings.EnergyCutOffThreshold"/> and more, mostly along-track, cut off on ε_plan.</item>
     /// <item><b>ORIENT</b>: <see cref="AttitudeMode.Manoeuvre"/> on û = unit(Δv_node), throttle 0, until the error and rate are
     /// under the ready gate (brief: 0.1°, 0.005 rad/s).</item>
@@ -55,7 +56,7 @@ namespace Spatium.Core.Flight
         readonly IFlightPlanReader _plans;
         readonly IFlightPlanEditor _editor;
         readonly IManoeuvreAnchoring _anchoring;
-        readonly INodeBurnCalculator _burns;
+        readonly INodeBurnTiming _timing;
         readonly ProgramVehicleServices _vehicles;
         readonly NodeExecutionSettings _settings;
 
@@ -64,7 +65,7 @@ namespace Spatium.Core.Flight
             IFlightPlanReader plans,
             IFlightPlanEditor editor,
             IManoeuvreAnchoring anchoring,
-            INodeBurnCalculator burns,
+            INodeBurnTiming timing,
             ProgramVehicleServices vehicles,
             NodeExecutionSettings settings)
         {
@@ -72,7 +73,7 @@ namespace Spatium.Core.Flight
             _plans = plans;
             _editor = editor;
             _anchoring = anchoring;
-            _burns = burns;
+            _timing = timing;
             _vehicles = vehicles;
             _settings = settings;
         }
@@ -105,7 +106,7 @@ namespace Spatium.Core.Flight
                 return ProgramRefusal.Of(ProgramRefusalKind.ManoeuvreInPast, plan.Count - 1);
             }
 
-            BurnEstimate estimate = Estimate(vehicle, plan.Nodes[index].DeltaVMagnitude);
+            BurnEstimate estimate = _timing.Estimate(vehicle.Id, index);
             return !(estimate.DeltaVAvailable > 0) || (estimate.NeedsIgnition && estimate.IgnitionsLeft == 0)
                 ? ProgramRefusal.Of(ProgramRefusalKind.NoIgnitionsLeft, vehicle.CurrentStage)
                 : ProgramRefusal.None;
@@ -283,12 +284,13 @@ namespace Spatium.Core.Flight
             Vector3d residual = BurnRemaining.Vector(in memory, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
             var components = new Vector3d(Vector3d.Dot(residual, memory.Prograde), Vector3d.Dot(residual, memory.Normal), Vector3d.Dot(residual, memory.Radial));
             var report = new ProgramReport(Id, memory.NodeId, memory.Remaining, residual.Magnitude, components);
+            program.Release(ProgramOutcome.Completed, in report);
             if (residual.Magnitude <= _settings.DoneResidual)
             {
+                // After the release: the editor refuses edits to a node EXEC is burning.
                 _editor.Delete(vehicle.Id, memory.NodeId);
             }
 
-            program.Release(ProgramOutcome.Completed, in report);
             return command;
         }
 
@@ -327,7 +329,6 @@ namespace Spatium.Core.Flight
             Vector3d after = anchor.State.Velocity + deltaV;
             double radius = anchor.State.Position.Magnitude;
             double alignment = System.Math.Abs(Vector3d.Dot(anchor.State.Velocity.Normalized, deltaV.Normalized));
-            BurnEstimate estimate = Estimate(vehicle, deltaV.Magnitude);
             memory = new NodeExecutionMemory
             {
                 Phase = ProgramPhase.ExecOrient,
@@ -340,15 +341,11 @@ namespace Spatium.Core.Flight
                 GravitationalParameter = anchor.GravitationalParameter,
                 PlannedEnergy = 0.5 * after.SqrMagnitude - anchor.GravitationalParameter / radius,
                 EnergyCutOff = deltaV.Magnitude >= _settings.EnergyCutOffThreshold && alignment >= _settings.EnergyCutOffAlignment,
-                IgnitionTime = node.Time - estimate.IgnitionLead,
+                IgnitionTime = _timing.IgnitionTime(vehicle.Id, index),
                 DryStage = -1,
             };
             return ProgramRefusal.None;
         }
-
-        BurnEstimate Estimate(IVehicleReader vehicle, double deltaV) =>
-            _burns.Estimate(vehicle.Id, deltaV, new BurnConditions(1.0, _settings.MaxAcceleration, 0.0, 0.0, double.PositiveInfinity),
-                Array.Empty<BurnStageSegment>());
 
         /// <summary>min(1, a_max·m/F): the g-limit on the running engines' vacuum thrust; full when none runs yet.</summary>
         double BurnThrottle(in VehicleTelemetrySnapshot telemetry) =>

@@ -16,6 +16,7 @@ namespace Spatium.Tests.EditMode.Core.Planning
 
         PlanningRig _rig;
         NodeBurnCalculator _burns;
+        NodeBurnTiming _timing;
         NextEventQuery _query;
         VehicleState _vehicle;
         double _toPeriapsis;
@@ -26,7 +27,8 @@ namespace Spatium.Tests.EditMode.Core.Planning
             _rig = new PlanningRig(PlanarTestBodies.CreateCatalog());
             var s3 = new StageSummary(4, "s3", false, 1.0, 4_061.0, 0.0, Ve, StageEngineCondition.Ready, 2, 930_000.0, 930_000.0 / Ve, 258_500.0, 0.0, 0.0);
             _burns = new NodeBurnCalculator(new FixedStageStack(s3), _rig.Planning);
-            _query = new NextEventQuery(_rig.Universe, _rig.Predictor, _burns, _rig.Catalog, _rig.Planning, _rig.Settings);
+            _timing = new NodeBurnTiming(_rig.UniverseReader, _rig.Reader, _burns, _rig.Planning, double.PositiveInfinity);
+            _query = new NextEventQuery(_rig.UniverseReader, _rig.Reader, _rig.Predictor, _timing, _rig.Planning, _rig.Settings);
 
             // At apogee of a 200 × 1,000 km orbit: periapsis is half a period away.
             double rp = TestTrajectories.ParkingRadius, ra = TestBodies.EarthRadius + 1_000_000.0;
@@ -57,7 +59,7 @@ namespace Spatium.Tests.EditMode.Core.Planning
             Assert.That(next.EventTime, Is.EqualTo(T0 + 1_000.0 - 352.1).Within(0.1), "t_n − t½ (brief §B)");
             Assert.That(next.ArrivalTime, Is.EqualTo(next.EventTime - 60.0).Within(1e-9));
 
-            var schedule = new PlanWarpSchedule(_rig.Universe, _burns, _rig.Planning);
+            var schedule = new PlanWarpSchedule(_rig.UniverseReader, _rig.Reader, _timing);
             Assert.That(schedule.TryGetNextEvent(T0, out double stop), Is.True);
             Assert.That(stop, Is.EqualTo(next.ArrivalTime).Within(1e-9), "rails jumps stop where warp-to-next arrives");
             Assert.That(schedule.TryGetNextEvent(stop, out double ignition), Is.True, "then the ignition itself (S4 T4: no jump over the burn)");

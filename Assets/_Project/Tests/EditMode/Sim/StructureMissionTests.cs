@@ -116,6 +116,11 @@ namespace Spatium.Tests.EditMode.Sim
             VehicleState vehicle = mission.Vehicle;
             mission.Engage();
             sim.StepUntil(() => vehicle.Situation == Situation.Flying && Air(sim, vehicle).DynamicPressure >= ForcingPressure, 5000);
+            // The forced attitude from here is the test's: the pilot takes over (since T4 the engaged program is vehicle state and
+            // would otherwise keep writing its own command over the test's input).
+            sim.Inputs.TryRead(vehicle.Id, out ControlInput engaged);
+            sim.Inputs.Write(vehicle.Id, engaged.DisengagedByPilot());
+            sim.Steps(1);
             var run = new Offnominal { Sim = sim, ForcedAt = sim.Universe.Time };
 
             double end = run.ForcedAt + seconds;

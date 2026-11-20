@@ -56,8 +56,8 @@ namespace Spatium.Tests.EditMode.Core.Contact
             sim.StepUntil(() => sim.Readouts.TryGet(lander.Id, 0, out SurfaceReadout now) && now.VerticalSpeed >= 0, 5000);
             sim.Readouts.TryGet(lander.Id, 0, out SurfaceReadout end);
             TestContext.WriteLine($"stopped {end.RadarAltitude:F2} m above the ground");
-            // The formula holds the mass fixed; burning lightens the lander, so it stops a little high — never below.
-            Assert.That(end.RadarAltitude, Is.InRange(0.0, 0.05 * start.RadarAltitude));
+            // The rocket-equation stop (StopBurn): within ~1 m (the constant-mass formula stopped 10.65 m high).
+            Assert.That(end.RadarAltitude, Is.InRange(-0.05, 1.0));
         }
     }
 }

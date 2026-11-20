@@ -31,6 +31,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             Predictor = new TrajectoryPredictor(Gravity, OrbitMath, catalog, Ephemeris, Impacts, Approaches, Settings);
             Sampler = new TrajectorySampler(catalog, OrbitMath, Ephemeris);
             Universe = new UniverseState();
+            UniverseReader = new UniverseReader(Universe, new MassPropertiesCalculator(new PartCatalog(new PartDefinition[0])));
             Anchoring = new ManoeuvreAnchoring(Universe, Predictor, OrbitMath, catalog, Settings);
             Editor = new FlightPlanEditor(Universe, Anchoring, Planning);
             Reader = new FlightPlanReader(Universe);
@@ -52,6 +53,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public TrajectoryPredictor Predictor { get; }
         public TrajectorySampler Sampler { get; }
         public UniverseState Universe { get; }
+        public UniverseReader UniverseReader { get; }
         public ManoeuvreAnchoring Anchoring { get; }
         public FlightPlanEditor Editor { get; }
         public FlightPlanReader Reader { get; }

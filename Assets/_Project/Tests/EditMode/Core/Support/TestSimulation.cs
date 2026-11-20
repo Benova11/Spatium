@@ -86,10 +86,11 @@ namespace Spatium.Tests.EditMode.Core.Support
             PlanEditor = new FlightPlanEditor(Universe, Anchoring, Planning);
             PlanReader = new FlightPlanReader(Universe);
             Burns = new NodeBurnCalculator(Stages, Planning);
+            BurnTiming = new NodeBurnTiming(UniverseReader, PlanReader, Burns, Planning, NodeExecutionSettings.Default.MaxAcceleration);
             Authority = new AttitudeAuthority(Universe, Parts);
             ExecSettings = NodeExecutionSettings.Default;
             var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority);
-            Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, Burns, programServices, ExecSettings);
+            Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, BurnTiming, programServices, ExecSettings);
             ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings);
             DescentSettings = DescentSettings.Default;
             Descent = new DescentProgram(UniverseReader, PlanReader,
@@ -107,7 +108,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             ReferenceFrames = new ReferenceFrameHandoff(gravity, Mass, Events);
             Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new WarpEventSchedules(new IWarpEventSchedule[]
             {
-                new PlanWarpSchedule(Universe, Burns, Planning), new DescentWarpSchedule(UniverseReader, DescentSettings),
+                new PlanWarpSchedule(UniverseReader, PlanReader, BurnTiming), new DescentWarpSchedule(UniverseReader, DescentSettings),
             }));
             WarpLimits = new WarpLimits(Universe, Handoff, Settings);
             StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Support);
@@ -140,6 +141,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public FlightPlanEditor PlanEditor { get; }
         public FlightPlanReader PlanReader { get; }
         public NodeBurnCalculator Burns { get; }
+        public NodeBurnTiming BurnTiming { get; }
         public CutOffForecaster CutOff { get; }
         public AttitudeAuthority Authority { get; }
         public NodeExecutionSettings ExecSettings { get; }

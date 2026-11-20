@@ -68,6 +68,31 @@ namespace Spatium.Tests.EditMode.Core.Planning
         }
 
         [Test]
+        public void Plan_invariants_hold_for_adds_boxed_moves_and_burning_nodes()
+        {
+            int first = _rig.Editor.Add(_vehicle.Id, T0 + 1000.0).NodeId;
+            Assert.That(_rig.Editor.Add(_vehicle.Id, T0 + 1000.0).Outcome, Is.EqualTo(PlanEditOutcome.TooClose), "an add on an existing node's time");
+            // A plan the editor could not make (adds keep a separation), e.g. from an older save: the middle node is boxed in.
+            int second = 2, third = 3;
+            _vehicle.FlightPlan = new FlightPlan(new[]
+            {
+                _vehicle.FlightPlan.Nodes[0], new ManoeuvreNode(second, T0 + 1001.5, PlanarTestBodies.Earth, 0, 0, 0),
+                new ManoeuvreNode(third, T0 + 1001.8, PlanarTestBodies.Earth, 0, 0, 0),
+            }, 4, _vehicle.FlightPlan.Revision + 1);
+            int revision = _vehicle.FlightPlan.Revision;
+            PlanEditResult boxed = _rig.Editor.Move(_vehicle.Id, second, T0 + 1002.0);
+            Assert.That(boxed.Outcome, Is.EqualTo(PlanEditOutcome.NoRoom), "0.8 s between its neighbours, a 1 s separation each side: no room");
+            Assert.That(_vehicle.FlightPlan.Revision, Is.EqualTo(revision), "and nothing changed");
+
+            // EXEC burning the first node: every edit of it is refused; the others are free.
+            _vehicle.Program.Engage(Spatium.Core.Flight.FlightProgramId.Execute, null);
+            _vehicle.Program.Execution = new Spatium.Core.Flight.NodeExecutionMemory { NodeId = first, Phase = Spatium.Core.Flight.ProgramPhase.ExecBurn };
+            Assert.That(_rig.Editor.SetComponents(_vehicle.Id, first, 10, 0, 0).Outcome, Is.EqualTo(PlanEditOutcome.Burning));
+            Assert.That(_rig.Editor.Delete(_vehicle.Id, first).Outcome, Is.EqualTo(PlanEditOutcome.Burning));
+            Assert.That(_rig.Editor.SetComponents(_vehicle.Id, third, 10, 0, 0).Outcome, Is.EqualTo(PlanEditOutcome.Applied));
+        }
+
+        [Test]
         public void One_orbit_later_is_one_period_and_refused_on_an_open_path()
         {
             int id = _rig.Editor.Add(_vehicle.Id, T0 + 600.0).NodeId;
