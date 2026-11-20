@@ -53,8 +53,8 @@ MonoBehaviour:
     directionZ: 0
     size: 3.9261999130249023
   _modules:
-  - rid: 7227328991788269575
-  - rid: 7227328991788269576
+  - rid: 7227328991999295495
+  - rid: 7227328991999295496
   _aero:
     shape: cylinder
     skinFriction: -1
@@ -64,12 +64,12 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328991788269575
+    - rid: 7227328991999295495
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lox
         capacity: 53217.39130434783
-    - rid: 7227328991788269576
+    - rid: 7227328991999295496
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: ch4
