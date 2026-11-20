@@ -5,13 +5,12 @@
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
 - **Last updated:** 2026-11-20
-- **Current phase:** Sprint 4 — M4 To the Moon (started); Sprint 3 — M3 Assembly closing on review fixes; M1, M2 built, awaiting Ben's verdicts
-- **Current plan:** [`plans/2026-11-23-sprint-4-to-the-moon.md`](plans/2026-11-23-sprint-4-to-the-moon.md) · Sprint 3:
-  [`plans/2026-11-22-sprint-3-assembly.md`](plans/2026-11-22-sprint-3-assembly.md) · Sprint 2:
-  [`plans/2026-11-21-sprint-2-atmosphere.md`](plans/2026-11-21-sprint-2-atmosphere.md) · Sprint 1 (kept until its
-  verdict): [`plans/2026-11-20-sprint-1-orbit.md`](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 3 T6 (assembly review fixes), T3 (assembly UI) and T5 (catalogue data, pad per
-  vehicle, stock LV-9 + lunar stack and its ascent); gate-4 review of the assembly model and scene.
+- **Current phase:** Sprint 4 — M4 To the Moon (in progress); M1, M2, M3 built, awaiting Ben's verdicts
+- **Current plan:** [`plans/2026-11-23-sprint-4-to-the-moon.md`](plans/2026-11-23-sprint-4-to-the-moon.md) · built,
+  kept until their verdicts: [Sprint 3](plans/2026-11-22-sprint-3-assembly.md),
+  [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md), [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
+- **Current focus:** Sprint 4 T1 (ascent guidance), T2 (manoeuvre nodes and multi-patch prediction), T3 (lunar
+  terrain and leg contact) in flight.
 - **Overall health:** 🟢 M1 and M2 run in the game (pad → ascent through the atmosphere → staging → orbit → map →
   warp; structural break-up); the assembly hall runs end to end without UI panels. All verified by scripted
   headless captures only. Gate 6 (Ben's verdicts) is open.
@@ -64,7 +63,7 @@
 | 1 | **GM decisions waiting (the producer proceeded on its recommendation; overturn any)** | (a) [ADR-0023](adr/0023-single-launch-lunar-mission-on-a-9m-super-heavy.md): the Moon mission flies on a 6,400 t, 9 m super-heavy because docking is out of scope — the alternative is to bring docking in; (b) LV-1 stretched to three 16 m tanks (lift-off T/W 1.44, payload 15.5 t) after the physics review; (c) assembly UX defaults (`docs/ux/2026-11-21-vehicle-assembly.md` §15); (d) ADRs 0020–0022. |
 | 2 | **Gate 6 — Ben's verdicts** | M1 (Sprint 1 plan) and M2 (Sprint 2 plan). Fly: `Space` ignite/release, `G` ascent program, `M` map, `,` `.` `/` warp, `F10` revert. Listen: audio v0 has never been heard. |
 | 3 | Sprint 2 | Built; gates 1–5 green; gate 6 (Ben) open. Look debts below. |
-| 4 | Sprint 3 — M3 Assembly | T1, T2, T4 merged; T3 (UI) and T5 (catalogue, LV-9) in flight. LV-9 needs its own ascent program and probably a better upper-stage guidance law (Sprint 4). |
+| 4 | Sprint 3 — M3 Assembly | Built; gates 1–5 green; gate 6 (Ben) open. Debts on its board's last Log line. |
 | 5 | Look debts | Map globe dark; star map orientation unverified by eye; plume and smoke are first passes; land near the pad is plain. |
 | 6 | Windows build module | Deferred by the GM (2026-11-20). |
 | 7 | Meshy commercial-use rights | Unverified; not used — all parts are procedural Blender. |
@@ -73,6 +72,11 @@
 | 10 | Untested by automation | Real key presses and clicks; anything audible. |
 
 ## Activity Log
+
+- **2026-11-20** — Sprint 3 (M3 Assembly) built: assembly screen, entry screen, flight menu, catalogue data for 16
+  new parts, a pad per vehicle, per-vehicle ascent programs, stock LV-9 with the lunar stack (reaches orbit in
+  game), two review passes fixed; gauntlet 381 tests. Sprint 4 (M4) planned from the flight-dynamics brief and the
+  planning-and-landing UX spec; T1–T3 dispatched.
 
 - **2026-11-20** — Sprint 2: review fixes (T8) and physics fixes (T9) merged — tank pressure, design limit, new aero
   shapes, LV-1 stretched; shipping-asset missions run in Unity for the first time and pass. Sprint 3: assembly
