@@ -10,9 +10,11 @@ namespace Spatium.Gameplay.Vehicles
 {
     /// <summary>
     /// Session start, after the spawn (rules §3/§7): builds a view for every vehicle standing in the universe — its part
-    /// views and exhaust trail — plus empty vehicle shells (with trails) for the vehicles staging will make, one per stage of
-    /// the launch vehicle and one spare, and returns them all to the factory's pools, so neither the first frame nor a
-    /// separation in flight instantiates.
+    /// views and exhaust trail — plus empty vehicle shells (with trails) for the vehicles separations and break-ups can
+    /// make, up to one per part of the launch vehicle (the most it can come apart into), and returns them all to the
+    /// factory's pools, so neither the first frame nor a separation or break-up in flight instantiates. Past that bound
+    /// the factory grows its pool on demand (<see cref="IVehicleViewFactory.CreateVehicle"/> builds a new shell when the
+    /// pool is empty).
     /// </summary>
     public sealed class WarmVehicleViewsCommand : IAsyncCommand
     {
@@ -43,9 +45,10 @@ namespace Spatium.Gameplay.Vehicles
                 views.Add(view);
             }
 
-            // Each separation makes a new vehicle (the dropped section); with the vehicles standing now, that is at most one
-            // per stage and a spare.
-            int shells = _launchVehicle.Stages.Count + 1;
+            // Each separation or structural break cuts one connection and makes one new vehicle, so one launch vehicle of n parts
+            // becomes at most n vehicles (a full break-up into single parts) — the exact bound, which covers staging's
+            // stages + 1 as well. Beyond it (more launches in one session) the factory builds a shell on demand.
+            int shells = _launchVehicle.Parts.Count;
             while (views.Count < shells)
             {
                 views.Add(_factory.CreateVehicle("Pooled vehicle"));

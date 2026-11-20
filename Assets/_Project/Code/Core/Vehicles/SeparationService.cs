@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Spatium.Core.Math;
 using Spatium.Core.Simulation;
+using Spatium.Core.Structure;
 
 namespace Spatium.Core.Vehicles
 {
@@ -11,7 +12,16 @@ namespace Spatium.Core.Vehicles
     /// applied equal and opposite at the connection point (<see cref="ConnectionGeometry"/>: the separating child's own
     /// node), pushing the child out along its node's outward direction — away from what it was attached to — which
     /// conserves both again. A structural break is the same split
-    /// with no impulse, and each piece's stage list pruned to its own parts. Rare event: allocation is fine.
+    /// with no impulse, and each piece's stage list pruned to its own parts.
+    /// <para>A held vehicle (<see cref="IVehicleHold"/>: on the pad, landed) stays held only in the piece that still
+    /// carries its support — the structural model's support rule (<see cref="RigidStructuralModel"/>): the pieces with an
+    /// unreleased launch clamp (<see cref="IVehicleModuleQuery.IsClamping"/>) if the vehicle had one, else the pieces
+    /// holding the vehicle's lowest point along the local vertical (within
+    /// <see cref="RigidStructuralModel.SupportTolerance"/>: the ones in ground contact). A held piece keeps the vehicle's
+    /// <see cref="SurfaceAnchor"/>; every other piece becomes <see cref="Situation.Flying"/> with
+    /// <see cref="SurfaceAnchor.None"/> (raising <see cref="SituationChanged"/> for the piece that keeps the id), so nothing
+    /// is left pinned in mid-air on a support it no longer has.</para>
+    /// Rare event: allocation is fine.
     /// </summary>
     public sealed class SeparationService : ISeparationService
     {
@@ -19,13 +29,26 @@ namespace Spatium.Core.Vehicles
         readonly IMassProperties _mass;
         readonly IVehicleTopology _topology;
         readonly ISimulationEventSink _events;
+        readonly IVehicleHold _hold;
+        readonly IVehicleModuleQuery _modules;
+        readonly IVehicleExtents _extents;
 
-        public SeparationService(IPartCatalog parts, IMassProperties mass, IVehicleTopology topology, ISimulationEventSink events)
+        public SeparationService(
+            IPartCatalog parts,
+            IMassProperties mass,
+            IVehicleTopology topology,
+            ISimulationEventSink events,
+            IVehicleHold hold,
+            IVehicleModuleQuery modules,
+            IVehicleExtents extents)
         {
             _parts = parts;
             _mass = mass;
             _topology = topology;
             _events = events;
+            _hold = hold;
+            _modules = modules;
+            _extents = extents;
         }
 
         public VehicleState Separate(UniverseState universe, VehicleState vehicle, int childPartInstanceId, double ejectionImpulse)
@@ -41,6 +64,8 @@ namespace Spatium.Core.Vehicles
             VehicleState other = Split(universe, vehicle, childPartInstanceId, 0);
             KeepOwnStages(vehicle);
             KeepOwnStages(other);
+            vehicle.StructuralBreaks++;
+            other.StructuralBreaks = vehicle.StructuralBreaks;
             _events.Publish(new VehicleCreated(universe.Time, other.Id, vehicle.Id));
             return other;
         }
@@ -121,6 +146,7 @@ namespace Spatium.Core.Vehicles
             Vector3d v = vehicle.Velocity;
             QuaternionD attitude = vehicle.Attitude;
             Vector3d omega = vehicle.AngularVelocity;
+            bool held = _hold.IsHeld(vehicle);
 
             var other = new VehicleState
             {
@@ -153,7 +179,53 @@ namespace Spatium.Core.Vehicles
             other.PreviousAttitude = attitude;
 
             universe.Vehicles.Add(other);
+            if (held)
+            {
+                KeepHoldWhereSupported(universe, vehicle, other, attitude.Inverse.Rotate(r.Normalized));
+            }
+
             return other;
+        }
+
+        /// <summary>
+        /// The pieces of a held vehicle: each stays held only if it carries the support (see the class remarks); the other
+        /// flies free. <paramref name="up"/> is the local vertical in the (shared) vehicle frame.
+        /// </summary>
+        void KeepHoldWhereSupported(UniverseState universe, VehicleState vehicle, VehicleState other, Vector3d up)
+        {
+            bool vehicleSupported, otherSupported;
+            bool vehicleClamped = _modules.IsClamped(vehicle.Parts), otherClamped = _modules.IsClamped(other.Parts);
+            if (vehicleClamped || otherClamped)
+            {
+                vehicleSupported = vehicleClamped;
+                otherSupported = otherClamped;
+            }
+            else
+            {
+                double vehicleLowest = _extents.LowestPoint(vehicle.Parts, up);
+                double otherLowest = _extents.LowestPoint(other.Parts, up);
+                double lowest = System.Math.Min(vehicleLowest, otherLowest);
+                vehicleSupported = vehicleLowest <= lowest + RigidStructuralModel.SupportTolerance;
+                otherSupported = otherLowest <= lowest + RigidStructuralModel.SupportTolerance;
+            }
+
+            if (otherSupported)
+            {
+                other.SurfaceAnchor = vehicle.SurfaceAnchor;
+            }
+            else
+            {
+                other.Situation = Situation.Flying;
+                other.SurfaceAnchor = SurfaceAnchor.None;
+            }
+
+            if (!vehicleSupported)
+            {
+                Situation from = vehicle.Situation;
+                vehicle.Situation = Situation.Flying;
+                vehicle.SurfaceAnchor = SurfaceAnchor.None;
+                _events.Publish(new SituationChanged(universe.Time, vehicle.Id, from, Situation.Flying));
+            }
         }
 
         void Inherit(VehicleState piece, Vector3d r, Vector3d v, Vector3d omega, Vector3d wholeCentreOfMass)

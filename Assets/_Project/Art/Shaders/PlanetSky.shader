@@ -245,15 +245,17 @@ Shader "Spatium/Sky/PlanetSky"
             float f = 0.02 + 0.98 * pow(1.0 - saturate(dot(V, H)), 5.0);
             surface += water * _OceanGloss * d * f * 0.25 * irradiance * (1.0 - cloudShadow) * step(0.0, NdotL);
 
-            // Water also mirrors the sky: little straight down, nearly all of it towards the horizon (Fresnel).
-            // The sky's radiance is approximated from the sun's colour: deep blue overhead, pale near the horizon.
-            float ndv = saturate(dot(gN, V));
-            float skyFresnel = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
-            float3 skyTint = lerp(float3(0.010, 0.024, 0.055), float3(0.034, 0.044, 0.056), pow(1.0 - ndv, 3.0));
-            surface += water * skyFresnel * skyTint * light.color.rgb * saturate(NdotL * 3.0 + 0.2) * (i == 0 ? 1.0 : 0.0);
-
             radiance += lerp(surface, INV_PI * _CloudAlbedo * irradiance, cloud);
         }
+
+        // Water also mirrors the sky: little straight down, nearly all of it towards the horizon (Fresnel). The sky's
+        // radiance is approximated from the primary light's colour: deep blue overhead, pale near the horizon. Computed
+        // once, outside the light loop, from light 0 (hidden under cloud like the rest of the surface).
+        float3 light0Color = _CelestialLightCount > 0 ? _CelestialBodyDatas[0].color.rgb : float3(0, 0, 0);
+        float ndv = saturate(dot(gN, V));
+        float skyFresnel = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+        float3 skyTint = lerp(float3(0.010, 0.024, 0.055), float3(0.034, 0.044, 0.056), pow(1.0 - ndv, 3.0));
+        radiance += (1.0 - cloud) * water * skyFresnel * skyTint * light0Color * saturate(NdotL0 * 3.0 + 0.2);
 
         // City lights: only on the night side, hidden under cloud.
         float night = smoothstep(0.08, -0.12, NdotL0);

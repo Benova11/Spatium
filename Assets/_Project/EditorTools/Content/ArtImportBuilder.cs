@@ -343,23 +343,26 @@ namespace Spatium.EditorTools.Content
             bool vacuum = !IsSeaLevelEngine(library, sidecar.id);
             float exitRadius = sidecar.bounding_cylinder.radius * (vacuum ? 0.95f : 0.7f);
             float length = exitRadius * (vacuum ? 10f : 75f);
+            // Ambient pressure (EnginePlumeView.SetOutput): a booster's plume widens from narrow and long at sea level to a broad,
+            // fainter, shorter plume by staging altitude; a vacuum engine's is tuned for vacuum and only narrows in thick air.
+            float seaLevelExpansion = vacuum ? 0.5f : 0.25f, vacuumExpansion = vacuum ? 1.6f : 5f;
+            float vacuumLength = vacuum ? 1f : 0.85f;
 
             var plume = new GameObject("Plume " + marker.name);
             plume.transform.SetParent(root, false);
             // Sidecar positions are Blender part space = the simulation's part frame: (x, y, z) -> scene (x, z, y).
             plume.transform.localPosition = new Vector3(marker.position[0], marker.position[2], marker.position[1]);
-            plume.AddComponent<MeshFilter>().sharedMesh = PlumeMesh(exitRadius, length, vacuum ? 2.2f : 1.9f);
+            plume.AddComponent<MeshFilter>().sharedMesh = PlumeMesh(exitRadius, length, vacuum ? 2.2f : 1.9f,
+                Mathf.Max(1f, vacuumLength), Mathf.Max(seaLevelExpansion, vacuumExpansion));
             var renderer = plume.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = PlumeMaterial(vacuum);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.enabled = false;
 
             var view = plume.AddComponent<EnginePlumeView>();
-            // Ambient pressure (EnginePlumeView.SetOutput): a booster's plume widens from narrow and long at sea level to a broad,
-            // fainter, shorter plume by staging altitude; a vacuum engine's is tuned for vacuum and only narrows in thick air.
             ContentUtil.Write(view, ("_renderer", renderer), ("_fullIntensity", vacuum ? 12000f : 220000f), ("_fullLightIntensity", 0f),
-                ("_seaLevelExpansion", vacuum ? 0.5f : 0.25f), ("_vacuumExpansion", vacuum ? 1.6f : 5f),
-                ("_vacuumIntensity", vacuum ? 1f : 0.5f), ("_vacuumLength", vacuum ? 1f : 0.85f));
+                ("_seaLevelExpansion", seaLevelExpansion), ("_vacuumExpansion", vacuumExpansion),
+                ("_vacuumIntensity", vacuum ? 1f : 0.5f), ("_vacuumLength", vacuumLength));
             return view;
         }
 
@@ -410,18 +413,23 @@ namespace Spatium.EditorTools.Content
             return material;
         }
 
-        /// <summary>An open cone along −Y from the nozzle exit: uv.y runs 0 (exit) to 1 (tip).</summary>
-        static Mesh PlumeMesh(float exitRadius, float length, float flare)
+        /// <summary>
+        /// An open cone along −Y from the nozzle exit: uv.y runs 0 (exit) to 1 (tip). Its bounds hold the shape at its largest
+        /// (<see cref="PlumeBounds"/>), so the renderer is never culled while the plume shader stretches and widens it.
+        /// </summary>
+        static Mesh PlumeMesh(float exitRadius, float length, float flare, float maxLengthScale, float maxExpansion)
         {
             string path = $"{FxRoot}/Plume_r{Mathf.RoundToInt(exitRadius * 100f)}_l{Mathf.RoundToInt(length * 10f)}.asset";
             var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (existing != null)
             {
+                existing.bounds = PlumeBounds(exitRadius, length, flare, maxLengthScale, maxExpansion);
+                EditorUtility.SetDirty(existing);
                 return existing;
             }
 
             const int segments = 28;
-            const int rings = 14;
+            const int rings = PlumeRings;
             var vertices = new Vector3[(segments + 1) * (rings + 1)];
             var normals = new Vector3[vertices.Length];
             var uvs = new Vector2[vertices.Length];
@@ -429,8 +437,7 @@ namespace Spatium.EditorTools.Content
             for (int r = 0; r <= rings; r++)
             {
                 float v = r / (float)rings;
-                // Widens a little past the exit, then tapers to a point.
-                float radius = exitRadius * Mathf.Lerp(1f, flare, Mathf.Sin(v * Mathf.PI * 0.5f)) * (1f - v * v * 0.85f);
+                float radius = PlumeRadius(exitRadius, flare, v);
                 for (int s = 0; s <= segments; s++)
                 {
                     float angle = s / (float)segments * Mathf.PI * 2f;
@@ -455,12 +462,36 @@ namespace Spatium.EditorTools.Content
             }
 
             var mesh = new Mesh { name = Path.GetFileNameWithoutExtension(path), vertices = vertices, normals = normals, uv = uvs, triangles = triangles };
-            mesh.RecalculateBounds();
-            // Throttle and expansion move vertices in the shader: keep the bounds generous.
-            mesh.bounds = new Bounds(mesh.bounds.center, mesh.bounds.size * 3f);
+            mesh.bounds = PlumeBounds(exitRadius, length, flare, maxLengthScale, maxExpansion);
             Directory.CreateDirectory(FxRoot);
             AssetDatabase.CreateAsset(mesh, path);
             return mesh;
+        }
+
+        /// <summary>Rings along the plume cone (uv.y steps).</summary>
+        const int PlumeRings = 14;
+
+        /// <summary>The cone's radius at <paramref name="v"/> (0 exit, 1 tip): widens a little past the exit, then tapers to a point.</summary>
+        static float PlumeRadius(float exitRadius, float flare, float v) =>
+            exitRadius * Mathf.Lerp(1f, flare, Mathf.Sin(v * Mathf.PI * 0.5f)) * (1f - v * v * 0.85f);
+
+        /// <summary>
+        /// The plume's largest extent once Plume.shader's vertex stage has moved it: along −Y, length × level (≤ 1) × flicker
+        /// (≤ 1.04) × <paramref name="maxLengthScale"/>; across, each ring's radius × (1 + expansion × v × (1.5 − 0.5 level)),
+        /// largest at level 0 and <paramref name="maxExpansion"/> (the view's widest setting). Keep in step with the shader.
+        /// </summary>
+        static Bounds PlumeBounds(float exitRadius, float length, float flare, float maxLengthScale, float maxExpansion)
+        {
+            // The shader moves vertices only; between rings the surface is linear, so the rings bound it.
+            float across = 0f;
+            for (int r = 0; r <= PlumeRings; r++)
+            {
+                float v = r / (float)PlumeRings;
+                across = Mathf.Max(across, PlumeRadius(exitRadius, flare, v) * (1f + maxExpansion * v * 1.5f));
+            }
+
+            float along = length * 1.04f * maxLengthScale;
+            return new Bounds(new Vector3(0f, -0.5f * along, 0f), new Vector3(2f * across, along, 2f * across));
         }
 
         const string ExhaustTrailPath = PrefabRoot + "/FX/ExhaustTrail.prefab";

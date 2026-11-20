@@ -20,6 +20,20 @@ namespace Spatium.Core.Flight
             Vector3d holdDirection,
             int stageRequestCount,
             AscentParameters ascent = null)
+            : this(throttle, pitch, yaw, roll, attitudeMode, holdDirection, stageRequestCount, ascent, NotStamped)
+        {
+        }
+
+        ControlInput(
+            double throttle,
+            double pitch,
+            double yaw,
+            double roll,
+            AttitudeMode attitudeMode,
+            Vector3d holdDirection,
+            int stageRequestCount,
+            AscentParameters ascent,
+            int ascentBreakStamp)
         {
             Ascent = ascent;
             Throttle = throttle;
@@ -29,7 +43,13 @@ namespace Spatium.Core.Flight
             AttitudeMode = attitudeMode;
             HoldDirection = holdDirection;
             StageRequestCount = stageRequestCount;
+            // default(ControlInput) carries 0, which a program never runs with (no Ascent); engaged inputs always come
+            // through a constructor and start unstamped.
+            AscentBreakStamp = ascent != null ? ascentBreakStamp : NotStamped;
         }
+
+        /// <summary><see cref="AscentBreakStamp"/> of a program the simulation has not run yet.</summary>
+        public const int NotStamped = -1;
 
         /// <summary>Main throttle, 0..1.</summary>
         public double Throttle { get; }
@@ -60,9 +80,19 @@ namespace Spatium.Core.Flight
         /// <summary>True when the ascent program flies the vehicle.</summary>
         public bool AscentEngaged => Ascent != null;
 
-        /// <summary>This input with the ascent program engaged with <paramref name="ascent"/> (or disengaged, for null).</summary>
+        /// <summary>
+        /// The vehicle's <c>VehicleState.StructuralBreaks</c> when the engaged program first ran (<see cref="NotStamped"/>
+        /// until <see cref="GuidancePhase"/> has run it): the program disengages once the vehicle's count differs.
+        /// </summary>
+        public int AscentBreakStamp { get; }
+
+        /// <summary>This input with the ascent program engaged with <paramref name="ascent"/> (or disengaged, for null), not yet run.</summary>
         public ControlInput WithAscent(AscentParameters ascent) =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ascent);
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ascent, NotStamped);
+
+        /// <summary>This input carrying the engaged program <paramref name="ascent"/> run on a vehicle with <paramref name="structuralBreaks"/> breaks.</summary>
+        internal ControlInput WithAscent(AscentParameters ascent, int structuralBreaks) =>
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ascent, structuralBreaks);
 
         /// <summary>True when any rotation axis is commanded.</summary>
         public bool HasRotationInput => Pitch != 0 || Yaw != 0 || Roll != 0;

@@ -10,6 +10,12 @@ namespace Spatium.Core.Flight
     /// step whatever the frame rate or warp, in the game and in headless runs alike. When
     /// <see cref="IAscentGuidance.IsComplete"/> holds it writes the program's last command disengaged instead (the program
     /// disengages itself; the engine side sees <see cref="ControlInput.AscentEngaged"/> go false).
+    /// <para><b>The ascent program disengages when its vehicle's part set changes through a structural break</b> (not
+    /// through a commanded stage separation, which is part of the program): the first run stamps the input with the
+    /// vehicle's <see cref="VehicleState.StructuralBreaks"/> (<see cref="ControlInput.AscentBreakStamp"/>), and once the
+    /// vehicle's count differs the program's last command is written back disengaged — the same hand-back as completion —
+    /// so it never flies, or stages, what is left of the vehicle. The broken-off piece has no input and no program. The
+    /// program's state lives only in the input and the vehicle state.</para>
     /// </summary>
     public sealed class GuidancePhase : ISimulationPhase
     {
@@ -39,14 +45,15 @@ namespace Spatium.Core.Flight
                 }
 
                 AscentParameters parameters = input.Ascent;
-                if (_ascent.IsComplete(reader, parameters))
+                bool broken = input.AscentBreakStamp != ControlInput.NotStamped && input.AscentBreakStamp != vehicle.StructuralBreaks;
+                if (broken || _ascent.IsComplete(reader, parameters))
                 {
                     _inputs.Write(vehicle.Id, input.WithAscent(null));
                     continue;
                 }
 
                 ControlInput guided = _ascent.Guide(reader, parameters);
-                _inputs.Write(vehicle.Id, guided.WithAscent(parameters));
+                _inputs.Write(vehicle.Id, guided.WithAscent(parameters, vehicle.StructuralBreaks));
             }
         }
     }

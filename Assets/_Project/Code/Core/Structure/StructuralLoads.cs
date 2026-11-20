@@ -6,8 +6,9 @@ namespace Spatium.Core.Structure
 {
     /// <summary>
     /// A vehicle's connection loads from its last evaluated step (derived, per-step data; not saved), in part order — one
-    /// per non-root part. Written by <see cref="IStructuralModel"/>, read through <see cref="IStructureReader"/>. The buffer
-    /// grows on demand and is reused: no allocation per step once warm.
+    /// per non-root part. Written by <see cref="IStructuralModel"/>, read through <see cref="IStructureReader"/>; the
+    /// mutators are internal to Core, so what the reader hands out is read-only outside the simulation. The buffer grows
+    /// on demand and is reused: no allocation per step once warm.
     /// </summary>
     public sealed class StructuralLoads : IReadOnlyList<ConnectionLoad>
     {
@@ -27,7 +28,7 @@ namespace Spatium.Core.Structure
         public ConnectionLoad Worst => WorstIndex >= 0 ? _loads[WorstIndex] : default;
 
         /// <summary>Empties the list and marks it not loaded (on rails, destroyed, before any step).</summary>
-        public void Clear()
+        internal void Clear()
         {
             Count = 0;
             WorstIndex = -1;
@@ -35,7 +36,7 @@ namespace Spatium.Core.Structure
         }
 
         /// <summary>Empties the list to be filled for a step.</summary>
-        public void Begin()
+        internal void Begin()
         {
             Count = 0;
             WorstIndex = -1;
@@ -43,7 +44,7 @@ namespace Spatium.Core.Structure
         }
 
         /// <summary>Appends one connection's load, keeping track of the worst.</summary>
-        public void Add(in ConnectionLoad load)
+        internal void Add(in ConnectionLoad load)
         {
             if (Count == _loads.Length)
             {

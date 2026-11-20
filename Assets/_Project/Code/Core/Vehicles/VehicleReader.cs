@@ -45,6 +45,7 @@ namespace Spatium.Core.Vehicles
         public Vector3d ProperAcceleration => Vehicle.ProperAcceleration;
         public Vector3d GravityAcceleration => Vehicle.Forces.GravityAcceleration;
         public DynamicPressurePeak MaxDynamicPressure => Vehicle.MaxDynamicPressure;
+        public int StructuralBreaks => Vehicle.StructuralBreaks;
         public IReadOnlyList<IPartReader> Parts => Vehicle.Parts;
     }
 }

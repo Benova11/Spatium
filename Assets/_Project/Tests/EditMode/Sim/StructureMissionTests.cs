@@ -117,6 +117,7 @@ namespace Spatium.Tests.EditMode.Sim
             var run = new Offnominal { Sim = sim, ForcedAt = sim.Universe.Time };
 
             double end = run.ForcedAt + seconds;
+            var lastLoads = new System.Collections.Generic.List<ConnectionLoad>();
             while (sim.Universe.Time < end && !AllDown(sim))
             {
                 if (sim.Events.Broken.Count == 0)
@@ -130,11 +131,14 @@ namespace Spatium.Tests.EditMode.Sim
                 {
                     run.Peak = System.Math.Max(run.Peak, vehicle.Structure.Worst.Utilisation);
                     run.Flown = System.Math.Max(run.Flown, Air(sim, vehicle).AngleOfAttack);
+                    lastLoads.Clear();
+                    lastLoads.AddRange(sim.StructureReader.Connections(vehicle.Id));
                 }
                 else if (run.ExpectedChild < 0)
                 {
-                    // The whole vehicle's loads of the breaking step are still on it (the pieces are evaluated next step).
-                    run.ExpectedChild = HighestBucklingUtilisation(sim, vehicle.Structure);
+                    // The structure reader shows the pieces from the breaking step on: the whole vehicle's last loads are
+                    // those of the step before, one fixed step from the failure.
+                    run.ExpectedChild = HighestBucklingUtilisation(sim, lastLoads);
                     run.PressureAtBreak = Air(sim, vehicle).DynamicPressure;
                     sim.Inputs.Write(vehicle.Id, new ControlInput(0, 0, 0, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, vehicle.Commands.LastStageRequestCount));
                 }
@@ -203,7 +207,7 @@ namespace Spatium.Tests.EditMode.Sim
         /// The child part of the connection with the highest compression-plus-bending utilisation, recomputed from the loads
         /// and the parts' limits (N/N_c + M/M_b, the shell's buckling interaction); prints every connection.
         /// </summary>
-        static int HighestBucklingUtilisation(TestSimulation sim, StructuralLoads loads)
+        static int HighestBucklingUtilisation(TestSimulation sim, System.Collections.Generic.IReadOnlyList<ConnectionLoad> loads)
         {
             int child = -1;
             double best = 0;

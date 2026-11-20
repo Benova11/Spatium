@@ -23,7 +23,10 @@ namespace Spatium.Gameplay.Hud
         /// </summary>
         public string Connection { get; }
 
-        /// <summary>The governing load component, lower case: <c>bending</c>, <c>axial</c>, <c>shear</c> (stable instances).</summary>
+        /// <summary>
+        /// The governing load component, lower case — <c>compression</c>, <c>tension</c>, <c>shear</c>, <c>bending</c>,
+        /// <c>torsion</c> (<see cref="LoadComponentLabels"/>; stable instances).
+        /// </summary>
         public string Component { get; }
 
         /// <summary>The highest worst-connection utilisation of the flight so far, 0…</summary>
