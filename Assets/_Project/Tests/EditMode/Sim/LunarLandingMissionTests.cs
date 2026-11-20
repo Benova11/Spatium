@@ -119,6 +119,7 @@ namespace Spatium.Tests.EditMode.Sim
             double reach = double.NaN;
             RedesignationOutcome redesignated = RedesignationOutcome.NotInApproach;
             ProgramPhase last = ProgramPhase.None;
+            WarpLimit brakingLimit = default, terminalLimit = default;
             sim.StepUntil(() =>
             {
                 FlightProgramState program = vehicle.Program;
@@ -144,6 +145,8 @@ namespace Spatium.Tests.EditMode.Sim
                             redesignated = sim.DescentCommands.Redesignate(vehicle.Id, 0.0, Redesignation).Outcome;
                         }
                         if (last == ProgramPhase.DescentContact) contact = sim.Universe.Time;
+                        if (last == ProgramPhase.DescentBraking) brakingLimit = sim.WarpLimits.Current();
+                        if (last == ProgramPhase.DescentTerminal) terminalLimit = sim.WarpLimits.Current();
                     }
 
                     saturated = memory.SaturatedSteps;
@@ -188,6 +191,9 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(done.Report.Value1, Is.LessThanOrEqualTo(2200.0), "Δv from PDI (regression bound; brief 2,000 ±5 % not met)");
             Assert.That(left, Is.GreaterThan(0.0), "propellant left in the descent stage");
             Assert.That(landed.SunElevation / Degree, Is.InRange(7.0, 15.0), "the Sun low over the site at touchdown");
+            Assert.That(brakingLimit.Reason, Is.Not.EqualTo(WarpLimitReason.Landing), "physics warp allowed while braking high up");
+            Assert.That(terminalLimit.MaxRate, Is.EqualTo(1.0), "real time below 500 m");
+            Assert.That(terminalLimit.Reason, Is.EqualTo(WarpLimitReason.Landing));
         }
 
         /// <summary>

@@ -55,6 +55,9 @@ namespace Spatium.UI.Hud
                 case WarpLimitReason.PilotInput:
                     Text = "pilot input";
                     break;
+                case WarpLimitReason.Landing:
+                    Text = "landing - real time";
+                    break;
                 default:
                     Text = string.Empty;
                     break;

@@ -153,6 +153,8 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _descentPdiScanStep = 2.0;
         [SerializeField] double _descentRedesignationRange = 1000.0;
         [SerializeField] double _descentRedesignationFloor = 500.0;
+        [Tooltip("Below this radar altitude a flying DESCENT holds warp at x1, m.")]
+        [SerializeField] double _descentRealTimeBelow = 500.0;
         [Tooltip("The landing site's slope is sampled over this radius (the lander's footprint), m.")]
         [SerializeField] double _siteFootprintRadius = 5.5;
 
@@ -175,7 +177,7 @@ namespace Spatium.Gameplay.Flight
             new DescentTerminal(_descentTerminalUpperRate, _descentTerminalLowerRate, _descentTerminalRateSwitchAltitude, _descentTerminalVerticalTimeConstant,
                 _descentTerminalHorizontalTimeConstant, _descentTerminalMaxTiltDegrees * Degree, _descentTrimStep, _descentContactStroke),
             new DescentTimings(_descentLegDeployLead, _descentActiveLead, _descentSaturationAbort, _descentPdiRefresh, _descentPdiScanStep),
-            _descentRedesignationRange, _descentRedesignationFloor);
+            _descentRedesignationRange, _descentRedesignationFloor, _descentRealTimeBelow);
 
         /// <summary>The landing site's footprint radius for its slope read-out, m.</summary>
         public double SiteFootprintRadius => _siteFootprintRadius;

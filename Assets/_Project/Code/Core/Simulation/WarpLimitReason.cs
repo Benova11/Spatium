@@ -20,5 +20,8 @@ namespace Spatium.Core.Simulation
 
         /// <summary>The pilot is commanding rotation or a stage.</summary>
         PilotInput,
+
+        /// <summary>DESCENT near the ground: real time only (an <see cref="IWarpCeiling"/>, not the rails rule).</summary>
+        Landing,
     }
 }

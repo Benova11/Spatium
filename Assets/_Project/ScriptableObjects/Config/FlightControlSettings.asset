@@ -80,4 +80,5 @@ MonoBehaviour:
   _descentPdiScanStep: 2
   _descentRedesignationRange: 1000
   _descentRedesignationFloor: 500
+  _descentRealTimeBelow: 500
   _siteFootprintRadius: 5.5

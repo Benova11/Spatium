@@ -106,9 +106,10 @@ namespace Spatium.Core.Contact
             }
 
             GroundContact contact = vehicle.GroundContact;
+            TouchdownState touchdown = vehicle.Touchdown;
             Vector3d up = frame.Position.Normalized;
             Vector3d surfaceVelocity = frame.Velocity - Vector3d.Cross(frame.Spin, frame.Position);
-            if (!contact.Touching && !contact.LiftingOff)
+            if (!touchdown.Touching && !touchdown.LiftingOff)
             {
                 StartTouchdown(vehicle, candidates, up, surfaceVelocity, here, frame.ToInertial, context.Time);
             }
@@ -133,8 +134,8 @@ namespace Spatium.Core.Contact
             Vector3d relativeRate = frame.AngularVelocity - frame.Attitude.Inverse.Rotate(frame.Spin);
             bool supported = legsDown < 3 || loads.LegsLoaded >= 3 || loads.HullLoaded;
             bool still = supported && lift <= -_settings.Settling.LiftOffMargin && surfaceVelocity.Magnitude < _settings.Settling.Speed && relativeRate.Magnitude < _settings.Settling.Rate;
-            contact.SettledTime = still ? contact.SettledTime + context.DeltaTime : 0;
-            if (contact.SettledTime >= _settings.Settling.Dwell)
+            touchdown.SettledTime = still ? touchdown.SettledTime + context.DeltaTime : 0;
+            if (touchdown.SettledTime >= _settings.Settling.Dwell)
             {
                 Land(vehicle, up, loads.Seat, context.Time);
             }
@@ -186,10 +187,11 @@ namespace Spatium.Core.Contact
             ContactLaws laws = _settings.Laws;
             QuaternionD toVehicle = frame.Attitude.Inverse, toBodyFixed = frame.ToInertial.Inverse;
             GroundContact contact = vehicle.GroundContact;
+            TouchdownState touchdown = vehicle.Touchdown;
             Vector3d local = Vector3d.Zero, torque = Vector3d.Zero;
             var loads = new Loads();
             contact.Begin(context.StepIndex);
-            contact.AirborneTime = 0;
+            touchdown.AirborneTime = 0;
 
             // Vehicle frame from here on.
             for (int h = 0; h < hits; h++)
@@ -205,9 +207,9 @@ namespace Spatium.Core.Contact
                 if (candidate.Leg != null)
                 {
                     load = ContactForces.Leg(candidate.Leg, hit.Depth, -normalSpeed, in normalMass, dt, laws, out compression, out bottomed);
-                    if (contact.Touching)
+                    if (touchdown.Touching)
                     {
-                        contact.TrackLeg(candidate.PartInstanceId, compression, load, bottomed, load > candidate.Leg.MaxLoad);
+                        touchdown.TrackLeg(candidate.PartInstanceId, compression, load, bottomed, load > candidate.Leg.MaxLoad);
                     }
 
                     loads.LegsLoaded += load > 0 ? 1 : 0;
@@ -245,7 +247,7 @@ namespace Spatium.Core.Contact
                 torque += Vector3d.Cross(arm, pointForce);
                 vehicle.Forces.Parts.Add(context.StepIndex, new PartForceRecord(candidate.PartIndex, candidate.PartInstanceId, PartForceSource.Contact, pointForce, candidate.Point));
                 contact.Add(new ContactPointLoad(candidate.PartInstanceId, candidate.Element, candidate.Point, load, compression, bottomed));
-                contact.PeakLoad = contact.Touching ? System.Math.Max(contact.PeakLoad, load) : contact.PeakLoad;
+                touchdown.PeakLoad = touchdown.Touching ? System.Math.Max(touchdown.PeakLoad, load) : touchdown.PeakLoad;
             }
 
             contact.CommitAnchors();
@@ -261,14 +263,15 @@ namespace Spatium.Core.Contact
             double tilt = Vector3d.Angle(vehicle.Attitude.Rotate(Vector3d.UnitZ), up);
             Vector3d normal = toInertial.Rotate(_terrain.NormalAt(vehicle.ReferenceBody, here));
             GroundContact contact = vehicle.GroundContact;
-            contact.StartTouchdown(time, -vertical, horizontal, tilt, Vector3d.Angle(normal, up));
+            TouchdownState touchdown = vehicle.Touchdown;
+            touchdown.StartTouchdown(time, -vertical, horizontal, tilt, Vector3d.Angle(normal, up));
 
             // Every deployed leg (this step's leg candidates, in part order) gets a line in the report.
             for (int i = 0; i < candidates; i++)
             {
                 if (_candidates[i].Leg != null)
                 {
-                    contact.AddLeg(_candidates[i].PartInstanceId);
+                    touchdown.AddLeg(_candidates[i].PartInstanceId);
                 }
             }
 
@@ -278,15 +281,16 @@ namespace Spatium.Core.Contact
         void Airborne(VehicleState vehicle, in StepContext context)
         {
             GroundContact contact = vehicle.GroundContact;
+            TouchdownState touchdown = vehicle.Touchdown;
             contact.Begin(context.StepIndex);
             contact.CommitAnchors();
-            contact.SettledTime = 0;
-            contact.LiftingOff = false;
-            contact.AirborneTime += context.DeltaTime;
-            if (contact.Touching && contact.AirborneTime >= _settings.Settling.BounceWindow)
+            touchdown.SettledTime = 0;
+            touchdown.LiftingOff = false;
+            touchdown.AirborneTime += context.DeltaTime;
+            if (touchdown.Touching && touchdown.AirborneTime >= _settings.Settling.BounceWindow)
             {
                 // Bounced off and away: not a touchdown after all.
-                contact.Touching = false;
+                touchdown.Touching = false;
             }
         }
 
@@ -308,7 +312,7 @@ namespace Spatium.Core.Contact
             vehicle.AngularVelocity = vehicle.Attitude.Inverse.Rotate(_frames.AngularVelocity(body));
             vehicle.SurfaceAnchor = SurfaceAnchor.None;
             vehicle.Situation = Situation.Landed;
-            vehicle.GroundContact.SettledTime = 0;
+            vehicle.Touchdown.SettledTime = 0;
             _events.Publish(new SituationChanged(time, vehicle.Id, Situation.Flying, Situation.Landed));
             Finish(vehicle, TouchdownOutcome.Landed, time);
         }
@@ -317,18 +321,19 @@ namespace Spatium.Core.Contact
         void Finish(VehicleState vehicle, TouchdownOutcome end, double time)
         {
             GroundContact contact = vehicle.GroundContact;
-            if (!contact.Touching)
+            TouchdownState touchdown = vehicle.Touchdown;
+            if (!touchdown.Touching)
             {
                 return;
             }
 
-            contact.Touching = false;
+            touchdown.Touching = false;
             TouchdownLimits limits = _settings.Limits;
-            var legs = contact.LegPeaks();
+            var legs = touchdown.LegPeaks();
             TouchdownLimit exceeded = TouchdownLimit.None;
-            exceeded |= contact.SinkRate > limits.SinkRateLimit(contact.Slope) ? TouchdownLimit.SinkRate : TouchdownLimit.None;
-            exceeded |= contact.HorizontalSpeed > limits.MaxHorizontalSpeed ? TouchdownLimit.HorizontalSpeed : TouchdownLimit.None;
-            exceeded |= contact.Slope > limits.MaxSlope ? TouchdownLimit.Slope : TouchdownLimit.None;
+            exceeded |= touchdown.SinkRate > limits.SinkRateLimit(touchdown.Slope) ? TouchdownLimit.SinkRate : TouchdownLimit.None;
+            exceeded |= touchdown.HorizontalSpeed > limits.MaxHorizontalSpeed ? TouchdownLimit.HorizontalSpeed : TouchdownLimit.None;
+            exceeded |= touchdown.Slope > limits.MaxSlope ? TouchdownLimit.Slope : TouchdownLimit.None;
             for (int i = 0; i < legs.Count; i++)
             {
                 exceeded |= legs[i].Bottomed ? TouchdownLimit.LegBottomed : TouchdownLimit.None;
@@ -342,9 +347,9 @@ namespace Spatium.Core.Contact
                 : exceeded != TouchdownLimit.None ? TouchdownOutcome.HardLanding
                 : TouchdownOutcome.Landed;
 
-            var report = new TouchdownReport(contact.FirstContactTime, contact.SinkRate, contact.HorizontalSpeed, contact.Tilt, contact.Slope,
-                legs, contact.PeakLoad, tilt, tipLimit, exceeded, outcome);
-            contact.LastReport = report;
+            var report = new TouchdownReport(touchdown.FirstContactTime, touchdown.SinkRate, touchdown.HorizontalSpeed, touchdown.Tilt, touchdown.Slope,
+                legs, touchdown.PeakLoad, tilt, tipLimit, exceeded, outcome);
+            touchdown.LastReport = report;
             _events.Publish(new TouchdownAssessed(time, vehicle.Id, report));
         }
 
@@ -358,9 +363,10 @@ namespace Spatium.Core.Contact
             Situation from = vehicle.Situation;
             vehicle.Situation = Situation.Flying;
             GroundContact contact = vehicle.GroundContact;
-            contact.LiftingOff = true;
-            contact.Touching = false;
-            contact.SettledTime = 0;
+            TouchdownState touchdown = vehicle.Touchdown;
+            touchdown.LiftingOff = true;
+            touchdown.Touching = false;
+            touchdown.SettledTime = 0;
             _events.Publish(new SituationChanged(context.Time, vehicle.Id, from, Situation.Flying));
         }
 

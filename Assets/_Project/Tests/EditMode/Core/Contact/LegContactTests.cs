@@ -98,7 +98,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
             Assert.That(lander.GroundContact.Count, Is.EqualTo(4));
             Assert.That(steps * 0.02, Is.LessThan(6.0));
 
-            TouchdownReport report = lander.GroundContact.LastReport;
+            TouchdownReport report = lander.Touchdown.LastReport;
             Assert.That(sim.Events.Touchdowns.Count, Is.EqualTo(1));
             Assert.That(sim.Events.Assessed.Count, Is.EqualTo(1));
             Assert.That(report.SinkRate, Is.EqualTo(3.0).Within(0.01));
@@ -116,7 +116,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
             TestSimulation sim = Flat();
             VehicleState lander = Drop(sim, TestLander.Blueprint(0), 4.5);
             sim.StepUntil(() => lander.Situation == Situation.Landed, 500);
-            TouchdownReport report = lander.GroundContact.LastReport;
+            TouchdownReport report = lander.Touchdown.LastReport;
             Assert.That(report.Legs[0].PeakLoad, Is.GreaterThan(TestLander.LegMaxLoad));
             Assert.That(report.Legs[0].Overloaded, Is.True);
             Assert.That(report.Exceeded.HasFlag(TouchdownLimit.LegOverloaded), Is.True);
@@ -297,7 +297,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
                 TestSimulation sim = Slope(slope * Degrees, stiff);
                 VehicleState lander = TestLander.Place(sim, TestLander.Blueprint(6.0), Moon, Site, QuaternionD.AxisAngle(Vector3d.UnitY, slope * Degrees), 0.01, Vector3d.Zero);
                 sim.StepUntil(() => lander.Situation == Situation.Landed, 2000);
-                TouchdownReport report = lander.GroundContact.LastReport;
+                TouchdownReport report = lander.Touchdown.LastReport;
                 TestContext.WriteLine($"slope {slope:F1}°: tilt {Tilt(sim, lander) / Degrees:F1}°, outcome {report.Outcome}, tip limit {report.TipLimit / Degrees:F1}°");
                 if (slope < tipAngle)
                 {

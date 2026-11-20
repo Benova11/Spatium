@@ -231,6 +231,7 @@ namespace Spatium.App
                 resolver.Resolve<PlanWarpSchedule>(), resolver.Resolve<DescentWarpSchedule>(),
             }), Lifetime.Scoped);
             builder.Register<RailsPolicy>(Lifetime.Scoped).As<IRailsPolicy>();
+            builder.Register<DescentWarpCeiling>(Lifetime.Scoped).As<IWarpCeiling>();
             builder.Register<WarpLimits>(Lifetime.Scoped).As<IWarpLimits>();
             builder.Register<RigidStructuralModel>(Lifetime.Scoped).As<IStructuralModel>();
             builder.Register<StructureReader>(Lifetime.Scoped).As<IStructureReader>();

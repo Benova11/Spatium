@@ -12,12 +12,18 @@ namespace Spatium.Core.Vehicles
     /// the reference body's BCI frame; the vehicle frame's origin is the blueprint's reference point (part placements are
     /// measured from it), so the centre of mass moves within the vehicle frame as propellant drains.
     /// <see cref="Forces"/>, <see cref="MassCache"/>, <see cref="Topology"/>, <see cref="Exposure"/>, <see cref="Structure"/> and <see cref="GroundContact"/> are derived, per-step data the save
-    /// mapper skips. Mass-derived figures (mass, centre of mass, inertia, reference position) are not on the state: they
+    /// mapper skips (<see cref="Touchdown"/>, the touchdown in progress, is saved). Mass-derived figures (mass, centre of mass, inertia, reference position) are not on the state: they
     /// come from <see cref="IMassProperties"/> (or, for read-only consumers, <see cref="VehicleReader"/>), which refills the
     /// cache when it is stale — so a state rebuilt from its saved fields alone reads correctly before any step.
     /// </summary>
     public sealed class VehicleState
     {
+        public VehicleState()
+        {
+            Touchdown = new TouchdownState();
+            GroundContact = new GroundContact(Touchdown);
+        }
+
         public VehicleId Id { get; set; }
         public string Name { get; set; }
         public BodyId ReferenceBody { get; set; }
@@ -97,8 +103,11 @@ namespace Spatium.Core.Vehicles
         /// <summary>The connection loads of the last evaluated step (derived; see <see cref="IStructureReader"/>).</summary>
         public StructuralLoads Structure { get; } = new StructuralLoads();
 
-        /// <summary>Ground contact and the touchdown in progress, as the Contact phase last evaluated them (derived, not saved).</summary>
-        public GroundContact GroundContact { get; } = new GroundContact();
+        /// <summary>The touchdown in progress and the last touchdown report (saved).</summary>
+        public TouchdownState Touchdown { get; }
+
+        /// <summary>Ground contact points as the Contact phase last evaluated them (derived, not saved).</summary>
+        public GroundContact GroundContact { get; }
 
         public StateVector State => new StateVector(Position, Velocity);
 

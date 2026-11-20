@@ -22,7 +22,8 @@ namespace Spatium.Core.Flight
             DescentTerminal terminal,
             DescentTimings timings,
             double redesignationRange,
-            double redesignationFloor)
+            double redesignationFloor,
+            double realTimeBelow)
         {
             HighGate = highGate ?? throw new ArgumentNullException(nameof(highGate));
             LowGate = lowGate ?? throw new ArgumentNullException(nameof(lowGate));
@@ -36,6 +37,7 @@ namespace Spatium.Core.Flight
             if (!(gateArrivalTime > 0)) throw new ArgumentOutOfRangeException(nameof(gateArrivalTime));
             if (!(redesignationRange >= 0)) throw new ArgumentOutOfRangeException(nameof(redesignationRange));
             if (!(redesignationFloor >= 0)) throw new ArgumentOutOfRangeException(nameof(redesignationFloor));
+            if (!(realTimeBelow >= 0)) throw new ArgumentOutOfRangeException(nameof(realTimeBelow));
             EngagePeriapsisAltitude = engagePeriapsisAltitude;
             EngageAltitude = engageAltitude;
             MinimumThrustToWeight = minimumThrustToWeight;
@@ -44,6 +46,7 @@ namespace Spatium.Core.Flight
             GateArrivalTime = gateArrivalTime;
             RedesignationRange = redesignationRange;
             RedesignationFloor = redesignationFloor;
+            RealTimeBelow = realTimeBelow;
         }
 
         /// <summary>
@@ -51,12 +54,12 @@ namespace Spatium.Core.Flight
         /// −30 m/s vertical; low gate 60 m up, 30 m before it at 2 and −2 m/s; engage with periapsis below 30 km or below 15 km
         /// (UX §6.2), local T/W ≥ 1.3 at full throttle, Δv ≥ the free-fall speed at the datum + 15 %; braking at 0.90 throttle (Apollo's
         /// 10 % margin); next gate when the time-to-go is under 2 s; the terminal law and timings in their records; redesignation
-        /// ±1 km above 500 m (brief §D APPROACH).
+        /// ±1 km above 500 m (brief §D APPROACH); real time below 500 m radar altitude.
         /// </summary>
         public static DescentSettings Default => new DescentSettings(
             new DescentGate(2000.0, 4000.0, 50.0, -30.0, 45.0 * MathD.DegreesToRadians),
             new DescentGate(60.0, 30.0, 2.0, -2.0, 45.0 * MathD.DegreesToRadians),
-            30_000.0, 15_000.0, 1.3, 0.15, 0.90, 2.0, DescentTerminal.Default, DescentTimings.Default, 1000.0, 500.0);
+            30_000.0, 15_000.0, 1.3, 0.15, 0.90, 2.0, DescentTerminal.Default, DescentTimings.Default, 1000.0, 500.0, 500.0);
 
         /// <summary>BRAKING's target: the high gate (its tilt limit is not applied in braking).</summary>
         public DescentGate HighGate { get; }
@@ -93,5 +96,8 @@ namespace Spatium.Core.Flight
 
         /// <summary>… and only above this radar altitude, m.</summary>
         public double RedesignationFloor { get; }
+
+        /// <summary>Below this radar altitude a flying DESCENT holds warp at ×1 (<see cref="DescentWarpCeiling"/>), m.</summary>
+        public double RealTimeBelow { get; }
     }
 }

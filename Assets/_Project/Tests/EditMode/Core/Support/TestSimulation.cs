@@ -110,7 +110,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             {
                 new PlanWarpSchedule(UniverseReader, PlanReader, BurnTiming), new DescentWarpSchedule(UniverseReader, DescentSettings),
             }));
-            WarpLimits = new WarpLimits(Universe, Handoff, Settings);
+            WarpLimits = new WarpLimits(Universe, Handoff, Settings, new DescentWarpCeiling(Readouts, DescentSettings));
             StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Support);
             StructureReader = new StructureReader(Universe);
 

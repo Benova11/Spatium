@@ -91,6 +91,29 @@ namespace Spatium.Tests.EditMode.Core.Prediction
             AssertSame(cached, Cold(Request(later, moved, PredictionPrecision.Fine), plan), 1e-6);
         }
 
+        /// <summary>
+        /// Review nit: after the vehicle's reference body changes (here: Earth → Moon at the SOI entry) the cache must not hand
+        /// back the old body's patches — the next prediction reuses nothing and matches a cold one.
+        /// </summary>
+        [Test]
+        public void After_a_reference_body_change_the_cache_reuses_nothing_and_matches_a_cold_prediction()
+        {
+            var cached = new TrajectoryPrediction();
+            ManoeuvreNode[] plan = Plan(FreeReturnDeltaV);
+            _rig.Predictor.Predict(Request(0, _start, PredictionPrecision.Fine), plan, cached);
+            TrajectoryPatch lunar = cached.Patches[2];
+            Assert.That(lunar.Body, Is.EqualTo(PlanarTestBodies.Moon));
+
+            double inside = lunar.StartTime + 600.0;
+            StateVector state = _rig.OrbitMath.Propagate(lunar.StartState, TestBodies.MoonMu, 600.0);
+            var request = new PredictionRequest(PlanarTestBodies.Moon, state, inside, 4, 30 * 86400.0, PlanarTestBodies.Moon, PredictionPrecision.Fine);
+            ManoeuvreNode[] ahead = { plan[1] };
+            _rig.Predictor.Predict(request, ahead, cached);
+            Assert.That(cached.ReusedPatches, Is.Zero, "no Earth patch survives the change of reference body");
+            Assert.That(cached.Patches[0].Body, Is.EqualTo(PlanarTestBodies.Moon));
+            AssertSame(cached, Cold(request, ahead), 0.0);
+        }
+
         [Test]
         public void Dragging_allocates_nothing_once_warm()
         {
