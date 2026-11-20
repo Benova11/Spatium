@@ -37,7 +37,7 @@ MonoBehaviour:
     directionZ: 1
     size: 3.700000047683716
   _modules:
-  - rid: 7227328993243955203
+  - rid: 7227328993312636930
   _designCompression: 1200000
   _aero:
     shape: cylinder
@@ -49,7 +49,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328993243955203
+    - rid: 7227328993312636930
       type: {class: CommandModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         torquePitch: 40000
