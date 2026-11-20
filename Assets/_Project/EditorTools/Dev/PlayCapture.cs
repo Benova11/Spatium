@@ -92,10 +92,8 @@ namespace Spatium.EditorTools.Dev
             }
 
             s_stubsInstalled = true;
-            // Where the game starts: flight scenarios on the pad with the default stock vehicle (LV-1), hall scenarios in the hall.
-            var start = new Spatium.Services.Runtime.StartupOptions(AssemblyCapture.Handles(scenario)
-                ? Spatium.Services.Runtime.StartScreen.Assembly
-                : Spatium.Services.Runtime.StartScreen.Sandbox);
+            // Where the game starts: flight scenarios on the pad with the default stock vehicle (LV-1), hall scenarios per AssemblyCapture.
+            var start = new Spatium.Services.Runtime.StartupOptions(AssemblyCapture.StartFor(scenario));
             VContainer.Unity.LifetimeScope.Enqueue(builder => builder.RegisterInstance<Spatium.Services.Runtime.IStartupOptions>(start));
             if (scenario == "hud_atmosphere")
             {

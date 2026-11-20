@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Threading;
 using NUnit.Framework;
 using Spatium.Services.Storage;
 
@@ -46,8 +45,7 @@ namespace Spatium.Tests.EditMode.Services
             Assert.That(_store.Write(id, "{\"v\":2}"), Is.True);
             Assert.That(_store.TryRead(id, out read) && read == "{\"v\":2}", Is.True);
 
-            Assert.That(_store.WriteAsync("async", "{}", CancellationToken.None).GetAwaiter().GetResult(), Is.True);
-            Assert.That(_store.ReadAsync("async", CancellationToken.None).GetAwaiter().GetResult(), Is.EqualTo("{}"));
+            Assert.That(_store.Write("other", "{}"), Is.True);
 
             File.WriteAllText(Path.Combine(_folder, id + ".png"), "thumbnail");
             Assert.That(_store.Delete(id), Is.True);

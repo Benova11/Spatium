@@ -48,6 +48,12 @@ namespace Spatium.EditorTools.Dev
         /// <summary>True for the scenarios this driver runs.</summary>
         public static bool Handles(string scenario) => scenario.StartsWith(Prefix, StringComparison.Ordinal);
 
+        /// <summary>Where the game starts for <paramref name="scenario"/>: the entry screen, the hall, or (any flight scenario) the pad.</summary>
+        public static Spatium.Services.Runtime.StartScreen StartFor(string scenario) =>
+            scenario == "assembly_entry" ? Spatium.Services.Runtime.StartScreen.Entry
+            : Handles(scenario) ? Spatium.Services.Runtime.StartScreen.Assembly
+            : Spatium.Services.Runtime.StartScreen.Sandbox;
+
         /// <summary>Runs one editor update of <paramref name="scenario"/>; returns false while it is still running, true when done.</summary>
         public static bool Drive(string scenario, int width, int height)
         {
@@ -119,6 +125,20 @@ namespace Spatium.EditorTools.Dev
                     Shot("03_hall_wide");
                     Then(() => { Camera().SetFocusHeight(100f); Camera().SetOrbit(300f, -55f, 45f); });
                     Shot("04_hall_roof_and_crane");
+                    break;
+
+                case "assembly_entry":
+                    // Boot → Entry → Assemble (a new design) → the hall.
+                    Then(() =>
+                    {
+                        EntryLifetimeScope entry = Object.FindAnyObjectByType<EntryLifetimeScope>();
+                        IEntryCommands commands = entry.Container.Resolve<IEntryCommands>();
+                        Debug.Log($"PlayCapture: entry screen up — flow={entry.Container.Resolve<IGameFlowStateMachine>().Current?.GetType().Name} "
+                                  + $"stock={commands.StockVehicles.Count} ({commands.StockVehicles[0].Name})");
+                        commands.Assemble();
+                    }, 10, () => Object.FindAnyObjectByType<EntryLifetimeScope>()?.Container != null);
+                    Then(() => Camera().ResetView(), 2, () => Hall() != null);
+                    Shot("01_hall_from_entry");
                     break;
 
                 case "assembly_lv1":
