@@ -1,3 +1,4 @@
+using Spatium.Services.Diagnostics;
 using Spatium.Services.Rendering;
 
 namespace Spatium.Gameplay.Terrain
@@ -9,8 +10,9 @@ namespace Spatium.Gameplay.Terrain
     public sealed class TerrainContext
     {
         public TerrainContext(ITerrainPatchViews views, TerrainSettings settings, ITerrainRelief relief, IShadowRangeReader shadows,
-            ITerrainReliefMaps reliefMaps)
+            ITerrainReliefMaps reliefMaps, ILogService log)
         {
+            Log = log;
             ReliefMaps = reliefMaps;
             Shadows = shadows;
             Views = views;
@@ -27,5 +29,8 @@ namespace Spatium.Gameplay.Terrain
         public IShadowRangeReader Shadows { get; }
 
         public ITerrainReliefMaps ReliefMaps { get; }
+
+        /// <summary>Where a patch that cannot be built is reported.</summary>
+        public ILogService Log { get; }
     }
 }

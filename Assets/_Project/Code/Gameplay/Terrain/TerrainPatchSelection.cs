@@ -198,7 +198,7 @@ namespace Spatium.Gameplay.Terrain
             // A built patch knows its own ground (between its vertices the bicubic surface strays a little: a tenth of a cell).
             if (_built.TryGetHeights(key, out double builtLow, out double builtHigh))
             {
-                double slack = 0.1 * radius * HalfPi / (1 << key.Level) / 32.0;
+                double slack = 0.1 * radius * HalfPi / (1 << key.Level) / _settings.Shape.Resolution;
                 patchLow = builtLow - slack;
                 patchHigh = builtHigh + slack;
             }

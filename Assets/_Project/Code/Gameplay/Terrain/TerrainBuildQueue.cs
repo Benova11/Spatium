@@ -120,11 +120,13 @@ namespace Spatium.Gameplay.Terrain
                     {
                         _builder.Build(patch, _shape);
                         patch.Failed = false;
+                        patch.Error = null;
                     }
-                    catch (Exception)
+                    catch (Exception exception)
                     {
-                        // A patch that cannot be built is handed back marked failed; the presenter drops it.
+                        // A patch that cannot be built is handed back marked failed; the presenter logs it and never asks again.
                         patch.Failed = true;
+                        patch.Error = exception.GetType().Name + ": " + exception.Message;
                     }
 
                     _finished.Enqueue(patch);

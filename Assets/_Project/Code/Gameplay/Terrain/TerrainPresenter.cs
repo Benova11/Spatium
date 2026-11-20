@@ -43,6 +43,7 @@ namespace Spatium.Gameplay.Terrain
 
         readonly Dictionary<TerrainPatchKey, Entry> _built = new Dictionary<TerrainPatchKey, Entry>();
         readonly HashSet<TerrainPatchKey> _building = new HashSet<TerrainPatchKey>();
+        readonly HashSet<TerrainPatchKey> _failed = new HashSet<TerrainPatchKey>();
         readonly Stack<Entry> _spareEntries = new Stack<Entry>();
         readonly List<TerrainPatchKey> _draw = new List<TerrainPatchKey>();
         readonly List<TerrainPatchKey> _request = new List<TerrainPatchKey>();
@@ -51,6 +52,7 @@ namespace Spatium.Gameplay.Terrain
         readonly ITerrainRelief _relief;
         readonly Spatium.Services.Rendering.IShadowRangeReader _shadows;
         readonly ITerrainReliefMaps _reliefMaps;
+        readonly Spatium.Services.Diagnostics.ILogService _log;
         BodyId _body;
         int _frame;
 
@@ -69,6 +71,7 @@ namespace Spatium.Gameplay.Terrain
             _relief = context.Relief;
             _shadows = context.Shadows;
             _reliefMaps = context.ReliefMaps;
+            _log = context.Log;
         }
 
         /// <summary>Asked by the selection while it walks: a built patch it asks about is wanted this frame (kept from eviction).</summary>
@@ -87,6 +90,8 @@ namespace Spatium.Gameplay.Terrain
         {
             if (_built.TryGetValue(key, out Entry entry))
             {
+                // Asked about while the walk passes through it (its children drawn): an ancestor in use, kept from eviction.
+                entry.LastWanted = _frame;
                 lowest = entry.MinHeight;
                 highest = entry.MaxHeight;
                 return true;
@@ -128,6 +133,7 @@ namespace Spatium.Gameplay.Terrain
             if (body != _body)
             {
                 ReleaseAll();
+                _failed.Clear();
                 _body = body;
             }
 
@@ -150,7 +156,7 @@ namespace Spatium.Gameplay.Terrain
             for (int i = 0; i < _request.Count; i++)
             {
                 TerrainPatchKey key = _request[i];
-                if (_building.Contains(key))
+                if (_building.Contains(key) || _failed.Contains(key))
                 {
                     continue;
                 }
@@ -194,6 +200,11 @@ namespace Spatium.Gameplay.Terrain
             for (int n = 0; n < _settings.MaxUploadsPerFrame && _builds.TryTakeFinished(out TerrainPatchData patch); n++)
             {
                 _building.Remove(patch.Key);
+                if (patch.Failed && _failed.Add(patch.Key))
+                {
+                    _log.Error(nameof(TerrainPresenter), $"Terrain patch {patch.Key} of {patch.Body} could not be built ({patch.Error}); it is left out.");
+                }
+
                 if (!patch.Failed && patch.Body == body && !_built.ContainsKey(patch.Key))
                 {
                     Entry entry = _spareEntries.Count > 0 ? _spareEntries.Pop() : new Entry();

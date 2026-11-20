@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Spatium.Core.Terrain;
+using Spatium.Services.Diagnostics;
 
 namespace Spatium.Gameplay.Terrain
 {
@@ -15,6 +16,13 @@ namespace Spatium.Gameplay.Terrain
         const double Margin = 1500.0;
 
         readonly Dictionary<BodyHeightField, Task<TerrainReliefMap>> _maps = new Dictionary<BodyHeightField, Task<TerrainReliefMap>>();
+        readonly HashSet<BodyHeightField> _reported = new HashSet<BodyHeightField>();
+        readonly ILogService _log;
+
+        public TerrainReliefMaps(ILogService log)
+        {
+            _log = log;
+        }
 
         public bool TryGet(BodyHeightField field, out TerrainReliefMap map)
         {
@@ -22,6 +30,12 @@ namespace Spatium.Gameplay.Terrain
             {
                 task = Task.Run(() => new TerrainReliefMap(field, Margin));
                 _maps.Add(field, task);
+            }
+
+            if (task.IsFaulted && _reported.Add(field))
+            {
+                // The culling stays on the body's global bounds (correct, only looser); kept so it is not retried.
+                _log.Exception(nameof(TerrainReliefMaps), task.Exception);
             }
 
             map = task.Status == TaskStatus.RanToCompletion ? task.Result : null;

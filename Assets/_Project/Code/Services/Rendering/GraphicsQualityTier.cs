@@ -16,7 +16,7 @@ namespace Spatium.Services.Rendering
         [Tooltip("Whether the near-surface volumetric cloud layer may be drawn (the planet shader's painted layer stands in when not).")]
         [SerializeField] bool _volumetricClouds = true;
         [Tooltip("Terrain detail: a terrain patch splits while its edge is longer than this many metres per metre of distance from the " +
-                 "camera (32 cells a patch: 0.3 puts a cell under 0.6° of view).")]
+                 "camera (a cell's angle is this over the patch's cells per side).")]
         [SerializeField] double _terrainSplitRatio = 0.3;
 
         public int SunShadowResolution => _sunShadowResolution;

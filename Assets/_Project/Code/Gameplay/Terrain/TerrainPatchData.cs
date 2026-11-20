@@ -39,6 +39,9 @@ namespace Spatium.Gameplay.Terrain
         /// <summary>True when the build threw (job output); the buffer's contents are then meaningless.</summary>
         public bool Failed { get; set; }
 
+        /// <summary>Why the build threw (job output; null when it did not).</summary>
+        public string Error { get; set; }
+
         /// <summary>The patch centre on the ground, body-fixed, m (job output).</summary>
         public Vector3d Centre { get; set; }
 

@@ -638,6 +638,8 @@ Shader "Spatium/Terrain/Regolith"
             #pragma shader_feature_local _ALPHATEST_ON
 
             #define SHADERPASS SHADERPASS_SHADOWS
+            #define ATTRIBUTES_NEED_COLOR
+            #define VARYINGS_NEED_COLOR
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Material.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/Lit.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/ShaderPass/LitDepthPass.hlsl"
