@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88f227c75926b4be99eb01b4dea94488, type: 3}
+  m_Name: Moon
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Bodies.CelestialBodyAsset
+  _id: moon
+  _displayName: Moon
+  _parent: {fileID: 11400000, guid: d8fb9366a10084c18b32a7feedc7e35b, type: 2}
+  _gravitationalParameter: 4904869500000
+  _radius: 1737400
+  _atmosphereHeight: 0
+  _siderealRotationPeriod: 2360591.5104
+  _rotationAngleAtEpochDegrees: 38.3213
+  _poleX: -0.02204543555977621
+  _poleY: -0.015461938395815887
+  _poleZ: 0.9996373978758617
+  _semiMajorAxis: 384400000
+  _eccentricity: 0.0549
+  _inclinationDegrees: 5.145
+  _longitudeOfAscendingNodeDegrees: 125.0445479
+  _argumentOfPeriapsisDegrees: 318.3085034
+  _meanAnomalyAtEpochDegrees: 134.9633964
+  _skyProfile: {fileID: 11400000, guid: bece95dc9a4f64104821f4289679a52b, type: 2}
+  _mapColour: {r: 0.78, g: 0.78, b: 0.76, a: 1}
+  _surfaceFrameCeiling: 15000
+  _altitudeDatumLabel: DATUM

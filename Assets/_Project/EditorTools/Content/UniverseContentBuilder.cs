@@ -1,0 +1,231 @@
+using System;
+using Spatium.Gameplay.Bodies;
+using Spatium.Services.Rendering;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
+
+namespace Spatium.EditorTools.Content
+{
+    /// <summary>
+    /// Seeds the universe content: planet sky materials and profiles, the Sun/Earth/Moon body assets, the
+    /// universe asset and the sandbox sky volume profile. Assets are the home of their numbers once created
+    /// (rules §9); this only creates what is missing, unless run with <c>-forceContent</c>.
+    /// Body values: JPL/IERS/Meeus as cited in <c>Tests/EditMode/Core/TestBodies.cs</c>.
+    /// </summary>
+    public static class UniverseContentBuilder
+    {
+        const string Art = "Assets/_Project/Art/";
+        const string Data = "Assets/_Project/ScriptableObjects/";
+        public const string UniversePath = Data + "Universe/Universe.asset";
+        public const string SkyVolumeProfilePath = "Assets/_Project/Settings/Sky/SandboxSky.asset";
+
+        const double AstronomicalUnit = 1.495978707e11;
+        const double Day = 86400.0;
+
+        [MenuItem("Spatium/Content/Build universe")]
+        public static void Build()
+        {
+            SkyPlanetProfile earthSky = BuildEarthSky();
+            SkyPlanetProfile moonSky = BuildMoonSky();
+            SkyPlanetProfile voidSky = BuildVoidSky();
+
+            CelestialBodyAsset sun = Body("Sun", null, voidSky, new Color(1f, 0.93f, 0.7f),
+                mu: 1.32712440018e20, radius: 6.957e8, atmosphere: 0, rotationPeriod: 25.38 * Day, rotationAtEpoch: 0,
+                pole: SunPole(), a: 0, e: 0, i: 0, lan: 0, argPe: 0, m0: 0, surfaceCeiling: 0, datum: "DATUM");
+
+            double obliquity = 23.4392911 * Math.PI / 180.0;
+            CelestialBodyAsset earth = Body("Earth", sun, earthSky, new Color(0.36f, 0.76f, 0.81f),
+                mu: 3.986004418e14, radius: 6.3781366e6, atmosphere: 140000, rotationPeriod: 86164.0905, rotationAtEpoch: 280.46061837,
+                pole: (0, Math.Sin(obliquity), Math.Cos(obliquity)),
+                a: 1.00000261 * AstronomicalUnit, e: 0.01671123, i: 0, lan: 0, argPe: 102.93768193, m0: 100.46457166 - 102.93768193,
+                surfaceCeiling: 100000, datum: "ASL");
+
+            const double moonNode = 125.0445479, moonPerigee = 83.3530513, moonTilt = 1.543 * Math.PI / 180.0;
+            double node = moonNode * Math.PI / 180.0;
+            CelestialBodyAsset moon = Body("Moon", earth, moonSky, new Color(0.78f, 0.78f, 0.76f),
+                mu: 4.9048695e12, radius: 1.7374e6, atmosphere: 0, rotationPeriod: 27.321661 * Day, rotationAtEpoch: 38.3213,
+                pole: (-Math.Sin(moonTilt) * Math.Sin(node), Math.Sin(moonTilt) * Math.Cos(node), Math.Cos(moonTilt)),
+                a: 3.844e8, e: 0.0549, i: 5.145, lan: moonNode, argPe: ((moonPerigee - moonNode) % 360 + 360) % 360, m0: 134.9633964,
+                surfaceCeiling: 15000, datum: "DATUM");
+
+            var universe = ContentUtil.LoadOrCreate<UniverseAsset>(UniversePath, out bool created);
+            if (created || ContentUtil.Force)
+            {
+                // 2031-03-18 14:40 UTC: mid-morning at the launch site, Moon well placed for a later transfer.
+                double start = (new DateTime(2031, 3, 18, 14, 40, 0, DateTimeKind.Utc) - new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+                ContentUtil.WriteList(universe, "_bodies", new UnityEngine.Object[] { sun, earth, moon });
+                ContentUtil.Write(universe,
+                    ("_launchBody", earth),
+                    ("_launchLatitudeDegrees", 28.5),
+                    ("_launchLongitudeDegrees", -80.56),
+                    ("_launchAltitude", 12.0),
+                    ("_startTime", start));
+            }
+
+            BuildSkyVolumeProfile();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[UniverseContentBuilder] Universe content ready.");
+        }
+
+        static (double, double, double) SunPole()
+        {
+            double tilt = 7.25 * Math.PI / 180.0, node = 75.76 * Math.PI / 180.0;
+            return (Math.Sin(tilt) * Math.Sin(node), -Math.Sin(tilt) * Math.Cos(node), Math.Cos(tilt));
+        }
+
+        static CelestialBodyAsset Body(string name, CelestialBodyAsset parent, SkyPlanetProfile sky, Color mapColour,
+            double mu, double radius, double atmosphere, double rotationPeriod, double rotationAtEpoch,
+            (double x, double y, double z) pole, double a, double e, double i, double lan, double argPe, double m0,
+            double surfaceCeiling, string datum)
+        {
+            var asset = ContentUtil.LoadOrCreate<CelestialBodyAsset>($"{Data}Universe/{name}.asset", out bool created);
+            if (created || ContentUtil.Force)
+            {
+                ContentUtil.Write(asset,
+                    ("_id", name.ToLowerInvariant()), ("_displayName", name), ("_parent", parent),
+                    ("_gravitationalParameter", mu), ("_radius", radius), ("_atmosphereHeight", atmosphere),
+                    ("_siderealRotationPeriod", rotationPeriod), ("_rotationAngleAtEpochDegrees", rotationAtEpoch),
+                    ("_poleX", pole.x), ("_poleY", pole.y), ("_poleZ", pole.z),
+                    ("_semiMajorAxis", a), ("_eccentricity", e), ("_inclinationDegrees", i),
+                    ("_longitudeOfAscendingNodeDegrees", lan), ("_argumentOfPeriapsisDegrees", argPe), ("_meanAnomalyAtEpochDegrees", m0),
+                    ("_skyProfile", sky), ("_mapColour", mapColour), ("_surfaceFrameCeiling", surfaceCeiling), ("_altitudeDatumLabel", datum));
+            }
+
+            return asset;
+        }
+
+        static Material SkyMaterial(string path, out bool created)
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            created = material == null;
+            if (created)
+            {
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+                material = new Material(Shader.Find("Spatium/Sky/PlanetSky"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            return material;
+        }
+
+        static SkyPlanetProfile Profile(string name, Material material, float airDensity, bool volumetricClouds)
+        {
+            var profile = ContentUtil.LoadOrCreate<SkyPlanetProfile>($"{Data}Sky/{name}SkyProfile.asset", out bool created);
+            if (created || ContentUtil.Force)
+            {
+                ContentUtil.Write(profile, ("_planetMaterial", material), ("_airDensity", airDensity), ("_volumetricClouds", volumetricClouds));
+            }
+
+            return profile;
+        }
+
+        static SkyPlanetProfile BuildEarthSky()
+        {
+            Material material = SkyMaterial(Art + "Planets/Earth/EarthSky.mat", out bool created);
+            if (created || ContentUtil.Force)
+            {
+                material.SetTexture("_SurfaceDay", ContentUtil.ImportTexture(Art + "Planets/Earth/earth_day.jpg", 16384, true, false));
+                material.SetTexture("_SurfaceNight", ContentUtil.ImportTexture(Art + "Planets/Earth/earth_night.jpg", 8192, true, false));
+                material.SetTexture("_CloudMap", ContentUtil.ImportTexture(Art + "Planets/Earth/earth_clouds.png", 8192, false, false));
+                material.SetTexture("_StarMap", ContentUtil.ImportTexture(Art + "Sky/starmap_4k.exr", 2048, false, true));
+                material.SetFloat("_HasClouds", 1f);
+                material.SetFloat("_HasOcean", 1f);
+                EditorUtility.SetDirty(material);
+            }
+
+            return Profile("Earth", material, 1f, true);
+        }
+
+        static SkyPlanetProfile BuildMoonSky()
+        {
+            Material material = SkyMaterial(Art + "Planets/Moon/MoonSky.mat", out bool created);
+            if (created || ContentUtil.Force)
+            {
+                material.SetTexture("_SurfaceDay", ContentUtil.ImportTexture(Art + "Planets/Moon/moon_color.jpg", 8192, true, false));
+                material.SetTexture("_StarMap", ContentUtil.ImportTexture(Art + "Sky/starmap_4k.exr", 2048, false, true));
+                material.SetFloat("_HasClouds", 0f);
+                material.SetFloat("_HasOcean", 0f);
+                material.SetFloat("_NightIntensity", 0f);
+                EditorUtility.SetDirty(material);
+            }
+
+            return Profile("Moon", material, 0f, false);
+        }
+
+        static SkyPlanetProfile BuildVoidSky()
+        {
+            Material material = SkyMaterial(Art + "Sky/VoidSky.mat", out bool created);
+            if (created || ContentUtil.Force)
+            {
+                material.SetTexture("_StarMap", ContentUtil.ImportTexture(Art + "Sky/starmap_4k.exr", 2048, false, true));
+                material.SetColor("_SurfaceTint", Color.black);
+                material.SetFloat("_HasClouds", 0f);
+                material.SetFloat("_HasOcean", 0f);
+                material.SetFloat("_NightIntensity", 0f);
+                EditorUtility.SetDirty(material);
+            }
+
+            return Profile("Void", material, 0f, false);
+        }
+
+        static void BuildSkyVolumeProfile()
+        {
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(SkyVolumeProfilePath);
+            if (profile != null && !ContentUtil.Force)
+            {
+                return;
+            }
+
+            if (profile != null)
+            {
+                AssetDatabase.DeleteAsset(SkyVolumeProfilePath);
+            }
+
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(SkyVolumeProfilePath)!);
+            profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, SkyVolumeProfilePath);
+
+            var environment = Add<VisualEnvironment>(profile);
+            environment.skyType.Override((int)SkyType.PhysicallyBased);
+            environment.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
+            environment.renderingSpace.Override(RenderingSpace.World);
+            environment.centerMode.Override(VisualEnvironment.PlanetMode.Manual);
+
+            var sky = Add<PhysicallyBasedSky>(profile);
+            sky.type.Override(PhysicallyBasedSkyModel.Custom);
+            sky.groundTint.Override(Color.white);
+
+            var clouds = Add<VolumetricClouds>(profile);
+            clouds.enable.Override(false);
+            clouds.cloudControl.Override(VolumetricClouds.CloudControl.Simple);
+            clouds.cloudPreset = VolumetricClouds.CloudPresets.Sparse;
+            clouds.bottomAltitude.Override(1800f);
+            clouds.altitudeRange.Override(2600f);
+
+            var exposure = Add<Exposure>(profile);
+            exposure.mode.Override(ExposureMode.Automatic);
+            exposure.limitMin.Override(9f);
+            exposure.limitMax.Override(15.5f);
+            exposure.compensation.Override(0.3f);
+
+            var tonemapping = Add<Tonemapping>(profile);
+            tonemapping.mode.Override(TonemappingMode.ACES);
+
+            var bloom = Add<Bloom>(profile);
+            bloom.intensity.Override(0.12f);
+            bloom.threshold.Override(1.0f);
+
+            EditorUtility.SetDirty(profile);
+        }
+
+        static T Add<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            T component = profile.Add<T>(true);
+            component.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+            AssetDatabase.AddObjectToAsset(component, profile);
+            return component;
+        }
+    }
+}

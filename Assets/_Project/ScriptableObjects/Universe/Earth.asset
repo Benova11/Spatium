@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88f227c75926b4be99eb01b4dea94488, type: 3}
+  m_Name: Earth
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Bodies.CelestialBodyAsset
+  _id: earth
+  _displayName: Earth
+  _parent: {fileID: 11400000, guid: 3f0950a400a6d40178999730d53152fa, type: 2}
+  _gravitationalParameter: 398600441800000
+  _radius: 6378136.6
+  _atmosphereHeight: 140000
+  _siderealRotationPeriod: 86164.0905
+  _rotationAngleAtEpochDegrees: 280.46061837
+  _poleX: 0
+  _poleY: 0.3977771557539906
+  _poleZ: 0.9174820621463209
+  _semiMajorAxis: 149598261150.4425
+  _eccentricity: 0.01671123
+  _inclinationDegrees: 0
+  _longitudeOfAscendingNodeDegrees: 0
+  _argumentOfPeriapsisDegrees: 102.93768193
+  _meanAnomalyAtEpochDegrees: -2.4731102699999923
+  _skyProfile: {fileID: 11400000, guid: cca6ca8bee0244208a939ce6800bdd92, type: 2}
+  _mapColour: {r: 0.36, g: 0.76, b: 0.81, a: 1}
+  _surfaceFrameCeiling: 100000
+  _altitudeDatumLabel: ASL

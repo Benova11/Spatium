@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88f227c75926b4be99eb01b4dea94488, type: 3}
+  m_Name: Sun
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Bodies.CelestialBodyAsset
+  _id: sun
+  _displayName: Sun
+  _parent: {fileID: 0}
+  _gravitationalParameter: 1.32712440018e+20
+  _radius: 695700000
+  _atmosphereHeight: 0
+  _siderealRotationPeriod: 2192832
+  _rotationAngleAtEpochDegrees: 0
+  _poleX: 0.12232136153829132
+  _poleY: -0.031042943197524563
+  _poleZ: 0.992004949679715
+  _semiMajorAxis: 0
+  _eccentricity: 0
+  _inclinationDegrees: 0
+  _longitudeOfAscendingNodeDegrees: 0
+  _argumentOfPeriapsisDegrees: 0
+  _meanAnomalyAtEpochDegrees: 0
+  _skyProfile: {fileID: 11400000, guid: a2c35e0006f824123b345e5ab2c768fc, type: 2}
+  _mapColour: {r: 1, g: 0.93, b: 0.7, a: 1}
+  _surfaceFrameCeiling: 0
+  _altitudeDatumLabel: DATUM

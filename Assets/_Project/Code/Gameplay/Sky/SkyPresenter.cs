@@ -1,0 +1,94 @@
+using Spatium.Core.Bodies;
+using Spatium.Core.Math;
+using Spatium.Gameplay.Bodies;
+using Spatium.Gameplay.Session;
+using Spatium.Gameplay.Space;
+using Spatium.Services.Rendering;
+using UnityEngine;
+
+namespace Spatium.Gameplay.Sky
+{
+    /// <summary>
+    /// Keeps the sky in step with the floating origin: the origin's body is the sky's planet; the Sun and the
+    /// companion body (the planet's largest child, or its parent when it has none) are placed from the ephemeris.
+    /// </summary>
+    public sealed class SkyPresenter : IFramePresenter
+    {
+        // Rotation taking J2000 ecliptic axes to J2000 equatorial axes (the star map's): about +X by the obliquity.
+        const double ObliquityRadians = 23.4392911 * MathD.DegreesToRadians;
+        const double SecondsPerCloudTurn = 14.0 * 86400.0;
+
+        readonly ISkyRenderer _sky;
+        readonly IFloatingOrigin _origin;
+        readonly IBodyCatalog _bodies;
+        readonly IBodyFrames _frames;
+        readonly IBodyPresentationCatalog _presentation;
+        readonly Matrix4x4 _starsFromScene;
+
+        BodyId _planet = BodyId.None;
+        BodyId _companion = BodyId.None;
+
+        public SkyPresenter(
+            ISkyRenderer sky,
+            IFloatingOrigin origin,
+            IBodyCatalog bodies,
+            IBodyFrames frames,
+            IBodyPresentationCatalog presentation)
+        {
+            _sky = sky;
+            _origin = origin;
+            _bodies = bodies;
+            _frames = frames;
+            _presentation = presentation;
+
+            QuaternionD equatorialFromEcliptic = QuaternionD.AxisAngle(Vector3d.UnitX, -ObliquityRadians);
+            _starsFromScene = Matrix4x4.Rotate(SceneSpace.ToScene(equatorialFromEcliptic));
+        }
+
+        public void Present(float frameSeconds)
+        {
+            BodyId planet = _origin.Body;
+            if (planet != _planet)
+            {
+                ChangePlanet(planet);
+            }
+
+            double time = _origin.Time;
+            Vector3 centre = _origin.ToScene(planet, Vector3d.Zero);
+            Quaternion sceneFromBody = SceneSpace.ToScene(_frames.BodyFixedToInertial(planet, time));
+            _sky.SetPlanetPose(centre, Matrix4x4.Rotate(Quaternion.Inverse(sceneFromBody)));
+            _sky.SetCloudDrift((float)((time / SecondsPerCloudTurn) % 1.0));
+
+            _sky.SetSun(SceneSpace.ToScene(_origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized));
+
+            if (!_companion.IsNone)
+            {
+                Vector3d toCompanion = _origin.OffsetTo(_companion, Vector3d.Zero);
+                double distance = toCompanion.Magnitude;
+                double angularDiameter = 2.0 * System.Math.Asin(MathD.Clamp(_bodies.Get(_companion).Radius / distance, 0.0, 1.0));
+                _sky.SetCompanion(SceneSpace.ToScene(toCompanion / distance), (float)(angularDiameter * MathD.RadiansToDegrees));
+            }
+        }
+
+        void ChangePlanet(BodyId planet)
+        {
+            _planet = planet;
+            CelestialBodyDefinition definition = _bodies.Get(planet);
+            _sky.SetPlanet(_presentation.Get(planet).SkyProfile, (float)definition.Radius);
+            _sky.SetStars(_starsFromScene);
+            _companion = CompanionOf(definition);
+        }
+
+        BodyId CompanionOf(CelestialBodyDefinition planet)
+        {
+            var children = _bodies.ChildrenOf(planet.Id);
+            if (children.Count > 0)
+            {
+                return children[0];
+            }
+
+            // A moon looks back at its planet; a planet without moons has no companion (the Sun is its own light).
+            return planet.Parent == _bodies.Root ? BodyId.None : planet.Parent;
+        }
+    }
+}
