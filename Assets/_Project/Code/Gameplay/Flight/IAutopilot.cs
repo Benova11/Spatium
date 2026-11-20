@@ -5,6 +5,12 @@ namespace Spatium.Gameplay.Flight
     {
         bool AscentEngaged { get; }
 
+        /// <summary>
+        /// The ascent program finished on its own (orbit reached) and disengaged itself; false again once it is engaged.
+        /// A pilot's disengage leaves it false.
+        /// </summary>
+        bool AscentCompleted { get; }
+
         /// <summary>Flies the launch-to-orbit program from the pad.</summary>
         void EngageAscent();
 

@@ -18,6 +18,7 @@ namespace Spatium.Services.Input
         /// <summary>Wheel notches this frame; positive zooms in.</summary>
         public float ZoomNotches { get; }
 
+        /// <summary>The fast-zoom modifier (Alt / Option) is held.</summary>
         public bool FastZoom { get; }
     }
 }

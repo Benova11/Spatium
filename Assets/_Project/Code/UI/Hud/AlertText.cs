@@ -67,6 +67,11 @@ namespace Spatium.UI.Hud
                 case AlertKind.AscentEngaged:
                     if (changed) Text = "Ascent program engaged";
                     break;
+                case AlertKind.AscentComplete:
+                    changed |= _format.Kilometres(alert.Value, _first);
+                    changed |= _format.Kilometres(alert.Value2, _second);
+                    if (changed) Text = "Ascent program complete - orbit Ap " + _first.Text + " km / Pe " + _second.Text + " km (" + alert.Subject + ")";
+                    break;
                 case AlertKind.AscentDisengaged:
                     if (changed) Text = "Ascent program disengaged - manual control";
                     break;

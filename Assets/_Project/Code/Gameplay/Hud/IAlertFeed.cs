@@ -21,6 +21,9 @@ namespace Spatium.Gameplay.Hud
         SpeedFrameSwitched,
         AscentEngaged,
         AscentDisengaged,
+
+        /// <summary>The ascent program reached orbit and disengaged itself. Values: apoapsis, periapsis altitude (m).</summary>
+        AscentComplete,
     }
 
     /// <summary>

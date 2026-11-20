@@ -4,7 +4,7 @@ namespace Spatium.Services.Input
     public readonly struct SessionInputFrame
     {
         public SessionInputFrame(bool warpUp, bool warpDown, bool warpReset, bool mapToggle, bool pause, bool hideHud,
-            bool frameToggle, bool cameraMode, bool cameraReset, bool focusNext, bool focusPrevious)
+            bool frameToggle, bool cameraMode, bool cameraReset, bool focusNext, bool focusPrevious, bool revertToLaunch)
         {
             WarpUp = warpUp;
             WarpDown = warpDown;
@@ -17,6 +17,7 @@ namespace Spatium.Services.Input
             CameraReset = cameraReset;
             FocusNext = focusNext;
             FocusPrevious = focusPrevious;
+            RevertToLaunch = revertToLaunch;
         }
 
         public bool WarpUp { get; }
@@ -30,5 +31,8 @@ namespace Spatium.Services.Input
         public bool CameraReset { get; }
         public bool FocusNext { get; }
         public bool FocusPrevious { get; }
+
+        /// <summary>Revert to launch pressed this frame (F10): restart the session from the pad.</summary>
+        public bool RevertToLaunch { get; }
     }
 }

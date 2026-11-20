@@ -28,9 +28,11 @@ namespace Spatium.UI.Hud
     /// <summary>What the HUD's controls command, as one dependency (rules §6: views raise intents, controllers act).</summary>
     public sealed class HudCommands
     {
-        public HudCommands(IFlightCommands flight, IWarpCommands warp, IWarpLadder ladder, IHudCommands hud, IViewModeCommands view, IAutopilot autopilot)
+        public HudCommands(IFlightCommands flight, IWarpCommands warp, IWarpLadder ladder, IHudCommands hud, IViewModeCommands view, IAutopilot autopilot,
+            ISessionCommands session)
         {
             Autopilot = autopilot;
+            Session = session;
             Flight = flight;
             Warp = warp;
             Ladder = ladder;
@@ -44,5 +46,8 @@ namespace Spatium.UI.Hud
         public IHudCommands Hud { get; }
         public IViewModeCommands View { get; }
         public IAutopilot Autopilot { get; }
+
+        /// <summary>Session commands (the vehicle-lost warning's revert to launch).</summary>
+        public ISessionCommands Session { get; }
     }
 }

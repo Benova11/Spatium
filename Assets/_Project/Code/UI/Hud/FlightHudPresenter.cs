@@ -43,6 +43,7 @@ namespace Spatium.UI.Hud
         HudPresence _lastPresence = (HudPresence)(-1);
         SpeedFrame _lastFrame = (SpeedFrame)(-1);
         bool _lastAscent;
+        bool _lastAlertAction;
         float _lastSafeInset = -1f;
         bool _lastHidden, _lastMap, _lastPeCaution, _lastPeWarning, _lastFlash;
         float _flash;
@@ -126,6 +127,8 @@ namespace Spatium.UI.Hud
             {
                 if (_commands.Autopilot.AscentEngaged) _commands.Autopilot.Disengage(); else _commands.Autopilot.EngageAscent();
             };
+            _view.AlertActionClicked += () => _commands.Session.RevertToLaunch();
+            _view.SetRegionClass(HudRegion.AlertAction, "alert-action--none", true);
         }
 
         FormattedValue Field(HudText id)
@@ -453,6 +456,14 @@ namespace Spatium.UI.Hud
             if (_alerts.HasAlert && _alertText.Update(_alerts.Current))
             {
                 _view.SetText(HudText.AlertText, _alertText.Text);
+            }
+
+            // Spec §2.5: the vehicle-lost warning carries its action, [Revert to launch].
+            bool action = _alerts.HasAlert && _alerts.Current.Kind == AlertKind.VehicleDestroyed;
+            if (action != _lastAlertAction)
+            {
+                _lastAlertAction = action;
+                _view.SetRegionClass(HudRegion.AlertAction, "alert-action--none", !action);
             }
 
             int others = _alerts.HasAlert ? _alerts.OthersCount : 0;

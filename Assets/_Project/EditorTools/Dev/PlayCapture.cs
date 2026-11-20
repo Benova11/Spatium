@@ -37,7 +37,9 @@ namespace Spatium.EditorTools.Dev
 
         sealed class Context
         {
+            public SandboxLifetimeScope Scope;
             public IObjectResolver Container;
+            public ISessionCommands Session;
             public IFlightCommands Flight;
             public IWarpCommands Warp;
             public IAutopilot Autopilot;
@@ -59,6 +61,9 @@ namespace Spatium.EditorTools.Dev
         static double s_startTime;
         static int s_waitFrames;
         static double s_waitStarted;
+        static bool s_rebinding;
+        static double s_rebindStarted;
+        static SandboxLifetimeScope s_previousScope;
 
         static PlayCapture()
         {
@@ -99,7 +104,7 @@ namespace Spatium.EditorTools.Dev
 
         static void Drive()
         {
-            if (s_context == null)
+            if (s_context == null || s_rebinding)
             {
                 if (s_waitFrames++ == 0)
                 {
@@ -113,8 +118,18 @@ namespace Spatium.EditorTools.Dev
                 }
 
                 var scope = UnityEngine.Object.FindAnyObjectByType<SandboxLifetimeScope>();
-                if (scope == null || scope.Container == null || !scope.Container.Resolve<ISessionGate>().IsOpen)
+                if (scope == null || scope == s_previousScope || scope.Container == null || !scope.Container.Resolve<ISessionGate>().IsOpen)
                 {
+                    return;
+                }
+
+                if (s_rebinding)
+                {
+                    // A reverted session: the scene and its scope are new. Scenario time stood still while it loaded.
+                    Bind(s_context, scope);
+                    s_rebinding = false;
+                    s_startTime += Time.timeAsDouble - s_rebindStarted;
+                    Debug.Log("PlayCapture: rebound to the reverted session.");
                     return;
                 }
 
@@ -122,20 +137,11 @@ namespace Spatium.EditorTools.Dev
                 Time.captureFramerate = 60;
                 s_context = new Context
                 {
-                    Container = scope.Container,
-                    Flight = scope.Container.Resolve<IFlightCommands>(),
-                    Warp = scope.Container.Resolve<IWarpCommands>(),
-                    Autopilot = scope.Container.Resolve<IAutopilot>(),
-                    Camera = scope.Container.Resolve<Spatium.Gameplay.Cameras.ICameraCommands>(),
-                    Universe = scope.Container.Resolve<IUniverseReader>(),
-                    View = scope.Container.Resolve<Spatium.Gameplay.Map.IViewModeCommands>(),
-                    MapCamera = scope.Container.Resolve<Spatium.Gameplay.Map.MapView>().Camera,
                     OutDir = Path.Combine(Directory.GetCurrentDirectory(), "Library/captures", scenario),
                     Target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB),
                 };
                 Directory.CreateDirectory(s_context.OutDir);
-                Camera.main.targetTexture = s_context.Target;
-                s_context.MapCamera.targetTexture = s_context.Target;
+                Bind(s_context, scope);
                 RouteUi(s_context);
                 s_steps = Scenarios.Build(scenario);
                 s_next = 0;
@@ -145,16 +151,45 @@ namespace Spatium.EditorTools.Dev
             }
 
             double elapsed = Time.timeAsDouble - s_startTime;
-            while (s_next < s_steps.Count && s_steps[s_next].At <= elapsed)
+            while (!s_rebinding && s_next < s_steps.Count && s_steps[s_next].At <= elapsed)
             {
                 s_steps[s_next].Do(s_context);
                 s_next++;
             }
 
-            if (s_next >= s_steps.Count)
+            if (s_next >= s_steps.Count && !s_rebinding)
             {
                 Finish(0);
             }
+        }
+
+        /// <summary>Points the context at a session's scope: its commands, readers and cameras.</summary>
+        static void Bind(Context context, SandboxLifetimeScope scope)
+        {
+            IObjectResolver container = scope.Container;
+            context.Scope = scope;
+            context.Container = container;
+            context.Flight = container.Resolve<IFlightCommands>();
+            context.Warp = container.Resolve<IWarpCommands>();
+            context.Autopilot = container.Resolve<IAutopilot>();
+            context.Session = container.Resolve<ISessionCommands>();
+            context.Camera = container.Resolve<Spatium.Gameplay.Cameras.ICameraCommands>();
+            context.Universe = container.Resolve<IUniverseReader>();
+            context.View = container.Resolve<Spatium.Gameplay.Map.IViewModeCommands>();
+            context.MapCamera = container.Resolve<Spatium.Gameplay.Map.MapView>().Camera;
+            Camera.main.targetTexture = context.Target;
+            context.MapCamera.targetTexture = context.Target;
+        }
+
+        /// <summary>Reverts to launch and holds the scenario until the new session's scope is up.</summary>
+        static void Revert(Context context)
+        {
+            s_previousScope = context.Scope;
+            s_rebinding = true;
+            s_rebindStarted = Time.timeAsDouble;
+            s_waitFrames = 0;
+            context.Session.RevertToLaunch();
+            Debug.Log("PlayCapture: revert to launch requested.");
         }
 
         static void Finish(int code)
@@ -285,6 +320,14 @@ namespace Spatium.EditorTools.Dev
                 telemetry += $" | patches={trajectory.PatchCount} end={patch.End} n={patch.Count} p0={patch.Points[0].Magnitude:F0} pMid={patch.Points[patch.Count / 2].Magnitude:F0} peAlt={patch.PeriapsisAltitude:F0} apAlt={patch.ApoapsisAltitude:F0}";
             }
 
+            // What the HUD says: the mission clock as formatted for display, the autopilot, and the current alert.
+            var model = context.Container.Resolve<Spatium.Gameplay.Hud.IFlightHudModel>();
+            var alerts = context.Container.Resolve<Spatium.Gameplay.Hud.IAlertFeed>();
+            var met = new Spatium.UI.Formatting.FormattedValue();
+            context.Container.Resolve<Spatium.UI.Formatting.IUnitFormatter>().MissionClock(model.MissionElapsed, met);
+            telemetry += $" | met='{met.Text}' ascent={model.AscentEngaged} complete={model.AscentCompleted} armed={model.TrajectoryAlertsArmed}"
+                         + $" alert={(alerts.HasAlert ? alerts.Current.Level + ":" + alerts.Current.Kind : "none")}";
+
             Debug.Log($"PlayCapture: captured {name} — {telemetry}");
         }
 
@@ -348,6 +391,26 @@ namespace Spatium.EditorTools.Dev
                         Shot(42.0, "01_map_orbit");
                         At(42.1, c => c.View.SetMapViewDistance(1.2e9));
                         Shot(43.5, "02_map_moon");
+                        break;
+                    case "revert":
+                        // Launch, revert while climbing, the pad again (situation Prelaunch, clock T+ —), launch again.
+                        // Scenario time stands still while the reverted session loads.
+                        At(0.2, c => c.Camera.SetOrbit(125f, 6f, 150f));
+                        Shot(1.0, "01_pad");
+                        At(1.1, c => c.Autopilot.EngageAscent());
+                        At(14.0, c => c.Camera.SetOrbit(140f, 10f, 160f));
+                        Shot(15.0, "02_climbing");
+                        At(15.1, Revert);
+                        At(15.3, c => c.Camera.SetOrbit(125f, 6f, 150f));
+                        Shot(17.0, "03_pad_after_revert");
+                        At(17.1, c => c.Autopilot.EngageAscent());
+                        At(28.0, c => c.Camera.SetOrbit(140f, 10f, 160f));
+                        Shot(29.0, "04_relaunch_climbing");
+                        // Engines off: the vehicle falls back and is destroyed — the sticky warning offers the revert.
+                        At(29.1, c => { c.Flight.SetThrottle(0); c.Camera.SetOrbit(125f, 8f, 400f); });
+                        Shot(60.0, "05_destroyed");
+                        At(60.1, Revert);
+                        Shot(62.0, "06_pad_after_second_revert");
                         break;
                     default:
                         throw new ArgumentException("Unknown scenario: " + name);

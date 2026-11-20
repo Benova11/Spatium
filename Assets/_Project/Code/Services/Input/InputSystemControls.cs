@@ -15,8 +15,8 @@ namespace Spatium.Services.Input
         readonly InputAction _pitch, _yaw, _roll, _throttle, _throttleFull, _throttleCut, _stage, _stability, _fine, _ascent;
         readonly InputAction[] _holds = new InputAction[9];
         readonly InputAction _warpUp, _warpDown, _warpReset, _map2, _pause, _hideHud, _frame, _cameraMode, _cameraReset;
-        readonly InputAction _focusNext, _focusPrevious;
-        readonly InputAction _orbitButton, _pointerDelta, _scroll, _shift;
+        readonly InputAction _focusNext, _focusPrevious, _revert;
+        readonly InputAction _orbitButton, _pointerDelta, _scroll, _fastZoom;
 
         public InputSystemControls()
         {
@@ -49,15 +49,15 @@ namespace Spatium.Services.Input
             _cameraMode = Button("CameraMode", "<Keyboard>/v");
             _cameraReset = Button("CameraReset", "<Keyboard>/backspace");
             _focusNext = Button("FocusNext", "<Keyboard>/tab");
-            _focusPrevious = _map.AddAction("FocusPrevious", InputActionType.Button);
-            _focusPrevious.AddCompositeBinding("OneModifier")
-                .With("Modifier", "<Keyboard>/shift")
-                .With("Binding", "<Keyboard>/tab");
+            // Not Shift+Tab: Left Shift is throttle up, and a key may do only one thing (UX spec §5).
+            _focusPrevious = Button("FocusPrevious", "<Keyboard>/backquote");
+            _revert = Button("RevertToLaunch", "<Keyboard>/f10");
 
             _orbitButton = Button("Orbit", "<Mouse>/rightButton");
             _pointerDelta = _map.AddAction("PointerDelta", InputActionType.Value, "<Mouse>/delta");
             _scroll = _map.AddAction("Scroll", InputActionType.Value, "<Mouse>/scroll/y");
-            _shift = Button("Shift", "<Keyboard>/shift");
+            // Alt (Option on macOS), not Shift: Shift is throttle up. Alt with the wheel never meets Alt with a digit (holds).
+            _fastZoom = Button("FastZoom", "<Keyboard>/alt");
 
             _map.Enable();
         }
@@ -81,12 +81,11 @@ namespace Spatium.Services.Input
 
         SessionInputFrame ISessionInput.Read()
         {
-            bool shift = _shift.IsPressed();
             return new SessionInputFrame(
                 _warpUp.WasPressedThisFrame(), _warpDown.WasPressedThisFrame(), _warpReset.WasPressedThisFrame(),
                 _map2.WasPressedThisFrame(), _pause.WasPressedThisFrame(), _hideHud.WasPressedThisFrame(),
                 _frame.WasPressedThisFrame(), _cameraMode.WasPressedThisFrame(), _cameraReset.WasPressedThisFrame(),
-                _focusNext.WasPressedThisFrame() && !shift, _focusPrevious.WasPressedThisFrame());
+                _focusNext.WasPressedThisFrame(), _focusPrevious.WasPressedThisFrame(), _revert.WasPressedThisFrame());
         }
 
         CameraInputFrame ICameraInput.Read()
@@ -95,7 +94,7 @@ namespace Spatium.Services.Input
             // One wheel notch reports ±120 on Windows and ±1-ish on macOS trackpads: normalise by sign and magnitude.
             float scroll = _scroll.ReadValue<float>();
             float notches = Mathf.Abs(scroll) > 10f ? scroll / 120f : scroll;
-            return new CameraInputFrame(delta, notches, _shift.IsPressed());
+            return new CameraInputFrame(delta, notches, _fastZoom.IsPressed());
         }
 
         public void Dispose()

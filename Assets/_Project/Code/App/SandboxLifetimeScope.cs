@@ -40,16 +40,16 @@ namespace Spatium.App
     /// </summary>
     public sealed class SandboxLifetimeScope : LifetimeScope
     {
-        /// <summary>Radius of the pad's flat ground around the launch site, metres.</summary>
-        const double PadRadiusMetres = 200.0;
-
         [Header("Data")]
         [SerializeField] UniverseAsset _universe;
         [SerializeField] PartLibraryAsset _partLibrary;
         [SerializeField] VehicleBlueprintAsset _launchVehicle;
+        [SerializeField] SimulationSettingsAsset _simulation;
         [SerializeField] CameraRigSettings _cameraRig;
         [SerializeField] FlightControlSettings _flightControl;
         [SerializeField] MapSettings _mapSettings;
+        [SerializeField] ScenePresentationSettings _scenePresentation;
+        [SerializeField] SkySettings _skySettings;
 
         [Header("Scene")]
         [SerializeField] HdrpSkyRenderer _sky;
@@ -78,8 +78,8 @@ namespace Spatium.App
 
         void RequireReferences()
         {
-            if (_universe == null || _partLibrary == null || _launchVehicle == null || _cameraRig == null || _flightControl == null
-                || _mapSettings == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
+            if (_universe == null || _partLibrary == null || _launchVehicle == null || _simulation == null || _cameraRig == null || _flightControl == null
+                || _mapSettings == null || _scenePresentation == null || _skySettings == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
                 || _hudSettings == null || _hud == null || _mapOverlay == null)
             {
                 throw new InvalidOperationException(
@@ -95,6 +95,8 @@ namespace Spatium.App
             builder.RegisterInstance(_cameraRig);
             builder.RegisterInstance(_flightControl);
             builder.RegisterInstance(_mapSettings);
+            builder.RegisterInstance(_scenePresentation);
+            builder.RegisterInstance(_skySettings);
 
             // Definitions cross into Core as plain records, built once by the mappers (rules §9).
             builder.Register<IBodyCatalog>(_ => BodyDefinitionMapper.ToCatalog(_universe), Lifetime.Scoped);
@@ -105,11 +107,12 @@ namespace Spatium.App
 
         void RegisterSimulation(IContainerBuilder builder)
         {
-            builder.RegisterInstance(SimulationSettings.Default);
+            // The simulation's tunables come from their asset (rules §9), mapped into Core's records once.
+            builder.RegisterInstance(_simulation.ToSimulationSettings());
             builder.Register(_ => new UniverseState { Seed = 1, Time = _universe.StartTime }, Lifetime.Scoped);
             builder.Register<UniverseReader>(Lifetime.Scoped).As<IUniverseReader>();
             builder.Register<SimulationClock>(Lifetime.Scoped).As<ISimulationClock, ISimulationClockControl, ISimulationClockDriver>();
-            builder.Register<MessagePipeSimulationEvents>(Lifetime.Scoped).As<ISimulationEventSink>();
+            builder.Register<MessagePipeSimulationEvents>(Lifetime.Scoped).As<ISimulationEventSink, ISimulationEventQueue>();
 
             builder.Register<KeplerOrbitMath>(Lifetime.Scoped).As<IOrbitMath>();
             builder.Register<KeplerEphemeris>(Lifetime.Scoped).As<IEphemeris>();
@@ -127,7 +130,7 @@ namespace Spatium.App
             builder.Register<VehicleTelemetry>(Lifetime.Scoped).As<IVehicleTelemetry>();
             builder.Register<ControlInputBuffer>(Lifetime.Scoped).As<IControlInputBuffer>();
 
-            builder.RegisterInstance(AttitudeControllerSettings.Default);
+            builder.RegisterInstance(_simulation.ToAttitudeControllerSettings());
             builder.Register<AttitudeController>(Lifetime.Scoped).As<IAttitudeController>();
             builder.Register<AttitudeTargetTable>(Lifetime.Scoped).As<IAttitudeTargetTable>();
             builder.Register<TorqueActuators>(Lifetime.Scoped).As<ITorqueActuators>();
@@ -136,15 +139,15 @@ namespace Spatium.App
             builder.Register<ILaunchSite>(_ => BodyDefinitionMapper.ToLaunchSite(_universe), Lifetime.Scoped);
             builder.Register<ITerrainModel>(
                 resolver => new SphericalTerrain(resolver.Resolve<IBodyCatalog>(), Array.Empty<BodySurfaceHeight>(),
-                    new[] { resolver.Resolve<ILaunchSite>() }, PadRadiusMetres),
+                    new[] { resolver.Resolve<ILaunchSite>() }, _simulation.PadRadius),
                 Lifetime.Scoped);
             builder.Register<VehicleExtents>(Lifetime.Scoped).As<IVehicleExtents>();
             builder.Register<PadPlacement>(Lifetime.Scoped).As<IPadPlacement>();
             builder.Register<OrbitReader>(Lifetime.Scoped).As<IOrbitReader>();
             builder.Register<GravityTurnGuidance>(Lifetime.Scoped).As<IAscentGuidance>();
 
-            builder.RegisterInstance(RailsSettings.Default);
-            builder.RegisterInstance(ContactSettings.Default);
+            builder.RegisterInstance(_simulation.ToRailsSettings());
+            builder.RegisterInstance(_simulation.ToContactSettings());
             builder.Register<SurfaceHold>(Lifetime.Scoped).As<IVehicleHold>();
             builder.Register<RailsHandoff>(Lifetime.Scoped).As<IRailsHandoff>();
             builder.Register<ReferenceFrameHandoff>(Lifetime.Scoped).As<IReferenceFrameHandoff>();
@@ -162,9 +165,8 @@ namespace Spatium.App
             builder.Register<ReferenceFramePhase>(Lifetime.Scoped);
 
             // The phase order, written out (rules §11.2). This list is the simulation step.
-            builder.Register<System.Collections.Generic.IReadOnlyList<ISimulationPhase>>(
-                resolver => new ISimulationPhase[]
-                {
+            builder.Register(
+                resolver => new SimulationPhaseOrder(
                     resolver.Resolve<ControlPhase>(),
                     resolver.Resolve<RailsHandoffPhase>(),
                     resolver.Resolve<PropulsionPhase>(),
@@ -172,16 +174,25 @@ namespace Spatium.App
                     resolver.Resolve<ContactPhase>(),
                     resolver.Resolve<IntegrationPhase>(),
                     resolver.Resolve<CoastPhase>(),
-                    resolver.Resolve<ReferenceFramePhase>(),
-                },
+                    resolver.Resolve<ReferenceFramePhase>()),
                 Lifetime.Scoped);
 
-            builder.Register<SimulationCoordinator>(Lifetime.Scoped).As<ISimulationCoordinator>();
+            // Built here, not auto-wired: Core's coordinator takes its phases as a list, which comes from the named order.
+            builder.Register<ISimulationCoordinator>(
+                resolver => new SimulationCoordinator(
+                    resolver.Resolve<UniverseState>(),
+                    resolver.Resolve<SimulationPhaseOrder>().Phases,
+                    resolver.Resolve<SimulationSettings>(),
+                    resolver.Resolve<ISimulationClockDriver>(),
+                    resolver.Resolve<IRailsPolicy>(),
+                    resolver.Resolve<IWarpLimits>(),
+                    resolver.Resolve<ISimulationEventSink>()),
+                Lifetime.Scoped);
         }
 
         void RegisterPresentation(IContainerBuilder builder)
         {
-            builder.RegisterComponent(_sky).As<ISkyRenderer>();
+            builder.RegisterComponent(_sky).As<ISkyRenderer, ISkyRendererSetup>();
             builder.RegisterComponent(_camera);
             builder.RegisterComponent(_vehicleRoot);
             builder.RegisterComponent(_map);
@@ -190,6 +201,7 @@ namespace Spatium.App
             builder.Register<InputSystemControls>(Lifetime.Scoped).As<IFlightInput, ISessionInput, ICameraInput>();
             builder.Register<FloatingOrigin>(Lifetime.Scoped).As<IFloatingOrigin, IFloatingOriginControl>();
             builder.Register<SessionGate>(Lifetime.Scoped).As<ISessionGate, ISessionGateControl>();
+            builder.Register<SessionCommands>(Lifetime.Scoped).AsSelf().As<ISessionCommands>();
 
             builder.Register<PartVisualLibrary>(Lifetime.Scoped).AsSelf().As<IPartVisualLibrary>();
             builder.Register<VehicleViewFactory>(Lifetime.Scoped).As<IVehicleViewFactory>();
@@ -208,12 +220,12 @@ namespace Spatium.App
             builder.Register<MapPresenter>(Lifetime.Scoped).AsSelf().As<IViewMode, IViewModeCommands, IMapReadModel>();
             HudInstaller.Register(builder, _hudSettings, _hud, _mapOverlay);
 
-            // The presentation order, written out: input → focus (moves the origin) → sky → vehicles → map → camera
-            // → HUD read models (model, then alerts, which read it) → UI. Input is written this frame and read by the
-            // next simulation step.
-            builder.Register<System.Collections.Generic.IReadOnlyList<IFramePresenter>>(
-                resolver => new IFramePresenter[]
-                {
+            // The presentation order, written out: session keys → input → focus (moves the origin) → sky → vehicles → map
+            // → camera → HUD read models (model, then alerts, which read it) → UI. Input is written this frame and read by
+            // the next simulation step.
+            builder.Register(
+                resolver => new FramePresenterOrder(
+                    resolver.Resolve<SessionCommands>(),
                     resolver.Resolve<WarpPresenter>(),
                     resolver.Resolve<FlightControlPresenter>(),
                     resolver.Resolve<FocusPresenter>(),
@@ -225,22 +237,24 @@ namespace Spatium.App
                     resolver.Resolve<FlightHudModel>(),
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<FlightHudPresenter>(),
-                    resolver.Resolve<MapOverlayPresenter>(),
-                },
+                    resolver.Resolve<MapOverlayPresenter>()),
                 Lifetime.Scoped);
         }
 
-        /// <summary>The session's startup sequence, written out (rules §3).</summary>
+        /// <summary>The session's startup sequence, written out (rules §3): sky → part art → vehicle → warm view pools.</summary>
         static void RegisterStartup(IContainerBuilder builder)
         {
+            builder.Register<InitializeSkyCommand>(Lifetime.Scoped);
             builder.Register<SpawnLaunchVehicleCommand>(Lifetime.Scoped);
-            builder.Register<ISandboxStartCommand>(
-                resolver => new SandboxStartCommand(new IAsyncCommand[]
-                {
+            builder.Register<WarmVehicleViewsCommand>(Lifetime.Scoped);
+            builder.Register(
+                resolver => new SandboxStartOrder(
+                    resolver.Resolve<InitializeSkyCommand>(),
                     resolver.Resolve<PartVisualLibrary>(),
                     resolver.Resolve<SpawnLaunchVehicleCommand>(),
-                }),
+                    resolver.Resolve<WarmVehicleViewsCommand>()),
                 Lifetime.Scoped);
+            builder.Register<SandboxStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>();
         }
     }
 }

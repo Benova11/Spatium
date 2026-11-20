@@ -232,10 +232,10 @@ Ladder: physics `1× 2× 4×` | rails `10× 50× 100× 1 000× 10 000× 100 000�
 | Action | Key | | Action | Key |
 |---|---|---|---|---|
 | Pitch down / up | `W` / `S` | | Map toggle | `M` |
-| Yaw left / right | `A` / `D` | | Map focus next / prev | `Tab` / `Shift+Tab` |
+| Yaw left / right | `A` / `D` | | Map focus next / prev | `Tab` / `` ` `` |
 | Roll left / right | `Q` / `E` | | Map frame orbit | `Home` |
 | Fine control (25%) | `Caps Lock` | | Camera mode (chase/free/orbit; cockpit M5) | `V` |
-| Throttle up / down | `L Shift` / `L Ctrl` (50%/s) | | Camera orbit / zoom / reset | right-drag / wheel / `Backspace` |
+| Throttle up / down | `L Shift` / `L Ctrl` (50%/s) | | Camera orbit / zoom / fast zoom / reset | right-drag / wheel / `Alt`+wheel / `Backspace` |
 | Throttle full / cut | `Z` / `X` | | Warp up / down / 1× | `.` / `,` / `/` |
 | Stage / staging lock | `Space` / `Alt+L` | | Pause / menu (pauses) | `P` / `Esc` |
 | Stability hold toggle | `T` | | Hide HUD | `F2` |
@@ -244,9 +244,14 @@ Ladder: physics `1× 2× 4×` | rails `10× 50× 100× 1 000× 10 000× 100 000�
 | Hold radial out / in | `Alt+5` / `Alt+6` | | Reserved M3+: action groups | `1`–`9` |
 | Hold manoeuvre / target | `Alt+7` / `Alt+8` | | Reserved M6: quicksave / load | `F5` / `F9` |
 | Hold off | `Alt+0` (attitude keys override while held) | | Guidance: ascent program on / off | `G` |
+| | | | Revert to launch | `F10` |
 
 No key does two things in one view; `W` = nose down is the aviation stick convention. Holds use `Alt` (Option on
-macOS) to keep the number row for action groups. Every on-screen control shows its key in its tooltip.
+macOS) to keep the number row for action groups. Every on-screen control shows its key in its tooltip. `Shift` is
+throttle only: fast zoom takes `Alt` (Alt+wheel never meets Alt+digit) and focus-previous takes `` ` ``. Revert sits on
+`F10`, away from the flight keys (`Ctrl+R` would neighbour throttle-down). Any flight key pressed while the ascent
+program flies — attitude, throttle, `Z`/`X`, `Space`, `T`, a hold — disengages it and acts in the same frame. While
+paused, warp keys step the rate that resumes on un-pause; the clock stays paused.
 
 ## 6. Visual language
 
@@ -310,12 +315,16 @@ semantic colour; every control on a key; tooltips after 400 ms with the glossary
   ultrawide wider, with the HUD held to a centred 16:9 box). Tokens are the §6 sizes × 0.8, floored at
   10 px, so 1080p meets the minimum and 1440p renders at about the §6 sizes (ADI 196 → 261 px).
 - **Alerts are data:** the alert feed carries kind, level, subject and values; the UI's alert-text table writes §2.5's
-  words. Added one advisory for §2.2's frame switch. Vehicle-lost actions (revert, quickload) are not built.
+  words. Added one advisory for §2.2's frame switch. Vehicle-lost carries [Revert to launch] (also `F10`; it reloads the
+  sandbox scene through the game flow); quickload waits for M6.
+- **Ascent program:** it hands over by itself once the orbit is reached (periapsis at target, engines spooled down)
+  with `ADVISORY Ascent program complete - orbit Ap 306 km / Pe 210 km (Earth)`.
 - **Frame hysteresis:** ORB from the ceiling up, back to SRF below ceiling − 2 km.
 - **Stage labels:** `S<activation> <ENGINE>` (e.g. `S1 BOOSTER`, `S3 VACUUM`), numbered by activation as in §2.1.
 - **Plates:** UI Toolkit blends in linear light, so `bg.panel` is 92 % (`bg.panel` strong 97 %) to read as the
   spec's 70 % / 90 % over a sunlit limb; Quiet dims a block's contents, not its plate.
-- **Low periapsis:** the impact and atmosphere alerts (and Pe's colour) hold off on the ground and while climbing
-  under thrust below the surface-frame ceiling; underground periapsis markers are not drawn on the map.
+- **Low periapsis:** the impact and atmosphere alerts (and Pe's colour) hold off on the ground, while climbing
+  under thrust below the surface-frame ceiling and while the ascent program is engaged; underground periapsis markers
+  are not drawn on the map.
 - **Not yet:** hover read-outs and glossary tooltips, chevron along velocity, Ap/Pe flags oriented to the body
   (they point up/down), the log of the last 20 alerts, reduce-motion and high-contrast settings.

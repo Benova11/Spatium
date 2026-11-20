@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Spatium.Core.Bodies;
-using Spatium.Core.Math;
 using Spatium.Core.Orbits;
 using Spatium.Core.Prediction;
 using Spatium.Core.Simulation;
@@ -8,38 +7,6 @@ using Spatium.Core.Vehicles;
 
 namespace Spatium.Gameplay.Map
 {
-    /// <summary>One sampled trajectory patch: points in its body's inertial frame.</summary>
-    public sealed class MapPatch
-    {
-        public BodyId Body;
-        public Vector3d[] Points;
-        public int Count;
-        public bool Closed;
-        public TrajectoryPatchEnd End;
-        public bool HasApsides;
-        public Vector3d Periapsis;
-        public Vector3d Apoapsis;
-        public double PeriapsisAltitude;
-        public double ApoapsisAltitude;
-        public double TimeToPeriapsis;
-        public double TimeToApoapsis;
-        public Vector3d EndPoint;
-        public double EndTime;
-    }
-
-    /// <summary>The active vehicle's predicted trajectory, sampled for drawing. Refreshed on request.</summary>
-    public interface IMapTrajectory
-    {
-        IReadOnlyList<MapPatch> Patches { get; }
-
-        int PatchCount { get; }
-
-        /// <summary>Simulation time of the last refresh.</summary>
-        double Time { get; }
-
-        void Refresh();
-    }
-
     /// <inheritdoc />
     public sealed class MapTrajectory : IMapTrajectory
     {
@@ -50,6 +17,7 @@ namespace Spatium.Gameplay.Map
         readonly IBodyCatalog _bodies;
         readonly MapSettings _settings;
         readonly List<MapPatch> _patches = new List<MapPatch>();
+        readonly List<IMapPatch> _readOnly = new List<IMapPatch>();
 
         public MapTrajectory(IUniverseReader universe, ITrajectoryPredictor predictor, ITrajectorySampler sampler,
             IOrbitMath orbits, IBodyCatalog bodies, MapSettings settings)
@@ -62,7 +30,7 @@ namespace Spatium.Gameplay.Map
             _settings = settings;
         }
 
-        public IReadOnlyList<MapPatch> Patches => _patches;
+        public IReadOnlyList<IMapPatch> Patches => _readOnly;
 
         public int PatchCount { get; private set; }
 
@@ -85,7 +53,9 @@ namespace Spatium.Gameplay.Map
                 TrajectoryPatch source = prediction.Patches[i];
                 if (_patches.Count <= i)
                 {
-                    _patches.Add(new MapPatch { Points = new Vector3d[_settings.SamplesPerPatch] });
+                    var created = new MapPatch(_settings.SamplesPerPatch);
+                    _patches.Add(created);
+                    _readOnly.Add(created);
                 }
 
                 MapPatch patch = _patches[i];
@@ -96,9 +66,10 @@ namespace Spatium.Gameplay.Map
                 patch.Closed = source.End == TrajectoryPatchEnd.ClosedOrbit;
                 patch.EndPoint = source.EndState.Position;
                 patch.EndTime = source.EndTime;
-                _sampler.Sample(source, patch.Points, patch.Count);
+                _sampler.Sample(source, patch.PointBuffer, patch.Count);
 
-                // Apsides are shown on the patch the vehicle is on now, when the orbit has them.
+                // Apsides are shown on the patch the vehicle is on now, when the orbit has them. Passage times are
+                // absolute, so they do not go stale between refreshes at high warp.
                 patch.HasApsides = i == 0 && source.Elements.IsElliptic;
                 if (patch.HasApsides)
                 {
@@ -107,8 +78,13 @@ namespace Spatium.Gameplay.Map
                     patch.Apoapsis = _orbits.PositionAtTrueAnomaly(source.Elements, System.Math.PI);
                     patch.PeriapsisAltitude = _orbits.PeriapsisRadius(source.Elements) - body.Radius;
                     patch.ApoapsisAltitude = _orbits.ApoapsisRadius(source.Elements) - body.Radius;
-                    patch.TimeToPeriapsis = _orbits.TimeToPeriapsis(vehicle.State, mu);
-                    patch.TimeToApoapsis = _orbits.TimeToApoapsis(vehicle.State, mu);
+                    patch.PeriapsisTime = Time + _orbits.TimeToPeriapsis(vehicle.State, mu);
+                    patch.ApoapsisTime = Time + _orbits.TimeToApoapsis(vehicle.State, mu);
+                    patch.Period = _orbits.Period(source.Elements, mu);
+                }
+                else
+                {
+                    patch.Period = double.NaN;
                 }
             }
 
