@@ -15,6 +15,7 @@ MonoBehaviour:
   _id: fairing_3m7
   _displayName: Payload fairing
   _category: structure
+  _description: 
   _dryMass: 1900
   _radius: 1.850000023841858
   _length: 9
@@ -27,7 +28,7 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.700000047683716
+    size: 3.7
   - id: stack_top
     x: 0
     y: 0
@@ -35,9 +36,9 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: 1
-    size: 3.700000047683716
+    size: 3.7
   _modules:
-  - rid: 7227328993463369734
+  - rid: 7227328993857896459
   _designCompression: 850000
   _aero:
     shape: ogive-nose
@@ -49,7 +50,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328993463369734
+    - rid: 7227328993857896459
       type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         ejectionImpulse: 3000

@@ -114,6 +114,20 @@ namespace Spatium.Core.Aerodynamics
         public static readonly AeroCoefficients HeatShield = new AeroCoefficients(new AeroEnd(BluntFace, BluntNoseLength, ConeCentreOfPressure),
             new AeroEnd(HeatShieldFace, 0, ConeCentreOfPressure, HeatShieldSphereRadius), BluntBase, DefaultSkinFriction, 0, 0);
 
+        static readonly MachTable NoDrag = new MachTable(new[] { 0.0, 10.0 }, new[] { 0.0, 0.0 });
+
+        /// <summary>
+        /// A stowed appendage (a folded landing leg, solar wing or antenna dish, packed against its host or inside a shroud for
+        /// the ascent): aerodynamically part of its host — no drag or normal force of its own, and it neither shadows nor
+        /// encloses another part (<see cref="IsStowed"/>, read by <c>StackShadowing</c>). Its art is authored deployed, so its
+        /// bounding cylinder (a wing's 6.7 m reach) says nothing about the stowed envelope; the deployed drag joins with the
+        /// deploy module that knows which state the part is in.
+        /// </summary>
+        public static readonly AeroCoefficients Stowed = new AeroCoefficients(new AeroEnd(NoDrag), new AeroEnd(NoDrag), NoDrag, 0, 0, 0);
+
+        /// <summary>True for <see cref="Stowed"/>: the part takes no part in the stack's shadowing.</summary>
+        public bool IsStowed => ReferenceEquals(this, Stowed);
+
         public AeroCoefficients(AeroEnd top, AeroEnd bottom, MachTable baseDrag, double skinFriction, double normalForce,
             double normalForceSlope = SlenderBodyNormalForceSlope)
         {

@@ -17,8 +17,14 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
     public sealed class AssemblyRig
     {
         public AssemblyRig()
+            : this(AssemblyTestParts.Catalog())
         {
-            Catalog = new PlaceholderPartCatalog(AssemblyTestParts.Catalog());
+        }
+
+        /// <summary>The rig over <paramref name="parts"/> (e.g. the LV-9 hand copy's catalogue).</summary>
+        public AssemblyRig(PartCatalog parts)
+        {
+            Catalog = new PlaceholderPartCatalog(parts);
             Settings = AssemblySettings.Default;
             Cases = ReferenceLoadCases.Default;
             Kinds = NodeKindTable.Default;

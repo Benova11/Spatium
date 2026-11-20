@@ -15,6 +15,7 @@ MonoBehaviour:
   _id: engine_booster
   _displayName: Booster engine
   _category: engine
+  _description: 
   _dryMass: 470
   _radius: 0.6528000235557556
   _length: 2.8227999210357666
@@ -27,9 +28,9 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: 1
-    size: 1.3056000471115112
+    size: 1.25
   _modules:
-  - rid: 7227328993463369737
+  - rid: 7227328993857896473
   _designCompression: 0
   _aero:
     shape: cylinder
@@ -41,7 +42,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328993463369737
+    - rid: 7227328993857896473
       type: {class: EngineModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         vacuumThrust: 850000

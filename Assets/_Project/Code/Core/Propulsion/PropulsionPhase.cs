@@ -126,6 +126,15 @@ namespace Spatium.Core.Propulsion
             forces.Force += vehicle.Attitude.Rotate(force);
             forces.Torque += torque;
             forces.MassExpelled += expelled;
+
+            if (expelled > 0)
+            {
+                // Draining moves the centre of mass through the vehicle (internal mass flow, no external impulse): the state's
+                // point follows it, so the structure stays where it is instead of slipping under a fixed point — on a 26 t/s
+                // first stage that slip is a millimetre a step (enough to put a lifting vehicle back on the pad) and tens of
+                // metres over the burn.
+                vehicle.Position += vehicle.Attitude.Rotate(_mass.Get(vehicle).CentreOfMass - centreOfMass);
+            }
         }
 
         /// <summary>

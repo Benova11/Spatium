@@ -1,0 +1,846 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d694c3788f46d48e98ec1436d619022f, type: 3}
+  m_Name: LV9
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.VehicleBlueprintAsset
+  _vehicleName: LV-9
+  _parts:
+  - instanceId: 1
+    part: {fileID: 11400000, guid: 4bf0fbeb6d3f94ec18dcedefcb551da6, type: 2}
+    parentInstanceId: -1
+    attachNode: 
+    parentAttachNode: 
+    x: 0
+    y: 0
+    z: 0
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 2
+    part: {fileID: 11400000, guid: 81e90c4abe608414eb3f68b5821510f1, type: 2}
+    parentInstanceId: 1
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -1.3693500440567732
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 3
+    part: {fileID: 11400000, guid: 024b6d14d03a741288640c39fe6048ea, type: 2}
+    parentInstanceId: 2
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -2.960000094026327
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 4
+    part: {fileID: 11400000, guid: ef4d5d6b6ae5348809fa2e238d43caca, type: 2}
+    parentInstanceId: 3
+    attachNode: stack_top
+    parentAttachNode: engine_0
+    x: 0
+    y: 0
+    z: -4.6979501536116
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 20
+    part: {fileID: 11400000, guid: 2f64450833a5649959c8bafb8a90121e, type: 2}
+    parentInstanceId: 3
+    attachNode: attach
+    parentAttachNode: radial_0
+    x: 1.850000023841858
+    y: 0
+    z: -3.210000094026327
+    flipDegrees: 0
+    spinDegrees: -360
+  - instanceId: 21
+    part: {fileID: 11400000, guid: 2f64450833a5649959c8bafb8a90121e, type: 2}
+    parentInstanceId: 3
+    attachNode: attach
+    parentAttachNode: radial_1
+    x: -1.850000023841858
+    y: 0
+    z: -3.210000094026327
+    flipDegrees: 0
+    spinDegrees: -180
+  - instanceId: 22
+    part: {fileID: 11400000, guid: 43f9236a5654948edb69ad9e2638c0e6, type: 2}
+    parentInstanceId: 3
+    attachNode: attach
+    parentAttachNode: radial_2
+    x: 0
+    y: -1.850000023841858
+    z: -2.710000094026327
+    flipDegrees: 0
+    spinDegrees: -90
+  - instanceId: 23
+    part: {fileID: 11400000, guid: 807e7ad68b754411782de2f17d02216b, type: 2}
+    parentInstanceId: 3
+    attachNode: attach
+    parentAttachNode: radial_3
+    x: 1.308150053024292
+    y: 1.308150053024292
+    z: -2.5600002370774746
+    flipDegrees: 0
+    spinDegrees: -315
+  - instanceId: 24
+    part: {fileID: 11400000, guid: 807e7ad68b754411782de2f17d02216b, type: 2}
+    parentInstanceId: 3
+    attachNode: attach
+    parentAttachNode: radial_4
+    x: -1.308150053024292
+    y: 1.308150053024292
+    z: -2.5600002370774746
+    flipDegrees: 0
+    spinDegrees: -225
+  - instanceId: 25
+    part: {fileID: 11400000, guid: 807e7ad68b754411782de2f17d02216b, type: 2}
+    parentInstanceId: 3
+    attachNode: attach
+    parentAttachNode: radial_5
+    x: -1.308150053024292
+    y: -1.308150053024292
+    z: -2.5600002370774746
+    flipDegrees: 0
+    spinDegrees: -135
+  - instanceId: 26
+    part: {fileID: 11400000, guid: 807e7ad68b754411782de2f17d02216b, type: 2}
+    parentInstanceId: 3
+    attachNode: attach
+    parentAttachNode: radial_6
+    x: 1.308150053024292
+    y: -1.308150053024292
+    z: -2.5600002370774746
+    flipDegrees: 0
+    spinDegrees: -45
+  - instanceId: 5
+    part: {fileID: 11400000, guid: 561e3e59f76bc4dc693657476b70ff49, type: 2}
+    parentInstanceId: 3
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -7.110000189393759
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 6
+    part: {fileID: 11400000, guid: ef4d5d6b6ae5348809fa2e238d43caca, type: 2}
+    parentInstanceId: 5
+    attachNode: stack_top
+    parentAttachNode: engine_0
+    x: 0
+    y: 0
+    z: -9.547950237058103
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 30
+    part: {fileID: 11400000, guid: f9bfaf65ef9ea411da5395f22914d08b, type: 2}
+    parentInstanceId: 5
+    attachNode: attach
+    parentAttachNode: radial_0
+    x: 1.6072700023651123
+    y: 1.6072700023651123
+    z: -9.828150380402803
+    flipDegrees: 0
+    spinDegrees: -315
+  - instanceId: 31
+    part: {fileID: 11400000, guid: f9bfaf65ef9ea411da5395f22914d08b, type: 2}
+    parentInstanceId: 5
+    attachNode: attach
+    parentAttachNode: radial_1
+    x: -1.6072700023651123
+    y: 1.6072700023651123
+    z: -9.828150380402803
+    flipDegrees: 0
+    spinDegrees: -225
+  - instanceId: 32
+    part: {fileID: 11400000, guid: f9bfaf65ef9ea411da5395f22914d08b, type: 2}
+    parentInstanceId: 5
+    attachNode: attach
+    parentAttachNode: radial_2
+    x: -1.6072700023651123
+    y: -1.6072700023651123
+    z: -9.828150380402803
+    flipDegrees: 0
+    spinDegrees: -135
+  - instanceId: 33
+    part: {fileID: 11400000, guid: f9bfaf65ef9ea411da5395f22914d08b, type: 2}
+    parentInstanceId: 5
+    attachNode: attach
+    parentAttachNode: radial_3
+    x: 1.6072700023651123
+    y: -1.6072700023651123
+    z: -9.828150380402803
+    flipDegrees: 0
+    spinDegrees: -45
+  - instanceId: 7
+    part: {fileID: 11400000, guid: d37a6f77e06894718abb2d9f6635a3ef, type: 2}
+    parentInstanceId: 5
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -10.060000237077475
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 12
+    part: {fileID: 11400000, guid: 13d9bc1a6b028446aa5548f1d4b5d152, type: 2}
+    parentInstanceId: 7
+    attachNode: stack_bottom
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -5.810000237077475
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 8
+    part: {fileID: 11400000, guid: ab8a017a8861948a3a59ae580861f6d8, type: 2}
+    parentInstanceId: 7
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -18.560000237077475
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 9
+    part: {fileID: 11400000, guid: 22e16c83d1e9548c4a2cafb2bb60d488, type: 2}
+    parentInstanceId: 8
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -29.860000248998404
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 10
+    part: {fileID: 11400000, guid: 20bbca6479cd74918bdca28c1bdd1695, type: 2}
+    parentInstanceId: 9
+    attachNode: stack_top
+    parentAttachNode: engine_0
+    x: 0
+    y: 0
+    z: -35.24700016528368
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 11
+    part: {fileID: 11400000, guid: bc5b8dcfdfc954d6e825351859f5fd02, type: 2}
+    parentInstanceId: 9
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -36.060000237077475
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 40
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 11
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -43.560000237077475
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 41
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 40
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -51.560000237077475
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 42
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 41
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -59.560000237077475
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 13
+    part: {fileID: 11400000, guid: eb33771b9eb3043e5bc8826353494ce9, type: 2}
+    parentInstanceId: 42
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -65.81000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 50
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 13
+    attachNode: stack_top
+    parentAttachNode: engine_0
+    x: 0.671750009059906
+    y: 0.671750009059906
+    z: -67.20355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 51
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 13
+    attachNode: stack_top
+    parentAttachNode: engine_1
+    x: -0.671750009059906
+    y: 0.671750009059906
+    z: -67.20355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 52
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 13
+    attachNode: stack_top
+    parentAttachNode: engine_2
+    x: -0.671750009059906
+    y: -0.671750009059906
+    z: -67.20355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 53
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 13
+    attachNode: stack_top
+    parentAttachNode: engine_3
+    x: 0.671750009059906
+    y: -0.671750009059906
+    z: -67.20355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 54
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 13
+    attachNode: stack_top
+    parentAttachNode: engine_4
+    x: 2.4631099700927734
+    y: 0.6599900126457214
+    z: -67.20355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 55
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 13
+    attachNode: stack_top
+    parentAttachNode: engine_8
+    x: -1.8031200170516968
+    y: 1.8031200170516968
+    z: -67.20355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 56
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 13
+    attachNode: stack_top
+    parentAttachNode: engine_12
+    x: -0.6599900126457214
+    y: -2.4631099700927734
+    z: -67.20355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 14
+    part: {fileID: 11400000, guid: ce95c253a49b84fa586991a1a3a092b0, type: 2}
+    parentInstanceId: 13
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -71.56000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 60
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 14
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -79.06000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 61
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 60
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -87.06000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 62
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 61
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -95.06000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 63
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 62
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -103.06000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 64
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 63
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -111.06000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 65
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 64
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -119.06000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 66
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 65
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -127.06000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 67
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 66
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -135.06000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 68
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 67
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -143.06000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 69
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 68
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -151.06000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 70
+    part: {fileID: 11400000, guid: 70b53de8b4c2b4bcf8558aef530d0a5c, type: 2}
+    parentInstanceId: 69
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -159.06000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 15
+    part: {fileID: 11400000, guid: 566d95ef6941a47f4b17148c00645a2d, type: 2}
+    parentInstanceId: 70
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -165.31000023707747
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 100
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_0
+    x: 0.671750009059906
+    y: 0.671750009059906
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 101
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_1
+    x: -0.671750009059906
+    y: 0.671750009059906
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 102
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_2
+    x: -0.671750009059906
+    y: -0.671750009059906
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 103
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_3
+    x: 0.671750009059906
+    y: -0.671750009059906
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 104
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_4
+    x: 2.4631099700927734
+    y: 0.6599900126457214
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 105
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_5
+    x: 1.8031200170516968
+    y: 1.8031200170516968
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 106
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_6
+    x: 0.6599900126457214
+    y: 2.4631099700927734
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 107
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_7
+    x: -0.6599900126457214
+    y: 2.4631099700927734
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 108
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_8
+    x: -1.8031200170516968
+    y: 1.8031200170516968
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 109
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_9
+    x: -2.4631099700927734
+    y: 0.6599900126457214
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 110
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_10
+    x: -2.4631099700927734
+    y: -0.6599900126457214
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 111
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_11
+    x: -1.8031200170516968
+    y: -1.8031200170516968
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 112
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_12
+    x: -0.6599900126457214
+    y: -2.4631099700927734
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 113
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_13
+    x: 0.6599900126457214
+    y: -2.4631099700927734
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 114
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_14
+    x: 1.8031200170516968
+    y: -1.8031200170516968
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 115
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_15
+    x: 2.4631099700927734
+    y: -0.6599900126457214
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 116
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_16
+    x: 3.8399999141693115
+    y: 0
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 117
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_17
+    x: 3.608419895172119
+    y: 1.3133599758148193
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 118
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_18
+    x: 2.941610097885132
+    y: 2.4683001041412354
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 119
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_19
+    x: 1.9199999570846558
+    y: 3.325540065765381
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 120
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_20
+    x: 0.6668099761009216
+    y: 3.7816600799560547
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 121
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_21
+    x: -0.6668099761009216
+    y: 3.7816600799560547
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 122
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_22
+    x: -1.9199999570846558
+    y: 3.325540065765381
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 123
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_23
+    x: -2.941610097885132
+    y: 2.4683001041412354
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 124
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_24
+    x: -3.608419895172119
+    y: 1.3133599758148193
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 125
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_25
+    x: -3.8399999141693115
+    y: 0
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 126
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_26
+    x: -3.608419895172119
+    y: -1.3133599758148193
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 127
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_27
+    x: -2.941610097885132
+    y: -2.4683001041412354
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 128
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_28
+    x: -1.9199999570846558
+    y: -3.325540065765381
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 129
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_29
+    x: -0.6668099761009216
+    y: -3.7816600799560547
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 130
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_30
+    x: 0.6668099761009216
+    y: -3.7816600799560547
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 131
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_31
+    x: 1.9199999570846558
+    y: -3.325540065765381
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 132
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_32
+    x: 2.941610097885132
+    y: -2.4683001041412354
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 133
+    part: {fileID: 11400000, guid: 0d76bb97ee0d349e8965376c8d7cfbeb, type: 2}
+    parentInstanceId: 15
+    attachNode: stack_top
+    parentAttachNode: engine_33
+    x: 3.608419895172119
+    y: -1.3133599758148193
+    z: -166.70355009380728
+    flipDegrees: 0
+    spinDegrees: 0
+  _stages:
+  - partInstanceIds: 6400000065000000660000006700000068000000690000006a0000006b0000006c0000006d0000006e0000006f000000700000007100000072000000730000007400000075000000760000007700000078000000790000007a0000007b0000007c0000007d0000007e0000007f000000800000008100000082000000830000008400000085000000i
+  - partInstanceIds: 0f000000i
+  - partInstanceIds: 0e000000i
+  - partInstanceIds: 32000000330000003400000035000000360000003700000038000000i
+  - partInstanceIds: 0c000000i
+  - partInstanceIds: 0b000000i
+  - partInstanceIds: 0a000000i
+  - partInstanceIds: 07000000i
+  - partInstanceIds: 06000000i
+  - partInstanceIds: 05000000i
+  - partInstanceIds: 04000000i
+  - partInstanceIds: 02000000i
+  _ascentProgram:
+    pitchOverSpeed: 30
+    pitchKickDegrees: 5
+    maxAccelerationG: 4
+    maxDynamicPressure: 35000
+    handoverDynamicPressure: 1000
+    handoverAltitude: 100000

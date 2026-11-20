@@ -56,7 +56,8 @@ namespace Spatium.Gameplay.Vehicles
                 for (int i = 0; i < _library.Vehicles.Count; i++)
                 {
                     StockVehicleLibraryAsset.Entry entry = _library.Vehicles[i];
-                    _vehicles.Add(new StockVehicle(entry.id, entry.displayName, VehicleDefinitionMapper.ToBlueprint(entry.blueprint)));
+                    _vehicles.Add(new StockVehicle(entry.id, entry.displayName, VehicleDefinitionMapper.ToBlueprint(entry.blueprint),
+                        VehicleDefinitionMapper.ToAscentProgram(entry.blueprint.AscentProgram)));
                 }
             }
 

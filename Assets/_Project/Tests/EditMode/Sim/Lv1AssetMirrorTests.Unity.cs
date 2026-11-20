@@ -90,7 +90,7 @@ namespace Spatium.Tests.EditMode.Sim
         }
 
         /// <summary>Joint limits from the same design compression on the measured size (float-rounded in the asset: 1e-4 %).</summary>
-        static void AssertLimits(string part, StructuralLimits expected, StructuralLimits actual)
+        internal static void AssertLimits(string part, StructuralLimits expected, StructuralLimits actual)
         {
             Assert.That(actual.MaxCompression, Is.EqualTo(expected.MaxCompression).Within(1e-4).Percent, part + " compression limit");
             Assert.That(actual.MaxTension, Is.EqualTo(expected.MaxTension).Within(1e-4).Percent, part + " tension limit");
@@ -100,7 +100,7 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(actual.PressurePreload, Is.EqualTo(expected.PressurePreload).Within(1e-4).Percent, part + " pressure preload");
         }
 
-        static void AssertModule(string part, IPartModuleDefinition expected, IPartModuleDefinition actual)
+        internal static void AssertModule(string part, IPartModuleDefinition expected, IPartModuleDefinition actual)
         {
             if (expected is TankModuleDefinition tank)
             {
@@ -129,7 +129,7 @@ namespace Spatium.Tests.EditMode.Sim
             }
         }
 
-        static TestSimulation FreeSpace(PartCatalog parts) =>
+        internal static TestSimulation FreeSpace(PartCatalog parts) =>
             new TestSimulation(new PointMassGravity(0), new VacuumAtmosphere(), new VacuumAmbient(), new NoTerrain(), parts);
     }
 }

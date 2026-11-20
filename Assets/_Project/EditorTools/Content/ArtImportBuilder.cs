@@ -15,8 +15,10 @@ namespace Spatium.EditorTools.Content
     /// <summary>
     /// Stage 4 of the art pipeline: turns each gate-passed part folder (<c>Art/Parts/&lt;id&gt;/</c>: FBX, baked
     /// textures and the <c>.part.json</c> sidecar written by <c>tools/blender</c>) into HDRP materials, an
-    /// addressable prefab with its exhaust plumes wired, and updates the part asset's measured size. Facilities become
-    /// addressable prefabs listed, with the mount's vehicle-plane height, in the <see cref="LaunchFacilityAsset"/>; the
+    /// addressable prefab with its exhaust plumes wired, and updates the part asset's measured size and nodes (each node's
+    /// diameter as the sidecar states it; the bounding diameter where it states none). Facilities become addressable prefabs,
+    /// grouped into pad sets by their id's prefix (<c>pad_*</c>, <c>pad9_*</c>): one <see cref="LaunchFacilityAsset"/> per set
+    /// with its mount's vehicle-plane height and diameter, all listed in the <see cref="LaunchFacilityLibraryAsset"/>; the
     /// exhaust trail becomes an addressable prefab named in the <see cref="VehicleEffectsAsset"/>.
     /// Regenerates everything on each run: prefabs and materials are generated artefacts.
     /// </summary>
@@ -24,13 +26,15 @@ namespace Spatium.EditorTools.Content
     {
         const string PartsRoot = "Assets/_Project/Art/Parts";
         const string FacilitiesRoot = "Assets/_Project/Art/Facilities";
-        const string DefaultPadSetPrefix = "pad_";
         const string PrefabRoot = "Assets/_Project/Prefabs";
         const string FxRoot = "Assets/_Project/Art/FX";
         const string Data = "Assets/_Project/ScriptableObjects/";
 
-        /// <summary>The launch pad's pieces and vehicle-plane height, written from the facilities' sidecars.</summary>
-        public const string LaunchFacilityPath = Data + "Sites/LaunchFacility.asset";
+        /// <summary>Every pad set's facility asset, written from the facilities' sidecars (one per set).</summary>
+        public const string LaunchFacilitiesPath = Data + "Sites/LaunchFacilities.asset";
+
+        /// <summary>Where a pad set's facility asset is written.</summary>
+        static string FacilityPath(string set) => $"{Data}Sites/LaunchFacility_{set}.asset";
 
         /// <summary>The shared vehicle effects' addresses.</summary>
         public const string VehicleEffectsPath = Data + "Vehicles/VehicleEffects.asset";
@@ -77,6 +81,7 @@ namespace Spatium.EditorTools.Content
             public string name;
             public float[] position;
             public float[] direction;
+            public float diameter;
         }
 
         [Serializable]
@@ -94,7 +99,7 @@ namespace Spatium.EditorTools.Content
             int count = 0;
             count += ImportFolder(PartsRoot, "Parts", library);
             count += ImportFolder(FacilitiesRoot, "Facilities", null);
-            WriteLaunchFacility();
+            WriteLaunchFacilities();
             BuildExhaustTrail();
             AssetDatabase.SaveAssets();
             Debug.Log($"[ArtImportBuilder] Imported {count} art asset(s).");
@@ -135,62 +140,68 @@ namespace Spatium.EditorTools.Content
         }
 
         /// <summary>
-        /// The launch facility asset: every facility piece's address (they share the pad frame) and the height of the mount's
-        /// <c>node_vehicle</c> — the one home of that number at runtime.
+        /// One launch facility asset per pad set — the facility pieces whose ids share the prefix before the first '_' (the
+        /// 3.7 m set <c>pad_*</c>, the 9 m set <c>pad9_*</c>; a set's pieces share its pad frame) — with the height and
+        /// diameter of the set's mount <c>node_vehicle</c> (the one home of those numbers at runtime), and the library that
+        /// lists them. A set without a mount node is not offered.
         /// </summary>
-        static void WriteLaunchFacility()
+        static void WriteLaunchFacilities()
         {
             if (!AssetDatabase.IsValidFolder(FacilitiesRoot))
             {
                 return;
             }
 
-            var addresses = new List<string>();
-            double vehiclePlane = 0;
-            bool found = false;
+            var addresses = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
+            var planes = new Dictionary<string, Marker>(StringComparer.Ordinal);
             foreach (string folder in AssetDatabase.GetSubFolders(FacilitiesRoot))
             {
                 string id = Path.GetFileName(folder);
                 string sidecarPath = $"{folder}/{id}.part.json";
-                if (!File.Exists(sidecarPath) || !File.Exists($"{folder}/{id}.fbx"))
+                int split = id.IndexOf('_');
+                if (!File.Exists(sidecarPath) || !File.Exists($"{folder}/{id}.fbx") || split <= 0)
                 {
                     continue;
                 }
 
-                // One facility asset = one pad set. The 9 m pad set (pad9_*) gets its own facility asset when a vehicle
-                // chooses its pad (Sprint 3 T5); until then only the 3.7 m pad set stands on the site.
-                if (!id.StartsWith(DefaultPadSetPrefix, System.StringComparison.Ordinal))
+                string set = id.Substring(0, split);
+                if (!addresses.TryGetValue(set, out List<string> pieces))
                 {
-                    continue;
+                    pieces = new List<string>();
+                    addresses.Add(set, pieces);
                 }
 
-                addresses.Add($"Facilities/{id}");
+                pieces.Add($"Facilities/{id}");
                 Sidecar sidecar = JsonUtility.FromJson<Sidecar>(File.ReadAllText(sidecarPath));
-                if (sidecar.nodes == null)
-                {
-                    continue;
-                }
-
-                foreach (Marker node in sidecar.nodes)
+                foreach (Marker node in sidecar.nodes ?? new List<Marker>())
                 {
                     if (node.name == VehicleNode)
                     {
-                        // Blender part space z is the pad frame's up.
-                        vehiclePlane = System.Math.Round(node.position[2], 4); // the sidecar stores floats
-                        found = true;
+                        planes[set] = node;
                     }
                 }
             }
 
-            if (!found)
+            var facilities = new List<LaunchFacilityAsset>();
+            foreach (KeyValuePair<string, List<string>> set in addresses)
             {
-                Debug.LogWarning($"[ArtImportBuilder] No facility sidecar has a '{VehicleNode}': the pad's vehicle plane is taken as 0.");
+                if (!planes.TryGetValue(set.Key, out Marker node))
+                {
+                    Debug.LogWarning($"[ArtImportBuilder] Pad set '{set.Key}' has no '{VehicleNode}' on a mount: it is not offered as a launch facility.");
+                    continue;
+                }
+
+                set.Value.Sort(StringComparer.Ordinal);
+                var asset = ContentUtil.LoadOrCreate<LaunchFacilityAsset>(FacilityPath(set.Key), out _);
+                // Blender part space z is the pad frame's up; the sidecar stores floats.
+                asset.EditorAuthor(set.Key, set.Value, System.Math.Round(node.position[2], 4), System.Math.Round(node.diameter, 4));
+                EditorUtility.SetDirty(asset);
+                facilities.Add(asset);
             }
 
-            addresses.Sort(StringComparer.Ordinal);
-            var asset = ContentUtil.LoadOrCreate<LaunchFacilityAsset>(LaunchFacilityPath, out _);
-            asset.EditorAuthor(addresses, vehiclePlane);
-            EditorUtility.SetDirty(asset);
+            var library = ContentUtil.LoadOrCreate<LaunchFacilityLibraryAsset>(LaunchFacilitiesPath, out _);
+            library.EditorAuthor(facilities);
+            EditorUtility.SetDirty(library);
         }
 
         static GameObject BuildPrefab(string folder, string group, Sidecar sidecar, PartLibraryAsset library)
@@ -626,7 +637,7 @@ namespace Spatium.EditorTools.Content
                             id = node.name.StartsWith("node_", StringComparison.Ordinal) ? node.name.Substring(5) : node.name,
                             x = node.position[0], y = node.position[1], z = node.position[2] - centre,
                             directionX = node.direction[0], directionY = node.direction[1], directionZ = node.direction[2],
-                            size = 2.0 * cylinder.radius,
+                            size = node.diameter > 0 ? System.Math.Round(node.diameter, 4) : 2.0 * cylinder.radius,
                         });
                     }
 

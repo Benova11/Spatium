@@ -3,6 +3,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Spatium.Core.Assembly;
 using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Flow;
 using Spatium.Gameplay.Session;
 using Spatium.Services.Diagnostics;
@@ -23,15 +24,18 @@ namespace Spatium.Gameplay.Assembly
         readonly IGameFlowService _flow;
         readonly IDesignWorkspace _workspace;
         readonly ILogService _log;
+        readonly IDesignAnalysis _analysis;
         bool _leaving;
 
-        public AssemblySessionCommands(IAssemblyInput input, IAssemblyModel model, IGameFlowService flow, IDesignWorkspace workspace, ILogService log)
+        public AssemblySessionCommands(IAssemblyInput input, IAssemblyModel model, IGameFlowService flow, IDesignWorkspace workspace, ILogService log,
+            IDesignAnalysis analysis)
         {
             _input = input;
             _model = model;
             _flow = flow;
             _workspace = workspace;
             _log = log;
+            _analysis = analysis;
         }
 
         public void Present(float frameSeconds)
@@ -54,8 +58,11 @@ namespace Spatium.Gameplay.Assembly
             _workspace.Remember(design);
             _leaving = true;
             _log.Info(nameof(AssemblySessionCommands), $"Launching '{design.Name}' ({design.ConnectedPartCount} parts).");
+            // A design flies the default program with its kick derived from the lift-off thrust-to-weight the hall shows.
+            double liftOffTwr = _analysis.Analyse(design, MissionTargetDefinition.None).Performance.LiftOffTwr;
             // The immutable design value is the "as launched" snapshot: Revert to assembly reopens exactly it.
-            Move(_flow.EnterSandboxAsync(new SessionRequest(blueprint, AssemblyRequest.Open(design), string.Empty), CancellationToken.None)).Forget();
+            Move(_flow.EnterSandboxAsync(new SessionRequest(blueprint, VehicleAscentProgram.Derived(liftOffTwr), AssemblyRequest.Open(design), string.Empty),
+                CancellationToken.None)).Forget();
             return true;
         }
 

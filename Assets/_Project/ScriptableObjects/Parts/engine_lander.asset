@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac8aa8089e47046abab5a97470ae0bbb, type: 3}
+  m_Name: engine_lander
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartAsset
+  _id: engine_lander
+  _displayName: Lander engine
+  _category: engine
+  _description: "Throttleable methalox engine for landing and lunar ascent: 150 kN in vacuum, Isp 355 s, throttle 20\u2013100 %, gimbal \xB16\xB0, ten ignitions. Flies on both the descent and the return stage."
+  _dryMass: 280
+  _radius: 0.5659999847412109
+  _length: 1.9241000413894653
+  _centreOfMassZ: 0
+  _attachNodes:
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 0.9379499880596995
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 1.25
+  _modules:
+  - rid: 7227328993857896461
+  _designCompression: 0
+  _aero:
+    shape: cylinder
+    skinFriction: -1
+    normalForce: -1
+    narrowDiameter: 0
+  _visualAddress: Parts/engine_lander
+  _visualCentreAbovePivot: -0.9379499880596995
+  references:
+    version: 2
+    RefIds:
+    - rid: 7227328993857896461
+      type: {class: EngineModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        vacuumThrust: 150000
+        vacuumIsp: 355
+        seaLevelIsp: 240
+        minThrottle: 0.2
+        propellants:
+        - resource: lox
+          massFraction: 0.782608695652174
+        - resource: ch4
+          massFraction: 0.2173913043478261
+        gimbalRangeDegrees: 6
+        restarts: 9
+        spoolTime: 1

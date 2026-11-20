@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Spatium.Core.Math;
 using Spatium.Core.Structure;
 using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Flight;
 
 namespace Spatium.Gameplay.Vehicles.Data
 {
@@ -40,6 +41,13 @@ namespace Spatium.Gameplay.Vehicles.Data
 
             return new VehicleBlueprint(asset.VehicleName, parts, stages);
         }
+
+        /// <summary>A stock vehicle's ascent program data in SI (degrees → rad, g → m/s²).</summary>
+        public static VehicleAscentProgram ToAscentProgram(AscentProgramData data) =>
+            data == null
+                ? VehicleAscentProgram.Defaults
+                : VehicleAscentProgram.Tuned(data.pitchOverSpeed, data.pitchKickDegrees * MathD.DegreesToRadians,
+                    data.maxAccelerationG * PhysicalConstants.StandardGravity, data.maxDynamicPressure, data.handoverDynamicPressure, data.handoverAltitude);
 
         static PartDefinition ToDefinition(PartAsset asset)
         {

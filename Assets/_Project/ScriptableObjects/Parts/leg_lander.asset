@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac8aa8089e47046abab5a97470ae0bbb, type: 3}
+  m_Name: leg_lander
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartAsset
+  _id: leg_lander
+  _displayName: Landing leg
+  _category: gear
+  _description: 'Deployable landing leg with a 0.7 m shock-absorbing stroke and a 0.9 m footpad; four give an 11 m footprint. Folded against the descent stage for launch. (Deployment and contact: later milestone.)'
+  _dryMass: 110
+  _radius: 3.677000045776367
+  _length: 4.676300048828125
+  _centreOfMassZ: 0
+  _attachNodes:
+  - id: attach
+    x: 0
+    y: 0
+    z: 2.1981500908732414
+    directionX: -1
+    directionY: 0
+    directionZ: 0
+    size: 0.5
+  _modules: []
+  _designCompression: 0
+  _aero:
+    shape: stowed
+    skinFriction: -1
+    normalForce: -1
+    narrowDiameter: 0
+  _visualAddress: Parts/leg_lander
+  _visualCentreAbovePivot: -2.1981500908732414
+  references:
+    version: 2
+    RefIds: []

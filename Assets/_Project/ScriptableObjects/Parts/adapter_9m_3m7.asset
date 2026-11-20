@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac8aa8089e47046abab5a97470ae0bbb, type: 3}
+  m_Name: adapter_9m_3m7
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartAsset
+  _id: adapter_9m_3m7
+  _displayName: Adapter 9 m to 3.7 m
+  _category: decoupler
+  _description: Conical 7 m adapter from the 9.0 m second stage to the 3.7 m third stage, enclosing the third stage's vacuum engine. Separates at its narrow end and stays with the second stage.
+  _dryMass: 5000
+  _radius: 4.5
+  _length: 7
+  _centreOfMassZ: 0
+  _attachNodes:
+  - id: stack_bottom
+    x: 0
+    y: 0
+    z: -3.5
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 9
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 3.5
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 3.7
+  _modules:
+  - rid: 7227328993857896465
+  _designCompression: 14827654.799999999
+  _aero:
+    shape: conical-transition
+    skinFriction: -1
+    normalForce: -1
+    narrowDiameter: 3.7
+  _visualAddress: Parts/adapter_9m_3m7
+  _visualCentreAbovePivot: 3.5
+  references:
+    version: 2
+    RefIds:
+    - rid: 7227328993857896465
+      type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        ejectionImpulse: 150000
+        staysWithParent: 0

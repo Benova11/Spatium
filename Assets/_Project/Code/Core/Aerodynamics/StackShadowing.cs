@@ -7,7 +7,8 @@ namespace Spatium.Core.Aerodynamics
     /// <summary>
     /// The reference <see cref="IStackShadowing"/>. Each part is its bounding cylinder, taken along the vehicle axis
     /// (stated simplification: parts are stacked axially; a part turned off the axis is treated by its Z extent and its
-    /// radius). In the vehicle-frame XY plane a part is a disc (centre = its placement's XY, radius = its radius).
+    /// radius). In the vehicle-frame XY plane a part is a disc (centre = its placement's XY, radius = its radius; none for a
+    /// stowed appendage, <see cref="AeroCoefficients.IsStowed"/>).
     /// <list type="bullet">
     /// <item><b>End faces.</b> A part's upper (+Z) face is shadowed by every other part that reaches further up (its top
     /// above this face), by the overlap of the two discs; the lower face likewise by parts reaching further down. A
@@ -52,7 +53,8 @@ namespace Spatium.Core.Aerodynamics
                 double half = axialZ * 0.5 * definition.Length + System.Math.Sqrt(System.Math.Max(0, 1 - axialZ * axialZ)) * definition.Radius;
                 _x[i] = part.Position.X;
                 _y[i] = part.Position.Y;
-                _radius[i] = definition.Radius;
+                // A stowed appendage is part of its host for the air: no disc of its own, so it shades and encloses nothing.
+                _radius[i] = definition.Aero.IsStowed ? 0 : definition.Radius;
                 _bottom[i] = part.Position.Z - half;
                 _top[i] = part.Position.Z + half;
             }

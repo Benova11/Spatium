@@ -5,6 +5,7 @@ using Spatium.Core.Bodies;
 using Spatium.Core.Contact;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Flow;
 using Spatium.Gameplay.Session;
 
@@ -65,7 +66,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Session
             var designed = new VehicleBlueprint("Edited LV-1", Array.Empty<PartPlacement>(), Array.Empty<BlueprintStage>());
             var request = new Request
             {
-                CurrentSession = new SessionRequest(designed, AssemblyRequest.NewDesign("unused"), string.Empty),
+                CurrentSession = new SessionRequest(designed, VehicleAscentProgram.Defaults, AssemblyRequest.NewDesign("unused"), string.Empty),
             };
             var factory = new RecordingFactory();
             var pad = new RecordingPad();

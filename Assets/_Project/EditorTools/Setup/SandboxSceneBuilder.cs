@@ -72,7 +72,7 @@ namespace Spatium.EditorTools.Setup
                 ("_scenePresentation", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Space.ScenePresentationSettings>(PresentationContentBuilder.ScenePresentationPath)),
                 ("_skySettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sky.SkySettings>(PresentationContentBuilder.SkySettingsPath)),
                 ("_graphicsQuality", AssetDatabase.LoadAssetAtPath<GraphicsQualityTier>(PresentationContentBuilder.GraphicsQualityHighPath)),
-                ("_launchFacility", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sites.LaunchFacilityAsset>(ArtImportBuilder.LaunchFacilityPath)),
+                ("_launchFacilities", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sites.LaunchFacilityLibraryAsset>(ArtImportBuilder.LaunchFacilitiesPath)),
                 ("_vehicleEffects", AssetDatabase.LoadAssetAtPath<VehicleEffectsAsset>(ArtImportBuilder.VehicleEffectsPath)),
                 ("_graphicsQualityService", quality),
                 ("_cameraRig", AssetDatabase.LoadAssetAtPath<CameraRigSettings>(VehicleContentBuilder.CameraRigPath)),

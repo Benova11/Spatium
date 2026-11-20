@@ -30,7 +30,13 @@ namespace Spatium.Gameplay.Vehicles.Data
         /// <summary>A capsule's spherical-segment heat shield on its −Z end (<see cref="AeroCoefficients.HeatShield"/>).</summary>
         public const string HeatShield = "heat-shield";
 
-        static readonly string[] ShapeIds = { Cylinder, OgiveNose, BluntNose, ConicalTransition, HeatShield };
+        /// <summary>
+        /// A deployable appendage authored deployed but stowed for flight through air (legs, solar wings, the antenna dish):
+        /// no drag of its own, no shadow (<see cref="AeroCoefficients.Stowed"/>).
+        /// </summary>
+        public const string Stowed = "stowed";
+
+        static readonly string[] ShapeIds = { Cylinder, OgiveNose, BluntNose, ConicalTransition, HeatShield, Stowed };
 
         static readonly Func<PartAeroData, double, double, AeroCoefficients>[] Builders =
         {
@@ -39,6 +45,7 @@ namespace Spatium.Gameplay.Vehicles.Data
             (data, radius, length) => AeroCoefficients.BluntNose,
             (data, radius, length) => AeroCoefficients.ConicalTransition(0.5 * data.narrowDiameter, radius, length),
             (data, radius, length) => AeroCoefficients.HeatShield,
+            (data, radius, length) => AeroCoefficients.Stowed,
         };
 
         /// <summary>Every shape id the table knows.</summary>

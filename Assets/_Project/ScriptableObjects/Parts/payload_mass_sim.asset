@@ -15,6 +15,7 @@ MonoBehaviour:
   _id: payload_mass_sim
   _displayName: Payload mass simulator
   _category: payload
+  _description: 
   _dryMass: 15500
   _radius: 1.25
   _length: 4

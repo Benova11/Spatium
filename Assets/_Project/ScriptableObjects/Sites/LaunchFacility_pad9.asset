@@ -10,10 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ac5aee13c4fab42a78de0e868753f3e8, type: 3}
-  m_Name: LaunchFacility
+  m_Name: LaunchFacility_pad9
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Sites.LaunchFacilityAsset
+  _id: pad9
   _pieceAddresses:
-  - Facilities/pad_apron
-  - Facilities/pad_mount
-  - Facilities/pad_tower
-  _vehiclePlaneHeight: 7.05
+  - Facilities/pad9_apron
+  - Facilities/pad9_mount
+  - Facilities/pad9_tower
+  _vehiclePlaneHeight: 19
+  _vehicleDiameter: 9

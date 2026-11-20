@@ -78,6 +78,17 @@ namespace Spatium.Tests.EditMode.Sim
             TargetAltitude, 35.0, 7.0 * MathD.DegreesToRadians, 1000.0, 100000.0, 0.5 * System.Math.PI, 4.0 * 9.80665,
             40000.0, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians, ReleaseThrustToWeight, BucketStart, CutoffMargin, MinTimeToGo);
 
+        /// <summary>
+        /// LV-9's program (lift-off thrust-to-weight 1.32; the shipping vehicle asset's <c>AscentProgramData</c>, built by
+        /// <c>Lv9ContentBuilder.Program</c>: change both together), the mission values as <see cref="Lv1Parameters"/>.
+        /// </summary>
+        public static AscentParameters Lv9Parameters => Lv9(30.0, 3.5, 35000.0, 1000.0, 100000.0);
+
+        /// <summary>LV-9's program with the vehicle values given (for sweeps): pitch-over m/s, kick °, q limit Pa, hand-over Pa and m.</summary>
+        public static AscentParameters Lv9(double pitchOverSpeed, double kickDegrees, double maxQ, double handoverQ, double handoverAltitude, double maxG = 4.0) =>
+            new AscentParameters(TargetAltitude, pitchOverSpeed, kickDegrees * MathD.DegreesToRadians, handoverQ, handoverAltitude, 0.5 * System.Math.PI, maxG * 9.80665,
+                maxQ, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians, ReleaseThrustToWeight, BucketStart, CutoffMargin, MinTimeToGo);
+
         public AscentParameters Program { get; }
         public TestSimulation Sim { get; }
         public VehicleState Vehicle { get; }

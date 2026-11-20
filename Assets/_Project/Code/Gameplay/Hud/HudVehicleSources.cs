@@ -13,15 +13,16 @@ namespace Spatium.Gameplay.Hud
     public sealed class HudVehicleSources
     {
         public HudVehicleSources(IVehicleModuleQuery modules, IDeltaVBudget deltaV, IHudPartQuery parts, IStructuralReadout structure,
-            FlightControlSettings flightControl)
+            IAscentProgramSource ascentProgram)
         {
             Modules = modules;
             DeltaV = deltaV;
             Parts = parts;
             Structure = structure;
-            // Built once: the settings build a new record on each read.
-            AscentProgram = flightControl.AscentProgram;
+            _ascentProgram = ascentProgram;
         }
+
+        readonly IAscentProgramSource _ascentProgram;
 
         public IVehicleModuleQuery Modules { get; }
         public IDeltaVBudget DeltaV { get; }
@@ -29,6 +30,6 @@ namespace Spatium.Gameplay.Hud
         public IStructuralReadout Structure { get; }
 
         /// <summary>The ascent program's parameters (its dynamic-pressure limit).</summary>
-        public AscentParameters AscentProgram { get; }
+        public AscentParameters AscentProgram => _ascentProgram.Program;
     }
 }
