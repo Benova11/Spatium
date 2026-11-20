@@ -91,7 +91,11 @@ namespace Spatium.Tests.EditMode.Core.Support
             var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority);
             Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, Burns, programServices, ExecSettings);
             ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings);
-            Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec });
+            DescentSettings = DescentSettings.Default;
+            Descent = new DescentProgram(UniverseReader, PlanReader,
+                new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages), programServices, DescentSettings);
+            Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec, Descent });
+            Targets = new TargetEditor(Universe, Catalog);
             Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
             Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain, Planning);
 
@@ -107,7 +111,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             var phases = new ISimulationPhase[]
             {
                 new GuidancePhase(Inputs, UniverseReader, Programs),
-                new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default), targets, new TorqueActuators(Parts)),
+                new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default), targets, new TorqueActuators(Parts), Gear),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
                 Aerodynamics,
@@ -138,6 +142,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         public NodeExecutionStatus ExecStatus { get; }
         public FlightProgramTable Programs { get; }
         public FlightComputer Computer { get; }
+        public DescentSettings DescentSettings { get; }
+        public DescentProgram Descent { get; }
+        public TargetEditor Targets { get; }
         public EncounterAnalysis Encounters { get; }
 
         /// <summary>Runs right before Integration each step (test instrumentation; no-op unless set).</summary>

@@ -41,8 +41,10 @@ namespace Spatium.Core.Flight
             AscentParameters ascent,
             int descentTrimClicks,
             double shutdownTime,
-            bool activeControl)
+            bool activeControl,
+            GearCommand gear = GearCommand.None)
         {
+            Gear = gear;
             Throttle = throttle;
             Pitch = pitch;
             Yaw = yaw;
@@ -118,6 +120,9 @@ namespace Spatium.Core.Flight
         /// </summary>
         public bool RequiresActiveControl { get; }
 
+        /// <summary>A landing-gear command for this step (the DESCENT program's deploy; the pilot's U later); none by default.</summary>
+        public GearCommand Gear { get; }
+
         /// <summary>True when any rotation axis is commanded.</summary>
         public bool HasRotationInput => Pitch != 0 || Yaw != 0 || Roll != 0;
 
@@ -137,17 +142,17 @@ namespace Spatium.Core.Flight
         /// <summary>This input with another stage-request count (SPACE in EXEC's STAGE, UX §4.3, passes to the program).</summary>
         public ControlInput WithStageRequestCount(int stageRequestCount) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, stageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, _shutdownTime, RequiresActiveControl);
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear);
 
         /// <summary>This input with <paramref name="clicks"/> more descent-rate trim clicks (+ = slower descent).</summary>
         public ControlInput WithDescentRateTrim(int clicks) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks + clicks, _shutdownTime, RequiresActiveControl);
+                DescentTrimClicks + clicks, _shutdownTime, RequiresActiveControl, Gear);
 
         /// <summary>This input cutting the engines at <paramref name="time"/> (s) — inside the coming step, or now.</summary>
         public ControlInput WithShutdownAt(double time) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, time, RequiresActiveControl);
+                DescentTrimClicks, time, RequiresActiveControl, Gear);
 
         /// <summary>
         /// A program's command for this step (no rotation input, the pilot's requests and stage count kept): <paramref name="throttle"/>,
@@ -167,7 +172,12 @@ namespace Spatium.Core.Flight
         /// </summary>
         public ControlInput HoldingActively() =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, _shutdownTime, true);
+                DescentTrimClicks, _shutdownTime, true, Gear);
+
+        /// <summary>This command with the landing gear commanded to <paramref name="gear"/>.</summary>
+        public ControlInput WithGear(GearCommand gear) =>
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, gear);
 
         ControlInput Requesting(FlightProgramId program, AscentParameters ascent) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, program, ProgramRequestCount + 1, ascent,
