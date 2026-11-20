@@ -69,7 +69,9 @@ namespace Spatium.App.Installers
             builder.Register<SandboxUiGate>(Lifetime.Scoped).As<Spatium.Gameplay.Ui.IUiGate, Spatium.Gameplay.Ui.IUiKeyboardRelease>();
             builder.Register<PlanningHudPresenter>(Lifetime.Scoped);
             builder.Register<MapPlanningCommands>(Lifetime.Scoped);
-            builder.Register<MapPlanningPresenter>(Lifetime.Scoped);
+            builder.Register<MapHoverCardPresenter>(Lifetime.Scoped);
+            builder.Register<MapNodeCardPresenter>(Lifetime.Scoped);
+            builder.Register<MapBurnStripPresenter>(Lifetime.Scoped);
         }
     }
 }

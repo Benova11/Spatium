@@ -25,6 +25,9 @@ namespace Spatium.Gameplay.Map
         [SerializeField] Texture2D _dots;
         [SerializeField] int _layer;
 
+        /// <summary>The dash textures by <see cref="MapLinePattern"/> (a table, built once from the serialized textures; none = solid).</summary>
+        Texture2D[] _patterns;
+
         readonly List<MeshRenderer> _bodies = new List<MeshRenderer>();
         readonly List<LineRenderer> _lines = new List<LineRenderer>();
         readonly List<LineRenderer> _patternLines = new List<LineRenderer>();
@@ -122,13 +125,8 @@ namespace Spatium.Gameplay.Map
             line.SetPositions(points);
             line.loop = closed;
             line.widthMultiplier = width;
-            Texture2D texture = pattern switch
-            {
-                MapLinePattern.LongDash => _longDash,
-                MapLinePattern.ShortDash => _shortDash,
-                MapLinePattern.Dotted => _dots,
-                _ => null,
-            };
+            _patterns ??= new[] { null, _longDash, _shortDash, _dots };
+            Texture2D texture = (uint)pattern < (uint)_patterns.Length ? _patterns[(int)pattern] : null;
 
             bool patterned = texture != null && _patternLineMaterial != null;
             Material material = patterned ? _patternLineMaterial : _lineMaterial;
