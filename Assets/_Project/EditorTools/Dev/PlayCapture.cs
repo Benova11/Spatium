@@ -312,8 +312,13 @@ namespace Spatium.EditorTools.Dev
                         Shot(45.0, "05_pitch");
                         break;
                     case "ascent":
+                        At(0.5, c => c.Camera.SetOrbit(140f, 10f, 160f));
                         At(1.0, c => c.Autopilot.EngageAscent());
+                        Shot(14.0, "00_t13_tower_clear");
                         At(20.0, c => c.Warp.SetRate(4));
+                        At(27.0, c => c.Camera.SetOrbit(200f, -25f, 220f));
+                        Shot(30.0, "00b_t60_from_below");
+                        At(30.5, c => c.Camera.SetOrbit(140f, 12f, 140f));
                         Shot(40.0, "01_t150");
                         Shot(70.0, "02_t270");
                         Shot(110.0, "03_t430");
