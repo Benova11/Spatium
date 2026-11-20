@@ -10,8 +10,9 @@ namespace Spatium.Core.Assembly
     public sealed class StagePerformance
     {
         public StagePerformance(IReadOnlyList<StageReadout> stages, IReadOnlyList<int> unstaged, double massWet, double massDry,
-            double deltaVAsConfigured, double deltaVVacuum, double liftOffTwr, int liftOffStage)
+            double deltaVAsConfigured, double deltaVVacuum, double liftOffTwr, int liftOffStage, IReadOnlyList<int> enginesWithoutPropellant)
         {
+            EnginesWithoutPropellant = enginesWithoutPropellant ?? Array.Empty<int>();
             Stages = stages ?? Array.Empty<StageReadout>();
             Unstaged = unstaged ?? Array.Empty<int>();
             MassWet = massWet;
@@ -22,7 +23,7 @@ namespace Spatium.Core.Assembly
             LiftOffStage = liftOffStage;
         }
 
-        public static readonly StagePerformance Empty = new StagePerformance(null, null, 0, 0, 0, 0, 0, -1);
+        public static readonly StagePerformance Empty = new StagePerformance(null, null, 0, 0, 0, 0, 0, -1, null);
 
         /// <summary>One per activation, S1 first.</summary>
         public IReadOnlyList<StageReadout> Stages { get; }
@@ -41,6 +42,8 @@ namespace Spatium.Core.Assembly
         /// mass × surface gravity); 0 without one.
         /// </summary>
         public double LiftOffTwr { get; }
+        /// <summary>Connected engines whose section holds none of one of their propellants (they can never burn), by instance id.</summary>
+        public IReadOnlyList<int> EnginesWithoutPropellant { get; }
         /// <summary>Index of the first propulsive stage (the one burning at lift-off); −1 without one.</summary>
         public int LiftOffStage { get; }
     }

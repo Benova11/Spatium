@@ -106,7 +106,7 @@ namespace Spatium.Core.Propulsion
                     expelled += need * supplied;
                     state.CurrentThrust = thrust;
 
-                    Vector3d direction = ThrustDirection(part, engine, state);
+                    Vector3d direction = EnginePerformance.ThrustDirection(part.Rotation, engine, state.GimbalX, state.GimbalY);
                     Vector3d engineForce = direction * thrust;
                     force += engineForce;
                     torque += Vector3d.Cross(part.Position - centreOfMass, engineForce);
@@ -183,14 +183,6 @@ namespace Spatium.Core.Propulsion
             }
 
             return MathD.Clamp01(fraction);
-        }
-
-        /// <summary>The engine's +Z deflected by its gimbal commands about the part's X and Y axes, vehicle frame.</summary>
-        static Vector3d ThrustDirection(PartState part, EngineModuleDefinition engine, EngineModuleState state)
-        {
-            QuaternionD gimbal = QuaternionD.AxisAngle(Vector3d.UnitX, MathD.Clamp(state.GimbalX, -1, 1) * engine.GimbalRange)
-                                 * QuaternionD.AxisAngle(Vector3d.UnitY, MathD.Clamp(state.GimbalY, -1, 1) * engine.GimbalRange);
-            return part.Rotation.Rotate(gimbal.Rotate(Vector3d.UnitZ));
         }
     }
 }

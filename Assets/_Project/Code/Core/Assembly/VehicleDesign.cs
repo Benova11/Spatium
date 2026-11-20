@@ -61,6 +61,18 @@ namespace Spatium.Core.Assembly
         /// <summary>The id the next new symmetry group gets.</summary>
         public int NextSymmetryGroup { get; }
 
+        /// <summary>The same design with another stage list and auto flag.</summary>
+        public VehicleDesign WithStages(IReadOnlyList<DesignStage> stages, bool autoStaging) =>
+            new VehicleDesign(Name, Parts, RootInstanceId, stages, autoStaging, NextInstanceId, NextSymmetryGroup);
+
+        /// <summary>The same design with other parts and root (id counters only grow).</summary>
+        public VehicleDesign WithParts(IReadOnlyList<DesignPart> parts, int rootInstanceId, int nextInstanceId, int nextSymmetryGroup) =>
+            new VehicleDesign(Name, parts, rootInstanceId, Stages, AutoStaging, System.Math.Max(NextInstanceId, nextInstanceId),
+                System.Math.Max(NextSymmetryGroup, nextSymmetryGroup));
+
+        /// <summary>The same design under another name.</summary>
+        public VehicleDesign WithName(string name) => new VehicleDesign(name, Parts, RootInstanceId, Stages, AutoStaging, NextInstanceId, NextSymmetryGroup);
+
         /// <summary>The part with <paramref name="instanceId"/>, if any.</summary>
         public bool TryGetPart(int instanceId, out DesignPart part)
         {

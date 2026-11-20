@@ -30,5 +30,8 @@ namespace Spatium.Core.Assembly
         public AeroCase CentreOfPressure { get; }
         /// <summary>γ of air: static pressure p = 2q / (γ M²) for a case's engines and air.</summary>
         public double RatioOfSpecificHeats { get; }
+
+        /// <summary>The static pressure of <paramref name="flow"/>, Pa: p = 2q / (γ M²).</summary>
+        public double PressureOf(AeroCase flow) => flow.Mach > 0 ? 2 * flow.DynamicPressure / (RatioOfSpecificHeats * flow.Mach * flow.Mach) : 0;
     }
 }
