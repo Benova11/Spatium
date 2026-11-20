@@ -20,7 +20,7 @@ namespace Spatium.UI.Map
     {
         const float ScaleBarTargetPixels = 140f;
         const float LabelWidth = 120f;
-        const float LabelHeight = 18f;
+        const float LabelHeight = 28f;
 
         sealed class Slot
         {

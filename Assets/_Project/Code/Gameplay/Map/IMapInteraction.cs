@@ -58,6 +58,9 @@ namespace Spatium.Gameplay.Map
 
         Vector2 SelectedBodyScreen { get; }
 
+        /// <summary>The selected body is on screen (its card shows beside it; off screen the card waits).</summary>
+        bool SelectedBodyOnScreen { get; }
+
         /// <summary>Selects <paramref name="body"/> (the object card).</summary>
         void SelectBody(BodyId body);
 

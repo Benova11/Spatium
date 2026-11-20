@@ -45,8 +45,9 @@ namespace Spatium.UI.Map
         readonly FormattedValue _stripIn = new FormattedValue(), _stripDv = new FormattedValue();
 
         bool _initialised;
-        bool _lastHover = true, _lastCard = true, _lastPanel = true, _lastStrip = true, _lastAlert = true, _lastAdvisory = true, _lastLoss = true;
-        bool _lastOpen = true, _lastKeys = true, _lastResultWarning;
+        // The regions' states as the layout ships them (MapOverlay.uxml): hidden cards, panel, cautions; the loss row shown.
+        bool _lastHover, _lastCard, _lastPanel, _lastStrip, _lastAlert, _lastAdvisory, _lastLoss = true;
+        bool _lastOpen = true, _lastKeys, _lastResultWarning;
         int _lastNodeId = -1, _lastNodeCount = -1, _lastState = -1, _lastIgnitions = int.MinValue, _lastSegments = -1, _lastStripNumber = -1;
         BodyId _lastCardBody;
         bool _lastCardTarget, _lastStripFiring;
@@ -160,7 +161,7 @@ namespace Spatium.UI.Map
 
         void PresentObjectCard(Vector2 panel, Vector2 viewport)
         {
-            bool card = Interaction.HasSelectedBody;
+            bool card = Interaction.HasSelectedBody && Interaction.SelectedBodyOnScreen;
             if (card != _lastCard)
             {
                 _lastCard = card;
@@ -174,7 +175,9 @@ namespace Spatium.UI.Map
 
             BodyId id = Interaction.SelectedBody;
             CelestialBodyDefinition body = _system.Bodies.Get(id);
-            _view.SetRegionPosition(MapPlanningRegion.ObjectCard, ToPanel(Interaction.SelectedBodyScreen, panel, viewport) + new Vector2(CardOffset, CardOffset));
+            // Beside the body, kept inside the panel.
+            Vector2 at = ToPanel(Interaction.SelectedBodyScreen, panel, viewport) + new Vector2(CardOffset, CardOffset);
+            _view.SetRegionPosition(MapPlanningRegion.ObjectCard, new Vector2(Mathf.Clamp(at.x, 24f, panel.x - 240f), Mathf.Clamp(at.y, 24f, panel.y - 200f)));
             bool target = _planning.Target.Kind == TargetKind.Body && _planning.Target.Body == id;
             if (id != _lastCardBody || target != _lastCardTarget)
             {

@@ -274,7 +274,6 @@
 
 .burn-line {
     color: var(--text-primary);
-    white-space: normal;
 }
 
 /* Far from ignition the burn line is one quiet line (UX §4.2). */

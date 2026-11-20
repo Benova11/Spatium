@@ -123,6 +123,7 @@
             <!-- Planning UX §4.2: the BURN block (a node exists; one quiet line when far). -->
             <ui:VisualElement name="burn-block" class="panel burn-block burn-block--none">
                 <ui:Label name="burn-line" class="t-mono-caption burn-line" text="" />
+                <ui:Label name="burn-detail" class="t-mono-caption burn-line" text="" />
                 <ui:Label name="burn-countdown" class="t-primary burn-countdown burn-countdown--none" text="" />
             </ui:VisualElement>
             </ui:VisualElement>

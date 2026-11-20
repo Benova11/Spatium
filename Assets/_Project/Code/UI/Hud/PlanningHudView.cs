@@ -7,9 +7,9 @@ namespace Spatium.UI.Hud
     /// <summary>Every text the HUD's planning additions show, named once (the view's element table).</summary>
     public enum PlanningHudText
     {
-        WarpNext, VInfValue, VInfUnit, SoiKey, SoiValue,
+        WarpNext, VInfValue, VInfUnit, SoiValue,
         TargetName, TargetDistance, TargetDistanceUnit, TargetInclination, TargetPhase, TargetAscending, TargetDescending, TargetEncounter, TargetTag,
-        BurnLine, BurnCountdown,
+        BurnLine, BurnDetail, BurnCountdown,
     }
 
     /// <summary>The HUD's planning regions (for state classes).</summary>
@@ -26,9 +26,9 @@ namespace Spatium.UI.Hud
     {
         static readonly string[] TextNames =
         {
-            "warp-next", "vinf-value", "vinf-unit", "soi-key", "soi-value",
+            "warp-next", "vinf-value", "vinf-unit", "soi-value",
             "target-name", "target-dist", "target-dist-unit", "target-inc", "target-phase", "target-an", "target-dn", "target-encounter", "target-tag",
-            "burn-line", "burn-countdown",
+            "burn-line", "burn-detail", "burn-countdown",
         };
 
         static readonly string[] RegionNames = { "warp-next", "vinf-row", "target-block", "target-phase-row", "burn-block", "burn-countdown" };

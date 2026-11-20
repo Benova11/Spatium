@@ -158,7 +158,8 @@ namespace Spatium.Gameplay.Map
         void DrawEncounter()
         {
             PlanTarget target = Planning.Target;
-            if (target.Kind != TargetKind.Body || target.Body == _projection.FrameBody && Planning.ReferenceBody == target.Body)
+            // In the target's own frame its ghost is the body itself: nothing to draw.
+            if (target.Kind != TargetKind.Body || target.Body == _projection.FrameBody || Planning.ReferenceBody == target.Body)
             {
                 return;
             }

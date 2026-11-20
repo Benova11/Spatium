@@ -83,6 +83,7 @@ namespace Spatium.Gameplay.Map
         public bool HasSelectedBody { get; private set; }
         public BodyId SelectedBody { get; private set; }
         public Vector2 SelectedBodyScreen { get; private set; }
+        public bool SelectedBodyOnScreen { get; private set; }
 
         IPlanningReadModel Planning => _sources.Planning;
 
@@ -225,6 +226,7 @@ namespace Spatium.Gameplay.Map
                 if (markers[i].Kind == MapMarkerKind.Body && _sources.System.Bodies.Bodies[markers[i].Id].Id == SelectedBody)
                 {
                     SelectedBodyScreen = markers[i].ScreenPosition;
+                    SelectedBodyOnScreen = markers[i].OnScreen;
                     return;
                 }
             }

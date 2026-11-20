@@ -36,8 +36,9 @@ namespace Spatium.UI.Hud
         NextEventKind _lastNextKind = (NextEventKind)(-1);
         int _lastNextNode = -1;
         BodyId _lastNextBody, _lastSoiBody;
-        bool _lastVInf = true, _lastTargetShown = true, _lastReference, _lastPhase = true, _lastBurnShown = true, _lastFar, _lastCountdown = true;
-        bool _lastNextShown = true, _lastSoiShown = true, _lastSoiExit, _lastPlanTag, _lastFiring;
+        // The regions' states as the layout ships them (FlightHud.uxml): v∞, TARGET, BURN, the countdown and next: hidden.
+        bool _lastVInf, _lastTargetShown, _lastReference, _lastPhase = true, _lastBurnShown, _lastFar, _lastCountdown;
+        bool _lastNextShown, _lastSoiShown = true, _lastSoiExit, _lastPlanTag, _lastFiring;
         int _lastBurnNumber = -1, _lastEncounterKind = -1;
         string _lastTargetName;
 
@@ -112,9 +113,8 @@ namespace Spatium.UI.Hud
                 _lastSoiShown = soi;
                 _lastSoiExit = exit;
                 _lastSoiBody = _planning.SoiChangeBody;
-                _view.SetText(PlanningHudText.SoiKey, exit ? PlanningText.SoiExit : PlanningText.Soi);
                 _view.SetText(PlanningHudText.SoiValue, !soi ? PlanningText.Missing
-                    : exit ? "in " + _soiIn.Text
+                    : exit ? "exit in " + _soiIn.Text
                     : BodyName(_planning.SoiChangeBody) + " in " + _soiIn.Text);
             }
         }
@@ -237,10 +237,13 @@ namespace Spatium.UI.Hud
             {
                 _lastBurnNumber = burn.NodeNumber;
                 _lastFiring = burn.IsFiring;
+                // UX §4.2's one line, broken in two to fit the right column: what and when, then how much and how long.
                 _view.SetText(PlanningHudText.BurnLine, burn.IsFiring
                     ? PlanningText.Burn + " " + burn.NodeNumber + "  " + PlanningText.Remaining + " " + _burnDv.Text + " " + _burnDv.Unit
-                    : PlanningText.Burn + " " + burn.NodeNumber + "  in " + _burnIn.Text + PlanningText.Separator + "dv " + _burnDv.Text + " " + _burnDv.Unit
-                      + PlanningText.Separator + _burnTime.Text);
+                    : PlanningText.Burn + " " + burn.NodeNumber + "  in " + _burnIn.Text);
+                _view.SetText(PlanningHudText.BurnDetail, burn.IsFiring
+                    ? _burnTime.Text
+                    : "dv " + _burnDv.Text + " " + _burnDv.Unit + PlanningText.Separator + _burnTime.Text);
             }
 
             bool countdown = !far && !burn.IsFiring;
