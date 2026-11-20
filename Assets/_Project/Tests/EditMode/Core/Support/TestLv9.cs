@@ -19,7 +19,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         const double G0 = PhysicalConstants.StandardGravity, Margin = 1.5, SizingG = 4.0;
 
         /// <summary>Design compressions, N (the builder's <c>LunarCatalogueBuilder.DesignCompression</c>: margin × sizing load).</summary>
-        public const double NineMetreTank = Margin * 34 * 2.60e6, StageJoint = Margin * 1.6e6 * SizingG * G0, ThirdStage = Margin * 270e3 * SizingG * G0,
+        public const double NineMetreTank = Margin * 34 * 2.60e6, StageJoint = Margin * 1.6e6 * SizingG * G0, ThirdStage = Margin * 11.8e6,
             Spacecraft = Margin * 3.3e6, Shroud = Margin * (6e3 * SizingG * G0 + 0.48e6), Service = Margin * 0.85e6,
             Capsule = Margin * 3.9e3 * 15 * G0;
 
