@@ -5,14 +5,15 @@
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
 - **Last updated:** 2026-11-20
-- **Current phase:** Sprint 2 — M2 Atmosphere and engines (review fixes) and Sprint 3 — M3 Assembly (started)
+- **Current phase:** Sprint 3 — M3 Assembly (in progress); Sprint 2 — M2 closing on its last review fixes
 - **Current plan:** [`plans/2026-11-22-sprint-3-assembly.md`](plans/2026-11-22-sprint-3-assembly.md) · Sprint 2:
   [`plans/2026-11-21-sprint-2-atmosphere.md`](plans/2026-11-21-sprint-2-atmosphere.md) · Sprint 1 (kept until its
   verdict): [`plans/2026-11-20-sprint-1-orbit.md`](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 2 gate-4 fixes (`sprint2/t8-review-fixes`), physics review running; Sprint 3 T1
-  (assembly model), T2 (assembly scene), T4 (art batch 2) in flight.
-- **Overall health:** 🟢 M1 and M2 run in the game: pad → ascent through the atmosphere → staging → orbit → map →
-  warp, plus structural break-up; verified by scripted headless captures. Gate 6 (Ben's verdicts) is open.
+- **Current focus:** Sprint 2 T10 (delta-review fixes); Sprint 3 T3 (assembly UI) and T5 (catalogue data, pad per
+  vehicle, stock LV-9 + lunar stack and its ascent); gate-4 review of the assembly model and scene.
+- **Overall health:** 🟢 M1 and M2 run in the game (pad → ascent through the atmosphere → staging → orbit → map →
+  warp; structural break-up); the assembly hall runs end to end without UI panels. All verified by scripted
+  headless captures only. Gate 6 (Ben's verdicts) is open.
 
 ---
 
@@ -35,34 +36,34 @@
   VContainer, MessagePipe, UniTask, Addressables, Input System, Newtonsoft, Burst/Collections/Mathematics, Test
   Framework, UI Toolkit (ADR-0022). Assemblies as in the rules §12.
 - **Pure simulation (`Spatium.Core`, contracts in `docs/specs/2026-11-20-simulation-architecture.md`):** double
-  math; Sun/Earth/Moon on Kepler elements; body frames; Kepler orbit maths; patched-conics gravity behind
-  `IGravityModel`; trajectory predictor; clock, coordinator and written-out phases (control → rails handoff →
-  propulsion → gravity → contact → integration → coast → reference frame); rigid multi-part vehicles from
-  blueprints (mass properties, staging, separation); propulsion; attitude control; rails/off-rails handoff and
-  warp limits; surface hold on the rotating body; ground floor v0 (ADR-0020); orbit read-out; gravity-turn guidance.
-- **Engine side:** session loop with written-out presenter order; floating origin (surface-anchored near the
-  ground, ADR-0012 as built); Earth through HDRP's sky with our planet shader (ADR-0021); launch site with pad,
-  tower and apron; vehicle views from addressable part prefabs with plumes and a smoke trail; orbit camera; map
-  view (bodies, orbits, predicted trajectory); flight HUD and map overlay (UX spec `docs/ux/`); ascent program
-  (`G`); revert to launch (`F10`); input wrapper with the UX spec's bindings.
-- **Content (generated — change the builders in `EditorTools/`, not the assets by hand unless noted):** body and
-  universe assets, part catalogue and the LV-1 vehicle, settings assets, the Sandbox scene (`SandboxSceneBuilder`),
-  UI assets. Art: 9 vehicle parts + 3 pad pieces from `tools/blender/` (procedural, baked, validated), NASA
-  Earth/Moon/star imagery (`Art/Planets/PROVENANCE.md`), CC0 ground textures, synthesised audio v0 (not wired yet).
-- **Tooling:** `tools/sim/core-test.sh` (Core tests without Unity, ~10 s), `tools/sim/engine-check.sh` (engine
-  compile check, ~1 s), `tools/art/unity-run.sh` (headless editor method, with graphics, silent),
-  `tools/art/play-capture.sh <scenario>` (scripted play-mode captures: `pad`, `ascent`, `hud`, `map_overlay`,
-  `revert`), `tools/blender/build_parts.sh`, `tools/gauntlet/gauntlet.sh`, doc budget check. Agents may clone
-  `Library/` into a worktree (`cp -Rc`) and run Unity headlessly there. Skills and agents as before.
+  math; Sun/Earth/Moon; Kepler orbits; patched conics behind `IGravityModel`; predictor; clock, coordinator and
+  written-out phases; rigid multi-part vehicles (mass properties, staging, separation); propulsion vs ambient
+  pressure; USSA76 atmosphere; aerodynamics (stack shadowing, slender-body lift, conical and heat-shield shapes);
+  structural loads and break-up with tank pressure (ADR-0018); attitude control; ascent guidance in the step;
+  rails handoff and warp limits; ground contact v0 (ADR-0020); **assembly model** (editable design, undo, symmetry,
+  staging checks, checklist, design analysis on the flight code) and craft files (`Spatium.Meta`).
+- **Engine side:** session loop; floating origin (ADR-0012); Earth through HDRP's sky (ADR-0021); launch site;
+  vehicle views with plumes and smoke; cameras; map view; flight HUD with atmosphere and load read-outs (UX specs
+  in `docs/ux/`); audio v0; flow Boot → Entry → Assembly ⇄ Sandbox with session requests; the assembly hall
+  (camera, placement, snapping); craft storage on disk.
+- **Content (generated — change the builders in `EditorTools/`, not the assets):** bodies, part catalogue, LV-1
+  (three 16 m tanks, 495 t, 15.5 t to LEO), settings, the Entry/Assembly/Sandbox scenes, UI assets. Art from
+  `tools/blender/` (procedural, validated): batch 1 (LV-1 parts, 3.7 m pad), batch 2 (9 m launcher family,
+  spacecraft, 9 m pad — imported, not yet catalogue data); NASA imagery; CC0 textures; synthesised audio.
+- **Tooling:** `tools/sim/core-test.sh` (Core tests without Unity, ~10 s), `tools/sim/engine-check.sh`,
+  `tools/sim/run-mission.sh` (shipping-asset missions in Unity), `tools/art/unity-run.sh`,
+  `tools/art/play-capture.sh <scenario>` (scenarios in `EditorTools/Dev/PlayCapture.cs`),
+  `tools/blender/build_parts.sh`, `tools/gauntlet/gauntlet.sh`, doc budget check. Agents clone `Library/` into a
+  worktree (`cp -Rc`) and run Unity headlessly there.
 
 ## Open items
 
 | # | Item | Notes |
 |---|------|-------|
-| 1 | **GM decisions waiting (the producer proceeded on its recommendation; overturn any)** | (a) [ADR-0023](adr/0023-single-launch-lunar-mission-on-a-9m-super-heavy.md): the Moon mission flies on a 6,400 t, 9 m super-heavy because docking is out of scope — the alternative is to bring docking in; (b) LV-1 payload 12 t after the switch to methalox; (c) assembly UX defaults (`docs/ux/2026-11-21-vehicle-assembly.md` §15); (d) ADRs 0020–0022. |
+| 1 | **GM decisions waiting (the producer proceeded on its recommendation; overturn any)** | (a) [ADR-0023](adr/0023-single-launch-lunar-mission-on-a-9m-super-heavy.md): the Moon mission flies on a 6,400 t, 9 m super-heavy because docking is out of scope — the alternative is to bring docking in; (b) LV-1 stretched to three 16 m tanks (lift-off T/W 1.44, payload 15.5 t) after the physics review; (c) assembly UX defaults (`docs/ux/2026-11-21-vehicle-assembly.md` §15); (d) ADRs 0020–0022. |
 | 2 | **Gate 6 — Ben's verdicts** | M1 (Sprint 1 plan) and M2 (Sprint 2 plan). Fly: `Space` ignite/release, `G` ascent program, `M` map, `,` `.` `/` warp, `F10` revert. Listen: audio v0 has never been heard. |
-| 3 | Sprint 2 remaining | Gate-4 fixes (T8, in flight); physics review; look debts below. |
-| 4 | Sprint 3 — M3 Assembly | Planned; T1, T2, T4 in flight. |
+| 3 | Sprint 2 remaining | Delta-review fixes (T10, in flight), then the gauntlet; look debts below. |
+| 4 | Sprint 3 — M3 Assembly | T1, T2, T4 merged; T3 (UI) and T5 (catalogue, LV-9) in flight. LV-9 needs its own ascent program and probably a better upper-stage guidance law (Sprint 4). |
 | 5 | Look debts | Map globe dark; star map orientation unverified by eye; plume and smoke are first passes; land near the pad is plain. |
 | 6 | Windows build module | Deferred by the GM (2026-11-20). |
 | 7 | Meshy commercial-use rights | Unverified; not used — all parts are procedural Blender. |
@@ -71,6 +72,10 @@
 | 10 | Untested by automation | Real key presses and clicks; anything audible. |
 
 ## Activity Log
+
+- **2026-11-20** — Sprint 2: review fixes (T8) and physics fixes (T9) merged — tank pressure, design limit, new aero
+  shapes, LV-1 stretched; shipping-asset missions run in Unity for the first time and pass. Sprint 3: assembly
+  model (T1), assembly scene and flow (T2), art batch 2 and the taller LV-1 tower merged; gauntlet 318 tests.
 
 - **2026-11-20** — Sprint 2 T2 merged: structural loads and break-up (ADR-0018), slender-body lift, stage stack
   fixes. In game: 201.9 × 199.1 km with 1.26 t left; break-up works. Gauntlet 238 tests. Gate-4 review: REQUEST
