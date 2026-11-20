@@ -111,7 +111,7 @@ public interface IUniverseReader { double Time; IReadOnlyList<IVehicleReader> Ve
   *physics warp*: more fixed steps per frame, capped (×4). The handoff is `IRailsHandoff`, with a parity
   test both ways.
 - **Phase order (written out in the composition root; each added by its milestone):**
-  `Guidance → Control → RailsHandoff → Propulsion → Aerodynamics → Thermal → Gravity → Structure → Contact →
+  `Guidance → Control → RailsHandoff → Propulsion → Aerodynamics → Thermal → Gravity → Contact → Structure →
   Integration → Coast → ReferenceFrame (SOI) → Power → LifeSupport → Comms` (as built through Sprint 2 T1:
   everything except Thermal, Structure and the last three). Guidance programs (ascent now; the flight computer
   later) run **inside the step**, from a program carried on `ControlInput` — never per rendered frame.

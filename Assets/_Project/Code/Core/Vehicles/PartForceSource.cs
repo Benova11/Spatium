@@ -5,5 +5,8 @@ namespace Spatium.Core.Vehicles
     {
         Thrust,
         Aerodynamic,
+
+        /// <summary>The ground's reaction (normal and friction) at a contact point.</summary>
+        Contact,
     }
 }

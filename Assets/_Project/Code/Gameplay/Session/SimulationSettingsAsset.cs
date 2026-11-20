@@ -37,8 +37,36 @@ namespace Spatium.Gameplay.Session
         [Header("Contact")]
         [Tooltip("Impact speed relative to the surface above which a vehicle is destroyed, m/s.")]
         [SerializeField] double _destructionSpeed = ContactSettings.Default.DestructionSpeed;
-        [Tooltip("How far below the ground the lowest point must be before contact counts, m.")]
-        [SerializeField] double _penetrationTolerance = ContactSettings.Default.PenetrationTolerance;
+        [Tooltip("Penalty stiffness of a hull rim point, N/m.")]
+        [SerializeField] double _hullStiffness = ContactLaws.Default.HullStiffness;
+        [Tooltip("Damping ratio of a hull rim point.")]
+        [SerializeField] double _hullDampingRatio = ContactLaws.Default.HullDampingRatio;
+        [Tooltip("A leg's bump stop past the end of its stroke, N/m.")]
+        [SerializeField] double _bumpStopStiffness = ContactLaws.Default.BumpStopStiffness;
+        [Tooltip("Damping ratio of the bump stop.")]
+        [SerializeField] double _bumpStopDampingRatio = ContactLaws.Default.BumpStopDampingRatio;
+        [Tooltip("Coulomb friction coefficient of every ground contact.")]
+        [SerializeField] double _friction = ContactLaws.Default.Friction;
+        [Tooltip("Highest contact natural frequency (stiffness cap on each point's apparent mass), rad/s.")]
+        [SerializeField] double _maxContactFrequency = ContactLaws.Default.MaxContactFrequency;
+        [Tooltip("Natural frequency of a sticking point's tangential spring, rad/s.")]
+        [SerializeField] double _stickFrequency = ContactLaws.Default.StickFrequency;
+        [Tooltip("Damping ratio of the stick spring.")]
+        [SerializeField] double _stickDampingRatio = ContactLaws.Default.StickDampingRatio;
+        [Tooltip("Settled: surface speed below this, m/s…")]
+        [SerializeField] double _settleSpeed = SettlingRule.Default.Speed;
+        [Tooltip("…and rotation relative to the surface below this, rad/s…")]
+        [SerializeField] double _settleRate = SettlingRule.Default.Rate;
+        [Tooltip("…without a break for this long, s; then the vehicle is held as landed.")]
+        [SerializeField] double _settleDwell = SettlingRule.Default.Dwell;
+        [Tooltip("Off the ground longer than this, a touchdown is abandoned (a shorter bounce is part of it), s.")]
+        [SerializeField] double _bounceWindow = SettlingRule.Default.BounceWindow;
+        [Tooltip("Touchdown limit: sink rate at first contact, m/s.")]
+        [SerializeField] double _maxSinkRate = TouchdownLimits.Default.MaxSinkRate;
+        [Tooltip("Touchdown limit: horizontal speed at first contact, m/s.")]
+        [SerializeField] double _maxHorizontalSpeed = TouchdownLimits.Default.MaxHorizontalSpeed;
+        [Tooltip("Touchdown limit: ground slope, rad.")]
+        [SerializeField] double _maxSlope = TouchdownLimits.Default.MaxSlope;
 
         [Header("Attitude controller")]
         [Tooltip("Attitude error at which the proportional demand alone uses the full torque of the weakest axis, rad.")]
@@ -59,7 +87,12 @@ namespace Spatium.Gameplay.Session
         public RailsSettings ToRailsSettings() =>
             new RailsSettings(_railsAttitudeTolerance, _railsAngularRateTolerance, _railsSurfaceMargin, _railsBoundaryTolerance);
 
-        public ContactSettings ToContactSettings() => new ContactSettings(_destructionSpeed, _penetrationTolerance);
+        public ContactSettings ToContactSettings() => new ContactSettings(
+            _destructionSpeed,
+            new ContactLaws(_hullStiffness, _hullDampingRatio, _bumpStopStiffness, _bumpStopDampingRatio, _friction, _maxContactFrequency,
+                _stickFrequency, _stickDampingRatio),
+            new SettlingRule(_settleSpeed, _settleRate, _settleDwell, _bounceWindow),
+            new TouchdownLimits(_maxSinkRate, _maxHorizontalSpeed, _maxSlope));
 
         public AttitudeControllerSettings ToAttitudeControllerSettings() =>
             new AttitudeControllerSettings(_saturationAngle, _maxNaturalFrequency);

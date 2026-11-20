@@ -27,7 +27,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Session
                 new RecordingPublisher<StageSeparated>(_published), new RecordingPublisher<EngineStateChanged>(_published),
                 new RecordingPublisher<SituationChanged>(_published), new RecordingPublisher<WarpRateChanged>(_published),
                 new RecordingPublisher<ReferenceBodyChanged>(_published), new RecordingPublisher<PartBroken>(_published),
-                new RecordingPublisher<TouchedDown>(_published));
+                new RecordingPublisher<TouchedDown>(_published), new RecordingPublisher<TouchdownAssessed>(_published));
         }
 
         [Test]

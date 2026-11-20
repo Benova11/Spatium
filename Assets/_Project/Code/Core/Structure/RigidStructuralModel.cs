@@ -36,7 +36,8 @@ namespace Spatium.Core.Structure
     /// (axial, shear, bending, torsion) are the joint's (preload excluded): they obey Newton's third law, the same whichever
     /// side is the parent. The governing load is the governing side's wall load (<see cref="ConnectionLoad.Load"/>: N − P in
     /// compression, P − N in tension), reported with that preload (<see cref="ConnectionLoad.PressurePreload"/>).</para>
-    /// Contact forces (computed after this, in the Contact phase) are not included: touchdown loads are not modelled.
+    /// Ground contact forces are per-part records too (<see cref="PartForceSource.Contact"/>, from the Contact phase, which runs
+    /// before this): touchdown loads reach the leg joints and the stack above them.
     /// </summary>
     public sealed class RigidStructuralModel : IStructuralModel
     {

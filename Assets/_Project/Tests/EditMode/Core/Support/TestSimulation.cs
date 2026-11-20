@@ -19,7 +19,7 @@ namespace Spatium.Tests.EditMode.Core.Support
     /// <summary>
     /// The tests' composition root: the whole Core loop wired as the engine side will wire it, around one body catalog
     /// (<see cref="TestBodies"/>), gravity model, atmosphere, ambient and terrain. The phase order, written out once:
-    /// Guidance → Control → RailsHandoff → Propulsion → Aerodynamics → Gravity → Structure → Contact → (test observer) → Integration →
+    /// Guidance → Control → RailsHandoff → Propulsion → Aerodynamics → Gravity → Contact → Structure → (test observer) → Integration →
     /// Coast → ReferenceFrame.
     /// <see cref="Earth"/> is the real thing (patched conics, the 1976 standard atmosphere, spherical terrain with the Cape
     /// pad); the other factories
@@ -30,7 +30,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         public static readonly BodyId Body = TestBodies.Earth;
 
         /// <param name="parts">The part catalog; the test parts and both launchers' mirrors when null.</param>
-        public TestSimulation(IGravityModel gravity, IAtmosphereModel atmosphere, IAmbientConditions ambient, ITerrainModel terrain, PartCatalog parts = null)
+        /// <param name="contact">The contact tunables; <see cref="ContactSettings.Default"/> when null.</param>
+        public TestSimulation(IGravityModel gravity, IAtmosphereModel atmosphere, IAmbientConditions ambient, ITerrainModel terrain, PartCatalog parts = null,
+            ContactSettings contact = null)
         {
             Gravity = gravity;
             Atmosphere = atmosphere;
@@ -50,6 +52,9 @@ namespace Spatium.Tests.EditMode.Core.Support
             Propellant = new PropellantSource(Parts, Topology);
             Hold = new SurfaceHold(Frames, Mass);
             Support = new VehicleSupport(Modules, Extents);
+            Gear = new LandingGear(Parts);
+            ContactGeometry = new ContactGeometry(Gear, Extents);
+            Stability = new StaticStability(Gear, Mass);
             Recentring = new StatePointRecentring(Mass);
             Separation = new SeparationService(Parts, Mass, Topology, Events, Hold, Support, Recentring);
             Staging = new StagingService(Parts, Separation, Modules, Events);
@@ -57,6 +62,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             Factory = new VehicleFactory(Universe, Parts, Mass, Events);
             Pads = new PadPlacement(Frames, Extents);
             Telemetry = new VehicleTelemetry(Universe, Parts, Mass, Topology, Propellant, Modules);
+            Readouts = new SurfaceReadouts(Universe, Frames, terrain, ContactGeometry, Mass, Telemetry, Stability);
+            Touchdowns = new TouchdownReader(Universe);
             Conditions = new FlightConditionsCalculator(Catalog, Frames, atmosphere);
             Shadowing = new StackShadowing(Parts);
             Aerodynamics = new AerodynamicsPhase(Parts, Mass, Shadowing, Conditions);
@@ -82,8 +89,8 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
                 Aerodynamics,
                 new GravityPhase(gravity),
+                new ContactPhase(Frames, terrain, ContactGeometry, Mass, Stability, Events, contact ?? ContactSettings.Default),
                 new StructurePhase(StructuralModel, Separation, Mass, Events),
-                new ContactPhase(Frames, terrain, Extents, Mass, Events, ContactSettings.Default),
                 Observer,
                 new IntegrationPhase(gravity, Mass, Hold),
                 new CoastPhase(ReferenceFrames),
@@ -116,6 +123,11 @@ namespace Spatium.Tests.EditMode.Core.Support
         public VehicleTopology Topology { get; }
         public VehicleExtents Extents { get; }
         public VehicleSupport Support { get; }
+        public LandingGear Gear { get; }
+        public ContactGeometry ContactGeometry { get; }
+        public StaticStability Stability { get; }
+        public SurfaceReadouts Readouts { get; }
+        public TouchdownReader Touchdowns { get; }
         public PropellantSource Propellant { get; }
         public StatePointRecentring Recentring { get; }
         public SeparationService Separation { get; }
@@ -162,6 +174,22 @@ namespace Spatium.Tests.EditMode.Core.Support
             IAtmosphereModel atmosphere = air(catalog);
             return new TestSimulation(gravity, atmosphere, new AtmosphericAmbient(catalog, atmosphere), terrain, parts);
         }
+
+        /// <summary>
+        /// The real gravity (patched conics over the test catalog) without air, over <paramref name="terrain"/> (or the flat
+        /// spherical ground with the Cape pad), flying <paramref name="parts"/>: contact tests on the Moon.
+        /// </summary>
+        public static TestSimulation OverTerrain(ITerrainModel terrain, PartCatalog parts, ContactSettings contact = null)
+        {
+            BodyCatalog catalog = TestBodies.CreateCatalog();
+            var orbitMath = new KeplerOrbitMath();
+            var gravity = new PatchedConicsGravityModel(catalog, new KeplerEphemeris(catalog, orbitMath), orbitMath);
+            return new TestSimulation(gravity, new VacuumAtmosphere(), new VacuumAmbient(), terrain, parts, contact);
+        }
+
+        /// <summary>The flat spherical ground of <see cref="Earth()"/> (0 m on the Earth and the Moon, the Cape pad).</summary>
+        public static ITerrainModel FlatGround() => new SphericalTerrain(TestBodies.CreateCatalog(),
+            new[] { new BodySurfaceHeight(TestBodies.Earth, 0), new BodySurfaceHeight(TestBodies.Moon, 0) }, new ILaunchSite[] { TestVehicles.Cape }, 200.0);
 
         /// <summary>One point mass at every frame's origin, no ground (loop tests).</summary>
         public static TestSimulation PointMass(double mu) => new TestSimulation(new PointMassGravity(mu), new VacuumAtmosphere(), new VacuumAmbient(), new NoTerrain());

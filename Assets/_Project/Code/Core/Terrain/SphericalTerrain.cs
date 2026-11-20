@@ -8,7 +8,8 @@ namespace Spatium.Core.Terrain
     /// <summary>
     /// Ground v0: every body is a sphere at a constant height above its reference radius (0 for a body not listed),
     /// except within <c>padRadius</c> metres (great-circle) of a launch site, where the ground is the pad at the site's
-    /// own altitude (<see cref="SurfaceKind.Pad"/>). Sites are searched in list order (deterministic).
+    /// own altitude (<see cref="SurfaceKind.Pad"/>). Sites are searched in list order (deterministic). Both are spheres about
+    /// the body's centre, so the normal is the radial direction everywhere.
     /// </summary>
     public sealed class SphericalTerrain : ITerrainModel
     {
@@ -38,22 +39,12 @@ namespace Spatium.Core.Terrain
         public double HeightAt(BodyId body, GeodeticCoordinate where) =>
             TryFindPad(body, where, out ILaunchSite pad) ? pad.Location.Altitude : BaseHeight(body);
 
+        public Vector3d NormalAt(BodyId body, GeodeticCoordinate where) => TerrainNormal.Radial(where.Latitude, where.Longitude);
+
         public SurfaceKind KindAt(BodyId body, GeodeticCoordinate where) =>
             TryFindPad(body, where, out _) ? SurfaceKind.Pad : SurfaceKind.Land;
 
-        public double MaxHeight(BodyId body)
-        {
-            double max = BaseHeight(body);
-            for (int i = 0; i < _pads.Length; i++)
-            {
-                if (_pads[i].Body == body && _pads[i].Location.Altitude > max)
-                {
-                    max = _pads[i].Location.Altitude;
-                }
-            }
-
-            return max;
-        }
+        public double MaxHeight(BodyId body) => MaxHeightInBand(body, double.NegativeInfinity, double.PositiveInfinity);
 
         /// <summary>The base height, or a pad's altitude if a pad within the pad radius of the band is higher (pads are points: a pad counts when its latitude ± its radius's angle meets the band).</summary>
         public double MaxHeightInBand(BodyId body, double minLatitude, double maxLatitude)

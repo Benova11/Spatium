@@ -268,7 +268,7 @@ namespace Spatium.Tests.EditMode.Sim
                 for (int k = 0; k < records.Count; k++)
                 {
                     PartForceRecord record = records[k];
-                    if (record.Source == PartForceSource.Thrust) thrust += record.Force; else aero += record.Force;
+                    if (record.Source == PartForceSource.Thrust) thrust += record.Force; else if (record.Source == PartForceSource.Aerodynamic) aero += record.Force;
                 }
             }
 

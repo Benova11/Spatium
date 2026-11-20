@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Spatium.Gameplay.Bodies;
 using Spatium.Services.Rendering;
 using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
@@ -65,6 +67,7 @@ namespace Spatium.EditorTools.Content
             BuildEarthAtmosphere(earth);
             ContentUtil.Write(earth, ("_mapTexture", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Planets/Earth/earth_day.jpg")));
             ContentUtil.Write(moon, ("_mapTexture", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Planets/Moon/moon_color.jpg")));
+            BuildMoonTerrain(moon);
             BuildMapMaterials();
 
             var universe = ContentUtil.LoadOrCreate<UniverseAsset>(UniversePath, out bool created);
@@ -85,6 +88,41 @@ namespace Spatium.EditorTools.Content
             BuildSkyVolumeProfile();
             AssetDatabase.SaveAssets();
             Debug.Log("[UniverseContentBuilder] Universe content ready.");
+        }
+
+        /// <summary>
+        /// The Moon's ground (M4 brief §E): NASA LRO LOLA LDEM_16 globally and an LDEM_256 tile over SW Mare Tranquillitatis,
+        /// converted by <c>tools/art/fetch-lola.sh</c> (provenance: Art/Planets/PROVENANCE.md), made addressable and listed on
+        /// the body, global first. A grid not checked out (Git LFS) is left off with a warning: the Moon then keeps the
+        /// analytic sphere. The Earth has none (flat ground and its pad).
+        /// </summary>
+        static void BuildMoonTerrain(CelestialBodyAsset moon)
+        {
+            (string file, string address)[] grids =
+            {
+                (Art + "Planets/Moon/moon_lola_ldem16.bytes", "Terrain/Moon/LDEM16"),
+                (Art + "Planets/Moon/moon_lola_tranquillitatis_256.bytes", "Terrain/Moon/Tranquillitatis256"),
+            };
+
+            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
+            var addresses = new System.Collections.Generic.List<string>();
+            foreach ((string file, string address) in grids)
+            {
+                string guid = AssetDatabase.AssetPathToGUID(file);
+                if (string.IsNullOrEmpty(guid))
+                {
+                    Debug.LogWarning($"[UniverseContentBuilder] {file} is missing (run tools/art/fetch-lola.sh or check out Git LFS): left off the Moon.");
+                    continue;
+                }
+
+                AddressableAssetEntry entry = settings.CreateOrMoveEntry(guid, settings.DefaultGroup);
+                entry.address = address;
+                addresses.Add(address);
+            }
+
+            EditorUtility.SetDirty(settings);
+            moon.EditorAuthorHeightGrids(addresses.ToArray());
+            EditorUtility.SetDirty(moon);
         }
 
         /// <summary>

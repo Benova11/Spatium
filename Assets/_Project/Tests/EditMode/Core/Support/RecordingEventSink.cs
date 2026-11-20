@@ -16,6 +16,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public List<ReferenceBodyChanged> ReferenceChanges { get; } = new List<ReferenceBodyChanged>();
         public List<TouchedDown> Touchdowns { get; } = new List<TouchedDown>();
         public List<PartBroken> Broken { get; } = new List<PartBroken>();
+        public List<TouchdownAssessed> Assessed { get; } = new List<TouchdownAssessed>();
 
         public void Publish(in VehicleCreated e) { Created.Add(e); All.Add(e); }
         public void Publish(in VehicleDestroyed e) { Destroyed.Add(e); All.Add(e); }
@@ -26,5 +27,6 @@ namespace Spatium.Tests.EditMode.Core.Support
         public void Publish(in ReferenceBodyChanged e) { ReferenceChanges.Add(e); All.Add(e); }
         public void Publish(in PartBroken e) { Broken.Add(e); All.Add(e); }
         public void Publish(in TouchedDown e) { Touchdowns.Add(e); All.Add(e); }
+        public void Publish(in TouchdownAssessed e) { Assessed.Add(e); All.Add(e); }
     }
 }

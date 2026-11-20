@@ -53,6 +53,13 @@ namespace Spatium.Gameplay.Bodies
         [SerializeField] double _surfaceFrameCeiling = 100000.0;
         [SerializeField] string _altitudeDatumLabel = "DATUM";
 
+        [Header("Terrain")]
+        [Tooltip("Addresses of the body's height grids (SHG1 bytes, tools/art/fetch-lola.sh): the global grid first, then finer " +
+            "regional tiles blended over it. None: the body keeps its analytic ground.")]
+        [SerializeField] string[] _heightGridAddresses = Array.Empty<string>();
+        [Tooltip("Width of a regional tile's blend into the grid below it, in the tile's cells.")]
+        [SerializeField] double _heightGridBlendCells = 32.0;
+
         public string Id => _id;
         public string DisplayName => _displayName;
         public CelestialBodyAsset Parent => _parent;
@@ -78,9 +85,18 @@ namespace Spatium.Gameplay.Bodies
         public double SurfaceFrameCeiling => _surfaceFrameCeiling;
         public string AltitudeDatumLabel => _altitudeDatumLabel;
 
+        /// <summary>The height grids' addresses, global first (empty: no DEM).</summary>
+        public IReadOnlyList<string> HeightGridAddresses => _heightGridAddresses ?? Array.Empty<string>();
+
+        /// <summary>A regional tile's blend width, cells.</summary>
+        public double HeightGridBlendCells => _heightGridBlendCells;
+
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the content builders; not available in a player.</summary>
         public void EditorAuthorAtmosphere(AtmosphereProfile atmosphere) => _atmosphere = atmosphere ?? new AtmosphereProfile();
+
+        /// <summary>Editor authoring entry point: the body's height grids, global first.</summary>
+        public void EditorAuthorHeightGrids(string[] addresses) => _heightGridAddresses = addresses ?? Array.Empty<string>();
 #endif
 
         /// <summary>

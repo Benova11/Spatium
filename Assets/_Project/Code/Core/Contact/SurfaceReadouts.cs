@@ -1,0 +1,128 @@
+using Spatium.Core.Bodies;
+using Spatium.Core.Math;
+using Spatium.Core.Simulation;
+using Spatium.Core.Terrain;
+using Spatium.Core.Vehicles;
+
+namespace Spatium.Core.Contact
+{
+    /// <summary>
+    /// The reference <see cref="ISurfaceReadouts"/> (formulas: <see cref="SurfaceReadout"/>; brief §D). Thrust, mass flow,
+    /// propellant and local gravity are the telemetry's (the running engines at full throttle: with the engine off the stop
+    /// and hover figures are +∞); the contact points are the contact geometry's, the ground the terrain's. Allocation-free once
+    /// warm.
+    /// </summary>
+    public sealed class SurfaceReadouts : ISurfaceReadouts
+    {
+        readonly UniverseState _universe;
+        readonly IBodyFrames _frames;
+        readonly ITerrainModel _terrain;
+        readonly IContactGeometry _geometry;
+        readonly IMassProperties _mass;
+        readonly IVehicleTelemetry _telemetry;
+        readonly IStaticStability _stability;
+        ContactCandidate[] _candidates = new ContactCandidate[64];
+
+        public SurfaceReadouts(
+            UniverseState universe,
+            IBodyFrames frames,
+            ITerrainModel terrain,
+            IContactGeometry geometry,
+            IMassProperties mass,
+            IVehicleTelemetry telemetry,
+            IStaticStability stability)
+        {
+            _universe = universe;
+            _frames = frames;
+            _terrain = terrain;
+            _geometry = geometry;
+            _mass = mass;
+            _telemetry = telemetry;
+            _stability = stability;
+        }
+
+        public bool TryGet(VehicleId id, double spoolTime, out SurfaceReadout readout)
+        {
+            readout = default;
+            if (!_universe.TryGetVehicle(id, out VehicleState vehicle) || !_telemetry.TryGet(id, out VehicleTelemetrySnapshot telemetry))
+            {
+                return false;
+            }
+
+            BodyId body = vehicle.ReferenceBody;
+            double time = _universe.Time;
+            MassProperties mass = _mass.Get(vehicle);
+            Vector3d r = vehicle.Position;
+            Vector3d up = r.Normalized;
+            Vector3d velocity = vehicle.Velocity - _frames.RotationVelocityAt(body, r);
+            double vertical = Vector3d.Dot(velocity, up);
+            Vector3d horizontal = velocity - up * vertical;
+
+            // Radar altitude: the lowest contact point over the ground below it (pads if any are down, else the hull).
+            int count = _geometry.Collect(vehicle, time, ref _candidates);
+            bool pads = false;
+            for (int i = 0; i < count && !pads; i++)
+            {
+                pads = _candidates[i].Leg != null;
+            }
+
+            double radar = double.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                if (pads && _candidates[i].Leg == null)
+                {
+                    continue;
+                }
+
+                Vector3d point = r + vehicle.Attitude.Rotate(_candidates[i].Point - mass.CentreOfMass);
+                GeodeticCoordinate where = _frames.ToGeodetic(body, point, time);
+                radar = System.Math.Min(radar, where.Altitude - _terrain.HeightAt(body, where));
+            }
+
+            Vector3d forward = vehicle.Attitude.Rotate(Vector3d.UnitY), right = vehicle.Attitude.Rotate(Vector3d.UnitX);
+            Vector3d forwardLevel = forward - up * Vector3d.Dot(forward, up), rightLevel = right - up * Vector3d.Dot(right, up);
+            double forwardSpeed = forwardLevel.SqrMagnitude > 0 ? Vector3d.Dot(horizontal, forwardLevel.Normalized) : 0;
+            double lateralSpeed = rightLevel.SqrMagnitude > 0 ? Vector3d.Dot(horizontal, rightLevel.Normalized) : 0;
+
+            double g = telemetry.LocalGravity;
+            double h = System.Math.Max(0.0, radar);
+            double timeToImpact = g > 0 ? (vertical + System.Math.Sqrt(vertical * vertical + 2.0 * g * h)) / g : double.PositiveInfinity;
+
+            double accel = telemetry.MaxThrust / telemetry.Mass;
+            double descent = -vertical;
+            double stopHeight, ignition;
+            if (!(accel > g))
+            {
+                stopHeight = ignition = double.PositiveInfinity;
+            }
+            else
+            {
+                stopHeight = descent > 0 ? descent * spoolTime + descent * descent / (2.0 * (accel - g)) : 0.0;
+                // u²·a/(2g(a − g)) + t_s·u − (h + d²/(2g)) = 0, positive root; t = (u − d)/g.
+                double qa = accel / (2.0 * g * (accel - g)), qb = spoolTime, qc = -(h + descent * descent / (2.0 * g));
+                double u = (-qb + System.Math.Sqrt(qb * qb - 4.0 * qa * qc)) / (2.0 * qa);
+                ignition = System.Math.Max(0.0, (u - descent) / g);
+            }
+
+            double hoverThrottle = telemetry.MaxThrust > 0 ? telemetry.Mass * g / telemetry.MaxThrust : double.PositiveInfinity;
+            double propellant = telemetry.BurnTimeRemaining * telemetry.MaxMassFlow;
+            double exhaust = telemetry.MaxMassFlow > 0 ? telemetry.MaxThrust / telemetry.MaxMassFlow : 0;
+            double hoverTime = g > 0 && propellant > 0 && propellant < telemetry.Mass
+                ? exhaust / g * System.Math.Log(telemetry.Mass / (telemetry.Mass - propellant))
+                : 0.0;
+
+            double margin = double.NaN, tipAngle = double.NaN;
+            Vector3d gravity = vehicle.Forces.GravityAcceleration;
+            Vector3d upAlongGravity = vehicle.Attitude.Inverse.Rotate((gravity.SqrMagnitude > 0 ? -gravity : r).Normalized);
+            if (_stability.TryEvaluate(vehicle, upAlongGravity, time, out double m, out double height))
+            {
+                margin = m;
+                tipAngle = System.Math.Atan2(m, height);
+            }
+
+            readout = new SurfaceReadout(radar, vertical, horizontal.Magnitude, forwardSpeed, lateralSpeed, timeToImpact, stopHeight, ignition,
+                hoverThrottle, hoverTime, margin, tipAngle);
+            return true;
+        }
+    }
+}
