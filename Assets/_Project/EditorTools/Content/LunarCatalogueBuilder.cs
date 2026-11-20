@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Spatium.Core.Structure;
 using Spatium.Gameplay.Vehicles.Data;
 using UnityEditor;
 using static Spatium.EditorTools.Content.VehicleContentBuilder;
@@ -21,15 +20,12 @@ namespace Spatium.EditorTools.Content
     /// <item><b>Behaviour still to come</b> (mass, nodes, aero and structure only): legs (contact), solar wings and the
     /// antenna (power, comms, deploy), RCS quads and the capsule's thrusters (RCS), the heat shield (thermal, ablation), the
     /// capsule's parachutes and life support. The folded appendages fly as <see cref="AeroShapeTable.Stowed"/>.</item>
-    /// <item><b>Joints.</b> Every load-carrying part is sized to a design compression, <see cref="Margin"/> × the load it
-    /// carries in its sizing case (<see cref="DesignCompression"/>).</item>
+    /// <item><b>Joints.</b> Every load-carrying part is sized to a design compression, the builders' one
+    /// <see cref="VehicleContentBuilder.SizingMargin"/> × the load it carries in its sizing case (<see cref="SizingLoad"/>).</item>
     /// </list>
     /// </summary>
     public static class LunarCatalogueBuilder
     {
-        /// <summary>Failure over design load for the sized joints (NASA-STD-5001B's ultimate factor).</summary>
-        public const double Margin = StructuralLimitRules.UltimateFactor;
-
         const double G0 = Spatium.Core.Math.PhysicalConstants.StandardGravity;
 
         /// <summary>The ascent's acceleration limit the joints are sized at, g (LV-9 throttles to hold it).</summary>
@@ -44,43 +40,49 @@ namespace Spatium.EditorTools.Content
         /// <summary>Methalox bulk density at O/F 3.6, kg/m³ (LOX 1141, CH4 422).</summary>
         const double BulkDensity = 832.6;
 
-        /// <summary>
-        /// Design compressions (failure in compression), N: <see cref="Margin"/> × the axial load of each part's sizing case.
-        /// </summary>
-        public static class DesignCompression
+        /// <summary>Sizing loads, N: the equivalent axial load of each part's sizing case.</summary>
+        public static class SizingLoad
         {
-            /// <summary>The 9 m tank section: first-stage vacuum thrust, 34 × 2.60 MN = 88.4 MN, through the lowest tank → 123.8 MN.</summary>
-            public const double NineMetreTank = Margin * 34 * 2.60e6;
+            /// <summary>The 9 m tank section: first-stage vacuum thrust, 34 × 2.60 MN = 88.4 MN, through the lowest tank.</summary>
+            public const double NineMetreTank = 34 * 2.60e6;
 
             /// <summary>
             /// The first/second-stage joint (interstage, second-stage thrust structure): the 1,600 t above it at 4 g at the end
-            /// of the first-stage burn (spec §3.2 class A, 63 MN) → 87.9 MN.
+            /// of the first-stage burn (spec §3.2 class A: 63 MN).
             /// </summary>
-            public const double StageJoint = Margin * 1.6e6 * SizingG * G0;
+            public const double StageJoint = 1.6e6 * SizingG * G0;
 
             /// <summary>
             /// The third stage's joints (the 9 → 3.7 m adapter, the 6 m tank at its base): 270 t above them (third stage,
-            /// spacecraft, shroud) at 4 g during the second-stage burn → 14.8 MN (≥ 20 % margin on the 10.6 MN load).
+            /// spacecraft, shroud) at 4 g during the second-stage burn, 10.6 MN.
             /// </summary>
-            public const double ThirdStage = Margin * 270e3 * SizingG * G0;
+            public const double ThirdStage = 270e3 * SizingG * G0;
 
             /// <summary>
             /// The spacecraft's base (decoupler, descent stage): the flown peak, 3.3 MN equivalent at second-stage cut-off — the
-            /// 67.75 t stack at 4 g (2.66 MN) with 0.75 MN·m of steering bending — → 4.62 MN (spec §3.2 class C: 3.5 MN).
+            /// 67.75 t stack at 4 g (2.66 MN) with 0.75 MN·m of steering bending (spec §3.2 class C: 3.5 MN failure).
             /// </summary>
-            public const double Spacecraft = Margin * 3.3e6;
+            public const double Spacecraft = 3.3e6;
 
-            /// <summary>The shroud: its own 6 t at 4 g plus ≈ 0.5 MN of max-Q pressure on its 16 m² shoulder → 1.0 MN.</summary>
-            public const double Shroud = Margin * (6e3 * SizingG * G0 + 0.48e6);
+            /// <summary>The shroud: its own 6 t at 4 g plus ≈ 0.5 MN of max-Q pressure on its 16 m² shoulder.</summary>
+            public const double Shroud = 6e3 * SizingG * G0 + 0.48e6;
 
             /// <summary>
             /// The service stage: the flown peak, 0.85 MN equivalent at second-stage cut-off — the return stage and capsule
-            /// above the descent stage, 19.5 t at 4 g (0.77 MN), with 0.12 MN·m of steering bending — → 1.19 MN.
+            /// above the descent stage, 19.5 t at 4 g (0.77 MN), with 0.12 MN·m of steering bending.
             /// </summary>
-            public const double Service = Margin * 0.85e6;
+            public const double Service = 0.85e6;
 
-            /// <summary>Capsule and heat shield: 3.9 t at a 15 g splashdown → 0.80 MN (spec §3.2 class D).</summary>
-            public const double Capsule = Margin * 3.9e3 * 15 * G0;
+            /// <summary>Capsule and heat shield: 3.9 t at a 15 g splashdown (spec §3.2 class D).</summary>
+            public const double Capsule = 3.9e3 * 15 * G0;
+        }
+
+        /// <summary>Design compressions (failure in compression), N: <see cref="VehicleContentBuilder.SizingMargin"/> × <see cref="SizingLoad"/>.</summary>
+        public static class DesignCompression
+        {
+            public const double NineMetreTank = SizingMargin * SizingLoad.NineMetreTank, StageJoint = SizingMargin * SizingLoad.StageJoint,
+                ThirdStage = SizingMargin * SizingLoad.ThirdStage, Spacecraft = SizingMargin * SizingLoad.Spacecraft,
+                Shroud = SizingMargin * SizingLoad.Shroud, Service = SizingMargin * SizingLoad.Service, Capsule = SizingMargin * SizingLoad.Capsule;
         }
 
         /// <summary>Methalox in one 9 m tank section, kg.</summary>

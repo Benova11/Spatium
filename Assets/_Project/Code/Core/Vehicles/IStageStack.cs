@@ -32,6 +32,15 @@ namespace Spatium.Core.Vehicles
         int Compute(VehicleState vehicle, IStageAmbient ambient, StageSummary[] into);
 
         /// <summary>
+        /// The design-time burnout: drains <paramref name="vehicle"/>'s tanks (a detached vehicle the caller owns) as the
+        /// stages <see cref="Compute(VehicleState, IStageAmbient, StageSummary[])"/> plays forward burn them, through every
+        /// propulsive stage lit at or before activation <paramref name="lastActivation"/> — the same pooled burn, so the
+        /// drained vehicle's mass less what those activations drop is <see cref="StageSummary.MassAtBurnout"/>. Each
+        /// (section, resource) pool's remainder is shared over its tanks in proportion to their content. Parts are not removed.
+        /// </summary>
+        void DrainThrough(VehicleState vehicle, int lastActivation);
+
+        /// <summary>
         /// For each part of <paramref name="vehicle"/> (parallel to its part list), the activation that drops it (fires the
         /// decoupler cutting its section off); <see cref="int.MaxValue"/> when never. <paramref name="into"/> holds at least the part count.
         /// </summary>

@@ -69,7 +69,8 @@ namespace Spatium.Core.Vehicles
             if (definition is TankModuleDefinition tank && state is TankModuleState tankState)
             {
                 double fill = settings.FillOf(tank.Resource);
-                tankState.Amount = tank.Capacity * (fill < 0 ? 0 : fill > 1 ? 1 : fill);
+                // NaN fails both comparisons: test the valid range, so a non-finite fill loads the tank full.
+                tankState.Amount = tank.Capacity * (fill >= 0 && fill <= 1 ? fill : fill < 0 ? 0 : 1);
             }
             else if (state is EngineModuleState engine)
             {

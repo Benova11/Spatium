@@ -24,7 +24,7 @@ committing, saves it as a craft file, launches it, and can come back to change i
 | T3 | UI: assembly screen per the UX spec, entry screen styling, revert-to-assembly button | engineer (opus) | in progress | | `sprint3/t3-assembly-ui` |
 | T4 | Art batch 2: 9 m launcher family, spacecraft, tall pad | engineer (opus) | merged | | 19 parts, all pass the validator; imported as addressable prefabs. Open for T5: capsule top node is Ø1.25 (no 2.5 m plane at the apex); stage 2 uses 7 of the mount's 34 engine nodes (inner 4 + 3 of the 12-ring); `adapter_payload_3m7` top is 2.5 m but the spec stacks a 3.7 m decoupler on it; tower roof 198 m; the 9 m pad set is imported but not on the site until a vehicle selects its pad |
 | T5 | Catalogue data for the batch-2 parts, per-vehicle pad selection, stock LV-9 + lunar stack, its ascent | engineer (opus) | in progress | | `sprint3/t5-catalogue-lv9` |
-| T6 | Reviews, gauntlet, status | producer | todo | | |
+| T6 | Reviews and their fixes, gauntlet, status | producer + engineer (opus) | in progress | | gate-4 pass 1 on T1 + T2: REQUEST CHANGES → `sprint3/t6-assembly-review-fixes` |
 
 ## Decisions taken by the producer under the standing approval (GM may overturn)
 
@@ -37,3 +37,4 @@ committing, saves it as a craft file, launches it, and can come back to change i
 - 2026-11-20 — From the Sprint 2 physics review, for T5: 9 m parts need authored structural limits (default rule breaks LV-9 at ignition); the 9 → 3.7 m adapter uses the frustum aero shape (T9); LV-9 needs its own ascent program.
 - 2026-11-20 — T4 merged and imported. The importer put both pad sets on one site; the current facility is limited to the 3.7 m set until T5.
 - 2026-11-20 — T1 and T2 merged (three assembly tests fixed against the Sprint 2 physics; the 1.2 % load mismatch was base drag at the plume). Gauntlet on the merge 1✅ 2✅ 3✅ (318) 5✅; assembly, pad and ascent captures pass. LV-1 tower raised to 85 m (`sprint3/art-pad-lv1-tall`). T3 and T5 dispatched.
+- 2026-11-20 — Gate-4 review of T1 + T2: REQUEST CHANGES — 3 blockers (a corrupt craft file breaks the library; roll is a second undo step and ignored on re-attach; the preview runs a different operation than the click), 13 should-fix (launch with blockers via the key, thread-safety claims, craft delete glob, unvalidated tweakables, stage conditions shifting, burnout computed twice, analysis and geometry cost, flow stuck after a dropped move…), 14 nits → T6 fix branch dispatched.

@@ -50,22 +50,22 @@ namespace Spatium.Gameplay.Flight
         public double AscentKickReferenceThrustToWeight => _ascentKickReferenceThrustToWeight;
 
         public Spatium.Core.Flight.AscentParameters AscentProgram => new Spatium.Core.Flight.AscentParameters(
-            _ascentTargetAltitude,
-            _ascentPitchOverSpeed,
-            _ascentPitchKickDegrees * Spatium.Core.Math.MathD.DegreesToRadians,
-            _ascentHandoverDynamicPressure,
-            _ascentHandoverAltitude,
-            _ascentAzimuthDegrees * Spatium.Core.Math.MathD.DegreesToRadians,
-            _ascentMaxAccelerationG * Spatium.Core.Math.PhysicalConstants.StandardGravity,
-            _ascentMaxDynamicPressure,
-            _ascentJettisonAltitude,
-            _ascentJettisonDynamicPressure,
-            _ascentOrbitTolerance,
-            _ascentSteeringErrorLimitDegrees * Spatium.Core.Math.MathD.DegreesToRadians,
-            _ascentReleaseThrustToWeight,
-            _ascentBucketStart,
-            _ascentCutoffMargin,
-            _ascentMinTimeToGo);
+            targetAltitude: _ascentTargetAltitude,
+            pitchOverSpeed: _ascentPitchOverSpeed,
+            pitchKick: _ascentPitchKickDegrees * Spatium.Core.Math.MathD.DegreesToRadians,
+            handoverDynamicPressure: _ascentHandoverDynamicPressure,
+            handoverAltitude: _ascentHandoverAltitude,
+            launchAzimuth: _ascentAzimuthDegrees * Spatium.Core.Math.MathD.DegreesToRadians,
+            maxAcceleration: _ascentMaxAccelerationG * Spatium.Core.Math.PhysicalConstants.StandardGravity,
+            maxDynamicPressure: _ascentMaxDynamicPressure,
+            jettisonAltitude: _ascentJettisonAltitude,
+            jettisonDynamicPressure: _ascentJettisonDynamicPressure,
+            orbitTolerance: _ascentOrbitTolerance,
+            steeringErrorLimit: _ascentSteeringErrorLimitDegrees * Spatium.Core.Math.MathD.DegreesToRadians,
+            releaseThrustToWeight: _ascentReleaseThrustToWeight,
+            bucketStart: _ascentBucketStart,
+            cutoffMargin: _ascentCutoffMargin,
+            minTimeToGo: _ascentMinTimeToGo);
 
         public float ThrottleRatePerSecond => _throttleRatePerSecond;
         public float FineControlScale => _fineControlScale;

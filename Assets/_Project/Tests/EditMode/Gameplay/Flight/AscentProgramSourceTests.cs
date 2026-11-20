@@ -42,6 +42,21 @@ namespace Spatium.Tests.EditMode.Gameplay.Flight
             public SessionRequest CurrentSession { get; set; }
         }
 
+        sealed class OneStock : IStockVehicles
+        {
+            public OneStock(StockVehicle vehicle) => All = new[] { vehicle };
+
+            public System.Collections.Generic.IReadOnlyList<StockVehicle> All { get; }
+
+            public StockVehicle Default => All[0];
+
+            public bool TryGet(string id, out StockVehicle vehicle)
+            {
+                vehicle = All[0].Id == id ? All[0] : null;
+                return vehicle != null;
+            }
+        }
+
         static VehicleBlueprint Empty() => new VehicleBlueprint("V", Array.Empty<PartPlacement>(), Array.Empty<BlueprintStage>());
 
         [Test]
@@ -52,9 +67,9 @@ namespace Spatium.Tests.EditMode.Gameplay.Flight
                 pitchOverSpeed = 30, pitchKickDegrees = 3.5, maxAccelerationG = 3.5, maxDynamicPressure = 35000, handoverDynamicPressure = 800, handoverAltitude = 90000,
             };
             var stock = new StockVehicle("lv9", "LV-9", Empty(), VehicleDefinitionMapper.ToAscentProgram(data));
-            SessionRequest session = new FlowRequests(new DesignWorkspace(), _config).StockFlight(stock);
+            SessionRequest session = new FlowRequests(new DesignWorkspace()).StockFlight(stock);
 
-            AscentParameters program = new AscentProgramSource(_settings, new Request { CurrentSession = session }).Program;
+            AscentParameters program = new AscentProgramSource(_settings, new Request { CurrentSession = session }, new OneStock(stock)).Program;
             AscentParameters defaults = _settings.AscentProgram;
             Assert.That(program.PitchOverSpeed, Is.EqualTo(30));
             Assert.That(program.PitchKick, Is.EqualTo(3.5 * MathD.DegreesToRadians).Within(1e-12));
@@ -75,7 +90,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flight
             AscentParameters Design(double twr) => new AscentProgramSource(_settings, new Request
             {
                 CurrentSession = new SessionRequest(Empty(), VehicleAscentProgram.Derived(twr), AssemblyRequest.NewDesign("d"), string.Empty),
-            }).Program;
+            }, new OneStock(new StockVehicle("lv1", "LV-1", Empty(), VehicleAscentProgram.Defaults))).Program;
 
             Assert.That(Design(reference).PitchKick, Is.EqualTo(defaults.PitchKick).Within(1e-12), "at the reference T/W: the default kick");
             double share = (1.32 - 1) / (reference - 1);

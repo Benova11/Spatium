@@ -38,8 +38,8 @@ MonoBehaviour:
     directionZ: 1
     size: 1.25
   _modules:
-  - rid: 7227328993857896460
-  _designCompression: 803164.635
+  - rid: 7227328994327396361
+  _designCompression: 860533.5375000001
   _aero:
     shape: blunt-nose
     skinFriction: -1
@@ -50,7 +50,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328993857896460
+    - rid: 7227328994327396361
       type: {class: CommandModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         torquePitch: 3000

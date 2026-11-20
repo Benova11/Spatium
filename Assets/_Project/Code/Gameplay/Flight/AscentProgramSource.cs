@@ -1,5 +1,6 @@
 using Spatium.Core.Flight;
 using Spatium.Gameplay.Flow;
+using Spatium.Gameplay.Vehicles;
 
 namespace Spatium.Gameplay.Flight
 {
@@ -18,16 +19,19 @@ namespace Spatium.Gameplay.Flight
 
         readonly FlightControlSettings _settings;
         readonly ISessionRequestSource _request;
+        readonly IStockVehicles _stock;
         AscentParameters _program;
 
-        public AscentProgramSource(FlightControlSettings settings, ISessionRequestSource request)
+        public AscentProgramSource(FlightControlSettings settings, ISessionRequestSource request, IStockVehicles stock)
         {
             _settings = settings;
             _request = request;
+            _stock = stock;
         }
 
+        /// <remarks>Without a session request the default stock vehicle is on the pad (<c>SpawnLaunchVehicleCommand</c>): its program flies.</remarks>
         public AscentParameters Program => _program ??= Build(_settings.AscentProgram, _settings.AscentKickReferenceThrustToWeight,
-            _request.CurrentSession?.AscentProgram ?? VehicleAscentProgram.Defaults);
+            _request.CurrentSession?.AscentProgram ?? _stock.Default.AscentProgram);
 
         /// <summary>
         /// <paramref name="defaults"/> with <paramref name="vehicle"/>'s values over them; a vehicle without a kick but with a
@@ -39,22 +43,22 @@ namespace Spatium.Gameplay.Flight
                 : !double.IsNaN(vehicle.LiftOffThrustToWeight) ? DerivedKick(defaults.PitchKick, referenceThrustToWeight, vehicle.LiftOffThrustToWeight)
                 : defaults.PitchKick;
             return new AscentParameters(
-                defaults.TargetAltitude,
-                Or(vehicle.PitchOverSpeed, defaults.PitchOverSpeed),
-                kick,
-                Or(vehicle.HandoverDynamicPressure, defaults.HandoverDynamicPressure),
-                Or(vehicle.HandoverAltitude, defaults.HandoverAltitude),
-                defaults.LaunchAzimuth,
-                Or(vehicle.MaxAcceleration, defaults.MaxAcceleration),
-                Or(vehicle.MaxDynamicPressure, defaults.MaxDynamicPressure),
-                defaults.JettisonAltitude,
-                defaults.JettisonDynamicPressure,
-                defaults.OrbitTolerance,
-                defaults.SteeringErrorLimit,
-                defaults.ReleaseThrustToWeight,
-                defaults.BucketStart,
-                defaults.CutoffMargin,
-                defaults.MinTimeToGo);
+                targetAltitude: defaults.TargetAltitude,
+                pitchOverSpeed: Or(vehicle.PitchOverSpeed, defaults.PitchOverSpeed),
+                pitchKick: kick,
+                handoverDynamicPressure: Or(vehicle.HandoverDynamicPressure, defaults.HandoverDynamicPressure),
+                handoverAltitude: Or(vehicle.HandoverAltitude, defaults.HandoverAltitude),
+                launchAzimuth: defaults.LaunchAzimuth,
+                maxAcceleration: Or(vehicle.MaxAcceleration, defaults.MaxAcceleration),
+                maxDynamicPressure: Or(vehicle.MaxDynamicPressure, defaults.MaxDynamicPressure),
+                jettisonAltitude: defaults.JettisonAltitude,
+                jettisonDynamicPressure: defaults.JettisonDynamicPressure,
+                orbitTolerance: defaults.OrbitTolerance,
+                steeringErrorLimit: defaults.SteeringErrorLimit,
+                releaseThrustToWeight: defaults.ReleaseThrustToWeight,
+                bucketStart: defaults.BucketStart,
+                cutoffMargin: defaults.CutoffMargin,
+                minTimeToGo: defaults.MinTimeToGo);
         }
 
         /// <summary>

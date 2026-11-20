@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Threading;
 using NUnit.Framework;
 using Newtonsoft.Json.Linq;
 using Spatium.Core.Assembly;
@@ -122,6 +124,67 @@ namespace Spatium.Tests.EditMode.Meta
         }
 
         [Test]
+        public void DamagedVersions_ReadAsUnreadable_NeverThrow()
+        {
+            CraftFileSerializer serializer = Serializer(new AssemblyRig());
+            Assert.That(serializer.Deserialize(@"{ ""format_version"": ""x"" }").Error, Is.EqualTo(CraftLoadError.Unreadable));
+            Assert.That(serializer.Deserialize(@"{ ""format_version"": 1e40 }").Error, Is.EqualTo(CraftLoadError.Unreadable));
+            Assert.That(serializer.Deserialize(@"{ ""format_version"": 99999999999 }").Error, Is.EqualTo(CraftLoadError.Unreadable));
+            Assert.That(serializer.Deserialize(@"{ ""format_version"": { ""v"": 1 } }").Error, Is.EqualTo(CraftLoadError.Unreadable));
+            Assert.That(serializer.Deserialize(@"{ ""format_version"": 1, ""parts"": [ { ""index"": ""seven"" } ] }").Error, Is.EqualTo(CraftLoadError.Unreadable));
+
+            CraftLoadResult empty = serializer.Deserialize("{}");
+            Assert.That(empty.Succeeded, Is.True, "no version is version 0: an empty sketch");
+            Assert.That(empty.Document.Design.Parts, Is.Empty);
+        }
+
+        [Test]
+        public void OutOfRangeTweakables_AreBroughtIntoRange_AndReported()
+        {
+            var rig = new AssemblyRig();
+            CraftFileSerializer serializer = Serializer(rig);
+            rig.Editor.Load(rig.Lv1());
+            JObject json = JObject.Parse(serializer.Serialize(new CraftDocument("c", "", Created, Edited, "", "none", default, rig.Editor.Design)));
+            JObject tank = PartRecord(json, TestVehicles.Lv1UpperTank), engine = PartRecord(json, TestVehicles.Lv1UpperEngine);
+            tank["tweakables"] = JObject.Parse(@"{ ""fills"": [ { ""resource"": """ + TestParts.Lox.Value + @""", ""fraction"": 5.0 },
+                { ""resource"": """ + TestVehicles.Ch4.Value + @""", ""fraction"": -0.5 } ], ""thrust_limit"": 1.0 }");
+            engine["tweakables"] = JObject.Parse(@"{ ""fills"": [], ""thrust_limit"": NaN }");
+
+            CraftLoadResult loaded = serializer.Deserialize(json.ToString());
+
+            Assert.That(loaded.Succeeded, Is.True, loaded.Error.ToString());
+            loaded.Document.Design.TryGetPart(TestVehicles.Lv1UpperTank, out DesignPart upperTank);
+            loaded.Document.Design.TryGetPart(TestVehicles.Lv1UpperEngine, out DesignPart upperEngine);
+            Assert.That(upperTank.Tweaks.FillOf(TestParts.Lox), Is.EqualTo(1.0));
+            Assert.That(upperTank.Tweaks.FillOf(TestVehicles.Ch4), Is.EqualTo(0.0));
+            Assert.That(upperEngine.Tweaks.ThrustLimit, Is.EqualTo(1.0), "NaN: no limit");
+            Assert.That(loaded.Repairs.Count, Is.EqualTo(3));
+            Assert.That(rig.Builder.Instantiate(rig.Builder.Build(loaded.Document.Design)).Parts, Is.Not.Empty, "and it builds");
+        }
+
+        [Test]
+        public void Library_ListsADamagedFileAsUnreadable_AndKeepsWorking()
+        {
+            var rig = new AssemblyRig();
+            CraftFileSerializer serializer = Serializer(rig);
+            var storage = new InMemoryCraftStorage();
+            var library = new CraftLibrary(storage, serializer, StockCraftList.None, rig.Catalog);
+            Assert.That(library.SaveAs(new CraftDocument("", "", Created, Edited, "", "none", default, rig.Lv1()), "good", "Good", Edited).Succeeded, Is.True);
+            storage.Write("bad", @"{ ""format_version"": ""x"" }");
+
+            IReadOnlyList<CraftEntry> list = library.List();
+            Assert.That(list.Count, Is.EqualTo(2));
+            Assert.That(list[0].CraftId, Is.EqualTo("good"));
+            Assert.That(list[1].CraftId, Is.EqualTo("bad"));
+            Assert.That(list[1].Error, Is.EqualTo(CraftLoadError.Unreadable));
+            Assert.That(library.IsNameInUse("good", null), Is.True);
+            Assert.That(library.Duplicate("good", "copy", Edited).Entry.Name, Is.EqualTo("Good copy"));
+            Assert.That(library.ListAsync(CancellationToken.None).GetAwaiter().GetResult().Count, Is.EqualTo(3), "the async form lists the same");
+            Assert.That(library.OpenAsync("good", CancellationToken.None).GetAwaiter().GetResult().Succeeded, Is.True);
+            Assert.That(library.Delete("bad"), Is.EqualTo(CraftLoadError.None), "the damaged file can be deleted");
+        }
+
+        [Test]
         public void Library_SavesListsCopiesAndDeletes_AndKeepsStockReadOnly()
         {
             var rig = new AssemblyRig();
@@ -151,7 +214,20 @@ namespace Spatium.Tests.EditMode.Meta
             Assert.That(library.Open("a").Document.Design.Equals(opened.Document.Design.WithName("My rocket")), Is.True);
         }
 
-        static CraftFileSerializer Serializer(AssemblyRig rig) => new CraftFileSerializer(rig.Catalog, rig.Catalog, CraftMigrationTable.Default);
+        static JObject PartRecord(JObject craft, int index)
+        {
+            foreach (JToken part in (JArray)craft["parts"])
+            {
+                if (part.Value<int>("index") == index)
+                {
+                    return (JObject)part;
+                }
+            }
+
+            throw new ArgumentException("No part " + index);
+        }
+
+        static CraftFileSerializer Serializer(AssemblyRig rig) => new CraftFileSerializer(rig.Catalog, rig.Catalog, rig.Tweakables, CraftMigrationTable.Default);
 
         /// <summary>LV-1 with tweakables, a symmetric set of legs on a loose sub-assembly, manual staging and conditions.</summary>
         static VehicleDesign RichDesign(AssemblyRig rig)

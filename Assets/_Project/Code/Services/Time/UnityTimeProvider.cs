@@ -8,5 +8,7 @@ namespace Spatium.Services.Time
         public float UnscaledDeltaTime => UnityEngine.Time.unscaledDeltaTime;
 
         public double RealtimeSinceStartup => UnityEngine.Time.realtimeSinceStartupAsDouble;
+
+        public int FrameCount => UnityEngine.Time.frameCount;
     }
 }

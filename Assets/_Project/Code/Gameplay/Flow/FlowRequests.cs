@@ -1,24 +1,24 @@
+using Spatium.Core.Assembly;
 using Spatium.Gameplay.Vehicles;
 
 namespace Spatium.Gameplay.Flow
 {
     /// <inheritdoc cref="IFlowRequests"/>
+    /// <remarks>Names come from <see cref="DesignNames"/>: a new design is <see cref="DesignNames.Untitled"/>; a stock copy is cut to the name limit.</remarks>
     public sealed class FlowRequests : IFlowRequests
     {
         readonly IDesignWorkspace _workspace;
-        readonly GameFlowConfig _config;
 
-        public FlowRequests(IDesignWorkspace workspace, GameFlowConfig config)
+        public FlowRequests(IDesignWorkspace workspace)
         {
             _workspace = workspace;
-            _config = config;
         }
 
         public AssemblyRequest LastOrNewDesign() => _workspace.HasLastEdited ? AssemblyRequest.Open(_workspace.LastEdited) : NewDesign();
 
-        public AssemblyRequest NewDesign() => AssemblyRequest.NewDesign(_config.NewDesignName);
+        public AssemblyRequest NewDesign() => AssemblyRequest.NewDesign(DesignNames.Untitled);
 
-        public AssemblyRequest StockCopy(StockVehicle vehicle) => AssemblyRequest.OpenCopyOf(vehicle.Blueprint, vehicle.Name + _config.CopySuffix);
+        public AssemblyRequest StockCopy(StockVehicle vehicle) => AssemblyRequest.OpenCopyOf(vehicle.Blueprint, DesignNames.Copy(vehicle.Name, 1));
 
         public SessionRequest StockFlight(StockVehicle vehicle) => new SessionRequest(vehicle.Blueprint, vehicle.AscentProgram, StockCopy(vehicle), string.Empty);
     }

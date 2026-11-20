@@ -36,17 +36,30 @@ namespace Spatium.Gameplay.Vehicles.Data
         /// </summary>
         public const string Stowed = "stowed";
 
-        static readonly string[] ShapeIds = { Cylinder, OgiveNose, BluntNose, ConicalTransition, HeatShield, Stowed };
-
-        static readonly Func<PartAeroData, double, double, AeroCoefficients>[] Builders =
+        /// <summary>One row: a shape id and the builder of its coefficients from the part's data, radius and length.</summary>
+        readonly struct Row
         {
-            (data, radius, length) => AeroCoefficients.Cylinder,
-            (data, radius, length) => AeroCoefficients.OgiveNose,
-            (data, radius, length) => AeroCoefficients.BluntNose,
-            (data, radius, length) => AeroCoefficients.ConicalTransition(0.5 * data.narrowDiameter, radius, length),
-            (data, radius, length) => AeroCoefficients.HeatShield,
-            (data, radius, length) => AeroCoefficients.Stowed,
+            public Row(string id, Func<PartAeroData, double, double, AeroCoefficients> build)
+            {
+                Id = id;
+                Build = build;
+            }
+
+            public string Id { get; }
+            public Func<PartAeroData, double, double, AeroCoefficients> Build { get; }
+        }
+
+        static readonly Row[] Rows =
+        {
+            new Row(Cylinder, (data, radius, length) => AeroCoefficients.Cylinder),
+            new Row(OgiveNose, (data, radius, length) => AeroCoefficients.OgiveNose),
+            new Row(BluntNose, (data, radius, length) => AeroCoefficients.BluntNose),
+            new Row(ConicalTransition, (data, radius, length) => AeroCoefficients.ConicalTransition(0.5 * data.narrowDiameter, radius, length)),
+            new Row(HeatShield, (data, radius, length) => AeroCoefficients.HeatShield),
+            new Row(Stowed, (data, radius, length) => AeroCoefficients.Stowed),
         };
+
+        static readonly string[] ShapeIds = Array.ConvertAll(Rows, row => row.Id);
 
         /// <summary>Every shape id the table knows.</summary>
         public static IReadOnlyList<string> Ids => ShapeIds;
@@ -68,7 +81,7 @@ namespace Spatium.Gameplay.Vehicles.Data
             AeroCoefficients aero;
             try
             {
-                aero = Builders[index](data ?? new PartAeroData(), radius, length);
+                aero = Rows[index].Build(data ?? new PartAeroData(), radius, length);
             }
             catch (ArgumentOutOfRangeException e)
             {

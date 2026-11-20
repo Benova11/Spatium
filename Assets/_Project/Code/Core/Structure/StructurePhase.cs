@@ -109,6 +109,8 @@ namespace Spatium.Core.Structure
 
             _events.Publish(new PartBroken(context.Time, vehicle.Id, worst.ChildPartInstanceId, worst.Governing, worst.Load, worst.Limit));
             VehicleState other = _separation.Break(universe, vehicle, worst.ChildPartInstanceId);
+            // The broken-off piece flew the same flight: it starts from its peak (the break itself), not from none.
+            other.MaxStructuralLoad = vehicle.MaxStructuralLoad;
             Share(vehicle, recordCount, in context);
             Share(other, recordCount, in context);
 

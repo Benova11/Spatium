@@ -40,6 +40,29 @@ namespace Spatium.Tests.EditMode.Gameplay.Flow
             }
         }
 
+        /// <summary>Scene loads that finish (or fail) only when the test says.</summary>
+        sealed class GatedAssets : IAssetService
+        {
+            UniTaskCompletionSource _pending;
+
+            public UniTask<T> LoadAsync<T>(string address, CancellationToken cancellationToken = default) where T : Object =>
+                throw new NotSupportedException("The flow loads scenes only.");
+
+            public void Release(string address)
+            {
+            }
+
+            public UniTask LoadSceneAsync(string address, CancellationToken cancellationToken = default)
+            {
+                _pending = new UniTaskCompletionSource();
+                return _pending.Task;
+            }
+
+            public void Complete() => _pending.TrySetResult();
+
+            public void Fail(Exception exception) => _pending.TrySetException(exception);
+        }
+
         sealed class OneStockVehicle : IStockVehicles
         {
             public OneStockVehicle(StockVehicle vehicle) => All = new[] { vehicle };
@@ -74,7 +97,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flow
             _assets = new RecordingAssets();
             _lv1 = new StockVehicle("lv1", "LV-1", Blueprint("LV-1"), VehicleAscentProgram.Defaults);
             _flow = new GameFlowService(_machine, _assets, _config, new StartupOptions(StartScreen.Entry), new OneStockVehicle(_lv1),
-                new FlowRequests(new DesignWorkspace(), _config));
+                new FlowRequests(new DesignWorkspace()));
         }
 
         [TearDown]
@@ -121,10 +144,37 @@ namespace Spatium.Tests.EditMode.Gameplay.Flow
         }
 
         [Test]
+        public void A_move_during_a_load_is_refused_and_a_failed_load_puts_the_request_back()
+        {
+            var assets = new GatedAssets();
+            var flow = new GameFlowService(_machine, assets, _config, new StartupOptions(StartScreen.Entry), new OneStockVehicle(_lv1),
+                new FlowRequests(new DesignWorkspace()));
+            var first = new SessionRequest(Blueprint("First"), VehicleAscentProgram.Defaults, AssemblyRequest.NewDesign("First"), string.Empty);
+
+            UniTask<bool> loading = flow.EnterSandboxAsync(first, CancellationToken.None);
+            Assert.That(flow.EnterAssemblyAsync(AssemblyRequest.NewDesign("Second"), CancellationToken.None).GetAwaiter().GetResult(), Is.False,
+                "refused while the sandbox loads");
+            Assert.That(flow.CurrentAssembly, Is.Null, "a refused move records no request");
+            assets.Complete();
+            Assert.That(loading.GetAwaiter().GetResult(), Is.True);
+            Assert.That(_machine.Current, Is.TypeOf<SandboxFlowState>());
+
+            var second = new SessionRequest(Blueprint("Second"), VehicleAscentProgram.Defaults, AssemblyRequest.NewDesign("Second"), string.Empty);
+            UniTask<bool> failing = flow.EnterSandboxAsync(second, CancellationToken.None);
+            assets.Fail(new InvalidOperationException("scene missing"));
+            Assert.Throws<InvalidOperationException>(() => failing.GetAwaiter().GetResult());
+            Assert.That(flow.CurrentSession, Is.SameAs(first), "the request names the scene that runs");
+
+            UniTask<bool> again = flow.EnterEntryAsync(CancellationToken.None);
+            assets.Complete();
+            Assert.That(again.GetAwaiter().GetResult(), Is.True, "the flow is free again after a failed load");
+        }
+
+        [Test]
         public void A_stock_flight_flies_the_stock_blueprint_and_reverts_to_a_copy_of_it()
         {
             _flow = new GameFlowService(_machine, _assets, _config, new StartupOptions(StartScreen.Sandbox), new OneStockVehicle(_lv1),
-                new FlowRequests(new DesignWorkspace(), _config));
+                new FlowRequests(new DesignWorkspace()));
 
             Run(_flow.EnterStartScreenAsync(CancellationToken.None));
             Assert.That(_machine.Current, Is.TypeOf<SandboxFlowState>());
@@ -134,7 +184,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flow
             Assert.That(_machine.Current, Is.TypeOf<AssemblyFlowState>());
             Assert.That(_flow.CurrentAssembly.Kind, Is.EqualTo(AssemblyOpenKind.BlueprintCopy));
             Assert.That(_flow.CurrentAssembly.Blueprint, Is.SameAs(_lv1.Blueprint));
-            Assert.That(_flow.CurrentAssembly.Name, Is.EqualTo("LV-1" + _config.CopySuffix));
+            Assert.That(_flow.CurrentAssembly.Name, Is.EqualTo("LV-1 copy"));
         }
     }
 }

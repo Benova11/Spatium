@@ -43,14 +43,14 @@ namespace Spatium.Core.Assembly
 
             VehicleState wet = _builder.Instantiate(vehicle);
             Vector3d comWet = _mass.Get(wet).CentreOfMass;
-            Vector3d comDry = _mass.Get(Emptied(_builder.Instantiate(vehicle))).CentreOfMass;
+            Vector3d comDry = _mass.Get(VehicleTanks.Emptied(_builder.Instantiate(vehicle))).CentreOfMass;
 
             var track = new List<CentreAtStage>();
             for (int s = 0; s < performance.Stages.Count; s++)
             {
                 if (performance.Stages[s].IsPropulsive)
                 {
-                    track.Add(new CentreAtStage(s, _mass.Get(_burnouts.AtBurnout(vehicle, performance, s)).CentreOfMass));
+                    track.Add(new CentreAtStage(s, _mass.Get(_burnouts.AtBurnout(vehicle, s)).CentreOfMass));
                 }
             }
 
@@ -112,24 +112,6 @@ namespace Spatium.Core.Assembly
 
             return new CentresReadout(comWet, comDry, track, hasThrust, cot, direction, offset, range, hasCop, cop, _cases.CentreOfPressure,
                 aeroMoment, gimbalMoment);
-        }
-
-        static VehicleState Emptied(VehicleState vehicle)
-        {
-            for (int i = 0; i < vehicle.Parts.Count; i++)
-            {
-                List<IPartModuleState> modules = vehicle.Parts[i].Modules;
-                for (int m = 0; m < modules.Count; m++)
-                {
-                    if (modules[m] is TankModuleState tank)
-                    {
-                        tank.Amount = 0;
-                    }
-                }
-            }
-
-            vehicle.InvalidateMass();
-            return vehicle;
         }
     }
 }

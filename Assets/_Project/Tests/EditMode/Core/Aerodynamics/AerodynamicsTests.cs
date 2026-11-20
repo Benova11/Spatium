@@ -163,6 +163,161 @@ namespace Spatium.Tests.EditMode.Core.Aerodynamics
             TestContext.WriteLine($"130 km: specific orbital energy fell {start - previous:F1} J/kg in 400 s");
         }
 
+        /// <summary>How a part leaves the stack in the exposure-cache tests.</summary>
+        public enum PartSetChange
+        {
+            StructuralBreak,
+            Separation,
+        }
+
+        /// <summary>
+        /// Cylinder A (r 1) stands on cylinder B (r 1.5, the root, which keeps the vehicle): flying nose-first at 10 km and
+        /// 250 m/s the stack's exposure is cached; A then leaves (a break, or a separation as a jettison does). The remaining
+        /// vehicle's axial force is that of a freshly spawned cylinder B in the same state, and — B's whole top disc now in the
+        /// air — the analytic q·(C_d,top·πR² + C_d,base·πR² + C_f·2πR·L): the cache did not keep A's shadow.
+        /// </summary>
+        [TestCase(PartSetChange.StructuralBreak)]
+        [TestCase(PartSetChange.Separation)]
+        public void After_a_part_leaves_the_exposure_is_that_of_a_fresh_vehicle_with_the_newly_exposed_face_in_the_air(PartSetChange change)
+        {
+            TestSimulation sim = TestSimulation.Earth();
+            var stack = new VehicleBlueprint("B under A", new[]
+            {
+                TestParts.Root(0, "cyl-b"),
+                new PartPlacement(1, "cyl-a", 0, "bottom", "top", new Vector3d(0, 0, 3.0), QuaternionD.Identity),
+            }, new BlueprintStage[0]);
+            VehicleState vehicle = SpawnAbovePole(sim, stack, 10000, new Vector3d(0, 0, 250), QuaternionD.Identity);
+            StepAero(sim, 1);
+            Assert.That(vehicle.Exposure.Valid, Is.True, "cached");
+            Assert.That(vehicle.Exposure.Parts[0].UpperArea, Is.EqualTo(System.Math.PI * (1.5 * 1.5 - 1.0)).Within(1e-9), "B's annulus only");
+
+            if (change == PartSetChange.StructuralBreak) sim.Separation.Break(sim.Universe, vehicle, 1);
+            else sim.Separation.Separate(sim.Universe, vehicle, 1, 0);
+            Assert.That(vehicle.Parts.Count == 1 && vehicle.Parts[0].InstanceId == 0, Is.True, "B keeps the vehicle");
+
+            VehicleState fresh = SpawnAbovePole(sim, new VehicleBlueprint("B", new[] { TestParts.Root(0, "cyl-b") }, new BlueprintStage[0]),
+                10000, new Vector3d(0, 0, 250), QuaternionD.Identity);
+            fresh.Position = vehicle.Position;
+            fresh.Velocity = vehicle.Velocity;
+            fresh.Attitude = vehicle.Attitude;
+            fresh.AngularVelocity = vehicle.AngularVelocity;
+            StepAero(sim, 2);
+
+            FlightConditions air = sim.Conditions.For(vehicle.ReferenceBody, vehicle.Position, vehicle.Velocity, vehicle.Attitude);
+            AeroCoefficients aero = sim.Parts.Get("cyl-b").Aero;
+            double r = 1.5, area = System.Math.PI * r * r;
+            double expected = -air.DynamicPressure * (aero.Top.FaceDrag.At(air.Mach) * area + aero.BaseDrag.At(air.Mach) * area
+                                                      + aero.SkinFrictionAt(air.Mach) * 2 * System.Math.PI * r * 4.0);
+            Assert.That(AxialForce(vehicle), Is.EqualTo(AxialForce(fresh)).Within(1e-12).Percent, "the same as a fresh vehicle");
+            Assert.That(AxialForce(vehicle), Is.EqualTo(expected).Within(1e-9).Percent, "B's whole top disc in the air");
+        }
+
+        /// <summary>
+        /// LV-1 at 10 km, 250 m/s nose-first: once the fairing goes (as staging separates it), the stack left is exposed as a
+        /// freshly spawned LV-1 without a fairing — the payload's top disc πr² newly in the air — and feels the same axial force.
+        /// </summary>
+        [Test]
+        public void After_the_fairing_jettisons_the_stack_is_exposed_as_a_fresh_one_without_it()
+        {
+            TestSimulation sim = TestSimulation.Earth();
+            VehicleState vehicle = SpawnAbovePole(sim, TestVehicles.Lv1(), 10000, new Vector3d(0, 0, 250), QuaternionD.Identity);
+            int payload = vehicle.IndexOfPart(TestVehicles.Lv1PayloadId);
+            StepAero(sim, 1);
+            Assert.That(vehicle.Exposure.Parts[payload].UpperArea, Is.EqualTo(0), "enclosed");
+
+            VehicleState debris = sim.Separation.Separate(sim.Universe, vehicle, TestVehicles.Lv1Fairing, 0);
+            VehicleState stack = vehicle.IndexOfPart(TestVehicles.Lv1PayloadId) >= 0 ? vehicle : debris;
+            Assert.That(stack.IndexOfPart(TestVehicles.Lv1Fairing), Is.LessThan(0));
+
+            VehicleBlueprint lv1 = TestVehicles.Lv1();
+            var parts = new System.Collections.Generic.List<PartPlacement>();
+            foreach (PartPlacement placement in lv1.Parts)
+            {
+                if (placement.InstanceId != TestVehicles.Lv1Fairing)
+                {
+                    parts.Add(placement);
+                }
+            }
+
+            VehicleState fresh = SpawnAbovePole(sim, new VehicleBlueprint("LV-1 without fairing", parts, new BlueprintStage[0]), 10000,
+                new Vector3d(0, 0, 250), QuaternionD.Identity);
+            fresh.Position = stack.Position;
+            fresh.Velocity = stack.Velocity;
+            fresh.Attitude = stack.Attitude;
+            fresh.AngularVelocity = stack.AngularVelocity;
+            StepAero(sim, 2);
+
+            PartDefinition payloadPart = sim.Parts.Get(stack.Parts[stack.IndexOfPart(TestVehicles.Lv1PayloadId)].DefinitionId);
+            double disc = System.Math.PI * payloadPart.Radius * payloadPart.Radius;
+            Assert.That(stack.Exposure.Parts[stack.IndexOfPart(TestVehicles.Lv1PayloadId)].UpperArea, Is.EqualTo(disc).Within(1e-9),
+                "the payload's top disc newly in the air");
+            Assert.That(AxialForce(stack), Is.EqualTo(AxialForce(fresh)).Within(1e-12).Percent, "the same as a fresh vehicle");
+        }
+
+        /// <summary>
+        /// A plume fills the base it streams past. Cylinder B (r 1.5) over cylinder A (r 1) over the upper tank (r 1) over its
+        /// engine (r 0.8), nose-first at 10 km and 250 m/s: bases in the air are B's annulus π(1.5² − 1²), the tank's annulus
+        /// π(1 − 0.8²) and the engine's disc π·0.8² (A's sits on the tank). With the engine firing, base drag is off on the
+        /// engine and the tank it hangs from — each part's axial force rises by exactly q·C_d,base·A_base when it stops — and
+        /// stays on for B, whose force is q·(C_d,top·πR² + C_d,base·π(R² − 1) + C_f·2πR·L) either way.
+        /// </summary>
+        [Test]
+        public void A_firing_engine_fills_its_own_and_its_parents_base_and_no_other()
+        {
+            TestSimulation sim = TestSimulation.Earth();
+            var stack = new VehicleBlueprint("Plume", new[]
+            {
+                TestParts.Root(0, "cyl-b"),
+                TestParts.Below(1, "cyl-a", 0, -3.0),
+                TestParts.Below(2, "tank-s2", 1, -6.0),
+                TestParts.Below(3, "engine-s2", 2, -9.0),
+            }, new BlueprintStage[0]);
+            VehicleState vehicle = SpawnAbovePole(sim, stack, 10000, new Vector3d(0, 0, 250), QuaternionD.Identity);
+            FlightConditions air = sim.Conditions.For(vehicle.ReferenceBody, vehicle.Position, vehicle.Velocity, vehicle.Attitude);
+            double q = air.DynamicPressure, mach = air.Mach, pi = System.Math.PI;
+
+            // Engine firing: its thrust (along +Z, with the flow) recorded as Propulsion records it, then the air.
+            const long firing = 1, off = 2;
+            int engine = vehicle.IndexOfPart(3);
+            vehicle.Forces.Parts.Add(firing, new PartForceRecord(engine, 3, PartForceSource.Thrust, new Vector3d(0, 0, 1e5), vehicle.Parts[engine].Position));
+            StepAero(sim, firing);
+            double[] lit = { AxialForce(vehicle, 0), AxialForce(vehicle, 2), AxialForce(vehicle, 3) };
+            StepAero(sim, off);
+            double[] cold = { AxialForce(vehicle, 0), AxialForce(vehicle, 2), AxialForce(vehicle, 3) };
+
+            double Base(string part, double area) => q * sim.Parts.Get(part).Aero.BaseDrag.At(mach) * area;
+            Assert.That(lit[1] - cold[1], Is.EqualTo(Base("tank-s2", pi * (1 - 0.8 * 0.8))).Within(1e-9).Percent, "the parent's base: filled, then not");
+            Assert.That(lit[2] - cold[2], Is.EqualTo(Base("engine-s2", pi * 0.8 * 0.8)).Within(1e-9).Percent, "the engine's base: filled, then not");
+
+            AeroCoefficients b = sim.Parts.Get("cyl-b").Aero;
+            double expected = -q * (b.Top.FaceDrag.At(mach) * pi * 1.5 * 1.5 + b.BaseDrag.At(mach) * pi * (1.5 * 1.5 - 1.0)
+                                    + b.SkinFrictionAt(mach) * 2 * pi * 1.5 * 4.0);
+            Assert.That(cold[0], Is.EqualTo(expected).Within(1e-9).Percent, "B with its base drag");
+            Assert.That(lit[0], Is.EqualTo(cold[0]).Within(1e-12).Percent, "B's base is never filled");
+        }
+
+        static void StepAero(TestSimulation sim, long step) => sim.Aerodynamics.Step(sim.Universe, new StepContext(sim.Universe.Time, sim.Settings.FixedStep, step));
+
+        /// <summary>The axial (vehicle-frame z) aerodynamic force recorded on the vehicle in its last step, N.</summary>
+        static double AxialForce(VehicleState vehicle) => AxialForce(vehicle, -1);
+
+        /// <summary>The same on one part (by instance id; −1 for all parts).</summary>
+        static double AxialForce(VehicleState vehicle, int partInstanceId)
+        {
+            double sum = 0;
+            PartForceRecords records = vehicle.Forces.Parts;
+            for (int k = 0; k < records.Count; k++)
+            {
+                PartForceRecord record = records[k];
+                if (record.Source == PartForceSource.Aerodynamic && (partInstanceId < 0 || record.PartInstanceId == partInstanceId))
+                {
+                    sum += record.Force.Z;
+                }
+            }
+
+            return sum;
+        }
+
         static VehicleState Circular(TestSimulation sim, double altitude, Vector3d along)
         {
             double r = TestBodies.EarthRadius + altitude;

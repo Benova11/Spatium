@@ -47,6 +47,7 @@ namespace Spatium.App.Installers
             builder.Register<VehicleTopology>(Lifetime.Scoped).As<IVehicleTopology>();
             builder.Register<VehicleExtents>(Lifetime.Scoped).As<IVehicleExtents>();
             builder.Register<VehicleModuleQuery>(Lifetime.Scoped).As<IVehicleModuleQuery>();
+            builder.Register<VehicleSupport>(Lifetime.Scoped).As<IVehicleSupport>();
             builder.Register<PropellantSource>(Lifetime.Scoped).As<IPropellantSource>();
             // The stage stack's design-time entry never adds to a universe: a detached, empty one.
             builder.Register(resolver => new StageStack(new UniverseState(), resolver.Resolve<IPartCatalog>(), resolver.Resolve<IVehicleTopology>()),
@@ -75,12 +76,16 @@ namespace Spatium.App.Installers
             builder.Register<AutoStaging>(Lifetime.Scoped).As<IAutoStaging>();
             builder.Register<DesignBlueprintConverter>(Lifetime.Scoped).As<IDesignBlueprintConverter>();
             builder.Register<StagingOperations>(Lifetime.Scoped).As<IStagingOperations>();
+            builder.Register<SymmetryPlanner>(Lifetime.Scoped).As<ISymmetryPlanner>();
+            builder.Register<DesignRerooting>(Lifetime.Scoped).As<IDesignRerooting>();
+            builder.Register<TweakableRules>(Lifetime.Scoped).As<ITweakableRules>();
             builder.Register<DesignOperations>(Lifetime.Scoped).As<IDesignOperations>();
             builder.Register<DesignHistory>(Lifetime.Scoped).As<IDesignHistory>();
             builder.Register<VehicleDesignEditor>(Lifetime.Scoped).As<IVehicleDesignEditor, IStagingEditor, IDesignUndo, IVehicleDesignSource>();
             builder.Register<StagingChecks>(Lifetime.Scoped).As<IStagingChecks>();
             builder.Register<StageConditionResolver>(Lifetime.Scoped).As<IStageConditionResolver>();
             builder.Register<DesignVehicleBuilder>(Lifetime.Scoped).As<IDesignVehicleBuilder>();
+            builder.Register<EnginePropellantCheck>(Lifetime.Scoped).As<IEnginePropellantCheck>();
             builder.Register<DesignStagePerformance>(Lifetime.Scoped).As<IDesignStagePerformance>();
             builder.Register<StageBurnouts>(Lifetime.Scoped).As<IStageBurnouts>();
             builder.Register<ReferenceThrust>(Lifetime.Scoped).As<IReferenceThrust>();
@@ -91,6 +96,7 @@ namespace Spatium.App.Installers
             builder.Register<DesignAnalysis>(Lifetime.Scoped).As<IDesignAnalysis>();
             builder.Register<PlacementPreviewService>(Lifetime.Scoped).As<IPlacementPreview>();
             builder.Register<DesignChecklistService>(Lifetime.Scoped).As<IDesignChecklist>();
+            builder.Register<LaunchReadiness>(Lifetime.Scoped).As<ILaunchReadiness>();
         }
     }
 }

@@ -8,6 +8,7 @@ using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Flow;
 using Spatium.Gameplay.Session;
+using Spatium.Gameplay.Vehicles;
 
 namespace Spatium.Tests.EditMode.Gameplay.Session
 {
@@ -71,10 +72,39 @@ namespace Spatium.Tests.EditMode.Gameplay.Session
             var factory = new RecordingFactory();
             var pad = new RecordingPad();
 
-            new SpawnLaunchVehicleCommand(factory, pad, null, new EmptyUniverse(), request).ExecuteAsync().GetAwaiter().GetResult();
+            new SpawnLaunchVehicleCommand(factory, pad, null, new EmptyUniverse(), request, new Stock(Lv1)).ExecuteAsync().GetAwaiter().GetResult();
 
             Assert.That(pad.Placed, Is.SameAs(designed));
             Assert.That(factory.Built, Is.SameAs(designed));
+        }
+
+        [Test]
+        public void Without_a_request_the_default_stock_vehicle_is_placed()
+        {
+            var factory = new RecordingFactory();
+            var pad = new RecordingPad();
+
+            new SpawnLaunchVehicleCommand(factory, pad, null, new EmptyUniverse(), new Request(), new Stock(Lv1)).ExecuteAsync().GetAwaiter().GetResult();
+
+            Assert.That(factory.Built, Is.SameAs(Lv1.Blueprint));
+        }
+
+        static readonly StockVehicle Lv1 = new StockVehicle("lv1", "LV-1",
+            new VehicleBlueprint("LV-1", Array.Empty<PartPlacement>(), Array.Empty<BlueprintStage>()), VehicleAscentProgram.Defaults);
+
+        sealed class Stock : IStockVehicles
+        {
+            public Stock(StockVehicle vehicle) => All = new[] { vehicle };
+
+            public IReadOnlyList<StockVehicle> All { get; }
+
+            public StockVehicle Default => All[0];
+
+            public bool TryGet(string id, out StockVehicle vehicle)
+            {
+                vehicle = All[0].Id == id ? All[0] : null;
+                return vehicle != null;
+            }
         }
     }
 }

@@ -20,7 +20,13 @@ namespace Spatium.Tests.EditMode.Sim
 
         public static VehicleBlueprint Blueprint() => VehicleDefinitionMapper.ToBlueprint(Load<VehicleBlueprintAsset>(Data + "Vehicles/LV1.asset"));
 
-        public static AscentParameters Program() => Load<FlightControlSettings>(Data + "Config/FlightControlSettings.asset").AscentProgram;
+        /// <summary>LV-1's program as a stock flight flies it: its asset's own values over the flight-control defaults (<see cref="AscentProgramSource"/>).</summary>
+        public static AscentParameters Program()
+        {
+            FlightControlSettings settings = Load<FlightControlSettings>(Data + "Config/FlightControlSettings.asset");
+            return AscentProgramSource.Build(settings.AscentProgram, settings.AscentKickReferenceThrustToWeight,
+                VehicleDefinitionMapper.ToAscentProgram(Load<VehicleBlueprintAsset>(Data + "Vehicles/LV1.asset").AscentProgram));
+        }
 
         static T Load<T>(string path) where T : UnityEngine.Object
         {

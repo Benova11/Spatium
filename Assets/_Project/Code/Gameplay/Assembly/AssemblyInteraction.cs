@@ -129,6 +129,8 @@ namespace Spatium.Gameplay.Assembly
 
         public void PlaceHeld() => Commit(AssemblyModifiers.None);
 
+        public void PlaceHeld(AssemblyModifiers modifiers) => Commit(modifiers);
+
         public void CancelHeld() => EndHold();
 
         public void Select(int instanceId)
@@ -243,21 +245,18 @@ namespace Spatium.Gameplay.Assembly
 
             VehicleDesign design = _model.Editor.Design;
             IVehicleDesignEditor editor = _model.Editor;
-            if (_heldInstance < 0)
+            if (_heldInstance < 0 || IsSnapped)
             {
                 string partId = _heldPartId;
-                EditResult result = Record(PlaceNew(design, editor, partId, (modifiers & AssemblyModifiers.Alt) != 0));
+                bool isNew = _heldInstance < 0;
+                // One placement value, the one the ghost previewed: part, ring of engines or sub-assembly, rolled as shown.
+                EditResult result = Record(editor.Place(HeldPlacement(design, modifiers)));
                 // Shift+click keeps the ghost for another copy (UX §4.1 step 5).
-                if ((modifiers & AssemblyModifiers.Shift) != 0 && result.IsApplied)
+                if (isNew && (modifiers & AssemblyModifiers.Shift) != 0 && result.IsApplied)
                 {
                     BeginPlace(partId);
                     return;
                 }
-            }
-            else if (IsSnapped)
-            {
-                NodeCandidate node = _targets.Nodes[TargetNode];
-                Record(editor.Attach(_heldInstance, node.OwnNodeId, Target(node), Symmetry));
             }
             else if (design.IsConnected(_heldInstance) && _heldInstance != design.RootInstanceId)
             {
@@ -267,26 +266,32 @@ namespace Spatium.Gameplay.Assembly
             EndHold();
         }
 
-        /// <summary>A catalogue part: the first is the root on the stand; snapped it attaches (an engine fills its ring unless Alt); else it lies loose.</summary>
-        EditResult PlaceNew(VehicleDesign design, IVehicleDesignEditor editor, string partId, bool thisPositionOnly)
+        /// <summary>
+        /// What the click would commit with <paramref name="modifiers"/> held: a catalogue part is the root of an empty hall,
+        /// loose when not snapped, else attached at the node (an engine on an engine node fills its ring unless <c>Alt</c>); a
+        /// snapped lifted sub-assembly re-attaches. Every attachment carries the ghost's symmetry and roll.
+        /// </summary>
+        DesignPlacement HeldPlacement(VehicleDesign design, AssemblyModifiers modifiers)
         {
-            if (design.RootInstanceId < 0)
+            if (_heldInstance < 0 && design.RootInstanceId < 0)
             {
-                return editor.AddRoot(partId);
+                return DesignPlacement.Root(_heldPartId);
             }
 
             if (!IsSnapped)
             {
-                return editor.AddLoose(partId);
+                return DesignPlacement.Loose(_heldPartId);
             }
 
             NodeCandidate node = _targets.Nodes[TargetNode];
-            EditResult result = node.Node.Kind == NodeKind.Engine && !thisPositionOnly
-                ? editor.FillEngineCluster(partId, node.Node.InstanceId, node.Node.NodeId)
-                : editor.AddPart(partId, node.OwnNodeId, Target(node), Symmetry);
-            return result.IsApplied && _rollSteps != 0 && result.AffectedInstanceIds.Count > 0
-                ? editor.Rotate(result.AffectedInstanceIds[0], _rollSteps, EditScope.SymmetrySet)
-                : result;
+            if (_heldInstance >= 0)
+            {
+                return DesignPlacement.SubAssembly(_heldInstance, node.OwnNodeId, Target(node), Symmetry, _rollSteps);
+            }
+
+            return node.Node.Kind == NodeKind.Engine && (modifiers & AssemblyModifiers.Alt) == 0
+                ? DesignPlacement.EngineCluster(_heldPartId, Target(node), _rollSteps)
+                : DesignPlacement.Part(_heldPartId, node.OwnNodeId, Target(node), Symmetry, _rollSteps);
         }
 
         // ------------------------------------------------------------------ holding
@@ -401,8 +406,9 @@ namespace Spatium.Gameplay.Assembly
             _targets.PlaceGhost(TargetNode, _heldPartId, _rollSteps, out _snapPosition, out _snapRotation);
             if (_heldInstance < 0)
             {
-                NodeCandidate node = _targets.Nodes[TargetNode];
-                Preview = _model.Preview.Preview(_layout.Design, _heldPartId, node.OwnNodeId, Target(node), Symmetry);
+                // The plain click's placement: the same value Commit hands the editor (Alt, known only at the click, may narrow
+                // an engine ring to one position).
+                Preview = _model.Preview.Preview(_layout.Design, HeldPlacement(_layout.Design, AssemblyModifiers.None));
                 HasPreview = true;
             }
         }

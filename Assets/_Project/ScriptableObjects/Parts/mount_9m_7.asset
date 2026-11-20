@@ -94,7 +94,7 @@ MonoBehaviour:
     directionZ: -1
     size: 1.25
   _modules: []
-  _designCompression: 87867584
+  _designCompression: 94143840
   _aero:
     shape: cylinder
     skinFriction: -1

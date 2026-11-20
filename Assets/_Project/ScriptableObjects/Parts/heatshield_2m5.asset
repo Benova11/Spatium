@@ -38,8 +38,8 @@ MonoBehaviour:
     directionZ: 1
     size: 2.5
   _modules:
-  - rid: 7227328993857896469
-  _designCompression: 803164.635
+  - rid: 7227328994327396374
+  _designCompression: 860533.5375000001
   _aero:
     shape: heat-shield
     skinFriction: -1
@@ -50,7 +50,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328993857896469
+    - rid: 7227328994327396374
       type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         ejectionImpulse: 2000

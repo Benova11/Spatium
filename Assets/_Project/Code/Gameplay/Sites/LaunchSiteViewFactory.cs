@@ -4,6 +4,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Flow;
+using Spatium.Gameplay.Vehicles;
 using Spatium.Services.Assets;
 using Spatium.Services.Commands;
 using UnityEngine;
@@ -21,23 +22,27 @@ namespace Spatium.Gameplay.Sites
         readonly IAssetService _assets;
         readonly ILaunchFacilitySelection _facilities;
         readonly ISessionRequestSource _request;
+        readonly IStockVehicles _stock;
         readonly IPartCatalog _parts;
         readonly LaunchSiteView _view;
         readonly List<string> _loaded = new List<string>();
 
-        public LaunchSiteViewFactory(IAssetService assets, ILaunchFacilitySelection facilities, ISessionRequestSource request, IPartCatalog parts, LaunchSiteView view)
+        public LaunchSiteViewFactory(IAssetService assets, ILaunchFacilitySelection facilities, ISessionRequestSource request, IStockVehicles stock,
+            IPartCatalog parts, LaunchSiteView view)
         {
             _assets = assets;
             _facilities = facilities;
             _request = request;
+            _stock = stock;
             _parts = parts;
             _view = view;
         }
 
         public async UniTask ExecuteAsync(CancellationToken cancellationToken = default)
         {
-            // Exactly one pad set stands on the site: the one the vehicle's base chooses.
-            VehicleBlueprint vehicle = _request.CurrentSession.Vehicle;
+            // Exactly one pad set stands on the site: the one the vehicle's base chooses (without a request, the default
+            // stock vehicle stands on the pad, as SpawnLaunchVehicleCommand places it).
+            VehicleBlueprint vehicle = _request.CurrentSession?.Vehicle ?? _stock.Default.Blueprint;
             LaunchFacilityAsset facility = _facilities.For(vehicle);
             var offset = new Vector3(0f, (float)PadFrameHeight(vehicle, facility.VehiclePlaneHeight), 0f);
             for (int i = 0; i < facility.PieceAddresses.Count; i++)

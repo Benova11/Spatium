@@ -1,35 +1,50 @@
 using System.Collections.Generic;
-using Spatium.Core.Math;
 using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.Assembly
 {
     /// <summary>
-    /// The reference <see cref="IDesignOperations"/>. Symmetry positions: copy j of n sits at the picked radial node turned
-    /// by j·360°/n about the parent's +Z; where the parent declares a radial node there (same height and direction within
-    /// <see cref="AssemblySettings.NodeMatchTolerance"/>) the copy takes that node, else the picked node with that turn —
-    /// so a part with one radial node gets copies rotated about its axis, a tank with a radial ring gets its declared
-    /// nodes. Re-rooting reverses the attachments along the path to the new root (the roll that keeps every part where it
-    /// was); it is refused across an attachment with a radial offset, which cannot be reversed.
+    /// The reference <see cref="IDesignOperations"/>. Symmetry and engine-ring positions come from
+    /// <see cref="ISymmetryPlanner"/>, re-rooting from <see cref="IDesignRerooting"/>, tweakable ranges from
+    /// <see cref="ITweakableRules"/>, copies from <see cref="SubAssemblyCopy"/>; this class applies them and keeps staging up to
+    /// date. A placement's roll is part of the placement (one edit, one undo step).
     /// </summary>
     public sealed class DesignOperations : IDesignOperations
     {
-        static readonly int[] SymmetryCounts = { 1, 2, 3, 4, 6, 8 };
-        const double RingTolerance = 0.01;
-
         readonly IPartCatalog _parts;
         readonly IAttachmentRules _rules;
         readonly IStagingOperations _staging;
-        readonly NodeKindTable _kinds;
+        readonly ISymmetryPlanner _symmetry;
+        readonly IDesignRerooting _rerooting;
+        readonly ITweakableRules _tweakables;
         readonly AssemblySettings _settings;
 
-        public DesignOperations(IPartCatalog parts, IAttachmentRules rules, IStagingOperations staging, NodeKindTable kinds, AssemblySettings settings)
+        public DesignOperations(IPartCatalog parts, IAttachmentRules rules, IStagingOperations staging, ISymmetryPlanner symmetry,
+            IDesignRerooting rerooting, ITweakableRules tweakables, AssemblySettings settings)
         {
             _parts = parts;
             _rules = rules;
             _staging = staging;
-            _kinds = kinds;
+            _symmetry = symmetry;
+            _rerooting = rerooting;
+            _tweakables = tweakables;
             _settings = settings;
+        }
+
+        public DesignEdit Place(VehicleDesign design, DesignPlacement placement)
+        {
+            switch (placement.Kind)
+            {
+                case PlacementKind.Root: return AddRoot(design, placement.PartId);
+                case PlacementKind.Loose: return AddLoose(design, placement.PartId);
+                case PlacementKind.Part:
+                    return AddPart(design, placement.PartId, placement.OwnNodeId, placement.Target, placement.Symmetry, placement.RollSteps);
+                case PlacementKind.EngineCluster:
+                    return FillEngineCluster(design, placement.PartId, placement.Target.ParentInstanceId, placement.Target.ParentNodeId, placement.RollSteps);
+                case PlacementKind.SubAssembly:
+                    return Attach(design, placement.SubAssemblyRoot, placement.OwnNodeId, placement.Target, placement.Symmetry, placement.RollSteps);
+                default: return Refused(design, EditRefusal.InvalidValue);
+            }
         }
 
         public DesignEdit AddRoot(VehicleDesign design, string partId)
@@ -50,16 +65,18 @@ namespace Spatium.Core.Assembly
             return Commit(design, parts, id, id + 1, design.NextSymmetryGroup, new[] { id });
         }
 
-        public DesignEdit AddPart(VehicleDesign design, string partId, string ownNodeId, AttachTarget target, int symmetry)
+        public DesignEdit AddPart(VehicleDesign design, string partId, string ownNodeId, AttachTarget target, int symmetry, int rollSteps = 0)
         {
             if (!_parts.TryGet(partId, out _))
             {
                 return Refused(design, EditRefusal.UnknownPart);
             }
 
-            if (!Plan(design, target, symmetry, out List<AttachTarget> targets, out DesignEdit refused))
+            var targets = new List<AttachTarget>();
+            EditRefusal planned = _symmetry.Plan(design, target, symmetry, targets);
+            if (planned != EditRefusal.None)
             {
-                return refused;
+                return Refused(design, planned);
             }
 
             for (int j = 0; j < targets.Count; j++)
@@ -76,6 +93,7 @@ namespace Spatium.Core.Assembly
                 return Refused(design, EditRefusal.PartLimitReached);
             }
 
+            int roll = RollSteps.Wrap(rollSteps, _settings);
             var parts = new List<DesignPart>(design.Parts);
             var created = new List<int>(targets.Count);
             int group = targets.Count > 1 ? design.NextSymmetryGroup : 0;
@@ -83,7 +101,7 @@ namespace Spatium.Core.Assembly
             for (int j = 0; j < targets.Count; j++)
             {
                 AttachTarget t = targets[j];
-                parts.Add(new DesignPart(next, partId, new DesignAttachment(t.ParentInstanceId, t.ParentNodeId, ownNodeId, 0, t.RadialAngle, t.RadialHeight),
+                parts.Add(new DesignPart(next, partId, new DesignAttachment(t.ParentInstanceId, t.ParentNodeId, ownNodeId, roll, t.RadialAngle, t.RadialHeight),
                     PartTweaks.Default, group));
                 created.Add(next++);
             }
@@ -104,7 +122,7 @@ namespace Spatium.Core.Assembly
             return Commit(design, parts, design.RootInstanceId, id + 1, design.NextSymmetryGroup, new[] { id });
         }
 
-        public DesignEdit FillEngineCluster(VehicleDesign design, string enginePartId, int mountInstanceId, string engineNodeId)
+        public DesignEdit FillEngineCluster(VehicleDesign design, string enginePartId, int mountInstanceId, string engineNodeId, int rollSteps = 0)
         {
             if (!_parts.TryGet(enginePartId, out _))
             {
@@ -116,35 +134,29 @@ namespace Spatium.Core.Assembly
                 return Refused(design, EditRefusal.UnknownInstance);
             }
 
-            PartDefinition mountDefinition = _parts.Get(mount.PartId);
-            if (!mountDefinition.TryGetAttachNode(engineNodeId, out AttachNodeDefinition picked) || _kinds.KindOf(picked) != NodeKind.Engine)
+            var ring = new List<string>();
+            if (!_symmetry.EngineRing(mount.PartId, engineNodeId, ring))
             {
                 return Refused(design, EditRefusal.NoFreeEnginePosition);
             }
 
-            double ring = AxisDistance(picked.Position);
-            var parts = new List<DesignPart>(design.Parts);
+            int roll = RollSteps.Wrap(rollSteps, _settings);
+            var added = new List<DesignPart>();
             var created = new List<int>();
             int next = design.NextInstanceId;
             AttachCheck pickedCheck = default;
-            for (int k = 0; k < mountDefinition.AttachNodes.Count; k++)
+            for (int k = 0; k < ring.Count; k++)
             {
-                AttachNodeDefinition node = mountDefinition.AttachNodes[k];
-                if (_kinds.KindOf(node) != NodeKind.Engine || System.Math.Abs(AxisDistance(node.Position) - ring) > RingTolerance)
-                {
-                    continue;
-                }
-
-                var target = new AttachTarget(mountInstanceId, node.Id);
+                var target = new AttachTarget(mountInstanceId, ring[k]);
                 bool fits = _rules.TryFindOwnNode(design, enginePartId, target, out string ownNodeId, out AttachCheck check);
-                if (node.Id == engineNodeId)
+                if (ring[k] == engineNodeId)
                 {
                     pickedCheck = check;
                 }
 
                 if (fits)
                 {
-                    parts.Add(new DesignPart(next, enginePartId, new DesignAttachment(mountInstanceId, node.Id, ownNodeId, 0, 0, 0), PartTweaks.Default, 0));
+                    added.Add(new DesignPart(next, enginePartId, new DesignAttachment(mountInstanceId, ring[k], ownNodeId, roll, 0, 0), PartTweaks.Default, 0));
                     created.Add(next++);
                 }
             }
@@ -161,23 +173,18 @@ namespace Spatium.Core.Assembly
                 return Refused(design, EditRefusal.PartLimitReached);
             }
 
-            int group = 0;
-            if (created.Count > 1)
+            int group = created.Count > 1 ? design.NextSymmetryGroup : 0;
+            var parts = new List<DesignPart>(design.Parts.Count + added.Count);
+            parts.AddRange(design.Parts);
+            for (int i = 0; i < added.Count; i++)
             {
-                group = design.NextSymmetryGroup;
-                for (int i = 0; i < parts.Count; i++)
-                {
-                    if (created.Contains(parts[i].InstanceId))
-                    {
-                        parts[i] = parts[i].WithSymmetryGroup(group);
-                    }
-                }
+                parts.Add(group != 0 ? added[i].WithSymmetryGroup(group) : added[i]);
             }
 
             return Commit(design, parts, design.RootInstanceId, next, design.NextSymmetryGroup + (group != 0 ? 1 : 0), created);
         }
 
-        public DesignEdit Attach(VehicleDesign design, int subAssemblyRoot, string ownNodeId, AttachTarget target, int symmetry)
+        public DesignEdit Attach(VehicleDesign design, int subAssemblyRoot, string ownNodeId, AttachTarget target, int symmetry, int rollSteps = 0)
         {
             if (!design.TryGetPart(subAssemblyRoot, out DesignPart top))
             {
@@ -189,9 +196,11 @@ namespace Spatium.Core.Assembly
                 return Refused(design, EditRefusal.WouldCreateCycle);
             }
 
-            if (!Plan(design, target, symmetry, out List<AttachTarget> targets, out DesignEdit refused))
+            var targets = new List<AttachTarget>();
+            EditRefusal planned = _symmetry.Plan(design, target, symmetry, targets);
+            if (planned != EditRefusal.None)
             {
-                return refused;
+                return Refused(design, planned);
             }
 
             AttachCheck check = _rules.CheckSubAssembly(design, subAssemblyRoot, ownNodeId, target);
@@ -219,9 +228,11 @@ namespace Spatium.Core.Assembly
                 }
             }
 
+            int roll = RollSteps.Wrap(rollSteps, _settings);
             Dictionary<int, DesignPart> map = ById(design);
             int groupBase = targets.Count > 1 ? design.NextSymmetryGroup : 0;
-            map[subAssemblyRoot] = top.WithAttachment(new DesignAttachment(target.ParentInstanceId, target.ParentNodeId, ownNodeId, 0, target.RadialAngle, target.RadialHeight));
+            map[subAssemblyRoot] = top.WithAttachment(new DesignAttachment(target.ParentInstanceId, target.ParentNodeId, ownNodeId, roll, target.RadialAngle,
+                target.RadialHeight));
             if (groupBase != 0)
             {
                 for (int i = 0; i < sub.Count; i++)
@@ -235,8 +246,8 @@ namespace Spatium.Core.Assembly
             for (int j = 1; j < targets.Count; j++)
             {
                 AttachTarget t = targets[j];
-                var copyTop = new DesignAttachment(t.ParentInstanceId, t.ParentNodeId, ownNodeId, 0, t.RadialAngle, t.RadialHeight);
-                next = Copy(map, sub, next, copyTop, groupBase, created);
+                var copyTop = new DesignAttachment(t.ParentInstanceId, t.ParentNodeId, ownNodeId, roll, t.RadialAngle, t.RadialHeight);
+                next = SubAssemblyCopy.Copy(map, sub, next, copyTop, groupBase, created);
             }
 
             var parts = new List<DesignPart>(map.Values);
@@ -336,7 +347,7 @@ namespace Spatium.Core.Assembly
             Dictionary<int, DesignPart> map = ById(design);
             IReadOnlyList<int> sub = design.SubAssembly(instanceId);
             var created = new List<int>();
-            int next = Copy(map, sub, design.NextInstanceId, DesignAttachment.None, 0, created);
+            int next = SubAssemblyCopy.Copy(map, sub, design.NextInstanceId, DesignAttachment.None, 0, created);
             return Commit(design, new List<DesignPart>(map.Values), design.RootInstanceId, next, 0, created);
         }
 
@@ -352,8 +363,7 @@ namespace Spatium.Core.Assembly
                 return Refused(design, EditRefusal.NotAttached);
             }
 
-            int turn = StepsPerTurn();
-            if (((steps % turn) + turn) % turn == 0)
+            if (RollSteps.Wrap(steps, _settings) == 0)
             {
                 return Refused(design, EditRefusal.NoChange);
             }
@@ -365,8 +375,7 @@ namespace Spatium.Core.Assembly
                 DesignPart member = map[set[i]];
                 if (member.Attachment.IsAttached)
                 {
-                    int roll = (((member.Attachment.RollSteps + steps) % turn) + turn) % turn;
-                    map[set[i]] = member.WithAttachment(member.Attachment.WithRoll(roll));
+                    map[set[i]] = member.WithAttachment(member.Attachment.WithRoll(RollSteps.Wrap(member.Attachment.RollSteps + steps, _settings)));
                 }
             }
 
@@ -393,32 +402,12 @@ namespace Spatium.Core.Assembly
 
             if (!design.IsConnected(instanceId))
             {
-                return Refused(design, EditRefusal.AlreadyRoot);
+                return Refused(design, EditRefusal.NotConnected);
             }
 
-            // The path from the new root up to the old one; each link reversed.
-            var path = new List<int> { instanceId };
-            while (path[path.Count - 1] != design.RootInstanceId)
-            {
-                design.TryGetPart(path[path.Count - 1], out DesignPart at);
-                if (at.Attachment.RadialAngle != 0 || at.Attachment.RadialHeight != 0)
-                {
-                    return Refused(design, EditRefusal.InvalidValue);
-                }
-
-                path.Add(at.Attachment.ParentInstanceId);
-            }
-
-            for (int i = 0; i < path.Count - 1; i++)
-            {
-                // The original links: the map already holds reversed ones for the parts below.
-                design.TryGetPart(path[i], out DesignPart child);
-                design.TryGetPart(path[i + 1], out DesignPart parent);
-                map[parent.InstanceId] = map[parent.InstanceId].WithAttachment(Reverse(child, parent));
-            }
-
-            map[instanceId] = map[instanceId].WithAttachment(DesignAttachment.None);
-            return Commit(design, new List<DesignPart>(map.Values), instanceId, 0, 0, path);
+            var path = new List<int>();
+            EditRefusal rerooted = _rerooting.Reroot(design, instanceId, map, path);
+            return rerooted != EditRefusal.None ? Refused(design, rerooted) : Commit(design, new List<DesignPart>(map.Values), instanceId, 0, 0, path);
         }
 
         public DesignEdit BreakSymmetry(VehicleDesign design, int instanceId)
@@ -445,12 +434,12 @@ namespace Spatium.Core.Assembly
                 return Refused(design, EditRefusal.UnknownInstance);
             }
 
-            if (!(fraction >= 0 && fraction <= 1) || !HasTank(part, resource))
+            if (!(fraction >= 0 && fraction <= 1) || !_tweakables.HasTank(part.PartId, resource))
             {
                 return Refused(design, EditRefusal.InvalidValue);
             }
 
-            return Tweak(design, instanceId, scope, p => HasTank(p, resource) ? p.Tweaks.WithFill(resource, fraction) : p.Tweaks);
+            return Tweak(design, instanceId, scope, p => _tweakables.HasTank(p.PartId, resource) ? p.Tweaks.WithFill(resource, fraction) : p.Tweaks);
         }
 
         public DesignEdit SetThrustLimit(VehicleDesign design, int instanceId, double limit, EditScope scope)
@@ -460,12 +449,13 @@ namespace Spatium.Core.Assembly
                 return Refused(design, EditRefusal.UnknownInstance);
             }
 
-            if (!(MinThrottle(part) is double minimum) || !(limit >= minimum - 1e-12 && limit <= 1))
+            if (!_tweakables.TryGetMinimumThrustLimit(part.PartId, out double minimum) || !(limit >= minimum - 1e-12 && limit <= 1))
             {
                 return Refused(design, EditRefusal.InvalidValue);
             }
 
-            return Tweak(design, instanceId, scope, p => MinThrottle(p) is double m && limit >= m - 1e-12 ? p.Tweaks.WithThrustLimit(limit) : p.Tweaks);
+            return Tweak(design, instanceId, scope,
+                p => _tweakables.TryGetMinimumThrustLimit(p.PartId, out double m) && limit >= m - 1e-12 ? p.Tweaks.WithThrustLimit(limit) : p.Tweaks);
         }
 
         public DesignEdit SetPreviewDeployed(VehicleDesign design, int instanceId, bool deployed, EditScope scope)
@@ -480,115 +470,16 @@ namespace Spatium.Core.Assembly
 
         public DesignEdit Rename(VehicleDesign design, string name)
         {
-            string trimmed = name?.Trim() ?? string.Empty;
-            if (trimmed.Length < 1 || trimmed.Length > 48)
+            if (!DesignNames.IsValid(name))
             {
                 return Refused(design, EditRefusal.InvalidValue);
             }
 
+            string trimmed = DesignNames.Normalise(name);
             return trimmed == design.Name ? Refused(design, EditRefusal.NoChange) : new DesignEdit(design.WithName(trimmed), EditResult.Applied(null));
         }
 
         // ---- helpers ------------------------------------------------------------------------------------------------
-
-        /// <summary>The symmetry positions for <paramref name="target"/> (the target itself first).</summary>
-        bool Plan(VehicleDesign design, AttachTarget target, int symmetry, out List<AttachTarget> targets, out DesignEdit refused)
-        {
-            targets = new List<AttachTarget> { target };
-            refused = default;
-            if (System.Array.IndexOf(SymmetryCounts, symmetry) < 0)
-            {
-                refused = Refused(design, EditRefusal.InvalidSymmetry);
-                return false;
-            }
-
-            if (symmetry == 1)
-            {
-                return true;
-            }
-
-            if (!design.TryGetPart(target.ParentInstanceId, out DesignPart parent))
-            {
-                refused = Refused(design, EditRefusal.UnknownInstance);
-                return false;
-            }
-
-            PartDefinition definition = _parts.Get(parent.PartId);
-            if (!definition.TryGetAttachNode(target.ParentNodeId, out AttachNodeDefinition node) || _kinds.KindOf(node) != NodeKind.Radial)
-            {
-                refused = Refused(design, EditRefusal.InvalidSymmetry);
-                return false;
-            }
-
-            for (int j = 1; j < symmetry; j++)
-            {
-                double angle = target.RadialAngle + j * MathD.TwoPi / symmetry;
-                QuaternionD turn = QuaternionD.AxisAngle(Vector3d.UnitZ, angle);
-                Vector3d position = turn.Rotate(node.Position), direction = turn.Rotate(node.Direction);
-                string declared = null;
-                for (int k = 0; k < definition.AttachNodes.Count && declared == null; k++)
-                {
-                    AttachNodeDefinition candidate = definition.AttachNodes[k];
-                    if (_kinds.KindOf(candidate) == NodeKind.Radial && Vector3d.Distance(candidate.Position, position) <= _settings.NodeMatchTolerance
-                        && Vector3d.Dot(candidate.Direction, direction) > 0.999)
-                    {
-                        declared = candidate.Id;
-                    }
-                }
-
-                targets.Add(declared != null
-                    ? new AttachTarget(target.ParentInstanceId, declared, 0, target.RadialHeight)
-                    : new AttachTarget(target.ParentInstanceId, node.Id, MathD.WrapPi(angle), target.RadialHeight));
-            }
-
-            return true;
-        }
-
-        /// <summary>The link of <paramref name="parent"/> hanging from <paramref name="child"/> that keeps both where they are.</summary>
-        DesignAttachment Reverse(DesignPart child, DesignPart parent)
-        {
-            PartDefinition childDefinition = _parts.Get(child.PartId), parentDefinition = _parts.Get(parent.PartId);
-            AttachmentGeometry.Place(Vector3d.Zero, QuaternionD.Identity, parentDefinition, childDefinition, child.Attachment, _kinds, _settings.RollStep,
-                out Vector3d childPosition, out QuaternionD childRotation);
-            QuaternionD wanted = childRotation.Inverse.Normalized;
-            int best = 0;
-            double bestError = double.MaxValue;
-            for (int k = 0; k < StepsPerTurn(); k++)
-            {
-                var candidate = new DesignAttachment(child.InstanceId, child.Attachment.OwnNodeId, child.Attachment.ParentNodeId, k, 0, 0);
-                AttachmentGeometry.Place(Vector3d.Zero, QuaternionD.Identity, childDefinition, parentDefinition, candidate, _kinds, _settings.RollStep,
-                    out _, out QuaternionD rotation);
-                double error = 1 - System.Math.Abs(rotation.X * wanted.X + rotation.Y * wanted.Y + rotation.Z * wanted.Z + rotation.W * wanted.W);
-                if (error < bestError - 1e-12)
-                {
-                    bestError = error;
-                    best = k;
-                }
-            }
-
-            return new DesignAttachment(child.InstanceId, child.Attachment.OwnNodeId, child.Attachment.ParentNodeId, best, 0, 0);
-        }
-
-        /// <summary>Copies the parts <paramref name="sub"/> (parents first) under new ids; the copy's top gets <paramref name="topAttachment"/>.</summary>
-        static int Copy(Dictionary<int, DesignPart> map, IReadOnlyList<int> sub, int next, DesignAttachment topAttachment, int groupBase, List<int> created)
-        {
-            var ids = new Dictionary<int, int>(sub.Count);
-            for (int i = 0; i < sub.Count; i++)
-            {
-                ids[sub[i]] = next++;
-            }
-
-            for (int i = 0; i < sub.Count; i++)
-            {
-                DesignPart original = map[sub[i]];
-                DesignAttachment attachment = i == 0 ? topAttachment : original.Attachment.WithParent(ids[original.Attachment.ParentInstanceId]);
-                int id = ids[sub[i]];
-                map[id] = new DesignPart(id, original.PartId, attachment, original.Tweaks, groupBase != 0 ? groupBase + i : 0);
-                created.Add(id);
-            }
-
-            return next;
-        }
 
         DesignEdit Tweak(VehicleDesign design, int instanceId, EditScope scope, System.Func<DesignPart, PartTweaks> change)
         {
@@ -647,48 +538,6 @@ namespace Spatium.Core.Assembly
             list.Sort();
             return list;
         }
-
-        bool HasTank(DesignPart part, ResourceId resource)
-        {
-            if (!_parts.TryGet(part.PartId, out PartDefinition definition))
-            {
-                return false;
-            }
-
-            for (int m = 0; m < definition.Modules.Count; m++)
-            {
-                if (definition.Modules[m] is TankModuleDefinition tank && tank.Resource == resource)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        /// <summary>The highest minimum throttle of the part's engines; null without an engine.</summary>
-        double? MinThrottle(DesignPart part)
-        {
-            if (!_parts.TryGet(part.PartId, out PartDefinition definition))
-            {
-                return null;
-            }
-
-            double? minimum = null;
-            for (int m = 0; m < definition.Modules.Count; m++)
-            {
-                if (definition.Modules[m] is EngineModuleDefinition engine)
-                {
-                    minimum = System.Math.Max(minimum ?? 0, engine.MinThrottle);
-                }
-            }
-
-            return minimum;
-        }
-
-        int StepsPerTurn() => (int)System.Math.Round(MathD.TwoPi / _settings.RollStep);
-
-        static double AxisDistance(Vector3d p) => System.Math.Sqrt(p.X * p.X + p.Y * p.Y);
 
         static EditRefusal Map(AttachCompatibility compatibility)
         {

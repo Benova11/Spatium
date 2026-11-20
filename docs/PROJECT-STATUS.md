@@ -5,11 +5,11 @@
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
 - **Last updated:** 2026-11-20
-- **Current phase:** Sprint 3 — M3 Assembly (in progress); Sprint 2 — M2 closing on its last review fixes
+- **Current phase:** Sprint 3 — M3 Assembly (in progress); Sprints 1 and 2 (M1, M2) built, awaiting Ben's verdicts
 - **Current plan:** [`plans/2026-11-22-sprint-3-assembly.md`](plans/2026-11-22-sprint-3-assembly.md) · Sprint 2:
   [`plans/2026-11-21-sprint-2-atmosphere.md`](plans/2026-11-21-sprint-2-atmosphere.md) · Sprint 1 (kept until its
   verdict): [`plans/2026-11-20-sprint-1-orbit.md`](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 2 T10 (delta-review fixes); Sprint 3 T3 (assembly UI) and T5 (catalogue data, pad per
+- **Current focus:** Sprint 3 T6 (assembly review fixes), T3 (assembly UI) and T5 (catalogue data, pad per
   vehicle, stock LV-9 + lunar stack and its ascent); gate-4 review of the assembly model and scene.
 - **Overall health:** 🟢 M1 and M2 run in the game (pad → ascent through the atmosphere → staging → orbit → map →
   warp; structural break-up); the assembly hall runs end to end without UI panels. All verified by scripted
@@ -62,7 +62,7 @@
 |---|------|-------|
 | 1 | **GM decisions waiting (the producer proceeded on its recommendation; overturn any)** | (a) [ADR-0023](adr/0023-single-launch-lunar-mission-on-a-9m-super-heavy.md): the Moon mission flies on a 6,400 t, 9 m super-heavy because docking is out of scope — the alternative is to bring docking in; (b) LV-1 stretched to three 16 m tanks (lift-off T/W 1.44, payload 15.5 t) after the physics review; (c) assembly UX defaults (`docs/ux/2026-11-21-vehicle-assembly.md` §15); (d) ADRs 0020–0022. |
 | 2 | **Gate 6 — Ben's verdicts** | M1 (Sprint 1 plan) and M2 (Sprint 2 plan). Fly: `Space` ignite/release, `G` ascent program, `M` map, `,` `.` `/` warp, `F10` revert. Listen: audio v0 has never been heard. |
-| 3 | Sprint 2 remaining | Delta-review fixes (T10, in flight), then the gauntlet; look debts below. |
+| 3 | Sprint 2 | Built; gates 1–5 green; gate 6 (Ben) open. Look debts below. |
 | 4 | Sprint 3 — M3 Assembly | T1, T2, T4 merged; T3 (UI) and T5 (catalogue, LV-9) in flight. LV-9 needs its own ascent program and probably a better upper-stage guidance law (Sprint 4). |
 | 5 | Look debts | Map globe dark; star map orientation unverified by eye; plume and smoke are first passes; land near the pad is plain. |
 | 6 | Windows build module | Deferred by the GM (2026-11-20). |

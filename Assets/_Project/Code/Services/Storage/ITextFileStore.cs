@@ -8,7 +8,8 @@ namespace Spatium.Services.Storage
     /// Text documents in one folder, by id (<c>&lt;id&gt;&lt;extension&gt;</c>) — the file system, wrapped (rules §10). Writes are
     /// atomic: the text goes to a temporary file first and is moved over the old one, so a failed write leaves the previous
     /// file whole and no partial file behind. The async forms run the same work on the thread pool. Ids are file-name safe
-    /// (no path separators, not empty); any other id is refused.
+    /// (no path separators, no dots, not empty); any other id is refused. The async forms are the only ones to call from the
+    /// main thread (only the I/O leaves it; their result comes back on the caller's context).
     /// </summary>
     public interface ITextFileStore
     {
@@ -21,8 +22,14 @@ namespace Spatium.Services.Storage
         /// <summary>Stores <paramref name="content"/> under <paramref name="id"/>, replacing any; false when the write failed (nothing changed).</summary>
         bool Write(string id, string content);
 
-        /// <summary>Removes <paramref name="id"/> (and its sidecar files <c>&lt;id&gt;.*</c>); false if it did not exist.</summary>
+        /// <summary>
+        /// Removes <paramref name="id"/> and its sidecar files <c>&lt;id&gt;.&lt;ext&gt;</c> (one extension: never another
+        /// document's file); false if it did not exist.
+        /// </summary>
         bool Delete(string id);
+
+        /// <summary><see cref="ListIds"/> with the folder read off the main thread.</summary>
+        UniTask<IReadOnlyList<string>> ListIdsAsync(CancellationToken cancellationToken);
 
         /// <summary><see cref="TryRead"/> off the main thread; null when the document does not exist or cannot be read.</summary>
         UniTask<string> ReadAsync(string id, CancellationToken cancellationToken);

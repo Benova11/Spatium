@@ -51,6 +51,7 @@ namespace Spatium.Tests.EditMode.Core.Structure
             VehicleState debris = sim.Universe.Vehicles[1];
             Assert.That(Ids(vehicle), Is.EqualTo(new[] { 0, 1 }), "the root side keeps the id");
             Assert.That(Ids(debris), Is.EqualTo(new[] { 2 }));
+            Assert.That(debris.MaxStructuralLoad.Utilisation, Is.EqualTo(1.01).Within(1e-9), "the piece flew the same flight: same peak");
             VehicleCreated created = sim.Events.Created[sim.Events.Created.Count - 1];
             Assert.That(created.Vehicle == debris.Id && created.Origin == vehicle.Id, Is.True, "the piece announced");
 
@@ -118,6 +119,38 @@ namespace Spatium.Tests.EditMode.Core.Structure
         }
 
         /// <summary>
+        /// The stack landed with no clamp, standing on c3 (gravity −Z) or upside down on c1 (gravity +Z), its c2–c3 joint
+        /// weak (it carries 3 t·g either way: c1 + c2 pressing on c3, or c3 hanging from c2). The joint breaks; only the piece
+        /// in ground contact — the one holding the stack's lowest point — stays landed and keeps the anchor; the other flies.
+        /// </summary>
+        [TestCase(-1.0)]
+        [TestCase(+1.0)]
+        public void A_landed_unclamped_stack_that_breaks_stays_held_only_in_the_piece_on_the_ground(double gravitySense)
+        {
+            const double g = 9.80665;
+            double load = (Masses[0] + Masses[1]) * g, limit = load / 1.01;
+            Assert.That(Masses[2] * g, Is.EqualTo(load), "the same joint load either way up");
+            TestSimulation sim = NewSim(new StructuralLimits(limit, limit, 1e12, 1e12, 1e12));
+            VehicleState vehicle = Spawn(sim, Situation.Landed);
+            vehicle.Forces.GravityAcceleration = new Vector3d(0, 0, gravitySense * g);
+            new StructurePhase(sim.StructuralModel, sim.Separation, sim.Mass, sim.Events).Step(sim.Universe, Step(sim));
+
+            Assert.That(sim.Events.Broken.Count, Is.EqualTo(1));
+            Assert.That(sim.Events.Broken[0].PartInstanceId, Is.EqualTo(2), "the c2–c3 joint");
+            VehicleState debris = sim.Universe.Vehicles[1];
+            Assert.That(Ids(vehicle), Is.EqualTo(new[] { 0, 1 }));
+            Assert.That(Ids(debris), Is.EqualTo(new[] { 2 }));
+
+            bool standingOnC3 = gravitySense < 0;
+            VehicleState grounded = standingOnC3 ? debris : vehicle, freed = standingOnC3 ? vehicle : debris;
+            Assert.That(grounded.Situation, Is.EqualTo(Situation.Landed), "the piece on the ground stays held");
+            Assert.That(freed.Situation, Is.EqualTo(Situation.Flying), "the other is free");
+            Assert.That(freed.SurfaceAnchor.IsSet, Is.False);
+            Assert.That(sim.Events.Situations.Exists(e => e.Vehicle == vehicle.Id && e.To == Situation.Flying), Is.EqualTo(standingOnC3),
+                "the vehicle's id announces leaving the ground only when it does");
+        }
+
+        /// <summary>
         /// A two-stage stack under the ascent program whose interstage ring fails in compression on the first-stage burn:
         /// the upper stage keeps the vehicle (the pod) with an unlit engine and a stage left, which the program would light
         /// — but the program disengages when its vehicle's part set changes through a break, so no further stage is asked for.
@@ -155,6 +188,7 @@ namespace Spatium.Tests.EditMode.Core.Structure
 
             sim.Steps(1);
             Assert.That(sim.Inputs.TryRead(vehicle.Id, out ControlInput input) && !input.AscentEngaged, Is.True, "the program disengaged");
+            Assert.That(input.AscentOutcome, Is.EqualTo(AscentOutcome.BrokenUp), "and says why");
 
             sim.Steps(100);
             Assert.That(sim.Inputs.TryRead(vehicle.Id, out input) && !input.AscentEngaged, Is.True, "and stays off");

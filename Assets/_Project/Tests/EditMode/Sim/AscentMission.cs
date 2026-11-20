@@ -63,8 +63,11 @@ namespace Spatium.Tests.EditMode.Sim
         const double ReleaseThrustToWeight = 1.2, BucketStart = 0.8, CutoffMargin = 500.0, MinTimeToGo = 5.0;
 
         public static AscentParameters Parameters => new AscentParameters(
-            TargetAltitude, 50.0, 6.0 * MathD.DegreesToRadians, 1000.0, 100000.0, 0.5 * System.Math.PI, 4.0 * 9.80665,
-            33000.0, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians, ReleaseThrustToWeight, BucketStart, CutoffMargin, MinTimeToGo);
+            targetAltitude: TargetAltitude, pitchOverSpeed: 50.0, pitchKick: 6.0 * MathD.DegreesToRadians,
+            handoverDynamicPressure: 1000.0, handoverAltitude: 100000.0, launchAzimuth: 0.5 * System.Math.PI,
+            maxAcceleration: 4.0 * 9.80665, maxDynamicPressure: 33000.0, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
+            orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
+            bucketStart: BucketStart, cutoffMargin: CutoffMargin, minTimeToGo: MinTimeToGo);
 
         /// <summary>
         /// LV-1's program (three 16 m tanks: lift-off thrust-to-weight 1.44 on methalox): vertical to 35 m/s air speed, a 7°
@@ -75,8 +78,11 @@ namespace Spatium.Tests.EditMode.Sim
         /// The shipping defaults in <c>Gameplay/Flight/FlightControlSettings</c> carry these numbers.
         /// </summary>
         public static AscentParameters Lv1Parameters => new AscentParameters(
-            TargetAltitude, 35.0, 7.0 * MathD.DegreesToRadians, 1000.0, 100000.0, 0.5 * System.Math.PI, 4.0 * 9.80665,
-            40000.0, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians, ReleaseThrustToWeight, BucketStart, CutoffMargin, MinTimeToGo);
+            targetAltitude: TargetAltitude, pitchOverSpeed: 35.0, pitchKick: 7.0 * MathD.DegreesToRadians,
+            handoverDynamicPressure: 1000.0, handoverAltitude: 100000.0, launchAzimuth: 0.5 * System.Math.PI,
+            maxAcceleration: 4.0 * 9.80665, maxDynamicPressure: 40000.0, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
+            orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
+            bucketStart: BucketStart, cutoffMargin: CutoffMargin, minTimeToGo: MinTimeToGo);
 
         /// <summary>
         /// LV-9's program (lift-off thrust-to-weight 1.32; the shipping vehicle asset's <c>AscentProgramData</c>, built by
@@ -86,8 +92,12 @@ namespace Spatium.Tests.EditMode.Sim
 
         /// <summary>LV-9's program with the vehicle values given (for sweeps): pitch-over m/s, kick °, q limit Pa, hand-over Pa and m.</summary>
         public static AscentParameters Lv9(double pitchOverSpeed, double kickDegrees, double maxQ, double handoverQ, double handoverAltitude, double maxG = 4.0) =>
-            new AscentParameters(TargetAltitude, pitchOverSpeed, kickDegrees * MathD.DegreesToRadians, handoverQ, handoverAltitude, 0.5 * System.Math.PI, maxG * 9.80665,
-                maxQ, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians, ReleaseThrustToWeight, BucketStart, CutoffMargin, MinTimeToGo);
+            new AscentParameters(
+                targetAltitude: TargetAltitude, pitchOverSpeed: pitchOverSpeed, pitchKick: kickDegrees * MathD.DegreesToRadians,
+                handoverDynamicPressure: handoverQ, handoverAltitude: handoverAltitude, launchAzimuth: 0.5 * System.Math.PI,
+                maxAcceleration: maxG * 9.80665, maxDynamicPressure: maxQ, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
+                orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
+                bucketStart: BucketStart, cutoffMargin: CutoffMargin, minTimeToGo: MinTimeToGo);
 
         public AscentParameters Program { get; }
         public TestSimulation Sim { get; }
@@ -170,9 +180,9 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>Engages the program on the vehicle's input, as the game's flight-control presenter does.</summary>
         public void Engage() => Sim.Inputs.Write(Vehicle.Id, new ControlInput(0, 0, 0, 0, AttitudeMode.StabilityAssist, Vector3d.UnitZ, 0).WithAscent(Program));
 
-        /// <summary>True once the program has disengaged itself on completion.</summary>
+        /// <summary>True once the program has disengaged itself on completion (and says so: <see cref="AscentOutcome.Completed"/>).</summary>
         public bool Completed => Sim.Inputs.TryRead(Vehicle.Id, out ControlInput input) && !input.AscentEngaged
-                                 && Sim.Guidance.IsComplete(Sim.Reader(Vehicle), Program);
+                                 && input.AscentOutcome == AscentOutcome.Completed && Sim.Guidance.IsComplete(Sim.Reader(Vehicle), Program);
 
         /// <summary>One fixed step per frame at ×1 until the program completes or <paramref name="maxSeconds"/>.</summary>
         public bool Fly(double maxSeconds)

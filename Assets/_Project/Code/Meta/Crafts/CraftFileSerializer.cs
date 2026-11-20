@@ -14,6 +14,9 @@ namespace Spatium.Meta.Crafts
     /// <see cref="CraftRecord"/>). Reading: parse to a JSON tree (dates as UTC), run the migration table from the file's
     /// <c>format_version</c> (absent = 0) up to <see cref="FormatVersion"/>, then map; fields the record does not know are
     /// ignored. A part id the catalog lacks (or knows only as a placeholder) is kept and reported with its recorded dry mass.
+    /// Tweakables are brought into range by <see cref="ITweakableRules"/> and the changes reported. Any damage reads as
+    /// <see cref="CraftLoadError.Unreadable"/>; nothing throws. Main thread: it reads the catalog and the missing-part registry,
+    /// which the main thread changes.
     /// </summary>
     public sealed class CraftFileSerializer : ICraftFileSerializer
     {
@@ -38,12 +41,14 @@ namespace Spatium.Meta.Crafts
 
         readonly IPartCatalog _parts;
         readonly IMissingParts _missing;
+        readonly ITweakableRules _tweakables;
         readonly CraftMigrationTable _migrations;
 
-        public CraftFileSerializer(IPartCatalog parts, IMissingParts missing, CraftMigrationTable migrations)
+        public CraftFileSerializer(IPartCatalog parts, IMissingParts missing, ITweakableRules tweakables, CraftMigrationTable migrations)
         {
             _parts = parts;
             _missing = missing;
+            _tweakables = tweakables;
             _migrations = migrations;
         }
 
@@ -114,27 +119,25 @@ namespace Spatium.Meta.Crafts
 
         public CraftLoadResult Deserialize(string json)
         {
-            JObject tree;
+            int fileVersion = -1;
             try
             {
+                JObject tree;
                 using (var reader = new JsonTextReader(new StringReader(json ?? string.Empty)) { DateParseHandling = DateParseHandling.DateTime, DateTimeZoneHandling = DateTimeZoneHandling.Utc })
                 {
                     tree = JObject.Load(reader);
                 }
-            }
-            catch (JsonException)
-            {
-                return CraftLoadResult.Failed(CraftLoadError.Unreadable);
-            }
 
-            int fileVersion = tree.Value<int?>("format_version") ?? 0;
-            if (fileVersion > FormatVersion)
-            {
-                return CraftLoadResult.Failed(CraftLoadError.NewerFormat, fileVersion);
-            }
+                if (!TryReadVersion(tree, out fileVersion))
+                {
+                    return CraftLoadResult.Failed(CraftLoadError.Unreadable);
+                }
 
-            try
-            {
+                if (fileVersion > FormatVersion)
+                {
+                    return CraftLoadResult.Failed(CraftLoadError.NewerFormat, fileVersion);
+                }
+
                 for (int version = fileVersion; version < FormatVersion; version++)
                 {
                     if (!_migrations.TryGet(version, out ICraftMigration step))
@@ -148,10 +151,32 @@ namespace Spatium.Meta.Crafts
                 CraftRecord record = tree.ToObject<CraftRecord>(JsonSerializer.Create(Settings));
                 return Map(record, fileVersion);
             }
-            catch (Exception exception) when (exception is JsonException || exception is ArgumentException || exception is InvalidCastException || exception is FormatException)
+            catch (Exception exception) when (!(exception is OutOfMemoryException))
             {
+                // Any damage (bad JSON, a wrong type, a number out of range, a broken migration) makes the file unreadable,
+                // never a crash: the library lists it as such and the others still load.
                 return CraftLoadResult.Failed(CraftLoadError.Unreadable, fileVersion);
             }
+        }
+
+        /// <summary><c>format_version</c>: absent or null = 0; otherwise a JSON integer in int range, else unreadable.</summary>
+        static bool TryReadVersion(JObject tree, out int version)
+        {
+            version = 0;
+            JToken token = tree["format_version"];
+            if (token == null || token.Type == JTokenType.Null)
+            {
+                return true;
+            }
+
+            if (token.Type != JTokenType.Integer || !(token is JValue value) || !(value.Value is long number) || number < 0 || number > int.MaxValue)
+            {
+                version = -1;
+                return false;
+            }
+
+            version = (int)number;
+            return true;
         }
 
         CraftLoadResult Map(CraftRecord record, int fileVersion)
@@ -160,6 +185,7 @@ namespace Spatium.Meta.Crafts
             var missing = new List<MissingPartRecord>();
             var missingIndex = new Dictionary<string, List<int>>(StringComparer.Ordinal);
             var missingMass = new Dictionary<string, double>(StringComparer.Ordinal);
+            var repairs = new List<TweakableRepair>();
             foreach (CraftPartRecord part in record.Parts ?? new List<CraftPartRecord>())
             {
                 if (part == null)
@@ -171,7 +197,9 @@ namespace Spatium.Meta.Crafts
                 DesignAttachment attachment = part.ParentIndex >= 0
                     ? new DesignAttachment(part.ParentIndex, part.ParentNodeId, part.OwnNodeId, part.RollSteps, radial.AngleRad, radial.HeightM)
                     : DesignAttachment.None;
-                parts.Add(new DesignPart(part.Index, part.PartDefinitionId, attachment, Tweaks(part.Tweakables), part.SymmetryGroup));
+                var loaded = new DesignPart(part.Index, part.PartDefinitionId, attachment, Tweaks(part.Tweakables), part.SymmetryGroup);
+                // Tweakables as written may be out of range (hand-edited, damaged): brought into range and reported.
+                parts.Add(loaded.WithTweaks(_tweakables.Sanitise(loaded, repairs)));
 
                 string id = part.PartDefinitionId ?? string.Empty;
                 if (!_parts.TryGet(id, out _) || _missing.IsMissing(id))
@@ -206,7 +234,7 @@ namespace Spatium.Meta.Crafts
             CraftSummaryRecord summary = record.Summary ?? new CraftSummaryRecord();
             var document = new CraftDocument(record.CraftId, record.Description, record.CreatedUtc, record.EditedUtc, record.GameVersion, record.Target,
                 new CraftSummary(summary.PartCount, summary.Height, summary.MassWet, summary.DeltaVVacuum), design);
-            return new CraftLoadResult(document, missing, fileVersion, CraftLoadError.None);
+            return new CraftLoadResult(document, missing, fileVersion, CraftLoadError.None, repairs);
         }
 
         static PartTweaks Tweaks(CraftTweakablesRecord record)
@@ -225,7 +253,7 @@ namespace Spatium.Meta.Crafts
                 }
             }
 
-            return fills.Count == 0 && record.ThrustLimit == 1.0 ? PartTweaks.Default : new PartTweaks(fills, record.ThrustLimit, false);
+            return fills.Count == 0 && record.ThrustLimit.Equals(1.0) ? PartTweaks.Default : new PartTweaks(fills, record.ThrustLimit, false);
         }
 
         static string NameOf(StageConditionKind kind)
