@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+
+namespace Spatium.Core.Simulation
+{
+    /// <summary>
+    /// Turns frame time into simulation steps (rules §11.2). Off rails: frame time × warp (capped at physics warp)
+    /// goes into an accumulator, whole fixed steps are taken (at most <see cref="SimulationSettings.MaxStepsPerFrame"/>;
+    /// excess time is dropped) and the remainder is carried. The step is the smaller of the fixed step and every
+    /// phase's <see cref="ISimulationPhase.MaxStep"/>. Each step runs the phases in the order given, then moves time.
+    /// All on rails (per <see cref="IRailsPolicy"/>): the frame's whole warped time is advanced in policy-sized jumps.
+    /// </summary>
+    public sealed class SimulationCoordinator : ISimulationCoordinator
+    {
+        // Guards floor(accumulator / dt) against representation error (e.g. 0.01 + 0.01 landing a hair under 0.02).
+        const double StepEpsilon = 1e-9;
+
+        readonly UniverseState _universe;
+        readonly IReadOnlyList<ISimulationPhase> _phases;
+        readonly SimulationSettings _settings;
+        readonly ISimulationClockDriver _clock;
+        readonly IRailsPolicy _rails;
+        readonly ISimulationEventSink _events;
+        double _accumulator;
+
+        public SimulationCoordinator(
+            UniverseState universe,
+            IReadOnlyList<ISimulationPhase> phases,
+            SimulationSettings settings,
+            ISimulationClockDriver clock,
+            IRailsPolicy rails,
+            ISimulationEventSink events)
+        {
+            _universe = universe ?? throw new ArgumentNullException(nameof(universe));
+            _phases = phases ?? throw new ArgumentNullException(nameof(phases));
+            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+            _rails = rails ?? throw new ArgumentNullException(nameof(rails));
+            _events = events ?? throw new ArgumentNullException(nameof(events));
+        }
+
+        public double InterpolationAlpha { get; private set; }
+
+        public int StepsLastFrame { get; private set; }
+
+        public void Advance(double frameSeconds)
+        {
+            StepsLastFrame = 0;
+            if (!(frameSeconds > 0))
+            {
+                return;
+            }
+
+            if (_rails.AllOnRails(_universe))
+            {
+                ApplyWarpRate(_clock.RequestedWarpRate);
+                AdvanceOnRails(frameSeconds * _clock.WarpRate);
+                return;
+            }
+
+            ApplyWarpRate(System.Math.Min(_clock.RequestedWarpRate, _settings.MaxPhysicsWarpRate));
+            AdvanceFixedSteps(frameSeconds * _clock.WarpRate);
+        }
+
+        void AdvanceFixedSteps(double warpedSeconds)
+        {
+            double dt = StepLength();
+            _accumulator += warpedSeconds;
+            long due = (long)System.Math.Floor(_accumulator / dt + StepEpsilon);
+            int steps = (int)System.Math.Min(due, _settings.MaxStepsPerFrame);
+            for (int i = 0; i < steps; i++)
+            {
+                TakeStep(dt);
+            }
+
+            // Steps over the cap are dropped (warp that cannot be honoured), only the fraction is carried.
+            _accumulator = System.Math.Max(0, _accumulator - due * dt);
+            StepsLastFrame = steps;
+            InterpolationAlpha = System.Math.Min(_accumulator / dt, 1.0);
+        }
+
+        void AdvanceOnRails(double warpedSeconds)
+        {
+            double remaining = warpedSeconds;
+            int jumps = 0;
+            while (remaining > 0 && jumps < _settings.MaxStepsPerFrame)
+            {
+                double dt = System.Math.Min(_rails.NextJump(_universe, remaining), remaining);
+                if (!(dt > 0))
+                {
+                    break;
+                }
+
+                var context = new StepContext(_universe.Time, dt, _universe.StepCount);
+                _rails.Jump(_universe, in context);
+                _universe.Time += dt;
+                _universe.StepCount++;
+                remaining -= dt;
+                jumps++;
+            }
+
+            _accumulator = 0;
+            StepsLastFrame = jumps;
+            InterpolationAlpha = 0;
+        }
+
+        void TakeStep(double dt)
+        {
+            var context = new StepContext(_universe.Time, dt, _universe.StepCount);
+            for (int p = 0; p < _phases.Count; p++)
+            {
+                _phases[p].Step(_universe, in context);
+            }
+
+            _universe.Time += dt;
+            _universe.StepCount++;
+        }
+
+        double StepLength()
+        {
+            double dt = _settings.FixedStep;
+            for (int p = 0; p < _phases.Count; p++)
+            {
+                dt = System.Math.Min(dt, _phases[p].MaxStep);
+            }
+
+            return dt;
+        }
+
+        void ApplyWarpRate(double rate)
+        {
+            double previous = _clock.WarpRate;
+            if (rate.Equals(previous))
+            {
+                return;
+            }
+
+            _clock.SetEffectiveWarpRate(rate);
+            _events.Publish(new WarpRateChanged(_universe.Time, previous, rate));
+        }
+    }
+}

@@ -1,0 +1,113 @@
+using NUnit.Framework;
+using Spatium.Core.Flight;
+using Spatium.Core.Math;
+using Spatium.Core.Simulation;
+using Spatium.Core.Vehicles;
+using Spatium.Tests.EditMode.Core.Support;
+
+namespace Spatium.Tests.EditMode.Core.Propulsion
+{
+    public sealed class PropulsionTests
+    {
+        const double G0 = 9.80665;
+
+        static EngineModuleState EngineOf(VehicleState vehicle) => (EngineModuleState)vehicle.Parts[vehicle.IndexOfPart(TestParts.EngineS2)].Modules[0];
+
+        static TankModuleState Tank(VehicleState vehicle, int module) => (TankModuleState)vehicle.Parts[vehicle.IndexOfPart(TestParts.TankS2)].Modules[module];
+
+        [Test]
+        public void Burning_a_stage_in_free_space_gives_the_rocket_equation_delta_v_and_burn_time()
+        {
+            TestSimulation sim = TestSimulation.FreeSpace();
+            VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
+            double m0 = TestParts.PodMass + TestParts.TankS2Dry + TestParts.TankS2Lox + TestParts.TankS2Rp1 + TestParts.EngineS2Dry;
+            double propellant = TestParts.TankS2Lox + TestParts.TankS2Rp1;
+            double m1 = m0 - propellant;
+            double massFlow = TestParts.EngineS2Thrust / (TestParts.EngineS2IspVac * G0);
+            double expectedDeltaV = TestParts.EngineS2IspVac * G0 * System.Math.Log(m0 / m1);
+            double expectedBurnTime = propellant / massFlow;
+
+            sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.StepUntil(() => sim.Events.Engines.Exists(e => e.Change == EngineEvent.FlamedOut), 10000);
+            sim.Steps(5); // coasting afterwards must change nothing
+
+            EngineStateChanged ignition = sim.Events.Engines.Find(e => e.Change == EngineEvent.Ignited);
+            EngineStateChanged flameOut = sim.Events.Engines.Find(e => e.Change == EngineEvent.FlamedOut);
+            double deltaV = vehicle.Velocity.Magnitude;
+            TestContext.WriteLine($"dv rel err {(deltaV - expectedDeltaV) / expectedDeltaV}, burn {flameOut.Time - ignition.Time} vs {expectedBurnTime}");
+            Assert.That(System.Math.Abs(deltaV - expectedDeltaV) / expectedDeltaV, Is.LessThan(1e-4), $"Δv {deltaV} vs Tsiolkovsky {expectedDeltaV}");
+            Assert.That(vehicle.Mass, Is.EqualTo(m1).Within(1e-6), "every kilogram of propellant burned");
+            // Burned to the last kilogram: the final step is pro rata, so burn time is exact to rounding.
+            Assert.That(flameOut.Time - ignition.Time, Is.EqualTo(expectedBurnTime).Within(sim.Settings.FixedStep), "burn time = propellant / ṁ");
+            Assert.That(Vector3d.Angle(vehicle.Velocity, Vector3d.UnitZ), Is.LessThan(1e-12), "thrust along the nose, no torque");
+        }
+
+        [Test]
+        public void Telemetry_stage_delta_v_and_burn_time_follow_the_rocket_equation()
+        {
+            TestSimulation sim = TestSimulation.FreeSpace();
+            VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
+            sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(10);
+
+            double propellant = Tank(vehicle, 0).Amount + Tank(vehicle, 1).Amount;
+            double m = vehicle.Mass;
+            double massFlow = TestParts.EngineS2Thrust / (TestParts.EngineS2IspVac * G0);
+            Assert.That(sim.Telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry), Is.True);
+            Assert.That(telemetry.StageDeltaV, Is.EqualTo(TestParts.EngineS2IspVac * G0 * System.Math.Log(m / (m - propellant))).Within(1e-9).Percent);
+            Assert.That(telemetry.BurnTimeRemaining, Is.EqualTo(propellant / massFlow).Within(1e-9).Percent);
+            Assert.That(telemetry.Acceleration, Is.EqualTo(TestParts.EngineS2Thrust / (m + 0.5 * massFlow * sim.Settings.FixedStep)).Within(1e-9).Percent);
+        }
+
+        [Test]
+        public void An_engine_flames_out_when_its_first_propellant_runs_out()
+        {
+            TestSimulation sim = TestSimulation.FreeSpace();
+            VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStageLean());
+            sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
+            int steps = sim.StepUntil(() => sim.Events.Engines.Exists(e => e.Change == EngineEvent.FlamedOut), 10000);
+
+            // LOX (80 % of the flow) runs out first; RP-1 left = capacity − LOX capacity × 0.2/0.8.
+            double massFlow = TestParts.EngineS2Thrust / (TestParts.EngineS2IspVac * G0);
+            double expectedTime = TestParts.TankS2Lox / (massFlow * TestParts.LeanLoxFraction);
+            double expectedRp1Left = TestParts.TankS2Rp1 - TestParts.TankS2Lox * (1 - TestParts.LeanLoxFraction) / TestParts.LeanLoxFraction;
+            Assert.That(steps * sim.Settings.FixedStep, Is.EqualTo(expectedTime).Within(sim.Settings.FixedStep));
+            Assert.That(Tank(vehicle, 0).Amount, Is.EqualTo(0).Within(1e-9));
+            Assert.That(Tank(vehicle, 1).Amount, Is.EqualTo(expectedRp1Left).Within(1e-6));
+
+            EngineModuleState engine = EngineOf(vehicle);
+            Assert.That(engine.Ignited, Is.False);
+            Assert.That(engine.FlamedOut, Is.True);
+            Vector3d velocity = vehicle.Velocity;
+            sim.Steps(10);
+            Assert.That(vehicle.Velocity, Is.EqualTo(velocity), "no thrust after flame-out");
+            Assert.That(engine.CurrentThrust, Is.EqualTo(0));
+        }
+
+        [TestCase(101325.0)]
+        [TestCase(50662.5)]
+        public void Back_pressure_reduces_thrust_but_not_mass_flow(double pressure)
+        {
+            var sim = new TestSimulation(new PointMassGravity(0), new ConstantAmbient(pressure));
+            VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
+            double m0 = vehicle.Mass;
+            sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(1);
+
+            double fVac = TestParts.EngineS2Thrust;
+            double ratio = pressure / 101325.0;
+            double expectedThrust = fVac - fVac * (1 - TestParts.EngineS2IspSl / TestParts.EngineS2IspVac) * ratio;
+            double massFlow = fVac / (TestParts.EngineS2IspVac * G0);
+            double dt = sim.Settings.FixedStep;
+            Assert.That(EngineOf(vehicle).CurrentThrust, Is.EqualTo(expectedThrust).Within(1e-9).Percent);
+            if (ratio == 1)
+            {
+                Assert.That(expectedThrust, Is.EqualTo(fVac * TestParts.EngineS2IspSl / TestParts.EngineS2IspVac).Within(1e-9).Percent,
+                    "at sea level, thrust scales with Isp_sl / Isp_vac");
+            }
+
+            Assert.That(m0 - vehicle.Mass, Is.EqualTo(massFlow * dt).Within(1e-9).Percent, "mass flow is the vacuum rating");
+            Assert.That(vehicle.Velocity.Magnitude, Is.EqualTo(expectedThrust / (m0 - 0.5 * massFlow * dt) * dt).Within(1e-9).Percent);
+        }
+    }
+}
