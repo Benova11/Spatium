@@ -57,7 +57,7 @@
 | 1 | **Game design spec** | Next. Answers the seed's ten questions; will produce ADRs (setting, crew, construction model, realism dials). |
 | 2 | Technical spikes before the slice | (a) Core ↔ local PhysX boundary (ADR-0011); (b) three render layers in HDRP on Metal (ADR-0012). |
 | 3 | Windows build module | Deferred by the GM (2026-11-20): not needed now. Install via Unity Hub before the first Windows build (ADR-0004). |
-| 4 | Meshy commercial-use rights | Ben checked the plan 2026-11-20; record the outcome here before shipping generated art. |
+| 4 | Meshy commercial-use rights | Still unverified — Riser ADR-0013 records the same open question (Pro plan gives API access; commercial terms never confirmed). Generated assets are prototype-only until Ben confirms on meshy.ai and the terms are archived. |
 | 5 | Art style bible + first pilot part | After design, from the approved mood board: look, palette, standard diameters, prompt kit, scale anchor; the gate script. |
 | 6 | `IAssetService` refcount | Shared handle per address has no reference counting (reviewer #8); add before a second consumer shares an address. |
 | 7 | First player build | Pin graphics APIs (Metal / DX12), check IL2CPP stripping (`link.xml` for VContainer/MessagePipe). |
