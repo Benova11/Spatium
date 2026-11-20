@@ -28,8 +28,14 @@ namespace Spatium.EditorTools.Content
     {
         const double G0 = Spatium.Core.Math.PhysicalConstants.StandardGravity;
 
-        /// <summary>The ascent's acceleration limit the joints are sized at, g (LV-9 throttles to hold it).</summary>
-        const double SizingG = 4.0;
+        /// <summary>The ascent's acceleration limit the joints are sized at, g: LV-9's own (it throttles to hold it).</summary>
+        const double SizingG = Lv9ContentBuilder.MaxAccelerationG;
+
+        /// <summary>The first stage's engines (the 9 m thrust structure's positions, rings of 4, 12 and 18).</summary>
+        public const int FirstStageEngines = 34;
+
+        /// <summary>The heavy methalox engine: vacuum thrust, N, and Isp in vacuum and at sea level, s.</summary>
+        public const double HeavyEngineThrust = 2.60e6, HeavyEngineVacuumIsp = 350, HeavyEngineSeaLevelIsp = 327;
 
         /// <summary>The 9 m stage barrel's radius, m.</summary>
         const double NineMetreRadius = 4.5;
@@ -44,7 +50,7 @@ namespace Spatium.EditorTools.Content
         public static class SizingLoad
         {
             /// <summary>The 9 m tank section: first-stage vacuum thrust, 34 × 2.60 MN = 88.4 MN, through the lowest tank.</summary>
-            public const double NineMetreTank = 34 * 2.60e6;
+            public const double NineMetreTank = FirstStageEngines * HeavyEngineThrust;
 
             /// <summary>
             /// The first/second-stage joint (interstage, second-stage thrust structure): the 1,600 t above it at 4 g at the end
@@ -88,6 +94,9 @@ namespace Spatium.EditorTools.Content
         /// <summary>Methalox in one 9 m tank section, kg.</summary>
         public static double NineMetreSectionPropellant => System.Math.PI * NineMetreRadius * NineMetreRadius * 8.0 * SectionFill * BulkDensity;
 
+        /// <summary>A number for a description (invariant culture), so a description quotes the value its part is built from.</summary>
+        static string Number(double value, string format) => value.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+
         /// <summary>The part assets (created or, with <c>-forceContent</c>, re-authored), for the part library.</summary>
         public static List<PartAsset> Parts()
         {
@@ -96,16 +105,21 @@ namespace Spatium.EditorTools.Content
             {
                 Described(Part("tank_9m_l8", "Propellant tank 9 m × 8 m", "tank", 26500, 4.5, 8.0, Stack(8.0, 9.0, 9.0),
                         Methalox(NineMetreSectionPropellant), designCompression: DesignCompression.NineMetreTank),
-                    "Stainless-steel methalox tank section of the 9.0 m launcher family, 8 m long: 402.6 t of LOX and methane at 2.5 bar. Stacked sections form one stage-long tank."),
+                    "Stainless-steel methalox tank section of the 9.0 m launcher family, 8 m long: " + Number(NineMetreSectionPropellant / 1000, "0.0")
+                    + " t of LOX and methane at 2.5 bar. Stacked sections form one stage-long tank."),
                 Described(Part("mount_9m_34", "Thrust structure, 34 engines", "structure", 14000, 4.5, 4.5, Stack(4.5, 9.0, 9.0),
                         new List<PartModuleData> { new LaunchClampModuleData() }),
-                    "First-stage aft section of the 9 m family: 34 engine positions in rings of 4, 12 and 18, an aft heat shield and eight hold-down lugs that clamp the vehicle to the pad until release."),
+                    "First-stage aft section of the 9 m family: " + FirstStageEngines
+                    + " engine positions in rings of 4, 12 and 18, an aft heat shield and eight hold-down lugs that clamp the vehicle to the pad until release."),
                 Described(Part("mount_9m_7", "Thrust structure, 7 engines", "structure", 8000, 4.5, 4.5, Stack(4.5, 9.0, 9.0), new List<PartModuleData>(),
                         designCompression: DesignCompression.StageJoint),
                     "Second-stage thrust structure of the 9 m family: the first stage's aft section without its hold-downs, carrying seven engines on its inner positions (the four centre engines and three of the middle ring)."),
                 Described(Part("engine_heavy", "Heavy methalox engine", "engine", 1700, h, 3.1, Stack(3.1, 1.25, 0),
-                        new List<PartModuleData> { Engine(2.60e6, 350, 327, 0.40, 6, 1, 3.0) }),
-                    "Full-flow staged-combustion methalox engine: 2.60 MN in vacuum (2.43 MN at sea level), Isp 350 s vacuum / 327 s sea level, throttle 40–100 %, gimbal ±6°, two ignitions."),
+                        new List<PartModuleData> { Engine(HeavyEngineThrust, HeavyEngineVacuumIsp, HeavyEngineSeaLevelIsp, 0.40, 6, 1, 3.0) }),
+                    "Full-flow staged-combustion methalox engine: " + Number(HeavyEngineThrust / 1e6, "0.00") + " MN in vacuum ("
+                    + Number(HeavyEngineThrust * HeavyEngineSeaLevelIsp / HeavyEngineVacuumIsp / 1e6, "0.00") + " MN at sea level), Isp "
+                    + Number(HeavyEngineVacuumIsp, "0") + " s vacuum / " + Number(HeavyEngineSeaLevelIsp, "0")
+                    + " s sea level, throttle 40–100 %, gimbal ±6°, two ignitions."),
                 Described(Part("interstage_9m", "Interstage 9 m", "decoupler", 8000, 4.5, 7.0, Stack(7.0, 9.0, 9.0),
                         new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 1.0e6, staysWithParent = false } },
                         designCompression: DesignCompression.StageJoint),

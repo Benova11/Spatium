@@ -38,6 +38,9 @@ namespace Spatium.UI.Assembly
 
         public void SetVisible(bool visible) => UiFactory.Show(_layer, visible);
 
+        /// <summary>True while the browser is shown.</summary>
+        public bool IsOpen => !_layer.ClassListContains("hidden");
+
         /// <summary>The title and whether the save row (name field, Save as) shows; <paramref name="name"/> prefills it.</summary>
         public void SetMode(string title, bool saving, string name)
         {

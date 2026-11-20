@@ -47,10 +47,14 @@ namespace Spatium.EditorTools.Content
             S3TopTank = 8, S3Tank = 9, S3Engine = 10, Adapter = 11, Shroud = 12, S2Mount = 13, Interstage = 14, S1Mount = 15,
             FirstWing = 20, Antenna = 22, FirstQuad = 23, FirstLeg = 30, FirstS2Tank = 40, FirstS2Engine = 50, FirstS1Tank = 60, FirstS1Engine = 100;
 
+        /// <summary>LV-9's acceleration limit, g (its program's; the lunar parts' joints are sized at it).</summary>
+        public const double MaxAccelerationG = 4.0;
+
         /// <summary>LV-9's ascent program (see <c>Tests/EditMode/Sim/AscentMission.Lv9Parameters</c> for how it was tuned).</summary>
         public static AscentProgramData Program => new AscentProgramData
         {
-            pitchOverSpeed = 30, pitchKickDegrees = 3.5, maxAccelerationG = 4, maxDynamicPressure = 35000, handoverDynamicPressure = 1000, handoverAltitude = 100000,
+            pitchOverSpeed = 30, pitchKickDegrees = 3.5, maxAccelerationG = MaxAccelerationG, maxDynamicPressure = 35000, handoverDynamicPressure = 1000,
+            handoverAltitude = 100000,
         };
 
         public static void Build()
@@ -105,7 +109,7 @@ namespace Spatium.EditorTools.Content
 
             Placement s1Mount = Mount(parts, S1Mount, "mount_9m_34", "stack_top", above, "stack_bottom");
             var s1Engines = new List<int>();
-            for (int i = 0; i < 34; i++)
+            for (int i = 0; i < LunarCatalogueBuilder.FirstStageEngines; i++)
             {
                 s1Engines.Add(Mount(parts, FirstS1Engine + i, "engine_heavy", "stack_top", s1Mount, "engine_" + i).instanceId);
             }

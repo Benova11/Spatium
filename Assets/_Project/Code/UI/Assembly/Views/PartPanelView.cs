@@ -46,6 +46,7 @@ namespace Spatium.UI.Assembly
             _thrust = new SliderView("thrust-slider");
             _thrust.Dragged += v => ThrustDragged?.Invoke(v);
             _thrust.Released += v => ThrustReleased?.Invoke(v);
+            _thrust.Cancelled += () => SliderCancelled?.Invoke();
             _thrustRow.Add(_thrust.Root);
             _thrustValue = UiFactory.Label("t-mono-caption slider-value");
             _thrustRow.Add(_thrustValue);
@@ -79,6 +80,9 @@ namespace Spatium.UI.Assembly
 
         public event Action<float> ThrustDragged;
         public event Action<float> ThrustReleased;
+
+        /// <summary>A slider lost its drag without a release (see <see cref="SliderView.Cancelled"/>).</summary>
+        public event Action SliderCancelled;
 
         public VisualElement Root => _root;
 
@@ -125,6 +129,7 @@ namespace Spatium.UI.Assembly
                 var row = new ResourceRow();
                 row.Slider.Dragged += v => FillDragged?.Invoke(index, v);
                 row.Slider.Released += v => FillReleased?.Invoke(index, v);
+                row.Slider.Cancelled += () => SliderCancelled?.Invoke();
                 _resources.Add(row.Root);
                 _resourcePool.Add(row);
             }

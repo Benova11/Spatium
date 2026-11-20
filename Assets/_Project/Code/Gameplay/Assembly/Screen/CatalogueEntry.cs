@@ -9,7 +9,8 @@ namespace Spatium.Gameplay.Assembly
     public sealed class CatalogueEntry
     {
         public CatalogueEntry(string partId, string name, string category, CatalogueGroup group, IReadOnlyList<double> diameters, bool isRadial,
-            CatalogueCardKind kind, double dryMass, double wetMass, double vacuumThrust, double vacuumIsp, double axialLimit, int seats, string searchText)
+            CatalogueCardKind kind, double dryMass, double wetMass, double vacuumThrust, double vacuumIsp, double axialLimit, int seats,
+            CardFigure firstFigure, CardFigure secondFigure, string searchText)
         {
             PartId = partId;
             Name = name;
@@ -24,6 +25,8 @@ namespace Spatium.Gameplay.Assembly
             VacuumIsp = vacuumIsp;
             AxialLimit = axialLimit;
             Seats = seats;
+            FirstFigure = firstFigure;
+            SecondFigure = secondFigure;
             SearchText = searchText;
         }
 
@@ -62,6 +65,12 @@ namespace Spatium.Gameplay.Assembly
 
         /// <summary>Crew seats (command parts).</summary>
         public int Seats { get; }
+
+        /// <summary>The card's first figure (by <see cref="Kind"/>, from the factory's table).</summary>
+        public CardFigure FirstFigure { get; }
+
+        /// <summary>The card's second figure; <see cref="CardFigure.None"/> when it shows one.</summary>
+        public CardFigure SecondFigure { get; }
 
         /// <summary>Lower-case text the search matches: name, id, category, propellants, diameters.</summary>
         public string SearchText { get; }

@@ -48,6 +48,8 @@ namespace Spatium.Gameplay.Assembly
 
         public float Distance => _distance;
 
+        public int PoseRevision { get; private set; }
+
         public void SetOrbit(float azimuthDegrees, float elevationDegrees, float distance)
         {
             _initialised = true;
@@ -119,14 +121,15 @@ namespace Spatium.Gameplay.Assembly
         {
             CameraInputFrame camera = _cameraInput.Read();
             AssemblyInputFrame input = _input.Read();
+            bool keysElsewhere = _ui.HasKeyboard || _ui.IsModal;
             if (_ui.IsPointerOverUi(input.Pointer.Position, ViewportSize))
             {
                 // Over a UI panel the wheel scrolls the panel and drags belong to it: the camera holds.
                 camera = default;
-                input = new AssemblyInputFrame(_ui.HasKeyboard ? AssemblyAction.None : input.Pressed, AssemblyPointerFrame.Idle(input.Pointer.Position),
-                    input.Modifiers, _ui.HasKeyboard ? 0f : input.HeightAxis);
+                input = new AssemblyInputFrame(keysElsewhere ? AssemblyAction.None : input.Pressed, AssemblyPointerFrame.Idle(input.Pointer.Position),
+                    input.Modifiers, keysElsewhere ? 0f : input.HeightAxis);
             }
-            else if (_ui.HasKeyboard)
+            else if (keysElsewhere)
             {
                 input = new AssemblyInputFrame(AssemblyAction.None, input.Pointer, input.Modifiers, 0f);
             }
@@ -209,6 +212,11 @@ namespace Spatium.Gameplay.Assembly
             var focus = new Vector3(0f, _focusHeight, 0f);
             Vector3 position = focus + direction * _distance;
             Quaternion rotation = Quaternion.LookRotation(-direction, Vector3.up);
+            if (position != Position || rotation != Rotation)
+            {
+                PoseRevision++;
+            }
+
             Position = position;
             Rotation = rotation;
             _view.SetPose(position, rotation);

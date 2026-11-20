@@ -19,7 +19,7 @@ namespace Spatium.Gameplay.Assembly
         const double DiameterMatch = 0.25;
         const int GroupCount = (int)CatalogueGroup.Ground + 1;
 
-        readonly CatalogueEntryFactory _factory;
+        readonly ICatalogueEntryFactory _factory;
         readonly IAttachmentRules _rules;
         readonly IDesignLayout _layout;
         readonly IAssemblySelection _selection;
@@ -33,7 +33,7 @@ namespace Spatium.Gameplay.Assembly
         string _searchLower = string.Empty;
         int _selectionRevision = -1, _layoutRevision = -1;
 
-        public CatalogueModel(CatalogueEntryFactory factory, IAttachmentRules rules, IDesignLayout layout, IAssemblySelection selection)
+        public CatalogueModel(ICatalogueEntryFactory factory, IAttachmentRules rules, IDesignLayout layout, IAssemblySelection selection)
         {
             _factory = factory;
             _rules = rules;

@@ -40,5 +40,8 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>The part's engine output for presentation: its spooled throttle while it produces thrust, else 0.</summary>
         double EngineLevel(IPartReader part);
+
+        /// <summary>Does this part definition carry an engine (whatever its state)?</summary>
+        bool HasEngine(PartDefinition part);
     }
 }

@@ -36,12 +36,13 @@ namespace Spatium.Core.Vehicles
             double lowest = double.PositiveInfinity;
             for (int i = 0; i < blueprint.Parts.Count; i++)
             {
-                PartPlacement part = blueprint.Parts[i];
-                lowest = System.Math.Min(lowest, Lowest(_parts.Get(part.PartId), part.Position, part.Rotation, up));
+                lowest = System.Math.Min(lowest, LowestPoint(blueprint.Parts[i], up));
             }
 
             return lowest;
         }
+
+        public double LowestPoint(PartPlacement part, Vector3d up) => Lowest(_parts.Get(part.PartId), part.Position, part.Rotation, up);
 
         static double Lowest(PartDefinition definition, Vector3d position, QuaternionD rotation, Vector3d up)
         {

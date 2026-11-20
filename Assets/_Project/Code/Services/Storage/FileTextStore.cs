@@ -156,6 +156,26 @@ namespace Spatium.Services.Storage
         public UniTask<bool> WriteAsync(string id, string content, CancellationToken cancellationToken) =>
             UniTask.RunOnThreadPool(() => Write(id, content), cancellationToken: cancellationToken);
 
+        public UniTask<IReadOnlyList<KeyValuePair<string, string>>> ReadAllAsync(CancellationToken cancellationToken) =>
+            UniTask.RunOnThreadPool(() => ReadAll(cancellationToken), cancellationToken: cancellationToken);
+
+        public UniTask<bool> DeleteAsync(string id, CancellationToken cancellationToken) =>
+            UniTask.RunOnThreadPool(() => Delete(id), cancellationToken: cancellationToken);
+
+        /// <summary>Every document in one pass (one thread-pool job for the whole folder), stopping early when cancelled.</summary>
+        IReadOnlyList<KeyValuePair<string, string>> ReadAll(CancellationToken cancellationToken)
+        {
+            IReadOnlyList<string> ids = ListIds();
+            var documents = new List<KeyValuePair<string, string>>(ids.Count);
+            for (int i = 0; i < ids.Count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                documents.Add(new KeyValuePair<string, string>(ids[i], TryRead(ids[i], out string content) ? content : null));
+            }
+
+            return documents;
+        }
+
         bool TryPath(string id, out string path)
         {
             path = null;

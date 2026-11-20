@@ -28,6 +28,7 @@ namespace Spatium.UI.Assembly
         int _modelRevision = -1, _fileRevision = -1, _undoRevision = -1, _interactionRevision = -1, _editRevision = -1;
         bool _holding;
         EditResult _shownEdit;
+        int _resultRevision;
 
         public ToolbarPresenter(AssemblyScreenView view, AssemblyReadouts readouts, AssemblyHall hall, ICraftFileSession file, IAssemblyFlows flows)
         {
@@ -139,9 +140,9 @@ namespace Spatium.UI.Assembly
             }
 
             _toolbar.SetTarget(TargetLabel(model.Target));
-            string reason = !model.HasVehicle ? "Nothing to launch - the hall is empty"
+            string reason = !model.HasVehicle ? AssemblyText.NothingToLaunch
                 : model.FirstBlocker != null ? _readouts.Text.Checklist(model.FirstBlocker, model.Design, model.Target)
-                : _holding ? "Place or drop the part first" : string.Empty;
+                : _holding ? AssemblyText.PlaceHeldFirst : string.Empty;
             _toolbar.SetLaunch(model.CanLaunch && !_holding, reason);
         }
 
@@ -153,7 +154,7 @@ namespace Spatium.UI.Assembly
             }
 
             _readouts.Format.DeltaV(target.Legs[0].DeltaV, _custom);
-            return "Custom " + _custom.Text + " m/s";
+            return AssemblyText.CustomTargetLabel(_custom.Text);
         }
 
         void ShowEdit(EditResult edit)
@@ -162,16 +163,22 @@ namespace Spatium.UI.Assembly
             _toolbar.SetStatus(edit.IsApplied ? string.Empty : _readouts.Text.Refusal(edit), !edit.IsApplied);
         }
 
+        /// <summary>A file operation's outcome, once, when it finishes: its refusal, or <c>Saved "X"</c> after a save.</summary>
         void ShowFileResult()
         {
-            CraftLoadError error = _file.LastError;
-            if (error != CraftLoadError.None)
+            if (_file.ResultRevision == _resultRevision)
             {
-                _toolbar.SetStatus(AssemblyText.CraftError(error), true);
+                return;
             }
-            else if (!_file.IsDirty && !string.IsNullOrEmpty(_file.CraftId))
+
+            _resultRevision = _file.ResultRevision;
+            if (_file.LastError != CraftLoadError.None)
             {
-                _toolbar.SetStatus("Saved \"" + _file.Name + "\"", false);
+                _toolbar.SetStatus(AssemblyText.CraftError(_file.LastError), true);
+            }
+            else if (_file.LastOperation == CraftFileOperation.Save)
+            {
+                _toolbar.SetStatus(AssemblyText.Saved(_file.Name), false);
             }
         }
 
@@ -189,7 +196,7 @@ namespace Spatium.UI.Assembly
                 }
             }
 
-            _targetLabels.Add("Custom Δv…");
+            _targetLabels.Add(AssemblyText.CustomTargetChoice);
             _view.Menu.Open(anchor, _targetLabels, selected < 0 ? targets.Count : selected, OnTargetChosen);
         }
 

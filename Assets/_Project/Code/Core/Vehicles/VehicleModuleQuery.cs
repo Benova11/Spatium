@@ -14,6 +14,19 @@ namespace Spatium.Core.Vehicles
 
         public bool IsIgnited(IEngineModuleReader engine) => engine.Ignited && !engine.FlamedOut;
 
+        public bool HasEngine(PartDefinition part)
+        {
+            for (int m = 0; m < part.Modules.Count; m++)
+            {
+                if (part.Modules[m] is EngineModuleDefinition)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public bool AnyEngineIgnited(IReadOnlyList<IPartReader> parts)
         {
             for (int i = 0; i < parts.Count; i++)

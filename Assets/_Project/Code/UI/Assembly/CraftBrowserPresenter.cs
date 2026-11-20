@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Spatium.Gameplay.Session;
@@ -64,7 +63,7 @@ namespace Spatium.UI.Assembly
                     _browser.SetVisible(_open);
                     if (_open)
                     {
-                        _browser.SetMode(ui.BrowserSaving ? "SAVE AS" : "OPEN A VEHICLE", ui.BrowserSaving, _file.Name);
+                        _browser.SetMode(ui.BrowserSaving ? AssemblyText.BrowserSaveTitle : AssemblyText.BrowserOpenTitle, ui.BrowserSaving, _file.Name);
                         _browser.SetMessage(string.Empty, false);
                         Relist();
                     }
@@ -116,20 +115,20 @@ namespace Spatium.UI.Assembly
                 if (!entry.IsReadable)
                 {
                     // A file that cannot be read is listed so it can be deleted, never opened (UX §13).
-                    _browser.SetRow(i, entry.CraftId, "UNREADABLE", AssemblyText.CraftError(entry.Error), string.Empty, true, string.Empty);
+                    _browser.SetRow(i, entry.CraftId, AssemblyText.UnreadableTag, AssemblyText.CraftError(entry.Error), string.Empty, true, string.Empty);
                     continue;
                 }
 
-                _browser.SetRow(i, entry.Name, entry.IsStock ? "STOCK" : string.Empty, Figures(entry.Summary),
-                    entry.IsStock ? "read-only - opens as a copy" : "edited " + entry.EditedUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC",
-                    !entry.IsStock, entry.IsStock ? "OPEN COPY" : "OPEN");
+                _browser.SetRow(i, entry.Name, entry.IsStock ? AssemblyText.StockTag : string.Empty, Figures(entry.Summary),
+                    entry.IsStock ? AssemblyText.StockNote : AssemblyText.Edited(entry.EditedUtc),
+                    !entry.IsStock, entry.IsStock ? AssemblyText.OpenStockButton : AssemblyText.OpenButton);
             }
         }
 
         string Figures(CraftSummary summary)
         {
             IUnitFormatter f = _context.Format;
-            string text = summary.PartCount + (summary.PartCount == 1 ? " part" : " parts");
+            string text = AssemblyText.Parts(summary.PartCount);
             f.Length(summary.Height, _a);
             text += " · " + _a.Text + " " + _a.Unit;
             f.Mass(summary.MassWet, _a);
