@@ -1,16 +1,20 @@
 using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Hud;
 using Spatium.Gameplay.Map;
+using Spatium.Gameplay.Planning;
 using Spatium.Gameplay.Session;
 using Spatium.Services.Input;
 
 namespace Spatium.UI.Hud
 {
-    /// <summary>What the HUD presenters read besides the models, as one dependency: keys, view mode, tunables.</summary>
+    /// <summary>What the HUD presenters read besides the flight model, as one dependency: keys, view mode, tunables and the planning read model (ADI markers, MNV chip).</summary>
     public sealed class HudInputs
     {
-        public HudInputs(ISessionInput session, IFlightInput flight, IViewMode viewMode, IHudVisibility visibility, HudSettings settings)
+        public HudInputs(ISessionInput session, IFlightInput flight, IViewMode viewMode, IHudVisibility visibility, HudSettings settings,
+            IPlanningReadModel planning, PlanningSettingsAsset planningSettings)
         {
+            Planning = planning;
+            PlanningSettings = planningSettings;
             Session = session;
             Flight = flight;
             ViewMode = viewMode;
@@ -23,6 +27,10 @@ namespace Spatium.UI.Hud
         public IViewMode ViewMode { get; }
         public IHudVisibility Visibility { get; }
         public HudSettings Settings { get; }
+        public IPlanningReadModel Planning { get; }
+
+        /// <summary>The map's clutter rules (label count, merge distance).</summary>
+        public PlanningSettingsAsset PlanningSettings { get; }
     }
 
     /// <summary>What the HUD's controls command, as one dependency (rules §6: views raise intents, controllers act).</summary>

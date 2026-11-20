@@ -2,6 +2,7 @@ using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Planning;
 using Spatium.Gameplay.Session;
 using Spatium.Services.Input;
 
@@ -33,6 +34,7 @@ namespace Spatium.Gameplay.Flight
         readonly IAscentProgramSource _program;
         readonly IFlightComputer _computer;
         readonly IProgramTakeoverRules _takeover;
+        readonly IManoeuvreDirection _manoeuvre;
 
         VehicleId _vehicle;
         int _stageRequests;
@@ -42,15 +44,16 @@ namespace Spatium.Gameplay.Flight
         Vector3d _holdDirection = Vector3d.UnitZ;
 
         public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings,
-            IAscentProgramSource program, IFlightComputer computer, IProgramTakeoverRules takeover)
+            FlightProgramControls programs, IManoeuvreDirection manoeuvre)
         {
+            _manoeuvre = manoeuvre;
+            _program = programs.Ascent;
+            _computer = programs.Computer;
+            _takeover = programs.Takeover;
             _input = input;
             _buffer = buffer;
             _universe = universe;
             _settings = settings;
-            _program = program;
-            _computer = computer;
-            _takeover = takeover;
         }
 
         public bool AscentEngaged => Engaged(FlightProgramId.Ascent);
@@ -63,6 +66,10 @@ namespace Spatium.Gameplay.Flight
             : ProgramOutcome.None;
 
         public ProgramStatus Status => _computer.Status(_vehicle);
+
+        public FlightProgramId Selection => _universe.TryGetVehicle(_vehicle, out IVehicleReader vehicle) && vehicle.Situation == Situation.Prelaunch
+            ? FlightProgramId.Ascent
+            : _computer.DefaultSelection(_vehicle);
 
         public void EngageAscent() => Request(FlightProgramId.Ascent);
 
@@ -132,7 +139,7 @@ namespace Spatium.Gameplay.Flight
             if (input.AscentToggle)
             {
                 // G: the selected program on or off (UX §6.1: the default selection by context; G keeps its ascent meaning on the pad).
-                if (vehicle.Program.Engaged) Disengage(); else Request(_computer.DefaultSelection(_vehicle));
+                if (vehicle.Program.Engaged) Disengage(); else Request(Selection);
                 return;
             }
 
@@ -170,8 +177,10 @@ namespace Spatium.Gameplay.Flight
             }
 
             double scale = input.FineControl ? _settings.FineControlScale : 1.0;
+            // MNV (planning UX §4.2): hold the next node's remaining Δv vector, supplied fresh every frame.
+            Vector3d hold = HoldMode == AttitudeMode.Manoeuvre && _manoeuvre.TryGetDirection(_vehicle, out Vector3d node) ? node : _holdDirection;
             _buffer.Write(_vehicle, new ControlInput(
-                    ThrottleCommand, input.Pitch * scale, input.Yaw * scale, input.Roll * scale, HoldMode, _holdDirection, _stageRequests)
+                    ThrottleCommand, input.Pitch * scale, input.Yaw * scale, input.Roll * scale, HoldMode, hold, _stageRequests)
                 .WithRequestCounts(_programRequests, _trimClicks));
         }
 

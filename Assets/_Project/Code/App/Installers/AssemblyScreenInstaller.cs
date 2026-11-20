@@ -4,6 +4,7 @@ using Spatium.UI.Assembly;
 using Spatium.UI.Formatting;
 using VContainer;
 using VContainer.Unity;
+using Spatium.Gameplay.Ui;
 
 namespace Spatium.App.Installers
 {
@@ -17,7 +18,7 @@ namespace Spatium.App.Installers
         public static void Register(IContainerBuilder builder, AssemblyScreenView view)
         {
             builder.RegisterComponent(view);
-            builder.Register<AssemblyUiGate>(Lifetime.Scoped).As<IAssemblyUiGate>();
+            builder.Register<AssemblyUiGate>(Lifetime.Scoped).As<IUiGate>();
 
             // Read models (Spatium.Gameplay.Assembly).
             builder.Register<AssemblyScreenModel>(Lifetime.Scoped).AsSelf().As<IAssemblyScreenModel, IAssemblyScreenModelControl>();

@@ -48,25 +48,31 @@ namespace Spatium.Core.Prediction
             return true;
         }
 
-        void Fill(TrajectoryPatch patch, BodyId frameBody, double frameEpoch, Vector3d[] destination, int count, Offset offset)
+        public void SampleTimes(TrajectoryPatch patch, double[] destination, int count)
         {
             if (destination == null || count < 2 || count > destination.Length)
             {
                 throw new ArgumentException("Sampling needs a destination holding at least two points.", nameof(count));
             }
 
-            if (offset != Offset.None && (frameBody.IsNone || frameBody == patch.Body))
-            {
-                offset = Offset.None;
-            }
-
             double mu = _catalog.Get(patch.Body).GravitationalParameter;
+            Sweep(patch, mu, out double startAnomaly, out double sweep, out double n);
+            double e = patch.Elements.Eccentricity;
+            double startMean = _orbitMath.MeanAnomalyFromEccentric(startAnomaly, e);
+            for (int k = 0; k < count; k++)
+            {
+                double anomaly = startAnomaly + sweep * k / (count - 1);
+                destination[k] = patch.StartTime + (_orbitMath.MeanAnomalyFromEccentric(anomaly, e) - startMean) / n;
+            }
+        }
+
+        /// <summary>The one spacing rule: the start anomaly, the anomaly swept over the patch (one revolution at most) and the mean motion.</summary>
+        void Sweep(TrajectoryPatch patch, double mu, out double startAnomaly, out double sweep, out double n)
+        {
             OrbitalElements el = patch.Elements;
             double e = el.Eccentricity;
-            double n = _orbitMath.MeanMotion(el, mu);
-            double startAnomaly = _orbitMath.EccentricAnomalyFromMean(el.MeanAnomalyAtEpoch, e);
-            double sweep;
-
+            n = _orbitMath.MeanMotion(el, mu);
+            startAnomaly = _orbitMath.EccentricAnomalyFromMean(el.MeanAnomalyAtEpoch, e);
             if (e < 1.0)
             {
                 double period = MathD.TwoPi / n;
@@ -84,6 +90,24 @@ namespace Spatium.Core.Prediction
             {
                 sweep = _orbitMath.EccentricAnomalyFromMean(el.MeanAnomalyAtEpoch + n * patch.Duration, e) - startAnomaly;
             }
+        }
+
+        void Fill(TrajectoryPatch patch, BodyId frameBody, double frameEpoch, Vector3d[] destination, int count, Offset offset)
+        {
+            if (destination == null || count < 2 || count > destination.Length)
+            {
+                throw new ArgumentException("Sampling needs a destination holding at least two points.", nameof(count));
+            }
+
+            if (offset != Offset.None && (frameBody.IsNone || frameBody == patch.Body))
+            {
+                offset = Offset.None;
+            }
+
+            double mu = _catalog.Get(patch.Body).GravitationalParameter;
+            OrbitalElements el = patch.Elements;
+            double e = el.Eccentricity;
+            Sweep(patch, mu, out double startAnomaly, out double sweep, out double n);
 
             Vector3d fixedOffset = offset == Offset.AtEpoch ? _ephemeris.StateRelativeTo(patch.Body, frameBody, frameEpoch).Position : Vector3d.Zero;
             double startMean = _orbitMath.MeanAnomalyFromEccentric(startAnomaly, e);

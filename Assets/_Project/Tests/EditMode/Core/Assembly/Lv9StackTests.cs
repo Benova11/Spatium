@@ -102,6 +102,19 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Assert.That(propulsive[1].DeltaVVacuum, Is.EqualTo(4910 + 43).Within(2).Percent, "S2 Δv (spec 4,910, shroud dropped in the burn)");
         }
 
+        /// <summary>
+        /// The hall's maximum diameter is the stack's — its widest part, the 9 m thrust structures' measured skirt (radius 4.9738 m)
+        /// — not the reach of the spacecraft's stowed solar wings, antenna and legs (their deployed cylinders put it at 17.1 m):
+        /// the stowed rule the air's shadowing uses.
+        /// </summary>
+        [Test]
+        public void The_max_diameter_is_the_stack_not_its_stowed_appendages()
+        {
+            var rig = new AssemblyRig(TestLv9.Catalog());
+            DesignReadout readout = rig.Analysis.Analyse(rig.Converter.FromBlueprint(TestLv9.Lv9(TestLv9.Catalog())), MissionTargetDefinition.None);
+            Assert.That(readout.Geometry.MaxDiameter, Is.EqualTo(2 * 4.9738).Within(1e-6), "the 9 m stages' thrust-structure skirt");
+        }
+
         [Test]
         public void The_hall_opens_it_with_every_placement_kept()
         {

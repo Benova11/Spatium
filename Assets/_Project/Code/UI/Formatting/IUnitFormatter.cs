@@ -23,6 +23,9 @@ namespace Spatium.UI.Formatting
         bool SignedSpeed(double metresPerSecond, FormattedValue into);
 
         /// <summary>Δv: always m/s, 0 dp.</summary>
+        /// <summary>A node's Δv component (planning UX §3.4): signed, 1 dp, m/s — <c>+3 141.2</c>.</summary>
+        bool DeltaVComponent(double metresPerSecond, FormattedValue into);
+
         bool DeltaV(double metresPerSecond, FormattedValue into);
 
         /// <summary>A duration ahead: <c>12m 40s</c>, <c>1h 08m 44s</c>, <c>2d 04h 13m</c>.</summary>

@@ -221,11 +221,73 @@
 
 /* ---------- Top right: orbit block ---------- */
 
-.orbit-block {
+.right-column {
     position: absolute;
     right: 0;
     top: 0;
     width: 196px;
+}
+
+.orbit-block {
+    width: 196px;
+}
+
+/* ---------- Planning (planning UX §2.2, §4.2, §5) ---------- */
+
+.target-block,
+.burn-block {
+    margin-top: var(--space-2);
+    width: 196px;
+}
+
+.target-block--none,
+.burn-block--none,
+.vinf-row--none,
+.burn-countdown--none,
+.row--none,
+.warp-next--none {
+    display: none;
+}
+
+.target-name {
+    margin-left: 4px;
+    flex-shrink: 1;
+}
+
+.target-encounter {
+    flex-grow: 1;
+    color: var(--text-primary);
+}
+
+.target-tag {
+    margin-left: 4px;
+}
+
+.target-block--reference .target-rows {
+    display: none;
+}
+
+.soi-value {
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.burn-line {
+    color: var(--text-primary);
+}
+
+/* Far from ignition the burn line is one quiet line (UX §4.2). */
+.burn-block--far .burn-line {
+    opacity: 0.4;
+}
+
+.burn-countdown {
+    margin-top: 2px;
+}
+
+.warp-next {
+    margin-top: 2px;
+    color: var(--text-secondary);
 }
 
 .orbit-body {
@@ -644,6 +706,11 @@
     background-color: var(--nominal-wash);
 }
 
+/* Planning UX §6.3: MNV only once a node exists. */
+.chip--hidden {
+    display: none;
+}
+
 .hold-divider {
     width: 1px;
     height: 14px;
@@ -731,7 +798,7 @@
     display: none;
 }
 
-.hud--map .orbit-block {
+.hud--map .right-column {
     top: 58px;
 }
 

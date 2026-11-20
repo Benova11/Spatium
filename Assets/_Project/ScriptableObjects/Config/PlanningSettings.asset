@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7406c54364f104306ba678c08827ea25, type: 3}
+  m_Name: PlanningSettings
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Planning.PlanningSettingsAsset
+  _defaultPatchLimit: 4
+  _maxPatchLimit: 6
+  _maxHorizonSeconds: 2592000
+  _fineTimeTolerance: 0.000001
+  _draggingTimeTolerance: 0.001
+  _scanStepsPerOrbit: 180
+  _maxScanSamples: 200000
+  _terrainSampleSpacing: 500
+  _maxTerrainSamples: 4096
+  _conicMatchTolerance: 0.000000001
+  _imminentWindow: 60
+  _warpArrivalLead: 60
+  _stagingGap: 2
+  _entryInterfaceAltitude: 121900
+  _minimumNodeSeparation: 1
+  _patchesShown: 3
+  _repredictIntervalSeconds: 0.25
+  _handleDistancePixels: 56
+  _handlePickPixels: 13
+  _rateUnit: 1
+  _rateDisplacementPixels: 24
+  _rateCap: 500
+  _step: 1
+  _coarseFactor: 10
+  _fineFactor: 0.1
+  _timeStepSeconds: 10
+  _coarseTimeStepSeconds: 100
+  _fineTimeStepSeconds: 1
+  _repeatDelaySeconds: 0.4
+  _repeatPerSecond: 10
+  _pathHoverPixels: 10
+  _nodePickPixels: 10
+  _bodyPickPixels: 12
+  _maxLabels: 12
+  _mergePixels: 16
+  _apsisLabelMinOrbitPixels: 40
+  _burnCountdownSeconds: 600

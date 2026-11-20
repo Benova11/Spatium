@@ -2,6 +2,7 @@ using Spatium.Gameplay.Cameras;
 using Spatium.Gameplay.Session;
 using Spatium.Services.Input;
 using UnityEngine;
+using Spatium.Gameplay.Ui;
 
 namespace Spatium.Gameplay.Assembly
 {
@@ -19,14 +20,14 @@ namespace Spatium.Gameplay.Assembly
         readonly IDesignBounds _design;
         readonly AssemblyCameraSettings _settings;
         readonly AssemblyHallSettings _hall;
-        readonly IAssemblyUiGate _ui;
+        readonly IUiGate _ui;
 
         float _azimuth, _elevation, _distance, _focusHeight;
         float _targetAzimuth, _targetElevation, _targetDistance, _targetFocusHeight;
         bool _initialised;
 
         public AssemblyCameraPresenter(CameraView view, ICameraInput cameraInput, IAssemblyInput input, IDesignBounds design,
-            AssemblyCameraSettings settings, AssemblyHallSettings hall, IAssemblyUiGate ui)
+            AssemblyCameraSettings settings, AssemblyHallSettings hall, IUiGate ui)
         {
             _ui = ui;
             _view = view;

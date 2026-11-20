@@ -542,3 +542,27 @@ All values SI, `double` in the model, formatted by the one formatter. Frames nam
 13. Map at Earth–Moon scale: ≤ 12 labels, merges expand on hover, nothing drawn through bodies.
 14. Colour-blind pass (deuteranopia filter): patches, states, legs and alerts read by shape and word.
 15. Reduce-motion: no spring, flash or camera ease; hints dismiss and stay dismissed.
+
+## 16. As built (Sprint 4 T5: §2–§5, §8)
+
+- **Read model:** `IPlanningReadModel` (Gameplay) re-predicts only on a new plan revision, target, reference body,
+  situation or drag state, every 0.25 s while off rails, or when the present passes the first patch's end or a
+  node; dragging precision while a handle or node is held. Tunables on `PlanningSettings.asset` (one home).
+- **Map:** patches in the focused body's frame (dash 8/6 current, 4/4 planned, 70/45 % later patches, unburnt path
+  1 px 35 %); ghost at SOI entry or CA with its SOI and the CA tie; Ap/Pe with body, SOI points, impact, nodes, REL
+  AN/DN; clutter: ≤ 12 labels by §8 priority, 16 px merge **hides** (no expanding stack yet); `F3` grid; `Home`.
+- **Gizmo and panel** as §3.2/§3.4. `ign N left` (no "of 3": Core gives ignitions left only). `[Execute G]` waits
+  for EXEC. No `[Pin]` and no node-panel `Tab` stepping (`Tab` cycles the focus, which includes nodes).
+- **HUD:** TARGET block adds REL AN/DN with the plane-change Δv; the BURN line is two lines in the 196 px column;
+  ORBIT gains `v∞` and `SOI`; the ladder shows `next:`. ADI: manoeuvre marker and target diamonds (no target
+  prograde/retrograde: §11 keeps relative-velocity markers out). MNV hold on the planned vector until sensed Δv lands.
+- **Not yet:** the SOI camera ease (the frame switch cuts), the phase arc, hover glossary lines, hints (§10).
+- **Review fixes (S4 T9).** `KEYS TO FIELD` holds for every key, in one place (`UiGatedInput`): while a node field has
+  focus no warp, camera, flight, map or menu key acts; `Esc` reverts and blurs the field and does not open the menu.
+  While the flight menu is up only its `Esc` reaches the scene, and no pointer action reaches the map. Remaining Δv on
+  the burn line and the ADI marker counts what the accelerometers sensed since ignition, also when flown by hand.
+- **Known cost (S4 T9): prediction is synchronous on the main thread.** One drag frame re-predicts the plan (and, when a
+  node is moved in time, the plan without it) plus Core's editor anchor; the current path, the next event and per-node
+  anchors are no longer redone. Measured on the free return with a trim node, Moon targeted (`PlanningDragCostReport`,
+  edit mode): gizmo drag 0.78 → 0.37 ms per frame, node move 0.88 → 0.47 ms. `IsComputing` stays false and there is no
+  50 % "computing" line: moving prediction to a worker needs Core's services without shared scratch (later).

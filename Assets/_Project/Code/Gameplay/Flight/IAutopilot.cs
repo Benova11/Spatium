@@ -30,6 +30,9 @@ namespace Spatium.Gameplay.Flight
         /// <summary>The flight computer's status on the active vehicle (UX §12 <c>fc.active</c>: program, state, phase, status line, outcome, refusal).</summary>
         ProgramStatus Status { get; }
 
+        /// <summary>The program G engages now (UX §6.1: the default selection by context; Core's <c>IFlightComputer.DefaultSelection</c>).</summary>
+        FlightProgramId Selection { get; }
+
         /// <summary>Flies the launch-to-orbit program from the pad.</summary>
         void EngageAscent();
 

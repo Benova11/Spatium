@@ -25,6 +25,32 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The ascent program reached orbit and disengaged itself. Values: apoapsis, periapsis altitude (m).</summary>
         AscentComplete,
 
+        /// <summary>
+        /// The ascent program let go with its ascent stages (up to the payload marker) spent short of orbit; it never fires the payload's.
+        /// Subject: body. Values: apoapsis, periapsis altitude (m).
+        /// </summary>
+        AscentStagesSpent,
+
+        /// <summary>The ascent program cut off and the orbit was not its target (an overshoot or short). Subject: body. Values: apoapsis, periapsis altitude (m).</summary>
+        AscentOrbitMissed,
+
+        /// <summary>
+        /// EXEC or DESCENT engaged (the ascent keeps <see cref="AscentEngaged"/>). Code: the program (<c>FlightProgramId</c>).
+        /// </summary>
+        ProgramEngaged,
+
+        /// <summary>
+        /// A program let go (any outcome the ascent's own alerts do not word). Code: program × 1000 + <c>ProgramOutcome</c>. Values:
+        /// the report's two numbers. Subject: the reference body.
+        /// </summary>
+        ProgramEnded,
+
+        /// <summary>
+        /// A program refused to engage. Code: program × 1000 + <c>ProgramRefusalKind</c>. Values: the refusal's two numbers. Subject:
+        /// the reference body. Subject2: the refusal's index (node or stage), as text.
+        /// </summary>
+        ProgramRefused,
+
         /// <summary>q·α above the caution threshold. Subject: body. Values: dynamic pressure (Pa), angle of attack (rad).</summary>
         AerodynamicLoad,
 

@@ -350,6 +350,10 @@ namespace Spatium.EditorTools.Content
 
         public const string MapBodyMaterialPath = Art + "Map/MapBody.mat";
         public const string MapLineMaterialPath = Art + "Map/MapLine.mat";
+        public const string MapPatternLineMaterialPath = Art + "Map/MapLinePattern.mat";
+        public const string MapLongDashPath = Art + "Map/MapDashLong.asset";
+        public const string MapShortDashPath = Art + "Map/MapDashShort.asset";
+        public const string MapDotsPath = Art + "Map/MapDots.asset";
         public const string MapVolumeProfilePath = "Assets/_Project/Settings/Sky/MapView.asset";
 
         static void BuildMapMaterials()
@@ -363,6 +367,27 @@ namespace Spatium.EditorTools.Content
                 }
             }
 
+            // Dashed map lines (planning UX §3.3): HDRP/Unlit, alpha-clipped, its colour map a one-row dash texture tiled along
+            // the line (the map line's colour comes from its property block). The textures' on/off pixels match MapSettings.
+            BuildDash(MapLongDashPath, 8, 6);
+            BuildDash(MapShortDashPath, 4, 4);
+            BuildDash(MapDotsPath, 2, 3);
+            if (AssetDatabase.LoadAssetAtPath<Material>(MapPatternLineMaterialPath) == null || ContentUtil.Force)
+            {
+                var pattern = AssetDatabase.LoadAssetAtPath<Material>(MapPatternLineMaterialPath);
+                if (pattern == null)
+                {
+                    pattern = new Material(Shader.Find("HDRP/Unlit"));
+                    AssetDatabase.CreateAsset(pattern, MapPatternLineMaterialPath);
+                }
+
+                pattern.SetFloat("_AlphaCutoffEnable", 1f);
+                pattern.SetFloat("_AlphaCutoff", 0.5f);
+                pattern.EnableKeyword("_ALPHATEST_ON");
+                pattern.SetTexture("_UnlitColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(MapLongDashPath));
+                EditorUtility.SetDirty(pattern);
+            }
+
             if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(MapVolumeProfilePath) == null)
             {
                 var profile = ScriptableObject.CreateInstance<VolumeProfile>();
@@ -374,6 +399,31 @@ namespace Spatium.EditorTools.Content
                 exposure.fixedExposure.Override(0f);
                 EditorUtility.SetDirty(profile);
             }
+        }
+
+        /// <summary>A one-row dash texture: <paramref name="on"/> opaque white texels, then <paramref name="off"/> clear ones, repeating.</summary>
+        static void BuildDash(string path, int on, int off)
+        {
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(path) != null && !ContentUtil.Force)
+            {
+                return;
+            }
+
+            AssetDatabase.DeleteAsset(path);
+            var texture = new Texture2D(on + off, 1, TextureFormat.RGBA32, false)
+            {
+                name = System.IO.Path.GetFileNameWithoutExtension(path),
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Point,
+            };
+
+            for (int x = 0; x < on + off; x++)
+            {
+                texture.SetPixel(x, 0, x < on ? Color.white : new Color(1f, 1f, 1f, 0f));
+            }
+
+            texture.Apply();
+            AssetDatabase.CreateAsset(texture, path);
         }
 
         static T Add<T>(VolumeProfile profile) where T : VolumeComponent

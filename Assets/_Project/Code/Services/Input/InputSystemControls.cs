@@ -5,10 +5,11 @@ using UnityEngine.InputSystem;
 namespace Spatium.Services.Input
 {
     /// <summary>
-    /// The Input System adapter for all three control groups. Default bindings are the UX spec's table (§5),
-    /// built in code; remapping will override them from saved settings. Keyboard and mouse only for now.
+    /// The Input System adapter for the sandbox's control groups: flight, session, camera, the map's planning keys and the
+    /// pointer. Default bindings are the UX specs' tables (HUD §5, planning §9), built in code; remapping will override them
+    /// from saved settings. Keyboard and mouse only for now. The map is disabled and disposed with the session's scope.
     /// </summary>
-    public sealed class InputSystemControls : IFlightInput, ISessionInput, ICameraInput, IDisposable
+    public sealed class InputSystemControls : IFlightInput, ISessionInput, ICameraInput, IPlanningInput, IPointerInput, IDisposable
     {
         readonly InputActionMap _map = new InputActionMap("Sandbox");
 
@@ -17,6 +18,9 @@ namespace Spatium.Services.Input
         readonly InputAction _warpUp, _warpDown, _warpReset, _map2, _pause, _hideHud, _frame, _cameraMode, _cameraReset;
         readonly InputAction _focusNext, _focusPrevious, _revert, _menu;
         readonly InputAction _orbitButton, _pointerDelta, _scroll, _fastZoom;
+        readonly InputAction _addNode, _target, _deleteNode, _earlier, _later, _orbitEarlier, _orbitLater, _warpToEvent, _grid, _frameMap;
+        readonly InputAction[] _nudges = new InputAction[6];
+        readonly InputAction _pointerPosition, _primary, _doubleClick;
 
         public InputSystemControls()
         {
@@ -60,6 +64,29 @@ namespace Spatium.Services.Input
             // Alt (Option on macOS), not Shift: Shift is throttle up. Alt with the wheel never meets Alt with a digit (holds).
             _fastZoom = Button("FastZoom", "<Keyboard>/alt");
 
+            // Planning (planning UX §9). B replaces the M1 spec's N (reserved for translation); Del deletes (Backspace stays
+            // camera reset); arrows and PgUp/PgDn nudge the selected node — unbound in flight, so one meaning per view.
+            _addNode = Button("AddNode", "<Keyboard>/b");
+            _target = Button("Target", "<Keyboard>/y");
+            _deleteNode = Button("DeleteNode", "<Keyboard>/delete");
+            _nudges[(int)PlanningNudge.Prograde] = Button("NudgePrograde", "<Keyboard>/upArrow");
+            _nudges[(int)PlanningNudge.Retrograde] = Button("NudgeRetrograde", "<Keyboard>/downArrow");
+            _nudges[(int)PlanningNudge.RadialOut] = Button("NudgeRadialOut", "<Keyboard>/rightArrow");
+            _nudges[(int)PlanningNudge.RadialIn] = Button("NudgeRadialIn", "<Keyboard>/leftArrow");
+            _nudges[(int)PlanningNudge.Normal] = Button("NudgeNormal", "<Keyboard>/pageUp");
+            _nudges[(int)PlanningNudge.AntiNormal] = Button("NudgeAntiNormal", "<Keyboard>/pageDown");
+            _earlier = Button("NodeEarlier", "<Keyboard>/leftBracket");
+            _later = Button("NodeLater", "<Keyboard>/rightBracket");
+            _orbitEarlier = Button("NodeOrbitEarlier", "<Keyboard>/minus");
+            _orbitLater = Button("NodeOrbitLater", "<Keyboard>/equals");
+            _warpToEvent = Button("WarpToEvent", "<Keyboard>/semicolon");
+            _grid = Button("MapGrid", "<Keyboard>/f3");
+            _frameMap = Button("MapFrame", "<Keyboard>/home");
+
+            _pointerPosition = _map.AddAction("PointerPosition", InputActionType.PassThrough, "<Pointer>/position");
+            _primary = Button("Primary", "<Mouse>/leftButton");
+            _doubleClick = _map.AddAction("DoubleClick", InputActionType.Button, "<Mouse>/leftButton", "multiTap(tapCount=2,tapTime=0.3)");
+
             _map.Enable();
         }
 
@@ -96,6 +123,36 @@ namespace Spatium.Services.Input
             float scroll = _scroll.ReadValue<float>();
             float notches = Mathf.Abs(scroll) > 10f ? scroll / 120f : scroll;
             return new CameraInputFrame(delta, notches, _fastZoom.IsPressed());
+        }
+
+        PlanningInputFrame IPlanningInput.Read()
+        {
+            int pressed = 0, held = 0;
+            for (int i = 0; i < _nudges.Length; i++)
+            {
+                if (_nudges[i].WasPressedThisFrame())
+                {
+                    pressed |= 1 << i;
+                }
+
+                if (_nudges[i].IsPressed())
+                {
+                    held |= 1 << i;
+                }
+            }
+
+            return new PlanningInputFrame(
+                _addNode.WasPressedThisFrame(), _target.WasPressedThisFrame(), _deleteNode.WasPressedThisFrame(), pressed, held,
+                _earlier.WasPressedThisFrame(), _later.WasPressedThisFrame(), _orbitEarlier.WasPressedThisFrame(), _orbitLater.WasPressedThisFrame(),
+                _warpToEvent.WasPressedThisFrame(), _grid.WasPressedThisFrame(), _frameMap.WasPressedThisFrame(), _fastZoom.IsPressed(), _fine.IsPressed());
+        }
+
+        PointerFrame IPointerInput.Read()
+        {
+            float scroll = _scroll.ReadValue<float>();
+            float notches = Mathf.Abs(scroll) > 10f ? scroll / 120f : scroll;
+            return new PointerFrame(_pointerPosition.ReadValue<Vector2>(), _primary.WasPressedThisFrame(), _primary.WasReleasedThisFrame(),
+                _primary.IsPressed(), _doubleClick.WasPerformedThisFrame(), notches);
         }
 
         public void Dispose()

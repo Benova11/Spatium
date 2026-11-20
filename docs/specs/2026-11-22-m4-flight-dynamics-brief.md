@@ -477,6 +477,15 @@ from the site, sink 1.00, drift 0.00 m/s, saturated 0 %, 2.98 t left. **Δv from
 - Normals agree with a finite-difference gradient to 1e-4.
 - The 100 × 15 km orbit over the band stays on rails.
 
+**As built (S4 T3, loading rule S4 T9):** a body's grids load once per session when it is first needed, not at start
+(`TerrainLoader`): at start only the launch body's (none for the Earth, so an Earth-only session never reads the 33 MB
+grid); afterwards as soon as the active vehicle's reference body, its target, or any patch of the plan or current path is
+that body (`TerrainStreamingPresenter`) — a TLI path reaches the Moon days of simulation time before any descent, and the
+~1.3 s decode runs on the thread pool. Until a field is registered, surface, contact, rails-floor and impact queries use the
+analytic sphere. A missing or bad address is logged and the body keeps the sphere for the session; handles are released in
+a `finally`. No rails→physics gate near an unloaded surface: pre-loading on reach is the guarantee (a session started at a
+non-launch body's surface would need its own start-time load).
+
 ---
 
 ## F. Lunar ascent and TEI (values for the M4 margin check; built in M5)

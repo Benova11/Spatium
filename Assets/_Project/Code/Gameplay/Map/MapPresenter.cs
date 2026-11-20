@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Spatium.Core.Bodies;
 using Spatium.Core.Math;
-using Spatium.Core.Orbits;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Bodies;
@@ -13,11 +12,13 @@ using UnityEngine;
 namespace Spatium.Gameplay.Map
 {
     /// <summary>
-    /// The map view (UX spec §3): bodies, their orbits and the vehicle's predicted trajectory, rescaled every
-    /// frame around the focus so the camera always sits a fixed distance from it. All positions are computed in
-    /// double precision relative to the focus before they become scene floats.
+    /// The map view (flight-HUD UX §3, planning UX §8): the camera about the focus, the bodies and their orbits, the vehicle,
+    /// and the frame's projection (<see cref="IMapProjection"/>) the plan layer draws with. Everything is rescaled every frame
+    /// around the focus so the camera always sits a fixed distance from it; all positions are computed in double precision
+    /// relative to the focus before they become scene floats. It starts the frame's marker list (<see cref="IMapMarkerSink"/>);
+    /// the plan layer adds the path's markers after it.
     /// </summary>
-    public sealed class MapPresenter : IFramePresenter, IViewMode, IViewModeCommands, IMapReadModel
+    public sealed class MapPresenter : IFramePresenter, IViewMode, IViewModeCommands, IMapReadModel, IMapProjection, IMapMarkerSink
     {
         const int OrbitSamples = 256;
 
@@ -26,33 +27,29 @@ namespace Spatium.Gameplay.Map
         readonly MapInputs _inputs;
         readonly IUniverseReader _universe;
         readonly ISolarSystem _system;
-        readonly IMapTrajectory _trajectory;
+        readonly IMapFocus _focus;
         readonly IBodyPresentationCatalog _presentation;
 
-        readonly List<MapMarker> _markers = new List<MapMarker>();
-        readonly Vector3[] _linePoints;
+        readonly List<MapMarker> _markers = new List<MapMarker>(64);
+        readonly Vector3[] _linePoints = new Vector3[OrbitSamples];
         readonly Dictionary<string, Vector3d[]> _bodyOrbits = new Dictionary<string, Vector3d[]>();
-        int _focusIndex; // 0 = the vehicle, 1.. = bodies in catalog order
         double _viewDistance = 2.5e7;
         double _targetViewDistance = 2.5e7;
         float _azimuth = 20f;
         float _elevation = 35f;
-        float _sincePrediction = float.MaxValue;
         Vector3d _focusInRoot;
-        double _scale;
         bool _viewInitialised;
 
         public MapPresenter(MapView view, MapSettings settings, MapInputs inputs, IUniverseReader universe,
-            ISolarSystem system, IMapTrajectory trajectory, IBodyPresentationCatalog presentation)
+            ISolarSystem system, IMapFocus focus, IBodyPresentationCatalog presentation)
         {
             _view = view;
             _settings = settings;
             _inputs = inputs;
             _universe = universe;
             _system = system;
-            _trajectory = trajectory;
+            _focus = focus;
             _presentation = presentation;
-            _linePoints = new Vector3[System.Math.Max(OrbitSamples, settings.SamplesPerPatch)];
         }
 
         public bool MapOpen { get; private set; }
@@ -65,6 +62,22 @@ namespace Spatium.Gameplay.Map
 
         public Vector2 ViewportPixels { get; private set; } = new Vector2(1920f, 1080f);
 
+        public double Time { get; private set; }
+
+        public BodyId FrameBody { get; private set; }
+
+        public Vector3d FrameBodyInRoot { get; private set; }
+
+        public double ViewDistance => _viewDistance;
+
+        public double Scale { get; private set; }
+
+        public float UnitsPerPixel { get; private set; }
+
+        public Vector3 CameraRight { get; private set; } = Vector3.right;
+
+        public Vector3 CameraUp { get; private set; } = Vector3.up;
+
         public void SetMapOpen(bool open)
         {
             if (MapOpen == open)
@@ -74,7 +87,6 @@ namespace Spatium.Gameplay.Map
 
             MapOpen = open;
             _view.SetVisible(open);
-            _sincePrediction = float.MaxValue;
         }
 
         public void SetMapViewDistance(double metres)
@@ -82,7 +94,22 @@ namespace Spatium.Gameplay.Map
             _targetViewDistance = _viewDistance = MathD.Clamp(metres, _settings.MinViewDistance, _settings.MaxViewDistance);
         }
 
-        public void FocusNext() => CycleFocus(+1);
+        public void FocusNext() => _focus.Next();
+
+        public void Clear() => _markers.Clear();
+
+        public void Add(in MapMarker marker) => _markers.Add(marker);
+
+        public Vector3 ToMap(Vector3d positionInRoot) => SceneSpace.ToScene((positionInRoot - _focusInRoot) * Scale);
+
+        public bool ToScreen(Vector3 mapPosition, out Vector2 screen)
+        {
+            Vector3 s = _view.Camera.WorldToScreenPoint(mapPosition);
+            screen = new Vector2(s.x, s.y);
+            return s.z > 0f;
+        }
+
+        public bool OnScreen(Vector2 screen) => screen.x >= 0f && screen.x <= ViewportPixels.x && screen.y >= 0f && screen.y <= ViewportPixels.y;
 
         public void Present(float frameSeconds)
         {
@@ -94,6 +121,7 @@ namespace Spatium.Gameplay.Map
                 _view.SetVisible(MapOpen);
             }
 
+            _markers.Clear();
             SessionInputFrame session = _inputs.Session.Read();
             if (session.MapToggle)
             {
@@ -105,41 +133,35 @@ namespace Spatium.Gameplay.Map
                 return;
             }
 
+            _focus.Refresh();
             if (session.FocusNext)
             {
-                CycleFocus(+1);
+                _focus.Next();
             }
             else if (session.FocusPrevious)
             {
-                CycleFocus(-1);
-            }
-
-            UpdateCamera(frameSeconds);
-
-            _sincePrediction += frameSeconds;
-            if (_sincePrediction >= _settings.PredictionIntervalSeconds)
-            {
-                _sincePrediction = 0f;
-                _trajectory.Refresh();
+                _focus.Previous();
             }
 
             // The frame's render time (set with the floating origin), so the map lines up with the interpolated state.
-            double time = _inputs.Origin.Time;
-            _focusInRoot = FocusInRoot(time);
-            _scale = _settings.CameraDistanceUnits / _viewDistance;
+            Time = _inputs.Origin.Time;
+            _focusInRoot = _focus.FocusInRoot(Time);
+            FrameBody = _focus.FrameBody;
+            FrameBodyInRoot = _system.PositionInRoot(FrameBody, Vector3d.Zero, Time);
+            FocusName = _focus.Name;
+
+            UpdateCamera(frameSeconds);
+            Scale = _settings.CameraDistanceUnits / _viewDistance;
             // The camera's own pixel size: the screen in play, the target texture in a capture.
             ViewportPixels = new Vector2(_view.Camera.pixelWidth, _view.Camera.pixelHeight);
-            MetresPerPixel = _viewDistance * 2.0 * System.Math.Tan(_view.Camera.fieldOfView * 0.5 * MathD.DegreesToRadians) / ViewportPixels.y;
+            double tan = System.Math.Tan(_view.Camera.fieldOfView * 0.5 * MathD.DegreesToRadians);
+            MetresPerPixel = _viewDistance * 2.0 * tan / ViewportPixels.y;
+            UnitsPerPixel = (float)(_settings.CameraDistanceUnits * 2.0 * tan / ViewportPixels.y);
+            CameraRight = _view.Camera.transform.right;
+            CameraUp = _view.Camera.transform.up;
 
-            _markers.Clear();
-            DrawBodies(time);
-            DrawLines(time);
-        }
-
-        void CycleFocus(int direction)
-        {
-            int count = _system.Bodies.Bodies.Count + 1;
-            _focusIndex = ((_focusIndex + direction) % count + count) % count;
+            DrawBodies(Time);
+            DrawBodyOrbits(Time);
         }
 
         void UpdateCamera(float frameSeconds)
@@ -147,11 +169,16 @@ namespace Spatium.Gameplay.Map
             CameraInputFrame input = _inputs.Camera.Read();
             _azimuth += input.OrbitDelta.x * _settings.DegreesPerPixel;
             _elevation = Mathf.Clamp(_elevation - input.OrbitDelta.y * _settings.DegreesPerPixel, -89f, 89f);
-            if (input.ZoomNotches != 0f)
+            if (input.ZoomNotches != 0f && !_inputs.PlanLayer.ConsumesWheel)
             {
                 double factor = input.FastZoom ? _settings.FastZoomPerNotch : _settings.ZoomPerNotch;
                 _targetViewDistance = MathD.Clamp(_targetViewDistance * System.Math.Pow(factor, -input.ZoomNotches),
                     _settings.MinViewDistance, _settings.MaxViewDistance);
+            }
+
+            if (_inputs.Planning.Read().Frame)
+            {
+                FrameDrawnPlan();
             }
 
             double blend = 1.0 - System.Math.Exp(-frameSeconds / System.Math.Max(1e-4, _settings.ZoomDampingSeconds));
@@ -161,26 +188,19 @@ namespace Spatium.Gameplay.Map
             _view.SetCameraPose(rotation * Vector3.back * _settings.CameraDistanceUnits, rotation);
         }
 
-        Vector3d FocusInRoot(double time)
+        /// <summary><c>Home</c> (planning UX §8): frames the focused object's whole drawn plan, with a margin.</summary>
+        void FrameDrawnPlan()
         {
-            if (_focusIndex == 0 && _universe.TryGetActiveVehicle(out IVehicleReader vehicle))
-            {
-                FocusName = vehicle.Name;
-                return _system.PositionInRoot(vehicle.ReferenceBody, vehicle.Position, time);
-            }
-
-            int bodyIndex = System.Math.Max(0, _focusIndex - 1);
-            CelestialBodyDefinition body = _system.Bodies.Bodies[bodyIndex];
-            FocusName = body.Name;
-            return _system.PositionInRoot(body.Id, Vector3d.Zero, time);
+            double radius = _inputs.PlanLayer.DrawnExtent + (_focusInRoot - FrameBodyInRoot).Magnitude;
+            radius = System.Math.Max(radius, _system.Bodies.Get(FrameBody).Radius * 1.5);
+            double tan = System.Math.Tan(_view.Camera.fieldOfView * 0.5 * MathD.DegreesToRadians);
+            _targetViewDistance = MathD.Clamp(radius * _settings.FrameMargin / tan, _settings.MinViewDistance, _settings.MaxViewDistance);
         }
-
-        Vector3 ToMap(Vector3d positionInRoot) => SceneSpace.ToScene((positionInRoot - _focusInRoot) * _scale);
 
         void DrawBodies(double time)
         {
             IReadOnlyList<CelestialBodyDefinition> bodies = _system.Bodies.Bodies;
-            bool hasVehicle = _universe.TryGetActiveVehicle(out IVehicleReader vehicle);
+            bool hasVehicle = _universe.TryGetActiveVehicle(out IVehicleReader vehicle) && vehicle.Situation != Situation.Destroyed;
             _view.SetBodyCount(bodies.Count + (hasVehicle ? 1 : 0));
 
             for (int i = 0; i < bodies.Count; i++)
@@ -188,23 +208,23 @@ namespace Spatium.Gameplay.Map
                 CelestialBodyDefinition body = bodies[i];
                 CelestialBodyAsset look = _presentation.Get(body.Id);
                 Vector3 position = ToMap(_system.PositionInRoot(body.Id, Vector3d.Zero, time));
-                float diameter = Mathf.Max((float)(2.0 * body.Radius * _scale), _settings.MinBodyDiameterUnits);
-                bool resolved = 2.0 * body.Radius * _scale > _settings.MinBodyDiameterUnits;
+                float diameter = Mathf.Max((float)(2.0 * body.Radius * Scale), _settings.MinBodyDiameterUnits);
+                bool resolved = 2.0 * body.Radius * Scale > _settings.MinBodyDiameterUnits;
                 Quaternion rotation = SceneSpace.ToScene(_system.Frames.BodyFixedToInertial(body.Id, time));
                 _view.SetBody(i, position, rotation, diameter, resolved && look.MapTexture != null ? Color.white : look.MapColour,
                     resolved ? look.MapTexture : null);
-                AddMarker(MapMarkerKind.Body, position, body.Name, double.NaN, double.NaN);
+                AddMarker(MapMarkerKind.Body, position, body.Name, i, body.Radius);
             }
 
             if (hasVehicle)
             {
                 Vector3 position = ToMap(_system.PositionInRoot(vehicle.ReferenceBody, vehicle.Position, time));
                 _view.SetBody(bodies.Count, position, Quaternion.identity, _settings.VehicleDiameterUnits, _settings.VehicleColour, null);
-                AddMarker(MapMarkerKind.Vehicle, position, vehicle.Name, double.NaN, double.NaN);
+                AddMarker(MapMarkerKind.Vehicle, position, vehicle.Name, 0, double.NaN);
             }
         }
 
-        void DrawLines(double time)
+        void DrawBodyOrbits(double time)
         {
             IReadOnlyList<CelestialBodyDefinition> bodies = _system.Bodies.Bodies;
             int orbiting = 0;
@@ -216,8 +236,7 @@ namespace Spatium.Gameplay.Map
                 }
             }
 
-            _view.SetLineCount(orbiting + _trajectory.PatchCount);
-
+            _view.SetLineCount(orbiting);
             int line = 0;
             for (int i = 0; i < bodies.Count; i++)
             {
@@ -236,51 +255,6 @@ namespace Spatium.Gameplay.Map
 
                 _view.SetLine(line++, _linePoints, OrbitSamples, _settings.BodyOrbitColour, _settings.LineWidthUnits * 0.6f, true);
             }
-
-            for (int i = 0; i < _trajectory.PatchCount; i++)
-            {
-                IMapPatch patch = _trajectory.Patches[i];
-                Vector3d bodyInRoot = _system.PositionInRoot(patch.Body, Vector3d.Zero, time);
-                for (int p = 0; p < patch.Count; p++)
-                {
-                    _linePoints[p] = ToMap(bodyInRoot + patch.Points[p]);
-                }
-
-                _view.SetLine(line++, _linePoints, patch.Count, _settings.VehicleOrbitColour, _settings.LineWidthUnits, patch.Closed);
-
-                if (patch.HasApsides)
-                {
-                    AddMarker(MapMarkerKind.Periapsis, ToMap(bodyInRoot + patch.Periapsis), string.Empty, patch.PeriapsisAltitude,
-                        TimeUntil(patch.PeriapsisTime, patch.Period, time));
-                    AddMarker(MapMarkerKind.Apoapsis, ToMap(bodyInRoot + patch.Apoapsis), string.Empty, patch.ApoapsisAltitude,
-                        TimeUntil(patch.ApoapsisTime, patch.Period, time));
-                }
-
-                if (patch.End == Spatium.Core.Prediction.TrajectoryPatchEnd.Impact)
-                {
-                    AddMarker(MapMarkerKind.Impact, ToMap(bodyInRoot + patch.EndPoint), string.Empty, 0.0, patch.EndTime - time);
-                }
-                else if (patch.End == Spatium.Core.Prediction.TrajectoryPatchEnd.ReferenceChange)
-                {
-                    AddMarker(MapMarkerKind.ReferenceChange, ToMap(bodyInRoot + patch.EndPoint), string.Empty, double.NaN, patch.EndTime - time);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Seconds from <paramref name="now"/> until a passage at <paramref name="passage"/> that recurs every
-        /// <paramref name="period"/>: the trajectory is refreshed only every few frames, and at high warp the vehicle may
-        /// have passed the apsis since — the next passage is then a whole number of periods later.
-        /// </summary>
-        static double TimeUntil(double passage, double period, double now)
-        {
-            double until = passage - now;
-            if (until < 0 && period > 0 && !double.IsInfinity(period))
-            {
-                until += System.Math.Ceiling(-until / period) * period;
-            }
-
-            return until;
         }
 
         Vector3d[] BodyOrbit(CelestialBodyDefinition body)
@@ -299,11 +273,10 @@ namespace Spatium.Gameplay.Map
             return points;
         }
 
-        void AddMarker(MapMarkerKind kind, Vector3 mapPosition, string label, double altitude, double timeTo)
+        void AddMarker(MapMarkerKind kind, Vector3 mapPosition, string label, int id, double value)
         {
-            Vector3 screen = _view.Camera.WorldToScreenPoint(mapPosition);
-            bool onScreen = screen.z > 0f && screen.x >= 0f && screen.x <= ViewportPixels.x && screen.y >= 0f && screen.y <= ViewportPixels.y;
-            _markers.Add(new MapMarker(kind, new Vector2(screen.x, screen.y), onScreen, label, altitude, timeTo));
+            bool front = ToScreen(mapPosition, out Vector2 screen);
+            _markers.Add(new MapMarker(kind, screen, front && OnScreen(screen), label, double.NaN, double.NaN, string.Empty, false, id, value, false));
         }
     }
 }

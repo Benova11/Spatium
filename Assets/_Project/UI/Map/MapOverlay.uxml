@@ -5,12 +5,85 @@
     <Style src="../Styles/map.uss" />
     <ui:VisualElement name="map-root" class="sp-root map-root" picking-mode="Ignore">
         <ui:VisualElement name="marker-layer" class="marker-layer" picking-mode="Ignore" />
+        <!-- Planning UX §3.1–3.2: the selected node's gizmo and the hover ghost dot, drawn over the markers (pick-through). -->
+        <ui:VisualElement name="gizmo-layer" class="marker-layer" picking-mode="Ignore" />
+        <!-- Hover card (flight-HUD UX §3.4): time, altitude, speed at the hovered point. -->
+        <ui:VisualElement name="hover-card" class="panel hover-card hover-card--none" picking-mode="Ignore">
+            <ui:Label name="hover-time" class="t-mono-caption hover-line" picking-mode="Ignore" text="" />
+            <ui:Label name="hover-alt" class="t-mono-caption hover-line" picking-mode="Ignore" text="" />
+            <ui:Label name="hover-speed" class="t-mono-caption hover-line" picking-mode="Ignore" text="" />
+            <ui:Label class="t-caption hover-hint" picking-mode="Ignore" text="B  add manoeuvre" />
+        </ui:VisualElement>
+        <!-- Object card (planning UX §2.1): the selected body. -->
+        <ui:VisualElement name="object-card" class="panel object-card object-card--none">
+            <ui:Label name="object-name" class="t-label c-accent object-name" text="—" />
+            <ui:VisualElement class="row card-row">
+                <ui:Label class="t-caption key" text="RADIUS" />
+                <ui:Label name="object-radius" class="t-mono-caption" text="—" />
+            </ui:VisualElement>
+            <ui:VisualElement class="row card-row">
+                <ui:Label class="t-caption key" text="DIST" />
+                <ui:Label name="object-distance" class="t-mono-caption" text="—" />
+            </ui:VisualElement>
+            <ui:VisualElement class="row card-buttons">
+                <ui:Label name="object-focus" class="chip card-button" text="Focus" tooltip="Focus the map on it" />
+                <ui:Label name="object-target" class="chip card-button" text="Set as target  Y" tooltip="Set as target (Y)" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="map-safe" class="map-safe" picking-mode="Ignore">
 
             <ui:VisualElement name="focus-block" class="panel focus-block">
                 <ui:Label class="t-label key" text="FOCUS" />
                 <ui:Label name="focus-name" class="t-label c-accent focus-name" text="—" />
                 <ui:Label class="t-caption key-chip focus-key" text="TAB" />
+            </ui:VisualElement>
+
+            <!-- Node panel (planning UX §3.4), bottom right above the strip. -->
+            <ui:VisualElement name="node-panel" class="panel node-panel node-panel--none">
+                <ui:VisualElement class="row node-title">
+                    <ui:Label name="node-title" class="t-label node-title-text" text="MANOEUVRE" />
+                    <ui:Label name="node-tag" class="t-label node-tag" text="" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Label name="node-prev" class="chip node-button" text="&lt;" tooltip="Previous manoeuvre" />
+                    <ui:Label name="node-next" class="chip node-button" text="&gt;" tooltip="Next manoeuvre" />
+                    <ui:Label name="node-close" class="chip node-button" text="×" tooltip="Deselect" />
+                </ui:VisualElement>
+                <ui:VisualElement class="row node-row">
+                    <ui:Label name="node-at" class="t-mono-caption node-at" text="" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Label name="node-orbit-earlier" class="chip node-button" text="−1 orbit" tooltip="One orbit earlier (-)" />
+                    <ui:Label name="node-orbit-later" class="chip node-button" text="+1 orbit" tooltip="One orbit later (=)" />
+                </ui:VisualElement>
+                <ui:VisualElement class="row node-row node-components">
+                    <ui:Label class="t-caption key" text="PRO" />
+                    <ui:TextField name="node-pro" class="node-field" />
+                    <ui:Label class="t-caption key node-key" text="RAD" />
+                    <ui:TextField name="node-rad" class="node-field" />
+                    <ui:Label class="t-caption key node-key" text="NRM" />
+                    <ui:TextField name="node-nrm" class="node-field" />
+                </ui:VisualElement>
+                <ui:Label name="node-keys" class="t-caption node-keys node-keys--none" text="KEYS TO FIELD" />
+                <ui:Label name="node-dv" class="t-mono-caption node-line" text="" />
+                <ui:Label name="node-burn" class="t-mono-caption node-line" text="" />
+                <ui:Label name="node-ignition" class="t-mono-caption node-line" text="" />
+                <ui:Label name="node-loss" class="t-mono-caption node-line" text="" />
+                <ui:Label name="node-alert" class="t-caption node-alert node-alert--none" text="" />
+                <ui:Label name="node-advisory" class="t-caption node-advisory node-alert--none" text="" />
+                <ui:VisualElement class="row node-result-title">
+                    <ui:Label class="t-label" text="RESULT" />
+                    <ui:Label name="node-chain" class="t-mono-caption node-chain" text="" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Label name="node-result-tag" class="t-caption key-chip" text="PLAN" />
+                </ui:VisualElement>
+                <ui:Label name="node-result-1" class="t-mono-caption node-result" text="" />
+                <ui:Label name="node-result-2" class="t-mono-caption node-result" text="" />
+                <ui:Label name="node-result-3" class="t-mono-caption node-result" text="" />
+                <ui:Label name="node-result-4" class="t-mono-caption node-result" text="" />
+                <ui:VisualElement class="row node-buttons">
+                    <ui:Label name="node-warp" class="chip node-button" text="Warp to node  ;" tooltip="Warp to the next event (;)" />
+                    <ui:Label name="node-reset" class="chip node-button" text="Reset" tooltip="Zero this manoeuvre" />
+                    <ui:Label name="node-delete" class="chip node-button" text="Delete  Del" tooltip="Delete this manoeuvre (Del)" />
+                </ui:VisualElement>
             </ui:VisualElement>
 
             <ui:VisualElement name="scale-bar" class="scale-bar" picking-mode="Ignore">
@@ -48,6 +121,11 @@
                     <ui:Label class="t-caption strip-key" text="THR" />
                     <ui:Label name="strip-thr" class="t-value" text="—" />
                     <ui:Label class="t-caption unit" text="%" />
+                </ui:VisualElement>
+                <!-- Planning UX §8: the burn line in the strip (enough to fly a node from the map). -->
+                <ui:VisualElement name="strip-burn-divider" class="strip-divider strip-burn--none" />
+                <ui:VisualElement name="strip-burn" class="strip-cell strip-burn--none">
+                    <ui:Label name="strip-burn-text" class="t-value strip-burn-text" text="" />
                 </ui:VisualElement>
                 <ui:VisualElement class="strip-divider" />
                 <ui:VisualElement class="strip-cell">

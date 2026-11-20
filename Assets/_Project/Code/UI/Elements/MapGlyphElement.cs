@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace Spatium.UI.Elements
 {
-    /// <summary>Map marker shapes (UX spec §3.3).</summary>
+    /// <summary>Map marker shapes (flight-HUD UX §3.3, planning UX §3.1–3.5).</summary>
     public enum MapGlyph
     {
         None,
@@ -12,6 +12,27 @@ namespace Spatium.UI.Elements
         Periapsis,
         Impact,
         PatchPoint,
+
+        /// <summary>A manoeuvre node: open square + crosshair (the ADI's manoeuvre marker).</summary>
+        Node,
+
+        /// <summary>An imminent node: the square's centre filled.</summary>
+        NodeImminent,
+
+        /// <summary>An invalid node: an X through the square.</summary>
+        NodeInvalid,
+
+        /// <summary>Closest approach: an open diamond.</summary>
+        Diamond,
+
+        /// <summary>Relative ascending node: an open triangle up.</summary>
+        TriangleUp,
+
+        /// <summary>Relative descending node: an open triangle down.</summary>
+        TriangleDown,
+
+        /// <summary>The hovered point on a path: a ghost dot.</summary>
+        Dot,
     }
 
     /// <summary>
@@ -104,6 +125,68 @@ namespace Spatium.UI.Elements
                     p.Arc(c, s * 0.45f, Angle.Degrees(0f), Angle.Degrees(360f));
                     p.ClosePath();
                     p.Stroke();
+                    break;
+                case MapGlyph.Node:
+                case MapGlyph.NodeImminent:
+                case MapGlyph.NodeInvalid:
+                    float h = s * 0.55f;
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(-h, -h));
+                    p.LineTo(c + new Vector2(h, -h));
+                    p.LineTo(c + new Vector2(h, h));
+                    p.LineTo(c + new Vector2(-h, h));
+                    p.ClosePath();
+                    p.Stroke();
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(-s, 0));
+                    p.LineTo(c + new Vector2(-h * 0.4f, 0));
+                    p.MoveTo(c + new Vector2(h * 0.4f, 0));
+                    p.LineTo(c + new Vector2(s, 0));
+                    p.MoveTo(c + new Vector2(0, -s));
+                    p.LineTo(c + new Vector2(0, -h * 0.4f));
+                    p.MoveTo(c + new Vector2(0, h * 0.4f));
+                    p.LineTo(c + new Vector2(0, s));
+                    p.Stroke();
+                    if (_glyph == MapGlyph.NodeImminent)
+                    {
+                        p.BeginPath();
+                        p.Arc(c, h * 0.45f, Angle.Degrees(0f), Angle.Degrees(360f));
+                        p.Fill();
+                    }
+                    else if (_glyph == MapGlyph.NodeInvalid)
+                    {
+                        p.BeginPath();
+                        p.MoveTo(c + new Vector2(-s, -s));
+                        p.LineTo(c + new Vector2(s, s));
+                        p.MoveTo(c + new Vector2(-s, s));
+                        p.LineTo(c + new Vector2(s, -s));
+                        p.Stroke();
+                    }
+
+                    break;
+                case MapGlyph.Diamond:
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(0, -s * 0.75f));
+                    p.LineTo(c + new Vector2(s * 0.75f, 0));
+                    p.LineTo(c + new Vector2(0, s * 0.75f));
+                    p.LineTo(c + new Vector2(-s * 0.75f, 0));
+                    p.ClosePath();
+                    p.Stroke();
+                    break;
+                case MapGlyph.TriangleUp:
+                case MapGlyph.TriangleDown:
+                    float t = _glyph == MapGlyph.TriangleUp ? 1f : -1f;
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(0, -t * s * 0.7f));
+                    p.LineTo(c + new Vector2(s * 0.7f, t * s * 0.55f));
+                    p.LineTo(c + new Vector2(-s * 0.7f, t * s * 0.55f));
+                    p.ClosePath();
+                    p.Stroke();
+                    break;
+                case MapGlyph.Dot:
+                    p.BeginPath();
+                    p.Arc(c, s * 0.4f, Angle.Degrees(0f), Angle.Degrees(360f));
+                    p.Fill();
                     break;
             }
         }

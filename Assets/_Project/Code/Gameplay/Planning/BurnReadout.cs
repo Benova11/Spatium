@@ -1,0 +1,67 @@
+using Spatium.Core.Math;
+
+namespace Spatium.Gameplay.Planning
+{
+    /// <summary>
+    /// The burn read-out (planning UX §4.2, §12 <c>burn.*</c>) for the next node, owned and refilled by the read model. Until
+    /// the execution program and Core's sensed Δv land, <see cref="DeltaVRemaining"/> is the planned Δv,
+    /// <see cref="IsFiring"/> comes from Core's <c>INodeExecutionStatus</c> hook and <see cref="Residual"/> is unknown (NaN).
+    /// </summary>
+    public sealed class BurnReadout
+    {
+        /// <summary>A future node exists (the burn block and the ADI marker show).</summary>
+        public bool HasNode { get; internal set; }
+
+        /// <summary><c>burn.node_id</c>.</summary>
+        public int NodeId { get; internal set; }
+
+        /// <summary>The node's number (1-based, time order).</summary>
+        public int NodeNumber { get; internal set; }
+
+        /// <summary><c>burn.time_to_ignition_s</c> (negative once past).</summary>
+        public double TimeToIgnition { get; internal set; } = double.NaN;
+
+        /// <summary>Seconds to the node itself.</summary>
+        public double TimeToNode { get; internal set; } = double.NaN;
+
+        /// <summary>The node's planned Δv, m/s.</summary>
+        public double DeltaVPlanned { get; internal set; } = double.NaN;
+
+        /// <summary><c>burn.dv_remaining_mps</c>: planned less sensed since ignition (the planned Δv until sensed Δv exists).</summary>
+        public double DeltaVRemaining { get; internal set; } = double.NaN;
+
+        /// <summary><c>burn.remaining_dir</c>: unit inertial direction of the remaining Δv (the ADI marker, the MNV hold).</summary>
+        public Vector3d RemainingDirection { get; internal set; }
+
+        /// <summary>The same in the vehicle's axes (nose +Z, top +Y), for the ADI.</summary>
+        public Vector3d RemainingInVehicle { get; internal set; }
+
+        /// <summary>Burn time at full throttle, s.</summary>
+        public double BurnTime { get; internal set; } = double.NaN;
+
+        /// <summary><c>burn.time_left_s</c> at current thrust; NaN until the burn's progress is sensed.</summary>
+        public double TimeLeft { get; internal set; } = double.NaN;
+
+        /// <summary><c>burn.attitude_error_rad</c>: nose off the remaining vector.</summary>
+        public double AttitudeError { get; internal set; } = double.NaN;
+
+        /// <summary><c>burn.residual_mps</c>; NaN until the execution program reports one.</summary>
+        public double Residual { get; internal set; } = double.NaN;
+
+        /// <summary><c>burn.is_firing</c>: the execution program reports the node burning.</summary>
+        public bool IsFiring { get; internal set; }
+
+        /// <summary>The remaining Δv comes from sensed thrust (false: the planned vector is shown).</summary>
+        public bool IsSensed { get; internal set; }
+
+        /// <summary>Resets to "no node".</summary>
+        internal void Clear()
+        {
+            HasNode = false;
+            NodeId = NodeNumber = 0;
+            TimeToIgnition = TimeToNode = DeltaVPlanned = DeltaVRemaining = BurnTime = TimeLeft = AttitudeError = Residual = double.NaN;
+            RemainingDirection = RemainingInVehicle = Vector3d.Zero;
+            IsFiring = IsSensed = false;
+        }
+    }
+}

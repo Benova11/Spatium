@@ -155,6 +155,15 @@ namespace Spatium.UI.Hud
 
         public void SetRegionClass(HudRegion region, string className, bool on) => _regions[(int)region].EnableInClassList(className, on);
 
+        /// <summary>Sets a region's text when it is a label (the PROG chip).</summary>
+        public void SetRegionText(HudRegion region, string text)
+        {
+            if (_regions[(int)region] is Label label)
+            {
+                label.text = text;
+            }
+        }
+
         public void SetBall(in BallPose pose) => _ball.SetPose(pose);
 
         /// <summary>The HUD's size in panel pixels.</summary>

@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace Spatium.UI.Elements
 {
-    /// <summary>The six direction markers of the ball (UX spec §2.2), in drawing order.</summary>
+    /// <summary>The ball's direction markers (UX spec §2.2; planning UX §2.2, §4.2), in drawing order.</summary>
     public enum BallMarker
     {
         None = -1,
@@ -13,6 +13,15 @@ namespace Spatium.UI.Elements
         AntiNormal,
         RadialOut,
         RadialIn,
+
+        /// <summary>The next node's remaining Δv (open square + crosshair, accent).</summary>
+        Manoeuvre,
+
+        /// <summary>Towards the target (diamond).</summary>
+        Target,
+
+        /// <summary>Away from the target (diamond with an X).</summary>
+        AntiTarget,
     }
 
     /// <summary>
@@ -30,13 +39,23 @@ namespace Spatium.UI.Elements
         public BallMarker Held;
         public bool Valid;
 
+        /// <summary>The next node's remaining Δv direction (ball axes), when <see cref="ManoeuvreValid"/>.</summary>
+        public Vector3 Manoeuvre;
+        public bool ManoeuvreValid;
+
+        /// <summary>The direction to the target (ball axes), when <see cref="TargetValid"/>.</summary>
+        public Vector3 Target;
+        public bool TargetValid;
+
         /// <summary>The direction markers mean something (there is a velocity to point along).</summary>
         public bool MarkersValid;
 
         public bool Approximately(in BallPose other, float epsilon) =>
             Valid == other.Valid && Held == other.Held && MarkersValid == other.MarkersValid
             && Near(East, other.East, epsilon) && Near(North, other.North, epsilon) && Near(Up, other.Up, epsilon)
-            && Near(Prograde, other.Prograde, epsilon) && Near(Normal, other.Normal, epsilon) && Near(Radial, other.Radial, epsilon);
+            && Near(Prograde, other.Prograde, epsilon) && Near(Normal, other.Normal, epsilon) && Near(Radial, other.Radial, epsilon)
+            && ManoeuvreValid == other.ManoeuvreValid && TargetValid == other.TargetValid
+            && Near(Manoeuvre, other.Manoeuvre, epsilon) && Near(Target, other.Target, epsilon);
 
         static bool Near(Vector3 a, Vector3 b, float epsilon) => (a - b).sqrMagnitude < epsilon * epsilon;
     }
@@ -181,6 +200,17 @@ namespace Spatium.UI.Elements
             if (_pose.MarkersValid)
             {
                 Markers(painter, centre, radius);
+            }
+
+            if (_pose.TargetValid)
+            {
+                Marker(painter, centre, radius, _pose.Target, BallMarker.Target);
+                Marker(painter, centre, radius, -_pose.Target, BallMarker.AntiTarget);
+            }
+
+            if (_pose.ManoeuvreValid)
+            {
+                Marker(painter, centre, radius, _pose.Manoeuvre, BallMarker.Manoeuvre);
             }
 
             Waterline(painter, centre, radius);
@@ -356,7 +386,7 @@ namespace Spatium.UI.Elements
         {
             float size = 7f * _detail;
             bool held = _pose.Held == kind;
-            Color colour = _marker;
+            Color colour = kind == BallMarker.Manoeuvre ? _accent : _marker;
             Vector2 at;
             if (direction.z > 0f)
             {
