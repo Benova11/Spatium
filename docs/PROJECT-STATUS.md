@@ -42,7 +42,8 @@
   structural loads and break-up with tank pressure (ADR-0018); attitude control; ascent guidance in the step;
   rails handoff and warp limits; ground contact v0 (ADR-0020); **assembly model** (editable design, undo, symmetry,
   staging checks, checklist, design analysis on the flight code) and craft files (`Spatium.Meta`).
-- **Engine side:** session loop; floating origin (ADR-0012); Earth through HDRP's sky (ADR-0021); launch site;
+- **Engine side:** session loop; floating origin (ADR-0012); Earth through HDRP's sky (ADR-0021); the Moon's terrain
+  patches, regolith and companion bodies in the sky (ADR-0024); launch site;
   vehicle views with plumes and smoke; cameras; map view; flight HUD with atmosphere and load read-outs (UX specs
   in `docs/ux/`); audio v0; flow Boot → Entry → Assembly ⇄ Sandbox with session requests; the assembly hall
   (camera, placement, snapping); craft storage on disk.
@@ -72,6 +73,11 @@
 | 10 | Untested by automation | Real key presses and clicks; anything audible. |
 
 ## Activity Log
+
+- **2026-11-21** — Sprint 4 T7 built on `sprint4/t7-moon-surface` (ADR-0024): the Moon from LEO to the footpad — the sky's
+  planet/companion rule, terrain patches from the Core height field below 400 km, a regolith shader with shader-only detail
+  and lunar photometry, the Earth in the lunar sky, strut compression and leg deployment drawn, surface dust, `moon_*`
+  capture scenarios. Gates 1–3, 5 green; review and GM verdict open.
 
 - **2026-11-20** — Sprint 4 T9 (gate-4 review fixes) on `sprint4/t9-review-fixes`: keys gated by the UI in one place
   (typing in a node field no longer warps, resets the camera or opens the menu), next event no longer predicted every

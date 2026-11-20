@@ -11,6 +11,8 @@ namespace Spatium.Gameplay.Vehicles.Data
     {
         [Tooltip("Addressable address of the exhaust smoke prefab (an ExhaustTrailView at its root).")]
         [SerializeField] string _exhaustTrailAddress;
+        [Tooltip("Addressable address of the surface dust prefab (a SurfaceDustView at its root).")]
+        [SerializeField] string _surfaceDustAddress;
 
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the art import; not available in a player.</summary>
@@ -18,8 +20,16 @@ namespace Spatium.Gameplay.Vehicles.Data
         {
             _exhaustTrailAddress = exhaustTrailAddress;
         }
+
+        /// <summary>Editor authoring entry point for the art import: the surface dust prefab's address.</summary>
+        public void EditorAuthorDust(string surfaceDustAddress)
+        {
+            _surfaceDustAddress = surfaceDustAddress;
+        }
 #endif
 
         public string ExhaustTrailAddress => _exhaustTrailAddress;
+
+        public string SurfaceDustAddress => _surfaceDustAddress;
     }
 }

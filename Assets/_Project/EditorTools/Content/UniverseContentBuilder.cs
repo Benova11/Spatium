@@ -68,6 +68,7 @@ namespace Spatium.EditorTools.Content
             ContentUtil.Write(earth, ("_mapTexture", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Planets/Earth/earth_day.jpg")));
             ContentUtil.Write(moon, ("_mapTexture", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Planets/Moon/moon_color.jpg")));
             BuildMoonTerrain(moon);
+            LunarSurfaceBuilder.Build(moon, earth);
             BuildMapMaterials();
 
             var universe = ContentUtil.LoadOrCreate<UniverseAsset>(UniversePath, out bool created);

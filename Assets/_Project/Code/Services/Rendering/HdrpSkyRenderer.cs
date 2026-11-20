@@ -9,7 +9,7 @@ namespace Spatium.Services.Rendering
     /// our planet material) and the celestial lights. A passive scene object — it decides nothing. Set up by
     /// <see cref="ISkyRendererSetup.Initialize"/> from the session's start command, not in <c>Awake</c>.
     /// </summary>
-    public sealed class HdrpSkyRenderer : MonoBehaviour, ISkyRenderer, ISkyRendererSetup
+    public sealed class HdrpSkyRenderer : MonoBehaviour, ISkyRenderer, ISkyRendererSetup, IShadowRangeReader
     {
         static readonly int BodyFromSceneId = Shader.PropertyToID("_BodyFromScene");
         static readonly int StarsFromSceneId = Shader.PropertyToID("_StarsFromScene");
@@ -22,6 +22,30 @@ namespace Spatium.Services.Rendering
         static readonly int CoastRangeId = Shader.PropertyToID("_CoastRange");
         static readonly int CloudLayerVisibilityId = Shader.PropertyToID("_CloudLayerVisibility");
         static readonly int CloudOffsetId = Shader.PropertyToID("_CloudLongitudeOffset");
+        static readonly int HasCompanionId = Shader.PropertyToID("_HasCompanion");
+        static readonly int CompanionDayId = Shader.PropertyToID("_CompanionDay");
+        static readonly int CompanionNormalId = Shader.PropertyToID("_CompanionNormal");
+        static readonly int CompanionCloudsId = Shader.PropertyToID("_CompanionClouds");
+        static readonly int CompanionTintId = Shader.PropertyToID("_CompanionTint");
+        static readonly int CompanionHasCloudsId = Shader.PropertyToID("_CompanionHasClouds");
+        static readonly int CompanionHasNormalId = Shader.PropertyToID("_CompanionHasNormal");
+        static readonly int CompanionAtmosphereId = Shader.PropertyToID("_CompanionAtmosphere");
+        static readonly int CompanionLunarId = Shader.PropertyToID("_CompanionLunar");
+        static readonly int CompanionDirectionId = Shader.PropertyToID("_CompanionDirection");
+        static readonly int CompanionFromSceneId = Shader.PropertyToID("_CompanionFromScene");
+        static readonly int CompanionIrradianceId = Shader.PropertyToID("_CompanionIrradiance");
+        static readonly int SurfaceDayId = Shader.PropertyToID("_SurfaceDay");
+        static readonly int SurfaceNormalId = Shader.PropertyToID("_SurfaceNormal");
+        static readonly int HasSurfaceNormalId = Shader.PropertyToID("_HasSurfaceNormal");
+        static readonly int CloudMapId = Shader.PropertyToID("_CloudMap");
+        static readonly int HasCloudsId = Shader.PropertyToID("_HasClouds");
+        static readonly int SurfaceTintId = Shader.PropertyToID("_SurfaceTint");
+        static readonly int LunarPhotometryId = Shader.PropertyToID("_LunarPhotometry");
+        static readonly int SurfaceContrastId = Shader.PropertyToID("_SurfaceContrast");
+        static readonly int CompanionContrastId = Shader.PropertyToID("_CompanionContrast");
+        static readonly int SurfaceScaleId = Shader.PropertyToID("_SurfaceScale");
+        static readonly int CompanionScaleId = Shader.PropertyToID("_CompanionScale");
+        static readonly int SunDirectionGlobalId = Shader.PropertyToID("_SpatiumSunDirection");
 
         const float MetresToKilometres = 0.001f;
 
@@ -40,10 +64,15 @@ namespace Spatium.Services.Rendering
         Matrix4x4 _starsFromScene = Matrix4x4.identity;
         Vector3 _earthAirDensity;
         float _earthAerosolDensity;
+        float _earthOzoneDensity;
         float _fullCloudDensity;
         bool _planetHasVolumetricClouds;
         bool _planetWantsVolumetricClouds;
         bool _volumetricCloudsAllowed = true;
+        SkyPlanetProfile _companionProfile;
+        float _planetRadiusKm = -1f;
+        float _shadowFloor;
+        float _shadowRange = -1f;
 
         public void Initialize()
         {
@@ -69,6 +98,7 @@ namespace Spatium.Services.Rendering
             // Earth's air as HDRP computes it for its own sky: the component's defaults, read before any override.
             _earthAirDensity = new Vector3(_sky.airDensityR.value, _sky.airDensityG.value, _sky.airDensityB.value);
             _earthAerosolDensity = _sky.aerosolDensity.value;
+            _earthOzoneDensity = _sky.ozoneDensityDimmer.value;
             _fullCloudDensity = _clouds != null ? _clouds.densityMultiplier.value : 0f;
             _companionData = _companion.GetComponent<HDAdditionalLightData>();
         }
@@ -117,14 +147,73 @@ namespace Spatium.Services.Rendering
             _sky.airDensityG.Override(profile.AirDensity * _earthAirDensity.y);
             _sky.airDensityB.Override(profile.AirDensity * _earthAirDensity.z);
             _sky.aerosolDensity.Override(profile.AirDensity * _earthAerosolDensity);
+            // The ozone layer too: left at the Earth's, it absorbs across an airless body's whole shell and darkens its ground.
+            _sky.ozoneDensityDimmer.Override(profile.AirDensity * _earthOzoneDensity);
 
             // HDRP's VisualEnvironment takes the planet's radius and centre in kilometres.
-            _environment.planetRadius.Override(radiusMetres * MetresToKilometres);
+            _planetRadiusKm = -1f;
+            SetPlanetRadius(radiusMetres);
             _environment.centerMode.Override(VisualEnvironment.PlanetMode.Manual);
             _environment.renderingSpace.Override(RenderingSpace.World);
 
             _planetWantsVolumetricClouds = profile.VolumetricClouds;
             UpdateVolumetricClouds();
+            ApplyCompanionLook();
+        }
+
+        public void SetPlanetRadius(float radiusMetres)
+        {
+            float kilometres = radiusMetres * MetresToKilometres;
+            if (kilometres != _planetRadiusKm)
+            {
+                _planetRadiusKm = kilometres;
+                _environment.planetRadius.Override(kilometres);
+            }
+        }
+
+        public void SetCompanionBody(SkyPlanetProfile profile)
+        {
+            _companionProfile = profile;
+            ApplyCompanionLook();
+        }
+
+        /// <summary>Copies the companion's look (its own sky material's maps and flags) into the planet's material.</summary>
+        void ApplyCompanionLook()
+        {
+            if (_material == null)
+            {
+                return;
+            }
+
+            if (_companionProfile == null || _companionProfile.PlanetMaterial == null)
+            {
+                _material.SetFloat(HasCompanionId, 0f);
+                _companion.intensity = 0f;
+                return;
+            }
+
+            Material look = _companionProfile.PlanetMaterial;
+            _material.SetFloat(HasCompanionId, 1f);
+            _material.SetTexture(CompanionDayId, look.GetTexture(SurfaceDayId));
+            _material.SetColor(CompanionTintId, look.GetColor(SurfaceTintId));
+            _material.SetFloat(CompanionContrastId, look.HasProperty(SurfaceContrastId) ? look.GetFloat(SurfaceContrastId) : 1f);
+            _material.SetFloat(CompanionScaleId, look.HasProperty(SurfaceScaleId) ? look.GetFloat(SurfaceScaleId) : 1f);
+            bool clouds = look.GetFloat(HasCloudsId) > 0.5f && look.GetTexture(CloudMapId) != null;
+            _material.SetFloat(CompanionHasCloudsId, clouds ? 1f : 0f);
+            if (clouds)
+            {
+                _material.SetTexture(CompanionCloudsId, look.GetTexture(CloudMapId));
+            }
+
+            bool normal = look.HasProperty(HasSurfaceNormalId) && look.GetFloat(HasSurfaceNormalId) > 0.5f;
+            _material.SetFloat(CompanionHasNormalId, normal ? 1f : 0f);
+            if (normal)
+            {
+                _material.SetTexture(CompanionNormalId, look.GetTexture(SurfaceNormalId));
+            }
+
+            _material.SetFloat(CompanionAtmosphereId, _companionProfile.AirDensity);
+            _material.SetFloat(CompanionLunarId, look.HasProperty(LunarPhotometryId) ? look.GetFloat(LunarPhotometryId) : 0f);
         }
 
         /// <summary>The quality tier's say on volumetric clouds (<see cref="HdrpGraphicsQualityService"/>); allowed until told otherwise.</summary>
@@ -185,12 +274,48 @@ namespace Spatium.Services.Rendering
         public void SetSun(Vector3 directionToSun)
         {
             _sun.transform.rotation = Quaternion.LookRotation(-directionToSun, PerpendicularTo(directionToSun));
+            // Surface shaders (the regolith's photometry and its procedural crater shadows) read the Sun's direction.
+            Shader.SetGlobalVector(SunDirectionGlobalId, directionToSun);
         }
 
-        public void SetCompanion(Vector3 directionToBody, float angularDiameterDegrees)
+        public void SetCompanion(Vector3 directionToBody, float angularDiameterDegrees, Matrix4x4 bodyFromScene, float reflectedSunFraction)
         {
             _companion.transform.rotation = Quaternion.LookRotation(-directionToBody, PerpendicularTo(directionToBody));
             _companionData.angularDiameter = angularDiameterDegrees;
+            float albedo = _companionProfile != null ? _companionProfile.GeometricAlbedo : 0f;
+            // Illuminance from the companion: its geometric albedo × the Sun's illuminance × (R/d)²·Φ(α) (the caller's fraction).
+            float lux = albedo * _sun.intensity * reflectedSunFraction;
+            _companion.intensity = lux;
+            _material.SetVector(CompanionDirectionId, new Vector4(directionToBody.x, directionToBody.y, directionToBody.z,
+                Mathf.Sin(0.5f * angularDiameterDegrees * Mathf.Deg2Rad)));
+            _material.SetMatrix(CompanionFromSceneId, bodyFromScene);
+            _material.SetFloat(CompanionIrradianceId, lux);
+        }
+
+        /// <summary>The quality tier's shadow distance: the least the Sun's shadows reach (<see cref="HdrpGraphicsQualityService"/>).</summary>
+        internal void SetShadowFloor(float distance)
+        {
+            _shadowFloor = distance;
+            _shadowRange = -1f;
+        }
+
+        public float ShadowRange => Mathf.Max(_shadowRange, _shadowFloor);
+
+        public void SetShadowRange(float maxDistance)
+        {
+            float range = Mathf.Max(maxDistance, _shadowFloor);
+            if (Mathf.Abs(range - _shadowRange) <= 0.02f * range || !_profile.TryGet(out HDShadowSettings shadows))
+            {
+                return;
+            }
+
+            _shadowRange = range;
+            shadows.maxShadowDistance.Override(range);
+            // Four cascades: the first two always hold the vehicle (its first ~60 m and ~400 m), the last two the ground beyond.
+            shadows.cascadeShadowSplitCount.Override(4);
+            shadows.cascadeShadowSplit0.Override(Mathf.Clamp(60f / range, 0.0005f, 0.05f));
+            shadows.cascadeShadowSplit1.Override(Mathf.Clamp(400f / range, 0.002f, 0.15f));
+            shadows.cascadeShadowSplit2.Override(Mathf.Clamp(Mathf.Sqrt(400f / range), 0.15f, 0.3f));
         }
 
         public void SetGroundDetail(in GroundDetailAnchor anchor)

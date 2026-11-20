@@ -31,6 +31,8 @@ namespace Spatium.Gameplay.Space
         [Tooltip("Decades of ambient pressure below sea level over which an exhaust plume opens from its sea-level shape to its "
                  + "vacuum shape (3: fully open at a thousandth of sea-level pressure, about 48 km on Earth).")]
         [SerializeField] double _plumeOpenPressureDecades = 3.0;
+        [Tooltip("Below this height above loose airless ground a firing engine blows dust off it (none above, full on the ground), m.")]
+        [SerializeField] double _dustOnsetHeight = 30.0;
 
         public double SurfaceAnchorCeiling => _surfaceAnchorCeiling;
         public double ReanchorDistance => _reanchorDistance;
@@ -39,5 +41,6 @@ namespace Spatium.Gameplay.Space
         public double FramingExtentFactor => _framingExtentFactor;
         public double FramingMargin => _framingMargin;
         public double PlumeOpenPressureDecades => _plumeOpenPressureDecades;
+        public double DustOnsetHeight => _dustOnsetHeight;
     }
 }

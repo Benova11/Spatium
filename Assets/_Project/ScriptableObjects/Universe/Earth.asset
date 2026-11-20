@@ -91,3 +91,4 @@ MonoBehaviour:
   _altitudeDatumLabel: ASL
   _heightGridAddresses: []
   _heightGridBlendCells: 32
+  _lowestGround: 0

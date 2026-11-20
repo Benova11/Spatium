@@ -20,13 +20,15 @@ namespace Spatium.Gameplay.Vehicles
         readonly IVehicleViewFactory _factory;
         readonly IVehicleEnvironment _environment;
         readonly IVehicleModuleQuery _modules;
+        readonly ILegPoses _legs;
         readonly Dictionary<int, VehicleView> _views = new Dictionary<int, VehicleView>();
         readonly List<int> _stale = new List<int>();
         readonly HashSet<int> _seen = new HashSet<int>();
 
         public VehiclesPresenter(IUniverseReader universe, ISimulationCoordinator coordinator, IFloatingOrigin origin, IVehicleViewFactory factory,
-            IVehicleEnvironment environment, IVehicleModuleQuery modules)
+            IVehicleEnvironment environment, IVehicleModuleQuery modules, ILegPoses legs)
         {
+            _legs = legs;
             _modules = modules;
             _universe = universe;
             _coordinator = coordinator;
@@ -74,6 +76,7 @@ namespace Spatium.Gameplay.Vehicles
                 Quaternion sceneRotation = SceneSpace.ToScene(attitude);
                 view.SetPose(scenePosition, sceneRotation);
                 UpdateEngines(view, vehicle, scenePosition, sceneRotation, position.Magnitude);
+                UpdateLegs(view, vehicle);
             }
 
             ReleaseUnseen();
@@ -136,6 +139,7 @@ namespace Spatium.Gameplay.Vehicles
             }
 
             float air = _environment.AirFraction(vehicle.ReferenceBody, radius);
+            UpdateDust(view, vehicle, firing, totalLevel, nozzles);
             if (firing == 0 || air <= 0f)
             {
                 view.Trail.SetEmission(scenePosition, 0f);
@@ -144,6 +148,41 @@ namespace Spatium.Gameplay.Vehicles
 
             Vector3 nozzleCentre = scenePosition + sceneRotation * (nozzles / firing);
             view.Trail.SetEmission(nozzleCentre, Mathf.Clamp01(totalLevel / firing) * air);
+        }
+
+        /// <summary>Dust blown off airless ground under the firing engines (their mean nozzle), by engine level and height.</summary>
+        void UpdateDust(VehicleView view, IVehicleReader vehicle, int firing, float totalLevel, Vector3 nozzlesScene)
+        {
+            if (firing == 0)
+            {
+                view.Dust.SetEmission(view.Dust.transform.position, Vector3.up, 0f);
+                return;
+            }
+
+            double alpha = _coordinator.InterpolationAlpha;
+            Vector3d reference = Vector3d.Lerp(vehicle.PreviousReferencePosition, vehicle.ReferencePosition, alpha);
+            QuaternionD attitude = QuaternionD.Slerp(vehicle.PreviousAttitude, vehicle.Attitude, alpha);
+            Vector3d nozzle = reference + attitude.Rotate(SceneSpace.ToCore(nozzlesScene / firing));
+            if (!_environment.TryGetDustGround(vehicle.ReferenceBody, nozzle, _coordinator.RenderTime, out Vector3d ground, out Vector3d up, out float strength))
+            {
+                view.Dust.SetEmission(view.Dust.transform.position, Vector3.up, 0f);
+                return;
+            }
+
+            view.Dust.SetEmission(_origin.ToScene(vehicle.ReferenceBody, ground), SceneSpace.ToScene(up), strength * Mathf.Clamp01(totalLevel / firing));
+        }
+
+        /// <summary>Legs drawn as the gear and contact models have them: how far out, and how far each strut is compressed.</summary>
+        void UpdateLegs(VehicleView view, IVehicleReader vehicle)
+        {
+            double time = _coordinator.RenderTime;
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                if (_legs.TryGet(vehicle, vehicle.Parts[i], time, out float deployment, out float compression))
+                {
+                    view.Parts[i].SetDeployment(deployment, compression);
+                }
+            }
         }
 
         void ReleaseUnseen()

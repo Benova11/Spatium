@@ -25,6 +25,7 @@ using Spatium.Gameplay.Session;
 using Spatium.Gameplay.Sites;
 using Spatium.Gameplay.Sky;
 using Spatium.Gameplay.Space;
+using Spatium.Gameplay.Terrain;
 using Spatium.Gameplay.Ui;
 using Spatium.Gameplay.Vehicles;
 using Spatium.Gameplay.Vehicles.Data;
@@ -62,6 +63,7 @@ namespace Spatium.App
         [SerializeField] GraphicsQualityTier _graphicsQuality;
         [SerializeField] LaunchFacilityLibraryAsset _launchFacilities;
         [SerializeField] VehicleEffectsAsset _vehicleEffects;
+        [SerializeField] TerrainSettings _terrain;
 
         [Header("Scene")]
         [SerializeField] HdrpSkyRenderer _sky;
@@ -100,7 +102,7 @@ namespace Spatium.App
         {
             if (_universe == null || _partLibrary == null || _simulation == null || _cameraRig == null || _flightControl == null
                 || _mapSettings == null || _planningSettings == null || _planningHud == null || _mapPlanning == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacilities == null
-                || _vehicleEffects == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
+                || _vehicleEffects == null || _terrain == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
                 || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _flightAudioSettings == null || _audio == null)
             {
                 throw new InvalidOperationException(
@@ -256,7 +258,7 @@ namespace Spatium.App
 
         void RegisterPresentation(IContainerBuilder builder)
         {
-            builder.RegisterComponent(_sky).As<ISkyRenderer, ISkyRendererSetup>();
+            builder.RegisterComponent(_sky).As<ISkyRenderer, ISkyRendererSetup, IShadowRangeReader>();
             builder.RegisterComponent(_graphicsQualityService).As<IGraphicsQualityService>();
             builder.RegisterComponent(_camera);
             builder.RegisterComponent(_vehicleRoot);
@@ -283,6 +285,7 @@ namespace Spatium.App
             builder.Register<LaunchFacilitySelection>(Lifetime.Scoped).As<ILaunchFacilitySelection>();
             builder.Register<LaunchSiteViewFactory>(Lifetime.Scoped);
             builder.Register<VehicleViewFactory>(Lifetime.Scoped).As<IVehicleViewFactory>();
+            builder.Register<LegPoses>(Lifetime.Scoped).As<ILegPoses>();
 
             builder.Register<AscentProgramSource>(Lifetime.Scoped).As<IAscentProgramSource>();
             builder.Register<FlightControlPresenter>(Lifetime.Scoped).AsSelf().As<IFlightControlState, IFlightCommands, IAutopilot>();
@@ -302,11 +305,13 @@ namespace Spatium.App
             builder.RegisterComponent(_flightMenu);
             builder.Register<FlightMenuPresenter>(Lifetime.Scoped).AsSelf().As<IFlightMenu>();
             AudioInstaller.Register(builder, _flightAudioSettings, _audio);
+            TerrainInstaller.Register(builder, _terrain);
 
             // The presentation order, written out: session keys → warp (and warp to next event) → input → focus (moves the
             // origin) → sky → vehicles → planning read model → terrain streaming (reads its paths) → map (camera and bodies, then the plan layer: drawing, then the
-            // pointer and keys) → camera → HUD read models (model, then alerts, which read it) → UI → audio (last: it reads the
-            // alert feed and the camera pose). Input is written this frame and read by the next simulation step.
+            // pointer and keys) → camera → terrain patches (read the camera's place) → HUD read models (model, then alerts, which
+            // read it) → UI → audio (last: it reads the alert feed and the camera pose). Input is written this frame and read by
+            // the next simulation step.
             builder.Register(
                 resolver => new FramePresenterOrder(
                     resolver.Resolve<SessionCommands>(),
@@ -323,6 +328,7 @@ namespace Spatium.App
                     resolver.Resolve<MapPlanDrawing>(),
                     resolver.Resolve<MapPlanInteraction>(),
                     resolver.Resolve<OrbitCameraPresenter>(),
+                    resolver.Resolve<TerrainPresenter>(),
                     resolver.Resolve<FlightHudModel>(),
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<FlightHudPresenter>(),

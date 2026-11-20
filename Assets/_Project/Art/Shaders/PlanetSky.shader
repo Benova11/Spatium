@@ -30,6 +30,29 @@ Shader "Spatium/Sky/PlanetSky"
         _SeaColor("Coastal sea colour", Color) = (0.035, 0.11, 0.16, 1)
         _HasClouds("Has clouds", Float) = 1
         _HasOcean("Has ocean", Float) = 1
+        [NoScaleOffset] _SurfaceNormal("Relief normals (equirect; east, north, up)", 2D) = "bump" {}
+        _HasSurfaceNormal("Has relief normals", Float) = 0
+        _SurfaceContrast("Surface map contrast (power)", Float) = 1
+        _SurfaceScale("Surface map scale (to normal albedo)", Float) = 1
+        _LunarPhotometry("Lunar photometry (0 Lambert, 1 lunar-Lambert)", Range(0, 1)) = 0
+        _Airless("Airless (direct sunlight only on the ground)", Float) = 0
+        _SkyRadianceCalibration("Sky-pass radiance calibration (airless ground, companion)", Float) = 1
+        _OppositionAmplitude("Opposition surge B0", Float) = 0.4
+        _OppositionWidth("Opposition surge width h", Float) = 0.07
+
+        // The companion body (set by the sky service from that body's own sky material).
+        [NoScaleOffset] _CompanionDay("Companion surface (equirect)", 2D) = "gray" {}
+        [NoScaleOffset] _CompanionNormal("Companion relief normals", 2D) = "bump" {}
+        [NoScaleOffset] _CompanionClouds("Companion clouds", 2D) = "black" {}
+        _CompanionTint("Companion surface tint", Color) = (1, 1, 1, 1)
+        _CompanionContrast("Companion map contrast", Float) = 1
+        _CompanionScale("Companion map scale", Float) = 1
+        _HasCompanion("Has companion", Float) = 0
+        _CompanionHasClouds("Companion has clouds", Float) = 0
+        _CompanionHasNormal("Companion has relief normals", Float) = 0
+        _CompanionAtmosphere("Companion air (0 airless, 1 Earth)", Float) = 0
+        _CompanionLunar("Companion lunar photometry", Float) = 0
+        _CompanionIrradiance("Companion light on the night side (lux)", Float) = 0
     }
 
     HLSLINCLUDE
@@ -99,6 +122,46 @@ Shader "Spatium/Sky/PlanetSky"
     float _HasClouds;
     float _HasOcean;
 
+    TEXTURE2D(_SurfaceNormal);  SAMPLER(sampler_SurfaceNormal);
+    float _HasSurfaceNormal;
+    float _SurfaceContrast;
+    float _SurfaceScale;
+    float _LunarPhotometry;
+    float _Airless;
+    // HDRP multiplies the sky by its intensity (1/1.2 at "Exposure 0"); lit geometry is not. This undoes it where the sky must
+    // match geometry: an airless planet's ground (the terrain patches take over from it) and the companion. The Earth's ground
+    // keeps its tuned look.
+    float _SkyRadianceCalibration;
+    float _OppositionAmplitude;
+    float _OppositionWidth;
+
+    TEXTURE2D(_CompanionDay);     SAMPLER(sampler_CompanionDay);
+    TEXTURE2D(_CompanionNormal);  SAMPLER(sampler_CompanionNormal);
+    TEXTURE2D(_CompanionClouds);  SAMPLER(sampler_CompanionClouds);
+    float4 _CompanionTint;
+    float _CompanionContrast;
+    float _CompanionScale;
+    float _HasCompanion;
+    float _CompanionHasClouds;
+    float _CompanionHasNormal;
+    float _CompanionAtmosphere;
+    float _CompanionLunar;
+    float _CompanionIrradiance;
+    float4 _CompanionDirection;     // xyz: unit direction to its centre (scene); w: sin of its angular radius
+    float4x4 _CompanionFromScene;   // scene direction -> the companion's body-fixed direction
+
+    #include "Assets/_Project/Art/Shaders/LunarPhotometry.hlsl"
+
+    // A relief normal (east, north, up in the texture) at body-fixed direction d (Y = north), as a body-fixed vector.
+    float3 ReliefNormal(float3 d, float3 encoded)
+    {
+        float h = max(length(d.xz), 1e-5);
+        float3 east = float3(-d.z / h, 0.0, d.x / h);
+        float3 north = float3(-d.y * d.x / h, h, -d.y * d.z / h);
+        float3 t = encoded * 2.0 - 1.0;
+        return normalize(t.x * east + t.y * north + t.z * d);
+    }
+
     struct Attributes
     {
         uint vertexID : SV_VertexID;
@@ -146,7 +209,15 @@ Shader "Spatium/Sky/PlanetSky"
         float2 uv, dx, dy;
         EquirectUV(bodyN, uv, dx, dy);
 
-        float3 albedo = SAMPLE_TEXTURE2D_GRAD(_SurfaceDay, sampler_SurfaceDay, uv, dx, dy).rgb * _SurfaceTint.rgb;
+        float3 albedo = pow(max(SAMPLE_TEXTURE2D_GRAD(_SurfaceDay, sampler_SurfaceDay, uv, dx, dy).rgb, 1e-4), _SurfaceContrast) * _SurfaceTint.rgb * _SurfaceScale;
+
+        // Relief from the height data (airless bodies): the shading normal; the sphere's normal stays the geometric one.
+        float3 sN = gN;
+        [branch] if (_HasSurfaceNormal > 0.5)
+        {
+            float3 encoded = SAMPLE_TEXTURE2D_GRAD(_SurfaceNormal, sampler_SurfaceNormal, uv, dx, dy).rgb;
+            sN = mul(ReliefNormal(bodyN, encoded), (float3x3)_BodyFromScene);
+        }
         float3 emission = SAMPLE_TEXTURE2D_GRAD(_SurfaceNight, sampler_SurfaceNight, uv, dx, dy).rgb;
 
         // Water: Blue Marble oceans are dark and blue-dominant. One heuristic, here only.
@@ -227,15 +298,20 @@ Shader "Spatium/Sky/PlanetSky"
         {
             CelestialBodyData light = _CelestialBodyDatas[i];
             float3 L = -light.forward.xyz;
-            float NdotL = dot(gN, L);
+            float NdotL = dot(sN, L);
 
         #ifdef LOCAL_SKY
-            float3 irradiance = light.color.rgb * SampleGroundIrradianceTexture(NdotL);
+            // An airless ground takes the Sun's light directly (HDRP's ground-irradiance table is built for an atmosphere and
+            // comes out near black for zero air).
+            float3 irradiance = light.color.rgb * (_Airless > 0.5 ? saturate(NdotL).xxx : SampleGroundIrradianceTexture(NdotL));
         #else
             float3 irradiance = light.color.rgb * saturate(NdotL);
         #endif
 
             float3 surface = INV_PI * albedo * irradiance * (1.0 - cloudShadow);
+            // Airless regolith: lunar-Lambert with the opposition surge (LunarPhotometry.hlsl), as on the terrain patches.
+            surface *= LunarReflectanceFactor(saturate(NdotL), saturate(dot(sN, V)), acos(clamp(dot(L, V), -1.0, 1.0)),
+                _LunarPhotometry, _LunarPhotometry * _OppositionAmplitude, _OppositionWidth);
 
             // Sun glint on water (GGX lobe with Schlick Fresnel; the sea is rough at this scale).
             float3 H = normalize(L + V);
@@ -257,9 +333,61 @@ Shader "Spatium/Sky/PlanetSky"
         float3 skyTint = lerp(float3(0.010, 0.024, 0.055), float3(0.034, 0.044, 0.056), pow(1.0 - ndv, 3.0));
         radiance += (1.0 - cloud) * water * skyFresnel * skyTint * light0Color * saturate(NdotL0 * 3.0 + 0.2);
 
+        radiance *= _Airless > 0.5 ? _SkyRadianceCalibration : 1.0;
+
+        // The companion's light on this body (earthshine on the Moon's night side): a faint second light, Lambert.
+        radiance += INV_PI * albedo * _CompanionIrradiance * saturate(dot(sN, _CompanionDirection.xyz)) * _HasCompanion * (1.0 - cloud);
+
         // City lights: only on the night side, hidden under cloud.
         float night = smoothstep(0.08, -0.12, NdotL0);
         radiance += emission * emission * (_NightIntensity * night * (1.0 - cloud));
+
+        return radiance;
+    }
+
+    // The companion body seen along the ray -V: a sphere of angular radius asin(w) about _CompanionDirection, its own maps, lit
+    // by the Sun (light 0), lunar-Lambert when airless, a thin limb of air when it has an atmosphere. Coverage is antialiased.
+    // The map coordinates and their derivatives are computed for every pixel (gradients are not allowed in the branches).
+    float3 ShadeCompanion(float3 V, out float coverage)
+    {
+        float3 R = -V;
+        float3 c = _CompanionDirection.xyz;
+        float sinA = max(_CompanionDirection.w, 1e-6);
+        float b = dot(R, c);
+        float disc = b * b - (1.0 - sinA * sinA);
+        float t = b - sqrt(max(disc, 0.0));
+        float3 n = normalize(R * t - c);
+        float3 bodyN = mul((float3x3)_CompanionFromScene, n);
+        float2 uv, dx, dy;
+        EquirectUV(bodyN, uv, dx, dy);
+
+        float angle = acos(clamp(b, -1.0, 1.0));
+        float pixel = max(length(fwidth(R)), 1e-6);
+        coverage = _HasCompanion * step(0.0, b) * saturate((asin(sinA) - angle) / pixel + 0.5);
+        float3 radiance = 0;
+        [branch] if (coverage > 0.0)
+        {
+            float3 albedo = pow(max(SAMPLE_TEXTURE2D_GRAD(_CompanionDay, sampler_CompanionDay, uv, dx, dy).rgb, 1e-4), _CompanionContrast) * _CompanionTint.rgb * _CompanionScale;
+            float3 sn = n;
+            [branch] if (_CompanionHasNormal > 0.5)
+            {
+                float3 encoded = SAMPLE_TEXTURE2D_GRAD(_CompanionNormal, sampler_CompanionNormal, uv, dx, dy).rgb;
+                sn = mul(ReliefNormal(bodyN, encoded), (float3x3)_CompanionFromScene);
+            }
+
+            float cloud = _CompanionHasClouds * SAMPLE_TEXTURE2D_GRAD(_CompanionClouds, sampler_CompanionClouds, uv, dx, dy).r;
+            albedo = lerp(albedo, float3(0.8, 0.8, 0.8), cloud);
+            float3 L = _CelestialLightCount > 0 ? -_CelestialBodyDatas[0].forward.xyz : float3(0, 1, 0);
+            float3 sunColor = _CelestialLightCount > 0 ? _CelestialBodyDatas[0].color.rgb : float3(0, 0, 0);
+            float mu0 = saturate(dot(sn, L));
+            float mu = saturate(dot(sn, V));
+            radiance = INV_PI * albedo * sunColor * mu0
+                * LunarReflectanceFactor(mu0, mu, acos(clamp(dot(L, V), -1.0, 1.0)), _CompanionLunar, _CompanionLunar * _OppositionAmplitude, _OppositionWidth);
+            // A thin limb of air, brightest where the Sun grazes it.
+            float limb = pow(1.0 - saturate(dot(n, V)), 3.0) * saturate(dot(n, L) * 1.5 + 0.35);
+            radiance += _CompanionAtmosphere * limb * float3(0.10, 0.22, 0.55) * INV_PI * sunColor;
+            radiance *= _SkyRadianceCalibration;
+        }
 
         return radiance;
     }
@@ -270,6 +398,8 @@ Shader "Spatium/Sky/PlanetSky"
         const float3 V = GetSkyViewDirWS(input.positionCS.xy);
         const bool renderSunDisk = _RenderSunDisk != 0;
         float3 N; float r;
+        float companionCoverage;
+        float3 companion = ShadeCompanion(V, companionCoverage);
 
     #ifdef LOCAL_SKY
         const float3 O = _PBRSkyCameraPosPS;
@@ -313,20 +443,24 @@ Shader "Spatium/Sky/PlanetSky"
         }
         else if (tFrag == FLT_INF)
         {
-            // V points towards the camera.
+            // V points towards the camera. The companion hides the stars behind it.
             float3 stars = SAMPLE_TEXTURECUBE_LOD(_StarMap, sampler_StarMap, mul((float3x3)_StarsFromScene, -V), 0).rgb;
-            radiance += _StarIntensity * stars;
+            radiance += lerp(_StarIntensity * stars, companion, companionCoverage);
         }
 
         float3 skyColor = 0, skyOpacity = 0;
 
+        // An airless planet has no atmosphere to evaluate (HDRP's tables still attenuate with zero densities).
+        [branch] if (_Airless < 0.5)
+        {
         #ifdef LOCAL_SKY
-        if (rayIntersectsAtmosphere)
-            EvaluatePbrAtmosphere(_PBRSkyCameraPosPS, V, tFrag, renderSunDisk, skyColor, skyOpacity);
+            if (rayIntersectsAtmosphere)
+                EvaluatePbrAtmosphere(_PBRSkyCameraPosPS, V, tFrag, renderSunDisk, skyColor, skyOpacity);
         #else
-        if (lookAboveHorizon)
-            EvaluateDistantAtmosphere(-V, skyColor, skyOpacity);
+            if (lookAboveHorizon)
+                EvaluateDistantAtmosphere(-V, skyColor, skyOpacity);
         #endif
+        }
 
         skyColor += radiance * (1 - skyOpacity);
         skyColor *= _IntensityMultiplier;

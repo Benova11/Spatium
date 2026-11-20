@@ -20,6 +20,7 @@ namespace Spatium.EditorTools.Content
         public const string SkySettingsPath = Config + "SkySettings.asset";
         public const string GraphicsQualityHighPath = Config + "Quality/GraphicsQualityHigh.asset";
         public const string PlanningSettingsPath = Config + "PlanningSettings.asset";
+        public const string TerrainSettingsPath = Config + "TerrainSettings.asset";
 
         [MenuItem("Spatium/Content/Build presentation settings")]
         public static void Build()
@@ -29,6 +30,7 @@ namespace Spatium.EditorTools.Content
             Seed<SkySettings>(SkySettingsPath);
             Seed<GraphicsQualityTier>(GraphicsQualityHighPath); // the "High" tier: the type's seeded values
             Seed<Spatium.Gameplay.Planning.PlanningSettingsAsset>(PlanningSettingsPath);
+            Seed<Spatium.Gameplay.Terrain.TerrainSettings>(TerrainSettingsPath);
             AssetDatabase.SaveAssets();
             Debug.Log("[PresentationContentBuilder] Settings ready.");
         }

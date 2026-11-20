@@ -13,3 +13,4 @@ MonoBehaviour:
   m_Name: VehicleEffects
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.VehicleEffectsAsset
   _exhaustTrailAddress: FX/ExhaustTrail
+  _surfaceDustAddress: FX/SurfaceDust

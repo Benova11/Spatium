@@ -21,8 +21,27 @@ namespace Spatium.Services.Rendering
         /// <summary>Unit direction from the focus to the Sun, in the scene.</summary>
         void SetSun(Vector3 directionToSun);
 
-        /// <summary>The other visible body (the Moon from Earth, Earth from the Moon): direction and apparent size.</summary>
-        void SetCompanion(Vector3 directionToBody, float angularDiameterDegrees);
+        /// <summary>
+        /// The radius of the planet's ground sphere, m — the datum, or under the body's lowest ground while terrain patches draw
+        /// the ground near the focus (the sky's sphere then only fills what they do not cover).
+        /// </summary>
+        void SetPlanetRadius(float radiusMetres);
+
+        /// <summary>
+        /// Makes <paramref name="profile"/>'s body the companion drawn in the sky with its own textures (the Earth from the Moon, the
+        /// Moon from the Earth), or none when <paramref name="profile"/> is null.
+        /// </summary>
+        void SetCompanionBody(SkyPlanetProfile profile);
+
+        /// <summary>
+        /// The companion this frame: unit direction to its centre, its apparent size, the rotation taking a scene direction to its
+        /// body-fixed one, and the fraction of the Sun's illuminance it reflects onto the focus (geometric-albedo-free: (R/d)²·Φ(α)
+        /// with Φ the Lambert-sphere phase law) — its light on the planet's night side and on objects.
+        /// </summary>
+        void SetCompanion(Vector3 directionToBody, float angularDiameterDegrees, Matrix4x4 bodyFromScene, float reflectedSunFraction);
+
+        /// <summary>How far from the camera the Sun's shadows reach, m: a few hundred metres on the ground, far more from orbit.</summary>
+        void SetShadowRange(float maxDistance);
 
         /// <summary>Strength of the near-surface volumetric cloud layer, 0 (off) to 1 (full).</summary>
         void SetVolumetricCloudStrength(float strength);

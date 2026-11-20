@@ -223,6 +223,18 @@ namespace Spatium.EditorTools.Dev
             }
 
             double elapsed = Time.timeAsDouble - s_startTime;
+            if (s_hold != null)
+            {
+                // A scenario waits on something (PlayCapture.Moon.cs: the Moon's terrain): its time stands still meanwhile.
+                if (s_hold(s_context))
+                {
+                    s_startTime = Time.timeAsDouble - s_holdAt;
+                    return;
+                }
+
+                s_hold = null;
+            }
+
             while (!s_rebinding && s_next < s_steps.Count && s_steps[s_next].At <= elapsed)
             {
                 s_steps[s_next].Do(s_context);
@@ -530,7 +542,7 @@ namespace Spatium.EditorTools.Dev
         }
 
         /// <summary>The scripted scenarios. Times are seconds of game time since the session started.</summary>
-        static class Scenarios
+        static partial class Scenarios
         {
             public static List<Step> Build(string name)
             {
@@ -729,7 +741,13 @@ namespace Spatium.EditorTools.Dev
                         Shot(2.0, "02_menu_closed");
                         break;
                     default:
-                        throw new ArgumentException("Unknown scenario: " + name);
+                        // The Moon's look captures (Sprint 4 T7) live in PlayCapture.Moon.cs.
+                        if (!BuildMoon(name, steps))
+                        {
+                            throw new ArgumentException("Unknown scenario: " + name);
+                        }
+
+                        break;
                 }
 
                 steps.Sort((a, b) => a.At.CompareTo(b.At));

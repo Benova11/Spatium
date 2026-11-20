@@ -9,6 +9,11 @@ namespace Spatium.Services.Rendering
         [SerializeField] Material _planetMaterial;
         [SerializeField, Range(0f, 1f)] float _airDensity = 1f;
         [SerializeField] bool _volumetricClouds;
+        [Tooltip("The material of the body's near-surface terrain patches (bodies with height data); none for the others.")]
+        [SerializeField] Material _surfaceMaterial;
+        [Tooltip("The body's geometric albedo (fraction of sunlight a full disc returns toward the Sun): how bright it lights a " +
+                 "companion's night side (Moon 0.12, Earth 0.434).")]
+        [SerializeField, Range(0f, 1f)] float _geometricAlbedo;
 
         /// <summary>A <c>Spatium/Sky/PlanetSky</c> material.</summary>
         public Material PlanetMaterial => _planetMaterial;
@@ -18,5 +23,11 @@ namespace Spatium.Services.Rendering
 
         /// <summary>Whether HDRP volumetric clouds are drawn near this body's surface.</summary>
         public bool VolumetricClouds => _volumetricClouds;
+
+        /// <summary>The terrain patches' material (null for a body without height data).</summary>
+        public Material SurfaceMaterial => _surfaceMaterial;
+
+        /// <summary>Geometric albedo of the whole disc, 0–1.</summary>
+        public float GeometricAlbedo => _geometricAlbedo;
     }
 }

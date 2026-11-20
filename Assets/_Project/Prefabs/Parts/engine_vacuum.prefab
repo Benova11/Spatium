@@ -153,10 +153,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.EnginePlumeView
   _renderer: {fileID: 3218055549471641062}
   _light: {fileID: 0}
-  _fullIntensity: 12000
+  _fullIntensity: 4500
   _fullLightIntensity: 0
   _seaLevelExpansion: 0.5
-  _vacuumExpansion: 1.6
+  _vacuumExpansion: 2.6
   _vacuumIntensity: 1
   _vacuumLength: 1
 --- !u!1001 &5483196294173530594

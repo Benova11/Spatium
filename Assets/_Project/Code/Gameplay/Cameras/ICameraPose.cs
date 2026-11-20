@@ -7,5 +7,8 @@ namespace Spatium.Gameplay.Cameras
     {
         /// <summary>The camera's scene position, as last set by the camera presenter.</summary>
         Vector3 Position { get; }
+
+        /// <summary>The direction the camera looks, scene space (unit).</summary>
+        Vector3 Forward { get; }
     }
 }

@@ -16,7 +16,7 @@ namespace Spatium.Gameplay.Cameras
         [SerializeField] float _defaultAzimuthDegrees = 135f;
         [SerializeField] float _zoomDampingSeconds = 0.12f;
         [SerializeField] float _nearClip = 0.5f;
-        [SerializeField] float _farClip = 400000f;
+        [SerializeField] float _farClip = 3000000f;
 
         public float DefaultDistance => _defaultDistance;
         public float MinDistance => _minDistance;
