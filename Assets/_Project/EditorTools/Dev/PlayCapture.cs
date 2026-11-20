@@ -328,7 +328,23 @@ namespace Spatium.EditorTools.Dev
             telemetry += $" | met='{met.Text}' ascent={model.AscentEngaged} complete={model.AscentCompleted} armed={model.TrajectoryAlertsArmed}"
                          + $" alert={(alerts.HasAlert ? alerts.Current.Level + ":" + alerts.Current.Kind : "none")}";
 
+            telemetry += " | " + AudioTelemetry(context.Container.Resolve<Spatium.Services.Audio.IAudioDiagnostics>());
+
             Debug.Log($"PlayCapture: captured {name} — {telemetry}");
+        }
+
+        /// <summary>The audio mix a listener would hear, read from the service (the run itself is silent): <c>audio: engine_booster=0.82 ... worldbus=1.00 muted=True</c>.</summary>
+        static string AudioTelemetry(Spatium.Services.Audio.IAudioDiagnostics audio)
+        {
+            var text = new System.Text.StringBuilder("audio:");
+            for (int i = 0; i < audio.ActiveLoopCount; i++)
+            {
+                Spatium.Services.Audio.AudioLoopInfo loop = audio.GetActiveLoop(i);
+                text.Append(' ').Append(loop.CueName.Replace("_loop", string.Empty)).Append('=').Append(loop.Gain.ToString("F2", System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            text.Append(" worldbus=").Append(audio.GetBusGain(Spatium.Services.Audio.AudioBus.World).ToString("F2", System.Globalization.CultureInfo.InvariantCulture));
+            return text.Append(" muted=").Append(audio.Muted).ToString();
         }
 
         /// <summary>The scripted scenarios. Times are seconds of game time since the session started.</summary>

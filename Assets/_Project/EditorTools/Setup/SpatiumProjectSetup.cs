@@ -171,6 +171,7 @@ namespace Spatium.EditorTools.Setup
             Content.VehicleContentBuilder.Build(); // parts → art import → vehicles
             Content.UiContentBuilder.Build();
             Content.PresentationContentBuilder.Build();
+            Content.AudioContentBuilder.Build();
             SandboxSceneBuilder.Build(SandboxScenePath);
 
             // Only Boot is a build scene; the sandbox loads through Addressables (rules Sec.8).

@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbe83121c677a43b798d214d2844b294, type: 3}
+  m_Name: FlightAudioSettings
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Audio.FlightAudioSettings
+  _boosterLoop: {fileID: 11400000, guid: 75213ade08f6742bdb242bcac9b38d23, type: 2}
+  _vacuumLoop: {fileID: 11400000, guid: 1c5d5c60b601a48a18f7e44b09c352b2, type: 2}
+  _windLoop: {fileID: 11400000, guid: 8c19f3e9cc2ca48b9aaf835c89b11d7e, type: 2}
+  _ignition: {fileID: 11400000, guid: 3fe977bc445394784a4bcb491379ff6e, type: 2}
+  _stageSeparation: {fileID: 11400000, guid: 70d4b81bdc04f465a9c848fd8ce4123f, type: 2}
+  _alert: {fileID: 11400000, guid: 210fba738f8384b9fb6cf5fe72e7de1c, type: 2}
+  _boosterMinSeaLevelIspRatio: 0.5
+  _engineAirGain: 1
+  _engineStructureGain: 0.7
+  _structureTransmission: 0.5
+  _openCutoffHz: 20000
+  _structureCutoffHz: 180
+  _enginePitch: {x: 0.94, y: 1.06}
+  _referenceDistance: 60
+  _minDistanceFactor: 0.1
+  _windGain: 0.8
+  _windReferenceSpeed: 400
+  _windPitch: {x: 0.85, y: 1.15}
+  _mapWorldGain: 0.3
+  _worldFadeSeconds: 0.6
+  _ignitionGain: 1
+  _separationGain: 1
+  _destroyedGain: 1
+  _destroyedPitch: 0.5
+  _destroyedLowPassHz: 900
+  _alertGain: 0.8

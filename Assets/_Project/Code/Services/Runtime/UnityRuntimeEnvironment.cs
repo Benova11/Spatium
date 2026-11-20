@@ -19,8 +19,13 @@ namespace Spatium.Services.Runtime
 
         public UnityRuntimeEnvironment()
         {
-            _commandLineTestRun = Array.IndexOf(Environment.GetCommandLineArgs(), "-runTests") >= 0;
+            string[] args = Environment.GetCommandLineArgs();
+            _commandLineTestRun = Array.IndexOf(args, "-runTests") >= 0;
+            AudioMuted = AudioMutePolicy.IsMuted(
+                UnityEngine.Application.isBatchMode, args, Environment.GetEnvironmentVariable(AudioMutePolicy.EnvironmentVariable));
         }
+
+        public bool AudioMuted { get; }
 
         public bool IsAutomatedTestSession => _isAutomatedTestSession ??=
             _commandLineTestRun

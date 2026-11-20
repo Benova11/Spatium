@@ -9,6 +9,7 @@ using Spatium.Core.Prediction;
 using Spatium.Core.Propulsion;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Audio;
 using Spatium.Gameplay.Bodies;
 using Spatium.Gameplay.Cameras;
 using Spatium.App.Installers;
@@ -21,6 +22,7 @@ using Spatium.Gameplay.Sky;
 using Spatium.Gameplay.Space;
 using Spatium.Gameplay.Vehicles;
 using Spatium.Gameplay.Vehicles.Data;
+using Spatium.Services.Audio;
 using Spatium.Services.Commands;
 using Spatium.Services.Input;
 using Spatium.Services.Rendering;
@@ -63,6 +65,10 @@ namespace Spatium.App
         [SerializeField] FlightHudView _hud;
         [SerializeField] MapOverlayView _mapOverlay;
 
+        [Header("Audio")]
+        [SerializeField] FlightAudioSettings _flightAudioSettings;
+        [SerializeField] UnityAudioService _audio;
+
         protected override void Configure(IContainerBuilder builder)
         {
             RequireReferences();
@@ -80,7 +86,7 @@ namespace Spatium.App
         {
             if (_universe == null || _partLibrary == null || _launchVehicle == null || _simulation == null || _cameraRig == null || _flightControl == null
                 || _mapSettings == null || _scenePresentation == null || _skySettings == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
-                || _hudSettings == null || _hud == null || _mapOverlay == null)
+                || _hudSettings == null || _hud == null || _mapOverlay == null || _flightAudioSettings == null || _audio == null)
             {
                 throw new InvalidOperationException(
                     $"{nameof(SandboxLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
@@ -209,7 +215,7 @@ namespace Spatium.App
             builder.Register<FlightControlPresenter>(Lifetime.Scoped).AsSelf().As<IFlightControlState, IFlightCommands, IAutopilot>();
             builder.Register<WarpPresenter>(Lifetime.Scoped).AsSelf().As<IWarpCommands, IWarpLadder>();
             builder.Register<FocusPresenter>(Lifetime.Scoped).AsSelf().As<ICameraFocus, IOriginShift>();
-            builder.Register<VehicleEnvironment>(Lifetime.Scoped);
+            builder.Register<VehicleEnvironment>(Lifetime.Scoped).AsSelf().As<IAirFractionSource>();
             builder.Register<LaunchSiteFrame>(Lifetime.Scoped).As<ILaunchSiteFrame>();
             builder.Register<LaunchSitePresenter>(Lifetime.Scoped);
             builder.Register<SkyPresenter>(Lifetime.Scoped);
@@ -219,9 +225,10 @@ namespace Spatium.App
             builder.Register<MapTrajectory>(Lifetime.Scoped).As<IMapTrajectory>();
             builder.Register<MapPresenter>(Lifetime.Scoped).AsSelf().As<IViewMode, IViewModeCommands, IMapReadModel>();
             HudInstaller.Register(builder, _hudSettings, _hud, _mapOverlay);
+            AudioInstaller.Register(builder, _flightAudioSettings, _audio);
 
             // The presentation order, written out: session keys → input → focus (moves the origin) → sky → vehicles → map
-            // → camera → HUD read models (model, then alerts, which read it) → UI. Input is written this frame and read by
+            // → camera → HUD read models (model, then alerts, which read it) → UI → audio (last: it reads the alert feed and the camera pose). Input is written this frame and read by
             // the next simulation step.
             builder.Register(
                 resolver => new FramePresenterOrder(
@@ -237,7 +244,9 @@ namespace Spatium.App
                     resolver.Resolve<FlightHudModel>(),
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<FlightHudPresenter>(),
-                    resolver.Resolve<MapOverlayPresenter>()),
+                    resolver.Resolve<MapOverlayPresenter>(),
+                    resolver.Resolve<FlightAudioPresenter>(),
+                    resolver.Resolve<FlightAudioEvents>()),
                 Lifetime.Scoped);
         }
 
