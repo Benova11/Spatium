@@ -197,12 +197,43 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             var rig = new AssemblyRig();
             DesignReadout readout = rig.Analysis.Analyse(rig.Lv1(), MissionTargetCatalog.Leo200);
 
-            // S1 at sea level (auto: fired on the pad): v_e = Isp_sl g0; S2 in vacuum: v_e = Isp_vac g0.
-            double dry = V.Lv1AdapterDry + V.Lv1Payload + V.Lv1FairingDry + 4000 + 550 + 1500 + 2 * 9000 + 2500 + 9 * 470;
-            double liftOff = dry + V.Lv1UpperPropellant + 2 * V.Lv1BoosterTankPropellant;
-            double s1 = V.Lv1BoosterIspSl * G0 * System.Math.Log(liftOff / (liftOff - 2 * V.Lv1BoosterTankPropellant));
-            double upper = V.Lv1AdapterDry + V.Lv1Payload + V.Lv1FairingDry + 4000 + 550 + V.Lv1UpperPropellant;
-            double s2 = V.Lv1VacuumIsp * G0 * System.Math.Log(upper / (upper - V.Lv1UpperPropellant));
+            // S1 at sea level (auto: fired on the pad): v_e = Isp_sl g0; S2 in vacuum: v_e = Isp_vac g0. Masses from the part
+            // data: S1 burns the tanks below the interstage, the upper stage lights after the interstage section has gone.
+            double dry = 0, lower = 0, upperPropellant = 0, interstageSection = 0;
+            var belowInterstage = new HashSet<int> { V.Lv1Interstage };
+            foreach (PartPlacement p in V.Lv1().Parts)
+            {
+                if (belowInterstage.Contains(p.ParentInstanceId))
+                {
+                    belowInterstage.Add(p.InstanceId);
+                }
+            }
+
+            foreach (PartPlacement p in V.Lv1().Parts)
+            {
+                PartDefinition definition = rig.Catalog.Get(p.PartId);
+                double propellant = 0;
+                foreach (IPartModuleDefinition module in definition.Modules)
+                {
+                    propellant += module is TankModuleDefinition tank ? tank.Capacity : 0;
+                }
+
+                dry += definition.DryMass;
+                if (belowInterstage.Contains(p.InstanceId))
+                {
+                    lower += propellant;
+                    interstageSection += definition.DryMass + propellant;
+                }
+                else
+                {
+                    upperPropellant += propellant;
+                }
+            }
+
+            double liftOff = dry + lower + upperPropellant;
+            double s1 = V.Lv1BoosterIspSl * G0 * System.Math.Log(liftOff / (liftOff - lower));
+            double upper = liftOff - interstageSection;
+            double s2 = V.Lv1VacuumIsp * G0 * System.Math.Log(upper / (upper - upperPropellant));
 
             DeltaVBudget budget = readout.Budget;
             Assert.That(budget.Legs.Count, Is.EqualTo(1));

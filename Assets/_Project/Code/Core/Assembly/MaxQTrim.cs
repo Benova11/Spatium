@@ -30,11 +30,12 @@ namespace Spatium.Core.Assembly
         public MaxQState Solve(VehicleState liftOff, int geometryVersion, int liftOffStage)
         {
             Vector3d com = _mass.Get(liftOff).CentreOfMass;
-            IReadOnlyList<PartForceRecord> aero = _aerodynamics.Forces(liftOff, _cases.MaxQ, geometryVersion);
-            double aeroMoment = Moment(aero, com);
             IReadOnlyList<EngineThrust> engines = _thrust.Engines(liftOff, liftOffStage, _cases.PressureOf(_cases.MaxQ));
-
             var scratch = new List<PartForceRecord>(engines.Count);
+            _thrust.AddRecords(engines, 0, scratch);
+            IReadOnlyList<PartForceRecord> aero = _aerodynamics.Forces(liftOff, _cases.MaxQ, geometryVersion, scratch);
+            double aeroMoment = Moment(aero, com);
+
             double up = aeroMoment + ThrustMoment(engines, 1, com, scratch);
             double down = aeroMoment + ThrustMoment(engines, -1, com, scratch);
             double gimbal = 0.5 * System.Math.Abs(up - down);

@@ -16,7 +16,10 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
         public const string Pod = "pod_2m5", Tank = "tank_2m5", BigTank = "tank_3m7", Adapter = "adapter_3m7_2m5", Engine = "engine_2m5",
             Mount = "mount_4", MiniEngine = "engine_mini", Decoupler = "decoupler_2m5", RadialDecoupler = "radial_decoupler", Booster = "booster",
             Hub = "hub", Leg = "leg", Chute = "chute_2m5", HeatShield = "heatshield_2m5", Clamp = "clamp_2m5", Fairing = "fairing_2m5",
-            Nose = "nose_cone", Body = "body_tube", CylinderA = "cyl_a", CylinderB = "cyl_b", Strut = "strut";
+            Nose = "nose_cone", Body = "body_tube", CylinderA = "cyl_a", CylinderB = "cyl_b", Strut = "strut", WeakStrut = "strut_weak";
+
+        /// <summary>The weak strut's failure compression, N (every other limit is far away).</summary>
+        public const double WeakStrutCompression = 12000;
 
         public const double PodMass = 1000, TankDry = 500, TankLox = 2100, TankRp1 = 900, EngineMass = 300, EngineThrust = 100000, EngineIspVac = 340, EngineIspSl = 300;
         public const double CylinderAMass = 1000, CylinderBMass = 3000;
@@ -72,6 +75,8 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             new PartDefinition(CylinderA, "Cylinder A", CylinderAMass, 1.0, 2.0, new Vector3d(0, 0, 0.3), Stack(1.0, 2.5, 2.5), null),
             new PartDefinition(CylinderB, "Cylinder B", CylinderBMass, 1.25, 4.0, Vector3d.Zero, Stack(2.0, 2.5, 2.5), null),
             new PartDefinition(Strut, "Strut", 10, 1.25, 0.2, Vector3d.Zero, Stack(0.1, 2.5, 2.5), null),
+            new PartDefinition(WeakStrut, "Weak strut", 10, 1.25, 0.2, Vector3d.Zero, Stack(0.1, 2.5, 2.5), null, null,
+                new Spatium.Core.Structure.StructuralLimits(WeakStrutCompression, 1e9, 1e9, 1e9, 1e9)),
         };
 
         static AttachNodeDefinition[] Stack(double half, double top, double bottom) => new[] { Top(half, top), Bottom(-half, bottom) };

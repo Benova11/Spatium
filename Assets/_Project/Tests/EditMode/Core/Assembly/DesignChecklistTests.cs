@@ -29,6 +29,26 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
         }
 
         [Test]
+        public void ConnectionOverItsDesignLimit_IsACaution()
+        {
+            var rig = new AssemblyRig();
+            rig.Editor.AddRoot(P.Pod);
+            rig.Editor.AddPart(P.WeakStrut, "stack_top", new AttachTarget(0, "stack_bottom"), 1);
+            rig.Editor.AddPart(P.Clamp, "stack_top", new AttachTarget(1, "stack_bottom"), 1);
+
+            // On the pad the clamp holds the stack: the pod's weight crosses the weak joint in compression, 1000 kg × g0 =
+            // 9.8 kN against a 12 kN failure load: 82 % of failure, 114 % of the design limit (failure / 1.4).
+            DesignChecklist checklist = Evaluate(rig, rig.Editor.Design);
+            ChecklistItem item = checklist.Find(ChecklistItemId.ConnectionOverDesignLimit);
+            Assert.That(item, Is.Not.Null);
+            Assert.That(item.Severity, Is.EqualTo(CheckSeverity.Caution));
+            double utilisation = P.PodMass * Spatium.Core.Math.PhysicalConstants.StandardGravity / P.WeakStrutCompression;
+            Assert.That(item.ValueOf(CheckValueKeys.Utilisation), Is.EqualTo(utilisation).Within(1e-9).Percent);
+            Assert.That(item.ValueOf(CheckValueKeys.DesignUtilisation), Is.EqualTo(utilisation * Spatium.Core.Structure.StructuralLimitRules.UltimateFactor).Within(1e-9).Percent);
+            Assert.That(checklist.Find(ChecklistItemId.ConnectionOverLimit), Is.Null);
+        }
+
+        [Test]
         public void NoCommandPart()
         {
             var rig = new AssemblyRig();

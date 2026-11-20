@@ -32,6 +32,11 @@ namespace Spatium.Core.Assembly
         public int WorstCase { get; }
         /// <summary>The highest utilisation over the cases (0 when none).</summary>
         public double WorstUtilisation => WorstCase >= 0 ? PerCase[WorstCase].Utilisation : 0;
+        /// <summary>
+        /// The governing case's load over the design limit (failure / <see cref="StructuralLimitRules.UltimateFactor"/>; the
+        /// structure's own <see cref="ConnectionLoad.DesignLimitUtilisation"/>); ≥ 1 means beyond what the design should see.
+        /// </summary>
+        public double WorstDesignLimitUtilisation => WorstCase >= 0 ? PerCase[WorstCase].DesignLimitUtilisation : 0;
         /// <summary>The governing component in the governing case.</summary>
         public LoadComponent Governing => WorstCase >= 0 ? PerCase[WorstCase].Governing : LoadComponent.None;
     }

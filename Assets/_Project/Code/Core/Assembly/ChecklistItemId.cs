@@ -27,10 +27,13 @@ namespace Spatium.Core.Assembly
         /// advisory when the gimbals hold it at max-Q, caution when they cannot.
         /// </summary>
         CentreOfPressureAhead = 21,
-        /// <summary>Caution: a connection predicted at or above 100 % of its limit (values: utilisation, case, stage, component).</summary>
+        /// <summary>Caution: a connection predicted to fail, at or above 100 % of its failure limit (values: utilisation, design_utilisation, case, stage, component).</summary>
         ConnectionOverLimit = 22,
-        /// <summary>Advisory: a connection predicted at or above <see cref="AssemblySettings.NearLimitUtilisation"/> (values as above).</summary>
-        ConnectionNearLimit = 23,
+        /// <summary>
+        /// Caution: a connection predicted over its design limit (failure / <c>StructuralLimitRules.UltimateFactor</c>, i.e. from
+        /// ≈ 71 % of failure) but below failure (values as above).
+        /// </summary>
+        ConnectionOverDesignLimit = 23,
         /// <summary>Caution: an engine with no propellant it can reach (parts: the engines).</summary>
         EngineWithoutPropellant = 24,
         /// <summary>Caution: the lift-off thrust line misses the CoM by more than the gimbal range (values: offset, gimbal_range).</summary>

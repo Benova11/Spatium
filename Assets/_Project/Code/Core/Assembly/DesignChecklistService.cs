@@ -5,9 +5,8 @@ namespace Spatium.Core.Assembly
 {
     /// <summary>
     /// The reference <see cref="IDesignChecklist"/>. Severities: the blockers of <see cref="ChecklistItemId"/>; Δv short,
-    /// connection at or over <see cref="AssemblySettings.OverLimitUtilisation"/>, engine without propellant, unbalanced thrust,
-    /// and CoP ahead without gimbal authority are cautions; CoP ahead held by the gimbals, a connection at or over
-    /// <see cref="AssemblySettings.NearLimitUtilisation"/> and taller than the hall are advisories; staging issues keep their
+    /// a connection over its design limit (failure / <c>StructuralLimitRules.UltimateFactor</c>) or over failure, engine without propellant, unbalanced thrust,
+    /// and CoP ahead without gimbal authority are cautions; CoP ahead held by the gimbals and taller than the hall are advisories; staging issues keep their
     /// own severity. An empty hall has no items.
     /// </summary>
     public sealed class DesignChecklistService : IDesignChecklist
@@ -117,16 +116,16 @@ namespace Spatium.Core.Assembly
             {
                 ConnectionPrediction connection = readout.Connections[c];
                 double utilisation = connection.WorstUtilisation;
-                if (utilisation < _settings.NearLimitUtilisation)
+                if (connection.WorstDesignLimitUtilisation < 1)
                 {
                     continue;
                 }
 
                 LoadCase loadCase = readout.LoadCases[connection.WorstCase];
-                items.Add(new ChecklistItem(utilisation >= _settings.OverLimitUtilisation ? ChecklistItemId.ConnectionOverLimit : ChecklistItemId.ConnectionNearLimit,
-                    utilisation >= _settings.OverLimitUtilisation ? CheckSeverity.Caution : CheckSeverity.Advisory, new[]
+                items.Add(new ChecklistItem(utilisation >= 1 ? ChecklistItemId.ConnectionOverLimit : ChecklistItemId.ConnectionOverDesignLimit, CheckSeverity.Caution, new[]
                     {
-                        new CheckValue(CheckValueKeys.Utilisation, utilisation), new CheckValue(CheckValueKeys.LoadCase, (int)loadCase.Kind),
+                        new CheckValue(CheckValueKeys.Utilisation, utilisation), new CheckValue(CheckValueKeys.DesignUtilisation, connection.WorstDesignLimitUtilisation),
+                        new CheckValue(CheckValueKeys.LoadCase, (int)loadCase.Kind),
                         new CheckValue(CheckValueKeys.Stage, loadCase.StageIndex), new CheckValue(CheckValueKeys.Component, (int)connection.Governing),
                     }, new[] { connection.ParentInstanceId, connection.ChildInstanceId }));
             }

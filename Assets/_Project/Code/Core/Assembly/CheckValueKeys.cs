@@ -14,7 +14,10 @@ namespace Spatium.Core.Assembly
         public const string AeroMoment = "aero_moment";
         public const string GimbalMoment = "gimbal_moment";
         public const string ControlMargin = "control_margin";
+        /// <summary>Load over the failure limit.</summary>
         public const string Utilisation = "utilisation";
+        /// <summary>Load over the design limit (failure / <c>StructuralLimitRules.UltimateFactor</c>).</summary>
+        public const string DesignUtilisation = "design_utilisation";
         /// <summary>A <see cref="LoadCaseKind"/> as its integer value.</summary>
         public const string LoadCase = "case";
         /// <summary>A <c>LoadComponent</c> as its integer value.</summary>

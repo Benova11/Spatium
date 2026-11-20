@@ -11,7 +11,7 @@ namespace Spatium.Core.Assembly
     /// The reference <see cref="IReferenceAerodynamics"/>: one step of the injected aerodynamics phase (an
     /// <see cref="AerodynamicsPhase"/> built on <paramref name="conditions"/>) over a private one-vehicle universe. The air:
     /// speed of sound 340.294 m/s, V = M·a, ρ = 2q/V², p = 2q/(γM²) (the forces depend on q, M and α only). A nominal thrust
-    /// record marks the flow as powered. Keeps the last <see cref="CacheSize"/> results.
+    /// records of the firing engines are written first, as Propulsion writes them in flight. Keeps the last <see cref="CacheSize"/> results.
     /// </summary>
     public sealed class ReferenceAerodynamics : IReferenceAerodynamics
     {
@@ -32,9 +32,9 @@ namespace Spatium.Core.Assembly
             _cases = cases;
         }
 
-        public IReadOnlyList<PartForceRecord> Forces(VehicleState vehicle, AeroCase flow, int geometryVersion)
+        public IReadOnlyList<PartForceRecord> Forces(VehicleState vehicle, AeroCase flow, int geometryVersion, IReadOnlyList<PartForceRecord> thrust)
         {
-            var key = new CacheKey(geometryVersion, vehicle.Parts.Count, flow);
+            var key = new CacheKey(geometryVersion, vehicle.Parts.Count, flow, FiringSet(thrust));
             for (int i = 0; i < _cache.Count; i++)
             {
                 if (_cache[i].Key.Equals(key))
@@ -52,7 +52,11 @@ namespace Spatium.Core.Assembly
             long step = ++_step;
             vehicle.Forces.Clear();
             vehicle.Forces.Parts.Restart(step);
-            vehicle.Forces.Parts.Add(step, new PartForceRecord(0, vehicle.Parts[0].InstanceId, PartForceSource.Thrust, Vector3d.UnitZ, Vector3d.Zero));
+            for (int k = 0; k < thrust.Count; k++)
+            {
+                vehicle.Forces.Parts.Add(step, thrust[k]);
+            }
+
             _scratch.Vehicles.Add(vehicle);
             try
             {
@@ -85,22 +89,41 @@ namespace Spatium.Core.Assembly
             return result;
         }
 
+        /// <summary>The instance ids of the parts that thrust (with the flow: nose first, any forward thrust), sorted.</summary>
+        static string FiringSet(IReadOnlyList<PartForceRecord> thrust)
+        {
+            var ids = new List<int>(thrust.Count);
+            for (int k = 0; k < thrust.Count; k++)
+            {
+                if (thrust[k].Force.Z > 0 && !ids.Contains(thrust[k].PartInstanceId))
+                {
+                    ids.Add(thrust[k].PartInstanceId);
+                }
+            }
+
+            ids.Sort();
+            return string.Join(",", ids);
+        }
+
         readonly struct CacheKey : System.IEquatable<CacheKey>
         {
             readonly int _version, _parts;
             readonly double _mach, _alpha, _q;
+            readonly string _firing;
 
-            public CacheKey(int version, int parts, AeroCase flow)
+            public CacheKey(int version, int parts, AeroCase flow, string firing)
             {
                 _version = version;
                 _parts = parts;
                 _mach = flow.Mach;
                 _alpha = flow.AngleOfAttack;
                 _q = flow.DynamicPressure;
+                _firing = firing;
             }
 
             public bool Equals(CacheKey other) =>
-                _version == other._version && _parts == other._parts && _mach.Equals(other._mach) && _alpha.Equals(other._alpha) && _q.Equals(other._q);
+                _version == other._version && _parts == other._parts && _mach.Equals(other._mach) && _alpha.Equals(other._alpha) && _q.Equals(other._q)
+                && string.Equals(_firing, other._firing, System.StringComparison.Ordinal);
         }
     }
 }

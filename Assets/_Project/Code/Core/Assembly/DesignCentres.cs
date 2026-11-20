@@ -59,10 +59,10 @@ namespace Spatium.Core.Assembly
             Vector3d cot = Vector3d.Zero, direction = Vector3d.Zero;
             double offset = 0, range = 0;
             int liftOff = performance.LiftOffStage;
+            var records = new List<PartForceRecord>();
             if (liftOff >= 0)
             {
                 IReadOnlyList<EngineThrust> engines = _thrust.Engines(wet, liftOff, performance.Stages[liftOff].Condition.AmbientPressure);
-                var records = new List<PartForceRecord>(engines.Count);
                 _thrust.AddRecords(engines, 0, records);
                 double total = 0;
                 Vector3d sum = Vector3d.Zero, moment = Vector3d.Zero;
@@ -90,8 +90,8 @@ namespace Spatium.Core.Assembly
                 }
             }
 
-            // Centre of pressure: where the normal force acts on the axis.
-            IReadOnlyList<PartForceRecord> aero = _aerodynamics.Forces(wet, _cases.CentreOfPressure, vehicle.GeometryVersion);
+            // Centre of pressure: where the normal force acts on the axis, in powered flight on the lift-off engines.
+            IReadOnlyList<PartForceRecord> aero = _aerodynamics.Forces(wet, _cases.CentreOfPressure, vehicle.GeometryVersion, records);
             double normal = 0, momentY = 0;
             for (int k = 0; k < aero.Count; k++)
             {

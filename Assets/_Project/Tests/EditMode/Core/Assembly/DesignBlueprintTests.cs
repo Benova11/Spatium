@@ -63,11 +63,19 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             var rig = new AssemblyRig();
             DesignGeometry geometry = rig.Geometry.Derive(rig.Lv1());
 
-            // Top: the fairing (centre 3.9, half length 4.5); bottom: the boosters (centre −45.9886, half length 1.4114).
-            Assert.That(geometry.TopZ, Is.EqualTo(3.9 + 4.5).Within(1e-9));
-            Assert.That(geometry.DatumZ, Is.EqualTo(-45.9886 - 0.5 * 2.8228).Within(1e-9));
-            // Widest: the 3.7 m family's tank flanges, r 1.9631, on the axis.
-            Assert.That(geometry.MaxDiameter, Is.EqualTo(2 * 1.9631).Within(1e-9));
+            // Every LV-1 part stands upright: its cylinder spans z ± L/2 and reaches r + its offset from the axis.
+            double top = double.MinValue, bottom = double.MaxValue, widest = 0;
+            foreach (PartPlacement p in TestVehicles.Lv1().Parts)
+            {
+                PartDefinition definition = rig.Catalog.Get(p.PartId);
+                top = System.Math.Max(top, p.Position.Z + 0.5 * definition.Length);
+                bottom = System.Math.Min(bottom, p.Position.Z - 0.5 * definition.Length);
+                widest = System.Math.Max(widest, System.Math.Sqrt(p.Position.X * p.Position.X + p.Position.Y * p.Position.Y) + definition.Radius);
+            }
+
+            Assert.That(geometry.TopZ, Is.EqualTo(top).Within(1e-9));
+            Assert.That(geometry.DatumZ, Is.EqualTo(bottom).Within(1e-9));
+            Assert.That(geometry.MaxDiameter, Is.EqualTo(2 * widest).Within(1e-9));
         }
     }
 }

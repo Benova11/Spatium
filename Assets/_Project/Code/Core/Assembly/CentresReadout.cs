@@ -7,7 +7,7 @@ namespace Spatium.Core.Assembly
     /// <summary>
     /// The engineering centres (UX §7 and <c>Centres</c>), vehicle frame, m. Thrust figures are the lift-off stage's (the
     /// first propulsive stage, at the launch surface). The centre of pressure is where the aerodynamic model's normal force
-    /// acts on the axis at <see cref="CopCase"/>: z_cp = z_cm + M_y / N_x (ω = 0). Control authority is judged at the max-Q
+    /// acts on the axis at <see cref="CopCase"/> with the lift-off engines firing: z_cp = z_cm + M_y / N_x (ω = 0). Control authority is judged at the max-Q
     /// case on the lift-off mass state: the aerodynamic pitching moment about the CoM against the moment the lift-off
     /// engines' gimbals give at full deflection.
     /// </summary>
