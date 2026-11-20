@@ -6,8 +6,9 @@ namespace Spatium.UI.Assembly
 {
     /// <summary>
     /// The screen's keys (vehicle-assembly UX §5): <c>Ctrl+N/O/S</c>, <c>Ctrl+Shift+S</c>, <c>Ctrl+Enter</c> (launch, through the
-    /// checklist), <c>Ctrl+F</c> (search), <c>F2</c> (hide UI), <c>F3</c> (centres), and <c>Esc</c> closing an open menu, sheet or
-    /// browser. Ignored while a text field has the keyboard. The hall's own keys are its input presenter's.
+    /// checklist), <c>Ctrl+F</c> (search), <c>F2</c> (hide UI), <c>F3</c> (centres). While a modal layer is up only <c>Esc</c>
+    /// acts: it answers a sheet with its cancel, else closes the menu, else the craft browser. Otherwise ignored while a text
+    /// field has the keyboard. The hall's own keys are its input presenter's (it skips them while a layer is up).
     /// </summary>
     public sealed class AssemblyKeysPresenter : IFramePresenter
     {
@@ -28,7 +29,7 @@ namespace Spatium.UI.Assembly
 
         public void Present(float frameSeconds)
         {
-            if (!_view.IsBound || _gate.HasKeyboard)
+            if (!_view.IsBound)
             {
                 return;
             }
@@ -39,19 +40,18 @@ namespace Spatium.UI.Assembly
                 return;
             }
 
-            if (frame.WasPressed(AssemblyAction.Cancel))
+            if (_gate.IsModal)
             {
-                if (_view.Menu.IsOpen)
+                // A modal layer has every key; Esc answers the topmost one (a sheet's field may hold the keyboard).
+                if (frame.WasPressed(AssemblyAction.Cancel))
                 {
-                    _view.Menu.Close();
+                    CloseTopLayer();
                 }
-                else if (_context.Ui.BrowserOpen && !_flows.IsAsking)
-                {
-                    _context.UiCommands.CloseBrowser();
-                }
+
+                return;
             }
 
-            if (_flows.IsAsking)
+            if (_gate.HasKeyboard)
             {
                 return;
             }
@@ -64,6 +64,23 @@ namespace Spatium.UI.Assembly
             if (frame.WasPressed(AssemblyAction.HideUi)) _context.UiCommands.ToggleUiHidden();
             if (frame.WasPressed(AssemblyAction.OverlayCentres)) _context.UiCommands.ToggleCentresOverlay();
             if (frame.WasPressed(AssemblyAction.Search)) _view.Catalogue.FocusSearch();
+        }
+
+        /// <summary>The sheet answers Cancel; else the menu closes; else the craft browser closes.</summary>
+        void CloseTopLayer()
+        {
+            if (_flows.IsAsking)
+            {
+                _flows.Cancel();
+            }
+            else if (_view.Menu.IsOpen)
+            {
+                _view.Menu.Close();
+            }
+            else if (_context.Ui.BrowserOpen)
+            {
+                _context.UiCommands.CloseBrowser();
+            }
         }
     }
 }

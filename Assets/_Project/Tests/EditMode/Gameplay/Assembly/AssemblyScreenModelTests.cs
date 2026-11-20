@@ -11,13 +11,17 @@ namespace Spatium.Tests.EditMode.Gameplay.Assembly
     /// </summary>
     public sealed class AssemblyScreenModelTests
     {
+        static readonly MissionTargetCatalog Targets = new MissionTargetCatalog(8926, 200000);
+
+        static AssemblyScreenModel Model(FakeAssemblyCore core) => new AssemblyScreenModel(core, core, core, core, new LaunchReadiness(core, core), Targets);
+
         static VehicleDesign OnePart(string name) =>
             new VehicleDesign(name, new[] { new DesignPart(0, "tank", null, null, 0) }, 0, null, true, 1, 1);
 
         static ChecklistItem Item(ChecklistItemId id, CheckSeverity severity) => new ChecklistItem(id, severity, null, null);
 
         static StageReadout Stage(int index, double deltaV) =>
-            new StageReadout(index, null, true, default, deltaV, deltaV, deltaV, 1e6, 1.2, 3.0, 100, 1e5, 4e4, 6e4, 1e4, null);
+            new StageReadout(index, null, true, default, deltaV, deltaV, deltaV, 1e6, 1.2, 3.0, 100, 1e5, 4e4, 6e4, 1e4, null, 0);
 
         [Test]
         public void A_blocker_disables_launch_and_the_first_blocker_is_named()
@@ -33,7 +37,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Assembly
                 }),
             };
             core.Edit(OnePart("v"));
-            var model = new AssemblyScreenModel(core, core, core, core, new LaunchReadiness(core, core));
+            var model = Model(core);
 
             model.Refresh();
 
@@ -53,7 +57,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Assembly
         public void An_empty_hall_cannot_launch_even_with_an_empty_checklist()
         {
             var core = new FakeAssemblyCore();
-            var model = new AssemblyScreenModel(core, core, core, core, new LaunchReadiness(core, core));
+            var model = Model(core);
 
             model.Refresh();
 
@@ -66,25 +70,25 @@ namespace Spatium.Tests.EditMode.Gameplay.Assembly
         {
             var core = new FakeAssemblyCore();
             core.Edit(OnePart("v"));
-            var model = new AssemblyScreenModel(core, core, core, core, new LaunchReadiness(core, core));
+            var model = Model(core);
 
             for (int frame = 0; frame < 10; frame++)
             {
                 model.Present(1f / 60f);
             }
 
-            Assert.That(core.AnalysisRuns, Is.EqualTo(2), "ten quiet frames: one analysis and one launch-readiness check");
+            Assert.That(core.AnalysisRuns, Is.EqualTo(1), "ten quiet frames: one analysis (launch readiness judges its checklist)");
 
             core.Edit(OnePart("v2"));
             model.Present(1f / 60f);
             model.Present(1f / 60f);
-            Assert.That(core.AnalysisRuns, Is.EqualTo(4), "one edit, one more analysis and readiness check");
+            Assert.That(core.AnalysisRuns, Is.EqualTo(2), "one edit, one more analysis");
 
-            model.SetTarget(MissionTargetCatalog.Leo200);
-            model.SetTarget(MissionTargetCatalog.Leo200);
+            model.SetTarget(Targets.LowOrbit);
+            model.SetTarget(Targets.LowOrbit);
             model.Present(1f / 60f);
-            Assert.That(core.AnalysisRuns, Is.EqualTo(5), "a new target re-analyses once (readiness does not depend on it); the same target again does not");
-            Assert.That(core.LastTarget, Is.SameAs(MissionTargetCatalog.Leo200));
+            Assert.That(core.AnalysisRuns, Is.EqualTo(3), "a new target re-analyses once; the same target again does not");
+            Assert.That(core.LastTarget, Is.SameAs(Targets.LowOrbit));
 
             // A slider drag previews the stage figures without analysing or committing.
             var preview = new StagePerformance(new[] { Stage(0, 1234) }, null, 1, 1, 1234, 1234, 1.5, 0, null);
@@ -93,13 +97,13 @@ namespace Spatium.Tests.EditMode.Gameplay.Assembly
             model.Present(1f / 60f);
             Assert.That(model.IsPreviewing, Is.True);
             Assert.That(model.Stages, Is.SameAs(preview));
-            Assert.That(core.AnalysisRuns, Is.EqualTo(5), "a preview never runs the analysis");
+            Assert.That(core.AnalysisRuns, Is.EqualTo(3), "a preview never runs the analysis");
 
             // The release commits an edit: the preview ends and the design is analysed once.
             core.Edit(OnePart("committed"));
             model.Present(1f / 60f);
             Assert.That(model.IsPreviewing, Is.False);
-            Assert.That(core.AnalysisRuns, Is.EqualTo(7));
+            Assert.That(core.AnalysisRuns, Is.EqualTo(4));
         }
 
         [Test]

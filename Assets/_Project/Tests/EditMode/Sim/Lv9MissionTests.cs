@@ -1,9 +1,12 @@
 using System.Diagnostics;
 using NUnit.Framework;
+using Spatium.Core.Assembly;
+using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
+using Spatium.Tests.EditMode.Core.AssemblyModel;
 using Spatium.Tests.EditMode.Core.Support;
 
 namespace Spatium.Tests.EditMode.Sim
@@ -31,12 +34,26 @@ namespace Spatium.Tests.EditMode.Sim
         public void LV9_flies_its_program_to_a_200_km_parking_orbit() => FliesToOrbit(AscentMission.Lv9Parameters);
 
         /// <summary>
-        /// A copy of LV-9 launched from the hall flies the defaults (pitch-over 35 m/s, q limit 40 kPa) with the kick derived
-        /// from its lift-off T/W 1.32 (<c>AscentProgramSource.DerivedKick</c>: 7° × (0.322/0.44)² = 3.75°).
+        /// A copy of LV-9 launched from the hall flies the defaults (LV-1's program: pitch-over 35 m/s, q limit 40 kPa) with the
+        /// kick the rule derives (<see cref="AscentKick.Derived"/>) from the two vehicles' lift-off T/W as the hall analyses them
+        /// (LV-9 ≈ 1.32 against LV-1's ≈ 1.44: 7° × (0.32/0.44)² ≈ 3.75°).
         /// </summary>
         [Test]
-        public void A_hall_copy_of_LV9_flies_the_default_program_with_its_derived_kick() =>
-            FliesToOrbit(AscentMission.Lv9(35.0, 7.0 * (0.322 / 0.44) * (0.322 / 0.44), 40000.0, 1000.0, 100000.0));
+        public void A_hall_copy_of_LV9_flies_the_default_program_with_its_derived_kick()
+        {
+            AscentParameters defaults = AscentMission.Lv1Parameters;
+            double reference = AnalysedLiftOffTwr(new AssemblyRig(), TestVehicles.Lv1());
+            PartCatalog catalog = TestLv9.Catalog();
+            double lv9 = AnalysedLiftOffTwr(new AssemblyRig(catalog), TestLv9.Lv9(catalog));
+            double kick = AscentKick.Derived(defaults.PitchKick, reference, lv9);
+            TestContext.WriteLine($"lift-off T/W: LV-1 {reference:F3}, LV-9 {lv9:F3}; derived kick {kick * MathD.RadiansToDegrees:F2}°");
+            FliesToOrbit(AscentMission.Lv9(defaults.PitchOverSpeed, kick * MathD.RadiansToDegrees, defaults.MaxDynamicPressure, defaults.HandoverDynamicPressure,
+                defaults.HandoverAltitude, defaults.MaxAcceleration / 9.80665));
+        }
+
+        /// <summary>A vehicle's lift-off thrust-to-weight as the hall's design analysis gives it.</summary>
+        internal static double AnalysedLiftOffTwr(AssemblyRig rig, VehicleBlueprint blueprint) =>
+            rig.Analysis.Analyse(rig.Converter.FromBlueprint(blueprint), MissionTargetDefinition.None).Performance.LiftOffTwr;
 
         internal static void FliesToOrbit(Spatium.Core.Flight.AscentParameters program)
         {

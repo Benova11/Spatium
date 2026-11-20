@@ -15,7 +15,8 @@ namespace Spatium.UI.Assembly
     /// (CoM wet/dry and its track, CoT with the thrust arrow, CoP — caution without control authority), projected each frame
     /// from Core's vehicle frame through the hall's layout and camera; the placement preview chip beside the ghost (mass, the
     /// affected stage's Δv and TWR before → after, or the refusal and <c>[Show adapters]</c>); the tool strip, legend, empty
-    /// hint and <c>F2</c>. Per frame it only projects and moves: label strings are rebuilt when their value changes.
+    /// hint and <c>F2</c>. It redraws only when something drawn could have moved — the camera's pose revision, the viewport or
+    /// panel size, the ghost, or the model, interaction or UI revision; label strings are rebuilt when their value changes.
     /// </summary>
     public sealed class OverlayPresenter : IFramePresenter, IDisposable
     {
@@ -38,6 +39,9 @@ namespace Spatium.UI.Assembly
 
         OverlayView _overlay;
         int _interactionRevision = -1, _uiRevision = -1, _modelRevision = -1;
+        int _drawnPose = -1, _drawnInteraction = -1, _drawnUi = -1, _drawnModel = -1;
+        Vector2 _drawnPanel, _drawnViewport;
+        Vector3 _drawnGhost;
         string _chipText = string.Empty, _chipReason = string.Empty, _hallText;
         bool _chipAdapters;
 
@@ -81,6 +85,20 @@ namespace Spatium.UI.Assembly
 
             Vector2 panel = _overlay.PanelSize;
             Vector2 viewport = _hall.Pose.ViewportSize;
+            Vector3 ghost = interaction.IsHolding ? interaction.GhostPosition : Vector3.zero;
+            if (_hall.Pose.PoseRevision == _drawnPose && interaction.Revision == _drawnInteraction && ui.Revision == _drawnUi
+                && model.Revision == _drawnModel && panel == _drawnPanel && viewport == _drawnViewport && ghost == _drawnGhost)
+            {
+                return;
+            }
+
+            _drawnPose = _hall.Pose.PoseRevision;
+            _drawnInteraction = interaction.Revision;
+            _drawnUi = ui.Revision;
+            _drawnModel = model.Revision;
+            _drawnPanel = panel;
+            _drawnViewport = viewport;
+            _drawnGhost = ghost;
             OverlayElement overlay = _overlay.Overlay;
             overlay.Begin();
             DrawRuler(model, ui, panel, viewport);

@@ -99,5 +99,22 @@ namespace Spatium.Tests.EditMode.Guards
 
             Assert.That(upward, Is.Empty, "Gameplay publishes events; UI, Meta and Platform subscribe (rules Sec.5/Sec.12). Found: " + string.Join(", ", upward));
         }
+
+        [Test]
+        public void Meta_never_references_UI_or_Gameplay()
+        {
+            var refs = Find("Spatium.Meta").assemblyReferences.Select(r => r.name).ToArray();
+            var sideways = refs.Where(r => r == "Spatium.UI" || r == "Spatium.Gameplay").ToArray();
+
+            Assert.That(sideways, Is.Empty, "Meta (saves, craft files) sits beside Gameplay and below UI (rules Sec.12). Found: " + string.Join(", ", sideways));
+        }
+
+        [Test]
+        public void UI_never_references_the_composition_root()
+        {
+            var refs = Find("Spatium.UI").assemblyReferences.Select(r => r.name).ToArray();
+
+            Assert.That(refs, Has.No.Member("Spatium.App"), "Only Spatium.App composes; UI is composed by it (rules Sec.1/Sec.12).");
+        }
     }
 }

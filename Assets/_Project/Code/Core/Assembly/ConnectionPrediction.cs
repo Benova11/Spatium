@@ -12,13 +12,15 @@ namespace Spatium.Core.Assembly
     /// </summary>
     public sealed class ConnectionPrediction
     {
-        public ConnectionPrediction(int parentInstanceId, int childInstanceId, Vector3d position, IReadOnlyList<ConnectionLoad> perCase, int worstCase)
+        public ConnectionPrediction(int parentInstanceId, int childInstanceId, Vector3d position, IReadOnlyList<ConnectionLoad> perCase, int worstCase,
+            AccelerationHeadroom headroom)
         {
             ParentInstanceId = parentInstanceId;
             ChildInstanceId = childInstanceId;
             Position = position;
             PerCase = perCase ?? Array.Empty<ConnectionLoad>();
             WorstCase = worstCase;
+            Headroom = headroom;
         }
 
         public int ParentInstanceId { get; }
@@ -37,6 +39,8 @@ namespace Spatium.Core.Assembly
         /// structure's own <see cref="ConnectionLoad.DesignLimitUtilisation"/>); ≥ 1 means beyond what the design should see.
         /// </summary>
         public double WorstDesignLimitUtilisation => WorstCase >= 0 ? PerCase[WorstCase].DesignLimitUtilisation : 0;
+        /// <summary>Where the ascent program's acceleration limit keeps the connection within its design limit (<see cref="AccelerationHeadroom.None"/> when it does not).</summary>
+        public AccelerationHeadroom Headroom { get; }
         /// <summary>The governing component in the governing case.</summary>
         public LoadComponent Governing => WorstCase >= 0 ? PerCase[WorstCase].Governing : LoadComponent.None;
     }

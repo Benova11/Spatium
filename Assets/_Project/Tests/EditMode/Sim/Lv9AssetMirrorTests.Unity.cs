@@ -1,8 +1,8 @@
 using NUnit.Framework;
 using Spatium.Core.Aerodynamics;
+using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Vehicles;
-using Spatium.Gameplay.Vehicles.Data;
 using Spatium.Tests.EditMode.Core.Support;
 using Spatium.Tests.EditMode.Core.Vehicles;
 
@@ -62,11 +62,15 @@ namespace Spatium.Tests.EditMode.Sim
                 }
             }
 
-            // The program the fast loop flies is the asset's.
-            AscentProgramData program = ShippingLv9.Asset().AscentProgram;
-            Assert.That(program.pitchOverSpeed, Is.EqualTo(AscentMission.Lv9Parameters.PitchOverSpeed), "pitch-over speed");
-            Assert.That(program.pitchKickDegrees * MathD.DegreesToRadians, Is.EqualTo(AscentMission.Lv9Parameters.PitchKick).Within(1e-12), "kick");
-            Assert.That(program.maxDynamicPressure, Is.EqualTo(AscentMission.Lv9Parameters.MaxDynamicPressure), "q limit");
+            // The program the fast loop flies is the asset's, as the game assembles it: all six vehicle values.
+            AscentParameters flownProgram = AscentMission.Lv9Parameters, shippedProgram = ShippingLv9.Program();
+            const double Exact = 1e-12;
+            Assert.That(shippedProgram.PitchOverSpeed, Is.EqualTo(flownProgram.PitchOverSpeed).Within(Exact).Percent, "pitch-over speed");
+            Assert.That(shippedProgram.PitchKick, Is.EqualTo(flownProgram.PitchKick).Within(Exact).Percent, "kick");
+            Assert.That(shippedProgram.MaxAcceleration, Is.EqualTo(flownProgram.MaxAcceleration).Within(Exact).Percent, "max acceleration");
+            Assert.That(shippedProgram.MaxDynamicPressure, Is.EqualTo(flownProgram.MaxDynamicPressure).Within(Exact).Percent, "q limit");
+            Assert.That(shippedProgram.HandoverDynamicPressure, Is.EqualTo(flownProgram.HandoverDynamicPressure).Within(Exact).Percent, "handover q");
+            Assert.That(shippedProgram.HandoverAltitude, Is.EqualTo(flownProgram.HandoverAltitude).Within(Exact).Percent, "handover altitude");
         }
 
         /// <summary>The shipping LV-9's parts meet node to node (the spacecraft's radial parts turned to their hard points).</summary>

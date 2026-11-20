@@ -5,6 +5,7 @@ using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Assembly;
 using Spatium.Gameplay.Bodies;
 using Spatium.Gameplay.Cameras;
+using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Session;
 using Spatium.Gameplay.Vehicles;
 using Spatium.Gameplay.Vehicles.Data;
@@ -34,6 +35,8 @@ namespace Spatium.App
         [SerializeField] AssemblyCameraSettings _cameraSettings;
         [SerializeField] AssemblyPresentationSettings _presentation;
         [SerializeField] AssemblyInteractionSettings _interaction;
+        [Tooltip("The ascent program's defaults a design from the hall flies: its acceleration limit, target orbit and azimuth feed the read-outs.")]
+        [SerializeField] FlightControlSettings _flightControl;
 
         [Header("Scene")]
         [SerializeField] CameraView _camera;
@@ -50,7 +53,7 @@ namespace Spatium.App
             builder.RegisterInstance(_cameraSettings);
             builder.RegisterInstance(_presentation);
             builder.RegisterInstance(_interaction);
-            AssemblyModelInstaller.Register(builder, _partLibrary, _universe, _hallSettings);
+            AssemblyModelInstaller.Register(builder, _partLibrary, _universe, _hallSettings, _flightControl);
             builder.Register<ICraftStorage>(
                 resolver => new FileCraftStorage(new FileTextStore(resolver.Resolve<IStoragePaths>().CraftDirectory, FileCraftStorage.Extension)),
                 Lifetime.Scoped);
@@ -66,7 +69,7 @@ namespace Spatium.App
         void RequireReferences()
         {
             if (_partLibrary == null || _universe == null || _hallSettings == null || _cameraSettings == null || _presentation == null || _interaction == null
-                || _camera == null || _hall == null || _designRoot == null || _screen == null)
+                || _flightControl == null || _camera == null || _hall == null || _designRoot == null || _screen == null)
             {
                 throw new InvalidOperationException($"{nameof(AssemblyLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
             }

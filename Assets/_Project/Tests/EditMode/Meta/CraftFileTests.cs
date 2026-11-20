@@ -27,7 +27,7 @@ namespace Spatium.Tests.EditMode.Meta
             var rig = new AssemblyRig();
             VehicleDesign design = RichDesign(rig);
             CraftFileSerializer serializer = Serializer(rig);
-            var document = new CraftDocument("craft-1", "A test", Created, Edited, "0.3.0", MissionTargetCatalog.Leo200.Id, new CraftSummary(30, 55.8, 368680, 8874), design);
+            var document = new CraftDocument("craft-1", "A test", Created, Edited, "0.3.0", "leo_200", new CraftSummary(30, 55.8, 368680, 8874), design);
 
             string json = serializer.Serialize(document);
             CraftLoadResult loaded = serializer.Deserialize(json);

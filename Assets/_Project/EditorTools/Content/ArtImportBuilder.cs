@@ -243,6 +243,9 @@ namespace Spatium.EditorTools.Content
                     }
                 }
 
+                // Appendages authored deployed (wings, antenna, legs) are saved stowed, with their deployed pose on the view.
+                PartMechanismImport.Apply(root, model.transform, File.ReadAllText($"{folder}/{id}.part.json"));
+
                 var visual = root.AddComponent<PartVisual>();
                 ContentUtil.WriteList(visual, "_plumes", plumes.ToArray());
 

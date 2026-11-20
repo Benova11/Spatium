@@ -9,7 +9,9 @@ namespace Spatium.Core.Assembly
     /// children, instance-id order among siblings), placements from <see cref="IDesignGeometry"/>, the stage list with loose
     /// ids removed (stages left empty are kept so activation indices match the design's). From a blueprint: each part's
     /// node ids; the radial offset where the part's node does not sit on the parent's declared node (turn about and shift
-    /// along the parent's +Z); the roll as the step whose placement matches the blueprint rotation best.
+    /// along the parent's +Z); the roll as the step whose placement matches the blueprint rotation best; the symmetry groups
+    /// the editor would have made (<see cref="BlueprintSymmetry"/>: engine rings, evenly spaced radial sets). A blueprint
+    /// stores no groups, so the round trip back is unchanged.
     /// </summary>
     public sealed class DesignBlueprintConverter : IDesignBlueprintConverter
     {
@@ -18,9 +20,12 @@ namespace Spatium.Core.Assembly
         readonly IAutoStaging _autoStaging;
         readonly NodeKindTable _kinds;
         readonly AssemblySettings _settings;
+        readonly ISymmetryPlanner _symmetry;
 
-        public DesignBlueprintConverter(IPartCatalog parts, IDesignGeometry geometry, IAutoStaging autoStaging, NodeKindTable kinds, AssemblySettings settings)
+        public DesignBlueprintConverter(IPartCatalog parts, IDesignGeometry geometry, IAutoStaging autoStaging, NodeKindTable kinds, AssemblySettings settings,
+            ISymmetryPlanner symmetry)
         {
+            _symmetry = symmetry;
             _parts = parts;
             _geometry = geometry;
             _autoStaging = autoStaging;
@@ -104,8 +109,10 @@ namespace Spatium.Core.Assembly
             }
 
             var manual = new VehicleDesign(blueprint.Name, parts, root, stages, false, 0, 1);
+            List<DesignPart> grouped = BlueprintSymmetry.Recognise(manual, _parts, _kinds, _symmetry);
+            manual = new VehicleDesign(blueprint.Name, grouped, root, stages, false, 0, 1);
             bool auto = SameStages(_autoStaging.Build(manual), stages);
-            return new VehicleDesign(blueprint.Name, parts, root, stages, auto, 0, 1);
+            return new VehicleDesign(blueprint.Name, grouped, root, stages, auto, 0, 1);
         }
 
         /// <summary>The attachment that reproduces <paramref name="child"/>'s placement under <paramref name="parent"/>.</summary>

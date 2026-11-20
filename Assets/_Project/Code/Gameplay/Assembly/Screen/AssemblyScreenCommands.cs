@@ -5,16 +5,23 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Gameplay.Assembly
 {
     /// <inheritdoc cref="IAssemblyScreenCommands"/>
+    /// <remarks>
+    /// A tweak preview runs the very operation its commit runs (<see cref="IDesignOperations"/>, on the current design, not
+    /// committed), so the preview refuses, clamps and skips exactly as the release will.
+    /// </remarks>
     public sealed class AssemblyScreenCommands : IAssemblyScreenCommands
     {
         readonly IAssemblyModel _model;
+        readonly IDesignOperations _operations;
         readonly IStagingEditor _staging;
         readonly IAssemblyScreenModelControl _screen;
-        readonly StageConditionChoices _conditions;
+        readonly IStageConditionChoices _conditions;
 
-        public AssemblyScreenCommands(IAssemblyModel model, IStagingEditor staging, IAssemblyScreenModelControl screen, StageConditionChoices conditions)
+        public AssemblyScreenCommands(IAssemblyModel model, IDesignOperations operations, IStagingEditor staging, IAssemblyScreenModelControl screen,
+            IStageConditionChoices conditions)
         {
             _model = model;
+            _operations = operations;
             _staging = staging;
             _screen = screen;
             _conditions = conditions;
@@ -45,12 +52,13 @@ namespace Spatium.Gameplay.Assembly
         }
 
         public void PreviewFill(int instanceId, ResourceId resource, double fraction) =>
-            Preview(instanceId, tweaks => tweaks.WithFill(resource, fraction));
+            Preview(_operations.SetFill(_model.Editor.Design, instanceId, resource, Clamp01(fraction), EditScope.SymmetrySet));
 
         public void SetFill(int instanceId, ResourceId resource, double fraction) =>
             Record(_model.Editor.SetFill(instanceId, resource, Clamp01(fraction), EditScope.SymmetrySet));
 
-        public void PreviewThrustLimit(int instanceId, double limit) => Preview(instanceId, tweaks => tweaks.WithThrustLimit(limit));
+        public void PreviewThrustLimit(int instanceId, double limit) =>
+            Preview(_operations.SetThrustLimit(_model.Editor.Design, instanceId, limit, EditScope.SymmetrySet));
 
         public void SetThrustLimit(int instanceId, double limit) => Record(_model.Editor.SetThrustLimit(instanceId, limit, EditScope.SymmetrySet));
 
@@ -90,43 +98,23 @@ namespace Spatium.Gameplay.Assembly
 
         public void ResetStagingToAuto() => Record(_staging.ResetToAuto());
 
-        /// <summary>The design with the part's symmetry set re-tweaked, evaluated for the stage figures only (not committed).</summary>
-        void Preview(int instanceId, System.Func<PartTweaks, PartTweaks> tweak)
+        /// <summary>Shows what the commit would make of the design (stage figures only); a refused tweak previews nothing.</summary>
+        void Preview(DesignEdit edit)
         {
-            VehicleDesign design = _model.Editor.Design;
-            if (!design.Contains(instanceId))
+            if (edit.Result.IsApplied)
             {
-                return;
+                _screen.ShowPreview(edit.Design);
             }
-
-            IReadOnlyList<int> set = design.SymmetrySet(instanceId);
-            var parts = new List<DesignPart>(design.Parts.Count);
-            for (int i = 0; i < design.Parts.Count; i++)
+            else
             {
-                DesignPart part = design.Parts[i];
-                parts.Add(Contains(set, part.InstanceId) ? part.WithTweaks(tweak(part.Tweaks)) : part);
+                _screen.EndPreview();
             }
-
-            _screen.ShowPreview(design.WithParts(parts, design.RootInstanceId, design.NextInstanceId, design.NextSymmetryGroup));
         }
 
         void Record(EditResult result)
         {
             _screen.EndPreview();
             _screen.RecordEdit(result);
-        }
-
-        static bool Contains(IReadOnlyList<int> ids, int id)
-        {
-            for (int i = 0; i < ids.Count; i++)
-            {
-                if (ids[i] == id)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         static double Clamp01(double value) => value < 0 ? 0 : value > 1 ? 1 : value;

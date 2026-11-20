@@ -8,13 +8,15 @@ namespace Spatium.UI.Assembly
     /// <summary>
     /// A horizontal drag slider over a <see cref="GaugeElement"/> (the HUD's throttle, laid flat): press or drag sets the value,
     /// in 1 % steps (10 % with <c>Shift</c>, UX §10), raising <see cref="Dragged"/> as it moves and <see cref="Released"/> once at
-    /// the end. Passive: the presenter decides what a value means.
+    /// the end — or <see cref="Cancelled"/> instead when the pointer capture is lost mid-drag (focus change, another capture), so a
+    /// preview never outlives its drag. Passive: the presenter decides what a value means.
     /// </summary>
     public sealed class SliderView
     {
         readonly GaugeElement _gauge;
         float _value;
         float _min;
+        bool _dragging;
 
         public SliderView(string classes)
         {
@@ -25,6 +27,7 @@ namespace Spatium.UI.Assembly
             Root.RegisterCallback<PointerDownEvent>(e =>
             {
                 Root.CapturePointer(e.pointerId);
+                _dragging = true;
                 Move(e.localPosition, e.shiftKey);
             });
             Root.RegisterCallback<PointerMoveEvent>(e =>
@@ -36,10 +39,20 @@ namespace Spatium.UI.Assembly
             });
             Root.RegisterCallback<PointerUpEvent>(e =>
             {
-                if (Root.HasPointerCapture(e.pointerId))
+                if (_dragging && Root.HasPointerCapture(e.pointerId))
                 {
-                    Root.ReleasePointer(e.pointerId);
+                    // The drag ends here, before the release's capture-out, so that is not read as a lost capture.
+                    _dragging = false;
                     Released?.Invoke(_value);
+                    Root.ReleasePointer(e.pointerId);
+                }
+            });
+            Root.RegisterCallback<PointerCaptureOutEvent>(_ =>
+            {
+                if (_dragging)
+                {
+                    _dragging = false;
+                    Cancelled?.Invoke();
                 }
             });
         }
@@ -49,6 +62,9 @@ namespace Spatium.UI.Assembly
 
         /// <summary>The value at the release, 0..1.</summary>
         public event Action<float> Released;
+
+        /// <summary>The drag ended without a release (the pointer capture was lost): whatever it previewed is abandoned.</summary>
+        public event Action Cancelled;
 
         public VisualElement Root { get; }
 

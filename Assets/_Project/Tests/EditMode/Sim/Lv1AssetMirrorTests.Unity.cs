@@ -6,6 +6,7 @@ using Spatium.Core.Math;
 using Spatium.Core.Propulsion;
 using Spatium.Core.Structure;
 using Spatium.Core.Vehicles;
+using Spatium.Tests.EditMode.Core.AssemblyModel;
 using Spatium.Tests.EditMode.Core.Support;
 using Spatium.Tests.EditMode.Core.Vehicles;
 
@@ -81,6 +82,19 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(actual.BucketStart, Is.EqualTo(expected.BucketStart).Within(Exact).Percent, "bucket start");
             Assert.That(actual.CutoffMargin, Is.EqualTo(expected.CutoffMargin).Within(Exact).Percent, "cut-off margin");
             Assert.That(actual.MinTimeToGo, Is.EqualTo(expected.MinTimeToGo).Within(Exact).Percent, "min time-to-go");
+        }
+
+        /// <summary>
+        /// The derived kick's reference (<c>FlightControlSettings</c>' kick reference T/W) is LV-1's lift-off thrust-to-weight as
+        /// the hall's design analysis gives it for the shipping LV-1: the default kick is LV-1's, tuned at that T/W.
+        /// </summary>
+        [Test]
+        public void The_kick_reference_thrust_to_weight_is_LV1s_analysed_lift_off_thrust_to_weight()
+        {
+            double analysed = Lv9MissionTests.AnalysedLiftOffTwr(new AssemblyRig(ShippingLv1.Parts()), ShippingLv1.Blueprint());
+            double setting = ShippingLv1.Settings().AscentKickReferenceThrustToWeight;
+            TestContext.WriteLine($"LV-1 analysed lift-off T/W {analysed:F4}, setting {setting:F4}");
+            Assert.That(setting, Is.EqualTo(analysed).Within(0.005));
         }
 
         [Test]

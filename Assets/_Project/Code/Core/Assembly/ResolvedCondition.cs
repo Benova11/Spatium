@@ -16,10 +16,10 @@ namespace Spatium.Core.Assembly
 
         /// <summary>The condition as set on the stage (possibly <see cref="StageConditionKind.Auto"/>).</summary>
         public StageCondition Spec { get; }
-        /// <summary>What it resolved to: <see cref="StageConditionKind.Surface"/> or <see cref="StageConditionKind.Vacuum"/>.</summary>
+        /// <summary>What it resolved to: <see cref="StageConditionKind.Surface"/>, <see cref="StageConditionKind.Vacuum"/> or <see cref="StageConditionKind.Ascent"/>.</summary>
         public StageConditionKind EffectiveKind { get; }
         public BodyId Body { get; }
-        /// <summary>Ambient pressure the engines work against, Pa (0 in vacuum).</summary>
+        /// <summary>Ambient pressure the engines work against at ignition, Pa (0 in vacuum; the surface's for the ascent).</summary>
         public double AmbientPressure { get; }
         /// <summary>The body's surface gravity μ/R², m/s² (the TWR denominator's g).</summary>
         public double SurfaceGravity { get; }
