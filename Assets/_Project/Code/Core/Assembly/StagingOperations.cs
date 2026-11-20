@@ -19,10 +19,13 @@ namespace Spatium.Core.Assembly
             var stages = new List<DesignStage>();
             if (design.AutoStaging)
             {
+                // A player-set condition stays with its stage, found by its parts, not its index (an inserted or removed
+                // auto stage renumbers the rest).
                 IReadOnlyList<DesignStage> built = _autoStaging.Build(design);
+                int[] previous = StageCorrespondence.Match(design.Stages, built);
                 for (int s = 0; s < built.Count; s++)
                 {
-                    stages.Add(s < design.Stages.Count ? built[s].WithCondition(design.Stages[s].Condition) : built[s]);
+                    stages.Add(previous[s] >= 0 ? built[s].WithCondition(design.Stages[previous[s]].Condition) : built[s]);
                 }
 
                 return design.WithStages(stages, true);

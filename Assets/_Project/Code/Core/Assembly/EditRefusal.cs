@@ -34,7 +34,7 @@ namespace Spatium.Core.Assembly
         InvalidValue = 14,
         /// <summary>The part is not an activatable part (it has nothing to do in a stage).</summary>
         NotStageable = 15,
-        /// <summary>The part is already the root, or a loose part cannot become the root while it is loose.</summary>
+        /// <summary>The part is already the root.</summary>
         AlreadyRoot = 16,
         /// <summary>The part is not attached (detach needs an attached part).</summary>
         NotAttached = 17,
@@ -42,5 +42,7 @@ namespace Spatium.Core.Assembly
         HistoryEmpty = 18,
         /// <summary>The operation changes nothing.</summary>
         NoChange = 19,
+        /// <summary>The part is loose while the vehicle has a root (attach it first; only a connected part can become the root).</summary>
+        NotConnected = 20,
     }
 }

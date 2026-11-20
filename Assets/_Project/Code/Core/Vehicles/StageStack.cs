@@ -34,6 +34,7 @@ namespace Spatium.Core.Vehicles
         int[] _keys = new int[8];         // distinct stage keys, ascending
         double[] _amount = new double[8]; // propellant pools, one per (section, resource)
         double[] _capacity = new double[8];
+        double[] _initial = new double[8]; // pool amounts before a drain
         int[] _poolSection = new int[8];
         ResourceId[] _poolResource = new ResourceId[8];
         int _pools;
@@ -57,6 +58,48 @@ namespace Spatium.Core.Vehicles
                 return 0;
             }
 
+            int keyCount = Prepare(vehicle, out int[] section);
+            int written = 0;
+            for (int k = 0; k < keyCount && written < into.Length; k++)
+            {
+                into[written++] = Burn(vehicle, section, _keys[k], ambient.PressureFor(_keys[k]));
+            }
+
+            return written;
+        }
+
+        public void DrainThrough(VehicleState vehicle, int lastActivation)
+        {
+            int keyCount = Prepare(vehicle, out int[] section);
+            Ensure(ref _initial, _pools);
+            System.Array.Copy(_amount, _initial, _pools);
+            for (int k = 0; k < keyCount && _keys[k] <= lastActivation; k++)
+            {
+                // Burn time and flow do not depend on the ambient pressure: only thrust does.
+                Burn(vehicle, section, _keys[k], 0);
+            }
+
+            // Each pool's remainder back into its tanks, in proportion to their content (as IPropellantSource draws).
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                PartState part = vehicle.Parts[i];
+                PartDefinition definition = _parts.Get(part.DefinitionId);
+                for (int m = 0; m < definition.Modules.Count; m++)
+                {
+                    if (definition.Modules[m] is TankModuleDefinition tank && part.Modules[m] is TankModuleState state)
+                    {
+                        int pool = FindPool(section[i], tank.Resource);
+                        state.Amount = _initial[pool] > 0 ? state.Amount * (_amount[pool] / _initial[pool]) : state.Amount;
+                    }
+                }
+            }
+
+            vehicle.InvalidateMass();
+        }
+
+        /// <summary>Sizes the scratch buffers and runs the drops, keys and pools for <paramref name="vehicle"/>; returns the key count.</summary>
+        int Prepare(VehicleState vehicle, out int[] section)
+        {
             VehicleTopologyCache topology = _topology.Get(vehicle);
             int n = vehicle.Parts.Count;
             Ensure(ref _key, n);
@@ -67,14 +110,8 @@ namespace Spatium.Core.Vehicles
             ComputeDrops(vehicle, topology);
             int keyCount = ComputeKeys(vehicle);
             BuildPools(vehicle, topology.Section);
-
-            int written = 0;
-            for (int k = 0; k < keyCount && written < into.Length; k++)
-            {
-                into[written++] = Burn(vehicle, topology.Section, _keys[k], ambient.PressureFor(_keys[k]));
-            }
-
-            return written;
+            section = topology.Section;
+            return keyCount;
         }
 
         public void DropActivations(VehicleState vehicle, int[] into)

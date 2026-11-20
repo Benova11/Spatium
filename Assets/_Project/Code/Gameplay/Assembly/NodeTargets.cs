@@ -22,6 +22,7 @@ namespace Spatium.Gameplay.Assembly
         readonly List<SnapCandidate> _snap = new List<SnapCandidate>();
         readonly Dictionary<int, int> _treeOf = new Dictionary<int, int>();
         readonly HashSet<int> _lifted = new HashSet<int>();
+        readonly List<DesignNode> _topNodes = new List<DesignNode>();
         int _layoutRevision = -1;
         string _heldPartId;
         int _heldInstance = -1;
@@ -57,12 +58,23 @@ namespace Spatium.Gameplay.Assembly
                 _treeOf[geometry.Placements[i].InstanceId] = geometry.Placements[i].TreeRoot;
             }
 
+            _topNodes.Clear();
             if (heldInstanceId >= 0)
             {
                 IReadOnlyList<int> lifted = design.SubAssembly(heldInstanceId);
                 for (int i = 0; i < lifted.Count; i++)
                 {
                     _lifted.Add(lifted[i]);
+                }
+
+                // The lifted top's nodes that can carry it (free, or its own parent link), once per refresh.
+                for (int i = 0; i < geometry.Nodes.Count; i++)
+                {
+                    DesignNode own = geometry.Nodes[i];
+                    if (own.InstanceId == heldInstanceId && (own.IsFree || own.OwnAttachmentOf >= 0))
+                    {
+                        _topNodes.Add(own);
+                    }
                 }
             }
 
@@ -81,7 +93,7 @@ namespace Spatium.Gameplay.Assembly
                     var target = new AttachTarget(node.InstanceId, node.NodeId);
                     own = heldInstanceId < 0
                         ? OwnNodeOfNewPart(design, heldPartId, target, out check)
-                        : OwnNodeOfLifted(design, geometry, heldInstanceId, target, out check);
+                        : OwnNodeOfLifted(design, heldInstanceId, target, out check);
                 }
 
                 _nodes.Add(new NodeCandidate(node, _layout.ToScene(tree, node.Position), _layout.DirectionToScene(node.Direction), check, own));
@@ -154,20 +166,15 @@ namespace Spatium.Gameplay.Assembly
         /// The lifted top part's node (its parent link or a free one) that carries the sub-assembly at <paramref name="target"/>,
         /// end to end first, as for a new part.
         /// </summary>
-        string OwnNodeOfLifted(VehicleDesign design, DesignGeometry geometry, int top, AttachTarget target, out AttachCheck check)
+        string OwnNodeOfLifted(VehicleDesign design, int top, AttachTarget target, out AttachCheck check)
         {
             check = default;
             string fallback = null;
             AttachCheck fallbackCheck = default;
             bool first = true;
-            for (int i = 0; i < geometry.Nodes.Count; i++)
+            for (int i = 0; i < _topNodes.Count; i++)
             {
-                DesignNode own = geometry.Nodes[i];
-                if (own.InstanceId != top || !(own.IsFree || own.OwnAttachmentOf >= 0))
-                {
-                    continue;
-                }
-
+                DesignNode own = _topNodes[i];
                 AttachCheck candidate = _model.Rules.CheckSubAssembly(design, top, own.NodeId, target);
                 if (candidate.IsOk && candidate.Facing == NodeFacing.Opposed)
                 {

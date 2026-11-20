@@ -80,7 +80,7 @@ namespace Spatium.Core.Assembly
                     continue;
                 }
 
-                VehicleState burnout = _burnouts.AtBurnout(vehicle, performance, s);
+                VehicleState burnout = _burnouts.AtBurnout(vehicle, s);
                 cases.Add(new LoadCase(LoadCaseKind.StageBurnout, s));
                 results.Add(Evaluate(burnout, Thrust(burnout, s, performance), gravity));
             }

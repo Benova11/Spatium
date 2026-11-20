@@ -3,7 +3,9 @@ namespace Spatium.Core.Assembly
     /// <summary>
     /// The reference <see cref="IDesignAnalysis"/>: the design built once (<see cref="IDesignVehicleBuilder"/>), then stages,
     /// centres, loads and the budget. What depends on placements only (geometry, the reference flows' aerodynamic forces)
-    /// is cached by the services that compute it, keyed on the geometry version.
+    /// is cached by the services that compute it, keyed on the geometry version. <b>Main thread only</b>, like the whole
+    /// analysis graph (builder, stage performance, stage stack, geometry, reference aerodynamics): they hold scratch buffers
+    /// and caches and are not thread-safe.
     /// </summary>
     public sealed class DesignAnalysis : IDesignAnalysis
     {
@@ -28,7 +30,7 @@ namespace Spatium.Core.Assembly
         public DesignReadout Analyse(VehicleDesign design, MissionTargetDefinition target)
         {
             DesignVehicle vehicle = _builder.Build(design);
-            StagePerformance performance = _performance.Evaluate(design);
+            StagePerformance performance = _performance.Evaluate(vehicle);
             CentresReadout centres = _centres.Evaluate(vehicle, performance);
             LoadPrediction loads = _loads.Predict(vehicle, performance);
             DeltaVBudget budget = _budget.Assign(performance, target);

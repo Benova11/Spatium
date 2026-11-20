@@ -8,7 +8,8 @@ namespace Spatium.Core.Assembly
     /// The reference <see cref="IDesignGeometry"/>: each tree (the vehicle from its root, each loose sub-assembly from its
     /// top) placed parents first by <see cref="AttachmentGeometry.Place"/>; the extent from <see cref="IVehicleExtents"/>
     /// over the connected parts. The last two results are reused while the parts' ids, definitions and attachments are unchanged
-    /// (a tweakable or staging edit costs nothing here).
+    /// (a tweakable or staging edit costs nothing here). Linear in the part count (children by <see cref="VehicleDesign.ChildrenOf"/>).
+    /// Main thread only: it holds that cache.
     /// </summary>
     public sealed class DesignGeometryService : IDesignGeometry
     {
@@ -101,10 +102,11 @@ namespace Spatium.Core.Assembly
                     int parentId = order[head];
                     design.TryGetPart(parentId, out DesignPart parent);
                     PartDefinition parentDefinition = _parts.Get(parent.PartId);
-                    for (int i = 0; i < n; i++)
+                    IReadOnlyList<DesignPart> children = design.ChildrenOf(parentId);
+                    for (int i = 0; i < children.Count; i++)
                     {
-                        DesignPart child = design.Parts[i];
-                        if (child.Attachment.ParentInstanceId != parentId || positions.ContainsKey(child.InstanceId))
+                        DesignPart child = children[i];
+                        if (positions.ContainsKey(child.InstanceId))
                         {
                             continue;
                         }
@@ -164,26 +166,27 @@ namespace Spatium.Core.Assembly
 
                     DesignPart part = design.Parts[i];
                     PartDefinition definition = _parts.Get(part.PartId);
+                    IReadOnlyList<DesignPart> children = design.ChildrenOf(part.InstanceId);
                     for (int k = 0; k < definition.AttachNodes.Count; k++)
                     {
                         AttachNodeDefinition node = definition.AttachNodes[k];
                         int opposed = -1, shared = -1;
-                        for (int c = 0; c < design.Parts.Count; c++)
+                        for (int c = 0; c < children.Count; c++)
                         {
-                            DesignAttachment a = design.Parts[c].Attachment;
-                            if (a.ParentInstanceId != part.InstanceId || a.ParentNodeId != node.Id || a.RadialAngle != 0 || a.RadialHeight != 0)
+                            DesignAttachment a = children[c].Attachment;
+                            if (a.ParentNodeId != node.Id || a.RadialAngle != 0 || a.RadialHeight != 0)
                             {
                                 continue;
                             }
 
-                            _parts.Get(design.Parts[c].PartId).TryGetAttachNode(a.OwnNodeId, out AttachNodeDefinition own);
+                            _parts.Get(children[c].PartId).TryGetAttachNode(a.OwnNodeId, out AttachNodeDefinition own);
                             if (AttachmentGeometry.Facing(_kinds, own, node) == NodeFacing.SharedPlane)
                             {
-                                shared = design.Parts[c].InstanceId;
+                                shared = children[c].InstanceId;
                             }
                             else
                             {
-                                opposed = design.Parts[c].InstanceId;
+                                opposed = children[c].InstanceId;
                             }
                         }
 

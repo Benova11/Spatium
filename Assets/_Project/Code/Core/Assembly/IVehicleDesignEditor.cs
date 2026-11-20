@@ -52,6 +52,12 @@ namespace Spatium.Core.Assembly
         /// <summary>Replaces the design (new, open, revert). Not undoable: clears the history (UX: file operations are not undo steps).</summary>
         void Load(VehicleDesign design);
 
+        /// <summary>
+        /// Commits <paramref name="placement"/> (the hall's click: root, loose, part, engine cluster or sub-assembly, rolled as
+        /// it says) as one step — the same edit <see cref="IPlacementPreview"/> previews.
+        /// </summary>
+        EditResult Place(DesignPlacement placement);
+
         /// <summary>Places the first part as the root (the hall must have no root).</summary>
         EditResult AddRoot(string partId);
 
@@ -59,9 +65,10 @@ namespace Spatium.Core.Assembly
         /// Adds <paramref name="partId"/> by its node <paramref name="ownNodeId"/> at <paramref name="target"/>, with
         /// <paramref name="symmetry"/> copies (1, 2, 3, 4, 6, 8; above 1 only on a radial node: copies go to the parent's
         /// radial nodes at the same height and angular spacing where it declares them, else to the picked node turned
-        /// about the parent's +Z axis by k·360°/n). The copies share a new symmetry group. Created ids in the result.
+        /// about the parent's +Z axis by k·360°/n), each rolled <paramref name="rollSteps"/> roll steps. The copies share a
+        /// new symmetry group. Created ids in the result.
         /// </summary>
-        EditResult AddPart(string partId, string ownNodeId, AttachTarget target, int symmetry);
+        EditResult AddPart(string partId, string ownNodeId, AttachTarget target, int symmetry, int rollSteps = 0);
 
         /// <summary>Puts <paramref name="partId"/> on the floor as a new loose sub-assembly (an unsnapped placement).</summary>
         EditResult AddLoose(string partId);
@@ -69,17 +76,18 @@ namespace Spatium.Core.Assembly
         /// <summary>
         /// Fills every free engine position of <paramref name="mountInstanceId"/> on the same ring as
         /// <paramref name="engineNodeId"/> (same distance from the mount's axis; the centre is its own ring) with
-        /// <paramref name="enginePartId"/>, in one step; the engines share a new symmetry group.
+        /// <paramref name="enginePartId"/>, each rolled <paramref name="rollSteps"/>, in one step; the engines share a new symmetry group.
         /// </summary>
-        EditResult FillEngineCluster(string enginePartId, int mountInstanceId, string engineNodeId);
+        EditResult FillEngineCluster(string enginePartId, int mountInstanceId, string engineNodeId, int rollSteps = 0);
 
         /// <summary>
         /// Attaches the sub-assembly topped by <paramref name="subAssemblyRoot"/> (loose, or attached: it is lifted with
         /// everything on its far side from the root) by that part's node <paramref name="ownNodeId"/> at
         /// <paramref name="target"/>, with <paramref name="symmetry"/> copies as in <see cref="AddPart"/> (copies duplicate
-        /// the sub-assembly; corresponding parts share a group).
+        /// the sub-assembly; corresponding parts share a group). The top (and each copy's top) takes the roll
+        /// <paramref name="rollSteps"/> at its new node, as the ghost shows it.
         /// </summary>
-        EditResult Attach(int subAssemblyRoot, string ownNodeId, AttachTarget target, int symmetry);
+        EditResult Attach(int subAssemblyRoot, string ownNodeId, AttachTarget target, int symmetry, int rollSteps = 0);
 
         /// <summary>Lifts <paramref name="instanceId"/>'s sub-assembly (and, by scope, its symmetry siblings') to the floor.</summary>
         EditResult Detach(int instanceId, EditScope scope);
