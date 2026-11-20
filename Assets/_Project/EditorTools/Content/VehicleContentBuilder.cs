@@ -79,7 +79,8 @@ namespace Spatium.EditorTools.Content
             // LV-1, assembled node to node from the payload adapter down. Always rebuilt: it depends on the parts' measured sizes.
             var parts = new List<VehicleBlueprintAsset.Placement>();
             VehicleBlueprintAsset.Placement adapter = Root(parts, 1, "adapter_payload_3m7");
-            Attach(parts, 2, "fairing_3m7", "stack_bottom", adapter, "stack_top");
+            // The fairing stands on the same plane as the adapter and encloses it.
+            Attach(parts, 2, "fairing_3m7", "stack_bottom", adapter, "stack_bottom");
             VehicleBlueprintAsset.Placement upperTank = Attach(parts, 3, "tank_3m7_l6_upper", "stack_top", adapter, "stack_bottom");
             Attach(parts, 4, "engine_vacuum", "stack_top", upperTank, HasNode(upperTank.part, "engine_0") ? "engine_0" : "stack_bottom", sink: HasNode(upperTank.part, "engine_0") ? 0.0 : 0.3);
             VehicleBlueprintAsset.Placement interstage = Attach(parts, 5, "interstage_3m7", "stack_top", upperTank, "stack_bottom");

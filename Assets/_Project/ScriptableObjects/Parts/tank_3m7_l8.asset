@@ -16,18 +16,10 @@ MonoBehaviour:
   _displayName: Propellant tank 8 m
   _category: tank
   _dryMass: 4800
-  _radius: 1.85
+  _radius: 1.9630999565124512
   _length: 8
   _centreOfMassZ: 0
   _attachNodes:
-  - id: stack_top
-    x: 0
-    y: 0
-    z: 4
-    directionX: 0
-    directionY: 0
-    directionZ: 1
-    size: 3.7
   - id: stack_bottom
     x: 0
     y: 0
@@ -35,21 +27,45 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.7
+    size: 3.9261999130249023
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 4
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 3.9261999130249023
+  - id: radial_0
+    x: 1.850000023841858
+    y: 0
+    z: 0
+    directionX: 1
+    directionY: 0
+    directionZ: 0
+    size: 3.9261999130249023
+  - id: radial_1
+    x: -1.850000023841858
+    y: 0
+    z: 0
+    directionX: -1
+    directionY: 0
+    directionZ: 0
+    size: 3.9261999130249023
   _modules:
-  - rid: 7227328989721788422
-  - rid: 7227328989721788423
-  _visualAddress: 
-  _visualCentreAbovePivot: 0
+  - rid: 7227328989834772486
+  - rid: 7227328989834772487
+  _visualAddress: Parts/tank_3m7_l8
+  _visualCentreAbovePivot: 4
   references:
     version: 2
     RefIds:
-    - rid: 7227328989721788422
+    - rid: 7227328989834772486
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lox
         capacity: 70238.09523809524
-    - rid: 7227328989721788423
+    - rid: 7227328989834772487
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: rp1

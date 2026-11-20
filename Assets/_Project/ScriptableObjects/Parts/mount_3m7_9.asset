@@ -16,33 +16,105 @@ MonoBehaviour:
   _displayName: Thrust structure, nine engines
   _category: structure
   _dryMass: 2500
-  _radius: 1.85
-  _length: 2
+  _radius: 1.9630999565124512
+  _length: 2.5999999046325684
   _centreOfMassZ: 0
   _attachNodes:
-  - id: stack_top
-    x: 0
-    y: 0
-    z: 1
-    directionX: 0
-    directionY: 0
-    directionZ: 1
-    size: 3.7
   - id: stack_bottom
     x: 0
     y: 0
-    z: -1
+    z: -1.2999999523162842
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.7
+    size: 3.9261999130249023
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 1.2999999523162842
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 3.9261999130249023
+  - id: engine_0
+    x: 0
+    y: 0
+    z: 0.30000007152557373
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.9261999130249023
+  - id: engine_1
+    x: 1.182569980621338
+    y: 0.48982998728752136
+    z: 0.30000007152557373
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.9261999130249023
+  - id: engine_2
+    x: 0.48982998728752136
+    y: 1.182569980621338
+    z: 0.30000007152557373
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.9261999130249023
+  - id: engine_3
+    x: -0.48982998728752136
+    y: 1.182569980621338
+    z: 0.30000007152557373
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.9261999130249023
+  - id: engine_4
+    x: -1.182569980621338
+    y: 0.48982998728752136
+    z: 0.30000007152557373
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.9261999130249023
+  - id: engine_5
+    x: -1.182569980621338
+    y: -0.48982998728752136
+    z: 0.30000007152557373
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.9261999130249023
+  - id: engine_6
+    x: -0.48982998728752136
+    y: -1.182569980621338
+    z: 0.30000007152557373
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.9261999130249023
+  - id: engine_7
+    x: 0.48982998728752136
+    y: -1.182569980621338
+    z: 0.30000007152557373
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.9261999130249023
+  - id: engine_8
+    x: 1.182569980621338
+    y: -0.48982998728752136
+    z: 0.30000007152557373
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.9261999130249023
   _modules:
-  - rid: 7227328989721788416
-  _visualAddress: 
-  _visualCentreAbovePivot: 0
+  - rid: 7227328989834772480
+  _visualAddress: Parts/mount_3m7_9
+  _visualCentreAbovePivot: 1.2999999523162842
   references:
     version: 2
     RefIds:
-    - rid: 7227328989721788416
+    - rid: 7227328989834772480
       type: {class: LaunchClampModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data: 

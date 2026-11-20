@@ -16,18 +16,10 @@ MonoBehaviour:
   _displayName: Payload fairing
   _category: structure
   _dryMass: 1900
-  _radius: 1.85
+  _radius: 1.850000023841858
   _length: 9
   _centreOfMassZ: 0
   _attachNodes:
-  - id: stack_top
-    x: 0
-    y: 0
-    z: 4.5
-    directionX: 0
-    directionY: 0
-    directionZ: 1
-    size: 3.7
   - id: stack_bottom
     x: 0
     y: 0
@@ -35,10 +27,18 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.7
+    size: 3.700000047683716
+  - id: stack_top
+    x: 0
+    y: 0
+    z: -4.199999988079071
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 3.700000047683716
   _modules: []
-  _visualAddress: 
-  _visualCentreAbovePivot: 0
+  _visualAddress: Parts/fairing_3m7
+  _visualCentreAbovePivot: 4.5
   references:
     version: 2
     RefIds: []

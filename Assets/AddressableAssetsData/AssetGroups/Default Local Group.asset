@@ -15,6 +15,61 @@ MonoBehaviour:
   m_GroupName: Default Local Group
   m_GUID: d247bf79f7ff748da9a1bae2197569fc
   m_SerializeEntries:
+  - m_GUID: 06d0b17b122054552877a07229c66ad9
+    m_Address: Facilities/pad_mount
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0ee51a49892ea4962b194e819794f3c9
+    m_Address: Facilities/pad_apron
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2ca3500badaa54defb41c2fbeb49c957
+    m_Address: Parts/engine_vacuum
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4f772a2ce180d47a48addf885ad25375
+    m_Address: Parts/fairing_3m7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6605b77d80ea04919b4c5687b8066815
+    m_Address: Facilities/pad_tower
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 661feab1e00284bd4a7aecf8e10e4145
+    m_Address: Parts/adapter_payload_3m7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6fd896f4c09a349769db1a2a5c9c2e23
+    m_Address: Parts/tank_3m7_l6_upper
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 89576c9e3ba0949f0810b91769916d78
+    m_Address: Parts/interstage_3m7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8de2fc3544e684a8a865c42f0427f609
+    m_Address: Parts/tank_3m7_l16
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a2abb5a7d8f1d49b6b1e6441a2f30129
+    m_Address: Parts/tank_3m7_l8
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b44338f016a274c3f813e329f947a963
+    m_Address: Parts/mount_3m7_9
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c6587d70dcbb3453bbba70ff61c20d18
     m_Address: Scenes/Sandbox
     m_ReadOnly: 0

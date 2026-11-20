@@ -16,18 +16,10 @@ MonoBehaviour:
   _displayName: Interstage
   _category: decoupler
   _dryMass: 1500
-  _radius: 1.85
+  _radius: 1.9630999565124512
   _length: 5
   _centreOfMassZ: 0
   _attachNodes:
-  - id: stack_top
-    x: 0
-    y: 0
-    z: 2.5
-    directionX: 0
-    directionY: 0
-    directionZ: 1
-    size: 3.7
   - id: stack_bottom
     x: 0
     y: 0
@@ -35,15 +27,23 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.7
+    size: 3.9261999130249023
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 2.5
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 3.9261999130249023
   _modules:
-  - rid: 7227328989721788419
-  _visualAddress: 
-  _visualCentreAbovePivot: 0
+  - rid: 7227328989834772482
+  _visualAddress: Parts/interstage_3m7
+  _visualCentreAbovePivot: 2.5
   references:
     version: 2
     RefIds:
-    - rid: 7227328989721788419
+    - rid: 7227328989834772482
       type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         ejectionImpulse: 60000

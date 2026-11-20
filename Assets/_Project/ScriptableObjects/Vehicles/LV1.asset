@@ -28,10 +28,10 @@ MonoBehaviour:
     part: {fileID: 11400000, guid: 75b4915c49c46484a8758debe4ef9473, type: 2}
     parentInstanceId: 1
     attachNode: stack_bottom
-    parentAttachNode: stack_top
+    parentAttachNode: stack_bottom
     x: 0
     y: 0
-    z: 5.1
+    z: 3.899999976158142
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 3
@@ -41,17 +41,17 @@ MonoBehaviour:
     parentAttachNode: stack_bottom
     x: 0
     y: 0
-    z: -3.6
+    z: -3.900000035762787
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 4
     part: {fileID: 11400000, guid: 20bbca6479cd74918bdca28c1bdd1695, type: 2}
     parentInstanceId: 3
     attachNode: stack_top
-    parentAttachNode: stack_bottom
+    parentAttachNode: engine_0
     x: 0
     y: 0
-    z: -8.399999999999999
+    z: -9.286999952048063
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 5
@@ -61,7 +61,7 @@ MonoBehaviour:
     parentAttachNode: stack_bottom
     x: 0
     y: 0
-    z: -9.1
+    z: -9.100000023841858
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 6
@@ -71,7 +71,7 @@ MonoBehaviour:
     parentAttachNode: stack_bottom
     x: 0
     y: 0
-    z: -19.6
+    z: -19.600000023841858
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 7
@@ -81,7 +81,7 @@ MonoBehaviour:
     parentAttachNode: stack_bottom
     x: 0
     y: 0
-    z: -35.6
+    z: -35.60000002384186
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 8
@@ -91,97 +91,97 @@ MonoBehaviour:
     parentAttachNode: stack_bottom
     x: 0
     y: 0
-    z: -44.6
+    z: -44.89999997615814
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 9
     part: {fileID: 11400000, guid: e29515a9479b9402889d554c9b4e894c, type: 2}
     parentInstanceId: 8
     attachNode: stack_top
-    parentAttachNode: stack_bottom
+    parentAttachNode: engine_0
     x: 0
     y: 0
-    z: -46.38859997596592
+    z: -45.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 10
     part: {fileID: 11400000, guid: e29515a9479b9402889d554c9b4e894c, type: 2}
     parentInstanceId: 8
     attachNode: stack_top
-    parentAttachNode: stack_bottom
-    x: 1.28
-    y: 0
-    z: -46.38859997596592
+    parentAttachNode: engine_1
+    x: 1.182569980621338
+    y: 0.48982998728752136
+    z: -45.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 11
     part: {fileID: 11400000, guid: e29515a9479b9402889d554c9b4e894c, type: 2}
     parentInstanceId: 8
     attachNode: stack_top
-    parentAttachNode: stack_bottom
-    x: 0.905096679918781
-    y: 0.9050966799187807
-    z: -46.38859997596592
+    parentAttachNode: engine_2
+    x: 0.48982998728752136
+    y: 1.182569980621338
+    z: -45.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 12
     part: {fileID: 11400000, guid: e29515a9479b9402889d554c9b4e894c, type: 2}
     parentInstanceId: 8
     attachNode: stack_top
-    parentAttachNode: stack_bottom
-    x: 0.0000000000000000783773951454306
-    y: 1.28
-    z: -46.38859997596592
+    parentAttachNode: engine_3
+    x: -0.48982998728752136
+    y: 1.182569980621338
+    z: -45.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 13
     part: {fileID: 11400000, guid: e29515a9479b9402889d554c9b4e894c, type: 2}
     parentInstanceId: 8
     attachNode: stack_top
-    parentAttachNode: stack_bottom
-    x: -0.9050966799187807
-    y: 0.905096679918781
-    z: -46.38859997596592
+    parentAttachNode: engine_4
+    x: -1.182569980621338
+    y: 0.48982998728752136
+    z: -45.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 14
     part: {fileID: 11400000, guid: e29515a9479b9402889d554c9b4e894c, type: 2}
     parentInstanceId: 8
     attachNode: stack_top
-    parentAttachNode: stack_bottom
-    x: -1.28
-    y: 0.0000000000000001567547902908612
-    z: -46.38859997596592
+    parentAttachNode: engine_5
+    x: -1.182569980621338
+    y: -0.48982998728752136
+    z: -45.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 15
     part: {fileID: 11400000, guid: e29515a9479b9402889d554c9b4e894c, type: 2}
     parentInstanceId: 8
     attachNode: stack_top
-    parentAttachNode: stack_bottom
-    x: -0.9050966799187811
-    y: -0.9050966799187807
-    z: -46.38859997596592
+    parentAttachNode: engine_6
+    x: -0.48982998728752136
+    y: -1.182569980621338
+    z: -45.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 16
     part: {fileID: 11400000, guid: e29515a9479b9402889d554c9b4e894c, type: 2}
     parentInstanceId: 8
     attachNode: stack_top
-    parentAttachNode: stack_bottom
-    x: -0.0000000000000002351321854362918
-    y: -1.28
-    z: -46.38859997596592
+    parentAttachNode: engine_7
+    x: 0.48982998728752136
+    y: -1.182569980621338
+    z: -45.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 17
     part: {fileID: 11400000, guid: e29515a9479b9402889d554c9b4e894c, type: 2}
     parentInstanceId: 8
     attachNode: stack_top
-    parentAttachNode: stack_bottom
-    x: 0.9050966799187806
-    y: -0.9050966799187811
-    z: -46.38859997596592
+    parentAttachNode: engine_8
+    x: 1.182569980621338
+    y: -0.48982998728752136
+    z: -45.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   _stages:

@@ -64,7 +64,7 @@ namespace Spatium.EditorTools.Content
                     ("_launchBody", earth),
                     ("_launchLatitudeDegrees", 28.5),
                     ("_launchLongitudeDegrees", -80.56),
-                    ("_launchAltitude", 12.0),
+                    ("_launchAltitude", 5.85), // the pad's vehicle plane (7.05 m) less the engines' overhang below the stack: puts the apron at sea level
                     ("_startTime", start));
             }
 
@@ -244,6 +244,10 @@ namespace Spatium.EditorTools.Content
             exposure.limitMin.Override(14.3f);
             exposure.limitMax.Override(15.2f);
             exposure.compensation.Override(0f);
+
+            var shadows = Add<HDShadowSettings>(profile);
+            shadows.maxShadowDistance.Override(1400f);
+            shadows.cascadeShadowSplitCount.Override(4);
 
             var tonemapping = Add<Tonemapping>(profile);
             tonemapping.mode.Override(TonemappingMode.ACES);

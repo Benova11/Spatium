@@ -16,40 +16,64 @@ MonoBehaviour:
   _displayName: Upper-stage tank
   _category: tank
   _dryMass: 4000
-  _radius: 1.85
-  _length: 6
+  _radius: 1.9630999565124512
+  _length: 6.599999904632568
   _centreOfMassZ: 0
   _attachNodes:
-  - id: stack_top
-    x: 0
-    y: 0
-    z: 3
-    directionX: 0
-    directionY: 0
-    directionZ: 1
-    size: 3.7
   - id: stack_bottom
     x: 0
     y: 0
-    z: -3
+    z: -2.699999988079071
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.7
+    size: 3.9261999130249023
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 3.300000011920929
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 3.9261999130249023
+  - id: radial_0
+    x: 1.850000023841858
+    y: 0
+    z: 0.30000001192092896
+    directionX: 1
+    directionY: 0
+    directionZ: 0
+    size: 3.9261999130249023
+  - id: radial_1
+    x: -1.850000023841858
+    y: 0
+    z: 0.30000001192092896
+    directionX: -1
+    directionY: 0
+    directionZ: 0
+    size: 3.9261999130249023
+  - id: engine_0
+    x: 0
+    y: 0
+    z: -3.300000011920929
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.9261999130249023
   _modules:
-  - rid: 7227328989721788420
-  - rid: 7227328989721788421
-  _visualAddress: 
-  _visualCentreAbovePivot: 0
+  - rid: 7227328989834772484
+  - rid: 7227328989834772485
+  _visualAddress: Parts/tank_3m7_l6_upper
+  _visualCentreAbovePivot: 2.699999988079071
   references:
     version: 2
     RefIds:
-    - rid: 7227328989721788420
+    - rid: 7227328989834772484
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lox
         capacity: 70238.09523809524
-    - rid: 7227328989721788421
+    - rid: 7227328989834772485
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: rp1

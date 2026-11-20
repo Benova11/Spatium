@@ -52,6 +52,7 @@ namespace Spatium.EditorTools.Setup
             var vehicleRoot = new GameObject("Vehicles").AddComponent<VehicleRoot>();
 
             var launchSite = new GameObject("Launch Site").AddComponent<Spatium.Gameplay.Sites.LaunchSiteView>();
+            PlaceFacilities(launchSite.transform);
 
             int mapLayer = LayerMask.NameToLayer(MapLayerName);
             skyObject.layer = 0;
@@ -76,6 +77,42 @@ namespace Spatium.EditorTools.Setup
         }
 
         public const string MapLayerName = "Map";
+
+        /// <summary>Height of the pad's vehicle plane (the mount's <c>node_vehicle</c>) above the facility origin, metres.</summary>
+        const float PadVehiclePlaneHeight = 7.05f;
+
+        /// <summary>
+        /// The facility pieces share one pad frame (origin on the ground under the vehicle axis). The launch site
+        /// view sits where the vehicle's lowest point rests, so the pad is lowered until the launch vehicle's
+        /// bottom stack plane lands on the mount's vehicle plane.
+        /// </summary>
+        static void PlaceFacilities(Transform site)
+        {
+            var vehicle = AssetDatabase.LoadAssetAtPath<VehicleBlueprintAsset>(VehicleContentBuilder.LaunchVehiclePath);
+            double lowest = double.MaxValue, mountBottom = double.MaxValue;
+            foreach (VehicleBlueprintAsset.Placement placement in vehicle.Parts)
+            {
+                double bottom = placement.z - placement.part.Length * 0.5;
+                lowest = System.Math.Min(lowest, bottom);
+                if (placement.part.Category != "engine")
+                {
+                    mountBottom = System.Math.Min(mountBottom, bottom);
+                }
+            }
+
+            float padHeight = (float)(mountBottom - lowest) - PadVehiclePlaneHeight;
+            foreach (string id in new[] { "pad_apron", "pad_mount", "pad_tower" })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ArtImportBuilder.PrefabPath("Facilities", id));
+                if (prefab == null)
+                {
+                    continue;
+                }
+
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, site);
+                instance.transform.localPosition = new Vector3(0f, padHeight, 0f);
+            }
+        }
 
         /// <summary>The HUD and the map overlay: two UI documents on one panel, the HUD drawn over the overlay.</summary>
         static (FlightHudView, MapOverlayView) CreateHud()
@@ -142,11 +179,16 @@ namespace Spatium.EditorTools.Setup
             var light = go.AddComponent<Light>();
             light.type = LightType.Directional;
             var data = go.AddComponent<HDAdditionalLightData>();
+            // Initialise the way the editor does: a bare component has no shadow resolution and odd defaults.
+            HDAdditionalLightData.InitDefaultHDAdditionalLightData(data);
+            light.type = LightType.Directional;
             light.lightUnit = LightUnit.Lux;
             light.intensity = 128000f; // solar illuminance above the atmosphere at 1 AU, lux
             light.colorTemperature = 5778f;
             light.useColorTemperature = true;
-            light.shadows = LightShadows.Soft;
+            data.EnableShadows(true);
+            data.SetShadowResolutionOverride(true);
+            data.SetShadowResolution(4096);
             data.interactsWithSky = true;
             data.angularDiameter = 0.533f;
             return light;
@@ -158,9 +200,11 @@ namespace Spatium.EditorTools.Setup
             var light = go.AddComponent<Light>();
             light.type = LightType.Directional;
             var data = go.AddComponent<HDAdditionalLightData>();
+            HDAdditionalLightData.InitDefaultHDAdditionalLightData(data);
+            light.type = LightType.Directional;
             light.lightUnit = LightUnit.Lux;
             light.intensity = 0.25f; // full-moon illuminance, lux
-            light.shadows = LightShadows.None;
+            data.EnableShadows(false);
             data.interactsWithSky = true;
             data.celestialBodyShadingSource = HDAdditionalLightData.CelestialBodyShadingSource.ReflectSunLight;
             data.sunLightOverride = sun;

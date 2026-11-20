@@ -19,5 +19,5 @@ MonoBehaviour:
   _launchBody: {fileID: 11400000, guid: d8fb9366a10084c18b32a7feedc7e35b, type: 2}
   _launchLatitudeDegrees: 28.5
   _launchLongitudeDegrees: -80.56
-  _launchAltitude: 12
+  _launchAltitude: 5.85
   _startTime: 984883200

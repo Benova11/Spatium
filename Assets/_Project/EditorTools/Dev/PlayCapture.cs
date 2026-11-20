@@ -58,6 +58,7 @@ namespace Spatium.EditorTools.Dev
         static Context s_context;
         static double s_startTime;
         static int s_waitFrames;
+        static double s_waitStarted;
 
         static PlayCapture()
         {
@@ -100,7 +101,13 @@ namespace Spatium.EditorTools.Dev
         {
             if (s_context == null)
             {
-                if (++s_waitFrames > 3000)
+                if (s_waitFrames++ == 0)
+                {
+                    s_waitStarted = EditorApplication.timeSinceStartup;
+                }
+
+                // Wall clock, not frames: loading the part prefabs takes seconds while a batch-mode editor spins thousands of updates.
+                if (EditorApplication.timeSinceStartup - s_waitStarted > 120.0)
                 {
                     throw new TimeoutException("PlayCapture: the sandbox session never started.");
                 }
@@ -293,10 +300,11 @@ namespace Spatium.EditorTools.Dev
                 switch (name)
                 {
                     case "pad":
-                        At(0.2, c => c.Camera.SetOrbit(120f, 4f, 130f));
+                        At(0.2, c => c.Camera.SetOrbit(125f, 6f, 150f));
                         Shot(2.0, "01_pad");
-                        At(2.05, c => c.Camera.SetOrbit(60f, 25f, 400f));
-                        Shot(2.08, "01b_pad_wide");
+                        At(2.05, c => c.Camera.SetOrbit(150f, 12f, 55f));
+                        Shot(2.3, "01b_pad_close");
+                        At(2.35, c => c.Camera.SetOrbit(125f, 6f, 150f));
                         At(2.1, c => c.Autopilot.EngageAscent());
                         Shot(5.0, "02_ignition");
                         Shot(9.0, "03_liftoff");
