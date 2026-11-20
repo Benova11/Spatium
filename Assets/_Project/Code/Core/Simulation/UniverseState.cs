@@ -12,37 +12,41 @@ namespace Spatium.Core.Simulation
         /// <summary>
         /// Simulation time, s since J2000 (TT) = <see cref="TimeBase"/> + <see cref="FixedStepsSinceBase"/> ×
         /// <see cref="FixedStepSinceBase"/>. Fixed-step time is exact at any magnitude (no per-step rounding of
-        /// <c>t += 0.02</c> against t ≈ 1e9 s, which loses ~1 ppm). Setting it rebases (count 0).
+        /// <c>t += 0.02</c> against t ≈ 1e9 s, which loses ~1 ppm). Read-only: time moves by <see cref="AdvanceFixedStep"/>
+        /// and <see cref="AdvanceBy"/>, and is set (session start, load) only by <see cref="Restore"/>.
         /// </summary>
-        public double Time
-        {
-            get => TimeBase + FixedStepsSinceBase * FixedStepSinceBase;
-            set
-            {
-                TimeBase = value;
-                FixedStepsSinceBase = 0;
-            }
-        }
+        public double Time => TimeBase + FixedStepsSinceBase * FixedStepSinceBase;
 
         /// <summary>Time at the last rebase (session start, load, rails jump, step-size change), s since J2000 (saved).</summary>
-        public double TimeBase { get; set; }
+        public double TimeBase { get; private set; }
 
         /// <summary>Whole fixed steps taken since <see cref="TimeBase"/> (saved).</summary>
-        public long FixedStepsSinceBase { get; set; }
+        public long FixedStepsSinceBase { get; private set; }
 
         /// <summary>The fixed step those steps were taken with, s (saved).</summary>
-        public double FixedStepSinceBase { get; set; }
+        public double FixedStepSinceBase { get; private set; }
 
         /// <summary>Fixed steps (and rails jumps) taken so far.</summary>
         public long StepCount { get; set; }
+
+        /// <summary>
+        /// Sets the clock in one go — the only writer of its three fields, so a save mapper cannot write them out of order:
+        /// <paramref name="timeBase"/> s since J2000, plus <paramref name="fixedSteps"/> steps of <paramref name="fixedStep"/>
+        /// s taken since. <c>Restore(t, 0, 0)</c> sets the time to t.
+        /// </summary>
+        public void Restore(double timeBase, long fixedSteps, double fixedStep)
+        {
+            TimeBase = timeBase;
+            FixedStepsSinceBase = fixedSteps;
+            FixedStepSinceBase = fixedStep;
+        }
 
         /// <summary>Moves time on by one fixed step of <paramref name="step"/> s (rebasing first if the step size changed).</summary>
         public void AdvanceFixedStep(double step)
         {
             if (!step.Equals(FixedStepSinceBase))
             {
-                Time = Time;
-                FixedStepSinceBase = step;
+                Restore(Time, 0, step);
             }
 
             FixedStepsSinceBase++;
@@ -52,7 +56,7 @@ namespace Spatium.Core.Simulation
         /// <summary>Moves time on by an arbitrary jump (rails warp): rebases at the new time.</summary>
         public void AdvanceBy(double dt)
         {
-            Time = Time + dt;
+            Restore(Time + dt, 0, FixedStepSinceBase);
             StepCount++;
         }
 

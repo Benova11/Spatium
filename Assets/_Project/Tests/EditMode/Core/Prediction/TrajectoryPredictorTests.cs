@@ -38,7 +38,7 @@ namespace Spatium.Tests.EditMode.Core.Prediction
         [Test]
         public void Low_orbit_is_one_closed_revolution()
         {
-            TrajectoryPrediction prediction = _predictor.Predict(TestBodies.Earth, Leo(), 0.0, 8, 30 * TestBodies.Day);
+            TrajectoryPrediction prediction = Predict(TestBodies.Earth, Leo(), 0.0, 8, 30 * TestBodies.Day);
 
             Assert.That(prediction.Patches.Count, Is.EqualTo(1));
             TrajectoryPatch patch = prediction.Patches[0];
@@ -54,7 +54,7 @@ namespace Spatium.Tests.EditMode.Core.Prediction
             double burn = s.Velocity.Magnitude - System.Math.Sqrt(Mu / TestTrajectories.ParkingRadius);
             Assert.That(burn, Is.EqualTo(3_130.0).Within(1).Percent, "TLI from 200 km");
 
-            TrajectoryPrediction prediction = _predictor.Predict(TestBodies.Earth, s, t0, 8, 40 * TestBodies.Day);
+            TrajectoryPrediction prediction = Predict(TestBodies.Earth, s, t0, 8, 40 * TestBodies.Day);
             IReadOnlyList<TrajectoryPatch> patches = prediction.Patches;
 
             Assert.That(patches.Count, Is.GreaterThanOrEqualTo(3));
@@ -73,7 +73,7 @@ namespace Spatium.Tests.EditMode.Core.Prediction
         public void Aiming_at_the_Moon_ends_in_impact_on_its_surface()
         {
             StateVector s = TestTrajectories.TranslunarInjection(_ephemeris, ArrivalTime, 0.0, out double t0);
-            TrajectoryPrediction prediction = _predictor.Predict(TestBodies.Earth, s, t0, 8, 40 * TestBodies.Day);
+            TrajectoryPrediction prediction = Predict(TestBodies.Earth, s, t0, 8, 40 * TestBodies.Day);
             TrajectoryPatch last = prediction.Patches[prediction.Patches.Count - 1];
 
             Assert.That(last.Body, Is.EqualTo(TestBodies.Moon));
@@ -85,7 +85,7 @@ namespace Spatium.Tests.EditMode.Core.Prediction
         public void Escape_continues_about_the_Sun()
         {
             const double t0 = 1.0e7;
-            TrajectoryPrediction prediction = _predictor.Predict(TestBodies.Earth, TestTrajectories.Escape(_ephemeris, t0), t0, 2, 400 * TestBodies.Day);
+            TrajectoryPrediction prediction = Predict(TestBodies.Earth, TestTrajectories.Escape(_ephemeris, t0), t0, 2, 400 * TestBodies.Day);
 
             Assert.That(prediction.Patches.Count, Is.EqualTo(2));
             Assert.That(prediction.Patches[0].End, Is.EqualTo(TrajectoryPatchEnd.ReferenceChange));
@@ -100,7 +100,7 @@ namespace Spatium.Tests.EditMode.Core.Prediction
             Vector3d east = Vector3d.Cross(Vector3d.UnitZ, up).Normalized;
             var hop = new StateVector(up * (TestBodies.EarthRadius + 100_000.0), up * 2_000.0 + east * 1_500.0);
 
-            TrajectoryPrediction prediction = _predictor.Predict(TestBodies.Earth, hop, 0.0, 4, TestBodies.Day);
+            TrajectoryPrediction prediction = Predict(TestBodies.Earth, hop, 0.0, 4, TestBodies.Day);
 
             Assert.That(prediction.Patches.Count, Is.EqualTo(1));
             Assert.That(prediction.Patches[0].End, Is.EqualTo(TrajectoryPatchEnd.Impact));
@@ -115,7 +115,7 @@ namespace Spatium.Tests.EditMode.Core.Prediction
             double dv1 = System.Math.Sqrt(Mu / r1) * (System.Math.Sqrt(2 * r2 / (r1 + r2)) - 1); // ≈ 2.45 km/s
             var nodes = new[] { new ManoeuvreNode(1_000.0, dv1, 0.0, 0.0) };
 
-            TrajectoryPrediction prediction = _predictor.Predict(TestBodies.Earth, Leo(), 0.0, 4, 2 * TestBodies.Day, nodes);
+            TrajectoryPrediction prediction = Predict(TestBodies.Earth, Leo(), 0.0, 4, 2 * TestBodies.Day, nodes);
             IReadOnlyList<TrajectoryPatch> patches = prediction.Patches;
 
             Assert.That(patches[0].End, Is.EqualTo(TrajectoryPatchEnd.Manoeuvre));
@@ -140,7 +140,7 @@ namespace Spatium.Tests.EditMode.Core.Prediction
         public void Sampled_points_lie_on_the_patch_from_start_to_end()
         {
             StateVector s = TestTrajectories.TranslunarInjection(_ephemeris, ArrivalTime, -1.5e7, out double t0);
-            TrajectoryPrediction prediction = _predictor.Predict(TestBodies.Earth, s, t0, 8, 40 * TestBodies.Day);
+            TrajectoryPrediction prediction = Predict(TestBodies.Earth, s, t0, 8, 40 * TestBodies.Day);
             var points = new Vector3d[64];
 
             foreach (TrajectoryPatch patch in prediction.Patches)
@@ -174,6 +174,20 @@ namespace Spatium.Tests.EditMode.Core.Prediction
                 Assert.That(Vector3d.Distance(previous.EndState.Position, reexpressed.Position), Is.LessThan(1e-3), $"position jump into patch {i}");
                 Assert.That(Vector3d.Distance(previous.EndState.Velocity, reexpressed.Velocity), Is.LessThan(1e-6), $"velocity jump into patch {i}");
             }
+        }
+
+        TrajectoryPrediction Predict(BodyId body, StateVector state, double time, int maxPatches, double horizon)
+        {
+            var prediction = new TrajectoryPrediction();
+            _predictor.Predict(body, state, time, maxPatches, horizon, prediction);
+            return prediction;
+        }
+
+        TrajectoryPrediction Predict(BodyId body, StateVector state, double time, int maxPatches, double horizon, IReadOnlyList<ManoeuvreNode> nodes)
+        {
+            var prediction = new TrajectoryPrediction();
+            _predictor.Predict(body, state, time, maxPatches, horizon, nodes, prediction);
+            return prediction;
         }
     }
 }

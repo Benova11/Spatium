@@ -16,8 +16,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(Repo)Assets/_Project/Code/Core/**/*.cs" Exclude="$(Repo)Assets/_Project/Code/Core/AssemblyInfo.cs" />
-    <Compile Include="$(Repo)Assets/_Project/Tests/EditMode/Core/**/*.cs" />
-    <Compile Include="$(Repo)Assets/_Project/Tests/EditMode/Sim/**/*.cs" />
+    <!-- *.Unity.cs fixtures need the engine (AssetDatabase, the shipping assets): Unity runs them, this loop cannot. -->
+    <Compile Include="$(Repo)Assets/_Project/Tests/EditMode/Core/**/*.cs" Exclude="$(Repo)Assets/_Project/Tests/EditMode/Core/**/*.Unity.cs" />
+    <Compile Include="$(Repo)Assets/_Project/Tests/EditMode/Sim/**/*.cs" Exclude="$(Repo)Assets/_Project/Tests/EditMode/Sim/**/*.Unity.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />

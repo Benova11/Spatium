@@ -1,4 +1,6 @@
 using System;
+using Spatium.Core.Aerodynamics;
+using Spatium.Core.Atmosphere;
 using Spatium.Core.Bodies;
 using Spatium.Core.Contact;
 using Spatium.Core.Terrain;
@@ -123,7 +125,12 @@ namespace Spatium.App
         {
             // The simulation's tunables come from their asset (rules §9), mapped into Core's records once.
             builder.RegisterInstance(_simulation.ToSimulationSettings());
-            builder.Register(_ => new UniverseState { Seed = 1, Time = _universe.StartTime }, Lifetime.Scoped);
+            builder.Register(_ =>
+            {
+                var state = new UniverseState { Seed = 1 };
+                state.Restore(_universe.StartTime, 0, 0);
+                return state;
+            }, Lifetime.Scoped);
             builder.Register<UniverseReader>(Lifetime.Scoped).As<IUniverseReader>();
             builder.Register<SimulationClock>(Lifetime.Scoped).As<ISimulationClock, ISimulationClockControl, ISimulationClockDriver>();
             builder.Register<MessagePipeSimulationEvents>(Lifetime.Scoped).As<ISimulationEventSink, ISimulationEventQueue>();
@@ -149,7 +156,10 @@ namespace Spatium.App
             builder.Register<AttitudeController>(Lifetime.Scoped).As<IAttitudeController>();
             builder.Register<AttitudeTargetTable>(Lifetime.Scoped).As<IAttitudeTargetTable>();
             builder.Register<TorqueActuators>(Lifetime.Scoped).As<ITorqueActuators>();
-            builder.Register<VacuumAmbient>(Lifetime.Scoped).As<IAmbientConditions>();
+            builder.Register<LayeredAtmosphereModel>(Lifetime.Scoped).As<IAtmosphereModel>();
+            builder.Register<AtmosphericAmbient>(Lifetime.Scoped).As<IAmbientConditions>();
+            builder.Register<FlightConditionsCalculator>(Lifetime.Scoped).As<IFlightConditions>();
+            builder.Register<StackShadowing>(Lifetime.Scoped).As<IStackShadowing>();
 
             builder.Register<ILaunchSite>(_ => BodyDefinitionMapper.ToLaunchSite(_universe), Lifetime.Scoped);
             builder.Register<ITerrainModel>(
@@ -171,9 +181,11 @@ namespace Spatium.App
             builder.Register<RailsPolicy>(Lifetime.Scoped).As<IRailsPolicy>();
             builder.Register<WarpLimits>(Lifetime.Scoped).As<IWarpLimits>();
 
+            builder.Register<GuidancePhase>(Lifetime.Scoped);
             builder.Register<ControlPhase>(Lifetime.Scoped);
             builder.Register<RailsHandoffPhase>(Lifetime.Scoped);
             builder.Register<PropulsionPhase>(Lifetime.Scoped);
+            builder.Register<AerodynamicsPhase>(Lifetime.Scoped);
             builder.Register<GravityPhase>(Lifetime.Scoped);
             builder.Register<ContactPhase>(Lifetime.Scoped);
             builder.Register<IntegrationPhase>(Lifetime.Scoped);
@@ -183,9 +195,11 @@ namespace Spatium.App
             // The phase order, written out (rules §11.2). This list is the simulation step.
             builder.Register(
                 resolver => new SimulationPhaseOrder(
+                    resolver.Resolve<GuidancePhase>(),
                     resolver.Resolve<ControlPhase>(),
                     resolver.Resolve<RailsHandoffPhase>(),
                     resolver.Resolve<PropulsionPhase>(),
+                    resolver.Resolve<AerodynamicsPhase>(),
                     resolver.Resolve<GravityPhase>(),
                     resolver.Resolve<ContactPhase>(),
                     resolver.Resolve<IntegrationPhase>(),

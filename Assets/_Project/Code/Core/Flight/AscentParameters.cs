@@ -3,89 +3,72 @@ using System;
 namespace Spatium.Core.Flight
 {
     /// <summary>
-    /// The data of a scripted ascent to a circular orbit (immutable; SI). Two phases, both retunable without code:
+    /// The data of a scripted ascent to a circular orbit (immutable; SI). Flown by <see cref="GravityTurnGuidance"/>:
     /// <list type="number">
-    /// <item>Open loop (the early phase, retuned by the atmosphere milestone to fly zero angle of attack through max-Q):
-    /// vertical until <see cref="PitchOverSpeed"/> (surface-relative), then the nose's elevation above the horizon falls as
-    /// e = 90° − (90° − <see cref="FinalPitch"/>)·f^<see cref="TurnShape"/>, f = altitude / <see cref="TurnEndAltitude"/>
-    /// clamped to [0, 1], on <see cref="LaunchAzimuth"/> — until <see cref="HandoverAltitude"/>.</item>
-    /// <item>Closed loop from there (<see cref="GravityTurnGuidance"/>): continuous burn to <see cref="TargetAltitude"/>
-    /// circular.</item>
+    /// <item>Vertical rise until the air-relative speed reaches <see cref="PitchOverSpeed"/>; then a pitch kick of
+    /// <see cref="PitchKick"/> from the vertical toward <see cref="LaunchAzimuth"/>, held until the air-relative velocity
+    /// has tilted as far.</item>
+    /// <item>Gravity turn: the nose on the air-relative prograde (zero angle of attack) through max-Q, with the throttle
+    /// bucket keeping the dynamic pressure under <see cref="MaxDynamicPressure"/> — until, past max-Q, the dynamic
+    /// pressure has fallen below <see cref="HandoverDynamicPressure"/> (or, airless, the vehicle is above
+    /// <see cref="HandoverAltitude"/>).</item>
+    /// <item>Closed loop to <see cref="TargetAltitude"/> circular; done when the periapsis is within
+    /// <see cref="OrbitTolerance"/> of the target and the engines have stopped.</item>
     /// </list>
+    /// Throughout, the throttle keeps the sensed acceleration under <see cref="MaxAcceleration"/>, and a pure jettison stage
+    /// (a fairing) fires above <see cref="JettisonAltitude"/> once the dynamic pressure is under <see cref="JettisonDynamicPressure"/>.
     /// </summary>
     public sealed class AscentParameters
     {
-        /// <summary>Handover altitude the compatibility constructor uses, m.</summary>
-        public const double DefaultHandoverAltitude = 20000.0;
-
-        /// <summary>Jettison altitude the compatibility constructor uses, m.</summary>
-        public const double DefaultJettisonAltitude = 110000.0;
-
         public AscentParameters(
             double targetAltitude,
             double pitchOverSpeed,
-            double turnEndAltitude,
-            double turnShape,
-            double finalPitch,
+            double pitchKick,
+            double handoverDynamicPressure,
             double handoverAltitude,
             double launchAzimuth,
             double maxAcceleration,
-            double jettisonAltitude)
+            double maxDynamicPressure,
+            double jettisonAltitude,
+            double jettisonDynamicPressure,
+            double orbitTolerance)
         {
             if (!(targetAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(targetAltitude));
-            if (!(turnEndAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(turnEndAltitude));
-            if (!(turnShape > 0)) throw new ArgumentOutOfRangeException(nameof(turnShape));
+            if (!(pitchOverSpeed >= 0)) throw new ArgumentOutOfRangeException(nameof(pitchOverSpeed));
+            if (!(pitchKick >= 0) || pitchKick >= 0.5 * System.Math.PI) throw new ArgumentOutOfRangeException(nameof(pitchKick));
+            if (!(handoverDynamicPressure >= 0)) throw new ArgumentOutOfRangeException(nameof(handoverDynamicPressure));
             if (!(handoverAltitude >= 0) || handoverAltitude >= targetAltitude) throw new ArgumentOutOfRangeException(nameof(handoverAltitude));
             if (!(maxAcceleration > 0)) throw new ArgumentOutOfRangeException(nameof(maxAcceleration));
+            if (!(maxDynamicPressure > 0)) throw new ArgumentOutOfRangeException(nameof(maxDynamicPressure));
             if (!(jettisonAltitude >= 0)) throw new ArgumentOutOfRangeException(nameof(jettisonAltitude));
+            if (!(jettisonDynamicPressure >= 0)) throw new ArgumentOutOfRangeException(nameof(jettisonDynamicPressure));
+            if (!(orbitTolerance > 0)) throw new ArgumentOutOfRangeException(nameof(orbitTolerance));
             TargetAltitude = targetAltitude;
             PitchOverSpeed = pitchOverSpeed;
-            TurnEndAltitude = turnEndAltitude;
-            TurnShape = turnShape;
-            FinalPitch = finalPitch;
+            PitchKick = pitchKick;
+            HandoverDynamicPressure = handoverDynamicPressure;
             HandoverAltitude = handoverAltitude;
             LaunchAzimuth = launchAzimuth;
             MaxAcceleration = maxAcceleration;
+            MaxDynamicPressure = maxDynamicPressure;
             JettisonAltitude = jettisonAltitude;
-        }
-
-        /// <summary>
-        /// Compatibility form for the Sprint-1 settings asset (apoapsis/periapsis targets): the circular target is
-        /// <paramref name="targetApoapsisAltitude"/>, the periapsis target is only validated, the handover and jettison
-        /// altitudes take <see cref="DefaultHandoverAltitude"/> and <see cref="DefaultJettisonAltitude"/>. To be retired when
-        /// the asset carries the new fields.
-        /// </summary>
-        public AscentParameters(
-            double targetApoapsisAltitude,
-            double targetPeriapsisAltitude,
-            double pitchOverSpeed,
-            double turnEndAltitude,
-            double turnShape,
-            double finalPitch,
-            double launchAzimuth,
-            double maxAcceleration)
-            : this(targetApoapsisAltitude, pitchOverSpeed, turnEndAltitude, turnShape, finalPitch,
-                System.Math.Min(DefaultHandoverAltitude, 0.5 * targetApoapsisAltitude), launchAzimuth, maxAcceleration, DefaultJettisonAltitude)
-        {
-            if (!(targetPeriapsisAltitude > 0) || targetPeriapsisAltitude > targetApoapsisAltitude) throw new ArgumentOutOfRangeException(nameof(targetPeriapsisAltitude));
+            JettisonDynamicPressure = jettisonDynamicPressure;
+            OrbitTolerance = orbitTolerance;
         }
 
         /// <summary>Altitude of the circular orbit flown to, m.</summary>
         public double TargetAltitude { get; }
 
-        /// <summary>Surface-relative speed at which the pitch program starts, m/s.</summary>
+        /// <summary>Air-relative speed at which the pitch kick starts, m/s.</summary>
         public double PitchOverSpeed { get; }
 
-        /// <summary>Altitude at which the open-loop nose would reach <see cref="FinalPitch"/>, m.</summary>
-        public double TurnEndAltitude { get; }
+        /// <summary>The pitch kick: the nose's tilt from the vertical, held until the air-relative velocity has tilted as far, rad.</summary>
+        public double PitchKick { get; }
 
-        /// <summary>Exponent of the open-loop turn (below 1 turns early, above 1 late).</summary>
-        public double TurnShape { get; }
+        /// <summary>Past max-Q, the gravity turn hands over to the closed loop once the dynamic pressure is below this, Pa.</summary>
+        public double HandoverDynamicPressure { get; }
 
-        /// <summary>The nose's open-loop elevation above the horizon at <see cref="TurnEndAltitude"/>, rad.</summary>
-        public double FinalPitch { get; }
-
-        /// <summary>Altitude at which the closed loop takes over from the open-loop program, m.</summary>
+        /// <summary>The closed loop takes over at this altitude at the latest (the only rule without air), m.</summary>
         public double HandoverAltitude { get; }
 
         /// <summary>The heading flown, rad clockwise from north (π/2 = due east; a due-east launch gives inclination = latitude).</summary>
@@ -94,7 +77,16 @@ namespace Spatium.Core.Flight
         /// <summary>Throttle is reduced to keep the sensed acceleration at or below this, m/s² (never below the engines' minimum throttle).</summary>
         public double MaxAcceleration { get; }
 
-        /// <summary>A pure jettison stage (one that separates without lighting or dropping a running engine — a fairing) fires above this altitude, m.</summary>
+        /// <summary>The max-Q throttle bucket holds the dynamic pressure under this, Pa (never below the engines' minimum throttle).</summary>
+        public double MaxDynamicPressure { get; }
+
+        /// <summary>A pure jettison stage (one that separates without lighting or dropping a running engine — a fairing) fires above this altitude, m …</summary>
         public double JettisonAltitude { get; }
+
+        /// <summary>… once the dynamic pressure is below this, Pa.</summary>
+        public double JettisonDynamicPressure { get; }
+
+        /// <summary>The orbit is reached when the periapsis is within this of the target (and the engines have stopped), m. The one completion tolerance.</summary>
+        public double OrbitTolerance { get; }
     }
 }

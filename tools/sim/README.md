@@ -1,9 +1,13 @@
-# tools/sim — headless mission runs
+# tools/sim — headless simulation loops
 
 The `mission-runner` agent (ADR-0015) runs scripted missions through the pure `Spatium.Core` simulation with fixed
 seeds and reports conservation, parity and performance.
 
-**Not written yet.** `run-mission.sh` is built with the first simulation phases: it leaves a request file in
-`Library/sim/`, runs the `Spatium.Tests.EditMode.Sim.MissionRunTests` fixture (category `LongRun`) through the
-`unity` CLI with the editor closed, and writes CSV/JSON per run to `Library/sim/`. The gauntlet deliberately
-excludes that fixture.
+- `core-test.sh` — Spatium.Core + its engine-free tests on the plain .NET SDK, ~10 s, no Unity. LongRun missions
+  (the pure LV-1 mirror and the test launcher) with `--filter "TestCategory=LongRun"`. `*.Unity.cs` fixtures are
+  excluded (they load assets).
+- `engine-check.sh` — compile check of the engine-side code without Unity.
+- `run-mission.sh` — the LongRun missions inside Unity, including the shipping LV-1 built from its assets
+  (`Sim/Lv1AssetMissionTests.Unity.cs`): leaves `Library/sim/run-request.json` (the gate `Sim/LongRunGate` opens only
+  while it exists; the gauntlet deletes it, so its run skips them), runs `unity test` with the editor closed and after
+  other headless runs (`tools/art/unity-wait.sh`), prints each mission's report; results in `Library/sim/missions.xml`.

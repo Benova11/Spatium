@@ -38,6 +38,9 @@ namespace Spatium.Core.Vehicles
         /// <summary>Where the surface hold pins the vehicle while it is held (saved); <see cref="SurfaceAnchor.None"/> when free.</summary>
         public SurfaceAnchor SurfaceAnchor { get; set; }
 
+        /// <summary>Max-Q so far: the highest dynamic pressure flown through (saved; written by the aerodynamics phase).</summary>
+        public DynamicPressurePeak MaxDynamicPressure { get; set; }
+
         public Vector3d PreviousReferencePosition { get; set; }
         public QuaternionD PreviousAttitude { get; set; } = QuaternionD.Identity;
         public Vector3d ProperAcceleration { get; set; }

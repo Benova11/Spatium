@@ -1,0 +1,163 @@
+using System;
+using Spatium.Core.Math;
+using Spatium.Core.Simulation;
+using Spatium.Core.Vehicles;
+
+namespace Spatium.Core.Aerodynamics
+{
+    /// <summary>
+    /// Aerodynamic forces for one step (after Propulsion, before Gravity): the per-part reference-area model of design §8,
+    /// with no CFD and no lifting surfaces. For each free vehicle in air (<see cref="IFlightConditions"/>; nothing at all in
+    /// vacuum, so above the atmosphere's height the force is exactly zero), in the vehicle frame with v the air-relative
+    /// velocity (the air co-rotates with the body), ρ the density, M the Mach number:
+    /// <list type="bullet">
+    /// <item><b>Axial force</b> along the vehicle axis, against the axial flow, with the axial dynamic pressure
+    /// q_a = ½ρ·v_z² (= q·cos²α): per part q_a·(C_d,face(M)·A_windward + C_d,base(M)·A_leeward + C_f·2πr·L_exposed), the
+    /// areas from <see cref="IStackShadowing"/>. The windward face is the upper one flying nose-first (v_z &gt; 0), the
+    /// lower one tail-first; its C_d is the part's top- or bottom-face table by which way the part faces. Base drag is
+    /// off while an engine's exhaust goes leeward (thrust with the flow): the plume fills the base region. Applied at the
+    /// part's centre.</item>
+    /// <item><b>Normal (cross-flow) force</b> per part: −½ρ·C_n·(2r·L_exposed)·|v⊥|·v⊥, v⊥ the part's cross-flow velocity
+    /// (v + ω × (point − centre of mass), axial component removed) — the q·C_n·A·sin α·|sin α| of cross-flow theory, with
+    /// rotation damping included. Applied at the centre of the exposed side, so the torque about the centre of mass, and
+    /// with it a stack's static stability (centre of pressure behind the centre of mass) or instability (ahead), follows
+    /// from the geometry. Slender-body (linear in α) nose lift is not modelled.</item>
+    /// </list>
+    /// The sum goes into <see cref="ForceAccumulator.Force"/> (BCI) and <see cref="ForceAccumulator.Torque"/> (vehicle
+    /// frame); every part's share into <see cref="ForceAccumulator.Parts"/> (vehicle frame). Also keeps the vehicle's
+    /// max-Q (<see cref="VehicleState.MaxDynamicPressure"/>). Allocation-free once warm.
+    /// </summary>
+    public sealed class AerodynamicsPhase : ISimulationPhase
+    {
+        readonly IPartCatalog _parts;
+        readonly IMassProperties _mass;
+        readonly IStackShadowing _shadowing;
+        readonly IFlightConditions _conditions;
+        PartExposure[] _exposure = new PartExposure[32];
+
+        public AerodynamicsPhase(IPartCatalog parts, IMassProperties mass, IStackShadowing shadowing, IFlightConditions conditions)
+        {
+            _parts = parts;
+            _mass = mass;
+            _shadowing = shadowing;
+            _conditions = conditions;
+        }
+
+        public double MaxStep => double.PositiveInfinity;
+
+        public void Step(UniverseState universe, in StepContext context)
+        {
+            for (int v = 0; v < universe.Vehicles.Count; v++)
+            {
+                VehicleState vehicle = universe.Vehicles[v];
+                if (vehicle.Situation != Situation.Destroyed && vehicle.Situation != Situation.Coasting)
+                {
+                    StepVehicle(vehicle, in context);
+                }
+            }
+        }
+
+        void StepVehicle(VehicleState vehicle, in StepContext context)
+        {
+            FlightConditions flight = _conditions.For(vehicle.ReferenceBody, vehicle.Position, vehicle.Velocity, vehicle.Attitude);
+            if (!flight.Air.HasAir || !(flight.AirSpeed > 0))
+            {
+                return;
+            }
+
+            if (flight.DynamicPressure > vehicle.MaxDynamicPressure.DynamicPressure)
+            {
+                vehicle.MaxDynamicPressure = new DynamicPressurePeak(flight.DynamicPressure, context.Time, flight.Altitude);
+            }
+
+            int n = vehicle.Parts.Count;
+            if (_exposure.Length < n)
+            {
+                Array.Resize(ref _exposure, System.Math.Max(n, _exposure.Length * 2));
+            }
+
+            _shadowing.Compute(vehicle, _exposure);
+
+            QuaternionD attitude = vehicle.Attitude;
+            Vector3d air = attitude.Inverse.Rotate(flight.AirVelocity);
+            Vector3d omega = vehicle.AngularVelocity;
+            Vector3d centreOfMass = _mass.Get(vehicle).CentreOfMass;
+            double density = flight.Air.Density;
+            double mach = flight.Mach;
+            bool noseFirst = air.Z >= 0;
+            double axialPressure = 0.5 * density * air.Z * air.Z;
+            double axialSign = noseFirst ? -1.0 : 1.0;
+            bool plumeFillsBase = ExhaustGoesLeeward(vehicle, air, in context);
+
+            Vector3d force = Vector3d.Zero;
+            Vector3d torque = Vector3d.Zero;
+            for (int i = 0; i < n; i++)
+            {
+                PartState part = vehicle.Parts[i];
+                PartDefinition definition = _parts.Get(part.DefinitionId);
+                AeroCoefficients aero = definition.Aero;
+                PartExposure exposure = _exposure[i];
+                bool partFacesUp = part.Rotation.Rotate(Vector3d.UnitZ).Z >= 0;
+
+                double windward = noseFirst ? exposure.UpperArea : exposure.LowerArea;
+                double leeward = noseFirst ? exposure.LowerArea : exposure.UpperArea;
+                MachTable face = noseFirst == partFacesUp ? aero.TopFaceDrag : aero.BottomFaceDrag;
+                double axialArea = face.At(mach) * windward
+                                   + (plumeFillsBase ? 0 : aero.BaseDrag.At(mach) * leeward)
+                                   + aero.SkinFriction * 2 * System.Math.PI * definition.Radius * exposure.SideLength;
+                if (axialArea > 0 && axialPressure > 0)
+                {
+                    var axial = new Vector3d(0, 0, axialSign * axialPressure * axialArea);
+                    Add(vehicle, i, part, axial, part.Position, centreOfMass, ref force, ref torque, in context);
+                }
+
+                double side = 2 * definition.Radius * exposure.SideLength;
+                if (side > 0 && aero.NormalForce > 0)
+                {
+                    var point = new Vector3d(part.Position.X, part.Position.Y, exposure.SideCentre);
+                    Vector3d local = air + Vector3d.Cross(omega, point - centreOfMass);
+                    var crossFlow = new Vector3d(local.X, local.Y, 0);
+                    Vector3d normal = crossFlow * (-0.5 * density * aero.NormalForce * side * crossFlow.Magnitude);
+                    if (normal.SqrMagnitude > 0)
+                    {
+                        Add(vehicle, i, part, normal, point, centreOfMass, ref force, ref torque, in context);
+                    }
+                }
+            }
+
+            ForceAccumulator forces = vehicle.Forces;
+            forces.Force += attitude.Rotate(force);
+            forces.Torque += torque;
+        }
+
+        static void Add(VehicleState vehicle, int index, PartState part, Vector3d force, Vector3d point, Vector3d centreOfMass,
+            ref Vector3d total, ref Vector3d torque, in StepContext context)
+        {
+            total += force;
+            torque += Vector3d.Cross(point - centreOfMass, force);
+            vehicle.Forces.Parts.Add(context.StepIndex, new PartForceRecord(index, part.InstanceId, PartForceSource.Aerodynamic, force, point));
+        }
+
+        /// <summary>True when this step's thrust (already recorded by Propulsion) pushes with the flow, so its exhaust streams leeward over the base.</summary>
+        static bool ExhaustGoesLeeward(VehicleState vehicle, Vector3d air, in StepContext context)
+        {
+            PartForceRecords records = vehicle.Forces.Parts;
+            if (records.StepIndex != context.StepIndex)
+            {
+                return false;
+            }
+
+            Vector3d thrust = Vector3d.Zero;
+            for (int k = 0; k < records.Count; k++)
+            {
+                PartForceRecord record = records[k];
+                if (record.Source == PartForceSource.Thrust)
+                {
+                    thrust += record.Force;
+                }
+            }
+
+            return Vector3d.Dot(thrust, air) > 0;
+        }
+    }
+}

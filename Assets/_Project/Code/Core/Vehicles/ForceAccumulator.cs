@@ -19,7 +19,13 @@ namespace Spatium.Core.Vehicles
         /// <summary>Mass expelled this step, kg (written by propulsion before integration; for the step's mean mass).</summary>
         public double MassExpelled { get; set; }
 
-        /// <summary>Clears the per-step sums (gravity is overwritten each step).</summary>
+        /// <summary>
+        /// The same forces part by part (thrust per engine, aerodynamic force per part; vehicle frame) for the structural
+        /// model. Kept past <see cref="Clear"/>: the records clear themselves when the next step adds its first one.
+        /// </summary>
+        public PartForceRecords Parts { get; } = new PartForceRecords();
+
+        /// <summary>Clears the per-step sums (gravity is overwritten each step; <see cref="Parts"/> renews itself).</summary>
         public void Clear()
         {
             Force = Vector3d.Zero;

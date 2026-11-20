@@ -54,6 +54,37 @@ namespace Spatium.Tests.EditMode.Core
         /// <summary>Earth's north pole in the J2000 ecliptic axes: the equatorial pole rotated by the obliquity about +X.</summary>
         public static Vector3d EarthPole => new Vector3d(0.0, System.Math.Sin(EarthObliquity), System.Math.Cos(EarthObliquity));
 
+        /// <summary>
+        /// The Earth's air: the US Standard Atmosphere 1976 (NOAA/NASA/USAF, NOAA-S/T 76-1562). Seven layers to 86 km
+        /// geometric (84.852 km geopotential, r₀ = 6 356 766 m, g₀ = 9.80665, R = 287.05287 J/(kg·K), γ = 1.4, p₀ = 101 325 Pa),
+        /// then the 1976 table's state at 90–140 km every 10 km as an exponential tail (ρ and p log-linear, T linear between
+        /// nodes; exact at the nodes, at the 5 km points between them within ρ 8.3 % / p 6.4 % — worst at 115 km, ≤ 0.2 % /
+        /// 1.4 % below 100 km); vacuum above 140 km. Mirrors the
+        /// Earth asset seeded by <c>EditorTools/Content/UniverseContentBuilder.cs</c> (the home of the numbers).
+        /// </summary>
+        public static AtmosphereDefinition EarthAtmosphere() => new AtmosphereDefinition(
+            140_000.0, 101325.0, 287.05287, 1.4, 9.80665, 6_356_766.0,
+            new[]
+            {
+                new AtmosphereLayer(0, 288.15, -0.0065),
+                new AtmosphereLayer(11000, 216.65, 0),
+                new AtmosphereLayer(20000, 216.65, 0.001),
+                new AtmosphereLayer(32000, 228.65, 0.0028),
+                new AtmosphereLayer(47000, 270.65, 0),
+                new AtmosphereLayer(51000, 270.65, -0.0028),
+                new AtmosphereLayer(71000, 214.65, -0.002),
+            },
+            86_000.0,
+            new[]
+            {
+                new AtmosphereTailNode(90_000, 186.867, 1.8435e-1, 3.4400e-6),
+                new AtmosphereTailNode(100_000, 195.081, 3.2012e-2, 5.6044e-7),
+                new AtmosphereTailNode(110_000, 240.000, 7.1493e-3, 9.6734e-8),
+                new AtmosphereTailNode(120_000, 360.000, 2.5366e-3, 2.2199e-8),
+                new AtmosphereTailNode(130_000, 469.268, 1.2503e-3, 8.1494e-9),
+                new AtmosphereTailNode(140_000, 559.627, 7.2029e-4, 3.8313e-9),
+            });
+
         public static BodyCatalog CreateCatalog()
         {
             const double deg = MathD.DegreesToRadians;
@@ -70,7 +101,7 @@ namespace Spatium.Tests.EditMode.Core
                 102.93768193 * deg, (100.46457166 - 102.93768193) * deg, 0.0);
             var earth = new CelestialBodyDefinition(
                 Earth, "Earth", Sun, EarthMu, EarthRadius, EarthSiderealDay, 280.46061837 * deg, EarthPole,
-                earthOrbit, new AtmosphereDefinition(140_000.0));
+                earthOrbit, EarthAtmosphere());
 
             double moonNode = 240.9829105 * deg;
             var moonOrbit = new OrbitalElements(

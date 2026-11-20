@@ -3,8 +3,9 @@ using System.Collections.Generic;
 namespace Spatium.Core.Prediction
 {
     /// <summary>
-    /// A predicted trajectory: consecutive patches in time order, each starting where the last ended. A predictor may
-    /// reuse one instance for every call (no allocation per prediction): read it before predicting again.
+    /// A predicted trajectory: consecutive patches in time order, each starting where the last ended. Owned by the caller
+    /// of <see cref="ITrajectoryPredictor.Predict(Bodies.BodyId, Orbits.StateVector, double, int, double, TrajectoryPrediction)"/>,
+    /// which refills it (capacity kept, no allocation once warm).
     /// </summary>
     public sealed class TrajectoryPrediction
     {

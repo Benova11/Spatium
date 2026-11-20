@@ -97,7 +97,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
         [Test]
         public void Dropped_from_100_m_it_is_destroyed_at_the_free_fall_impact_speed()
         {
-            TestSimulation sim = TestSimulation.Earth();
+            TestSimulation sim = TestSimulation.EarthWithoutAir();
             VehicleState pod = Drop(sim, 100);
             sim.StepUntil(() => pod.Situation == Situation.Destroyed, 1000);
 

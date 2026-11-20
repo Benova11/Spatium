@@ -7,35 +7,41 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Flight
 {
     /// <summary>
-    /// Ascent to a circular orbit as a pure function of the vehicle's state (no memory of its own), with
-    /// <see cref="AttitudeMode.HoldDirection"/> steering:
+    /// Ascent to a circular orbit through the atmosphere as a pure function of the vehicle's state (no memory of its own;
+    /// max-Q so far is the vehicle's own <see cref="IVehicleReader.MaxDynamicPressure"/>), with
+    /// <see cref="AttitudeMode.HoldDirection"/> steering. Run every fixed step by <see cref="GuidancePhase"/>.
     /// <list type="number">
     /// <item>Pad: throttle up and stage until an engine is lit; release (the next stage) once the thrust can lift the
     /// vehicle (thrust-to-weight ≥ <see cref="ReleaseThrustToWeight"/> or fully spooled).</item>
-    /// <item>Open loop: vertical, then the <see cref="AscentParameters"/> pitch program on the launch azimuth, up to the
-    /// handover altitude.</item>
+    /// <item>Vertical rise, then the pitch kick, then the gravity turn on the air-relative prograde (zero angle of
+    /// attack; the air co-rotates with the body) — see <see cref="AscentParameters"/> — until the handover.</item>
     /// <item>Closed loop (PEG-lite, continuous burn, no coast): with a_T the commanded thrust acceleration and t_go the
     /// burn time to gain √(μ/r) − v_h over the remaining stages (rocket equation per stage, acceleration limit honoured;
     /// see <see cref="TimeToGo"/>), the vertical command a_v = 6(h_t − h)/t_go² − 4ḣ/t_go + μ/r² − v_h²/r (a vertical
     /// acceleration linear in time that brings h to h_t with ḣ = 0 when v_h reaches circular speed), nose elevation
     /// sin θ = clamp(a_v/a_T, −1, 1) along the horizontal velocity. While no engine is lit (the separation gap) the nose
     /// holds where it points.</item>
-    /// <item>Cut-off: throttle 0 once v_h ≥ √(μ/r) or the periapsis is within <see cref="CutoffMargin"/> of the target, and
-    /// kept closed while the orbit's periapsis is within <see cref="OrbitTolerance"/> of the target (the done state).</item>
+    /// <item>Cut-off: throttle 0 once v_h plus what the engines still add while they spool down
+    /// (<see cref="VehicleTelemetrySnapshot.ShutdownDeltaV"/>, which decays to 0 by itself) reaches √(μ/r), or the
+    /// periapsis is within <see cref="CutoffMargin"/> of the target. Once the throttle is closed it stays closed while the
+    /// engines are still producing thrust (no chatter, no re-light during the tail-off) and while the periapsis is within
+    /// <see cref="AscentParameters.OrbitTolerance"/> of the target (done: <see cref="IsComplete"/>).</item>
     /// </list>
-    /// Staging: request the next stage (<see cref="IVehicleReader.LastStageRequestCount"/> + 1) when no engine is lit or
-    /// able to relight, or when the next activation is a pure jettison (<see cref="StageActivation.IsPureJettison"/>) and
-    /// the vehicle is above <see cref="AscentParameters.JettisonAltitude"/>. Throttle: min(1, a_max·m/F_vac) over the lit
-    /// engines, never below their minimum throttle (then the acceleration exceeds the limit: the limit gives way, not the
-    /// engine — Propulsion would raise the command anyway).
+    /// Throttle: the smaller of min(1, a_max·m/F_vac) (the acceleration limit) and the max-Q bucket — full below
+    /// <see cref="BucketStart"/>·q_max, falling linearly to the engines' minimum at q_max — never below the lit engines'
+    /// minimum throttle (then the limit gives way, not the engine). Staging: request the next stage
+    /// (<see cref="IVehicleReader.LastStageRequestCount"/> + 1) when no engine is lit or able to relight, or when the next
+    /// activation is a pure jettison (<see cref="StageActivation.IsPureJettison"/>), the vehicle is above
+    /// <see cref="AscentParameters.JettisonAltitude"/> and the dynamic pressure under
+    /// <see cref="AscentParameters.JettisonDynamicPressure"/>.
     /// </summary>
     public sealed class GravityTurnGuidance : IAscentGuidance
     {
         /// <summary>The pad release waits for this thrust-to-weight (or a fully spooled engine).</summary>
         public const double ReleaseThrustToWeight = 1.2;
 
-        /// <summary>Once the periapsis is within this of the target the ascent is done, m.</summary>
-        public const double OrbitTolerance = 10000.0;
+        /// <summary>The bucket starts throttling down at this fraction of the dynamic-pressure limit.</summary>
+        public const double BucketStart = 0.8;
 
         /// <summary>While burning, a periapsis this close to the target cuts the engines off, m.</summary>
         const double CutoffMargin = 500.0;
@@ -70,6 +76,12 @@ namespace Spatium.Core.Flight
             _stages = stages;
         }
 
+        public bool IsComplete(IVehicleReader vehicle, AscentParameters parameters) =>
+            vehicle.Situation != Situation.Prelaunch
+            && vehicle.Throttle <= 0
+            && _telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry) && telemetry.Thrust <= 0
+            && _orbits.TryGet(vehicle.Id, out OrbitReadout orbit) && Reached(in orbit, parameters, parameters.OrbitTolerance);
+
         public ControlInput Guide(IVehicleReader vehicle, AscentParameters parameters)
         {
             if (!_orbits.TryGet(vehicle.Id, out OrbitReadout orbit) || !_telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry))
@@ -81,7 +93,8 @@ namespace Spatium.Core.Flight
             int last = vehicle.LastStageRequestCount;
             bool stagesLeft = vehicle.CurrentStage < vehicle.StageCount;
             bool lit = _modules.AnyEngineIgnited(parts);
-            double throttle = BurnThrottle(in telemetry, parameters, _modules.MinimumThrottle(parts));
+            double dynamicPressure = orbit.Local.Air.DynamicPressure;
+            double throttle = BurnThrottle(in telemetry, parameters, _modules.MinimumThrottle(parts), dynamicPressure);
 
             double time = _universe.Time;
             Vector3d r = vehicle.Position;
@@ -104,45 +117,71 @@ namespace Spatium.Core.Flight
             double horizontalSpeed = horizontal.Magnitude;
             double circularSpeed = System.Math.Sqrt(mu / radius);
 
-            // Burning: cut off at circular speed or with the periapsis at the target. Cut off: stay done while the periapsis
-            // is within the tolerance (the commanded throttle on the vehicle tells the two apart; no memory here).
-            double margin = vehicle.Throttle > 0 ? CutoffMargin : OrbitTolerance;
-            bool inOrbit = orbit.Orbit.IsClosed && orbit.Orbit.PeriapsisAltitude >= parameters.TargetAltitude - margin;
-            // Cut off early by what the engines still deliver while they spool down, so the tail-off lands on circular speed.
-            double tailOff = vehicle.Throttle > 0 ? telemetry.ShutdownDeltaV : 0.0;
-            if (inOrbit || horizontalSpeed + tailOff >= circularSpeed)
+            // Closed: hold it closed through the tail-off, and while the orbit is reached (done). Burning: cut off at
+            // circular speed less the tail-off still to come, or with the periapsis at the target.
+            bool closed = vehicle.Throttle <= 0;
+            if (closed && (telemetry.Thrust > 0 || Reached(in orbit, parameters, parameters.OrbitTolerance)))
+            {
+                return Input(0.0, v, last);
+            }
+
+            if (Reached(in orbit, parameters, CutoffMargin) || horizontalSpeed + telemetry.ShutdownDeltaV >= circularSpeed)
             {
                 return Input(0.0, v, last);
             }
 
             bool wantsStage = stagesLeft &&
                               ((!lit && !_modules.AnyEngineRestartable(parts)) ||
-                               (lit && altitude >= parameters.JettisonAltitude && _stages.Next(vehicle.Id).IsPureJettison));
+                               (lit && altitude >= parameters.JettisonAltitude && dynamicPressure <= parameters.JettisonDynamicPressure
+                                && _stages.Next(vehicle.Id).IsPureJettison));
             int request = wantsStage ? last + 1 : last;
 
-            Vector3d direction;
-            if (altitude < parameters.HandoverAltitude)
+            bool pastMaxQ = vehicle.MaxDynamicPressure.DynamicPressure >= parameters.HandoverDynamicPressure && dynamicPressure < parameters.HandoverDynamicPressure;
+            if (altitude < parameters.HandoverAltitude && !pastMaxQ)
             {
-                direction = OpenLoop(local, in orbit, parameters);
-            }
-            else
-            {
-                double thrustAcceleration = telemetry.Mass > 0 ? throttle * telemetry.MaxThrust / telemetry.Mass : 0;
-                if (!(thrustAcceleration > 0))
-                {
-                    // The separation gap: nothing lit yet; hold the nose where it points until the next engine lights.
-                    return Input(throttle, vehicle.Attitude.Rotate(Vector3d.UnitZ), request);
-                }
-
-                Vector3d along = horizontalSpeed > 1e-3 ? horizontal / horizontalSpeed : Azimuth(local, parameters.LaunchAzimuth);
-                double timeToGo = System.Math.Max(TimeToGo(vehicle.Id, circularSpeed - horizontalSpeed, parameters.MaxAcceleration), MinTimeToGo);
-                double vertical = 6.0 * (parameters.TargetAltitude - altitude) / (timeToGo * timeToGo) - 4.0 * verticalSpeed / timeToGo
-                                  + mu / (radius * radius) - horizontalSpeed * horizontalSpeed / radius;
-                double sinPitch = MathD.Clamp(vertical / thrustAcceleration, -1, 1);
-                direction = up * sinPitch + along * System.Math.Sqrt(1.0 - sinPitch * sinPitch);
+                return Input(throttle, GravityTurn(local, in orbit, parameters), request);
             }
 
-            return Input(throttle, direction, request);
+            double thrustAcceleration = telemetry.Mass > 0 ? throttle * telemetry.MaxThrust / telemetry.Mass : 0;
+            if (!(thrustAcceleration > 0))
+            {
+                // The separation gap: nothing lit yet; hold the nose where it points until the next engine lights.
+                return Input(throttle, vehicle.Attitude.Rotate(Vector3d.UnitZ), request);
+            }
+
+            Vector3d along = horizontalSpeed > 1e-3 ? horizontal / horizontalSpeed : Azimuth(local, parameters.LaunchAzimuth);
+            double timeToGo = System.Math.Max(TimeToGo(vehicle.Id, circularSpeed - horizontalSpeed, parameters.MaxAcceleration), MinTimeToGo);
+            double vertical = 6.0 * (parameters.TargetAltitude - altitude) / (timeToGo * timeToGo) - 4.0 * verticalSpeed / timeToGo
+                              + mu / (radius * radius) - horizontalSpeed * horizontalSpeed / radius;
+            double sinPitch = MathD.Clamp(vertical / thrustAcceleration, -1, 1);
+            return Input(throttle, up * sinPitch + along * System.Math.Sqrt(1.0 - sinPitch * sinPitch), request);
+        }
+
+        static bool Reached(in OrbitReadout orbit, AscentParameters parameters, double tolerance) =>
+            orbit.Orbit.IsClosed && orbit.Orbit.PeriapsisAltitude >= parameters.TargetAltitude - tolerance;
+
+        /// <summary>
+        /// Vertical below the pitch-over speed; then the kick (the nose <see cref="AscentParameters.PitchKick"/> from the
+        /// vertical on the launch azimuth) until the air-relative velocity has tilted as far; then the air-relative prograde.
+        /// </summary>
+        static Vector3d GravityTurn(QuaternionD local, in OrbitReadout orbit, AscentParameters parameters)
+        {
+            Vector3d up = local.Rotate(Vector3d.UnitZ);
+            Vector3d air = orbit.Local.Air.AirVelocity;
+            double speed = orbit.Local.Air.AirSpeed;
+            if (speed < parameters.PitchOverSpeed || !(speed > 0))
+            {
+                return up;
+            }
+
+            Vector3d prograde = air / speed;
+            double tilt = System.Math.Acos(MathD.Clamp(Vector3d.Dot(prograde, up), -1, 1));
+            if (tilt >= parameters.PitchKick)
+            {
+                return prograde;
+            }
+
+            return up * System.Math.Cos(parameters.PitchKick) + Azimuth(local, parameters.LaunchAzimuth) * System.Math.Sin(parameters.PitchKick);
         }
 
         /// <summary>
@@ -189,8 +228,11 @@ namespace Spatium.Core.Flight
                 : tau * (1.0 - start / maxAcceleration) + (deltaV - untilLimit) / maxAcceleration;
         }
 
-        /// <summary>min(1, a_max·m/F_vac) for the lit engines, raised to their minimum throttle; 1 when none is lit.</summary>
-        static double BurnThrottle(in VehicleTelemetrySnapshot telemetry, AscentParameters parameters, double minimumThrottle)
+        /// <summary>
+        /// The smaller of the acceleration limit min(1, a_max·m/F_vac) and the max-Q bucket, raised to the lit engines'
+        /// minimum throttle; 1 when none is lit.
+        /// </summary>
+        static double BurnThrottle(in VehicleTelemetrySnapshot telemetry, AscentParameters parameters, double minimumThrottle, double dynamicPressure)
         {
             if (!(telemetry.MaxThrust > 0))
             {
@@ -198,20 +240,10 @@ namespace Spatium.Core.Flight
             }
 
             double limited = MathD.Clamp01(parameters.MaxAcceleration * telemetry.Mass / telemetry.MaxThrust);
-            return System.Math.Max(limited, minimumThrottle);
-        }
-
-        static Vector3d OpenLoop(QuaternionD local, in OrbitReadout orbit, AscentParameters parameters)
-        {
-            Vector3d up = local.Rotate(Vector3d.UnitZ);
-            double elevation = 0.5 * System.Math.PI;
-            if (orbit.Local.SurfaceSpeed >= parameters.PitchOverSpeed)
-            {
-                double f = MathD.Clamp01(orbit.Local.Altitude / parameters.TurnEndAltitude);
-                elevation -= (0.5 * System.Math.PI - parameters.FinalPitch) * System.Math.Pow(f, parameters.TurnShape);
-            }
-
-            return up * System.Math.Sin(elevation) + Azimuth(local, parameters.LaunchAzimuth) * System.Math.Cos(elevation);
+            double start = BucketStart * parameters.MaxDynamicPressure;
+            double depth = MathD.Clamp01((dynamicPressure - start) / (parameters.MaxDynamicPressure - start));
+            double bucket = 1.0 - depth * (1.0 - minimumThrottle);
+            return System.Math.Max(System.Math.Min(limited, bucket), minimumThrottle);
         }
 
         static Vector3d Azimuth(QuaternionD local, double azimuth) =>

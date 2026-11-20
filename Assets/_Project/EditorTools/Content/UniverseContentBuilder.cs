@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Spatium.Gameplay.Bodies;
 using Spatium.Services.Rendering;
 using UnityEditor;
@@ -26,7 +27,7 @@ namespace Spatium.EditorTools.Content
         const double AstronomicalUnit = 1.495978707e11;
         const double Day = 86400.0;
 
-        /// <summary>The game's start, 2031-03-18 14:40 UTC, s after J2000: the universe's start time and the Moon's element epoch.</summary>
+        /// <summary>The game epoch, 2031-03-18 14:40, s after J2000: the Moon's element epoch (mirrored in the Core tests) and, shifted to TT, the session start.</summary>
         static readonly double GameEpoch =
             (new DateTime(2031, 3, 18, 14, 40, 0, DateTimeKind.Utc) - new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc)).TotalSeconds;
 
@@ -61,6 +62,7 @@ namespace Spatium.EditorTools.Content
                 a: moonA, e: 0.0549, i: 5.145, lan: moonNode, argPe: 31.8345016, m0: 24.2705533,
                 epoch: GameEpoch, surfaceCeiling: 15000, datum: "DATUM");
 
+            BuildEarthAtmosphere(earth);
             ContentUtil.Write(earth, ("_mapTexture", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Planets/Earth/earth_day.jpg")));
             ContentUtil.Write(moon, ("_mapTexture", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Planets/Moon/moon_color.jpg")));
             BuildMapMaterials();
@@ -69,7 +71,8 @@ namespace Spatium.EditorTools.Content
             if (created || ContentUtil.Force)
             {
                 // 2031-03-18 14:40 UTC: mid-morning at the launch site, Moon well placed for a later transfer.
-                double start = GameEpoch;
+                // Simulation time is TT: the session starts at 14:40:00 UTC, which is this much later on the TT scale.
+                double start = GameEpoch + TimeScales.TerrestrialMinusUtcSeconds;
                 ContentUtil.WriteList(universe, "_bodies", new UnityEngine.Object[] { sun, earth, moon });
                 ContentUtil.Write(universe,
                     ("_launchBody", earth),
@@ -82,6 +85,43 @@ namespace Spatium.EditorTools.Content
             BuildSkyVolumeProfile();
             AssetDatabase.SaveAssets();
             Debug.Log("[UniverseContentBuilder] Universe content ready.");
+        }
+
+        /// <summary>
+        /// The Earth's air: the US Standard Atmosphere 1976 (NOAA-S/T 76-1562) — seven layers to 86 km geometric with its
+        /// constants, then the 1976 table's state every 10 km from 90 to 140 km as the exponential tail (fit and error:
+        /// <c>Tests/EditMode/Core/TestBodies.EarthAtmosphere</c>, the mirror). Written when the body is created or forced, and
+        /// whenever the asset has no profile yet (assets made before the atmosphere existed).
+        /// </summary>
+        static void BuildEarthAtmosphere(CelestialBodyAsset earth)
+        {
+            if (!(earth.Atmosphere == null || earth.Atmosphere.Layers.Count == 0 || ContentUtil.Force))
+            {
+                return;
+            }
+
+            earth.EditorAuthorAtmosphere(new CelestialBodyAsset.AtmosphereProfile(
+                101325.0, 287.05287, 1.4, 9.80665, 6356766.0, 86000.0,
+                new List<CelestialBodyAsset.Layer>
+                {
+                    new CelestialBodyAsset.Layer(0, 288.15, -0.0065),
+                    new CelestialBodyAsset.Layer(11000, 216.65, 0),
+                    new CelestialBodyAsset.Layer(20000, 216.65, 0.001),
+                    new CelestialBodyAsset.Layer(32000, 228.65, 0.0028),
+                    new CelestialBodyAsset.Layer(47000, 270.65, 0),
+                    new CelestialBodyAsset.Layer(51000, 270.65, -0.0028),
+                    new CelestialBodyAsset.Layer(71000, 214.65, -0.002),
+                },
+                new List<CelestialBodyAsset.TailNode>
+                {
+                    new CelestialBodyAsset.TailNode(90000, 186.867, 1.8435e-1, 3.4400e-6),
+                    new CelestialBodyAsset.TailNode(100000, 195.081, 3.2012e-2, 5.6044e-7),
+                    new CelestialBodyAsset.TailNode(110000, 240.000, 7.1493e-3, 9.6734e-8),
+                    new CelestialBodyAsset.TailNode(120000, 360.000, 2.5366e-3, 2.2199e-8),
+                    new CelestialBodyAsset.TailNode(130000, 469.268, 1.2503e-3, 8.1494e-9),
+                    new CelestialBodyAsset.TailNode(140000, 559.627, 7.2029e-4, 3.8313e-9),
+                }));
+            EditorUtility.SetDirty(earth);
         }
 
         static (double, double, double) SunPole()
@@ -257,7 +297,7 @@ namespace Spatium.EditorTools.Content
             exposure.compensation.Override(0f);
 
             var shadows = Add<HDShadowSettings>(profile);
-            shadows.maxShadowDistance.Override(1400f);
+            // Distances and resolutions come from the graphics quality tier at session start (rules §13).
             shadows.cascadeShadowSplitCount.Override(4);
 
             var tonemapping = Add<Tonemapping>(profile);

@@ -111,11 +111,13 @@ public interface IUniverseReader { double Time; IReadOnlyList<IVehicleReader> Ve
   *physics warp*: more fixed steps per frame, capped (×4). The handoff is `IRailsHandoff`, with a parity
   test both ways.
 - **Phase order (written out in the composition root; each added by its milestone):**
-  `Control → FlightComputer → Resources/Propulsion → Aerodynamics → Thermal → Gravity → Structure → Contact →
-  Integration → ReferenceFrame (SOI) → Power → LifeSupport → Comms → Events`. Force-producing phases write
-  into the vehicle's per-step `ForceAccumulator` (force and torque, vehicle or inertial frame, stated per
-  field); `Integration` consumes it (RK4 for translation with gravity re-evaluated at sub-stages and the
-  other forces held over the step; rotation by rigid-body Euler equations with the current inertia tensor).
+  `Guidance → Control → RailsHandoff → Propulsion → Aerodynamics → Thermal → Gravity → Structure → Contact →
+  Integration → Coast → ReferenceFrame (SOI) → Power → LifeSupport → Comms` (as built through Sprint 2 T1:
+  everything except Thermal, Structure and the last three). Guidance programs (ascent now; the flight computer
+  later) run **inside the step**, from a program carried on `ControlInput` — never per rendered frame.
+  Force-producing phases write into the vehicle's per-step `ForceAccumulator` (totals plus a per-part force
+  record for the structural model); `Integration` consumes it (RK4 for translation with gravity re-evaluated at
+  sub-stages and the other forces held over the step; rotation by rigid-body Euler equations).
 - **Events** leave Core through `ISimulationEventSink` (plain structs: `StageSeparated`, `ReferenceBodyChanged`,
   `VehicleDestroyed`, `PartBroken`, `EngineStateChanged`, `WarpRateChanged`, `TouchedDown`, …); the engine
   side forwards them to MessagePipe. Continuous data is read through `IUniverseReader` / `IVehicleReader`.

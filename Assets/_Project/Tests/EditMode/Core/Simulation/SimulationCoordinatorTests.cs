@@ -86,7 +86,7 @@ namespace Spatium.Tests.EditMode.Core.Simulation
             const int n = 1_000_000;
             var rig = new Rig();
             double h = rig.Settings.FixedStep;
-            rig.Universe.Time = TestBodies.GameEpoch;
+            rig.Universe.Restore(TestBodies.GameEpoch, 0, 0);
             for (int i = 0; i < n; i++)
             {
                 rig.Coordinator.Advance(h);
@@ -126,6 +126,9 @@ namespace Spatium.Tests.EditMode.Core.Simulation
             rig.Coordinator.Advance(0.0505);
             Assert.That(rig.Phase.Steps, Is.EqualTo(5));
             Assert.That(rig.Phase.LastDeltaTime, Is.EqualTo(0.01));
+            // 0.0005 s carried = half a 0.01 s step: the render time lags by the other half of the step actually taken.
+            Assert.That(rig.Coordinator.InterpolationAlpha, Is.EqualTo(0.05).Within(1e-9));
+            Assert.That(rig.Universe.Time - rig.Coordinator.RenderTime, Is.EqualTo(0.95 * 0.01).Within(1e-9));
         }
 
         [Test]

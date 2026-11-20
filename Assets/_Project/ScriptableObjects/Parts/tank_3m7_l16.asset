@@ -64,9 +64,9 @@ MonoBehaviour:
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lox
-        capacity: 140476.19047619047
+        capacity: 106434.78260869566
     - rid: 7227328990468636683
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
-        resource: rp1
-        capacity: 59523.80952380953
+        resource: ch4
+        capacity: 29565.21739130435
