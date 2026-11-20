@@ -41,8 +41,8 @@ namespace Spatium.UI.Assembly
         /// <summary>The craft list: stock first, then saved crafts by last edit, then unreadable files (<see cref="CraftEntry.Error"/>).</summary>
         UniTask<IReadOnlyList<CraftEntry>> ListAsync(CancellationToken cancellation);
 
-        /// <summary>A new empty design (<c>Ctrl+N</c>), unsaved.</summary>
-        void New();
+        /// <summary>A new empty design (<c>Ctrl+N</c>), unsaved, named <c>Untitled vehicle n</c> after the saved names (read off the main thread).</summary>
+        UniTask NewAsync(CancellationToken cancellation);
 
         /// <summary>Opens a craft (a stock craft opens as an unsaved copy); its target becomes the screen's target.</summary>
         UniTask<CraftLoadError> OpenAsync(string craftId, CancellationToken cancellation);
@@ -62,7 +62,7 @@ namespace Spatium.UI.Assembly
         /// <summary>The readable saved craft called <paramref name="name"/> (case-insensitive) in <paramref name="entries"/>, other than the current file; empty when none.</summary>
         string FindByName(IReadOnlyList<CraftEntry> entries, string name);
 
-        /// <summary>Renames the design (one undo step); refused names leave it as it is.</summary>
-        CraftLoadError Rename(string name);
+        /// <summary>Renames the design (one undo step); refused names leave it as it is. The saved names are read off the main thread.</summary>
+        UniTask<CraftLoadError> RenameAsync(string name, CancellationToken cancellation);
     }
 }

@@ -161,7 +161,7 @@ namespace Spatium.UI.Assembly
             switch (then)
             {
                 case Then.New:
-                    _file.New();
+                    _file.NewAsync(_lifetime.Token).Forget();
                     break;
                 case Then.Open:
                     OpenAndReport(argument).Forget();

@@ -111,6 +111,9 @@ namespace Spatium.Meta.Crafts
             return content != null ? Opened(content) : CraftLoadResult.Failed(CraftLoadError.UnknownCraft);
         }
 
+        public async UniTask<bool> IsNameInUseAsync(string name, string exceptCraftId, CancellationToken cancellationToken) =>
+            IsNameInUse(name, exceptCraftId, Saved(await ReadAllAsync(cancellationToken)));
+
         public async UniTask<CraftSaveResult> DuplicateAsync(string craftId, string newCraftId, DateTime nowUtc, CancellationToken cancellationToken)
         {
             CraftLoadResult opened = TryGetStock(craftId, out CraftDocument stock) ? AsIs(stock) : await OpenAsync(craftId, cancellationToken);

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using Spatium.Core.Assembly;
 using Spatium.Gameplay.Assembly;
 using Spatium.Gameplay.Session;
@@ -23,6 +25,7 @@ namespace Spatium.UI.Assembly
         readonly FormattedValue _count = new FormattedValue();
         readonly FormattedValue _custom = new FormattedValue();
         readonly List<string> _targetLabels = new List<string>();
+        readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
 
         ToolbarView _toolbar;
         int _modelRevision = -1, _fileRevision = -1, _undoRevision = -1, _interactionRevision = -1, _editRevision = -1;
@@ -92,6 +95,8 @@ namespace Spatium.UI.Assembly
 
         public void Dispose()
         {
+            _lifetime.Cancel();
+            _lifetime.Dispose();
             if (_toolbar == null)
             {
                 return;
@@ -205,9 +210,11 @@ namespace Spatium.UI.Assembly
             }
         }
 
-        void OnName(string name)
+        void OnName(string name) => RenameAsync(name).Forget();
+
+        async UniTaskVoid RenameAsync(string name)
         {
-            if (_file.Rename(name) != CraftLoadError.None)
+            if (await _file.RenameAsync(name, _lifetime.Token) != CraftLoadError.None && _toolbar != null)
             {
                 _toolbar.SetName(_file.Name);
             }

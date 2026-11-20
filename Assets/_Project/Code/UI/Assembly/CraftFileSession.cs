@@ -67,9 +67,10 @@ namespace Spatium.UI.Assembly
 
         public UniTask<IReadOnlyList<CraftEntry>> ListAsync(CancellationToken cancellation) => _library.ListAsync(cancellation);
 
-        public void New()
+        public async UniTask NewAsync(CancellationToken cancellation)
         {
-            Load(VehicleDesign.Empty(UntitledName()), string.Empty, null);
+            string name = await UntitledNameAsync(cancellation);
+            Load(VehicleDesign.Empty(name), string.Empty, null);
             _screenCommands.SelectTarget(0);
             Done(CraftLoadError.None);
         }
@@ -108,16 +109,16 @@ namespace Spatium.UI.Assembly
         public UniTask<CraftLoadError> SaveAsync(CancellationToken cancellation) =>
             string.IsNullOrEmpty(CraftId) ? SaveAsAsync(Name, cancellation) : Guarded(CraftId, _createdUtc, cancellation);
 
-        public UniTask<CraftLoadError> SaveAsAsync(string name, CancellationToken cancellation)
+        public async UniTask<CraftLoadError> SaveAsAsync(string name, CancellationToken cancellation)
         {
-            CraftLoadError refused = Validate(name, null);
+            CraftLoadError refused = await ValidateAsync(name, null, cancellation);
             if (refused != CraftLoadError.None)
             {
-                return UniTask.FromResult(Done(refused));
+                return Done(refused);
             }
 
             RenameDesign(DesignNames.Normalise(name));
-            return Guarded(Guid.NewGuid().ToString("N"), _context.Clock.UtcNow, cancellation);
+            return await Guarded(Guid.NewGuid().ToString("N"), _context.Clock.UtcNow, cancellation);
         }
 
         public UniTask<CraftLoadError> SaveOverAsync(string craftId, string name, CancellationToken cancellation)
@@ -155,9 +156,9 @@ namespace Spatium.UI.Assembly
             return string.Empty;
         }
 
-        public CraftLoadError Rename(string name)
+        public async UniTask<CraftLoadError> RenameAsync(string name, CancellationToken cancellation)
         {
-            CraftLoadError refused = Validate(name, CraftId);
+            CraftLoadError refused = await ValidateAsync(name, CraftId, cancellation);
             if (refused != CraftLoadError.None)
             {
                 return Done(refused);
@@ -176,14 +177,14 @@ namespace Spatium.UI.Assembly
             Revision++;
         }
 
-        CraftLoadError Validate(string name, string exceptCraftId)
+        async UniTask<CraftLoadError> ValidateAsync(string name, string exceptCraftId, CancellationToken cancellation)
         {
             if (!DesignNames.IsValid(name))
             {
                 return CraftLoadError.InvalidName;
             }
 
-            return _library.IsNameInUse(DesignNames.Normalise(name), string.IsNullOrEmpty(exceptCraftId) ? null : exceptCraftId)
+            return await _library.IsNameInUseAsync(DesignNames.Normalise(name), string.IsNullOrEmpty(exceptCraftId) ? null : exceptCraftId, cancellation)
                 ? CraftLoadError.NameInUse
                 : CraftLoadError.None;
         }
@@ -251,16 +252,31 @@ namespace Spatium.UI.Assembly
         }
 
         /// <summary>The new-design name (Core's <see cref="DesignNames.Untitled"/>), numbered until no saved craft has it (UX §11).</summary>
-        string UntitledName()
+        async UniTask<string> UntitledNameAsync(CancellationToken cancellation)
         {
+            IReadOnlyList<CraftEntry> entries = await _library.ListAsync(cancellation);
             for (int n = 1; ; n++)
             {
                 string candidate = n == 1 ? DesignNames.Untitled : DesignNames.Untitled + " " + n;
-                if (!_library.IsNameInUse(candidate, null))
+                if (!Named(entries, candidate))
                 {
                     return candidate;
                 }
             }
+        }
+
+        /// <summary>Is a readable saved craft in <paramref name="entries"/> called <paramref name="name"/> (case-insensitive)?</summary>
+        static bool Named(IReadOnlyList<CraftEntry> entries, string name)
+        {
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if (!entries[i].IsStock && entries[i].IsReadable && string.Equals(entries[i].Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         bool Begin()
