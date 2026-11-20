@@ -1,0 +1,95 @@
+using Spatium.Core.Planning;
+using Spatium.Core.Prediction;
+using UnityEngine;
+
+namespace Spatium.Gameplay.Planning
+{
+    /// <summary>
+    /// The one home of the planning tunables (rules §9): Core's <see cref="PredictionSettings"/> and <see cref="PlanningSettings"/>
+    /// (mapped once at scope build, brief §H values by default) and the map's planning tools (planning UX §3, §8, §14): patches
+    /// shown, the re-prediction cadence, the gizmo's rate drag and steps, the key repeat, the clutter rules.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Spatium/Config/Planning", fileName = "PlanningSettings")]
+    public sealed class PlanningSettingsAsset : ScriptableObject
+    {
+        [Header("Prediction (Core, brief §H)")]
+        [SerializeField] int _defaultPatchLimit = 4;
+        [SerializeField] int _maxPatchLimit = 6;
+        [SerializeField] double _maxHorizonSeconds = 30.0 * 86400.0;
+        [SerializeField] double _fineTimeTolerance = 1e-6;
+        [SerializeField] double _draggingTimeTolerance = 1e-3;
+        [SerializeField] double _scanStepsPerOrbit = 180.0;
+        [SerializeField] int _maxScanSamples = 200_000;
+        [SerializeField] double _terrainSampleSpacing = 500.0;
+        [SerializeField] int _maxTerrainSamples = 4096;
+        [SerializeField] double _conicMatchTolerance = 1e-9;
+
+        [Header("Planning (Core, UX §3.5–3.6)")]
+        [SerializeField] double _imminentWindow = 60.0;
+        [SerializeField] double _warpArrivalLead = 60.0;
+        [SerializeField] double _stagingGap = 2.0;
+        [SerializeField] double _entryInterfaceAltitude = 121_900.0;
+        [SerializeField] double _minimumNodeSeparation = 1.0;
+
+        [Header("Map read model (UX §3.3)")]
+        [Tooltip("Patches drawn after the current one (UX §3.3: 3, setting 1–6).")]
+        [SerializeField, Range(1, 6)] int _patchesShown = 3;
+        [Tooltip("Real seconds between re-predictions while the vehicle is off rails (thrust, drag, physics).")]
+        [SerializeField] float _repredictIntervalSeconds = 0.25f;
+
+        [Header("Gizmo (UX §3.2)")]
+        [SerializeField] float _handleDistancePixels = 56f;
+        [SerializeField] float _handlePickPixels = 13f;
+        [SerializeField] double _rateUnit = 1.0;
+        [SerializeField] double _rateDisplacementPixels = 24.0;
+        [SerializeField] double _rateCap = 500.0;
+        [SerializeField] double _step = 1.0;
+        [SerializeField] double _coarseFactor = 10.0;
+        [SerializeField] double _fineFactor = 0.1;
+        [SerializeField] double _timeStepSeconds = 10.0;
+        [SerializeField] double _coarseTimeStepSeconds = 100.0;
+        [SerializeField] double _fineTimeStepSeconds = 1.0;
+        [SerializeField] float _repeatDelaySeconds = 0.4f;
+        [SerializeField] float _repeatPerSecond = 10f;
+
+        [Header("Map picking and clutter (UX §3.1, §8)")]
+        [SerializeField] float _pathHoverPixels = 10f;
+        [SerializeField] float _nodePickPixels = 10f;
+        [SerializeField] float _bodyPickPixels = 12f;
+        [SerializeField] int _maxLabels = 12;
+        [SerializeField] float _mergePixels = 16f;
+        [SerializeField] float _apsisLabelMinOrbitPixels = 40f;
+
+        [Header("Burn line (UX §4.2)")]
+        [Tooltip("Above this time to ignition the burn line is one quiet line.")]
+        [SerializeField] double _burnCountdownSeconds = 600.0;
+
+        /// <summary>Core's prediction tunables from this asset.</summary>
+        public PredictionSettings ToPredictionSettings() => new PredictionSettings(_defaultPatchLimit, _maxPatchLimit, _maxHorizonSeconds,
+            _fineTimeTolerance, _draggingTimeTolerance, _scanStepsPerOrbit, _maxScanSamples, _terrainSampleSpacing, _maxTerrainSamples, _conicMatchTolerance);
+
+        /// <summary>Core's planning tunables from this asset.</summary>
+        public PlanningSettings ToPlanningSettings() =>
+            new PlanningSettings(_imminentWindow, _warpArrivalLead, _stagingGap, _entryInterfaceAltitude, _minimumNodeSeparation);
+
+        /// <summary>The gizmo's rate drag and step rules from this asset.</summary>
+        public GizmoRules ToGizmoRules() => new GizmoRules(_rateUnit, _rateDisplacementPixels, _rateCap, _step, _coarseFactor, _fineFactor);
+
+        public int PatchesShown => _patchesShown;
+        public float RepredictIntervalSeconds => _repredictIntervalSeconds;
+        public float HandleDistancePixels => _handleDistancePixels;
+        public float HandlePickPixels => _handlePickPixels;
+        public double TimeStepSeconds => _timeStepSeconds;
+        public double CoarseTimeStepSeconds => _coarseTimeStepSeconds;
+        public double FineTimeStepSeconds => _fineTimeStepSeconds;
+        public float RepeatDelaySeconds => _repeatDelaySeconds;
+        public float RepeatPerSecond => _repeatPerSecond;
+        public float PathHoverPixels => _pathHoverPixels;
+        public float NodePickPixels => _nodePickPixels;
+        public float BodyPickPixels => _bodyPickPixels;
+        public int MaxLabels => _maxLabels;
+        public float MergePixels => _mergePixels;
+        public float ApsisLabelMinOrbitPixels => _apsisLabelMinOrbitPixels;
+        public double BurnCountdownSeconds => _burnCountdownSeconds;
+    }
+}

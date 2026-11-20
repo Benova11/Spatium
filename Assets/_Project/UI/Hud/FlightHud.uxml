@@ -19,6 +19,8 @@
                     <ui:VisualElement name="warp-ladder" class="warp-ladder" />
                 </ui:VisualElement>
                 <ui:Label name="warp-reason" class="t-caption warp-reason" text="" />
+                <!-- Planning UX §5.1: the next event under the rungs (why warp stops). -->
+                <ui:Label name="warp-next" class="t-caption warp-next warp-next--none" text="" />
             </ui:VisualElement>
 
             <!-- Top centre: the one alert line -->
@@ -32,8 +34,9 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <!-- Top right: orbit block -->
-            <ui:VisualElement name="orbit-block" class="hud-group panel orbit-block fade">
+            <!-- Top right: the right column (orbit block; planning UX §2.2 TARGET and §4.2 BURN blocks under it) -->
+            <ui:VisualElement name="right-column" class="hud-group right-column" picking-mode="Ignore">
+            <ui:VisualElement name="orbit-block" class="panel orbit-block fade">
                 <ui:VisualElement class="row block-title">
                     <ui:Label class="t-label" text="ORBIT" />
                     <ui:Label name="orbit-body" class="t-label c-accent orbit-body" text="—" />
@@ -68,6 +71,60 @@
                     <ui:Label name="per-value" class="t-value num" text="—" />
                     <ui:Label class="t-caption unit" text="" />
                 </ui:VisualElement>
+                <!-- Planning UX §5.2: v∞ on an open conic, and the time to the next SOI change on the current path. -->
+                <ui:VisualElement name="vinf-row" class="orbit-row vinf-row vinf-row--none" tooltip="Hyperbolic excess speed: what is left of the speed far from the body">
+                    <ui:Label class="t-caption key" text="v∞" />
+                    <ui:Label name="vinf-value" class="t-value num" text="—" />
+                    <ui:Label name="vinf-unit" class="t-caption unit" text="m/s" />
+                </ui:VisualElement>
+                <ui:VisualElement class="orbit-row soi-row" tooltip="Sphere of influence: where the orbit next changes reference body">
+                    <ui:Label name="soi-key" class="t-caption key" text="SOI" />
+                    <ui:Label name="soi-value" class="t-mono-caption soi-value" text="—" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Planning UX §2.2: the TARGET block (target set). -->
+            <ui:VisualElement name="target-block" class="panel target-block target-block--none">
+                <ui:VisualElement class="row block-title">
+                    <ui:Label class="t-label" text="TARGET" />
+                    <ui:Label name="target-name" class="t-label c-accent target-name" text="—" />
+                </ui:VisualElement>
+                <ui:VisualElement name="target-rows" class="target-rows">
+                    <ui:VisualElement class="orbit-row">
+                        <ui:Label class="t-caption key" text="DIST" />
+                        <ui:Label name="target-dist" class="t-value num" text="—" />
+                        <ui:Label name="target-dist-unit" class="t-caption unit" text="km" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="orbit-row" tooltip="Relative inclination: the angle between your orbit plane and the target's">
+                        <ui:Label class="t-caption key" text="REL INC" />
+                        <ui:Label name="target-inc" class="t-value num" text="—" />
+                        <ui:Label class="t-caption unit" text="deg" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="target-phase-row" class="orbit-row" tooltip="Phase angle: how far the target leads you about the reference body">
+                        <ui:Label class="t-caption key" text="PHASE" />
+                        <ui:Label name="target-phase" class="t-value num" text="—" />
+                        <ui:Label class="t-caption unit" text="deg" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="orbit-row orbit-time" tooltip="Relative ascending node: where your orbit crosses the target's plane northward, and the plane change there">
+                        <ui:Label class="t-caption key" text="REL AN" />
+                        <ui:Label name="target-an" class="t-mono-caption num" text="—" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="orbit-row orbit-time" tooltip="Relative descending node, and the plane change there">
+                        <ui:Label class="t-caption key" text="REL DN" />
+                        <ui:Label name="target-dn" class="t-mono-caption num" text="—" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="orbit-row">
+                        <ui:Label name="target-encounter" class="t-mono-caption target-encounter" text="" />
+                        <ui:Label name="target-tag" class="t-caption key-chip target-tag" text="PATH" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Planning UX §4.2: the BURN block (a node exists; one quiet line when far). -->
+            <ui:VisualElement name="burn-block" class="panel burn-block burn-block--none">
+                <ui:Label name="burn-line" class="t-mono-caption burn-line" text="" />
+                <ui:Label name="burn-countdown" class="t-primary burn-countdown burn-countdown--none" text="" />
+            </ui:VisualElement>
             </ui:VisualElement>
 
             <!-- Bottom left: stage stack -->

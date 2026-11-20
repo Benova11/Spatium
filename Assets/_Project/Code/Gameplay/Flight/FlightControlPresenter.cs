@@ -2,6 +2,7 @@ using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Planning;
 using Spatium.Gameplay.Session;
 using Spatium.Services.Input;
 
@@ -30,6 +31,7 @@ namespace Spatium.Gameplay.Flight
         readonly IUniverseReader _universe;
         readonly FlightControlSettings _settings;
         readonly IAscentProgramSource _program;
+        readonly IManoeuvreDirection _manoeuvre;
 
         VehicleId _vehicle;
         int _stageRequests;
@@ -37,8 +39,9 @@ namespace Spatium.Gameplay.Flight
         bool _programWritten;
 
         public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings,
-            IAscentProgramSource program)
+            IAscentProgramSource program, IManoeuvreDirection manoeuvre)
         {
+            _manoeuvre = manoeuvre;
             _input = input;
             _buffer = buffer;
             _universe = universe;
@@ -160,8 +163,10 @@ namespace Spatium.Gameplay.Flight
             }
 
             double scale = input.FineControl ? _settings.FineControlScale : 1.0;
+            // MNV (planning UX §4.2): hold the next node's remaining Δv vector, supplied fresh every frame.
+            Vector3d hold = HoldMode == AttitudeMode.Manoeuvre && _manoeuvre.TryGetDirection(_vehicle, out Vector3d node) ? node : _holdDirection;
             _buffer.Write(_vehicle, new ControlInput(
-                ThrottleCommand, input.Pitch * scale, input.Yaw * scale, input.Roll * scale, HoldMode, _holdDirection, _stageRequests));
+                ThrottleCommand, input.Pitch * scale, input.Yaw * scale, input.Roll * scale, HoldMode, hold, _stageRequests));
         }
 
         /// <summary>Any discrete or continuous flight key (not fine control, a modifier) is the pilot taking over.</summary>
