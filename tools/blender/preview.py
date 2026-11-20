@@ -199,8 +199,8 @@ def preview_part(spec, root, outdir):
                 o.location.z += zoff
         lo[2] += zoff
         hi[2] += zoff
-    if spec.id == "pad_apron":
-        ground(sc, z=-0.03, hole=60.0)
+    if spec.id in ("pad_apron", "pad9_apron"):
+        ground(sc, z=-0.03, hole=150.0 if spec.id == "pad9_apron" else 60.0)
     else:
         ground(sc, z=-0.02 if spec.category == "facility" else 0.0)
     portrait = pv.get("portrait", (hi[2] - lo[2]) > 1.6 * max(hi[0] - lo[0], hi[1] - lo[1]))
@@ -224,16 +224,25 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--part")
-    ap.add_argument("--family", action="store_true")
+    ap.add_argument("--family", action="store_true", help="batch-1 family (LV-1 on its pad)")
+    ap.add_argument("--family2", action="store_true", help="batch-2 families (LV-9 on its pad, spacecraft, landed)")
     ap.add_argument("--root", default=str(standards.ASSETS_ART))
-    ap.add_argument("--out", default=str(standards.REVIEW_DIR))
+    ap.add_argument("--out", default=None)
     a = ap.parse_args(argv)
     reg = parts.load_all()
-    out = Path(a.out)
+    batch2 = ("parts.lv9", "parts.spacecraft", "parts.facility9")
+    if a.out:
+        out = Path(a.out)
+    elif a.family2 or (a.part and reg[a.part].build.__module__ in batch2):
+        out = standards.REVIEW_DIR_BATCH2
+    else:
+        out = standards.REVIEW_DIR
     out.mkdir(parents=True, exist_ok=True)
+    import family_render
     if a.family:
-        import family_render
         family_render.render_family(reg, a.root, out)
+    elif a.family2:
+        family_render.render_family2(reg, a.root, out)
     else:
         preview_part(reg[a.part], a.root, out)
 

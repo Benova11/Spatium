@@ -9,6 +9,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 ASSETS_ART = REPO / "Assets" / "_Project" / "Art"
 REVIEW_DIR = REPO / "art-source" / "review" / "parts" / "2026-11-20"
+REVIEW_DIR_BATCH2 = REPO / "art-source" / "review" / "parts" / "2026-11-21-batch2"
 BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"
 
 # Standard stack diameters (metres). Every node_stack_* must sit on one of these, measured on the geometry.

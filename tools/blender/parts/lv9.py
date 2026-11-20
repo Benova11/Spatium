@@ -313,9 +313,10 @@ def mount9_geo(lod):
     lathe(m, [(0.0, H - 0.12), (R9 - W9 - 0.003, H - 0.12), (R9 - W9 - 0.003, H - 0.04), (0.0, H - 0.04)],
           (64, 32, 16)[lod], "topplate", "stainless", "plate", density=0.15, max_w=6.0)
     hz = F.HEATSHIELD9_Z
-    holes = [circle2d(0.62, (20, 12)[lod], x, y) for x, y in engine_positions9()] if lod < 2 else []
-    prism(m, circle2d(R9 - W9 - 0.003, SEG9[lod]), hz - 0.08, hz, "shield", "blanket_aft", "shield", holes=holes,
-          max_w=4.0)
+    # quilted blanket as one disk: with 34 openings only 8 cm apart a holed plate does not triangulate robustly;
+    # the bells pass through it inside their boots (which hang just below the blanket)
+    lathe(m, [(0.0, hz - 0.08), (R9 - W9 - 0.003, hz - 0.08), (R9 - W9 - 0.003, hz), (0.0, hz)], SEG9[lod], "shield",
+          "blanket_aft", "shield", max_w=4.0, label=lambda r, z, dr, dz: ("d", "R") if dz == 0 else ("e", "A"))
     for k, (x, y) in enumerate(engine_positions9() if lod < 2 else []):
         prof_b = [(0.56, hz - 0.36), (0.62, hz - 0.08), (0.605, hz - 0.08), (0.545, hz - 0.36)]
         lathe(m, prof_b, (20, 10)[lod], f"boot{k}", "ablative_tan", "boot", M=geom.mat_t(x, y, 0.0), closed=True,
@@ -410,9 +411,9 @@ def interstage9_geo(lod):
     lo = [(R9 - W9, 0.0), (R9, 0.0), (R9, 2.6), (R9 - W9, 2.6)]
     lathe(m, fillet(lo, [0, 0.01, 0.006, 0], F.FIL[lod], closed=True), seg, "lower", "paint_white", "shell", closed=True,
           max_w=4.0, density=lambda rmin, rmax, kind: 0.3 if rmax < R9 - W9 + 1e-3 else 1.0)
-    hi = [(R9 - W9, 5.3), (R9, 5.3), (R9, H - 0.12), (R9 - 0.006, H - 0.11), (R9 - 0.006, H - 0.01), (R9, H),
-          (R9 - 0.12, H), (R9 - 0.12, H - 0.2), (R9 - W9, H - 0.22)]
-    lathe(m, fillet(hi, [0, 0.006, 0, 0, 0, 0.004, 0, 0, 0], F.FIL[lod], closed=True), seg, "upper", "paint_white",
+    hi = [(R9 - W9, 5.3), (R9, 5.3), (R9, H - 0.12), (R9 - 0.006, H - 0.11), (R9 - 0.006, H - 0.035),
+          (R9, H - 0.025), (R9, H), (R9 - 0.12, H), (R9 - 0.12, H - 0.2), (R9 - W9, H - 0.22)]
+    lathe(m, fillet(hi, [0, 0.006, 0, 0, 0, 0, 0, 0, 0, 0], F.FIL[lod], closed=True), seg, "upper", "paint_white",
           "shell", closed=True, max_w=4.0, density=lambda rmin, rmax, kind: 0.3 if rmax < R9 - W9 + 1e-3 else 1.0)
     # hot-staging vent ring: posts with open slots between them
     npost = (36, 24, 12)[lod]

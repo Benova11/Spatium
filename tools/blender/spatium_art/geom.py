@@ -179,6 +179,13 @@ def dome_profile(R, h, z_base, n, up=True, r_end=0.0):
 
 
 # ----------------------------------------------------------------------------------------------- lathe
+_SECTORS = {}  # (mesh, key, run) -> sectors chosen at LOD0; LOD1/2 reuse it so island keys stay identical
+
+
+def reset_sector_cache():
+    _SECTORS.clear()
+
+
 def _divisors(n):
     return [d for d in range(1, n + 1) if n % d == 0]
 
@@ -261,11 +268,13 @@ def lathe(m, prof, seg, key, mat, tag, slot=0, M=None, theta0=-math.pi / 2, max_
         ivs = sids + [nxt(sids[-1])]
         rs = [pts[i][0] for i in ivs]
         rmax, rmin = max(rs), min(rs)
-        s_acc = {ivs[0]: sg[ivs[0]]}  # arc length from the profile start: stable when LODs resample a run
+        # arc length from the profile start (stable when LODs resample a run), by position in the run so a run
+        # that wraps round a closed profile does not overwrite its start value
+        s_pos = [sg[ivs[0]]]
         for i in sids:
             a, b = pts[i], pts[nxt(i)]
-            s_acc[nxt(i)] = s_acc[i] + math.hypot(b[0] - a[0], b[1] - a[1])
-        s0, L = s_acc[ivs[0]], s_acc[ivs[-1]]
+            s_pos.append(s_pos[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        s0, L = s_pos[0], s_pos[-1]
         if kind == "R" and rmin < 0.35 * rmax:
             mode, nsec = "D", 1
         else:
@@ -278,6 +287,12 @@ def lathe(m, prof, seg, key, mat, tag, slot=0, M=None, theta0=-math.pi / 2, max_
                     if span * rmax / d <= max_w:
                         nsec = d
                         break
+        ck = (m.name, key, ri)
+        if ck in _SECTORS and mode != "D":
+            want = _SECTORS[ck]
+            nsec = max(d for d in _divisors(seg) if d <= want)
+        else:
+            _SECTORS[ck] = nsec
         per = seg // nsec
         hw = span / (2 * nsec)
         isl = []
@@ -295,30 +310,31 @@ def lathe(m, prof, seg, key, mat, tag, slot=0, M=None, theta0=-math.pi / 2, max_
             dens = density(rmin, rmax, kind) if callable(density) else density
             isl.append(m.island(f"{key}.{ri}.{k}", *b, density=dens))
 
-        def uv(i, theta, k):
+        def uv(i, theta, k, sv):
             r = pts[i][0]
             if mode == "A":
                 tc = theta0 + (k + 0.5) * per * dth
-                return ((theta - tc) * r, s_acc[i])
+                return ((theta - tc) * r, sv)
             if mode == "R":
                 tc = theta0 + (k + 0.5) * per * dth
                 ph = theta - tc
                 return (r * math.sin(ph), r * math.cos(ph))
             return (r * math.cos(theta), r * math.sin(theta))
 
-        for i in sids:
+        for q, i in enumerate(sids):
             i2 = nxt(i)
+            sa, sb = s_pos[q], s_pos[q + 1]
             for j in range(seg):
                 k = j // per
                 ta, tb = theta0 + j * dth, theta0 + (j + 1) * dth
                 a0, a1, b0, b1 = V(i, j), V(i, j + 1), V(i2, j), V(i2, j + 1)
-                ua0, ua1, ub0, ub1 = uv(i, ta, k), uv(i, tb, k), uv(i2, ta, k), uv(i2, tb, k)
+                ua0, ua1, ub0, ub1 = uv(i, ta, k, sa), uv(i, tb, k, sa), uv(i2, ta, k, sb), uv(i2, tb, k, sb)
                 if pole[i] and pole[i2]:
                     continue
                 if pole[i]:
-                    m.face((a0, b1, b0), (uv(i, 0.5 * (ta + tb), k), ub1, ub0), isl[k], mat, tag, slot)
+                    m.face((a0, b1, b0), (uv(i, 0.5 * (ta + tb), k, sa), ub1, ub0), isl[k], mat, tag, slot)
                 elif pole[i2]:
-                    m.face((a0, a1, b1), (ua0, ua1, uv(i2, 0.5 * (ta + tb), k)), isl[k], mat, tag, slot)
+                    m.face((a0, a1, b1), (ua0, ua1, uv(i2, 0.5 * (ta + tb), k, sb)), isl[k], mat, tag, slot)
                 else:
                     m.face((a0, a1, b1, b0), (ua0, ua1, ub1, ub0), isl[k], mat, tag, slot)
 

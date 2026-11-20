@@ -40,7 +40,15 @@ def make_object(mesh, xf, T, slots, name, tag_names, pivot=(0.0, 0.0, 0.0), shar
     flat = []
     for isl, uvs in zip(mesh.fisl, mesh.fuv):
         if isl not in xf:
-            raise KeyError(f"island {isl} has no LOD0 packing")
+            if not clamp:
+                raise KeyError(f"island {isl} has no LOD0 packing")
+            # LOD1/2 only: a resampled profile grouped into a different run/sector; borrow the nearest LOD0 island
+            # of the same primitive (UVs are clamped into it)
+            head = isl.rsplit(".", 2)[0]
+            cands = sorted(k for k in xf if k.startswith(head + "."))
+            if not cands:
+                raise KeyError(f"island {isl} has no LOD0 packing")
+            isl = min(cands, key=lambda k: abs(hash(k) % 1) + abs(len(k) - len(isl)) + (0 if k.split(".")[-2:-1] == isl.split(".")[-2:-1] else 1))
         for u, v in uvs:
             flat.extend(uvpack.apply_uv(xf, isl, u, v, T, clamp))
     uvl.data.foreach_set("uv", flat)

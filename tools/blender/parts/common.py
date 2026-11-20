@@ -85,3 +85,36 @@ def soot(s, sel, amount):
     s.base = s.base * (1 - a[:, None]) + col[None, :] * a[:, None]
     s.rough = s.rough * (1 - a) + 0.9 * a
     s.metal = s.metal * (1 - a)
+
+
+def mli(s, sel, kind="gold", blanket=0.55, seed=0):
+    """Multi-layer insulation: crinkled aluminised Kapton. Ridged two-scale crease height, blanket panels with
+    taped seams and stitch rows, colour drifting gold -> bronze/copper where the film is stretched, mirror-ish
+    sheen broken by the creases."""
+    if not sel.any():
+        return
+    restyle(s, sel, "mli_gold" if kind == "gold" else "mli_silver")
+    P = s.P[sel]
+    sd = s.seed + 700 + seed
+    n1 = fbm(P, 2.6, 3, sd)
+    n2 = fbm(P, 9.0, 2, sd + 1)
+    crease = (1 - np.abs(2 * n1 - 1)) ** 4 * 0.75 + (1 - np.abs(2 * n2 - 1)) ** 6 * 0.25   # sparse ridges
+    h = np.zeros(len(s.P), np.float32)
+    h[sel] = 0.0022 * crease - 0.0011
+    s.height += h
+    tone = fbm(P, 2.2, 3, sd + 2)
+    col = s.base[sel]
+    warm = np.array(s2l((0.78, 0.48, 0.20)) if kind == "gold" else s2l((0.70, 0.70, 0.72)), np.float32)
+    w = np.clip((tone - 0.45) * 2.0, 0, 1)[:, None] * 0.55
+    s.base[sel] = col * (1 - w) + warm * w * (0.9 + 0.2 * n2[:, None])
+    s.base[sel] *= (0.88 + 0.18 * crease)[:, None]
+    s.rough[sel] = 0.10 + 0.14 * (1 - crease) * n1 + 0.06 * n2
+    # blanket panels: taped seams (flat, slightly duller) and stitch rows
+    a = s.arc(1.0, 0.3) * np.maximum(s.r, 0.3)
+    seam = np.minimum(periodic(a, blanket), periodic(s.z, blanket * 1.3))
+    tape = sel & (seam < 0.025)
+    s.rough = np.where(tape, 0.35, s.rough)
+    s.base[tape] *= 0.92
+    s.height = np.where(tape, s.height * 0.2 - 0.0015, s.height)
+    stitch = sel & (np.abs(seam - 0.04) < 0.004) & (periodic(a + s.z, 0.02) < 0.006)
+    s.cavity = np.where(stitch, s.cavity * 0.6, s.cavity)

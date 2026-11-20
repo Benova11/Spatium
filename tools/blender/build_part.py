@@ -68,6 +68,8 @@ def main():
     bpyutil.reset()
 
     slot_names = [f"{spec.id}_{s}" for s in spec.slots]
+    from spatium_art import geom as _geom
+    _geom.reset_sector_cache()
     geos = [spec.build(lod) for lod in range(standards.LOD_COUNT)]
     g0 = geos[0]
     islands = {}
@@ -86,17 +88,17 @@ def main():
             parent = ch[3] if len(ch) > 3 else None
             co = bpyutil.make_object(cm, xf, T, slot_names, f"{cname}_LOD{lod}", spec.tags, pivot=piv, clamp=lod > 0)
             world[cname] = np.array(piv, float)
-            if parent:  # nested moving part (footpad on strut, panel on panel): local = pivot - parent pivot
-                co.parent = made[parent]
-                co.location = tuple(world[cname] - world[parent])
-            else:
-                co.parent = root
+            # FBX keeps a flat hierarchy: Blender's Apply Transform does not convert grandchildren, so every moving
+            # part is a direct child of the LOD root; the logical parent (footpad on strut, panel on panel) is
+            # recorded in the sidecar ("logical_parent") and in "mechanism" for the game to re-parent.
+            co.parent = root
             made[cname] = co
             objs.append(co)
             if lod == 0:
                 objects_meta.append({"name": cname, "lod_names": [f"{cname}_LOD{k}" for k in range(standards.LOD_COUNT)],
                                      "pivot": [round(x, 5) for x in piv],
-                                     "parent": f"{parent}_LOD<k>" if parent else f"{spec.id}_LOD<k>"})
+                                     "parent": f"{spec.id}_LOD<k>",
+                                     "logical_parent": parent})
         tris = sum(len(o.data.polygons) for o in objs)
         lod_tris.append(tris)
         lod_objs.append(objs)
