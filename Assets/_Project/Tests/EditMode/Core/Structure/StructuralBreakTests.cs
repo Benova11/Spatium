@@ -51,6 +51,7 @@ namespace Spatium.Tests.EditMode.Core.Structure
             VehicleState debris = sim.Universe.Vehicles[1];
             Assert.That(Ids(vehicle), Is.EqualTo(new[] { 0, 1 }), "the root side keeps the id");
             Assert.That(Ids(debris), Is.EqualTo(new[] { 2 }));
+            Assert.That(debris.MaxStructuralLoad.Utilisation, Is.EqualTo(1.01).Within(1e-9), "the piece flew the same flight: same peak");
             VehicleCreated created = sim.Events.Created[sim.Events.Created.Count - 1];
             Assert.That(created.Vehicle == debris.Id && created.Origin == vehicle.Id, Is.True, "the piece announced");
 

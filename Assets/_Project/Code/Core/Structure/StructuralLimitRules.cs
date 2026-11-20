@@ -74,10 +74,31 @@ namespace Spatium.Core.Structure
         /// <summary>The smallest gimbal range an engine mount is sized for in shear, rad (5°: fixed engines still see side loads).</summary>
         public const double MinimumMountGimbal = 5.0 * System.Math.PI / 180.0;
 
+        /// <summary>SP-8007's axial-compression knock-down coefficient: γ = 1 − 0.901·(1 − e^(−φ)).</summary>
+        public const double AxialKnockdownCoefficient = 0.901;
+
+        /// <summary>SP-8007's bending knock-down coefficient: γ_b = 1 − 0.731·(1 − e^(−φ)).</summary>
+        public const double BendingKnockdownCoefficient = 0.731;
+
+        /// <summary>SP-8007's slenderness divisor: φ = √(r/t) / 16.</summary>
+        public const double KnockdownSlendernessDivisor = 16.0;
+
+        /// <summary>
+        /// The smallest radius a part is sized at, m: a degenerate (zero-radius) part still gets finite, positive limits
+        /// instead of a division by zero.
+        /// </summary>
+        public const double MinimumRadius = 0.01;
+
+        /// <summary>
+        /// Bisection steps in <see cref="WallFor"/>: each halves the bracket [0, r], so 200 is far past double precision (≈ 60
+        /// suffice) — a fixed count keeps the result deterministic.
+        /// </summary>
+        const int WallBisectionSteps = 200;
+
         /// <summary>The limits of a part of bounding radius <paramref name="radius"/> and length <paramref name="length"/>, m, carrying <paramref name="modules"/>, on the fallback wall r/370.</summary>
         public static StructuralLimits For(double radius, double length, IReadOnlyList<IPartModuleDefinition> modules)
         {
-            double r = System.Math.Max(radius, 0.01);
+            double r = System.Math.Max(radius, MinimumRadius);
             return Build(r, length, modules, r / RadiusPerWallThickness, SeparationJointFactor);
         }
 
@@ -87,7 +108,7 @@ namespace Spatium.Core.Structure
         /// </summary>
         public static StructuralLimits ForDesignCompression(double radius, double length, IReadOnlyList<IPartModuleDefinition> modules, double designCompression)
         {
-            double r = System.Math.Max(radius, 0.01);
+            double r = System.Math.Max(radius, MinimumRadius);
             return Build(r, length, modules, WallFor(r, designCompression, UllagePressure(modules)), 1.0);
         }
 
@@ -104,7 +125,7 @@ namespace Spatium.Core.Structure
 
             // N_c(t) rises monotonically with t (γ rises as r/t falls): bisect, deterministically.
             double low = 0, high = radius;
-            for (int i = 0; i < 200; i++)
+            for (int i = 0; i < WallBisectionSteps; i++)
             {
                 double mid = 0.5 * (low + high);
                 if (CompressionCapacity(radius, mid, pressure) < compression) low = mid; else high = mid;
@@ -130,16 +151,19 @@ namespace Spatium.Core.Structure
         /// <summary>SP-8007's axial-compression knock-down at <paramref name="radiusPerWall"/> = r/t (at least <see cref="PressurisedKnockdown"/> when <paramref name="pressure"/> &gt; 0).</summary>
         public static double AxialKnockdown(double radiusPerWall, double pressure)
         {
-            double gamma = 1 - 0.901 * (1 - System.Math.Exp(-System.Math.Sqrt(radiusPerWall) / 16));
+            double gamma = 1 - AxialKnockdownCoefficient * (1 - SlendernessDecay(radiusPerWall));
             return pressure > 0 ? System.Math.Max(gamma, PressurisedKnockdown) : gamma;
         }
 
         /// <summary>SP-8007's bending knock-down at r/t (at least <see cref="PressurisedKnockdown"/> when pressurised).</summary>
         public static double BendingKnockdown(double radiusPerWall, double pressure)
         {
-            double gamma = 1 - 0.731 * (1 - System.Math.Exp(-System.Math.Sqrt(radiusPerWall) / 16));
+            double gamma = 1 - BendingKnockdownCoefficient * (1 - SlendernessDecay(radiusPerWall));
             return pressure > 0 ? System.Math.Max(gamma, PressurisedKnockdown) : gamma;
         }
+
+        /// <summary>e^(−φ), φ = √(r/t) / <see cref="KnockdownSlendernessDivisor"/>.</summary>
+        static double SlendernessDecay(double radiusPerWall) => System.Math.Exp(-System.Math.Sqrt(radiusPerWall) / KnockdownSlendernessDivisor);
 
         /// <summary>The highest ullage pressure among the part's tanks, Pa; 0 for a part without a pressurised tank.</summary>
         public static double UllagePressure(IReadOnlyList<IPartModuleDefinition> modules)

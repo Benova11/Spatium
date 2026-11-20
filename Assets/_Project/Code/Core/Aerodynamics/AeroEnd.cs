@@ -20,9 +20,14 @@ namespace Spatium.Core.Aerodynamics
         public AeroEnd(MachTable faceDrag, double noseLength = 0, double noseCentreOfPressure = AeroCoefficients.ConeCentreOfPressure, double shieldSphereDepth = 0)
         {
             FaceDrag = faceDrag ?? throw new ArgumentNullException(nameof(faceDrag));
-            if (!(noseLength >= 0) || !(noseCentreOfPressure >= 0 && noseCentreOfPressure <= 1))
+            if (!(noseLength >= 0))
             {
-                throw new ArgumentOutOfRangeException(nameof(noseLength), "Nose lengths are non-negative; the centre of pressure lies on the nose.");
+                throw new ArgumentOutOfRangeException(nameof(noseLength), "Nose lengths are non-negative.");
+            }
+
+            if (!(noseCentreOfPressure >= 0 && noseCentreOfPressure <= 1))
+            {
+                throw new ArgumentOutOfRangeException(nameof(noseCentreOfPressure), "The nose's centre of pressure lies on the nose (0..1 of its length).");
             }
 
             if (!(shieldSphereDepth == 0 || shieldSphereDepth > 0.5))

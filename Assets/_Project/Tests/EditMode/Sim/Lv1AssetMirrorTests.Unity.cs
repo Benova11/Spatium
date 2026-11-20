@@ -73,7 +73,13 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(actual.NormalForce, Is.EqualTo(expected.NormalForce).Within(1e-12), part + " normal force");
             Assert.That(actual.TopNoseLength, Is.EqualTo(expected.TopNoseLength).Within(1e-9), part + " top nose length");
             Assert.That(actual.BottomNoseLength, Is.EqualTo(expected.BottomNoseLength).Within(1e-9), part + " bottom nose length");
-            Assert.That(actual.Top.NoseCentreOfPressure, Is.EqualTo(expected.Top.NoseCentreOfPressure).Within(1e-9), part + " nose centre of pressure");
+            Assert.That(actual.Top.NoseCentreOfPressure, Is.EqualTo(expected.Top.NoseCentreOfPressure).Within(1e-9), part + " top nose centre of pressure");
+            Assert.That(actual.Bottom.NoseCentreOfPressure, Is.EqualTo(expected.Bottom.NoseCentreOfPressure).Within(1e-9), part + " bottom nose centre of pressure");
+            foreach ((string end, AeroEnd want, AeroEnd got) in new[] { ("top", expected.Top, actual.Top), ("bottom", expected.Bottom, actual.Bottom) })
+            {
+                Assert.That(got.ShieldSphereDepth, Is.EqualTo(want.ShieldSphereDepth).Within(1e-9), $"{part} {end} shield sphere depth");
+                Assert.That(got.ShieldNormalRatio, Is.EqualTo(want.ShieldNormalRatio).Within(1e-12), $"{part} {end} shield normal ratio");
+            }
             Assert.That(actual.NormalForceSlope, Is.EqualTo(expected.NormalForceSlope).Within(1e-12), part + " normal-force slope");
         }
 
