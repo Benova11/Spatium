@@ -5,11 +5,12 @@
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
 - **Last updated:** 2026-11-20
-- **Current phase:** Phase 1 — Game design ✅ (v1) → **next: Sprint 1 plan (milestone M1 — Orbit)**
-- **Current plan:** none open (the first sprint is planned after the design session; board rules in `docs/plans/README.md`)
-- **Current focus:** Plan Sprint 1 with the `producer` skill: milestone **M1 — Orbit** of the
-  [game design](specs/2026-11-20-spatium-game-design.md) §9, starting with the two technical spikes (open item 2).
-- **Overall health:** 🟢 Project skeleton compiles; boot → sandbox flow wired; HDRP assigned; gauntlet runs.
+- **Current phase:** Sprint 1 — M1 Orbit: built, in closing (physics fixes merging; awaiting the GM's feel verdict)
+- **Current plan:** [`docs/plans/2026-11-20-sprint-1-orbit.md`](plans/2026-11-20-sprint-1-orbit.md)
+- **Current focus:** merge `sprint1/t10-physics-fixes`, re-run the gauntlet and the reviewer on the delta, close
+  the sprint, then plan Sprint 2 (M2 — Atmosphere and engines).
+- **Overall health:** 🟢 The M1 loop runs in the game: pad → ascent program → staging → orbit → map → rails warp,
+  verified by scripted headless captures. Gate 6 (Ben's verdict) is open.
 
 ---
 
@@ -28,41 +29,48 @@
 
 ## What exists
 
-- **Unity `6000.6.7f1`**, HDRP 17.6 (`Settings/SpatiumHDRP.asset` on graphics + every quality level; global
-  settings in `Assets/HDRPDefaultResources/`), linear colour, Input System active, Standalone IL2CPP, id
-  `com.benefrat.spatium`. Packages: VContainer, MessagePipe, UniTask, Addressables, Cinemachine, Input System,
-  Newtonsoft, VFX Graph, Shader Graph, Burst, Collections, Mathematics, Test Framework, AnkleBreaker Unity MCP.
-- **Assemblies:** `Spatium.Core` (pure) ← `Spatium.Services` ← `Spatium.Gameplay` ← `Spatium.UI` / `Spatium.Meta`
-  / `Spatium.Platform` ← `Spatium.App`; `Spatium.EditorTools`; `Spatium.Tests.EditMode` / `.PlayMode`.
-- **Boot:** `RootLifetimeScope` prefab (preloaded via `VContainerSettings`) → `ApplicationController` →
-  `InitializeCommand` [`InitAssetServiceCommand`, `BuildGameFlowCommand`] → `GameFlowService` loads the addressable
-  `Scenes/Sandbox` → `SandboxFlowState`. `Sandbox.unity` holds an empty `SandboxLifetimeScope`.
-- **Services:** `IAssetService` (+ `IAssetServiceInitializer`), `ITimeProvider` (frame time), `ILogService`,
-  `IRuntimeEnvironment`, generic `StateMachine<TState>` (consumer / registry / tickable roles) + manager, commands.
-  Game flow: `GameFlowStateMachine`. **Core:** `RandomStreams` (PCG32, serializable).
-- **Not built yet (by design):** everything in rules §11 — math types, frames, `ISimulationClock`,
-  `SimulationCoordinator`, `IGravityModel`, `IFloatingOrigin`. They arrive with the first sprint.
-- **Tests:** `ArchitectureGuardTests`, unit tests for `Pcg32`, `RandomStreams` (+ serialization), `StateMachine`,
-  `StateMachineManager`, `InitializeCommand`.
-- **Tooling:** `tools/gauntlet/gauntlet.sh`, `tools/docs/check-doc-budget.sh`, `tools/git/` (LFS pre-commit),
-  `tools/art/set-meshy-key.sh`, `tools/art/mood_generate.sh`; Blender 5.2.2 LTS at
-  `/Applications/Blender.app` (not on PATH); skills `spatium-architecture`, `gauntlet`, `producer`; agents `unity-reviewer`,
-  `astrodynamicist`, `mission-runner`, `ux-designer`; Unity MCP, Blender MCP, Meshy MCP registered locally;
-  official Unity plugin enabled; `unity` CLI on PATH.
+- **Unity `6000.6.7f1`**, HDRP 17.6, linear, Input System, Standalone IL2CPP, id `com.benefrat.spatium`. Packages:
+  VContainer, MessagePipe, UniTask, Addressables, Input System, Newtonsoft, Burst/Collections/Mathematics, Test
+  Framework, UI Toolkit (ADR-0022). Assemblies as in the rules §12.
+- **Pure simulation (`Spatium.Core`, contracts in `docs/specs/2026-11-20-simulation-architecture.md`):** double
+  math; Sun/Earth/Moon on Kepler elements; body frames; Kepler orbit maths; patched-conics gravity behind
+  `IGravityModel`; trajectory predictor; clock, coordinator and written-out phases (control → rails handoff →
+  propulsion → gravity → contact → integration → coast → reference frame); rigid multi-part vehicles from
+  blueprints (mass properties, staging, separation); propulsion; attitude control; rails/off-rails handoff and
+  warp limits; surface hold on the rotating body; ground floor v0 (ADR-0020); orbit read-out; gravity-turn guidance.
+- **Engine side:** session loop with written-out presenter order; floating origin (surface-anchored near the
+  ground, ADR-0012 as built); Earth through HDRP's sky with our planet shader (ADR-0021); launch site with pad,
+  tower and apron; vehicle views from addressable part prefabs with plumes and a smoke trail; orbit camera; map
+  view (bodies, orbits, predicted trajectory); flight HUD and map overlay (UX spec `docs/ux/`); ascent program
+  (`G`); revert to launch (`F10`); input wrapper with the UX spec's bindings.
+- **Content (generated — change the builders in `EditorTools/`, not the assets by hand unless noted):** body and
+  universe assets, part catalogue and the LV-1 vehicle, settings assets, the Sandbox scene (`SandboxSceneBuilder`),
+  UI assets. Art: 9 vehicle parts + 3 pad pieces from `tools/blender/` (procedural, baked, validated), NASA
+  Earth/Moon/star imagery (`Art/Planets/PROVENANCE.md`), CC0 ground textures, synthesised audio v0 (not wired yet).
+- **Tooling:** `tools/sim/core-test.sh` (Core tests without Unity, ~10 s), `tools/sim/engine-check.sh` (engine
+  compile check, ~1 s), `tools/art/unity-run.sh` (headless editor method, with graphics, silent),
+  `tools/art/play-capture.sh <scenario>` (scripted play-mode captures: `pad`, `ascent`, `hud`, `map_overlay`,
+  `revert`), `tools/blender/build_parts.sh`, `tools/gauntlet/gauntlet.sh`, doc budget check. Agents may clone
+  `Library/` into a worktree (`cp -Rc`) and run Unity headlessly there. Skills and agents as before.
 
 ## Open items
 
 | # | Item | Notes |
 |---|------|-------|
-| 1 | **Sprint 1 plan — M1 Orbit** | Next. A pre-assembled vehicle on a true-scale Earth: launch, orbit, map, time warp. Needs GM approval before dispatch. Design spec §13 lists the open design questions (name, launch site, frame-rate target, store). |
-| 2 | Technical spikes before the slice | (a) Core ↔ local PhysX boundary (ADR-0011); (b) three render layers in HDRP on Metal (ADR-0012). |
-| 3 | Windows build module | Deferred by the GM (2026-11-20): not needed now. Install via Unity Hub before the first Windows build (ADR-0004). |
-| 4 | Meshy commercial-use rights | Still unverified — Riser ADR-0013 records the same open question (Pro plan gives API access; commercial terms never confirmed). Generated assets are prototype-only until Ben confirms on meshy.ai and the terms are archived. |
-| 5 | Art style bible + first pilot part | After design, from the approved mood board: look, palette, standard diameters, prompt kit, scale anchor; the gate script. |
-| 6 | `IAssetService` refcount | Shared handle per address has no reference counting (reviewer #8); add before a second consumer shares an address. |
-| 7 | First player build | Pin graphics APIs (Metal / DX12), check IL2CPP stripping (`link.xml` for VContainer/MessagePipe). |
+| 1 | **Gate 6 — Ben's verdict on M1** | Fly it: `Space` ignites/releases, `G` ascent program, `M` map, `,` `.` `/` warp, `F10` revert. Checks in the sprint plan. |
+| 2 | Sprint 2 — M2 Atmosphere and engines | Atmosphere + drag, max-Q, engine realism, structural loads and breakup; vehicle data to methalox (the art says LOX/CH4). |
+| 3 | Look debts | Launch site reads as a dry plain (no ocean/vegetation near the pad); map globe dark; star map orientation unverified by eye; plume and smoke are first passes; audio not wired. |
+| 4 | Windows build module | Deferred by the GM (2026-11-20). |
+| 5 | Meshy commercial-use rights | Unverified; not used so far — all parts are procedural Blender. |
+| 6 | `IAssetService` refcount | Shared handle per address has no reference counting; add before a second consumer shares an address. |
+| 7 | First player build | Pin graphics APIs, IL2CPP `link.xml`, shader stripping (the planet and plume shaders must be included). |
+| 8 | Untested by automation | Real key presses and clicks (headless captures drive the command interfaces, not the keyboard). |
 
 ## Activity Log
+
+- **2026-11-20** — Sprint 1 (M1 Orbit) built: Core simulation (T2, T3, T5), engine side and map (T6), parts and
+  pad (T7), HUD (T8/T8b), reviews and fixes (T9–T11). Gauntlet gates 1, 2, 3, 5 green; reviewer and
+  astrodynamicist findings fixed or in the last fix branch. ADRs 0020–0022 added.
 
 - **2026-11-20** — Phase 1: design session with the GM → game design v1 and ADRs 0016–0019. Real Solar System at
   true scale; near-future hardware; implied crew; part-by-part assembly; rigid vehicles with computed loads;
