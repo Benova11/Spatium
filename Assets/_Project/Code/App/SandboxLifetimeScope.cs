@@ -171,10 +171,11 @@ namespace Spatium.App
             builder.Register<StackShadowing>(Lifetime.Scoped).As<IStackShadowing>();
 
             builder.Register<ILaunchSite>(_ => BodyDefinitionMapper.ToLaunchSite(_universe), Lifetime.Scoped);
-            // The ground: each body's DEM where it has one (loaded at session start by LoadTerrainCommand), else the analytic
-            // sphere with the launch pad (the Earth).
+            // The ground: each body's DEM where it has one and it has loaded (TerrainLoader: the launch body at start, the rest when
+            // first reached), else the analytic sphere with the launch pad (the Earth).
             builder.Register<HeightFieldRegistry>(Lifetime.Scoped).As<IHeightFieldSource, IHeightFieldRegistry>();
             builder.Register<HeightGridDecoder>(Lifetime.Scoped).As<IHeightGridDecoder>();
+            builder.Register<TerrainLoader>(Lifetime.Scoped).As<ITerrainLoader>();
             builder.Register<ITerrainModel>(
                 resolver => new HeightFieldTerrain(resolver.Resolve<IBodyCatalog>(), resolver.Resolve<IHeightFieldSource>(),
                     new SphericalTerrain(resolver.Resolve<IBodyCatalog>(), Array.Empty<BodySurfaceHeight>(),
@@ -293,6 +294,7 @@ namespace Spatium.App
             builder.Register<LaunchSitePresenter>(Lifetime.Scoped);
             builder.Register<SkyPresenter>(Lifetime.Scoped);
             builder.Register<VehiclesPresenter>(Lifetime.Scoped);
+            builder.Register<TerrainStreamingPresenter>(Lifetime.Scoped);
             builder.Register<OrbitCameraPresenter>(Lifetime.Scoped).AsSelf().As<ICameraCommands, ICameraPose>();
             PlanningInstaller.RegisterPresentation(builder, _planningHud, _mapPlanning);
             HudInstaller.Register(builder, _hudSettings, _hud, _mapOverlay);
@@ -302,7 +304,7 @@ namespace Spatium.App
             AudioInstaller.Register(builder, _flightAudioSettings, _audio);
 
             // The presentation order, written out: session keys → warp (and warp to next event) → input → focus (moves the
-            // origin) → sky → vehicles → planning read model → map (camera and bodies, then the plan layer: drawing, then the
+            // origin) → sky → vehicles → planning read model → terrain streaming (reads its paths) → map (camera and bodies, then the plan layer: drawing, then the
             // pointer and keys) → camera → HUD read models (model, then alerts, which read it) → UI → audio (last: it reads the
             // alert feed and the camera pose). Input is written this frame and read by the next simulation step.
             builder.Register(
@@ -316,6 +318,7 @@ namespace Spatium.App
                     resolver.Resolve<LaunchSitePresenter>(),
                     resolver.Resolve<VehiclesPresenter>(),
                     resolver.Resolve<PlanningReadModel>(),
+                    resolver.Resolve<TerrainStreamingPresenter>(),
                     resolver.Resolve<MapPresenter>(),
                     resolver.Resolve<MapPlanDrawing>(),
                     resolver.Resolve<MapPlanInteraction>(),
@@ -334,7 +337,8 @@ namespace Spatium.App
 
         /// <summary>
         /// The session's startup sequence, written out (rules §3): sky → graphics quality → part and effect art → terrain (the
-        /// bodies' height data, before anything stands on it) → launch pad → vehicle → warm view pools.
+        /// launch body's height data, before anything stands on it; other bodies stream in when first reached) → launch pad →
+        /// vehicle → warm view pools.
         /// </summary>
         static void RegisterStartup(IContainerBuilder builder)
         {
