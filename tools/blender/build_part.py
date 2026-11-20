@@ -80,13 +80,23 @@ def main():
     for lod, g in enumerate(geos):
         root = bpyutil.make_object(g.root, xf, T, slot_names, f"{spec.id}_LOD{lod}", spec.tags, clamp=lod > 0)
         objs = [root]
-        for cname, cm, piv in g.children:
+        made, world = {}, {}
+        for ch in g.children:
+            cname, cm, piv = ch[:3]
+            parent = ch[3] if len(ch) > 3 else None
             co = bpyutil.make_object(cm, xf, T, slot_names, f"{cname}_LOD{lod}", spec.tags, pivot=piv, clamp=lod > 0)
-            co.parent = root
+            world[cname] = np.array(piv, float)
+            if parent:  # nested moving part (footpad on strut, panel on panel): local = pivot - parent pivot
+                co.parent = made[parent]
+                co.location = tuple(world[cname] - world[parent])
+            else:
+                co.parent = root
+            made[cname] = co
             objs.append(co)
             if lod == 0:
                 objects_meta.append({"name": cname, "lod_names": [f"{cname}_LOD{k}" for k in range(standards.LOD_COUNT)],
-                                     "pivot": [round(x, 5) for x in piv], "parent": f"{spec.id}_LOD<k>"})
+                                     "pivot": [round(x, 5) for x in piv],
+                                     "parent": f"{parent}_LOD<k>" if parent else f"{spec.id}_LOD<k>"})
         tris = sum(len(o.data.polygons) for o in objs)
         lod_tris.append(tris)
         lod_objs.append(objs)
@@ -177,7 +187,7 @@ def main():
         d = {"name": nd["name"], "kind": nd.get("kind", "marker" if marker else "stack"),
              "position": [round(float(x), 5) for x in nd["pos"]],
              "direction": [round(float(x), 5) for x in nd["axis_z"]]}
-        for k in ("diameter", "exhaust", "note"):
+        for k in ("diameter", "exhaust", "note", "thrust_n"):
             if k in nd:
                 d[k] = nd[k]
         return d
@@ -197,6 +207,7 @@ def main():
                          "Blender part space",
             "pivot": {"stack": "centre of the bottom attach plane",
                       "engine": "centre of the top (gimbal) attach plane; the engine hangs along -Z",
+                      "radial": "host contact point (node_attach); the part extends along +X (outward), +Z = host up",
                       "facility": "ground/apron reference point (see description)"}[spec.stack_role],
             "fbx_export": {"axis_forward": standards.FBX_AXIS_FORWARD, "axis_up": standards.FBX_AXIS_UP,
                            "apply_unit_scale": True, "bake_space_transform": True, "triangulated": True},
@@ -220,6 +231,7 @@ def main():
         "markers": [ndict(n, True) for n in g0.markers] + [
             {"name": "com_hint", "kind": "marker", "position": mass["com_hint"], "direction": [0, 0, 1]}],
         "mass": mass,
+        "mechanism": g0.mechanism,
         "generator": {"script": "tools/blender/build_part.py", "parts_sha256": sha, "library_sha256": lib_sha,
                       "seed": spec.seed, "blender": bpy.app.version_string},
     }

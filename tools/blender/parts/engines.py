@@ -162,7 +162,7 @@ def booster_geo(lod):
             rb = float(bell_r(z, zt, ze, rt, re_)) + wall
             geom.beam(m, (rb + 0.005, 0, z), (rb + 0.06, 0, z), 0.04, 0.03, f"dbr{k}", "inconel", "duct", chamfer=0.004)
     g = Geo(root=m)
-    g.nodes = [{"name": "node_stack_top", "pos": (0, 0, 0), "axis_z": (0, 0, 1), "kind": "stack",
+    g.nodes = [{"name": "node_stack_top", "pos": (0, 0, 0), "axis_z": (0, 0, 1), "kind": "stack", "diameter": 1.25,
                 "note": "gimbal interface; attaches to node_engine_<n>"}]
     g.markers = [{"name": "fx_thrust_0", "pos": (0, 0, ze), "axis_z": (0, 0, 1), "exhaust": [0, 0, -1],
                   "note": "nozzle exit centre; exhaust along -Z"}]
@@ -323,7 +323,7 @@ def vacuum_geo(lod):
     pipe(m, [(tx, 0.0, tpz - 0.66), (tx + 0.04, 0.0, -1.0), (rm, 0.0, zm + 0.04)], 0.06, "ggx", "inconel", "duct", lod,
          bend=0.12, caps=(True, True))
     g = Geo(root=m)
-    g.nodes = [{"name": "node_stack_top", "pos": (0, 0, 0), "axis_z": (0, 0, 1), "kind": "stack",
+    g.nodes = [{"name": "node_stack_top", "pos": (0, 0, 0), "axis_z": (0, 0, 1), "kind": "stack", "diameter": 1.25,
                 "note": "gimbal interface; attaches to node_engine_0 of tank_3m7_l6_upper"}]
     g.markers = [{"name": "fx_thrust_0", "pos": (0, 0, ze), "axis_z": (0, 0, 1), "exhaust": [0, 0, -1],
                   "note": "nozzle extension exit centre; exhaust along -Z"}]
