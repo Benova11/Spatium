@@ -46,9 +46,11 @@ namespace Spatium.Core.Simulation
             _events = events ?? throw new ArgumentNullException(nameof(events));
         }
 
-        public double InterpolationAlpha { get; private set; }
+        public double InterpolationAlpha { get; private set; } = 1;
 
         public int StepsLastFrame { get; private set; }
+
+        public double RenderTime => _universe.Time - (1.0 - InterpolationAlpha) * _settings.FixedStep;
 
         public void Advance(double frameSeconds)
         {
@@ -120,7 +122,8 @@ namespace Spatium.Core.Simulation
 
             _accumulator = 0;
             StepsLastFrame = jumps;
-            InterpolationAlpha = 0;
+            // A jump leaves no remainder to interpolate across: the current state is the one to draw.
+            InterpolationAlpha = 1;
         }
 
         void TakeStep(double dt)

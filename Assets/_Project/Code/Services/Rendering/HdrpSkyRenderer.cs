@@ -55,6 +55,7 @@ namespace Spatium.Services.Rendering
             // Earth's air as HDRP computes it for its own sky: the component's defaults, read before any override.
             _earthAirDensity = new Vector3(_sky.airDensityR.value, _sky.airDensityG.value, _sky.airDensityB.value);
             _earthAerosolDensity = _sky.aerosolDensity.value;
+            _fullCloudDensity = _clouds != null ? _clouds.densityMultiplier.value : 0f;
             _companionData = _companion.GetComponent<HDAdditionalLightData>();
         }
 
@@ -91,7 +92,6 @@ namespace Spatium.Services.Rendering
             _planetHasVolumetricClouds = profile.VolumetricClouds && _clouds != null;
             if (_clouds != null)
             {
-                _fullCloudDensity = _clouds.densityMultiplier.value;
                 _clouds.enable.Override(false);
             }
         }

@@ -16,25 +16,26 @@ MonoBehaviour:
   _displayName: Booster engine
   _category: engine
   _dryMass: 470
-  _radius: 0.46
-  _length: 2.8
+  _radius: 0.6528000235557556
+  _length: 2.8227999210357666
   _centreOfMassZ: 0
   _attachNodes:
   - id: stack_top
     x: 0
     y: 0
-    z: 1.4
+    z: 1.388599975965917
     directionX: 0
     directionY: 0
     directionZ: 1
-    size: 1.25
+    size: 1.3056000471115112
   _modules:
-  - rid: 7227328989409312776
-  _visualAddress: 
+  - rid: 7227328989721788424
+  _visualAddress: Parts/engine_booster
+  _visualCentreAbovePivot: -1.388599975965917
   references:
     version: 2
     RefIds:
-    - rid: 7227328989409312776
+    - rid: 7227328989721788424
       type: {class: EngineModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         vacuumThrust: 850000

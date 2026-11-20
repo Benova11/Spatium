@@ -37,11 +37,12 @@ MonoBehaviour:
     directionZ: -1
     size: 3.7
   _modules:
-  - rid: 7227328989409312768
+  - rid: 7227328989721788416
   _visualAddress: 
+  _visualCentreAbovePivot: 0
   references:
     version: 2
     RefIds:
-    - rid: 7227328989409312768
+    - rid: 7227328989721788416
       type: {class: LaunchClampModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data: 

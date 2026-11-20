@@ -53,7 +53,8 @@ namespace Spatium.Gameplay.Sky
             _presentation = presentation;
             _site = site;
 
-            QuaternionD equatorialFromEcliptic = QuaternionD.AxisAngle(Vector3d.UnitX, -ObliquityRadians);
+            // Takes ecliptic axes to equatorial ones: Earth's pole (0, sin ε, cos ε) must land on the star map's +Z (north).
+            QuaternionD equatorialFromEcliptic = QuaternionD.AxisAngle(Vector3d.UnitX, ObliquityRadians);
             _starsFromScene = Matrix4x4.Rotate(SceneSpace.ToScene(equatorialFromEcliptic));
         }
 
@@ -115,7 +116,8 @@ namespace Spatium.Gameplay.Sky
             Vector3d position = _origin.Position;
             double radius = _bodies.Get(planet).Radius;
             double along = Vector3d.Dot(position, toSun);
-            double clearance = along >= 0 ? double.MaxValue : (position - toSun * along).Magnitude - radius;
+            // The light source never shadows itself: only a planet between the focus and the Sun does.
+            double clearance = along >= 0 || planet == _bodies.Root ? double.MaxValue : (position - toSun * along).Magnitude - radius;
             double lit = MathD.Clamp01((clearance + TwilightDepth) / (2.0 * TwilightDepth));
             double target = MathD.Lerp(ShadowExposure, SunlitExposure, lit);
             double blend = 1.0 - System.Math.Exp(-frameSeconds / ExposureAdaptationSeconds);

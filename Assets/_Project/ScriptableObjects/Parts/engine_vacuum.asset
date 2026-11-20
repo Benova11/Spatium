@@ -29,12 +29,13 @@ MonoBehaviour:
     directionZ: 1
     size: 1.25
   _modules:
-  - rid: 7227328989409312769
+  - rid: 7227328989721788417
   _visualAddress: 
+  _visualCentreAbovePivot: 0
   references:
     version: 2
     RefIds:
-    - rid: 7227328989409312769
+    - rid: 7227328989721788417
       type: {class: EngineModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         vacuumThrust: 930000

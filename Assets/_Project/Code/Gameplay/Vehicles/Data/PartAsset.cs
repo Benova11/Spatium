@@ -27,6 +27,8 @@ namespace Spatium.Gameplay.Vehicles.Data
         [Header("Visual")]
         [Tooltip("Addressable address of the part's prefab (pivot at the centre of the bottom attach plane, long axis +Y).")]
         [SerializeField] string _visualAddress;
+        [Tooltip("Where the bounding cylinder's centre sits above the art's pivot along the stack axis, metres.")]
+        [SerializeField] double _visualCentreAbovePivot;
 
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the content builders; not available in a player.</summary>
@@ -46,10 +48,12 @@ namespace Spatium.Gameplay.Vehicles.Data
         }
 
         /// <summary>Editor: the art import sets the size and address measured from the mesh.</summary>
-        public void EditorSetVisual(double radius, double length, string visualAddress)
+        public void EditorSetVisual(double radius, double length, double centreAbovePivot, string visualAddress, List<AttachNodeData> attachNodes)
         {
+            _attachNodes = attachNodes;
             _radius = radius;
             _length = length;
+            _visualCentreAbovePivot = centreAbovePivot;
             _visualAddress = visualAddress;
         }
 #endif
@@ -64,5 +68,6 @@ namespace Spatium.Gameplay.Vehicles.Data
         public IReadOnlyList<AttachNodeData> AttachNodes => _attachNodes;
         public IReadOnlyList<PartModuleData> Modules => _modules;
         public string VisualAddress => _visualAddress;
+        public double VisualCentreAbovePivot => _visualCentreAbovePivot;
     }
 }

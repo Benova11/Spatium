@@ -88,8 +88,11 @@ namespace Spatium.Gameplay.Vehicles
             var holder = new GameObject(partId);
             var view = holder.AddComponent<PartView>();
             Transform visual;
+            // The part frame's origin is the bounding cylinder's centre; art and placeholder pivots sit below it.
+            float centreAbovePivot = (float)definition.Length * 0.5f;
             if (_visuals.TryGet(partId, out GameObject prefab))
             {
+                centreAbovePivot = _visuals.CentreAbovePivot(partId);
                 GameObject instance = Object.Instantiate(prefab, holder.transform);
                 visual = instance.transform;
                 if (instance.TryGetComponent(out PartVisual authored))
@@ -110,8 +113,7 @@ namespace Spatium.Gameplay.Vehicles
                 cylinder.transform.localPosition = new Vector3(0f, (float)definition.Length * 0.5f, 0f);
             }
 
-            // Art pivots at the bottom attach plane; the part frame's origin is the cylinder's centre.
-            visual.localPosition = new Vector3(0f, -(float)definition.Length * 0.5f, 0f);
+            visual.localPosition = new Vector3(0f, -centreAbovePivot, 0f);
             visual.localRotation = Quaternion.identity;
             return view;
         }

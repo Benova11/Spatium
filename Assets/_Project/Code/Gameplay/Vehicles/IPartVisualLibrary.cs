@@ -6,5 +6,8 @@ namespace Spatium.Gameplay.Vehicles
     public interface IPartVisualLibrary
     {
         bool TryGet(string partId, out GameObject prefab);
+
+        /// <summary>Where the part frame's origin (the bounding cylinder's centre) sits above the prefab's pivot, metres.</summary>
+        float CentreAbovePivot(string partId);
     }
 }

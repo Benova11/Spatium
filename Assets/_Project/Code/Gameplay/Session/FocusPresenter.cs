@@ -44,12 +44,13 @@ namespace Spatium.Gameplay.Session
             double alpha = _coordinator.InterpolationAlpha;
             Vector3d origin = Vector3d.Lerp(vehicle.PreviousReferencePosition, vehicle.ReferencePosition, alpha);
             QuaternionD attitude = QuaternionD.Slerp(vehicle.PreviousAttitude, vehicle.Attitude, alpha);
-            _originControl.Set(vehicle.ReferenceBody, origin, _universe.Time);
+            double renderTime = _coordinator.RenderTime;
+            _originControl.Set(vehicle.ReferenceBody, origin, renderTime);
 
             FocusPoint = SceneSpace.ToScene(attitude.Rotate(vehicle.CentreOfMass));
             Vector3d up = origin.Normalized;
             LocalUp = SceneSpace.ToScene(up);
-            Vector3d axis = _frames.BodyFixedToInertial(vehicle.ReferenceBody, _universe.Time).Rotate(Vector3d.UnitZ);
+            Vector3d axis = _frames.BodyFixedToInertial(vehicle.ReferenceBody, renderTime).Rotate(Vector3d.UnitZ);
             Vector3d north = Vector3d.ProjectOnPlane(axis, up);
             if (north.SqrMagnitude > 1e-12)
             {

@@ -37,12 +37,13 @@ MonoBehaviour:
     directionZ: -1
     size: 2.5
   _modules:
-  - rid: 7227328989409312771
+  - rid: 7227328989721788418
   _visualAddress: 
+  _visualCentreAbovePivot: 0
   references:
     version: 2
     RefIds:
-    - rid: 7227328989409312771
+    - rid: 7227328989721788418
       type: {class: CommandModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         torquePitch: 40000

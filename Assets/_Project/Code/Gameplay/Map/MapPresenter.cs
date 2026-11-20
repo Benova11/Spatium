@@ -115,7 +115,8 @@ namespace Spatium.Gameplay.Map
                 _trajectory.Refresh();
             }
 
-            double time = _universe.Time;
+            // The frame's render time (set with the floating origin), so the map lines up with the interpolated state.
+            double time = _inputs.Origin.Time;
             _focusInRoot = FocusInRoot(time);
             _scale = _settings.CameraDistanceUnits / _viewDistance;
             // The camera's own pixel size: the screen in play, the target texture in a capture.

@@ -1,0 +1,401 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Spatium.Gameplay.Vehicles;
+using Spatium.Gameplay.Vehicles.Data;
+using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEditor.AddressableAssets.Settings;
+using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
+
+namespace Spatium.EditorTools.Content
+{
+    /// <summary>
+    /// Stage 4 of the art pipeline: turns each gate-passed part folder (<c>Art/Parts/&lt;id&gt;/</c>: FBX, baked
+    /// textures and the <c>.part.json</c> sidecar written by <c>tools/blender</c>) into HDRP materials, an
+    /// addressable prefab with its exhaust plumes wired, and updates the part asset's measured size.
+    /// Regenerates everything on each run: prefabs and materials are generated artefacts.
+    /// </summary>
+    public static class ArtImportBuilder
+    {
+        const string PartsRoot = "Assets/_Project/Art/Parts";
+        const string FacilitiesRoot = "Assets/_Project/Art/Facilities";
+        const string PrefabRoot = "Assets/_Project/Prefabs";
+        const string FxRoot = "Assets/_Project/Art/FX";
+
+        [Serializable]
+        sealed class Sidecar
+        {
+            public string id;
+            public string category;
+            public BoundingCylinder bounding_cylinder;
+            public Textures textures;
+            public List<Marker> nodes;
+            public List<Marker> markers;
+            public List<Slot> material_slots;
+        }
+
+        [Serializable]
+        sealed class BoundingCylinder
+        {
+            public float radius;
+            public float length;
+            public float z_min;
+            public float z_max;
+        }
+
+        [Serializable]
+        sealed class Textures
+        {
+            public string BaseColor;
+            public string Normal;
+            public string MaskMap;
+            public string Emissive;
+        }
+
+        [Serializable]
+        sealed class Marker
+        {
+            public string name;
+            public float[] position;
+            public float[] direction;
+        }
+
+        [Serializable]
+        sealed class Slot
+        {
+            public int index;
+            public string name;
+        }
+
+        [MenuItem("Spatium/Content/Import art")]
+        public static void Build()
+        {
+            AssetDatabase.Refresh();
+            var library = AssetDatabase.LoadAssetAtPath<PartLibraryAsset>(VehicleContentBuilder.PartLibraryPath);
+            int count = 0;
+            count += ImportFolder(PartsRoot, "Parts", library);
+            count += ImportFolder(FacilitiesRoot, "Facilities", null);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[ArtImportBuilder] Imported {count} art asset(s).");
+        }
+
+        /// <summary>The prefab path the importer writes for an asset id in a group ("Parts" or "Facilities").</summary>
+        public static string PrefabPath(string group, string id) => $"{PrefabRoot}/{group}/{id}.prefab";
+
+        static int ImportFolder(string root, string group, PartLibraryAsset library)
+        {
+            if (!AssetDatabase.IsValidFolder(root))
+            {
+                return 0;
+            }
+
+            int count = 0;
+            foreach (string folder in AssetDatabase.GetSubFolders(root))
+            {
+                string id = Path.GetFileName(folder);
+                string sidecarPath = $"{folder}/{id}.part.json";
+                if (!File.Exists(sidecarPath) || !File.Exists($"{folder}/{id}.fbx"))
+                {
+                    continue;
+                }
+
+                Sidecar sidecar = JsonUtility.FromJson<Sidecar>(File.ReadAllText(sidecarPath));
+                GameObject prefab = BuildPrefab(folder, group, sidecar);
+                MakeAddressable(prefab, $"{group}/{id}");
+                if (library != null)
+                {
+                    UpdatePartAsset(library, sidecar, $"{group}/{id}");
+                }
+
+                count++;
+            }
+
+            return count;
+        }
+
+        static GameObject BuildPrefab(string folder, string group, Sidecar sidecar)
+        {
+            string id = sidecar.id;
+            ConfigureModel($"{folder}/{id}.fbx");
+            Material[] materials = BuildMaterials(folder, sidecar);
+
+            var root = new GameObject(id);
+            try
+            {
+                var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/{id}.fbx"));
+                model.name = "Model";
+                model.transform.SetParent(root.transform, false);
+                // The FBX arrives as Blender (x, y, z) -> Unity (-x, z, -y); the simulation's part frame maps
+                // (x, y, z) -> (x, z, y). Half a turn about the stack axis makes the two agree.
+                model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+
+                foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+                {
+                    Material[] shared = renderer.sharedMaterials;
+                    for (int i = 0; i < shared.Length; i++)
+                    {
+                        shared[i] = MaterialFor(shared[i], sidecar, materials);
+                    }
+
+                    renderer.sharedMaterials = shared;
+                }
+
+                var plumes = new List<UnityEngine.Object>();
+                if (sidecar.markers != null)
+                {
+                    foreach (Marker marker in sidecar.markers)
+                    {
+                        if (marker.name.StartsWith("fx_thrust", StringComparison.Ordinal))
+                        {
+                            plumes.Add(BuildPlume(root.transform, sidecar, marker));
+                        }
+                    }
+                }
+
+                var visual = root.AddComponent<PartVisual>();
+                ContentUtil.WriteList(visual, "_plumes", plumes.ToArray());
+
+                string path = PrefabPath(group, id);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                return PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        static void ConfigureModel(string path)
+        {
+            var importer = (ModelImporter)AssetImporter.GetAtPath(path);
+            bool changed = importer.bakeAxisConversion || importer.materialImportMode != ModelImporterMaterialImportMode.ImportStandard
+                || importer.importTangents != ModelImporterTangents.CalculateMikk || importer.importNormals != ModelImporterNormals.Import
+                || importer.importCameras || importer.importLights || importer.animationType != ModelImporterAnimationType.None;
+            if (changed)
+            {
+                importer.bakeAxisConversion = false;
+                importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+                importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
+                importer.importNormals = ModelImporterNormals.Import;
+                importer.importTangents = ModelImporterTangents.CalculateMikk;
+                importer.importCameras = false;
+                importer.importLights = false;
+                importer.animationType = ModelImporterAnimationType.None;
+                importer.SaveAndReimport();
+            }
+        }
+
+        static Material[] BuildMaterials(string folder, Sidecar sidecar)
+        {
+            Texture baseColour = ImportPartTexture($"{folder}/{sidecar.textures.BaseColor}", TextureImporterType.Default, true);
+            Texture normal = ImportPartTexture($"{folder}/{sidecar.textures.Normal}", TextureImporterType.NormalMap, false);
+            Texture mask = ImportPartTexture($"{folder}/{sidecar.textures.MaskMap}", TextureImporterType.Default, false);
+            Texture emissive = string.IsNullOrEmpty(sidecar.textures.Emissive)
+                ? null
+                : ImportPartTexture($"{folder}/{sidecar.textures.Emissive}", TextureImporterType.Default, true);
+
+            var materials = new Material[sidecar.material_slots.Count];
+            for (int i = 0; i < materials.Length; i++)
+            {
+                string path = $"{folder}/{sidecar.material_slots[i].name}.mat";
+                var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (material == null)
+                {
+                    material = new Material(Shader.Find("HDRP/Lit"));
+                    AssetDatabase.CreateAsset(material, path);
+                }
+
+                material.SetTexture("_BaseColorMap", baseColour);
+                material.SetColor("_BaseColor", Color.white);
+                material.SetTexture("_NormalMap", normal);
+                material.SetFloat("_NormalScale", 1f);
+                material.SetTexture("_MaskMap", mask);
+                material.SetFloat("_Metallic", 1f);
+                material.SetFloat("_Smoothness", 1f);
+                material.SetFloat("_SmoothnessRemapMin", 0f);
+                material.SetFloat("_SmoothnessRemapMax", 1f);
+                material.SetFloat("_AORemapMin", 0f);
+                material.SetFloat("_AORemapMax", 1f);
+                if (emissive != null)
+                {
+                    // The glow's strength is driven from code (hot nozzles); the map only says where.
+                    material.SetTexture("_EmissiveColorMap", emissive);
+                    material.SetColor("_EmissiveColor", Color.black);
+                }
+
+                HDMaterial.ValidateMaterial(material);
+                EditorUtility.SetDirty(material);
+                materials[i] = material;
+            }
+
+            return materials;
+        }
+
+        static Material MaterialFor(Material imported, Sidecar sidecar, Material[] materials)
+        {
+            if (imported != null)
+            {
+                for (int i = 0; i < sidecar.material_slots.Count; i++)
+                {
+                    if (imported.name == sidecar.material_slots[i].name)
+                    {
+                        return materials[i];
+                    }
+                }
+            }
+
+            return materials[0];
+        }
+
+        static Texture ImportPartTexture(string path, TextureImporterType type, bool srgb)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path)
+                ?? throw new InvalidOperationException($"Texture not found: {path}");
+            if (importer.textureType != type || importer.sRGBTexture != srgb || importer.anisoLevel != 8 || importer.maxTextureSize != 4096)
+            {
+                importer.textureType = type;
+                importer.sRGBTexture = srgb;
+                importer.anisoLevel = 8;
+                importer.maxTextureSize = 4096;
+                importer.mipmapEnabled = true;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture>(path);
+        }
+
+        static UnityEngine.Object BuildPlume(Transform root, Sidecar sidecar, Marker marker)
+        {
+            // Booster engines burn at sea level (narrow, long, bright); a vacuum engine's plume is wide and faint.
+            bool vacuum = sidecar.id.Contains("vacuum");
+            float exitRadius = sidecar.bounding_cylinder.radius * (vacuum ? 0.95f : 0.7f);
+            float length = exitRadius * (vacuum ? 9f : 22f);
+
+            var plume = new GameObject("Plume " + marker.name);
+            plume.transform.SetParent(root, false);
+            // Sidecar positions are Blender part space = the simulation's part frame: (x, y, z) -> scene (x, z, y).
+            plume.transform.localPosition = new Vector3(marker.position[0], marker.position[2], marker.position[1]);
+            plume.AddComponent<MeshFilter>().sharedMesh = PlumeMesh(exitRadius, length, vacuum ? 2.2f : 1.25f);
+            var renderer = plume.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = PlumeMaterial(vacuum);
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.enabled = false;
+
+            var view = plume.AddComponent<EnginePlumeView>();
+            ContentUtil.Write(view, ("_renderer", renderer), ("_fullIntensity", vacuum ? 9000f : 90000f), ("_fullLightIntensity", 0f));
+            return view;
+        }
+
+        static Material PlumeMaterial(bool vacuum)
+        {
+            string path = $"{FxRoot}/Plume{(vacuum ? "Vacuum" : "SeaLevel")}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                Directory.CreateDirectory(FxRoot);
+                material = new Material(Shader.Find("Spatium/FX/Plume"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.SetColor("_CoreColor", vacuum ? new Color(0.72f, 0.82f, 1f) : new Color(1f, 0.88f, 0.66f));
+            material.SetColor("_EdgeColor", vacuum ? new Color(0.35f, 0.5f, 1f) : new Color(1f, 0.45f, 0.14f));
+            material.SetFloat("_Expansion", vacuum ? 1.6f : 0.25f);
+            material.SetFloat("_Diamonds", vacuum ? 0f : 0.55f);
+            material.SetFloat("_Softness", vacuum ? 1.4f : 2.2f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>An open cone along −Y from the nozzle exit: uv.y runs 0 (exit) to 1 (tip).</summary>
+        static Mesh PlumeMesh(float exitRadius, float length, float flare)
+        {
+            string path = $"{FxRoot}/Plume_r{Mathf.RoundToInt(exitRadius * 100f)}_l{Mathf.RoundToInt(length * 10f)}.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            const int segments = 28;
+            const int rings = 14;
+            var vertices = new Vector3[(segments + 1) * (rings + 1)];
+            var normals = new Vector3[vertices.Length];
+            var uvs = new Vector2[vertices.Length];
+            var triangles = new int[segments * rings * 6];
+            for (int r = 0; r <= rings; r++)
+            {
+                float v = r / (float)rings;
+                // Widens a little past the exit, then tapers to a point.
+                float radius = exitRadius * Mathf.Lerp(1f, flare, Mathf.Sin(v * Mathf.PI * 0.5f)) * (1f - v * v * 0.85f);
+                for (int s = 0; s <= segments; s++)
+                {
+                    float angle = s / (float)segments * Mathf.PI * 2f;
+                    var radial = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                    int index = r * (segments + 1) + s;
+                    vertices[index] = radial * radius + Vector3.down * (v * length);
+                    normals[index] = radial;
+                    uvs[index] = new Vector2(s / (float)segments, v);
+                }
+            }
+
+            int t = 0;
+            for (int r = 0; r < rings; r++)
+            {
+                for (int s = 0; s < segments; s++)
+                {
+                    int a = r * (segments + 1) + s;
+                    int b = a + segments + 1;
+                    triangles[t++] = a; triangles[t++] = b; triangles[t++] = a + 1;
+                    triangles[t++] = a + 1; triangles[t++] = b; triangles[t++] = b + 1;
+                }
+            }
+
+            var mesh = new Mesh { name = Path.GetFileNameWithoutExtension(path), vertices = vertices, normals = normals, uv = uvs, triangles = triangles };
+            mesh.RecalculateBounds();
+            // Throttle and expansion move vertices in the shader: keep the bounds generous.
+            mesh.bounds = new Bounds(mesh.bounds.center, mesh.bounds.size * 3f);
+            Directory.CreateDirectory(FxRoot);
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
+        static void MakeAddressable(GameObject prefab, string address)
+        {
+            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
+            string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(prefab));
+            AddressableAssetEntry entry = settings.CreateOrMoveEntry(guid, settings.DefaultGroup);
+            entry.address = address;
+            EditorUtility.SetDirty(settings);
+        }
+
+        static void UpdatePartAsset(PartLibraryAsset library, Sidecar sidecar, string address)
+        {
+            for (int i = 0; i < library.Parts.Count; i++)
+            {
+                PartAsset part = library.Parts[i];
+                if (part.Id == sidecar.id)
+                {
+                    BoundingCylinder cylinder = sidecar.bounding_cylinder;
+                    double centre = 0.5 * (cylinder.z_min + cylinder.z_max);
+                    var nodes = new List<AttachNodeData>();
+                    foreach (Marker node in sidecar.nodes)
+                    {
+                        // "node_stack_top" -> "stack_top"; positions become relative to the cylinder's centre.
+                        nodes.Add(new AttachNodeData
+                        {
+                            id = node.name.StartsWith("node_", StringComparison.Ordinal) ? node.name.Substring(5) : node.name,
+                            x = node.position[0], y = node.position[1], z = node.position[2] - centre,
+                            directionX = node.direction[0], directionY = node.direction[1], directionZ = node.direction[2],
+                            size = 2.0 * cylinder.radius,
+                        });
+                    }
+
+                    part.EditorSetVisual(cylinder.radius, cylinder.length, centre, address, nodes);
+                    EditorUtility.SetDirty(part);
+                }
+            }
+        }
+    }
+}

@@ -28,8 +28,17 @@ MonoBehaviour:
     directionY: 0
     directionZ: 1
     size: 3.7
+  - id: stack_bottom
+    x: 0
+    y: 0
+    z: -4.5
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.7
   _modules: []
   _visualAddress: 
+  _visualCentreAbovePivot: 0
   references:
     version: 2
     RefIds: []

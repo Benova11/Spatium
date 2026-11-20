@@ -14,6 +14,7 @@ namespace Spatium.Gameplay.Vehicles
         readonly IAssetService _assets;
         readonly PartLibraryAsset _library;
         readonly Dictionary<string, GameObject> _prefabs = new Dictionary<string, GameObject>();
+        readonly Dictionary<string, float> _centres = new Dictionary<string, float>();
 
         public PartVisualLibrary(IAssetService assets, PartLibraryAsset library)
         {
@@ -23,6 +24,8 @@ namespace Spatium.Gameplay.Vehicles
 
         public bool TryGet(string partId, out GameObject prefab) => _prefabs.TryGetValue(partId, out prefab);
 
+        public float CentreAbovePivot(string partId) => _centres.TryGetValue(partId, out float centre) ? centre : 0f;
+
         public async UniTask ExecuteAsync(CancellationToken cancellationToken = default)
         {
             for (int i = 0; i < _library.Parts.Count; i++)
@@ -30,6 +33,7 @@ namespace Spatium.Gameplay.Vehicles
                 PartAsset part = _library.Parts[i];
                 if (!string.IsNullOrEmpty(part.VisualAddress))
                 {
+                    _centres[part.Id] = (float)part.VisualCentreAbovePivot;
                     _prefabs[part.Id] = await _assets.LoadAsync<GameObject>(part.VisualAddress, cancellationToken);
                 }
             }

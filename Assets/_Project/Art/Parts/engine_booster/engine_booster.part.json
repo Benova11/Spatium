@@ -1,0 +1,163 @@
+{
+  "id": "engine_booster",
+  "category": "engine",
+  "budget_class": "engine",
+  "description": "Sea-level booster engine, ~850 kN class, gas-generator cycle look: copper-lined chamber, regeneratively cooled tube-wall bell (exit 0.92 m), turbopump and gas generator on +X, turbine exhaust duct to the exit plane, two hydraulic gimbal actuators (-X, -Y).",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "centre of the top (gimbal) attach plane; the engine hangs along -Z",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 0.6528,
+    "length": 2.8228,
+    "z_min": -2.8,
+    "z_max": 0.0228
+  },
+  "lods": [
+    {
+      "name": "engine_booster_LOD0",
+      "tris": 28232,
+      "budget": 40000
+    },
+    {
+      "name": "engine_booster_LOD1",
+      "tris": 10408,
+      "budget": 14000
+    },
+    {
+      "name": "engine_booster_LOD2",
+      "tris": 3476,
+      "budget": 4000
+    }
+  ],
+  "objects": [],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "engine_booster_main"
+    },
+    {
+      "index": 1,
+      "name": "engine_booster_hot"
+    }
+  ],
+  "textures": {
+    "size": 2048,
+    "BaseColor": "engine_booster_BaseColor.png",
+    "Normal": "engine_booster_Normal.png",
+    "MaskMap": "engine_booster_MaskMap.png",
+    "Emissive": "engine_booster_Emissive.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": "linear-intensity mask encoded sRGB; drive strength from code"
+  },
+  "texel_density_px_per_m": 363.02,
+  "nodes": [
+    {
+      "name": "node_stack_top",
+      "kind": "stack",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "note": "gimbal interface; attaches to node_engine_<n>"
+    }
+  ],
+  "markers": [
+    {
+      "name": "fx_thrust_0",
+      "kind": "marker",
+      "position": [
+        0.0,
+        0.0,
+        -2.8
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "exhaust": [
+        0,
+        0,
+        -1
+      ],
+      "note": "nozzle exit centre; exhaust along -Z"
+    },
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        0.0677,
+        -0.0098,
+        -1.5335
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 470.0,
+    "method": "thrust-to-weight estimate: 850 kN / (9.81 x 185) for a gas-generator CH4/LOX engine of this class",
+    "assumptions": {
+      "steel_nozzle": {
+        "thickness_m": 0.004,
+        "density_kg_m3": 8200.0,
+        "area_m2": 9.33
+      },
+      "inconel": {
+        "thickness_m": 0.006,
+        "density_kg_m3": 8200.0,
+        "area_m2": 3.36
+      },
+      "titanium": {
+        "thickness_m": 0.008,
+        "density_kg_m3": 4500.0,
+        "area_m2": 1.51
+      },
+      "stainless": {
+        "thickness_m": 0.002,
+        "density_kg_m3": 8000.0,
+        "area_m2": 1.04
+      },
+      "paint_grey": {
+        "thickness_m": 0.004,
+        "density_kg_m3": 7800.0,
+        "area_m2": 0.36
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      0.0677,
+      -0.0098,
+      -1.5335
+    ]
+  },
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "8731d956e5f3b78f4b75d9853b537af29c0156779dbf31a30bcf4bbb03e2a009",
+    "library_sha256": "9f497663924f9fce1695658b117868f4b99d153674f772c344cc05508dd68e89",
+    "seed": 21,
+    "blender": "5.2.2 LTS"
+  }
+}

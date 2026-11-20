@@ -37,12 +37,13 @@ MonoBehaviour:
     directionZ: -1
     size: 3.7
   _modules:
-  - rid: 7227328989409312770
+  - rid: 7227328989721788419
   _visualAddress: 
+  _visualCentreAbovePivot: 0
   references:
     version: 2
     RefIds:
-    - rid: 7227328989409312770
+    - rid: 7227328989721788419
       type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         ejectionImpulse: 60000
