@@ -91,6 +91,11 @@ namespace Spatium.EditorTools.Dev
             sky.material.value.SetFloat("_StarIntensity", 40f);
             s_sky = sky;
 
+            var clouds = profile.Add<VolumetricClouds>(true);
+            clouds.enable.value = true;
+            clouds.cloudControl.value = VolumetricClouds.CloudControl.Simple;
+            clouds.cloudPreset = VolumetricClouds.CloudPresets.Cloudy;
+
             var exposure = profile.Add<Exposure>(true);
             exposure.mode.value = ExposureMode.Fixed;
             exposure.fixedExposure.value = 14.5f;
@@ -109,6 +114,8 @@ namespace Spatium.EditorTools.Dev
             Capture(cam, env, 30000f, -10f, outDir, "30km");
             Capture(cam, env, 400000f, -25f, outDir, "400km");
             Capture(cam, env, 400000f, -70f, outDir, "400km_down");
+            Capture(cam, env, 8000f, -15f, outDir, "8km");
+            Capture(cam, env, 100000f, -30f, outDir, "100km");
             Capture(cam, env, 3000000f, -90f, outDir, "3Mm_down");
             Capture(cam, env, 30000000f, -90f, outDir, "30Mm_down");
             Capture(cam, env, 400000f, 30f, outDir, "400km_up");
@@ -126,7 +133,7 @@ namespace Spatium.EditorTools.Dev
 
             var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             cam.targetTexture = rt;
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 40; i++)
             {
                 cam.Render();
             }

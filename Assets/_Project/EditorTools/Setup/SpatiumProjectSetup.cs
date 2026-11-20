@@ -117,6 +117,12 @@ namespace Spatium.EditorTools.Setup
                 AssetDatabase.CreateAsset(pipeline, HdrpAssetPath);
             }
 
+            // Features the look depends on (ADR-0021). Serialized access: the settings struct has no public setter.
+            var serialized = new SerializedObject(pipeline);
+            serialized.FindProperty("m_RenderPipelineSettings.supportVolumetricClouds").boolValue = true;
+            serialized.FindProperty("m_RenderPipelineSettings.supportSSR").boolValue = true;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
             GraphicsSettings.defaultRenderPipeline = pipeline;
             var active = QualitySettings.GetQualityLevel();
             for (var i = 0; i < QualitySettings.names.Length; i++)
