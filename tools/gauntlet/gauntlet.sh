@@ -36,9 +36,9 @@ fi
 # so its absence proves nothing; and lsof reports nothing for it even when it exists.
 # The process list is what the unity CLI itself goes by, so go by that. Matching the
 # project path literally (grep -F) keeps paths with spaces or regex characters safe.
-# The project path must end there (a space, a slash or the line's end): a sibling worktree such as
-# Spatium-feature-x shares the prefix and must not count.
-on_root() { awk -v r="$ROOT" '{ i = index($0, r); if (i > 0) { c = substr($0, i + length(r), 1); if (c == "" || c == " " || c == "/") print } }'; }
+# The project path must end there (a space or the line's end): a sibling worktree such as Spatium-feature-x
+# shares the prefix, and agent worktrees live *inside* the repo (.claude/worktrees/…) — neither may count.
+on_root() { awk -v r="$ROOT" '{ i = index($0, r); if (i > 0) { c = substr($0, i + length(r), 1); if (c == "" || c == " ") print } }'; }
 EDITOR_PIDS="$(ps -Ao pid=,command= \
   | grep -i "Unity.app/Contents/MacOS/Unity" \
   | on_root \
