@@ -61,6 +61,10 @@ namespace Spatium.Gameplay.Session
         [SerializeField] double _settleDwell = SettlingRule.Default.Dwell;
         [Tooltip("Off the ground longer than this, a touchdown is abandoned (a shorter bounce is part of it), s.")]
         [SerializeField] double _bounceWindow = SettlingRule.Default.BounceWindow;
+        [Tooltip("The hold's hysteresis: settling needs the net upward specific force without the ground below minus this, lift-off above plus this, m/s².")]
+        [SerializeField] double _liftOffMargin = SettlingRule.Default.LiftOffMargin;
+        [Tooltip("Contact is looked for when the vehicle is within its own reach plus this of the ground, m.")]
+        [SerializeField] double _reachMargin = ContactSettings.Default.ReachMargin;
         [Tooltip("Touchdown limit: sink rate at first contact, m/s.")]
         [SerializeField] double _maxSinkRate = TouchdownLimits.Default.MaxSinkRate;
         [Tooltip("Touchdown limit: horizontal speed at first contact, m/s.")]
@@ -91,8 +95,9 @@ namespace Spatium.Gameplay.Session
             _destructionSpeed,
             new ContactLaws(_hullStiffness, _hullDampingRatio, _bumpStopStiffness, _bumpStopDampingRatio, _friction, _maxContactFrequency,
                 _stickFrequency, _stickDampingRatio),
-            new SettlingRule(_settleSpeed, _settleRate, _settleDwell, _bounceWindow),
-            new TouchdownLimits(_maxSinkRate, _maxHorizontalSpeed, _maxSlope));
+            new SettlingRule(_settleSpeed, _settleRate, _settleDwell, _bounceWindow, _liftOffMargin),
+            new TouchdownLimits(_maxSinkRate, _maxHorizontalSpeed, _maxSlope),
+            _reachMargin);
 
         public AttitudeControllerSettings ToAttitudeControllerSettings() =>
             new AttitudeControllerSettings(_saturationAngle, _maxNaturalFrequency);

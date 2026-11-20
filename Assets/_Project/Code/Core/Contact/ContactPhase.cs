@@ -30,13 +30,12 @@ namespace Spatium.Core.Contact
     /// of the method, is lifted out; the legs keep their compression), and <see cref="TouchdownAssessed"/> carries the report.
     /// </para>
     /// <para>A landed vehicle lifts off (<see cref="Situation.Flying"/>) once this step's forces would accelerate it upward
-    /// relative to the ground: (F/m + g − ω×(ω×r))·up &gt; 0; the legs then push from where they were held.</para>
+    /// relative to the ground by more than the hold's hysteresis: (F/m + g − ω×(ω×r))·up &gt; <see cref="SettlingRule.LiftOffMargin"/>
+    /// (and settling needs it below −LiftOffMargin), so a vehicle hovering on its legs at T/W ≈ 1 does not cycle; the legs then
+    /// push from where they were held.</para>
     /// </summary>
     public sealed class ContactPhase : ISimulationPhase
     {
-        /// <summary>Slack on the near-ground test, m (ground relief across the vehicle's footprint).</summary>
-        const double ReachMargin = 100.0;
-
         readonly IBodyFrames _frames;
         readonly ITerrainModel _terrain;
         readonly IContactGeometry _geometry;
@@ -97,7 +96,7 @@ namespace Spatium.Core.Contact
             }
 
             GeodeticCoordinate here = _frames.ToGeodetic(body, frame.Position, context.Time);
-            int hits = candidates == 0 || here.Altitude - _terrain.HeightAt(body, here) > System.Math.Sqrt(reach) + ReachMargin
+            int hits = candidates == 0 || here.Altitude - _terrain.HeightAt(body, here) > System.Math.Sqrt(reach) + _settings.ReachMargin
                 ? 0
                 : FindHits(body, in frame, candidates, context.Time);
             if (hits == 0)
@@ -113,6 +112,9 @@ namespace Spatium.Core.Contact
             {
                 StartTouchdown(vehicle, candidates, up, surfaceVelocity, here, frame.ToInertial, context.Time);
             }
+
+            // The hold's hysteresis (SettlingRule.LiftOffMargin): no settling while the vehicle's own forces nearly carry it.
+            double lift = NetUpward(vehicle, frame.Mass, frame.Spin);
 
             Loads loads = Push(vehicle, in frame, hits, in context);
             if (loads.Impact > _settings.DestructionSpeed)
@@ -130,7 +132,7 @@ namespace Spatium.Core.Contact
 
             Vector3d relativeRate = frame.AngularVelocity - frame.Attitude.Inverse.Rotate(frame.Spin);
             bool supported = legsDown < 3 || loads.LegsLoaded >= 3 || loads.HullLoaded;
-            bool still = supported && surfaceVelocity.Magnitude < _settings.Settling.Speed && relativeRate.Magnitude < _settings.Settling.Rate;
+            bool still = supported && lift <= -_settings.Settling.LiftOffMargin && surfaceVelocity.Magnitude < _settings.Settling.Speed && relativeRate.Magnitude < _settings.Settling.Rate;
             contact.SettledTime = still ? contact.SettledTime + context.DeltaTime : 0;
             if (contact.SettledTime >= _settings.Settling.Dwell)
             {
@@ -348,12 +350,7 @@ namespace Spatium.Core.Contact
 
         void CheckLiftOff(VehicleState vehicle, in StepContext context)
         {
-            BodyId body = vehicle.ReferenceBody;
-            Vector3d position = vehicle.Position;
-            Vector3d omega = _frames.AngularVelocity(body);
-            Vector3d corotating = Vector3d.Cross(omega, Vector3d.Cross(omega, position));
-            Vector3d net = vehicle.Forces.Force / _mass.Get(vehicle).Mass + vehicle.Forces.GravityAcceleration - corotating;
-            if (Vector3d.Dot(net, position) <= 0)
+            if (NetUpward(vehicle, _mass.Get(vehicle).Mass, _frames.AngularVelocity(vehicle.ReferenceBody)) <= _settings.Settling.LiftOffMargin)
             {
                 return;
             }
@@ -365,6 +362,18 @@ namespace Spatium.Core.Contact
             contact.Touching = false;
             contact.SettledTime = 0;
             _events.Publish(new SituationChanged(context.Time, vehicle.Id, from, Situation.Flying));
+        }
+
+        /// <summary>
+        /// The upward specific force on the vehicle without the ground, relative to the turning surface:
+        /// (F/m + g − ω×(ω×r))·up, m/s² (F the step's forces so far: thrust, air).
+        /// </summary>
+        static double NetUpward(VehicleState vehicle, double mass, Vector3d spin)
+        {
+            Vector3d position = vehicle.Position;
+            Vector3d corotating = Vector3d.Cross(spin, Vector3d.Cross(spin, position));
+            Vector3d net = vehicle.Forces.Force / mass + vehicle.Forces.GravityAcceleration - corotating;
+            return Vector3d.Dot(net, position.Normalized);
         }
 
         /// <summary>The vehicle's state at the step's start, as contact reads it.</summary>
