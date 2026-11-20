@@ -6,8 +6,8 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Structure
 {
     /// <summary>
-    /// Structural loads and break-up (ADR-0018), after the force phases (Propulsion, Aerodynamics, Gravity) and before
-    /// Contact and Integration. For every vehicle off rails (coasting and destroyed vehicles carry no loads; their list is
+    /// Structural loads and break-up (ADR-0018), after the force phases (Propulsion, Aerodynamics, Gravity, Contact) and
+    /// before Integration. For every vehicle off rails (coasting and destroyed vehicles carry no loads; their list is
     /// cleared) it evaluates <see cref="IStructuralModel"/> into <see cref="VehicleState.Structure"/> and keeps the
     /// flight's peak (<see cref="VehicleState.MaxStructuralLoad"/>). When the worst connection's utilisation exceeds 1 the
     /// vehicle breaks there — <b>at most one break per vehicle per step</b> (the worst connection; the pieces are evaluated

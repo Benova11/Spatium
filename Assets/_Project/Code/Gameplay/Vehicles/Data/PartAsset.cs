@@ -58,6 +58,9 @@ namespace Spatium.Gameplay.Vehicles.Data
         /// <summary>Editor: the content builder sets the catalogue description.</summary>
         public void EditorSetDescription(string description) => _description = description;
 
+        /// <summary>Editor: the content builder sets the modules a part's mechanism data defines (the landing leg from its sidecar).</summary>
+        public void EditorSetModules(List<PartModuleData> modules) => _modules = modules ?? new List<PartModuleData>();
+
         /// <summary>Editor: the content builder sets the design compression the part's joints are sized to, N (0: the fallback rule).</summary>
         public void EditorSetDesignCompression(double designCompression) => _designCompression = designCompression;
 

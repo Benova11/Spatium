@@ -17,7 +17,8 @@ namespace Spatium.EditorTools.Content
     /// <item><b>Fixed masses.</b> What no module consumes yet rides in the dry mass: the service stage's 400 kg of RCS
     /// propellant and 176 kg of consumables, the capsule's 60 kg of RCS propellant and 15 kg reserve, the heat shield's
     /// 170 kg of ablator (spec §2.3).</item>
-    /// <item><b>Behaviour still to come</b> (mass, nodes, aero and structure only): legs (contact), solar wings and the
+    /// <item><b>Legs</b> carry their shock strut and pad from the art sidecar (<see cref="LegMechanismSidecar"/>).</item>
+    /// <item><b>Behaviour still to come</b> (mass, nodes, aero and structure only): solar wings and the
     /// antenna (power, comms, deploy), RCS quads and the capsule's thrusters (RCS), the heat shield (thermal, ablation), the
     /// capsule's parachutes and life support. The folded appendages fly as <see cref="AeroShapeTable.Stowed"/>.</item>
     /// <item><b>Joints.</b> Every load-carrying part is sized to a design compression, the builders' one
@@ -128,8 +129,8 @@ namespace Spatium.EditorTools.Content
                 Described(Part("engine_lander", "Lander engine", "engine", 280, h, 1.9, Stack(1.9, 1.25, 0),
                         new List<PartModuleData> { Engine(150000, 355, 240, 0.20, 6, 9, 1.0) }),
                     "Throttleable methalox engine for landing and lunar ascent: 150 kN in vacuum, Isp 355 s, throttle 20–100 %, gimbal ±6°, ten ignitions. Flies on both the descent and the return stage."),
-                Described(Part("leg_lander", "Landing leg", "gear", 110, h, h, new List<AttachNodeData>(), new List<PartModuleData>(), AeroShapeTable.Stowed),
-                    "Deployable landing leg with a 0.7 m shock-absorbing stroke and a 0.9 m footpad; four give an 11 m footprint. Folded against the descent stage for launch. (Deployment and contact: later milestone.)"),
+                Described(LegMechanismSidecar.WithLeg(Part("leg_lander", "Landing leg", "gear", 110, h, h, new List<AttachNodeData>(), new List<PartModuleData>(), AeroShapeTable.Stowed)),
+                    "Deployable landing leg with a 0.7 m shock-absorbing stroke and a 0.9 m footpad; four give an 11 m footprint. Folded against the descent stage for launch; deploys in 10 s."),
                 Described(Part("service_3m7", "Service and return stage", "service", 2368 + 400 + 176, 1.85, 3.4, Stack(3.4, 2.5, 3.7),
                         Methalox(12228, 0), designCompression: DesignCompression.Service),
                     "Service and return stage, 3.7 m tapering to 2.5 m: 12.2 t of methalox for lunar ascent and the return burn, the crew's consumables, batteries and eight hard points for wings, antenna and RCS. Jettisoned before entry."),

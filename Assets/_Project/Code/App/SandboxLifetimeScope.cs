@@ -162,10 +162,16 @@ namespace Spatium.App
             builder.Register<StackShadowing>(Lifetime.Scoped).As<IStackShadowing>();
 
             builder.Register<ILaunchSite>(_ => BodyDefinitionMapper.ToLaunchSite(_universe), Lifetime.Scoped);
+            // The ground: each body's DEM where it has one (loaded at session start by LoadTerrainCommand), else the analytic
+            // sphere with the launch pad (the Earth).
+            builder.Register<HeightFieldRegistry>(Lifetime.Scoped).As<IHeightFieldSource, IHeightFieldRegistry>();
+            builder.Register<HeightGridDecoder>(Lifetime.Scoped).As<IHeightGridDecoder>();
             builder.Register<ITerrainModel>(
-                resolver => new SphericalTerrain(resolver.Resolve<IBodyCatalog>(), Array.Empty<BodySurfaceHeight>(),
-                    new[] { resolver.Resolve<ILaunchSite>() }, _simulation.PadRadius),
+                resolver => new HeightFieldTerrain(resolver.Resolve<IBodyCatalog>(), resolver.Resolve<IHeightFieldSource>(),
+                    new SphericalTerrain(resolver.Resolve<IBodyCatalog>(), Array.Empty<BodySurfaceHeight>(),
+                        new[] { resolver.Resolve<ILaunchSite>() }, _simulation.PadRadius)),
                 Lifetime.Scoped);
+            builder.Register<SurfaceQuery>(Lifetime.Scoped).As<ISurfaceQuery>();
             builder.Register<VehicleExtents>(Lifetime.Scoped).As<IVehicleExtents>();
             builder.Register<VehicleSupport>(Lifetime.Scoped).As<IVehicleSupport>();
             builder.Register<PadPlacement>(Lifetime.Scoped).As<IPadPlacement>();
@@ -175,6 +181,11 @@ namespace Spatium.App
             builder.RegisterInstance(_simulation.ToRailsSettings());
             builder.RegisterInstance(_simulation.ToContactSettings());
             builder.Register<SurfaceHold>(Lifetime.Scoped).As<IVehicleHold>();
+            builder.Register<LandingGear>(Lifetime.Scoped).As<ILandingGearReader, ILandingGearCommands>();
+            builder.Register<ContactGeometry>(Lifetime.Scoped).As<IContactGeometry>();
+            builder.Register<StaticStability>(Lifetime.Scoped).As<IStaticStability>();
+            builder.Register<SurfaceReadouts>(Lifetime.Scoped).As<ISurfaceReadouts>();
+            builder.Register<TouchdownReader>(Lifetime.Scoped).As<ITouchdownReader>();
             builder.Register<RailsFloor>(Lifetime.Scoped).As<IRailsFloor>();
             builder.Register<RailsHandoff>(Lifetime.Scoped).As<IRailsHandoff>();
             builder.Register<ReferenceFrameHandoff>(Lifetime.Scoped).As<IReferenceFrameHandoff>();
@@ -190,8 +201,8 @@ namespace Spatium.App
             builder.Register<PropulsionPhase>(Lifetime.Scoped);
             builder.Register<AerodynamicsPhase>(Lifetime.Scoped);
             builder.Register<GravityPhase>(Lifetime.Scoped);
-            builder.Register<StructurePhase>(Lifetime.Scoped);
             builder.Register<ContactPhase>(Lifetime.Scoped);
+            builder.Register<StructurePhase>(Lifetime.Scoped);
             builder.Register<IntegrationPhase>(Lifetime.Scoped);
             builder.Register<CoastPhase>(Lifetime.Scoped);
             builder.Register<ReferenceFramePhase>(Lifetime.Scoped);
@@ -205,8 +216,8 @@ namespace Spatium.App
                     resolver.Resolve<PropulsionPhase>(),
                     resolver.Resolve<AerodynamicsPhase>(),
                     resolver.Resolve<GravityPhase>(),
-                    resolver.Resolve<StructurePhase>(),
                     resolver.Resolve<ContactPhase>(),
+                    resolver.Resolve<StructurePhase>(),
                     resolver.Resolve<IntegrationPhase>(),
                     resolver.Resolve<CoastPhase>(),
                     resolver.Resolve<ReferenceFramePhase>()),
@@ -290,13 +301,14 @@ namespace Spatium.App
         }
 
         /// <summary>
-        /// The session's startup sequence, written out (rules §3): sky → graphics quality → part and effect art → launch pad →
-        /// vehicle → warm view pools.
+        /// The session's startup sequence, written out (rules §3): sky → graphics quality → part and effect art → terrain (the
+        /// bodies' height data, before anything stands on it) → launch pad → vehicle → warm view pools.
         /// </summary>
         static void RegisterStartup(IContainerBuilder builder)
         {
             builder.Register<InitializeSkyCommand>(Lifetime.Scoped);
             builder.Register<ApplyGraphicsQualityCommand>(Lifetime.Scoped);
+            builder.Register<LoadTerrainCommand>(Lifetime.Scoped);
             builder.Register<SpawnLaunchVehicleCommand>(Lifetime.Scoped);
             builder.Register<WarmVehicleViewsCommand>(Lifetime.Scoped);
             builder.Register(
@@ -305,6 +317,7 @@ namespace Spatium.App
                     resolver.Resolve<ApplyGraphicsQualityCommand>(),
                     resolver.Resolve<PartVisualLibrary>(),
                     resolver.Resolve<EffectVisualLibrary>(),
+                    resolver.Resolve<LoadTerrainCommand>(),
                     resolver.Resolve<LaunchSiteViewFactory>(),
                     resolver.Resolve<SpawnLaunchVehicleCommand>(),
                     resolver.Resolve<WarmVehicleViewsCommand>()),

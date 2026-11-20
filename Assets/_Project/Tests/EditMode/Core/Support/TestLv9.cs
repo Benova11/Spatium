@@ -56,7 +56,9 @@ namespace Spatium.Tests.EditMode.Core.Support
                 Plain("rcs_quad", 20, 0.3511, 0.52, Nodes(Attach(0)), null),
                 Sized("lander_descent_3m7", 4722, 2.523, 4.9, LanderNodes(), null, Spacecraft,
                     Methalox(LanderPropellant, 0, new DecouplerModuleDefinition(5000, DecouplerSide.Child))),
-                Plain("leg_lander", 110, 3.677, 4.6763, Nodes(Attach(2.19815)), AeroCoefficients.Stowed),
+                Plain("leg_lander", 110, 3.677, 4.6763, Nodes(Attach(2.19815)), AeroCoefficients.Stowed,
+                    // The sidecar's mechanism: k, c, stroke; the pad 3.3863 m below the hinge at 3.227 m out (part frame: −3.3863 + 2.19815).
+                    new LandingLegModuleDefinition(1.0e5, 3.75e4, 0.7, new Vector3d(3.227, 0, -1.18815), new Vector3d(0.7171, 0, -0.697), 10.0, 150e3)),
                 Sized("decoupler_3m7", 300, 1.85, 1.0, Nodes(Stack("stack_bottom", -0.5, -1, 3.7), Stack("stack_top", 0.5, 1, 3.7)), null, Spacecraft,
                     new DecouplerModuleDefinition(3e4, DecouplerSide.Child)),
                 Sized("fairing_lander_5m2", 6000, 2.6, 9.5, Nodes(Stack("stack_bottom", -4.75, -1, 3.7)), AeroCoefficients.ConicalTransition(1.85, 2.6, 9.5), Shroud,

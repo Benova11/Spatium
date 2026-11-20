@@ -154,6 +154,16 @@ namespace Spatium.Tests.EditMode.Sim
                     Assert.That(other.Propellants[p].MassFraction, Is.EqualTo(engine.Propellants[p].MassFraction).Within(1e-9), part + " mixture");
                 }
             }
+            else if (expected is LandingLegModuleDefinition leg)
+            {
+                var other = (LandingLegModuleDefinition)actual;
+                Assert.That(other.SpringStiffness, Is.EqualTo(leg.SpringStiffness), part + " leg k");
+                Assert.That(other.Damping, Is.EqualTo(leg.Damping), part + " leg c");
+                Assert.That(other.Stroke, Is.EqualTo(leg.Stroke).Within(1e-9), part + " leg stroke");
+                Assert.That(Vector3d.Distance(other.FootPosition, leg.FootPosition), Is.LessThan(1e-3), part + " pad");
+                Assert.That(other.DeployTime, Is.EqualTo(leg.DeployTime), part + " deploy time");
+                Assert.That(other.MaxLoad, Is.EqualTo(leg.MaxLoad), part + " rated load");
+            }
             else
             {
                 Assert.That(actual.GetType(), Is.EqualTo(expected.GetType()), part + " module kind");
