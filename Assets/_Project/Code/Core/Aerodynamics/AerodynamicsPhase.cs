@@ -12,31 +12,36 @@ namespace Spatium.Core.Aerodynamics
     /// velocity (the air co-rotates with the body), ρ the density, M the Mach number:
     /// <list type="bullet">
     /// <item><b>Axial force</b> along the vehicle axis, against the axial flow, with the axial dynamic pressure
-    /// q_a = ½ρ·v_z² (= q·cos²α): per part q_a·(C_d,face(M)·A_windward + C_d,base(M)·A_leeward + C_f·2πr·L_exposed), the
+    /// q_a = ½ρ·v_z² (= q·cos²α): per part q_a·(C_d,face(M)·A_windward + C_d,base(M)·A_leeward + C_f(M)·2πr·L_exposed), the
     /// areas from <see cref="IStackShadowing"/>. The windward face is the upper one flying nose-first (v_z &gt; 0), the
-    /// lower one tail-first; its C_d is the part's top- or bottom-face table by which way the part faces. Base drag is
-    /// off while an engine's exhaust goes leeward (thrust with the flow): the plume fills the base region. Applied at the
-    /// part's centre.</item>
-    /// <item><b>Normal (cross-flow) force</b> per part: −½ρ·C_n·(2r·L_exposed)·|v⊥|·v⊥, v⊥ the part's cross-flow velocity
-    /// (v + ω × (point − centre of mass), axial component removed) — the q·C_n·A·sin α·|sin α| of cross-flow theory, with
-    /// rotation damping included. Applied at the centre of the exposed side, so the torque about the centre of mass, and
-    /// with it a stack's static stability (centre of pressure behind the centre of mass) or instability (ahead), follows
-    /// from the geometry.</item>
+    /// lower one tail-first; its data is the part's <see cref="AeroCoefficients.Top"/> or <see cref="AeroCoefficients.Bottom"/>
+    /// end by which way the part faces. Base drag is off on a part whose base a plume fills: an engine part firing with the
+    /// flow (its exhaust streams leeward) and the part it hangs from — not the rest of the vehicle. Applied at the part's
+    /// centre.</item>
+    /// <item><b>Cross-flow normal force</b> per part: −½ρ·C_n·2r·|v⊥|·v⊥ per unit of exposed length, v⊥ the local cross-flow
+    /// velocity (v + ω × (point − centre of mass), axial component removed) — the q·C_n·A·sin α·|sin α| of cross-flow
+    /// theory with rotation damping — integrated along the exposed side by 3-point Gauss–Legendre, so a long part near the
+    /// centre of mass damps pitch as its two ends move opposite ways. (The exposed side is taken as one interval of its
+    /// length about its centre.)</item>
     /// <item><b>Slender-body normal force</b> (Munk; Allen &amp; Perkins' potential term): wherever the stack's cross-section
     /// grows by ΔA in the flow direction — the exposed windward end face of each part, from the same shadowing (a nose
-    /// disc, the annulus of a diameter step) — N = q·(C_Nα/2)·sin 2α·ΔA with C_Nα = 2 per radian
-    /// (<see cref="AeroCoefficients.NormalForceSlope"/>) against the cross-flow, i.e. −(C_Nα/2)·ρ·|v_z|·ΔA·v⊥ with the local velocity at its station (so it damps rotation too). The station is
-    /// the face for a flat face, and 2/3 of the nose length from the tip for a nose (the area centroid of a cone; the one
-    /// rule for every nose shape; the length is the part's <see cref="AeroCoefficients.TopNoseLength"/> /
-    /// <see cref="AeroCoefficients.BottomNoseLength"/>). Where the section shrinks (a leeward step, the base) every part
-    /// here ends bluntly and the flow separates: no negative lift is counted (a tapered boat-tail would be). The two
-    /// normal-force terms add, as in Allen &amp; Perkins: the potential term carries small α, the cross-flow term ∝ sin²α
-    /// large α, so neither is counted twice. It puts the centre of pressure near the nose: a bare rocket is
-    /// aerodynamically unstable and flies on its gimbals.</item>
+    /// disc, the annulus of a diameter step or a conical transition) — N = q·(C_Nα/2)·sin 2α·ΔA with C_Nα = 2 per radian
+    /// (<see cref="AeroCoefficients.NormalForceSlope"/>) against the cross-flow, i.e. −(C_Nα/2)·ρ·|v_z|·ΔA·v⊥ with the local
+    /// velocity at its station (so it damps rotation too). The station is the windward face for a flat face, and the nose's
+    /// centre of pressure — <see cref="AeroEnd.NoseCentreOfPressure"/> of its length from the tip, by shape (cone 2/3,
+    /// tangent ogive 0.466, a frustum's Barrowman x̄) — for a nose. Where the section shrinks (a leeward step, the base)
+    /// every part here ends bluntly and the flow separates: no negative lift is counted. The two normal-force terms add, as
+    /// in Allen &amp; Perkins: the potential term carries small α, the cross-flow term ∝ sin²α large α. It puts the centre of
+    /// pressure near the nose: a bare rocket is aerodynamically unstable and flies on its gimbals.</item>
+    /// <item><b>Heat shield</b> (a windward end with <see cref="AeroEnd.ShieldSphereDepth"/>): besides its axial force, the
+    /// spherical segment's Newtonian normal force −½ρ·C_A(M)·(I₂/I₁)·A·|v_z|·v⊥ through the sphere's centre, on the axis
+    /// behind the shield — so a capsule flies statically stable shield-first and the tilted axial force gives
+    /// L/D ≈ tan α.</item>
     /// </list>
-    /// The sum goes into <see cref="ForceAccumulator.Force"/> (BCI) and <see cref="ForceAccumulator.Torque"/> (vehicle
-    /// frame); every part's share into <see cref="ForceAccumulator.Parts"/> (vehicle frame). Also keeps the vehicle's
-    /// max-Q (<see cref="VehicleState.MaxDynamicPressure"/>). Allocation-free once warm.
+    /// Every force does negative work on the local air-relative velocity at its point (the model is dissipative). The sum
+    /// goes into <see cref="ForceAccumulator.Force"/> (BCI) and <see cref="ForceAccumulator.Torque"/> (vehicle frame); every
+    /// part's share into <see cref="ForceAccumulator.Parts"/> (vehicle frame). Also keeps the vehicle's max-Q
+    /// (<see cref="VehicleState.MaxDynamicPressure"/>). Allocation-free once warm.
     /// </summary>
     public sealed class AerodynamicsPhase : ISimulationPhase
     {
@@ -44,6 +49,7 @@ namespace Spatium.Core.Aerodynamics
         readonly IMassProperties _mass;
         readonly IStackShadowing _shadowing;
         readonly IFlightConditions _conditions;
+        bool[] _plume = new bool[32];
 
         public AerodynamicsPhase(IPartCatalog parts, IMassProperties mass, IStackShadowing shadowing, IFlightConditions conditions)
         {
@@ -92,7 +98,7 @@ namespace Spatium.Core.Aerodynamics
             bool noseFirst = air.Z >= 0;
             double axialPressure = 0.5 * density * air.Z * air.Z;
             double axialSign = noseFirst ? -1.0 : 1.0;
-            bool plumeFillsBase = ExhaustGoesLeeward(vehicle, air, in context);
+            MarkPlumeFilledBases(vehicle, air, in context);
 
             Vector3d force = Vector3d.Zero;
             Vector3d torque = Vector3d.Zero;
@@ -103,13 +109,14 @@ namespace Spatium.Core.Aerodynamics
                 AeroCoefficients aero = definition.Aero;
                 PartExposure exposure = exposures[i];
                 bool partFacesUp = part.Rotation.Rotate(Vector3d.UnitZ).Z >= 0;
+                AeroEnd end = noseFirst == partFacesUp ? aero.Top : aero.Bottom;
+                double half = HalfExtent(part, definition);
 
                 double windward = noseFirst ? exposure.UpperArea : exposure.LowerArea;
                 double leeward = noseFirst ? exposure.LowerArea : exposure.UpperArea;
-                MachTable face = noseFirst == partFacesUp ? aero.TopFaceDrag : aero.BottomFaceDrag;
-                double axialArea = face.At(mach) * windward
-                                   + (plumeFillsBase ? 0 : aero.BaseDrag.At(mach) * leeward)
-                                   + aero.SkinFriction * 2 * System.Math.PI * definition.Radius * exposure.SideLength;
+                double axialArea = end.FaceDrag.At(mach) * windward
+                                   + (_plume[i] ? 0 : aero.BaseDrag.At(mach) * leeward)
+                                   + aero.SkinFrictionAt(mach) * 2 * System.Math.PI * definition.Radius * exposure.SideLength;
                 if (axialArea > 0 && axialPressure > 0)
                 {
                     var axial = new Vector3d(0, 0, axialSign * axialPressure * axialArea);
@@ -118,26 +125,38 @@ namespace Spatium.Core.Aerodynamics
 
                 if (windward > 0 && aero.NormalForceSlope > 0)
                 {
-                    var station = new Vector3d(part.Position.X, part.Position.Y, NoseStation(part, definition, aero, noseFirst, partFacesUp));
-                    Vector3d local = air + Vector3d.Cross(omega, station - centreOfMass);
-                    var crossFlow = new Vector3d(local.X, local.Y, 0);
-                    Vector3d lift = crossFlow * (-0.5 * aero.NormalForceSlope * density * System.Math.Abs(local.Z) * windward);
-                    if (lift.SqrMagnitude > 0)
-                    {
-                        Add(vehicle, i, part, lift, station, centreOfMass, ref force, ref torque, in context);
-                    }
+                    double nose = end.NoseLength * 2 * definition.Radius;
+                    double depth = System.Math.Min(end.NoseCentreOfPressure * nose, 2 * half);
+                    AddCrossFlowDamping(vehicle, i, part, Station(part, half, depth, noseFirst), 0.5 * aero.NormalForceSlope * density * windward,
+                        air, omega, centreOfMass, ref force, ref torque, in context);
+                }
+
+                if (windward > 0 && end.ShieldSphereDepth > 0)
+                {
+                    // The spherical segment's Newtonian normal force, through the sphere's centre behind the shield.
+                    double depth = end.ShieldSphereDepth * 2 * definition.Radius;
+                    double scale = 0.5 * density * end.FaceDrag.At(mach) * end.ShieldNormalRatio * windward;
+                    AddCrossFlowDamping(vehicle, i, part, Station(part, half, depth, noseFirst), scale, air, omega, centreOfMass,
+                        ref force, ref torque, in context);
                 }
 
                 double side = 2 * definition.Radius * exposure.SideLength;
                 if (side > 0 && aero.NormalForce > 0)
                 {
-                    var point = new Vector3d(part.Position.X, part.Position.Y, exposure.SideCentre);
-                    Vector3d local = air + Vector3d.Cross(omega, point - centreOfMass);
-                    var crossFlow = new Vector3d(local.X, local.Y, 0);
-                    Vector3d normal = crossFlow * (-0.5 * density * aero.NormalForce * side * crossFlow.Magnitude);
-                    if (normal.SqrMagnitude > 0)
+                    // Cross-flow: −½ρ·C_n·2r·|v⊥|·v⊥ per unit length, integrated over the exposed side by 3-point Gauss–Legendre
+                    // (the local cross-flow varies along it as the vehicle rotates), each node's share applied at the node.
+                    double halfLength = 0.5 * exposure.SideLength;
+                    for (int k = 0; k < 3; k++)
                     {
-                        Add(vehicle, i, part, normal, point, centreOfMass, ref force, ref torque, in context);
+                        var point = new Vector3d(part.Position.X, part.Position.Y, exposure.SideCentre + GaussNode[k] * halfLength);
+                        Vector3d local = air + Vector3d.Cross(omega, point - centreOfMass);
+                        var crossFlow = new Vector3d(local.X, local.Y, 0);
+                        double length = GaussWeight[k] * halfLength;
+                        Vector3d normal = crossFlow * (-0.5 * density * aero.NormalForce * 2 * definition.Radius * length * crossFlow.Magnitude);
+                        if (normal.SqrMagnitude > 0)
+                        {
+                            Add(vehicle, i, part, normal, point, centreOfMass, ref force, ref torque, in context);
+                        }
                     }
                 }
             }
@@ -167,6 +186,28 @@ namespace Spatium.Core.Aerodynamics
             return cache.Parts;
         }
 
+        /// <summary>3-point Gauss–Legendre nodes on [−1, 1].</summary>
+        static readonly double[] GaussNode = { -0.7745966692414834, 0.0, 0.7745966692414834 };
+
+        /// <summary>Their weights (sum 2).</summary>
+        static readonly double[] GaussWeight = { 5.0 / 9.0, 8.0 / 9.0, 5.0 / 9.0 };
+
+        /// <summary>
+        /// A normal force −<paramref name="scale"/>·|v_z|·v⊥ at <paramref name="station"/> (the local velocity there: it damps
+        /// rotation too) — the slender-body term's q·C_Nα/2·sin 2α·A and the heat shield's Newtonian q·C_A·(I₂/I₁)·sin α cos α·A.
+        /// </summary>
+        void AddCrossFlowDamping(VehicleState vehicle, int index, PartState part, Vector3d station, double scale, Vector3d air, Vector3d omega,
+            Vector3d centreOfMass, ref Vector3d force, ref Vector3d torque, in StepContext context)
+        {
+            Vector3d local = air + Vector3d.Cross(omega, station - centreOfMass);
+            var crossFlow = new Vector3d(local.X, local.Y, 0);
+            Vector3d normal = crossFlow * (-scale * System.Math.Abs(local.Z));
+            if (normal.SqrMagnitude > 0)
+            {
+                Add(vehicle, index, part, normal, station, centreOfMass, ref force, ref torque, in context);
+            }
+        }
+
         static void Add(VehicleState vehicle, int index, PartState part, Vector3d force, Vector3d point, Vector3d centreOfMass,
             ref Vector3d total, ref Vector3d torque, in StepContext context)
         {
@@ -175,39 +216,52 @@ namespace Spatium.Core.Aerodynamics
             vehicle.Forces.Parts.Add(context.StepIndex, new PartForceRecord(index, part.InstanceId, PartForceSource.Aerodynamic, force, point));
         }
 
-        /// <summary>
-        /// Vehicle-frame Z where the part's windward end's area growth acts: its windward face, moved into the part by 2/3 of
-        /// that end's nose length (calibres × 2r), at most the part's length.
-        /// </summary>
-        static double NoseStation(PartState part, PartDefinition definition, AeroCoefficients aero, bool noseFirst, bool partFacesUp)
+        /// <summary>Half the part's extent along the vehicle axis (its bounding cylinder, however it is turned), m.</summary>
+        static double HalfExtent(PartState part, PartDefinition definition)
         {
             double axialZ = System.Math.Abs(part.Rotation.Rotate(Vector3d.UnitZ).Z);
-            double half = axialZ * 0.5 * definition.Length + System.Math.Sqrt(System.Math.Max(0, 1 - axialZ * axialZ)) * definition.Radius;
-            double nose = (noseFirst == partFacesUp ? aero.TopNoseLength : aero.BottomNoseLength) * 2 * definition.Radius;
-            double depth = System.Math.Min(2.0 / 3.0 * nose, 2 * half);
-            return noseFirst ? part.Position.Z + half - depth : part.Position.Z - half + depth;
+            return axialZ * 0.5 * definition.Length + System.Math.Sqrt(System.Math.Max(0, 1 - axialZ * axialZ)) * definition.Radius;
         }
 
-        /// <summary>True when this step's thrust (already recorded by Propulsion) pushes with the flow, so its exhaust streams leeward over the base.</summary>
-        static bool ExhaustGoesLeeward(VehicleState vehicle, Vector3d air, in StepContext context)
+        /// <summary>The point on the part's axis line <paramref name="depth"/> behind its windward face (vehicle frame).</summary>
+        static Vector3d Station(PartState part, double half, double depth, bool noseFirst) =>
+            new Vector3d(part.Position.X, part.Position.Y, noseFirst ? part.Position.Z + half - depth : part.Position.Z - half + depth);
+
+        /// <summary>
+        /// Marks the parts whose base a plume fills this step: every engine part whose thrust (already recorded by
+        /// Propulsion) pushes with the flow, so its exhaust streams leeward, and the part it hangs from.
+        /// </summary>
+        void MarkPlumeFilledBases(VehicleState vehicle, Vector3d air, in StepContext context)
         {
+            int n = vehicle.Parts.Count;
+            if (_plume.Length < n)
+            {
+                Array.Resize(ref _plume, System.Math.Max(n, _plume.Length * 2));
+            }
+
+            Array.Clear(_plume, 0, n);
             PartForceRecords records = vehicle.Forces.Parts;
             if (records.StepIndex != context.StepIndex)
             {
-                return false;
+                return;
             }
 
-            Vector3d thrust = Vector3d.Zero;
             for (int k = 0; k < records.Count; k++)
             {
                 PartForceRecord record = records[k];
-                if (record.Source == PartForceSource.Thrust)
+                int i = record.PartIndex;
+                if (record.Source != PartForceSource.Thrust || i < 0 || i >= n || !(Vector3d.Dot(record.Force, air) > 0))
                 {
-                    thrust += record.Force;
+                    continue;
+                }
+
+                _plume[i] = true;
+                int parent = vehicle.IndexOfPart(vehicle.Parts[i].ParentInstanceId);
+                if (parent >= 0)
+                {
+                    _plume[parent] = true;
                 }
             }
-
-            return Vector3d.Dot(thrust, air) > 0;
         }
     }
 }

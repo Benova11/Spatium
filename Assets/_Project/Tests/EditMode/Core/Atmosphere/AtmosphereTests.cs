@@ -78,6 +78,47 @@ namespace Spatium.Tests.EditMode.Core.Atmosphere
             Assert.That(Model.At(TestBodies.Earth, 139990).HasAir, Is.True);
         }
 
+        /// <summary>The layered model hands over to the tail at 86 km without a step in ρ, p or T (1e-9 relative, 1 µm either side).</summary>
+        [Test]
+        public void The_profile_is_continuous_where_the_tail_joins_at_86_km()
+        {
+            double top = TestBodies.EarthAtmosphere().LayeredTop;
+            AtmosphereSample below = Model.At(TestBodies.Earth, top - 1e-6), above = Model.At(TestBodies.Earth, top + 1e-6);
+            Assert.That(top, Is.EqualTo(86000).Within(1), "the 1976 model's layered top");
+            Assert.That(above.Density, Is.EqualTo(below.Density).Within(1e-9 * below.Density), "ρ");
+            Assert.That(above.Pressure, Is.EqualTo(below.Pressure).Within(1e-9 * below.Pressure), "p");
+            Assert.That(above.Temperature, Is.EqualTo(below.Temperature).Within(1e-9 * below.Temperature), "T");
+        }
+
+        /// <summary>
+        /// Below 86 km the air is in hydrostatic balance under the inverse-square gravity the geopotential altitude encodes:
+        /// dp/dz = −ρ·g₀·(r₀/(r₀ + z))², checked by a central difference (±1 m) inside each layer to 1e-6.
+        /// </summary>
+        [TestCase(3000.0)]
+        [TestCase(15000.0)]
+        [TestCase(25000.0)]
+        [TestCase(40000.0)]
+        [TestCase(49500.0)]
+        [TestCase(60000.0)]
+        [TestCase(80000.0)]
+        public void Below_86_km_the_air_is_hydrostatic(double altitude)
+        {
+            AtmosphereDefinition earth = TestBodies.EarthAtmosphere();
+            double r0 = earth.GeopotentialRadius;
+            double slope = (Model.At(TestBodies.Earth, altitude + 1).Pressure - Model.At(TestBodies.Earth, altitude - 1).Pressure) / 2;
+            double expected = -Model.At(TestBodies.Earth, altitude).Density * earth.ReferenceGravity * System.Math.Pow(r0 / (r0 + altitude), 2);
+            Assert.That(slope, Is.EqualTo(expected).Within(1e-6 * System.Math.Abs(expected)));
+        }
+
+        /// <summary>The isothermal layer (11–20 km geopotential, 216.65 K): a = √(γRT) = 295.07 m/s throughout.</summary>
+        [TestCase(11100.0)]
+        [TestCase(15000.0)]
+        [TestCase(20000.0)]
+        public void The_speed_of_sound_in_the_tropopause_layer_is_295_07_m_s(double altitude)
+        {
+            Assert.That(Model.At(TestBodies.Earth, altitude).SpeedOfSound, Is.EqualTo(295.07).Within(0.01));
+        }
+
         [Test]
         public void Telemetry_on_the_pad_reports_the_sea_level_thrust_and_thrust_to_weight()
         {

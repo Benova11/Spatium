@@ -73,6 +73,7 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(actual.NormalForce, Is.EqualTo(expected.NormalForce).Within(1e-12), part + " normal force");
             Assert.That(actual.TopNoseLength, Is.EqualTo(expected.TopNoseLength).Within(1e-9), part + " top nose length");
             Assert.That(actual.BottomNoseLength, Is.EqualTo(expected.BottomNoseLength).Within(1e-9), part + " bottom nose length");
+            Assert.That(actual.Top.NoseCentreOfPressure, Is.EqualTo(expected.Top.NoseCentreOfPressure).Within(1e-9), part + " nose centre of pressure");
             Assert.That(actual.NormalForceSlope, Is.EqualTo(expected.NormalForceSlope).Within(1e-12), part + " normal-force slope");
         }
 
@@ -88,7 +89,7 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(actual.Values, Is.EqualTo(expected.Values).AsCollection, what + " values");
         }
 
-        /// <summary>Joint limits; neither side authors them, so both come from Core's rule on the measured size (float-rounded in the asset: 1e-6).</summary>
+        /// <summary>Joint limits from the same design compression on the measured size (float-rounded in the asset: 1e-4 %).</summary>
         static void AssertLimits(string part, StructuralLimits expected, StructuralLimits actual)
         {
             Assert.That(actual.MaxCompression, Is.EqualTo(expected.MaxCompression).Within(1e-4).Percent, part + " compression limit");
@@ -96,6 +97,7 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(actual.MaxShear, Is.EqualTo(expected.MaxShear).Within(1e-4).Percent, part + " shear limit");
             Assert.That(actual.MaxBending, Is.EqualTo(expected.MaxBending).Within(1e-4).Percent, part + " bending limit");
             Assert.That(actual.MaxTorsion, Is.EqualTo(expected.MaxTorsion).Within(1e-4).Percent, part + " torsion limit");
+            Assert.That(actual.PressurePreload, Is.EqualTo(expected.PressurePreload).Within(1e-4).Percent, part + " pressure preload");
         }
 
         static void AssertModule(string part, IPartModuleDefinition expected, IPartModuleDefinition actual)
@@ -105,6 +107,7 @@ namespace Spatium.Tests.EditMode.Sim
                 var other = (TankModuleDefinition)actual;
                 Assert.That(other.Resource, Is.EqualTo(tank.Resource), part + " tank resource");
                 Assert.That(other.Capacity, Is.EqualTo(tank.Capacity).Within(1e-6).Percent, part + " tank capacity");
+                Assert.That(other.UllagePressure, Is.EqualTo(tank.UllagePressure), part + " ullage pressure");
             }
             else if (expected is EngineModuleDefinition engine)
             {

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Spatium.Core.Math;
+using Spatium.Core.Structure;
 using Spatium.Core.Vehicles;
 
 namespace Spatium.Gameplay.Vehicles.Data
@@ -56,8 +57,12 @@ namespace Spatium.Gameplay.Vehicles.Data
                 modules.Add(asset.Modules[i].ToDefinition());
             }
 
+            // A part sized to its loads names its design compression; otherwise Core derives limits by its fallback rule.
+            StructuralLimits structure = asset.DesignCompression > 0
+                ? StructuralLimitRules.ForDesignCompression(asset.Radius, asset.Length, modules, asset.DesignCompression)
+                : null;
             return new PartDefinition(asset.Id, asset.DisplayName, asset.DryMass, asset.Radius, asset.Length,
-                new Vector3d(0, 0, asset.CentreOfMassZ), nodes, modules, AeroShapeTable.Resolve(asset.Aero, asset.Id));
+                new Vector3d(0, 0, asset.CentreOfMassZ), nodes, modules, AeroShapeTable.Resolve(asset.Aero, asset.Id, asset.Radius, asset.Length), structure);
         }
     }
 }

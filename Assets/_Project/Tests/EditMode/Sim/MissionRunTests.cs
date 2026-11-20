@@ -15,9 +15,11 @@ namespace Spatium.Tests.EditMode.Sim
     /// closed-loop ascent → 200 km circular orbit (asserted once the program has completed: engines stopped) → one orbit
     /// at ×100,000. Flown by the two-stage test launcher and by LV-1's numbers (<see cref="TestVehicles.Lv1"/>, the pure
     /// mirror of the shipping assets), one step per frame and with real frame slicing at physics warp ×4.
-    /// <para>The Δv budget to a 200 km orbit from 28.5° N due east (textbook, e.g. Curtis §11, Wertz SMAD §17): orbital
-    /// speed 7.784 km/s less the Earth's rotation 0.409 km/s, plus gravity and steering ≈ 1.1–1.6, drag ≈ 0.03–0.15 and
-    /// back-pressure ≈ 0.07–0.2 km/s ⇒ ≈ 8.6–9.3 km/s expended (vacuum-equivalent); 9.2–9.7 km/s without the rotation.</para>
+    /// <para>The Δv budget to a 200 km orbit from 28.5° N due east (textbook, e.g. Curtis §11, Wertz SMAD §17; Humble, Henry
+    /// &amp; Larson, <i>Space Propulsion Analysis and Design</i>, for the loss bands): orbital speed 7.784 km/s less the
+    /// Earth's rotation 0.409 km/s, plus gravity and steering ≈ 1.15–1.8 (booked against the Earth-relative velocity),
+    /// drag ≈ 0.03–0.15 and back-pressure ≈ 0.07–0.2 km/s ⇒ ≈ 8.6–9.3 km/s expended (vacuum-equivalent); 9.2–9.7 km/s
+    /// without the rotation. Every burn segment obeys the rocket equation to 0.1 %.</para>
     /// </summary>
     [Category("LongRun")]
     public sealed class MissionRunTests
@@ -91,17 +93,17 @@ namespace Spatium.Tests.EditMode.Sim
             TestContext.WriteLine(mission.Table.ToString());
             sim.Orbits.TryGet(vehicle.Id, out OrbitReadout orbit);
             DynamicPressurePeak maxQ = vehicle.MaxDynamicPressure;
-            double gain = vehicle.Velocity.Magnitude - mission.StartSpeed;
+            double gain = mission.RelativeSpeed - mission.StartRelativeSpeed;
             double losses = mission.GravityLoss + mission.DragLoss + mission.PressureLoss + mission.SteeringLoss;
             TestContext.WriteLine(
-                $"orbit at T+{mission.OrbitTime:F1} s: Ap {orbit.Orbit.ApoapsisAltitude / 1000:F2} km, Pe {orbit.Orbit.PeriapsisAltitude / 1000:F2} km, " +
-                $"i {orbit.Orbit.Inclination * MathD.RadiansToDegrees:F3}°; max-Q {maxQ.DynamicPressure / 1000:F2} kPa at T+{maxQ.Time - (sim.Universe.Time - mission.OrbitTime):F1} s, " +
-                $"{maxQ.Altitude / 1000:F2} km; bucket from T+{mission.ThrottleDownTime:F1} s to throttle {mission.MinThrottleNearMaxQ:F2}; " +
-                $"max AoA (q > 5 kPa) {mission.MaxAngleOfAttackUnderLoad * MathD.RadiansToDegrees:F2}°; peak gimbal {mission.MaxGimbal:P0} of range ({mission.MaxGimbalUnderLoad:P0} with q > 5 kPa); max accel {mission.MaxAcceleration / G0:F3} g; " +
-                $"mass {mission.StartMass / 1000:F1} t → {sim.Mass.Get(vehicle).Mass / 1000:F2} t; propellant left {mission.PropellantLeft() / 1000:F2} t");
-            TestContext.WriteLine(
-                $"Δv expended {mission.DeltaVExpended:F0} m/s = speed gain {gain:F0} + gravity {mission.GravityLoss:F0} + drag {mission.DragLoss:F0} + " +
-                $"back-pressure {mission.PressureLoss:F0} + steering {mission.SteeringLoss:F0} (closes to {mission.DeltaVExpended - gain - losses:F1} m/s)");
+                $"Δv expended {mission.DeltaVExpended:F0} m/s = Earth-relative speed gain {gain:F0} + gravity {mission.GravityLoss:F0} + drag {mission.DragLoss:F0} + " +
+                $"back-pressure {mission.PressureLoss:F0} + steering {mission.SteeringLoss:F0} + rotating-frame term {mission.FrameTerm:F0} " +
+                $"(closes to {mission.DeltaVExpended - gain - losses - mission.FrameTerm:F1} m/s); inertially: orbital speed {vehicle.Velocity.Magnitude:F0} − Earth-rotation credit " +
+                $"{mission.RotationCredit:F0} + losses {losses:F0}; gravity + steering {mission.GravityLoss + mission.SteeringLoss:F0} m/s");
+            foreach (AscentMission.BurnSegment burn in mission.Burns)
+            {
+                TestContext.WriteLine($"burn {burn.StartMass / 1000:F2} t → {burn.EndMass / 1000:F2} t: ∫θ·F_vac/m dt {burn.Integrated:F2} m/s, Isp·g₀·ln(m₀/m_f) {burn.RocketEquation:F2} m/s");
+            }
         }
 
         internal static void AssertAscent(AscentMission mission, string[] sequence, int booster, int upperEngine)
@@ -120,9 +122,16 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(mission.MaxAcceleration, Is.LessThanOrEqualTo(mission.Program.MaxAcceleration * 1.05), "acceleration limit + 5 %");
             Assert.That(mission.PropellantLeft(), Is.GreaterThan(0), "propellant to spare");
 
-            double gain = vehicle.Velocity.Magnitude - mission.StartSpeed;
+            double gain = mission.RelativeSpeed - mission.StartRelativeSpeed;
             double losses = mission.GravityLoss + mission.DragLoss + mission.PressureLoss + mission.SteeringLoss;
-            Assert.That(mission.DeltaVExpended, Is.EqualTo(gain + losses).Within(0.5).Percent, "the Δv budget closes");
+            Assert.That(mission.DeltaVExpended, Is.EqualTo(gain + losses + mission.FrameTerm).Within(0.5).Percent, "the Earth-relative Δv budget closes");
+            Assert.That(mission.GravityLoss + mission.SteeringLoss, Is.InRange(1150, 1800), "gravity + steering losses in the textbook band (Humble, Henry & Larson)");
+            Assert.That(mission.Burns, Is.Not.Empty);
+            foreach (AscentMission.BurnSegment burn in mission.Burns)
+            {
+                Assert.That(burn.Integrated, Is.EqualTo(burn.RocketEquation).Within(0.1).Percent, "the rocket equation over every burn segment");
+            }
+
             Assert.That(mission.DragLoss, Is.GreaterThan(0), "the air took its share");
             Assert.That(mission.PressureLoss, Is.GreaterThan(0), "back-pressure took its share");
             AssertSequence(sim, vehicle, sequence, booster, upperEngine);

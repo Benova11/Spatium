@@ -119,10 +119,10 @@ All chosen by the GM for the slice; delivered in the order of §9. Simplificatio
 |---|---|---|
 | Gravity | Patched conics: one dominant body, Kepler orbits, spheres of influence | No n-body (Lagrange points, perturbations) until a later model (ADR-0013) |
 | Ephemeris | Sun, Earth and Moon on fixed mean Kepler elements at a real calendar date | No perturbations: positions drift from reality by up to ~3° (Moon) within weeks of the element epoch |
-| Atmosphere | Density, pressure and temperature by altitude (standard-atmosphere tables); drag and lift from a per-part reference-area model; dynamic pressure, max-Q | No CFD; body lift and shadowing are approximated |
-| Engines | Thrust and specific impulse vary with ambient pressure; throttle range; finite restarts; gimbal; spool-up; propellant mass flow by mixture | Ullage/settling is a simple "propellant settled" condition |
+| Atmosphere | Density, pressure and temperature by altitude (standard-atmosphere tables); drag and lift from a per-part reference-area model; dynamic pressure, max-Q | Static US 1976 air, none above 140 km (no orbital decay), no wind or gusts; no CFD — body lift and shadowing approximated; no transonic buffet, afterbody lift, plume effects or ascent heating |
+| Engines | Thrust and specific impulse vary with ambient pressure; throttle range; finite restarts; gimbal; spool-up; propellant mass flow by mixture | Ullage/settling is a simple "propellant settled" condition; no nozzle flow separation |
 | Re-entry | Convective heating from velocity and density; per-part temperature, ablation, limits; heat shields; plasma VFX; parachutes | Simplified heat-flux correlation, no radiative heating model |
-| Structure | Rigid body with computed connection loads (§4.2) | No flex |
+| Structure | Rigid body with computed connection loads (§4.2) | Limits are failure loads; the player sees the 1.4 design limit too. No flex or pogo; touchdown loads not modelled |
 | Life support | Per-crew consumption of oxygen, water, food and power over mission time; consequences when exhausted | Aggregate resources, no cabin atmosphere model |
 | Communications | Line of sight to Earth, range and antenna strength, **signal delay**; loss of signal affects ground-commanded actions and telemetry | No ground-station network modelling beyond a fixed set of sites |
 | Power & thermal | Solar generation by distance and attitude, battery, eclipse | No radiators/thermal balance in the slice |

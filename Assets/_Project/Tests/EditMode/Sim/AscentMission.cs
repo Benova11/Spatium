@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using Spatium.Core.Aerodynamics;
 using Spatium.Core.Flight;
@@ -16,8 +17,13 @@ namespace Spatium.Tests.EditMode.Sim
     /// orbit reached and the engines stopped). Fly it one fixed step per frame (<see cref="Fly"/>) or with real frame slicing
     /// and physics warp through the coordinator (<see cref="FlyFrames"/>).
     /// <para>An <see cref="ObserverPhase"/> integrates, step by step and with the integrator's own forces and mean mass,
-    /// the Δv budget along the inertial velocity: Δv expended (vacuum-equivalent, ∫θ·F_vac/m) = Δ|v| + gravity loss
-    /// (∫−g·v̂) + drag loss (∫−A·v̂/m) + back-pressure loss (∫(F_vac,θ − F)/m) + steering loss (∫(|F| − F·v̂)/m).</para>
+    /// the Δv budget along the <b>Earth-relative</b> velocity v_r = v − ω × r (û its direction; the local vertical while
+    /// v_r is still under 0.1 m/s): Δv expended (vacuum-equivalent, ∫θ·F_vac/m) = Δ|v_r| + gravity loss (∫−g·û) + drag
+    /// loss (∫−A·û/m) + back-pressure loss (∫(F_vac,θ − F)/m) + steering loss (∫(|F| − F·û)/m) + the rotating frame's
+    /// term ∫(ω × v)·û (dv_r/dt = dv/dt − ω × v). The Earth's rotation is then its own term of the inertial budget:
+    /// rotation credit = |v| − |v_r| − ∫(ω × v)·û, so Δv expended = |v_final| − rotation credit + the losses (Humble,
+    /// Henry &amp; Larson's bookkeeping). It also checks the rocket equation per burn segment
+    /// (<see cref="Burns"/>).</para>
     /// </summary>
     public sealed class AscentMission
     {
@@ -61,17 +67,16 @@ namespace Spatium.Tests.EditMode.Sim
             33000.0, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians, ReleaseThrustToWeight, BucketStart, CutoffMargin, MinTimeToGo);
 
         /// <summary>
-        /// LV-1's program (lift-off thrust-to-weight 1.96 on methalox): as <see cref="Parameters"/> but the kick of 11° at
-        /// 20 m/s — the stiffer vehicle needs an earlier, larger kick or it lofts. Retuned with slender-body lift (an
-        /// aerodynamically unstable stack flying on its gimbals) and the 3° steering-error limit, which turns the kick into a
-        /// ramp (peak gimbal 26 % of range instead of a step to 100 %): from a sweep (limit 3–5° × pitch-over 15–40 m/s ×
-        /// kick 8–14°), the least Δv that keeps the angle of attack under 3° above 5 kPa and every joint under 60 %; 11.5°
-        /// or a later pitch-over passes 3°, 14° tumbles it. The shipping defaults in
-        /// <c>Gameplay/Flight/FlightControlSettings</c> carry these numbers.
+        /// LV-1's program (three 16 m tanks: lift-off thrust-to-weight 1.44 on methalox): vertical to 35 m/s air speed, a 7°
+        /// kick due east, the bucket keeping q under 40 kPa (it starts at 32 kPa and takes the throttle to 0.80: a shallow
+        /// bucket around the natural 37 kPa peak), the rest as <see cref="Parameters"/>. From a sweep (pitch-over 20–70 m/s ×
+        /// kick 3–8° × q limit 33–45 kPa): the least Δv that keeps the angle of attack under 3° above 5 kPa; a kick of 7° at
+        /// 25 m/s already flattens it into the dense air and tumbles it, 4° or less lofts it. Max-Q ≈ 34.6 kPa at 8.5 km.
+        /// The shipping defaults in <c>Gameplay/Flight/FlightControlSettings</c> carry these numbers.
         /// </summary>
         public static AscentParameters Lv1Parameters => new AscentParameters(
-            TargetAltitude, 20.0, 11.0 * MathD.DegreesToRadians, 1000.0, 100000.0, 0.5 * System.Math.PI, 4.0 * 9.80665,
-            33000.0, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians, ReleaseThrustToWeight, BucketStart, CutoffMargin, MinTimeToGo);
+            TargetAltitude, 35.0, 7.0 * MathD.DegreesToRadians, 1000.0, 100000.0, 0.5 * System.Math.PI, 4.0 * 9.80665,
+            40000.0, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians, ReleaseThrustToWeight, BucketStart, CutoffMargin, MinTimeToGo);
 
         public AscentParameters Program { get; }
         public TestSimulation Sim { get; }
@@ -84,12 +89,50 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>Peak loads per connection of the vehicle flown (on the pad, in flight), from the structure phase.</summary>
         public StructurePeaks Structure { get; } = new StructurePeaks();
 
-        // The Δv budget (m/s), integrated by the observer.
+        // The Δv budget (m/s), integrated by the observer against the Earth-relative velocity.
         public double DeltaVExpended { get; private set; }
         public double GravityLoss { get; private set; }
         public double DragLoss { get; private set; }
         public double PressureLoss { get; private set; }
         public double SteeringLoss { get; private set; }
+
+        /// <summary>∫(ω × v)·û dt, m/s: the rotating frame's term of the Earth-relative budget.</summary>
+        public double FrameTerm { get; private set; }
+
+        /// <summary>The Earth-relative speed at launch (≈ 0 on the pad), m/s.</summary>
+        public double StartRelativeSpeed { get; private set; } = double.NaN;
+
+        /// <summary>The Earth-relative speed now, m/s.</summary>
+        public double RelativeSpeed => (Vehicle.Velocity - Sim.Frames.RotationVelocityAt(Vehicle.ReferenceBody, Vehicle.Position)).Magnitude;
+
+        /// <summary>What the Earth's rotation gave the orbit, m/s: |v| − |v_r| − <see cref="FrameTerm"/> (≈ ω·r·cos φ due east).</summary>
+        public double RotationCredit => Vehicle.Velocity.Magnitude - RelativeSpeed - FrameTerm;
+
+        /// <summary>
+        /// The burn segments flown (a segment: the same engines burning with no part leaving): each one's integrated
+        /// ∫θ·F_vac/m dt and the rocket equation's Isp_vac·g₀·ln(m₀/m_f) over its mass change.
+        /// </summary>
+        public IReadOnlyList<BurnSegment> Burns => _burns;
+
+        /// <summary>One burn segment's integrated Δv and the rocket equation's, m/s.</summary>
+        public readonly struct BurnSegment
+        {
+            public BurnSegment(double integrated, double rocketEquation, double startMass, double endMass)
+            {
+                Integrated = integrated;
+                RocketEquation = rocketEquation;
+                StartMass = startMass;
+                EndMass = endMass;
+            }
+
+            public double Integrated { get; }
+            public double RocketEquation { get; }
+            public double StartMass { get; }
+            public double EndMass { get; }
+        }
+
+        readonly List<BurnSegment> _burns = new List<BurnSegment>();
+        double _segmentDeltaV, _segmentStartMass, _segmentEndMass, _segmentIsp = double.NaN;
 
         public double MaxAcceleration { get; private set; }
 
@@ -163,6 +206,7 @@ namespace Spatium.Tests.EditMode.Sim
 
         bool Finish()
         {
+            CloseSegment();
             OrbitTime = Sim.Universe.Time - _launchTime;
             Row(OrbitTime);
             return true;
@@ -184,9 +228,16 @@ namespace Spatium.Tests.EditMode.Sim
 
             double dt = context.DeltaTime;
             ForceAccumulator forces = vehicle.Forces;
-            double mass = Sim.Mass.Get(vehicle).Mass + 0.5 * forces.MassExpelled;
+            double endMass = Sim.Mass.Get(vehicle).Mass;
+            double mass = endMass + 0.5 * forces.MassExpelled;
             Vector3d velocity = vehicle.Velocity;
-            Vector3d along = velocity.Normalized;
+            Vector3d omega = Sim.Frames.AngularVelocity(vehicle.ReferenceBody);
+            Vector3d relative = velocity - Vector3d.Cross(omega, vehicle.Position);
+            Vector3d along = relative.Magnitude > 0.1 ? relative.Normalized : vehicle.Position.Normalized;
+            if (double.IsNaN(StartRelativeSpeed))
+            {
+                StartRelativeSpeed = relative.Magnitude;
+            }
 
             Vector3d thrust = Vector3d.Zero;
             Vector3d aero = Vector3d.Zero;
@@ -202,14 +253,16 @@ namespace Spatium.Tests.EditMode.Sim
 
             thrust = vehicle.Attitude.Rotate(thrust);
             aero = vehicle.Attitude.Rotate(aero);
-            double vacuum = VacuumThrust(vehicle, out double actual);
+            double vacuum = VacuumThrust(vehicle, out double actual, out double massFlow);
 
             DeltaVExpended += vacuum / mass * dt;
             PressureLoss += (vacuum - actual) / mass * dt;
             SteeringLoss += (thrust.Magnitude - Vector3d.Dot(thrust, along)) / mass * dt;
             DragLoss += -Vector3d.Dot(aero, along) / mass * dt;
             GravityLoss += -Vector3d.Dot(forces.GravityAcceleration, along) * dt;
+            FrameTerm += Vector3d.Dot(Vector3d.Cross(omega, velocity), along) * dt;
             MaxAcceleration = System.Math.Max(MaxAcceleration, forces.Force.Magnitude / mass);
+            Segment(vacuum, massFlow, mass, endMass + forces.MassExpelled, endMass, dt);
 
             FlightConditions air = Sim.Conditions.For(vehicle.ReferenceBody, vehicle.Position, velocity, vehicle.Attitude);
             double gimbal = Gimbal(vehicle);
@@ -254,11 +307,54 @@ namespace Spatium.Tests.EditMode.Sim
             return largest;
         }
 
-        /// <summary>The running engines' thrust at their throttle in vacuum, and (out) what they actually give, N.</summary>
-        double VacuumThrust(VehicleState vehicle, out double actual)
+        /// <summary>
+        /// Folds one step into the current burn segment, closing it when the burn stops, its effective vacuum Isp changes
+        /// (other engines) or the step began lighter than the last one ended (a part left: staging, the fairing).
+        /// </summary>
+        void Segment(double vacuum, double massFlow, double meanMass, double startMass, double endMass, double dt)
+        {
+            bool burning = vacuum > 0 && massFlow > 0;
+            double isp = burning ? vacuum / (massFlow * PhysicalConstants.StandardGravity) : double.NaN;
+            bool continues = burning && !double.IsNaN(_segmentIsp) && System.Math.Abs(isp - _segmentIsp) < 1e-9 * isp
+                             && System.Math.Abs(startMass - _segmentEndMass) < 1e-6 * startMass;
+            if (!continues)
+            {
+                CloseSegment();
+                if (burning)
+                {
+                    _segmentIsp = isp;
+                    _segmentStartMass = startMass;
+                    _segmentDeltaV = 0;
+                }
+            }
+
+            if (burning)
+            {
+                _segmentDeltaV += vacuum / meanMass * dt;
+                _segmentEndMass = endMass;
+            }
+        }
+
+        void CloseSegment()
+        {
+            if (!double.IsNaN(_segmentIsp) && _segmentEndMass < _segmentStartMass)
+            {
+                _burns.Add(new BurnSegment(_segmentDeltaV, _segmentIsp * PhysicalConstants.StandardGravity * System.Math.Log(_segmentStartMass / _segmentEndMass),
+                    _segmentStartMass, _segmentEndMass));
+            }
+
+            _segmentIsp = double.NaN;
+        }
+
+        /// <summary>
+        /// The running engines' thrust at their throttle in vacuum, and (out) what they actually give, N, and their propellant
+        /// mass flow, kg/s.
+        /// </summary>
+        double VacuumThrust(VehicleState vehicle, out double actual, out double massFlow)
         {
             double vacuum = 0;
             actual = 0;
+            massFlow = 0;
             foreach (PartState part in vehicle.Parts)
             {
                 PartDefinition definition = Sim.Parts.Get(part.DefinitionId);
@@ -268,6 +364,7 @@ namespace Spatium.Tests.EditMode.Sim
                     {
                         vacuum += EnginePerformance.Thrust(engine, state.Throttle, 0);
                         actual += state.CurrentThrust;
+                        massFlow += EnginePerformance.MassFlow(engine, state.Throttle);
                     }
                 }
             }

@@ -10,15 +10,17 @@ using Spatium.Tests.EditMode.Core.Support;
 namespace Spatium.Tests.EditMode.Sim
 {
     /// <summary>
-    /// Structural loads in flight (category LongRun, ADR-0018), on LV-1 (<see cref="TestVehicles.Lv1"/>) with the default
-    /// joint limits (<see cref="StructuralLimitRules"/>): the nominal ascent stays under 60 % at every connection; a hard
-    /// pitch-over near max-Q, or a sustained angle of attack well past the nominal, breaks it on bending at its most utilised
-    /// joint, and the pieces fly on stably until they are down.
+    /// Structural loads in flight (category LongRun, ADR-0018), on LV-1 (<see cref="TestVehicles.Lv1"/>), its parts sized
+    /// to their design compressions (<see cref="StructuralLimitRules.ForDesignCompression"/>: 1.5 × the larger of the
+    /// nominal peak and a design qα of 3,500 Pa·rad, the booster tanks also for full gimbal at max-Q): the nominal ascent
+    /// stays under 70 % of failure at every connection; a hard pitch-over near max-Q, or a sustained angle of attack of
+    /// about 11° at max-Q (qα ≈ 6,000 Pa·rad), breaks it on bending at its most utilised joint — the fairing's, an
+    /// unpressurised shell — and the pieces fly on stably until they are down.
     /// </summary>
     [Category("LongRun")]
     public sealed class StructureMissionTests
     {
-        /// <summary>The pitch-over starts on the way up to max-Q (LV-1 peaks at ≈ 31 kPa), Pa.</summary>
+        /// <summary>The pitch-over starts on the way up to max-Q (LV-1 peaks at ≈ 35 kPa), Pa.</summary>
         const double ForcingPressure = 25000;
 
         /// <summary>Time the pieces are given to come down after the pitch-over, s.</summary>
@@ -31,14 +33,14 @@ namespace Spatium.Tests.EditMode.Sim
         public void OnlyWhenRequested() => LongRunGate.RequireRequest();
 
         [Test]
-        public void LV1_nominal_ascent_peaks_below_60_percent_at_every_connection()
+        public void LV1_nominal_ascent_peaks_below_70_percent_of_failure_at_every_connection()
         {
             var mission = new AscentMission(TestVehicles.Lv1(), AscentMission.Lv1Parameters);
             Assert.That(mission.Fly(1500), Is.True, "orbit reached");
             MissionRunTests.Report(mission);
             TestContext.WriteLine(mission.Structure.Table());
             Assert.That(mission.Sim.Events.Broken, Is.Empty, "nothing broke");
-            Assert.That(mission.Structure.MaxUtilisation, Is.LessThan(0.6), "every connection under 60 % of its limit");
+            Assert.That(mission.Structure.MaxUtilisation, Is.LessThan(0.7), "every connection under 70 % of its failure load");
             Assert.That(mission.Vehicle.MaxStructuralLoad.Utilisation, Is.EqualTo(mission.Structure.MaxUtilisation).Within(1e-12), "the saved peak");
         }
 
@@ -60,13 +62,13 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>
         /// A sustained angle of attack at max-Q: from q = 25 kPa the nose is held <paramref name="degrees"/> to the side of
         /// the air-relative prograde (sideways, so the hold stays defined as the path turns), throttle and staging by the
-        /// program. The angle of attack settles a few degrees above the command (the stack is aerodynamically unstable and
-        /// the controller holds it with a standing error). With the default limits a held 12 deg (about 17 deg flown) loads
-        /// LV-1's tank-to-tank joint to about 90 % (compression plus bending) and holds; 20 deg (about 27 deg flown) breaks it.
-        /// The brief's "12 +/- 3 deg breaks it" does not hold with a physically sized structure (see the task report).
+        /// program. The angle of attack settles a degree or two above the command (the stack is aerodynamically unstable
+        /// and the controller holds it with a standing error). A held 6° (about 8° flown, qα ≈ 5,000 Pa·rad) loads the
+        /// fairing's joint to about 85 % and holds; 10° (about 11° flown, qα ≈ 6,300 Pa·rad) breaks it there. The
+        /// interstage, sized by its 4 g compression at the end of the first-stage burn, would need qα ≈ 13,000.
         /// </summary>
-        [TestCase(12.0, false)]
-        [TestCase(20.0, true)]
+        [TestCase(6.0, false)]
+        [TestCase(10.0, true)]
         public void LV1_held_at_a_sustained_angle_of_attack_near_max_Q(double degrees, bool breaks)
         {
             Offnominal run = Fly(degrees, Sideways, breaks ? Horizon : SustainedHold);
@@ -205,7 +207,8 @@ namespace Spatium.Tests.EditMode.Sim
 
         /// <summary>
         /// The child part of the connection with the highest compression-plus-bending utilisation, recomputed from the loads
-        /// and the parts' limits (N/N_c + M/M_b, the shell's buckling interaction); prints every connection.
+        /// and each side's limits ((N − P)/N_c + M/M_b, the shell's buckling interaction with the part's pressure preload P);
+        /// prints every connection.
         /// </summary>
         static int HighestBucklingUtilisation(TestSimulation sim, System.Collections.Generic.IReadOnlyList<ConnectionLoad> loads)
         {
@@ -215,8 +218,7 @@ namespace Spatium.Tests.EditMode.Sim
             {
                 ConnectionLoad load = loads[i];
                 StructuralLimits a = Limits(sim, load.ChildPartInstanceId), b = Limits(sim, load.ParentPartInstanceId);
-                double utilisation = System.Math.Max(load.Axial, 0) / System.Math.Min(a.MaxCompression, b.MaxCompression)
-                                     + load.Bending / System.Math.Min(a.MaxBending, b.MaxBending);
+                double utilisation = System.Math.Max(Buckling(load, a), Buckling(load, b));
                 TestContext.WriteLine($"  {load.ParentName} -> {load.ChildName} #{load.ChildPartInstanceId}: bending {load.Bending / 1000:F0} kN m, " +
                                       $"axial {load.Axial / 1000:F0} kN, shear {load.Shear / 1000:F0} kN; compression + bending {utilisation * 100:F0} %; governing {load.Governing} {load.Utilisation * 100:F0} %");
                 if (utilisation > best)
@@ -228,6 +230,9 @@ namespace Spatium.Tests.EditMode.Sim
 
             return child;
         }
+
+        static double Buckling(ConnectionLoad load, StructuralLimits side) =>
+            (load.Axial - side.PressurePreload) / side.MaxCompression + load.Bending / side.MaxBending;
 
         static StructuralLimits Limits(TestSimulation sim, int instanceId)
         {

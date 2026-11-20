@@ -119,7 +119,7 @@ namespace Spatium.Tests.EditMode.Core.Aerodynamics
             StepAero(sim);
 
             double crossFlow = speed * System.Math.Sin(alpha);
-            double crossTerm = 0.5 * Density10Km * 1.2 * (2 * 0.5 * 4.0 * 2) * crossFlow * crossFlow;
+            double crossTerm = 0.5 * Density10Km * AeroCoefficients.DefaultNormalForce * (2 * 0.5 * 4.0 * 2) * crossFlow * crossFlow;
             double noseTerm = Density10Km * speed * System.Math.Cos(alpha) * System.Math.PI * 0.25 * crossFlow;
             Vector3d force = stack.Forces.Force;
             Assert.That(force.Y, Is.EqualTo(-(crossTerm + noseTerm)).Within(0.5).Percent, "normal force against the cross-flow");

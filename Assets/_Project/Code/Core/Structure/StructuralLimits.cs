@@ -3,17 +3,24 @@ using System;
 namespace Spatium.Core.Structure
 {
     /// <summary>
-    /// The loads a part's joints carry before they fail (immutable, SI; ADR-0018, spec §5). A connection's limit is the
-    /// weaker of its two parts' for each component. Authored per part, or derived from the part by
-    /// <see cref="StructuralLimitRules.For"/> when none are given.
+    /// The loads a part's joints carry before they fail (immutable, SI; ADR-0018, spec §5) — failure (ultimate) loads, not
+    /// design limits (those are these over <see cref="StructuralLimitRules.UltimateFactor"/>). A connection is checked
+    /// against each of its two parts' limits, the part's own <see cref="PressurePreload"/> added to the load its barrel
+    /// carries. Authored per part, or derived from the part by <see cref="StructuralLimitRules"/>.
     /// </summary>
     public sealed class StructuralLimits
     {
-        public StructuralLimits(double maxCompression, double maxTension, double maxShear, double maxBending, double maxTorsion)
+        public StructuralLimits(double maxCompression, double maxTension, double maxShear, double maxBending, double maxTorsion,
+            double pressurePreload = 0)
         {
             if (!(maxCompression > 0) || !(maxTension > 0) || !(maxShear > 0) || !(maxBending > 0) || !(maxTorsion > 0))
             {
                 throw new ArgumentOutOfRangeException(nameof(maxCompression), "Structural limits are positive.");
+            }
+
+            if (!(pressurePreload >= 0))
+            {
+                throw new ArgumentOutOfRangeException(nameof(pressurePreload), "A pressure preload is a tension, 0 or more.");
             }
 
             MaxCompression = maxCompression;
@@ -21,6 +28,7 @@ namespace Spatium.Core.Structure
             MaxShear = maxShear;
             MaxBending = maxBending;
             MaxTorsion = maxTorsion;
+            PressurePreload = pressurePreload;
         }
 
         /// <summary>Largest axial force pushing the joint together, N.</summary>
@@ -37,5 +45,12 @@ namespace Spatium.Core.Structure
 
         /// <summary>Largest moment about the joint axis, N·m.</summary>
         public double MaxTorsion { get; }
+
+        /// <summary>
+        /// Axial tension the part's barrel carries from its internal pressure, N (p·πr² — the pressure on the domes, reacted
+        /// by the wall); 0 for an unpressurised part. It is subtracted from the compression the joint passes through this
+        /// part's wall.
+        /// </summary>
+        public double PressurePreload { get; }
     }
 }

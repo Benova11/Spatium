@@ -58,7 +58,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public const double DragPlateMass = 100, DragPlateRadius = 1.0, DragPlateCd = 1.0;
 
         public static readonly AeroCoefficients DragPlateAero = new AeroCoefficients(
-            new MachTable(new[] { 0.0 }, new[] { DragPlateCd }), new MachTable(new[] { 0.0 }, new[] { DragPlateCd }),
+            new AeroEnd(new MachTable(new[] { 0.0 }, new[] { DragPlateCd })), new AeroEnd(new MachTable(new[] { 0.0 }, new[] { DragPlateCd })),
             new MachTable(new[] { 0.0 }, new[] { 0.0 }), 0, 0, normalForceSlope: 0);
 
         /// <summary>The spooling engine's spool time (full range), s.</summary>
