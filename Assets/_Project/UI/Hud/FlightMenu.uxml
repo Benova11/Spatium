@@ -1,0 +1,27 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- The flight menu (Esc; vehicle-assembly UX §12): resume, the two reverts, exit. Layout only: FlightMenuPresenter drives it
+         through FlightMenuView. Hidden until opened; the sim pauses while it is up. -->
+    <Style src="../Styles/tokens.uss" />
+    <Style src="../Styles/flight-menu.uss" />
+    <ui:VisualElement name="menu-root" class="sp-root menu-root menu-root--closed">
+        <ui:VisualElement class="menu-panel">
+            <ui:VisualElement class="menu-title-row">
+                <ui:Label class="t-label menu-title" text="FLIGHT" />
+                <ui:Label class="t-caption menu-paused" text="PAUSED" />
+            </ui:VisualElement>
+            <ui:VisualElement name="menu-actions" class="menu-actions">
+                <ui:Button name="menu-resume" class="menu-button" text="RESUME" tooltip="Back to the flight (Esc)" />
+                <ui:Button name="menu-revert-launch" class="menu-button" text="REVERT TO LAUNCH" tooltip="Restart from the pad (F10)" />
+                <ui:Button name="menu-revert-assembly" class="menu-button" text="REVERT TO ASSEMBLY" tooltip="Back to the hall with the vehicle as launched" />
+                <ui:Button name="menu-exit" class="menu-button menu-button--quiet" text="EXIT TO ENTRY" />
+            </ui:VisualElement>
+            <ui:VisualElement name="menu-confirm" class="menu-confirm menu-confirm--closed">
+                <ui:Label name="menu-confirm-text" class="menu-confirm-text" text="" />
+                <ui:VisualElement class="menu-confirm-buttons">
+                    <ui:Button name="menu-confirm-yes" class="menu-button menu-button--small" text="REVERT" />
+                    <ui:Button name="menu-confirm-no" class="menu-button menu-button--small menu-button--quiet" text="CANCEL" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

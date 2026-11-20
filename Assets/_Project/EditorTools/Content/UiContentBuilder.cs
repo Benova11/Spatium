@@ -21,6 +21,9 @@ namespace Spatium.EditorTools.Content
         public const string ThemePath = Ui + "Styles/SpatiumTheme.tss";
         public const string FlightHudPath = Ui + "Hud/FlightHud.uxml";
         public const string MapOverlayPath = Ui + "Map/MapOverlay.uxml";
+        public const string AssemblyScreenPath = Ui + "Assembly/AssemblyScreen.uxml";
+        public const string EntryScreenPath = Ui + "Entry/EntryScreen.uxml";
+        public const string FlightMenuPath = Ui + "Hud/FlightMenu.uxml";
         const string FallbackFontPath = Ui + "Fonts/IBMPlexSans-Fallback.asset";
         const string FallbackSourcePath = Ui + "Fonts/IBMPlexSans-Regular.ttf";
 

@@ -17,14 +17,18 @@ namespace Spatium.Gameplay.Session
         readonly ISessionInput _input;
         readonly IGameFlowService _flow;
         readonly ILogService _log;
+        readonly ISessionRequestSource _request;
         bool _reverting;
 
-        public SessionCommands(ISessionInput input, IGameFlowService flow, ILogService log)
+        public SessionCommands(ISessionInput input, IGameFlowService flow, ILogService log, ISessionRequestSource request)
         {
             _input = input;
             _flow = flow;
             _log = log;
+            _request = request;
         }
+
+        public bool CameFromAssembly => _request.CurrentSession?.ReturnToAssembly.Kind == AssemblyOpenKind.Design;
 
         public void Present(float frameSeconds)
         {
@@ -54,6 +58,17 @@ namespace Spatium.Gameplay.Session
 
             _reverting = true;
             RevertAsync("Reverting to assembly.", _flow.RevertToAssemblyAsync).Forget();
+        }
+
+        public void ExitToEntry()
+        {
+            if (_reverting)
+            {
+                return;
+            }
+
+            _reverting = true;
+            RevertAsync("Leaving the flight for the entry screen.", _flow.EnterEntryAsync).Forget();
         }
 
         async UniTaskVoid RevertAsync(string message, Func<CancellationToken, UniTask> move)

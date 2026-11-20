@@ -23,6 +23,9 @@ namespace Spatium.Gameplay.Assembly
         /// <summary>The ray from the camera through a screen point (pixels from the bottom-left).</summary>
         Ray PointerRay(Vector2 screenPosition);
 
+        /// <summary>The camera's viewport in pixels (what screen positions are measured in; the UI maps them onto its panel).</summary>
+        Vector2 ViewportSize { get; }
+
         /// <summary>Screen position (pixels from the bottom-left) of a scene point; false when it is behind the camera.</summary>
         bool TryProjectToScreen(Vector3 scenePoint, out Vector2 screenPosition);
     }

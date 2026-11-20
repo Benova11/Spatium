@@ -235,6 +235,7 @@ namespace Spatium.EditorTools.Dev
 
         static void Finish(int code)
         {
+            AssemblyCapture.RestorePanel();
             if (s_context?.Panel != null)
             {
                 // The panel settings are an asset: leave them as the scene builder wrote them.
@@ -283,7 +284,7 @@ namespace Spatium.EditorTools.Dev
             context.Panel.colorClearValue = Color.clear;
         }
 
-        static Color32[] Read(RenderTexture source)
+        internal static Color32[] Read(RenderTexture source)
         {
             RenderTexture previous = RenderTexture.active;
             RenderTexture.active = source;
@@ -299,7 +300,7 @@ namespace Spatium.EditorTools.Dev
         static float[] s_toLinear;
 
         /// <summary>UI over camera, premultiplied "over", blended in linear light as the GPU would.</summary>
-        static void Composite(Color32[] scene, Color32[] ui)
+        internal static void Composite(Color32[] scene, Color32[] ui)
         {
             if (s_toLinear == null)
             {
@@ -630,6 +631,20 @@ namespace Spatium.EditorTools.Dev
                         Shot(60.0, "05_destroyed");
                         At(60.1, Revert);
                         Shot(62.0, "06_pad_after_second_revert");
+                        break;
+                    case "flight_menu":
+                        // Esc menu on the pad: open (the flight pauses), shown with Revert to assembly when launched from the hall.
+                        At(0.2, c => c.Camera.SetOrbit(125f, 6f, 150f));
+                        At(1.0, c =>
+                        {
+                            var menu = c.Container.Resolve<Spatium.UI.Hud.IFlightMenu>();
+                            menu.Open();
+                            Debug.Log($"PlayCapture: flight menu open={menu.IsOpen} paused={c.Container.Resolve<Spatium.Gameplay.Hud.IFlightHudModel>().Paused} "
+                                      + $"fromAssembly={c.Session.CameFromAssembly}");
+                        });
+                        Shot(1.5, "01_flight_menu");
+                        At(1.6, c => c.Container.Resolve<Spatium.UI.Hud.IFlightMenu>().Close());
+                        Shot(2.0, "02_menu_closed");
                         break;
                     default:
                         throw new ArgumentException("Unknown scenario: " + name);

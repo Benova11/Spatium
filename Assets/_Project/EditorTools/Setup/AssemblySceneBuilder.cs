@@ -105,12 +105,19 @@ namespace Spatium.EditorTools.Setup
 
             var designRoot = new GameObject("Design").AddComponent<VehicleRoot>();
 
+            var screenObject = new GameObject("Assembly Screen");
+            var screenDocument = screenObject.AddComponent<UnityEngine.UIElements.UIDocument>();
+            screenDocument.panelSettings = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>(UiContentBuilder.PanelSettingsPath);
+            screenDocument.visualTreeAsset = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>(UiContentBuilder.AssemblyScreenPath);
+            var screen = screenObject.AddComponent<Spatium.UI.Assembly.AssemblyScreenView>();
+            ContentUtil.Write(screen, ("_document", screenDocument));
+
             var scope = new GameObject("AssemblyLifetimeScope").AddComponent<AssemblyLifetimeScope>();
             ContentUtil.Write(scope,
                 ("_partLibrary", AssetDatabase.LoadAssetAtPath<PartLibraryAsset>(VehicleContentBuilder.PartLibraryPath)),
                 ("_universe", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Bodies.UniverseAsset>(UniverseContentBuilder.UniversePath)),
                 ("_hallSettings", hall), ("_cameraSettings", cameraSettings), ("_presentation", presentation), ("_interaction", interaction),
-                ("_camera", cameraView), ("_hall", hallView), ("_designRoot", designRoot));
+                ("_camera", cameraView), ("_hall", hallView), ("_designRoot", designRoot), ("_screen", screen));
 
             EditorSceneManager.SaveScene(scene, scenePath);
         }

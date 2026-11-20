@@ -70,6 +70,7 @@ namespace Spatium.App
         [SerializeField] HudSettings _hudSettings;
         [SerializeField] FlightHudView _hud;
         [SerializeField] MapOverlayView _mapOverlay;
+        [SerializeField] FlightMenuView _flightMenu;
 
         [Header("Audio")]
         [SerializeField] FlightAudioSettings _flightAudioSettings;
@@ -93,7 +94,7 @@ namespace Spatium.App
             if (_universe == null || _partLibrary == null || _simulation == null || _cameraRig == null || _flightControl == null
                 || _mapSettings == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacility == null
                 || _vehicleEffects == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
-                || _hudSettings == null || _hud == null || _mapOverlay == null || _flightAudioSettings == null || _audio == null)
+                || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _flightAudioSettings == null || _audio == null)
             {
                 throw new InvalidOperationException(
                     $"{nameof(SandboxLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
@@ -256,6 +257,9 @@ namespace Spatium.App
             builder.Register<MapTrajectory>(Lifetime.Scoped).As<IMapTrajectory>();
             builder.Register<MapPresenter>(Lifetime.Scoped).AsSelf().As<IViewMode, IViewModeCommands, IMapReadModel>();
             HudInstaller.Register(builder, _hudSettings, _hud, _mapOverlay);
+            // The flight menu (Esc): resume, the reverts, exit (vehicle-assembly UX §12).
+            builder.RegisterComponent(_flightMenu);
+            builder.Register<FlightMenuPresenter>(Lifetime.Scoped).AsSelf().As<IFlightMenu>();
             AudioInstaller.Register(builder, _flightAudioSettings, _audio);
 
             // The presentation order, written out: session keys → input → focus (moves the origin) → sky → vehicles → map
@@ -276,6 +280,7 @@ namespace Spatium.App
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<FlightHudPresenter>(),
                     resolver.Resolve<MapOverlayPresenter>(),
+                    resolver.Resolve<FlightMenuPresenter>(),
                     resolver.Resolve<FlightAudioPresenter>(),
                     resolver.Resolve<FlightAudioEvents>()),
                 Lifetime.Scoped);

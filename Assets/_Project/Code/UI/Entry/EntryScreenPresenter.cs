@@ -2,33 +2,46 @@ using System;
 using System.Collections.Generic;
 using Spatium.Gameplay.Flow;
 using Spatium.Gameplay.Vehicles;
+using Spatium.Services.Runtime;
 using VContainer.Unity;
 
 namespace Spatium.UI.Entry
 {
-    /// <summary>Fills the entry screen and turns its buttons into <see cref="IEntryCommands"/>; unsubscribes with the entry scope.</summary>
-    public sealed class EntryScreenPresenter : IStartable, IDisposable
+    /// <summary>
+    /// Fills the entry screen once its document is built — the stock vehicles from <see cref="IEntryCommands"/>, the version —
+    /// and turns its buttons into <see cref="IEntryCommands"/>; unsubscribes with the entry scope.
+    /// </summary>
+    public sealed class EntryScreenPresenter : ITickable, IDisposable
     {
         readonly EntryScreenView _view;
         readonly IEntryCommands _commands;
+        readonly IAppVersion _version;
+        bool _bound;
 
-        public EntryScreenPresenter(EntryScreenView view, IEntryCommands commands)
+        public EntryScreenPresenter(EntryScreenView view, IEntryCommands commands, IAppVersion version)
         {
             _view = view;
             _commands = commands;
+            _version = version;
         }
 
-        public void Start()
+        public void Tick()
         {
-            _view.Build("SPATIUM");
-            _view.AddAssembleButton("ASSEMBLE");
-            IReadOnlyList<StockVehicle> stock = _commands.StockVehicles;
-            for (int i = 0; i < stock.Count; i++)
+            if (_bound || !_view.TryBind())
             {
-                _view.AddFlyButton("FLY " + stock[i].Name, i);
+                return;
             }
 
-            _view.AddQuitButton("QUIT");
+            _bound = true;
+            IReadOnlyList<StockVehicle> stock = _commands.StockVehicles;
+            var labels = new List<string>(stock.Count);
+            for (int i = 0; i < stock.Count; i++)
+            {
+                labels.Add(stock[i].Name);
+            }
+
+            _view.SetStock(labels);
+            _view.SetVersion("v" + _version.Version);
             _view.AssembleClicked += OnAssemble;
             _view.FlyClicked += OnFly;
             _view.QuitClicked += OnQuit;

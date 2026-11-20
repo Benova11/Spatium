@@ -58,7 +58,7 @@ namespace Spatium.UI.Formatting
         /// <summary>Acceleration in standard gravities, 2 dp, unit <c>g</c>.</summary>
         bool Gravities(double metresPerSecondSquared, FormattedValue into);
 
-        /// <summary>Thrust in kN, 0 dp.</summary>
+        /// <summary>Thrust: kN (0 dp) below 10 000 kN, else MN (2 dp) (vehicle-assembly UX §14).</summary>
         bool Thrust(double newtons, FormattedValue into);
 
         /// <summary>A Mach number, 2 dp, no unit: <c>0.87</c>, <c>2.31</c>.</summary>
@@ -72,6 +72,24 @@ namespace Spatium.UI.Formatting
 
         /// <summary>A warp rate: <c>×1 000</c>.</summary>
         bool WarpRate(double rate, FormattedValue into);
+
+        /// <summary>Mass (vehicle-assembly UX §14): kg (0 dp) below 1 000 kg, t (2 dp) below 100 t, else t (1 dp).</summary>
+        bool Mass(double kilograms, FormattedValue into);
+
+        /// <summary>A length or height: m, 2 dp below 10 m, else 1 dp.</summary>
+        bool Length(double metres, FormattedValue into);
+
+        /// <summary>A standard diameter as written (<c>1.25</c>, <c>3.7</c>, <c>9</c>), unit <c>m</c>.</summary>
+        bool Diameter(double metres, FormattedValue into);
+
+        /// <summary>Specific impulse, s, 0 dp.</summary>
+        bool Isp(double seconds, FormattedValue into);
+
+        /// <summary>Mass flow, kg/s, 1 dp.</summary>
+        bool MassFlow(double kilogramsPerSecond, FormattedValue into);
+
+        /// <summary>A whole count, grouped, no unit (part counts).</summary>
+        bool Count(double count, FormattedValue into);
 
         /// <summary>A warp ladder rung's short label (<c>1k</c>, <c>1M</c>). Allocates; for building the ladder once.</summary>
         string WarpRung(double rate);

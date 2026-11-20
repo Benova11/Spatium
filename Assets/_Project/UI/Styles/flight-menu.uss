@@ -1,0 +1,102 @@
+/* The flight menu (Esc): a dimmed field and one restrained panel, the flight HUD's language. Tokens from tokens.uss. */
+
+.menu-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.45);
+    align-items: center;
+    justify-content: center;
+}
+
+.menu-root--closed {
+    display: none;
+}
+
+.menu-panel {
+    width: 320px;
+    background-color: var(--bg-panel-strong);
+    border-width: 1px;
+    border-color: var(--line-strong);
+    border-left-width: 2px;
+    border-left-color: var(--accent);
+    padding: 16px 18px;
+}
+
+.menu-title-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.menu-title {
+    color: var(--text-primary);
+}
+
+.menu-paused {
+    color: var(--caution);
+}
+
+.menu-actions {
+    flex-direction: column;
+}
+
+.menu-root .menu-button {
+    height: 32px;
+    margin: 3px 0;
+    padding: 0 12px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 1px;
+    border-color: var(--line-strong);
+    border-radius: 2px;
+    color: var(--text-primary);
+    font-size: var(--t-label);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+    -unity-text-align: middle-left;
+}
+
+.menu-root .menu-button:hover {
+    border-color: var(--accent);
+    background-color: var(--accent-wash);
+    color: var(--accent);
+}
+
+.menu-root .menu-button--quiet {
+    border-color: var(--line-subtle);
+    color: var(--text-secondary);
+}
+
+.menu-root .menu-button--hidden {
+    display: none;
+}
+
+.menu-root .menu-button--small {
+    height: 26px;
+    flex-grow: 1;
+    margin: 0 3px;
+    -unity-text-align: middle-center;
+}
+
+.menu-confirm {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top-width: 1px;
+    border-color: var(--line-subtle);
+}
+
+.menu-confirm--closed {
+    display: none;
+}
+
+.menu-confirm-text {
+    color: var(--caution);
+    white-space: normal;
+    margin-bottom: 8px;
+}
+
+.menu-confirm-buttons {
+    flex-direction: row;
+}

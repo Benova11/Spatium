@@ -16,5 +16,11 @@ namespace Spatium.Gameplay.Session
         /// confirmation first. Further calls while a revert is under way are ignored.
         /// </summary>
         void RevertToAssembly();
+
+        /// <summary>Leaves the flight for the entry screen (the flight menu's Exit). Further calls while a move is under way are ignored.</summary>
+        void ExitToEntry();
+
+        /// <summary>True when the session was launched from the assembly hall (its revert goes back to the design as launched).</summary>
+        bool CameFromAssembly { get; }
     }
 }

@@ -28,6 +28,24 @@ namespace Spatium.UI.Formatting
         static readonly int[] SpeedDecimals = { 1, 2 };
         static readonly string[] SpeedUnit = { "m/s", "km/s" };
 
+        // Mass steps (assembly §14): kg 0 dp | t 2 dp | t 1 dp.
+        static readonly double[] MassFrom = { 0, 1e3, 1e5 };
+        static readonly double[] MassDivisor = { 1, 1e3, 1e3 };
+        static readonly int[] MassDecimals = { 0, 2, 1 };
+        static readonly string[] MassUnit = { "kg", "t", "t" };
+
+        // Length steps: m 2 dp | m 1 dp.
+        static readonly double[] LengthFrom = { 0, 10 };
+        static readonly double[] LengthDivisor = { 1, 1 };
+        static readonly int[] LengthDecimals = { 2, 1 };
+        static readonly string[] LengthUnit = { "m", "m" };
+
+        // Thrust steps: kN 0 dp | MN 2 dp.
+        static readonly double[] ThrustFrom = { 0, 1e7 };
+        static readonly double[] ThrustDivisor = { 1e3, 1e6 };
+        static readonly int[] ThrustDecimals = { 0, 2 };
+        static readonly string[] ThrustUnit = { "kN", "MN" };
+
         /// <summary>The calendar origin the UTC clock counts from (TT seconds less TT − UTC land on it).</summary>
         static readonly DateTime J2000 = new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
@@ -74,7 +92,29 @@ namespace Spatium.UI.Formatting
         public bool Gravities(double metresPerSecondSquared, FormattedValue into) =>
             Fixed(metresPerSecondSquared / PhysicalConstants.StandardGravity, 2, false, 0, "g", into);
 
-        public bool Thrust(double newtons, FormattedValue into) => Fixed(newtons / 1e3, 0, false, 0, "kN", into);
+        public bool Thrust(double newtons, FormattedValue into) => Stepped(newtons, into, ThrustFrom, ThrustDivisor, ThrustDecimals, ThrustUnit, false);
+
+        public bool Mass(double kilograms, FormattedValue into) => Stepped(kilograms, into, MassFrom, MassDivisor, MassDecimals, MassUnit, false);
+
+        public bool Length(double metres, FormattedValue into) => Stepped(metres, into, LengthFrom, LengthDivisor, LengthDecimals, LengthUnit, false);
+
+        public bool Diameter(double metres, FormattedValue into)
+        {
+            if (!IsFinite(metres))
+            {
+                return into.SetUnknown();
+            }
+
+            long hundredths = Round(metres * 100.0);
+            int decimals = hundredths % 10 != 0 ? 2 : hundredths % 100 != 0 ? 1 : 0;
+            return Number(hundredths / Pow10(2 - decimals), decimals, 0, false, "m", into, decimals);
+        }
+
+        public bool Isp(double seconds, FormattedValue into) => Fixed(seconds, 0, false, 0, "s", into);
+
+        public bool MassFlow(double kilogramsPerSecond, FormattedValue into) => Fixed(kilogramsPerSecond, 1, false, 0, "kg/s", into);
+
+        public bool Count(double count, FormattedValue into) => Fixed(count, 0, false, 0, string.Empty, into);
 
         public bool Mach(double mach, FormattedValue into) => Fixed(mach, 2, false, 0, string.Empty, into);
 
@@ -221,7 +261,8 @@ namespace Spatium.UI.Formatting
             }
 
             int step = into.UnitIndex;
-            if (step < 0 || target > step)
+            // A read-out reused for a quantity with a shorter ladder starts afresh (no hysteresis across quantities).
+            if (step < 0 || step >= from.Length || target > step)
             {
                 step = target;
             }

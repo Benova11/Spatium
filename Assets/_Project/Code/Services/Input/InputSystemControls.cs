@@ -15,7 +15,7 @@ namespace Spatium.Services.Input
         readonly InputAction _pitch, _yaw, _roll, _throttle, _throttleFull, _throttleCut, _stage, _stability, _fine, _ascent;
         readonly InputAction[] _holds = new InputAction[9];
         readonly InputAction _warpUp, _warpDown, _warpReset, _map2, _pause, _hideHud, _frame, _cameraMode, _cameraReset;
-        readonly InputAction _focusNext, _focusPrevious, _revert;
+        readonly InputAction _focusNext, _focusPrevious, _revert, _menu;
         readonly InputAction _orbitButton, _pointerDelta, _scroll, _fastZoom;
 
         public InputSystemControls()
@@ -52,6 +52,7 @@ namespace Spatium.Services.Input
             // Not Shift+Tab: Left Shift is throttle up, and a key may do only one thing (UX spec §5).
             _focusPrevious = Button("FocusPrevious", "<Keyboard>/backquote");
             _revert = Button("RevertToLaunch", "<Keyboard>/f10");
+            _menu = Button("Menu", "<Keyboard>/escape");
 
             _orbitButton = Button("Orbit", "<Mouse>/rightButton");
             _pointerDelta = _map.AddAction("PointerDelta", InputActionType.Value, "<Mouse>/delta");
@@ -85,7 +86,7 @@ namespace Spatium.Services.Input
                 _warpUp.WasPressedThisFrame(), _warpDown.WasPressedThisFrame(), _warpReset.WasPressedThisFrame(),
                 _map2.WasPressedThisFrame(), _pause.WasPressedThisFrame(), _hideHud.WasPressedThisFrame(),
                 _frame.WasPressedThisFrame(), _cameraMode.WasPressedThisFrame(), _cameraReset.WasPressedThisFrame(),
-                _focusNext.WasPressedThisFrame(), _focusPrevious.WasPressedThisFrame(), _revert.WasPressedThisFrame());
+                _focusNext.WasPressedThisFrame(), _focusPrevious.WasPressedThisFrame(), _revert.WasPressedThisFrame(), _menu.WasPressedThisFrame());
         }
 
         CameraInputFrame ICameraInput.Read()

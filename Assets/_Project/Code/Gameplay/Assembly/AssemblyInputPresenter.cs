@@ -8,7 +8,8 @@ namespace Spatium.Gameplay.Assembly
     /// <summary>
     /// The hall's pointer and keys (UX §5) turned into placement moves: hover picking (only when the pointer moves), click to
     /// select, left-drag to lift a sub-assembly (dropped on release), click to place a held part (<c>Shift</c> keeps it),
-    /// right-click / <c>Esc</c> to cancel (then deselect), and the edit keys. Camera input is the camera presenter's.
+    /// right-click / <c>Esc</c> to cancel (then deselect), and the edit keys. Camera input is the camera presenter's. A pointer
+    /// over the screen's UI and keys typed into its text fields are left to the UI (<see cref="IAssemblyUiGate"/>).
     /// </summary>
     public sealed class AssemblyInputPresenter : IFramePresenter
     {
@@ -18,15 +19,17 @@ namespace Spatium.Gameplay.Assembly
         readonly IAssemblySelectionControl _selection;
         readonly IAssemblyPointerControl _control;
         readonly AssemblyInteractionSettings _settings;
+        readonly IAssemblyUiGate _ui;
 
         Vector2 _lastPointer;
-        bool _pointerKnown, _pressing;
+        bool _pointerKnown, _pressing, _overUi;
         int _pressedOn = -1;
         Vector2 _pressedAt;
 
         public AssemblyInputPresenter(IAssemblyInput input, IAssemblyCameraPose camera, IPartPicker picker, IAssemblySelectionControl selection,
-            IAssemblyPointerControl control, AssemblyInteractionSettings settings)
+            IAssemblyPointerControl control, AssemblyInteractionSettings settings, IAssemblyUiGate ui)
         {
+            _ui = ui;
             _input = input;
             _camera = camera;
             _picker = picker;
@@ -38,8 +41,38 @@ namespace Spatium.Gameplay.Assembly
         public void Present(float frameSeconds)
         {
             AssemblyInputFrame frame = _input.Read();
-            HandleKeys(frame);
+            if (!_ui.HasKeyboard)
+            {
+                HandleKeys(frame);
+            }
+
+            if (_ui.IsPointerOverUi(frame.Pointer.Position, _camera.ViewportSize))
+            {
+                OverUi(frame.Pointer);
+                return;
+            }
+
+            _overUi = false;
             HandlePointer(frame.Pointer, frame.Modifiers);
+        }
+
+        /// <summary>
+        /// The pointer is on a UI panel: nothing in the hall is hovered, picked or placed. A lifted part dropped there goes back
+        /// where it was (UX §3 drops it on the catalogue to delete; the hall cancels instead, so no drop is destructive).
+        /// </summary>
+        void OverUi(AssemblyPointerFrame pointer)
+        {
+            if (!_overUi)
+            {
+                _overUi = true;
+                _selection.SetHovered(-1);
+            }
+
+            _pressing = false;
+            if (_control.IsHolding && _control.CommitsOnRelease && pointer.PrimaryReleased)
+            {
+                _control.CancelHeld();
+            }
         }
 
         void HandleKeys(AssemblyInputFrame frame)
