@@ -26,10 +26,12 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
         {
             Catalog = new PlaceholderPartCatalog(parts);
             Settings = AssemblySettings.Default;
-            Cases = ReferenceLoadCases.Default;
+            // The hall's designs fly FlightControlSettings' defaults: 4 g, due east, 200 km (the engine side passes the asset's values).
+            Cases = ReferenceLoadCases.Default.WithAscentAccelerationLimit(4 * Spatium.Core.Math.PhysicalConstants.StandardGravity);
             Kinds = NodeKindTable.Default;
             Bodies = TestBodies.CreateCatalog();
             Atmosphere = new LayeredAtmosphereModel(Bodies);
+            Targets = MissionTargetCatalog.For(Bodies.Get(TestBodies.Earth), Support.TestVehicles.Cape, 0.5 * System.Math.PI, 200000);
 
             Mass = new MassPropertiesCalculator(Catalog);
             Topology = new VehicleTopology(Catalog);
@@ -55,7 +57,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
                 new DesignRerooting(Catalog, Kinds, Settings), Tweakables, Settings);
             Editor = new VehicleDesignEditor(Operations, StagingOperations, new DesignHistory(Settings));
             StagingChecks = new StagingChecks(StagingTopology, Catalog);
-            Conditions = new StageConditionResolver(Bodies, Atmosphere, Settings);
+            Conditions = new StageConditionResolver(Bodies, Atmosphere, Settings, ReferenceAscent.Default);
             Builder = new DesignVehicleBuilder(Converter, Geometry, Catalog);
             Performance = new DesignStagePerformance(Builder, Stack, Mass, new EnginePropellantCheck(Catalog, Topology, Propellant), Conditions, Actions,
                 Catalog);
@@ -73,6 +75,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
         public PlaceholderPartCatalog Catalog { get; }
         public AssemblySettings Settings { get; }
         public ReferenceLoadCases Cases { get; }
+        public MissionTargetCatalog Targets { get; }
         public NodeKindTable Kinds { get; }
         public BodyCatalog Bodies { get; }
         public IAtmosphereModel Atmosphere { get; }

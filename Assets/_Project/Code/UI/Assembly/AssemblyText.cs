@@ -61,10 +61,11 @@ namespace Spatium.UI.Assembly
             }
         }
 
-        /// <summary>A resolved condition as the stage row shows it (<c>Earth SL</c>, <c>vac</c>), with <c>auto</c> marked.</summary>
+        /// <summary>A resolved condition as the stage row shows it (<c>Earth ascent</c>, <c>Earth SL</c>, <c>vac</c>), with <c>auto</c> marked.</summary>
         public static string Condition(ResolvedCondition condition)
         {
             string word = condition.EffectiveKind == StageConditionKind.Vacuum ? "vac"
+                : condition.EffectiveKind == StageConditionKind.Ascent ? Body(condition.Body) + " ascent"
                 : condition.Body.Value == "earth" ? "Earth SL" : Body(condition.Body);
             return condition.IsAuto ? word + " (auto)" : word;
         }
@@ -147,6 +148,8 @@ namespace Spatium.UI.Assembly
                     return "Thrust line misses the CoM by " + WithUnit(_a) + " - beyond the " + WithUnit(_b) + " gimbal range";
                 case ChecklistItemId.StagingIssue:
                     return Staging(item.Staging, design);
+                case ChecklistItemId.ConnectionHeldByAccelerationLimit:
+                    return Headroom(item, design);
                 case ChecklistItemId.TallerThanHall:
                     _format.Length(item.ValueOf(CheckValueKeys.Height), _a);
                     _format.Length(item.ValueOf(CheckValueKeys.HallHeight), _b);
@@ -249,8 +252,28 @@ namespace Spatium.UI.Assembly
             int stage = (int)item.ValueOf(CheckValueKeys.Stage);
             string component = LoadComponentLabels.For((LoadComponent)(int)item.ValueOf(CheckValueKeys.Component));
             _format.Percent(item.ValueOf(key), _a);
-            return "S" + (System.Math.Max(0, stage) + 1) + " " + where + ": " + component + " " + _a.Text + "% " + limit + " at "
-                   + Case((LoadCaseKind)(int)item.ValueOf(CheckValueKeys.LoadCase), stage) + " (predicted)";
+            string text = "S" + (System.Math.Max(0, stage) + 1) + " " + where + ": " + component + " " + _a.Text + "% " + limit + " at "
+                          + Case((LoadCaseKind)(int)item.ValueOf(CheckValueKeys.LoadCase), stage);
+            double held = item.ValueOf(CheckValueKeys.AccelerationLimit);
+            if (held > 0)
+            {
+                _format.Gravities(held, _b);
+                text += " at the ascent program's " + WithUnit(_b);
+            }
+
+            return text + " (predicted)";
+        }
+
+        /// <summary>A connection the ascent program's acceleration limit keeps within its design limit (UX §9 advisory).</summary>
+        string Headroom(ChecklistItem item, VehicleDesign design)
+        {
+            string where = Label(FirstPartId(item, design)).ToLowerInvariant();
+            int stage = (int)item.ValueOf(CheckValueKeys.Stage);
+            string component = LoadComponentLabels.For((LoadComponent)(int)item.ValueOf(CheckValueKeys.Component));
+            _format.Gravities(item.ValueOf(CheckValueKeys.AccelerationAtLimit), _a);
+            _format.Gravities(item.ValueOf(CheckValueKeys.AccelerationLimit), _b);
+            return "S" + (stage + 1) + " " + where + ": " + component + " exceeds its design limit above " + WithUnit(_a) + " at S" + (stage + 1)
+                   + " burnout - the ascent program limits it to " + WithUnit(_b);
         }
 
         static string Case(LoadCaseKind kind, int stage)

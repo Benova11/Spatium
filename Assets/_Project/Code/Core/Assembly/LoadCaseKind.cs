@@ -9,7 +9,10 @@ namespace Spatium.Core.Assembly
         LiftOff = 1,
         /// <summary>Max-Q: q, Mach and α of <see cref="ReferenceLoadCases.MaxQ"/>, first stage at full thrust, gimbals trimming the aerodynamic moment as far as they can, lift-off mass state.</summary>
         MaxQ = 2,
-        /// <summary>A propulsive stage at burnout: its engines at full thrust under its condition, its propellant spent (its greatest acceleration).</summary>
+        /// <summary>
+        /// A propulsive stage at burnout, its propellant spent: its engines at the pressure at burnout, at full thrust or — when
+        /// that would exceed it — throttled to the ascent program's acceleration limit (the greatest acceleration it flies).
+        /// </summary>
         StageBurnout = 3,
     }
 }

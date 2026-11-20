@@ -1,3 +1,4 @@
+using Spatium.Core.Math;
 using Spatium.Core.Propulsion;
 using Spatium.Core.Simulation;
 
@@ -15,6 +16,12 @@ namespace Spatium.Core.Vehicles
     /// throttle capped by its thrust limit. <see cref="Compute(VehicleState, IStageAmbient, StageSummary[])"/> is the
     /// design-time entry point the assembly screen uses on a vehicle it never adds to the universe. Not thread-safe (shared
     /// scratch buffers): one thread — the main thread — per instance.
+    /// <para><b>Shells jettisoned inside a burn.</b> An activation that ignites nothing and only drops shells — sections cut
+    /// off by a decoupler on a shared plane (a fairing or shroud standing on the plane it encloses; its node faces the same
+    /// way as the node it stands on) holding no engine — and that comes after a burning stage's ignition and before the
+    /// next ignition, with no separation in between, is taken at that ignition: in flight the shell goes early in the burn
+    /// (the ascent program drops it as soon as the air allows), so the burn does not carry it. A separation that drops an
+    /// engine, or a stack separation of anything else (a payload), ends the scan: it happens after the burn.</para>
     /// </summary>
     public sealed class StageStack : IStageStack
     {
@@ -27,6 +34,9 @@ namespace Spatium.Core.Vehicles
 
         // Scratch buffers, grown on demand and reused (no per-frame garbage once warm).
         int[] _dropAt = new int[16];      // per section: the activation that drops it
+        int[] _cutBy = new int[16];       // per section: the activation of its own cut (NotDropped when it only inherits)
+        bool[] _shell = new bool[16];     // per section: its cut is a shared-plane decoupler (a fairing or shroud)
+        bool[] _engines = new bool[16];   // per section: it holds an engine
         int[] _key = new int[16];         // per part: the stage key of its engine (−1 lit before), Never if none
         bool[] _thrusts = new bool[16];   // per part: its engine counts at full throttle (running, restartable or not lit yet)
         StageEngineCondition[] _condition = new StageEngineCondition[16];
@@ -110,6 +120,7 @@ namespace Spatium.Core.Vehicles
             Ensure(ref _dropAt, n);
             ComputeDrops(vehicle, topology);
             int keyCount = ComputeKeys(vehicle);
+            MoveShellsIntoBurns(vehicle, topology.Section, keyCount);
             BuildPools(vehicle, topology.Section);
             section = topology.Section;
             return keyCount;
@@ -117,9 +128,8 @@ namespace Spatium.Core.Vehicles
 
         public void DropActivations(VehicleState vehicle, int[] into)
         {
+            Prepare(vehicle, out _);
             VehicleTopologyCache topology = _topology.Get(vehicle);
-            Ensure(ref _dropAt, vehicle.Parts.Count);
-            ComputeDrops(vehicle, topology);
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
                 int drop = _dropAt[topology.Section[i]];
@@ -220,9 +230,14 @@ namespace Spatium.Core.Vehicles
         {
             int[] section = topology.Section;
             int[] parent = topology.ParentIndex;
-            for (int i = 0; i < vehicle.Parts.Count; i++)
+            int n = vehicle.Parts.Count;
+            Ensure(ref _cutBy, n);
+            Ensure(ref _shell, n);
+            for (int i = 0; i < n; i++)
             {
                 _dropAt[section[i]] = NotDropped;
+                _cutBy[section[i]] = NotDropped;
+                _shell[section[i]] = false;
             }
 
             // Parents come first, so a section's parent section is resolved before it.
@@ -240,8 +255,107 @@ namespace Spatium.Core.Vehicles
                 int own = activation >= vehicle.CurrentStage ? activation : NotDropped;
                 int inherited = _dropAt[section[p]];
                 _dropAt[section[i]] = own < inherited ? own : inherited;
+                _cutBy[section[i]] = own;
+                _shell[section[i]] = OnSharedPlane(vehicle.Parts[i], vehicle.Parts[p]);
             }
         }
+
+        /// <summary>
+        /// Moves the drops of shells jettisoned inside a burn (the rule in the class summary) to the burn's ignition key;
+        /// runs after <see cref="ComputeDrops"/> and <see cref="ComputeKeys"/>.
+        /// </summary>
+        void MoveShellsIntoBurns(VehicleState vehicle, int[] section, int keyCount)
+        {
+            int n = vehicle.Parts.Count;
+            Ensure(ref _engines, n);
+            for (int i = 0; i < n; i++)
+            {
+                _engines[section[i]] = false;
+            }
+
+            for (int i = 0; i < n; i++)
+            {
+                _engines[section[i]] |= HasEngine(vehicle.Parts[i]);
+            }
+
+            for (int k = 0; k < keyCount; k++)
+            {
+                int key = _keys[k];
+                if (!Burns(vehicle, key))
+                {
+                    continue;
+                }
+
+                int next = k + 1 < keyCount ? _keys[k + 1] : int.MaxValue;
+                for (int a = key < 0 ? vehicle.CurrentStage : key + 1; a < next && a < vehicle.Stages.Count; a++)
+                {
+                    bool drops = false, shellsOnly = true;
+                    for (int i = 0; i < n && shellsOnly; i++)
+                    {
+                        int s = section[i];
+                        if (_dropAt[s] != a)
+                        {
+                            continue;
+                        }
+
+                        drops = true;
+                        shellsOnly = !_engines[s] && (_cutBy[s] != a || _shell[s]);
+                    }
+
+                    if (!shellsOnly)
+                    {
+                        break;
+                    }
+
+                    if (!drops)
+                    {
+                        continue;
+                    }
+
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (_dropAt[section[i]] == a)
+                        {
+                            _dropAt[section[i]] = key;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Does the stage of <paramref name="key"/> have an engine that thrusts?</summary>
+        bool Burns(VehicleState vehicle, int key)
+        {
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                if (_key[i] == key && _thrusts[i])
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        bool HasEngine(PartState part)
+        {
+            PartDefinition definition = _parts.Get(part.DefinitionId);
+            for (int m = 0; m < definition.Modules.Count; m++)
+            {
+                if (definition.Modules[m] is EngineModuleDefinition)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Is <paramref name="child"/> attached on a shared plane: its node facing the same way as the parent's node it stands on?</summary>
+        bool OnSharedPlane(PartState child, PartState parent) =>
+            _parts.Get(child.DefinitionId).TryGetAttachNode(child.AttachNodeId, out AttachNodeDefinition own)
+            && _parts.Get(parent.DefinitionId).TryGetAttachNode(child.ParentAttachNodeId, out AttachNodeDefinition node)
+            && Vector3d.Dot(own.Direction, node.Direction) > 0.5;
 
         /// <summary>
         /// Each engine's stage key (−1 = lit before, else the activation that lights it), whether it counts and its condition;

@@ -98,7 +98,8 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Assert.That(readout.Geometry.Height, Is.EqualTo(169).Within(5), "height (spec ≈ 169 m)");
             Assert.That(propulsive.Count, Is.EqualTo(5), "S1, S2, S3, descent, return");
             Assert.That(propulsive[0].DeltaVVacuum, Is.EqualTo(4060).Within(2).Percent, "S1 Δv (spec 4,060)");
-            Assert.That(propulsive[1].DeltaVVacuum, Is.EqualTo(4910).Within(2).Percent, "S2 Δv (spec 4,910)");
+            // The spec's S2 carries the shroud through its burn; the stack drops it early in the burn as flown (+43 m/s).
+            Assert.That(propulsive[1].DeltaVVacuum, Is.EqualTo(4910 + 43).Within(2).Percent, "S2 Δv (spec 4,910, shroud dropped in the burn)");
         }
 
         [Test]

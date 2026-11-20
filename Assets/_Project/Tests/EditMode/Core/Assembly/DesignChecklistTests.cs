@@ -3,6 +3,7 @@ using NUnit.Framework;
 using Spatium.Core.Assembly;
 using Spatium.Tests.EditMode.Core.Support;
 using P = Spatium.Tests.EditMode.Core.AssemblyModel.AssemblyTestParts;
+using V = Spatium.Tests.EditMode.Core.Support.TestVehicles;
 
 namespace Spatium.Tests.EditMode.Core.AssemblyModel
 {
@@ -21,7 +22,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
         public void EmptyHall_AnalysesWithoutAVehicle_AndHasNoItems()
         {
             var rig = new AssemblyRig();
-            DesignReadout readout = rig.Analysis.Analyse(VehicleDesign.Empty("Untitled vehicle 1"), MissionTargetCatalog.Leo200);
+            DesignReadout readout = rig.Analysis.Analyse(VehicleDesign.Empty("Untitled vehicle 1"), rig.Targets.LowOrbit);
             Assert.That(readout.PartCount, Is.EqualTo(0));
             Assert.That(readout.Centres.HasThrust, Is.False);
             Assert.That(readout.Connections, Is.Empty);
@@ -65,6 +66,39 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             rig.Editor.AddPart(P.Tank, "stack_top", new AttachTarget(0, "stack_bottom"), 1);
             rig.Editor.AddPart(P.Clamp, "stack_top", new AttachTarget(1, "stack_bottom"), 1);
             AssertBlocker(rig, ChecklistItemId.NoEngineInFirstStage);
+        }
+
+        /// <summary>
+        /// LV-1 with its nine boosters deleted: S1 ignites nothing, and the first thrust is the upper stage's, far above the
+        /// CoM (its line points away from it, 180°). The blocker says why; no unbalanced-thrust caution is raised.
+        /// </summary>
+        [Test]
+        public void WithoutAnEngineInS1_TheUpperStagesThrustLineIsNotJudged()
+        {
+            var rig = new AssemblyRig();
+            rig.Editor.Load(rig.Lv1());
+            for (int id = V.Lv1FirstBooster; id < V.Lv1FirstBooster + 9; id++)
+            {
+                rig.Editor.DeletePart(id, EditScope.ThisPart);
+            }
+
+            DesignReadout readout = rig.Analysis.Analyse(rig.Editor.Design, MissionTargetDefinition.None);
+            Assert.That(readout.Centres.HasThrust, Is.True, "the upper stage is the first propulsive stage");
+            Assert.That(readout.Centres.ThrustLineOffset, Is.GreaterThan(readout.Centres.GimbalRange));
+            DesignChecklist checklist = rig.Checklist.Evaluate(readout);
+            Assert.That(Ids(checklist), Does.Contain(ChecklistItemId.NoEngineInFirstStage), Describe(checklist));
+            Assert.That(Ids(checklist), Does.Not.Contain(ChecklistItemId.UnbalancedThrust), Describe(checklist));
+        }
+
+        static List<ChecklistItemId> Ids(DesignChecklist checklist)
+        {
+            var ids = new List<ChecklistItemId>();
+            foreach (ChecklistItem item in checklist.Items)
+            {
+                ids.Add(item.Id);
+            }
+
+            return ids;
         }
 
         [Test]

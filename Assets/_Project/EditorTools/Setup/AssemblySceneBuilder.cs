@@ -117,6 +117,7 @@ namespace Spatium.EditorTools.Setup
                 ("_partLibrary", AssetDatabase.LoadAssetAtPath<PartLibraryAsset>(VehicleContentBuilder.PartLibraryPath)),
                 ("_universe", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Bodies.UniverseAsset>(UniverseContentBuilder.UniversePath)),
                 ("_hallSettings", hall), ("_cameraSettings", cameraSettings), ("_presentation", presentation), ("_interaction", interaction),
+                ("_flightControl", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Flight.FlightControlSettings>(VehicleContentBuilder.FlightControlPath)),
                 ("_camera", cameraView), ("_hall", hallView), ("_designRoot", designRoot), ("_screen", screen));
 
             EditorSceneManager.SaveScene(scene, scenePath);
