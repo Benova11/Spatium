@@ -67,10 +67,33 @@ namespace Spatium.EditorTools.Dev
 
         static PlayCapture()
         {
-            if (!string.IsNullOrEmpty(SessionState.GetString(ScenarioKey, "")))
+            string scenario = SessionState.GetString(ScenarioKey, "");
+            if (!string.IsNullOrEmpty(scenario))
             {
+                InstallStubs(scenario);
                 EditorApplication.update += Update;
             }
+        }
+
+        /// <summary>The hud_atmosphere scenario's hand-set structural loads (dev only; the structural model is not wired yet).</summary>
+        static readonly CaptureStructuralReadout s_structure = new CaptureStructuralReadout();
+        static bool s_stubsInstalled;
+
+        /// <summary>
+        /// Installs the scenario's dev stubs into every lifetime scope built from now on (VContainer's extra installers run after a
+        /// scope's own registrations, so the stub replaces the null structural readout). Static state does not survive the domain
+        /// reload of entering play mode, so this runs again from the static constructor.
+        /// </summary>
+        static void InstallStubs(string scenario)
+        {
+            if (s_stubsInstalled || scenario != "hud_atmosphere")
+            {
+                return;
+            }
+
+            s_stubsInstalled = true;
+            VContainer.Unity.LifetimeScope.Enqueue(builder =>
+                builder.RegisterInstance<Spatium.Gameplay.Hud.IStructuralReadout>(s_structure));
         }
 
         public static void Run()
@@ -79,6 +102,7 @@ namespace Spatium.EditorTools.Dev
             int index = Array.IndexOf(args, "-scenario");
             string scenario = index >= 0 && index + 1 < args.Length ? args[index + 1] : "orbit";
             SessionState.SetString(ScenarioKey, scenario);
+            InstallStubs(scenario);
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/Boot.unity");
             EditorApplication.update += Update;
             EditorApplication.EnterPlaymode();
@@ -328,6 +352,7 @@ namespace Spatium.EditorTools.Dev
             telemetry += $" | met='{met.Text}' ascent={model.AscentEngaged} complete={model.AscentCompleted} armed={model.TrajectoryAlertsArmed}"
                          + $" alert={(alerts.HasAlert ? alerts.Current.Level + ":" + alerts.Current.Kind : "none")}";
 
+            telemetry += " | " + AirTelemetry(context, model, alerts);
             telemetry += " | " + AudioTelemetry(context.Container.Resolve<Spatium.Services.Audio.IAudioDiagnostics>());
 
             Debug.Log($"PlayCapture: captured {name} — {telemetry}");
@@ -372,6 +397,73 @@ namespace Spatium.EditorTools.Dev
                 ? vehicle.Position.Magnitude - context.Container.Resolve<Spatium.Core.Bodies.IBodyCatalog>().Get(vehicle.ReferenceBody).Radius
                 : double.NaN;
             Debug.Log($"PlayCapture: smoke particles={now.Count} altitude={altitude / 1000:F1}km largest move over the ground since the last log={largest:F1}m ({matched} matched)");
+        }
+
+        static bool s_orbitLogged;
+
+        /// <summary>Once: the mission time, orbit and propellant left when the ascent program reports the orbit reached.</summary>
+        static void LogOrbitReached(Context context)
+        {
+            var model = context.Container.Resolve<Spatium.Gameplay.Hud.IFlightHudModel>();
+            if (s_orbitLogged || !model.AscentCompleted)
+            {
+                return;
+            }
+
+            s_orbitLogged = true;
+            Debug.Log($"PlayCapture: orbit reached at T+{model.MissionElapsed:F0}s ap={model.ApoapsisAltitude / 1000:F1}km pe={model.PeriapsisAltitude / 1000:F1}km "
+                      + AirTelemetry(context, model, context.Container.Resolve<Spatium.Gameplay.Hud.IAlertFeed>()));
+        }
+
+        /// <summary>
+        /// The HUD's M2 column as the model holds it, the stage rows' engine state, the propellant left on board and the alert's
+        /// words: <c>mach=0.87 q=28.4kPa aoa=1.2deg maxq=30.8kPa passed=False qlimit=True load=0.42 dv=9123 prop=123456kg S1:Running/R3</c>.
+        /// </summary>
+        static string AirTelemetry(Context context, Spatium.Gameplay.Hud.IFlightHudModel model, Spatium.Gameplay.Hud.IAlertFeed alerts)
+        {
+            var text = new System.Text.StringBuilder();
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            text.Append("air=").Append(model.InAir)
+                .Append(" mach=").Append(model.Mach.ToString("F2", inv))
+                .Append(" q=").Append((model.DynamicPressure / 1000).ToString("F1", inv)).Append("kPa")
+                .Append(" aoa=").Append((model.AngleOfAttack * 180 / Math.PI).ToString("F1", inv)).Append("deg")
+                .Append(" qalpha=").Append(model.QAlpha.ToString("F0", inv))
+                .Append(" maxq=").Append((model.MaxDynamicPressure / 1000).ToString("F1", inv)).Append("kPa")
+                .Append(" passed=").Append(model.MaxQPassed)
+                .Append(" qlimit=").Append(model.ThrottleLimitedByDynamicPressure)
+                .Append(" thr=").Append(model.ThrottleCommand.ToString("F2", inv))
+                .Append(" load=").Append(model.StructuralLoad.ToString("F2", inv))
+                .Append(" dv=").Append(model.TotalDeltaV.ToString("F0", inv));
+
+            double propellant = 0;
+            if (context.Universe.TryGetActiveVehicle(out IVehicleReader vehicle))
+            {
+                foreach (IPartReader part in vehicle.Parts)
+                {
+                    foreach (IPartModuleReader module in part.Modules)
+                    {
+                        if (module is ITankModuleReader tank)
+                        {
+                            propellant += tank.Amount;
+                        }
+                    }
+                }
+            }
+
+            text.Append(" prop=").Append(propellant.ToString("F0", inv)).Append("kg stages=");
+            foreach (Spatium.Gameplay.Hud.HudStage stage in model.Stages)
+            {
+                text.Append(stage.Label.Split(' ')[0]).Append(':').Append(stage.Engines).Append("/R").Append(stage.RestartsLeft).Append(' ');
+            }
+
+            if (alerts.HasAlert)
+            {
+                var words = new Spatium.UI.Hud.AlertText(context.Container.Resolve<Spatium.UI.Formatting.IUnitFormatter>());
+                words.Update(alerts.Current);
+                text.Append("alertText='").Append(alerts.Current.Level).Append(' ').Append(words.Text).Append("' +").Append(alerts.OthersCount);
+            }
+
+            return text.ToString();
         }
 
         /// <summary>The audio mix a listener would hear, read from the service (the run itself is silent): <c>audio: engine_booster=0.82 ... worldbus=1.00 muted=True</c>.</summary>
@@ -430,6 +522,8 @@ namespace Spatium.EditorTools.Dev
                         Shot(30.0, "00b_t60_from_below");
                         At(30.5, c => c.Camera.SetOrbit(140f, 12f, 140f));
                         Shot(40.0, "01_t150");
+                        // The booster plume just before staging (~70 km): opened wide in the thin air.
+                        Shot(50.5, "01a_before_staging");
                         // Through the surface-anchor ceiling (80 km): the smoke left below must stay put over the ground.
                         At(59.5, c => c.Camera.SetOrbit(140f, 35f, 6000f));
                         for (int i = 0; i < 20; i++)
@@ -445,6 +539,12 @@ namespace Spatium.EditorTools.Dev
                         Shot(110.0, "03_t430");
                         Shot(180.0, "04_t700");
                         Shot(260.0, "05_t1000");
+                        // The in-game ascent's result: the first probe that finds the program complete logs it once.
+                        for (int i = 0; i < 160; i++)
+                        {
+                            At(100.0 + i, LogOrbitReached);
+                        }
+
                         At(261.0, c => { c.View.SetMapOpen(true); c.View.FocusNext(); c.View.FocusNext(); c.View.SetMapViewDistance(4.5e7); });
                         Shot(263.0, "06_map");
                         At(263.5, c => { c.View.SetMapOpen(false); c.Warp.SetRate(1000); });
@@ -460,6 +560,9 @@ namespace Spatium.EditorTools.Dev
                         At(13.1, c => c.Warp.SetRate(4));
                         Shot(30.0, "04_climb");
                         Shot(60.0, "05_ascent_late");
+                        break;
+                    case "hud_atmosphere":
+                        HudAtmosphere(steps);
                         break;
                     case "map_overlay":
                         // The map during the ascent (suborbital: apoapsis and impact markers) at two zoom levels.
@@ -496,6 +599,61 @@ namespace Spatium.EditorTools.Dev
 
                 steps.Sort((a, b) => a.At.CompareTo(b.At));
                 return steps;
+            }
+
+            /// <summary>
+            /// The HUD's M2 column through an ascent (spec §2.7): the pad (no air data), the climb (Mach, q rising), the max-Q
+            /// bucket (the throttle's "q limit"), max-Q passed (marker and advisory), the load bar with hand-set loads (caution,
+            /// warning, a faked structural failure), the upper stage out of the air (air data receded). Warp 4× from 10 s: mission
+            /// time ≈ 4 × (t − 10) + 8. Probes log the model every few seconds; shots are named by mission time.
+            /// </summary>
+            static void HudAtmosphere(List<Step> steps)
+            {
+                void At(double t, Action<Context> action) => steps.Add(new Step { At = t, Do = action });
+                void Shot(double t, string shot) => At(t, c => Capture(c, shot));
+
+                At(0.2, c => c.Camera.SetOrbit(140f, 10f, 160f));
+                Shot(2.0, "01_pad");
+                At(2.1, c => c.Autopilot.EngageAscent());
+                At(10.0, c => c.Warp.SetRate(4));
+                Shot(15.5, "02_t30_climb");
+                At(16.0, c => s_structure.Set(0.42, "interstage", "bending"));
+                Shot(21.0, "03_t52_bucket");
+                Shot(23.0, "04_t60_bucket");
+                Shot(25.0, "05_t68");
+                Shot(26.5, "06_t74");
+                Shot(28.0, "07_t80");
+                Shot(29.5, "08_t86");
+                Shot(31.0, "09_t92");
+                At(31.1, c => s_structure.Set(0.78, "interstage", "bending"));
+                Shot(32.0, "10_t96_load_caution");
+                At(32.1, c => s_structure.Set(0.93, "interstage", "bending"));
+                Shot(33.0, "11_t100_load_warning");
+                At(33.1, c =>
+                {
+                    // A faked break at the interstage (instance 5): the alert line's warning, then the loads back to normal.
+                    // Through the simulation's own event sink, as the structural model will publish it.
+                    c.Container.Resolve<ISimulationEventSink>().Publish(new PartBroken(c.Universe.Time, c.Universe.ActiveVehicleId, 5));
+                    s_structure.Set(0.35, "interstage", "bending");
+                });
+                Shot(34.0, "12_t104_structural_failure");
+                for (int i = 0; i < 40; i++)
+                {
+                    At(14.0 + i * 1.0, c => Debug.Log("PlayCapture: probe " + AirTelemetry(c,
+                        c.Container.Resolve<Spatium.Gameplay.Hud.IFlightHudModel>(), c.Container.Resolve<Spatium.Gameplay.Hud.IAlertFeed>())));
+                }
+
+                Shot(45.0, "13_t148");
+                Shot(52.0, "14_t176_upper_stage");
+                // A coast below the top of the atmosphere: the upper stage shut down (advisory with its restarts), warp asked for
+                // 1000x and held at 4x "in the atmosphere (Earth)", then a relight (advisory, one restart fewer).
+                At(52.5, c => { c.Autopilot.Disengage(); c.Flight.SetThrottle(0); });
+                At(53.5, c => c.Warp.SetRate(1000));
+                Shot(55.0, "15_t188_coast_shutdown_warp_limit");
+                At(56.0, c => { c.Warp.SetRate(1); c.Flight.SetThrottle(1); });
+                Shot(57.0, "16_t192_relit");
+                At(57.5, c => c.Warp.SetRate(4));
+                Shot(66.0, "17_t228_upper_stage_vacuum");
             }
         }
     }

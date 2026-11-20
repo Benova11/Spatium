@@ -355,7 +355,11 @@ namespace Spatium.EditorTools.Content
             renderer.enabled = false;
 
             var view = plume.AddComponent<EnginePlumeView>();
-            ContentUtil.Write(view, ("_renderer", renderer), ("_fullIntensity", vacuum ? 12000f : 220000f), ("_fullLightIntensity", 0f));
+            // Ambient pressure (EnginePlumeView.SetOutput): a booster's plume widens from narrow and long at sea level to a broad,
+            // fainter, shorter plume by staging altitude; a vacuum engine's is tuned for vacuum and only narrows in thick air.
+            ContentUtil.Write(view, ("_renderer", renderer), ("_fullIntensity", vacuum ? 12000f : 220000f), ("_fullLightIntensity", 0f),
+                ("_seaLevelExpansion", vacuum ? 0.5f : 0.25f), ("_vacuumExpansion", vacuum ? 1.6f : 5f),
+                ("_vacuumIntensity", vacuum ? 1f : 0.5f), ("_vacuumLength", vacuum ? 1f : 0.85f));
             return view;
         }
 

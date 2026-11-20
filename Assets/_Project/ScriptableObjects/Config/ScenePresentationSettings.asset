@@ -18,4 +18,4 @@ MonoBehaviour:
   _launchSiteRange: 250000
   _framingExtentFactor: 2.6
   _framingMargin: 12
-  _smokeScaleHeight: 8500
+  _plumeOpenPressureDecades: 3

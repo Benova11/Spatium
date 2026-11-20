@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Spatium.Core.Flight;
-using Spatium.Core.Bodies;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Bodies;
@@ -10,35 +9,6 @@ using Spatium.Gameplay.Vehicles;
 
 namespace Spatium.Gameplay.Hud
 {
-    /// <summary>
-    /// The HUD model's supporting sources as one dependency: launch time, body presentation, tunables, warp limit, autopilot,
-    /// the module query (engine output) and the Δv budget.
-    /// </summary>
-    public sealed class HudSources
-    {
-        public HudSources(IMissionClock mission, IBodyPresentationCatalog bodies, HudSettings settings, IWarpLimits warpLimits, IAutopilot autopilot,
-            IVehicleModuleQuery modules, IDeltaVBudget deltaV)
-        {
-            Mission = mission;
-            Bodies = bodies;
-            Settings = settings;
-            WarpLimits = warpLimits;
-            Autopilot = autopilot;
-            Modules = modules;
-            DeltaV = deltaV;
-        }
-
-        public IVehicleModuleQuery Modules { get; }
-        public IDeltaVBudget DeltaV { get; }
-
-        public IWarpLimits WarpLimits { get; }
-        public IAutopilot Autopilot { get; }
-
-        public IMissionClock Mission { get; }
-        public IBodyPresentationCatalog Bodies { get; }
-        public HudSettings Settings { get; }
-    }
-
     /// <summary>
     /// Builds <see cref="IFlightHudModel"/> once per frame, after the simulation step and before the UI presenters.
     /// Reads only reader interfaces and the derived-figure services; allocation-free in steady state (stage labels are
@@ -51,6 +21,9 @@ namespace Spatium.Gameplay.Hud
         /// <summary>Below this speed (m/s) in the active frame prograde has no meaning: the ball hides its markers.</summary>
         const double MinimumDirectionSpeed = 0.5;
 
+        /// <summary>A commanded throttle this close to full counts as full (the bucket's reason is not shown).</summary>
+        const double FullThrottle = 0.995;
+
         readonly IUniverseReader _universe;
         readonly ISimulationClockControl _clock;
         readonly IFlightControlState _control;
@@ -60,7 +33,10 @@ namespace Spatium.Gameplay.Hud
         readonly HudSources _sources;
 
         readonly SpeedFrameSelector _frame = new SpeedFrameSelector();
+        readonly MaxDynamicPressureMarker _maxQ = new MaxDynamicPressureMarker();
         readonly StageSummary[] _summaries = new StageSummary[MaxStages];
+        readonly EngineCondition[] _stageEngines = new EngineCondition[MaxStages];
+        readonly int[] _stageRestarts = new int[MaxStages];
         readonly List<HudStage> _stages = new List<HudStage>(MaxStages);
         readonly Dictionary<int, string> _labels = new Dictionary<int, string>();
         VehicleId _vehicle;
@@ -120,6 +96,20 @@ namespace Spatium.Gameplay.Hud
         public double ThrustToWeight { get; private set; }
         public double ProperAcceleration { get; private set; }
         public double Thrust { get; private set; }
+        public bool ThrottleLimitedByDynamicPressure { get; private set; }
+        public bool InAir { get; private set; }
+        public double Mach { get; private set; }
+        public double DynamicPressure { get; private set; }
+        public double AngleOfAttack { get; private set; }
+        public double QAlpha { get; private set; }
+        public double MaxDynamicPressure { get; private set; }
+        public bool MaxQPassed => _maxQ.Passed && HasVehicle && !VehicleLost;
+        public bool MaxQPassedThisFrame { get; private set; }
+        public bool StructureKnown { get; private set; }
+        public double StructuralLoad { get; private set; }
+        public double StructuralPeak { get; private set; }
+        public string LoadConnection { get; private set; } = string.Empty;
+        public string LoadComponent { get; private set; } = string.Empty;
         public AttitudeMode HoldMode { get; private set; }
         public IReadOnlyList<HudStage> Stages => _stages;
         public double TotalDeltaV { get; private set; }
@@ -139,6 +129,7 @@ namespace Spatium.Gameplay.Hud
             HoldMode = _control.HoldMode;
             AscentEngaged = _sources.Autopilot.AscentEngaged;
             AscentCompleted = _sources.Autopilot.AscentCompleted;
+            MaxQPassedThisFrame = false;
 
             if (!_universe.TryGetActiveVehicle(out IVehicleReader vehicle))
             {
@@ -153,6 +144,7 @@ namespace Spatium.Gameplay.Hud
             {
                 _vehicle = vehicle.Id;
                 _frame.Reset();
+                _maxQ.Reset();
             }
 
             ReadBody(vehicle);
@@ -163,8 +155,10 @@ namespace Spatium.Gameplay.Hud
                 return;
             }
 
-            ReadGeometry(vehicle);
+            FlightGeometryReading geometry = ReadGeometry(vehicle);
             ReadPropulsion(vehicle);
+            ReadAir(geometry);
+            ReadStructure(vehicle);
             ReadStages(vehicle);
             ReadWarpLimit(vehicle);
             bool climbingUnderThrust = Thrust > 0 && VerticalSpeed > 0 && Altitude < _sources.Bodies.Get(vehicle.ReferenceBody).SurfaceFrameCeiling;
@@ -199,7 +193,7 @@ namespace Spatium.Gameplay.Hud
             DatumLabel = body.AltitudeDatumLabel;
         }
 
-        void ReadGeometry(IVehicleReader vehicle)
+        FlightGeometryReading ReadGeometry(IVehicleReader vehicle)
         {
             FlightGeometryReading g = _geometry.Read(vehicle, SimTime);
             CelestialBodyAsset body = _sources.Bodies.Get(vehicle.ReferenceBody);
@@ -233,6 +227,37 @@ namespace Spatium.Gameplay.Hud
                 surface ? g.SurfaceNormal : g.OrbitalNormal,
                 surface ? g.SurfaceRadial : g.OrbitalRadial,
                 (surface ? g.SpeedSurface : g.SpeedOrbital) > MinimumDirectionSpeed);
+            return g;
+        }
+
+        /// <summary>
+        /// The air data (spec §2.7): shown only in flight through air (not on the pad, not in vacuum); Mach from a minimum,
+        /// angle of attack while q means something.
+        /// </summary>
+        void ReadAir(in FlightGeometryReading g)
+        {
+            HudSettings settings = _sources.Settings;
+            InAir = InFlight && g.AirDensity > 0;
+            DynamicPressure = InAir ? g.DynamicPressure : double.NaN;
+            Mach = InAir && g.Mach >= settings.MinimumMach ? g.Mach : double.NaN;
+            AngleOfAttack = InAir && g.DynamicPressure > settings.AngleOfAttackMinimumDynamicPressure ? g.AngleOfAttack : double.NaN;
+            QAlpha = AerodynamicLoadRule.QAlpha(DynamicPressure, AngleOfAttack);
+            MaxDynamicPressure = g.MaxDynamicPressure;
+            MaxQPassedThisFrame = _maxQ.Update(g.DynamicPressure, g.MaxDynamicPressure, settings.MaxQPassedDrop, settings.MaxQMinimumPeak);
+
+            // The ascent program's max-Q bucket (Core's GravityTurnGuidance) throttles down from BucketStart of its limit.
+            double bucketStart = GravityTurnGuidance.BucketStart * _sources.Vehicle.AscentProgram.MaxDynamicPressure;
+            ThrottleLimitedByDynamicPressure = AscentEngaged && InAir && Thrust > 0 && g.DynamicPressure >= bucketStart
+                                               && ThrottleCommand < FullThrottle;
+        }
+
+        void ReadStructure(IVehicleReader vehicle)
+        {
+            StructureKnown = _sources.Vehicle.Structure.TryRead(vehicle.Id, out StructuralReading reading);
+            StructuralLoad = StructureKnown ? reading.WorstUtilisation : double.NaN;
+            StructuralPeak = StructureKnown ? reading.PeakUtilisation : double.NaN;
+            LoadConnection = StructureKnown ? reading.Connection : string.Empty;
+            LoadComponent = StructureKnown ? reading.Component : string.Empty;
         }
 
         void ReadPropulsion(IVehicleReader vehicle)
@@ -250,7 +275,7 @@ namespace Spatium.Gameplay.Hud
             int engines = 0;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
-                double level = _sources.Modules.EngineLevel(vehicle.Parts[i]);
+                double level = _sources.Vehicle.Modules.EngineLevel(vehicle.Parts[i]);
                 if (level > 0)
                 {
                     throttle += level;
@@ -265,7 +290,7 @@ namespace Spatium.Gameplay.Hud
         {
             int count = _stageStack.Compute(vehicle.Id, _summaries);
             _stages.Clear();
-            TotalDeltaV = _sources.DeltaV.Total(vehicle.Id);
+            TotalDeltaV = _sources.Vehicle.DeltaV.Total(vehicle.Id);
             int current = -1;
             for (int i = 0; i < count; i++)
             {
@@ -281,13 +306,58 @@ namespace Spatium.Gameplay.Hud
                 current = 0;
             }
 
+            ReadStageEngines(vehicle, count);
             for (int i = 0; i < count; i++)
             {
                 StageSummary s = _summaries[i];
-                _stages.Add(new HudStage(Label(s), s.PropellantFraction, s.DeltaV, s.BurnTime, i == current));
+                _stages.Add(new HudStage(Label(s), s.PropellantFraction, s.DeltaV, s.BurnTime, i == current, s.Activation,
+                    _stageEngines[i], _stageRestarts[i]));
             }
 
             NextActivation = _stageStack.Next(vehicle.Id);
+        }
+
+        /// <summary>Per stage row, its engines' worst condition and fewest restarts left (the part query's rule).</summary>
+        void ReadStageEngines(IVehicleReader vehicle, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                _stageEngines[i] = EngineCondition.None;
+                _stageRestarts[i] = EngineStatus.Unlimited;
+            }
+
+            IHudPartQuery parts = _sources.Vehicle.Parts;
+            for (int p = 0; p < vehicle.Parts.Count; p++)
+            {
+                IPartReader part = vehicle.Parts[p];
+                EngineStatus engine = parts.Engine(part);
+                if (!engine.HasEngine)
+                {
+                    continue;
+                }
+
+                int activation = _stageStack.ActivationOf(vehicle.Id, part.InstanceId);
+                for (int i = 0; i < count; i++)
+                {
+                    if (_summaries[i].Activation != activation)
+                    {
+                        continue;
+                    }
+
+                    if (engine.Condition > _stageEngines[i])
+                    {
+                        _stageEngines[i] = engine.Condition;
+                    }
+
+                    if (engine.RestartsLeft != EngineStatus.Unlimited
+                        && (_stageRestarts[i] == EngineStatus.Unlimited || engine.RestartsLeft < _stageRestarts[i]))
+                    {
+                        _stageRestarts[i] = engine.RestartsLeft;
+                    }
+
+                    break;
+                }
+            }
         }
 
         string Label(in StageSummary stage)
@@ -313,6 +383,10 @@ namespace Spatium.Gameplay.Hud
             VerticalSpeed = SpeedSurface = SpeedOrbital = double.NaN;
             ThrottleActual = ThrustToWeight = ProperAcceleration = double.NaN;
             Thrust = 0;
+            InAir = ThrottleLimitedByDynamicPressure = MaxQPassedThisFrame = StructureKnown = false;
+            Mach = DynamicPressure = AngleOfAttack = MaxDynamicPressure = StructuralLoad = StructuralPeak = double.NaN;
+            QAlpha = 0;
+            LoadConnection = LoadComponent = string.Empty;
             TotalDeltaV = double.NaN;
             _stages.Clear();
             NextActivation = new StageActivation(-1, false, false, false);

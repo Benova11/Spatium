@@ -63,8 +63,8 @@ namespace Spatium.Gameplay.Audio
             _booster.Set(_mixer.EngineGain(boosterLevel, air, distance), _mixer.EnginePitch(boosterLevel), cutoff);
             _vacuum.Set(_mixer.EngineGain(vacuumLevel, air, distance), _mixer.EnginePitch(vacuumLevel), cutoff);
 
-            double surfaceSpeed = _orbits.TryGet(vehicle.Id, out OrbitReadout readout) ? readout.Local.SurfaceSpeed : 0.0;
-            float wind = _mixer.WindGain(air, surfaceSpeed);
+            double dynamicPressure = _orbits.TryGet(vehicle.Id, out OrbitReadout readout) ? readout.Local.Air.DynamicPressure : 0.0;
+            float wind = _mixer.WindGain(dynamicPressure);
             _wind.Set(wind, _mixer.WindPitch(wind), AudioCue.OpenLowPassHz);
         }
 

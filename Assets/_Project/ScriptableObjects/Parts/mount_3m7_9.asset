@@ -109,12 +109,16 @@ MonoBehaviour:
     directionZ: -1
     size: 3.9261999130249023
   _modules:
-  - rid: 7227328991450103808
+  - rid: 7227328991788269568
+  _aero:
+    shape: cylinder
+    skinFriction: -1
+    normalForce: -1
   _visualAddress: Parts/mount_3m7_9
   _visualCentreAbovePivot: 1.2999999523162842
   references:
     version: 2
     RefIds:
-    - rid: 7227328991450103808
+    - rid: 7227328991788269568
       type: {class: LaunchClampModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data: 

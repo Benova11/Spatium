@@ -24,6 +24,9 @@ namespace Spatium.Gameplay.Vehicles.Data
         [SerializeField] List<AttachNodeData> _attachNodes = new List<AttachNodeData>();
         [SerializeReference] List<PartModuleData> _modules = new List<PartModuleData>();
 
+        [Header("Aerodynamics")]
+        [SerializeField] PartAeroData _aero = new PartAeroData();
+
         [Header("Visual")]
         [Tooltip("Addressable address of the part's prefab (pivot at the centre of the bottom attach plane, long axis +Y).")]
         [SerializeField] string _visualAddress;
@@ -33,8 +36,9 @@ namespace Spatium.Gameplay.Vehicles.Data
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the content builders; not available in a player.</summary>
         public void EditorAuthor(string id, string displayName, string category, double dryMass, double radius, double length,
-            double centreOfMassZ, List<AttachNodeData> attachNodes, List<PartModuleData> modules, string visualAddress)
+            double centreOfMassZ, List<AttachNodeData> attachNodes, List<PartModuleData> modules, PartAeroData aero, string visualAddress)
         {
+            _aero = aero;
             _id = id;
             _displayName = displayName;
             _category = category;
@@ -67,6 +71,9 @@ namespace Spatium.Gameplay.Vehicles.Data
         public double CentreOfMassZ => _centreOfMassZ;
         public IReadOnlyList<AttachNodeData> AttachNodes => _attachNodes;
         public IReadOnlyList<PartModuleData> Modules => _modules;
+
+        /// <summary>Aerodynamic shape and coefficients (mapped to Core through <see cref="AeroShapeTable"/>).</summary>
+        public PartAeroData Aero => _aero;
         public string VisualAddress => _visualAddress;
         public double VisualCentreAbovePivot => _visualCentreAbovePivot;
     }

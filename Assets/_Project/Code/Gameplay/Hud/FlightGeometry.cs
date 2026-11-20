@@ -37,6 +37,7 @@ namespace Spatium.Gameplay.Hud
             if (!_orbits.TryGet(vehicle.Id, out OrbitReadout readout))
             {
                 reading.Altitude = reading.SpeedOrbital = reading.SpeedSurface = reading.VerticalSpeed = double.NaN;
+                reading.Mach = reading.DynamicPressure = reading.AngleOfAttack = reading.MaxDynamicPressure = double.NaN;
                 return reading;
             }
 
@@ -49,6 +50,11 @@ namespace Spatium.Gameplay.Hud
             reading.SpeedSurface = local.SurfaceSpeed;
             reading.VerticalSpeed = local.VerticalSpeed;
             reading.Angles = new AttitudeAngles(local.Heading, local.Pitch, local.Roll);
+            reading.AirDensity = local.Air.Air.Density;
+            reading.Mach = local.Air.Mach;
+            reading.DynamicPressure = local.Air.DynamicPressure;
+            reading.AngleOfAttack = local.Air.AngleOfAttack;
+            reading.MaxDynamicPressure = local.MaxDynamicPressure.DynamicPressure;
 
             if (InFlight(vehicle.Situation))
             {

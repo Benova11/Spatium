@@ -105,6 +105,29 @@
                             <ui:Label name="vs-value" class="t-value small-num" text="—" />
                             <ui:Label name="vs-unit" class="t-caption unit" text="m/s" />
                         </ui:VisualElement>
+                        <!-- Air data (spec §2.7, M2): shown only in air. -->
+                        <ui:VisualElement name="air-rows" class="air-rows air-rows--none">
+                            <ui:VisualElement class="row small-row">
+                                <ui:Label class="t-caption key" text="MACH" />
+                                <ui:Label name="mach-value" class="t-value small-num" text="—" />
+                                <ui:Label class="t-caption unit" text="" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="row small-row">
+                                <ui:Label class="t-caption key" text="Q" />
+                                <ui:Label name="q-value" class="t-value small-num" text="—" />
+                                <ui:Label class="t-caption unit" text="kPa" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="row small-row">
+                                <ui:Label class="t-caption key" text="AOA" />
+                                <ui:Label name="aoa-value" class="t-value small-num" text="—" />
+                                <ui:Label name="aoa-unit" class="t-caption unit" text="" />
+                            </ui:VisualElement>
+                            <ui:VisualElement name="maxq-row" class="row small-row maxq-row maxq-row--none">
+                                <ui:Label class="t-caption key maxq-key" text="MAX-Q" />
+                                <ui:Label name="maxq-value" class="t-value small-num maxq-value" text="—" />
+                                <ui:Label class="t-caption unit" text="kPa" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
                     </ui:VisualElement>
                     </ui:VisualElement>
 
@@ -137,6 +160,7 @@
                                 <ui:Label class="t-caption key" text="THR" />
                                 <ui:Label name="thr-value" class="t-value prop-num" text="—" />
                                 <ui:Label class="t-caption unit" text="%" />
+                                <ui:Label name="thr-reason" class="t-caption thr-reason thr-reason--none" text="q limit" tooltip="The ascent program holds the throttle for the max-Q bucket" />
                             </ui:VisualElement>
                             <ui:VisualElement class="row prop-row">
                                 <ui:Label class="t-caption key" text="TWR" />
@@ -147,6 +171,13 @@
                                 <ui:Label class="t-caption key" text="ACC" />
                                 <ui:Label name="acc-value" class="t-value prop-num" text="—" />
                                 <ui:Label class="t-caption unit" text="g" />
+                            </ui:VisualElement>
+                            <!-- Load margin (spec §2.7, M2): the worst connection's load over its limit. -->
+                            <ui:VisualElement class="row prop-row" tooltip="Structural load: the most loaded connection, % of its limit">
+                                <ui:Label class="t-caption key" text="LOAD" />
+                                <ui:Label name="load-value" class="t-value prop-num" text="—" />
+                                <ui:Label name="load-unit" class="t-caption unit load-unit" text="" />
+                                <ui:VisualElement name="load-bar-host" class="load-bar-host" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>

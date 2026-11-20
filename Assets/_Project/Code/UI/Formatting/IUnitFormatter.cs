@@ -61,6 +61,15 @@ namespace Spatium.UI.Formatting
         /// <summary>Thrust in kN, 0 dp.</summary>
         bool Thrust(double newtons, FormattedValue into);
 
+        /// <summary>A Mach number, 2 dp, no unit: <c>0.87</c>, <c>2.31</c>.</summary>
+        bool Mach(double mach, FormattedValue into);
+
+        /// <summary>Dynamic pressure in kPa, 1 dp: <c>32.4 kPa</c>.</summary>
+        bool DynamicPressure(double pascals, FormattedValue into);
+
+        /// <summary>An angle in degrees, 1 dp, unit <c>deg</c> (angle of attack): <c>6.4 deg</c>.</summary>
+        bool Degrees(double radians, FormattedValue into);
+
         /// <summary>A warp rate: <c>×1 000</c>.</summary>
         bool WarpRate(double rate, FormattedValue into);
 

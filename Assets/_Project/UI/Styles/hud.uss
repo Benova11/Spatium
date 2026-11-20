@@ -270,7 +270,7 @@
     position: absolute;
     left: 0;
     bottom: 0;
-    width: 372px;
+    width: 416px;
 }
 
 .dv-total {
@@ -328,6 +328,17 @@
 .stage-burn {
     width: 70px;
     -unity-text-align: middle-right;
+}
+
+/* The stage's engines (M2): restarts left, shut down, flamed out. */
+.stage-engines {
+    width: 44px;
+    -unity-text-align: middle-right;
+}
+
+.stage-row .stage-engines--caution,
+.stage-row--current .stage-engines--caution {
+    color: var(--caution);
 }
 
 .stage-row .t-mono-caption {
@@ -444,6 +455,25 @@
     min-width: 64px;
 }
 
+/* The speed block's small rows share one unit column, so the air data lines up under VS. */
+.speed-block .small-row > .unit {
+    width: 24px;
+}
+
+.air-rows--none {
+    display: none;
+}
+
+/* The max-Q marker keeps its line (no jump when it appears). */
+.maxq-row--none {
+    visibility: hidden;
+}
+
+.maxq-key,
+.maxq-value {
+    color: var(--accent);
+}
+
 .frame-tag {
     padding: 0 3px;
     border-width: 1px;
@@ -499,13 +529,49 @@
     height: 19px;
 }
 
+/* Wide enough for LOAD. */
 .prop-row > .key {
-    width: 26px;
+    width: 30px;
 }
 
 .prop-num {
     width: 44px;
     -unity-text-align: middle-right;
+}
+
+/* Why the throttle is below the command (the ascent program's max-Q bucket). */
+.thr-reason {
+    margin-left: var(--space-2);
+    color: var(--accent);
+}
+
+.thr-reason--none {
+    display: none;
+}
+
+.load-unit {
+    width: 10px;
+}
+
+.load-bar-host {
+    width: 36px;
+    height: 5px;
+    margin-left: var(--space-2);
+}
+
+.load-bar-host > .gauge {
+    width: 36px;
+    height: 5px;
+    --gauge-track: #2A333D;
+    --gauge-fill: #9AA5B1;
+}
+
+.load-bar-host > .load-bar--caution {
+    --gauge-fill: #E3A63B;
+}
+
+.load-bar-host > .load-bar--warning {
+    --gauge-fill: #E5554D;
 }
 
 .attitude-row {

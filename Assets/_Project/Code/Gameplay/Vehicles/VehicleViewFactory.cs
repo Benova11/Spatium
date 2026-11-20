@@ -49,7 +49,7 @@ namespace Spatium.Gameplay.Vehicles
         {
             PartView view = _pool.TryGetValue(partId, out Stack<PartView> stack) && stack.Count > 0 ? stack.Pop() : Build(partId);
             view.Bind(partId, instanceId);
-            view.SetEngineLevel(0f);
+            view.SetEngineOutput(0f, 0f);
             view.gameObject.SetActive(true);
             return view;
         }

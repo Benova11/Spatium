@@ -247,7 +247,8 @@ namespace Spatium.App
             builder.Register<FlightControlPresenter>(Lifetime.Scoped).AsSelf().As<IFlightControlState, IFlightCommands, IAutopilot>();
             builder.Register<WarpPresenter>(Lifetime.Scoped).AsSelf().As<IWarpCommands, IWarpLadder>();
             builder.Register<FocusPresenter>(Lifetime.Scoped).AsSelf().As<ICameraFocus, IOriginShift>();
-            builder.Register<VehicleEnvironment>(Lifetime.Scoped).As<IVehicleEnvironment, IAirFractionSource>();
+            builder.Register<AtmosphereAirSource>(Lifetime.Scoped).As<IAirFractionSource>();
+            builder.Register<VehicleEnvironment>(Lifetime.Scoped).As<IVehicleEnvironment>();
             builder.Register<LaunchSiteFrame>(Lifetime.Scoped).As<ILaunchSiteFrame>();
             builder.Register<LaunchSitePresenter>(Lifetime.Scoped);
             builder.Register<SkyPresenter>(Lifetime.Scoped);

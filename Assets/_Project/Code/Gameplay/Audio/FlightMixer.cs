@@ -37,12 +37,13 @@ namespace Spatium.Gameplay.Audio
 
         public float EnginePitch(float level) => Mathf.Lerp(_settings.EnginePitchIdle, _settings.EnginePitchFull, Mathf.Clamp01(level));
 
-        public float WindGain(float air, double surfaceSpeed)
+        public float WindGain(double dynamicPressure)
         {
-            // PLACEHOLDER for dynamic pressure q = ½ρv²: until the atmosphere model exists, air fraction stands for ρ/ρ0 and the
-            // speed term is normalised to a reference speed. Sprint 2 replaces this method's body with real q; nothing else changes.
-            float speed = (float)(surfaceSpeed / _settings.WindReferenceSpeed);
-            return _settings.WindGain * Mathf.Clamp01(Mathf.Clamp01(air) * speed * speed);
+            // The aerodynamic roar follows q = ½ρv² (the read model's air data). A soft knee: x(1 + k)/(x + k) rises steeply from
+            // silence, so the first kilopascals are heard, and eases into full level at the reference q (max-Q of an ascent).
+            float x = Mathf.Clamp01((float)(dynamicPressure / _settings.WindFullDynamicPressure));
+            float knee = Mathf.Max(_settings.WindKnee, 1e-4f);
+            return _settings.WindGain * Mathf.Clamp01(x * (1f + knee) / (x + knee));
         }
 
         public float WindPitch(float windLevel) => Mathf.Lerp(_settings.WindPitchCalm, _settings.WindPitchFull, Mathf.Clamp01(windLevel));
