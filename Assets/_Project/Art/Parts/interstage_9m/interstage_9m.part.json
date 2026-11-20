@@ -1,0 +1,140 @@
+{
+  "id": "interstage_9m",
+  "category": "structure",
+  "budget_class": "facility",
+  "description": "9.0 m hot-staging interstage, 7 m: solid lower skirt, open vent ring of 36 stainless posts (z 2.6-5.3 m) for S2 exhaust during hot staging, upper band with roll-pattern quadrants, separation ring at the top (node_stack_top), protective dome over the stage below. Uses the facility budget class (vent posts).",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "centre of the bottom attach plane",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 4.7178,
+    "length": 7.0,
+    "z_min": 0.0,
+    "z_max": 7.0
+  },
+  "lods": [
+    {
+      "name": "interstage_9m_LOD0",
+      "tris": 7544,
+      "budget": 80000
+    },
+    {
+      "name": "interstage_9m_LOD1",
+      "tris": 3544,
+      "budget": 25000
+    },
+    {
+      "name": "interstage_9m_LOD2",
+      "tris": 1544,
+      "budget": 6000
+    }
+  ],
+  "objects": [],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "interstage_9m_main"
+    }
+  ],
+  "textures": {
+    "size": 4096,
+    "BaseColor": "interstage_9m_BaseColor.png",
+    "Normal": "interstage_9m_Normal.png",
+    "MaskMap": "interstage_9m_MaskMap.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": null
+  },
+  "texel_density_px_per_m": 241.15,
+  "nodes": [
+    {
+      "name": "node_stack_bottom",
+      "kind": "stack",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "diameter": 9.0
+    },
+    {
+      "name": "node_stack_top",
+      "kind": "stack",
+      "position": [
+        0.0,
+        0.0,
+        7.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "diameter": 9.0,
+      "note": "separation plane (hot staging: S2 lights first, exhaust vents through the post ring)"
+    }
+  ],
+  "markers": [
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        -0.0,
+        0.0251,
+        2.624
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 23951.8,
+    "method": "shell estimate: LOD0 surface area per material x effective wall thickness x density",
+    "assumptions": {
+      "paint_white": {
+        "thickness_m": 0.008,
+        "density_kg_m3": 2800.0,
+        "area_m2": 257.31
+      },
+      "stainless": {
+        "thickness_m": 0.01,
+        "density_kg_m3": 7900.0,
+        "area_m2": 230.23
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      -0.0,
+      0.0251,
+      2.624
+    ]
+  },
+  "mechanism": null,
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "seed": 84,
+    "blender": "5.2.2 LTS"
+  }
+}

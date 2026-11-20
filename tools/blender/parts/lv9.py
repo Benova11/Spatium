@@ -541,13 +541,13 @@ register(PartSpec(
 # ----------------------------------------------------------------------------------------------- fairing_lander_5m2
 def fairing_l_profile(lod):
     H, RB, B = F.FAIRING_L_H, F.FAIRING_L_R, 0.25
-    nb = (6, 4, 3)[lod]
+    nb = (6, 4, 2)[lod]
     out = [(F.R, B + 0.004), (F.R, B + 0.20)]
     for k in range(1, nb + 1):  # flare 3.7 -> 5.2 m (S-curve)
         t = k / nb
         out.append((F.R + (RB - F.R) * (3 * t * t - 2 * t ** 3), B + 0.20 + 1.0 * t))
     out.append((RB, 6.3))
-    nt = (8, 5, 3)[lod]
+    nt = (8, 5, 2)[lod]
     for k in range(1, nt + 1):  # boat-tail to the open 3.7 m top ring
         t = k / nt
         out.append((RB - (RB - F.R - 0.06) * (1 - math.cos(t * math.pi / 2)) ** 1.0 * 1.0, 6.3 + (H - 0.05 - 6.3) * t))

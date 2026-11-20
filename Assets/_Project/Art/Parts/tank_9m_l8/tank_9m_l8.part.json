@@ -1,0 +1,144 @@
+{
+  "id": "tank_9m_l8",
+  "category": "tank",
+  "budget_class": "tank",
+  "description": "9.0 m propellant tank section, 8 m: bare stainless barrel of welded sheet rings (7 sheets per ring at irregular seeded angles, so 45-degree twists between stacked sections hide repetition), white painted skirts with raised joint rings, recessed domes, raceway on +Y.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "centre of the bottom attach plane",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 4.7178,
+    "length": 8.0,
+    "z_min": 0.0,
+    "z_max": 8.0
+  },
+  "lods": [
+    {
+      "name": "tank_9m_l8_LOD0",
+      "tris": 5844,
+      "budget": 8000
+    },
+    {
+      "name": "tank_9m_l8_LOD1",
+      "tris": 1396,
+      "budget": 3000
+    },
+    {
+      "name": "tank_9m_l8_LOD2",
+      "tris": 412,
+      "budget": 800
+    }
+  ],
+  "objects": [],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "tank_9m_l8_main"
+    }
+  ],
+  "textures": {
+    "size": 4096,
+    "BaseColor": "tank_9m_l8_BaseColor.png",
+    "Normal": "tank_9m_l8_Normal.png",
+    "MaskMap": "tank_9m_l8_MaskMap.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": null
+  },
+  "texel_density_px_per_m": 218.62,
+  "nodes": [
+    {
+      "name": "node_stack_bottom",
+      "kind": "stack",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "diameter": 9.0
+    },
+    {
+      "name": "node_stack_top",
+      "kind": "stack",
+      "position": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "diameter": 9.0
+    }
+  ],
+  "markers": [
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        0.0,
+        0.0726,
+        4.0
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 35475.7,
+    "method": "shell estimate: LOD0 surface area per material x effective wall thickness x density",
+    "assumptions": {
+      "stainless": {
+        "thickness_m": 0.006,
+        "density_kg_m3": 7900.0,
+        "area_m2": 736.59
+      },
+      "paint_white": {
+        "thickness_m": 0.006,
+        "density_kg_m3": 7900.0,
+        "area_m2": 11.18
+      },
+      "paint_grey": {
+        "thickness_m": 0.004,
+        "density_kg_m3": 7900.0,
+        "area_m2": 0.99
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      0.0,
+      0.0726,
+      4.0
+    ]
+  },
+  "mechanism": null,
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "seed": 81,
+    "blender": "5.2.2 LTS"
+  }
+}

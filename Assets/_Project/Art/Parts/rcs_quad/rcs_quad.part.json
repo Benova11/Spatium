@@ -1,0 +1,209 @@
+{
+  "id": "rcs_quad",
+  "category": "rcs",
+  "budget_class": "small",
+  "description": "RCS quad, 0.4 m block: base plate and white housing with four 220 N thrusters firing +/-Z (up/down) and +/-Y (tangential); fx_rcs_0..3 at the nozzle exits with exhaust directions.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "host contact point (node_attach); the part extends along +X (outward), +Z = host up",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 0.3511,
+    "length": 0.52,
+    "z_min": -0.26,
+    "z_max": 0.26
+  },
+  "lods": [
+    {
+      "name": "rcs_quad_LOD0",
+      "tris": 728,
+      "budget": 4000
+    },
+    {
+      "name": "rcs_quad_LOD1",
+      "tris": 488,
+      "budget": 1200
+    },
+    {
+      "name": "rcs_quad_LOD2",
+      "tris": 248,
+      "budget": 300
+    }
+  ],
+  "objects": [],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "rcs_quad_main"
+    }
+  ],
+  "textures": {
+    "size": 2048,
+    "BaseColor": "rcs_quad_BaseColor.png",
+    "Normal": "rcs_quad_Normal.png",
+    "MaskMap": "rcs_quad_MaskMap.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": null
+  },
+  "texel_density_px_per_m": 1859.19,
+  "nodes": [
+    {
+      "name": "node_attach",
+      "kind": "radial",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "diameter": 0.5
+    }
+  ],
+  "markers": [
+    {
+      "name": "fx_rcs_0",
+      "kind": "marker",
+      "position": [
+        0.2,
+        0.0,
+        0.26
+      ],
+      "direction": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "exhaust": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "thrust_n": 220.0
+    },
+    {
+      "name": "fx_rcs_1",
+      "kind": "marker",
+      "position": [
+        0.2,
+        0.0,
+        -0.26
+      ],
+      "direction": [
+        -0.0,
+        -0.0,
+        1.0
+      ],
+      "exhaust": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "thrust_n": 220.0
+    },
+    {
+      "name": "fx_rcs_2",
+      "kind": "marker",
+      "position": [
+        0.2,
+        0.26,
+        0.0
+      ],
+      "direction": [
+        -0.0,
+        -1.0,
+        -0.0
+      ],
+      "exhaust": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "thrust_n": 220.0
+    },
+    {
+      "name": "fx_rcs_3",
+      "kind": "marker",
+      "position": [
+        0.2,
+        -0.26,
+        0.0
+      ],
+      "direction": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "exhaust": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "thrust_n": 220.0
+    },
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        0.0704,
+        -0.0,
+        -0.0
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 20.0,
+    "method": "catalogue value (spec 3.1 #26)",
+    "assumptions": {
+      "paint_white": {
+        "thickness_m": 0.004,
+        "density_kg_m3": 2700.0,
+        "area_m2": 0.39
+      },
+      "titanium": {
+        "thickness_m": 0.006,
+        "density_kg_m3": 4500.0,
+        "area_m2": 0.51
+      },
+      "niobium": {
+        "thickness_m": 0.001,
+        "density_kg_m3": 8600.0,
+        "area_m2": 0.12
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      0.0704,
+      -0.0,
+      -0.0
+    ]
+  },
+  "mechanism": null,
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "seed": 109,
+    "blender": "5.2.2 LTS"
+  }
+}

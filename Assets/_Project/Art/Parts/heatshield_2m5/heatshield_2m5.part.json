@@ -1,0 +1,141 @@
+{
+  "id": "heatshield_2m5",
+  "category": "heatshield",
+  "budget_class": "capsule",
+  "description": "Ablative heat shield, 2.5 m, nose radius 3.0 m, 0.31 m deep overall: ~0.3 m ablator blocks (tan / charcoal) with gap filler over a faint honeycomb, titanium carrier with bolt ring and compression pads. Emissive mask for entry glow, stagnation region offset by the trim angle.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "centre of the bottom attach plane",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 1.25,
+    "length": 0.3387,
+    "z_min": -0.2787,
+    "z_max": 0.06
+  },
+  "lods": [
+    {
+      "name": "heatshield_2m5_LOD0",
+      "tris": 4096,
+      "budget": 60000
+    },
+    {
+      "name": "heatshield_2m5_LOD1",
+      "tris": 1280,
+      "budget": 20000
+    },
+    {
+      "name": "heatshield_2m5_LOD2",
+      "tris": 320,
+      "budget": 6000
+    }
+  ],
+  "objects": [],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "heatshield_2m5_main"
+    }
+  ],
+  "textures": {
+    "size": 4096,
+    "BaseColor": "heatshield_2m5_BaseColor.png",
+    "Normal": "heatshield_2m5_Normal.png",
+    "MaskMap": "heatshield_2m5_MaskMap.png",
+    "Emissive": "heatshield_2m5_Emissive.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": "linear-intensity mask encoded sRGB; drive strength from code"
+  },
+  "texel_density_px_per_m": 810.17,
+  "nodes": [
+    {
+      "name": "node_stack_bottom",
+      "kind": "stack",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "diameter": 2.5,
+      "note": "separation plane at the rim (service_3m7 top); the ablative dish protrudes 0.25 m below it, nesting into the service stage's top recess"
+    },
+    {
+      "name": "node_stack_top",
+      "kind": "stack",
+      "position": [
+        0.0,
+        0.0,
+        0.06
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "diameter": 2.5
+    }
+  ],
+  "markers": [
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        -0.0,
+        -0.0,
+        -0.0401
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 570.0,
+    "method": "catalogue value (spec 2.3: 400 kg structure + 170 kg ablator)",
+    "assumptions": {
+      "ablative_tan": {
+        "thickness_m": 0.06,
+        "density_kg_m3": 520.0,
+        "area_m2": 10.53
+      },
+      "titanium": {
+        "thickness_m": 0.008,
+        "density_kg_m3": 4500.0,
+        "area_m2": 0.0
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      -0.0,
+      -0.0,
+      -0.0401
+    ]
+  },
+  "mechanism": null,
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "seed": 102,
+    "blender": "5.2.2 LTS"
+  }
+}
