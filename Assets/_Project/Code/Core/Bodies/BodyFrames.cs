@@ -47,11 +47,22 @@ namespace Spatium.Core.Bodies
             return new GeodeticCoordinate(latitude, longitude, local.Magnitude - _catalog.Get(body).Radius);
         }
 
-        public Vector3d RotationVelocityAt(BodyId body, Vector3d bciPosition)
+        public Vector3d RotationVelocityAt(BodyId body, Vector3d bciPosition) => Vector3d.Cross(AngularVelocity(body), bciPosition);
+
+        public Vector3d AngularVelocity(BodyId body)
         {
             CelestialBodyDefinition definition = _catalog.Get(body);
-            Vector3d omega = definition.RotationAxis * (MathD.TwoPi / definition.SiderealRotationPeriod);
-            return Vector3d.Cross(omega, bciPosition);
+            return definition.RotationAxis * (MathD.TwoPi / definition.SiderealRotationPeriod);
+        }
+
+        public QuaternionD LocalFrameToInertial(BodyId body, GeodeticCoordinate where, double time)
+        {
+            double sinLat = System.Math.Sin(where.Latitude), cosLat = System.Math.Cos(where.Latitude);
+            double sinLon = System.Math.Sin(where.Longitude), cosLon = System.Math.Cos(where.Longitude);
+            var east = new Vector3d(-sinLon, cosLon, 0);
+            var north = new Vector3d(-sinLat * cosLon, -sinLat * sinLon, cosLat);
+            var up = new Vector3d(cosLat * cosLon, cosLat * sinLon, sinLat);
+            return (BodyFixedToInertial(body, time) * QuaternionD.FromBasis(east, north, up)).Normalized;
         }
 
         /// <summary>Body-fixed → inertial at rotation angle 0: Z on the axis, X along axis × ecliptic north (or +X for an axis on ±Z).</summary>

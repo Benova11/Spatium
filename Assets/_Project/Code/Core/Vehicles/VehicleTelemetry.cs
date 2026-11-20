@@ -65,7 +65,7 @@ namespace Spatium.Core.Vehicles
                 deltaV = burned < mass ? exhaustVelocity * System.Math.Log(mass / (mass - burned)) : double.PositiveInfinity;
             }
 
-            telemetry = new VehicleTelemetrySnapshot(mass, thrust, gravity, twr, vehicle.ProperAcceleration.Magnitude, deltaV, burnTime);
+            telemetry = new VehicleTelemetrySnapshot(mass, thrust, fullThrust, gravity, twr, vehicle.ProperAcceleration.Magnitude, deltaV, burnTime);
             return true;
         }
 

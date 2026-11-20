@@ -1,0 +1,24 @@
+namespace Spatium.Core.Simulation
+{
+    /// <summary>Why a vehicle keeps the simulation off rails (and so caps warp at physics warp). The HUD prints it.</summary>
+    public enum WarpLimitReason
+    {
+        /// <summary>Nothing limits: the vehicle may be advanced analytically.</summary>
+        None,
+
+        /// <summary>An engine is producing (or about to produce) thrust.</summary>
+        EngineFiring,
+
+        /// <summary>Inside the reference body's atmosphere.</summary>
+        InAtmosphere,
+
+        /// <summary>Below the analytic-coasting floor above an airless body's terrain.</summary>
+        NearSurface,
+
+        /// <summary>The attitude hold is still slewing toward its target.</summary>
+        Turning,
+
+        /// <summary>The pilot is commanding rotation or a stage.</summary>
+        PilotInput,
+    }
+}

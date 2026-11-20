@@ -6,6 +6,7 @@ namespace Spatium.Core.Vehicles
         public VehicleTelemetrySnapshot(
             double mass,
             double thrust,
+            double maxThrust,
             double localGravity,
             double thrustToWeight,
             double acceleration,
@@ -14,6 +15,7 @@ namespace Spatium.Core.Vehicles
         {
             Mass = mass;
             Thrust = thrust;
+            MaxThrust = maxThrust;
             LocalGravity = localGravity;
             ThrustToWeight = thrustToWeight;
             Acceleration = acceleration;
@@ -26,6 +28,9 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>Thrust produced in the last step, N.</summary>
         public double Thrust { get; }
+
+        /// <summary>Vacuum thrust of the running (ignited) engines at full throttle, N.</summary>
+        public double MaxThrust { get; }
 
         /// <summary>Magnitude of the local gravitational acceleration, m/s².</summary>
         public double LocalGravity { get; }

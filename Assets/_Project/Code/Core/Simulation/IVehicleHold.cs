@@ -3,8 +3,8 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Simulation
 {
     /// <summary>
-    /// The seam for vehicles held in place (launch clamps on a pad). A held vehicle is moved by the hold, not
-    /// integrated. The launch-pad task replaces the default with one that carries the vehicle on the rotating body.
+    /// The seam for vehicles held in place (launch clamps on a pad, landed). A held vehicle is moved by the hold, not
+    /// integrated, at any step size (the rails jumps call it too).
     /// </summary>
     public interface IVehicleHold
     {

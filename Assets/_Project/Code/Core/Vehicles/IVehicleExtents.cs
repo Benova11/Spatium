@@ -1,0 +1,17 @@
+using Spatium.Core.Math;
+
+namespace Spatium.Core.Vehicles
+{
+    /// <summary>
+    /// The one home for a vehicle's physical extent: how far its parts reach along a direction, measured in the vehicle
+    /// frame from its origin (the blueprint's reference point). Contact and pad placement read it.
+    /// </summary>
+    public interface IVehicleExtents
+    {
+        /// <summary>min over every part's bounding cylinder of x·<paramref name="up"/> (vehicle frame; <paramref name="up"/> is a unit vector), m.</summary>
+        double LowestPoint(IVehicleReader vehicle, Vector3d up);
+
+        /// <summary>The same for a blueprint not yet built.</summary>
+        double LowestPoint(VehicleBlueprint blueprint, Vector3d up);
+    }
+}

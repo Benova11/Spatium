@@ -19,16 +19,19 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
         [Test]
         public void Two_stage_sequence_releases_the_clamp_burns_stage_one_then_decouples_and_ignites_stage_two()
         {
-            var sim = new TestSimulation(new PointMassGravity(EarthMu), new VacuumAmbient());
+            var sim = TestSimulation.PointMass(EarthMu);
             var pad = new Vector3d(0, 0, EarthRadius);
             VehicleState vehicle = sim.Spawn(TestParts.TwoStage(), pad, Vector3d.Zero, QuaternionD.Identity, Situation.Prelaunch);
             Vector3d heldPosition = vehicle.Position;
+            double heldTime = sim.Universe.Time;
 
-            // Throttle up on the clamps: nothing is ignited, the vehicle is held exactly.
+            // Throttle up on the clamps: nothing is ignited, the vehicle is held exactly (carried with the rotating Earth).
             sim.Input(vehicle, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, 0);
             sim.Steps(10);
             Assert.That(vehicle.Situation, Is.EqualTo(Situation.Prelaunch));
-            Assert.That(vehicle.Position, Is.EqualTo(heldPosition));
+            QuaternionD turned = sim.Frames.BodyFixedToInertial(TestSimulation.Body, sim.Universe.Time)
+                                 * sim.Frames.BodyFixedToInertial(TestSimulation.Body, heldTime).Inverse;
+            Assert.That(Vector3d.Distance(vehicle.Position, turned.Rotate(heldPosition)), Is.LessThan(1e-6));
 
             // Stage 1: clamp released and the lower engine lit in the same activation.
             sim.Input(vehicle, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, 1);

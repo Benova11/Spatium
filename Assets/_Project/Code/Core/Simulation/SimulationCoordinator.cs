@@ -4,11 +4,15 @@ using System.Collections.Generic;
 namespace Spatium.Core.Simulation
 {
     /// <summary>
-    /// Turns frame time into simulation steps (rules §11.2). Off rails: frame time × warp (capped at physics warp)
-    /// goes into an accumulator, whole fixed steps are taken (at most <see cref="SimulationSettings.MaxStepsPerFrame"/>;
-    /// excess time is dropped) and the remainder is carried. The step is the smaller of the fixed step and every
-    /// phase's <see cref="ISimulationPhase.MaxStep"/>. Each step runs the phases in the order given, then moves time.
-    /// All on rails (per <see cref="IRailsPolicy"/>): the frame's whole warped time is advanced in policy-sized jumps.
+    /// Turns frame time into simulation steps (rules §11.2). Each frame the requested warp is clamped to
+    /// <see cref="IWarpLimits.Current"/> (one rule with the HUD; a change publishes <see cref="WarpRateChanged"/>).
+    /// <para>Fixed steps (any vehicle off rails, or warp at or below physics warp): frame time × warp goes into an
+    /// accumulator, whole fixed steps are taken (at most <see cref="SimulationSettings.MaxStepsPerFrame"/>; excess time is
+    /// dropped) and the remainder is carried. The step is the smaller of the fixed step and every phase's
+    /// <see cref="ISimulationPhase.MaxStep"/>. Each step runs the phases in the order given, then moves time.</para>
+    /// <para>Rails warp (everything on rails per <see cref="IRailsPolicy"/> and warp above physics warp): the frame's whole
+    /// warped time is advanced in policy-sized jumps. A jump that ends at a boundary of the active vehicle resets the
+    /// requested warp to ×1 and ends the frame; a jump after which something is off rails ends the frame too.</para>
     /// </summary>
     public sealed class SimulationCoordinator : ISimulationCoordinator
     {
@@ -20,6 +24,7 @@ namespace Spatium.Core.Simulation
         readonly SimulationSettings _settings;
         readonly ISimulationClockDriver _clock;
         readonly IRailsPolicy _rails;
+        readonly IWarpLimits _limits;
         readonly ISimulationEventSink _events;
         double _accumulator;
 
@@ -29,6 +34,7 @@ namespace Spatium.Core.Simulation
             SimulationSettings settings,
             ISimulationClockDriver clock,
             IRailsPolicy rails,
+            IWarpLimits limits,
             ISimulationEventSink events)
         {
             _universe = universe ?? throw new ArgumentNullException(nameof(universe));
@@ -36,6 +42,7 @@ namespace Spatium.Core.Simulation
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _rails = rails ?? throw new ArgumentNullException(nameof(rails));
+            _limits = limits ?? throw new ArgumentNullException(nameof(limits));
             _events = events ?? throw new ArgumentNullException(nameof(events));
         }
 
@@ -51,14 +58,13 @@ namespace Spatium.Core.Simulation
                 return;
             }
 
-            if (_rails.AllOnRails(_universe))
+            ApplyWarpRate(System.Math.Min(_clock.RequestedWarpRate, _limits.Current().MaxRate));
+            if (_clock.WarpRate > _settings.MaxPhysicsWarpRate && _rails.AllOnRails(_universe))
             {
-                ApplyWarpRate(_clock.RequestedWarpRate);
                 AdvanceOnRails(frameSeconds * _clock.WarpRate);
                 return;
             }
 
-            ApplyWarpRate(System.Math.Min(_clock.RequestedWarpRate, _settings.MaxPhysicsWarpRate));
             AdvanceFixedSteps(frameSeconds * _clock.WarpRate);
         }
 
@@ -85,7 +91,8 @@ namespace Spatium.Core.Simulation
             int jumps = 0;
             while (remaining > 0 && jumps < _settings.MaxStepsPerFrame)
             {
-                double dt = System.Math.Min(_rails.NextJump(_universe, remaining), remaining);
+                RailsJump next = _rails.NextJump(_universe, remaining);
+                double dt = System.Math.Min(next.Duration, remaining);
                 if (!(dt > 0))
                 {
                     break;
@@ -97,6 +104,18 @@ namespace Spatium.Core.Simulation
                 _universe.StepCount++;
                 remaining -= dt;
                 jumps++;
+
+                if (next.DropsWarp && next.Duration <= dt)
+                {
+                    _clock.OverrideRequestedWarpRate(1);
+                    ApplyWarpRate(1);
+                    break;
+                }
+
+                if (!_rails.AllOnRails(_universe))
+                {
+                    break;
+                }
             }
 
             _accumulator = 0;

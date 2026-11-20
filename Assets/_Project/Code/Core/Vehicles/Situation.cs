@@ -9,11 +9,16 @@ namespace Spatium.Core.Vehicles
         /// <summary>Off rails: integrated at the fixed step.</summary>
         Flying,
 
-        /// <summary>On rails: no thrust, drag, contact or torque demand (the rails task advances it analytically).</summary>
+        /// <summary>On rails: advanced analytically (see <c>IRailsHandoff</c> for the rule).</summary>
         Coasting,
 
+        /// <summary>At rest on the ground, carried with the rotating body by the surface hold until thrust exceeds weight.</summary>
         Landed,
+
+        /// <summary>At rest on water (held like <see cref="Landed"/>).</summary>
         Splashed,
+
+        /// <summary>Destroyed: no longer stepped; its last state is kept.</summary>
         Destroyed,
     }
 }

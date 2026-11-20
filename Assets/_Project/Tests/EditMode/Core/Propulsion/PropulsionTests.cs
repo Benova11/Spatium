@@ -88,7 +88,7 @@ namespace Spatium.Tests.EditMode.Core.Propulsion
         [TestCase(50662.5)]
         public void Back_pressure_reduces_thrust_but_not_mass_flow(double pressure)
         {
-            var sim = new TestSimulation(new PointMassGravity(0), new ConstantAmbient(pressure));
+            var sim = new TestSimulation(new PointMassGravity(0), new ConstantAmbient(pressure), new NoTerrain());
             VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
             double m0 = vehicle.Mass;
             sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
