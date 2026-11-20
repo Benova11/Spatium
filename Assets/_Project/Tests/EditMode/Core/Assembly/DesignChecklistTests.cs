@@ -86,8 +86,8 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Assert.That(readout.Centres.HasThrust, Is.True, "the upper stage is the first propulsive stage");
             Assert.That(readout.Centres.ThrustLineOffset, Is.GreaterThan(readout.Centres.GimbalRange));
             DesignChecklist checklist = rig.Checklist.Evaluate(readout);
-            Assert.That(Ids(checklist), Does.Contain(ChecklistItemId.NoEngineInFirstStage), Describe(checklist));
-            Assert.That(Ids(checklist), Does.Not.Contain(ChecklistItemId.UnbalancedThrust), Describe(checklist));
+            Assert.That(Ids(checklist), Has.Member(ChecklistItemId.NoEngineInFirstStage), Describe(checklist));
+            Assert.That(Ids(checklist), Has.No.Member(ChecklistItemId.UnbalancedThrust), Describe(checklist));
         }
 
         static List<ChecklistItemId> Ids(DesignChecklist checklist)

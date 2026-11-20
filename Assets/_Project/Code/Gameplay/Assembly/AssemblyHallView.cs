@@ -14,6 +14,7 @@ namespace Spatium.Gameplay.Assembly
         [SerializeField] GameObject[] _walls = new GameObject[WallCount];
         [SerializeField] GameObject _roof;
         [SerializeField] GameObject _roofBay;
+        [SerializeField] GameObject _openSky;
 
         /// <summary>Shows or hides one wall (with what is fixed to it).</summary>
         public void SetWallVisible(int wall, bool visible)
@@ -31,6 +32,12 @@ namespace Spatium.Gameplay.Assembly
         public void SetRoofBayVisible(bool visible)
         {
             _roofBay.SetActive(visible);
+        }
+
+        /// <summary>Shows or hides what the open roof lets in: the sky beyond it and the daylight on the stack above the hall.</summary>
+        public void SetOpenSkyVisible(bool visible)
+        {
+            _openSky.SetActive(visible);
         }
     }
 }

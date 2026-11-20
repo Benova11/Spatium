@@ -48,6 +48,24 @@ namespace Spatium.EditorTools.Setup
             });
         }
 
+        /// <summary>
+        /// The open roof's sky (a sphere's v runs 0 at the nadir to 1 at the zenith): a warm haze below the horizon, a pale
+        /// horizon, a clear blue zenith.
+        /// </summary>
+        public static Texture2D SkyGradient(string path)
+        {
+            const int size = 64;
+            var ground = new Color(0.36f, 0.34f, 0.31f);
+            var horizon = new Color(0.86f, 0.89f, 0.93f);
+            var zenith = new Color(0.30f, 0.47f, 0.78f);
+            return Write(path, size, (x, y) =>
+            {
+                float v = (y + 0.5f) / size;
+                return v < 0.5f ? Color.Lerp(ground, horizon, Mathf.Pow(v / 0.5f, 6f))
+                    : Color.Lerp(horizon, zenith, Mathf.Pow((v - 0.5f) / 0.5f, 0.6f));
+            });
+        }
+
         static Texture2D Write(string path, int size, System.Func<int, int, Color> pixel)
         {
             if (!File.Exists(path) || Content.ContentUtil.Force)

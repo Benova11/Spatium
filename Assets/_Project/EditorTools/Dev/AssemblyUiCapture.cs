@@ -215,7 +215,7 @@ namespace Spatium.EditorTools.Dev
             string id = file.CraftId;
             VehicleDesign before = hall.Resolve<IVehicleDesignSource>().Design;
             double dvBefore = Refreshed(hall).Stages.DeltaVVacuum;
-            file.New();
+            await file.NewAsync(token);
             int emptyParts = hall.Resolve<IVehicleDesignSource>().Design.Parts.Count;
             CraftLoadError opened = await file.OpenAsync(id, token);
             VehicleDesign after = hall.Resolve<IVehicleDesignSource>().Design;
