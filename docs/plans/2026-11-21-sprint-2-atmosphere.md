@@ -19,11 +19,11 @@ on a vehicle that carries loads and breaks when over-stressed, with sound.
 | # | Task | Owner | State | Gates | Notes |
 |---|------|-------|-------|-------|-------|
 | T1 | Core: atmosphere model, ambient conditions, aerodynamics phase, guidance through max-Q run per step inside the simulation, missions that fly the shipping vehicle; LV-1 to methalox | engineer (opus) | gauntlet | 1✅2✅3✅5✅4⏳6⏳ | merged; 177 Core tests; in-game ascent through the atmosphere ends 200 × 200 km; LV-1 payload now 12 t (methalox fits less in the tanks) |
-| T2 | Core: structural model (ADR-0018) — per-connection axial/shear/bending loads, limits as part data, break → separation, load read-out | engineer (opus) | in progress | | `sprint2/t2-structure` |
+| T2 | Core: structural model (ADR-0018), slender-body lift, stage stack fixes, fairing ejection | engineer (opus) | gauntlet | 1✅2✅3✅5✅4⏳6⏳ | merged; nominal peak 57 %; held 12° at max-Q reaches 89 % and holds (accepted); ~25° flown or a hard pitch-over breaks at the interstage; break-up verified in the game (`play-capture.sh breakup`) |
 | T3 | Audio v0: `IAudioService`, flight soundscape, silent in headless runs | engineer (sonnet) | gauntlet | 1✅2✅3✅5✅4⏳6⏳ | merged; unheard — Ben listens; swaps to real q after T1 |
-| T4 | HUD M2 column (Mach, q, max-Q, AoA, engine state, load margin), aerodynamic data on shipping parts, audio/smoke/plume reading the real air | engineer (opus) | in progress | | `sprint2/t4-hud-atmosphere`; structure read-out behind a seam until T2 merges |
+| T4 | HUD M2 column, aerodynamic data on shipping parts, audio/smoke/plume on the real air | engineer (opus) | gauntlet | 1✅2✅3✅5✅4⏳6⏳ | merged; HUD reads the Core structure model |
 | T5 | Look: coast and ocean at the launch site, pad dressing, plume vs ambient pressure, staging and break-up effects, exposure/post pass, star map check | producer | todo | | editor-serial |
-| T6 | Reviews (unity-reviewer, astrodynamicist), mission-runner evidence, gauntlet, status doc | producer | todo | | |
+| T6 | Reviews (unity-reviewer, astrodynamicist), gauntlet, status doc | producer | in progress | 1✅2✅3✅5✅ | gauntlet on the full merge: 238 unit tests, 12 sim guards; both reviews dispatched |
 | T7 | Engine-side findings of the second review | engineer (opus) | gauntlet | 1✅2✅3✅5✅4⏳ | merged |
 
 ## Decisions taken by the producer under the standing approval (GM may overturn)
@@ -37,3 +37,4 @@ on a vehicle that carries loads and breaks when over-stressed, with sound.
 - 2026-11-20 — Planned. T3 dispatched early (independent of the Core work).
 - 2026-11-20 — Audio v0 merged. Second review of Sprint 1's delta: REQUEST CHANGES (22 findings) → Core items added to T1, engine items to T7. Look: coast at the launch site; painted cloud layer fades near the surface. In-game ascent verified at 200 × 200 km after the tail-off fix.
 - 2026-11-20 — T1 and T7 merged; gauntlet on the merge: gates 1, 2, 3 (206 tests), 5 green. T2 and T4 dispatched. Long-lead for M3–M5 started: reference lunar mission + catalogue requirements (astrodynamicist), vehicle-assembly UX spec (ux).
+- 2026-11-20 — T2 and T4 merged; in-game: ascent 201.9 × 199.1 km with 1.26 t left; break-up scenario works. Gauntlet gates 1, 2, 3 (238), 5 green. Reviews dispatched. T5 (look) partly done: coast, plume expansion; remaining items carried as look debts.
