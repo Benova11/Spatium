@@ -14,15 +14,19 @@ namespace Spatium.Core.Flight
     /// <item>Done: periapsis at or above the target → throttle 0, hold prograde.</item>
     /// <item>Ascent: apoapsis below the target → burn along the pitch program (see <see cref="AscentParameters"/>) on the
     /// launch azimuth.</item>
-    /// <item>Circularise: otherwise point along Δv = v_circular(r)·(horizontal prograde) − v and burn once the time to apoapsis
-    /// is within half the burn time (Δv over the available acceleration) or the apoapsis is behind.</item>
+    /// <item>Circularise: otherwise point along Δv = v_circular(r)·(horizontal prograde) − v and burn while the vehicle is
+    /// within half the burn time (|Δv| over the available acceleration) of apoapsis, before or after it, or the orbit is
+    /// already nearly circular (e &lt; <see cref="NearlyCircular"/>), or it is descending (past apoapsis and still short
+    /// of orbit: never coast back down).</item>
     /// </list>
-    /// Throttle while burning keeps the sensed acceleration at or below <see cref="AscentParameters.MaxAcceleration"/>
-    /// (scaled from the last step's commanded throttle and acceleration). Attitude is <see cref="AttitudeMode.HoldDirection"/>.
+    /// Throttle while burning is min(1, a_max·m / F_vac) for the running engines — the acceleration limit
+    /// <see cref="AscentParameters.MaxAcceleration"/> exactly in vacuum, and conservative under back-pressure. Attitude is
+    /// <see cref="AttitudeMode.HoldDirection"/>.
     /// </summary>
     public sealed class GravityTurnGuidance : IAscentGuidance
     {
-        const double MinBurnThrottle = 0.01;
+        /// <summary>Below this eccentricity the apoapsis is ill-defined, so the circularisation burn runs wherever the vehicle is.</summary>
+        const double NearlyCircular = 0.005;
 
         readonly IUniverseReader _universe;
         readonly IOrbitReader _orbits;
@@ -69,7 +73,9 @@ namespace Spatium.Core.Flight
                 return Input(0.0, v, stageRequest);
             }
 
-            double burnThrottle = BurnThrottle(vehicle, parameters);
+            double burnThrottle = telemetry.MaxThrust > 0
+                ? MathD.Clamp01(parameters.MaxAcceleration * telemetry.Mass / telemetry.MaxThrust)
+                : 1.0;
             if (shape.ApoapsisAltitude < parameters.TargetApoapsisAltitude)
             {
                 Vector3d direction = PitchProgram(local, orbit.Local, parameters);
@@ -81,7 +87,9 @@ namespace Spatium.Core.Flight
             Vector3d deltaV = horizontal * circularSpeed - v;
             double acceleration = System.Math.Min(telemetry.MaxThrust / telemetry.Mass, parameters.MaxAcceleration);
             double burnTime = acceleration > 0 ? deltaV.Magnitude / acceleration : double.PositiveInfinity;
-            bool burn = shape.TimeToApoapsis <= 0.5 * burnTime || orbit.Local.VerticalSpeed < 0;
+            double sinceApoapsis = shape.Period - shape.TimeToApoapsis;
+            bool burn = shape.TimeToApoapsis <= 0.5 * burnTime || sinceApoapsis <= 0.5 * burnTime || shape.Eccentricity < NearlyCircular
+                        || orbit.Local.VerticalSpeed < 0;
             Vector3d pointing = deltaV.SqrMagnitude > 1e-6 ? deltaV : v;
             return Input(burn ? burnThrottle : 0.0, pointing, stageRequest);
         }
@@ -100,18 +108,6 @@ namespace Spatium.Core.Flight
 
             Vector3d horizontal = east * System.Math.Sin(parameters.LaunchAzimuth) + north * System.Math.Cos(parameters.LaunchAzimuth);
             return up * System.Math.Sin(elevation) + horizontal * System.Math.Cos(elevation);
-        }
-
-        /// <summary>Full throttle, scaled down so the sensed acceleration stays at or below the limit.</summary>
-        static double BurnThrottle(IVehicleReader vehicle, AscentParameters parameters)
-        {
-            double sensed = vehicle.ProperAcceleration.Magnitude;
-            if (!(sensed > 0) || !(vehicle.Throttle > 0))
-            {
-                return 1.0;
-            }
-
-            return MathD.Clamp(vehicle.Throttle * parameters.MaxAcceleration / sensed, MinBurnThrottle, 1.0);
         }
 
         static bool HasRunningEngine(IVehicleReader vehicle)

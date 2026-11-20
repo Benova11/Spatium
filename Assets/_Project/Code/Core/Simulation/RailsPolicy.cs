@@ -69,22 +69,24 @@ namespace Spatium.Core.Simulation
                 }
 
                 bool active = vehicle.Id == universe.ActiveVehicleId;
-                if (_gravity.TryFindReferenceChange(vehicle.ReferenceBody, vehicle.State, time, best, out ReferenceChange change))
+                if (_gravity.TryFindReferenceChange(vehicle.ReferenceBody, vehicle.State, time, best, out ReferenceChange change) &&
+                    Shortens(change.Time - time, ref best))
                 {
-                    Consider(change.Time - time, active, ref best, ref drops);
+                    drops = active;
                 }
 
                 double mu = _catalog.Get(vehicle.ReferenceBody).GravitationalParameter;
                 double floor = _handoff.FloorRadius(vehicle.ReferenceBody);
-                if (_orbitMath.TryGetTimeToRadius(vehicle.State, mu, floor, RadialDirection.Inward, out double toFloor))
+                if (_orbitMath.TryGetTimeToRadius(vehicle.State, mu, floor, RadialDirection.Inward, out double toFloor) &&
+                    Shortens(toFloor, ref best))
                 {
-                    Consider(toFloor, active, ref best, ref drops);
+                    drops = active;
                 }
             }
 
-            if (_schedule.TryGetNextEvent(time, out double scheduled))
+            if (_schedule.TryGetNextEvent(time, out double scheduled) && (Shortens(scheduled - time, ref best) || scheduled - time == best))
             {
-                Consider(scheduled - time, true, ref best, ref drops);
+                drops = true;
             }
 
             return new RailsJump(best, drops);
@@ -118,18 +120,19 @@ namespace Spatium.Core.Simulation
             _handoff.Update(universe, context.Time + context.DeltaTime);
         }
 
-        /// <summary>A boundary at <paramref name="dt"/> from now (only ahead of now counts: one at now is crossed by the coast itself).</summary>
-        static void Consider(double dt, bool dropsWarp, ref double best, ref bool drops)
+        /// <summary>
+        /// Takes a boundary <paramref name="dt"/> from now as the jump's end if it comes first. Only boundaries ahead of now
+        /// count: one at now is crossed by the coast itself.
+        /// </summary>
+        static bool Shortens(double dt, ref double best)
         {
             if (dt > 0 && dt < best)
             {
                 best = dt;
-                drops = dropsWarp;
+                return true;
             }
-            else if (dt > 0 && dt == best && dropsWarp)
-            {
-                drops = true;
-            }
+
+            return false;
         }
     }
 }
