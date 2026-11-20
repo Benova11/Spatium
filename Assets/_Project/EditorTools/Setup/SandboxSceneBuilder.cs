@@ -62,6 +62,8 @@ namespace Spatium.EditorTools.Setup
             MapView map = CreateMap(mapLayer);
             (FlightHudView hud, MapOverlayView mapOverlay) = CreateHud();
 
+            var audio = new GameObject("Audio").AddComponent<Spatium.Services.Audio.UnityAudioService>();
+
             var scope = new GameObject("SandboxLifetimeScope").AddComponent<SandboxLifetimeScope>();
             ContentUtil.Write(scope,
                 ("_universe", AssetDatabase.LoadAssetAtPath<UniverseAsset>(UniverseContentBuilder.UniversePath)),
@@ -75,7 +77,9 @@ namespace Spatium.EditorTools.Setup
                 ("_mapSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Map.MapSettings>(VehicleContentBuilder.MapSettingsPath)),
                 ("_sky", sky), ("_camera", cameraView), ("_vehicleRoot", vehicleRoot), ("_map", map), ("_launchSite", launchSite),
                 ("_hudSettings", AssetDatabase.LoadAssetAtPath<HudSettings>(UiContentBuilder.HudSettingsPath)),
-                ("_hud", hud), ("_mapOverlay", mapOverlay));
+                ("_hud", hud), ("_mapOverlay", mapOverlay),
+                ("_flightAudioSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Audio.FlightAudioSettings>(AudioContentBuilder.FlightAudioSettingsPath)),
+                ("_audio", audio));
 
             EditorSceneManager.SaveScene(scene, scenePath);
         }
