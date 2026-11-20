@@ -19,8 +19,9 @@ namespace Spatium.Core.Vehicles
     /// <para><b>Shells jettisoned inside a burn.</b> An activation that ignites nothing and only drops shells — sections cut
     /// off by a decoupler on a shared plane (a fairing or shroud standing on the plane it encloses; its node faces the same
     /// way as the node it stands on) holding no engine — and that comes after a burning stage's ignition and before the
-    /// next ignition, with no separation in between, is taken at that ignition: in flight the shell goes early in the burn
-    /// (the ascent program drops it as soon as the air allows), so the burn does not carry it. A separation that drops an
+    /// next ignition, with no separation in between, is taken at that ignition when the burn is not yet lit: in flight the
+    /// shell goes early in the burn (the ascent program drops it as soon as the air allows), so the burn does not carry it.
+    /// Once the burn is lit, a shell still attached is carried until it actually goes. A separation that drops an
     /// engine, or a stack separation of anything else (a payload), ends the scan: it happens after the burn.</para>
     /// </summary>
     public sealed class StageStack : IStageStack
@@ -281,7 +282,9 @@ namespace Spatium.Core.Vehicles
             for (int k = 0; k < keyCount; k++)
             {
                 int key = _keys[k];
-                if (!Burns(vehicle, key))
+                // Only burns not yet lit: once a burn is lit, a shell still attached is carried (an honest Δv for a pilot who has
+                // not jettisoned it; the figure steps up when it goes).
+                if (key < 0 || !Burns(vehicle, key))
                 {
                     continue;
                 }
