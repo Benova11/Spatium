@@ -33,15 +33,16 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         /// <param name="parts">The part catalog; the test parts and both launchers' mirrors when null.</param>
         /// <param name="contact">The contact tunables; <see cref="ContactSettings.Default"/> when null.</param>
+        /// <param name="catalog">The body catalog the gravity model was built on; <see cref="TestBodies"/>' when null.</param>
         public TestSimulation(IGravityModel gravity, IAtmosphereModel atmosphere, IAmbientConditions ambient, ITerrainModel terrain, PartCatalog parts = null,
-            ContactSettings contact = null)
+            ContactSettings contact = null, BodyCatalog catalog = null)
         {
             Gravity = gravity;
             Atmosphere = atmosphere;
             Terrain = terrain;
             Universe = new UniverseState { Seed = 1 };
             Settings = SimulationSettings.Default;
-            Catalog = TestBodies.CreateCatalog();
+            Catalog = catalog ?? TestBodies.CreateCatalog();
             OrbitMath = new KeplerOrbitMath();
             Frames = new BodyFrames(Catalog);
             Parts = parts ?? new PartCatalog(Concat(Concat(TestParts.Definitions(), TestVehicles.Definitions()), TestVehicles.Lv1Definitions()));
@@ -89,9 +90,10 @@ namespace Spatium.Tests.EditMode.Core.Support
             ExecSettings = NodeExecutionSettings.Default;
             var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority);
             Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, Burns, programServices, ExecSettings);
-            ExecStatus = new NodeExecutionStatus(Inputs, UniverseReader, Telemetry, ExecSettings);
+            ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings);
             Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec });
             Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
+            Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain, Planning);
 
             var targets = new AttitudeTargetTable();
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);
@@ -136,6 +138,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public NodeExecutionStatus ExecStatus { get; }
         public FlightProgramTable Programs { get; }
         public FlightComputer Computer { get; }
+        public EncounterAnalysis Encounters { get; }
 
         /// <summary>Runs right before Integration each step (test instrumentation; no-op unless set).</summary>
         public ObserverPhase Observer { get; } = new ObserverPhase();
@@ -222,6 +225,19 @@ namespace Spatium.Tests.EditMode.Core.Support
             var orbitMath = new KeplerOrbitMath();
             var gravity = new PatchedConicsGravityModel(catalog, new KeplerEphemeris(catalog, orbitMath), orbitMath);
             return new TestSimulation(gravity, new VacuumAtmosphere(), new VacuumAmbient(), terrain, parts, contact);
+        }
+
+        /// <summary>
+        /// The M4 brief's planar Earth–Moon catalog (<see cref="PlanarTestBodies"/>: e = i = 0) with patched conics, no air, flat
+        /// spherical ground: the translunar missions.
+        /// </summary>
+        public static TestSimulation PlanarVacuum(PartCatalog parts)
+        {
+            BodyCatalog catalog = PlanarTestBodies.CreateCatalog();
+            var orbitMath = new KeplerOrbitMath();
+            var gravity = new PatchedConicsGravityModel(catalog, new KeplerEphemeris(catalog, orbitMath), orbitMath);
+            var terrain = new SphericalTerrain(catalog, null, null, 0.0);
+            return new TestSimulation(gravity, new VacuumAtmosphere(), new VacuumAmbient(), terrain, parts, null, catalog);
         }
 
         /// <summary>The flat spherical ground of <see cref="Earth()"/> (0 m on the Earth and the Moon, the Cape pad).</summary>

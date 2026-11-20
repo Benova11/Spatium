@@ -64,23 +64,22 @@ namespace Spatium.Tests.EditMode.Core.Flight
             bool burning = false;
             int steps = sim.StepUntil(() =>
             {
-                sim.Inputs.TryRead(vehicle.Id, out ControlInput input);
-                if (input.Program == FlightProgramId.Execute && double.IsNaN(lead) && input.Execution.Phase != ProgramPhase.None)
+                FlightProgramState input = vehicle.Program;
+                if (input.Active == FlightProgramId.Execute && double.IsNaN(lead) && input.Execution.Phase != ProgramPhase.None)
                 {
                     lead = nodeTime - input.Execution.IgnitionTime;
                 }
 
-                if (double.IsNaN(ignition) && input.Program == FlightProgramId.Execute && BurnRemaining.IsIgnited(input.Execution))
+                if (double.IsNaN(ignition) && input.Active == FlightProgramId.Execute && BurnRemaining.IsIgnited(input.Execution))
                 {
                     ignition = input.Execution.ThrottleOpenedAt;
                 }
 
                 burning |= sim.ExecStatus.PhaseOf(vehicle.Id, added.NodeId) == NodeExecutionPhase.Burning;
-                if (sim.Universe.StepCount % 2500 == 0) TestContext.WriteLine($"t {sim.Universe.Time:F1} {sim.Computer.Status(vehicle.Id)} {vehicle.Situation} w {vehicle.AngularVelocity.Magnitude:E2} thr {input.Throttle}");
-                return !input.ProgramEngaged;
+                return input.Outcome != ProgramOutcome.None;
             }, (int)((NodeDelay + 120) / sim.Settings.FixedStep));
 
-            sim.Inputs.TryRead(vehicle.Id, out ControlInput last);
+            FlightProgramState last = vehicle.Program;
             (double flownApoapsis, _) = Apsides(vehicle.State, TestBodies.EarthMu);
             ProgramReport report = last.Report;
             TestContext.WriteLine($"spool {spooling}: lead {lead:F3} s, ignition at t_n − {nodeTime - ignition:F3} s, done after {steps * 0.02:F1} s; " +

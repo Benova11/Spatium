@@ -8,7 +8,7 @@ namespace Spatium.Core.Flight
 {
     /// <summary>
     /// Ascent to a circular orbit through the atmosphere, with <see cref="AttitudeMode.HoldDirection"/> steering, as a pure
-    /// function of the vehicle's state and the memory its input carries (<see cref="ControlInput.Guidance"/>; max-Q so far
+    /// function of the vehicle's state and the program's memory (<see cref="FlightProgramState.Guidance"/>; max-Q so far
     /// is the vehicle's own <see cref="IVehicleReader.MaxDynamicPressure"/>). Run every fixed step by <see cref="AscentProgram"/>.
     /// <list type="number">
     /// <item>Pad: throttle up and stage until an engine is lit; release (the next stage) once the thrust can lift the
@@ -68,16 +68,15 @@ namespace Spatium.Core.Flight
             && _telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry) && telemetry.Thrust <= 0
             && _orbits.TryGet(vehicle.Id, out OrbitReadout orbit) && Reached(in orbit, parameters);
 
-        public ControlInput Guide(IVehicleReader vehicle, in ControlInput input)
+        public ControlInput Guide(IVehicleReader vehicle, in ControlInput input, FlightProgramState program)
         {
-            AscentParameters parameters = input.Ascent;
-            PoweredGuidanceMemory memory = input.Guidance;
-            int breaks = vehicle.StructuralBreaks;
+            AscentParameters parameters = program.Ascent;
+            PoweredGuidanceMemory memory = program.Guidance;
             int last = vehicle.LastStageRequestCount;
             Vector3d nose = vehicle.Attitude.Rotate(Vector3d.UnitZ);
             if (!_orbits.TryGet(vehicle.Id, out OrbitReadout orbit) || !_telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry))
             {
-                return input.Commanded(0.0, nose, last, in memory, breaks);
+                return Fly(program, input.Commanded(0.0, nose, last), in memory);
             }
 
             IReadOnlyList<IPartReader> parts = vehicle.Parts;
@@ -95,20 +94,20 @@ namespace Spatium.Core.Flight
             {
                 bool release = _modules.IsClamped(parts) && (telemetry.ThrustToWeight >= parameters.ReleaseThrustToWeight || telemetry.Thrust >= 0.999 * throttle * telemetry.MaxThrust);
                 bool stage = canStage && (!lit || release);
-                return input.Commanded(throttle, up, stage ? last + 1 : last, in memory, breaks);
+                return Fly(program, input.Commanded(throttle, up, stage ? last + 1 : last), in memory);
             }
 
             // Cut off: the throttle stays closed through the tail-off, the nose held where the burn left it (a swing to
             // prograde under the spooling-down thrust would bend the stack); stopped short of the target, the program lets go.
             if (memory.Status == PoweredGuidanceStatus.CutOff)
             {
-                return telemetry.Thrust > 0 ? input.Commanded(0.0, input.HoldDirection, last, in memory, breaks) : input.DisengagedBy(ProgramOutcome.OrbitMissed);
+                return telemetry.Thrust > 0 ? Fly(program, input.Commanded(0.0, input.HoldDirection, last), in memory) : LetGo(program, input.Commanded(0.0, input.HoldDirection, last), ProgramOutcome.OrbitMissed);
             }
 
             bool restartable = _modules.AnyEngineRestartable(parts);
             if (!lit && !restartable && !canStage && !(telemetry.Thrust > 0))
             {
-                return input.DisengagedBy(ProgramOutcome.AscentStagesSpent);
+                return LetGo(program, input.Commanded(0.0, nose, last), ProgramOutcome.AscentStagesSpent);
             }
 
             double altitude = orbit.Local.Altitude;
@@ -121,19 +120,33 @@ namespace Spatium.Core.Flight
             bool pastMaxQ = vehicle.MaxDynamicPressure.DynamicPressure >= parameters.HandoverDynamicPressure && dynamicPressure < parameters.HandoverDynamicPressure;
             if (memory.Status == PoweredGuidanceStatus.Idle && altitude < parameters.HandoverAltitude && !pastMaxQ)
             {
-                return input.Commanded(throttle, Limited(nose, GravityTurn(local, in orbit, parameters), parameters.SteeringErrorLimit), request, in memory, breaks);
+                return Fly(program, input.Commanded(throttle, Limited(nose, GravityTurn(local, in orbit, parameters), parameters.SteeringErrorLimit), request), in memory);
             }
 
             double thrustAcceleration = telemetry.Mass > 0 ? throttle * telemetry.MaxThrust / telemetry.Mass : 0;
             InsertionStep step = _insertion.Step(vehicle, parameters, in memory, time, thrustAcceleration, telemetry.ShutdownDeltaV);
             if (step.CutOff)
             {
-                return input.Commanded(0.0, step.Steers ? Limited(nose, step.Direction, parameters.SteeringErrorLimit) : nose, last, step.Memory, breaks);
+                return Fly(program, input.Commanded(0.0, step.Steers ? Limited(nose, step.Direction, parameters.SteeringErrorLimit) : nose, last), step.Memory);
             }
 
             // Not converged yet: the gravity turn's prograde while thrusting, the nose where it points in a gap.
             Vector3d direction = step.Steers ? step.Direction : thrustAcceleration > 0 ? GravityTurn(local, in orbit, parameters) : nose;
-            return input.Commanded(throttle, Limited(nose, direction, parameters.SteeringErrorLimit), request, step.Memory, breaks);
+            return Fly(program, input.Commanded(throttle, Limited(nose, direction, parameters.SteeringErrorLimit), request), step.Memory);
+        }
+
+        /// <summary>Keeps <paramref name="memory"/> on the program and flies <paramref name="command"/>.</summary>
+        static ControlInput Fly(FlightProgramState program, in ControlInput command, in PoweredGuidanceMemory memory)
+        {
+            program.Guidance = memory;
+            return command;
+        }
+
+        /// <summary>The program lets go for <paramref name="outcome"/>, flying <paramref name="command"/> (engines closed) this step.</summary>
+        static ControlInput LetGo(FlightProgramState program, in ControlInput command, ProgramOutcome outcome)
+        {
+            program.Release(outcome);
+            return command;
         }
 
         /// <summary><paramref name="command"/>, or, if it is further than <paramref name="limit"/> from the nose, the direction that far from the nose toward it.</summary>

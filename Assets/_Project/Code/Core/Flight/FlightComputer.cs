@@ -42,28 +42,27 @@ namespace Spatium.Core.Flight
             }
 
             _inputs.TryRead(vehicle, out ControlInput input);
-            return found.Availability(reader, input.WithProgram(program));
+            return found.Availability(reader, in input);
         }
 
         public ProgramStatus Status(VehicleId vehicle)
         {
-            if (!_inputs.TryRead(vehicle, out ControlInput input))
+            if (!_universe.TryGetVehicle(vehicle, out IVehicleReader reader))
             {
                 return ProgramStatus.Off;
             }
 
-            if (input.ProgramEngaged)
+            IFlightProgramReader state = reader.Program;
+            if (state.Engaged)
             {
-                return _table.TryGetEngaged(in input, out IFlightProgram program) && _universe.TryGetVehicle(vehicle, out IVehicleReader reader)
-                    ? program.Status(reader, in input)
-                    : ProgramStatus.Off;
+                return _table.TryGet(state.Active, out IFlightProgram program) ? program.Status(reader, state) : ProgramStatus.Off;
             }
 
-            ProgramState state = input.Outcome == ProgramOutcome.None || input.Outcome == ProgramOutcome.InterruptedByPilot ? ProgramState.Off
-                : input.Outcome == ProgramOutcome.Refused ? ProgramState.Refused
+            ProgramState done = state.Outcome == ProgramOutcome.None || state.Outcome == ProgramOutcome.InterruptedByPilot ? ProgramState.Off
+                : state.Outcome == ProgramOutcome.Refused ? ProgramState.Refused
                 : ProgramState.Done;
-            return new ProgramStatus(input.Report.Program, state, ProgramPhase.None, ProgramStatusKind.None, double.NaN, double.NaN, double.NaN, -1,
-                input.Outcome, input.Report, input.Refusal);
+            return new ProgramStatus(state.Report.Program, done, ProgramPhase.None, ProgramStatusKind.None, double.NaN, double.NaN, double.NaN, -1,
+                state.Outcome, state.Report, state.Refusal);
         }
 
         public FlightProgramId DefaultSelection(VehicleId vehicle)

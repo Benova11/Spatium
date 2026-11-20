@@ -3,15 +3,14 @@ using Spatium.Core.Math;
 namespace Spatium.Core.Flight
 {
     /// <summary>
-    /// The pilot's latest commands for one vehicle, written by the engine side, read by the Control phase at step time.
-    /// Rotation input (vehicle frame, +Z nose, +Y up, +X right): pitch +1 = nose up, yaw +1 = nose right, roll +1 = roll
-    /// right (clockwise seen from behind). <c>default</c> is throttle 0, no rotation, <see cref="AttitudeMode.Free"/>, no program.
-    /// <para>The flight computer (UX §6): with <see cref="Program"/> set a program is engaged — one at a time, by construction
-    /// (the input names one). <see cref="GuidancePhase"/> then replaces the input every step with the program's command,
-    /// carrying the program and its memory on (<see cref="Guidance"/> for the ascent's powered guidance,
-    /// <see cref="Execution"/> for EXEC, <see cref="Descent"/> for DESCENT), until it lets go — disengaged, with its
-    /// <see cref="Outcome"/> and <see cref="Report"/> (or <see cref="Refusal"/>). The engine side engages with
-    /// <see cref="WithAscent"/>/<see cref="WithProgram"/>, and takes over with <see cref="DisengagedByPilot"/>.</para>
+    /// The latest commands for one vehicle, read by the Control phase at step time: the pilot's (written by the engine side) or,
+    /// while a flight program flies, the program's (written by <see cref="GuidancePhase"/> each step). Rotation input (vehicle
+    /// frame, +Z nose, +Y up, +X right): pitch +1 = nose up, yaw +1 = nose right, roll +1 = roll right (clockwise seen from
+    /// behind). <c>default</c> is throttle 0, no rotation, <see cref="AttitudeMode.Free"/>, no request.
+    /// <para>The flight computer (UX §6) is driven through counted requests, like staging: the engine side engages a program
+    /// with <see cref="WithAscent"/>/<see cref="WithProgram"/> and takes over with <see cref="DisengagedByPilot"/> — each bumps
+    /// <see cref="ProgramRequestCount"/>, and <see cref="GuidancePhase"/> acts on a request once. The engaged program and its
+    /// memory are saved state on the vehicle (<see cref="FlightProgramState"/>), not here; the input carries only commands.</para>
     /// <para>A command may end the engines' thrust inside the step (<see cref="ShutdownTime"/>, brief §B "cut-off within the
     /// step"): Propulsion runs the engines for that part of the step only.</para>
     /// </summary>
@@ -24,11 +23,8 @@ namespace Spatium.Core.Flight
             double roll,
             AttitudeMode attitudeMode,
             Vector3d holdDirection,
-            int stageRequestCount,
-            AscentParameters ascent = null)
-            : this(throttle, pitch, yaw, roll, attitudeMode, holdDirection, stageRequestCount,
-                ascent != null ? FlightProgramId.Ascent : FlightProgramId.None, ascent, NotStamped, ProgramOutcome.None, default, default,
-                default, default, default, double.NaN)
+            int stageRequestCount)
+            : this(throttle, pitch, yaw, roll, attitudeMode, holdDirection, stageRequestCount, FlightProgramId.None, 0, null, 0, double.NaN, false)
         {
         }
 
@@ -40,24 +36,13 @@ namespace Spatium.Core.Flight
             AttitudeMode attitudeMode,
             Vector3d holdDirection,
             int stageRequestCount,
-            FlightProgramId program,
+            FlightProgramId programRequest,
+            int programRequestCount,
             AscentParameters ascent,
-            int breakStamp,
-            ProgramOutcome outcome,
-            in ProgramReport report,
-            in ProgramRefusal refusal,
-            in PoweredGuidanceMemory guidance,
-            in NodeExecutionMemory execution,
-            in DescentMemory descent,
+            int descentTrimClicks,
             double shutdownTime,
-            bool activeControl = false)
+            bool activeControl)
         {
-            bool engaged = program != FlightProgramId.None;
-            Program = program;
-            Ascent = program == FlightProgramId.Ascent ? ascent : null;
-            Guidance = program == FlightProgramId.Ascent ? guidance : default;
-            Execution = program == FlightProgramId.Execute ? execution : default;
-            Descent = program == FlightProgramId.Descent ? descent : default;
             Throttle = throttle;
             Pitch = pitch;
             Yaw = yaw;
@@ -65,20 +50,15 @@ namespace Spatium.Core.Flight
             AttitudeMode = attitudeMode;
             HoldDirection = holdDirection;
             StageRequestCount = stageRequestCount;
-            // default(ControlInput) carries 0, which a program never runs with (no program); engaged inputs always come through
-            // a constructor and start unstamped.
-            BreakStamp = engaged ? breakStamp : NotStamped;
-            Outcome = engaged ? ProgramOutcome.None : outcome;
-            Report = engaged ? default : report;
-            Refusal = engaged ? default : refusal;
+            ProgramRequest = programRequest;
+            ProgramRequestCount = programRequestCount;
+            Ascent = programRequest == FlightProgramId.Ascent ? ascent : null;
+            DescentTrimClicks = descentTrimClicks;
             _shutdownTime = shutdownTime;
-            RequiresActiveControl = engaged && activeControl;
+            RequiresActiveControl = activeControl;
         }
 
-        /// <summary><see cref="BreakStamp"/> of a program the simulation has not run yet.</summary>
-        public const int NotStamped = -1;
-
-        // NaN = none; stored so that default(ControlInput) (0) also reads as none through HasShutdownTime's guard.
+        // NaN = none; default(ControlInput) holds 0, which HasShutdownTime also reads as none.
         readonly double _shutdownTime;
 
         /// <summary>Main throttle, 0..1.</summary>
@@ -104,158 +84,93 @@ namespace Spatium.Core.Flight
         /// </summary>
         public int StageRequestCount { get; }
 
-        /// <summary>The engaged program; <see cref="FlightProgramId.None"/> when the pilot flies.</summary>
-        public FlightProgramId Program { get; }
+        /// <summary>
+        /// What the latest flight-computer request asks for: a program to engage, or <see cref="FlightProgramId.None"/> to take
+        /// over (disengage). Acted on when <see cref="ProgramRequestCount"/> is past what the vehicle has consumed
+        /// (<see cref="FlightProgramState.RequestsConsumed"/>).
+        /// </summary>
+        public FlightProgramId ProgramRequest { get; }
 
-        /// <summary>The engaged ascent program's parameters; null unless <see cref="Program"/> is the ascent.</summary>
+        /// <summary>How many flight-computer requests have been made for this vehicle, counted from 0.</summary>
+        public int ProgramRequestCount { get; }
+
+        /// <summary>The ascent's parameters, with a request to engage the ascent; null otherwise.</summary>
         public AscentParameters Ascent { get; }
 
-        /// <summary>True when the ascent program flies the vehicle.</summary>
-        public bool AscentEngaged => Program == FlightProgramId.Ascent;
-
-        /// <summary>True when any program flies the vehicle.</summary>
-        public bool ProgramEngaged => Program != FlightProgramId.None;
-
         /// <summary>
-        /// The vehicle's <c>VehicleState.StructuralBreaks</c> when the engaged program first ran (<see cref="NotStamped"/>
-        /// until <see cref="GuidancePhase"/> has run it): the program disengages once the vehicle's count differs.
+        /// DESCENT's descent-rate trim clicks (the throttle keys in TERMINAL, UX §7.5), counted from 0: each click past
+        /// <see cref="FlightProgramState.TrimClicksConsumed"/> moves the rate by <c>DescentSettings.RateTrimStep</c> (+ = slower).
         /// </summary>
-        public int BreakStamp { get; }
-
-        /// <summary>
-        /// Why the program last let go (completed, broke up, interrupted by the pilot …); <see cref="ProgramOutcome.None"/> while
-        /// engaged and for an input the pilot wrote without a program.
-        /// </summary>
-        public ProgramOutcome Outcome { get; }
-
-        /// <summary>The numbers that go with <see cref="Outcome"/> (residual, Δv used …).</summary>
-        public ProgramReport Report { get; }
-
-        /// <summary>Why the last engage was refused (<see cref="Outcome"/> <see cref="ProgramOutcome.Refused"/>).</summary>
-        public ProgramRefusal Refusal { get; }
-
-        /// <summary>The ascent's powered-guidance memory; <c>default</c> otherwise or before it has run.</summary>
-        public PoweredGuidanceMemory Guidance { get; }
-
-        /// <summary>EXEC's memory; <c>default</c> otherwise or before it has run.</summary>
-        public NodeExecutionMemory Execution { get; }
-
-        /// <summary>DESCENT's memory; <c>default</c> otherwise or before it has run.</summary>
-        public DescentMemory Descent { get; }
+        public int DescentTrimClicks { get; }
 
         /// <summary>True when this command ends the engines' thrust at <see cref="ShutdownTime"/>.</summary>
         public bool HasShutdownTime => !double.IsNaN(_shutdownTime) && _shutdownTime != 0;
 
         /// <summary>
         /// The simulation time at which the engines are cut (s; meaningful with <see cref="HasShutdownTime"/>): inside the step
-        /// they run until then (Propulsion scales the step's thrust and flow by the fraction run); at or before the step's start
-        /// the throttle counts as 0.
+        /// they run until then; at or before the step's start the throttle counts as 0.
         /// </summary>
         public double ShutdownTime => _shutdownTime;
 
         /// <summary>
         /// True while an engaged program needs its attitude hold flown, not coasted: the rails handoff keeps the vehicle off rails
-        /// (<see cref="Simulation.IRailsHandoff"/>).
+        /// (EXEC's ORIENT; DESCENT before PDI).
         /// </summary>
         public bool RequiresActiveControl { get; }
 
         /// <summary>True when any rotation axis is commanded.</summary>
         public bool HasRotationInput => Pitch != 0 || Yaw != 0 || Roll != 0;
 
-        /// <summary>This input with the ascent program engaged with <paramref name="ascent"/> (or no program, for null), not yet run.</summary>
+        /// <summary>This input with a request to engage the ascent with <paramref name="ascent"/> (to disengage, for null).</summary>
         public ControlInput WithAscent(AscentParameters ascent) =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount,
-                ascent != null ? FlightProgramId.Ascent : FlightProgramId.None, ascent, NotStamped, ProgramOutcome.None, default, default, default,
-                default, default, double.NaN);
+            Requesting(ascent != null ? FlightProgramId.Ascent : FlightProgramId.None, ascent);
 
         /// <summary>
-        /// This input with <paramref name="program"/> engaged afresh (memory empty, not yet run) — EXEC or DESCENT; the ascent needs
-        /// its parameters (<see cref="WithAscent"/>; without them it refuses). <see cref="FlightProgramId.None"/> disengages.
+        /// This input with a request to engage <paramref name="program"/> afresh — EXEC or DESCENT (the ascent needs its parameters:
+        /// <see cref="WithAscent"/>; without them it refuses). <see cref="FlightProgramId.None"/> requests a take-over.
         /// </summary>
-        public ControlInput WithProgram(FlightProgramId program) =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, program, Ascent, NotStamped,
-                ProgramOutcome.None, default, default, default, default, default, double.NaN);
+        public ControlInput WithProgram(FlightProgramId program) => Requesting(program, null);
 
-        /// <summary>The pilot takes over (UX §4.3): no program, outcome <see cref="ProgramOutcome.InterruptedByPilot"/>; the command stays as it was.</summary>
-        public ControlInput DisengagedByPilot() => ProgramEngaged ? DisengagedBy(ProgramOutcome.InterruptedByPilot) : this;
+        /// <summary>The pilot takes over (UX §4.3): a request to disengage; the command stays as it is.</summary>
+        public ControlInput DisengagedByPilot() => Requesting(FlightProgramId.None, null);
 
-        /// <summary>This input with another stage-request count, the program and its memory kept (SPACE in EXEC's STAGE, UX §4.3).</summary>
+        /// <summary>This input with another stage-request count (SPACE in EXEC's STAGE, UX §4.3, passes to the program).</summary>
         public ControlInput WithStageRequestCount(int stageRequestCount) =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, stageRequestCount, Program, Ascent, BreakStamp, Outcome,
-                Report, Refusal, Guidance, Execution, Descent, _shutdownTime, RequiresActiveControl);
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, stageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl);
 
-        /// <summary>
-        /// This input with DESCENT's descent-rate trim moved by <paramref name="delta"/> m/s (+ = slower descent; the throttle keys in
-        /// TERMINAL, UX §7.5), the program kept. No program, no change.
-        /// </summary>
-        public ControlInput WithDescentRateTrim(double delta)
-        {
-            if (Program != FlightProgramId.Descent)
-            {
-                return this;
-            }
-
-            DescentMemory descent = Descent;
-            descent.RateTrim += delta;
-            return WithDescent(in descent);
-        }
-
-        /// <summary>
-        /// The engaged ascent's command for this step — throttle, a held direction, the stage-request count — carrying the
-        /// program, its <paramref name="guidance"/> memory and the vehicle's <paramref name="structuralBreaks"/> count.
-        /// </summary>
-        internal ControlInput Commanded(double throttle, Vector3d direction, int stageRequestCount, in PoweredGuidanceMemory guidance, int structuralBreaks) =>
-            new ControlInput(throttle, 0, 0, 0, AttitudeMode.HoldDirection, direction.Normalized, stageRequestCount, Program, Ascent, structuralBreaks,
-                ProgramOutcome.None, default, default, in guidance, default, default, double.NaN);
-
-        /// <summary>
-        /// A program's command for this step (no rotation input; the program and its memory kept): <paramref name="throttle"/>,
-        /// <paramref name="mode"/> with <paramref name="direction"/> (BCI) for the direction holds, no in-step shutdown.
-        /// </summary>
-        internal ControlInput Commanded(double throttle, AttitudeMode mode, Vector3d direction) =>
-            new ControlInput(throttle, 0, 0, 0, mode, direction.SqrMagnitude > 0 ? direction.Normalized : HoldDirection, StageRequestCount, Program,
-                Ascent, BreakStamp, ProgramOutcome.None, default, default, Guidance, Execution, Descent, double.NaN);
+        /// <summary>This input with <paramref name="clicks"/> more descent-rate trim clicks (+ = slower descent).</summary>
+        public ControlInput WithDescentRateTrim(int clicks) =>
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
+                DescentTrimClicks + clicks, _shutdownTime, RequiresActiveControl);
 
         /// <summary>This input cutting the engines at <paramref name="time"/> (s) — inside the coming step, or now.</summary>
         public ControlInput WithShutdownAt(double time) =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, Program, Ascent, BreakStamp, Outcome,
-                Report, Refusal, Guidance, Execution, Descent, time, RequiresActiveControl);
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
+                DescentTrimClicks, time, RequiresActiveControl);
+
+        /// <summary>
+        /// A program's command for this step (no rotation input, the pilot's requests and stage count kept): <paramref name="throttle"/>,
+        /// <paramref name="mode"/> with <paramref name="direction"/> (BCI; the current hold direction when zero), no in-step shutdown.
+        /// </summary>
+        public ControlInput Commanded(double throttle, AttitudeMode mode, Vector3d direction) =>
+            new ControlInput(throttle, 0, 0, 0, mode, direction.SqrMagnitude > 0 ? direction.Normalized : HoldDirection, StageRequestCount, ProgramRequest,
+                ProgramRequestCount, Ascent, DescentTrimClicks, double.NaN, false);
+
+        /// <summary>The ascent's command: throttle, a held direction and its own stage-request count.</summary>
+        public ControlInput Commanded(double throttle, Vector3d direction, int stageRequestCount) =>
+            Commanded(throttle, AttitudeMode.HoldDirection, direction).WithStageRequestCount(stageRequestCount);
 
         /// <summary>
         /// This command flown with the attitude hold active: the vehicle stays off rails while the program needs its pointing
-        /// controlled (EXEC's ORIENT; DESCENT before PDI) — on rails the attitude coasts torque-free (rules §11.3).
+        /// controlled — on rails the attitude coasts torque-free (rules §11.3).
         /// </summary>
-        internal ControlInput HoldingActively() =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, Program, Ascent, BreakStamp, Outcome,
-                Report, Refusal, Guidance, Execution, Descent, _shutdownTime, true);
+        public ControlInput HoldingActively() =>
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
+                DescentTrimClicks, _shutdownTime, true);
 
-        /// <summary>This input carrying EXEC's <paramref name="execution"/> memory.</summary>
-        internal ControlInput WithExecution(in NodeExecutionMemory execution) =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, Program, Ascent, BreakStamp, Outcome,
-                Report, Refusal, Guidance, execution, Descent, _shutdownTime, RequiresActiveControl);
-
-        /// <summary>This input carrying DESCENT's <paramref name="descent"/> memory.</summary>
-        internal ControlInput WithDescent(in DescentMemory descent) =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, Program, Ascent, BreakStamp, Outcome,
-                Report, Refusal, Guidance, Execution, descent, _shutdownTime, RequiresActiveControl);
-
-        /// <summary>This input stamped with the vehicle's structural-break count (<see cref="GuidancePhase"/>, on a program's first run).</summary>
-        internal ControlInput Stamped(int structuralBreaks) =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, Program, Ascent, structuralBreaks, Outcome,
-                Report, Refusal, Guidance, Execution, Descent, _shutdownTime, RequiresActiveControl);
-
-        /// <summary>This input with the program disengaged by the simulation, for <paramref name="outcome"/>.</summary>
-        internal ControlInput DisengagedBy(ProgramOutcome outcome) => DisengagedBy(outcome, new ProgramReport(Program, 0, double.NaN, double.NaN, Vector3d.Zero));
-
-        /// <summary>This input with the program disengaged for <paramref name="outcome"/>, with <paramref name="report"/>'s numbers.</summary>
-        internal ControlInput DisengagedBy(ProgramOutcome outcome, in ProgramReport report) =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, FlightProgramId.None, null, NotStamped,
-                outcome, report, default, default, default, default, _shutdownTime);
-
-        /// <summary>This input with the program refused for <paramref name="refusal"/> (outcome <see cref="ProgramOutcome.Refused"/>).</summary>
-        internal ControlInput RefusedBy(in ProgramRefusal refusal) =>
-            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, FlightProgramId.None, null, NotStamped,
-                ProgramOutcome.Refused, new ProgramReport(Program, 0, double.NaN, double.NaN, Vector3d.Zero), refusal, default, default, default,
-                double.NaN);
+        ControlInput Requesting(FlightProgramId program, AscentParameters ascent) =>
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, program, ProgramRequestCount + 1, ascent,
+                DescentTrimClicks, double.NaN, false);
     }
 }

@@ -12,7 +12,7 @@ namespace Spatium.Core.Flight
     /// <summary>
     /// EXEC, the node-execution program (flight-dynamics brief §B "Assist versus player"; UX §4.3): flies the plan's next node
     /// with the inertial node vector held and the burn centred on the node by the half-Δv rule. Pure: its memory is
-    /// <see cref="ControlInput.Execution"/>; the plan edit at the end goes through <see cref="IFlightPlanEditor"/>.
+    /// <see cref="FlightProgramState.Execution"/> (saved on the vehicle); the plan edit at the end goes through <see cref="IFlightPlanEditor"/>.
     /// <list type="number">
     /// <item><b>Start</b> (first step): the next node (earliest at or after now) is anchored on the predicted path
     /// (<see cref="IManoeuvreAnchoring"/>); its Δv becomes an inertial vector Δv_node in the anchor body's frame, with the planned
@@ -111,9 +111,9 @@ namespace Spatium.Core.Flight
                 : ProgramRefusal.None;
         }
 
-        public ProgramStatus Status(IVehicleReader vehicle, in ControlInput input)
+        public ProgramStatus Status(IVehicleReader vehicle, IFlightProgramReader program)
         {
-            NodeExecutionMemory memory = input.Execution;
+            NodeExecutionMemory memory = program.Execution;
             double now = _universe.Time;
             double error = Vector3d.Angle(vehicle.Attitude.Rotate(Vector3d.UnitZ), memory.DeltaV);
             switch (memory.Phase)
@@ -137,10 +137,10 @@ namespace Spatium.Core.Flight
             }
         }
 
-        public ControlInput Step(IVehicleReader vehicle, in ControlInput input, in StepContext context)
+        public ControlInput Step(IVehicleReader vehicle, in ControlInput input, FlightProgramState program, in StepContext context)
         {
             double now = context.Time;
-            NodeExecutionMemory memory = input.Execution;
+            NodeExecutionMemory memory = program.Execution;
             bool ignited = BurnRemaining.IsIgnited(in memory);
             if (memory.Phase == ProgramPhase.None || (!ignited && vehicle.ReferenceBody != memory.Body))
             {
@@ -148,13 +148,14 @@ namespace Spatium.Core.Flight
                 ProgramRefusal refusal = Start(vehicle, now, out memory);
                 if (!refusal.IsAvailable)
                 {
-                    return input.RefusedBy(in refusal);
+                    program.Refuse(in refusal);
+                    return input;
                 }
             }
 
             if (!ignited && _plans.PlanOf(vehicle.Id).IndexOf(memory.NodeId) < 0)
             {
-                return input.Commanded(0, AttitudeMode.StabilityAssist, Vector3d.Zero).DisengagedBy(ProgramOutcome.NodeRemoved);
+                return Release(program, input.Commanded(0, AttitudeMode.StabilityAssist, Vector3d.Zero), ProgramOutcome.NodeRemoved, default);
             }
 
             Vector3d unit = memory.DeltaV.Normalized;
@@ -189,7 +190,7 @@ namespace Spatium.Core.Flight
             if (!BurnRemaining.IsIgnited(in memory))
             {
                 memory.Remaining = BurnRemaining.Along(in memory, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
-                ControlInput hold = input.Commanded(0, AttitudeMode.Manoeuvre, unit).WithExecution(in memory);
+                ControlInput hold = Keep(program, input.Commanded(0, AttitudeMode.Manoeuvre, unit), in memory);
                 // ORIENT flies the hold off rails; WAIT too until the vehicle has settled, then it may coast on rails (torque-free).
                 bool settled = memory.Phase == ProgramPhase.ExecWait && error < 0.5 * _settings.ReadyAttitudeError
                                && vehicle.AngularVelocity.Magnitude < _settings.CoastAngularRate;
@@ -198,11 +199,11 @@ namespace Spatium.Core.Flight
 
             memory.Remaining = BurnRemaining.Along(in memory, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
             return memory.Phase == ProgramPhase.ExecCutOff
-                ? CutOff(vehicle, in input, memory, in telemetry, unit)
-                : Burn(vehicle, in input, memory, in telemetry, unit, nose, error, in context);
+                ? CutOff(vehicle, in input, program, memory, in telemetry, unit)
+                : Burn(vehicle, in input, program, memory, in telemetry, unit, nose, error, in context);
         }
 
-        ControlInput Burn(IVehicleReader vehicle, in ControlInput input, NodeExecutionMemory memory, in VehicleTelemetrySnapshot telemetry, Vector3d unit,
+        ControlInput Burn(IVehicleReader vehicle, in ControlInput input, FlightProgramState program, NodeExecutionMemory memory, in VehicleTelemetrySnapshot telemetry, Vector3d unit,
             Vector3d nose, double error, in StepContext context)
         {
             double now = context.Time;
@@ -216,8 +217,7 @@ namespace Spatium.Core.Flight
             {
                 if (vehicle.CurrentStage >= vehicle.StageCount)
                 {
-                    return input.Commanded(0, AttitudeMode.StabilityAssist, Vector3d.Zero)
-                        .DisengagedBy(ProgramOutcome.PropellantExhausted, ProgramReport.Of(Id, memory.Remaining));
+                    return Release(program, input.Commanded(0, AttitudeMode.StabilityAssist, Vector3d.Zero), ProgramOutcome.PropellantExhausted, ProgramReport.Of(Id, memory.Remaining));
                 }
 
                 // Dry with Δv to go: hold, throttle open, and wait for the pilot's stage (UX §4.4).
@@ -228,7 +228,7 @@ namespace Spatium.Core.Flight
 
                 memory.Phase = ProgramPhase.ExecStage;
                 memory.ThrottleOpenedAt = now;
-                return input.Commanded(throttle, AttitudeMode.Manoeuvre, unit).WithExecution(in memory);
+                return Keep(program, input.Commanded(throttle, AttitudeMode.Manoeuvre, unit), in memory);
             }
 
             if (memory.Phase == ProgramPhase.ExecStage)
@@ -239,12 +239,12 @@ namespace Spatium.Core.Flight
 
             if (!thrusting && now - memory.ThrottleOpenedAt > _settings.IgnitionTimeout)
             {
-                return input.Commanded(0, AttitudeMode.Manoeuvre, unit).DisengagedBy(ProgramOutcome.IgnitionFailed, ProgramReport.Of(Id, memory.Remaining));
+                return Release(program, input.Commanded(0, AttitudeMode.Manoeuvre, unit), ProgramOutcome.IgnitionFailed, ProgramReport.Of(Id, memory.Remaining));
             }
 
             if (thrusting && error > _settings.AttitudeLostError)
             {
-                return input.Commanded(0, AttitudeMode.Manoeuvre, unit).WithShutdownAt(now).DisengagedBy(ProgramOutcome.AttitudeLost, ProgramReport.Of(Id, error));
+                return Release(program, input.Commanded(0, AttitudeMode.Manoeuvre, unit).WithShutdownAt(now), ProgramOutcome.AttitudeLost, ProgramReport.Of(Id, error));
             }
 
             double minimum = _vehicles.Modules.MinimumThrottle(parts);
@@ -264,16 +264,16 @@ namespace Spatium.Core.Flight
                     double fraction = plan.Fraction;
                     memory.Phase = ProgramPhase.ExecCutOff;
                     memory.CutOffTime = now + fraction * context.DeltaTime;
-                    return input.Commanded(throttle, AttitudeMode.Manoeuvre, unit).WithShutdownAt(memory.CutOffTime).WithExecution(in memory);
+                    return Keep(program, input.Commanded(throttle, AttitudeMode.Manoeuvre, unit).WithShutdownAt(memory.CutOffTime), in memory);
                 }
             }
 
-            return input.Commanded(throttle, AttitudeMode.Manoeuvre, unit).WithExecution(in memory);
+            return Keep(program, input.Commanded(throttle, AttitudeMode.Manoeuvre, unit), in memory);
         }
 
-        ControlInput CutOff(IVehicleReader vehicle, in ControlInput input, NodeExecutionMemory memory, in VehicleTelemetrySnapshot telemetry, Vector3d unit)
+        ControlInput CutOff(IVehicleReader vehicle, in ControlInput input, FlightProgramState program, NodeExecutionMemory memory, in VehicleTelemetrySnapshot telemetry, Vector3d unit)
         {
-            ControlInput command = input.Commanded(0, AttitudeMode.Manoeuvre, unit).WithExecution(in memory);
+            ControlInput command = Keep(program, input.Commanded(0, AttitudeMode.Manoeuvre, unit), in memory);
             if (telemetry.Thrust > 0)
             {
                 return command;
@@ -288,7 +288,22 @@ namespace Spatium.Core.Flight
                 _editor.Delete(vehicle.Id, memory.NodeId);
             }
 
-            return command.DisengagedBy(ProgramOutcome.Completed, in report);
+            program.Release(ProgramOutcome.Completed, in report);
+            return command;
+        }
+
+        /// <summary>Keeps <paramref name="memory"/> on the vehicle's program state and flies <paramref name="command"/>.</summary>
+        static ControlInput Keep(FlightProgramState program, in ControlInput command, in NodeExecutionMemory memory)
+        {
+            program.Execution = memory;
+            return command;
+        }
+
+        /// <summary>The program lets go for <paramref name="outcome"/>, flying <paramref name="command"/> this last step.</summary>
+        static ControlInput Release(FlightProgramState program, in ControlInput command, ProgramOutcome outcome, in ProgramReport report)
+        {
+            program.Release(outcome, in report);
+            return command;
         }
 
         /// <summary>The first run: the next node anchored, its inertial vector and planned energy, the ignition time.</summary>

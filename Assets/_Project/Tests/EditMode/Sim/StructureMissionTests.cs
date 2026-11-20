@@ -124,7 +124,9 @@ namespace Spatium.Tests.EditMode.Sim
             {
                 if (sim.Events.Broken.Count == 0)
                 {
-                    ControlInput program = sim.Guidance.Guide(sim.Reader(vehicle), new ControlInput(0, 0, 0, 0, AttitudeMode.HoldDirection, Vector3d.UnitZ, vehicle.Commands.LastStageRequestCount).WithAscent(mission.Program));
+                    var scratch = new FlightProgramState();
+                    scratch.Engage(FlightProgramId.Ascent, mission.Program);
+                    ControlInput program = sim.Guidance.Guide(sim.Reader(vehicle), new ControlInput(0, 0, 0, 0, AttitudeMode.HoldDirection, Vector3d.UnitZ, vehicle.Commands.LastStageRequestCount), scratch);
                     sim.Inputs.Write(vehicle.Id, new ControlInput(program.Throttle, 0, 0, 0, AttitudeMode.HoldDirection, hold(sim, vehicle, angle), program.StageRequestCount));
                 }
 

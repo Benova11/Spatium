@@ -8,9 +8,6 @@ namespace Spatium.Core.Flight
         /// <summary>The registered programs in registration order (the UI's PROG list).</summary>
         IReadOnlyList<IFlightProgram> Programs { get; }
 
-        /// <summary>The program <paramref name="input"/> engages, if any.</summary>
-        bool TryGetEngaged(in ControlInput input, out IFlightProgram program);
-
         /// <summary>The program with id <paramref name="id"/>, if registered.</summary>
         bool TryGet(FlightProgramId id, out IFlightProgram program);
     }

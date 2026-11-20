@@ -14,5 +14,12 @@ namespace Spatium.Core.Planning
 
         /// <summary>The burn EXEC is flying on <paramref name="vehicle"/>, from engagement to cut-off; false when EXEC is not engaged.</summary>
         bool TryGetBurn(VehicleId vehicle, out BurnProgress burn);
+
+        /// <summary>
+        /// The remaining Δv of the burn EXEC is flying (the map's and ADI's manoeuvre marker; the baseline — sensed Δv at ignition —
+        /// is EXEC's, saved on the vehicle): the inertial vector (frame: <see cref="BurnProgress.Body"/>) and the magnitude along the
+        /// burn, m/s; false when EXEC is not engaged.
+        /// </summary>
+        bool TryGetRemainingDeltaV(VehicleId vehicle, out Math.Vector3d remaining, out double magnitude);
     }
 }

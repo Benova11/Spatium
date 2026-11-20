@@ -157,6 +157,50 @@ namespace Spatium.Tests.EditMode.Core.Support
             }, ascentStageLimit: AscentStageLimit);
         }
 
+        /// <summary>The spacecraft (capsule, service module, lander with its legs) above the decoupler on the third stage.</summary>
+        static readonly int[] SpacecraftParts =
+        {
+            Capsule1, HeatShield, Service3, ReturnEngine, FirstWing, FirstWing + 1, Antenna, FirstQuad, FirstQuad + 1, FirstQuad + 2, FirstQuad + 3,
+            Lander, DescentEngine, FirstLeg, FirstLeg + 1, FirstLeg + 2, FirstLeg + 3,
+        };
+
+        /// <summary>
+        /// What LV-9 leaves in the parking orbit (its activations 0–6 fired: S1, clamps, interstage, S2, shroud, adapter, S3 ignition):
+        /// the third stage under the spacecraft, with the rest of the stage list — S3's engine (to light), the S3 separation, the
+        /// descent engine, the lander separation, the return engine, the heat shield — and the marker on S3's ignition.
+        /// </summary>
+        public static VehicleBlueprint UpperStack(PartCatalog catalog)
+        {
+            var keep = new List<int>(SpacecraftParts) { Decoupler, S3TopTank, S3Tank, S3Engine };
+            return Subset(Lv9(catalog), "LV-9 upper stack", keep, new[]
+            {
+                new BlueprintStage(new[] { S3Engine }), new BlueprintStage(new[] { Decoupler }), new BlueprintStage(new[] { DescentEngine }),
+                new BlueprintStage(new[] { Lander }), new BlueprintStage(new[] { ReturnEngine }), new BlueprintStage(new[] { HeatShield }),
+            }, 0);
+        }
+
+        /// <summary>The spacecraft after the third stage has gone: descent engine (to light), lander separation, return engine, heat shield.</summary>
+        public static VehicleBlueprint LanderStack(PartCatalog catalog) =>
+            Subset(Lv9(catalog), "LV-9 lander stack", new List<int>(SpacecraftParts), new[]
+            {
+                new BlueprintStage(new[] { DescentEngine }), new BlueprintStage(new[] { Lander }), new BlueprintStage(new[] { ReturnEngine }),
+                new BlueprintStage(new[] { HeatShield }),
+            }, VehicleBlueprint.AllStages);
+
+        static VehicleBlueprint Subset(VehicleBlueprint full, string name, List<int> keep, BlueprintStage[] stages, int ascentStageLimit)
+        {
+            var parts = new List<PartPlacement>();
+            foreach (PartPlacement part in full.Parts)
+            {
+                if (keep.Contains(part.InstanceId))
+                {
+                    parts.Add(part);
+                }
+            }
+
+            return new VehicleBlueprint(name, parts, stages, ascentStageLimit);
+        }
+
         /// <summary>The builder's rule: node meets node; a radial part spun about Z until its node faces back along the host's.</summary>
         static void Mount(PartCatalog catalog, List<PartPlacement> parts, int id, string partId, string node, int parentId, string parentNode)
         {

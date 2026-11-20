@@ -32,8 +32,6 @@ namespace Spatium.Core.Flight
 
         public IReadOnlyList<IFlightProgram> Programs => _programs;
 
-        public bool TryGetEngaged(in ControlInput input, out IFlightProgram program) => TryGet(input.Program, out program);
-
         public bool TryGet(FlightProgramId id, out IFlightProgram program)
         {
             for (int i = 0; i < _programs.Length && id != FlightProgramId.None; i++)

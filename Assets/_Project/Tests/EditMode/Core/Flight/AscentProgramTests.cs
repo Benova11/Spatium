@@ -28,11 +28,11 @@ namespace Spatium.Tests.EditMode.Core.Flight
             var mission = new AscentMission(marked, AscentMission.Parameters);
             mission.Engage();
             TestSimulation sim = mission.Sim;
-            int steps = sim.StepUntil(() => sim.Inputs.TryRead(mission.Vehicle.Id, out ControlInput input) && !input.AscentEngaged, 30000);
+            int steps = sim.StepUntil(() => mission.Vehicle.Program.Outcome != ProgramOutcome.None, 30000);
 
-            sim.Inputs.TryRead(mission.Vehicle.Id, out ControlInput last);
+            FlightProgramState last = mission.Vehicle.Program;
             TestContext.WriteLine($"let go after {steps * sim.Settings.FixedStep:F1} s: {last.Outcome}, stage {mission.Vehicle.CurrentStage}");
-            Assert.That(last.AscentEngaged, Is.False, "the program let go");
+            Assert.That(last.Engaged, Is.False, "the program let go");
             Assert.That(last.Outcome, Is.EqualTo(ProgramOutcome.AscentStagesSpent), "and says why");
             Assert.That(mission.Vehicle.CurrentStage, Is.EqualTo(1), "only the marked activation fired");
             Assert.That(mission.Vehicle.IndexOfPart(TestVehicles.S2Engine), Is.GreaterThanOrEqualTo(0), "the upper stage is still attached");

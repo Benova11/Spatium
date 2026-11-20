@@ -63,6 +63,12 @@ namespace Spatium.Core.Vehicles
         /// <summary>The manoeuvre plan (saved; Sprint 4 T2): edited through <c>Planning.IFlightPlanEditor</c>. A split-off piece starts empty.</summary>
         public Planning.FlightPlan FlightPlan { get; set; } = Planning.FlightPlan.Empty;
 
+        /// <summary>
+        /// The flight computer (saved; Sprint 4 T4): the engaged program, its memory and the last run's outcome. A split-off piece
+        /// starts with nothing engaged.
+        /// </summary>
+        public Flight.FlightProgramState Program { get; set; } = new Flight.FlightProgramState();
+
         /// <summary>The target (saved; Sprint 4 T2): set through <c>Planning.ITargetEditor</c>.</summary>
         public Planning.PlanTarget Target { get; set; }
 

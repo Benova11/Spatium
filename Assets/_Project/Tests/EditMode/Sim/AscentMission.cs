@@ -192,8 +192,8 @@ namespace Spatium.Tests.EditMode.Sim
         public void Engage() => Sim.Inputs.Write(Vehicle.Id, new ControlInput(0, 0, 0, 0, AttitudeMode.StabilityAssist, Vector3d.UnitZ, 0).WithAscent(Program));
 
         /// <summary>True once the program has disengaged itself on completion (and says so: <see cref="ProgramOutcome.Completed"/>).</summary>
-        public bool Completed => Sim.Inputs.TryRead(Vehicle.Id, out ControlInput input) && !input.AscentEngaged
-                                 && input.Outcome == ProgramOutcome.Completed && Sim.Guidance.IsComplete(Sim.Reader(Vehicle), Program);
+        public bool Completed => !Vehicle.Program.Engaged
+                                 && Vehicle.Program.Outcome == ProgramOutcome.Completed && Sim.Guidance.IsComplete(Sim.Reader(Vehicle), Program);
 
         /// <summary>One fixed step per frame at ×1 until the program completes or <paramref name="maxSeconds"/>.</summary>
         public bool Fly(double maxSeconds)

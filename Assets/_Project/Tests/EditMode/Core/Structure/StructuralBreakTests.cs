@@ -187,11 +187,12 @@ namespace Spatium.Tests.EditMode.Core.Structure
             int requests = vehicle.Commands.LastStageRequestCount, stage = vehicle.CurrentStage;
 
             sim.Steps(1);
-            Assert.That(sim.Inputs.TryRead(vehicle.Id, out ControlInput input) && !input.AscentEngaged, Is.True, "the program disengaged");
-            Assert.That(input.Outcome, Is.EqualTo(ProgramOutcome.BrokenUp), "and says why");
+            Assert.That(vehicle.Program.Engaged, Is.False, "the program disengaged");
+            Assert.That(vehicle.Program.Outcome, Is.EqualTo(ProgramOutcome.BrokenUp), "and says why");
 
             sim.Steps(100);
-            Assert.That(sim.Inputs.TryRead(vehicle.Id, out input) && !input.AscentEngaged, Is.True, "and stays off");
+            Assert.That(vehicle.Program.Engaged, Is.False, "and stays off");
+            sim.Inputs.TryRead(vehicle.Id, out ControlInput input);
             Assert.That(input.StageRequestCount, Is.LessThanOrEqualTo(requests), "no further stage requested");
             Assert.That(vehicle.Commands.LastStageRequestCount, Is.EqualTo(requests));
             Assert.That(vehicle.CurrentStage, Is.EqualTo(stage), "nothing activated");

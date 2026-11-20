@@ -12,5 +12,12 @@ namespace Spatium.Core.Planning
             burn = default;
             return false;
         }
+
+        public bool TryGetRemainingDeltaV(VehicleId vehicle, out Math.Vector3d remaining, out double magnitude)
+        {
+            remaining = Math.Vector3d.Zero;
+            magnitude = 0;
+            return false;
+        }
     }
 }

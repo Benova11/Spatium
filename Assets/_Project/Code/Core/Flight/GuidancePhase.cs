@@ -4,20 +4,21 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Flight
 {
     /// <summary>
-    /// The flight computer's step (first in the order, before Control): for every vehicle whose latest input engages a
-    /// flight program (<see cref="IFlightProgramTable"/>), runs that program on the current state and writes what it returns
-    /// back as the vehicle's input — its command, still engaged and carrying its memory, or its last command disengaged with
-    /// the outcome — so programs run once per fixed step whatever the frame rate or warp, in the game and in headless runs
-    /// alike. A program's state lives only in the input and the vehicle state. The rules common to every program live here:
-    /// <list type="bullet">
-    /// <item>On a program's first step its engage conditions are checked (<see cref="IFlightProgram.Availability"/>); a failure
-    /// writes the input back refused (<see cref="ProgramOutcome.Refused"/> with the reason), the pilot's command kept.</item>
-    /// <item>The first run stamps the input with the vehicle's <see cref="VehicleState.StructuralBreaks"/>; once the count
-    /// differs the program lets go (<see cref="ProgramOutcome.BrokenUp"/>) — it never flies, or stages, what is left of the
-    /// vehicle (a commanded stage separation is not a break).</item>
-    /// <item>A destroyed vehicle's program lets go (<see cref="ProgramOutcome.VehicleLost"/>). The pieces a break leaves (no
-    /// input) run nothing.</item>
+    /// The flight computer's step (first in the order, before Control). For every vehicle:
+    /// <list type="number">
+    /// <item>A pending flight-computer request (<see cref="ControlInput.ProgramRequestCount"/> past
+    /// <see cref="FlightProgramState.RequestsConsumed"/>) is acted on once: engage the program asked for (afresh), or — a request
+    /// for none — the pilot takes over (<see cref="ProgramOutcome.InterruptedByPilot"/>). One program at a time: an engage
+    /// replaces whatever ran.</item>
+    /// <item>The engaged program (<see cref="IFlightProgramTable"/>) runs on the current state: on its first step its engage
+    /// conditions are checked (<see cref="IFlightProgram.Availability"/>; a failure refuses with the reason) and the vehicle's
+    /// <see cref="VehicleState.StructuralBreaks"/> is stamped; once that count differs the program lets go
+    /// (<see cref="ProgramOutcome.BrokenUp"/>) — it never flies, or stages, what is left of the vehicle (a commanded separation
+    /// is not a break). A destroyed vehicle's program lets go (<see cref="ProgramOutcome.VehicleLost"/>).</item>
+    /// <item>The program's command for the step is written to the vehicle's input, so Control flies it.</item>
     /// </list>
+    /// Programs run once per fixed step whatever the frame rate or warp, in the game and in headless runs alike; their state is
+    /// the vehicle's saved <see cref="FlightProgramState"/>.
     /// </summary>
     public sealed class GuidancePhase : ISimulationPhase
     {
@@ -39,41 +40,57 @@ namespace Spatium.Core.Flight
             for (int i = 0; i < universe.Vehicles.Count; i++)
             {
                 VehicleState vehicle = universe.Vehicles[i];
-                if (!_inputs.TryRead(vehicle.Id, out ControlInput input) || !input.ProgramEngaged)
+                FlightProgramState program = vehicle.Program;
+                _inputs.TryRead(vehicle.Id, out ControlInput input);
+                if (input.ProgramRequestCount > program.RequestsConsumed)
+                {
+                    program.RequestsConsumed = input.ProgramRequestCount;
+                    if (input.ProgramRequest != FlightProgramId.None)
+                    {
+                        program.Engage(input.ProgramRequest, input.Ascent);
+                    }
+                    else if (program.Engaged)
+                    {
+                        program.Release(ProgramOutcome.InterruptedByPilot);
+                    }
+                }
+
+                if (!program.Engaged)
                 {
                     continue;
                 }
 
                 if (vehicle.Situation == Situation.Destroyed)
                 {
-                    _inputs.Write(vehicle.Id, input.DisengagedBy(ProgramOutcome.VehicleLost));
+                    program.Release(ProgramOutcome.VehicleLost);
                     continue;
                 }
 
-                if (!_programs.TryGetEngaged(in input, out IFlightProgram program) || !_universe.TryGetVehicle(vehicle.Id, out IVehicleReader reader))
+                if (!_programs.TryGet(program.Active, out IFlightProgram flown) || !_universe.TryGetVehicle(vehicle.Id, out IVehicleReader reader))
                 {
-                    _inputs.Write(vehicle.Id, input.RefusedBy(ProgramRefusal.Of(ProgramRefusalKind.NotFlying)));
+                    program.Refuse(ProgramRefusal.Of(ProgramRefusalKind.NotFlying));
                     continue;
                 }
 
-                if (input.BreakStamp != ControlInput.NotStamped && input.BreakStamp != vehicle.StructuralBreaks)
+                if (program.BreakStamp != FlightProgramState.NotStamped && program.BreakStamp != vehicle.StructuralBreaks)
                 {
-                    _inputs.Write(vehicle.Id, input.DisengagedBy(ProgramOutcome.BrokenUp));
+                    program.Release(ProgramOutcome.BrokenUp);
                     continue;
                 }
 
-                if (input.BreakStamp == ControlInput.NotStamped)
+                if (program.BreakStamp == FlightProgramState.NotStamped)
                 {
-                    ProgramRefusal refusal = program.Availability(reader, in input);
+                    ProgramRefusal refusal = flown.Availability(reader, in input);
                     if (!refusal.IsAvailable)
                     {
-                        _inputs.Write(vehicle.Id, input.RefusedBy(in refusal));
+                        program.Refuse(in refusal);
                         continue;
                     }
+
+                    program.BreakStamp = vehicle.StructuralBreaks;
                 }
 
-                ControlInput next = program.Step(reader, in input, in context);
-                _inputs.Write(vehicle.Id, next.ProgramEngaged && next.BreakStamp == ControlInput.NotStamped ? next.Stamped(vehicle.StructuralBreaks) : next);
+                _inputs.Write(vehicle.Id, flown.Step(reader, in input, program, in context));
             }
         }
     }
