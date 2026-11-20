@@ -29,13 +29,13 @@ MonoBehaviour:
     directionZ: 1
     size: 2.640000104904175
   _modules:
-  - rid: 7227328989905551361
+  - rid: 7227328990468636673
   _visualAddress: Parts/engine_vacuum
   _visualCentreAbovePivot: -2.0869999043643475
   references:
     version: 2
     RefIds:
-    - rid: 7227328989905551361
+    - rid: 7227328990468636673
       type: {class: EngineModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         vacuumThrust: 930000
@@ -48,5 +48,5 @@ MonoBehaviour:
         - resource: rp1
           massFraction: 0.2976190476190476
         gimbalRangeDegrees: 4
-        restarts: -1
+        restarts: 3
         spoolTime: 2

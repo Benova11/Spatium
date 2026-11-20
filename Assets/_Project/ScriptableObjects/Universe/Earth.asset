@@ -18,11 +18,12 @@ MonoBehaviour:
   _gravitationalParameter: 398600441800000
   _radius: 6378136.6
   _atmosphereHeight: 140000
-  _siderealRotationPeriod: 86164.0905
+  _siderealRotationPeriod: 86164.0989
   _rotationAngleAtEpochDegrees: 280.46061837
   _poleX: 0
   _poleY: 0.3977771557539906
   _poleZ: 0.9174820621463209
+  _elementsEpoch: 0
   _semiMajorAxis: 149598261150.4425
   _eccentricity: 0.01671123
   _inclinationDegrees: 0

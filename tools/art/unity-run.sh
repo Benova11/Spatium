@@ -6,6 +6,7 @@ set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 UNITY="/Applications/Unity/Hub/Editor/$(sed -n 's/^m_EditorVersion: //p' "$ROOT/ProjectSettings/ProjectVersion.txt")/Unity.app/Contents/MacOS/Unity"
 METHOD="$1"; shift
+. "$ROOT/tools/art/unity-wait.sh"; wait_for_unity || exit 2
 LOG="$ROOT/Library/unity-run.log"
 "$UNITY" -batchmode -quit -projectPath "$ROOT" -executeMethod "$METHOD" -logFile "$LOG" "$@"
 RC=$?

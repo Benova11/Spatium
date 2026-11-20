@@ -36,9 +36,15 @@ MonoBehaviour:
     directionY: 0
     directionZ: 1
     size: 3.700000047683716
-  _modules: []
+  _modules:
+  - rid: 7227328990468636678
   _visualAddress: Parts/fairing_3m7
   _visualCentreAbovePivot: 4.5
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 7227328990468636678
+      type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        ejectionImpulse: 3000
+        staysWithParent: 0

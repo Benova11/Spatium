@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: adapter_payload_3m7
   _displayName: Payload adapter and avionics
   _category: command
-  _dryMass: 10000
+  _dryMass: 1000
   _radius: 1.850000023841858
   _length: 1.2000000476837158
   _centreOfMassZ: 0
@@ -37,13 +37,13 @@ MonoBehaviour:
     directionZ: 1
     size: 3.700000047683716
   _modules:
-  - rid: 7227328989905551363
+  - rid: 7227328990468636675
   _visualAddress: Parts/adapter_payload_3m7
   _visualCentreAbovePivot: 0.6000000238418579
   references:
     version: 2
     RefIds:
-    - rid: 7227328989905551363
+    - rid: 7227328990468636675
       type: {class: CommandModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         torquePitch: 40000

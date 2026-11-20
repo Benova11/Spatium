@@ -15,20 +15,21 @@ MonoBehaviour:
   _id: moon
   _displayName: Moon
   _parent: {fileID: 11400000, guid: d8fb9366a10084c18b32a7feedc7e35b, type: 2}
-  _gravitationalParameter: 4904869500000
+  _gravitationalParameter: 4902800000000
   _radius: 1737400
   _atmosphereHeight: 0
-  _siderealRotationPeriod: 2360591.5104
-  _rotationAngleAtEpochDegrees: 38.3213
-  _poleX: -0.02204543555977621
-  _poleY: -0.015461938395815887
+  _siderealRotationPeriod: 2360591.889611759
+  _rotationAngleAtEpochDegrees: 157.3546651
+  _poleX: 0.023547143344316318
+  _poleY: -0.013061577557801761
   _poleZ: 0.9996373978758617
-  _semiMajorAxis: 384400000
+  _elementsEpoch: 984883200
+  _semiMajorAxis: 384748000
   _eccentricity: 0.0549
   _inclinationDegrees: 5.145
-  _longitudeOfAscendingNodeDegrees: 125.0445479
-  _argumentOfPeriapsisDegrees: 318.3085034
-  _meanAnomalyAtEpochDegrees: 134.9633964
+  _longitudeOfAscendingNodeDegrees: 240.9829105
+  _argumentOfPeriapsisDegrees: 31.8345016
+  _meanAnomalyAtEpochDegrees: 24.2705533
   _skyProfile: {fileID: 11400000, guid: bece95dc9a4f64104821f4289679a52b, type: 2}
   _mapColour: {r: 0.78, g: 0.78, b: 0.76, a: 1}
   _mapTexture: {fileID: 2800000, guid: e6e3343d4afa141f9a628fa1e8f7af1c, type: 3}

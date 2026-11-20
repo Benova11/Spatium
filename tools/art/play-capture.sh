@@ -8,6 +8,7 @@ SCENARIO="${1:-orbit}"; shift || true
 LIMIT=600
 if [ $# -gt 0 ] && [[ "$1" =~ ^[0-9]+$ ]]; then LIMIT="$1"; shift; fi
 LOG="$ROOT/Library/play-capture.log"
+. "$ROOT/tools/art/unity-wait.sh"; wait_for_unity || exit 2
 rm -rf "$ROOT/Library/captures/$SCENARIO"
 "$UNITY" -batchmode -projectPath "$ROOT" -executeMethod Spatium.EditorTools.Dev.PlayCapture.Run -scenario "$SCENARIO" -logFile "$LOG" "$@" &
 PID=$!; WAITED=0

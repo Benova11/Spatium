@@ -34,6 +34,16 @@ MonoBehaviour:
     z: 3.899999976158142
     flipDegrees: 0
     spinDegrees: 0
+  - instanceId: 18
+    part: {fileID: 11400000, guid: c921b0a70d9204ac4b179b1233a6dcc0, type: 2}
+    parentInstanceId: 1
+    attachNode: stack_bottom
+    parentAttachNode: stack_top
+    x: 0
+    y: 0
+    z: 2.600000023841858
+    flipDegrees: 0
+    spinDegrees: 0
   - instanceId: 3
     part: {fileID: 11400000, guid: 22e16c83d1e9548c4a2cafb2bb60d488, type: 2}
     parentInstanceId: 1
@@ -187,4 +197,6 @@ MonoBehaviour:
   _stages:
   - partInstanceIds: 090000000a0000000b0000000c0000000d0000000e0000000f0000001000000011000000i
   - partInstanceIds: 08000000i
-  - partInstanceIds: 0500000004000000i
+  - partInstanceIds: 05000000i
+  - partInstanceIds: 04000000i
+  - partInstanceIds: 02000000i

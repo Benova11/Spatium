@@ -23,6 +23,7 @@ MonoBehaviour:
   _poleX: 0.12232136153829132
   _poleY: -0.031042943197524563
   _poleZ: 0.992004949679715
+  _elementsEpoch: 0
   _semiMajorAxis: 0
   _eccentricity: 0
   _inclinationDegrees: 0

@@ -108,7 +108,9 @@ namespace Spatium.Core.Flight
             // is within the tolerance (the commanded throttle on the vehicle tells the two apart; no memory here).
             double margin = vehicle.Throttle > 0 ? CutoffMargin : OrbitTolerance;
             bool inOrbit = orbit.Orbit.IsClosed && orbit.Orbit.PeriapsisAltitude >= parameters.TargetAltitude - margin;
-            if (inOrbit || horizontalSpeed >= circularSpeed)
+            // Cut off early by what the engines still deliver while they spool down, so the tail-off lands on circular speed.
+            double tailOff = vehicle.Throttle > 0 ? telemetry.ShutdownDeltaV : 0.0;
+            if (inOrbit || horizontalSpeed + tailOff >= circularSpeed)
             {
                 return Input(0.0, v, last);
             }

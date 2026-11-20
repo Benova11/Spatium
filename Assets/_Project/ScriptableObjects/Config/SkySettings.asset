@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 92dc874a1f23c483f85493c6efb45804, type: 3}
-  m_Name: SkySettings
+  m_Name: 
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Sky.SkySettings
   _sunlitExposure: 14.6
   _shadowExposure: 5.5

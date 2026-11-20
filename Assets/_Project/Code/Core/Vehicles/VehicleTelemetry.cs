@@ -52,6 +52,7 @@ namespace Spatium.Core.Vehicles
             double thrust = 0;
             double fullThrust = 0;
             double fullMassFlow = 0;
+            double shutdownImpulse = 0;
             int[] sections = _topology.Get(vehicle).Section;
             _pools = 0;
             for (int i = 0; i < vehicle.Parts.Count; i++)
@@ -66,6 +67,8 @@ namespace Spatium.Core.Vehicles
                     }
 
                     thrust += state.CurrentThrust;
+                    // Shutting down from the present throttle takes throttle × spool time, at half the thrust on average.
+                    shutdownImpulse += 0.5 * state.CurrentThrust * state.Throttle * engine.SpoolTime;
                     if (!_modules.IsIgnited(state))
                     {
                         continue;
@@ -92,7 +95,8 @@ namespace Spatium.Core.Vehicles
                 deltaV = burned < mass ? exhaustVelocity * System.Math.Log(mass / (mass - burned)) : double.PositiveInfinity;
             }
 
-            telemetry = new VehicleTelemetrySnapshot(mass, thrust, fullThrust, gravity, twr, vehicle.ProperAcceleration.Magnitude, deltaV, burnTime, fullMassFlow);
+            telemetry = new VehicleTelemetrySnapshot(mass, thrust, fullThrust, gravity, twr, vehicle.ProperAcceleration.Magnitude, deltaV, burnTime, fullMassFlow,
+                mass > 0 ? shutdownImpulse / mass : 0);
             return true;
         }
 

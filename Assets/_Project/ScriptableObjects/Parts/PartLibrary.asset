@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartLibraryAsset
   _parts:
   - {fileID: 11400000, guid: 799e5f9f8470b4fafba3b00d2384786f, type: 2}
+  - {fileID: 11400000, guid: c921b0a70d9204ac4b179b1233a6dcc0, type: 2}
   - {fileID: 11400000, guid: 75b4915c49c46484a8758debe4ef9473, type: 2}
   - {fileID: 11400000, guid: 22e16c83d1e9548c4a2cafb2bb60d488, type: 2}
   - {fileID: 11400000, guid: 20bbca6479cd74918bdca28c1bdd1695, type: 2}

@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 98002b160d4f14b67aec442277f7644c, type: 3}
-  m_Name: ScenePresentationSettings
+  m_Name: 
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Space.ScenePresentationSettings
   _surfaceAnchorCeiling: 80000
   _reanchorDistance: 3000

@@ -12,8 +12,10 @@ namespace Spatium.Core.Vehicles
             double acceleration,
             double stageDeltaV,
             double burnTimeRemaining,
-            double maxMassFlow)
+            double maxMassFlow,
+            double shutdownDeltaV)
         {
+            ShutdownDeltaV = shutdownDeltaV;
             Mass = mass;
             Thrust = thrust;
             MaxThrust = maxThrust;
@@ -54,5 +56,11 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>Propellant mass flow of the running (ignited) engines at full throttle, kg/s (MaxThrust / MaxMassFlow is their vacuum exhaust velocity).</summary>
         public double MaxMassFlow { get; }
+
+        /// <summary>
+        /// The speed the running engines will still add after a shutdown command, m/s: they spool down over
+        /// throttle × spool time at half their present thrust on average. Guidance cuts off this much early.
+        /// </summary>
+        public double ShutdownDeltaV { get; }
     }
 }

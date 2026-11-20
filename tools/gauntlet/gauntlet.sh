@@ -50,6 +50,9 @@ if [ -n "${EDITOR_PIDS// /}" ]; then
   exit 2
 fi
 
+# Headless runs in other worktrees must finish first (see tools/art/unity-wait.sh).
+. "$ROOT/tools/art/unity-wait.sh"; wait_for_unity || exit 2
+
 # No editor process, so any lockfile left behind is definitively stale.
 rm -f "$ROOT/Temp/UnityLockfile"
 

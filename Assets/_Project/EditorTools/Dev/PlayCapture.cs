@@ -357,6 +357,13 @@ namespace Spatium.EditorTools.Dev
                         Shot(20.0, "04_climb");
                         Shot(45.0, "05_pitch");
                         break;
+                    case "cutoff":
+                        At(1.0, c => c.Autopilot.EngageAscent());
+                        At(20.0, c => c.Warp.SetRate(4));
+                        At(112.0, c => c.Warp.SetRate(1));
+                        Shot(150.0, "01_before");
+                        Shot(185.0, "02_mid"); Shot(215.0, "03_near"); Shot(240.0, "04_after");
+                        break;
                     case "ascent":
                         At(0.5, c => c.Camera.SetOrbit(140f, 10f, 160f));
                         At(1.0, c => c.Autopilot.EngageAscent());
