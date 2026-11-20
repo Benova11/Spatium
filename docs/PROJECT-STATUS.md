@@ -5,10 +5,10 @@
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
 - **Last updated:** 2026-11-20
-- **Current phase:** Sprint 1 — M1 Orbit: built, in closing (physics fixes merging; awaiting the GM's feel verdict)
-- **Current plan:** [`docs/plans/2026-11-20-sprint-1-orbit.md`](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** merge `sprint1/t10-physics-fixes`, re-run the gauntlet and the reviewer on the delta, close
-  the sprint, then plan Sprint 2 (M2 — Atmosphere and engines).
+- **Current phase:** Sprint 2 — M2 Atmosphere and engines (Sprint 1 — M1 Orbit is built; its gate 6 awaits Ben)
+- **Current plan:** [`docs/plans/2026-11-21-sprint-2-atmosphere.md`](plans/2026-11-21-sprint-2-atmosphere.md) (Sprint 1: [`plans/2026-11-20-sprint-1-orbit.md`](plans/2026-11-20-sprint-1-orbit.md), kept until its verdict)
+- **Current focus:** Sprint 2 T1 (atmosphere + aerodynamics, Core) in flight; audio v0 merged; the delta review of
+  the HUD/audio/fixes is running.
 - **Overall health:** 🟢 The M1 loop runs in the game: pad → ascent program → staging → orbit → map → rails warp,
   verified by scripted headless captures. Gate 6 (Ben's verdict) is open.
 
