@@ -1,6 +1,12 @@
 namespace Spatium.Core.Flight
 {
-    /// <summary>How powered explicit guidance inserts into the target orbit (flight-dynamics brief §A).</summary>
+    /// <summary>
+    /// How powered explicit guidance inserts into the target orbit (flight-dynamics brief §A). Only <see cref="Direct"/> is
+    /// built and verified (it is the shipping setting). The free-radius target of <see cref="ViaApoapsis"/> is in the
+    /// corrector but does not yet converge (with r_d free the solution chases its own rising radius) and the coast and
+    /// circularisation after its cut-off are not built; <see cref="Auto"/>'s turn trigger (|λ̇|·t_go &gt; 0.5 rad) would also
+    /// fire on stock vehicles handed over during the first stage. Both wait for the node-execution task.
+    /// </summary>
     public enum InsertionMode
     {
         /// <summary>Direct while it works; latches <see cref="ViaApoapsis"/> once the direct solution fails (the brief's triggers).</summary>

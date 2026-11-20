@@ -41,7 +41,7 @@ namespace Spatium.Gameplay.Flight
         [Tooltip("The max-Q bucket starts throttling down at this fraction of the dynamic-pressure limit, 0-1.")]
         [SerializeField] double _ascentBucketStart = 0.8;
         [Header("Powered guidance after the hand-over (UPFG-lite, flight-dynamics brief §A)")]
-        [Tooltip("Direct: burn straight into the circular orbit. (Auto and ViaApoapsis cut off on a transfer orbit; its circularisation is not built yet.)")]
+        [Tooltip("Direct: burn straight into the circular orbit. (Auto and ViaApoapsis are not built yet: keep Direct.)")]
         [SerializeField] InsertionMode _ascentInsertionMode = InsertionMode.Direct;
         [Tooltip("The free-radius insertion never cuts off below this altitude, m (the atmosphere's top + 10 km).")]
         [SerializeField] double _ascentSafeAltitude = 150000;
