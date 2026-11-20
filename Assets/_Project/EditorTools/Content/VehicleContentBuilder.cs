@@ -184,7 +184,7 @@ namespace Spatium.EditorTools.Content
             };
 
             // LV-1's program (Tests/EditMode/Sim/AscentMission.Lv1Parameters): the defaults in FlightControlSettings were tuned on it.
-            vehicle.EditorAuthor("LV-1", parts, stages, new AscentProgramData
+            vehicle.EditorAuthor("LV-1", parts, stages, ascentStageLimit: -1, ascentProgram: new AscentProgramData
             {
                 pitchOverSpeed = 35, pitchKickDegrees = 7, maxAccelerationG = 4, maxDynamicPressure = 40000, handoverDynamicPressure = 1000, handoverAltitude = 100000,
             });

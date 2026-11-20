@@ -31,6 +31,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         public const double LanderThrust = 150000, LanderIspVac = 355, LanderIspSl = 240;
 
         public const int FirstStageTanks = 11, SecondStageTanks = 3;
+
+        /// <summary>The payload marker (<c>Lv9ContentBuilder.AscentStageLimit</c>): the ascent fires through the third-stage ignition.</summary>
+        public const int AscentStageLimit = 6;
         public static readonly int[] SecondStageEngineNodes = { 0, 1, 2, 3, 4, 8, 12 };
 
         // Instance ids, as Lv9ContentBuilder assigns them.
@@ -151,7 +154,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new BlueprintStage(new[] { ShroudId }), new BlueprintStage(new[] { Adapter }), new BlueprintStage(new[] { S3Engine }),
                 new BlueprintStage(new[] { Decoupler }), new BlueprintStage(new[] { DescentEngine }), new BlueprintStage(new[] { Lander }),
                 new BlueprintStage(new[] { ReturnEngine }), new BlueprintStage(new[] { HeatShield }),
-            });
+            }, ascentStageLimit: AscentStageLimit);
         }
 
         /// <summary>The builder's rule: node meets node; a radial part spun about Z until its node faces back along the host's.</summary>

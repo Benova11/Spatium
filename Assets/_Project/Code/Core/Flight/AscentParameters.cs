@@ -12,11 +12,14 @@ namespace Spatium.Core.Flight
     /// bucket keeping the dynamic pressure under <see cref="MaxDynamicPressure"/> — until, past max-Q, the dynamic
     /// pressure has fallen below <see cref="HandoverDynamicPressure"/> (or, airless, the vehicle is above
     /// <see cref="HandoverAltitude"/>).</item>
-    /// <item>Closed loop to <see cref="TargetAltitude"/> circular; done when the periapsis is within
-    /// <see cref="OrbitTolerance"/> of the target and the engines have stopped.</item>
+    /// <item>Powered explicit guidance (UPFG-lite, flight-dynamics brief §A) to <see cref="TargetAltitude"/> circular in the
+    /// plane flown at the hand-over: <see cref="InsertionMode"/>, the corrector's <see cref="ConvergenceTolerance"/> over
+    /// <see cref="ConvergedCycles"/> cycles, the terminal freeze below <see cref="FreezeTime"/>; done when the periapsis is
+    /// within <see cref="OrbitTolerance"/> of the target and the engines have stopped.</item>
     /// </list>
     /// Throughout, the throttle keeps the sensed acceleration under <see cref="MaxAcceleration"/>, and a pure jettison stage
     /// (a fairing) fires above <see cref="JettisonAltitude"/> once the dynamic pressure is under <see cref="JettisonDynamicPressure"/>.
+    /// The program never fires an activation beyond the vehicle's payload marker (<c>IVehicleReader.AscentStageLimit</c>).
     /// </summary>
     public sealed class AscentParameters
     {
@@ -35,8 +38,11 @@ namespace Spatium.Core.Flight
             double steeringErrorLimit,
             double releaseThrustToWeight,
             double bucketStart,
-            double cutoffMargin,
-            double minTimeToGo)
+            InsertionMode insertionMode,
+            double safeAltitude,
+            double freezeTime,
+            double convergenceTolerance,
+            int convergedCycles)
         {
             if (!(targetAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(targetAltitude));
             if (!(pitchOverSpeed >= 0)) throw new ArgumentOutOfRangeException(nameof(pitchOverSpeed));
@@ -51,8 +57,11 @@ namespace Spatium.Core.Flight
             if (!(steeringErrorLimit > 0)) throw new ArgumentOutOfRangeException(nameof(steeringErrorLimit));
             if (!(releaseThrustToWeight > 0)) throw new ArgumentOutOfRangeException(nameof(releaseThrustToWeight));
             if (!(bucketStart > 0) || !(bucketStart < 1)) throw new ArgumentOutOfRangeException(nameof(bucketStart));
-            if (!(cutoffMargin >= 0)) throw new ArgumentOutOfRangeException(nameof(cutoffMargin));
-            if (!(minTimeToGo > 0)) throw new ArgumentOutOfRangeException(nameof(minTimeToGo));
+            if (!Enum.IsDefined(typeof(InsertionMode), insertionMode)) throw new ArgumentOutOfRangeException(nameof(insertionMode));
+            if (!(safeAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(safeAltitude));
+            if (!(freezeTime > 0)) throw new ArgumentOutOfRangeException(nameof(freezeTime));
+            if (!(convergenceTolerance > 0) || !(convergenceTolerance < 1)) throw new ArgumentOutOfRangeException(nameof(convergenceTolerance));
+            if (convergedCycles < 1) throw new ArgumentOutOfRangeException(nameof(convergedCycles));
             TargetAltitude = targetAltitude;
             PitchOverSpeed = pitchOverSpeed;
             PitchKick = pitchKick;
@@ -67,8 +76,11 @@ namespace Spatium.Core.Flight
             SteeringErrorLimit = steeringErrorLimit;
             ReleaseThrustToWeight = releaseThrustToWeight;
             BucketStart = bucketStart;
-            CutoffMargin = cutoffMargin;
-            MinTimeToGo = minTimeToGo;
+            InsertionMode = insertionMode;
+            SafeAltitude = safeAltitude;
+            FreezeTime = freezeTime;
+            ConvergenceTolerance = convergenceTolerance;
+            ConvergedCycles = convergedCycles;
         }
 
         /// <summary>Altitude of the circular orbit flown to, m.</summary>
@@ -80,10 +92,10 @@ namespace Spatium.Core.Flight
         /// <summary>The pitch kick: the nose's tilt from the vertical, held until the air-relative velocity has tilted as far, rad.</summary>
         public double PitchKick { get; }
 
-        /// <summary>Past max-Q, the gravity turn hands over to the closed loop once the dynamic pressure is below this, Pa.</summary>
+        /// <summary>Past max-Q, the gravity turn hands over to powered guidance once the dynamic pressure is below this, Pa.</summary>
         public double HandoverDynamicPressure { get; }
 
-        /// <summary>The closed loop takes over at this altitude at the latest (the only rule without air), m.</summary>
+        /// <summary>Powered guidance takes over at this altitude at the latest (the only rule without air), m.</summary>
         public double HandoverAltitude { get; }
 
         /// <summary>The heading flown, rad clockwise from north (π/2 = due east; a due-east launch gives inclination = latitude).</summary>
@@ -105,9 +117,9 @@ namespace Spatium.Core.Flight
         public double OrbitTolerance { get; }
 
         /// <summary>
-        /// The commanded direction is never more than this from where the nose points, rad: the pitch kick and the closed
-        /// loop's command (a step of tens of degrees at the hand-over from the gravity turn) are followed at a bounded rate,
-        /// with a bounded torque demand — the gimbals' side force is what bends the stack.
+        /// The commanded direction is never more than this from where the nose points, rad: the pitch kick and the hand-over
+        /// to powered guidance are followed at a bounded rate, with a bounded torque demand — the gimbals' side force is what
+        /// bends the stack.
         /// </summary>
         public double SteeringErrorLimit { get; }
 
@@ -117,10 +129,19 @@ namespace Spatium.Core.Flight
         /// <summary>The max-Q bucket starts throttling down at this fraction of <see cref="MaxDynamicPressure"/>, 0..1.</summary>
         public double BucketStart { get; }
 
-        /// <summary>While burning, a periapsis this close to the target cuts the engines off, m.</summary>
-        public double CutoffMargin { get; }
+        /// <summary>How powered guidance inserts: <see cref="Flight.InsertionMode.Auto"/> burns direct and falls back to the free-radius mode.</summary>
+        public InsertionMode InsertionMode { get; }
 
-        /// <summary>The closed loop's time-to-go floor, s (its gains grow as 1/t_go² near cut-off).</summary>
-        public double MinTimeToGo { get; }
+        /// <summary>The free-radius mode never cuts off below this altitude, m (brief §A: the atmosphere's top + 10 km; 150 km for Earth).</summary>
+        public double SafeAltitude { get; }
+
+        /// <summary>T_freeze: powered guidance stops correcting and holds its steering below this time-to-go, s.</summary>
+        public double FreezeTime { get; }
+
+        /// <summary>A guidance cycle converges when the change in time-to-go is under this fraction of it …</summary>
+        public double ConvergenceTolerance { get; }
+
+        /// <summary>… for this many cycles in a row; only then is the solution steered on.</summary>
+        public int ConvergedCycles { get; }
     }
 }

@@ -80,8 +80,11 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(actual.SteeringErrorLimit, Is.EqualTo(expected.SteeringErrorLimit).Within(Exact).Percent, "steering error limit");
             Assert.That(actual.ReleaseThrustToWeight, Is.EqualTo(expected.ReleaseThrustToWeight).Within(Exact).Percent, "release T/W");
             Assert.That(actual.BucketStart, Is.EqualTo(expected.BucketStart).Within(Exact).Percent, "bucket start");
-            Assert.That(actual.CutoffMargin, Is.EqualTo(expected.CutoffMargin).Within(Exact).Percent, "cut-off margin");
-            Assert.That(actual.MinTimeToGo, Is.EqualTo(expected.MinTimeToGo).Within(Exact).Percent, "min time-to-go");
+            Assert.That(actual.InsertionMode, Is.EqualTo(expected.InsertionMode), "insertion mode");
+            Assert.That(actual.SafeAltitude, Is.EqualTo(expected.SafeAltitude).Within(Exact).Percent, "safe altitude");
+            Assert.That(actual.FreezeTime, Is.EqualTo(expected.FreezeTime).Within(Exact).Percent, "freeze time");
+            Assert.That(actual.ConvergenceTolerance, Is.EqualTo(expected.ConvergenceTolerance).Within(Exact).Percent, "convergence tolerance");
+            Assert.That(actual.ConvergedCycles, Is.EqualTo(expected.ConvergedCycles), "converged cycles");
         }
 
         /// <summary>

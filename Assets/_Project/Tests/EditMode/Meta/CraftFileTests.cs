@@ -46,6 +46,24 @@ namespace Spatium.Tests.EditMode.Meta
         }
 
         [Test]
+        public void PayloadMarker_RoundTrips_AndAVersionOneFileReadsAsNoLimit()
+        {
+            var rig = new AssemblyRig();
+            CraftFileSerializer serializer = Serializer(rig);
+            VehicleDesign design = RichDesign(rig).WithAscentStageLimit(0);
+            string json = serializer.Serialize(new CraftDocument("c", "", Created, Edited, "", "none", default, design));
+            Assert.That(serializer.Deserialize(json).Document.Design.AscentStageLimit, Is.EqualTo(0), "the marker round-trips");
+
+            JObject versionOne = JObject.Parse(json);
+            versionOne["format_version"] = 1;
+            ((JObject)versionOne["staging"]).Remove("ascent_stage_limit");
+            CraftLoadResult loaded = serializer.Deserialize(versionOne.ToString());
+            Assert.That(loaded.Succeeded, Is.True, loaded.Error.ToString());
+            Assert.That(loaded.FileFormatVersion, Is.EqualTo(1));
+            Assert.That(loaded.Document.Design.AscentStageLimit, Is.EqualTo(Spatium.Core.Vehicles.VehicleBlueprint.AllStages), "a version-1 craft has no payload marker");
+        }
+
+        [Test]
         public void UnknownFields_AreIgnored()
         {
             var rig = new AssemblyRig();

@@ -148,6 +148,13 @@ pays only for high targets or nearly-spent stages. For LV-9 at T/W 0.37 a coast 
 
 The high-kick edge is set by aerodynamics (tumbling in dense air) and is unchanged by PEG. PEG widens the lofted (low-kick) edge.
 
+**As built (S4 T1):** `Direct` only (`ViaApoapsis`/`Auto` not built: the free-radius target chases its rising r_d, and
+trigger (b) fires on any first-stage hand-over). Two departures: r_bias enters r_go before the downrange replacement (brief
+order; PEGAS adds it after, which drifted), φ̇ = −φL/J (PEGAS), and r_d/v_go start over the burn's end, gravity included.
+Integrals match quadrature to 1e-9. Flown (LongRun): LV-9 2.0–4.5° all 200 ± 2 km, 3.5° 8,994 m/s (steering 12),
+2.5° 9,194; LV-1 5–8° (Δv 8,893 at 7°, 1.19 t left). The S3 check is 1.1·m₀(1 − e^(−3200/v_e)): 168.0 t at the as-built
+257.5 t. The marker is authored (LV-9 6), not proposed: the legs carry no `LandingLeg` module yet.
+
 ---
 
 ## B. Manoeuvre nodes and burn execution

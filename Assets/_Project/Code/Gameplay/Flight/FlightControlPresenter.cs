@@ -50,10 +50,13 @@ namespace Spatium.Gameplay.Flight
 
         public bool AscentCompleted { get; private set; }
 
+        public AscentOutcome AscentOutcome { get; private set; }
+
         public void EngageAscent()
         {
             AscentEngaged = true;
             AscentCompleted = false;
+            AscentOutcome = AscentOutcome.None;
             _programWritten = false;
         }
 
@@ -172,8 +175,8 @@ namespace Spatium.Gameplay.Flight
         /// <summary>
         /// One frame of the engaged program: the first frame hands it to the simulation, later ones read its effective
         /// command back. False once the program has disengaged itself, with the program's last command kept as the pilot's:
-        /// completed when Core says so (<see cref="ControlInput.AscentOutcome"/>: orbit reached, engines stopped), else a plain
-        /// disengage (the vehicle broke up under it: Core's <see cref="GuidancePhase"/> disengages it then).
+        /// completed when Core says so (<see cref="ControlInput.AscentOutcome"/>: orbit reached, engines stopped); otherwise the
+        /// outcome says why it let go (broke up, ascent stages spent, orbit missed) and <see cref="AscentOutcome"/> reports it.
         /// </summary>
         bool FlyAscent()
         {
@@ -200,7 +203,8 @@ namespace Spatium.Gameplay.Flight
             }
 
             AscentEngaged = false;
-            AscentCompleted = read && effective.AscentOutcome == AscentOutcome.Completed;
+            AscentOutcome = read ? effective.AscentOutcome : AscentOutcome.None;
+            AscentCompleted = AscentOutcome == AscentOutcome.Completed;
             _programWritten = false;
             return false;
         }

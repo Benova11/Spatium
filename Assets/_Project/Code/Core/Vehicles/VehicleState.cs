@@ -35,6 +35,13 @@ namespace Spatium.Core.Vehicles
 
         public int CurrentStage { get; set; }
 
+        /// <summary>
+        /// The payload marker (saved; from the blueprint): the last activation index a flight program may fire on its own;
+        /// <see cref="VehicleBlueprint.AllStages"/> when every stage is the ascent's. A structural break re-indexes it with the
+        /// stage list (<see cref="ISeparationService.Break"/>).
+        /// </summary>
+        public int AscentStageLimit { get; set; } = VehicleBlueprint.AllStages;
+
         public VehicleCommands Commands { get; set; } = new VehicleCommands();
 
         /// <summary>Where the surface hold pins the vehicle while it is held (saved); <see cref="SurfaceAnchor.None"/> when free.</summary>
@@ -62,6 +69,14 @@ namespace Spatium.Core.Vehicles
         public Vector3d PreviousReferencePosition { get; set; }
         public QuaternionD PreviousAttitude { get; set; } = QuaternionD.Identity;
         public Vector3d ProperAcceleration { get; set; }
+
+        /// <summary>
+        /// The sensed Δv (saved): ∫ non-gravitational force / mass dt since the vehicle was built, as an inertial vector, m/s
+        /// — what the accelerometers of an inertial platform integrate. Written by the integration phase from the same proper
+        /// acceleration it integrates (thrust, air, contact); unchanged on rails, while held, and through a reference-body
+        /// change (the frames share axes). A separation's pieces both keep the count; powered guidance only uses differences.
+        /// </summary>
+        public Vector3d SensedDeltaV { get; set; }
 
         public ForceAccumulator Forces { get; } = new ForceAccumulator();
         public MassPropertiesCache MassCache { get; } = new MassPropertiesCache();

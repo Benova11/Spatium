@@ -1,0 +1,233 @@
+using Spatium.Core.Gravity;
+using Spatium.Core.Math;
+using Spatium.Core.Orbits;
+
+namespace Spatium.Core.Flight
+{
+    /// <summary>
+    /// The reference <see cref="IPoweredGuidance"/>: Unified Powered Flight Guidance in standard-ascent form (Brand, Brown
+    /// &amp; Higgins, "Space Shuttle GN&amp;C Equation Document No. 24: Unified Powered Flight Guidance", NASA JSC 1973,
+    /// NTRS 19740004402; McHenry et al., J. Astronaut. Sci. 27(1), 1979), transcribed after the open PEGAS
+    /// <c>upfg.m</c>, as the flight-dynamics brief §A states it:
+    /// <list type="number">
+    /// <item>v_go ← v_go − Δv_sensed since the last cycle.</item>
+    /// <item>t_go and the thrust integrals L, J, S, Q, P, H over the stages (<see cref="BurnPlan"/>, <see cref="ThrustIntegrals"/>).</item>
+    /// <item>λ = unit(v_go); r_grav scaled by (t_go/t_go,prev)² (−½·μ/r²·r̂·t_go² to start); r_go = r_d − (r + v t_go + r_grav),
+    /// its downrange component replaced so that λ·r_go = S (free downrange), plus r_bias; λ̇ = (r_go − Sλ)/(Q − SJ/L);
+    /// î_F = unit(λ − λ̇J/L); t_λ = t + J/L.</item>
+    /// <item>The turning corrections, with φ = ∠(î_F, λ) and φ̇ = −φL/J (PEGAS's sign: the angle closes at t_λ, so the
+    /// cross-term vanishes): v_thrust = (L − ½Lφ² − Jφφ̇ − ½Hφ̇²)λ − (Lφ + Jφ̇)·unit(λ̇); r_thrust likewise with S, Q, P;
+    /// v_bias = v_go − v_thrust, r_bias = r_go − r_thrust.</item>
+    /// <item>Gravity over the burn by the gravity model's own coast (n-body inherits it): r_c1 = r − r_thrust/10 − v_thrust t_go/30,
+    /// v_c1 = v + 1.2 r_thrust/t_go − v_thrust/10; v_grav = v_c2 − v_c1, r_grav = r_c2 − r_c1 − v_c1 t_go.</item>
+    /// <item>Target: r_p = r + v t_go + r_grav + r_thrust in the frozen plane; Direct: r_d = r_t·r̂_p, v_d = √(μ/r_t) downrange
+    /// (î_z = î_h × r̂_d); ViaApoapsis: r_d = max(|r_p|, r_safe)·r̂_p, v_d = √(2μ r_t/(r_d(r_d + r_t))) (apoapsis at r_t).
+    /// v_go = v_d − v − v_grav + v_bias.</item>
+    /// <item>Converged when |Δt_go|/t_go is under the tolerance for the given cycles in a row; frozen once converged with
+    /// t_go under the freeze time.</item>
+    /// </list>
+    /// <see cref="InsertionMode.Auto"/> latches <see cref="InsertionMode.ViaApoapsis"/> when the solution has not converged
+    /// <see cref="UnconvergedTimeout"/> after it started afresh, needs more than <see cref="MaxTurn"/> of turn
+    /// (|λ̇|·t_go), the stages cannot supply |v_go|, or t_go has grown for more than <see cref="MaxGrowingCycles"/> cycles.
+    /// </summary>
+    public sealed class PoweredExplicitGuidance : IPoweredGuidance
+    {
+        /// <summary>Brief §A trigger (a), s.</summary>
+        public const double UnconvergedTimeout = 5.0;
+
+        /// <summary>Brief §A trigger (b), rad (≈ 30° of turn in the remaining burn).</summary>
+        public const double MaxTurn = 0.5;
+
+        /// <summary>Brief §A guard: cycles of growing t_go before the free-radius mode.</summary>
+        public const int MaxGrowingCycles = 10;
+
+        /// <summary>Brief §A: converged cycles required again after an ignition.</summary>
+        public const int PostIgnitionCycles = 2;
+
+        readonly IGravityModel _gravity;
+
+        public PoweredExplicitGuidance(IGravityModel gravity)
+        {
+            _gravity = gravity;
+        }
+
+        public PoweredGuidanceMemory Start(in NavigationState navigation, in PoweredTarget target, BurnStage[] stages, int count, int stageIndex)
+        {
+            Vector3d r = navigation.Position;
+            Vector3d v = navigation.Velocity;
+            Vector3d normal = Vector3d.Cross(r, v).Normalized;
+            Vector3d up = r.Normalized;
+            Vector3d downrange = Vector3d.Cross(normal, up);
+
+            // The first r_d: over the point the burn ends, the range flown at the mean of the horizontal and target speeds
+            // over a first t_go (PEGAS starts 20° downrange instead).
+            Vector3d initialVgo = downrange * target.CircularSpeed - v;
+            double firstTgo = BurnPlan.Integrate(stages, count, initialVgo.Magnitude, target.MaxAcceleration).Duration;
+            double range = 0.5 * (Vector3d.Dot(v, downrange) + target.CircularSpeed) * firstTgo / r.Magnitude;
+            Vector3d endUp = up * System.Math.Cos(range) + downrange * System.Math.Sin(range);
+            var memory = new PoweredGuidanceMemory
+            {
+                Status = PoweredGuidanceStatus.Active,
+                Mode = target.Mode == InsertionMode.ViaApoapsis ? InsertionMode.ViaApoapsis : InsertionMode.Direct,
+                PlaneNormal = normal,
+                DesiredPosition = endUp * target.Radius,
+                // v_go less gravity's share (−g·t_go along the mid-burn vertical), so the first λ is nearly right.
+                VelocityToGo = Vector3d.Cross(normal, endUp) * target.CircularSpeed - v
+                               + (up + endUp).Normalized * (target.GravitationalParameter / r.SqrMagnitude * firstTgo),
+                SensedAtCycle = navigation.SensedDeltaV,
+                CycleTime = navigation.Time,
+                ConvergingSince = navigation.Time,
+                StageIndex = stageIndex,
+            };
+            return Cycle(in memory, in navigation, in target, stages, count);
+        }
+
+        public PoweredGuidanceMemory Sense(in PoweredGuidanceMemory memory, in NavigationState navigation)
+        {
+            PoweredGuidanceMemory next = memory;
+            next.VelocityToGo = memory.VelocityToGo - (navigation.SensedDeltaV - memory.SensedAtCycle);
+            next.SensedAtCycle = navigation.SensedDeltaV;
+            next.TimeToGo = memory.TimeToGo - (navigation.Time - memory.CycleTime);
+            next.CycleTime = navigation.Time;
+            return next;
+        }
+
+        public PoweredGuidanceMemory Ignited(in PoweredGuidanceMemory memory, in PoweredTarget target, double time, int stageIndex)
+        {
+            PoweredGuidanceMemory next = memory;
+            next.ConvergedCycles = System.Math.Max(0, System.Math.Min(memory.ConvergedCycles, target.ConvergedCycles - PostIgnitionCycles));
+            next.ConvergingSince = time;
+            next.StageIndex = stageIndex;
+            return next;
+        }
+
+        public bool IsConverged(in PoweredGuidanceMemory memory, in PoweredTarget target) =>
+            memory.Status == PoweredGuidanceStatus.Frozen
+            || (memory.Status == PoweredGuidanceStatus.Active && memory.ConvergedCycles >= target.ConvergedCycles);
+
+        public Vector3d Steering(in PoweredGuidanceMemory memory, double time) =>
+            (memory.Lambda + memory.LambdaRate * (time - memory.LambdaTime)).Normalized;
+
+        public PoweredGuidanceMemory Cycle(in PoweredGuidanceMemory memory, in NavigationState navigation, in PoweredTarget target, BurnStage[] stages, int count)
+        {
+            // 1. v_go from what the accelerometers sensed since the last cycle.
+            PoweredGuidanceMemory next = Sense(in memory, in navigation);
+            double time = navigation.Time;
+            Vector3d r = navigation.Position;
+            Vector3d v = navigation.Velocity;
+            Vector3d vgo = next.VelocityToGo;
+            double mu = target.GravitationalParameter;
+
+            // 2–3. t_go and the thrust integrals.
+            ThrustIntegrals burn = BurnPlan.Integrate(stages, count, vgo.Magnitude, target.MaxAcceleration);
+            double tgo = burn.Duration;
+            double l = burn.L, j = burn.J, s = burn.S, q = burn.Q, p = burn.P, h = burn.H;
+            if (!(tgo > 0) || double.IsInfinity(tgo) || !(l > 0) || !(j > 0))
+            {
+                return Unconverged(next, time, in target);
+            }
+
+            // 4. Steering.
+            Vector3d lambda = vgo.Normalized;
+            double previousTgo = memory.TimeToGo;
+            Vector3d rgrav = previousTgo > 0
+                ? memory.GravityPosition * (tgo / previousTgo * (tgo / previousTgo))
+                : r * (-0.5 * mu / (r.SqrMagnitude * r.Magnitude) * tgo * tgo);
+            Vector3d rd = memory.DesiredPosition;
+            Vector3d rgo = rd - (r + v * tgo + rgrav) + memory.PositionBias;
+            Vector3d iz = Vector3d.Cross(memory.PlaneNormal, rd.Normalized).Normalized;
+            Vector3d rgoxy = rgo - iz * Vector3d.Dot(iz, rgo);
+            double rgoz = (s - Vector3d.Dot(lambda, rgoxy)) / Vector3d.Dot(lambda, iz);
+            rgo = rgoxy + iz * rgoz;
+            double lambdaDenominator = q - s * j / l;
+            Vector3d lambdaRate = (rgo - lambda * s) / lambdaDenominator;
+            Vector3d thrustDirection = (lambda - lambdaRate * (j / l)).Normalized;
+
+            // 5. Thrust-turning corrections.
+            double phi = System.Math.Acos(MathD.Clamp(Vector3d.Dot(thrustDirection, lambda), -1, 1));
+            double phiRate = -phi * l / j;
+            Vector3d across = lambdaRate.Normalized;
+            Vector3d vthrust = lambda * (l - 0.5 * l * phi * phi - j * phi * phiRate - 0.5 * h * phiRate * phiRate)
+                               - across * (l * phi + j * phiRate);
+            Vector3d rthrust = lambda * (s - 0.5 * s * phi * phi - q * phi * phiRate - 0.5 * p * phiRate * phiRate)
+                               - across * (s * phi + q * phiRate);
+            Vector3d vbias = vgo - vthrust;
+            Vector3d rbias = rgo - rthrust;
+
+            // 6. Gravity over the remaining burn, through the model's own coast.
+            Vector3d rc1 = r - rthrust * 0.1 - vthrust * (tgo / 30.0);
+            Vector3d vc1 = v + rthrust * (1.2 / tgo) - vthrust * 0.1;
+            StateVector coasted = _gravity.Coast(navigation.Body, new StateVector(rc1, vc1), time, tgo);
+            Vector3d vgrav = coasted.Velocity - vc1;
+            rgrav = coasted.Position - rc1 - vc1 * tgo;
+
+            // 7. Target update.
+            InsertionMode mode = next.Mode;
+            Vector3d rp = r + v * tgo + rgrav + rthrust;
+            rp -= memory.PlaneNormal * Vector3d.Dot(rp, memory.PlaneNormal);
+            double radius = mode == InsertionMode.ViaApoapsis ? System.Math.Max(rp.Magnitude, target.SafeRadius) : target.Radius;
+            double speed = mode == InsertionMode.ViaApoapsis
+                ? System.Math.Sqrt(2.0 * mu * target.Radius / (radius * (radius + target.Radius)))
+                : target.CircularSpeed;
+            Vector3d up = rp.Normalized;
+            rd = up * radius;
+            Vector3d downrange = Vector3d.Cross(memory.PlaneNormal, up).Normalized;
+            Vector3d vd = downrange * speed;
+            Vector3d newVgo = vd - v - vgrav + vbias;
+
+            if (!Finite(newVgo) || !Finite(lambdaRate) || !Finite(rgrav) || !Finite(rbias))
+            {
+                return Unconverged(next, time, in target);
+            }
+
+            // 8. Convergence.
+            double predicted = previousTgo - (time - memory.CycleTime);
+            bool converged = previousTgo > 0 && System.Math.Abs(tgo - predicted) < target.ConvergenceTolerance * tgo;
+            next.ConvergedCycles = converged ? memory.ConvergedCycles + 1 : 0;
+            next.GrowingCycles = previousTgo > 0 && tgo > previousTgo ? memory.GrowingCycles + 1 : 0;
+            next.VelocityToGo = newVgo;
+            next.GravityPosition = rgrav;
+            next.PositionBias = rbias;
+            next.DesiredPosition = rd;
+            next.TimeToGo = tgo;
+            next.Lambda = lambda;
+            next.LambdaRate = lambdaRate;
+            next.LambdaTime = time + j / l;
+
+            if (target.Mode == InsertionMode.Auto && next.Mode == InsertionMode.Direct
+                && (lambdaRate.Magnitude * tgo > MaxTurn || BurnPlan.Capacity(stages, count) < vgo.Magnitude
+                    || next.GrowingCycles > MaxGrowingCycles || (next.ConvergedCycles < target.ConvergedCycles && time - next.ConvergingSince > UnconvergedTimeout)))
+            {
+                return Latched(next, time);
+            }
+
+            if (next.ConvergedCycles >= target.ConvergedCycles && tgo < target.FreezeTime)
+            {
+                next.Status = PoweredGuidanceStatus.Frozen;
+            }
+
+            return next;
+        }
+
+        /// <summary>The cycle did not produce a solution: steering waits; Auto may latch the free-radius mode on the timeout.</summary>
+        static PoweredGuidanceMemory Unconverged(PoweredGuidanceMemory next, double time, in PoweredTarget target)
+        {
+            next.ConvergedCycles = 0;
+            return target.Mode == InsertionMode.Auto && next.Mode == InsertionMode.Direct && time - next.ConvergingSince > UnconvergedTimeout
+                ? Latched(next, time)
+                : next;
+        }
+
+        /// <summary>Switches to <see cref="InsertionMode.ViaApoapsis"/> once; the solution converges afresh.</summary>
+        static PoweredGuidanceMemory Latched(PoweredGuidanceMemory next, double time)
+        {
+            next.Mode = InsertionMode.ViaApoapsis;
+            next.ConvergedCycles = 0;
+            next.GrowingCycles = 0;
+            next.ConvergingSince = time;
+            return next;
+        }
+
+        static bool Finite(Vector3d a) => !double.IsNaN(a.X + a.Y + a.Z) && !double.IsInfinity(a.X + a.Y + a.Z);
+    }
+}

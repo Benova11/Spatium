@@ -1,3 +1,5 @@
+using Spatium.Core.Flight;
+
 namespace Spatium.Gameplay.Flight
 {
     /// <summary>
@@ -15,6 +17,13 @@ namespace Spatium.Gameplay.Flight
         /// A pilot's disengage leaves it false.
         /// </summary>
         bool AscentCompleted { get; }
+
+        /// <summary>
+        /// Why the ascent program last let go on its own (Core's <c>AscentOutcome</c>: completed, broke up, ascent stages spent
+        /// short of orbit — it never fires the payload's stages — or orbit missed); <see cref="AscentOutcome.None"/> while it is
+        /// engaged and after a pilot's disengage.
+        /// </summary>
+        AscentOutcome AscentOutcome { get; }
 
         /// <summary>Flies the launch-to-orbit program from the pad.</summary>
         void EngageAscent();

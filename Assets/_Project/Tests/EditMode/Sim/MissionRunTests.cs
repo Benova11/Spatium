@@ -76,6 +76,29 @@ namespace Spatium.Tests.EditMode.Sim
             }
         }
 
+        /// <summary>
+        /// LV-1's kick window (flight-dynamics brief §A: at least 3° wide): every kick from 5° to 8° reaches 200 ± 5 km circular
+        /// with the angle of attack under 3° above 5 kPa. Below 5° the lofted path costs more than LV-1's margin (≈ 1 t of
+        /// propellant at 7°): the upper stage burns out short and the program lets go; above 8° it flies through max-Q at more
+        /// than 3° of angle of attack.
+        /// </summary>
+        [TestCase(5.0), TestCase(6.0), TestCase(8.0)]
+        public void LV1_reaches_orbit_for_every_kick_in_its_window(double kickDegrees)
+        {
+            AscentParameters program = AscentMission.Lv9(35.0, kickDegrees, 40000.0, 1000.0, 100000.0);
+            var mission = new AscentMission(TestVehicles.Lv1(), program);
+            Assert.That(mission.FlyFrames(1500, 1.0 / 60.0, 4), Is.True, "orbit reached");
+            Report(mission);
+            mission.Sim.Orbits.TryGet(mission.Vehicle.Id, out OrbitReadout orbit);
+            TestContext.WriteLine($"kick {kickDegrees:F1}°: {orbit.Orbit.ApoapsisAltitude / 1000:F1} × {orbit.Orbit.PeriapsisAltitude / 1000:F1} km, Δv {mission.DeltaVExpended:F0} m/s, " +
+                                  $"steering {mission.SteeringLoss:F0} m/s, propellant left {mission.PropellantLeft() / 1000:F2} t");
+            Assert.That(orbit.Orbit.ApoapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(5000), "apoapsis 200 ± 5 km");
+            Assert.That(orbit.Orbit.PeriapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(5000), "periapsis 200 ± 5 km");
+            Assert.That(mission.MaxAngleOfAttackUnderLoad, Is.LessThan(3 * Degree), "angle of attack < 3° while q > 5 kPa");
+            Assert.That(mission.Structure.MaxUtilisation, Is.LessThan(1.0), "no joint failed");
+            Assert.That(mission.PropellantLeft(), Is.GreaterThan(0), "propellant to spare");
+        }
+
         internal static void AssertLv1(AscentMission mission)
         {
             AssertAscent(mission, new[] { "liftoff", "booster flame-out", "separation", "upper ignition", "separation" },

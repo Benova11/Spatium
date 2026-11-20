@@ -70,12 +70,15 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>
         /// Prunes the stage list to the piece's own parts: each activation keeps the ids it still has, empty ones go, and
-        /// the current stage index counts the activations kept before it.
+        /// the current stage index counts the activations kept before it; the payload marker moves to the last kept activation
+        /// at or before it (<see cref="VehicleBlueprint.NoAscentStages"/> when none is).
         /// </summary>
         static void KeepOwnStages(VehicleState piece)
         {
             var stages = new List<int[]>();
             int current = 0;
+            bool limited = piece.AscentStageLimit != VehicleBlueprint.AllStages;
+            int limit = limited ? VehicleBlueprint.NoAscentStages : VehicleBlueprint.AllStages;
             for (int s = 0; s < piece.Stages.Count; s++)
             {
                 int[] group = piece.Stages[s];
@@ -94,6 +97,11 @@ namespace Spatium.Core.Vehicles
                 }
 
                 stages.Add(own.ToArray());
+                if (limited && s <= piece.AscentStageLimit)
+                {
+                    limit = stages.Count - 1;
+                }
+
                 if (s < piece.CurrentStage)
                 {
                     current++;
@@ -102,6 +110,7 @@ namespace Spatium.Core.Vehicles
 
             piece.Stages = stages;
             piece.CurrentStage = current;
+            piece.AscentStageLimit = limit;
         }
 
         /// <summary>The split itself: both halves keep the rigid motion, then the impulse; the new half joins the universe.</summary>
@@ -168,6 +177,8 @@ namespace Spatium.Core.Vehicles
                 Parts = split,
                 Stages = new List<int[]>(vehicle.Stages),
                 CurrentStage = vehicle.CurrentStage,
+                AscentStageLimit = vehicle.AscentStageLimit,
+                SensedDeltaV = vehicle.SensedDeltaV,
             };
             // One stage counter: the piece keeps the consumed request count, so a controller never replays old requests on
             // it. Its other commands start fresh (no controller yet: throttle 0, so its engines shut down).

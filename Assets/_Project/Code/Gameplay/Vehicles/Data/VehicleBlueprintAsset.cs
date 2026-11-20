@@ -4,7 +4,10 @@ using UnityEngine;
 
 namespace Spatium.Gameplay.Vehicles.Data
 {
-    /// <summary>A pre-assembled vehicle (the craft file's asset form): part placements in the vehicle frame and the stage list.</summary>
+    /// <summary>
+    /// A pre-assembled vehicle (the craft file's asset form): part placements in the vehicle frame, the stage list and its
+    /// payload marker (the last stage a flight program may fire on its own).
+    /// </summary>
     [CreateAssetMenu(menuName = "Spatium/Vehicles/Vehicle Blueprint", fileName = "Vehicle")]
     public sealed class VehicleBlueprintAsset : ScriptableObject
     {
@@ -35,16 +38,19 @@ namespace Spatium.Gameplay.Vehicles.Data
         [SerializeField] string _vehicleName = "Vehicle";
         [SerializeField] List<Placement> _parts = new List<Placement>();
         [SerializeField] List<Stage> _stages = new List<Stage>();
+        [Tooltip("The payload marker: the index of the last stage a flight program may fire on its own (the ascent's last); -1 for all stages.")]
+        [SerializeField] int _ascentStageLimit = -1;
         [Tooltip("The vehicle's own ascent program (its kick, limits and hand-over), flown when the ascent program is engaged.")]
         [SerializeField] AscentProgramData _ascentProgram = new AscentProgramData();
 
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the content builders; not available in a player.</summary>
-        public void EditorAuthor(string vehicleName, List<Placement> parts, List<Stage> stages, AscentProgramData ascentProgram)
+        public void EditorAuthor(string vehicleName, List<Placement> parts, List<Stage> stages, int ascentStageLimit, AscentProgramData ascentProgram)
         {
             _vehicleName = vehicleName;
             _parts = parts;
             _stages = stages;
+            _ascentStageLimit = ascentStageLimit;
             _ascentProgram = ascentProgram;
         }
 #endif
@@ -52,6 +58,9 @@ namespace Spatium.Gameplay.Vehicles.Data
         public string VehicleName => _vehicleName;
         public IReadOnlyList<Placement> Parts => _parts;
         public IReadOnlyList<Stage> Stages => _stages;
+
+        /// <summary>The payload marker (index into <see cref="Stages"/>); negative for all stages.</summary>
+        public int AscentStageLimit => _ascentStageLimit;
 
         /// <summary>The vehicle's ascent program data (<see cref="AscentProgramData"/>).</summary>
         public AscentProgramData AscentProgram => _ascentProgram;

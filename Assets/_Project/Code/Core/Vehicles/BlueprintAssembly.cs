@@ -20,7 +20,7 @@ namespace Spatium.Core.Vehicles
         {
             if (blueprint == null) throw new ArgumentNullException(nameof(blueprint));
             List<PartPlacement> ordered = OrderParentsFirst(blueprint.Parts);
-            var vehicle = new VehicleState { Name = blueprint.Name, Situation = Situation.Prelaunch };
+            var vehicle = new VehicleState { Name = blueprint.Name, Situation = Situation.Prelaunch, AscentStageLimit = blueprint.AscentStageLimit };
             for (int i = 0; i < ordered.Count; i++)
             {
                 PartPlacement p = ordered[i];

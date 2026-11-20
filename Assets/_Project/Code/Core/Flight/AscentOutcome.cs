@@ -14,5 +14,14 @@ namespace Spatium.Core.Flight
 
         /// <summary>The vehicle broke up under it (a structural break changed its part set): it will not fly what is left.</summary>
         BrokenUp = 2,
+
+        /// <summary>
+        /// Its ascent stages (those up to the payload marker) are spent short of orbit: it will not fire the payload's
+        /// stages, so it lets go with the engines stopped.
+        /// </summary>
+        AscentStagesSpent = 3,
+
+        /// <summary>It cut the engines off, and once they stopped the orbit was not the target (an overshoot or a cut-off short).</summary>
+        OrbitMissed = 4,
     }
 }

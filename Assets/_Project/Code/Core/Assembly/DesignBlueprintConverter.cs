@@ -11,7 +11,7 @@ namespace Spatium.Core.Assembly
     /// node ids; the radial offset where the part's node does not sit on the parent's declared node (turn about and shift
     /// along the parent's +Z); the roll as the step whose placement matches the blueprint rotation best; the symmetry groups
     /// the editor would have made (<see cref="BlueprintSymmetry"/>: engine rings, evenly spaced radial sets). A blueprint
-    /// stores no groups, so the round trip back is unchanged.
+    /// stores no groups, so the round trip back is unchanged. The payload marker crosses both ways.
     /// </summary>
     public sealed class DesignBlueprintConverter : IDesignBlueprintConverter
     {
@@ -73,7 +73,7 @@ namespace Spatium.Core.Assembly
                 stages.Add(new BlueprintStage(ids));
             }
 
-            return new VehicleBlueprint(design.Name, placements, stages);
+            return new VehicleBlueprint(design.Name, placements, stages, design.AscentStageLimit);
         }
 
         public VehicleDesign FromBlueprint(VehicleBlueprint blueprint)
@@ -112,7 +112,7 @@ namespace Spatium.Core.Assembly
             List<DesignPart> grouped = BlueprintSymmetry.Recognise(manual, _parts, _kinds, _symmetry);
             manual = new VehicleDesign(blueprint.Name, grouped, root, stages, false, 0, 1);
             bool auto = SameStages(_autoStaging.Build(manual), stages);
-            return new VehicleDesign(blueprint.Name, grouped, root, stages, auto, 0, 1);
+            return new VehicleDesign(blueprint.Name, grouped, root, stages, auto, 0, 1, blueprint.AscentStageLimit);
         }
 
         /// <summary>The attachment that reproduces <paramref name="child"/>'s placement under <paramref name="parent"/>.</summary>
