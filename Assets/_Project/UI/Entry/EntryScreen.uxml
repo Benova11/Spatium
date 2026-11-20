@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Entry screen (vehicle-assembly UX spec §12). Layout only: EntryScreenPresenter fills it through EntryScreenView. -->
+    <Style src="../Styles/tokens.uss" />
+    <Style src="../Styles/entry.uss" />
+    <ui:VisualElement name="entry-root" class="sp-root entry-root" picking-mode="Ignore">
+        <ui:VisualElement class="entry-column">
+            <ui:Label name="entry-title" class="entry-title" text="SPATIUM" />
+            <ui:Label class="t-caption entry-subtitle" text="SPACE-FLIGHT SIMULATION · THE SOLAR SYSTEM AT TRUE SCALE" />
+            <ui:VisualElement class="entry-rule" />
+            <ui:Button name="entry-assemble" class="entry-button" text="ASSEMBLE" tooltip="Open the assembly hall with the vehicle last edited" />
+            <ui:Label class="t-label entry-section" text="FLY A STOCK VEHICLE" />
+            <ui:VisualElement name="entry-stock" class="entry-stock" />
+            <ui:VisualElement class="entry-rule" />
+            <ui:Button name="entry-quit" class="entry-button entry-button--quiet" text="QUIT" />
+        </ui:VisualElement>
+        <ui:Label name="entry-version" class="t-mono-caption entry-version" text="" />
+    </ui:VisualElement>
+</ui:UXML>

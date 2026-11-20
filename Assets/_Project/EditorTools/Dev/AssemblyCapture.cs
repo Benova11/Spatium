@@ -28,6 +28,7 @@ namespace Spatium.EditorTools.Dev
     static class AssemblyCapture
     {
         const string Prefix = "assembly_";
+        const string EntryUi = "entry_ui";
 
         sealed class Step
         {
@@ -41,16 +42,18 @@ namespace Spatium.EditorTools.Dev
         static int s_settled;
         static string s_outDir;
         static RenderTexture s_target;
-        static LifetimeScope s_bound;
+        static RenderTexture s_uiTarget;
+        static UnityEngine.UIElements.PanelSettings s_panel;
+        static UnityEngine.Camera s_bound;
         static LifetimeScope s_leaving;
         static double s_waitStarted;
 
         /// <summary>True for the scenarios this driver runs.</summary>
-        public static bool Handles(string scenario) => scenario.StartsWith(Prefix, StringComparison.Ordinal);
+        public static bool Handles(string scenario) => scenario.StartsWith(Prefix, StringComparison.Ordinal) || scenario == EntryUi;
 
         /// <summary>Where the game starts for <paramref name="scenario"/>: the entry screen, the hall, or (any flight scenario) the pad.</summary>
         public static Spatium.Services.Runtime.StartScreen StartFor(string scenario) =>
-            scenario == "assembly_entry" ? Spatium.Services.Runtime.StartScreen.Entry
+            scenario == "assembly_entry" || scenario == EntryUi ? Spatium.Services.Runtime.StartScreen.Entry
             : Handles(scenario) ? Spatium.Services.Runtime.StartScreen.Assembly
             : Spatium.Services.Runtime.StartScreen.Sandbox;
 
@@ -63,6 +66,7 @@ namespace Spatium.EditorTools.Dev
                 s_outDir = Path.Combine(Directory.GetCurrentDirectory(), "Library/captures", scenario);
                 Directory.CreateDirectory(s_outDir);
                 s_target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                s_uiTarget = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
                 s_steps = Build(scenario);
                 s_next = 0;
                 s_waitStarted = Time.realtimeSinceStartupAsDouble;
@@ -104,7 +108,7 @@ namespace Spatium.EditorTools.Dev
         {
             var steps = new List<Step>();
             void Then(Action action, int settle = 2, Func<bool> ready = null) =>
-                steps.Add(new Step { Do = action, Settle = settle, Ready = ready ?? (() => Hall() != null || Pad() != null) });
+                steps.Add(new Step { Do = action, Settle = settle, Ready = ready ?? (() => Hall() != null || Pad() != null || Entry() != null) });
             void Shot(string name, int settle = 20) => Then(() => Capture(name), settle);
             void OpenLv1Copy()
             {
@@ -193,6 +197,15 @@ namespace Spatium.EditorTools.Dev
                     Shot("11_back_in_hall");
                     break;
 
+                case "assembly_ui":
+                    AssemblyUiCapture.Build((action, settle) => Then(action, settle), name => Shot(name), OpenLv1Copy, () => Hall().Container);
+                    break;
+
+                case EntryUi:
+                    Then(() => AssemblyUiCapture.LogEntry(Entry().Container), 30, () => Object.FindAnyObjectByType<EntryLifetimeScope>()?.Container != null);
+                    Shot("01_entry_screen", 10);
+                    break;
+
                 default:
                     throw new ArgumentException("Unknown assembly scenario: " + scenario);
             }
@@ -254,6 +267,12 @@ namespace Spatium.EditorTools.Dev
 
         // ------------------------------------------------------------------ scopes
 
+        static EntryLifetimeScope Entry()
+        {
+            EntryLifetimeScope entry = Object.FindAnyObjectByType<EntryLifetimeScope>();
+            return entry != null && entry.Container != null ? entry : null;
+        }
+
         static AssemblyLifetimeScope Hall() => Open(Object.FindAnyObjectByType<AssemblyLifetimeScope>());
 
         static SandboxLifetimeScope Pad() => Open(Object.FindAnyObjectByType<SandboxLifetimeScope>());
@@ -281,29 +300,62 @@ namespace Spatium.EditorTools.Dev
 
         static IAssemblySessionCommands Session() => Hall().Container.Resolve<IAssemblySessionCommands>();
 
-        /// <summary>Points the capture target at whichever scene's camera is live.</summary>
+        /// <summary>Points the capture target at whichever scene's camera is live, and the UI panel at its own target.</summary>
         static void Rebind()
         {
-            LifetimeScope scope = (LifetimeScope)Hall() ?? Pad();
-            if (scope == null || scope == s_bound || UnityEngine.Camera.main == null)
+            UnityEngine.Camera camera = UnityEngine.Camera.main;
+            if (camera == null || camera == s_bound)
             {
                 return;
             }
 
-            s_bound = scope;
-            UnityEngine.Camera.main.targetTexture = s_target;
+            s_bound = camera;
+            camera.targetTexture = s_target;
+            RouteUi();
+        }
+
+        /// <summary>
+        /// Renders the scenes' UI panel into its own transparent texture (every document shares the one panel asset), so captures
+        /// show the camera image with the UI composited over it, as a player sees it.
+        /// </summary>
+        static void RouteUi()
+        {
+            var document = Object.FindAnyObjectByType<UnityEngine.UIElements.UIDocument>();
+            if (document == null || document.panelSettings == null || document.panelSettings == s_panel)
+            {
+                return;
+            }
+
+            s_panel = document.panelSettings;
+            s_panel.targetTexture = s_uiTarget;
+            s_panel.clearColor = true;
+            s_panel.colorClearValue = Color.clear;
+        }
+
+        /// <summary>Leaves the panel asset as the scene builder wrote it.</summary>
+        public static void RestorePanel()
+        {
+            if (s_panel != null)
+            {
+                s_panel.targetTexture = null;
+                s_panel.clearColor = false;
+                s_panel = null;
+            }
         }
 
         // ------------------------------------------------------------------ capture
 
         static void Capture(string name)
         {
-            RenderTexture previous = RenderTexture.active;
-            RenderTexture.active = s_target;
+            Color32[] pixels = PlayCapture.Read(s_target);
+            if (s_panel != null)
+            {
+                PlayCapture.Composite(pixels, PlayCapture.Read(s_uiTarget));
+            }
+
             var texture = new Texture2D(s_target.width, s_target.height, TextureFormat.RGBA32, false);
-            texture.ReadPixels(new Rect(0, 0, s_target.width, s_target.height), 0, 0);
+            texture.SetPixels32(pixels);
             texture.Apply();
-            RenderTexture.active = previous;
             File.WriteAllBytes(Path.Combine(s_outDir, name + ".png"), texture.EncodeToPNG());
             Object.Destroy(texture);
             Debug.Log($"PlayCapture: captured {name} — {Describe()}");
@@ -315,6 +367,11 @@ namespace Spatium.EditorTools.Dev
             CultureInfo inv = CultureInfo.InvariantCulture;
             AssemblyLifetimeScope hall = Hall();
             SandboxLifetimeScope pad = Pad();
+            if (hall == null && pad == null)
+            {
+                return "flow=Entry";
+            }
+
             IObjectResolver container = hall != null ? hall.Container : pad.Container;
             text.Append("flow=").Append(container.Resolve<IGameFlowStateMachine>().Current?.GetType().Name);
             if (hall != null)

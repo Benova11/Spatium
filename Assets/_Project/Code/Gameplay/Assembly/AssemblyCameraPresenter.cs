@@ -19,14 +19,16 @@ namespace Spatium.Gameplay.Assembly
         readonly IDesignBounds _design;
         readonly AssemblyCameraSettings _settings;
         readonly AssemblyHallSettings _hall;
+        readonly IAssemblyUiGate _ui;
 
         float _azimuth, _elevation, _distance, _focusHeight;
         float _targetAzimuth, _targetElevation, _targetDistance, _targetFocusHeight;
         bool _initialised;
 
         public AssemblyCameraPresenter(CameraView view, ICameraInput cameraInput, IAssemblyInput input, IDesignBounds design,
-            AssemblyCameraSettings settings, AssemblyHallSettings hall)
+            AssemblyCameraSettings settings, AssemblyHallSettings hall, IAssemblyUiGate ui)
         {
+            _ui = ui;
             _view = view;
             _cameraInput = cameraInput;
             _input = input;
@@ -83,6 +85,8 @@ namespace Spatium.Gameplay.Assembly
 
         public Ray PointerRay(Vector2 screenPosition) => _view.Camera.ScreenPointToRay(screenPosition);
 
+        public Vector2 ViewportSize => new Vector2(_view.Camera.pixelWidth, _view.Camera.pixelHeight);
+
         public bool TryProjectToScreen(Vector3 scenePoint, out Vector2 screenPosition)
         {
             Vector3 point = _view.Camera.WorldToScreenPoint(scenePoint);
@@ -115,6 +119,17 @@ namespace Spatium.Gameplay.Assembly
         {
             CameraInputFrame camera = _cameraInput.Read();
             AssemblyInputFrame input = _input.Read();
+            if (_ui.IsPointerOverUi(input.Pointer.Position, ViewportSize))
+            {
+                // Over a UI panel the wheel scrolls the panel and drags belong to it: the camera holds.
+                camera = default;
+                input = new AssemblyInputFrame(_ui.HasKeyboard ? AssemblyAction.None : input.Pressed, AssemblyPointerFrame.Idle(input.Pointer.Position),
+                    input.Modifiers, _ui.HasKeyboard ? 0f : input.HeightAxis);
+            }
+            else if (_ui.HasKeyboard)
+            {
+                input = new AssemblyInputFrame(AssemblyAction.None, input.Pointer, input.Modifiers, 0f);
+            }
 
             _targetAzimuth += camera.OrbitDelta.x * _settings.DegreesPerPixel;
             _targetElevation = ClampElevation(_targetElevation - camera.OrbitDelta.y * _settings.DegreesPerPixel);

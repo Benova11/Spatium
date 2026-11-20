@@ -1,0 +1,145 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Vehicle assembly screen (UX spec docs/ux/2026-11-21-vehicle-assembly.md §2). Layout only: every value is set by the
+         screen's presenters through AssemblyScreenView. Names are the views' element table; classes are assembly.uss / tokens.uss.
+         Layers, back to front: overlay (pick-through) → panels → hover card → menus → browser → sheet. -->
+    <Style src="../Styles/tokens.uss" />
+    <Style src="../Styles/assembly.uss" />
+    <ui:VisualElement name="asm-root" class="sp-root asm-root" picking-mode="Ignore">
+
+        <!-- The work area's vector overlay: ruler, centres, their labels (never picks). -->
+        <ui:VisualElement name="overlay-layer" class="overlay-layer" picking-mode="Ignore" />
+
+        <!-- Top bar -->
+        <ui:VisualElement name="top-bar" class="panel top-bar asm-panel">
+            <ui:TextField name="craft-name" class="craft-name" max-length="48" tooltip="Click to rename" />
+            <ui:Label name="craft-dirty" class="craft-dirty" text="•" tooltip="Unsaved changes" />
+            <ui:Button name="btn-new" class="asm-button tb-button" text="NEW" tooltip="New vehicle (Ctrl+N)" />
+            <ui:Button name="btn-open" class="asm-button tb-button" text="OPEN" tooltip="Open a vehicle (Ctrl+O)" />
+            <ui:Button name="btn-save" class="asm-button tb-button" text="SAVE" tooltip="Save (Ctrl+S)" />
+            <ui:Button name="btn-save-as" class="asm-button tb-button" text="SAVE AS" tooltip="Save as a new vehicle (Ctrl+Shift+S)" />
+            <ui:VisualElement class="tb-divider" />
+            <ui:Label class="t-label tb-key" text="TARGET" />
+            <ui:Button name="btn-target" class="asm-button tb-button tb-select" text="None" tooltip="The goal the Δv budget measures against" />
+            <ui:VisualElement class="tb-divider" />
+            <ui:Button name="btn-undo" class="asm-button tb-button" text="UNDO" tooltip="Undo (Ctrl+Z)" />
+            <ui:Button name="btn-redo" class="asm-button tb-button" text="REDO" tooltip="Redo (Ctrl+Shift+Z)" />
+            <ui:Label name="status-line" class="t-caption status-line" text="" />
+            <ui:VisualElement class="spacer" />
+            <ui:Label name="launch-reason" class="launch-reason hidden" text="" />
+            <ui:Label class="t-label tb-key" text="PARTS" />
+            <ui:Label name="part-count" class="t-value part-count" text="—" />
+            <ui:Button name="btn-exit" class="asm-button tb-button" text="EXIT" tooltip="Back to the entry screen" />
+            <ui:Button name="btn-launch" class="asm-button launch-button" text="LAUNCH" tooltip="Launch (Ctrl+Enter)" />
+        </ui:VisualElement>
+
+        <!-- Left: catalogue -->
+        <ui:VisualElement name="catalogue" class="panel catalogue asm-panel">
+            <ui:VisualElement class="row block-title">
+                <ui:Label class="t-label" text="CATALOGUE" />
+                <ui:VisualElement class="spacer" />
+                <ui:Label class="t-caption" text="SORT" />
+                <ui:Button name="cat-sort" class="asm-button chip sort-chip" text="A–Z" tooltip="Sort the cards" />
+            </ui:VisualElement>
+            <ui:TextField name="cat-search" class="search-field" tooltip="Search: name, category, propellant, diameter (Ctrl+F)" />
+            <ui:VisualElement name="cat-chips" class="chip-row" />
+            <ui:ScrollView name="cat-list" class="cat-list" mode="Vertical" horizontal-scroller-visibility="Hidden" />
+        </ui:VisualElement>
+
+        <!-- Right: engineering column -->
+        <ui:VisualElement name="eng-column" class="eng-column asm-panel-group" picking-mode="Ignore">
+            <ui:VisualElement name="vehicle-block" class="panel eng-block">
+                <ui:VisualElement class="row block-title">
+                    <ui:Label class="t-label" text="VEHICLE" />
+                </ui:VisualElement>
+                <ui:VisualElement name="vehicle-rows" class="vehicle-rows" />
+            </ui:VisualElement>
+            <ui:VisualElement name="budget-block" class="panel eng-block budget-block">
+                <ui:VisualElement class="row block-title">
+                    <ui:Label name="budget-title" class="t-label budget-title" text="BUDGET" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Label name="budget-verdict" class="t-mono-caption budget-verdict" text="" />
+                </ui:VisualElement>
+                <ui:VisualElement name="budget-legs" class="budget-labels budget-legs" />
+                <ui:VisualElement name="budget-strip-host" class="budget-strip-host" />
+                <ui:VisualElement name="budget-stages" class="budget-labels budget-stages" />
+                <ui:Label name="budget-required" class="t-caption budget-required" text="" />
+            </ui:VisualElement>
+            <ui:VisualElement name="stages-block" class="panel eng-block stages-block">
+                <ui:VisualElement class="row block-title">
+                    <ui:Label class="t-label" text="STAGES" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Label name="stage-auto" class="chip stage-auto" text="AUTO ON" tooltip="Auto-staging: on until a manual staging edit" />
+                    <ui:Button name="stage-reset" class="asm-button chip" text="RESET" tooltip="Reset to auto-staging" />
+                    <ui:Label name="stage-all-conditions" class="chip" text="CONDITIONS" tooltip="Read every stage under one condition" />
+                </ui:VisualElement>
+                <ui:ScrollView name="stage-list" class="stage-list" mode="Vertical" horizontal-scroller-visibility="Hidden" />
+            </ui:VisualElement>
+            <ui:VisualElement name="checklist-block" class="panel eng-block checklist-block">
+                <ui:Label name="checklist-header" class="t-label checklist-header" text="CHECKLIST" />
+                <ui:ScrollView class="checklist-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                    <ui:VisualElement name="checklist-list" class="checklist-list" />
+                </ui:ScrollView>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Work area: part panel (bottom left), tool strip (bottom centre), legend (bottom right), empty hint, preview chip -->
+        <ui:VisualElement name="part-panel" class="panel part-panel asm-panel hidden" />
+        <ui:VisualElement name="tool-strip" class="panel tool-strip asm-panel">
+            <ui:Button name="btn-symmetry" class="asm-button chip" text="SYM ×1" tooltip="Symmetry ×1 → 2 → 3 → 4 → 6 → 8 (Y / Shift+Y)" />
+            <ui:Button name="btn-snap" class="asm-button chip" text="SNAP 15°" tooltip="Radial angle snap (C)" />
+            <ui:Button name="btn-centres" class="asm-button chip" text="CENTRES" tooltip="Centres of mass, thrust and pressure (F3)" />
+            <ui:Button name="btn-nodes" class="asm-button chip" text="NODES" tooltip="Free attach nodes (F6)" />
+            <ui:Button name="btn-ruler" class="asm-button chip" text="RULER" tooltip="Height ruler along the stack" />
+        </ui:VisualElement>
+        <ui:VisualElement name="legend" class="panel legend asm-panel hidden">
+            <ui:Label name="legend-text" class="t-caption legend-text" text="" />
+        </ui:VisualElement>
+        <ui:Label name="empty-hint" class="empty-hint hidden" text="Pick a part from the catalogue. The first part placed is the root." />
+        <ui:VisualElement name="preview-chip" class="panel preview-chip hidden" picking-mode="Ignore">
+            <ui:Label name="preview-text" class="t-mono-caption preview-text" text="" />
+            <ui:Label name="preview-reason" class="preview-reason" text="" />
+            <ui:Button name="btn-adapters" class="asm-button small-button" text="SHOW ADAPTERS" />
+        </ui:VisualElement>
+
+        <!-- The catalogue's hover card: the part panel, read-only -->
+        <ui:VisualElement name="hover-card" class="panel part-panel hover-card hidden" picking-mode="Ignore" />
+
+        <!-- Menus -->
+        <ui:VisualElement name="menu-layer" class="menu-layer hidden">
+            <ui:VisualElement name="menu" class="panel menu" />
+        </ui:VisualElement>
+
+        <!-- Craft browser -->
+        <ui:VisualElement name="browser-layer" class="modal-layer hidden">
+            <ui:VisualElement class="panel browser">
+                <ui:VisualElement class="row block-title">
+                    <ui:Label name="browser-title" class="t-label" text="OPEN A VEHICLE" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Button name="browser-close" class="asm-button icon-button" text="×" tooltip="Close (Esc)" />
+                </ui:VisualElement>
+                <ui:ScrollView class="browser-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                    <ui:VisualElement name="browser-list" class="browser-list" />
+                </ui:ScrollView>
+                <ui:Label name="browser-message" class="browser-message hidden" text="" />
+                <ui:VisualElement name="browser-save-row" class="row browser-save-row">
+                    <ui:Label class="t-label" text="NAME" />
+                    <ui:TextField name="browser-name" class="browser-name" max-length="48" />
+                    <ui:Button name="browser-save" class="asm-button tb-button" text="SAVE AS" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Confirm sheet -->
+        <ui:VisualElement name="sheet-layer" class="modal-layer hidden">
+            <ui:VisualElement class="panel sheet">
+                <ui:Label name="sheet-message" class="sheet-message" text="" />
+                <ui:TextField name="sheet-field" class="sheet-field" />
+                <ui:VisualElement class="row sheet-buttons">
+                    <ui:Button name="sheet-button-0" class="asm-button tb-button sheet-primary" text="OK" />
+                    <ui:Button name="sheet-button-1" class="asm-button tb-button" text="CANCEL" />
+                    <ui:Button name="sheet-button-2" class="asm-button tb-button" text="CANCEL" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

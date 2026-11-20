@@ -12,6 +12,7 @@ using Spatium.Meta.Crafts;
 using Spatium.Services.Input;
 using Spatium.Services.Runtime;
 using Spatium.Services.Storage;
+using Spatium.UI.Assembly;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -20,7 +21,8 @@ namespace Spatium.App
 {
     /// <summary>
     /// The assembly hall's composition root: the Core assembly model (through <see cref="AssemblyModelInstaller"/>), craft
-    /// storage, the hall's input, camera, views and presenters, and its startup list. Parented to
+    /// storage, the hall's input, camera, views and presenters, the screen's UI (<see cref="AssemblyScreenInstaller"/>), and its
+    /// startup list. Parented to
     /// <see cref="RootLifetimeScope"/>; the scene and these references are written by <c>AssemblySceneBuilder</c>.
     /// </summary>
     public sealed class AssemblyLifetimeScope : LifetimeScope
@@ -37,6 +39,7 @@ namespace Spatium.App
         [SerializeField] CameraView _camera;
         [SerializeField] AssemblyHallView _hall;
         [SerializeField] VehicleRoot _designRoot;
+        [SerializeField] AssemblyScreenView _screen;
 
         protected override void Configure(IContainerBuilder builder)
         {
@@ -63,7 +66,7 @@ namespace Spatium.App
         void RequireReferences()
         {
             if (_partLibrary == null || _universe == null || _hallSettings == null || _cameraSettings == null || _presentation == null || _interaction == null
-                || _camera == null || _hall == null || _designRoot == null)
+                || _camera == null || _hall == null || _designRoot == null || _screen == null)
             {
                 throw new InvalidOperationException($"{nameof(AssemblyLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
             }
@@ -90,9 +93,11 @@ namespace Spatium.App
             builder.Register<AssemblyCameraPresenter>(Lifetime.Scoped).AsSelf().As<IAssemblyCameraCommands, IAssemblyCameraPose>();
             builder.Register<HallPresenter>(Lifetime.Scoped);
             builder.Register<AssemblySessionCommands>(Lifetime.Scoped).AsSelf().As<IAssemblySessionCommands>();
+            AssemblyScreenInstaller.Register(builder, _screen);
 
-            // The frame order, written out: the design (rebuilt on edits) → pointer and keys → placement (node fits, the ghost's pose) → the
-            // ghost → node markers → camera → the hall's cut-away (reads the camera) → leaving the hall (launch).
+            // The frame order, written out: the design (rebuilt on edits) → pointer and keys (left to the UI over its panels) → placement
+            // (node fits, the ghost's pose) → the ghost → node markers → camera → the hall's cut-away (reads the camera) → the screen: its
+            // read models (analysis on a design change), the file session, the flows and keys (launch, files), then the panels.
             builder.Register(
                 resolver => new FramePresenterOrder(
                     resolver.Resolve<DesignPresenter>(),
@@ -102,7 +107,19 @@ namespace Spatium.App
                     resolver.Resolve<NodeMarkerPresenter>(),
                     resolver.Resolve<AssemblyCameraPresenter>(),
                     resolver.Resolve<HallPresenter>(),
-                    resolver.Resolve<AssemblySessionCommands>()),
+                    resolver.Resolve<AssemblyScreenModel>(),
+                    resolver.Resolve<CatalogueModel>(),
+                    resolver.Resolve<CraftFileSession>(),
+                    resolver.Resolve<AssemblyFlows>(),
+                    resolver.Resolve<AssemblyKeysPresenter>(),
+                    resolver.Resolve<ToolbarPresenter>(),
+                    resolver.Resolve<CataloguePresenter>(),
+                    resolver.Resolve<EngineeringPresenter>(),
+                    resolver.Resolve<StageStackPresenter>(),
+                    resolver.Resolve<ChecklistPresenter>(),
+                    resolver.Resolve<PartPanelPresenter>(),
+                    resolver.Resolve<OverlayPresenter>(),
+                    resolver.Resolve<CraftBrowserPresenter>()),
                 Lifetime.Scoped);
         }
 

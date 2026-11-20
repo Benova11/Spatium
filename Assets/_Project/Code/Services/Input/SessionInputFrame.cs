@@ -1,11 +1,12 @@
 namespace Spatium.Services.Input
 {
-    /// <summary>Session-level intents pressed this frame: warp, views, pause (UX spec §5).</summary>
+    /// <summary>Session-level intents pressed this frame: warp, views, pause, the menu (UX spec §5).</summary>
     public readonly struct SessionInputFrame
     {
         public SessionInputFrame(bool warpUp, bool warpDown, bool warpReset, bool mapToggle, bool pause, bool hideHud,
-            bool frameToggle, bool cameraMode, bool cameraReset, bool focusNext, bool focusPrevious, bool revertToLaunch)
+            bool frameToggle, bool cameraMode, bool cameraReset, bool focusNext, bool focusPrevious, bool revertToLaunch, bool menu = false)
         {
+            Menu = menu;
             WarpUp = warpUp;
             WarpDown = warpDown;
             WarpReset = warpReset;
@@ -34,5 +35,8 @@ namespace Spatium.Services.Input
 
         /// <summary>Revert to launch pressed this frame (F10): restart the session from the pad.</summary>
         public bool RevertToLaunch { get; }
+
+        /// <summary>The flight menu key pressed this frame (<c>Esc</c>): open or close the menu.</summary>
+        public bool Menu { get; }
     }
 }

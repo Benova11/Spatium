@@ -53,6 +53,24 @@ namespace Spatium.Tests.EditMode.UI
         }
 
         [Test]
+        public void Assembly_quantities_follow_the_assembly_spec()
+        {
+            // Vehicle-assembly UX §14: mass kg 0 dp below 1 000 kg, t 2 dp below 100 t, t 1 dp above; length 2 dp below 10 m;
+            // thrust kN 0 dp, MN 2 dp from 10 000 kN; Isp s 0 dp; a standard diameter as written.
+            Assert.That(Text(v => Format.Mass(470, v)), Is.EqualTo("470 kg"));
+            Assert.That(Text(v => Format.Mass(18100, v)), Is.EqualTo("18.10 t"));
+            Assert.That(Text(v => Format.Mass(312400, v)), Is.EqualTo("312.4 t"));
+            Assert.That(Text(v => Format.Length(4.226, v)), Is.EqualTo("4.23 m"));
+            Assert.That(Text(v => Format.Length(54.6, v)), Is.EqualTo("54.6 m"));
+            Assert.That(Text(v => Format.Thrust(7.6e6, v)), Is.EqualTo("7" + G + "600 kN"));
+            Assert.That(Text(v => Format.Thrust(1.2e7, v)), Is.EqualTo("12.00 MN"));
+            Assert.That(Text(v => Format.Isp(311.4, v)), Is.EqualTo("311 s"));
+            Assert.That(Text(v => Format.Diameter(1.25, v)), Is.EqualTo("1.25 m"));
+            Assert.That(Text(v => Format.Diameter(3.7, v)), Is.EqualTo("3.7 m"));
+            Assert.That(Text(v => Format.Diameter(9.0, v)), Is.EqualTo("9 m"));
+        }
+
+        [Test]
         public void Speeds_and_delta_v_follow_the_spec()
         {
             Assert.That(Text(v => Format.Speed(7712.44, v)), Is.EqualTo("7" + G + "712.4 m/s"));

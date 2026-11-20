@@ -1,0 +1,83 @@
+/* Entry screen (vehicle-assembly UX §12): the flight HUD's language, restrained — one column on a dark field, cyan only on
+   the control under the pointer. Tokens from tokens.uss; panel pixels at the 1920×1080 reference. */
+
+.entry-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: center;
+    padding-left: 9%;
+}
+
+.entry-column {
+    width: 380px;
+    background-color: var(--bg-panel);
+    border-left-width: 2px;
+    border-color: var(--accent);
+    padding: 28px 28px 24px 28px;
+}
+
+.entry-title {
+    font-size: 34px;
+    letter-spacing: 6px;
+    color: var(--text-primary);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
+}
+
+.entry-subtitle {
+    margin-top: 4px;
+    white-space: normal;
+}
+
+.entry-rule {
+    height: 1px;
+    background-color: var(--line-subtle);
+    margin: 18px 0 14px 0;
+}
+
+.entry-section {
+    margin: 16px 0 4px 0;
+}
+
+.entry-stock {
+    flex-direction: column;
+}
+
+.entry-root .entry-button {
+    height: 38px;
+    margin: 4px 0;
+    padding: 0 14px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 1px;
+    border-color: var(--line-strong);
+    border-radius: 2px;
+    color: var(--text-primary);
+    font-size: var(--t-value);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+    -unity-text-align: middle-left;
+}
+
+.entry-root .entry-button:hover {
+    border-color: var(--accent);
+    background-color: var(--accent-wash);
+    color: var(--accent);
+}
+
+.entry-root .entry-button--stock {
+    height: 32px;
+    font-size: var(--t-label);
+}
+
+.entry-root .entry-button--quiet {
+    border-color: var(--line-subtle);
+    color: var(--text-secondary);
+}
+
+.entry-version {
+    position: absolute;
+    right: 24px;
+    bottom: 18px;
+    color: var(--text-tertiary);
+}

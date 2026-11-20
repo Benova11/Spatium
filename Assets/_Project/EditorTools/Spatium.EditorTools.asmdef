@@ -6,6 +6,7 @@
         "Spatium.Services",
         "Spatium.Gameplay",
         "Spatium.UI",
+        "Spatium.Meta",
         "Spatium.App",
         "VContainer",
         "UniTask",

@@ -61,6 +61,7 @@ namespace Spatium.EditorTools.Setup
             cameraObject.GetComponent<HDAdditionalCameraData>().volumeLayerMask = 1 << 0;
             MapView map = CreateMap(mapLayer);
             (FlightHudView hud, MapOverlayView mapOverlay) = CreateHud();
+            FlightMenuView flightMenu = CreateFlightMenu();
 
             var audio = new GameObject("Audio").AddComponent<Spatium.Services.Audio.UnityAudioService>();
 
@@ -80,7 +81,7 @@ namespace Spatium.EditorTools.Setup
                 ("_mapSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Map.MapSettings>(VehicleContentBuilder.MapSettingsPath)),
                 ("_sky", sky), ("_camera", cameraView), ("_vehicleRoot", vehicleRoot), ("_map", map), ("_launchSite", launchSite),
                 ("_hudSettings", AssetDatabase.LoadAssetAtPath<HudSettings>(UiContentBuilder.HudSettingsPath)),
-                ("_hud", hud), ("_mapOverlay", mapOverlay),
+                ("_hud", hud), ("_mapOverlay", mapOverlay), ("_flightMenu", flightMenu),
                 ("_flightAudioSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Audio.FlightAudioSettings>(AudioContentBuilder.FlightAudioSettingsPath)),
                 ("_audio", audio));
 
@@ -110,6 +111,19 @@ namespace Spatium.EditorTools.Setup
             var hud = hudObject.AddComponent<FlightHudView>();
             ContentUtil.Write(hud, ("_document", hudDocument));
             return (hud, overlay);
+        }
+
+        /// <summary>The flight menu (Esc): its own document on the HUD's panel, drawn over the HUD.</summary>
+        static FlightMenuView CreateFlightMenu()
+        {
+            var menuObject = new GameObject("Flight Menu");
+            var document = menuObject.AddComponent<UIDocument>();
+            document.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(UiContentBuilder.PanelSettingsPath);
+            document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(UiContentBuilder.FlightMenuPath);
+            document.sortingOrder = 20;
+            var menu = menuObject.AddComponent<FlightMenuView>();
+            ContentUtil.Write(menu, ("_document", document));
+            return menu;
         }
 
         static MapView CreateMap(int layer)

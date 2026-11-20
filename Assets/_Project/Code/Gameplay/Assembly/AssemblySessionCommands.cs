@@ -4,9 +4,7 @@ using Cysharp.Threading.Tasks;
 using Spatium.Core.Assembly;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Flow;
-using Spatium.Gameplay.Session;
 using Spatium.Services.Diagnostics;
-using Spatium.Services.Input;
 
 namespace Spatium.Gameplay.Assembly
 {
@@ -15,11 +13,10 @@ namespace Spatium.Gameplay.Assembly
     /// Moves go through <see cref="IGameFlowService"/> with <see cref="CancellationToken.None"/>: loading the next scene
     /// destroys this scope, and the load must still complete. A move the flow refuses (another is loading) or that fails
     /// leaves the hall usable. Disposed with the hall's scope, it records the design as the last edited one, whichever way
-    /// the hall was left.
+    /// the hall was left. The <c>Ctrl+Enter</c> key is the screen's (its launch flow confirms cautions first).
     /// </remarks>
-    public sealed class AssemblySessionCommands : IAssemblySessionCommands, IFramePresenter, IDisposable
+    public sealed class AssemblySessionCommands : IAssemblySessionCommands, IDisposable
     {
-        readonly IAssemblyInput _input;
         readonly IAssemblyModel _model;
         readonly ILaunchReadiness _readiness;
         readonly IGameFlowService _flow;
@@ -27,23 +24,14 @@ namespace Spatium.Gameplay.Assembly
         readonly ILogService _log;
         bool _leaving;
 
-        public AssemblySessionCommands(IAssemblyInput input, IAssemblyModel model, ILaunchReadiness readiness, IGameFlowService flow,
-            IDesignWorkspace workspace, ILogService log)
+        public AssemblySessionCommands(IAssemblyModel model, ILaunchReadiness readiness, IGameFlowService flow, IDesignWorkspace workspace,
+            ILogService log)
         {
-            _input = input;
             _model = model;
             _readiness = readiness;
             _flow = flow;
             _workspace = workspace;
             _log = log;
-        }
-
-        public void Present(float frameSeconds)
-        {
-            if (_input.Read().WasPressed(AssemblyAction.Launch))
-            {
-                Launch();
-            }
         }
 
         public LaunchVerdict Launch()

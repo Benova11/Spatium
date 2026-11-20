@@ -12,7 +12,7 @@ namespace Spatium.EditorTools.Setup
 {
     /// <summary>
     /// Writes the entry screen's scene (UX §12): a camera clearing to the panel colour under a fixed-exposure volume, the
-    /// screen's UI document and the scope. Generated artefact: change this builder, not the scene.
+    /// screen's UI document (<c>EntryScreen.uxml</c>) and the scope. Generated artefact: change this builder, not the scene.
     /// </summary>
     public static class EntrySceneBuilder
     {
@@ -34,6 +34,7 @@ namespace Spatium.EditorTools.Setup
             var screenObject = new GameObject("Entry Screen");
             var document = screenObject.AddComponent<UIDocument>();
             document.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(UiContentBuilder.PanelSettingsPath);
+            document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(UiContentBuilder.EntryScreenPath);
             var view = screenObject.AddComponent<EntryScreenView>();
             ContentUtil.Write(view, ("_document", document));
 

@@ -77,6 +77,8 @@ namespace Spatium.App
         {
             builder.Register<UnityLogService>(Lifetime.Singleton).As<ILogService>();
             builder.Register<UnityTimeProvider>(Lifetime.Singleton).As<ITimeProvider>();
+            builder.Register<SystemWallClock>(Lifetime.Singleton).As<IWallClock>();
+            builder.Register<UnityAppVersion>(Lifetime.Singleton).As<IAppVersion>();
             builder.Register<UnityRuntimeEnvironment>(Lifetime.Singleton).As<IRuntimeEnvironment>();
             // The command line and the save root are read once, here (rules §10).
             builder.Register<IStartupOptions>(_ => new StartupOptions(StartupOptionsParser.Parse(Environment.GetCommandLineArgs())), Lifetime.Singleton);
