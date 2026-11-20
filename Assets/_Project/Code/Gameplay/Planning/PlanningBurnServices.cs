@@ -22,7 +22,7 @@ namespace Spatium.Gameplay.Planning
         /// <summary>The execution program's hook (BURNING / DONE); a Null Object until EXEC lands.</summary>
         public INodeExecutionStatus Execution { get; }
 
-        /// <summary>Sensed thrust Δv; a Null Object until Core's <c>SensedDeltaV</c> lands.</summary>
+        /// <summary>Sensed thrust Δv (Core's <c>SensedDeltaV</c>).</summary>
         public ISensedDeltaVSource Sensed { get; }
     }
 }

@@ -5,9 +5,9 @@ namespace Spatium.Gameplay.Planning
 {
     /// <summary>
     /// The hook for the burn's remaining Δv (planning UX §4.2, §12 <c>burn.dv_remaining_mps</c>): the velocity change a vehicle's
-    /// own thrust has accumulated (brief §B: Δv_go = Δv_node − (SensedDeltaV − SensedDeltaV_start)). Core's
-    /// <c>VehicleState.SensedDeltaV</c> lands on a sibling branch; until then <see cref="NullSensedDeltaVSource"/> reports none and
-    /// the read model shows the planned vector.
+    /// own thrust has accumulated (brief §B: Δv_go = Δv_node − (SensedDeltaV − SensedDeltaV_start)). The session reads Core's
+    /// <c>IVehicleReader.SensedDeltaV</c> (<see cref="VehicleSensedDeltaV"/>); <see cref="NullSensedDeltaVSource"/> reports none
+    /// (the read model then shows the planned vector). Core's programs branch moves the baseline and remaining Δv into Core.
     /// </summary>
     public interface ISensedDeltaVSource
     {

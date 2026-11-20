@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using NUnit.Framework;
 using Spatium.Core.Bodies;
 using Spatium.Core.Math;
@@ -12,7 +11,7 @@ namespace Spatium.Tests.EditMode.Core.Prediction
 {
     /// <summary>
     /// Brief §H: the prefix cache gives the same answer as a cold prediction (while a node is dragged, and while the vehicle
-    /// coasts along its first conic), allocates nothing once warm, and its cost on the free-return plan is reported.
+    /// coasts along its first conic) and allocates nothing once warm (its cost is reported by <see cref="PredictionCostReport"/>).
     /// </summary>
     public sealed class PredictionCacheTests
     {
@@ -93,19 +92,10 @@ namespace Spatium.Tests.EditMode.Core.Prediction
         }
 
         [Test]
-        public void Prediction_cost_report_cold_and_dragging()
+        public void Dragging_allocates_nothing_once_warm()
         {
-            // Brief §G H (perf, non-gating): reported, asserted only against a generous ceiling. Dragging must not allocate.
+            // Brief §H c: the prefix cache is allocation-free once warm (the cost itself is reported by PredictionCostReport, LongRun).
             ManoeuvreNode[] plan = Plan(FreeReturnDeltaV, 20 * 86400.0);
-            const int coldRuns = 40, dragRuns = 400;
-            var watch = Stopwatch.StartNew();
-            for (int i = 0; i < coldRuns; i++)
-            {
-                Cold(Request(0, _start, PredictionPrecision.Fine), plan);
-            }
-
-            double cold = watch.Elapsed.TotalMilliseconds / coldRuns;
-
             var buffer = new TrajectoryPrediction();
             var drag = (ManoeuvreNode[])plan.Clone();
             for (int i = 0; i < 40; i++)
@@ -115,21 +105,13 @@ namespace Spatium.Tests.EditMode.Core.Prediction
             }
 
             long allocated = GC.GetAllocatedBytesForCurrentThread();
-            watch.Restart();
-            for (int i = 0; i < dragRuns; i++)
+            for (int i = 0; i < 100; i++)
             {
                 drag[0] = drag[0].WithComponents(FreeReturnDeltaV + 0.01 * (i % 20), 0, 0);
                 _rig.Predictor.Predict(Request(0, _start, PredictionPrecision.Dragging), drag, buffer);
             }
 
-            double dragging = watch.Elapsed.TotalMilliseconds / dragRuns;
-            allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
-            TestContext.WriteLine($"prediction cost (free return, 4 patches, CA to the Moon): cold {cold:F3} ms, dragging {dragging:F3} ms, " +
-                $"{buffer.Patches.Count} patches, {buffer.Events.Count} events, allocated while dragging {allocated} B");
-
-            Assert.That(cold, Is.LessThan(50.0), "generous ceiling (brief §H estimate 0.4–1.2 ms)");
-            Assert.That(dragging, Is.LessThan(50.0));
-            Assert.That(allocated, Is.Zero, "allocation-free once warm (brief §H c)");
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - allocated, Is.Zero, "allocation-free once warm (brief §H c)");
         }
 
         TrajectoryPrediction Cold(in PredictionRequest request, IReadOnlyList<ManoeuvreNode> nodes)

@@ -44,8 +44,8 @@ namespace Spatium.App.Installers
 
         public static void RegisterPresentation(IContainerBuilder builder, PlanningHudView hud, MapPlanningView map)
         {
-            // Read model and commands (Spatium.Gameplay.Planning). Sensed Δv waits for Core's SensedDeltaV (sibling branch).
-            builder.Register<NullSensedDeltaVSource>(Lifetime.Scoped).As<ISensedDeltaVSource>();
+            // Read model and commands (Spatium.Gameplay.Planning). Sensed Δv is Core's accelerometer integral.
+            builder.Register<VehicleSensedDeltaV>(Lifetime.Scoped).As<ISensedDeltaVSource>();
             builder.Register<PlanningPredictionServices>(Lifetime.Scoped);
             builder.Register<PlanningBurnServices>(Lifetime.Scoped);
             builder.Register<WarpToEventPresenter>(Lifetime.Scoped).AsSelf().As<IWarpToEvent>();

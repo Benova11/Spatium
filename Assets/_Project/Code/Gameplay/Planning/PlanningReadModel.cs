@@ -20,9 +20,15 @@ namespace Spatium.Gameplay.Planning
     /// every <see cref="PlanningSettingsAsset.RepredictIntervalSeconds"/> of real time; or (c) the present passes the end of
     /// the first patch or a node's time (the path changes there). A coasting vehicle on rails moves along its predicted conic,
     /// so nothing is recomputed while it does. While <see cref="IPlanningSelection.IsDragging"/>, prediction runs at
-    /// <see cref="PredictionPrecision.Dragging"/>.</para>
-    /// <para>Every frame, cheaply: node states, the burn read-out, the target read-out and the next event (Core caches its own
-    /// prediction for it).</para>
+    /// <see cref="PredictionPrecision.Dragging"/>, and only the plan (and the move base) is re-predicted: the current path does
+    /// not depend on the plan, so it is kept unless the vehicle, its body, situation or target changed or time made it due. The
+    /// nodes' anchors are read off the plan prediction's node events (the same pre-burn state Core's anchoring would predict),
+    /// with <see cref="IManoeuvreAnchoring"/> only for a node the plan did not reach.</para>
+    /// <para>The next event (Core's <see cref="INextEventQuery"/>, a full prediction of its own) is asked only after a
+    /// re-prediction outside a drag, or once the event it gave has passed — never every frame.</para>
+    /// <para>Every frame, cheaply: node states, the burn read-out and the target read-out. The burn's remaining Δv subtracts the
+    /// sensed Δv since the node's ignition, the baseline keyed by (vehicle, node) and taken the first frame the node's ignition
+    /// time has come or its engine fires inside the ignition window (presentation-side until Core's programs own it).</para>
     /// </summary>
     public sealed class PlanningReadModel : IFramePresenter, IPlanningReadModel, IManoeuvreDirection
     {
@@ -41,6 +47,8 @@ namespace Spatium.Gameplay.Planning
         readonly List<ManoeuvreNode> _moveNodes = new List<ManoeuvreNode>();
         readonly List<PlanningNodeReadout> _nodes = new List<PlanningNodeReadout>();
         readonly List<PlanningNodeReadout> _pool = new List<PlanningNodeReadout>();
+        readonly List<ManoeuvreAnchor> _eventAnchors = new List<ManoeuvreAnchor>();
+        readonly List<bool> _hasEventAnchor = new List<bool>();
         readonly EncounterReadout _planEncounter = new EncounterReadout();
         readonly EncounterReadout _pathEncounter = new EncounterReadout();
         readonly BurnReadout _burn = new BurnReadout();
@@ -55,7 +63,10 @@ namespace Spatium.Gameplay.Planning
         int _keyMoving;
         float _sinceReprediction;
         double _validUntil = double.NegativeInfinity;
+        bool _pathDue = true;
+        bool _nextEventDue = true;
         FlightPlan _planState = FlightPlan.Empty;
+        VehicleId _burnStartVehicle;
         int _burnStartNode;
         Vector3d _burnStartSensed;
 
@@ -159,6 +170,19 @@ namespace Spatium.Gameplay.Planning
             PresentBurn(vehicle);
             PresentTarget(vehicle);
             PresentPath(vehicle);
+            PresentNextEvent(vehicle);
+        }
+
+        /// <summary>Core's next event, asked only when it can have changed (see the class summary).</summary>
+        void PresentNextEvent(IVehicleReader vehicle)
+        {
+            bool passed = HasNextEvent && NextEvent.EventTime <= Now;
+            if ((!_nextEventDue && !passed) || _selection.IsDragging)
+            {
+                return;
+            }
+
+            _nextEventDue = false;
             HasNextEvent = _prediction.NextEvents.TryGetNext(vehicle.Id, out NextEvent next);
             NextEvent = next;
         }
@@ -176,6 +200,11 @@ namespace Spatium.Gameplay.Planning
             {
                 return false;
             }
+
+            // The current path ignores the plan: a drag or a plan edit leaves it standing.
+            _pathDue |= vehicle.Id != _keyVehicle || vehicle.ReferenceBody != _keyBody || vehicle.Situation != _keySituation || Target != _keyTarget
+                        || offRailsDue || passed;
+            _nextEventDue = true;
 
             _keyVehicle = vehicle.Id;
             _keyRevision = _planState.Revision;
@@ -197,7 +226,12 @@ namespace Spatium.Gameplay.Planning
             int pathPatches = System.Math.Min(_limits.MaxPatchLimit, 1 + _settings.PatchesShown);
             ITrajectoryPredictor predictor = _prediction.Predictor;
             predictor.Predict(new PredictionRequest(vehicle.ReferenceBody, vehicle.State, Now, planPatches, _limits.MaxHorizon, target, precision), nodes, _plan);
-            predictor.Predict(new PredictionRequest(vehicle.ReferenceBody, vehicle.State, Now, pathPatches, _limits.MaxHorizon, target, precision), NoNodes, _path);
+            bool path = _pathDue || !_selection.IsDragging || !_path.HasResult;
+            if (path)
+            {
+                _pathDue = false;
+                predictor.Predict(new PredictionRequest(vehicle.ReferenceBody, vehicle.State, Now, pathPatches, _limits.MaxHorizon, target, precision), NoNodes, _path);
+            }
 
             HasMoveBase = false;
             if (_selection.MovingNodeId != 0)
@@ -217,7 +251,12 @@ namespace Spatium.Gameplay.Planning
             }
 
             _prediction.Encounters.Analyse(_plan, Target, _planEncounter);
-            _prediction.Encounters.Analyse(_path, Target, _pathEncounter);
+            if (path)
+            {
+                _prediction.Encounters.Analyse(_path, Target, _pathEncounter);
+            }
+
+            ReadEventAnchors(nodes.Count);
             FillNodes(vehicle.Id, nodes, precision);
             _validUntil = ValidUntil(nodes);
             PredictionVersion++;
@@ -236,6 +275,56 @@ namespace Spatium.Gameplay.Planning
             }
 
             return until;
+        }
+
+        /// <summary>
+        /// Each node's anchor from the plan prediction's node event: the pre-burn state on the path left by the earlier nodes, in
+        /// the patch body's frame, with its basis — what <see cref="IManoeuvreAnchoring"/> would predict again per node.
+        /// </summary>
+        void ReadEventAnchors(int nodeCount)
+        {
+            while (_eventAnchors.Count < nodeCount)
+            {
+                _eventAnchors.Add(default);
+                _hasEventAnchor.Add(false);
+            }
+
+            for (int i = 0; i < nodeCount; i++)
+            {
+                _hasEventAnchor[i] = false;
+            }
+
+            IReadOnlyList<TrajectoryEvent> events = _plan.Events;
+            for (int i = 0; i < events.Count; i++)
+            {
+                TrajectoryEvent e = events[i];
+                if (e.Kind != TrajectoryEventKind.Node || e.NodeIndex < 0 || e.NodeIndex >= nodeCount)
+                {
+                    continue;
+                }
+
+                double mu = _prediction.Bodies.Get(e.Body).GravitationalParameter;
+                _eventAnchors[e.NodeIndex] = new ManoeuvreAnchor(e.Time, e.Body, e.State, ManoeuvreBasis.At(e.State), mu, e.PatchIndex);
+                _hasEventAnchor[e.NodeIndex] = true;
+            }
+        }
+
+        bool TryAnchor(VehicleId vehicle, int index, in ManoeuvreNode node, PredictionPrecision precision, out ManoeuvreAnchor anchor)
+        {
+            if (node.Time < Now)
+            {
+                anchor = default;
+                return false;
+            }
+
+            if (_hasEventAnchor[index])
+            {
+                anchor = _eventAnchors[index];
+                return true;
+            }
+
+            // The plan stopped short of this node (its patch limit): ask Core, which predicts up to the node's time.
+            return _prediction.Anchoring.TryAnchor(vehicle, _planState, node.Time, precision, out anchor);
         }
 
         void FillNodes(VehicleId vehicle, IReadOnlyList<ManoeuvreNode> nodes, PredictionPrecision precision)
@@ -260,8 +349,7 @@ namespace Spatium.Gameplay.Planning
                 readout.Normal = node.Normal;
                 readout.Radial = node.Radial;
                 readout.DeltaV = node.DeltaVMagnitude;
-                ManoeuvreAnchor anchor = default;
-                readout.HasAnchor = node.Time >= Now && _prediction.Anchoring.TryAnchor(vehicle, _planState, node.Time, precision, out anchor);
+                readout.HasAnchor = TryAnchor(vehicle, i, in node, precision, out ManoeuvreAnchor anchor);
                 readout.Anchor = readout.HasAnchor ? anchor : default;
                 readout.InertialDeltaV = readout.HasAnchor ? node.DeltaVIn(anchor.Basis) : Vector3d.Zero;
                 BurnConditions conditions = readout.HasAnchor
@@ -306,8 +394,7 @@ namespace Spatium.Gameplay.Planning
             for (int i = 0; i < _nodes.Count; i++)
             {
                 PlanningNodeReadout node = _nodes[i];
-                bool flying = node.State == ManoeuvreNodeState.Next || node.State == ManoeuvreNodeState.Imminent || node.State == ManoeuvreNodeState.Burning;
-                if (!flying || !node.HasAnchor)
+                if (!ManoeuvreNodeStates.IsUpcoming(node.State) || !node.HasAnchor)
                 {
                     continue;
                 }
@@ -322,14 +409,8 @@ namespace Spatium.Gameplay.Planning
                 _burn.IsFiring = _burns.Execution.PhaseOf(vehicle.Id, node.Id) == NodeExecutionPhase.Burning;
 
                 Vector3d remaining = node.InertialDeltaV;
-                if (Now >= node.IgnitionTime && _burns.Sensed.TryGetSensedDeltaV(vehicle.Id, out Vector3d sensed))
+                if (_burns.Sensed.TryGetSensedDeltaV(vehicle.Id, out Vector3d sensed) && BurnStarted(vehicle, node, in sensed))
                 {
-                    if (_burnStartNode != node.Id)
-                    {
-                        _burnStartNode = node.Id;
-                        _burnStartSensed = sensed;
-                    }
-
                     remaining -= sensed - _burnStartSensed;
                     _burn.IsSensed = true;
                 }
@@ -340,6 +421,30 @@ namespace Spatium.Gameplay.Planning
                 _burn.AttitudeError = Vector3d.Angle(vehicle.Attitude.Rotate(Vector3d.UnitZ), _burn.RemainingDirection);
                 return;
             }
+        }
+
+        /// <summary>
+        /// True once <paramref name="node"/>'s burn has begun on <paramref name="vehicle"/>: its baseline (the sensed Δv at ignition)
+        /// is taken the first frame its ignition time has come, or its engine fires inside the ignition window (lit early by
+        /// hand), and kept for that (vehicle, node) pair.
+        /// </summary>
+        bool BurnStarted(IVehicleReader vehicle, PlanningNodeReadout node, in Vector3d sensed)
+        {
+            if (_burnStartVehicle == vehicle.Id && _burnStartNode == node.Id)
+            {
+                return true;
+            }
+
+            bool lit = vehicle.Throttle > 0 && (node.State == ManoeuvreNodeState.Imminent || node.State == ManoeuvreNodeState.Burning);
+            if (Now < node.IgnitionTime && !lit)
+            {
+                return false;
+            }
+
+            _burnStartVehicle = vehicle.Id;
+            _burnStartNode = node.Id;
+            _burnStartSensed = sensed;
+            return true;
         }
 
         void PresentTarget(IVehicleReader vehicle)
@@ -408,6 +513,7 @@ namespace Spatium.Gameplay.Planning
             }
 
             HasMoveBase = false;
+            _pathDue = true;
             _nodes.Clear();
             SelectedIndex = -1;
             _planEncounter.Clear();
