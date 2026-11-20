@@ -1,4 +1,5 @@
 using System;
+using Spatium.Services.Time;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -36,12 +37,14 @@ namespace Spatium.Services.Input
         readonly InputAction _position, _delta, _primary, _secondary, _middle, _scroll;
         readonly InputAction _shift, _control, _alt, _fine, _heightUp, _heightDown;
 
+        readonly ITimeProvider _time;
         float _secondaryTravel;
         int _readFrame = -1;
         AssemblyInputFrame _frame;
 
-        public InputSystemAssemblyControls()
+        public InputSystemAssemblyControls(ITimeProvider time)
         {
+            _time = time;
             _position = _map.AddAction("PointerPosition", InputActionType.PassThrough, "<Pointer>/position");
             _delta = _map.AddAction("PointerDelta", InputActionType.PassThrough, "<Pointer>/delta");
             _primary = Button("Primary", "<Mouse>/leftButton");
@@ -113,7 +116,7 @@ namespace Spatium.Services.Input
         /// <summary>Read once per frame; a second read in the same frame returns the same values (the click detection keeps state).</summary>
         AssemblyInputFrame IAssemblyInput.Read()
         {
-            int frame = UnityEngine.Time.frameCount;
+            int frame = _time.FrameCount;
             if (frame != _readFrame)
             {
                 _readFrame = frame;

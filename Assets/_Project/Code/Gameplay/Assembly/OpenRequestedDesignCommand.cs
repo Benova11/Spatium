@@ -24,7 +24,7 @@ namespace Spatium.Gameplay.Assembly
 
         public UniTask ExecuteAsync(CancellationToken cancellationToken = default)
         {
-            AssemblyRequest request = _request.CurrentAssembly ?? AssemblyRequest.NewDesign(string.Empty);
+            AssemblyRequest request = _request.CurrentAssembly ?? AssemblyRequest.NewDesign(DesignNames.Untitled);
             _model.Editor.Load(Design(request));
             return UniTask.CompletedTask;
         }
@@ -36,15 +36,11 @@ namespace Spatium.Gameplay.Assembly
                 case AssemblyOpenKind.Design:
                     return request.Design;
                 case AssemblyOpenKind.BlueprintCopy:
-                    return Renamed(_model.Converter.FromBlueprint(request.Blueprint), request.Name);
+                    VehicleDesign copy = _model.Converter.FromBlueprint(request.Blueprint);
+                    return DesignNames.IsValid(request.Name) ? copy.WithName(DesignNames.Normalise(request.Name)) : copy;
                 default:
-                    return VehicleDesign.Empty(request.Name);
+                    return VehicleDesign.Empty(DesignNames.IsValid(request.Name) ? DesignNames.Normalise(request.Name) : DesignNames.Untitled);
             }
         }
-
-        static VehicleDesign Renamed(VehicleDesign design, string name) =>
-            string.IsNullOrEmpty(name)
-                ? design
-                : new VehicleDesign(name, design.Parts, design.RootInstanceId, design.Stages, design.AutoStaging, design.NextInstanceId, design.NextSymmetryGroup);
     }
 }

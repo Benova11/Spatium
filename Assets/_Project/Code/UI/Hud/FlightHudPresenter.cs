@@ -397,24 +397,27 @@ namespace Spatium.UI.Hud
         }
 
         bool _lastAir, _lastMaxQ, _lastAeroCaution, _lastThrottleLimited;
-        int _lastLoadLevel = -1;
+        StructuralLoadLevel? _lastLoadLevel;
 
-        /// <summary>The load margin (spec §2.7): the worst connection's load, caution and warning colours from the HUD's tunables.</summary>
+        /// <summary>
+        /// The load margin (spec §2.7): the worst connection's load over its failure load, a tick at its design limit, and the
+        /// model's grade (<see cref="IFlightHudModel.LoadLevel"/>) as the caution and warning colours.
+        /// </summary>
         void PresentLoad()
         {
             double load = _model.StructuralLoad;
             Show(HudText.LoadValue, _format.Percent(load, Field(HudText.LoadValue)), HudText.LoadUnit);
-            _view.SetLoad((float)load);
+            _view.SetLoad((float)load, (float)_model.LoadDesignLimit);
 
-            HudSettings settings = _inputs.Settings;
-            int level = !(load >= settings.LoadCaution) ? 0 : load >= settings.LoadWarning ? 2 : 1;
+            StructuralLoadLevel level = _model.LoadLevel;
             if (level != _lastLoadLevel)
             {
                 _lastLoadLevel = level;
-                _view.SetTextClass(HudText.LoadValue, "num--caution", level == 1);
-                _view.SetTextClass(HudText.LoadValue, "num--warning", level == 2);
-                _view.SetLoadClass("load-bar--caution", level == 1);
-                _view.SetLoadClass("load-bar--warning", level == 2);
+                bool caution = level == StructuralLoadLevel.Caution, warning = level == StructuralLoadLevel.Warning;
+                _view.SetTextClass(HudText.LoadValue, "num--caution", caution);
+                _view.SetTextClass(HudText.LoadValue, "num--warning", warning);
+                _view.SetLoadClass("load-bar--caution", caution);
+                _view.SetLoadClass("load-bar--warning", warning);
             }
         }
 

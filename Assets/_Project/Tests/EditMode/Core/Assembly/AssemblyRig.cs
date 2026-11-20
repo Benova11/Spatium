@@ -32,7 +32,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Propellant = new PropellantSource(Catalog, Topology);
             Stack = new StageStack(new Spatium.Core.Simulation.UniverseState(), Catalog, Topology);
             Hold = new SurfaceHold(new BodyFrames(Bodies), Mass);
-            Structure = new RigidStructuralModel(Catalog, Mass, Mass, Topology, Hold, Modules, Extents);
+            Structure = new RigidStructuralModel(Catalog, Mass, Mass, Topology, Hold, new VehicleSupport(Modules, Extents));
             FlightConditions = new ReferenceFlightConditions();
             AerodynamicsPhase = new AerodynamicsPhase(Catalog, Mass, new StackShadowing(Catalog), FlightConditions);
 
@@ -44,20 +44,23 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             AutoStaging = new AutoStaging(StagingTopology);
             Converter = new DesignBlueprintConverter(Catalog, Geometry, AutoStaging, Kinds, Settings);
             StagingOperations = new StagingOperations(AutoStaging, Actions);
-            Operations = new DesignOperations(Catalog, Rules, StagingOperations, Kinds, Settings);
+            Tweakables = new TweakableRules(Catalog, Catalog);
+            Operations = new DesignOperations(Catalog, Rules, StagingOperations, new SymmetryPlanner(Catalog, Kinds, Settings),
+                new DesignRerooting(Catalog, Kinds, Settings), Tweakables, Settings);
             Editor = new VehicleDesignEditor(Operations, StagingOperations, new DesignHistory(Settings));
             StagingChecks = new StagingChecks(StagingTopology, Catalog);
             Conditions = new StageConditionResolver(Bodies, Atmosphere, Settings);
             Builder = new DesignVehicleBuilder(Converter, Geometry, Catalog);
-            Performance = new DesignStagePerformance(Builder, Stack, Mass, Topology, Conditions, Actions, Catalog);
-            Burnouts = new StageBurnouts(Builder, Stack, Topology, Propellant, Catalog);
+            Performance = new DesignStagePerformance(Builder, Stack, Mass, new EnginePropellantCheck(Catalog, Topology, Propellant), Conditions, Actions,
+                Catalog);
+            Burnouts = new StageBurnouts(Builder, Stack);
             ReferenceAerodynamics = new ReferenceAerodynamics(AerodynamicsPhase, FlightConditions, Cases);
             Thrust = new ReferenceThrust(Catalog);
             MaxQ = new MaxQTrim(ReferenceAerodynamics, Thrust, Mass, Cases);
             Centres = new DesignCentres(Builder, Mass, Burnouts, ReferenceAerodynamics, Thrust, MaxQ, Cases);
             Loads = new DesignLoads(Builder, Structure, Burnouts, Thrust, MaxQ, Mass, Cases);
             Analysis = new DesignAnalysis(Builder, Performance, Centres, Loads, new DeltaVBudgetCalculator(), Settings);
-            Preview = new PlacementPreviewService(Operations, Performance, Rules);
+            Preview = new PlacementPreviewService(Operations, Performance);
             Checklist = new DesignChecklistService(StagingChecks, Catalog, Catalog, Settings);
         }
 
@@ -85,6 +88,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
         public AutoStaging AutoStaging { get; }
         public DesignBlueprintConverter Converter { get; }
         public StagingOperations StagingOperations { get; }
+        public TweakableRules Tweakables { get; }
         public DesignOperations Operations { get; }
         public VehicleDesignEditor Editor { get; }
         public StagingChecks StagingChecks { get; }

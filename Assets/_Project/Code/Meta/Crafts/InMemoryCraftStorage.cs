@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 
 namespace Spatium.Meta.Crafts
 {
-    /// <summary>An <see cref="ICraftStorage"/> in memory (tests; the engine side writes the file-system one under the save root).</summary>
+    /// <summary>An <see cref="ICraftStorage"/> in memory (tests; the engine side writes the file-system one under the save root). The async forms complete at once.</summary>
     public sealed class InMemoryCraftStorage : ICraftStorage
     {
         readonly Dictionary<string, string> _files = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -29,5 +31,12 @@ namespace Spatium.Meta.Crafts
         }
 
         public bool Delete(string craftId) => craftId != null && _files.Remove(craftId);
+
+        public UniTask<IReadOnlyList<string>> ListIdsAsync(CancellationToken cancellationToken) => UniTask.FromResult(ListIds());
+
+        public UniTask<string> ReadAsync(string craftId, CancellationToken cancellationToken) =>
+            UniTask.FromResult(TryRead(craftId, out string content) ? content : null);
+
+        public UniTask<bool> WriteAsync(string craftId, string content, CancellationToken cancellationToken) => UniTask.FromResult(Write(craftId, content));
     }
 }

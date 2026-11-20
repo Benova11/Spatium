@@ -225,8 +225,20 @@ namespace Spatium.Gameplay.Hud
         /// <summary>A structural model reports this vehicle's loads (<see cref="IStructuralReadout"/>).</summary>
         bool StructureKnown { get; }
 
-        /// <summary>The worst connection's load over its limit, 0…; NaN when not known.</summary>
+        /// <summary>The worst connection's load over its failure load, 0…; NaN when not known.</summary>
         double StructuralLoad { get; }
+
+        /// <summary>
+        /// The worst connection's design limit as a fraction of its failure load — where the load bar (scaled to failure)
+        /// marks it (1 / Core's <c>StructuralLimitRules.UltimateFactor</c>).
+        /// </summary>
+        double LoadDesignLimit { get; }
+
+        /// <summary>
+        /// The load's grade, decided here once: caution from the design limit (Core's design-limit utilisation ≥ 1), warning
+        /// from <see cref="HudSettings.LoadWarning"/> of the failure load; <see cref="StructuralLoadLevel.None"/> when not known.
+        /// </summary>
+        StructuralLoadLevel LoadLevel { get; }
 
         /// <summary>The highest <see cref="StructuralLoad"/> of the flight so far; NaN when not known.</summary>
         double StructuralPeak { get; }

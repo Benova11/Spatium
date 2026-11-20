@@ -1,3 +1,4 @@
+using Spatium.Core.Structure;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Hud;
 
@@ -19,11 +20,14 @@ namespace Spatium.EditorTools.Dev
             return _known;
         }
 
-        /// <summary>Reports <paramref name="load"/> (fraction of the limit) at a connection for every vehicle.</summary>
+        /// <summary>
+        /// Reports <paramref name="load"/> (fraction of the failure load) at a connection for every vehicle; its design-limit
+        /// utilisation follows by Core's factor (<see cref="StructuralLimitRules.UltimateFactor"/>).
+        /// </summary>
         public void Set(double load, string connection, string component)
         {
             double peak = _known && _reading.PeakUtilisation > load ? _reading.PeakUtilisation : load;
-            _reading = new StructuralReading(load, connection, component, peak);
+            _reading = new StructuralReading(load, load * StructuralLimitRules.UltimateFactor, connection, component, peak);
             _known = true;
         }
     }

@@ -16,4 +16,12 @@ MonoBehaviour:
   _quietAfterSeconds: 6
   _advisorySeconds: 5
   _cautionSeconds: 10
+  _eventWarningSeconds: 15
   _terrainReadoutCeiling: 10000
+  _minimumMach: 0.05
+  _angleOfAttackMinimumDynamicPressure: 1000
+  _maxQPassedDrop: 0.05
+  _maxQMinimumPeak: 5000
+  _qAlphaCaution: 120
+  _qAlphaClearFraction: 0.9
+  _loadWarning: 0.9

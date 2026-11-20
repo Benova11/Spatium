@@ -3,7 +3,10 @@ using UnityEngine;
 
 namespace Spatium.Gameplay.Flow
 {
-    /// <summary>What the app flow loads and offers: scene addresses and the stock vehicles. Config only — no runtime state (rules Sec.9).</summary>
+    /// <summary>
+    /// What the app flow loads and offers: scene addresses and the stock vehicles. Config only — no runtime state (rules Sec.9).
+    /// Vehicle names (a new design's, a copy's) are Core's <c>DesignNames</c>, not configured here.
+    /// </summary>
     [CreateAssetMenu(menuName = "Spatium/Config/Game Flow", fileName = "GameFlowConfig")]
     public sealed class GameFlowConfig : ScriptableObject
     {
@@ -19,17 +22,9 @@ namespace Spatium.Gameplay.Flow
         [Tooltip("The stock vehicles: flown from the entry screen, opened as copies in the hall. The first is the default.")]
         [SerializeField] StockVehicleLibraryAsset _stockVehicles;
 
-        [Tooltip("The name a new design gets.")]
-        [SerializeField] string _newDesignName = "Untitled vehicle";
-
-        [Tooltip("Appended to a stock vehicle's name when it is opened as a copy.")]
-        [SerializeField] string _copySuffix = " copy";
-
         public string SandboxSceneAddress => _sandboxSceneAddress;
         public string EntrySceneAddress => _entrySceneAddress;
         public string AssemblySceneAddress => _assemblySceneAddress;
         public StockVehicleLibraryAsset StockVehicles => _stockVehicles;
-        public string NewDesignName => _newDesignName;
-        public string CopySuffix => _copySuffix;
     }
 }

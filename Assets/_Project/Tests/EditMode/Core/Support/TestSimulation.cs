@@ -49,7 +49,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             Extents = new VehicleExtents(Parts);
             Propellant = new PropellantSource(Parts, Topology);
             Hold = new SurfaceHold(Frames, Mass);
-            Separation = new SeparationService(Parts, Mass, Topology, Events, Hold, Modules, Extents);
+            Support = new VehicleSupport(Modules, Extents);
+            Separation = new SeparationService(Parts, Mass, Topology, Events, Hold, Support);
             Staging = new StagingService(Parts, Separation, Modules, Events);
             Inputs = new ControlInputBuffer();
             Factory = new VehicleFactory(Universe, Parts, Mass, Events);
@@ -69,7 +70,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             ReferenceFrames = new ReferenceFrameHandoff(gravity, Mass, Events);
             Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new NullWarpEventSchedule());
             WarpLimits = new WarpLimits(Universe, Handoff, Settings);
-            StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Modules, Extents);
+            StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Support);
             StructureReader = new StructureReader(Universe);
 
             var phases = new ISimulationPhase[]
@@ -113,6 +114,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public RailsFloor Floor { get; }
         public VehicleTopology Topology { get; }
         public VehicleExtents Extents { get; }
+        public VehicleSupport Support { get; }
         public PropellantSource Propellant { get; }
         public SeparationService Separation { get; }
         public StagingService Staging { get; }

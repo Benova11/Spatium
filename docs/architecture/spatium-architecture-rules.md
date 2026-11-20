@@ -120,7 +120,7 @@ Gameplay/app code never touches a third-party or engine API directly:
 | Cinemachine | `ICameraRigService` |
 | Save / Newtonsoft | `ISaveService` |
 | Audio | `IAudioService` |
-| PhysX (`Rigidbody`, joints, queries) | `ILocalPhysicsWorld` and friends — only the local-physics adapter touches PhysX |
+| PhysX (`Rigidbody`, joints, queries) | `ILocalPhysicsWorld` and friends — only the local-physics adapter touches PhysX; pointer picking is `IPartPicker` (`PhysicsPartPicker`, the hall's raycast adapter) |
 | HDRP volumes, sky, quality settings | `IGraphicsQualityService`, `ISkyService` — gameplay never edits a `Volume` |
 | Store, achievements, cloud save | `IStoreService`, … (`Spatium.Platform`) |
 | Command line, device, user settings | read **once** into an injected options service |

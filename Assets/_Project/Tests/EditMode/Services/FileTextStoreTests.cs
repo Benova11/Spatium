@@ -84,6 +84,22 @@ namespace Spatium.Tests.EditMode.Services
         }
 
         [Test]
+        public void Deleting_a_craft_leaves_another_whose_name_starts_with_its_id()
+        {
+            Assert.That(_store.Write("a", "{}"), Is.True);
+            // "a.b" cannot be written through the store (ids have no dot) but may lie in the folder; it is not a's sidecar.
+            string other = Path.Combine(_folder, "a.b" + Extension);
+            File.WriteAllText(other, "{}");
+            File.WriteAllText(Path.Combine(_folder, "a.png"), "thumbnail");
+
+            Assert.That(_store.Delete("a"), Is.True);
+
+            Assert.That(File.Exists(other), Is.True, "a.b's file stays");
+            Assert.That(File.Exists(Path.Combine(_folder, "a.png")), Is.False, "a's thumbnail goes");
+            Assert.That(_store.Write("a.b", "x"), Is.False, "ids with a dot are refused");
+        }
+
+        [Test]
         public void An_id_that_would_leave_the_folder_is_refused()
         {
             Assert.That(_store.Write("../escape", "x"), Is.False);

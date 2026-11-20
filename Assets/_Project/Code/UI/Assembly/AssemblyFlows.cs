@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using Spatium.Core.Assembly;
 using Spatium.Gameplay.Assembly;
 using Spatium.Gameplay.Session;
 using Spatium.Meta.Crafts;
@@ -10,7 +14,8 @@ namespace Spatium.UI.Assembly
     /// <inheritdoc cref="IAssemblyFlows"/>
     /// <remarks>
     /// One sheet at a time: the question asked is remembered (<see cref="Question"/>) with what follows its answer, and the
-    /// sheet's buttons resolve it. Binds to the view once the document is built (a frame presenter for that only).
+    /// sheet's buttons resolve it. File operations run through the session's async forms, cancelled with the hall's scope.
+    /// Binds to the view once the document is built (a frame presenter for that only).
     /// </remarks>
     public sealed class AssemblyFlows : IAssemblyFlows, IFramePresenter, IDisposable
     {
@@ -38,10 +43,11 @@ namespace Spatium.UI.Assembly
         readonly IAssemblySessionCommands _session;
         readonly AssemblyReadouts _readouts;
         readonly IAssemblyUiCommands _ui;
+        readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
         bool _bound;
         Question _question;
         Then _then;
-        string _argument = string.Empty;
+        string _argument = string.Empty, _name = string.Empty;
 
         public AssemblyFlows(AssemblyScreenView view, ICraftFileSession file, IAssemblySessionCommands session, AssemblyReadouts readouts, IAssemblyUiCommands ui)
         {
@@ -66,6 +72,8 @@ namespace Spatium.UI.Assembly
 
         public void Dispose()
         {
+            _lifetime.Cancel();
+            _lifetime.Dispose();
             if (_bound)
             {
                 _view.Sheet.Chosen -= OnChosen;
@@ -86,31 +94,15 @@ namespace Spatium.UI.Assembly
                 return;
             }
 
-            _file.Save();
+            _file.SaveAsync(_lifetime.Token).Forget();
         }
 
         public void SaveAs() => _ui.OpenBrowserToSave();
 
-        public void SaveAs(string name)
-        {
-            string existing = _file.FindByName(name);
-            if (!string.IsNullOrEmpty(existing))
-            {
-                Ask(Question.Replace, existing, "Replace \"" + name.Trim() + "\"? The saved craft is overwritten.", null, "REPLACE", "CANCEL", null);
-                return;
-            }
+        public void SaveAs(string name) => SaveAsNamed(name).Forget();
 
-            if (_file.SaveAs(name) == CraftLoadError.None)
-            {
-                _ui.CloseBrowser();
-            }
-        }
-
-        public void Delete(string craftId)
-        {
-            string name = NameOf(craftId);
+        public void Delete(string craftId, string name) =>
             Ask(Question.Delete, craftId, "Delete \"" + name + "\"? This cannot be undone.", null, "DELETE", "CANCEL", null);
-        }
 
         public void Exit() => AfterUnsaved(Then.Exit, string.Empty);
 
@@ -135,6 +127,23 @@ namespace Spatium.UI.Assembly
         public void AskCustomTarget() =>
             Ask(Question.CustomTarget, string.Empty, "Custom Δv target, m/s", "9400", "SET", "CANCEL", null);
 
+        async UniTaskVoid SaveAsNamed(string name)
+        {
+            IReadOnlyList<CraftEntry> entries = await _file.ListAsync(_lifetime.Token);
+            string existing = _file.FindByName(entries, name);
+            if (!string.IsNullOrEmpty(existing))
+            {
+                _name = DesignNames.Normalise(name);
+                Ask(Question.Replace, existing, "Replace \"" + _name + "\"? The saved craft is overwritten.", null, "REPLACE", "CANCEL", null);
+                return;
+            }
+
+            if (await _file.SaveAsAsync(name, _lifetime.Token) == CraftLoadError.None)
+            {
+                _ui.CloseBrowser();
+            }
+        }
+
         void AfterUnsaved(Then then, string argument)
         {
             if (_file.IsDirty)
@@ -155,17 +164,33 @@ namespace Spatium.UI.Assembly
                     _file.New();
                     break;
                 case Then.Open:
-                    if (_file.Open(argument) == CraftLoadError.None)
-                    {
-                        _ui.CloseBrowser();
-                        ReportMissing();
-                    }
-
+                    OpenAndReport(argument).Forget();
                     break;
                 case Then.Exit:
                     _session.ExitToEntry();
                     break;
             }
+        }
+
+        async UniTaskVoid OpenAndReport(string craftId)
+        {
+            if (await _file.OpenAsync(craftId, _lifetime.Token) == CraftLoadError.None)
+            {
+                _ui.CloseBrowser();
+                Report();
+            }
+        }
+
+        /// <summary>Saves, then carries on with what the unsaved-changes sheet was asked for; a design with no file goes to Save as.</summary>
+        async UniTaskVoid SaveThen(Then then, string argument)
+        {
+            if (string.IsNullOrEmpty(_file.CraftId) || await _file.SaveAsync(_lifetime.Token) != CraftLoadError.None)
+            {
+                SaveAs();
+                return;
+            }
+
+            Do(then, argument);
         }
 
         void OnChosen(int button, string field)
@@ -179,14 +204,7 @@ namespace Spatium.UI.Assembly
             switch (question)
             {
                 case Question.Unsaved when button == 0:
-                    // Save first; a design with no file (or a refused save) goes to Save as instead, and the action waits for the player.
-                    if (string.IsNullOrEmpty(_file.CraftId) || _file.Save() != CraftLoadError.None)
-                    {
-                        SaveAs();
-                        return;
-                    }
-
-                    Do(then, argument);
+                    SaveThen(then, argument).Forget();
                     break;
                 case Question.Unsaved when button == 1:
                     Do(then, argument);
@@ -195,11 +213,7 @@ namespace Spatium.UI.Assembly
                     _session.Launch();
                     break;
                 case Question.Replace when button == 0:
-                    if (_file.SaveOver(argument) == CraftLoadError.None)
-                    {
-                        _ui.CloseBrowser();
-                    }
-
+                    SaveOver(argument, _name).Forget();
                     break;
                 case Question.Delete when button == 0:
                     _file.Delete(argument);
@@ -215,18 +229,43 @@ namespace Spatium.UI.Assembly
             }
         }
 
-        void ReportMissing()
+        async UniTaskVoid SaveOver(string craftId, string name)
+        {
+            if (await _file.SaveOverAsync(craftId, name, _lifetime.Token) == CraftLoadError.None)
+            {
+                _ui.CloseBrowser();
+            }
+        }
+
+        /// <summary>The missing-parts report and the values the loader had to bring into range (UX §11), after an open.</summary>
+        void Report()
         {
             IReadOnlyList<MissingPartRecord> missing = _file.LastMissingParts;
-            if (missing.Count == 0)
+            IReadOnlyList<TweakableRepair> repairs = _file.LastRepairs;
+            if (missing.Count == 0 && repairs.Count == 0)
             {
                 return;
             }
 
-            string text = missing.Count == 1
-                ? "Part \"" + missing[0].PartId + "\" no longer exists - replace or delete it"
-                : missing.Count + " part definitions no longer exist (\"" + missing[0].PartId + "\" …) - replace or delete them";
-            Ask(Question.Report, string.Empty, text + ". They stand in as grey placeholders with their recorded mass.", null, "OK", null, null);
+            var text = new StringBuilder();
+            if (missing.Count == 1)
+            {
+                text.Append("Part \"").Append(missing[0].PartId).Append("\" no longer exists - replace or delete it. It stands in as a grey placeholder.");
+            }
+            else if (missing.Count > 1)
+            {
+                text.Append(missing.Count).Append(" part definitions no longer exist (\"").Append(missing[0].PartId)
+                    .Append("\" …) - replace or delete them. They stand in as grey placeholders.");
+            }
+
+            if (repairs.Count > 0)
+            {
+                text.Append(text.Length > 0 ? " " : string.Empty).Append(repairs.Count)
+                    .Append(repairs.Count == 1 ? " tweakable was out of range and was reset" : " tweakables were out of range and were reset")
+                    .Append(" (fills to 0-100 %, thrust limits to the engine's range).");
+            }
+
+            Ask(Question.Report, string.Empty, text.ToString(), null, "OK", null, null);
         }
 
         void Ask(Question question, string argument, string message, string field, string first, string second, string third)
@@ -237,20 +276,6 @@ namespace Spatium.UI.Assembly
             {
                 _view.Sheet.Open(message, field, first, second, third);
             }
-        }
-
-        string NameOf(string craftId)
-        {
-            IReadOnlyList<CraftEntry> entries = _file.List();
-            for (int i = 0; i < entries.Count; i++)
-            {
-                if (entries[i].CraftId == craftId)
-                {
-                    return entries[i].Name;
-                }
-            }
-
-            return craftId;
         }
     }
 }

@@ -48,7 +48,7 @@ namespace Spatium.Gameplay.Vehicles
             // Each separation or structural break cuts one connection and makes one new vehicle, so one launch vehicle of n parts
             // becomes at most n vehicles (a full break-up into single parts) — the exact bound, which covers staging's
             // stages + 1 as well. Beyond it (more launches in one session) the factory builds a shell on demand.
-            int shells = _request.CurrentSession.Vehicle.Parts.Count;
+            int shells = _request.CurrentSession?.Vehicle.Parts.Count ?? PartsStanding(vehicles);
             while (views.Count < shells)
             {
                 views.Add(_factory.CreateVehicle("Pooled vehicle"));
@@ -61,6 +61,18 @@ namespace Spatium.Gameplay.Vehicles
             }
 
             return UniTask.CompletedTask;
+        }
+
+        /// <summary>The parts of every vehicle standing (the spawned launch vehicle when the scene runs without a flow request).</summary>
+        static int PartsStanding(IReadOnlyList<IVehicleReader> vehicles)
+        {
+            int parts = 0;
+            for (int i = 0; i < vehicles.Count; i++)
+            {
+                parts += vehicles[i].Parts.Count;
+            }
+
+            return parts;
         }
     }
 }

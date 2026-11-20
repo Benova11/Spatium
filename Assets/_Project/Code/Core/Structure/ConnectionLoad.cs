@@ -20,7 +20,8 @@ namespace Spatium.Core.Structure
             double torsion,
             LoadComponent governing,
             double load,
-            double limit)
+            double limit,
+            double pressurePreload)
         {
             ParentPartInstanceId = parentPartInstanceId;
             ParentName = parentName;
@@ -33,6 +34,7 @@ namespace Spatium.Core.Structure
             Governing = governing;
             Load = load;
             Limit = limit;
+            PressurePreload = pressurePreload;
         }
 
         /// <summary>Instance id of the part on the parent side.</summary>
@@ -62,11 +64,29 @@ namespace Spatium.Core.Structure
         /// <summary>The component closest to its limit.</summary>
         public LoadComponent Governing { get; }
 
-        /// <summary>The governing component's magnitude, N or N·m.</summary>
+        /// <summary>
+        /// The governing component's magnitude, N or N·m, <b>as the governing side's wall carries it</b>: for compression the
+        /// joint's <see cref="Axial"/> less that side's <see cref="PressurePreload"/> (N − P), for tension its surplus P − N,
+        /// for bending, shear and torsion the joint's own component. So an idle pressurised tank reports its pressure's wall
+        /// tension here while <see cref="Axial"/> (the joint) is near zero.
+        /// </summary>
         public double Load { get; }
 
         /// <summary>The governing component's limit at this connection (the weaker of the two parts), N or N·m.</summary>
         public double Limit { get; }
+
+        /// <summary>
+        /// The pressure preload P of the governing side's wall (<see cref="StructuralLimits.PressurePreload"/>, the tension
+        /// its pressurised domes put in it), N, when an axial or buckling component governs (compression, tension,
+        /// bending); 0 for shear and torsion, which it does not enter.
+        /// </summary>
+        public double PressurePreload { get; }
+
+        /// <summary>
+        /// The wall tension that governs is the pressure's, not the joint's: tension governs while the joint itself is not
+        /// pulled apart (<see cref="Axial"/> ≥ 0) — e.g. an idle pressurised tank. A read-out names it "pressure".
+        /// </summary>
+        public bool PressureGoverns => Governing == LoadComponent.Tension && PressurePreload > 0 && Axial >= 0;
 
         /// <summary>Load over limit of the governing component: 0 unloaded, 1 at the limit; above 1 the connection breaks.</summary>
         public double Utilisation => Limit > 0 ? Load / Limit : 0;

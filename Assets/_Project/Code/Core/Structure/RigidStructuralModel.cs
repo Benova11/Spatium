@@ -14,9 +14,8 @@ namespace Spatium.Core.Structure
     /// torque about O (<see cref="ForceAccumulator"/>). An element at ρ accelerates by a + α × ρ + ω × (ω × ρ). A held vehicle
     /// (<see cref="IVehicleHold"/>: clamped on the pad, landed) does not accelerate with gravity: a = −g (the support's
     /// proper acceleration), α = 0, and the support reaction R = M·a − F, with the moment Jα + ω × Jω − τ, is an external
-    /// load on the <i>support parts</i> — the parts whose launch clamp holds (<see cref="IVehicleModuleQuery.IsClamping"/>),
-    /// else the parts within <see cref="SupportTolerance"/> of the vehicle's lowest point along g — shared in proportion to
-    /// their mass, R acting at each one's centre of mass (a stack standing on its bottom part carries its whole weight
+    /// load on the <i>support parts</i> (<see cref="IVehicleSupport"/>: the clamping parts, else the parts at the vehicle's
+    /// lowest point) — shared in proportion to their mass, R acting at each one's centre of mass (a stack standing on its bottom part carries its whole weight
     /// down to it; a stack lying on its side is supported along its length).</para>
     /// <para><b>Cut.</b> For the sub-tree S on the child side of a connection, with the connection point c (ρ_c) from
     /// <see cref="ConnectionGeometry"/>: the force the parent side applies to S is F_c = Ṗ_S − F_S and the moment about c is
@@ -33,22 +32,20 @@ namespace Spatium.Core.Structure
     /// (<see cref="StructuralLimits.PressurePreload"/>, a pressurised tank's wall tension) taken off the axial load its wall
     /// passes; compression and bending share the shell's buckling allowance by the linear interaction
     /// (N − P)/N_c + M/M_b ≤ 1 (both load the compression side of the wall, and a pressurised wall's tension relieves both;
-    /// the larger share is reported as the governing component, with the limit the other leaves it). The largest load-over-limit on either side governs. The reported components are the
-    /// joint's (preload excluded): they obey Newton's third law, the same whichever side is the parent.</para>
+    /// the larger share is reported as the governing component, with the limit the other leaves it). The largest load-over-limit on either side governs. The reported components
+    /// (axial, shear, bending, torsion) are the joint's (preload excluded): they obey Newton's third law, the same whichever
+    /// side is the parent. The governing load is the governing side's wall load (<see cref="ConnectionLoad.Load"/>: N − P in
+    /// compression, P − N in tension), reported with that preload (<see cref="ConnectionLoad.PressurePreload"/>).</para>
     /// Contact forces (computed after this, in the Contact phase) are not included: touchdown loads are not modelled.
     /// </summary>
     public sealed class RigidStructuralModel : IStructuralModel
     {
-        /// <summary>Parts whose lowest point is within this of the vehicle's lowest (along gravity) share a held vehicle's support, m.</summary>
-        public const double SupportTolerance = 0.1;
-
         readonly IPartCatalog _parts;
         readonly IMassProperties _mass;
         readonly IPartMassDistribution _distribution;
         readonly IVehicleTopology _topology;
         readonly IVehicleHold _hold;
-        readonly IVehicleModuleQuery _modules;
-        readonly IVehicleExtents _extents;
+        readonly IVehicleSupport _supportRule;
 
         // Scratch, per part: sub-tree mass, first moment and inertia about O; external force and moment about O; support share.
         double[] _m = new double[16];
@@ -57,6 +54,7 @@ namespace Spatium.Core.Structure
         Vector3d[] _f = new Vector3d[16];
         Vector3d[] _n = new Vector3d[16];
         double[] _support = new double[16];
+        bool[] _supported = new bool[16];
         ConnectionLoad[] _loads = new ConnectionLoad[16];
 
         public RigidStructuralModel(
@@ -65,16 +63,14 @@ namespace Spatium.Core.Structure
             IPartMassDistribution distribution,
             IVehicleTopology topology,
             IVehicleHold hold,
-            IVehicleModuleQuery modules,
-            IVehicleExtents extents)
+            IVehicleSupport support)
         {
             _parts = parts;
             _mass = mass;
             _distribution = distribution;
             _topology = topology;
             _hold = hold;
-            _modules = modules;
-            _extents = extents;
+            _supportRule = support;
         }
 
         public void Evaluate(VehicleState vehicle, in StepContext context, StructuralLoads into)
@@ -138,7 +134,7 @@ namespace Spatium.Core.Structure
                 Vector3d gravity = toVehicle.Rotate(vehicle.Forces.GravityAcceleration);
                 a = -gravity;
                 alpha = Vector3d.Zero;
-                Support(vehicle, n, gravity, a * whole.Mass - force, gyroscopic - torque, root);
+                Support(vehicle, n, a * whole.Mass - force, gyroscopic - torque, root);
             }
             else
             {
@@ -194,13 +190,12 @@ namespace Spatium.Core.Structure
             double bending = (moment - axis * twist).Magnitude;
             double torsion = System.Math.Abs(twist);
 
-            LoadComponent governing = LoadComponent.None;
-            double load = 0, limit = 0, worst = 0;
-            Check(childDefinition.Structure, axial, shear, bending, torsion, ref governing, ref load, ref limit, ref worst);
-            Check(parentDefinition.Structure, axial, shear, bending, torsion, ref governing, ref load, ref limit, ref worst);
+            var governing = new Governing();
+            Check(childDefinition.Structure, axial, shear, bending, torsion, ref governing);
+            Check(parentDefinition.Structure, axial, shear, bending, torsion, ref governing);
 
             return new ConnectionLoad(parentPart.InstanceId, parentDefinition.Name, child.InstanceId, childDefinition.Name,
-                axial, shear, bending, torsion, governing, load, limit);
+                axial, shear, bending, torsion, governing.Component, governing.Load, governing.Limit, governing.Preload);
         }
 
         /// <summary>
@@ -208,12 +203,13 @@ namespace Spatium.Core.Structure
         /// load the wall passes is N − P (positive in compression). Compression and bending both load the shell's
         /// compression side, so they share one buckling allowance (linear interaction): R = (N − P)/N_c + M/M_b — a
         /// pressurised wall's surplus tension relieves bending as it does compression — credited to the larger share, whose
-        /// limit is what the other leaves of it. Net tension P − N is checked against N_t on its own.
+        /// limit is what the other leaves of it. Net tension P − N is checked against N_t on its own. The reported load is
+        /// the wall's (<see cref="ConnectionLoad.Load"/>), with the preload that entered it.
         /// </summary>
-        static void Check(StructuralLimits side, double axial, double shear, double bending, double torsion,
-            ref LoadComponent governing, ref double load, ref double limit, ref double worst)
+        static void Check(StructuralLimits side, double axial, double shear, double bending, double torsion, ref Governing governing)
         {
-            double wall = axial - side.PressurePreload;
+            double preload = side.PressurePreload;
+            double wall = axial - preload;
             double compressionShare = wall / side.MaxCompression;
             double bendingShare = bending / side.MaxBending;
             double buckling = compressionShare + bendingShare;
@@ -221,23 +217,31 @@ namespace Spatium.Core.Structure
             {
                 bool bendingLeads = bendingShare > compressionShare;
                 double lead = bendingLeads ? bending : wall;
-                Consider(bendingLeads ? LoadComponent.Bending : LoadComponent.Compression, lead, lead / buckling, ref governing, ref load, ref limit, ref worst);
+                governing.Consider(bendingLeads ? LoadComponent.Bending : LoadComponent.Compression, lead, lead / buckling, preload);
             }
 
-            Consider(LoadComponent.Tension, System.Math.Max(-wall, 0), side.MaxTension, ref governing, ref load, ref limit, ref worst);
-            Consider(LoadComponent.Shear, shear, side.MaxShear, ref governing, ref load, ref limit, ref worst);
-            Consider(LoadComponent.Torsion, torsion, side.MaxTorsion, ref governing, ref load, ref limit, ref worst);
+            governing.Consider(LoadComponent.Tension, System.Math.Max(-wall, 0), side.MaxTension, preload);
+            governing.Consider(LoadComponent.Shear, shear, side.MaxShear, 0);
+            governing.Consider(LoadComponent.Torsion, torsion, side.MaxTorsion, 0);
         }
 
-        static void Consider(LoadComponent component, double value, double max, ref LoadComponent governing, ref double load, ref double limit, ref double worst)
+        /// <summary>The worst load-over-limit found so far at one connection, with what it was.</summary>
+        struct Governing
         {
-            double utilisation = value / max;
-            if (utilisation > worst)
+            public LoadComponent Component;
+            public double Load, Limit, Preload, Worst;
+
+            public void Consider(LoadComponent component, double value, double max, double preload)
             {
-                worst = utilisation;
-                governing = component;
-                load = value;
-                limit = max;
+                double utilisation = value / max;
+                if (utilisation > Worst)
+                {
+                    Worst = utilisation;
+                    Component = component;
+                    Load = value;
+                    Limit = max;
+                    Preload = preload;
+                }
             }
         }
 
@@ -246,24 +250,14 @@ namespace Spatium.Core.Structure
         /// the support parts, shared by mass: each share acts at the part's centre of mass, and the moment those forces do
         /// not supply is shared as a couple.
         /// </summary>
-        void Support(VehicleState vehicle, int n, Vector3d gravity, Vector3d reaction, Vector3d moment, int root)
+        void Support(VehicleState vehicle, int n, Vector3d reaction, Vector3d moment, int root)
         {
+            _supportRule.MarkSupported(vehicle, _supported);
             double total = 0;
             for (int i = 0; i < n; i++)
             {
-                _support[i] = _modules.IsClamping(vehicle.Parts[i]) ? _m[i] : 0;
+                _support[i] = _supported[i] ? _m[i] : 0;
                 total += _support[i];
-            }
-
-            if (!(total > 0) && gravity.SqrMagnitude > 0)
-            {
-                Vector3d up = -gravity.Normalized;
-                double lowest = _extents.LowestPoint(vehicle.Parts, up);
-                for (int i = 0; i < n; i++)
-                {
-                    _support[i] = _extents.LowestPoint(vehicle.Parts[i], up) <= lowest + SupportTolerance ? _m[i] : 0;
-                    total += _support[i];
-                }
             }
 
             if (!(total > 0))
@@ -314,6 +308,7 @@ namespace Spatium.Core.Structure
             Array.Resize(ref _f, size);
             Array.Resize(ref _n, size);
             Array.Resize(ref _support, size);
+            Array.Resize(ref _supported, size);
             Array.Resize(ref _loads, size);
         }
     }

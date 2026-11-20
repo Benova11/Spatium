@@ -85,6 +85,7 @@ namespace Spatium.UI.Assembly
             UiFactory.SetText(row.Figures, figures);
             UiFactory.SetText(row.Edited, edited);
             UiFactory.SetText(row.Open, openLabel);
+            UiFactory.Show(row.Open, !string.IsNullOrEmpty(openLabel));
             UiFactory.Show(row.Delete, deletable);
         }
 

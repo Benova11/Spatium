@@ -16,5 +16,3 @@ MonoBehaviour:
   _entrySceneAddress: Scenes/Entry
   _assemblySceneAddress: Scenes/Assembly
   _stockVehicles: {fileID: 11400000, guid: cb8db03fe83ca45bd8d5157649e6bddf, type: 2}
-  _newDesignName: Untitled vehicle
-  _copySuffix: ' copy'

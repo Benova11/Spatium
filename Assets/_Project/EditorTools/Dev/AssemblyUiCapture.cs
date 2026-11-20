@@ -107,8 +107,9 @@ namespace Spatium.EditorTools.Dev
             then(() =>
             {
                 Get<IAssemblyUiCommands>().CloseBrowser();
-                RoundTrip(hall());
+                RoundTrip(hall()).Forget();
             }, 2);
+            then(() => { }, 90);
             shot("08_after_round_trip");
         }
 
@@ -199,33 +200,35 @@ namespace Spatium.EditorTools.Dev
                       + $"authority={c.ControlAuthorityOk} | shown: {Labels("marker-label")} | ruler labels: {Labels("ruler-label")}");
         }
 
-        static void RoundTrip(IObjectResolver hall)
+        /// <summary>Save as → new → reopen → compare, through the session's async file forms (the next shot waits for it).</summary>
+        static async Cysharp.Threading.Tasks.UniTaskVoid RoundTrip(IObjectResolver hall)
         {
+            var token = System.Threading.CancellationToken.None;
             ICraftFileSession file = hall.Resolve<ICraftFileSession>();
-            string stale = file.FindByName(RoundTripName);
+            string stale = file.FindByName(await file.ListAsync(token), RoundTripName);
             if (stale.Length > 0)
             {
                 file.Delete(stale);
             }
 
-            CraftLoadError saved = file.SaveAs(RoundTripName);
+            CraftLoadError saved = await file.SaveAsAsync(RoundTripName, token);
             string id = file.CraftId;
             VehicleDesign before = hall.Resolve<IVehicleDesignSource>().Design;
             double dvBefore = Refreshed(hall).Stages.DeltaVVacuum;
             file.New();
             int emptyParts = hall.Resolve<IVehicleDesignSource>().Design.Parts.Count;
-            CraftLoadError opened = file.Open(id);
+            CraftLoadError opened = await file.OpenAsync(id, token);
             VehicleDesign after = hall.Resolve<IVehicleDesignSource>().Design;
             double dvAfter = Refreshed(hall).Stages.DeltaVVacuum;
+            bool listed = Listed(await file.ListAsync(token), id);
             Debug.Log($"PlayCapture: save → reopen round trip — saved={saved} id={id} newHallParts={emptyParts} reopened={opened} "
                       + $"designEqual={before.Equals(after)} parts={after.Parts.Count} dvVac {dvBefore.ToString("F1", Inv)} → {dvAfter.ToString("F1", Inv)} "
-                      + $"dirty={file.IsDirty} listed={Listed(file, id)}");
+                      + $"dirty={file.IsDirty} listed={listed}");
             file.Delete(id);
         }
 
-        static bool Listed(ICraftFileSession file, string id)
+        static bool Listed(IReadOnlyList<CraftEntry> list, string id)
         {
-            IReadOnlyList<CraftEntry> list = file.List();
             for (int i = 0; i < list.Count; i++)
             {
                 if (list[i].CraftId == id)

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using Spatium.Gameplay.Session;
 using Spatium.Meta.Crafts;
 using Spatium.UI.Formatting;
@@ -20,10 +22,11 @@ namespace Spatium.UI.Assembly
         readonly IAssemblyFlows _flows;
         readonly AssemblyPanelContext _context;
         readonly FormattedValue _a = new FormattedValue();
+        readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
 
         CraftBrowserView _browser;
         IReadOnlyList<CraftEntry> _entries = Array.Empty<CraftEntry>();
-        int _uiRevision = -1, _fileRevision = -1;
+        int _uiRevision = -1, _fileRevision = -1, _listing;
         bool _open;
 
         public CraftBrowserPresenter(AssemblyScreenView view, ICraftFileSession file, IAssemblyFlows flows, AssemblyPanelContext context)
@@ -71,7 +74,7 @@ namespace Spatium.UI.Assembly
             if (_file.Revision != _fileRevision)
             {
                 _fileRevision = _file.Revision;
-                if (_open)
+                if (_open && !_file.IsBusy)
                 {
                     Relist();
                     _browser.SetMessage(AssemblyText.CraftError(_file.LastError), _file.LastError != CraftLoadError.None);
@@ -81,6 +84,8 @@ namespace Spatium.UI.Assembly
 
         public void Dispose()
         {
+            _lifetime.Cancel();
+            _lifetime.Dispose();
             if (_browser == null)
             {
                 return;
@@ -92,13 +97,29 @@ namespace Spatium.UI.Assembly
             _browser.CloseClicked -= _context.UiCommands.CloseBrowser;
         }
 
-        void Relist()
+        /// <summary>Reads the list off the main thread; only the latest request fills the rows.</summary>
+        void Relist() => RelistAsync(++_listing).Forget();
+
+        async UniTaskVoid RelistAsync(int request)
         {
-            _entries = _file.List();
+            IReadOnlyList<CraftEntry> entries = await _file.ListAsync(_lifetime.Token);
+            if (request != _listing || !_open)
+            {
+                return;
+            }
+
+            _entries = entries;
             _browser.SetRowCount(_entries.Count);
             for (int i = 0; i < _entries.Count; i++)
             {
                 CraftEntry entry = _entries[i];
+                if (!entry.IsReadable)
+                {
+                    // A file that cannot be read is listed so it can be deleted, never opened (UX §13).
+                    _browser.SetRow(i, entry.CraftId, "UNREADABLE", AssemblyText.CraftError(entry.Error), string.Empty, true, string.Empty);
+                    continue;
+                }
+
                 _browser.SetRow(i, entry.Name, entry.IsStock ? "STOCK" : string.Empty, Figures(entry.Summary),
                     entry.IsStock ? "read-only - opens as a copy" : "edited " + entry.EditedUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC",
                     !entry.IsStock, entry.IsStock ? "OPEN COPY" : "OPEN");
@@ -119,7 +140,7 @@ namespace Spatium.UI.Assembly
 
         void OnOpen(int index)
         {
-            if (index < _entries.Count)
+            if (index < _entries.Count && _entries[index].IsReadable)
             {
                 _flows.Open(_entries[index].CraftId);
             }
@@ -129,7 +150,7 @@ namespace Spatium.UI.Assembly
         {
             if (index < _entries.Count && !_entries[index].IsStock)
             {
-                _flows.Delete(_entries[index].CraftId);
+                _flows.Delete(_entries[index].CraftId, _entries[index].IsReadable ? _entries[index].Name : _entries[index].CraftId);
             }
         }
     }

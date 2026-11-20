@@ -34,18 +34,26 @@ namespace Spatium.Services.Storage
         public IReadOnlyList<string> ListIds()
         {
             var ids = new List<string>();
-            if (!Directory.Exists(_directory))
+            try
             {
-                return ids;
-            }
-
-            foreach (string path in Directory.GetFiles(_directory))
-            {
-                string name = Path.GetFileName(path);
-                if (name.EndsWith(_extension, StringComparison.Ordinal) && name.Length > _extension.Length)
+                if (!Directory.Exists(_directory))
                 {
-                    ids.Add(name.Substring(0, name.Length - _extension.Length));
+                    return ids;
                 }
+
+                foreach (string path in Directory.GetFiles(_directory))
+                {
+                    string name = Path.GetFileName(path);
+                    if (name.EndsWith(_extension, StringComparison.Ordinal) && name.Length > _extension.Length)
+                    {
+                        ids.Add(name.Substring(0, name.Length - _extension.Length));
+                    }
+                }
+            }
+            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+            {
+                // The folder cannot be read (permissions, a vanished volume): list nothing rather than fail the caller.
+                ids.Clear();
             }
 
             return ids;
@@ -120,10 +128,15 @@ namespace Spatium.Services.Storage
             try
             {
                 File.Delete(path);
-                // Sidecars (the craft thumbnail): <id>.<anything> other than the document itself.
+                // Sidecars (the craft thumbnail): <id>.<one extension>. A file with a further dot after the id ("<id>.b.craft.json")
+                // belongs to another id and is left alone.
                 foreach (string sidecar in Directory.GetFiles(_directory, id + ".*"))
                 {
-                    TryDeleteFile(sidecar);
+                    string rest = Path.GetFileName(sidecar).Substring(id.Length + 1);
+                    if (rest.Length > 0 && rest.IndexOf('.') < 0)
+                    {
+                        TryDeleteFile(sidecar);
+                    }
                 }
 
                 return true;
@@ -134,6 +147,9 @@ namespace Spatium.Services.Storage
             }
         }
 
+        public UniTask<IReadOnlyList<string>> ListIdsAsync(CancellationToken cancellationToken) =>
+            UniTask.RunOnThreadPool(() => ListIds(), cancellationToken: cancellationToken);
+
         public UniTask<string> ReadAsync(string id, CancellationToken cancellationToken) =>
             UniTask.RunOnThreadPool(() => TryRead(id, out string content) ? content : null, cancellationToken: cancellationToken);
 
@@ -143,7 +159,8 @@ namespace Spatium.Services.Storage
         bool TryPath(string id, out string path)
         {
             path = null;
-            if (string.IsNullOrWhiteSpace(id) || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || id.Contains("..") || id.IndexOf('/') >= 0
+            // No dot either: an id is never another id's sidecar prefix ("a" and "a.b").
+            if (string.IsNullOrWhiteSpace(id) || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || id.IndexOf('.') >= 0 || id.IndexOf('/') >= 0
                 || id.IndexOf('\\') >= 0)
             {
                 return false;

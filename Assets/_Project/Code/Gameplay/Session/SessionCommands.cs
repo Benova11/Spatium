@@ -71,13 +71,17 @@ namespace Spatium.Gameplay.Session
             RevertAsync("Leaving the flight for the entry screen.", _flow.EnterEntryAsync).Forget();
         }
 
-        async UniTaskVoid RevertAsync(string message, Func<CancellationToken, UniTask> move)
+        async UniTaskVoid RevertAsync(string message, Func<CancellationToken, UniTask<bool>> move)
         {
             try
             {
                 _log.Info(nameof(SessionCommands), message);
                 // Not this scope's token: loading the scene destroys this scope, and the load must still complete.
-                await move(CancellationToken.None);
+                if (!await move(CancellationToken.None))
+                {
+                    // Another move was loading: this one never started, so the keys stay live.
+                    _reverting = false;
+                }
             }
             catch (Exception exception)
             {

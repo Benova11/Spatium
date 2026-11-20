@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using Spatium.Core.Assembly;
 using Spatium.Meta.Crafts;
 
 namespace Spatium.UI.Assembly
@@ -6,12 +9,16 @@ namespace Spatium.UI.Assembly
     /// <summary>
     /// The craft file behind the hall's design (vehicle-assembly UX §11): which file it is, whether it has unsaved changes,
     /// and the file operations — new, open, save, save as, replace, delete. File operations are not undo steps; opening and
-    /// new replace the design and clear its history. Poll <see cref="Revision"/>.
+    /// new replace the design and clear its history. Reads and writes go through the library's async forms (I/O off the main
+    /// thread); one runs at a time (<see cref="IsBusy"/>). Poll <see cref="Revision"/>.
     /// </summary>
     public interface ICraftFileSession
     {
-        /// <summary>Increments whenever the file, its dirty state, the last result or the listing changes.</summary>
+        /// <summary>Increments whenever the file, its dirty state, the last result or the busy state changes.</summary>
         int Revision { get; }
+
+        /// <summary>True while a file operation is under way (the next one waits for the player to ask again).</summary>
+        bool IsBusy { get; }
 
         /// <summary>The saved file's id; empty while the design has never been saved (a new design or a stock copy).</summary>
         string CraftId { get; }
@@ -28,29 +35,32 @@ namespace Spatium.UI.Assembly
         /// <summary>Parts the last opened file names that no longer exist (they load as placeholders).</summary>
         IReadOnlyList<MissingPartRecord> LastMissingParts { get; }
 
-        /// <summary>The craft list: stock first, then saved crafts by last edit (read from disk on each call).</summary>
-        IReadOnlyList<CraftEntry> List();
+        /// <summary>Tweakable values the last opened file had out of range, and what was used instead.</summary>
+        IReadOnlyList<TweakableRepair> LastRepairs { get; }
+
+        /// <summary>The craft list: stock first, then saved crafts by last edit, then unreadable files (<see cref="CraftEntry.Error"/>).</summary>
+        UniTask<IReadOnlyList<CraftEntry>> ListAsync(CancellationToken cancellation);
 
         /// <summary>A new empty design (<c>Ctrl+N</c>), unsaved.</summary>
         void New();
 
         /// <summary>Opens a craft (a stock craft opens as an unsaved copy); its target becomes the screen's target.</summary>
-        CraftLoadError Open(string craftId);
+        UniTask<CraftLoadError> OpenAsync(string craftId, CancellationToken cancellation);
 
         /// <summary>Saves to the current file; a design without one is saved as a new file under its name (<c>Ctrl+S</c>).</summary>
-        CraftLoadError Save();
+        UniTask<CraftLoadError> SaveAsync(CancellationToken cancellation);
 
         /// <summary>Saves under a new file and <paramref name="name"/> (<c>Ctrl+Shift+S</c>); refused when another craft has the name.</summary>
-        CraftLoadError SaveAs(string name);
+        UniTask<CraftLoadError> SaveAsAsync(string name, CancellationToken cancellation);
 
-        /// <summary>Saves over the saved craft <paramref name="craftId"/> (the overwrite confirm of a save as), taking its name.</summary>
-        CraftLoadError SaveOver(string craftId);
+        /// <summary>Saves over the saved craft <paramref name="craftId"/> called <paramref name="name"/> (the overwrite confirm of a save as).</summary>
+        UniTask<CraftLoadError> SaveOverAsync(string craftId, string name, CancellationToken cancellation);
 
         /// <summary>Deletes a saved craft (not undoable; stock refused).</summary>
         CraftLoadError Delete(string craftId);
 
-        /// <summary>The saved craft called <paramref name="name"/> (case-insensitive), other than the current file; empty when none.</summary>
-        string FindByName(string name);
+        /// <summary>The readable saved craft called <paramref name="name"/> (case-insensitive) in <paramref name="entries"/>, other than the current file; empty when none.</summary>
+        string FindByName(IReadOnlyList<CraftEntry> entries, string name);
 
         /// <summary>Renames the design (one undo step); refused names leave it as it is.</summary>
         CraftLoadError Rename(string name);

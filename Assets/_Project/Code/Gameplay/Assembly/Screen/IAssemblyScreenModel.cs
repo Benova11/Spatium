@@ -33,7 +33,10 @@ namespace Spatium.Gameplay.Assembly
         /// <summary>Launch readiness of <see cref="Design"/>.</summary>
         DesignChecklist Checklist { get; }
 
-        /// <summary>True when no blocker stands (UX §9: blockers disable Launch).</summary>
+        /// <summary>Core's launch verdict on <see cref="Design"/> (<c>ILaunchReadiness</c>, the one home of the rule).</summary>
+        LaunchVerdict LaunchVerdict { get; }
+
+        /// <summary>True when the verdict allows Launch (a vehicle, no blocker; UX §9: blockers disable Launch).</summary>
         bool CanLaunch { get; }
 
         /// <summary>The first blocker (it names the Launch button's reason); null when none.</summary>

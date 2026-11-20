@@ -33,7 +33,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Assembly
                 }),
             };
             core.Edit(OnePart("v"));
-            var model = new AssemblyScreenModel(core, core, core, core);
+            var model = new AssemblyScreenModel(core, core, core, core, new LaunchReadiness(core, core));
 
             model.Refresh();
 
@@ -53,7 +53,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Assembly
         public void An_empty_hall_cannot_launch_even_with_an_empty_checklist()
         {
             var core = new FakeAssemblyCore();
-            var model = new AssemblyScreenModel(core, core, core, core);
+            var model = new AssemblyScreenModel(core, core, core, core, new LaunchReadiness(core, core));
 
             model.Refresh();
 
@@ -66,24 +66,24 @@ namespace Spatium.Tests.EditMode.Gameplay.Assembly
         {
             var core = new FakeAssemblyCore();
             core.Edit(OnePart("v"));
-            var model = new AssemblyScreenModel(core, core, core, core);
+            var model = new AssemblyScreenModel(core, core, core, core, new LaunchReadiness(core, core));
 
             for (int frame = 0; frame < 10; frame++)
             {
                 model.Present(1f / 60f);
             }
 
-            Assert.That(core.AnalysisRuns, Is.EqualTo(1), "ten quiet frames, one analysis");
+            Assert.That(core.AnalysisRuns, Is.EqualTo(2), "ten quiet frames: one analysis and one launch-readiness check");
 
             core.Edit(OnePart("v2"));
             model.Present(1f / 60f);
             model.Present(1f / 60f);
-            Assert.That(core.AnalysisRuns, Is.EqualTo(2), "one edit, one more analysis");
+            Assert.That(core.AnalysisRuns, Is.EqualTo(4), "one edit, one more analysis and readiness check");
 
             model.SetTarget(MissionTargetCatalog.Leo200);
             model.SetTarget(MissionTargetCatalog.Leo200);
             model.Present(1f / 60f);
-            Assert.That(core.AnalysisRuns, Is.EqualTo(3), "a new target re-analyses once; the same target again does not");
+            Assert.That(core.AnalysisRuns, Is.EqualTo(5), "a new target re-analyses once (readiness does not depend on it); the same target again does not");
             Assert.That(core.LastTarget, Is.SameAs(MissionTargetCatalog.Leo200));
 
             // A slider drag previews the stage figures without analysing or committing.
@@ -93,13 +93,13 @@ namespace Spatium.Tests.EditMode.Gameplay.Assembly
             model.Present(1f / 60f);
             Assert.That(model.IsPreviewing, Is.True);
             Assert.That(model.Stages, Is.SameAs(preview));
-            Assert.That(core.AnalysisRuns, Is.EqualTo(3), "a preview never runs the analysis");
+            Assert.That(core.AnalysisRuns, Is.EqualTo(5), "a preview never runs the analysis");
 
             // The release commits an edit: the preview ends and the design is analysed once.
             core.Edit(OnePart("committed"));
             model.Present(1f / 60f);
             Assert.That(model.IsPreviewing, Is.False);
-            Assert.That(core.AnalysisRuns, Is.EqualTo(4));
+            Assert.That(core.AnalysisRuns, Is.EqualTo(7));
         }
 
         [Test]

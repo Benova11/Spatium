@@ -6,40 +6,44 @@ namespace Spatium.Core.Assembly
     /// <summary>
     /// The reference <see cref="IDesignStagePerformance"/>: the design's vehicle through the flight's <see cref="IStageStack"/>
     /// three times — under each stage's condition, in vacuum, at the launch surface. Stages up to and including the clamp
-    /// release (without clamps: the first ignition) fire on the pad; the others in flight.
+    /// release (without clamps: the first ignition) fire on the pad; the others in flight. Masses come from the flight's mass
+    /// model (<see cref="IMassProperties"/>; dry = the same vehicle with its tanks emptied). Main thread only: it holds scratch
+    /// buffers.
     /// </summary>
     public sealed class DesignStagePerformance : IDesignStagePerformance
     {
         readonly IDesignVehicleBuilder _builder;
         readonly IStageStack _stack;
         readonly IMassProperties _mass;
-        readonly IVehicleTopology _topology;
+        readonly IEnginePropellantCheck _propellant;
         readonly IStageConditionResolver _conditions;
         readonly IStageActionTable _actions;
         readonly IPartCatalog _parts;
 
         StageSummary[] _configured = new StageSummary[8], _vacuum = new StageSummary[8], _seaLevel = new StageSummary[8];
 
-        public DesignStagePerformance(IDesignVehicleBuilder builder, IStageStack stack, IMassProperties mass, IVehicleTopology topology,
+        public DesignStagePerformance(IDesignVehicleBuilder builder, IStageStack stack, IMassProperties mass, IEnginePropellantCheck propellant,
             IStageConditionResolver conditions, IStageActionTable actions, IPartCatalog parts)
         {
             _builder = builder;
             _stack = stack;
             _mass = mass;
-            _topology = topology;
+            _propellant = propellant;
             _conditions = conditions;
             _actions = actions;
             _parts = parts;
         }
 
-        public StagePerformance Evaluate(VehicleDesign design)
+        public StagePerformance Evaluate(VehicleDesign design) => Evaluate(_builder.Build(design));
+
+        public StagePerformance Evaluate(DesignVehicle designVehicle)
         {
-            DesignVehicle designVehicle = _builder.Build(design);
             if (!designVehicle.HasVehicle)
             {
                 return StagePerformance.Empty;
             }
 
+            VehicleDesign design = designVehicle.Design;
             VehicleState vehicle = _builder.Instantiate(designVehicle);
             int stageCount = design.Stages.Count;
             int liftOff = LiftOffActivation(design);
@@ -103,8 +107,11 @@ namespace Spatium.Core.Assembly
                 liftOffTwr = k >= 0 ? _seaLevel[k].Thrust / (_seaLevel[k].MassAtIgnition * launch.SurfaceGravity) : 0;
             }
 
-            return new StagePerformance(stages, Unstaged(design), _mass.Get(vehicle).Mass, DryMass(vehicle), asConfigured, inVacuum,
-                liftOffTwr, firstPropulsive, EnginesWithoutPropellant(vehicle));
+            double wet = _mass.Get(vehicle).Mass;
+            List<int> unfed = _propellant.EnginesWithoutPropellant(vehicle);
+            // Last: emptying the tanks spends the vehicle.
+            return new StagePerformance(stages, Unstaged(design), wet, _mass.Get(VehicleTanks.Emptied(vehicle)).Mass, asConfigured, inVacuum,
+                liftOffTwr, firstPropulsive, unfed);
         }
 
         /// <summary>The activation that lets go of the pad: the clamps' release, else the first ignition; −1 when neither is staged.</summary>
@@ -216,70 +223,6 @@ namespace Spatium.Core.Assembly
             }
 
             return amounts;
-        }
-
-        double DryMass(VehicleState vehicle)
-        {
-            double dry = 0;
-            for (int i = 0; i < vehicle.Parts.Count; i++)
-            {
-                dry += _parts.Get(vehicle.Parts[i].DefinitionId).DryMass;
-            }
-
-            return dry;
-        }
-
-        List<int> EnginesWithoutPropellant(VehicleState vehicle)
-        {
-            var engines = new List<int>();
-            int[] section = _topology.Get(vehicle).Section;
-            for (int i = 0; i < vehicle.Parts.Count; i++)
-            {
-                PartDefinition definition = _parts.Get(vehicle.Parts[i].DefinitionId);
-                for (int m = 0; m < definition.Modules.Count; m++)
-                {
-                    if (!(definition.Modules[m] is EngineModuleDefinition engine))
-                    {
-                        continue;
-                    }
-
-                    for (int r = 0; r < engine.Propellants.Count; r++)
-                    {
-                        if (!(Available(vehicle, section, section[i], engine.Propellants[r].Resource) > 0))
-                        {
-                            engines.Add(vehicle.Parts[i].InstanceId);
-                            r = engine.Propellants.Count;
-                            m = definition.Modules.Count;
-                        }
-                    }
-                }
-            }
-
-            engines.Sort();
-            return engines;
-        }
-
-        double Available(VehicleState vehicle, int[] section, int from, ResourceId resource)
-        {
-            double amount = 0;
-            for (int i = 0; i < vehicle.Parts.Count; i++)
-            {
-                if (section[i] != from)
-                {
-                    continue;
-                }
-
-                PartDefinition definition = _parts.Get(vehicle.Parts[i].DefinitionId);
-                for (int m = 0; m < definition.Modules.Count; m++)
-                {
-                    if (definition.Modules[m] is TankModuleDefinition tank && tank.Resource == resource && vehicle.Parts[i].Modules[m] is TankModuleState state)
-                    {
-                        amount += state.Amount;
-                    }
-                }
-            }
-
-            return amount;
         }
 
         static int Find(StageSummary[] summaries, int count, int activation)

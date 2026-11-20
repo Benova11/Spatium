@@ -28,8 +28,8 @@ namespace Spatium.UI.Assembly
         /// <summary>Saves under <paramref name="name"/>; a name another craft has asks to replace it.</summary>
         void SaveAs(string name);
 
-        /// <summary>Deletes a saved craft after its confirm.</summary>
-        void Delete(string craftId);
+        /// <summary>Deletes the saved craft <paramref name="craftId"/> (called <paramref name="name"/>) after its confirm.</summary>
+        void Delete(string craftId, string name);
 
         /// <summary>Back to the entry screen, after the unsaved-changes confirm.</summary>
         void Exit();

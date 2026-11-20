@@ -44,6 +44,8 @@ namespace Spatium.Tests.EditMode.Gameplay.Assembly
 
         public StagePerformance Evaluate(VehicleDesign design) => PreviewStages;
 
+        public StagePerformance Evaluate(DesignVehicle vehicle) => PreviewStages;
+
         public DesignChecklist Evaluate(DesignReadout readout) => Checklist;
     }
 }

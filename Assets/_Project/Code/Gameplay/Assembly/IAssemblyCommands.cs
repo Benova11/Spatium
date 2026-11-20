@@ -1,3 +1,6 @@
+using Spatium.Core.Assembly;
+using Spatium.Services.Input;
+
 namespace Spatium.Gameplay.Assembly
 {
     /// <summary>
@@ -23,6 +26,12 @@ namespace Spatium.Gameplay.Assembly
         /// </summary>
         void PlaceHeld();
 
+        /// <summary>
+        /// <see cref="PlaceHeld()"/> with modifiers, as a click with keys held: <c>Shift</c> keeps a new part's ghost for another
+        /// copy; <c>Alt</c> puts an engine on one engine position instead of filling the ring.
+        /// </summary>
+        void PlaceHeld(AssemblyModifiers modifiers);
+
         /// <summary>Drops the ghost; nothing changes (right click / <c>Esc</c>).</summary>
         void CancelHeld();
 
@@ -31,6 +40,9 @@ namespace Spatium.Gameplay.Assembly
 
         /// <summary>Deletes the selected part's sub-assembly and its symmetry siblings' (<c>Del</c>).</summary>
         void DeleteSelected();
+
+        /// <summary>Deletes the selected sub-assembly with <paramref name="scope"/> (<c>Alt</c>+<c>Del</c>: this part only).</summary>
+        void DeleteSelected(EditScope scope);
 
         /// <summary>Copies the selected sub-assembly and puts the copy on the cursor (<c>Ctrl+D</c>).</summary>
         void DuplicateSelected();

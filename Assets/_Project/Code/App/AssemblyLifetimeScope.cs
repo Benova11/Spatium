@@ -127,10 +127,12 @@ namespace Spatium.App
         static void RegisterStartup(IContainerBuilder builder)
         {
             builder.Register<OpenRequestedDesignCommand>(Lifetime.Scoped);
+            builder.Register<WarmAssemblyViewsCommand>(Lifetime.Scoped);
             builder.Register(
                 resolver => new AssemblyStartOrder(
                     resolver.Resolve<PartVisualLibrary>(),
-                    resolver.Resolve<OpenRequestedDesignCommand>()),
+                    resolver.Resolve<OpenRequestedDesignCommand>(),
+                    resolver.Resolve<WarmAssemblyViewsCommand>()),
                 Lifetime.Scoped);
             builder.Register<AssemblyStartCommand>(Lifetime.Scoped).As<IAssemblyStartCommand>();
         }

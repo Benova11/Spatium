@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Spatium.Core.Flight;
 using Spatium.Core.Simulation;
+using Spatium.Core.Structure;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Bodies;
 using Spatium.Gameplay.Flight;
@@ -109,6 +110,8 @@ namespace Spatium.Gameplay.Hud
         public bool StructureKnown { get; private set; }
         public double StructuralLoad { get; private set; }
         public double StructuralPeak { get; private set; }
+        public double LoadDesignLimit => 1.0 / StructuralLimitRules.UltimateFactor;
+        public StructuralLoadLevel LoadLevel { get; private set; }
         public string LoadConnection { get; private set; } = string.Empty;
         public string LoadComponent { get; private set; } = string.Empty;
         public AttitudeMode HoldMode { get; private set; }
@@ -261,6 +264,10 @@ namespace Spatium.Gameplay.Hud
             StructuralPeak = StructureKnown ? reading.PeakUtilisation : double.NaN;
             LoadConnection = StructureKnown ? reading.Connection : string.Empty;
             LoadComponent = StructureKnown ? reading.Component : string.Empty;
+            LoadLevel = !StructureKnown ? StructuralLoadLevel.None
+                : reading.WorstUtilisation >= _sources.Settings.LoadWarning ? StructuralLoadLevel.Warning
+                : reading.DesignLimitUtilisation >= 1 ? StructuralLoadLevel.Caution
+                : StructuralLoadLevel.None;
         }
 
         void ReadPropulsion(IVehicleReader vehicle)
@@ -390,6 +397,7 @@ namespace Spatium.Gameplay.Hud
             Mach = DynamicPressure = AngleOfAttack = MaxDynamicPressure = StructuralLoad = StructuralPeak = double.NaN;
             QAlpha = 0;
             LoadConnection = LoadComponent = string.Empty;
+            LoadLevel = StructuralLoadLevel.None;
             TotalDeltaV = double.NaN;
             _stages.Clear();
             NextActivation = new StageActivation(-1, false, false, false);

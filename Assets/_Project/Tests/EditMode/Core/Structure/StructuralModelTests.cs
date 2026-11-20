@@ -194,5 +194,40 @@ namespace Spatium.Tests.EditMode.Core.Structure
 
             Assert.That(readout.Worst.Utilisation, Is.LessThan(0.6));
         }
+
+        /// <summary>
+        /// LV-1 idle on the pad: the upper tank's joint to the adapter is barely loaded (the light payload's weight), yet its
+        /// pressurised wall carries the dome tension p·πr². The reported load is that wall's — P − N, with P = p·πr² reported
+        /// as the preload — and the connection is marked pressure-governed, so a read-out does not call it the joint's tension.
+        /// </summary>
+        [Test]
+        public void An_idle_pressurised_tank_reports_its_wall_tension_as_the_pressure_preload()
+        {
+            TestSimulation sim = TestSimulation.Earth();
+            VehicleState vehicle = sim.SpawnOnPad(TestVehicles.Lv1(), TestVehicles.Cape);
+            sim.Steps(1);
+
+            PartDefinition tank = sim.Parts.Get(vehicle.Parts[vehicle.IndexOfPart(TestVehicles.Lv1UpperTank)].DefinitionId);
+            double preload = StructuralLimitRules.UllagePressure(tank.Modules) * System.Math.PI * tank.Radius * tank.Radius;
+            Assert.That(preload, Is.GreaterThan(1e6), "a pressurised tank (2.5 bar on a 3.7 m barrel: ≈ 2.7 MN)");
+
+            bool found = false;
+            foreach (ConnectionLoad load in sim.StructureReader.Connections(vehicle.Id))
+            {
+                if (load.ChildPartInstanceId != TestVehicles.Lv1UpperTank)
+                {
+                    continue;
+                }
+
+                found = true;
+                Assert.That(load.Axial, Is.GreaterThanOrEqualTo(0).And.LessThan(0.1 * preload), "the joint: the payload and fairing weight, small");
+                Assert.That(load.Governing, Is.EqualTo(LoadComponent.Tension));
+                Assert.That(load.PressurePreload, Is.EqualTo(preload).Within(1e-9).Percent);
+                Assert.That(load.Load, Is.EqualTo(preload - load.Axial).Within(1e-9).Percent, "the wall's tension P − N");
+                Assert.That(load.PressureGoverns, Is.True);
+            }
+
+            Assert.That(found, Is.True);
+        }
     }
 }

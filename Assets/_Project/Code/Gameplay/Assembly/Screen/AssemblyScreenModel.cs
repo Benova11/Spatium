@@ -16,12 +16,15 @@ namespace Spatium.Gameplay.Assembly
         readonly IDesignAnalysis _analysis;
         readonly IDesignStagePerformance _performance;
         readonly IDesignChecklist _checklist;
+        readonly ILaunchReadiness _readiness;
 
         int _designRevision = int.MinValue;
         bool _stale = true;
 
-        public AssemblyScreenModel(IVehicleDesignSource source, IDesignAnalysis analysis, IDesignStagePerformance performance, IDesignChecklist checklist)
+        public AssemblyScreenModel(IVehicleDesignSource source, IDesignAnalysis analysis, IDesignStagePerformance performance, IDesignChecklist checklist,
+            ILaunchReadiness readiness)
         {
+            _readiness = readiness;
             _source = source;
             _analysis = analysis;
             _performance = performance;
@@ -42,7 +45,9 @@ namespace Spatium.Gameplay.Assembly
 
         public DesignChecklist Checklist { get; private set; } = new DesignChecklist(null);
 
-        public bool CanLaunch => HasVehicle && Checklist.CanLaunch;
+        public LaunchVerdict LaunchVerdict { get; private set; } = new LaunchVerdict(LaunchRefusal.EmptyHall, null);
+
+        public bool CanLaunch => LaunchVerdict.IsAllowed;
 
         public ChecklistItem FirstBlocker { get; private set; }
 
@@ -75,6 +80,9 @@ namespace Spatium.Gameplay.Assembly
                 _designRevision = revision;
                 Design = _source.Design;
                 IsPreviewing = false;
+                // Launch readiness has one home (Core's ILaunchReadiness); asked once per design, not per target.
+                LaunchVerdict = _readiness.Check(Design);
+                FirstBlocker = FirstBlockerOf(LaunchVerdict.Checklist);
             }
 
             _stale = false;
@@ -120,22 +128,25 @@ namespace Spatium.Gameplay.Assembly
             Revision++;
         }
 
+        static ChecklistItem FirstBlockerOf(DesignChecklist checklist)
+        {
+            for (int i = 0; checklist != null && i < checklist.Items.Count; i++)
+            {
+                if (checklist.Items[i].Severity == CheckSeverity.Blocker)
+                {
+                    return checklist.Items[i];
+                }
+            }
+
+            return null;
+        }
+
         void Analyse()
         {
             Readout = _analysis.Analyse(Design, Target);
             AnalysisCount++;
             Checklist = _checklist.Evaluate(Readout) ?? new DesignChecklist(null);
             Stages = Readout.Performance;
-            FirstBlocker = null;
-            for (int i = 0; i < Checklist.Items.Count; i++)
-            {
-                if (Checklist.Items[i].Severity == CheckSeverity.Blocker)
-                {
-                    FirstBlocker = Checklist.Items[i];
-                    break;
-                }
-            }
-
             Budget = BudgetStripBuilder.Build(Readout.Budget, Readout.Performance);
             Revision++;
         }
