@@ -35,7 +35,7 @@ namespace Spatium.Gameplay.Hud
             ConnectionLoad worst = readout.Worst;
             IPartReader child = FindPart(owner, worst.ChildPartInstanceId);
             string connection = child != null ? _parts.Label(child) : string.Empty;
-            reading = new StructuralReading(worst.Utilisation, connection, LoadComponentLabels.For(worst.Governing), readout.Peak.Utilisation);
+            reading = new StructuralReading(readout.FailureUtilisation, readout.DesignLimitUtilisation, connection, LoadComponentLabels.For(worst.Governing), readout.Peak.Utilisation);
             return true;
         }
 

@@ -6,9 +6,10 @@ namespace Spatium.Gameplay.Hud
     /// </summary>
     public readonly struct StructuralReading
     {
-        public StructuralReading(double worstUtilisation, string connection, string component, double peakUtilisation)
+        public StructuralReading(double worstUtilisation, double designLimitUtilisation, string connection, string component, double peakUtilisation)
         {
             WorstUtilisation = worstUtilisation;
+            DesignLimitUtilisation = designLimitUtilisation;
             Connection = connection ?? string.Empty;
             Component = component ?? string.Empty;
             PeakUtilisation = peakUtilisation;
@@ -16,6 +17,12 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The highest load / limit over the vehicle's connections now, 0…</summary>
         public double WorstUtilisation { get; }
+
+        /// <summary>
+        /// The same connection's load over its design limit (Core's <c>StructureReadout.DesignLimitUtilisation</c>): at 1 and
+        /// above it is past what it was designed to carry — the load caution.
+        /// </summary>
+        public double DesignLimitUtilisation { get; }
 
         /// <summary>
         /// Where that is, for the alert line: a lower-case part label, e.g. <c>interstage</c>. A stable string instance while

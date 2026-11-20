@@ -34,9 +34,8 @@ namespace Spatium.Gameplay.Hud
         [SerializeField] double _qAlphaClearFraction = 0.9;
 
         [Header("Structure (spec §2.7, M2)")]
-        [Tooltip("Load (fraction of a connection's limit) from which the load bar and alert are in caution.")]
-        [SerializeField] double _loadCaution = 0.7;
-        [Tooltip("Load (fraction of a connection's limit) from which the load bar and alert are in warning.")]
+        [Tooltip("Load (fraction of a connection's failure load) from which the load bar and alert are in warning. Caution is "
+            + "not tuned here: it starts at the connection's design limit (Core's StructuralLimitRules.UltimateFactor).")]
         [SerializeField] double _loadWarning = 0.9;
 
         public double FrameHysteresis => _frameHysteresis;
@@ -51,7 +50,6 @@ namespace Spatium.Gameplay.Hud
         public double MaxQMinimumPeak => _maxQMinimumPeak;
         public double QAlphaCaution => _qAlphaCaution;
         public double QAlphaClearFraction => _qAlphaClearFraction;
-        public double LoadCaution => _loadCaution;
         public double LoadWarning => _loadWarning;
     }
 }

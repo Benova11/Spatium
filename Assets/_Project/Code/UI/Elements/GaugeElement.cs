@@ -15,7 +15,8 @@ namespace Spatium.UI.Elements
 
     /// <summary>
     /// A bar gauge drawn with the vector painter: a track, a fill (the actual value) and an optional caret (the commanded
-    /// value). Square ends (spec §6: radius 0 on bars). Colours from USS (<c>--gauge-track</c>, <c>--gauge-fill</c>,
+    /// value on a vertical gauge; a fixed mark such as the load bar's design limit — a tick across the bar — on a horizontal
+    /// one). Square ends (spec §6: radius 0 on bars). Colours from USS (<c>--gauge-track</c>, <c>--gauge-fill</c>,
     /// <c>--gauge-caret</c>). Repaints only when a value moves by more than a quarter percent.
     /// </summary>
     public sealed class GaugeElement : VisualElement
@@ -76,6 +77,12 @@ namespace Spatium.UI.Elements
             {
                 Box(painter, r, _track);
                 Box(painter, new Rect(r.x, r.y, r.width * _value, r.height), _fill);
+                if (!float.IsNaN(_caretValue))
+                {
+                    float x = Mathf.Clamp(r.x + r.width * _caretValue, r.xMin + 1f, r.xMax - 1f);
+                    Box(painter, new Rect(x - 1f, r.y, 2f, r.height), _caret);
+                }
+
                 return;
             }
 

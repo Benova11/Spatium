@@ -564,6 +564,8 @@
     height: 5px;
     --gauge-track: #2A333D;
     --gauge-fill: #9AA5B1;
+    /* The design-limit tick: caution starts where the fill crosses it. */
+    --gauge-caret: #E6EAEE;
 }
 
 .load-bar-host > .load-bar--caution {
