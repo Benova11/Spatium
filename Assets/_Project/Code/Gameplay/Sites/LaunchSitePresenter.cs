@@ -11,11 +11,11 @@ namespace Spatium.Gameplay.Sites
         /// <summary>Beyond this distance the facility is not drawn, metres.</summary>
         const double VisibleRange = 250000.0;
 
-        readonly ILaunchSite _site;
+        readonly ILaunchSiteFrame _site;
         readonly IFloatingOrigin _origin;
         readonly LaunchSiteView _view;
 
-        public LaunchSitePresenter(ILaunchSite site, IFloatingOrigin origin, LaunchSiteView view)
+        public LaunchSitePresenter(ILaunchSiteFrame site, IFloatingOrigin origin, LaunchSiteView view)
         {
             _site = site;
             _origin = origin;

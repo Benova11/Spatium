@@ -1,5 +1,7 @@
 using System;
 using Spatium.Core.Bodies;
+using Spatium.Core.Contact;
+using Spatium.Core.Terrain;
 using Spatium.Core.Flight;
 using Spatium.Core.Gravity;
 using Spatium.Core.Orbits;
@@ -34,6 +36,9 @@ namespace Spatium.App
     /// </summary>
     public sealed class SandboxLifetimeScope : LifetimeScope
     {
+        /// <summary>Radius of the pad's flat ground around the launch site, metres.</summary>
+        const double PadRadiusMetres = 200.0;
+
         [Header("Data")]
         [SerializeField] UniverseAsset _universe;
         [SerializeField] PartLibraryAsset _partLibrary;
@@ -117,22 +122,47 @@ namespace Spatium.App
             builder.Register<AttitudeTargetTable>(Lifetime.Scoped).As<IAttitudeTargetTable>();
             builder.Register<TorqueActuators>(Lifetime.Scoped).As<ITorqueActuators>();
             builder.Register<VacuumAmbient>(Lifetime.Scoped).As<IAmbientConditions>();
-            builder.Register<FixedInertialHold>(Lifetime.Scoped).As<IVehicleHold>();
-            builder.Register<NullRailsPolicy>(Lifetime.Scoped).As<IRailsPolicy>();
+
+            builder.Register<ILaunchSite>(_ => BodyDefinitionMapper.ToLaunchSite(_universe), Lifetime.Scoped);
+            builder.Register<ITerrainModel>(
+                resolver => new SphericalTerrain(resolver.Resolve<IBodyCatalog>(), Array.Empty<BodySurfaceHeight>(),
+                    new[] { resolver.Resolve<ILaunchSite>() }, PadRadiusMetres),
+                Lifetime.Scoped);
+            builder.Register<VehicleExtents>(Lifetime.Scoped).As<IVehicleExtents>();
+            builder.Register<PadPlacement>(Lifetime.Scoped).As<IPadPlacement>();
+            builder.Register<OrbitReader>(Lifetime.Scoped).As<IOrbitReader>();
+            builder.Register<GravityTurnGuidance>(Lifetime.Scoped).As<IAscentGuidance>();
+
+            builder.RegisterInstance(RailsSettings.Default);
+            builder.RegisterInstance(ContactSettings.Default);
+            builder.Register<SurfaceHold>(Lifetime.Scoped).As<IVehicleHold>();
+            builder.Register<RailsHandoff>(Lifetime.Scoped).As<IRailsHandoff>();
+            builder.Register<ReferenceFrameHandoff>(Lifetime.Scoped).As<IReferenceFrameHandoff>();
+            builder.Register<NullWarpEventSchedule>(Lifetime.Scoped).As<IWarpEventSchedule>();
+            builder.Register<RailsPolicy>(Lifetime.Scoped).As<IRailsPolicy>();
+            builder.Register<WarpLimits>(Lifetime.Scoped).As<IWarpLimits>();
 
             builder.Register<ControlPhase>(Lifetime.Scoped);
+            builder.Register<RailsHandoffPhase>(Lifetime.Scoped);
             builder.Register<PropulsionPhase>(Lifetime.Scoped);
             builder.Register<GravityPhase>(Lifetime.Scoped);
+            builder.Register<ContactPhase>(Lifetime.Scoped);
             builder.Register<IntegrationPhase>(Lifetime.Scoped);
+            builder.Register<CoastPhase>(Lifetime.Scoped);
+            builder.Register<ReferenceFramePhase>(Lifetime.Scoped);
 
             // The phase order, written out (rules §11.2). This list is the simulation step.
             builder.Register<System.Collections.Generic.IReadOnlyList<ISimulationPhase>>(
                 resolver => new ISimulationPhase[]
                 {
                     resolver.Resolve<ControlPhase>(),
+                    resolver.Resolve<RailsHandoffPhase>(),
                     resolver.Resolve<PropulsionPhase>(),
                     resolver.Resolve<GravityPhase>(),
+                    resolver.Resolve<ContactPhase>(),
                     resolver.Resolve<IntegrationPhase>(),
+                    resolver.Resolve<CoastPhase>(),
+                    resolver.Resolve<ReferenceFramePhase>(),
                 },
                 Lifetime.Scoped);
 
@@ -154,14 +184,14 @@ namespace Spatium.App
             builder.Register<PartVisualLibrary>(Lifetime.Scoped).AsSelf().As<IPartVisualLibrary>();
             builder.Register<VehicleViewFactory>(Lifetime.Scoped).As<IVehicleViewFactory>();
 
-            builder.Register<FlightControlPresenter>(Lifetime.Scoped).AsSelf().As<IFlightControlState, IFlightCommands>();
+            builder.Register<FlightControlPresenter>(Lifetime.Scoped).AsSelf().As<IFlightControlState, IFlightCommands, IAutopilot>();
             builder.Register<WarpPresenter>(Lifetime.Scoped).AsSelf().As<IWarpCommands>();
             builder.Register<FocusPresenter>(Lifetime.Scoped).AsSelf().As<ICameraFocus>();
-            builder.Register<LaunchSite>(Lifetime.Scoped).As<ILaunchSite>();
+            builder.Register<LaunchSiteFrame>(Lifetime.Scoped).As<ILaunchSiteFrame>();
             builder.Register<LaunchSitePresenter>(Lifetime.Scoped);
             builder.Register<SkyPresenter>(Lifetime.Scoped);
             builder.Register<VehiclesPresenter>(Lifetime.Scoped);
-            builder.Register<OrbitCameraPresenter>(Lifetime.Scoped);
+            builder.Register<OrbitCameraPresenter>(Lifetime.Scoped).AsSelf().As<ICameraCommands>();
             builder.Register<MapInputs>(Lifetime.Scoped);
             builder.Register<MapTrajectory>(Lifetime.Scoped).As<IMapTrajectory>();
             builder.Register<MapPresenter>(Lifetime.Scoped).AsSelf().As<IViewMode, IViewModeCommands, IMapReadModel>();

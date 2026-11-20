@@ -11,6 +11,9 @@ namespace Spatium.Gameplay.Cameras
         /// <summary>Scene-space unit vector away from the body below (the local vertical).</summary>
         Vector3 LocalUp { get; }
 
+        /// <summary>Scene-space unit vector towards the body's north along the local horizontal.</summary>
+        Vector3 LocalNorth { get; }
+
         /// <summary>A sensible framing distance for the focused object, metres.</summary>
         float FramingDistance { get; }
     }

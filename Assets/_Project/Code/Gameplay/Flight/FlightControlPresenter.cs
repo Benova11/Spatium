@@ -11,7 +11,7 @@ namespace Spatium.Gameplay.Flight
     /// Turns the player's flight intents into the active vehicle's <see cref="ControlInput"/> (a value handed to
     /// the simulation, rules §11.1). Holds the commanded throttle, hold mode and stage count between frames.
     /// </summary>
-    public sealed class FlightControlPresenter : IFramePresenter, IFlightControlState, IFlightCommands
+    public sealed class FlightControlPresenter : IFramePresenter, IFlightControlState, IFlightCommands, IAutopilot
     {
         // UX spec §5: Alt+0 off, 1 prograde … 8 target. Index = key; one table, here only.
         static readonly AttitudeMode[] HoldByKey =
@@ -24,18 +24,31 @@ namespace Spatium.Gameplay.Flight
         readonly IControlInputBuffer _buffer;
         readonly IUniverseReader _universe;
         readonly FlightControlSettings _settings;
+        readonly IAscentGuidance _ascentGuidance;
+        AscentParameters _ascent;
 
         VehicleId _vehicle;
         int _stageRequests;
         Vector3d _holdDirection = Vector3d.UnitZ;
 
-        public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings)
+        public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings, IAscentGuidance ascentGuidance)
         {
             _input = input;
             _buffer = buffer;
             _universe = universe;
             _settings = settings;
+            _ascentGuidance = ascentGuidance;
         }
+
+        public bool AscentEngaged { get; private set; }
+
+        public void EngageAscent()
+        {
+            _ascent = _settings.AscentProgram;
+            AscentEngaged = true;
+        }
+
+        public void Disengage() => AscentEngaged = false;
 
         public double ThrottleCommand { get; private set; }
 
@@ -68,6 +81,24 @@ namespace Spatium.Gameplay.Flight
             }
 
             FlightInputFrame input = _input.Read();
+
+            if (AscentEngaged)
+            {
+                // The ascent program flies; any manual attitude or throttle key hands control back to the pilot.
+                bool pilotTakesOver = input.Pitch != 0 || input.Yaw != 0 || input.Roll != 0 || input.ThrottleCut || input.ThrottleRate != 0;
+                if (!pilotTakesOver)
+                {
+                    ControlInput guided = _ascentGuidance.Guide(vehicle, _ascent);
+                    ThrottleCommand = guided.Throttle;
+                    HoldMode = guided.AttitudeMode;
+                    _holdDirection = guided.HoldDirection;
+                    _stageRequests = guided.StageRequestCount;
+                    _buffer.Write(_vehicle, guided);
+                    return;
+                }
+
+                AscentEngaged = false;
+            }
 
             if (input.ThrottleFull)
             {

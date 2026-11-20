@@ -31,7 +31,7 @@ namespace Spatium.Gameplay.Sky
         readonly IBodyCatalog _bodies;
         readonly IBodyFrames _frames;
         readonly IBodyPresentationCatalog _presentation;
-        readonly ILaunchSite _site;
+        readonly ILaunchSiteFrame _site;
         readonly Matrix4x4 _starsFromScene;
 
         BodyId _planet = BodyId.None;
@@ -44,7 +44,7 @@ namespace Spatium.Gameplay.Sky
             IBodyCatalog bodies,
             IBodyFrames frames,
             IBodyPresentationCatalog presentation,
-            ILaunchSite site)
+            ILaunchSiteFrame site)
         {
             _sky = sky;
             _origin = origin;

@@ -8,7 +8,7 @@ namespace Spatium.Gameplay.Cameras
     /// The external flight camera: orbits the focus at a logarithmically zoomed distance, with the local
     /// vertical as its up reference so the horizon stays level from the pad to orbit.
     /// </summary>
-    public sealed class OrbitCameraPresenter : IFramePresenter
+    public sealed class OrbitCameraPresenter : IFramePresenter, ICameraCommands
     {
         readonly CameraView _view;
         readonly ICameraInput _input;
@@ -20,7 +20,6 @@ namespace Spatium.Gameplay.Cameras
         float _elevation;
         float _targetDistance;
         float _distance;
-        Vector3 _reference = Vector3.forward;
         bool _framed;
 
         public OrbitCameraPresenter(CameraView view, ICameraInput input, ICameraFocus focus, CameraRigSettings settings, Map.IViewMode viewMode)
@@ -33,6 +32,14 @@ namespace Spatium.Gameplay.Cameras
             _azimuth = settings.DefaultAzimuthDegrees;
             _elevation = settings.DefaultElevationDegrees;
             _view.SetClipPlanes(settings.NearClip, settings.FarClip);
+        }
+
+        public void SetOrbit(float azimuthDegrees, float elevationDegrees, float distance)
+        {
+            _azimuth = azimuthDegrees;
+            _elevation = Mathf.Clamp(elevationDegrees, -89f, 89f);
+            _targetDistance = _distance = Mathf.Clamp(distance, _settings.MinDistance, _settings.MaxDistance);
+            _framed = true;
         }
 
         public void Present(float frameSeconds)
@@ -63,17 +70,10 @@ namespace Spatium.Gameplay.Cameras
             float blend = 1f - Mathf.Exp(-frameSeconds / Mathf.Max(1e-4f, _settings.ZoomDampingSeconds));
             _distance = Mathf.Exp(Mathf.Lerp(Mathf.Log(_distance), Mathf.Log(_targetDistance), blend));
 
-            // A stable horizontal reference: the previous one, re-projected onto the plane of the new vertical.
+            // The camera's bearing is measured from local north, so "azimuth 135" is always the south-east side.
             Vector3 up = _focus.LocalUp;
-            _reference = Vector3.ProjectOnPlane(_reference, up);
-            if (_reference.sqrMagnitude < 1e-6f)
-            {
-                _reference = Vector3.Cross(up, Mathf.Abs(up.x) < 0.9f ? Vector3.right : Vector3.forward);
-            }
-
-            _reference.Normalize();
-
-            Quaternion frame = Quaternion.LookRotation(_reference, up);
+            Vector3 north = _focus.LocalNorth;
+            Quaternion frame = Quaternion.LookRotation(-north, up);
             Quaternion orbit = frame * Quaternion.Euler(_elevation, _azimuth, 0f);
             Vector3 focusPoint = _focus.FocusPoint;
             Vector3 position = focusPoint - orbit * Vector3.forward * _distance;

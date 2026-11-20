@@ -37,18 +37,18 @@ MonoBehaviour:
     directionZ: -1
     size: 3.7
   _modules:
-  - rid: 7227328988982280201
-  - rid: 7227328988982280202
+  - rid: 7227328989409312777
+  - rid: 7227328989409312778
   _visualAddress: 
   references:
     version: 2
     RefIds:
-    - rid: 7227328988982280201
+    - rid: 7227328989409312777
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lox
         capacity: 140476.19047619047
-    - rid: 7227328988982280202
+    - rid: 7227328989409312778
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: rp1

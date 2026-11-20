@@ -33,7 +33,10 @@ namespace Spatium.EditorTools.Setup
             volume.isGlobal = true;
             volume.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(UniverseContentBuilder.SkyVolumeProfilePath);
             var sky = skyObject.AddComponent<HdrpSkyRenderer>();
-            ContentUtil.Write(sky, ("_volume", volume), ("_sun", sun), ("_companion", companion));
+            var staticSky = skyObject.AddComponent<StaticLightingSky>();
+            staticSky.profile = volume.sharedProfile;
+            staticSky.staticLightingSkyUniqueID = (int)SkyType.PhysicallyBased;
+            ContentUtil.Write(sky, ("_volume", volume), ("_sun", sun), ("_companion", companion), ("_staticLightingSky", staticSky));
 
             var cameraObject = new GameObject("Flight Camera") { tag = "MainCamera" };
             var camera = cameraObject.AddComponent<Camera>();

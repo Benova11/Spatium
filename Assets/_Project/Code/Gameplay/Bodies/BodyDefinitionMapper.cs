@@ -19,6 +19,14 @@ namespace Spatium.Gameplay.Bodies
             return new BodyCatalog(definitions);
         }
 
+        public static LaunchSite ToLaunchSite(UniverseAsset universe)
+        {
+            return new LaunchSite("launch_site", "Launch site", IdOf(universe.LaunchBody), new GeodeticCoordinate(
+                universe.LaunchLatitudeDegrees * MathD.DegreesToRadians,
+                universe.LaunchLongitudeDegrees * MathD.DegreesToRadians,
+                universe.LaunchAltitude));
+        }
+
         public static BodyId IdOf(CelestialBodyAsset asset) => asset == null ? BodyId.None : new BodyId(asset.Id);
 
         static CelestialBodyDefinition ToDefinition(CelestialBodyAsset asset)

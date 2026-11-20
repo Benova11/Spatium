@@ -13,7 +13,7 @@ namespace Spatium.Gameplay.Cameras
         [SerializeField] float _fastZoomPerNotch = 2f;
         [SerializeField] float _degreesPerPixel = 0.25f;
         [SerializeField] float _defaultElevationDegrees = 8f;
-        [SerializeField] float _defaultAzimuthDegrees = 205f;
+        [SerializeField] float _defaultAzimuthDegrees = 135f;
         [SerializeField] float _zoomDampingSeconds = 0.12f;
         [SerializeField] float _nearClip = 0.5f;
         [SerializeField] float _farClip = 400000f;

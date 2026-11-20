@@ -18,9 +18,12 @@ namespace Spatium.Services.Rendering
         static readonly int DetailStrengthId = Shader.PropertyToID("_DetailStrength");
         static readonly int CloudOffsetId = Shader.PropertyToID("_CloudLongitudeOffset");
 
+        const float MetresToKilometres = 0.001f;
+
         [SerializeField] Volume _volume;
         [SerializeField] Light _sun;
         [SerializeField] Light _companion;
+        [SerializeField] StaticLightingSky _staticLightingSky;
 
         VisualEnvironment _environment;
         PhysicallyBasedSky _sky;
@@ -42,6 +45,12 @@ namespace Spatium.Services.Rendering
             profile.TryGet(out _sky);
             profile.TryGet(out _clouds);
             profile.TryGet(out _exposure);
+
+            // HDRP attenuates directional lights by the atmosphere of the *static lighting sky's* planet, not the
+            // camera volume's. Point it at the live profile, or sunlight on objects is computed for a default
+            // planet at the world origin.
+            _staticLightingSky.profile = profile;
+            _staticLightingSky.staticLightingSkyUniqueID = (int)SkyType.PhysicallyBased;
 
             // Earth's air as HDRP computes it for its own sky: the component's defaults, read before any override.
             _earthAirDensity = new Vector3(_sky.airDensityR.value, _sky.airDensityG.value, _sky.airDensityB.value);
@@ -74,7 +83,8 @@ namespace Spatium.Services.Rendering
             _sky.airDensityB.Override(profile.AirDensity * _earthAirDensity.z);
             _sky.aerosolDensity.Override(profile.AirDensity * _earthAerosolDensity);
 
-            _environment.planetRadius.Override(radiusMetres);
+            // HDRP's VisualEnvironment takes the planet's radius and centre in kilometres.
+            _environment.planetRadius.Override(radiusMetres * MetresToKilometres);
             _environment.centerMode.Override(VisualEnvironment.PlanetMode.Manual);
             _environment.renderingSpace.Override(RenderingSpace.World);
 
@@ -107,7 +117,7 @@ namespace Spatium.Services.Rendering
 
         public void SetPlanetPose(Vector3 centreScene, Matrix4x4 bodyFromScene)
         {
-            _environment.planetCenter.Override(centreScene);
+            _environment.planetCenter.Override(centreScene * MetresToKilometres);
             _material.SetMatrix(BodyFromSceneId, bodyFromScene);
         }
 

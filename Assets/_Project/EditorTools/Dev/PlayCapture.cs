@@ -38,6 +38,8 @@ namespace Spatium.EditorTools.Dev
             public IObjectResolver Container;
             public IFlightCommands Flight;
             public IWarpCommands Warp;
+            public IAutopilot Autopilot;
+            public Spatium.Gameplay.Cameras.ICameraCommands Camera;
             public IUniverseReader Universe;
             public Spatium.Gameplay.Map.IViewModeCommands View;
             public Camera MapCamera;
@@ -110,6 +112,8 @@ namespace Spatium.EditorTools.Dev
                     Container = scope.Container,
                     Flight = scope.Container.Resolve<IFlightCommands>(),
                     Warp = scope.Container.Resolve<IWarpCommands>(),
+                    Autopilot = scope.Container.Resolve<IAutopilot>(),
+                    Camera = scope.Container.Resolve<Spatium.Gameplay.Cameras.ICameraCommands>(),
                     Universe = scope.Container.Resolve<IUniverseReader>(),
                     View = scope.Container.Resolve<Spatium.Gameplay.Map.IViewModeCommands>(),
                     MapCamera = scope.Container.Resolve<Spatium.Gameplay.Map.MapView>().Camera,
@@ -160,7 +164,11 @@ namespace Spatium.EditorTools.Dev
             string telemetry = "no active vehicle";
             if (context.Universe.TryGetActiveVehicle(out IVehicleReader vehicle))
             {
-                telemetry = $"t={context.Universe.Time:F1} r={vehicle.Position.Magnitude:F0} v={vehicle.Velocity.Magnitude:F1} " +
+                var orbits = context.Container.Resolve<Spatium.Core.Vehicles.IOrbitReader>();
+                string orbit = orbits.TryGet(vehicle.Id, out var readout)
+                    ? $"alt={readout.Local.Altitude / 1000:F1}km vs={readout.Local.VerticalSpeed:F0} ap={readout.Orbit.ApoapsisAltitude / 1000:F0}km pe={readout.Orbit.PeriapsisAltitude / 1000:F0}km warp={context.Container.Resolve<ISimulationClock>().WarpRate:F0} "
+                    : "";
+                telemetry = orbit + $"t={context.Universe.Time:F1} r={vehicle.Position.Magnitude:F0} v={vehicle.Velocity.Magnitude:F1} " +
                             $"mass={vehicle.Mass:F0} stage={vehicle.CurrentStage}/{vehicle.StageCount} situation={vehicle.Situation} parts={vehicle.Parts.Count}";
             }
 
@@ -185,20 +193,29 @@ namespace Spatium.EditorTools.Dev
 
                 switch (name)
                 {
-                    case "orbit":
-                        Shot(2.0, "01_coast");
-                        At(2.1, c => { c.Flight.SetHoldMode(AttitudeMode.Prograde); c.Flight.RequestStage(); c.Flight.RequestStage(); c.Flight.SetThrottle(1); });
-                        Shot(6.0, "02_burn");
-                        At(6.1, c => c.Flight.SetThrottle(0));
-                        Shot(8.0, "03_after");
-                        At(8.1, c => { c.View.SetMapOpen(true); c.View.SetMapViewDistance(4.0e7); });
-                        Shot(9.5, "04_map_earth");
-                        At(9.6, c => { c.View.FocusNext(); c.View.FocusNext(); c.View.SetMapViewDistance(5.0e7); });
-                        Shot(10.2, "04b_map_focus_earth");
-                        At(10.3, c => c.View.SetMapViewDistance(1.2e9));
-                        Shot(11.0, "05_map_moon_orbit");
-                        At(11.1, c => { c.View.SetMapOpen(false); c.Warp.SetRate(1000); });
-                        Shot(13.0, "06_warp");
+                    case "pad":
+                        At(0.2, c => c.Camera.SetOrbit(120f, 4f, 130f));
+                        Shot(2.0, "01_pad");
+                        At(2.05, c => c.Camera.SetOrbit(60f, 25f, 400f));
+                        Shot(2.08, "01b_pad_wide");
+                        At(2.1, c => c.Autopilot.EngageAscent());
+                        Shot(5.0, "02_ignition");
+                        Shot(9.0, "03_liftoff");
+                        Shot(20.0, "04_climb");
+                        Shot(45.0, "05_pitch");
+                        break;
+                    case "ascent":
+                        At(1.0, c => c.Autopilot.EngageAscent());
+                        At(20.0, c => c.Warp.SetRate(4));
+                        Shot(40.0, "01_t150");
+                        Shot(70.0, "02_t270");
+                        Shot(110.0, "03_t430");
+                        Shot(180.0, "04_t700");
+                        Shot(260.0, "05_t1000");
+                        At(261.0, c => { c.View.SetMapOpen(true); c.View.FocusNext(); c.View.FocusNext(); c.View.SetMapViewDistance(4.5e7); });
+                        Shot(263.0, "06_map");
+                        At(263.5, c => { c.View.SetMapOpen(false); c.Warp.SetRate(1000); });
+                        Shot(268.0, "07_warp_1000x");
                         break;
                     default:
                         throw new ArgumentException("Unknown scenario: " + name);
