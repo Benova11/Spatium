@@ -77,6 +77,9 @@ namespace Spatium.UI.Assembly
             return picked != null;
         }
 
+        /// <summary>True while a modal layer is up — a choice menu, a confirm sheet or the craft browser.</summary>
+        public bool IsModalOpen => _root != null && (Menu.IsOpen || Sheet.IsOpen || Browser.IsOpen);
+
         /// <summary>True while a text field (name, search, a sheet's field) has the keyboard.</summary>
         public bool HasTextFocus
         {

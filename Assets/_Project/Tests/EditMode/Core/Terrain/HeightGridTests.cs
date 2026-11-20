@@ -129,7 +129,7 @@ namespace Spatium.Tests.EditMode.Core.Terrain
             double step = 2 * System.Math.PI / 64;
             double LatitudeOf(double row) => 0.5 * System.Math.PI - (row + 0.5) * step;
 
-            double bandMax = grid.MaxHeight(LatitudeOf(5), LatitudeOf(20));
+            double bandMax = grid.MaxHeightInBand(LatitudeOf(5), LatitudeOf(20));
             double sampled = double.NegativeInfinity;
             for (int i = 0; i < 20000; i++)
             {
@@ -140,7 +140,7 @@ namespace Spatium.Tests.EditMode.Core.Terrain
 
             Assert.That(bandMax, Is.GreaterThanOrEqualTo(sampled), "an upper bound");
             Assert.That(bandMax, Is.LessThan(10 + Scale * 200 * (1 + CatmullRom.OvershootFactor) + 1e-9), "the peak outside the band is ignored");
-            Assert.That(grid.MaxHeight(LatitudeOf(28), LatitudeOf(32)), Is.GreaterThanOrEqualTo(grid.Sample(LatitudeOf(30), 10.5 * step).Height));
+            Assert.That(grid.MaxHeightInBand(LatitudeOf(28), LatitudeOf(32)), Is.GreaterThanOrEqualTo(grid.Sample(LatitudeOf(30), 10.5 * step).Height));
             Assert.That(grid.HighestHeight, Is.GreaterThanOrEqualTo(10 + Scale * 6000));
         }
 

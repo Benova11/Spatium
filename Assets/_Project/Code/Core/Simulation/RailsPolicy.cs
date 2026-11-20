@@ -76,7 +76,7 @@ namespace Spatium.Core.Simulation
                 }
 
                 double mu = _catalog.Get(vehicle.ReferenceBody).GravitationalParameter;
-                double floor = _handoff.FloorRadius(vehicle.ReferenceBody);
+                double floor = _handoff.FloorRadius(vehicle.ReferenceBody, vehicle.State);
                 if (_orbitMath.TryGetTimeToRadius(vehicle.State, mu, floor, RadialDirection.Inward, out double toFloor) &&
                     Shortens(toFloor, ref best))
                 {

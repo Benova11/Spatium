@@ -2,7 +2,7 @@
   "id": "solar_wing",
   "category": "power",
   "budget_class": "small",
-  "description": "Deployable solar wing, 1.0 x 6.0 m deployed: five 1.2 x 1.0 m panels (panel_0..4, each a child of the previous, pivot on its inboard hinge line, axis Z) on a 0.6 m boom with a tracking drum. Front (-Y): 4 cm cells with interconnects and busbars; back white. Folded / deployed angles in 'mechanism'.",
+  "description": "Deployable solar wing, 1.0 x 6.0 m deployed: five 1.2 x 1.0 m panels (panel_0..4, logical chain yoke > panel_0 > ... > panel_4) on a boom with a tracking drum; the boom is the 'yoke' piece on a root hinge, so the stowed stack folds flat against the host's flank. Front (-Y): 4 cm cells with interconnects and busbars; back white. Folded / deployed angles in 'mechanism'.",
   "units": "metres",
   "frame": {
     "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
@@ -26,12 +26,12 @@
   "lods": [
     {
       "name": "solar_wing_LOD0",
-      "tris": 392,
+      "tris": 436,
       "budget": 4000
     },
     {
       "name": "solar_wing_LOD1",
-      "tris": 344,
+      "tris": 388,
       "budget": 1200
     },
     {
@@ -41,6 +41,21 @@
     }
   ],
   "objects": [
+    {
+      "name": "yoke",
+      "lod_names": [
+        "yoke_LOD0",
+        "yoke_LOD1",
+        "yoke_LOD2"
+      ],
+      "pivot": [
+        0.25,
+        0.0,
+        0.0
+      ],
+      "parent": "solar_wing_LOD<k>",
+      "logical_parent": null
+    },
     {
       "name": "panel_0",
       "lod_names": [
@@ -54,7 +69,7 @@
         0.0
       ],
       "parent": "solar_wing_LOD<k>",
-      "logical_parent": null
+      "logical_parent": "yoke"
     },
     {
       "name": "panel_1",
@@ -65,7 +80,7 @@
       ],
       "pivot": [
         1.86,
-        0.0,
+        0.016,
         0.0
       ],
       "parent": "solar_wing_LOD<k>",
@@ -80,7 +95,7 @@
       ],
       "pivot": [
         3.08,
-        0.0,
+        -0.016,
         0.0
       ],
       "parent": "solar_wing_LOD<k>",
@@ -95,7 +110,7 @@
       ],
       "pivot": [
         4.3,
-        0.0,
+        0.016,
         0.0
       ],
       "parent": "solar_wing_LOD<k>",
@@ -110,7 +125,7 @@
       ],
       "pivot": [
         5.52,
-        0.0,
+        -0.016,
         0.0
       ],
       "parent": "solar_wing_LOD<k>",
@@ -156,7 +171,7 @@
       "name": "com_hint",
       "kind": "marker",
       "position": [
-        3.5684,
+        3.5483,
         0.0,
         0.0
       ],
@@ -184,12 +199,12 @@
       "titanium": {
         "thickness_m": 0.006,
         "density_kg_m3": 4500.0,
-        "area_m2": 0.5
+        "area_m2": 0.61
       }
     },
     "extras": [],
     "com_hint": [
-      3.5684,
+      3.5483,
       0.0,
       0.0
     ]
@@ -208,63 +223,116 @@
       0,
       0
     ],
+    "angle_convention": "degrees, right-handed about 'axis' through 'pivot', Blender part frame; a piece's turn applies after its logical parent's",
     "objects": {
+      "yoke": {
+        "pivot": [
+          0.25,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "deployed_angle_deg": 0.0,
+        "stowed_angle_deg": 90.0,
+        "parent": null,
+        "logical_parent": null,
+        "note": "root hinge: stowed, the boom and the folded stack point down (-Z) along the host's flank"
+      },
       "panel_0": {
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "stowed_angle_deg": 90.0,
+        "note": "tracking turn about the boom: stowed, the panel planes lie parallel to the host's flank",
         "pivot": [
           0.64,
-          0,
-          0
+          0.0,
+          0.0
         ],
         "deployed_angle_deg": 0.0,
-        "stowed_angle_deg": 0.0,
-        "parent": "solar_wing_LOD<k>"
+        "parent": "yoke",
+        "logical_parent": "yoke"
       },
       "panel_1": {
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "stowed_angle_deg": 180.0,
+        "note": "accordion fold onto the previous panel",
         "pivot": [
           1.86,
-          0,
-          0
+          0.016,
+          0.0
         ],
         "deployed_angle_deg": 0.0,
-        "stowed_angle_deg": 180.0,
-        "parent": "panel_0"
+        "parent": "panel_0",
+        "logical_parent": "panel_0"
       },
       "panel_2": {
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "stowed_angle_deg": -180.0,
+        "note": "accordion fold onto the previous panel",
         "pivot": [
           3.08,
-          0,
-          0
+          -0.016,
+          0.0
         ],
         "deployed_angle_deg": 0.0,
-        "stowed_angle_deg": -180.0,
-        "parent": "panel_1"
+        "parent": "panel_1",
+        "logical_parent": "panel_1"
       },
       "panel_3": {
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "stowed_angle_deg": 180.0,
+        "note": "accordion fold onto the previous panel",
         "pivot": [
           4.3,
-          0,
-          0
+          0.016,
+          0.0
         ],
         "deployed_angle_deg": 0.0,
-        "stowed_angle_deg": 180.0,
-        "parent": "panel_2"
+        "parent": "panel_2",
+        "logical_parent": "panel_2"
       },
       "panel_4": {
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "stowed_angle_deg": -180.0,
+        "note": "accordion fold onto the previous panel",
         "pivot": [
           5.52,
-          0,
-          0
+          -0.016,
+          0.0
         ],
         "deployed_angle_deg": 0.0,
-        "stowed_angle_deg": -180.0,
-        "parent": "panel_3"
+        "parent": "panel_3",
+        "logical_parent": "panel_3"
       }
     },
-    "note": "folded: each panel rotates about its inboard hinge line (axis Z) relative to its parent panel, giving a five-layer stack on panel_0; tracking rotates the whole wing about the boom (axis X)"
+    "note": "stowed: panels 1-4 fold onto panel_0 (five layers, 0.16 m), panel_0 turns 90 deg about the boom so the stack is parallel to the host flank, and the root yoke folds 90 deg down: the stack lies 0.24-0.39 m off the flank, 0.39-1.61 m below the hinge, +/-0.5 m wide"
   },
   "generator": {
     "script": "tools/blender/build_part.py",
-    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "parts_sha256": "116d6d7e895d08039e2fc7c35116a5f91bf12dab2d9d2417904eda15447eefc5",
     "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
     "seed": 107,
     "blender": "5.2.2 LTS"

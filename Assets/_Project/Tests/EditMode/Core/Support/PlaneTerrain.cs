@@ -45,6 +45,6 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         public double MaxHeight(BodyId body) => double.PositiveInfinity;
 
-        public double MaxHeight(BodyId body, double minLatitude, double maxLatitude) => double.PositiveInfinity;
+        public double MaxHeightInBand(BodyId body, double minLatitude, double maxLatitude) => double.PositiveInfinity;
     }
 }

@@ -157,7 +157,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             conditions.Set(new FlightConditions(0, new AtmosphereSample(2 * flow.DynamicPressure / (speed * speed), cases.PressureOf(flow), 224, soundSpeed),
                 new Vector3d(speed * System.Math.Sin(flow.AngleOfAttack), 0, speed * System.Math.Cos(flow.AngleOfAttack)), speed, flow.Mach, flow.DynamicPressure, flow.AngleOfAttack));
             var step = new StepContext(0, 1e-12, sim.Universe.StepCount);
-            new PropulsionPhase(sim.Parts, sim.Mass, sim.Topology, sim.Propellant, new ConstantAmbient(cases.PressureOf(flow)), sim.Events).Step(sim.Universe, step);
+            new PropulsionPhase(sim.Parts, sim.Mass, sim.Topology, sim.Propellant, new ConstantAmbient(cases.PressureOf(flow)), sim.Events, sim.Recentring).Step(sim.Universe, step);
             new AerodynamicsPhase(sim.Parts, sim.Mass, sim.Shadowing, conditions).Step(sim.Universe, step);
             var loads = new StructuralLoads();
             sim.StructuralModel.Evaluate(flown, step, loads);
@@ -191,61 +191,92 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Assert.That(interstage.Axial, Is.EqualTo(above * PhysicalConstants.StandardGravity).Within(1e-9).Percent);
         }
 
+        /// <summary>
+        /// S1's burnout at full thrust would be 7.6 g; the ascent program holds 4 g, so the case is evaluated there: the
+        /// interstage carries everything above it at 4 g0. Full thrust would take it over its design limit; with no tank
+        /// pressure on that joint the load is proportional to the acceleration, so the design limit is reached at
+        /// 4 g / (design utilisation at 4 g).
+        /// </summary>
         [Test]
-        public void Lv1_BudgetToLeo_AssignsBothStagesToTheAscent_WithTheExpectedShortfall()
+        public void Lv1_S1Burnout_IsEvaluatedAtTheAscentProgramsAccelerationLimit()
         {
             var rig = new AssemblyRig();
-            DesignReadout readout = rig.Analysis.Analyse(rig.Lv1(), MissionTargetCatalog.Leo200);
-
-            // S1 at sea level (auto: fired on the pad): v_e = Isp_sl g0; S2 in vacuum: v_e = Isp_vac g0. Masses from the part
-            // data: S1 burns the tanks below the interstage, the upper stage lights after the interstage section has gone.
-            double dry = 0, lower = 0, upperPropellant = 0, interstageSection = 0;
-            var belowInterstage = new HashSet<int> { V.Lv1Interstage };
-            foreach (PartPlacement p in V.Lv1().Parts)
+            DesignReadout readout = rig.Analysis.Analyse(rig.Lv1(), MissionTargetDefinition.None);
+            int burnout = -1;
+            for (int c = 0; c < readout.LoadCases.Count && burnout < 0; c++)
             {
-                if (belowInterstage.Contains(p.ParentInstanceId))
-                {
-                    belowInterstage.Add(p.InstanceId);
-                }
+                burnout = readout.LoadCases[c].Kind == LoadCaseKind.StageBurnout && readout.LoadCases[c].StageIndex == 0 ? c : -1;
             }
 
-            foreach (PartPlacement p in V.Lv1().Parts)
-            {
-                PartDefinition definition = rig.Catalog.Get(p.PartId);
-                double propellant = 0;
-                foreach (IPartModuleDefinition module in definition.Modules)
-                {
-                    propellant += module is TankModuleDefinition tank ? tank.Capacity : 0;
-                }
+            LoadCase loadCase = readout.LoadCases[burnout];
+            Assert.That(loadCase.IsAccelerationLimited, Is.True);
+            Assert.That(loadCase.Acceleration, Is.EqualTo(4 * G0).Within(1e-9).Percent);
 
-                dry += definition.DryMass;
-                if (belowInterstage.Contains(p.InstanceId))
-                {
-                    lower += propellant;
-                    interstageSection += definition.DryMass + propellant;
-                }
-                else
-                {
-                    upperPropellant += propellant;
-                }
-            }
+            ConnectionPrediction interstage = Connection(readout, V.Lv1Interstage);
+            double above = V.Lv1AdapterDry + V.Lv1Payload + V.Lv1FairingDry + 4000 + V.Lv1UpperPropellant + 550;
+            Assert.That(interstage.PerCase[burnout].Axial, Is.EqualTo(above * 4 * G0).Within(1e-6).Percent);
 
-            double liftOff = dry + lower + upperPropellant;
-            double s1 = V.Lv1BoosterIspSl * G0 * System.Math.Log(liftOff / (liftOff - lower));
-            double upper = liftOff - interstageSection;
-            double s2 = V.Lv1VacuumIsp * G0 * System.Math.Log(upper / (upper - upperPropellant));
+            AccelerationHeadroom headroom = interstage.Headroom;
+            Assert.That(headroom.IsSet, Is.True, "full thrust would exceed the design limit");
+            Assert.That(headroom.StageIndex, Is.EqualTo(0));
+            Assert.That(headroom.FullThrustAcceleration, Is.GreaterThan(7 * G0));
+            Assert.That(headroom.AccelerationAtDesignLimit, Is.EqualTo(4 * G0 / interstage.PerCase[burnout].DesignLimitUtilisation).Within(1e-6).Percent);
+        }
 
-            DeltaVBudget budget = readout.Budget;
-            Assert.That(budget.Legs.Count, Is.EqualTo(1));
-            IReadOnlyList<StageShare> shares = budget.Legs[0].CoveredBy;
-            Assert.That(shares.Count, Is.EqualTo(2));
-            Assert.That(shares[0].StageIndex, Is.EqualTo(0));
-            Assert.That(shares[0].DeltaV, Is.EqualTo(s1).Within(1e-9).Percent);
-            Assert.That(shares[1].StageIndex, Is.EqualTo(3));
-            Assert.That(shares[1].DeltaV, Is.EqualTo(s2).Within(1e-9).Percent);
-            Assert.That(budget.Required, Is.EqualTo(MissionTargetCatalog.AscentToLeo));
-            Assert.That(budget.Legs[0].Shortfall, Is.EqualTo(MissionTargetCatalog.AscentToLeo - s1 - s2).Within(1e-6));
-            Assert.That(budget.Margin, Is.EqualTo(s1 + s2 - MissionTargetCatalog.AscentToLeo).Within(1e-6));
+        // Flown to 200 × 200 km on their programs, LongRun telemetry (tools/sim/core-test.sh --filter "TestCategory=LongRun"):
+        // MissionRunTests.LV1_flies_through_max_Q… and Lv9MissionTests.LV9_flies_its_program_to_a_200_km_parking_orbit.
+        const double Lv1FlownBackPressure = 69, Lv1FlownMassInOrbit = 22160;   // 1.11 t of upper-stage propellant left
+        const double Lv9FlownBackPressure = 54, Lv9FlownMassInOrbit = 367500;  // second stage finishes the insertion, third full
+
+        /// <summary>
+        /// The ascent leg: √(μ/(R+h)) − ω·R·cos φ·sin A + the loss allowance, with the test Earth (Cape 28.5° N, due east, 200 km):
+        /// 7,784.3 − 408.7 + 1,550 m/s.
+        /// </summary>
+        [Test]
+        public void Ascent_requirement_is_circular_speed_less_the_rotation_credit_plus_the_loss_allowance()
+        {
+            var rig = new AssemblyRig();
+            double circular = System.Math.Sqrt(TestBodies.EarthMu / (TestBodies.EarthRadius + 200000));
+            double rotation = 2 * System.Math.PI * TestBodies.EarthRadius / rig.Bodies.Get(TestBodies.Earth).SiderealRotationPeriod
+                              * System.Math.Cos(V.Cape.Location.Latitude);
+            Assert.That(circular, Is.EqualTo(7784.3).Within(0.1));
+            Assert.That(rotation, Is.EqualTo(408.7).Within(0.2));
+            Assert.That(rig.Targets.AscentToOrbit, Is.EqualTo(circular - rotation + MissionTargetCatalog.AscentLossAllowance).Within(1e-6));
+        }
+
+        /// <summary>
+        /// What the hall estimates against what flies: the stages fired on the pad lose their back-pressure along the reference
+        /// ascent (flown: LV-1 69, LV-9 54 m/s; within 10 m/s), the fairing and the shroud go early in the upper burn, and the
+        /// margin over the ascent leg left in the stages that fly it matches the propellant left in orbit (LV-1 ≈ 183 m/s, LV-9
+        /// ≈ 53 m/s, the third stage untouched) within 100 m/s — the spread of the loss allowance between the two vehicles.
+        /// </summary>
+        [Test]
+        public void Ascent_estimate_agrees_with_the_flown_LV1_and_LV9()
+        {
+            var lv1 = new AssemblyRig();
+            AssertAgainstFlight("LV-1", lv1, lv1.Lv1(), Lv1FlownBackPressure, Lv1FlownMassInOrbit);
+            var lv9 = new AssemblyRig(TestLv9.Catalog());
+            AssertAgainstFlight("LV-9", lv9, lv9.Converter.FromBlueprint(TestLv9.Lv9(TestLv9.Catalog())), Lv9FlownBackPressure, Lv9FlownMassInOrbit);
+        }
+
+        static void AssertAgainstFlight(string name, AssemblyRig rig, VehicleDesign design, double flownBackPressure, double flownMassInOrbit)
+        {
+            DesignReadout readout = rig.Analysis.Analyse(design, rig.Targets.LowOrbit);
+            StageReadout first = readout.Performance.Stages[0];
+            Assert.That(first.Condition.EffectiveKind, Is.EqualTo(StageConditionKind.Ascent), name + ": S1 auto on the pad flies the ascent");
+            double backPressure = first.DeltaVVacuum - first.DeltaV;
+            LegCoverage ascent = readout.Budget.Legs[0];
+            Assert.That(ascent.Shortfall, Is.EqualTo(0), name + " reaches the orbit");
+            StageShare last = ascent.CoveredBy[ascent.CoveredBy.Count - 1];
+            StageReadout insertion = readout.Performance.Stages[last.StageIndex];
+            double estimated = insertion.DeltaV - last.DeltaV;
+            double exhaust = insertion.DeltaVVacuum / System.Math.Log(insertion.MassAtIgnition / insertion.MassAtBurnout);
+            double flown = exhaust * System.Math.Log(flownMassInOrbit / insertion.MassAtBurnout);
+            TestContext.WriteLine($"{name}: back-pressure {backPressure:F0} (flown {flownBackPressure:F0}) m/s; ascent covered by " +
+                                  $"{ascent.CoveredBy.Count} stages, margin left in S{last.StageIndex + 1} {estimated:F0} m/s (flown {flown:F0})");
+            Assert.That(backPressure, Is.EqualTo(flownBackPressure).Within(10), name + " back-pressure loss");
+            Assert.That(ascent.CoveredBy.Count, Is.EqualTo(2), name + ": the first two propulsive stages fly the ascent");
+            Assert.That(estimated, Is.EqualTo(flown).Within(100), name + " margin over the ascent");
         }
 
         /// <summary>
@@ -292,6 +323,8 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             rig.Editor.AddRoot(P.Pod);
             rig.Editor.AddPart(P.Tank, "stack_top", new AttachTarget(0, "stack_bottom"), 1);
             rig.Editor.AddPart(P.Engine, "stack_top", new AttachTarget(1, "stack_bottom"), 1);
+            // At sea level throughout (the ascent's back-pressure integral has no closed form to check against).
+            rig.Editor.SetAllStageConditions(StageCondition.Surface(TestBodies.Earth));
             VehicleDesign before = rig.Editor.Design;
 
             PlacementPreview preview = rig.Preview.Preview(before, DesignPlacement.Part(P.Leg, "radial_0", new AttachTarget(1, "radial_0"), 2, 0));
@@ -331,14 +364,14 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             last = editor.AddPart(P.Strut, "stack_top", new AttachTarget(last, "stack_bottom"), 1).AffectedInstanceIds[0];
             editor.AddPart(P.Engine, "stack_top", new AttachTarget(last, "stack_bottom"), 1);
             Assert.That(editor.Design.ConnectedPartCount, Is.EqualTo(rig.Settings.PartLimit));
-            rig.Analysis.Analyse(editor.Design, MissionTargetCatalog.Leo200);
+            rig.Analysis.Analyse(editor.Design, rig.Targets.LowOrbit);
 
             const int runs = 5;
             var clock = System.Diagnostics.Stopwatch.StartNew();
             for (int i = 0; i < runs; i++)
             {
                 editor.Rotate(leg, 1, EditScope.ThisPart);
-                rig.Analysis.Analyse(editor.Design, MissionTargetCatalog.Leo200);
+                rig.Analysis.Analyse(editor.Design, rig.Targets.LowOrbit);
             }
 
             double geometryChange = clock.Elapsed.TotalMilliseconds / runs;
@@ -346,7 +379,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             for (int i = 0; i < runs; i++)
             {
                 editor.SetFill(1, TestParts.Lox, 0.5 + 0.01 * i, EditScope.ThisPart);
-                rig.Analysis.Analyse(editor.Design, MissionTargetCatalog.Leo200);
+                rig.Analysis.Analyse(editor.Design, rig.Targets.LowOrbit);
             }
 
             double tweak = clock.Elapsed.TotalMilliseconds / runs;

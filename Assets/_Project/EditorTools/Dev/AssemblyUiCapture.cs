@@ -208,7 +208,7 @@ namespace Spatium.EditorTools.Dev
             string stale = file.FindByName(await file.ListAsync(token), RoundTripName);
             if (stale.Length > 0)
             {
-                file.Delete(stale);
+                await file.DeleteAsync(stale, token);
             }
 
             CraftLoadError saved = await file.SaveAsAsync(RoundTripName, token);
@@ -224,7 +224,7 @@ namespace Spatium.EditorTools.Dev
             Debug.Log($"PlayCapture: save → reopen round trip — saved={saved} id={id} newHallParts={emptyParts} reopened={opened} "
                       + $"designEqual={before.Equals(after)} parts={after.Parts.Count} dvVac {dvBefore.ToString("F1", Inv)} → {dvAfter.ToString("F1", Inv)} "
                       + $"dirty={file.IsDirty} listed={listed}");
-            file.Delete(id);
+            await file.DeleteAsync(id, token);
         }
 
         static bool Listed(IReadOnlyList<CraftEntry> list, string id)

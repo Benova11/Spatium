@@ -60,7 +60,7 @@ namespace Spatium.Tests.EditMode.Core.Terrain
 
             // Global relief −9.13 … +10.79 km (Smith et al., GRL 37, 2010); the 1.9 km grid smooths the extremes a little.
             Assert.That(global.HighestHeight, Is.InRange(10000.0, 10790.0 * (1 + CatmullRom.OvershootFactor)));
-            double equatorial = field.MaxHeight(-2 * Degrees, 2 * Degrees);
+            double equatorial = field.MaxHeightInBand(-2 * Degrees, 2 * Degrees);
             TestContext.WriteLine($"highest: global {global.HighestHeight:F0} m, |lat| ≤ 2° {equatorial:F0} m");
             Assert.That(equatorial, Is.LessThan(global.HighestHeight), "the equatorial band is lower than the far-side highlands");
 

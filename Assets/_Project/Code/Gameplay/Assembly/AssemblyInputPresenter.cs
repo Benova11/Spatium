@@ -9,7 +9,8 @@ namespace Spatium.Gameplay.Assembly
     /// The hall's pointer and keys (UX §5) turned into placement moves: hover picking (only when the pointer moves), click to
     /// select, left-drag to lift a sub-assembly (dropped on release), click to place a held part (<c>Shift</c> keeps it),
     /// right-click / <c>Esc</c> to cancel (then deselect), and the edit keys. Camera input is the camera presenter's. A pointer
-    /// over the screen's UI and keys typed into its text fields are left to the UI (<see cref="IAssemblyUiGate"/>).
+    /// over the screen's UI, keys typed into its text fields and every key while a sheet, the craft browser or a menu is up are
+    /// left to the UI (<see cref="IAssemblyUiGate"/>).
     /// </summary>
     public sealed class AssemblyInputPresenter : IFramePresenter
     {
@@ -41,7 +42,8 @@ namespace Spatium.Gameplay.Assembly
         public void Present(float frameSeconds)
         {
             AssemblyInputFrame frame = _input.Read();
-            if (!_ui.HasKeyboard)
+            _control.HoldModifiers(frame.Modifiers);
+            if (!_ui.HasKeyboard && !_ui.IsModal)
             {
                 HandleKeys(frame);
             }

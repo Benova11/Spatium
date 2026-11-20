@@ -46,41 +46,41 @@ MonoBehaviour:
     directionZ: -1
     size: 1.25
   - id: radial_0
-    x: 1.6072700023651123
-    y: 1.6072700023651123
+    x: 1.5768500566482544
+    y: 1.5768500566482544
     z: -0.5200001001358032
     directionX: 0.7071099877357483
     directionY: 0.7071099877357483
     directionZ: 0
     size: 0.5
   - id: radial_1
-    x: -1.6072700023651123
-    y: 1.6072700023651123
+    x: -1.5768500566482544
+    y: 1.5768500566482544
     z: -0.5200001001358032
     directionX: -0.7071099877357483
     directionY: 0.7071099877357483
     directionZ: 0
     size: 0.5
   - id: radial_2
-    x: -1.6072700023651123
-    y: -1.6072700023651123
+    x: -1.5768500566482544
+    y: -1.5768500566482544
     z: -0.5200001001358032
     directionX: -0.7071099877357483
     directionY: -0.7071099877357483
     directionZ: 0
     size: 0.5
   - id: radial_3
-    x: 1.6072700023651123
-    y: -1.6072700023651123
+    x: 1.5768500566482544
+    y: -1.5768500566482544
     z: -0.5200001001358032
     directionX: 0.7071099877357483
     directionY: -0.7071099877357483
     directionZ: 0
     size: 0.5
   _modules:
-  - rid: 7227328994513518617
-  - rid: 7227328994513518618
-  - rid: 7227328994513518619
+  - rid: 7227328995789111296
+  - rid: 7227328995789111297
+  - rid: 7227328995789111298
   _designCompression: 4950000
   _aero:
     shape: cylinder
@@ -92,19 +92,19 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328994513518617
+    - rid: 7227328995789111296
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lox
         capacity: 33473.739130434784
         ullagePressure: 0
-    - rid: 7227328994513518618
+    - rid: 7227328995789111297
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: ch4
         capacity: 9298.260869565218
         ullagePressure: 0
-    - rid: 7227328994513518619
+    - rid: 7227328995789111298
       type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         ejectionImpulse: 5000

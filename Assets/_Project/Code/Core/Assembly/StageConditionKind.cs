@@ -9,5 +9,11 @@ namespace Spatium.Core.Assembly
         Surface = 1,
         /// <summary>In vacuum, with a body's surface gravity for TWR.</summary>
         Vacuum = 2,
+        /// <summary>
+        /// Resolved only, never set on a stage: what <see cref="Auto"/> means for a stage fired on the pad of a body with an
+        /// atmosphere — its engines along the reference ascent's pressure (<see cref="ReferenceAscent"/>), Δv = vacuum Δv less
+        /// the back-pressure loss on that path; TWR at ignition at the surface pressure.
+        /// </summary>
+        Ascent = 3,
     }
 }

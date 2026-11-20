@@ -26,17 +26,17 @@
   "lods": [
     {
       "name": "lander_descent_3m7_LOD0",
-      "tris": 6904,
+      "tris": 7480,
       "budget": 60000
     },
     {
       "name": "lander_descent_3m7_LOD1",
-      "tris": 4008,
+      "tris": 4584,
       "budget": 20000
     },
     {
       "name": "lander_descent_3m7_LOD2",
-      "tris": 1112,
+      "tris": 1336,
       "budget": 6000
     }
   ],
@@ -57,7 +57,7 @@
     "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
     "Emissive_note": null
   },
-  "texel_density_px_per_m": 224.03,
+  "texel_density_px_per_m": 220.57,
   "nodes": [
     {
       "name": "node_stack_bottom",
@@ -111,8 +111,8 @@
       "name": "node_radial_0",
       "kind": "radial",
       "position": [
-        1.60727,
-        1.60727,
+        1.57685,
+        1.57685,
         1.93
       ],
       "direction": [
@@ -127,8 +127,8 @@
       "name": "node_radial_1",
       "kind": "radial",
       "position": [
-        -1.60727,
-        1.60727,
+        -1.57685,
+        1.57685,
         1.93
       ],
       "direction": [
@@ -143,8 +143,8 @@
       "name": "node_radial_2",
       "kind": "radial",
       "position": [
-        -1.60727,
-        -1.60727,
+        -1.57685,
+        -1.57685,
         1.93
       ],
       "direction": [
@@ -159,8 +159,8 @@
       "name": "node_radial_3",
       "kind": "radial",
       "position": [
-        1.60727,
-        -1.60727,
+        1.57685,
+        -1.57685,
         1.93
       ],
       "direction": [
@@ -178,8 +178,8 @@
       "kind": "marker",
       "position": [
         -0.0,
-        0.0,
-        2.3925
+        -0.0,
+        2.3968
       ],
       "direction": [
         0,
@@ -195,30 +195,30 @@
       "mli_gold": {
         "thickness_m": 0.006,
         "density_kg_m3": 2700.0,
-        "area_m2": 149.63
+        "area_m2": 146.7
       },
       "al_li": {
         "thickness_m": 0.006,
         "density_kg_m3": 2700.0,
-        "area_m2": 51.49
+        "area_m2": 60.9
       },
       "titanium": {
         "thickness_m": 0.006,
         "density_kg_m3": 4500.0,
-        "area_m2": 3.14
+        "area_m2": 2.67
       }
     },
     "extras": [],
     "com_hint": [
       -0.0,
-      0.0,
-      2.3925
+      -0.0,
+      2.3968
     ]
   },
   "mechanism": null,
   "generator": {
     "script": "tools/blender/build_part.py",
-    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "parts_sha256": "659cc36820f437571e7f294a22bf380c43f4faa448cc147a40f9cea39a7117e1",
     "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
     "seed": 104,
     "blender": "5.2.2 LTS"

@@ -6,7 +6,8 @@ namespace Spatium.Gameplay.Assembly
     /// <summary>
     /// The hall's cut-away: a wall the camera has moved beyond is hidden, so a 55 m or 169 m stack can be framed from
     /// outside a 70 m hall; the roof hides when the camera rises above it; the roof's central bay opens when the vehicle
-    /// rises above the clear height (UX spec §13: taller than the hall is allowed). Views change only when a state changes.
+    /// rises above the clear height (UX spec §13: taller than the hall is allowed), and with the bay open the sky and its
+    /// daylight show on what stands above the roof. Views change only when a state changes.
     /// </summary>
     public sealed class HallPresenter : IFramePresenter
     {
@@ -49,6 +50,7 @@ namespace Spatium.Gameplay.Assembly
             {
                 _roofBayVisible = bay;
                 _view.SetRoofBayVisible(bay);
+                _view.SetOpenSkyVisible(!bay);
             }
 
             _initialised = true;

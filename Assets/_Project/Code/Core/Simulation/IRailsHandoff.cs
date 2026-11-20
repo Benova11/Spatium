@@ -1,4 +1,5 @@
 using Spatium.Core.Bodies;
+using Spatium.Core.Orbits;
 using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.Simulation
@@ -11,7 +12,7 @@ namespace Spatium.Core.Simulation
     /// The rule. A free vehicle may be on rails when: no ignited engine has a throttle (commanded, requested or spooled)
     /// above zero; the pilot commands no rotation and no stage; it is above its reference body's coasting floor
     /// (<see cref="FloorRadius"/>: the top of the atmosphere, or <see cref="RailsSettings.SurfaceMargin"/> above the highest
-    /// ground of an airless body); and, only to go <i>onto</i> rails, a pointing hold (any mode with a target) is within
+    /// ground, in the latitude band the orbit covers, of an airless body); and, only to go <i>onto</i> rails, a pointing hold (any mode with a target) is within
     /// <see cref="RailsSettings.AttitudeTolerance"/> of its target and turning slower than
     /// <see cref="RailsSettings.AngularRateTolerance"/>. Once on rails the attitude hold is not tracked (simplification):
     /// the vehicle turns torque-free — Euler's equations with zero torque, integrated over the coast
@@ -31,7 +32,10 @@ namespace Spatium.Core.Simulation
         /// </summary>
         void Update(UniverseState universe, double time);
 
-        /// <summary>The radius (m, from the body's centre) below which nothing coasts analytically around <paramref name="body"/>.</summary>
-        double FloorRadius(BodyId body);
+        /// <summary>
+        /// The radius (m, from the body's centre) below which the conic through <paramref name="state"/> (BCI) does not coast
+        /// analytically around <paramref name="body"/> (<see cref="IRailsFloor.Radius"/>).
+        /// </summary>
+        double FloorRadius(BodyId body, StateVector state);
     }
 }

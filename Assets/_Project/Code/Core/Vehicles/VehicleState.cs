@@ -53,6 +53,12 @@ namespace Spatium.Core.Vehicles
         /// </summary>
         public int StructuralBreaks { get; set; }
 
+        /// <summary>The manoeuvre plan (saved; Sprint 4 T2): edited through <c>Planning.IFlightPlanEditor</c>. A split-off piece starts empty.</summary>
+        public Planning.FlightPlan FlightPlan { get; set; } = Planning.FlightPlan.Empty;
+
+        /// <summary>The target (saved; Sprint 4 T2): set through <c>Planning.ITargetEditor</c>.</summary>
+        public Planning.PlanTarget Target { get; set; }
+
         public Vector3d PreviousReferencePosition { get; set; }
         public QuaternionD PreviousAttitude { get; set; } = QuaternionD.Identity;
         public Vector3d ProperAcceleration { get; set; }

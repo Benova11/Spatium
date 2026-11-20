@@ -55,7 +55,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             Gear = new LandingGear(Parts);
             ContactGeometry = new ContactGeometry(Gear, Extents);
             Stability = new StaticStability(Gear, Mass);
-            Separation = new SeparationService(Parts, Mass, Topology, Events, Hold, Support);
+            Recentring = new StatePointRecentring(Mass);
+            Separation = new SeparationService(Parts, Mass, Topology, Events, Hold, Support, Recentring);
             Staging = new StagingService(Parts, Separation, Modules, Events);
             Inputs = new ControlInputBuffer();
             Factory = new VehicleFactory(Universe, Parts, Mass, Events);
@@ -85,7 +86,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new GuidancePhase(Inputs, UniverseReader, Guidance),
                 new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default), targets, new TorqueActuators(Parts)),
                 new RailsHandoffPhase(Handoff),
-                new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events),
+                new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
                 Aerodynamics,
                 new GravityPhase(gravity),
                 new ContactPhase(Frames, terrain, ContactGeometry, Mass, Stability, Events, contact ?? ContactSettings.Default),
@@ -128,6 +129,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public SurfaceReadouts Readouts { get; }
         public TouchdownReader Touchdowns { get; }
         public PropellantSource Propellant { get; }
+        public StatePointRecentring Recentring { get; }
         public SeparationService Separation { get; }
         public StagingService Staging { get; }
         public ControlInputBuffer Inputs { get; }

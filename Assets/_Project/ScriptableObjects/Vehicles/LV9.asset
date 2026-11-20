@@ -61,7 +61,7 @@ MonoBehaviour:
     parentAttachNode: radial_0
     x: 1.850000023841858
     y: 0
-    z: -3.210000094026327
+    z: -2.960000094026327
     flipDegrees: 0
     spinDegrees: -360
   - instanceId: 21
@@ -71,7 +71,7 @@ MonoBehaviour:
     parentAttachNode: radial_1
     x: -1.850000023841858
     y: 0
-    z: -3.210000094026327
+    z: -2.960000094026327
     flipDegrees: 0
     spinDegrees: -180
   - instanceId: 22
@@ -89,41 +89,41 @@ MonoBehaviour:
     parentInstanceId: 3
     attachNode: attach
     parentAttachNode: radial_3
-    x: 1.308150053024292
-    y: 1.308150053024292
+    x: 1.7091799974441528
+    y: 0.7079600095748901
     z: -2.5600002370774746
     flipDegrees: 0
-    spinDegrees: -315
+    spinDegrees: -337.500192
   - instanceId: 24
     part: {fileID: 11400000, guid: 807e7ad68b754411782de2f17d02216b, type: 2}
     parentInstanceId: 3
     attachNode: attach
     parentAttachNode: radial_4
-    x: -1.308150053024292
-    y: 1.308150053024292
+    x: -0.7079600095748901
+    y: 1.7091799974441528
     z: -2.5600002370774746
     flipDegrees: 0
-    spinDegrees: -225
+    spinDegrees: -247.500192
   - instanceId: 25
     part: {fileID: 11400000, guid: 807e7ad68b754411782de2f17d02216b, type: 2}
     parentInstanceId: 3
     attachNode: attach
     parentAttachNode: radial_5
-    x: -1.308150053024292
-    y: -1.308150053024292
+    x: -1.7091799974441528
+    y: -0.7079600095748901
     z: -2.5600002370774746
     flipDegrees: 0
-    spinDegrees: -135
+    spinDegrees: -157.500192
   - instanceId: 26
     part: {fileID: 11400000, guid: 807e7ad68b754411782de2f17d02216b, type: 2}
     parentInstanceId: 3
     attachNode: attach
     parentAttachNode: radial_6
-    x: 1.308150053024292
-    y: -1.308150053024292
+    x: 0.7079600095748901
+    y: -1.7091799974441528
     z: -2.5600002370774746
     flipDegrees: 0
-    spinDegrees: -45
+    spinDegrees: -67.500192
   - instanceId: 5
     part: {fileID: 11400000, guid: 561e3e59f76bc4dc693657476b70ff49, type: 2}
     parentInstanceId: 3
@@ -149,9 +149,9 @@ MonoBehaviour:
     parentInstanceId: 5
     attachNode: attach
     parentAttachNode: radial_0
-    x: 1.6072700023651123
-    y: 1.6072700023651123
-    z: -9.828150380402803
+    x: 1.5768500566482544
+    y: 1.5768500566482544
+    z: -9.230750311166048
     flipDegrees: 0
     spinDegrees: -315
   - instanceId: 31
@@ -159,9 +159,9 @@ MonoBehaviour:
     parentInstanceId: 5
     attachNode: attach
     parentAttachNode: radial_1
-    x: -1.6072700023651123
-    y: 1.6072700023651123
-    z: -9.828150380402803
+    x: -1.5768500566482544
+    y: 1.5768500566482544
+    z: -9.230750311166048
     flipDegrees: 0
     spinDegrees: -225
   - instanceId: 32
@@ -169,9 +169,9 @@ MonoBehaviour:
     parentInstanceId: 5
     attachNode: attach
     parentAttachNode: radial_2
-    x: -1.6072700023651123
-    y: -1.6072700023651123
-    z: -9.828150380402803
+    x: -1.5768500566482544
+    y: -1.5768500566482544
+    z: -9.230750311166048
     flipDegrees: 0
     spinDegrees: -135
   - instanceId: 33
@@ -179,9 +179,9 @@ MonoBehaviour:
     parentInstanceId: 5
     attachNode: attach
     parentAttachNode: radial_3
-    x: 1.6072700023651123
-    y: -1.6072700023651123
-    z: -9.828150380402803
+    x: 1.5768500566482544
+    y: -1.5768500566482544
+    z: -9.230750311166048
     flipDegrees: 0
     spinDegrees: -45
   - instanceId: 7

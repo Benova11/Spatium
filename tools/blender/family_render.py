@@ -30,9 +30,13 @@ def place(reg, root, pid, loc, yaw=0.0):
     Rz = Matrix.Rotation(yaw, 4, "Z")
     T = Matrix.Translation(Vector(loc))
     for o in objs:
+        PLACEMENT[o.name] = T @ Rz   # part frame -> world (the imported root also carries the importer's conversion)
         if o.parent is None:
             o.matrix_world = T @ Rz @ o.matrix_world
     return objs
+
+
+PLACEMENT = {}
 
 
 def place_radial(reg, root, pid, host_loc, host_yaw, nd):
@@ -91,15 +95,55 @@ def lv9_assemble(reg, root, with_pad=True):
     return z.z + sc["capsule_2m5"]["bounding_cylinder"]["z_max"]
 
 
-def spacecraft_assemble(reg, root, z0):
-    """Landed configuration: descent stage on deployed legs, return stage with appendages, heat shield, capsule."""
+def pose_stowed(objs, mech):
+    """Pose an imported part's moving pieces stowed, with the same turn chain the game's import applies."""
+    import numpy as np
+    from mathutils import Matrix
+    import stow_check
+    if not mech or not mech.get("objects"):
+        return
+    objects = mech["objects"]
+    dax = mech.get("hinge_axis", [0, 0, 1])
+    bpy.context.view_layer.update()  # children's world matrices are stale until the scene updates
+    root = next(o for o in objs if o.parent is None and o.type == "MESH")
+    place = PLACEMENT[root.name]
+    cache = {}
+    world = {o.name: o.matrix_world.copy() for o in objs}
+    for o in objs:
+        name = o.name.split(".")[0].rsplit("_LOD", 1)[0]
+        e = objects.get(name)
+        if e is None or o.parent is None:
+            continue
+        if e.get("type") == "aim_and_telescope":
+            p = np.array(e["pivot"], float)
+            d = np.array(e["target_deployed"], float) - p
+            st = np.array(e["target_stowed"], float) - p
+            dh, sh = d / np.linalg.norm(d), st / np.linalg.norm(st)
+            k = np.linalg.norm(st) / np.linalg.norm(d)
+            S = np.eye(3) + (k - 1) * np.outer(dh, dh)
+            a = np.cross(dh, sh)
+            ang = np.degrees(np.arctan2(np.linalg.norm(a), dh @ sh))
+            R = stow_check.rot(a, ang) if np.linalg.norm(a) > 1e-9 else np.eye(3)
+            A = R @ S
+            M = np.eye(4)
+            M[:3, :3] = A
+            M[:3, 3] = p - A @ p
+        else:
+            M = stow_check.turn(name, objects, dax, cache)
+        o.matrix_world = place @ Matrix(M.tolist()) @ place.inverted() @ world[o.name]
+
+
+def spacecraft_assemble(reg, root, z0, stowed=False):
+    """Descent stage, legs, return stage with appendages, heat shield, capsule; deployed (landed) or stowed."""
     sc = {pid: sidecar(reg, root, pid) for pid in reg}
     z = Vector((0, 0, z0))
     place(reg, root, "lander_descent_3m7", z)
     place(reg, root, "engine_lander", z + node(sc["lander_descent_3m7"], "node_engine_0"))
     for n in sc["lander_descent_3m7"]["nodes"]:
         if n["name"].startswith("node_radial_"):
-            place_radial(reg, root, "leg_lander", z, 0.0, n)
+            o = place_radial(reg, root, "leg_lander", z, 0.0, n)
+            if stowed:
+                pose_stowed(o, sc["leg_lander"]["mechanism"])
     z = z + node(sc["lander_descent_3m7"], "node_stack_top")
     place(reg, root, "service_3m7", z)
     place(reg, root, "engine_lander", z + node(sc["service_3m7"], "node_engine_0"))
@@ -107,7 +151,9 @@ def spacecraft_assemble(reg, root, z0):
     for nm, pid in (("node_radial_0", "solar_wing"), ("node_radial_1", "solar_wing"), ("node_radial_2", "antenna_hga"),
                     ("node_radial_3", "rcs_quad"), ("node_radial_4", "rcs_quad"), ("node_radial_5", "rcs_quad"),
                     ("node_radial_6", "rcs_quad")):
-        place_radial(reg, root, pid, z, 0.0, radial[nm])
+        o = place_radial(reg, root, pid, z, 0.0, radial[nm])
+        if stowed:
+            pose_stowed(o, sc[pid]["mechanism"])
     z = z + node(sc["service_3m7"], "node_stack_top")
     place(reg, root, "heatshield_2m5", z)
     z = z + node(sc["heatshield_2m5"], "node_stack_top")
@@ -148,7 +194,8 @@ def render_family2(reg, root, out):
     s = bpy.context.scene
     preview.setup_world(s, sun_el=30.0, sun_az=-40.0)
     preview.ground(s, z=0.0)
-    z0 = 1.45 + 0.004
+    from parts.spacecraft import leg_frame
+    z0 = -(F.LEG_HINGE_Z + float(leg_frame()[1][2]) - 0.25) + 0.004   # footpad soles on the ground
     spacecraft_assemble(reg, root, z0)
     s.cycles.samples = 128
     preview.camera(s, (0.0, 0.0, 6.0), 35.0, 10.0, 26.0, 50.0, (1600, 1000))
@@ -162,6 +209,21 @@ def render_family2(reg, root, out):
     s.view_settings.exposure = -0.3
     preview.camera(s, (0.0, 0.0, 5.0), 20.0, 3.0, 24.0, 40.0, (1600, 1000))
     preview.render(s, out / "family_lander_landed.png")
+    # 4. stowed inside the lander shroud (the +X half removed), on the decoupler
+    bpyutil.reset()
+    s = bpy.context.scene
+    preview.setup_world(s, sun_el=28.0, sun_az=55.0)
+    preview.ground(s, z=0.0)
+    sc = {pid: sidecar(reg, root, pid) for pid in reg}
+    place(reg, root, "decoupler_3m7", (0, 0, 0))
+    fo = place(reg, root, "fairing_lander_5m2", (0, 0, 0))
+    for o in fo:
+        if o.name.startswith("fairing_half_a"):
+            bpy.data.objects.remove(o, do_unlink=True)
+    spacecraft_assemble(reg, root, node(sc["decoupler_3m7"], "node_stack_top").z, stowed=True)
+    s.cycles.samples = 128
+    preview.camera(s, (0.0, 0.0, 5.6), 80.0, 12.0, 21.0, 45.0, (1000, 1600))
+    preview.render(s, out / "family_spacecraft_stowed.png")
 
 
 def assemble(reg, root):

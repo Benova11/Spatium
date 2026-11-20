@@ -18,5 +18,7 @@ namespace Spatium.Meta.Crafts
         ReadOnlyStock = 6,
         /// <summary>The storage refused the write (disk full, permissions).</summary>
         StorageFailed = 7,
+        /// <summary>Refused because another file operation is still running (nothing was done; ask again when it ends).</summary>
+        Busy = 8,
     }
 }

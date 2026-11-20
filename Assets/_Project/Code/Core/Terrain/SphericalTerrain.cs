@@ -44,19 +44,24 @@ namespace Spatium.Core.Terrain
         public SurfaceKind KindAt(BodyId body, GeodeticCoordinate where) =>
             TryFindPad(body, where, out _) ? SurfaceKind.Pad : SurfaceKind.Land;
 
-        public double MaxHeight(BodyId body) => MaxHeight(body, double.NegativeInfinity, double.PositiveInfinity);
+        public double MaxHeight(BodyId body) => MaxHeightInBand(body, double.NegativeInfinity, double.PositiveInfinity);
 
-        public double MaxHeight(BodyId body, double minLatitude, double maxLatitude)
+        /// <summary>The base height, or a pad's altitude if a pad within the pad radius of the band is higher (pads are points: a pad counts when its latitude ± its radius's angle meets the band).</summary>
+        public double MaxHeightInBand(BodyId body, double minLatitude, double maxLatitude)
         {
             double max = BaseHeight(body);
-            double margin = _padRadius / _catalog.Get(body).Radius;
             for (int i = 0; i < _pads.Length; i++)
             {
-                GeodeticCoordinate pad = _pads[i].Location;
-                bool inBand = pad.Latitude + margin >= minLatitude && pad.Latitude - margin <= maxLatitude;
-                if (_pads[i].Body == body && inBand && pad.Altitude > max)
+                ILaunchSite pad = _pads[i];
+                if (pad.Body != body || !(pad.Location.Altitude > max))
                 {
-                    max = pad.Altitude;
+                    continue;
+                }
+
+                double reach = _padRadius / _catalog.Get(body).Radius;
+                if (pad.Location.Latitude + reach >= minLatitude && pad.Location.Latitude - reach <= maxLatitude)
+                {
+                    max = pad.Location.Altitude;
                 }
             }
 

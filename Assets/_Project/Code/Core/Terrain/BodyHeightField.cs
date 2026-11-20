@@ -68,14 +68,14 @@ namespace Spatium.Core.Terrain
         }
 
         /// <summary>An upper bound of the height between two latitudes (rad, either order), m.</summary>
-        public double MaxHeight(double latitudeA, double latitudeB)
+        public double MaxHeightInBand(double latitudeA, double latitudeB)
         {
-            double max = _base.MaxHeight(latitudeA, latitudeB);
+            double max = _base.MaxHeightInBand(latitudeA, latitudeB);
             for (int i = 0; i < _details.Length; i++)
             {
                 if (_details[i].Overlaps(latitudeA, latitudeB))
                 {
-                    max = System.Math.Max(max, _details[i].MaxHeight(latitudeA, latitudeB));
+                    max = System.Math.Max(max, _details[i].MaxHeightInBand(latitudeA, latitudeB));
                 }
             }
 

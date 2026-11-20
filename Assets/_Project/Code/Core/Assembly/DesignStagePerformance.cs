@@ -6,9 +6,12 @@ namespace Spatium.Core.Assembly
     /// <summary>
     /// The reference <see cref="IDesignStagePerformance"/>: the design's vehicle through the flight's <see cref="IStageStack"/>
     /// three times — under each stage's condition, in vacuum, at the launch surface. Stages up to and including the clamp
-    /// release (without clamps: the first ignition) fire on the pad; the others in flight. Masses come from the flight's mass
-    /// model (<see cref="IMassProperties"/>; dry = the same vehicle with its tanks emptied). Main thread only: it holds scratch
-    /// buffers.
+    /// release (without clamps: the first ignition) fire on the pad; the others in flight. A stage under
+    /// <see cref="StageConditionKind.Ascent"/> takes its vacuum Δv less <see cref="IStageConditionResolver.BackPressureLoss"/>
+    /// along the reference ascent, with its engines' exit area from the vacuum and surface runs (thrust is linear in the
+    /// ambient pressure, F = F_vac − p·A); its burnout TWR is at the ascent's pressure at burnout. Masses come from the
+    /// flight's mass model (<see cref="IMassProperties"/>; dry = the same vehicle with its tanks emptied). Main thread only:
+    /// it holds scratch buffers.
     /// </summary>
     public sealed class DesignStagePerformance : IDesignStagePerformance
     {
@@ -71,7 +74,7 @@ namespace Spatium.Core.Assembly
                 int k = Find(_configured, configured, s);
                 if (k < 0)
                 {
-                    stages.Add(new StageReadout(s, items, false, resolved[s], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null));
+                    stages.Add(new StageReadout(s, items, false, resolved[s], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, null, 0));
                     continue;
                 }
 
@@ -83,6 +86,21 @@ namespace Spatium.Core.Assembly
                 double deltaV = summary.DeltaV;
                 double deltaVVacuum = Value(_vacuum, vacuum, s);
                 double deltaVSeaLevel = Value(_seaLevel, seaLevel, s);
+                double burnoutPressure = _conditions.PressureAfter(resolved[s], summary.BurnTime);
+                double burnoutThrust = summary.Thrust;
+                if (resolved[s].EffectiveKind == StageConditionKind.Ascent)
+                {
+                    int kv = Find(_vacuum, vacuum, s), ks = Find(_seaLevel, seaLevel, s);
+                    double vacuumThrust = kv >= 0 ? _vacuum[kv].Thrust : summary.Thrust;
+                    double exitArea = ks >= 0 && launch.AmbientPressure > 0 ? (vacuumThrust - _seaLevel[ks].Thrust) / launch.AmbientPressure : 0;
+                    if (!double.IsInfinity(deltaVVacuum))
+                    {
+                        deltaV = deltaVVacuum - _conditions.BackPressureLoss(resolved[s], exitArea, summary.MassAtIgnition, summary.MassFlow, summary.BurnTime);
+                    }
+
+                    burnoutThrust = System.Math.Max(0, vacuumThrust - burnoutPressure * exitArea);
+                }
+
                 if (summary.CanFire && !double.IsInfinity(deltaV))
                 {
                     asConfigured += deltaV;
@@ -94,10 +112,10 @@ namespace Spatium.Core.Assembly
                 }
 
                 stages.Add(new StageReadout(s, items, true, resolved[s], deltaV, deltaVVacuum, deltaVSeaLevel, summary.Thrust,
-                    summary.Thrust / (summary.MassAtIgnition * g), summary.MassAtBurnout > 0 ? summary.Thrust / (summary.MassAtBurnout * g) : 0,
+                    summary.Thrust / (summary.MassAtIgnition * g), summary.MassAtBurnout > 0 ? burnoutThrust / (summary.MassAtBurnout * g) : 0,
                     summary.BurnTime, summary.MassAtIgnition, summary.MassAtBurnout,
                     summary.MassAtIgnition - (hasNext ? next.MassAtIgnition : 0), summary.DryMassAtIgnition - (hasNext ? next.DryMassAtIgnition : 0),
-                    OwnPropellant(vehicle, drops, s, hasNext ? next.Activation : int.MaxValue)));
+                    OwnPropellant(vehicle, drops, s, hasNext ? next.Activation : int.MaxValue), burnoutPressure));
             }
 
             double liftOffTwr = 0;

@@ -1,11 +1,15 @@
 using Spatium.Core.Bodies;
 using Spatium.Core.Math;
+using Spatium.Core.Orbits;
 using Spatium.Core.Terrain;
 using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.Simulation
 {
-    /// <summary>The reference <see cref="IRailsFloor"/>, from the body catalog's atmospheres and the terrain's highest ground.</summary>
+    /// <summary>
+    /// The reference <see cref="IRailsFloor"/>, from the body catalog's atmospheres and the terrain's highest ground in the
+    /// latitude band the orbit covers (<see cref="OrbitLatitudeBand"/>, <see cref="ITerrainModel.MaxHeightInBand"/>; brief §E).
+    /// </summary>
     public sealed class RailsFloor : IRailsFloor
     {
         readonly IBodyCatalog _catalog;
@@ -19,16 +23,18 @@ namespace Spatium.Core.Simulation
             _settings = settings;
         }
 
-        public double Radius(BodyId body)
+        public double Radius(BodyId body, StateVector state)
         {
             CelestialBodyDefinition definition = _catalog.Get(body);
             double atmosphere = definition.Atmosphere.HasAtmosphere ? definition.Atmosphere.Height : double.NegativeInfinity;
-            return definition.Radius + System.Math.Max(atmosphere, _terrain.MaxHeight(body) + _settings.SurfaceMargin);
+            double latitude = OrbitLatitudeBand.MaxLatitude(state, definition.RotationAxis);
+            double ground = _terrain.MaxHeightInBand(body, -latitude, latitude);
+            return definition.Radius + System.Math.Max(atmosphere, ground + _settings.SurfaceMargin);
         }
 
         public WarpLimitReason Below(VehicleState vehicle)
         {
-            double floor = Radius(vehicle.ReferenceBody);
+            double floor = Radius(vehicle.ReferenceBody, vehicle.State);
             double r = vehicle.Position.Magnitude;
             bool descending = Vector3d.Dot(vehicle.Position, vehicle.Velocity) < 0;
             bool below = r <= floor || (descending && r < floor + _settings.BoundaryTolerance);

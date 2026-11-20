@@ -12,11 +12,13 @@ namespace Spatium.UI.Assembly
     /// <inheritdoc cref="ICraftFileSession"/>
     /// <remarks>
     /// The dirty flag compares the design with the one last opened or saved (structural equality), checked when the design's
-    /// revision changes; a design with no file is dirty once it has parts. Saves write the card figures from the screen's
-    /// analysis and the selected target's id; ids are new GUIDs and timestamps the wall clock's (file metadata only). The
-    /// library's async forms do the I/O on the thread pool and answer on the main thread, where the design is loaded.
+    /// revision changes; a design with no file is dirty once it has parts. A save captures the design it writes, so an edit made
+    /// while the write runs leaves the design dirty. Saves write the card figures from the screen's analysis and the selected
+    /// target's id; ids are new GUIDs and timestamps the wall clock's (file metadata only). The library's async forms do the
+    /// I/O on the thread pool and answer on the main thread, where the design is loaded. The craft listing names are checked
+    /// against is read once on the first frame and again by every listing, save and delete.
     /// </remarks>
-    public sealed class CraftFileSession : ICraftFileSession, IFramePresenter
+    public sealed class CraftFileSession : ICraftFileSession, IFramePresenter, IDisposable
     {
         readonly ICraftLibrary _library;
         readonly IAssemblyModel _model;
@@ -24,11 +26,14 @@ namespace Spatium.UI.Assembly
         readonly IAssemblyScreenCommands _screenCommands;
         readonly IAssemblyCommands _hall;
         readonly CraftFileContext _context;
+        readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
 
         VehicleDesign _baseline;
         DateTime _createdUtc;
         string _description = string.Empty;
         int _designRevision = int.MinValue;
+        bool _listingRequested;
+        IReadOnlyList<CraftEntry> _listing = Array.Empty<CraftEntry>();
 
         public CraftFileSession(ICraftLibrary library, IAssemblyModel model, IAssemblyScreenModel screen, IAssemblyScreenCommands screenCommands,
             IAssemblyCommands hall, CraftFileContext context)
@@ -53,32 +58,58 @@ namespace Spatium.UI.Assembly
 
         public CraftLoadError LastError { get; private set; }
 
+        public CraftFileOperation LastOperation { get; private set; }
+
+        public int ResultRevision { get; private set; }
+
         public IReadOnlyList<MissingPartRecord> LastMissingParts { get; private set; } = Array.Empty<MissingPartRecord>();
 
         public IReadOnlyList<TweakableRepair> LastRepairs { get; private set; } = Array.Empty<TweakableRepair>();
 
         public void Present(float frameSeconds)
         {
+            if (!_listingRequested)
+            {
+                _listingRequested = true;
+                WarmListing().Forget();
+            }
+
             if (_model.Editor.Revision != _designRevision)
             {
                 CompareWithFile();
             }
         }
 
-        public UniTask<IReadOnlyList<CraftEntry>> ListAsync(CancellationToken cancellation) => _library.ListAsync(cancellation);
-
-        public void New()
+        public void Dispose()
         {
+            _lifetime.Cancel();
+            _lifetime.Dispose();
+        }
+
+        public async UniTask<IReadOnlyList<CraftEntry>> ListAsync(CancellationToken cancellation)
+        {
+            IReadOnlyList<CraftEntry> entries = await _library.ListAsync(cancellation);
+            _listing = entries;
+            return entries;
+        }
+
+        public CraftLoadError New()
+        {
+            if (IsBusy)
+            {
+                return CraftLoadError.Busy;
+            }
+
             Load(VehicleDesign.Empty(UntitledName()), string.Empty, null);
             _screenCommands.SelectTarget(0);
-            Done(CraftLoadError.None);
+            return Done(CraftFileOperation.New, CraftLoadError.None);
         }
 
         public async UniTask<CraftLoadError> OpenAsync(string craftId, CancellationToken cancellation)
         {
             if (!Begin())
             {
-                return CraftLoadError.None;
+                return CraftLoadError.Busy;
             }
 
             try
@@ -86,7 +117,7 @@ namespace Spatium.UI.Assembly
                 CraftLoadResult result = await _library.OpenAsync(craftId, cancellation);
                 if (!result.Succeeded)
                 {
-                    return Done(result.Error);
+                    return Done(CraftFileOperation.Open, result.Error);
                 }
 
                 CraftDocument document = result.Document;
@@ -97,7 +128,7 @@ namespace Spatium.UI.Assembly
                 _screenCommands.SelectTargetById(document.TargetId);
                 LastMissingParts = result.MissingParts;
                 LastRepairs = result.Repairs;
-                return Done(CraftLoadError.None);
+                return Done(CraftFileOperation.Open, CraftLoadError.None);
             }
             finally
             {
@@ -106,38 +137,80 @@ namespace Spatium.UI.Assembly
         }
 
         public UniTask<CraftLoadError> SaveAsync(CancellationToken cancellation) =>
-            string.IsNullOrEmpty(CraftId) ? SaveAsAsync(Name, cancellation) : Guarded(CraftId, _createdUtc, cancellation);
+            string.IsNullOrEmpty(CraftId) ? SaveAsAsync(Name, cancellation) : SaveOverAsync(CraftId, Name, cancellation);
 
-        public UniTask<CraftLoadError> SaveAsAsync(string name, CancellationToken cancellation)
+        public async UniTask<CraftLoadError> SaveAsAsync(string name, CancellationToken cancellation)
         {
-            CraftLoadError refused = Validate(name, null);
-            if (refused != CraftLoadError.None)
+            if (!Begin())
             {
-                return UniTask.FromResult(Done(refused));
+                return CraftLoadError.Busy;
             }
 
-            RenameDesign(DesignNames.Normalise(name));
-            return Guarded(Guid.NewGuid().ToString("N"), _context.Clock.UtcNow, cancellation);
-        }
-
-        public UniTask<CraftLoadError> SaveOverAsync(string craftId, string name, CancellationToken cancellation)
-        {
-            RenameDesign(DesignNames.Normalise(name));
-            return Guarded(craftId, _context.Clock.UtcNow, cancellation);
-        }
-
-        public CraftLoadError Delete(string craftId)
-        {
-            CraftLoadError error = _library.Delete(craftId);
-            if (error == CraftLoadError.None && craftId == CraftId)
+            try
             {
-                // The open design loses its file: it is unsaved from now on.
-                CraftId = string.Empty;
-                _baseline = null;
-                CompareWithFile();
+                await ListAsync(cancellation);
+                CraftLoadError refused = Validate(name, null);
+                if (refused != CraftLoadError.None)
+                {
+                    return Done(CraftFileOperation.Save, refused);
+                }
+
+                RenameDesign(DesignNames.Normalise(name));
+                return await Write(Guid.NewGuid().ToString("N"), _context.Clock.UtcNow, cancellation);
+            }
+            finally
+            {
+                End();
+            }
+        }
+
+        public async UniTask<CraftLoadError> SaveOverAsync(string craftId, string name, CancellationToken cancellation)
+        {
+            if (!Begin())
+            {
+                return CraftLoadError.Busy;
             }
 
-            return Done(error);
+            try
+            {
+                RenameDesign(DesignNames.Normalise(name));
+                return await Write(craftId, craftId == CraftId ? _createdUtc : _context.Clock.UtcNow, cancellation);
+            }
+            finally
+            {
+                End();
+            }
+        }
+
+        public async UniTask<CraftLoadError> DeleteAsync(string craftId, CancellationToken cancellation)
+        {
+            if (!Begin())
+            {
+                return CraftLoadError.Busy;
+            }
+
+            try
+            {
+                CraftLoadError error = await _library.DeleteAsync(craftId, cancellation);
+                if (error == CraftLoadError.None)
+                {
+                    if (craftId == CraftId)
+                    {
+                        // The open design loses its file: it is unsaved from now on.
+                        CraftId = string.Empty;
+                        _baseline = null;
+                        CompareWithFile();
+                    }
+
+                    await ListAsync(cancellation);
+                }
+
+                return Done(CraftFileOperation.Delete, error);
+            }
+            finally
+            {
+                End();
+            }
         }
 
         public string FindByName(IReadOnlyList<CraftEntry> entries, string name)
@@ -157,14 +230,18 @@ namespace Spatium.UI.Assembly
 
         public CraftLoadError Rename(string name)
         {
-            CraftLoadError refused = Validate(name, CraftId);
-            if (refused != CraftLoadError.None)
+            if (IsBusy)
             {
-                return Done(refused);
+                return CraftLoadError.Busy;
             }
 
-            RenameDesign(DesignNames.Normalise(name));
-            return Done(CraftLoadError.None);
+            CraftLoadError refused = Validate(name, CraftId);
+            if (refused == CraftLoadError.None)
+            {
+                RenameDesign(DesignNames.Normalise(name));
+            }
+
+            return Done(CraftFileOperation.Rename, refused);
         }
 
         /// <summary>The dirty flag against the file's design, now (after an edit, an open or a save).</summary>
@@ -176,6 +253,7 @@ namespace Spatium.UI.Assembly
             Revision++;
         }
 
+        /// <summary>A name's validity, and whether a saved craft other than <paramref name="exceptCraftId"/> has it by the last listing.</summary>
         CraftLoadError Validate(string name, string exceptCraftId)
         {
             if (!DesignNames.IsValid(name))
@@ -183,9 +261,22 @@ namespace Spatium.UI.Assembly
                 return CraftLoadError.InvalidName;
             }
 
-            return _library.IsNameInUse(DesignNames.Normalise(name), string.IsNullOrEmpty(exceptCraftId) ? null : exceptCraftId)
-                ? CraftLoadError.NameInUse
-                : CraftLoadError.None;
+            return IsNameListed(DesignNames.Normalise(name), exceptCraftId) ? CraftLoadError.NameInUse : CraftLoadError.None;
+        }
+
+        bool IsNameListed(string name, string exceptCraftId)
+        {
+            for (int i = 0; i < _listing.Count; i++)
+            {
+                CraftEntry entry = _listing[i];
+                if (!entry.IsStock && entry.IsReadable && (string.IsNullOrEmpty(exceptCraftId) || entry.CraftId != exceptCraftId)
+                    && string.Equals(entry.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         void RenameDesign(string name)
@@ -196,23 +287,7 @@ namespace Spatium.UI.Assembly
             }
         }
 
-        async UniTask<CraftLoadError> Guarded(string craftId, DateTime createdUtc, CancellationToken cancellation)
-        {
-            if (!Begin())
-            {
-                return CraftLoadError.None;
-            }
-
-            try
-            {
-                return await Write(craftId, createdUtc, cancellation);
-            }
-            finally
-            {
-                End();
-            }
-        }
-
+        /// <summary>Writes the design as it is now; on success that design is the file's (an edit made meanwhile stays dirty).</summary>
         async UniTask<CraftLoadError> Write(string craftId, DateTime createdUtc, CancellationToken cancellation)
         {
             VehicleDesign design = _model.Editor.Design;
@@ -231,9 +306,10 @@ namespace Spatium.UI.Assembly
                 _createdUtc = document.CreatedUtc;
                 _baseline = design;
                 CompareWithFile();
+                await ListAsync(cancellation);
             }
 
-            return Done(result.Error);
+            return Done(CraftFileOperation.Save, result.Error);
         }
 
         void Load(VehicleDesign design, string craftId, VehicleDesign baseline)
@@ -250,16 +326,28 @@ namespace Spatium.UI.Assembly
             CompareWithFile();
         }
 
-        /// <summary>The new-design name (Core's <see cref="DesignNames.Untitled"/>), numbered until no saved craft has it (UX §11).</summary>
+        /// <summary>The new-design name (Core's <see cref="DesignNames.Untitled"/>), numbered until no listed craft has it (UX §11).</summary>
         string UntitledName()
         {
             for (int n = 1; ; n++)
             {
                 string candidate = n == 1 ? DesignNames.Untitled : DesignNames.Untitled + " " + n;
-                if (!_library.IsNameInUse(candidate, null))
+                if (!IsNameListed(candidate, null))
                 {
                     return candidate;
                 }
+            }
+        }
+
+        async UniTaskVoid WarmListing()
+        {
+            try
+            {
+                await ListAsync(_lifetime.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // The hall closed first.
             }
         }
 
@@ -281,9 +369,11 @@ namespace Spatium.UI.Assembly
             Revision++;
         }
 
-        CraftLoadError Done(CraftLoadError error)
+        CraftLoadError Done(CraftFileOperation operation, CraftLoadError error)
         {
+            LastOperation = operation;
             LastError = error;
+            ResultRevision++;
             Revision++;
             return error;
         }

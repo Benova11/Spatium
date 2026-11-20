@@ -2,6 +2,7 @@ using System;
 using Spatium.Gameplay.Hud;
 using Spatium.Gameplay.Session;
 using Spatium.Services.Input;
+using Spatium.UI.Assembly;
 
 namespace Spatium.UI.Hud
 {
@@ -126,13 +127,13 @@ namespace Spatium.UI.Hud
         void OnRevertToAssembly()
         {
             _pending = Pending.RevertToAssembly;
-            _view.SetConfirm("Discard this flight since launch?", "REVERT");
+            _view.SetConfirm(AssemblyText.DiscardFlightPrompt, AssemblyText.RevertButton);
         }
 
         void OnExit()
         {
             _pending = Pending.Exit;
-            _view.SetConfirm("Leave this flight for the entry screen? It is not saved.", "EXIT");
+            _view.SetConfirm(AssemblyText.LeaveFlightPrompt, AssemblyText.ExitButton);
         }
 
         void OnConfirm()

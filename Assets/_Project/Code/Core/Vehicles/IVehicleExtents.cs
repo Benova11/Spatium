@@ -23,5 +23,8 @@ namespace Spatium.Core.Vehicles
         /// its bounding cylinder, written to <paramref name="into"/> (vehicle frame, at least 2 × that long); returns how many.
         /// </summary>
         int HullRim(IPartReader part, Vector3d[] into);
+
+        /// <summary>The same for one placed part of a blueprint (its rotation included).</summary>
+        double LowestPoint(PartPlacement part, Vector3d up);
     }
 }

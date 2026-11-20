@@ -182,6 +182,12 @@ namespace Spatium.UI.Assembly
                 _tooltip.Append(" (aerobraking: no Δv)");
             }
 
+            if (leg.LegId == MissionTargetCatalog.AscentLegId)
+            {
+                _tooltip.Append(" - orbital speed less the launch site's rotation, plus gravity, steering and drag as the stock vehicles fly them;"
+                                + " stages through the air carry their back-pressure along the reference ascent, fairings go early in the burn");
+            }
+
             return _tooltip.ToString();
         }
     }

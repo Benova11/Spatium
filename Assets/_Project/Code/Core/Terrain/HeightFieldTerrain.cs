@@ -43,7 +43,7 @@ namespace Spatium.Core.Terrain
         public double MaxHeight(BodyId body) =>
             _fields.TryGet(body, out BodyHeightField field) ? field.HighestHeight : _analytic.MaxHeight(body);
 
-        public double MaxHeight(BodyId body, double minLatitude, double maxLatitude) =>
-            _fields.TryGet(body, out BodyHeightField field) ? field.MaxHeight(minLatitude, maxLatitude) : _analytic.MaxHeight(body, minLatitude, maxLatitude);
+        public double MaxHeightInBand(BodyId body, double minLatitude, double maxLatitude) =>
+            _fields.TryGet(body, out BodyHeightField field) ? field.MaxHeightInBand(minLatitude, maxLatitude) : _analytic.MaxHeightInBand(body, minLatitude, maxLatitude);
     }
 }

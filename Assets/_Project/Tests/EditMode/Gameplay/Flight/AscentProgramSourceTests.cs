@@ -95,8 +95,8 @@ namespace Spatium.Tests.EditMode.Gameplay.Flight
             Assert.That(Design(reference).PitchKick, Is.EqualTo(defaults.PitchKick).Within(1e-12), "at the reference T/W: the default kick");
             double share = (1.32 - 1) / (reference - 1);
             Assert.That(Design(1.32).PitchKick, Is.EqualTo(defaults.PitchKick * share * share).Within(1e-12), "LV-9's T/W: the squared share");
-            Assert.That(Design(1.05).PitchKick, Is.EqualTo(defaults.PitchKick * AscentProgramSource.MinKickShare).Within(1e-12), "bounded below");
-            Assert.That(Design(2.5).PitchKick, Is.EqualTo(defaults.PitchKick * AscentProgramSource.MaxKickShare).Within(1e-12), "bounded above");
+            Assert.That(Design(1.05).PitchKick, Is.EqualTo(defaults.PitchKick * AscentKick.MinShare).Within(1e-12), "bounded below");
+            Assert.That(Design(2.5).PitchKick, Is.EqualTo(defaults.PitchKick * AscentKick.MaxShare).Within(1e-12), "bounded above");
             Assert.That(Design(1.32).PitchOverSpeed, Is.EqualTo(defaults.PitchOverSpeed), "everything else is the defaults'");
             Assert.That(Design(1.32).MaxDynamicPressure, Is.EqualTo(defaults.MaxDynamicPressure));
         }

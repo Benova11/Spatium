@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Spatium.Core.Bodies;
 using Spatium.Core.Flight;
 using Spatium.Core.Math;
+using Spatium.Core.Orbits;
 using Spatium.Core.Terrain;
 using Spatium.Core.Vehicles;
 
@@ -85,7 +86,7 @@ namespace Spatium.Core.Simulation
             }
         }
 
-        public double FloorRadius(BodyId body) => _floor.Radius(body);
+        public double FloorRadius(BodyId body, StateVector state) => _floor.Radius(body, state);
 
         void Change(VehicleState vehicle, Situation to, double time)
         {

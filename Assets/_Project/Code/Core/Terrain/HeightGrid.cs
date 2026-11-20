@@ -11,7 +11,7 @@ namespace Spatium.Core.Terrain
     /// rows continues across each pole (row −1 is row 0 half-way round the parallel), so the stencil is complete everywhere;
     /// any other grid repeats its edge samples (use <see cref="InteriorMargin"/> to stay where the stencil is complete).</para>
     /// <para>Band maxima (rails floor): for every row interval the upper bound M + (9/32)(M − m) of the interpolant over each
-    /// 4 × 4 stencil is precomputed once, so <see cref="MaxHeight(double, double)"/> is an upper bound that never undercuts the
+    /// 4 × 4 stencil is precomputed once, so <see cref="MaxHeightInBand"/> is an upper bound that never undercuts the
     /// interpolated surface. Queries are allocation-free and deterministic.</para>
     /// </summary>
     public sealed class HeightGrid
@@ -105,7 +105,7 @@ namespace Spatium.Core.Terrain
         }
 
         /// <summary>An upper bound of the interpolated height between two latitudes (rad, either order), m.</summary>
-        public double MaxHeight(double latitudeA, double latitudeB)
+        public double MaxHeightInBand(double latitudeA, double latitudeB)
         {
             double va = Clamp(RowOf(latitudeA)), vb = Clamp(RowOf(latitudeB));
             int first = (int)System.Math.Floor(System.Math.Min(va, vb)) + 1;

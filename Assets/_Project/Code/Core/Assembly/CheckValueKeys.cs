@@ -26,5 +26,7 @@ namespace Spatium.Core.Assembly
         public const string GimbalRange = "gimbal_range";
         public const string Height = "height";
         public const string HallHeight = "hall_height";
+        public const string AccelerationAtLimit = "acceleration_at_limit";
+        public const string AccelerationLimit = "acceleration_limit";
     }
 }

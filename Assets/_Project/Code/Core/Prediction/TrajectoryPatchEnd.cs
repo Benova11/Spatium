@@ -9,7 +9,7 @@ namespace Spatium.Core.Prediction
         /// <summary>The trajectory changes reference body; the next patch continues about the new one.</summary>
         ReferenceChange = 1,
 
-        /// <summary>The trajectory reaches the body's reference radius; the prediction stops.</summary>
+        /// <summary>The trajectory reaches the terrain (through <see cref="IImpactSearch"/>, not the bare reference radius); the prediction stops.</summary>
         Impact = 2,
 
         /// <summary>The prediction horizon (or the patch budget) is reached.</summary>

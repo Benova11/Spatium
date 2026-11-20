@@ -12,7 +12,8 @@ namespace Spatium.Core.Propulsion
     /// torque about the centre of mass in the vehicle frame), recording each engine's thrust (vehicle frame, at the engine's
     /// position) in <see cref="ForceAccumulator.Parts"/>. If a propellant cannot cover the step the engine burns
     /// what is left, pro rata, then flames out. Mass is drawn here, before integration, and reported as
-    /// <see cref="ForceAccumulator.MassExpelled"/> so integration can use the step's mean mass.
+    /// <see cref="ForceAccumulator.MassExpelled"/> so integration can use the step's mean mass; the state point then follows
+    /// the moved centre of mass (<see cref="IStatePointRecentring"/>).
     /// </summary>
     public sealed class PropulsionPhase : ISimulationPhase
     {
@@ -22,6 +23,7 @@ namespace Spatium.Core.Propulsion
         readonly IPropellantSource _propellant;
         readonly IAmbientConditions _ambient;
         readonly ISimulationEventSink _events;
+        readonly IStatePointRecentring _recentring;
 
         public PropulsionPhase(
             IPartCatalog parts,
@@ -29,7 +31,8 @@ namespace Spatium.Core.Propulsion
             IVehicleTopology topology,
             IPropellantSource propellant,
             IAmbientConditions ambient,
-            ISimulationEventSink events)
+            ISimulationEventSink events,
+            IStatePointRecentring recentring)
         {
             _parts = parts;
             _mass = mass;
@@ -37,6 +40,7 @@ namespace Spatium.Core.Propulsion
             _propellant = propellant;
             _ambient = ambient;
             _events = events;
+            _recentring = recentring;
         }
 
         public double MaxStep => double.PositiveInfinity;
@@ -129,11 +133,11 @@ namespace Spatium.Core.Propulsion
 
             if (expelled > 0)
             {
-                // Draining moves the centre of mass through the vehicle (internal mass flow, no external impulse): the state's
-                // point follows it, so the structure stays where it is instead of slipping under a fixed point — on a 26 t/s
-                // first stage that slip is a millimetre a step (enough to put a lifting vehicle back on the pad) and tens of
-                // metres over the burn.
-                vehicle.Position += vehicle.Attitude.Rotate(_mass.Get(vehicle).CentreOfMass - centreOfMass);
+                // Draining moves the centre of mass through the vehicle (internal mass flow, no external impulse): the state
+                // point follows it with the rigid body's motion, so the structure neither slips under a fixed point (on a
+                // 26 t/s first stage a millimetre a step, tens of metres over the burn) nor, while it turns, takes a spurious
+                // −R(ω×Δc) kick to its velocity.
+                _recentring.Recentre(vehicle, centreOfMass);
             }
         }
 

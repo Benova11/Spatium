@@ -8,7 +8,8 @@ namespace Spatium.Gameplay.Assembly
     /// <remarks>
     /// Polls <see cref="IVehicleDesignSource.Revision"/> once per frame (it runs in the hall's frame order before the UI's
     /// presenters). A changed revision or target runs Core's analysis (~9 ms for 300 parts) and checklist once; nothing else
-    /// does. A tweak preview evaluates only <see cref="IDesignStagePerformance"/>. Nothing allocates on a quiet frame.
+    /// does — the launch verdict is judged from that checklist (<see cref="ILaunchReadiness"/>), not from a second analysis.
+    /// A tweak preview evaluates only <see cref="IDesignStagePerformance"/>. Nothing allocates on a quiet frame.
     /// </remarks>
     public sealed class AssemblyScreenModel : IAssemblyScreenModelControl, IFramePresenter
     {
@@ -17,14 +18,17 @@ namespace Spatium.Gameplay.Assembly
         readonly IDesignStagePerformance _performance;
         readonly IDesignChecklist _checklist;
         readonly ILaunchReadiness _readiness;
+        readonly MissionTargetCatalog _targets;
 
         int _designRevision = int.MinValue;
         bool _stale = true;
+        bool _judge;
 
         public AssemblyScreenModel(IVehicleDesignSource source, IDesignAnalysis analysis, IDesignStagePerformance performance, IDesignChecklist checklist,
-            ILaunchReadiness readiness)
+            ILaunchReadiness readiness, MissionTargetCatalog targets)
         {
             _readiness = readiness;
+            _targets = targets;
             _source = source;
             _analysis = analysis;
             _performance = performance;
@@ -53,7 +57,7 @@ namespace Spatium.Gameplay.Assembly
 
         public MissionTargetDefinition Target { get; private set; } = MissionTargetDefinition.None;
 
-        public IReadOnlyList<MissionTargetDefinition> Targets => MissionTargetCatalog.All;
+        public IReadOnlyList<MissionTargetDefinition> Targets => _targets.All;
 
         public BudgetStrip Budget { get; private set; } = BudgetStrip.None;
 
@@ -80,13 +84,19 @@ namespace Spatium.Gameplay.Assembly
                 _designRevision = revision;
                 Design = _source.Design;
                 IsPreviewing = false;
-                // Launch readiness has one home (Core's ILaunchReadiness); asked once per design, not per target.
-                LaunchVerdict = _readiness.Check(Design);
-                FirstBlocker = FirstBlockerOf(LaunchVerdict.Checklist);
+                _judge = true;
             }
 
             _stale = false;
             Analyse();
+            if (_judge)
+            {
+                // Launch readiness has one home (Core's ILaunchReadiness); judged once per design from this checklist (no blocker
+                // depends on the target), not from a second analysis.
+                _judge = false;
+                LaunchVerdict = _readiness.Check(Design, Checklist);
+                FirstBlocker = FirstBlockerOf(LaunchVerdict.Checklist);
+            }
         }
 
         public void SetTarget(MissionTargetDefinition target)
