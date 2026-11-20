@@ -4,8 +4,10 @@ using Spatium.Core.Simulation;
 namespace Spatium.Core.Vehicles
 {
     /// <summary>
-    /// Plays the vehicle's remaining activations forward on paper: engines burning now form the first stage; each later
-    /// activation that ignites engines forms the next. A stage carries every part not yet dropped when it lights (a
+    /// Plays the vehicle's remaining activations forward on paper: engines lit before form the first stage — running,
+    /// shut down with a restart left (counted as relit at full throttle), or spent (flamed out, or out of restarts: they
+    /// contribute nothing and the stage's <see cref="StageSummary.Condition"/> says why); each later activation that
+    /// ignites engines forms the next. A stage carries every part not yet dropped when it lights (a
     /// section is dropped by the activation that fires the decoupler cutting it off), burns its sections' propellant at
     /// full throttle until the first propellant runs out (as <see cref="VehicleTelemetry"/> does), and leaves the rest
     /// for later stages. Δv is the rocket equation with the engines' combined vacuum exhaust velocity.
@@ -21,7 +23,11 @@ namespace Spatium.Core.Vehicles
 
         // Scratch buffers, grown on demand and reused (no per-frame garbage once warm).
         int[] _dropAt = new int[16];      // per section: the activation that drops it
-        int[] _key = new int[16];         // per part: the stage key of its engine (−1 burning now), Never if none
+        int[] _key = new int[16];         // per part: the stage key of its engine (−1 lit before), Never if none
+        bool[] _thrusts = new bool[16];   // per part: its engine counts at full throttle (running, restartable or not lit yet)
+        StageEngineCondition[] _condition = new StageEngineCondition[16];
+        int[] _restarts = new int[16];    // per part: relights left after the next shutdown, −1 unlimited
+        readonly StageSummary[] _total = new StageSummary[16];
         int[] _keys = new int[8];         // distinct stage keys, ascending
         double[] _amount = new double[8]; // propellant pools, one per (section, resource)
         double[] _capacity = new double[8];
@@ -46,6 +52,9 @@ namespace Spatium.Core.Vehicles
             VehicleTopologyCache topology = _topology.Get(vehicle);
             int n = vehicle.Parts.Count;
             Ensure(ref _key, n);
+            Ensure(ref _thrusts, n);
+            Ensure(ref _condition, n);
+            Ensure(ref _restarts, n);
             Ensure(ref _dropAt, n);
             ComputeDrops(vehicle, topology);
             int keyCount = ComputeKeys(vehicle);
@@ -58,6 +67,21 @@ namespace Spatium.Core.Vehicles
             }
 
             return written;
+        }
+
+        public double TotalDeltaV(VehicleId id)
+        {
+            int count = Compute(id, _total);
+            double total = 0;
+            for (int k = 0; k < count; k++)
+            {
+                if (_total[k].CanFire && !double.IsInfinity(_total[k].DeltaV))
+                {
+                    total += _total[k].DeltaV;
+                }
+            }
+
+            return total;
         }
 
         public int ActivationOf(VehicleId id, int partInstanceId)
@@ -161,30 +185,51 @@ namespace Spatium.Core.Vehicles
             }
         }
 
-        /// <summary>Each engine's stage key (−1 = burning now, else the activation that lights it); the distinct keys, sorted.</summary>
+        /// <summary>
+        /// Each engine's stage key (−1 = lit before, else the activation that lights it), whether it counts and its condition;
+        /// the distinct keys, sorted.
+        /// </summary>
         int ComputeKeys(VehicleState vehicle)
         {
             int count = 0;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
                 _key[i] = Never;
+                _thrusts[i] = false;
                 PartState part = vehicle.Parts[i];
                 PartDefinition definition = _parts.Get(part.DefinitionId);
                 for (int m = 0; m < definition.Modules.Count; m++)
                 {
-                    if (!(definition.Modules[m] is EngineModuleDefinition) || !(part.Modules[m] is EngineModuleState engine))
+                    if (!(definition.Modules[m] is EngineModuleDefinition engineDefinition) || !(part.Modules[m] is EngineModuleState engine))
                     {
                         continue;
                     }
 
                     int activation = ActivationOf(vehicle, part.InstanceId);
+                    _restarts[i] = RestartsLeft(engineDefinition, engine.Ignitions);
                     if (engine.Ignited)
                     {
-                        _key[i] = -1;
+                        Set(i, -1, true, StageEngineCondition.Running);
+                    }
+                    else if (engine.Ignitions > 0)
+                    {
+                        // Lit before: a shutdown with a restart left still belongs to its stage; a spent engine is listed, inert.
+                        if (engine.FlamedOut)
+                        {
+                            Set(i, -1, false, StageEngineCondition.FlamedOut);
+                        }
+                        else if (engineDefinition.AllowsIgnition(engine.Ignitions))
+                        {
+                            Set(i, -1, true, StageEngineCondition.ShutDown);
+                        }
+                        else
+                        {
+                            Set(i, -1, false, StageEngineCondition.OutOfRestarts);
+                        }
                     }
                     else if (activation >= vehicle.CurrentStage)
                     {
-                        _key[i] = activation;
+                        Set(i, activation, true, StageEngineCondition.Ready);
                     }
                 }
 
@@ -204,6 +249,17 @@ namespace Spatium.Core.Vehicles
 
             return count;
         }
+
+        void Set(int part, int key, bool thrusts, StageEngineCondition condition)
+        {
+            _key[part] = key;
+            _thrusts[part] = thrusts;
+            _condition[part] = condition;
+        }
+
+        /// <summary>Relights the engine's rule still allows after its next shutdown (before the first light, its full count); −1 unlimited.</summary>
+        static int RestartsLeft(EngineModuleDefinition engine, int ignitions) =>
+            engine.Restarts < 0 ? -1 : System.Math.Max(0, engine.Restarts - System.Math.Max(1, ignitions) + 1);
 
         void BuildPools(VehicleState vehicle, int[] section)
         {
@@ -282,6 +338,9 @@ namespace Spatium.Core.Vehicles
             double massFlow = 0, thrust = 0, burnTime = double.PositiveInfinity;
             string engineName = null;
             int activation = key;
+            bool burning = false;
+            StageEngineCondition condition = StageEngineCondition.FlamedOut;
+            int restarts = int.MaxValue;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
                 if (_key[i] != key || !(_dropAt[section[i]] > key))
@@ -291,17 +350,29 @@ namespace Spatium.Core.Vehicles
 
                 PartState part = vehicle.Parts[i];
                 PartDefinition definition = _parts.Get(part.DefinitionId);
+                engineName ??= definition.Name;
+                if (activation < 0)
+                {
+                    activation = ActivationOf(vehicle, part.InstanceId);
+                }
+
+                burning |= _condition[i] == StageEngineCondition.Running;
+                condition = _condition[i] < condition ? _condition[i] : condition;
+                if (!_thrusts[i])
+                {
+                    continue;
+                }
+
+                if (_restarts[i] >= 0 && _restarts[i] < restarts)
+                {
+                    restarts = _restarts[i];
+                }
+
                 for (int m = 0; m < definition.Modules.Count; m++)
                 {
                     if (!(definition.Modules[m] is EngineModuleDefinition engine))
                     {
                         continue;
-                    }
-
-                    engineName ??= definition.Name;
-                    if (activation < 0)
-                    {
-                        activation = ActivationOf(vehicle, part.InstanceId);
                     }
 
                     massFlow += EnginePerformance.MassFlow(engine, 1);
@@ -336,7 +407,8 @@ namespace Spatium.Core.Vehicles
                 deltaV = burned < mass ? thrust / massFlow * System.Math.Log(mass / (mass - burned)) : double.PositiveInfinity;
             }
 
-            return new StageSummary(activation, engineName ?? string.Empty, key < 0, fraction, deltaV, burnTime, massFlow > 0 ? thrust / massFlow : 0.0);
+            return new StageSummary(activation, engineName ?? string.Empty, burning, fraction, deltaV, burnTime, massFlow > 0 ? thrust / massFlow : 0.0,
+                condition, restarts == int.MaxValue ? (condition == StageEngineCondition.OutOfRestarts ? 0 : -1) : restarts);
         }
 
         /// <summary>Mass flow of <paramref name="resource"/> drawn from <paramref name="fromSection"/> by the stage's engines, kg/s.</summary>
@@ -345,7 +417,7 @@ namespace Spatium.Core.Vehicles
             double demand = 0;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
-                if (_key[i] != key || section[i] != fromSection)
+                if (_key[i] != key || !_thrusts[i] || section[i] != fromSection)
                 {
                     continue;
                 }
@@ -373,7 +445,7 @@ namespace Spatium.Core.Vehicles
         {
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
-                if (_key[i] != key || !(_dropAt[section[i]] > key))
+                if (_key[i] != key || !_thrusts[i] || !(_dropAt[section[i]] > key))
                 {
                     continue;
                 }
@@ -417,7 +489,7 @@ namespace Spatium.Core.Vehicles
         {
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
-                if (_key[i] == key && section[i] == poolSection && _dropAt[section[i]] > key)
+                if (_key[i] == key && _thrusts[i] && section[i] == poolSection && _dropAt[section[i]] > key)
                 {
                     PartDefinition definition = _parts.Get(vehicle.Parts[i].DefinitionId);
                     for (int m = 0; m < definition.Modules.Count; m++)

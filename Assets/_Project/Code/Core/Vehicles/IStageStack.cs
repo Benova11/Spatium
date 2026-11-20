@@ -7,10 +7,16 @@ namespace Spatium.Core.Vehicles
     public interface IStageStack
     {
         /// <summary>
-        /// Fills <paramref name="into"/> with the vehicle's propulsive stages, the burning one (if any) first, then in
-        /// activation order; returns how many were written (at most <c>into.Length</c>). 0 for an unknown vehicle.
+        /// Fills <paramref name="into"/> with the vehicle's propulsive stages, the current one (engines lit before: running,
+        /// shut down or spent — if any) first, then in activation order; returns how many were written (at most <c>into.Length</c>). 0 for an unknown vehicle.
         /// </summary>
         int Compute(VehicleId vehicle, StageSummary[] into);
+
+        /// <summary>
+        /// The vehicle's whole remaining vacuum Δv, m/s: the sum over its stages that can still fire
+        /// (<see cref="StageSummary.CanFire"/>; an unbounded stage, with nothing left to push, is left out). 0 for none.
+        /// </summary>
+        double TotalDeltaV(VehicleId vehicle);
 
         /// <summary>The activation index whose list holds <paramref name="partInstanceId"/>; −1 for none.</summary>
         int ActivationOf(VehicleId vehicle, int partInstanceId);
