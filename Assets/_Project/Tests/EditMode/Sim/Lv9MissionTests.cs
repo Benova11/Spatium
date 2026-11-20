@@ -38,17 +38,7 @@ namespace Spatium.Tests.EditMode.Sim
         public void A_hall_copy_of_LV9_flies_the_default_program_with_its_derived_kick() =>
             FliesToOrbit(AscentMission.Lv9(35.0, 7.0 * (0.322 / 0.44) * (0.322 / 0.44), 40000.0, 1000.0, 100000.0));
 
-        /// <summary>
-        /// Pending a guidance law for a low-thrust final stage (linear-tangent / PEG with a coast): with a 2.5° kick the second
-        /// stage burns out a few m/s short of orbit, and the third stage (T/W 0.37) has to finish the insertion. The closed loop's
-        /// time-to-go then sits at its 5 s floor, its vertical command saturates (sin θ = ±1), the stage burns its whole 176 t
-        /// for ≈ 60 m/s and ends at 212 × 192 km, and the program then stages into the spacecraft and burns the descent and
-        /// return stages too. The flown program (3.5°) reaches orbit on the second stage, with the third stage full.
-        /// </summary>
-        [Test, Explicit("Pending a low-thrust insertion law (see summary); fails with the current gravity-turn closed loop.")]
-        public void LV9_third_stage_finishing_the_insertion() => FliesToOrbit(AscentMission.Lv9(30.0, 2.5, 35000.0, 1000.0, 100000.0));
-
-        static void FliesToOrbit(Spatium.Core.Flight.AscentParameters program)
+        internal static void FliesToOrbit(Spatium.Core.Flight.AscentParameters program)
         {
             PartCatalog catalog = TestLv9.Catalog();
             var mission = new AscentMission(TestLv9.Lv9(catalog), program, TestSimulation.Earth(catalog));

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Cysharp.Threading.Tasks;
 using Spatium.App;
 using Spatium.Core.Flight;
 using Spatium.Core.Simulation;
@@ -101,19 +102,24 @@ namespace Spatium.EditorTools.Dev
                     builder.RegisterInstance<Spatium.Gameplay.Hud.IStructuralReadout>(s_structure));
             }
 
-            if (scenario.StartsWith(Lv9Prefix, StringComparison.Ordinal))
-            {
-                // LV-9 is the stock vehicle the pad scenarios fly: the stock list with LV-9 as its default (registered after the
-                // scope's own, so it is the one resolved).
-                VContainer.Unity.LifetimeScope.Enqueue(builder =>
-                    builder.Register<Spatium.Gameplay.Vehicles.IStockVehicles>(resolver => new StockDefaultOverride(
-                        new Spatium.Gameplay.Vehicles.StockVehicles(resolver.Resolve<Spatium.Gameplay.Flow.GameFlowConfig>().StockVehicles), "lv9"),
-                        Lifetime.Singleton));
-            }
         }
 
-        /// <summary>Flight scenarios on the pad with the stock LV-9 instead of the default LV-1.</summary>
-        const string Lv9Prefix = "lv9_";
+        /// <summary>
+        /// Leaves the default vehicle's session for a stock flight of <paramref name="stockId"/> (as the entry screen's Fly does)
+        /// and holds the scenario until the new session's scope is up; scenario time restarts there.
+        /// </summary>
+        static void FlyStock(Context context, string stockId)
+        {
+            IObjectResolver root = context.Container;
+            root.Resolve<Spatium.Gameplay.Vehicles.IStockVehicles>().TryGet(stockId, out Spatium.Gameplay.Vehicles.StockVehicle vehicle);
+            s_previousScope = context.Scope;
+            s_rebinding = true;
+            s_rebindStarted = Time.timeAsDouble;
+            s_waitFrames = 0;
+            root.Resolve<Spatium.Gameplay.Flow.IGameFlowService>()
+                .EnterSandboxAsync(root.Resolve<Spatium.Gameplay.Flow.IFlowRequests>().StockFlight(vehicle), System.Threading.CancellationToken.None).Forget();
+            Debug.Log($"PlayCapture: stock flight of '{stockId}' requested.");
+        }
 
         public static void Run()
         {
@@ -539,7 +545,8 @@ namespace Spatium.EditorTools.Dev
                     case "lv9_pad":
                         // LV-9 (169.5 m) on the 9 m pad (vehicle plane 19 m, tower roof 198 m); the camera orbits the centre of
                         // mass (≈ 68 m above the base). Wide; the base with its 34 engines from the apron; the spacecraft and the
-                        // crew arm from above.
+                        // crew arm from above. The session starts with the default LV-1; the stock flight of LV-9 replaces it.
+                        At(0.1, c => FlyStock(c, "lv9"));
                         At(0.2, c => c.Camera.SetOrbit(125f, 6f, 520f));
                         Shot(2.0, "01_wide");
                         At(2.05, c => c.Camera.SetOrbit(100f, -32f, 120f));
@@ -558,6 +565,7 @@ namespace Spatium.EditorTools.Dev
                     case "lv9_ascent":
                         // Warp 4 from 20 s: mission time ≈ 4 × (t − 20) + 19. Max-Q ≈ T+65 s, staging ≈ T+172 s, the shroud
                         // at ≈ T+200 s, second-stage cut-off in orbit ≈ T+405 s.
+                        At(0.1, c => FlyStock(c, "lv9"));
                         At(0.5, c => c.Camera.SetOrbit(140f, 8f, 480f));
                         At(1.0, c => c.Autopilot.EngageAscent());
                         Shot(4.5, "01_ignition");
