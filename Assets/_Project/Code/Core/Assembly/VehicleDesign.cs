@@ -14,7 +14,11 @@ namespace Spatium.Core.Assembly
     /// </summary>
     public sealed class VehicleDesign : IEquatable<VehicleDesign>
     {
+        static readonly IReadOnlyList<DesignPart> NoChildren = Array.Empty<DesignPart>();
+
         readonly Dictionary<int, int> _index;
+        readonly Dictionary<int, List<DesignPart>> _children = new Dictionary<int, List<DesignPart>>();
+        readonly Dictionary<int, int> _treeRoot = new Dictionary<int, int>();
 
         public VehicleDesign(string name, IReadOnlyList<DesignPart> parts, int rootInstanceId, IReadOnlyList<DesignStage> stages,
             bool autoStaging, int nextInstanceId, int nextSymmetryGroup)
@@ -38,6 +42,7 @@ namespace Spatium.Core.Assembly
             }
 
             RootInstanceId = _index.ContainsKey(rootInstanceId) ? rootInstanceId : -1;
+            IndexTrees(sorted);
             Stages = stages ?? Array.Empty<DesignStage>();
             AutoStaging = autoStaging;
             NextInstanceId = System.Math.Max(nextInstanceId, maxId + 1);
@@ -60,6 +65,46 @@ namespace Spatium.Core.Assembly
         public int NextInstanceId { get; }
         /// <summary>The id the next new symmetry group gets.</summary>
         public int NextSymmetryGroup { get; }
+
+        /// <summary>Children lists and each part's tree top (a part on a parent cycle — only from a corrupted file — is its own top).</summary>
+        void IndexTrees(List<DesignPart> parts)
+        {
+            var tops = new List<int>();
+            for (int i = 0; i < parts.Count; i++)
+            {
+                DesignAttachment a = parts[i].Attachment;
+                if (a.IsAttached && _index.ContainsKey(a.ParentInstanceId) && a.ParentInstanceId != parts[i].InstanceId)
+                {
+                    if (!_children.TryGetValue(a.ParentInstanceId, out List<DesignPart> list))
+                    {
+                        _children[a.ParentInstanceId] = list = new List<DesignPart>();
+                    }
+
+                    list.Add(parts[i]);
+                }
+                else
+                {
+                    tops.Add(parts[i].InstanceId);
+                }
+            }
+
+            for (int t = 0; t < tops.Count; t++)
+            {
+                var queue = new List<int> { tops[t] };
+                for (int head = 0; head < queue.Count; head++)
+                {
+                    _treeRoot[queue[head]] = tops[t];
+                    IReadOnlyList<DesignPart> children = ChildrenOf(queue[head]);
+                    for (int c = 0; c < children.Count; c++)
+                    {
+                        if (!_treeRoot.ContainsKey(children[c].InstanceId))
+                        {
+                            queue.Add(children[c].InstanceId);
+                        }
+                    }
+                }
+            }
+        }
 
         /// <summary>The same design with another stage list and auto flag.</summary>
         public VehicleDesign WithStages(IReadOnlyList<DesignStage> stages, bool autoStaging) =>
@@ -90,19 +135,8 @@ namespace Spatium.Core.Assembly
         public bool Contains(int instanceId) => _index.ContainsKey(instanceId);
 
         /// <summary>The parts attached directly to <paramref name="instanceId"/>, by instance id.</summary>
-        public IReadOnlyList<DesignPart> ChildrenOf(int instanceId)
-        {
-            var children = new List<DesignPart>();
-            for (int i = 0; i < Parts.Count; i++)
-            {
-                if (Parts[i].Attachment.ParentInstanceId == instanceId)
-                {
-                    children.Add(Parts[i]);
-                }
-            }
-
-            return children;
-        }
+        public IReadOnlyList<DesignPart> ChildrenOf(int instanceId) =>
+            _children.TryGetValue(instanceId, out List<DesignPart> children) ? children : NoChildren;
 
         /// <summary><paramref name="instanceId"/> and everything on its far side from its sub-assembly's root, parents first.</summary>
         public IReadOnlyList<int> SubAssembly(int instanceId)
@@ -116,12 +150,10 @@ namespace Spatium.Core.Assembly
             ids.Add(instanceId);
             for (int head = 0; head < ids.Count; head++)
             {
-                for (int i = 0; i < Parts.Count; i++)
+                IReadOnlyList<DesignPart> children = ChildrenOf(ids[head]);
+                for (int i = 0; i < children.Count; i++)
                 {
-                    if (Parts[i].Attachment.ParentInstanceId == ids[head])
-                    {
-                        ids.Add(Parts[i].InstanceId);
-                    }
+                    ids.Add(children[i].InstanceId);
                 }
             }
 
@@ -129,21 +161,7 @@ namespace Spatium.Core.Assembly
         }
 
         /// <summary>The top of <paramref name="instanceId"/>'s tree: the root, or the loose sub-assembly's root it hangs from.</summary>
-        public int TreeRootOf(int instanceId)
-        {
-            int current = instanceId;
-            for (int guard = 0; guard <= Parts.Count && TryGetPart(current, out DesignPart part); guard++)
-            {
-                if (!part.Attachment.IsAttached || !Contains(part.Attachment.ParentInstanceId))
-                {
-                    return current;
-                }
-
-                current = part.Attachment.ParentInstanceId;
-            }
-
-            return current;
-        }
+        public int TreeRootOf(int instanceId) => _treeRoot.TryGetValue(instanceId, out int top) ? top : instanceId;
 
         /// <summary>True if <paramref name="instanceId"/> is the root or hangs from it (it is part of the vehicle, not loose).</summary>
         public bool IsConnected(int instanceId) => RootInstanceId >= 0 && Contains(instanceId) && TreeRootOf(instanceId) == RootInstanceId;

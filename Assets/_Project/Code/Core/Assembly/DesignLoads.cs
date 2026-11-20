@@ -87,6 +87,7 @@ namespace Spatium.Core.Assembly
 
             VehicleState full = _builder.Instantiate(vehicle);
             var connections = new List<ConnectionPrediction>();
+            Dictionary<(int, string), Vector3d> nodes = NodePositions(vehicle.Geometry);
             var parts = new Dictionary<int, PartState>(full.Parts.Count);
             for (int i = 0; i < full.Parts.Count; i++)
             {
@@ -115,25 +116,27 @@ namespace Spatium.Core.Assembly
                     }
                 }
 
-                connections.Add(new ConnectionPrediction(parent.InstanceId, child.InstanceId, ConnectionPoint(vehicle.Geometry, child, parent), perCase, worst));
+                connections.Add(new ConnectionPrediction(parent.InstanceId, child.InstanceId, ConnectionPoint(nodes, child, parent), perCase, worst));
             }
 
             return new LoadPrediction(cases, connections);
         }
 
         /// <summary>The child's attach node in the vehicle frame (<see cref="ConnectionGeometry"/>'s point), from the design geometry.</summary>
-        static Vector3d ConnectionPoint(DesignGeometry geometry, PartState child, PartState parent)
+        static Vector3d ConnectionPoint(Dictionary<(int, string), Vector3d> nodes, PartState child, PartState parent) =>
+            child.AttachNodeId != null && nodes.TryGetValue((child.InstanceId, child.AttachNodeId), out Vector3d point)
+                ? point
+                : (child.Position + parent.Position) * 0.5;
+
+        static Dictionary<(int, string), Vector3d> NodePositions(DesignGeometry geometry)
         {
+            var nodes = new Dictionary<(int, string), Vector3d>(geometry.Nodes.Count);
             for (int k = 0; k < geometry.Nodes.Count; k++)
             {
-                DesignNode node = geometry.Nodes[k];
-                if (node.InstanceId == child.InstanceId && node.NodeId == child.AttachNodeId)
-                {
-                    return node.Position;
-                }
+                nodes[(geometry.Nodes[k].InstanceId, geometry.Nodes[k].NodeId)] = geometry.Nodes[k].Position;
             }
 
-            return (child.Position + parent.Position) * 0.5;
+            return nodes;
         }
 
         IReadOnlyList<PartForceRecord> Thrust(VehicleState vehicle, int stage, StagePerformance performance)

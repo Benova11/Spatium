@@ -411,9 +411,10 @@ namespace Spatium.Core.Assembly
 
             for (int i = 0; i < path.Count - 1; i++)
             {
-                DesignPart child = map[path[i]];
-                DesignPart parent = map[path[i + 1]];
-                map[parent.InstanceId] = parent.WithAttachment(Reverse(child, parent));
+                // The original links: the map already holds reversed ones for the parts below.
+                design.TryGetPart(path[i], out DesignPart child);
+                design.TryGetPart(path[i + 1], out DesignPart parent);
+                map[parent.InstanceId] = map[parent.InstanceId].WithAttachment(Reverse(child, parent));
             }
 
             map[instanceId] = map[instanceId].WithAttachment(DesignAttachment.None);
