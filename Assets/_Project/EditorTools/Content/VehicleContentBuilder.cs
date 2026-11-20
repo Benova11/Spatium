@@ -15,8 +15,9 @@ namespace Spatium.EditorTools.Content
     /// (1141 kg/m³) and liquid CH4 (422 kg/m³) at O/F 3.6, 832.6 kg/m³: a 16 m tank 131.4 t, the 8 m 61.9 t, the 6 m upper
     /// 44.5 t. With them the reference payload is 15.5 t (it reaches 200 × 200 km with ≈ 180 m/s to spare). Tanks are
     /// held at 2.5 bar. Joint limits: each part on the load path is sized to a design compression (Core's
-    /// <c>StructuralLimitRules.ForDesignCompression</c>), 1.5 × the larger of its nominal-ascent peak and its load at a design
-    /// qα of 3,500 Pa·rad at max-Q (the booster tanks also for full gimbal at max-Q); see <see cref="DesignCompression"/>.
+    /// <c>StructuralLimitRules.ForDesignCompression</c>), <see cref="SizingMargin"/> × its sizing load (the larger of its
+    /// nominal-ascent peak and its load at a design qα of 3,500 Pa·rad at max-Q; the booster tanks also for full gimbal at
+    /// max-Q); see <see cref="DesignCompression"/>.
     /// Assets are the home of their numbers once created; this creates what is missing, or overwrites with
     /// <c>-forceContent</c>. Sizes are provisional until the art import measures the meshes. The headless mission tests fly a
     /// mirror of these numbers (<c>Tests/EditMode/Core/Support/TestVehicles.Lv1</c>): change both together. Aerodynamics
@@ -41,14 +42,34 @@ namespace Spatium.EditorTools.Content
         const double BarrelRadius = 1.85;
 
         /// <summary>
-        /// Design compressions (failure in compression), N: 1.5 × the larger of the part's nominal-ascent peak equivalent
-        /// compression (N − P + M·N_c/M_b) and its load at qα = 3,500 Pa·rad at max-Q, from the headless LV-1 flights; the
-        /// booster tanks also for full gimbal at max-Q (8.2 MN → 12.5 MN). The upper tank's flight loads are carried by its
-        /// pressure: its hoop wall governs. Unnamed parts (payload simulator, engines, mount) use Core's fallback rule.
+        /// The one sizing margin: a part's design compression (failure) over its sizing load. It is Core's ultimate factor
+        /// (<c>StructuralLimitRules.UltimateFactor</c>, 1.4: failure over design limit) times ≈ 1.07 of headroom, so a part's
+        /// design limit sits ≈ 7 % above the load it was sized for — the nominal ascent and the design-qα case stay just
+        /// under the HUD's design-limit caution, and failure is 1.5 × away.
+        /// </summary>
+        const double SizingMargin = 1.5;
+
+        /// <summary>
+        /// Sizing loads, N: the larger of the part's nominal-ascent peak equivalent compression (N − P + M·N_c/M_b) and its
+        /// load at qα = 3,500 Pa·rad at max-Q, from the headless LV-1 flights, rounded up so that the design compression is a
+        /// round figure — hence the thirds (the booster tanks for full gimbal at max-Q: 8.2 MN flown, sized at 8.33 MN). The
+        /// upper tank's flight loads are carried by its pressure: its hoop wall governs.
+        /// </summary>
+        static class SizingLoad
+        {
+            public const double PayloadAdapter = 0.8e6, Fairing = 566_666.67, UpperTank = 666_666.67, Interstage = 3.0e6,
+                BoosterTank = 8_333_333.33;
+        }
+
+        /// <summary>
+        /// Design compressions (failure in compression), N: <see cref="SizingMargin"/> × <see cref="SizingLoad"/>. Unnamed
+        /// parts (payload simulator, engines, mount) use Core's fallback rule.
         /// </summary>
         static class DesignCompression
         {
-            public const double PayloadAdapter = 1.2e6, Fairing = 0.85e6, UpperTank = 1.0e6, Interstage = 4.5e6, BoosterTank = 12.5e6;
+            public const double PayloadAdapter = SizingMargin * SizingLoad.PayloadAdapter, Fairing = SizingMargin * SizingLoad.Fairing,
+                UpperTank = SizingMargin * SizingLoad.UpperTank, Interstage = SizingMargin * SizingLoad.Interstage,
+                BoosterTank = SizingMargin * SizingLoad.BoosterTank;
         }
 
         [MenuItem("Spatium/Content/Build vehicles")]

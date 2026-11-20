@@ -23,7 +23,7 @@ namespace Spatium.Gameplay.Vehicles.Data
         [Header("Structure")]
         [SerializeField] List<AttachNodeData> _attachNodes = new List<AttachNodeData>();
         [SerializeReference] List<PartModuleData> _modules = new List<PartModuleData>();
-        [Tooltip("The compression the part's joints are sized to fail at, N (e.g. 1.5 x its largest flight load); 0 = Core's fallback wall r/370. See StructuralLimitRules.")]
+        [Tooltip("The compression the part's joints are sized to fail at, N (e.g. the content builder's sizing margin, 1.5 x its largest flight load: Core's ultimate factor 1.4 with ~7 % headroom); 0 = Core's fallback wall r/370. See StructuralLimitRules.")]
         [SerializeField] double _designCompression;
 
         [Header("Aerodynamics")]

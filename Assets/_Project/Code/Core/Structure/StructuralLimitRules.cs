@@ -10,7 +10,8 @@ namespace Spatium.Core.Structure
     /// E = <see cref="YoungsModulus"/>, allowable <see cref="AllowableStress"/>.
     /// <list type="bullet">
     /// <item><b>Wall sizing.</b> A part sized to its loads names a <i>design compression</i> N_d (its failure compression,
-    /// N — e.g. 1.4 × the largest equivalent axial load N + 2M/r it must carry): the wall is the t at which the barrel's
+    /// N — e.g. 1.5 × the largest equivalent axial load N + 2M/r it must carry, the content builder's sizing margin: the
+    /// <see cref="UltimateFactor"/> with ≈ 7 % headroom, so that load stays under the design limit): the wall is the t at which the barrel's
     /// buckling allowable N_c(t) equals N_d (<see cref="WallFor"/>), so the wall follows the load per circumference
     /// rather than a fixed r/t. A part that names none falls back to t = r / <see cref="RadiusPerWallThickness"/>.</item>
     /// <item><b>Compression</b> (NASA SP-8007, 1968 rev.): the classical buckling stress σ_cl = 0.605·E·t/r is knocked down
