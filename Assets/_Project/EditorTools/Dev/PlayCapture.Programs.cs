@@ -30,6 +30,7 @@ namespace Spatium.EditorTools.Dev
         static ProgramPhase s_lastPhase;
         static int s_midcourseNode;
         static bool s_stagePressed;
+        static int s_probes;
 
         static void ExecTli(List<Step> steps)
         {
@@ -213,7 +214,7 @@ namespace Spatium.EditorTools.Dev
                 c.Autopilot.Engage(FlightProgramId.Execute);
                 Capture(c, "00_lunar_orbit");
             });
-            for (int i = 0; i < 6000; i++)
+            for (int i = 0; i < 24000; i++)
             {
                 At(1.2 + i * 0.1, WatchDescent);
             }
@@ -228,6 +229,14 @@ namespace Spatium.EditorTools.Dev
 
             IFlightProgramReader program = vehicle.Program;
             TrackPhase(c, vehicle, "descent");
+            if (++s_probes % 200 == 0)
+            {
+                // Every 20 s of scenario time: where the descent is and what holds warp down.
+                c.Container.Resolve<ISurfaceReadouts>().TryGet(vehicle.Id, 0.0, out SurfaceReadout surface);
+                Debug.Log($"PlayCapture: descent probe t={c.Universe.Time.ToString("F1", Inv)} {c.Autopilot.Status} warp {c.Container.Resolve<ISimulationClock>().WarpRate:F0} " +
+                          $"limit {c.Container.Resolve<IWarpLimits>().Current().Reason} radar {surface.RadarAltitude.ToString("F0", Inv)} m situation {vehicle.Situation}");
+            }
+
             FlightProgramId leg = s_programStage == 0 ? FlightProgramId.Execute : FlightProgramId.Descent;
             if (program.Outcome == ProgramOutcome.None || program.Report.Program != leg)
             {
