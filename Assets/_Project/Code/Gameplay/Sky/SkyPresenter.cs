@@ -19,6 +19,10 @@ namespace Spatium.Gameplay.Sky
         const double SecondsPerCloudTurn = 14.0 * 86400.0;
         const double CloudFadeStart = 18000.0;
         const double CloudFadeEnd = 45000.0;
+        const double SunlitExposure = 14.6;
+        const double ShadowExposure = 5.5;
+        const double TwilightDepth = 60000.0;
+        const double ExposureAdaptationSeconds = 1.5;
 
         readonly ISkyRenderer _sky;
         readonly IFloatingOrigin _origin;
@@ -29,6 +33,7 @@ namespace Spatium.Gameplay.Sky
 
         BodyId _planet = BodyId.None;
         BodyId _companion = BodyId.None;
+        double _exposure = -1;
 
         public SkyPresenter(
             ISkyRenderer sky,
@@ -65,7 +70,9 @@ namespace Spatium.Gameplay.Sky
             _sky.SetVolumetricCloudStrength((float)MathD.Clamp01((CloudFadeEnd - altitude) / (CloudFadeEnd - CloudFadeStart)));
             _sky.SetCloudDrift((float)((time / SecondsPerCloudTurn) % 1.0));
 
-            _sky.SetSun(SceneSpace.ToScene(_origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized));
+            Vector3d toSun = _origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized;
+            _sky.SetSun(SceneSpace.ToScene(toSun));
+            UpdateExposure(planet, toSun, frameSeconds);
 
             if (!_companion.IsNone)
             {
@@ -74,6 +81,23 @@ namespace Spatium.Gameplay.Sky
                 double angularDiameter = 2.0 * System.Math.Asin(MathD.Clamp(_bodies.Get(_companion).Radius / distance, 0.0, 1.0));
                 _sky.SetCompanion(SceneSpace.ToScene(toCompanion / distance), (float)(angularDiameter * MathD.RadiansToDegrees));
             }
+        }
+
+        /// <summary>
+        /// The camera operator: exposes for sunlight when the focus is lit and opens up in the planet's shadow.
+        /// The lit fraction falls off over the last kilometres before the sun-ray grazes the surface (twilight).
+        /// </summary>
+        void UpdateExposure(BodyId planet, Vector3d toSun, float frameSeconds)
+        {
+            Vector3d position = _origin.Position;
+            double radius = _bodies.Get(planet).Radius;
+            double along = Vector3d.Dot(position, toSun);
+            double clearance = along >= 0 ? double.MaxValue : (position - toSun * along).Magnitude - radius;
+            double lit = MathD.Clamp01((clearance + TwilightDepth) / (2.0 * TwilightDepth));
+            double target = MathD.Lerp(ShadowExposure, SunlitExposure, lit);
+            double blend = 1.0 - System.Math.Exp(-frameSeconds / ExposureAdaptationSeconds);
+            _exposure = _exposure < 0 ? target : MathD.Lerp(_exposure, target, blend);
+            _sky.SetExposure((float)_exposure);
         }
 
         void ChangePlanet(BodyId planet)

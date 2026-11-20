@@ -21,6 +21,7 @@ namespace Spatium.Services.Rendering
         VisualEnvironment _environment;
         PhysicallyBasedSky _sky;
         VolumetricClouds _clouds;
+        Exposure _exposure;
         HDAdditionalLightData _companionData;
         Material _material;
         Matrix4x4 _starsFromScene = Matrix4x4.identity;
@@ -36,6 +37,7 @@ namespace Spatium.Services.Rendering
             profile.TryGet(out _environment);
             profile.TryGet(out _sky);
             profile.TryGet(out _clouds);
+            profile.TryGet(out _exposure);
 
             // Earth's air as HDRP computes it for its own sky: the component's defaults, read before any override.
             _earthAirDensity = new Vector3(_sky.airDensityR.value, _sky.airDensityG.value, _sky.airDensityB.value);
@@ -123,6 +125,12 @@ namespace Spatium.Services.Rendering
         {
             _companion.transform.rotation = Quaternion.LookRotation(-directionToBody, PerpendicularTo(directionToBody));
             _companionData.angularDiameter = angularDiameterDegrees;
+        }
+
+        public void SetExposure(float ev100)
+        {
+            _exposure.mode.Override(ExposureMode.Fixed);
+            _exposure.fixedExposure.Override(ev100);
         }
 
         public void SetCloudDrift(float turns)

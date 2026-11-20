@@ -27,6 +27,9 @@ namespace Spatium.Services.Rendering
         /// <summary>Strength of the near-surface volumetric cloud layer, 0 (off) to 1 (full).</summary>
         void SetVolumetricCloudStrength(float strength);
 
+        /// <summary>Camera exposure as EV100 (about 15 in full sunlight, low single digits on a night side).</summary>
+        void SetExposure(float ev100);
+
         /// <summary>Longitude drift of the cloud layer in turns (0–1), so weather moves over mission time.</summary>
         void SetCloudDrift(float turns);
     }
