@@ -18,12 +18,13 @@ on a vehicle that carries loads and breaks when over-stressed, with sound.
 
 | # | Task | Owner | State | Gates | Notes |
 |---|------|-------|-------|-------|-------|
-| T1 | Core: atmosphere model (standard atmosphere tables as data), ambient conditions, aerodynamics phase (drag, normal force, aero torque, Mach, q), rails/warp rules on the real atmosphere, ascent guidance through max-Q; LV-1 data to methalox | engineer (opus) | todo | | astrodynamicist review folded into the brief (formulas, losses, expected Δv 9.3–9.5 km/s) |
+| T1 | Core: atmosphere model, ambient conditions, aerodynamics phase, rails/warp on the real atmosphere, ascent guidance through max-Q **run per step inside the simulation**, mission tests that fly the shipping vehicle; LV-1 to methalox | engineer (opus) | in progress | | + Core-side findings of the second review (completion rule, cut-off chatter, predictor buffer ownership, clock restore) |
 | T2 | Core: structural model (ADR-0018) — per-connection axial/shear/bending loads, limits as part data, break → separation, load read-out | engineer (opus) | todo | | after T1 (needs per-part force records) |
-| T3 | Audio v0: `IAudioService`, flight soundscape, silent in headless runs | engineer (sonnet) | in progress | | dispatched early; swaps to real q after T1 |
+| T3 | Audio v0: `IAudioService`, flight soundscape, silent in headless runs | engineer (sonnet) | gauntlet | 1✅2✅3✅5✅4⏳6⏳ | merged; unheard — Ben listens; swaps to real q after T1 |
 | T4 | HUD M2 column: Mach, q, max-Q marker, load margin, engine state (restarts, flame-out), break-up alerts | engineer (opus) | todo | | after T1/T2 interfaces |
 | T5 | Look: coast and ocean at the launch site, pad dressing, plume vs ambient pressure, staging and break-up effects, exposure/post pass, star map check | producer | todo | | editor-serial |
 | T6 | Reviews (unity-reviewer, astrodynamicist), mission-runner evidence, gauntlet, status doc | producer | todo | | |
+| T7 | Engine-side findings of the second review (origin shift, coast gating, mute guarantee, addressable effects and pad, quality tier, warm debris views) | engineer (opus) | in progress | | `sprint2/t12-review-fixes` |
 
 ## Decisions taken by the producer under the standing approval (GM may overturn)
 
@@ -34,3 +35,4 @@ on a vehicle that carries loads and breaks when over-stressed, with sound.
 ## Log
 
 - 2026-11-20 — Planned. T3 dispatched early (independent of the Core work).
+- 2026-11-20 — Audio v0 merged. Second review of Sprint 1's delta: REQUEST CHANGES (22 findings) → Core items added to T1, engine items to T7. Look: coast at the launch site; painted cloud layer fades near the surface. In-game ascent verified at 200 × 200 km after the tail-off fix.
