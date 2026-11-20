@@ -1,0 +1,67 @@
+using System.Collections.Generic;
+using Spatium.Core.Math;
+
+namespace Spatium.Core.Bodies
+{
+    /// <summary>The reference <see cref="IBodyFrames"/>: spherical bodies spinning uniformly about a fixed axis.</summary>
+    public sealed class BodyFrames : IBodyFrames
+    {
+        readonly IBodyCatalog _catalog;
+        readonly Dictionary<BodyId, QuaternionD> _equatorAtZeroAngle = new Dictionary<BodyId, QuaternionD>();
+
+        public BodyFrames(IBodyCatalog catalog)
+        {
+            _catalog = catalog;
+            IReadOnlyList<CelestialBodyDefinition> bodies = catalog.Bodies;
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                _equatorAtZeroAngle.Add(bodies[i].Id, ZeroAngleOrientation(bodies[i].RotationAxis));
+            }
+        }
+
+        public QuaternionD BodyFixedToInertial(BodyId body, double time)
+        {
+            CelestialBodyDefinition definition = _catalog.Get(body);
+            double turns = time / definition.SiderealRotationPeriod;
+            double angle = definition.RotationAngleAtEpoch + MathD.TwoPi * (turns - System.Math.Floor(turns));
+            return _equatorAtZeroAngle[body] * QuaternionD.AxisAngle(Vector3d.UnitZ, angle);
+        }
+
+        public Vector3d SurfacePosition(BodyId body, GeodeticCoordinate where, double time)
+        {
+            double radius = _catalog.Get(body).Radius + where.Altitude;
+            double cosLat = System.Math.Cos(where.Latitude);
+            var local = new Vector3d(
+                radius * cosLat * System.Math.Cos(where.Longitude),
+                radius * cosLat * System.Math.Sin(where.Longitude),
+                radius * System.Math.Sin(where.Latitude));
+            return BodyFixedToInertial(body, time).Rotate(local);
+        }
+
+        public GeodeticCoordinate ToGeodetic(BodyId body, Vector3d bciPosition, double time)
+        {
+            Vector3d local = BodyFixedToInertial(body, time).Inverse.Rotate(bciPosition);
+            double horizontal = System.Math.Sqrt(local.X * local.X + local.Y * local.Y);
+            double latitude = System.Math.Atan2(local.Z, horizontal);
+            double longitude = MathD.WrapPi(System.Math.Atan2(local.Y, local.X));
+            return new GeodeticCoordinate(latitude, longitude, local.Magnitude - _catalog.Get(body).Radius);
+        }
+
+        public Vector3d RotationVelocityAt(BodyId body, Vector3d bciPosition)
+        {
+            CelestialBodyDefinition definition = _catalog.Get(body);
+            Vector3d omega = definition.RotationAxis * (MathD.TwoPi / definition.SiderealRotationPeriod);
+            return Vector3d.Cross(omega, bciPosition);
+        }
+
+        /// <summary>Body-fixed → inertial at rotation angle 0: Z on the axis, X along axis × ecliptic north (or +X for an axis on ±Z).</summary>
+        static QuaternionD ZeroAngleOrientation(Vector3d axis)
+        {
+            Vector3d z = axis.Normalized;
+            Vector3d x = Vector3d.Cross(z, Vector3d.UnitZ);
+            x = x.SqrMagnitude < 1e-24 ? Vector3d.UnitX : x.Normalized;
+            Vector3d y = Vector3d.Cross(z, x);
+            return QuaternionD.FromBasis(x, y, z);
+        }
+    }
+}
