@@ -113,3 +113,6 @@ art-source/**/scratch/
 
 # The plain-.NET harness for Core tests is ours, not generated
 !/tools/**/*.csproj
+
+# Raw downloaded source imagery (re-fetch with tools/art/fetch-nasa.sh)
+/art-source/raw/nasa/

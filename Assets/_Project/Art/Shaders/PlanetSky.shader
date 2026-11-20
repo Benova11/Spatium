@@ -1,0 +1,278 @@
+// Spatium planet sky — a fork of HDRP's PbrSky shader (Hidden/HDRP/Sky/PbrSky, HDRP 17.6) used through
+// PhysicallyBasedSky.renderingMode = Material (ADR-0021). The atmosphere is HDRP's; the ground is ours:
+// equirectangular day/night maps, a cloud layer with shadows, ocean glint, and the star field.
+// Keep the structure in step with the HDRP original when upgrading the package.
+Shader "Spatium/Sky/PlanetSky"
+{
+    Properties
+    {
+        [NoScaleOffset] _SurfaceDay("Surface (day, equirect)", 2D) = "gray" {}
+        [NoScaleOffset] _SurfaceNight("Surface emission (night, equirect)", 2D) = "black" {}
+        [NoScaleOffset] _CloudMap("Cloud cover (equirect, R)", 2D) = "black" {}
+        [NoScaleOffset] _StarMap("Stars (cube)", Cube) = "black" {}
+        _SurfaceTint("Surface tint", Color) = (1, 1, 1, 1)
+        _NightIntensity("Night emission (nits)", Float) = 2.0
+        _CloudOpacity("Cloud opacity", Range(0, 1)) = 1.0
+        _CloudAlbedo("Cloud albedo", Range(0, 1)) = 0.85
+        _CloudShadow("Cloud shadow strength", Range(0, 1)) = 0.6
+        _CloudLongitudeOffset("Cloud longitude offset (turns)", Float) = 0
+        _OceanGloss("Ocean glint strength", Range(0, 4)) = 1.0
+        _OceanRoughness("Ocean roughness", Range(0.02, 0.5)) = 0.12
+        _StarIntensity("Star intensity (nits)", Float) = 0.02
+        _HasClouds("Has clouds", Float) = 1
+        _HasOcean("Has ocean", Float) = 1
+    }
+
+    HLSLINCLUDE
+
+    #pragma vertex Vert
+
+    #pragma editor_sync_compilation
+    #pragma target 4.5
+    #pragma only_renderers d3d11 playstation xboxone xboxseries vulkan metal switch switch2
+
+    #pragma multi_compile_fragment _ LOCAL_SKY
+
+    #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Sky/PhysicallyBasedSky/PhysicallyBasedSkyRendering.hlsl"
+    #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Sky/PhysicallyBasedSky/PhysicallyBasedSkyEvaluation.hlsl"
+
+    // Set by the HDRP renderer (unused ones are kept so the property block binds cleanly).
+    int _HasGroundAlbedoTexture;
+    int _HasGroundEmissionTexture;
+    int _HasSpaceEmissionTexture;
+    float _GroundEmissionMultiplier;
+    float _SpaceEmissionMultiplier;
+    float4x4 _PlanetRotation;   // not set by HDRP for custom materials
+    float4x4 _SpaceRotation;
+
+    // Ours, set every frame by the sky service (HDRP does not pass rotations to a custom sky material).
+    float4x4 _BodyFromScene;    // scene direction -> body-fixed direction (Y = north pole)
+    float4x4 _StarsFromScene;   // scene direction -> star-map direction
+
+    TEXTURE2D(_SurfaceDay);     SAMPLER(sampler_SurfaceDay);
+    TEXTURE2D(_SurfaceNight);   SAMPLER(sampler_SurfaceNight);
+    TEXTURE2D(_CloudMap);       SAMPLER(sampler_CloudMap);
+    TEXTURECUBE(_StarMap);      SAMPLER(sampler_StarMap);
+
+    float4 _SurfaceTint;
+    float _NightIntensity;
+    float _CloudOpacity;
+    float _CloudAlbedo;
+    float _CloudShadow;
+    float _CloudLongitudeOffset;
+    float _OceanGloss;
+    float _OceanRoughness;
+    float _StarIntensity;
+    float _HasClouds;
+    float _HasOcean;
+
+    struct Attributes
+    {
+        uint vertexID : SV_VertexID;
+        UNITY_VERTEX_INPUT_INSTANCE_ID
+    };
+
+    struct Varyings
+    {
+        float4 positionCS : SV_POSITION;
+        UNITY_VERTEX_OUTPUT_STEREO
+    };
+
+    Varyings Vert(Attributes input)
+    {
+        Varyings output;
+        UNITY_SETUP_INSTANCE_ID(input);
+        UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+        output.positionCS = GetFullScreenTriangleVertexPosition(input.vertexID, UNITY_RAW_FAR_CLIP_VALUE);
+        return output;
+    }
+
+    // Body-fixed direction (Y = north pole, +X through lat 0 / lon 0, east positive towards +Z) to equirect UV
+    // (u = 0.5 at lon 0, v = 1 at the north pole), with derivatives that survive the ±180° seam.
+    void EquirectUV(float3 d, out float2 uv, out float2 dx, out float2 dy)
+    {
+        float lon = atan2(d.z, d.x);
+        float lat = asin(clamp(d.y, -1.0, 1.0));
+        uv = float2(lon * (0.5 * INV_PI) + 0.5, lat * INV_PI + 0.5);
+        float2 uvB = float2(frac(uv.x + 0.5) - 0.5, uv.y);  // same point, seam moved to lon 0
+        float2 dxA = ddx(uv), dyA = ddy(uv), dxB = ddx(uvB), dyB = ddy(uvB);
+        bool useB = (abs(dxB.x) + abs(dyB.x)) < (abs(dxA.x) + abs(dyA.x));
+        dx = useB ? dxB : dxA;
+        dy = useB ? dyB : dyA;
+    }
+
+    float2 EquirectUVPlain(float3 d)
+    {
+        return float2(atan2(d.z, d.x) * (0.5 * INV_PI) + 0.5, asin(clamp(d.y, -1.0, 1.0)) * INV_PI + 0.5);
+    }
+
+    float3 ShadeGround(float3 gN, float3 V)
+    {
+        // All texture work happens before the light loop: gradients are not allowed inside it.
+        float3 bodyN = mul((float3x3)_BodyFromScene, gN);
+        float2 uv, dx, dy;
+        EquirectUV(bodyN, uv, dx, dy);
+
+        float3 albedo = SAMPLE_TEXTURE2D_GRAD(_SurfaceDay, sampler_SurfaceDay, uv, dx, dy).rgb * _SurfaceTint.rgb;
+        float3 emission = SAMPLE_TEXTURE2D_GRAD(_SurfaceNight, sampler_SurfaceNight, uv, dx, dy).rgb;
+
+        // Water: Blue Marble oceans are dark and blue-dominant. One heuristic, here only.
+        float lum = dot(albedo, float3(0.3, 0.5, 0.2));
+        float water = _HasOcean * saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.0 - lum * 4.0);
+
+        // The primary light (the sun) drives cloud shadows and the night side.
+        float3 L0 = _CelestialLightCount > 0 ? -_CelestialBodyDatas[0].forward.xyz : float3(0, 1, 0);
+        float NdotL0 = dot(gN, L0);
+
+        float2 cloudOffset = float2(_CloudLongitudeOffset, 0);
+        float cloud = _HasClouds * _CloudOpacity * SAMPLE_TEXTURE2D_GRAD(_CloudMap, sampler_CloudMap, uv + cloudOffset, dx, dy).r;
+        // Shadow: the cloud deck sits a few km up; look towards the sun along the surface.
+        float3 Lbody = mul((float3x3)_BodyFromScene, L0);
+        float3 tangentL = Lbody - bodyN * dot(Lbody, bodyN);
+        float3 shadowN = normalize(bodyN + tangentL * (0.0012 / max(NdotL0, 0.15)));
+        float cloudShadow = _HasClouds * _CloudOpacity * _CloudShadow
+            * SAMPLE_TEXTURE2D_GRAD(_CloudMap, sampler_CloudMap, EquirectUVPlain(shadowN) + cloudOffset, dx, dy).r;
+
+        float a = _OceanRoughness * _OceanRoughness;
+        float3 radiance = 0;
+
+        for (uint i = 0; i < _CelestialLightCount; i++)
+        {
+            CelestialBodyData light = _CelestialBodyDatas[i];
+            float3 L = -light.forward.xyz;
+            float NdotL = dot(gN, L);
+
+        #ifdef LOCAL_SKY
+            float3 irradiance = light.color.rgb * SampleGroundIrradianceTexture(NdotL);
+        #else
+            float3 irradiance = light.color.rgb * saturate(NdotL);
+        #endif
+
+            float3 surface = INV_PI * albedo * irradiance * (1.0 - cloudShadow);
+
+            // Sun glint on water (GGX lobe with Schlick Fresnel; the sea is rough at this scale).
+            float3 H = normalize(L + V);
+            float nh = saturate(dot(gN, H));
+            float denom = nh * nh * (a * a - 1.0) + 1.0;
+            float d = a * a / (PI * denom * denom);
+            float f = 0.02 + 0.98 * pow(1.0 - saturate(dot(V, H)), 5.0);
+            surface += water * _OceanGloss * d * f * 0.25 * irradiance * (1.0 - cloudShadow) * step(0.0, NdotL);
+
+            radiance += lerp(surface, INV_PI * _CloudAlbedo * irradiance, cloud);
+        }
+
+        // City lights: only on the night side, hidden under cloud.
+        float night = smoothstep(0.08, -0.12, NdotL0);
+        radiance += emission * emission * (_NightIntensity * night * (1.0 - cloud));
+
+        return radiance;
+    }
+
+    float4 RenderSky(Varyings input)
+    {
+        const float R = _PlanetaryRadius;
+        const float3 V = GetSkyViewDirWS(input.positionCS.xy);
+        const bool renderSunDisk = _RenderSunDisk != 0;
+        float3 N; float r;
+
+    #ifdef LOCAL_SKY
+        const float3 O = _PBRSkyCameraPosPS;
+
+        float tEntry = IntersectAtmosphere(O, V, N, r).x;
+        float tExit  = IntersectAtmosphere(O, V, N, r).y;
+
+        float cosChi = -dot(N, V);
+        float cosHor = ComputeCosineOfHorizonAngle(r);
+    #else
+        N = float3(0, 1, 0);
+        r = _PlanetaryRadius;
+        float cosChi = -dot(N, V);
+        float cosHor = 0.0f;
+        const float3 O = N * r;
+
+        float tEntry = 0.0f;
+        float tExit  = IntersectSphere(_AtmosphericRadius, -dot(N, V), r).y;
+    #endif
+
+        bool rayIntersectsAtmosphere = (tEntry >= 0);
+        bool lookAboveHorizon        = (cosChi >= cosHor);
+
+        float  tFrag    = FLT_INF;
+        float3 radiance = 0;
+
+        if (renderSunDisk)
+            radiance = RenderSunDisk(tFrag, tExit, V);
+
+        if (rayIntersectsAtmosphere && !lookAboveHorizon)
+        {
+            float tGround = tEntry + IntersectSphere(R, cosChi, r).x;
+
+            if (tGround < tFrag)
+            {
+                tFrag = -tGround;
+                float3 gP = O + tGround * -V;
+                float3 gN = normalize(gP);
+                radiance = ShadeGround(gN, V);
+            }
+        }
+        else if (tFrag == FLT_INF)
+        {
+            // V points towards the camera.
+            float3 stars = SAMPLE_TEXTURECUBE_LOD(_StarMap, sampler_StarMap, mul((float3x3)_StarsFromScene, -V), 0).rgb;
+            radiance += _StarIntensity * stars;
+        }
+
+        float3 skyColor = 0, skyOpacity = 0;
+
+        #ifdef LOCAL_SKY
+        if (rayIntersectsAtmosphere)
+            EvaluatePbrAtmosphere(_PBRSkyCameraPosPS, V, tFrag, renderSunDisk, skyColor, skyOpacity);
+        #else
+        if (lookAboveHorizon)
+            EvaluateDistantAtmosphere(-V, skyColor, skyOpacity);
+        #endif
+
+        skyColor += radiance * (1 - skyOpacity);
+        skyColor *= _IntensityMultiplier;
+
+        return float4(skyColor, 1.0);
+    }
+
+    float4 FragBaking(Varyings input) : SV_Target
+    {
+        return RenderSky(input);
+    }
+
+    float4 FragRender(Varyings input) : SV_Target
+    {
+        UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+        float4 value = RenderSky(input);
+        value.rgb *= GetCurrentExposureMultiplier();
+        return value;
+    }
+
+    ENDHLSL
+
+    SubShader
+    {
+        Tags{ "RenderPipeline" = "HDRenderPipeline" }
+        Pass
+        {
+            Name "PBRSky Cubemap"
+            ZWrite Off ZTest Always Blend Off Cull Off
+            HLSLPROGRAM
+                #pragma fragment FragBaking
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "PBRSky"
+            ZWrite Off ZTest LEqual Blend Off Cull Off
+            HLSLPROGRAM
+                #pragma fragment FragRender
+            ENDHLSL
+        }
+    }
+    Fallback Off
+}

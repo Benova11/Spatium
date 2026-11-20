@@ -38,3 +38,6 @@ routine, easily reversed choices.
 | [0017](0017-implied-crew-no-characters.md) | Crew is implied — no characters are modelled | Accepted |
 | [0018](0018-rigid-vehicles-with-computed-loads.md) | Vehicles are rigid bodies with computed structural loads | Accepted |
 | [0019](0019-premium-early-access.md) | Premium game, released in early access | Accepted |
+| [0020](0020-vehicle-contact-in-core.md) | Vehicle–ground contact is computed in Core; no PhysX for vehicles in the slice | Accepted |
+| [0021](0021-planets-through-the-hdrp-sky.md) | The dominant planet is rendered by HDRP's physically based sky with our own planet shader | Accepted |
+| [0022](0022-ui-toolkit.md) | The UI is UI Toolkit | Accepted |
