@@ -137,7 +137,7 @@ namespace Spatium.Core.Flight
                 return ProgramRefusal.Of(ProgramRefusalKind.MinimumThrottleAboveHover, minimum, hover, body);
             }
 
-            double needed = PeriapsisSurfaceSpeed(vehicle.State, mu, body) * (1.0 + _settings.DeltaVMargin);
+            double needed = GroundSpeed(vehicle.State, mu, body) * (1.0 + _settings.DeltaVMargin);
             return stage.DeltaV < needed ? ProgramRefusal.Of(ProgramRefusalKind.DeltaVShort, needed, stage.DeltaV, body) : ProgramRefusal.None;
         }
 
@@ -666,13 +666,15 @@ namespace Spatium.Core.Flight
             return a > 0 ? a * (1 - e) : p / (1 + e);
         }
 
-        /// <summary>The surface-relative speed at periapsis (vis-viva, less the ground's turning speed there): the ideal braking Δv.</summary>
-        double PeriapsisSurfaceSpeed(StateVector state, double mu, BodyId body)
+        /// <summary>
+        /// The speed to kill to land: the surface-relative speed the vehicle would have at the datum in free fall,
+        /// √(v_s² + 2μ(1/R − 1/r)) (vis-viva from here to the reference radius) — the ideal braking Δv, from orbit or from a hover.
+        /// </summary>
+        double GroundSpeed(StateVector state, double mu, BodyId body)
         {
-            double rp = Periapsis(state, mu);
-            double r = state.Position.Magnitude;
-            double speed = System.Math.Sqrt(System.Math.Max(0.0, state.Velocity.SqrMagnitude + 2.0 * mu * (1.0 / rp - 1.0 / r)));
-            return speed - _world.Frames.AngularVelocity(body).Magnitude * rp;
+            double radius = _world.Bodies.Get(body).Radius;
+            Vector3d surface = state.Velocity - _world.Frames.RotationVelocityAt(body, state.Position);
+            return System.Math.Sqrt(System.Math.Max(0.0, surface.SqrMagnitude + 2.0 * mu * (1.0 / radius - 1.0 / state.Position.Magnitude)));
         }
     }
 }

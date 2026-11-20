@@ -49,7 +49,7 @@ namespace Spatium.Core.Flight
         /// <summary>
         /// The design values (brief §D Rec., Apollo-like (U)): high gate 2,000 m up, 4 km before the site at 50 m/s level and
         /// −30 m/s vertical; low gate 60 m up, 30 m before it at 2 and −2 m/s; engage with periapsis below 30 km or below 15 km
-        /// (UX §6.2), local T/W ≥ 1.3 at full throttle, Δv ≥ the periapsis surface speed + 15 %; braking at 0.90 throttle (Apollo's
+        /// (UX §6.2), local T/W ≥ 1.3 at full throttle, Δv ≥ the free-fall speed at the datum + 15 %; braking at 0.90 throttle (Apollo's
         /// 10 % margin); next gate when the time-to-go is under 2 s; the terminal law and timings in their records; redesignation
         /// ±1 km above 500 m (brief §D APPROACH).
         /// </summary>
@@ -73,7 +73,7 @@ namespace Spatium.Core.Flight
         /// <summary>Local T/W at full throttle at least this (UX §6.2).</summary>
         public double MinimumThrustToWeight { get; }
 
-        /// <summary>Δv needed = the surface-relative speed at periapsis × (1 + this): the ideal plus the guidance's and hover's share.</summary>
+        /// <summary>Δv needed = the free-fall surface speed at the datum × (1 + this): the ideal plus the guidance's and hover's share.</summary>
         public double DeltaVMargin { get; }
 
         /// <summary>BRAKING flies the time-to-go that needs this throttle; PDI is when the estimate first needs it (brief §D).</summary>
