@@ -326,7 +326,7 @@ namespace Spatium.Core.Contact
             TouchdownLimits limits = _settings.Limits;
             var legs = contact.LegPeaks();
             TouchdownLimit exceeded = TouchdownLimit.None;
-            exceeded |= contact.SinkRate > limits.MaxSinkRate ? TouchdownLimit.SinkRate : TouchdownLimit.None;
+            exceeded |= contact.SinkRate > limits.SinkRateLimit(contact.Slope) ? TouchdownLimit.SinkRate : TouchdownLimit.None;
             exceeded |= contact.HorizontalSpeed > limits.MaxHorizontalSpeed ? TouchdownLimit.HorizontalSpeed : TouchdownLimit.None;
             exceeded |= contact.Slope > limits.MaxSlope ? TouchdownLimit.Slope : TouchdownLimit.None;
             for (int i = 0; i < legs.Count; i++)

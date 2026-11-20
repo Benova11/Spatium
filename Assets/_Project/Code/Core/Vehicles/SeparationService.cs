@@ -243,7 +243,10 @@ namespace Spatium.Core.Vehicles
         void ApplyImpulse(VehicleState piece, Vector3d point, Vector3d impulse)
         {
             MassProperties mp = _mass.Get(piece);
-            piece.Velocity += piece.Attitude.Rotate(impulse) / mp.Mass;
+            Vector3d kick = piece.Attitude.Rotate(impulse) / mp.Mass;
+            piece.Velocity += kick;
+            // The ejection is a non-gravitational impulse: the piece's accelerometers sense it (S4 review nit).
+            piece.SensedDeltaV += kick;
             piece.AngularVelocity += mp.Inertia.Inverse * Vector3d.Cross(point - mp.CentreOfMass, impulse);
         }
 
