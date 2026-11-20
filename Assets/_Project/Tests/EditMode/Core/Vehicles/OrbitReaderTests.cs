@@ -17,7 +17,7 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
         static (TestSimulation, VehicleState) CircularDueEast(double time)
         {
             TestSimulation sim = TestSimulation.Earth();
-            sim.Universe.Time = time;
+            sim.Universe.Restore(time, 0, 0);
             var where = new GeodeticCoordinate(Latitude, 1.1, Altitude);
             Vector3d r = sim.Frames.SurfacePosition(TestBodies.Earth, where, time);
             QuaternionD local = sim.Frames.LocalFrameToInertial(TestBodies.Earth, where, time);

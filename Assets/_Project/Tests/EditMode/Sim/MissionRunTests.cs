@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
 using Spatium.Core.Simulation;
@@ -10,59 +11,128 @@ using Spatium.Tests.EditMode.Core.Support;
 namespace Spatium.Tests.EditMode.Sim
 {
     /// <summary>
-    /// The Sprint-1 mission, headless (category LongRun): pad → closed-loop ascent → 200 km circular orbit → one orbit at
-    /// ×100,000. Vacuum physics (no drag yet). Flown by the two-stage test launcher and by the shipping LV-1's numbers.
-    /// <para>Figures: vacuum Δv to a 200 km orbit from 28.5° N due east is ≈ 7.79 km/s orbital − 0.41 km/s from the
-    /// Earth's rotation + gravity losses; the bound of 9.0 km/s leaves gravity losses ≈ 1.6 km/s.</para>
+    /// The mission, headless (category LongRun): pad → gravity turn through max-Q in the 1976 standard atmosphere →
+    /// closed-loop ascent → 200 km circular orbit (asserted once the program has completed: engines stopped) → one orbit
+    /// at ×100,000. Flown by the two-stage test launcher and by LV-1's numbers (<see cref="TestVehicles.Lv1"/>, the pure
+    /// mirror of the shipping assets), one step per frame and with real frame slicing at physics warp ×4.
+    /// <para>The Δv budget to a 200 km orbit from 28.5° N due east (textbook, e.g. Curtis §11, Wertz SMAD §17): orbital
+    /// speed 7.784 km/s less the Earth's rotation 0.409 km/s, plus gravity and steering ≈ 1.1–1.6, drag ≈ 0.03–0.15 and
+    /// back-pressure ≈ 0.07–0.2 km/s ⇒ ≈ 8.6–9.3 km/s expended (vacuum-equivalent); 9.2–9.7 km/s without the rotation.</para>
     /// </summary>
     [Category("LongRun")]
     public sealed class MissionRunTests
     {
         const double G0 = 9.80665;
+        const double Degree = MathD.DegreesToRadians;
+
+        [SetUp]
+        public void OnlyWhenRequested() => LongRunGate.RequireRequest();
 
         [Test]
-        public void Test_launcher_flies_to_a_200_km_circular_orbit_and_warps_one_orbit_on_Kepler()
+        public void Test_launcher_flies_through_max_Q_to_a_200_km_circular_orbit_and_warps_one_orbit_on_Kepler()
         {
             var mission = new AscentMission();
-            FlyAndAssert(mission, new[] { "liftoff", "booster flame-out", "upper ignition", "separation" }, TestVehicles.FirstS1Engine, TestVehicles.S2Engine);
+            Assert.That(mission.Fly(1500), Is.True, "orbit reached");
+            Report(mission);
+            AssertAscent(mission, new[] { "liftoff", "booster flame-out", "upper ignition", "separation" }, TestVehicles.FirstS1Engine, TestVehicles.S2Engine);
             WarpOneOrbit(mission);
         }
 
         [Test]
-        public void LV1_flies_to_a_200_km_circular_orbit_and_warps_one_orbit_on_Kepler()
+        public void LV1_flies_through_max_Q_to_a_200_km_circular_orbit_with_the_textbook_budget_and_warps_one_orbit()
         {
-            var mission = new AscentMission(TestVehicles.Lv1());
-            FlyAndAssert(mission, new[] { "liftoff", "booster flame-out", "separation", "upper ignition", "separation" },
-                TestVehicles.Lv1FirstBooster, TestVehicles.Lv1UpperEngine);
-            Assert.That(mission.Vehicle.IndexOfPart(TestVehicles.Lv1Fairing), Is.EqualTo(-1), "fairing jettisoned");
-            Assert.That(mission.Vehicle.IndexOfPart(TestVehicles.Lv1PayloadId), Is.GreaterThanOrEqualTo(0), "payload carried to orbit");
+            var mission = new AscentMission(TestVehicles.Lv1(), AscentMission.Lv1Parameters);
+            Assert.That(mission.Fly(1500), Is.True, "orbit reached");
+            Report(mission);
+            AssertLv1(mission);
             WarpOneOrbit(mission);
         }
 
-        static void FlyAndAssert(AscentMission mission, string[] sequence, int booster, int upperEngine)
+        /// <summary>
+        /// The game's loop: frames through the coordinator at physics warp ×4, guidance inside the step. The step sequence
+        /// does not depend on how frames slice it, so 30, 60 and 144 Hz give the same orbit; and it meets the same window.
+        /// </summary>
+        [Test]
+        public void LV1_at_physics_warp_4_flies_the_same_orbit_at_30_60_and_144_Hz()
+        {
+            var shapes = new List<OrbitShape>();
+            foreach (double hz in new[] { 30.0, 60.0, 144.0 })
+            {
+                var mission = new AscentMission(TestVehicles.Lv1(), AscentMission.Lv1Parameters);
+                Assert.That(mission.FlyFrames(1500, 1.0 / hz, 4), Is.True, $"orbit reached at {hz} Hz");
+                TestContext.WriteLine($"--- {hz} Hz × warp 4");
+                Report(mission);
+                AssertLv1(mission);
+                mission.Sim.Orbits.TryGet(mission.Vehicle.Id, out OrbitReadout readout);
+                shapes.Add(readout.Orbit);
+            }
+
+            for (int i = 1; i < shapes.Count; i++)
+            {
+                Assert.That(shapes[i].ApoapsisAltitude, Is.EqualTo(shapes[0].ApoapsisAltitude).Within(1.0), "Ap independent of frame rate");
+                Assert.That(shapes[i].PeriapsisAltitude, Is.EqualTo(shapes[0].PeriapsisAltitude).Within(1.0), "Pe independent of frame rate");
+            }
+        }
+
+        internal static void AssertLv1(AscentMission mission)
+        {
+            AssertAscent(mission, new[] { "liftoff", "booster flame-out", "separation", "upper ignition", "separation" },
+                TestVehicles.Lv1FirstBooster, TestVehicles.Lv1UpperEngine);
+            // The brief's 9.2–9.7 km/s does not credit the launch site's rotation; less the Cape's 0.41 km/s it is 8.8–9.3.
+            Assert.That(mission.DeltaVExpended, Is.InRange(8800, 9300), "LV-1 Δv expended 8.8–9.3 km/s");
+            Assert.That(mission.Vehicle.IndexOfPart(TestVehicles.Lv1Fairing), Is.EqualTo(-1), "fairing jettisoned");
+            Assert.That(mission.Vehicle.IndexOfPart(TestVehicles.Lv1PayloadId), Is.GreaterThanOrEqualTo(0), "payload carried to orbit");
+        }
+
+        internal static void Report(AscentMission mission)
         {
             TestSimulation sim = mission.Sim;
             VehicleState vehicle = mission.Vehicle;
-            bool reached = mission.FlyToOrbit(1500);
             TestContext.WriteLine(mission.Table.ToString());
-            Assert.That(reached, Is.True, "orbit reached");
-
-            Assert.That(sim.Orbits.TryGet(vehicle.Id, out OrbitReadout orbit), Is.True);
-            double ap = orbit.Orbit.ApoapsisAltitude, pe = orbit.Orbit.PeriapsisAltitude;
-            double left = mission.PropellantLeft();
+            sim.Orbits.TryGet(vehicle.Id, out OrbitReadout orbit);
+            DynamicPressurePeak maxQ = vehicle.MaxDynamicPressure;
+            double gain = vehicle.Velocity.Magnitude - mission.StartSpeed;
+            double losses = mission.GravityLoss + mission.DragLoss + mission.PressureLoss + mission.SteeringLoss;
             TestContext.WriteLine(
-                $"orbit at T+{mission.OrbitTime:F1} s: Ap {ap / 1000:F2} km, Pe {pe / 1000:F2} km, i {orbit.Orbit.Inclination * MathD.RadiansToDegrees:F3}°; " +
-                $"Δv used {mission.DeltaVUsed:F0} m/s; max accel {mission.MaxAcceleration / G0:F3} g; " +
-                $"mass {mission.StartMass / 1000:F1} t → {sim.Mass.Get(vehicle).Mass / 1000:F2} t; propellant left {left / 1000:F2} t");
+                $"orbit at T+{mission.OrbitTime:F1} s: Ap {orbit.Orbit.ApoapsisAltitude / 1000:F2} km, Pe {orbit.Orbit.PeriapsisAltitude / 1000:F2} km, " +
+                $"i {orbit.Orbit.Inclination * MathD.RadiansToDegrees:F3}°; max-Q {maxQ.DynamicPressure / 1000:F2} kPa at T+{maxQ.Time - (sim.Universe.Time - mission.OrbitTime):F1} s, " +
+                $"{maxQ.Altitude / 1000:F2} km; bucket from T+{mission.ThrottleDownTime:F1} s to throttle {mission.MinThrottleNearMaxQ:F2}; " +
+                $"max AoA (q > 5 kPa) {mission.MaxAngleOfAttackUnderLoad * MathD.RadiansToDegrees:F2}°; max accel {mission.MaxAcceleration / G0:F3} g; " +
+                $"mass {mission.StartMass / 1000:F1} t → {sim.Mass.Get(vehicle).Mass / 1000:F2} t; propellant left {mission.PropellantLeft() / 1000:F2} t");
+            TestContext.WriteLine(
+                $"Δv expended {mission.DeltaVExpended:F0} m/s = speed gain {gain:F0} + gravity {mission.GravityLoss:F0} + drag {mission.DragLoss:F0} + " +
+                $"back-pressure {mission.PressureLoss:F0} + steering {mission.SteeringLoss:F0} (closes to {mission.DeltaVExpended - gain - losses:F1} m/s)");
+        }
 
+        internal static void AssertAscent(AscentMission mission, string[] sequence, int booster, int upperEngine)
+        {
+            TestSimulation sim = mission.Sim;
+            VehicleState vehicle = mission.Vehicle;
+            Assert.That(sim.Orbits.TryGet(vehicle.Id, out OrbitReadout orbit), Is.True);
+            Assert.That(sim.Telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry) && telemetry.Thrust == 0, Is.True, "engines stopped");
+            double ap = orbit.Orbit.ApoapsisAltitude, pe = orbit.Orbit.PeriapsisAltitude;
             Assert.That(ap, Is.EqualTo(AscentMission.TargetAltitude).Within(10000), "apoapsis 200 ± 10 km");
             Assert.That(pe, Is.EqualTo(AscentMission.TargetAltitude).Within(10000), "periapsis 200 ± 10 km");
-            Assert.That(ap - pe, Is.LessThan(20000), "circular: Ap − Pe < 20 km");
-            Assert.That(mission.DeltaVUsed, Is.LessThan(9000), "vacuum Δv used < 9.0 km/s");
-            Assert.That(mission.MaxAcceleration, Is.LessThanOrEqualTo(AscentMission.Parameters.MaxAcceleration * 1.05), "acceleration limit + 5 %");
-            Assert.That(orbit.Orbit.Inclination, Is.EqualTo(TestVehicles.Cape.Location.Latitude).Within(1.0 * MathD.DegreesToRadians), "due east ⇒ i ≈ latitude");
-            Assert.That(left, Is.GreaterThan(0), "propellant to spare");
+            Assert.That(orbit.Orbit.Inclination, Is.EqualTo(TestVehicles.Cape.Location.Latitude).Within(1.0 * Degree), "due east ⇒ i ≈ latitude");
+            Assert.That(vehicle.MaxDynamicPressure.DynamicPressure, Is.LessThanOrEqualTo(1.05 * mission.Program.MaxDynamicPressure), "max-Q within the bucket limit + 5 %");
+            Assert.That(mission.ThrottleDownTime, Is.Not.NaN, "the max-Q bucket throttled down");
+            Assert.That(mission.MaxAngleOfAttackUnderLoad, Is.LessThan(3 * Degree), "angle of attack < 3° while q > 5 kPa");
+            Assert.That(mission.MaxAcceleration, Is.LessThanOrEqualTo(mission.Program.MaxAcceleration * 1.05), "acceleration limit + 5 %");
+            Assert.That(mission.PropellantLeft(), Is.GreaterThan(0), "propellant to spare");
+
+            double gain = vehicle.Velocity.Magnitude - mission.StartSpeed;
+            double losses = mission.GravityLoss + mission.DragLoss + mission.PressureLoss + mission.SteeringLoss;
+            Assert.That(mission.DeltaVExpended, Is.EqualTo(gain + losses).Within(0.5).Percent, "the Δv budget closes");
+            Assert.That(mission.DragLoss, Is.GreaterThan(0), "the air took its share");
+            Assert.That(mission.PressureLoss, Is.GreaterThan(0), "back-pressure took its share");
             AssertSequence(sim, vehicle, sequence, booster, upperEngine);
+            int lightings = 0;
+            foreach (EngineStateChanged change in sim.Events.Engines)
+            {
+                if (change.PartInstanceId == upperEngine && change.Vehicle == vehicle.Id && change.Change == EngineEvent.Ignited) lightings++;
+            }
+
+            Assert.That(lightings, Is.EqualTo(1), "the upper engine lit once: no cut-off chatter, no restart spent");
         }
 
         static void WarpOneOrbit(AscentMission mission)

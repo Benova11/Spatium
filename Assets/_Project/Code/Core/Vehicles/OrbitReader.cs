@@ -1,3 +1,4 @@
+using Spatium.Core.Aerodynamics;
 using Spatium.Core.Bodies;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
@@ -8,7 +9,7 @@ namespace Spatium.Core.Vehicles
 {
     /// <summary>
     /// The reference <see cref="IOrbitReader"/>: osculating elements by <see cref="IOrbitMath"/> about the reference body's
-    /// μ, the local frame by <see cref="IBodyFrames.LocalFrameToInertial"/>, directions by <see cref="ManoeuvreBasis"/>.
+    /// μ, the local frame by <see cref="IBodyFrames.LocalFrameToInertial"/>, the air data by <see cref="IFlightConditions"/>, directions by <see cref="ManoeuvreBasis"/>.
     /// Allocation-free.
     /// </summary>
     public sealed class OrbitReader : IOrbitReader
@@ -17,9 +18,11 @@ namespace Spatium.Core.Vehicles
         readonly IBodyCatalog _catalog;
         readonly IBodyFrames _frames;
         readonly IOrbitMath _orbitMath;
+        readonly IFlightConditions _conditions;
 
-        public OrbitReader(IUniverseReader universe, IBodyCatalog catalog, IBodyFrames frames, IOrbitMath orbitMath)
+        public OrbitReader(IUniverseReader universe, IBodyCatalog catalog, IBodyFrames frames, IOrbitMath orbitMath, IFlightConditions conditions)
         {
+            _conditions = conditions;
             _universe = universe;
             _catalog = catalog;
             _frames = frames;
@@ -100,7 +103,9 @@ namespace Spatium.Core.Vehicles
                 Vector3d.Dot(vehicle.Velocity, r.Normalized),
                 heading,
                 pitch,
-                roll);
+                roll,
+                _conditions.For(body, r, vehicle.Velocity, attitude),
+                vehicle.MaxDynamicPressure);
         }
 
         static VehicleFrameDirections Directions(QuaternionD attitude, StateVector state)

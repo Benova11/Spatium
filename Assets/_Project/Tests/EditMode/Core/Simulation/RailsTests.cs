@@ -71,7 +71,8 @@ namespace Spatium.Tests.EditMode.Core.Simulation
                 "on rails above the atmosphere, integrated from its top down to the ground");
             Assert.That(sim.Events.Destroyed.Count, Is.EqualTo(1));
             Assert.That(sim.Events.Destroyed[0].Vehicle, Is.EqualTo(spent.Id));
-            Assert.That(sim.Events.Destroyed[0].ImpactSpeed, Is.GreaterThan(1000));
+            // Integrated through the air from 140 km down: the drag has slowed it well below its vacuum ~2 km/s.
+            Assert.That(sim.Events.Destroyed[0].ImpactSpeed, Is.GreaterThan(50).And.LessThan(1000));
             Assert.That(upper.Situation, Is.Not.EqualTo(Situation.Destroyed), "the upper stage flies on");
             Assert.That(sim.Orbits.TryGet(upper.Id, out OrbitReadout readout), Is.True);
             Assert.That(readout.Local.Altitude, Is.GreaterThan(200000));

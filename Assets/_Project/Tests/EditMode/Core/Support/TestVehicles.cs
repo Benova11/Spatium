@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Spatium.Core.Aerodynamics;
 using Spatium.Core.Bodies;
 using Spatium.Core.Math;
 using Spatium.Core.Vehicles;
@@ -43,7 +44,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             return new[]
             {
                 new PartDefinition("lv-capsule", "Capsule", CapsuleMass, r, 3.5, Vector3d.Zero, TestParts.StackNodes(1.75),
-                    new IPartModuleDefinition[] { new CommandModuleDefinition(new Vector3d(50000, 50000, 50000), 3, 10) }),
+                    new IPartModuleDefinition[] { new CommandModuleDefinition(new Vector3d(50000, 50000, 50000), 3, 10) }, AeroCoefficients.BluntNose),
                 new PartDefinition("lv-s2-tank", "Stage 2 tank", S2TankDry, r, 12.0, Vector3d.Zero, TestParts.StackNodes(6.0),
                     new IPartModuleDefinition[] { new TankModuleDefinition(TestParts.Lox, S2Lox), new TankModuleDefinition(TestParts.Rp1, S2Rp1) }),
                 new PartDefinition("lv-s2-engine", "Stage 2 engine", S2EngineDry, 1.2, 3.0, Vector3d.Zero, TestParts.StackNodes(1.5),
@@ -107,65 +108,87 @@ namespace Spatium.Tests.EditMode.Core.Support
         /// <summary>
         /// Part definitions mirroring the shipping LV-1 parts. <b>The home of these numbers is the part assets</b> built by
         /// <c>EditorTools/Content/VehicleContentBuilder.cs</c>; this copy lets the headless mission fly the real vehicle and
-        /// must change with it. Kerolox at a mixture ratio of 2.36.
+        /// must change with it (the Unity-side <c>Lv1AssetMirrorTests</c> catch drift). Methalox at O/F 3.6 by mass;
+        /// propellant loads are what fits the tanks: <see cref="Lv1TankFill"/> of the bounding cylinder at the bulk density
+        /// of LOX (1141 kg/m³) and liquid methane (422 kg/m³) at that ratio, 832.6 kg/m³.
         /// </summary>
         public static PartDefinition[] Lv1Definitions()
         {
-            const double r = 1.85, lox = 2.36 / 3.36, rp1 = 1.0 / 3.36;
+            // Bounding cylinders as the art import measured them (the asset values; the 3.7 m family's tanks measure 3.93 m
+            // across their flanges). The propellant loads are the nominal 3.7 m x 16 m / 6 m volumes (see Lv1TankFill).
+            const double r = 1.85, tank = 1.9631;
             return new[]
             {
                 new PartDefinition("adapter_payload_3m7", "Payload adapter and avionics", Lv1AdapterDry, r, 1.2, Vector3d.Zero, Lv1Stack(1.2),
                     new IPartModuleDefinition[] { new CommandModuleDefinition(new Vector3d(40000, 40000, 20000), 0, 10) }),
                 new PartDefinition("payload_mass_sim", "Payload mass simulator", Lv1Payload, 1.25, 4.0, Vector3d.Zero, Lv1Stack(4.0), null),
                 new PartDefinition("fairing_3m7", "Payload fairing", Lv1FairingDry, r, 9.0, Vector3d.Zero, Lv1Stack(9.0),
-                    new IPartModuleDefinition[] { new DecouplerModuleDefinition(3000, DecouplerSide.Child) }),
-                new PartDefinition("tank_3m7_l6_upper", "Upper-stage tank", 4000, r, 6.0, Vector3d.Zero, Lv1Stack(6.0),
-                    new IPartModuleDefinition[] { new TankModuleDefinition(TestParts.Lox, 100000 * lox), new TankModuleDefinition(TestParts.Rp1, 100000 * rp1) }),
-                new PartDefinition("engine_vacuum", "Vacuum engine", 550, 1.3, 4.2, Vector3d.Zero, Lv1Stack(4.2),
-                    new IPartModuleDefinition[] { Lv1Engine(930000, 348, 100, 4, 2.0, lox, rp1) }),
-                new PartDefinition("interstage_3m7", "Interstage", 1500, r, 5.0, Vector3d.Zero, Lv1Stack(5.0),
+                    new IPartModuleDefinition[] { new DecouplerModuleDefinition(3000, DecouplerSide.Child) }, AeroCoefficients.OgiveNose),
+                new PartDefinition("tank_3m7_l6_upper", "Upper-stage tank", 4000, tank, 6.6, Vector3d.Zero, Lv1Stack(6.6),
+                    new IPartModuleDefinition[] { new TankModuleDefinition(TestParts.Lox, Lv1UpperPropellant * Lv1Lox), new TankModuleDefinition(Ch4, Lv1UpperPropellant * Lv1Ch4) }),
+                new PartDefinition("engine_vacuum", "Vacuum engine", 550, 1.32, 4.226, Vector3d.Zero, Lv1Stack(4.226),
+                    new IPartModuleDefinition[] { Lv1Engine(Lv1VacuumThrust, Lv1VacuumIsp, 100, 4, 2.0) }),
+                new PartDefinition("interstage_3m7", "Interstage", 1500, tank, 5.0, Vector3d.Zero, Lv1Stack(5.0),
                     new IPartModuleDefinition[] { new DecouplerModuleDefinition(60000, DecouplerSide.Child) }),
-                new PartDefinition("tank_3m7_l16", "Propellant tank 16 m", 9000, r, 16.0, Vector3d.Zero, Lv1Stack(16.0),
-                    new IPartModuleDefinition[] { new TankModuleDefinition(TestParts.Lox, 200000 * lox), new TankModuleDefinition(TestParts.Rp1, 200000 * rp1) }),
-                new PartDefinition("mount_3m7_9", "Thrust structure, nine engines", 2500, r, 2.0, Vector3d.Zero, Lv1Stack(2.0),
+                new PartDefinition("tank_3m7_l16", "Propellant tank 16 m", 9000, tank, 16.0, Vector3d.Zero, Lv1Stack(16.0),
+                    new IPartModuleDefinition[] { new TankModuleDefinition(TestParts.Lox, Lv1BoosterTankPropellant * Lv1Lox), new TankModuleDefinition(Ch4, Lv1BoosterTankPropellant * Lv1Ch4) }),
+                new PartDefinition("mount_3m7_9", "Thrust structure, nine engines", 2500, tank, 2.6, Vector3d.Zero, Lv1Stack(2.6),
                     new IPartModuleDefinition[] { new LaunchClampModuleDefinition() }),
-                new PartDefinition("engine_booster", "Booster engine", 470, 0.46, 2.8, Vector3d.Zero, Lv1Stack(2.8),
-                    new IPartModuleDefinition[] { Lv1Engine(850000, 311, 282, 5, 1.5, lox, rp1) }),
+                new PartDefinition("engine_booster", "Booster engine", 470, 0.6528, 2.8228, Vector3d.Zero, Lv1Stack(2.8228),
+                    new IPartModuleDefinition[] { Lv1Engine(Lv1BoosterThrust, Lv1BoosterIspVac, Lv1BoosterIspSl, 5, 1.5) }),
             };
         }
 
-        public const double Lv1AdapterDry = 1000, Lv1Payload = 13000, Lv1FairingDry = 1900;
+        /// <summary>Liquid methane.</summary>
+        public static readonly ResourceId Ch4 = new ResourceId("ch4");
+
+        /// <summary>Methalox mixture ratio O/F = 3.6 by mass: the LOX and CH4 shares.</summary>
+        public const double Lv1Lox = 3.6 / 4.6, Lv1Ch4 = 1.0 / 4.6;
+
+        /// <summary>Usable fraction of a tank's bounding cylinder (domes inside the cylinder ends, common bulkhead, ullage).</summary>
+        public const double Lv1TankFill = 0.95;
+
+        /// <summary>Propellant per 16 m booster tank and in the 6 m upper tank, kg: 0.95 × πr²L × 832.6 kg/m³, rounded down.</summary>
+        public const double Lv1BoosterTankPropellant = 136000, Lv1UpperPropellant = 51000;
+
+        public const double Lv1BoosterThrust = 850000, Lv1BoosterIspVac = 327, Lv1BoosterIspSl = 300;
+        public const double Lv1VacuumThrust = 930000, Lv1VacuumIsp = 363;
+
+        /// <summary>Dry masses, kg. The payload is 12 t: LV-1 on the propellant its tanks hold carries 13 t to 200 km with only ≈ 65 m/s to spare (and not with the shipping assets' flat-faced fairing), 12 t with ≈ 210 m/s.</summary>
+        public const double Lv1AdapterDry = 1000, Lv1Payload = 12000, Lv1FairingDry = 1900;
 
         // LV-1 blueprint instance ids (as the content builder assigns them).
         public const int Lv1Adapter = 1, Lv1Fairing = 2, Lv1UpperTank = 3, Lv1UpperEngine = 4, Lv1Interstage = 5, Lv1Mount = 8, Lv1FirstBooster = 9, Lv1PayloadId = 18;
 
         /// <summary>
-        /// LV-1 assembled node to node from the adapter down, as the content builder places it without art nodes (upper engine
-        /// sunk 0.3 m into the tank, boosters 0.6 m into the mount on a centre + ring-of-eight at 1.28 m). Stages: boosters
-        /// ignite · clamps release · interstage separates · upper engine ignites · fairing jettisons.
+        /// LV-1 as placed in the shipping blueprint asset (<c>ScriptableObjects/Vehicles/LV1.asset</c>, built by the content
+        /// builder on the art's measured nodes): the fairing standing on the adapter's bottom plane and enclosing adapter
+        /// and payload, the vacuum engine on the upper tank's engine node, the boosters on the mount's centre + ring of eight
+        /// at 1.28 m (22.5 + k*45 degrees). Stages: boosters ignite, clamps release, interstage separates, upper engine
+        /// ignites, fairing jettisons. The Unity-side <c>Lv1AssetMissionTests</c> check this copy against the asset.
         /// </summary>
         public static VehicleBlueprint Lv1()
         {
             var parts = new List<PartPlacement>
             {
                 TestParts.Root(Lv1Adapter, "adapter_payload_3m7"),
-                Lv1Part(Lv1Fairing, "fairing_3m7", Lv1Adapter, "stack_bottom", "stack_top", 0.6 + 4.5),
-                Lv1Part(Lv1PayloadId, "payload_mass_sim", Lv1Adapter, "stack_bottom", "stack_top", 0.6 + 2.0),
-                Lv1Part(Lv1UpperTank, "tank_3m7_l6_upper", Lv1Adapter, "stack_top", "stack_bottom", -0.6 - 3.0),
-                Lv1Part(Lv1UpperEngine, "engine_vacuum", Lv1UpperTank, "stack_top", "stack_bottom", -6.6 - 2.1 + 0.3),
-                Lv1Part(Lv1Interstage, "interstage_3m7", Lv1UpperTank, "stack_top", "stack_bottom", -6.6 - 2.5),
-                Lv1Part(6, "tank_3m7_l16", Lv1Interstage, "stack_top", "stack_bottom", -11.6 - 8.0),
-                Lv1Part(7, "tank_3m7_l16", 6, "stack_top", "stack_bottom", -27.6 - 8.0),
-                Lv1Part(Lv1Mount, "mount_3m7_9", 7, "stack_top", "stack_bottom", -43.6 - 1.0),
+                Lv1Part(Lv1Fairing, "fairing_3m7", Lv1Adapter, "stack_bottom", "stack_bottom", 3.9),
+                Lv1Part(Lv1PayloadId, "payload_mass_sim", Lv1Adapter, "stack_bottom", "stack_top", 2.6),
+                Lv1Part(Lv1UpperTank, "tank_3m7_l6_upper", Lv1Adapter, "stack_top", "stack_bottom", -3.9),
+                Lv1Part(Lv1UpperEngine, "engine_vacuum", Lv1UpperTank, "stack_top", "engine_0", -9.287),
+                Lv1Part(Lv1Interstage, "interstage_3m7", Lv1UpperTank, "stack_top", "stack_bottom", -9.1),
+                Lv1Part(6, "tank_3m7_l16", Lv1Interstage, "stack_top", "stack_bottom", -19.6),
+                Lv1Part(7, "tank_3m7_l16", 6, "stack_top", "stack_bottom", -35.6),
+                Lv1Part(Lv1Mount, "mount_3m7_9", 7, "stack_top", "stack_bottom", -44.9),
             };
 
             var boosters = new List<int>();
             for (int i = 0; i < 9; i++)
             {
-                double angle = (i - 1) * System.Math.PI / 4.0;
+                double angle = (22.5 + 45.0 * (i - 1)) * MathD.DegreesToRadians;
                 double x = i == 0 ? 0 : 1.28 * System.Math.Cos(angle), y = i == 0 ? 0 : 1.28 * System.Math.Sin(angle);
-                parts.Add(new PartPlacement(Lv1FirstBooster + i, "engine_booster", Lv1Mount, "stack_top", "stack_bottom",
-                    new Vector3d(x, y, -45.6 - 1.4 + 0.6), QuaternionD.Identity));
+                parts.Add(new PartPlacement(Lv1FirstBooster + i, "engine_booster", Lv1Mount, "stack_top", "engine_" + i,
+                    new Vector3d(x, y, -45.9886), QuaternionD.Identity));
                 boosters.Add(Lv1FirstBooster + i);
             }
 
@@ -188,9 +211,9 @@ namespace Spatium.Tests.EditMode.Core.Support
             new AttachNodeDefinition("stack_bottom", new Vector3d(0, 0, -0.5 * length), -Vector3d.UnitZ, 3.7),
         };
 
-        /// <summary>LV-1 engines: 40 % minimum throttle, three restarts.</summary>
-        static EngineModuleDefinition Lv1Engine(double thrust, double ispVac, double ispSl, double gimbalDegrees, double spool, double lox, double rp1) =>
+        /// <summary>LV-1 engines: methalox at O/F 3.6, 40 % minimum throttle, three restarts.</summary>
+        static EngineModuleDefinition Lv1Engine(double thrust, double ispVac, double ispSl, double gimbalDegrees, double spool) =>
             new EngineModuleDefinition(thrust, ispVac, ispSl, 0.4,
-                new[] { new PropellantRatio(TestParts.Lox, lox), new PropellantRatio(TestParts.Rp1, rp1) }, gimbalDegrees * MathD.DegreesToRadians, 3, spool);
+                new[] { new PropellantRatio(TestParts.Lox, Lv1Lox), new PropellantRatio(Ch4, Lv1Ch4) }, gimbalDegrees * MathD.DegreesToRadians, 3, spool);
     }
 }

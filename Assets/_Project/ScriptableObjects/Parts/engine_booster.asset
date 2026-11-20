@@ -39,14 +39,14 @@ MonoBehaviour:
       type: {class: EngineModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         vacuumThrust: 850000
-        vacuumIsp: 311
-        seaLevelIsp: 282
+        vacuumIsp: 327
+        seaLevelIsp: 300
         minThrottle: 0.4
         propellants:
         - resource: lox
-          massFraction: 0.7023809523809523
-        - resource: rp1
-          massFraction: 0.2976190476190476
+          massFraction: 0.782608695652174
+        - resource: ch4
+          massFraction: 0.2173913043478261
         gimbalRangeDegrees: 5
         restarts: 3
         spoolTime: 1.5

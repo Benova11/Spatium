@@ -1,3 +1,4 @@
+using Spatium.Core.Aerodynamics;
 using Spatium.Core.Math;
 using Spatium.Core.Vehicles;
 
@@ -45,7 +46,23 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new IPartModuleDefinition[] { Engine(EngineS2Thrust, EngineS2IspVac, EngineS2IspSl, 0.05, 2, LeanLoxFraction) }),
             new PartDefinition("cyl-a", "Cylinder A", 1000, 1.0, 2.0, Vector3d.Zero, StackNodes(1.0), null),
             new PartDefinition("cyl-b", "Cylinder B", 3000, 1.5, 4.0, Vector3d.Zero, StackNodes(2.0), null),
+            new PartDefinition("drag-plate", "Drag plate", DragPlateMass, DragPlateRadius, 0.2, Vector3d.Zero, StackNodes(0.1), null, DragPlateAero),
+            new PartDefinition("slab-light", "Light slab", 100, 0.5, 4.0, Vector3d.Zero, StackNodes(2.0), null),
+            new PartDefinition("slab-heavy", "Heavy slab", 10000, 0.5, 4.0, Vector3d.Zero, StackNodes(2.0), null),
+            new PartDefinition("engine-spool", "Spooling engine", EngineS2Dry, 0.8, 2.0, Vector3d.Zero, StackNodes(1.0),
+                new IPartModuleDefinition[] { new EngineModuleDefinition(EngineS2Thrust, EngineS2IspVac, EngineS2IspSl, 0.0,
+                    new[] { new PropellantRatio(Lox, 0.7), new PropellantRatio(Rp1, 0.3) }, 0, 2, SpoolTime) }),
         };
+
+        /// <summary>A flat plate (100 kg, r 1 m): C_d 1 on either face at every Mach, no base drag, skin friction or normal force.</summary>
+        public const double DragPlateMass = 100, DragPlateRadius = 1.0, DragPlateCd = 1.0;
+
+        public static readonly AeroCoefficients DragPlateAero = new AeroCoefficients(
+            new MachTable(new[] { 0.0 }, new[] { DragPlateCd }), new MachTable(new[] { 0.0 }, new[] { DragPlateCd }),
+            new MachTable(new[] { 0.0 }, new[] { 0.0 }), 0, 0);
+
+        /// <summary>The spooling engine's spool time (full range), s.</summary>
+        public const double SpoolTime = 2.0;
 
         /// <summary>The oxygen-rich engine's LOX share (the tanks hold 70 % LOX, so LOX runs out first).</summary>
         public const double LeanLoxFraction = 0.8;
@@ -105,6 +122,24 @@ namespace Spatium.Tests.EditMode.Core.Support
             new BlueprintStage(new[] { Clamp, EngineS1 }),
             new BlueprintStage(new[] { Decoupler, EngineS2 }),
         });
+
+        /// <summary>Pod + upper tank + the spooling engine; one stage igniting it.</summary>
+        public static VehicleBlueprint SpoolingStage() => new VehicleBlueprint("Spooling", new[]
+        {
+            Root(Pod, "pod"),
+            Below(TankS2, "tank-s2", Pod, -3.0),
+            Below(EngineS2, "engine-spool", TankS2, -6.0),
+        }, new[] { new BlueprintStage(new[] { EngineS2 }) });
+
+        /// <summary>The drag plate alone.</summary>
+        public static VehicleBlueprint DragPlate() => new VehicleBlueprint("Plate", new[] { Root(0, "drag-plate") }, new BlueprintStage[0]);
+
+        /// <summary>Two identical 4 m slabs end to end, <paramref name="upper"/> on top of <paramref name="lower"/> (centres at z = 0 and −4).</summary>
+        public static VehicleBlueprint Slabs(string upper, string lower) => new VehicleBlueprint("Slabs", new[]
+        {
+            Root(0, upper),
+            Below(1, lower, 0, -4.0),
+        }, new BlueprintStage[0]);
 
         /// <summary>Cylinder A (1000 kg, r 1, L 2) at z = 0 on top of cylinder B (3000 kg, r 1.5, L 4) at z = −3.</summary>
         public static VehicleBlueprint TwoCylinderStack() => new VehicleBlueprint("Stack", new[]

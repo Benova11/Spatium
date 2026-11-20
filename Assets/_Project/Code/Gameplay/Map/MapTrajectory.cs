@@ -18,6 +18,7 @@ namespace Spatium.Gameplay.Map
         readonly MapSettings _settings;
         readonly List<MapPatch> _patches = new List<MapPatch>();
         readonly List<IMapPatch> _readOnly = new List<IMapPatch>();
+        readonly TrajectoryPrediction _prediction = new TrajectoryPrediction();
 
         public MapTrajectory(IUniverseReader universe, ITrajectoryPredictor predictor, ITrajectorySampler sampler,
             IOrbitMath orbits, IBodyCatalog bodies, MapSettings settings)
@@ -45,8 +46,8 @@ namespace Spatium.Gameplay.Map
                 return;
             }
 
-            TrajectoryPrediction prediction = _predictor.Predict(
-                vehicle.ReferenceBody, vehicle.State, Time, _settings.MaxPatches, _settings.PredictionHorizonSeconds);
+            TrajectoryPrediction prediction = _prediction;
+            _predictor.Predict(vehicle.ReferenceBody, vehicle.State, Time, _settings.MaxPatches, _settings.PredictionHorizonSeconds, prediction);
 
             for (int i = 0; i < prediction.Patches.Count; i++)
             {

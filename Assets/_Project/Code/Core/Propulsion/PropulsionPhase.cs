@@ -9,7 +9,8 @@ namespace Spatium.Core.Propulsion
     /// a throttle-up relights for one restart), spools throttle toward the command (raised to the engine's minimum when
     /// above zero), draws the step's propellant by mixture from the engine's section (<see cref="IPropellantSource"/>),
     /// and adds thrust along the gimballed engine axis at the engine's position to the force accumulator (force in BCI,
-    /// torque about the centre of mass in the vehicle frame). If a propellant cannot cover the step the engine burns
+    /// torque about the centre of mass in the vehicle frame), recording each engine's thrust (vehicle frame, at the engine's
+    /// position) in <see cref="ForceAccumulator.Parts"/>. If a propellant cannot cover the step the engine burns
     /// what is left, pro rata, then flames out. Mass is drawn here, before integration, and reported as
     /// <see cref="ForceAccumulator.MassExpelled"/> so integration can use the step's mean mass.
     /// </summary>
@@ -108,6 +109,7 @@ namespace Spatium.Core.Propulsion
                     Vector3d engineForce = direction * thrust;
                     force += engineForce;
                     torque += Vector3d.Cross(part.Position - centreOfMass, engineForce);
+                    vehicle.Forces.Parts.Add(context.StepIndex, new PartForceRecord(i, part.InstanceId, PartForceSource.Thrust, engineForce, part.Position));
 
                     if (supplied < 1)
                     {

@@ -10,8 +10,8 @@ namespace Spatium.Core.Prediction
     /// Predictor v0, built only on <see cref="IGravityModel"/>, <see cref="IOrbitMath"/> and <see cref="IBodyCatalog"/>.
     /// Each patch ends at the earliest of: the horizon, the next manoeuvre node, impact with the body's
     /// reference radius, a reference change, or — when no node is pending — one full revolution of a bound orbit.
-    /// It runs several times a second on the main thread, so it allocates nothing once warm: the result is one reused
-    /// <see cref="TrajectoryPrediction"/> of value patches, valid until the next call.
+    /// It runs several times a second on the main thread, so it allocates nothing once warm: it fills the caller's
+    /// <see cref="TrajectoryPrediction"/> (value patches, capacity kept).
     /// </summary>
     public sealed class TrajectoryPredictor : ITrajectoryPredictor
     {
@@ -20,7 +20,6 @@ namespace Spatium.Core.Prediction
         readonly IGravityModel _gravity;
         readonly IOrbitMath _orbitMath;
         readonly IBodyCatalog _catalog;
-        readonly TrajectoryPrediction _prediction = new TrajectoryPrediction();
 
         public TrajectoryPredictor(IGravityModel gravity, IOrbitMath orbitMath, IBodyCatalog catalog)
         {
@@ -29,12 +28,18 @@ namespace Spatium.Core.Prediction
             _catalog = catalog;
         }
 
-        public TrajectoryPrediction Predict(BodyId referenceBody, StateVector state, double time, int maxPatches, double horizon) =>
-            Predict(referenceBody, state, time, maxPatches, horizon, NoNodes);
+        public void Predict(BodyId referenceBody, StateVector state, double time, int maxPatches, double horizon, TrajectoryPrediction into) =>
+            Predict(referenceBody, state, time, maxPatches, horizon, NoNodes, into);
 
-        public TrajectoryPrediction Predict(
-            BodyId referenceBody, StateVector state, double time, int maxPatches, double horizon, IReadOnlyList<ManoeuvreNode> nodes)
+        public void Predict(
+            BodyId referenceBody, StateVector state, double time, int maxPatches, double horizon, IReadOnlyList<ManoeuvreNode> nodes,
+            TrajectoryPrediction into)
         {
+            if (into == null)
+            {
+                throw new ArgumentNullException(nameof(into));
+            }
+
             nodes = nodes ?? NoNodes;
             for (int i = 1; i < nodes.Count; i++)
             {
@@ -44,7 +49,7 @@ namespace Spatium.Core.Prediction
                 }
             }
 
-            TrajectoryPrediction patches = _prediction;
+            TrajectoryPrediction patches = into;
             patches.Clear();
             double endOfPrediction = time + System.Math.Max(0.0, horizon);
             int nextNode = 0;
@@ -116,8 +121,6 @@ namespace Spatium.Core.Prediction
                     break;
                 }
             }
-
-            return patches;
         }
     }
 }

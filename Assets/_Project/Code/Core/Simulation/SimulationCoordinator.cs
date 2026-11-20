@@ -28,6 +28,10 @@ namespace Spatium.Core.Simulation
         readonly ISimulationEventSink _events;
         double _accumulator;
 
+        // The step length the last fixed-step frame actually used (the smallest phase MaxStep may undercut the fixed step):
+        // the interpolation alpha is a fraction of it, so the render time is too.
+        double _stepLength;
+
         public SimulationCoordinator(
             UniverseState universe,
             IReadOnlyList<ISimulationPhase> phases,
@@ -40,6 +44,7 @@ namespace Spatium.Core.Simulation
             _universe = universe ?? throw new ArgumentNullException(nameof(universe));
             _phases = phases ?? throw new ArgumentNullException(nameof(phases));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _stepLength = settings.FixedStep;
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _rails = rails ?? throw new ArgumentNullException(nameof(rails));
             _limits = limits ?? throw new ArgumentNullException(nameof(limits));
@@ -50,7 +55,7 @@ namespace Spatium.Core.Simulation
 
         public int StepsLastFrame { get; private set; }
 
-        public double RenderTime => _universe.Time - (1.0 - InterpolationAlpha) * _settings.FixedStep;
+        public double RenderTime => _universe.Time - (1.0 - InterpolationAlpha) * _stepLength;
 
         public void Advance(double frameSeconds)
         {
@@ -73,6 +78,7 @@ namespace Spatium.Core.Simulation
         void AdvanceFixedSteps(double warpedSeconds)
         {
             double dt = StepLength();
+            _stepLength = dt;
             _accumulator += warpedSeconds;
             long due = (long)System.Math.Floor(_accumulator / dt + StepEpsilon);
             int steps = (int)System.Math.Min(due, _settings.MaxStepsPerFrame);

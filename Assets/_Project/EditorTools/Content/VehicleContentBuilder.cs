@@ -8,8 +8,10 @@ using UnityEngine;
 namespace Spatium.EditorTools.Content
 {
     /// <summary>
-    /// Seeds the first part catalogue and the Sprint-1 launch vehicle ("LV-1", a two-stage kerolox launcher of the
-    /// 3.7 m family, reference payload 13 t). Assets are the home of their numbers once created; this creates what is
+    /// Seeds the first part catalogue and the launch vehicle ("LV-1", a two-stage methalox launcher of the 3.7 m family).
+    /// Propellant loads are what the tanks hold: 95 % of the bounding cylinder at the bulk density of LOX (1141 kg/m³) and
+    /// liquid CH4 (422 kg/m³) at O/F 3.6, 832.6 kg/m³ (a 16 m tank 136 t, the 8 m 68 t, the 6 m upper 51 t); with them the
+    /// reference payload is 12 t (13 t reaches orbit with ≈ 65 m/s to spare). Assets are the home of their numbers once created; this creates what is
     /// missing, or overwrites with <c>-forceContent</c>. Sizes are provisional until the art import measures the meshes.
     /// The headless mission tests fly a mirror of these numbers (<c>Tests/EditMode/Core/Support/TestVehicles.Lv1</c>):
     /// change both together.
@@ -23,9 +25,9 @@ namespace Spatium.EditorTools.Content
         public const string FlightControlPath = Data + "Config/FlightControlSettings.asset";
         public const string MapSettingsPath = Data + "Config/MapSettings.asset";
 
-        // Kerolox at a mixture ratio of 2.36 (oxidiser : fuel by mass).
-        const double LoxFraction = 2.36 / 3.36;
-        const double Rp1Fraction = 1.0 / 3.36;
+        // Methalox at a mixture ratio of 3.6 (oxidiser : fuel by mass).
+        const double LoxFraction = 3.6 / 4.6;
+        const double Ch4Fraction = 1.0 / 4.6;
 
         [MenuItem("Spatium/Content/Build vehicles")]
         public static void Build()
@@ -47,24 +49,24 @@ namespace Spatium.EditorTools.Content
                 Part("adapter_payload_3m7", "Payload adapter and avionics", "command", 1000, 1.85, 1.2, Stack(1.2, 3.7, 2.5),
                     new List<PartModuleData> { new CommandModuleData { torquePitch = 40000, torqueYaw = 40000, torqueRoll = 20000, crewSeats = 0, controlPriority = 10 } }),
                 // The reference payload: a mass simulator inside the fairing (no art: drawn as a placeholder cylinder).
-                Part("payload_mass_sim", "Payload mass simulator", "payload", 13000, 1.25, 4.0, Stack(4.0, 2.5, 2.5), new List<PartModuleData>()),
+                Part("payload_mass_sim", "Payload mass simulator", "payload", 12000, 1.25, 4.0, Stack(4.0, 2.5, 2.5), new List<PartModuleData>()),
                 // Jettisoned in one piece for now: a decoupler that leaves with the fairing.
                 Part("fairing_3m7", "Payload fairing", "structure", 1900, 1.85, 9.0, Stack(9.0, 3.7, 3.7),
                     new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 3000, staysWithParent = false } }),
                 Part("tank_3m7_l6_upper", "Upper-stage tank", "tank", 4000, 1.85, 6.0, Stack(6.0, 3.7, 3.7),
-                    new List<PartModuleData> { Tank("lox", 100000 * LoxFraction), Tank("rp1", 100000 * Rp1Fraction) }),
+                    new List<PartModuleData> { Tank("lox", 51000 * LoxFraction), Tank("ch4", 51000 * Ch4Fraction) }),
                 Part("engine_vacuum", "Vacuum engine", "engine", 550, 1.3, 4.2, Stack(4.2, 1.25, 0),
-                    new List<PartModuleData> { Engine(930000, 348, 100, 0.4, 4, 3, 2.0) }),
+                    new List<PartModuleData> { Engine(930000, 363, 100, 0.4, 4, 3, 2.0) }),
                 Part("interstage_3m7", "Interstage", "decoupler", 1500, 1.85, 5.0, Stack(5.0, 3.7, 3.7),
                     new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 60000, staysWithParent = false } }),
                 Part("tank_3m7_l16", "Propellant tank 16 m", "tank", 9000, 1.85, 16.0, Stack(16.0, 3.7, 3.7),
-                    new List<PartModuleData> { Tank("lox", 200000 * LoxFraction), Tank("rp1", 200000 * Rp1Fraction) }),
+                    new List<PartModuleData> { Tank("lox", 136000 * LoxFraction), Tank("ch4", 136000 * Ch4Fraction) }),
                 Part("tank_3m7_l8", "Propellant tank 8 m", "tank", 4800, 1.85, 8.0, Stack(8.0, 3.7, 3.7),
-                    new List<PartModuleData> { Tank("lox", 100000 * LoxFraction), Tank("rp1", 100000 * Rp1Fraction) }),
+                    new List<PartModuleData> { Tank("lox", 68000 * LoxFraction), Tank("ch4", 68000 * Ch4Fraction) }),
                 Part("mount_3m7_9", "Thrust structure, nine engines", "structure", 2500, 1.85, 2.0, Stack(2.0, 3.7, 3.7),
                     new List<PartModuleData> { new LaunchClampModuleData() }),
                 Part("engine_booster", "Booster engine", "engine", 470, 0.46, 2.8, Stack(2.8, 1.25, 0),
-                    new List<PartModuleData> { Engine(850000, 311, 282, 0.4, 5, 3, 1.5) }),
+                    new List<PartModuleData> { Engine(850000, 327, 300, 0.4, 5, 3, 1.5) }),
             };
 
             var library = ContentUtil.LoadOrCreate<PartLibraryAsset>(PartLibraryPath, out bool libraryCreated);
@@ -211,7 +213,7 @@ namespace Spatium.EditorTools.Content
                 propellants = new List<PropellantRatioData>
                 {
                     new PropellantRatioData { resource = "lox", massFraction = LoxFraction },
-                    new PropellantRatioData { resource = "rp1", massFraction = Rp1Fraction },
+                    new PropellantRatioData { resource = "ch4", massFraction = Ch4Fraction },
                 },
             };
     }

@@ -1,12 +1,17 @@
 namespace Spatium.Gameplay.Flight
 {
-    /// <summary>The flight computer's programs. The pilot's controls always override (design §5).</summary>
+    /// <summary>
+    /// The flight computer's programs. The pilot's controls always override (design §5). A program is flown inside the
+    /// simulation, once per fixed step (Core's <c>GuidancePhase</c>); engaging and disengaging only hand it over.
+    /// </summary>
     public interface IAutopilot
     {
         bool AscentEngaged { get; }
 
         /// <summary>
-        /// The ascent program finished on its own (orbit reached) and disengaged itself; false again once it is engaged.
+        /// The ascent program finished on its own — Core's completion rule (<c>IAscentGuidance.IsComplete</c>: orbit reached
+        /// within <c>AscentParameters.OrbitTolerance</c>, throttle closed, engines stopped) — and disengaged itself; false
+        /// again once it is engaged.
         /// A pilot's disengage leaves it false.
         /// </summary>
         bool AscentCompleted { get; }

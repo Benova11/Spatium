@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Spatium.Core.Aerodynamics;
+using Spatium.Core.Atmosphere;
 using Spatium.Core.Bodies;
 using Spatium.Core.Contact;
 using Spatium.Core.Flight;
@@ -15,25 +17,29 @@ namespace Spatium.Tests.EditMode.Core.Support
 {
     /// <summary>
     /// The tests' composition root: the whole Core loop wired as the engine side will wire it, around one body catalog
-    /// (<see cref="TestBodies"/>), gravity model, ambient and terrain. The phase order, written out once:
-    /// Control → RailsHandoff → Propulsion → Gravity → Contact → Integration → Coast → ReferenceFrame.
-    /// <see cref="Earth"/> is the real thing (patched conics, spherical terrain with the Cape pad); the other factories
+    /// (<see cref="TestBodies"/>), gravity model, atmosphere, ambient and terrain. The phase order, written out once:
+    /// Guidance → Control → RailsHandoff → Propulsion → Aerodynamics → Gravity → Contact → (test observer) → Integration →
+    /// Coast → ReferenceFrame.
+    /// <see cref="Earth"/> is the real thing (patched conics, the 1976 standard atmosphere, spherical terrain with the Cape
+    /// pad); the other factories
     /// swap in test doubles for loop and free-space tests.
     /// </summary>
     public sealed class TestSimulation
     {
         public static readonly BodyId Body = TestBodies.Earth;
 
-        public TestSimulation(IGravityModel gravity, IAmbientConditions ambient, ITerrainModel terrain)
+        /// <param name="parts">The part catalog; the test parts and both launchers' mirrors when null.</param>
+        public TestSimulation(IGravityModel gravity, IAtmosphereModel atmosphere, IAmbientConditions ambient, ITerrainModel terrain, PartCatalog parts = null)
         {
             Gravity = gravity;
+            Atmosphere = atmosphere;
             Terrain = terrain;
             Universe = new UniverseState { Seed = 1 };
             Settings = SimulationSettings.Default;
             Catalog = TestBodies.CreateCatalog();
             OrbitMath = new KeplerOrbitMath();
             Frames = new BodyFrames(Catalog);
-            Parts = new PartCatalog(Concat(Concat(TestParts.Definitions(), TestVehicles.Definitions()), TestVehicles.Lv1Definitions()));
+            Parts = parts ?? new PartCatalog(Concat(Concat(TestParts.Definitions(), TestVehicles.Definitions()), TestVehicles.Lv1Definitions()));
             Events = new RecordingEventSink();
             Mass = new MassPropertiesCalculator(Parts);
             UniverseReader = new UniverseReader(Universe, Mass);
@@ -47,7 +53,10 @@ namespace Spatium.Tests.EditMode.Core.Support
             Factory = new VehicleFactory(Universe, Parts, Mass, Events);
             Pads = new PadPlacement(Frames, Extents);
             Telemetry = new VehicleTelemetry(Universe, Parts, Mass, Topology, Propellant, Modules);
-            Orbits = new OrbitReader(UniverseReader, Catalog, Frames, OrbitMath);
+            Conditions = new FlightConditionsCalculator(Catalog, Frames, atmosphere);
+            Shadowing = new StackShadowing(Parts);
+            Aerodynamics = new AerodynamicsPhase(Parts, Mass, Shadowing, Conditions);
+            Orbits = new OrbitReader(UniverseReader, Catalog, Frames, OrbitMath, Conditions);
             Stages = new StageStack(Universe, Parts, Topology);
             Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Catalog, Modules, Stages);
             Clock = new SimulationClock(Universe, Settings);
@@ -62,11 +71,14 @@ namespace Spatium.Tests.EditMode.Core.Support
 
             var phases = new ISimulationPhase[]
             {
+                new GuidancePhase(Inputs, UniverseReader, Guidance),
                 new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default), targets, new TorqueActuators(Parts)),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events),
+                Aerodynamics,
                 new GravityPhase(gravity),
                 new ContactPhase(Frames, terrain, Extents, Mass, Events, ContactSettings.Default),
+                Observer,
                 new IntegrationPhase(gravity, Mass, Hold),
                 new CoastPhase(ReferenceFrames),
                 new ReferenceFramePhase(ReferenceFrames),
@@ -75,6 +87,13 @@ namespace Spatium.Tests.EditMode.Core.Support
         }
 
         public IGravityModel Gravity { get; }
+
+        /// <summary>Runs right before Integration each step (test instrumentation; no-op unless set).</summary>
+        public ObserverPhase Observer { get; } = new ObserverPhase();
+        public IAtmosphereModel Atmosphere { get; }
+        public FlightConditionsCalculator Conditions { get; }
+        public StackShadowing Shadowing { get; }
+        public AerodynamicsPhase Aerodynamics { get; }
         public ITerrainModel Terrain { get; }
         public UniverseState Universe { get; }
         public UniverseReader UniverseReader { get; }
@@ -114,19 +133,28 @@ namespace Spatium.Tests.EditMode.Core.Support
             return reader;
         }
 
-        /// <summary>The real composition: patched conics over the test catalog, vacuum, spherical terrain (0 m) with the Cape pad.</summary>
-        public static TestSimulation Earth()
+        /// <summary>The real composition: patched conics over the test catalog, the 1976 standard atmosphere, spherical terrain (0 m) with the Cape pad.</summary>
+        public static TestSimulation Earth() => Earth(catalog => new LayeredAtmosphereModel(catalog), null);
+
+        /// <summary>The real composition flying the parts of <paramref name="parts"/> (e.g. the shipping assets, mapped).</summary>
+        public static TestSimulation Earth(PartCatalog parts) => Earth(catalog => new LayeredAtmosphereModel(catalog), parts);
+
+        /// <summary>The real composition with the air taken away (tests whose analytic answer is a vacuum one).</summary>
+        public static TestSimulation EarthWithoutAir() => Earth(_ => new VacuumAtmosphere(), null);
+
+        static TestSimulation Earth(Func<BodyCatalog, IAtmosphereModel> air, PartCatalog parts)
         {
             BodyCatalog catalog = TestBodies.CreateCatalog();
             var orbitMath = new KeplerOrbitMath();
             var gravity = new PatchedConicsGravityModel(catalog, new KeplerEphemeris(catalog, orbitMath), orbitMath);
             var terrain = new SphericalTerrain(catalog, new[] { new BodySurfaceHeight(TestBodies.Earth, 0), new BodySurfaceHeight(TestBodies.Moon, 0) },
                 new ILaunchSite[] { TestVehicles.Cape }, 200.0);
-            return new TestSimulation(gravity, new VacuumAmbient(), terrain);
+            IAtmosphereModel atmosphere = air(catalog);
+            return new TestSimulation(gravity, atmosphere, new AtmosphericAmbient(catalog, atmosphere), terrain, parts);
         }
 
         /// <summary>One point mass at every frame's origin, no ground (loop tests).</summary>
-        public static TestSimulation PointMass(double mu) => new TestSimulation(new PointMassGravity(mu), new VacuumAmbient(), new NoTerrain());
+        public static TestSimulation PointMass(double mu) => new TestSimulation(new PointMassGravity(mu), new VacuumAtmosphere(), new VacuumAmbient(), new NoTerrain());
 
         public static TestSimulation FreeSpace() => PointMass(0);
 

@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using Spatium.Core.Atmosphere;
 using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Simulation;
@@ -84,11 +85,51 @@ namespace Spatium.Tests.EditMode.Core.Propulsion
             Assert.That(engine.CurrentThrust, Is.EqualTo(0));
         }
 
+        /// <summary>
+        /// One engine at throttle u with spool time T (full range) and thrust F on mass m, in vacuum, commanded to 0: the
+        /// throttle ramps down over u·T at an average thrust F·u/2, so the tail-off delivers Δv = F·u²·T/(2m) — what
+        /// <see cref="VehicleTelemetrySnapshot.ShutdownDeltaV"/> promised before the cut (the brief's F·u·T/(2m) is this at
+        /// u = 1). The discrete ramp (throttle stepped before thrust each step) is short by half a step of thrust, so the
+        /// tolerance is one step's Δv, F·u·dt/m. The engine does not relight during the tail-off.
+        /// </summary>
+        [Test]
+        public void Shutdown_tail_off_delivers_the_promised_delta_v_without_a_relight()
+        {
+            const double u = 0.8;
+            TestSimulation sim = TestSimulation.FreeSpace();
+            VehicleState vehicle = sim.SpawnFlying(TestParts.SpoolingStage());
+            sim.Input(vehicle, u, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps((int)(u * TestParts.SpoolTime / sim.Settings.FixedStep) + 5);
+            EngineModuleState engine = EngineOf(vehicle);
+            Assert.That(engine.Throttle, Is.EqualTo(u).Within(1e-12), "spooled up");
+
+            sim.Telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot before);
+            double mass = before.Mass;
+            int ignitions = engine.Ignitions;
+            int events = sim.Events.Engines.Count;
+            Vector3d v0 = vehicle.Velocity;
+            sim.Input(vehicle, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+            int steps = sim.StepUntil(() => engine.CurrentThrust == 0 && engine.Throttle == 0, 1000);
+
+            double delivered = (vehicle.Velocity - v0).Magnitude;
+            double expected = TestParts.EngineS2Thrust * u * u * TestParts.SpoolTime / (2 * mass);
+            double oneStep = TestParts.EngineS2Thrust * u * sim.Settings.FixedStep / mass;
+            TestContext.WriteLine($"tail-off {delivered:F4} m/s in {steps} steps; F·u²·T/(2m) {expected:F4}; telemetry {before.ShutdownDeltaV:F4}");
+            Assert.That(before.ShutdownDeltaV, Is.EqualTo(expected).Within(1e-9).Percent, "telemetry promises the analytic tail-off");
+            Assert.That(delivered, Is.EqualTo(expected).Within(oneStep));
+            Assert.That(engine.Ignitions, Is.EqualTo(ignitions), "no restart spent");
+            Assert.That(engine.Ignited, Is.False);
+            for (int i = events; i < sim.Events.Engines.Count; i++)
+            {
+                Assert.That(sim.Events.Engines[i].Change, Is.Not.EqualTo(EngineEvent.Ignited), "no relight during the tail-off");
+            }
+        }
+
         [TestCase(101325.0)]
         [TestCase(50662.5)]
         public void Back_pressure_reduces_thrust_but_not_mass_flow(double pressure)
         {
-            var sim = new TestSimulation(new PointMassGravity(0), new ConstantAmbient(pressure), new NoTerrain());
+            var sim = new TestSimulation(new PointMassGravity(0), new VacuumAtmosphere(), new ConstantAmbient(pressure), new NoTerrain());
             VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
             double m0 = sim.Mass.Get(vehicle).Mass;
             sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
@@ -114,7 +155,7 @@ namespace Spatium.Tests.EditMode.Core.Propulsion
         public void Back_pressure_loss_does_not_scale_with_throttle()
         {
             // F = θ·F_vac − p·A_e, A_e = F_vac(1 − Isp_sl/Isp_vac)/p_sl: at θ = 0.5 and sea level F = F_vac(Isp_sl/Isp_vac − 0.5).
-            var sim = new TestSimulation(new PointMassGravity(0), new ConstantAmbient(101325.0), new NoTerrain());
+            var sim = new TestSimulation(new PointMassGravity(0), new VacuumAtmosphere(), new ConstantAmbient(101325.0), new NoTerrain());
             VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
             sim.Input(vehicle, 0.5, AttitudeMode.Free, Vector3d.Zero, 1);
             sim.Steps(1);

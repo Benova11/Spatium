@@ -258,8 +258,8 @@ namespace Spatium.Tests.EditMode.Sim
         {
             var first = new AscentMission();
             var second = new AscentMission();
-            Assert.That(first.FlyToOrbit(1500), Is.True);
-            Assert.That(second.FlyToOrbit(1500), Is.True);
+            Assert.That(first.Fly(1500), Is.True);
+            Assert.That(second.Fly(1500), Is.True);
 
             Assert.That(second.Sim.Universe.StepCount, Is.EqualTo(first.Sim.Universe.StepCount));
             Assert.That(second.Sim.Universe.Vehicles.Count, Is.EqualTo(2), "staged");
@@ -285,7 +285,7 @@ namespace Spatium.Tests.EditMode.Sim
         {
             TestSimulation sim = TestSimulation.Earth();
             StateVector start = Translunar(sim, arrival, out double departure);
-            sim.Universe.Time = departure;
+            sim.Universe.Restore(departure, 0, 0);
             VehicleState pod = sim.Spawn(TestParts.PodOnly(), start.Position, start.Velocity, QuaternionD.Identity, Situation.Flying);
             return (sim, pod);
         }

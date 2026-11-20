@@ -10,6 +10,11 @@ namespace Spatium.Gameplay.Flight
     /// <summary>
     /// Turns the player's flight intents into the active vehicle's <see cref="ControlInput"/> (a value handed to
     /// the simulation, rules §11.1). Holds the commanded throttle, hold mode and stage count between frames.
+    /// <para>The ascent program is not flown here: engaging it writes the input with the program's
+    /// <see cref="AscentParameters"/> attached, and Core's <see cref="GuidancePhase"/> runs the guidance every fixed step
+    /// (so the result does not depend on frame rate or warp). While it flies, this presenter only reads the effective
+    /// command back for the HUD; when the program completes it disengages itself in the buffer and
+    /// <see cref="AscentCompleted"/> turns true.</para>
     /// </summary>
     public sealed class FlightControlPresenter : IFramePresenter, IFlightControlState, IFlightCommands, IAutopilot
     {
@@ -24,25 +29,18 @@ namespace Spatium.Gameplay.Flight
         readonly IControlInputBuffer _buffer;
         readonly IUniverseReader _universe;
         readonly FlightControlSettings _settings;
-        readonly IAscentGuidance _ascentGuidance;
-        readonly IOrbitReader _orbits;
-        readonly IVehicleTelemetry _telemetry;
-        AscentParameters _ascent;
 
         VehicleId _vehicle;
         int _stageRequests;
         Vector3d _holdDirection = Vector3d.UnitZ;
+        bool _programWritten;
 
-        public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings,
-            IAscentGuidance ascentGuidance, IOrbitReader orbits, IVehicleTelemetry telemetry)
+        public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings)
         {
             _input = input;
             _buffer = buffer;
             _universe = universe;
             _settings = settings;
-            _ascentGuidance = ascentGuidance;
-            _orbits = orbits;
-            _telemetry = telemetry;
         }
 
         public bool AscentEngaged { get; private set; }
@@ -51,12 +49,21 @@ namespace Spatium.Gameplay.Flight
 
         public void EngageAscent()
         {
-            _ascent = _settings.AscentProgram;
             AscentEngaged = true;
             AscentCompleted = false;
+            _programWritten = false;
         }
 
-        public void Disengage() => AscentEngaged = false;
+        public void Disengage()
+        {
+            AscentEngaged = false;
+            _programWritten = false;
+            // Take the program off the vehicle now, so no further step flies it.
+            if (_buffer.TryRead(_vehicle, out ControlInput effective) && effective.AscentEngaged)
+            {
+                _buffer.Write(_vehicle, effective.WithAscent(null));
+            }
+        }
 
         public double ThrottleCommand { get; private set; }
 
@@ -111,12 +118,15 @@ namespace Spatium.Gameplay.Flight
 
             // The ascent program flies until the pilot presses any flight key: that disengages it, and the key then
             // acts below in this same frame (a Stage press is never lost).
-            if (AscentEngaged && !PilotTakesOver(input) && FlyAscent(vehicle))
+            if (AscentEngaged && PilotTakesOver(input))
+            {
+                Disengage();
+            }
+
+            if (AscentEngaged && FlyAscent())
             {
                 return;
             }
-
-            AscentEngaged = false;
 
             if (input.ThrottleFull)
             {
@@ -156,34 +166,39 @@ namespace Spatium.Gameplay.Flight
             input.Pitch != 0 || input.Yaw != 0 || input.Roll != 0 || input.ThrottleRate != 0 || input.ThrottleFull || input.ThrottleCut
             || input.Stage || input.StabilityToggle || input.HoldSelection >= 0;
 
-        /// <summary>How far below the target the periapsis may be for the program to call the orbit reached, metres.</summary>
-        const double OrbitReachedTolerance = 2000.0;
-
         /// <summary>
-        /// One frame of the ascent program. False once the program reports the orbit reached (target periapsis reached,
-        /// its throttle closed and the engines spooled down): it has finished, and the caller disengages it with the
-        /// vehicle coasting.
+        /// One frame of the engaged program: the first frame hands it to the simulation, later ones read its effective
+        /// command back. False once the program has disengaged itself (orbit reached, engines stopped: Core's
+        /// <see cref="IAscentGuidance.IsComplete"/>), with the program's last command kept as the pilot's.
         /// </summary>
-        bool FlyAscent(IVehicleReader vehicle)
+        bool FlyAscent()
         {
-            ControlInput guided = _ascentGuidance.Guide(vehicle, _ascent);
-            ThrottleCommand = guided.Throttle;
-            HoldMode = guided.AttitudeMode;
-            _holdDirection = guided.HoldDirection;
-            _stageRequests = guided.StageRequestCount;
-            _buffer.Write(_vehicle, guided);
-
-            // Closed means the engines have spooled down too (thrust 0), so the orbit the program hands over is final.
-            bool orbitReached = guided.Throttle <= 0 && vehicle.Situation != Situation.Prelaunch
-                                && _orbits.TryGet(vehicle.Id, out OrbitReadout orbit)
-                                && orbit.Orbit.PeriapsisAltitude >= _ascent.TargetAltitude - OrbitReachedTolerance
-                                && _telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry) && telemetry.Thrust <= 0;
-            if (orbitReached)
+            if (!_programWritten)
             {
-                AscentCompleted = true;
+                _buffer.Write(_vehicle, new ControlInput(ThrottleCommand, 0, 0, 0, HoldMode, _holdDirection, _stageRequests)
+                    .WithAscent(_settings.AscentProgram));
+                _programWritten = true;
+                return true;
             }
 
-            return !orbitReached;
+            bool read = _buffer.TryRead(_vehicle, out ControlInput effective);
+            if (read)
+            {
+                ThrottleCommand = effective.Throttle;
+                HoldMode = effective.AttitudeMode;
+                _holdDirection = effective.HoldDirection;
+                _stageRequests = effective.StageRequestCount;
+            }
+
+            if (read && effective.AscentEngaged)
+            {
+                return true;
+            }
+
+            AscentEngaged = false;
+            AscentCompleted = true;
+            _programWritten = false;
+            return false;
         }
     }
 }

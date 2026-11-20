@@ -73,6 +73,9 @@ namespace Spatium.Core.Vehicles
         /// <summary>Gravitational acceleration at the last step's start, m/s², BCI.</summary>
         Vector3d GravityAcceleration { get; }
 
+        /// <summary>Max-Q so far: the highest dynamic pressure the vehicle has flown through, with its time and altitude.</summary>
+        DynamicPressurePeak MaxDynamicPressure { get; }
+
         /// <summary>The parts, parents before children.</summary>
         IReadOnlyList<IPartReader> Parts { get; }
     }

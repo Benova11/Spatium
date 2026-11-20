@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Spatium.Services.Rendering;
 using UnityEngine;
 
@@ -18,7 +20,11 @@ namespace Spatium.Gameplay.Bodies
         [Header("Physical (SI)")]
         [SerializeField] double _gravitationalParameter;
         [SerializeField] double _radius;
+        [Tooltip("Top of the atmosphere above the radius, m; 0 = airless. Vacuum above it.")]
         [SerializeField] double _atmosphereHeight;
+
+        [Tooltip("The air below the atmosphere height (a layered standard atmosphere + exponential tail). Ignored when airless.")]
+        [SerializeField] AtmosphereProfile _atmosphere = new AtmosphereProfile();
 
         [Header("Rotation")]
         [SerializeField] double _siderealRotationPeriod;
@@ -53,6 +59,7 @@ namespace Spatium.Gameplay.Bodies
         public double GravitationalParameter => _gravitationalParameter;
         public double Radius => _radius;
         public double AtmosphereHeight => _atmosphereHeight;
+        public AtmosphereProfile Atmosphere => _atmosphere;
         public double SiderealRotationPeriod => _siderealRotationPeriod;
         public double RotationAngleAtEpochDegrees => _rotationAngleAtEpochDegrees;
         public double PoleX => _poleX;
@@ -70,5 +77,105 @@ namespace Spatium.Gameplay.Bodies
         public Texture2D MapTexture => _mapTexture;
         public double SurfaceFrameCeiling => _surfaceFrameCeiling;
         public string AltitudeDatumLabel => _altitudeDatumLabel;
+
+#if UNITY_EDITOR
+        /// <summary>Editor authoring entry point for the content builders; not available in a player.</summary>
+        public void EditorAuthorAtmosphere(AtmosphereProfile atmosphere) => _atmosphere = atmosphere ?? new AtmosphereProfile();
+#endif
+
+        /// <summary>
+        /// The serialized air of a body (SI; mapped to Core's <c>AtmosphereDefinition</c> by <see cref="BodyDefinitionMapper"/>):
+        /// gas constants, the layer table (base geopotential altitude m′, base temperature K, lapse rate K/m′) up to the
+        /// geometric <see cref="LayeredTop"/>, then the tail nodes (geometric altitude m, T K, p Pa, ρ kg/m³).
+        /// </summary>
+        [Serializable]
+        public sealed class AtmosphereProfile
+        {
+            [SerializeField] double _seaLevelPressure;
+            [SerializeField] double _gasConstant;
+            [SerializeField] double _heatCapacityRatio;
+            [SerializeField] double _referenceGravity;
+            [SerializeField] double _geopotentialRadius;
+            [SerializeField] double _layeredTop;
+            [SerializeField] List<Layer> _layers = new List<Layer>();
+            [SerializeField] List<TailNode> _tail = new List<TailNode>();
+
+            public AtmosphereProfile()
+            {
+            }
+
+            public AtmosphereProfile(double seaLevelPressure, double gasConstant, double heatCapacityRatio, double referenceGravity,
+                double geopotentialRadius, double layeredTop, List<Layer> layers, List<TailNode> tail)
+            {
+                _seaLevelPressure = seaLevelPressure;
+                _gasConstant = gasConstant;
+                _heatCapacityRatio = heatCapacityRatio;
+                _referenceGravity = referenceGravity;
+                _geopotentialRadius = geopotentialRadius;
+                _layeredTop = layeredTop;
+                _layers = layers ?? new List<Layer>();
+                _tail = tail ?? new List<TailNode>();
+            }
+
+            public double SeaLevelPressure => _seaLevelPressure;
+            public double GasConstant => _gasConstant;
+            public double HeatCapacityRatio => _heatCapacityRatio;
+            public double ReferenceGravity => _referenceGravity;
+            public double GeopotentialRadius => _geopotentialRadius;
+            public double LayeredTop => _layeredTop;
+            public IReadOnlyList<Layer> Layers => _layers;
+            public IReadOnlyList<TailNode> Tail => _tail;
+        }
+
+        /// <summary>One layer: base geopotential altitude (m′), base temperature (K), lapse rate (K/m′).</summary>
+        [Serializable]
+        public sealed class Layer
+        {
+            [SerializeField] double _baseGeopotentialAltitude;
+            [SerializeField] double _baseTemperature;
+            [SerializeField] double _lapseRate;
+
+            Layer()
+            {
+            }
+
+            public Layer(double baseGeopotentialAltitude, double baseTemperature, double lapseRate)
+            {
+                _baseGeopotentialAltitude = baseGeopotentialAltitude;
+                _baseTemperature = baseTemperature;
+                _lapseRate = lapseRate;
+            }
+
+            public double BaseGeopotentialAltitude => _baseGeopotentialAltitude;
+            public double BaseTemperature => _baseTemperature;
+            public double LapseRate => _lapseRate;
+        }
+
+        /// <summary>One tail node: geometric altitude (m), temperature (K), pressure (Pa), density (kg/m³).</summary>
+        [Serializable]
+        public sealed class TailNode
+        {
+            [SerializeField] double _altitude;
+            [SerializeField] double _temperature;
+            [SerializeField] double _pressure;
+            [SerializeField] double _density;
+
+            TailNode()
+            {
+            }
+
+            public TailNode(double altitude, double temperature, double pressure, double density)
+            {
+                _altitude = altitude;
+                _temperature = temperature;
+                _pressure = pressure;
+                _density = density;
+            }
+
+            public double Altitude => _altitude;
+            public double Temperature => _temperature;
+            public double Pressure => _pressure;
+            public double Density => _density;
+        }
     }
 }

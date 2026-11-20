@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
+using Spatium.Core.Aerodynamics;
 using Spatium.Core.Math;
 
 namespace Spatium.Core.Vehicles
 {
     /// <summary>
     /// An immutable part definition (spec §5): data, not code. The part frame has its origin at the centre of the
-    /// bounding cylinder, whose axis is the part's +Z. Structural, thermal and aerodynamic data join with the
-    /// milestones that read them.
+    /// bounding cylinder, whose axis is the part's +Z. Structural and thermal data join with the milestones that read them.
     /// </summary>
     public sealed class PartDefinition
     {
@@ -19,7 +19,8 @@ namespace Spatium.Core.Vehicles
             double length,
             Vector3d centreOfMassOffset,
             IReadOnlyList<AttachNodeDefinition> attachNodes,
-            IReadOnlyList<IPartModuleDefinition> modules)
+            IReadOnlyList<IPartModuleDefinition> modules,
+            AeroCoefficients aero = null)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A part needs an id.", nameof(id));
             if (!(dryMass > 0)) throw new ArgumentOutOfRangeException(nameof(dryMass), "A part has positive dry mass.");
@@ -31,6 +32,7 @@ namespace Spatium.Core.Vehicles
             CentreOfMassOffset = centreOfMassOffset;
             AttachNodes = attachNodes ?? Array.Empty<AttachNodeDefinition>();
             Modules = modules ?? Array.Empty<IPartModuleDefinition>();
+            Aero = aero ?? AeroCoefficients.Cylinder;
         }
 
         public string Id { get; }
@@ -52,6 +54,9 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>The part's modules; a part's runtime module states are parallel to this list.</summary>
         public IReadOnlyList<IPartModuleDefinition> Modules { get; }
+
+        /// <summary>Aerodynamic coefficients (<see cref="AeroCoefficients.Cylinder"/> when none are authored).</summary>
+        public AeroCoefficients Aero { get; }
 
         /// <summary>The attach node with this id, if the part has one.</summary>
         public bool TryGetAttachNode(string nodeId, out AttachNodeDefinition node)

@@ -29,6 +29,33 @@ namespace Spatium.Gameplay.Bodies
 
         public static BodyId IdOf(CelestialBodyAsset asset) => asset == null ? BodyId.None : new BodyId(asset.Id);
 
+        static AtmosphereDefinition ToAtmosphere(CelestialBodyAsset asset)
+        {
+            CelestialBodyAsset.AtmosphereProfile air = asset.Atmosphere;
+            if (air == null || air.Layers.Count == 0)
+            {
+                throw new System.InvalidOperationException(
+                    $"Body '{asset.Id}' has an atmosphere height but no atmosphere profile. Run Spatium/Content/Build universe.");
+            }
+
+            var layers = new AtmosphereLayer[air.Layers.Count];
+            for (int i = 0; i < layers.Length; i++)
+            {
+                CelestialBodyAsset.Layer layer = air.Layers[i];
+                layers[i] = new AtmosphereLayer(layer.BaseGeopotentialAltitude, layer.BaseTemperature, layer.LapseRate);
+            }
+
+            var tail = new AtmosphereTailNode[air.Tail.Count];
+            for (int i = 0; i < tail.Length; i++)
+            {
+                CelestialBodyAsset.TailNode node = air.Tail[i];
+                tail[i] = new AtmosphereTailNode(node.Altitude, node.Temperature, node.Pressure, node.Density);
+            }
+
+            return new AtmosphereDefinition(asset.AtmosphereHeight, air.SeaLevelPressure, air.GasConstant, air.HeatCapacityRatio,
+                air.ReferenceGravity, air.GeopotentialRadius, layers, air.LayeredTop, tail);
+        }
+
         static CelestialBodyDefinition ToDefinition(CelestialBodyAsset asset)
         {
             const double deg = MathD.DegreesToRadians;
@@ -41,9 +68,7 @@ namespace Spatium.Gameplay.Bodies
                 asset.MeanAnomalyAtEpochDegrees * deg,
                 asset.ElementsEpoch);
 
-            AtmosphereDefinition atmosphere = asset.AtmosphereHeight > 0
-                ? new AtmosphereDefinition(asset.AtmosphereHeight)
-                : AtmosphereDefinition.None;
+            AtmosphereDefinition atmosphere = asset.AtmosphereHeight > 0 ? ToAtmosphere(asset) : AtmosphereDefinition.None;
 
             return new CelestialBodyDefinition(
                 new BodyId(asset.Id),

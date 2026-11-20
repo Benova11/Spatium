@@ -35,10 +35,10 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
             Assert.That(sim.Modules.AnyEngineIgnited(spent.Parts) || sim.Modules.AnyEngineRestartable(spent.Parts), Is.True,
                 "its boosters burn or can relight (shut down by the separated piece's fresh throttle 0)");
 
-            AscentParameters parameters = Sim.AscentMission.Parameters;
+            // The ascent program engaged on the spent stage, flown by the guidance phase every step.
+            sim.Inputs.Write(spent.Id, new ControlInput(0, 0, 0, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, 3).WithAscent(Sim.AscentMission.Parameters));
             for (int i = 0; i < 50; i++)
             {
-                sim.Inputs.Write(spent.Id, sim.Guidance.Guide(sim.Reader(spent), parameters));
                 sim.Input(main, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, 3);
                 sim.Steps(1);
             }
