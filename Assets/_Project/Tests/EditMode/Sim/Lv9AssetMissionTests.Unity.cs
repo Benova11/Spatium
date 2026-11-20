@@ -1,5 +1,5 @@
 using NUnit.Framework;
-using Spatium.Core.Orbits;
+using Spatium.Core.Vehicles;
 using Spatium.Tests.EditMode.Core.Support;
 
 namespace Spatium.Tests.EditMode.Sim

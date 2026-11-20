@@ -839,7 +839,7 @@ MonoBehaviour:
   - partInstanceIds: 02000000i
   _ascentProgram:
     pitchOverSpeed: 30
-    pitchKickDegrees: 5
+    pitchKickDegrees: 3.5
     maxAccelerationG: 4
     maxDynamicPressure: 35000
     handoverDynamicPressure: 1000

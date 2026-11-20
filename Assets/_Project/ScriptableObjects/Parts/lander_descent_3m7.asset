@@ -78,10 +78,10 @@ MonoBehaviour:
     directionZ: 0
     size: 0.5
   _modules:
-  - rid: 7227328993857896448
-  - rid: 7227328993857896449
-  - rid: 7227328993857896450
-  _designCompression: 3720643.01
+  - rid: 7227328994239315993
+  - rid: 7227328994239315994
+  - rid: 7227328994239315995
+  _designCompression: 4620000
   _aero:
     shape: cylinder
     skinFriction: -1
@@ -92,19 +92,19 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328993857896448
+    - rid: 7227328994239315993
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lox
         capacity: 33473.739130434784
         ullagePressure: 0
-    - rid: 7227328993857896449
+    - rid: 7227328994239315994
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: ch4
         capacity: 9298.260869565218
         ullagePressure: 0
-    - rid: 7227328993857896450
+    - rid: 7227328994239315995
       type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         ejectionImpulse: 5000

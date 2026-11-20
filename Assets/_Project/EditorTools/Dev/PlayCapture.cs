@@ -100,7 +100,20 @@ namespace Spatium.EditorTools.Dev
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
                     builder.RegisterInstance<Spatium.Gameplay.Hud.IStructuralReadout>(s_structure));
             }
+
+            if (scenario.StartsWith(Lv9Prefix, StringComparison.Ordinal))
+            {
+                // LV-9 is the stock vehicle the pad scenarios fly: the stock list with LV-9 as its default (registered after the
+                // scope's own, so it is the one resolved).
+                VContainer.Unity.LifetimeScope.Enqueue(builder =>
+                    builder.Register<Spatium.Gameplay.Vehicles.IStockVehicles>(resolver => new StockDefaultOverride(
+                        new Spatium.Gameplay.Vehicles.StockVehicles(resolver.Resolve<Spatium.Gameplay.Flow.GameFlowConfig>().StockVehicles), "lv9"),
+                        Lifetime.Singleton));
+            }
         }
+
+        /// <summary>Flight scenarios on the pad with the stock LV-9 instead of the default LV-1.</summary>
+        const string Lv9Prefix = "lv9_";
 
         public static void Run()
         {
@@ -523,6 +536,49 @@ namespace Spatium.EditorTools.Dev
                         Shot(20.0, "04_climb");
                         Shot(45.0, "05_pitch");
                         break;
+                    case "lv9_pad":
+                        // LV-9 (169.5 m) on the 9 m pad (vehicle plane 19 m, tower roof 198 m); the camera orbits the centre of
+                        // mass (≈ 68 m above the base). Wide; the base with its 34 engines from the apron; the spacecraft and the
+                        // crew arm from above.
+                        At(0.2, c => c.Camera.SetOrbit(125f, 6f, 520f));
+                        Shot(2.0, "01_wide");
+                        At(2.05, c => c.Camera.SetOrbit(100f, -32f, 120f));
+                        Shot(2.4, "02_base_engines");
+                        At(2.45, c => c.Camera.SetOrbit(205f, 52f, 170f));
+                        Shot(2.8, "03_top_spacecraft_crew_arm");
+                        At(2.85, c => c.Camera.SetOrbit(30f, 2f, 1400f));
+                        Shot(3.2, "04_site_from_afar");
+                        At(3.25, c => c.Camera.SetOrbit(125f, 6f, 520f));
+                        FrameCost(steps, 3.3, "34 engines unlit");
+                        At(4.0, c => c.Autopilot.EngageAscent());
+                        FrameCost(steps, 9.0, "34 plumes at full thrust");
+                        Shot(9.5, "05_ignition_34_plumes");
+                        Shot(14.0, "06_liftoff");
+                        break;
+                    case "lv9_ascent":
+                        // Warp 4 from 20 s: mission time ≈ 4 × (t − 20) + 19. Max-Q ≈ T+65 s, staging ≈ T+172 s, the shroud
+                        // at ≈ T+200 s, second-stage cut-off in orbit ≈ T+405 s.
+                        At(0.5, c => c.Camera.SetOrbit(140f, 8f, 480f));
+                        At(1.0, c => c.Autopilot.EngageAscent());
+                        Shot(4.5, "01_ignition");
+                        Shot(12.0, "02_liftoff");
+                        At(12.5, c => c.Camera.SetOrbit(160f, 6f, 260f));
+                        Shot(18.0, "03_tower_clear");
+                        At(20.0, c => c.Warp.SetRate(4));
+                        Shot(31.5, "04_max_q");
+                        At(50.0, c => c.Camera.SetOrbit(140f, 12f, 330f));
+                        Shot(57.5, "05_before_staging");
+                        Shot(59.0, "06_staging");
+                        Shot(61.0, "07_second_stage");
+                        Shot(66.0, "08_shroud_jettison");
+                        Shot(90.0, "09_second_stage_late");
+                        for (int i = 0; i < 80; i++)
+                        {
+                            At(60.0 + i, LogOrbitReached);
+                        }
+
+                        Shot(118.0, "10_orbit");
+                        break;
                     case "breakup":
                         // A hard pitch-over near max-Q: the structure fails at a joint and the pieces fly on.
                         At(0.5, c => c.Camera.SetOrbit(150f, 8f, 170f));
@@ -637,6 +693,23 @@ namespace Spatium.EditorTools.Dev
 
                 steps.Sort((a, b) => a.At.CompareTo(b.At));
                 return steps;
+            }
+
+            /// <summary>
+            /// Logs the editor's wall-clock frame cost over the half second (30 captured frames) before <paramref name="at"/>:
+            /// a batch-mode editor rendering at the capture size, so a comparison between moments, not a player budget.
+            /// </summary>
+            static void FrameCost(List<Step> steps, double at, string what)
+            {
+                double started = 0;
+                int frames = 0;
+                steps.Add(new Step { At = at - 0.5, Do = c => { started = Time.realtimeSinceStartupAsDouble; frames = Time.frameCount; } });
+                steps.Add(new Step
+                {
+                    At = at,
+                    Do = c => Debug.Log($"PlayCapture: frame cost ({what}): {(Time.realtimeSinceStartupAsDouble - started) * 1000.0 / Math.Max(1, Time.frameCount - frames):F1} ms " +
+                                        $"over {Time.frameCount - frames} frames"),
+                });
             }
 
             /// <summary>
