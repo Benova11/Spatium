@@ -63,6 +63,8 @@ namespace Spatium.Gameplay.Map
 
         public double MetresPerPixel { get; private set; }
 
+        public Vector2 ViewportPixels { get; private set; } = new Vector2(1920f, 1080f);
+
         public void SetMapOpen(bool open)
         {
             if (MapOpen == open)
@@ -116,7 +118,9 @@ namespace Spatium.Gameplay.Map
             double time = _universe.Time;
             _focusInRoot = FocusInRoot(time);
             _scale = _settings.CameraDistanceUnits / _viewDistance;
-            MetresPerPixel = _viewDistance * 2.0 * System.Math.Tan(_view.Camera.fieldOfView * 0.5 * MathD.DegreesToRadians) / Screen.height;
+            // The camera's own pixel size: the screen in play, the target texture in a capture.
+            ViewportPixels = new Vector2(_view.Camera.pixelWidth, _view.Camera.pixelHeight);
+            MetresPerPixel = _viewDistance * 2.0 * System.Math.Tan(_view.Camera.fieldOfView * 0.5 * MathD.DegreesToRadians) / ViewportPixels.y;
 
             _markers.Clear();
             DrawBodies(time);
@@ -271,7 +275,7 @@ namespace Spatium.Gameplay.Map
         void AddMarker(MapMarkerKind kind, Vector3 mapPosition, string label, double altitude, double timeTo)
         {
             Vector3 screen = _view.Camera.WorldToScreenPoint(mapPosition);
-            bool onScreen = screen.z > 0f && screen.x >= 0f && screen.x <= Screen.width && screen.y >= 0f && screen.y <= Screen.height;
+            bool onScreen = screen.z > 0f && screen.x >= 0f && screen.x <= ViewportPixels.x && screen.y >= 0f && screen.y <= ViewportPixels.y;
             _markers.Add(new MapMarker(kind, new Vector2(screen.x, screen.y), onScreen, label, altitude, timeTo));
         }
     }

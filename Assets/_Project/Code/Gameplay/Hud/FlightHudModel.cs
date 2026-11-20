@@ -1,0 +1,275 @@
+using System.Collections.Generic;
+using Spatium.Core.Flight;
+using Spatium.Core.Simulation;
+using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Bodies;
+using Spatium.Gameplay.Flight;
+using Spatium.Gameplay.Session;
+
+namespace Spatium.Gameplay.Hud
+{
+    /// <summary>The HUD model's supporting sources as one dependency: launch time, body presentation, tunables.</summary>
+    public sealed class HudSources
+    {
+        public HudSources(IMissionClock mission, IBodyPresentationCatalog bodies, HudSettings settings)
+        {
+            Mission = mission;
+            Bodies = bodies;
+            Settings = settings;
+        }
+
+        public IMissionClock Mission { get; }
+        public IBodyPresentationCatalog Bodies { get; }
+        public HudSettings Settings { get; }
+    }
+
+    /// <summary>
+    /// Builds <see cref="IFlightHudModel"/> once per frame, after the simulation step and before the UI presenters.
+    /// Reads only reader interfaces and the derived-figure services; allocation-free in steady state (stage labels are
+    /// built once per activation).
+    /// </summary>
+    public sealed class FlightHudModel : IFramePresenter, IFlightHudModel, IHudCommands
+    {
+        const int MaxStages = 8;
+
+        readonly IUniverseReader _universe;
+        readonly ISimulationClockControl _clock;
+        readonly IFlightControlState _control;
+        readonly IVehicleTelemetry _telemetry;
+        readonly IStageStack _stageStack;
+        readonly IFlightGeometry _geometry;
+        readonly HudSources _sources;
+
+        readonly SpeedFrameSelector _frame = new SpeedFrameSelector();
+        readonly StageSummary[] _summaries = new StageSummary[MaxStages];
+        readonly List<HudStage> _stages = new List<HudStage>(MaxStages);
+        readonly Dictionary<int, string> _labels = new Dictionary<int, string>();
+        VehicleId _vehicle;
+        bool _togglePending;
+
+        public FlightHudModel(IUniverseReader universe, ISimulationClockControl clock, IFlightControlState control,
+            IVehicleTelemetry telemetry, IStageStack stageStack, IFlightGeometry geometry, HudSources sources)
+        {
+            _universe = universe;
+            _clock = clock;
+            _control = control;
+            _telemetry = telemetry;
+            _stageStack = stageStack;
+            _geometry = geometry;
+            _sources = sources;
+            Clear();
+        }
+
+        public bool HasVehicle { get; private set; }
+        public bool VehicleLost { get; private set; }
+        public string VehicleName { get; private set; } = string.Empty;
+        public double MissionElapsed { get; private set; }
+        public double SimTime { get; private set; }
+        public double WarpRequested { get; private set; }
+        public double WarpEffective { get; private set; }
+        public string WarpLimitReason => string.Empty;
+        public bool Paused { get; private set; }
+        public string ReferenceBodyName { get; private set; } = string.Empty;
+        public string DatumLabel { get; private set; } = string.Empty;
+        public double AtmosphereHeight { get; private set; }
+        public bool InFlight { get; private set; }
+        public bool ClosedOrbit { get; private set; }
+        public double ApoapsisAltitude { get; private set; }
+        public double PeriapsisAltitude { get; private set; }
+        public double TimeToApoapsis { get; private set; }
+        public double TimeToPeriapsis { get; private set; }
+        public double Inclination { get; private set; }
+        public double Period { get; private set; }
+        public double TimeToImpact { get; private set; }
+        public double Altitude { get; private set; }
+        public double TerrainAltitude => double.NaN;
+        public double VerticalSpeed { get; private set; }
+        public double SpeedSurface { get; private set; }
+        public double SpeedOrbital { get; private set; }
+        public SpeedFrame Frame => _frame.Frame;
+        public double Speed => Frame == SpeedFrame.Surface ? SpeedSurface : SpeedOrbital;
+        public bool FrameChanged { get; private set; }
+        public HudAttitude Attitude { get; private set; }
+        public double ThrottleCommand { get; private set; }
+        public double ThrottleActual { get; private set; }
+        public double ThrustToWeight { get; private set; }
+        public double ProperAcceleration { get; private set; }
+        public double Thrust { get; private set; }
+        public AttitudeMode HoldMode { get; private set; }
+        public IReadOnlyList<HudStage> Stages => _stages;
+        public double TotalDeltaV { get; private set; }
+        public StageActivation NextActivation { get; private set; }
+
+        public void ToggleSpeedFrame() => _togglePending = true;
+
+        public void Present(float frameSeconds)
+        {
+            SimTime = _universe.Time;
+            WarpRequested = _clock.RequestedWarpRate;
+            WarpEffective = _clock.WarpRate;
+            Paused = _clock.RequestedWarpRate <= 0;
+            double launch = _sources.Mission.LaunchTime;
+            MissionElapsed = double.IsNaN(launch) ? double.NaN : SimTime - launch;
+            ThrottleCommand = _control.ThrottleCommand;
+            HoldMode = _control.HoldMode;
+
+            if (!_universe.TryGetActiveVehicle(out IVehicleReader vehicle))
+            {
+                HasVehicle = false;
+                Clear();
+                return;
+            }
+
+            HasVehicle = true;
+            VehicleName = vehicle.Name;
+            if (vehicle.Id != _vehicle)
+            {
+                _vehicle = vehicle.Id;
+                _frame.Reset();
+            }
+
+            ReadBody(vehicle);
+            VehicleLost = vehicle.Situation == Situation.Destroyed;
+            if (VehicleLost)
+            {
+                Clear();
+                return;
+            }
+
+            ReadGeometry(vehicle);
+            ReadPropulsion(vehicle);
+            ReadStages(vehicle);
+        }
+
+        void ReadBody(IVehicleReader vehicle)
+        {
+            CelestialBodyAsset body = _sources.Bodies.Get(vehicle.ReferenceBody);
+            ReferenceBodyName = body.DisplayName;
+            DatumLabel = body.AltitudeDatumLabel;
+        }
+
+        void ReadGeometry(IVehicleReader vehicle)
+        {
+            FlightGeometryReading g = _geometry.Read(vehicle, SimTime);
+            CelestialBodyAsset body = _sources.Bodies.Get(vehicle.ReferenceBody);
+
+            _frame.Update(g.Altitude, body.SurfaceFrameCeiling, _sources.Settings.FrameHysteresis);
+            if (_togglePending)
+            {
+                _togglePending = false;
+                _frame.Toggle();
+            }
+
+            FrameChanged = _frame.ChangedThisUpdate;
+            AtmosphereHeight = g.AtmosphereHeight;
+            InFlight = vehicle.Situation == Situation.Flying || vehicle.Situation == Situation.Coasting;
+            ClosedOrbit = g.ClosedOrbit;
+            ApoapsisAltitude = g.ApoapsisAltitude;
+            PeriapsisAltitude = g.PeriapsisAltitude;
+            TimeToApoapsis = g.TimeToApoapsis;
+            TimeToPeriapsis = g.TimeToPeriapsis;
+            Inclination = g.Inclination;
+            Period = g.Period;
+            TimeToImpact = g.TimeToImpact;
+            Altitude = g.Altitude;
+            VerticalSpeed = g.VerticalSpeed;
+            SpeedSurface = g.SpeedSurface;
+            SpeedOrbital = g.SpeedOrbital;
+
+            bool surface = _frame.Frame == SpeedFrame.Surface;
+            Attitude = new HudAttitude(g.Angles, g.East, g.North, g.Up,
+                surface ? g.SurfacePrograde : g.OrbitalPrograde,
+                surface ? g.SurfaceNormal : g.OrbitalNormal,
+                surface ? g.SurfaceRadial : g.OrbitalRadial);
+        }
+
+        void ReadPropulsion(IVehicleReader vehicle)
+        {
+            if (_telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry))
+            {
+                Thrust = telemetry.Thrust;
+                ThrustToWeight = telemetry.ThrustToWeight;
+                ProperAcceleration = telemetry.Acceleration;
+            }
+
+            double throttle = 0;
+            int engines = 0;
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                IReadOnlyList<IPartModuleReader> modules = vehicle.Parts[i].Modules;
+                for (int m = 0; m < modules.Count; m++)
+                {
+                    if (modules[m] is IEngineModuleReader engine && engine.Ignited)
+                    {
+                        throttle += engine.Throttle;
+                        engines++;
+                    }
+                }
+            }
+
+            ThrottleActual = engines > 0 ? throttle / engines : 0;
+        }
+
+        void ReadStages(IVehicleReader vehicle)
+        {
+            int count = _stageStack.Compute(vehicle.Id, _summaries);
+            _stages.Clear();
+            TotalDeltaV = 0;
+            int current = -1;
+            for (int i = 0; i < count; i++)
+            {
+                if (_summaries[i].Burning)
+                {
+                    current = i;
+                    break;
+                }
+            }
+
+            if (current < 0 && count > 0)
+            {
+                current = 0;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                StageSummary s = _summaries[i];
+                if (!double.IsInfinity(s.DeltaV))
+                {
+                    TotalDeltaV += s.DeltaV;
+                }
+
+                _stages.Add(new HudStage(Label(s), s.PropellantFraction, s.DeltaV, s.BurnTime, i == current));
+            }
+
+            NextActivation = _stageStack.Next(vehicle.Id);
+        }
+
+        string Label(in StageSummary stage)
+        {
+            if (!_labels.TryGetValue(stage.Activation, out string label))
+            {
+                // "S1 BOOSTER" from activation 0 and "Booster engine": the activation number, then the engine's first word.
+                string name = stage.EngineName ?? string.Empty;
+                int space = name.IndexOf(' ');
+                string word = (space > 0 ? name.Substring(0, space) : name).ToUpperInvariant();
+                label = "S" + (stage.Activation + 1) + " " + word;
+                _labels[stage.Activation] = label;
+            }
+
+            return label;
+        }
+
+        void Clear()
+        {
+            InFlight = ClosedOrbit = FrameChanged = false;
+            ApoapsisAltitude = PeriapsisAltitude = TimeToApoapsis = TimeToPeriapsis = double.NaN;
+            Inclination = Period = TimeToImpact = Altitude = double.NaN;
+            VerticalSpeed = SpeedSurface = SpeedOrbital = double.NaN;
+            ThrottleActual = ThrustToWeight = ProperAcceleration = double.NaN;
+            Thrust = 0;
+            TotalDeltaV = double.NaN;
+            _stages.Clear();
+            NextActivation = new StageActivation(-1, false, false, false);
+        }
+    }
+}

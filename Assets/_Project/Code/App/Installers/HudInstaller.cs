@@ -1,0 +1,41 @@
+using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Hud;
+using Spatium.UI.Formatting;
+using Spatium.UI.Hud;
+using Spatium.UI.Map;
+using VContainer;
+using VContainer.Unity;
+
+namespace Spatium.App.Installers
+{
+    /// <summary>
+    /// The flight HUD and map overlay (UX spec §2–§3): read models, alerts, formatter, views and their presenters.
+    /// Their place in the frame order is written out in <see cref="SandboxLifetimeScope"/>.
+    /// </summary>
+    static class HudInstaller
+    {
+        public static void Register(IContainerBuilder builder, HudSettings settings, FlightHudView hud, MapOverlayView mapOverlay)
+        {
+            builder.RegisterInstance(settings);
+            builder.RegisterComponent(hud);
+            builder.RegisterComponent(mapOverlay);
+
+            // Read models (Spatium.Gameplay.Hud).
+            builder.Register<StageStack>(Lifetime.Scoped).As<IStageStack>();
+            builder.Register<FlightGeometry>(Lifetime.Scoped).As<IFlightGeometry>();
+            builder.Register<MissionClock>(Lifetime.Scoped).As<IMissionClock>();
+            builder.Register<HudSources>(Lifetime.Scoped);
+            builder.Register<FlightHudModel>(Lifetime.Scoped).AsSelf().As<IFlightHudModel, IHudCommands>();
+            builder.Register<AlertChannels>(Lifetime.Scoped);
+            builder.Register<AlertFeed>(Lifetime.Scoped).AsSelf().As<IAlertFeed>();
+
+            // Presentation (Spatium.UI).
+            builder.Register<UnitFormatter>(Lifetime.Scoped).As<IUnitFormatter>();
+            builder.Register<HudVisibility>(Lifetime.Scoped).As<IHudVisibility>();
+            builder.Register<HudInputs>(Lifetime.Scoped);
+            builder.Register<HudCommands>(Lifetime.Scoped);
+            builder.Register<FlightHudPresenter>(Lifetime.Scoped);
+            builder.Register<MapOverlayPresenter>(Lifetime.Scoped);
+        }
+    }
+}

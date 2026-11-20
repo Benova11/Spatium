@@ -1,0 +1,175 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Flight HUD (UX spec §2). Layout only: every value is set by FlightHudPresenter through FlightHudView.
+         Names are the view's element table; classes are the styles in hud.uss / tokens.uss. -->
+    <Style src="../Styles/tokens.uss" />
+    <Style src="../Styles/hud.uss" />
+    <ui:VisualElement name="hud-root" class="sp-root hud-root" picking-mode="Ignore">
+        <ui:VisualElement name="hud-safe" class="hud-safe" picking-mode="Ignore">
+
+            <!-- Top left: clock, UTC, warp -->
+            <ui:VisualElement name="time-block" class="hud-group panel time-block">
+                <ui:Label name="met" class="t-clock met" text="T+ —" />
+                <ui:VisualElement class="row">
+                    <ui:Label name="utc" class="t-value c-secondary utc" text="—" />
+                    <ui:Label name="utc-unit" class="t-caption unit" text="UTC" />
+                </ui:VisualElement>
+                <ui:VisualElement class="row warp-row">
+                    <ui:Label class="t-label key" text="WARP" />
+                    <ui:Label name="warp-rate" class="t-primary warp-rate" text="×1" />
+                    <ui:VisualElement name="warp-ladder" class="warp-ladder" />
+                </ui:VisualElement>
+                <ui:Label name="warp-reason" class="t-caption warp-reason" text="" />
+            </ui:VisualElement>
+
+            <!-- Top centre: the one alert line -->
+            <ui:VisualElement name="alert-line" class="hud-group alert-line" picking-mode="Ignore">
+                <ui:VisualElement name="alert-panel" class="panel alert-panel">
+                    <ui:VisualElement name="alert-glyph" class="alert-glyph" />
+                    <ui:Label name="alert-level" class="t-label alert-level" text="ADVISORY" />
+                    <ui:Label name="alert-text" class="t-alert alert-text" text="" />
+                    <ui:Label name="alert-badge" class="t-mono-caption alert-badge" text="+1" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Top right: orbit block -->
+            <ui:VisualElement name="orbit-block" class="hud-group panel orbit-block fade">
+                <ui:VisualElement class="row block-title">
+                    <ui:Label class="t-label" text="ORBIT" />
+                    <ui:Label name="orbit-body" class="t-label c-accent orbit-body" text="—" />
+                </ui:VisualElement>
+                <ui:VisualElement class="orbit-row">
+                    <ui:Label class="t-caption key" text="Ap" />
+                    <ui:Label name="ap-value" class="t-value num" text="—" />
+                    <ui:Label name="ap-unit" class="t-caption unit" text="km" />
+                </ui:VisualElement>
+                <ui:VisualElement class="orbit-row orbit-time">
+                    <ui:Label class="t-caption key" text="in" />
+                    <ui:Label name="ap-time" class="t-mono-caption num" text="—" />
+                    <ui:Label class="t-caption unit" text="" />
+                </ui:VisualElement>
+                <ui:VisualElement class="orbit-row">
+                    <ui:Label class="t-caption key" text="Pe" />
+                    <ui:Label name="pe-value" class="t-value num" text="—" />
+                    <ui:Label name="pe-unit" class="t-caption unit" text="km" />
+                </ui:VisualElement>
+                <ui:VisualElement class="orbit-row orbit-time">
+                    <ui:Label class="t-caption key" text="in" />
+                    <ui:Label name="pe-time" class="t-mono-caption num" text="—" />
+                    <ui:Label class="t-caption unit" text="" />
+                </ui:VisualElement>
+                <ui:VisualElement class="orbit-row orbit-extra">
+                    <ui:Label class="t-caption key" text="Inc" />
+                    <ui:Label name="inc-value" class="t-value num" text="—" />
+                    <ui:Label name="inc-unit" class="t-caption unit" text="deg" />
+                </ui:VisualElement>
+                <ui:VisualElement class="orbit-row orbit-extra">
+                    <ui:Label class="t-caption key" text="Per" />
+                    <ui:Label name="per-value" class="t-value num" text="—" />
+                    <ui:Label class="t-caption unit" text="" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Bottom left: stage stack -->
+            <ui:VisualElement name="stage-stack" class="hud-group panel stage-stack fade">
+                <ui:VisualElement class="row block-title stage-header">
+                    <ui:Label class="t-label" text="STAGES" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Label class="t-caption" text="Δv" />
+                    <ui:Label name="dv-total" class="t-value dv-total" text="—" />
+                    <ui:Label class="t-caption unit" text="m/s vac" />
+                </ui:VisualElement>
+                <ui:VisualElement name="stage-rows" class="stage-rows" />
+                <ui:VisualElement name="stage-action" class="row stage-action">
+                    <ui:Label class="t-caption key-chip" text="SPACE" />
+                    <ui:Label name="stage-action-text" class="t-caption" text="" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Bottom centre: flight cluster -->
+            <ui:VisualElement name="flight-cluster" class="hud-group flight-cluster" picking-mode="Ignore">
+                <ui:VisualElement class="cluster-row" picking-mode="Ignore">
+                    <ui:VisualElement class="cluster-side cluster-left" picking-mode="Ignore">
+                    <ui:VisualElement name="speed-block" class="panel side-block speed-block fade">
+                        <ui:VisualElement class="row block-title side-title">
+                            <ui:Label class="t-label" text="SPD" />
+                            <ui:Label name="speed-frame" class="t-label c-accent frame-tag" text="ORB" />
+                            <ui:Label name="speed-body" class="t-caption" text="—" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="row big-row">
+                            <ui:Label name="speed-value" class="t-primary big-num" text="—" />
+                            <ui:Label name="speed-unit" class="t-caption unit" text="m/s" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="row small-row">
+                            <ui:Label class="t-caption key" text="VS" />
+                            <ui:Label name="vs-value" class="t-value small-num" text="—" />
+                            <ui:Label name="vs-unit" class="t-caption unit" text="m/s" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="adi-column" class="adi-column fade" picking-mode="Ignore">
+                        <ui:VisualElement name="adi-host" class="adi-host adi-colours" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="cluster-side cluster-right" picking-mode="Ignore">
+                    <ui:VisualElement name="altitude-block" class="panel side-block altitude-block fade">
+                        <ui:VisualElement class="row block-title side-title">
+                            <ui:Label class="t-label" text="ALT" />
+                            <ui:Label name="alt-datum" class="t-label c-accent" text="ASL" />
+                            <ui:Label name="alt-body" class="t-caption" text="—" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="row big-row">
+                            <ui:Label name="alt-value" class="t-primary big-num" text="—" />
+                            <ui:Label name="alt-unit" class="t-caption unit" text="km" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="row small-row">
+                            <ui:Label class="t-caption key" text="TER" />
+                            <ui:Label name="ter-value" class="t-value small-num" text="—" />
+                            <ui:Label name="ter-unit" class="t-caption unit" text="m" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="propulsion-block" class="panel propulsion-block fade">
+                        <ui:VisualElement name="throttle-host" class="throttle-host" />
+                        <ui:VisualElement class="propulsion-values">
+                            <ui:VisualElement class="row prop-row">
+                                <ui:Label class="t-caption key" text="THR" />
+                                <ui:Label name="thr-value" class="t-value prop-num" text="—" />
+                                <ui:Label class="t-caption unit" text="%" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="row prop-row">
+                                <ui:Label class="t-caption key" text="TWR" />
+                                <ui:Label name="twr-value" class="t-value prop-num" text="—" />
+                                <ui:Label class="t-caption unit" text="local" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="row prop-row">
+                                <ui:Label class="t-caption key" text="ACC" />
+                                <ui:Label name="acc-value" class="t-value prop-num" text="—" />
+                                <ui:Label class="t-caption unit" text="g" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="attitude-row" class="panel attitude-row fade">
+                    <ui:Label class="t-caption key" text="HDG" />
+                    <ui:Label name="hdg-value" class="t-value att-num" text="—" />
+                    <ui:Label class="t-caption key" text="PIT" />
+                    <ui:Label name="pit-value" class="t-value att-num" text="—" />
+                    <ui:Label class="t-caption key" text="ROL" />
+                    <ui:Label name="rol-value" class="t-value att-num" text="—" />
+                    <ui:VisualElement name="frame-toggle" class="segmented frame-toggle">
+                        <ui:Label name="frame-srf" class="t-caption segment" text="SRF" />
+                        <ui:Label name="frame-orb" class="t-caption segment" text="ORB" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="hold-row" class="panel hold-row fade">
+                    <ui:Label class="t-caption key" text="HOLD" />
+                    <ui:VisualElement name="hold-chips" class="hold-chips" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

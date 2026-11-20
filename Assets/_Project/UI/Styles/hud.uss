@@ -1,0 +1,624 @@
+/* Flight HUD layout and states (UX spec §2). Tokens come from tokens.uss. */
+
+.hud-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.hud-safe {
+    position: absolute;
+    left: var(--margin-safe);
+    top: var(--margin-safe);
+    right: var(--margin-safe);
+    bottom: var(--margin-safe);
+}
+
+.row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.spacer {
+    flex-grow: 1;
+}
+
+.key {
+    margin-right: var(--space-1);
+}
+
+.unit {
+    margin-left: var(--space-1);
+}
+
+.block-title {
+    margin-bottom: var(--space-1);
+}
+
+.block-title > Label {
+    margin-right: 6px;
+}
+
+/* Fades (spec §2.4): in 120 ms, out 600 ms. The duration in force is the target state's. */
+.fade {
+    transition-property: opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out;
+}
+
+/* ---------- Top left: time and warp ---------- */
+
+.time-block {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+.met {
+    margin-bottom: 1px;
+}
+
+.utc {
+    margin-right: 0;
+}
+
+.warp-row {
+    margin-top: 6px;
+}
+
+.warp-rate {
+    min-width: 92px;
+    margin-left: 2px;
+    margin-right: var(--space-2);
+}
+
+.warp-ladder {
+    flex-direction: row;
+    align-items: center;
+}
+
+.rung {
+    font-size: var(--t-caption);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+    color: var(--text-secondary);
+    padding: 1px 4px 2px 4px;
+    margin: 0 1px;
+    border-bottom-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    -unity-text-align: middle-center;
+}
+
+.rung:hover {
+    color: var(--text-primary);
+}
+
+.rung--current {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.rung--requested {
+    border-color: var(--line-strong);
+}
+
+.rung--limited {
+    color: var(--text-tertiary);
+}
+
+.rung-divider {
+    width: 1px;
+    height: 10px;
+    margin: 0 4px;
+    background-color: var(--line-strong);
+}
+
+.warp-reason {
+    margin-top: 2px;
+    color: var(--caution);
+}
+
+.warp-reason--empty {
+    display: none;
+}
+
+/* ---------- Top centre: alert line ---------- */
+
+.alert-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    align-items: center;
+}
+
+.alert-panel {
+    flex-direction: row;
+    align-items: center;
+    max-width: 640px;
+    border-width: 1px;
+    border-color: var(--line-subtle);
+    padding: 6px 12px;
+}
+
+.alert-glyph {
+    width: 8px;
+    height: 8px;
+    margin-right: var(--space-2);
+}
+
+.alert-level {
+    margin-right: var(--space-2);
+}
+
+.alert-text {
+    flex-shrink: 1;
+}
+
+.alert-badge {
+    margin-left: var(--space-2);
+    padding: 0 4px;
+    border-width: 1px;
+    border-color: var(--line-strong);
+    border-radius: 2px;
+}
+
+.alert-badge--none {
+    display: none;
+}
+
+.alert-line--none {
+    display: none;
+}
+
+.alert-line--warning .alert-panel {
+    border-color: var(--warning);
+    background-color: var(--bg-panel-strong);
+}
+
+.alert-line--warning .alert-glyph {
+    background-color: var(--warning);
+}
+
+.alert-line--warning .alert-level {
+    color: var(--warning);
+}
+
+.alert-line--caution .alert-panel {
+    border-color: rgba(227, 166, 59, 0.6);
+}
+
+.alert-line--caution .alert-glyph {
+    background-color: var(--caution);
+    rotate: 45deg;
+    width: 7px;
+    height: 7px;
+}
+
+.alert-line--caution .alert-level {
+    color: var(--caution);
+}
+
+.alert-line--advisory .alert-glyph {
+    border-width: 1.5px;
+    border-color: var(--accent);
+    border-radius: 4px;
+}
+
+.alert-line--advisory .alert-level {
+    color: var(--accent);
+}
+
+/* ---------- Top right: orbit block ---------- */
+
+.orbit-block {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 196px;
+}
+
+.orbit-body {
+    margin-left: 2px;
+}
+
+.orbit-row {
+    flex-direction: row;
+    align-items: center;
+    height: 17px;
+}
+
+.orbit-row > .key {
+    width: 26px;
+}
+
+.orbit-row > .num {
+    flex-grow: 1;
+    -unity-text-align: middle-right;
+}
+
+.orbit-row > .unit {
+    width: 26px;
+}
+
+.orbit-time {
+    height: 14px;
+    margin-bottom: 3px;
+}
+
+.num--caution {
+    color: var(--caution);
+}
+
+.num--warning {
+    color: var(--warning);
+}
+
+/* ---------- Bottom left: stage stack ---------- */
+
+.stage-stack {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 372px;
+}
+
+.dv-total {
+    margin-left: var(--space-1);
+}
+
+.stage-row {
+    flex-direction: row;
+    align-items: center;
+    height: 18px;
+}
+
+.stage-row--unused {
+    display: none;
+}
+
+.stage-row .stage-pointer {
+    opacity: 0;
+}
+
+.stage-row--current .stage-pointer {
+    opacity: 1;
+}
+
+.stage-pointer {
+    width: 10px;
+    color: var(--accent);
+    font-size: var(--t-label);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Medium.ttf");
+}
+
+.stage-label {
+    width: 92px;
+    color: var(--text-secondary);
+}
+
+.stage-bar {
+    width: 64px;
+    height: 5px;
+    margin-right: var(--space-2);
+    --gauge-track: #2A333D;
+    --gauge-fill: #9AA5B1;
+}
+
+.stage-pct {
+    width: 34px;
+    -unity-text-align: middle-right;
+}
+
+.stage-dv {
+    width: 62px;
+    -unity-text-align: middle-right;
+}
+
+.stage-burn {
+    width: 70px;
+    -unity-text-align: middle-right;
+}
+
+.stage-row .t-mono-caption {
+    color: var(--text-secondary);
+}
+
+.stage-row--current .stage-label {
+    color: var(--text-primary);
+}
+
+.stage-row--current .t-mono-caption {
+    color: var(--text-primary);
+}
+
+.stage-row--current .stage-bar {
+    --gauge-fill: #E6EAEE;
+}
+
+.stage-row--empty .stage-bar {
+    --gauge-fill: #E3A63B;
+}
+
+.stage-action {
+    margin-top: var(--space-1);
+}
+
+.stage-action--none {
+    display: none;
+}
+
+.key-chip {
+    padding: 0 4px;
+    margin-right: 6px;
+    border-width: 1px;
+    border-color: var(--line-strong);
+    border-radius: 2px;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+/* ---------- Bottom centre: flight cluster ---------- */
+
+.flight-cluster {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+}
+
+.cluster-row {
+    flex-direction: row;
+    align-items: center;
+    align-self: stretch;
+}
+
+.cluster-side {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: row;
+    align-items: center;
+}
+
+.cluster-left {
+    justify-content: flex-end;
+}
+
+.cluster-right {
+    justify-content: flex-start;
+}
+
+.side-block {
+    width: 176px;
+}
+
+.speed-block {
+    margin-right: var(--space-1);
+}
+
+.speed-block .side-title {
+    justify-content: flex-end;
+}
+
+.speed-block .big-row, .speed-block .small-row {
+    justify-content: flex-end;
+}
+
+.altitude-block {
+    margin-left: var(--space-1);
+}
+
+.side-title > Label {
+    margin-right: 6px;
+}
+
+.speed-block .side-title > Label {
+    margin-right: 0;
+    margin-left: 6px;
+}
+
+.big-row {
+    height: 26px;
+}
+
+.big-num {
+    -unity-text-align: middle-right;
+}
+
+.small-row {
+    height: 18px;
+}
+
+.small-num {
+    -unity-text-align: middle-right;
+    min-width: 64px;
+}
+
+.frame-tag {
+    padding: 0 3px;
+    border-width: 1px;
+    border-color: rgba(91, 194, 207, 0.5);
+    border-radius: 2px;
+}
+
+.frame-tag--flash {
+    background-color: var(--accent-wash);
+}
+
+.adi-column {
+    align-items: center;
+    margin: 0 4px;
+}
+
+.adi-host {
+    width: 196px;
+    height: 196px;
+}
+
+.adi-colours {
+    --adi-sky: #36506A;
+    --adi-ground: #5A4733;
+    --adi-line: rgba(230, 234, 238, 0.32);
+    --adi-horizon: #E6EAEE;
+    --adi-marker: #D8DEE4;
+    --adi-accent: #5BC2CF;
+    --adi-bezel: rgba(11, 15, 20, 0.7);
+}
+
+.propulsion-block {
+    flex-direction: row;
+    align-items: center;
+    margin-left: var(--space-2);
+    padding-left: 8px;
+}
+
+.throttle-host {
+    width: 18px;
+    height: 58px;
+    margin-right: var(--space-2);
+    --gauge-track: #2A333D;
+    --gauge-fill: #9AA5B1;
+    --gauge-caret: #5BC2CF;
+}
+
+.prop-row {
+    height: 19px;
+}
+
+.prop-row > .key {
+    width: 26px;
+}
+
+.prop-num {
+    width: 44px;
+    -unity-text-align: middle-right;
+}
+
+.attitude-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-1);
+    padding: 4px 10px;
+}
+
+.att-num {
+    margin-right: var(--space-3);
+    -unity-text-align: middle-right;
+}
+
+.segmented {
+    flex-direction: row;
+    border-width: 1px;
+    border-color: var(--line-strong);
+    border-radius: 2px;
+}
+
+.segment {
+    padding: 0 5px;
+    color: var(--text-tertiary);
+}
+
+.segment:hover {
+    color: var(--text-primary);
+}
+
+.segment--active {
+    color: var(--accent);
+    background-color: var(--accent-wash);
+}
+
+.hold-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-1);
+    padding: 4px 10px;
+}
+
+.hold-chips {
+    flex-direction: row;
+}
+
+.chip {
+    font-size: var(--t-caption);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+    letter-spacing: 0.4px;
+    color: var(--text-secondary);
+    padding: 1px 6px;
+    margin-left: var(--space-1);
+    border-width: 1px;
+    border-color: var(--line-subtle);
+    border-radius: 2px;
+    -unity-text-align: middle-center;
+}
+
+.chip:hover {
+    color: var(--text-primary);
+    border-color: var(--line-strong);
+}
+
+.chip--engaged {
+    color: var(--nominal);
+    border-color: var(--nominal);
+    background-color: var(--nominal-wash);
+}
+
+.chip--unavailable {
+    color: var(--text-tertiary);
+}
+
+/* ---------- Recede (spec §2.4) ---------- */
+
+.hud--quiet .fade {
+    transition-duration: 0.6s;
+}
+
+.hud--quiet .orbit-block {
+    opacity: 0.4;
+}
+
+.hud--quiet .orbit-extra {
+    display: none;
+}
+
+.hud--quiet .speed-block,
+.hud--quiet .altitude-block,
+.hud--quiet .propulsion-block,
+.hud--quiet .adi-column,
+.hud--quiet .attitude-row {
+    opacity: 0.4;
+}
+
+.hud--quiet .hold-row {
+    opacity: 0;
+}
+
+.hud--quiet .stage-row--other,
+.hud--quiet .stage-action {
+    display: none;
+}
+
+.hud--reduce-motion .fade {
+    transition-duration: 0s;
+}
+
+/* ---------- Map view: the flight strip replaces the cluster and the stack ---------- */
+
+.hud--map .flight-cluster,
+.hud--map .stage-stack {
+    display: none;
+}
+
+.hud--map .orbit-block {
+    top: 58px;
+}
+
+/* ---------- Hidden (F2): only a warning brings the alert line back ---------- */
+
+.hud--hidden .hud-group {
+    display: none;
+}
+
+.hud--hidden .alert-line--warning {
+    display: flex;
+}

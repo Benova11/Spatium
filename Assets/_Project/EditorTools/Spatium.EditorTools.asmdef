@@ -5,6 +5,7 @@
         "Spatium.Core",
         "Spatium.Services",
         "Spatium.Gameplay",
+        "Spatium.UI",
         "Spatium.App",
         "VContainer",
         "Unity.Addressables",

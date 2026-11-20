@@ -1,0 +1,240 @@
+/* Map overlay (UX spec §3). Tokens come from tokens.uss. */
+
+.map-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.map-root--hidden {
+    display: none;
+}
+
+.marker-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+}
+
+.map-safe {
+    position: absolute;
+    left: var(--margin-safe);
+    top: var(--margin-safe);
+    right: var(--margin-safe);
+    bottom: var(--margin-safe);
+}
+
+.row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.unit {
+    margin-left: 3px;
+}
+
+.key {
+    margin-right: 6px;
+}
+
+.key-chip {
+    padding: 0 4px;
+    margin-left: 8px;
+    border-width: 1px;
+    border-color: var(--line-strong);
+    border-radius: 2px;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+/* ---------- Focus (top right, the orbit block sits under it) ---------- */
+
+.focus-block {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 196px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.focus-name {
+    flex-grow: 1;
+}
+
+.focus-block:hover .focus-name {
+    color: var(--text-primary);
+}
+
+/* ---------- Scale bar (bottom left) ---------- */
+
+.scale-bar {
+    position: absolute;
+    left: 0;
+    bottom: 56px;
+    align-items: flex-start;
+}
+
+.scale-line {
+    height: 6px;
+    width: 120px;
+    border-left-width: 1.5px;
+    border-right-width: 1.5px;
+    border-bottom-width: 1.5px;
+    border-color: var(--text-secondary);
+}
+
+.scale-label {
+    margin-top: 3px;
+}
+
+/* ---------- Flight strip (bottom) ---------- */
+
+.flight-strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 44px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+}
+
+.strip-cell {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 10px;
+}
+
+.strip-key {
+    margin-right: 6px;
+    margin-left: 8px;
+}
+
+.strip-stage {
+    margin-right: 8px;
+    color: var(--text-primary);
+}
+
+.strip-num {
+    min-width: 64px;
+    -unity-text-align: middle-right;
+}
+
+.strip-frame {
+    margin-left: 6px;
+}
+
+.strip-slash {
+    margin: 0 4px;
+}
+
+.strip-divider {
+    width: 1px;
+    height: 20px;
+    background-color: var(--line-subtle);
+}
+
+.mini-adi-host {
+    width: 96px;
+    height: 96px;
+    margin: -26px 8px 0 8px;
+    --adi-detail: 0.6;
+}
+
+.adi-colours {
+    --adi-sky: #36506A;
+    --adi-ground: #5A4733;
+    --adi-line: rgba(230, 234, 238, 0.32);
+    --adi-horizon: #E6EAEE;
+    --adi-marker: #D8DEE4;
+    --adi-accent: #5BC2CF;
+    --adi-bezel: rgba(11, 15, 20, 0.85);
+}
+
+/* ---------- Markers ---------- */
+
+.marker {
+    position: absolute;
+    left: 0;
+    top: 0;
+    flex-direction: row;
+    align-items: center;
+}
+
+.marker-glyph {
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+    margin-top: -7px;
+    --glyph-color: #D8DEE4;
+}
+
+.marker-text {
+    margin-left: 6px;
+    margin-top: -7px;
+    padding: 1px 5px;
+    background-color: rgba(11, 15, 20, 0.6);
+    border-radius: 2px;
+}
+
+.marker-text--hidden {
+    display: none;
+}
+
+.marker-label {
+    font-size: var(--t-label);
+    color: var(--text-primary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.marker-sub {
+    font-size: var(--t-caption);
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.marker-sub--none {
+    display: none;
+}
+
+.marker--vehicle .marker-glyph {
+    --glyph-color: #5BC2CF;
+}
+
+.marker--vehicle .marker-label {
+    color: var(--accent);
+}
+
+.marker--impact .marker-glyph {
+    --glyph-color: #E5554D;
+}
+
+.marker--impact .marker-label {
+    color: var(--warning);
+}
+
+.marker--body .marker-glyph {
+    width: 0;
+    height: 0;
+    margin: 0;
+}
+
+.marker--body .marker-text {
+    margin-left: 10px;
+    margin-top: -9px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.marker--body .marker-label {
+    font-size: var(--t-label);
+    letter-spacing: 1px;
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+}

@@ -1,0 +1,114 @@
+/* Spatium design tokens (UX spec §6). One home for every colour, type size and spacing step of the HUD.
+   Sizes are panel pixels at the 1920×1080 reference (the panel scales with the screen): type sizes are the
+   spec's 1440p sizes × 0.8, floored at the 10 px minimum, so 1440p renders at or just above the spec. */
+
+.sp-root {
+    /* Colour */
+    --bg-panel: rgba(11, 15, 20, 0.7);
+    --bg-panel-strong: rgba(11, 15, 20, 0.9);
+    --line-subtle: #2A333D;
+    --line-strong: #5A6775;
+    --text-primary: #E6EAEE;
+    --text-secondary: #9AA5B1;
+    --text-tertiary: #5F6B78;
+    --accent: #5BC2CF;
+    --accent-wash: rgba(91, 194, 207, 0.14);
+    --marker: #D8DEE4;
+    --nominal: #7DBB94;
+    --nominal-wash: rgba(125, 187, 148, 0.14);
+    --caution: #E3A63B;
+    --warning: #E5554D;
+    --adi-sky: #36506A;
+    --adi-ground: #5A4733;
+
+    /* Type (font size, px) */
+    --t-caption: 10px;
+    --t-label: 11px;
+    --t-value: 13px;
+    --t-clock: 15px;
+    --t-primary: 18px;
+
+    /* Spacing: unit 4 px; padding 8/12; block gap 16 */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --margin-safe: 24px;
+    --radius-panel: 2px;
+
+    color: var(--text-primary);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Regular.ttf");
+    font-size: var(--t-value);
+}
+
+/* Type roles */
+.t-caption {
+    font-size: var(--t-caption);
+    letter-spacing: 0.4px;
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Regular.ttf");
+}
+
+.t-label {
+    font-size: var(--t-label);
+    letter-spacing: 0.3px;
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+}
+
+.t-value {
+    font-size: var(--t-value);
+    color: var(--text-primary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.t-clock {
+    font-size: var(--t-clock);
+    color: var(--text-primary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.t-primary {
+    font-size: var(--t-primary);
+    color: var(--text-primary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Medium.ttf");
+}
+
+.t-mono-caption {
+    font-size: var(--t-caption);
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.t-alert {
+    font-size: var(--t-value);
+    color: var(--text-primary);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Regular.ttf");
+}
+
+/* Values over the world carry the one shadow the spec allows. */
+.t-value, .t-clock, .t-primary {
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* Semantic colours, always paired with a word or shape */
+.c-secondary { color: var(--text-secondary); }
+.c-tertiary { color: var(--text-tertiary); }
+.c-accent { color: var(--accent); }
+.c-nominal { color: var(--nominal); }
+.c-caution { color: var(--caution); }
+.c-warning { color: var(--warning); }
+
+/* Panels */
+.panel {
+    background-color: var(--bg-panel);
+    border-radius: var(--radius-panel);
+    padding: 8px 12px;
+}
+
+Label {
+    padding: 0;
+    margin: 0;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}

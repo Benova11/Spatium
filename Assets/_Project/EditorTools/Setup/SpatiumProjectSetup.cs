@@ -169,6 +169,7 @@ namespace Spatium.EditorTools.Setup
             // The sandbox scene is generated: content first (it references the assets), then the scene.
             Content.UniverseContentBuilder.Build();
             Content.VehicleContentBuilder.Build();
+            Content.UiContentBuilder.Build();
             SandboxSceneBuilder.Build(SandboxScenePath);
 
             // Only Boot is a build scene; the sandbox loads through Addressables (rules Sec.8).
