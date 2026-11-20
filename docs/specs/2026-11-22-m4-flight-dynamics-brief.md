@@ -228,6 +228,12 @@ Conditions: F 930 kN, I_sp 363 s, 258.5 t in a 200 km circular orbit (n = 1.1834
 **As built (S4 T2, `Core/Planning`):** `ManoeuvreNode` carries `FrameBody`; a move into another body's patch keeps the
 inertial Δv (1e-12). `INodeBurnCalculator`: t_b 578.9 s, t½ 352.1 s, Robbins 61.2 m/s on the reference case.
 
+**As built (S4 T4, EXEC):** `Flight.NodeExecutionProgram`, state saved on `VehicleState.Program`. Fixed inertial vector;
+energy cut-off from 100 m/s (mostly along-track), else Δv_go·û. The cut falls inside the step: `ICutOffForecast` plays the
+spool-down forward and Propulsion runs that share of the step. Measured: 100 m/s LEO residual 0.06 mm/s (2 s spool). TLI on
+LV-9 S3 (257.5 t): loss 62.4 vs Robbins 62.0 m/s (0.7 %), ω −0.38°, residual 1.8 mm/s. Post-TLI periselene −1,034 km
+(impact); MCC at +1 d 17.0 m/s by EXEC → 110.9 km.
+
 ---
 
 ## C. Earth → Moon in patched conics
@@ -414,6 +420,13 @@ At dt = 0.02 s the peak stroke is 2 % low against dt = 0.0002 s.
 - Touchdown at v_z −1.0 ± 0.3 m/s and v_h < 0.3 m/s.
 - Δv from PDI to touchdown ≤ 2,000 m/s **(U ±5 %)**.
 - Throttle saturated < 5 % of BRAKE time.
+
+**As built (S4 T4, DESCENT):** `Flight.DescentProgram`. ZEM/ZEV uses the gravity model's free fall: constant g fails over
+the 15° braking arc. BRAKING flies the steadiest arrival (least |ȧ|·t/|a|) on a fixed clock below 300 s. PDI fires when it
+needs 0.90 throttle. APPROACH takes the shorter of the range and height estimates. TERMINAL and gates as above. Note: the
+control law is a = 6ZEM/t² − 2ZEV/t; "a_cmd − g" counts g twice. LongRun, LOLA site, one 150 m redesignation: Landed 27.5 m
+from the site, sink 1.00, drift 0.00 m/s, saturated 0 %, 2.98 t left. **Δv from PDI 2,158 m/s, over 2,000:** braking 1,847
+(climbs 4 km, throttle falls 0.90→0.55), approach + terminal 311.
 
 ---
 
