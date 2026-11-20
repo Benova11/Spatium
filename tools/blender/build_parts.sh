@@ -41,4 +41,6 @@ if [ "$FAMILY" = 1 ] && [ "${NO_PREVIEW:-0}" != 1 ]; then
 fi
 echo "== final validation"
 run validate.py --part "${IDS[@]}"
+echo "== stowed appendage envelopes"
+run stow_check.py
 echo "OK: ${#IDS[@]} part(s) built and validated. Log: $LOG"

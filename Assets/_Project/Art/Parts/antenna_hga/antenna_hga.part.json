@@ -2,7 +2,7 @@
   "id": "antenna_hga",
   "category": "comms",
   "budget_class": "small",
-  "description": "High-gain antenna, 0.9 m parabolic dish (f = 0.36 m) with a tripod feed on a 0.8 m boom and a two-axis gimbal: gimbal_az (axis along the boom) and gimbal_el (child, axis Y). Pointing ranges and the stowed pose in 'mechanism'.",
+  "description": "High-gain antenna, 0.9 m parabolic dish (f = 0.36 m) with a tripod feed on a 0.8 m boom with a fold hinge at 0.55 m ('boom' piece) and a two-axis gimbal: gimbal_az (axis along the boom) and gimbal_el (axis Y). Stowed, the dish lies face-in against the host's flank. Pointing ranges and the stowed pose in 'mechanism'.",
   "units": "metres",
   "frame": {
     "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
@@ -26,21 +26,36 @@
   "lods": [
     {
       "name": "antenna_hga_LOD0",
-      "tris": 2500,
+      "tris": 2608,
       "budget": 4000
     },
     {
       "name": "antenna_hga_LOD1",
-      "tris": 1036,
+      "tris": 1120,
       "budget": 1200
     },
     {
       "name": "antenna_hga_LOD2",
-      "tris": 268,
+      "tris": 292,
       "budget": 300
     }
   ],
   "objects": [
+    {
+      "name": "boom",
+      "lod_names": [
+        "boom_LOD0",
+        "boom_LOD1",
+        "boom_LOD2"
+      ],
+      "pivot": [
+        0.55,
+        0.0,
+        0.0
+      ],
+      "parent": "antenna_hga_LOD<k>",
+      "logical_parent": null
+    },
     {
       "name": "gimbal_az",
       "lod_names": [
@@ -54,7 +69,7 @@
         0.0
       ],
       "parent": "antenna_hga_LOD<k>",
-      "logical_parent": null
+      "logical_parent": "boom"
     },
     {
       "name": "gimbal_el",
@@ -88,7 +103,7 @@
     "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
     "Emissive_note": null
   },
-  "texel_density_px_per_m": 924.19,
+  "texel_density_px_per_m": 905.05,
   "nodes": [
     {
       "name": "node_attach",
@@ -111,7 +126,7 @@
       "name": "com_hint",
       "kind": "marker",
       "position": [
-        0.8824,
+        0.866,
         -0.0,
         0.0
       ],
@@ -139,12 +154,12 @@
       "titanium": {
         "thickness_m": 0.004,
         "density_kg_m3": 4500.0,
-        "area_m2": 0.51
+        "area_m2": 0.57
       }
     },
     "extras": [],
     "com_hint": [
-      0.8824,
+      0.866,
       -0.0,
       0.0
     ]
@@ -152,8 +167,28 @@
   "mechanism": {
     "type": "two_axis_pointing",
     "author_state": "deployed, boresight +X (away from the host)",
+    "angle_convention": "degrees, right-handed about 'axis' through 'pivot', Blender part frame; a piece's turn applies after its logical parent's",
     "objects": {
+      "boom": {
+        "pivot": [
+          0.55,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "deployed_angle_deg": 0.0,
+        "stowed_angle_deg": 90.0,
+        "parent": null,
+        "logical_parent": null,
+        "note": "boom fold hinge: stowed, the outer boom points down (-Z) along the flank"
+      },
       "gimbal_az": {
+        "parent": "boom",
+        "logical_parent": "boom",
         "pivot": [
           0.86,
           0,
@@ -168,10 +203,12 @@
           -180,
           180
         ],
+        "deployed_angle_deg": 0.0,
         "stowed_angle_deg": 0.0
       },
       "gimbal_el": {
         "parent": "gimbal_az",
+        "logical_parent": "gimbal_az",
         "pivot": [
           1.02,
           0,
@@ -186,8 +223,9 @@
           -100,
           100
         ],
+        "deployed_angle_deg": 0.0,
         "stowed_angle_deg": 90.0,
-        "note": "stowed: dish folded back against the boom"
+        "note": "stowed: with the boom folded, the dish lies face-in against the flank"
       }
     },
     "boresight": [
@@ -198,7 +236,7 @@
   },
   "generator": {
     "script": "tools/blender/build_part.py",
-    "parts_sha256": "265dadf766a7b27e6e6d56722aa710e89a699b07d38feffeb747b775eef2f81c",
+    "parts_sha256": "659cc36820f437571e7f294a22bf380c43f4faa448cc147a40f9cea39a7117e1",
     "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
     "seed": 108,
     "blender": "5.2.2 LTS"
