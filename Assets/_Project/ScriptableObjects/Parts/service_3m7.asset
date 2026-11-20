@@ -48,7 +48,7 @@ MonoBehaviour:
   - id: radial_0
     x: 1.850000023841858
     y: 0
-    z: -0.25
+    z: 0
     directionX: 1
     directionY: 0
     directionZ: 0
@@ -56,7 +56,7 @@ MonoBehaviour:
   - id: radial_1
     x: -1.850000023841858
     y: 0
-    z: -0.25
+    z: 0
     directionX: -1
     directionY: 0
     directionZ: 0
@@ -70,35 +70,35 @@ MonoBehaviour:
     directionZ: 0
     size: 0.5
   - id: radial_3
-    x: 1.308150053024292
-    y: 1.308150053024292
+    x: 1.7091799974441528
+    y: 0.7079600095748901
     z: 0.39999985694885254
-    directionX: 0.7071099877357483
-    directionY: 0.7071099877357483
+    directionX: 0.9238799810409546
+    directionY: 0.3826799988746643
     directionZ: 0
     size: 0.5
   - id: radial_4
-    x: -1.308150053024292
-    y: 1.308150053024292
+    x: -0.7079600095748901
+    y: 1.7091799974441528
     z: 0.39999985694885254
-    directionX: -0.7071099877357483
-    directionY: 0.7071099877357483
+    directionX: -0.3826799988746643
+    directionY: 0.9238799810409546
     directionZ: 0
     size: 0.5
   - id: radial_5
-    x: -1.308150053024292
-    y: -1.308150053024292
+    x: -1.7091799974441528
+    y: -0.7079600095748901
     z: 0.39999985694885254
-    directionX: -0.7071099877357483
-    directionY: -0.7071099877357483
+    directionX: -0.9238799810409546
+    directionY: -0.3826799988746643
     directionZ: 0
     size: 0.5
   - id: radial_6
-    x: 1.308150053024292
-    y: -1.308150053024292
+    x: 0.7079600095748901
+    y: -1.7091799974441528
     z: 0.39999985694885254
-    directionX: 0.7071099877357483
-    directionY: -0.7071099877357483
+    directionX: 0.3826799988746643
+    directionY: -0.9238799810409546
     directionZ: 0
     size: 0.5
   - id: radial_7
@@ -110,8 +110,8 @@ MonoBehaviour:
     directionZ: 0
     size: 0.5
   _modules:
-  - rid: 7227328995488956420
-  - rid: 7227328995488956421
+  - rid: 7227328995789111301
+  - rid: 7227328995789111302
   _designCompression: 1275000
   _aero:
     shape: cylinder
@@ -123,13 +123,13 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328995488956420
+    - rid: 7227328995789111301
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lox
         capacity: 9569.739130434784
         ullagePressure: 0
-    - rid: 7227328995488956421
+    - rid: 7227328995789111302
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: ch4

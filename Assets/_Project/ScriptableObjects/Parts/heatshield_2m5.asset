@@ -38,7 +38,7 @@ MonoBehaviour:
     directionZ: 1
     size: 2.5
   _modules:
-  - rid: 7227328995488956436
+  - rid: 7227328995789111318
   _designCompression: 860533.5375000001
   _aero:
     shape: heat-shield
@@ -50,7 +50,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328995488956436
+    - rid: 7227328995789111318
       type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         ejectionImpulse: 2000

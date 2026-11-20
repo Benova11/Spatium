@@ -56,7 +56,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 Plain("rcs_quad", 20, 0.3511, 0.52, Nodes(Attach(0)), null),
                 Sized("lander_descent_3m7", 4722, 2.523, 4.9, LanderNodes(), null, Spacecraft,
                     Methalox(LanderPropellant, 0, new DecouplerModuleDefinition(5000, DecouplerSide.Child))),
-                Plain("leg_lander", 110, 3.677, 4.6763, Nodes(Attach(2.19815)), AeroCoefficients.Stowed),
+                Plain("leg_lander", 110, 3.72, 3.4815, Nodes(Attach(1.60075)), AeroCoefficients.Stowed),
                 Sized("decoupler_3m7", 300, 1.85, 1.0, Nodes(Stack("stack_bottom", -0.5, -1, 3.7), Stack("stack_top", 0.5, 1, 3.7)), null, Spacecraft,
                     new DecouplerModuleDefinition(3e4, DecouplerSide.Child)),
                 Sized("fairing_lander_5m2", 6000, 2.6, 9.5, Nodes(Stack("stack_bottom", -4.75, -1, 3.7)), AeroCoefficients.ConicalTransition(1.85, 2.6, 9.5), Shroud,
@@ -201,20 +201,21 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         static AttachNodeDefinition[] ServiceNodes()
         {
-            const double d = 0.70711, c = 1.3082;
+            // The RCS hard-points sit at 22.5° + k·90° on the 1.85 m flank (clear of the stowed footpads): cos and sin of 22.5°.
+            const double a = 0.92388, b = 0.38268, ra = 1.7092, rb = 0.7080;
             return new[]
             {
                 Stack("stack_bottom", -1.7, -1, 3.7), Stack("stack_top", 1.7, 1, 2.5),
                 new AttachNodeDefinition("engine_0", new Vector3d(0, 0, -0.8), -Vector3d.UnitZ, 1.25),
-                Node("radial_0", 1.85, 0, -0.25, 1, 0, 0.5), Node("radial_1", -1.85, 0, -0.25, -1, 0, 0.5), Node("radial_2", 0, -1.85, 0.25, 0, -1, 0.5),
-                Node("radial_3", c, c, 0.4, d, d, 0.5), Node("radial_4", -c, c, 0.4, -d, d, 0.5), Node("radial_5", -c, -c, 0.4, -d, -d, 0.5),
-                Node("radial_6", c, -c, 0.4, d, -d, 0.5), Node("radial_7", 0, 1.85, -0.95, 0, 1, 0.5),
+                Node("radial_0", 1.85, 0, 0.0, 1, 0, 0.5), Node("radial_1", -1.85, 0, 0.0, -1, 0, 0.5), Node("radial_2", 0, -1.85, 0.25, 0, -1, 0.5),
+                Node("radial_3", ra, rb, 0.4, a, b, 0.5), Node("radial_4", -rb, ra, 0.4, -b, a, 0.5), Node("radial_5", -ra, -rb, 0.4, -a, -b, 0.5),
+                Node("radial_6", rb, -ra, 0.4, b, -a, 0.5), Node("radial_7", 0, 1.85, -0.95, 0, 1, 0.5),
             };
         }
 
         static AttachNodeDefinition[] LanderNodes()
         {
-            const double d = 0.70711, c = 1.6073;
+            const double d = 0.70711, c = 1.5769;
             return new[]
             {
                 Stack("stack_bottom", -2.45, -1, 3.7), Stack("stack_top", 2.45, 1, 3.7),

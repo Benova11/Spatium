@@ -38,7 +38,7 @@ MonoBehaviour:
     directionZ: 1
     size: 3.7
   _modules:
-  - rid: 7227328995488956432
+  - rid: 7227328995789111313
   _designCompression: 17700000
   _aero:
     shape: conical-transition
@@ -50,7 +50,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328995488956432
+    - rid: 7227328995789111313
       type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         ejectionImpulse: 150000
