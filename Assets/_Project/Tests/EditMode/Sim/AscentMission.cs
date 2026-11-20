@@ -75,6 +75,9 @@ namespace Spatium.Tests.EditMode.Sim
         public double OrbitTime { get; private set; } = double.NaN;
         public StringBuilder Table { get; } = new StringBuilder();
 
+        /// <summary>Peak loads per connection of the vehicle flown (on the pad, in flight), from the structure phase.</summary>
+        public StructurePeaks Structure { get; } = new StructurePeaks();
+
         // The Δv budget (m/s), integrated by the observer.
         public double DeltaVExpended { get; private set; }
         public double GravityLoss { get; private set; }
@@ -156,6 +159,7 @@ namespace Spatium.Tests.EditMode.Sim
         void Observe(UniverseState universe, StepContext context)
         {
             VehicleState vehicle = Vehicle;
+            Structure.Record(vehicle.Structure, double.IsNaN(_launchTime) ? 0 : context.Time - _launchTime);
             if (vehicle.Situation == Situation.Prelaunch || vehicle.Situation == Situation.Destroyed || vehicle.Situation == Situation.Coasting)
             {
                 return;

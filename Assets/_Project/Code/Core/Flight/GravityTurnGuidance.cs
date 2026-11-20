@@ -19,8 +19,9 @@ namespace Spatium.Core.Flight
     /// burn time to gain √(μ/r) − v_h over the remaining stages (rocket equation per stage, acceleration limit honoured;
     /// see <see cref="TimeToGo"/>), the vertical command a_v = 6(h_t − h)/t_go² − 4ḣ/t_go + μ/r² − v_h²/r (a vertical
     /// acceleration linear in time that brings h to h_t with ḣ = 0 when v_h reaches circular speed), nose elevation
-    /// sin θ = clamp(a_v/a_T, −1, 1) along the horizontal velocity. While no engine is lit (the separation gap) the nose
-    /// holds where it points.</item>
+    /// sin θ = clamp(a_v/a_T, −1, 1) along the horizontal velocity, never commanded further than
+    /// <see cref="AscentParameters.SteeringErrorLimit"/> from where the nose points (a smooth hand-over: bounded rate and
+    /// gimbal side load). While no engine is lit (the separation gap) the nose holds where it points.</item>
     /// <item>Cut-off: throttle 0 once v_h plus what the engines still add while they spool down
     /// (<see cref="VehicleTelemetrySnapshot.ShutdownDeltaV"/>, which decays to 0 by itself) reaches √(μ/r), or the
     /// periapsis is within <see cref="CutoffMargin"/> of the target. Once the throttle is closed it stays closed while the
@@ -154,7 +155,22 @@ namespace Spatium.Core.Flight
             double vertical = 6.0 * (parameters.TargetAltitude - altitude) / (timeToGo * timeToGo) - 4.0 * verticalSpeed / timeToGo
                               + mu / (radius * radius) - horizontalSpeed * horizontalSpeed / radius;
             double sinPitch = MathD.Clamp(vertical / thrustAcceleration, -1, 1);
-            return Input(throttle, up * sinPitch + along * System.Math.Sqrt(1.0 - sinPitch * sinPitch), request);
+            Vector3d command = up * sinPitch + along * System.Math.Sqrt(1.0 - sinPitch * sinPitch);
+            return Input(throttle, Limited(vehicle.Attitude.Rotate(Vector3d.UnitZ), command, parameters.SteeringErrorLimit), request);
+        }
+
+        /// <summary><paramref name="command"/>, or, if it is further than <paramref name="limit"/> from the nose, the direction that far from the nose toward it.</summary>
+        static Vector3d Limited(Vector3d nose, Vector3d command, double limit)
+        {
+            double angle = Vector3d.Angle(nose, command);
+            if (!(angle > limit))
+            {
+                return command;
+            }
+
+            Vector3d across = command - nose * Vector3d.Dot(command, nose);
+            double length = across.Magnitude;
+            return length > 1e-12 ? nose * System.Math.Cos(limit) + across * (System.Math.Sin(limit) / length) : command;
         }
 
         static bool Reached(in OrbitReadout orbit, AscentParameters parameters, double tolerance) =>

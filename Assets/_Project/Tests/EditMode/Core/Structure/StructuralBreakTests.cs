@@ -1,0 +1,166 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using Spatium.Core.Atmosphere;
+using Spatium.Core.Flight;
+using Spatium.Core.Math;
+using Spatium.Core.Propulsion;
+using Spatium.Core.Simulation;
+using Spatium.Core.Structure;
+using Spatium.Core.Vehicles;
+using Spatium.Tests.EditMode.Core.Support;
+using static Spatium.Tests.EditMode.Core.Structure.StructureTestStack;
+
+namespace Spatium.Tests.EditMode.Core.Structure
+{
+    /// <summary>Break-up: a connection past its limit splits the vehicle once, conserving momentum, deterministically.</summary>
+    public sealed class StructuralBreakTests
+    {
+        const double Thrust = 60000;
+
+        /// <summary>The c2–c3 joint's compression under <see cref="Thrust"/> at the bottom: (m1 + m2)·F/M.</summary>
+        static double JointLoad => (Masses[0] + Masses[1]) * Thrust / TotalMass;
+
+        /// <summary>The stack with its bottom joint's compression limit at load / <paramref name="utilisation"/>, thrust applied, one structure step run.</summary>
+        static TestSimulation BreakStep(double utilisation, out VehicleState vehicle, out StepContext step)
+        {
+            TestSimulation sim = NewSim(new StructuralLimits(JointLoad / utilisation, 1e12, 1e12, 1e12, 1e12));
+            vehicle = Spawn(sim, Situation.Flying);
+            vehicle.CurrentStage = 1;
+            step = Step(sim);
+            Push(vehicle, in step, 2, new Vector3d(0, 0, Thrust), new Vector3d(0, 0, Centres[2] - 0.5 * Length), new Vector3d(0, 0, CentreOfMass));
+            new StructurePhase(sim.StructuralModel, sim.Separation, sim.Mass, sim.Events).Step(sim.Universe, in step);
+            return sim;
+        }
+
+        [Test]
+        public void A_joint_at_101_percent_breaks_once_on_its_governing_component_and_each_piece_keeps_its_own_stages_and_forces()
+        {
+            TestSimulation sim = BreakStep(1.01, out VehicleState vehicle, out StepContext step);
+
+            Assert.That(sim.Events.Broken.Count, Is.EqualTo(1), "exactly one break");
+            PartBroken broken = sim.Events.Broken[0];
+            Assert.That(broken.Vehicle, Is.EqualTo(vehicle.Id));
+            Assert.That(broken.PartInstanceId, Is.EqualTo(2), "the c2–c3 joint");
+            Assert.That(broken.Component, Is.EqualTo(LoadComponent.Compression));
+            Assert.That(broken.Load, Is.EqualTo(JointLoad).Within(1e-9).Percent);
+            Assert.That(broken.Limit, Is.EqualTo(JointLoad / 1.01).Within(1e-9).Percent);
+            Assert.That(sim.Events.Separations, Is.Empty, "a break is not a staging event");
+            Assert.That(vehicle.MaxStructuralLoad.Utilisation, Is.EqualTo(1.01).Within(1e-9), "the peak holds the failure");
+
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(2));
+            VehicleState debris = sim.Universe.Vehicles[1];
+            Assert.That(Ids(vehicle), Is.EqualTo(new[] { 0, 1 }), "the root side keeps the id");
+            Assert.That(Ids(debris), Is.EqualTo(new[] { 2 }));
+            VehicleCreated created = sim.Events.Created[sim.Events.Created.Count - 1];
+            Assert.That(created.Vehicle == debris.Id && created.Origin == vehicle.Id, Is.True, "the piece announced");
+
+            // Stages [c3], [c1 c3], [c2] with the first fired: each piece keeps the activations it has parts in.
+            Assert.That(vehicle.Stages, Is.EqualTo(new List<int[]> { new[] { 0 }, new[] { 1 } }));
+            Assert.That(vehicle.CurrentStage, Is.EqualTo(0));
+            Assert.That(debris.Stages, Is.EqualTo(new List<int[]> { new[] { 2 }, new[] { 2 } }));
+            Assert.That(debris.CurrentStage, Is.EqualTo(1));
+
+            // The step's thrust (on c3) goes with c3: integration moves each piece by its own forces.
+            Assert.That(vehicle.Forces.Force.Magnitude, Is.LessThan(1e-9));
+            Assert.That(Vector3d.Distance(debris.Forces.Force, new Vector3d(0, 0, Thrust)), Is.LessThan(1e-9));
+            Assert.That(debris.Forces.Parts.Count == 1 && debris.Forces.Parts[0].PartIndex == 0 && debris.Forces.Parts.StepIndex == step.StepIndex, Is.True);
+        }
+
+        [Test]
+        public void A_joint_at_99_percent_holds()
+        {
+            TestSimulation sim = BreakStep(0.99, out VehicleState vehicle, out _);
+            Assert.That(sim.Events.Broken, Is.Empty);
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(1));
+            Assert.That(vehicle.Structure.Worst.Utilisation, Is.EqualTo(0.99).Within(1e-9));
+            Assert.That(vehicle.Structure.Worst.ChildPartInstanceId, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void A_break_of_a_spinning_moving_vehicle_conserves_linear_and_angular_momentum()
+        {
+            TestSimulation sim = NewSim();
+            VehicleState vehicle = sim.Spawn(Blueprint(), new Vector3d(7.0e6, -1.2e6, 3.0e5), new Vector3d(-1200, 7400, 300),
+                QuaternionD.AxisAngle(new Vector3d(1, 2, 3).Normalized, 0.7), Situation.Flying);
+            vehicle.AngularVelocity = new Vector3d(0.3, -0.2, 0.5);
+            Vector3d p0 = LinearMomentum(sim), l0 = AngularMomentum(sim);
+
+            sim.Separation.Break(sim.Universe, vehicle, 1);
+
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(2));
+            Assert.That((LinearMomentum(sim) - p0).Magnitude, Is.LessThan(1e-9 * p0.Magnitude), "linear momentum");
+            Assert.That((AngularMomentum(sim) - l0).Magnitude, Is.LessThan(1e-9 * l0.Magnitude), "angular momentum");
+        }
+
+        /// <summary>
+        /// A pod on a weak ring over a burning stage: the ring's compression (pod mass × acceleration) grows as propellant
+        /// drains until the ring fails mid-burn. Run twice through the whole loop: bit-identical, one break.
+        /// </summary>
+        [Test]
+        public void A_break_in_the_loop_is_deterministic()
+        {
+            ulong first = WeakRingRun(out int breaks, out int vehicles);
+            ulong second = WeakRingRun(out _, out _);
+            Assert.That(breaks, Is.EqualTo(1), "the ring failed once");
+            Assert.That(vehicles, Is.EqualTo(2));
+            Assert.That(second, Is.EqualTo(first), "bit-identical");
+        }
+
+        static ulong WeakRingRun(out int breaks, out int vehicles)
+        {
+            var parts = new List<PartDefinition>(TestParts.Definitions())
+            {
+                new PartDefinition("ring", "Weak ring", 100, 1.0, 0.5, Vector3d.Zero, TestParts.StackNodes(0.25), null, null,
+                    new StructuralLimits(22000, 1e9, 1e9, 1e9, 1e9)),
+            };
+            var sim = new TestSimulation(new PointMassGravity(0), new VacuumAtmosphere(), new VacuumAmbient(), new NoTerrain(), new PartCatalog(parts.ToArray()));
+            VehicleState vehicle = sim.SpawnFlying(new VehicleBlueprint("Ring", new[]
+            {
+                TestParts.Root(TestParts.Pod, "pod"),
+                TestParts.Below(10, "ring", TestParts.Pod, -1.25),
+                TestParts.Below(TestParts.TankS2, "tank-s2", 10, -3.5),
+                TestParts.Below(TestParts.EngineS2, "engine-s2", TestParts.TankS2, -6.5),
+            }, new[] { new BlueprintStage(new[] { TestParts.EngineS2 }) }));
+
+            sim.Input(vehicle, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, 1);
+            sim.Steps(1000);
+            breaks = sim.Events.Broken.Count;
+            vehicles = sim.Universe.Vehicles.Count;
+            return StateHash.Of(sim.Universe);
+        }
+
+        static int[] Ids(VehicleState vehicle)
+        {
+            var ids = new int[vehicle.Parts.Count];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                ids[i] = vehicle.Parts[i].InstanceId;
+            }
+
+            return ids;
+        }
+
+        static Vector3d LinearMomentum(TestSimulation sim)
+        {
+            Vector3d p = Vector3d.Zero;
+            foreach (VehicleState v in sim.Universe.Vehicles)
+            {
+                p += v.Velocity * sim.Mass.Get(v).Mass;
+            }
+
+            return p;
+        }
+
+        static Vector3d AngularMomentum(TestSimulation sim)
+        {
+            Vector3d l = Vector3d.Zero;
+            foreach (VehicleState v in sim.Universe.Vehicles)
+            {
+                MassProperties mp = sim.Mass.Get(v);
+                l += Vector3d.Cross(v.Position, v.Velocity * mp.Mass) + v.Attitude.Rotate(mp.Inertia * v.AngularVelocity);
+            }
+
+            return l;
+        }
+    }
+}

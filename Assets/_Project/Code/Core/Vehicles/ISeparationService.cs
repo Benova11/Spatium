@@ -14,5 +14,15 @@ namespace Spatium.Core.Vehicles
         /// </summary>
         /// <returns>The new vehicle.</returns>
         VehicleState Separate(UniverseState universe, VehicleState vehicle, int childPartInstanceId, double ejectionImpulse);
+
+        /// <summary>
+        /// A structural failure of the connection between <paramref name="childPartInstanceId"/> and its parent: the same
+        /// split with no ejection impulse (the pieces keep the rigid body's motion; linear and angular momentum conserved),
+        /// which piece keeps the id decided as in <see cref="Separate"/>. Each piece's stage list becomes the subset of
+        /// activations whose parts it still has (empty activations removed, the current stage index adjusted). Raises
+        /// <see cref="VehicleCreated"/> only (no <see cref="StageSeparated"/>: nothing was staged).
+        /// </summary>
+        /// <returns>The new vehicle.</returns>
+        VehicleState Break(UniverseState universe, VehicleState vehicle, int childPartInstanceId);
     }
 }

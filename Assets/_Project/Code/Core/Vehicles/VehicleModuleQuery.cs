@@ -96,13 +96,23 @@ namespace Spatium.Core.Vehicles
         {
             for (int i = 0; i < parts.Count; i++)
             {
-                IReadOnlyList<IPartModuleReader> modules = parts[i].Modules;
-                for (int m = 0; m < modules.Count; m++)
+                if (IsClamping(parts[i]))
                 {
-                    if (modules[m] is ILaunchClampModuleReader clamp && !clamp.Released)
-                    {
-                        return true;
-                    }
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public bool IsClamping(IPartReader part)
+        {
+            IReadOnlyList<IPartModuleReader> modules = part.Modules;
+            for (int m = 0; m < modules.Count; m++)
+            {
+                if (modules[m] is ILaunchClampModuleReader clamp && !clamp.Released)
+                {
+                    return true;
                 }
             }
 

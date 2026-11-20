@@ -32,6 +32,9 @@ namespace Spatium.Core.Vehicles
         /// <summary>Does an unreleased launch clamp hold the vehicle?</summary>
         bool IsClamped(IReadOnlyList<IPartReader> parts);
 
+        /// <summary>Does this part hold its vehicle with an unreleased launch clamp (where a held vehicle's support acts)?</summary>
+        bool IsClamping(IPartReader part);
+
         /// <summary>The highest minimum throttle among the lit engines (the lowest throttle all of them can run at); 0 if none.</summary>
         double MinimumThrottle(IReadOnlyList<IPartReader> parts);
 

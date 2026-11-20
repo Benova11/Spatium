@@ -10,6 +10,7 @@ using Spatium.Core.Math;
 using Spatium.Core.Orbits;
 using Spatium.Core.Propulsion;
 using Spatium.Core.Simulation;
+using Spatium.Core.Structure;
 using Spatium.Core.Terrain;
 using Spatium.Core.Vehicles;
 
@@ -18,7 +19,7 @@ namespace Spatium.Tests.EditMode.Core.Support
     /// <summary>
     /// The tests' composition root: the whole Core loop wired as the engine side will wire it, around one body catalog
     /// (<see cref="TestBodies"/>), gravity model, atmosphere, ambient and terrain. The phase order, written out once:
-    /// Guidance → Control → RailsHandoff → Propulsion → Aerodynamics → Gravity → Contact → (test observer) → Integration →
+    /// Guidance → Control → RailsHandoff → Propulsion → Aerodynamics → Gravity → Structure → Contact → (test observer) → Integration →
     /// Coast → ReferenceFrame.
     /// <see cref="Earth"/> is the real thing (patched conics, the 1976 standard atmosphere, spherical terrain with the Cape
     /// pad); the other factories
@@ -68,6 +69,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             ReferenceFrames = new ReferenceFrameHandoff(gravity, Mass, Events);
             Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new NullWarpEventSchedule());
             WarpLimits = new WarpLimits(Universe, Handoff, Settings);
+            StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Modules, Extents);
+            StructureReader = new StructureReader(Universe);
 
             var phases = new ISimulationPhase[]
             {
@@ -77,6 +80,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events),
                 Aerodynamics,
                 new GravityPhase(gravity),
+                new StructurePhase(StructuralModel, Separation, Mass, Events),
                 new ContactPhase(Frames, terrain, Extents, Mass, Events, ContactSettings.Default),
                 Observer,
                 new IntegrationPhase(gravity, Mass, Hold),
@@ -125,6 +129,8 @@ namespace Spatium.Tests.EditMode.Core.Support
         public RailsPolicy Rails { get; }
         public WarpLimits WarpLimits { get; }
         public SimulationCoordinator Coordinator { get; }
+        public RigidStructuralModel StructuralModel { get; }
+        public StructureReader StructureReader { get; }
 
         /// <summary>The read-only view of <paramref name="vehicle"/> (mass-derived figures through <see cref="Mass"/>).</summary>
         public IVehicleReader Reader(VehicleState vehicle)

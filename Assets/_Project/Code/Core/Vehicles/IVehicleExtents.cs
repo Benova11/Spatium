@@ -12,6 +12,9 @@ namespace Spatium.Core.Vehicles
         /// <summary>min over every part's bounding cylinder of x·<paramref name="up"/> (vehicle frame; <paramref name="up"/> is a unit vector), m.</summary>
         double LowestPoint(IReadOnlyList<IPartReader> parts, Vector3d up);
 
+        /// <summary>The same for one part's bounding cylinder.</summary>
+        double LowestPoint(IPartReader part, Vector3d up);
+
         /// <summary>The same for a blueprint not yet built.</summary>
         double LowestPoint(VehicleBlueprint blueprint, Vector3d up);
     }
