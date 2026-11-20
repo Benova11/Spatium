@@ -37,17 +37,17 @@ namespace Spatium.Tests.EditMode.Core.Simulation
         public void The_descent_orbit_over_the_mare_band_stays_on_rails()
         {
             VehicleState low = AtPeriapsis(100, 15, 5.0 * MathD.DegreesToRadians);
-            Assert.That(_floor.Radius(PlanarTestBodies.Moon, low.State), Is.EqualTo(R + Mare + 5_000.0).Within(1e-6), "floor(i) = R + max(|lat| ≤ i) + margin");
+            Assert.That(_floor.Radius(PlanarTestBodies.Moon, low.State), Is.EqualTo(R + Mare + RailsSettings.Default.SurfaceMargin).Within(1e-6), "floor(i) = R + max(|lat| ≤ i) + margin");
             Assert.That(_floor.Below(low), Is.EqualTo(WarpLimitReason.None), "100 × 15 km goes on rails (it never could under the global maximum)");
         }
 
         [Test]
         public void A_lower_or_more_inclined_orbit_does_not()
         {
-            Assert.That(_floor.Below(AtPeriapsis(100, 5, 5.0 * MathD.DegreesToRadians)), Is.EqualTo(WarpLimitReason.NearSurface), "100 × 5 km");
+            Assert.That(_floor.Below(AtPeriapsis(100, 2, 5.0 * MathD.DegreesToRadians)), Is.EqualTo(WarpLimitReason.NearSurface), "100 × 2 km");
 
-            VehicleState polar = AtPeriapsis(100, 15, 80.0 * MathD.DegreesToRadians);
-            Assert.That(_floor.Radius(PlanarTestBodies.Moon, polar.State), Is.EqualTo(R + Highland + 5_000.0).Within(1e-6), "the band reaches the highlands");
+            VehicleState polar = AtPeriapsis(100, 12, 80.0 * MathD.DegreesToRadians);
+            Assert.That(_floor.Radius(PlanarTestBodies.Moon, polar.State), Is.EqualTo(R + Highland + RailsSettings.Default.SurfaceMargin).Within(1e-6), "the band reaches the highlands");
             Assert.That(_floor.Below(polar), Is.EqualTo(WarpLimitReason.NearSurface));
         }
 

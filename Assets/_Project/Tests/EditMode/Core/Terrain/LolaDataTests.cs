@@ -109,6 +109,8 @@ namespace Spatium.Tests.EditMode.Core.Terrain
             }
 
             Assert.That(floor.Below(DescentOrbit(catalog, 15e3, 0)), Is.EqualTo(WarpLimitReason.None), "100 × 15 km equatorial: on rails");
+            Assert.That(floor.Below(DescentOrbit(catalog, 15e3, 5.0 * Degrees)), Is.EqualTo(WarpLimitReason.None),
+                "100 × 15 km at 5° to the equator: on rails (the margin is the brief's 2 km)");
             Assert.That(floor.Below(DescentOrbit(catalog, 5e3, 0)), Is.EqualTo(WarpLimitReason.NearSurface), "100 × 5 km: not");
         }
     }

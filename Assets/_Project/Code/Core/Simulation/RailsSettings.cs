@@ -18,7 +18,7 @@ namespace Spatium.Core.Simulation
         }
 
         /// <summary>The design values: 2°, 0.01 rad/s, 5 km above the highest ground, 1 m.</summary>
-        public static RailsSettings Default => new RailsSettings(2.0 * System.Math.PI / 180.0, 0.01, 5000.0, 1.0);
+        public static RailsSettings Default => new RailsSettings(2.0 * System.Math.PI / 180.0, 0.01, 2000.0, 1.0);
 
         /// <summary>A pointing hold must be within this angle of its target, rad, before the vehicle goes on rails.</summary>
         public double AttitudeTolerance { get; }

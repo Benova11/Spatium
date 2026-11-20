@@ -28,7 +28,7 @@ MonoBehaviour:
   - 1000000
   _railsAttitudeTolerance: 0.03490658503988659
   _railsAngularRateTolerance: 0.01
-  _railsSurfaceMargin: 5000
+  _railsSurfaceMargin: 2000
   _railsBoundaryTolerance: 1
   _destructionSpeed: 12
   _penetrationTolerance: 0.001
