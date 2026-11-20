@@ -13,8 +13,13 @@ namespace Spatium.Core.Flight
             MaxNaturalFrequency = maxNaturalFrequency;
         }
 
-        /// <summary>The design values.</summary>
-        public static AttitudeControllerSettings Default => new AttitudeControllerSettings(0.5, 4.0);
+        /// <summary>
+        /// The design values. Saturation at 0.2 rad (11.5°): with slender-body lift a bare launcher is aerodynamically
+        /// unstable, and LV-1's destabilising moment near max-Q grows by ≈ 19 MN·m per radian of angle of attack — about
+        /// the stiffness a 0.5 rad saturation gives its gimbals (≈ 21 MN·m/rad), which let it drift to 10° at max-Q. At
+        /// 0.2 rad the loop is 2.5× stiffer than the airframe's instability.
+        /// </summary>
+        public static AttitudeControllerSettings Default => new AttitudeControllerSettings(0.2, 4.0);
 
         /// <summary>
         /// Attitude error, rad, at which the proportional demand alone uses the full available torque of the weakest

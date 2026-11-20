@@ -7,9 +7,9 @@ namespace Spatium.Core.Vehicles
     /// part's centre of mass. Its resources are settled aft (thrust is along +Z): a solid cylinder of the part's radius
     /// filling the aft fraction f = amount / capacity of the part's length L — centroid at z = −L/2 + fL/2 from the part
     /// origin, I_transverse = m(3r² + (fL)²)/12, I_axial = m r²/2. Inertia is summed about the vehicle's centre of mass
-    /// by the parallel-axis theorem, in the vehicle frame.
+    /// by the parallel-axis theorem, in the vehicle frame. <see cref="PartMass"/> gives the same model part by part.
     /// </summary>
-    public sealed class MassPropertiesCalculator : IMassProperties
+    public sealed class MassPropertiesCalculator : IMassProperties, IPartMassDistribution
     {
         readonly IPartCatalog _parts;
 
@@ -32,6 +32,27 @@ namespace Spatium.Core.Vehicles
         }
 
         public MassProperties AsBuilt(VehicleState vehicle) => vehicle.MassCache.HasValue ? vehicle.MassCache.Value : Get(vehicle);
+
+        public PartMass PartMass(VehicleState vehicle, int partIndex)
+        {
+            PartState part = vehicle.Parts[partIndex];
+            PartDefinition definition = _parts.Get(part.DefinitionId);
+            double dry = definition.DryMass;
+            double resource = Resources(part, definition, out double fill);
+            double mass = dry + resource;
+            Vector3d dryCentre = PartCentreOfMass(part, definition);
+            Vector3d resourceCentre = PropellantCentre(part, definition, fill);
+            Vector3d centre = (dryCentre * dry + resourceCentre * resource) / mass;
+
+            double r2 = definition.Radius * definition.Radius;
+            Matrix3d inertia = Cylinder(dry, r2, definition.Length, part.Rotation) + Matrix3d.ParallelAxis(dry, dryCentre - centre);
+            if (resource > 0)
+            {
+                inertia = inertia + Cylinder(resource, r2, fill * definition.Length, part.Rotation) + Matrix3d.ParallelAxis(resource, resourceCentre - centre);
+            }
+
+            return new PartMass(mass, centre, inertia);
+        }
 
         MassProperties Compute(VehicleState vehicle)
         {

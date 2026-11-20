@@ -54,12 +54,12 @@ namespace Spatium.Tests.EditMode.Core.Support
                     new[] { new PropellantRatio(Lox, 0.7), new PropellantRatio(Rp1, 0.3) }, 0, 2, SpoolTime) }),
         };
 
-        /// <summary>A flat plate (100 kg, r 1 m): C_d 1 on either face at every Mach, no base drag, skin friction or normal force.</summary>
+        /// <summary>A flat plate (100 kg, r 1 m): C_d 1 on either face at every Mach, no base drag, skin friction or normal force (not a slender body).</summary>
         public const double DragPlateMass = 100, DragPlateRadius = 1.0, DragPlateCd = 1.0;
 
         public static readonly AeroCoefficients DragPlateAero = new AeroCoefficients(
             new MachTable(new[] { 0.0 }, new[] { DragPlateCd }), new MachTable(new[] { 0.0 }, new[] { DragPlateCd }),
-            new MachTable(new[] { 0.0 }, new[] { 0.0 }), 0, 0);
+            new MachTable(new[] { 0.0 }, new[] { 0.0 }), 0, 0, normalForceSlope: 0);
 
         /// <summary>The spooling engine's spool time (full range), s.</summary>
         public const double SpoolTime = 2.0;

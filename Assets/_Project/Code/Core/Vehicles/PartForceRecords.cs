@@ -21,6 +21,13 @@ namespace Spatium.Core.Vehicles
         /// <summary>Record <paramref name="index"/> (0 ≤ index &lt; <see cref="Count"/>).</summary>
         public PartForceRecord this[int index] => index < Count ? _records[index] : throw new ArgumentOutOfRangeException(nameof(index));
 
+        /// <summary>Empties the records of step <paramref name="stepIndex"/> to be rewritten (a break re-indexes the parts mid-step).</summary>
+        public void Restart(long stepIndex)
+        {
+            StepIndex = stepIndex;
+            Count = 0;
+        }
+
         /// <summary>Adds a record for step <paramref name="stepIndex"/>, first clearing any left from an earlier step.</summary>
         public void Add(long stepIndex, in PartForceRecord record)
         {

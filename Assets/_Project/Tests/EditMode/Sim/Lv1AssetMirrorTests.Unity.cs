@@ -40,6 +40,14 @@ namespace Spatium.Tests.EditMode.Sim
                 {
                     AssertModule(expected.Id, expected.Modules[m], actual.Modules[m]);
                 }
+
+                // The nodes the copy places LV-1 by (the shipping part may carry more, e.g. radial nodes).
+                foreach (AttachNodeDefinition node in expected.AttachNodes)
+                {
+                    Assert.That(actual.TryGetAttachNode(node.Id, out AttachNodeDefinition real), Is.True, $"{expected.Id} node {node.Id}");
+                    Assert.That(Vector3d.Distance(real.Position, node.Position), Is.LessThan(0.001), $"{expected.Id} node {node.Id} position");
+                    Assert.That(Vector3d.Dot(real.Direction, node.Direction), Is.GreaterThan(0.999), $"{expected.Id} node {node.Id} direction");
+                }
             }
         }
 

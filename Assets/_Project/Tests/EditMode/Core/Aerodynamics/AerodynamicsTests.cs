@@ -102,13 +102,15 @@ namespace Spatium.Tests.EditMode.Core.Aerodynamics
         }
 
         /// <summary>
-        /// Two identical slabs (r 0.5, L 4) at 5° angle of attack: the normal force is −½ρ·C_n·(2rL)·|v⊥|·v⊥ summed (opposite
-        /// the cross-flow), acting mid-stack. Heavy slab on top puts the centre of mass ahead of that centre of pressure: the
-        /// torque turns the nose toward the flow (restoring); heavy slab below: away from it (overturning).
+        /// Two identical slabs (r 0.5, L 4) at 5° angle of attack: two normal forces, both against the cross-flow — the
+        /// cross-flow term −½ρ·C_n·(2rL)·|v⊥|·v⊥ over both sides, acting mid-stack (z = −2), and the slender-body term
+        /// −ρ·|v_z|·πr²·v⊥ on the nose's exposed disc, at the flat nose face (z = +2). The torque turns the nose toward the
+        /// flow (restoring) only if their centre of pressure is behind the centre of mass; with the nose force this
+        /// flat-nosed stack overturns either way round (a bare rocket flies on its gimbals).
         /// </summary>
-        [TestCase("slab-heavy", "slab-light", true)]
-        [TestCase("slab-light", "slab-heavy", false)]
-        public void Normal_force_opposes_the_cross_flow_and_the_torque_restores_only_with_the_centre_of_pressure_behind(string upper, string lower, bool restoring)
+        [TestCase("slab-heavy", "slab-light")]
+        [TestCase("slab-light", "slab-heavy")]
+        public void Normal_force_opposes_the_cross_flow_and_the_torque_follows_the_centre_of_pressure(string upper, string lower)
         {
             TestSimulation sim = TestSimulation.Earth();
             double speed = 200, alpha = 5 * Degree;
@@ -117,10 +119,13 @@ namespace Spatium.Tests.EditMode.Core.Aerodynamics
             StepAero(sim);
 
             double crossFlow = speed * System.Math.Sin(alpha);
-            double expectedNormal = 0.5 * Density10Km * 1.2 * (2 * 0.5 * 4.0 * 2) * crossFlow * crossFlow;
+            double crossTerm = 0.5 * Density10Km * 1.2 * (2 * 0.5 * 4.0 * 2) * crossFlow * crossFlow;
+            double noseTerm = Density10Km * speed * System.Math.Cos(alpha) * System.Math.PI * 0.25 * crossFlow;
             Vector3d force = stack.Forces.Force;
-            Assert.That(force.Y, Is.EqualTo(-expectedNormal).Within(0.5).Percent, "normal force against the cross-flow");
+            Assert.That(force.Y, Is.EqualTo(-(crossTerm + noseTerm)).Within(0.5).Percent, "normal force against the cross-flow");
 
+            double centreOfPressure = (noseTerm * 2.0 - crossTerm * 2.0) / (noseTerm + crossTerm);
+            bool restoring = centreOfPressure < sim.Mass.Get(stack).CentreOfMass.Z;
             Vector3d torque = stack.Forces.Torque;
             double sense = Vector3d.Dot(torque, Vector3d.Cross(Vector3d.UnitZ, velocity));
             Assert.That(sense > 0, Is.EqualTo(restoring), restoring ? "restoring" : "overturning");

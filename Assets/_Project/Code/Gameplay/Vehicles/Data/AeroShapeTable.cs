@@ -53,7 +53,8 @@ namespace Spatium.Gameplay.Vehicles.Data
             }
 
             return new AeroCoefficients(preset.TopFaceDrag, preset.BottomFaceDrag, preset.BaseDrag,
-                skin ? data.skinFriction : preset.SkinFriction, normal ? data.normalForce : preset.NormalForce);
+                skin ? data.skinFriction : preset.SkinFriction, normal ? data.normalForce : preset.NormalForce,
+                preset.TopNoseLength, preset.BottomNoseLength, preset.NormalForceSlope);
         }
     }
 }

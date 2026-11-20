@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Spatium.Core.Bodies;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
+using Spatium.Core.Structure;
 
 namespace Spatium.Core.Vehicles
 {
@@ -9,7 +10,7 @@ namespace Spatium.Core.Vehicles
     /// One rigid vehicle (ADR-0018), plain data. <see cref="Position"/>/<see cref="Velocity"/> are the centre of mass in
     /// the reference body's BCI frame; the vehicle frame's origin is the blueprint's reference point (part placements are
     /// measured from it), so the centre of mass moves within the vehicle frame as propellant drains.
-    /// <see cref="Forces"/>, <see cref="MassCache"/> and <see cref="Topology"/> are derived, per-step data the save
+    /// <see cref="Forces"/>, <see cref="MassCache"/>, <see cref="Topology"/> and <see cref="Structure"/> are derived, per-step data the save
     /// mapper skips. Mass-derived figures (mass, centre of mass, inertia, reference position) are not on the state: they
     /// come from <see cref="IMassProperties"/> (or, for read-only consumers, <see cref="VehicleReader"/>), which refills the
     /// cache when it is stale — so a state rebuilt from its saved fields alone reads correctly before any step.
@@ -41,6 +42,9 @@ namespace Spatium.Core.Vehicles
         /// <summary>Max-Q so far: the highest dynamic pressure flown through (saved; written by the aerodynamics phase).</summary>
         public DynamicPressurePeak MaxDynamicPressure { get; set; }
 
+        /// <summary>The highest structural utilisation flown through (saved; written by the structure phase).</summary>
+        public StructuralPeak MaxStructuralLoad { get; set; }
+
         public Vector3d PreviousReferencePosition { get; set; }
         public QuaternionD PreviousAttitude { get; set; } = QuaternionD.Identity;
         public Vector3d ProperAcceleration { get; set; }
@@ -48,6 +52,9 @@ namespace Spatium.Core.Vehicles
         public ForceAccumulator Forces { get; } = new ForceAccumulator();
         public MassPropertiesCache MassCache { get; } = new MassPropertiesCache();
         public VehicleTopologyCache Topology { get; } = new VehicleTopologyCache();
+
+        /// <summary>The connection loads of the last evaluated step (derived; see <see cref="IStructureReader"/>).</summary>
+        public StructuralLoads Structure { get; } = new StructuralLoads();
 
         public StateVector State => new StateVector(Position, Velocity);
 

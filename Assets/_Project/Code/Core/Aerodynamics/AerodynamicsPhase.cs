@@ -21,7 +21,18 @@ namespace Spatium.Core.Aerodynamics
     /// (v + ω × (point − centre of mass), axial component removed) — the q·C_n·A·sin α·|sin α| of cross-flow theory, with
     /// rotation damping included. Applied at the centre of the exposed side, so the torque about the centre of mass, and
     /// with it a stack's static stability (centre of pressure behind the centre of mass) or instability (ahead), follows
-    /// from the geometry. Slender-body (linear in α) nose lift is not modelled.</item>
+    /// from the geometry.</item>
+    /// <item><b>Slender-body normal force</b> (Munk; Allen &amp; Perkins' potential term): wherever the stack's cross-section
+    /// grows by ΔA in the flow direction — the exposed windward end face of each part, from the same shadowing (a nose
+    /// disc, the annulus of a diameter step) — N = q·(C_Nα/2)·sin 2α·ΔA with C_Nα = 2 per radian
+    /// (<see cref="AeroCoefficients.NormalForceSlope"/>) against the cross-flow, i.e. −(C_Nα/2)·ρ·|v_z|·ΔA·v⊥ with the local velocity at its station (so it damps rotation too). The station is
+    /// the face for a flat face, and 2/3 of the nose length from the tip for a nose (the area centroid of a cone; the one
+    /// rule for every nose shape; the length is the part's <see cref="AeroCoefficients.TopNoseLength"/> /
+    /// <see cref="AeroCoefficients.BottomNoseLength"/>). Where the section shrinks (a leeward step, the base) every part
+    /// here ends bluntly and the flow separates: no negative lift is counted (a tapered boat-tail would be). The two
+    /// normal-force terms add, as in Allen &amp; Perkins: the potential term carries small α, the cross-flow term ∝ sin²α
+    /// large α, so neither is counted twice. It puts the centre of pressure near the nose: a bare rocket is
+    /// aerodynamically unstable and flies on its gimbals.</item>
     /// </list>
     /// The sum goes into <see cref="ForceAccumulator.Force"/> (BCI) and <see cref="ForceAccumulator.Torque"/> (vehicle
     /// frame); every part's share into <see cref="ForceAccumulator.Parts"/> (vehicle frame). Also keeps the vehicle's
@@ -111,6 +122,18 @@ namespace Spatium.Core.Aerodynamics
                     Add(vehicle, i, part, axial, part.Position, centreOfMass, ref force, ref torque, in context);
                 }
 
+                if (windward > 0 && aero.NormalForceSlope > 0)
+                {
+                    var station = new Vector3d(part.Position.X, part.Position.Y, NoseStation(part, definition, aero, noseFirst, partFacesUp));
+                    Vector3d local = air + Vector3d.Cross(omega, station - centreOfMass);
+                    var crossFlow = new Vector3d(local.X, local.Y, 0);
+                    Vector3d lift = crossFlow * (-0.5 * aero.NormalForceSlope * density * System.Math.Abs(local.Z) * windward);
+                    if (lift.SqrMagnitude > 0)
+                    {
+                        Add(vehicle, i, part, lift, station, centreOfMass, ref force, ref torque, in context);
+                    }
+                }
+
                 double side = 2 * definition.Radius * exposure.SideLength;
                 if (side > 0 && aero.NormalForce > 0)
                 {
@@ -136,6 +159,19 @@ namespace Spatium.Core.Aerodynamics
             total += force;
             torque += Vector3d.Cross(point - centreOfMass, force);
             vehicle.Forces.Parts.Add(context.StepIndex, new PartForceRecord(index, part.InstanceId, PartForceSource.Aerodynamic, force, point));
+        }
+
+        /// <summary>
+        /// Vehicle-frame Z where the part's windward end's area growth acts: its windward face, moved into the part by 2/3 of
+        /// that end's nose length (calibres × 2r), at most the part's length.
+        /// </summary>
+        static double NoseStation(PartState part, PartDefinition definition, AeroCoefficients aero, bool noseFirst, bool partFacesUp)
+        {
+            double axialZ = System.Math.Abs(part.Rotation.Rotate(Vector3d.UnitZ).Z);
+            double half = axialZ * 0.5 * definition.Length + System.Math.Sqrt(System.Math.Max(0, 1 - axialZ * axialZ)) * definition.Radius;
+            double nose = (noseFirst == partFacesUp ? aero.TopNoseLength : aero.BottomNoseLength) * 2 * definition.Radius;
+            double depth = System.Math.Min(2.0 / 3.0 * nose, 2 * half);
+            return noseFirst ? part.Position.Z + half - depth : part.Position.Z - half + depth;
         }
 
         /// <summary>True when this step's thrust (already recorded by Propulsion) pushes with the flow, so its exhaust streams leeward over the base.</summary>

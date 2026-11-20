@@ -29,6 +29,8 @@ namespace Spatium.Core.Vehicles
             return lowest;
         }
 
+        public double LowestPoint(IPartReader part, Vector3d up) => Lowest(_parts.Get(part.DefinitionId), part.Position, part.Rotation, up);
+
         public double LowestPoint(VehicleBlueprint blueprint, Vector3d up)
         {
             double lowest = double.PositiveInfinity;

@@ -31,7 +31,8 @@ namespace Spatium.Core.Flight
             double maxDynamicPressure,
             double jettisonAltitude,
             double jettisonDynamicPressure,
-            double orbitTolerance)
+            double orbitTolerance,
+            double steeringErrorLimit)
         {
             if (!(targetAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(targetAltitude));
             if (!(pitchOverSpeed >= 0)) throw new ArgumentOutOfRangeException(nameof(pitchOverSpeed));
@@ -43,6 +44,7 @@ namespace Spatium.Core.Flight
             if (!(jettisonAltitude >= 0)) throw new ArgumentOutOfRangeException(nameof(jettisonAltitude));
             if (!(jettisonDynamicPressure >= 0)) throw new ArgumentOutOfRangeException(nameof(jettisonDynamicPressure));
             if (!(orbitTolerance > 0)) throw new ArgumentOutOfRangeException(nameof(orbitTolerance));
+            if (!(steeringErrorLimit > 0)) throw new ArgumentOutOfRangeException(nameof(steeringErrorLimit));
             TargetAltitude = targetAltitude;
             PitchOverSpeed = pitchOverSpeed;
             PitchKick = pitchKick;
@@ -54,7 +56,9 @@ namespace Spatium.Core.Flight
             JettisonAltitude = jettisonAltitude;
             JettisonDynamicPressure = jettisonDynamicPressure;
             OrbitTolerance = orbitTolerance;
+            SteeringErrorLimit = steeringErrorLimit;
         }
+
 
         /// <summary>Altitude of the circular orbit flown to, m.</summary>
         public double TargetAltitude { get; }
@@ -88,5 +92,12 @@ namespace Spatium.Core.Flight
 
         /// <summary>The orbit is reached when the periapsis is within this of the target (and the engines have stopped), m. The one completion tolerance.</summary>
         public double OrbitTolerance { get; }
+
+        /// <summary>
+        /// The commanded direction is never more than this from where the nose points, rad: the pitch kick and the closed
+        /// loop's command (a step of tens of degrees at the hand-over from the gravity turn) are followed at a bounded rate,
+        /// with a bounded torque demand — the gimbals' side force is what bends the stack.
+        /// </summary>
+        public double SteeringErrorLimit { get; }
     }
 }

@@ -78,5 +78,76 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
             Assert.That(stages[0].DeltaV, Is.EqualTo(expected).Within(1e-6));
             Assert.That(stages[0].PropellantFraction, Is.EqualTo(left / UpperPropellant).Within(1e-9));
         }
+        static double PropellantLeft(VehicleState vehicle)
+        {
+            double left = 0;
+            foreach (PartState part in vehicle.Parts)
+            {
+                foreach (IPartModuleState module in part.Modules)
+                {
+                    if (module is TankModuleState tank)
+                    {
+                        left += tank.Amount;
+                    }
+                }
+            }
+
+            return left;
+        }
+
+        /// <summary>
+        /// After a commanded shutdown (throttle 0) with restarts left the stage is still there: Δv by the rocket equation on
+        /// the propellant left, as if relit at full throttle, and the total is that stage.
+        /// </summary>
+        [Test]
+        public void A_shut_down_engine_with_restarts_left_keeps_its_stage_and_its_rocket_equation_delta_v()
+        {
+            TestSimulation sim = TestSimulation.FreeSpace();
+            VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
+            sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(100);
+            sim.Input(vehicle, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(10);
+            var engine = (EngineModuleState)vehicle.Parts[vehicle.IndexOfPart(TestParts.EngineS2)].Modules[0];
+            Assert.That(engine.Ignited || engine.FlamedOut, Is.False, "shut down");
+
+            StageStack stack = StackFor(sim);
+            var stages = new StageSummary[2];
+            Assert.That(stack.Compute(vehicle.Id, stages), Is.EqualTo(1));
+            double left = PropellantLeft(vehicle);
+            double mass = Upper + left;
+            double expected = TestParts.EngineS2IspVac * G0 * System.Math.Log(mass / (mass - left));
+            Assert.That(stages[0].Condition, Is.EqualTo(StageEngineCondition.ShutDown));
+            Assert.That(stages[0].Burning, Is.False);
+            Assert.That(stages[0].RestartsLeft, Is.EqualTo(2), "two restarts, one light used");
+            Assert.That(stages[0].DeltaV, Is.EqualTo(expected).Within(1e-6));
+            Assert.That(stages[0].BurnTime, Is.EqualTo(left / (TestParts.EngineS2Thrust / (TestParts.EngineS2IspVac * G0))).Within(1e-6));
+            Assert.That(stack.TotalDeltaV(vehicle.Id), Is.EqualTo(expected).Within(1e-6));
+        }
+
+        [Test]
+        public void An_engine_shut_down_without_restarts_lists_its_stage_as_out_of_restarts_with_no_delta_v()
+        {
+            TestSimulation sim = TestSimulation.FreeSpace();
+            VehicleState vehicle = sim.SpawnFlying(new VehicleBlueprint("No restarts", new[]
+            {
+                TestParts.Root(TestParts.Pod, "pod"),
+                TestParts.Below(TestParts.TankS2, "tank-s2", TestParts.Pod, -3.0),
+                TestParts.Below(TestParts.EngineS2, "engine-s1", TestParts.TankS2, -6.0),
+            }, new[] { new BlueprintStage(new[] { TestParts.EngineS2 }) }));
+            sim.Input(vehicle, 1, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(10);
+            sim.Input(vehicle, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(10);
+
+            StageStack stack = StackFor(sim);
+            var stages = new StageSummary[2];
+            Assert.That(stack.Compute(vehicle.Id, stages), Is.EqualTo(1));
+            Assert.That(stages[0].Condition, Is.EqualTo(StageEngineCondition.OutOfRestarts));
+            Assert.That(stages[0].RestartsLeft, Is.EqualTo(0));
+            Assert.That(stages[0].DeltaV, Is.EqualTo(0));
+            Assert.That(stages[0].CanFire, Is.False);
+            Assert.That(stack.TotalDeltaV(vehicle.Id), Is.EqualTo(0));
+        }
     }
 }

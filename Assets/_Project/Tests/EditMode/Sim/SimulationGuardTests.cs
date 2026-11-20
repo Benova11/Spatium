@@ -262,7 +262,7 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(second.Fly(1500), Is.True);
 
             Assert.That(second.Sim.Universe.StepCount, Is.EqualTo(first.Sim.Universe.StepCount));
-            Assert.That(second.Sim.Universe.Vehicles.Count, Is.EqualTo(2), "staged");
+            Assert.That(second.Sim.Universe.Vehicles.Count, Is.GreaterThanOrEqualTo(2), "staged (the spent stage may break up re-entering)");
             Assert.That(StateHash.Of(second.Sim.Universe), Is.EqualTo(StateHash.Of(first.Sim.Universe)));
         }
 

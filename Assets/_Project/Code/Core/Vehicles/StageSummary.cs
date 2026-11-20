@@ -12,7 +12,16 @@ namespace Spatium.Core.Vehicles
         }
 
         public StageSummary(int activation, string engineName, bool burning, double propellantFraction, double deltaV, double burnTime, double exhaustVelocity)
+            : this(activation, engineName, burning, propellantFraction, deltaV, burnTime, exhaustVelocity,
+                burning ? StageEngineCondition.Running : StageEngineCondition.Ready, -1)
         {
+        }
+
+        public StageSummary(int activation, string engineName, bool burning, double propellantFraction, double deltaV, double burnTime,
+            double exhaustVelocity, StageEngineCondition condition, int restartsLeft)
+        {
+            Condition = condition;
+            RestartsLeft = restartsLeft;
             ExhaustVelocity = exhaustVelocity;
             Activation = activation;
             EngineName = engineName;
@@ -42,6 +51,22 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>Time to burn the stage's propellant at full throttle, s.</summary>
         public double BurnTime { get; }
+
+        /// <summary>
+        /// What the stage's engines can still do: <see cref="StageEngineCondition.ShutDown"/> stages count as relit at full
+        /// throttle; <see cref="StageEngineCondition.OutOfRestarts"/> and <see cref="StageEngineCondition.FlamedOut"/>
+        /// stages have Δv 0 and say why.
+        /// </summary>
+        public StageEngineCondition Condition { get; }
+
+        /// <summary>
+        /// Relights the stage's engines still allow after their next shutdown (the fewest among its engines; before the first
+        /// light, the full restart count); −1 when unlimited.
+        /// </summary>
+        public int RestartsLeft { get; }
+
+        /// <summary>True when the stage can still fire (it has an engine that is running, ready or restartable).</summary>
+        public bool CanFire => Condition == StageEngineCondition.Ready || Condition == StageEngineCondition.Running || Condition == StageEngineCondition.ShutDown;
     }
 
     /// <summary>What the vehicle's next activation does (for the "next: separate S1" hint).</summary>

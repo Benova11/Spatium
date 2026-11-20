@@ -501,8 +501,7 @@ namespace Spatium.Gameplay.Hud
             _lastBreakTime = e.Time;
             IPartReader part = FindPartAnywhere(e.Vehicle, e.PartInstanceId);
             string label = part != null ? _vehicles.Parts.Label(part) : "structure";
-            // The governing load component joins the event with the structural model; until then the cause is an overload.
-            Raise(AlertKind.StructuralFailure, AlertLevel.Warning, false, label, "overload", 0, 0, _settings.EventWarningSeconds);
+            Raise(AlertKind.StructuralFailure, AlertLevel.Warning, false, label, LoadComponentLabels.For(e.Component), 0, 0, _settings.EventWarningSeconds);
         }
 
         /// <summary>The part on the vehicle that broke, or (once the pieces have separated) on whichever vehicle holds it now.</summary>

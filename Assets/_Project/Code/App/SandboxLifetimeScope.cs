@@ -10,6 +10,7 @@ using Spatium.Core.Orbits;
 using Spatium.Core.Prediction;
 using Spatium.Core.Propulsion;
 using Spatium.Core.Simulation;
+using Spatium.Core.Structure;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Audio;
 using Spatium.Gameplay.Bodies;
@@ -142,7 +143,7 @@ namespace Spatium.App
             builder.Register<TrajectoryPredictor>(Lifetime.Scoped).As<ITrajectoryPredictor>();
             builder.Register<TrajectorySampler>(Lifetime.Scoped).As<ITrajectorySampler>();
 
-            builder.Register<MassPropertiesCalculator>(Lifetime.Scoped).As<IMassProperties>();
+            builder.Register<MassPropertiesCalculator>(Lifetime.Scoped).As<IMassProperties, IPartMassDistribution>();
             builder.Register<VehicleTopology>(Lifetime.Scoped).As<IVehicleTopology>();
             builder.Register<PropellantSource>(Lifetime.Scoped).As<IPropellantSource>();
             builder.Register<SeparationService>(Lifetime.Scoped).As<ISeparationService>();
@@ -180,6 +181,8 @@ namespace Spatium.App
             builder.Register<NullWarpEventSchedule>(Lifetime.Scoped).As<IWarpEventSchedule>();
             builder.Register<RailsPolicy>(Lifetime.Scoped).As<IRailsPolicy>();
             builder.Register<WarpLimits>(Lifetime.Scoped).As<IWarpLimits>();
+            builder.Register<RigidStructuralModel>(Lifetime.Scoped).As<IStructuralModel>();
+            builder.Register<StructureReader>(Lifetime.Scoped).As<IStructureReader>();
 
             builder.Register<GuidancePhase>(Lifetime.Scoped);
             builder.Register<ControlPhase>(Lifetime.Scoped);
@@ -187,6 +190,7 @@ namespace Spatium.App
             builder.Register<PropulsionPhase>(Lifetime.Scoped);
             builder.Register<AerodynamicsPhase>(Lifetime.Scoped);
             builder.Register<GravityPhase>(Lifetime.Scoped);
+            builder.Register<StructurePhase>(Lifetime.Scoped);
             builder.Register<ContactPhase>(Lifetime.Scoped);
             builder.Register<IntegrationPhase>(Lifetime.Scoped);
             builder.Register<CoastPhase>(Lifetime.Scoped);
@@ -201,6 +205,7 @@ namespace Spatium.App
                     resolver.Resolve<PropulsionPhase>(),
                     resolver.Resolve<AerodynamicsPhase>(),
                     resolver.Resolve<GravityPhase>(),
+                    resolver.Resolve<StructurePhase>(),
                     resolver.Resolve<ContactPhase>(),
                     resolver.Resolve<IntegrationPhase>(),
                     resolver.Resolve<CoastPhase>(),

@@ -32,6 +32,6 @@ MonoBehaviour:
   _railsBoundaryTolerance: 1
   _destructionSpeed: 12
   _penetrationTolerance: 0.001
-  _saturationAngle: 0.5
+  _saturationAngle: 0.2
   _maxNaturalFrequency: 4
   _padRadius: 200

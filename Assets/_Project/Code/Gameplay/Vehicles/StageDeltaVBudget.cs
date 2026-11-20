@@ -8,29 +8,13 @@ namespace Spatium.Gameplay.Vehicles
     /// </summary>
     public sealed class StageDeltaVBudget : IDeltaVBudget
     {
-        const int MaxStages = 16;
-
         readonly IStageStack _stages;
-        readonly StageSummary[] _buffer = new StageSummary[MaxStages];
 
         public StageDeltaVBudget(IStageStack stages)
         {
             _stages = stages;
         }
 
-        public double Total(VehicleId vehicle)
-        {
-            int count = _stages.Compute(vehicle, _buffer);
-            double total = 0;
-            for (int i = 0; i < count; i++)
-            {
-                if (!double.IsInfinity(_buffer[i].DeltaV))
-                {
-                    total += _buffer[i].DeltaV;
-                }
-            }
-
-            return total;
-        }
+        public double Total(VehicleId vehicle) => _stages.TotalDeltaV(vehicle);
     }
 }
