@@ -16,7 +16,8 @@ namespace Spatium.EditorTools.Dev
     /// <summary>
     /// The planning captures (Sprint 4 T5): <c>plan_tli</c> — the LV-9 upper stack in a 200 km parking orbit, the Moon as
     /// target, a node driven to the brief's free return through <see cref="IPlanningCommands"/>, captured on the map at Earth and
-    /// Moon focus, the gizmo with the node panel, the object card and the flight view's burn line and manoeuvre marker;
+    /// Moon focus, the gizmo with the node panel, the object card and the flight view's burn line and manoeuvre marker, then the
+    /// node flown by hand for a few seconds (warp to its ignition, MNV hold, full throttle) with planned against remaining Δv logged;
     /// <c>plan_soi</c> — the same TLI flown impulsively, then <c>;</c> (warp to next event) to the SOI change, captured before,
     /// at and after it. Read-outs are logged as <c>PlayCapture:</c> lines for comparison with the brief.
     /// </summary>
@@ -29,6 +30,8 @@ namespace Spatium.EditorTools.Dev
         static int s_node;
         static bool s_arrived, s_after;
         static double s_arrivedAt;
+        static int s_burnPhase;
+        static double s_burnStartedAt;
 
         static IPlanningCommands Commands(Context c) => c.Container.Resolve<IPlanningCommands>();
 
@@ -110,6 +113,99 @@ namespace Spatium.EditorTools.Dev
                 c.View.SetMapViewDistance(7.0e6);
             });
             Shot(10.0, "07_map_leo_gizmo");
+
+            // Flown by hand (review finding 5): ; to the ignition, MNV hold, full throttle for 4 s, cut. Remaining Δv must fall
+            // from the planned value by what the accelerometers sense from the moment the engine lit.
+            At(10.2, c =>
+            {
+                c.View.SetMapOpen(false);
+                c.Flight.SetHoldMode(AttitudeMode.Manoeuvre);
+                c.Camera.SetOrbit(150f, 12f, 120f);
+                s_burnPhase = 0;
+                Debug.Log($"PlayCapture: hand burn - warp to ignition={Commands(c).WarpToNextEvent()}");
+            });
+            for (int i = 0; i < 900; i++)
+            {
+                At(10.3 + i * 0.1, BurnByHand);
+            }
+        }
+
+        /// <summary>
+        /// Waits for warp to the node's ignition to finish, lights the engine at full throttle for 4 s and cuts it, logging the
+        /// burn read-out (planned and remaining Δv, sensed, the node's state) every half second and the navball marker's source.
+        /// </summary>
+        static void BurnByHand(Context c)
+        {
+            IPlanningReadModel planning = Planning(c);
+            BurnReadout burn = planning.Burn;
+            if (s_burnPhase == 0)
+            {
+                // At the ignition, and pointed along the node's vector by the MNV hold (or given up on after 60 s).
+                if (c.Container.Resolve<IWarpToEvent>().IsActive)
+                {
+                    s_burnStartedAt = Time.timeAsDouble;
+                    return;
+                }
+
+                if (burn.AttitudeError > 3.0 * Math.PI / 180 && Time.timeAsDouble - s_burnStartedAt < 1.0)
+                {
+                    // On rails the hold cannot turn the stack: a dev turn puts its nose (+Z) on the node's vector.
+                    var universe = c.Container.Resolve<UniverseState>();
+                    if (universe.TryGetVehicle(universe.ActiveVehicleId, out VehicleState state) &&
+                        c.Container.Resolve<IManoeuvreDirection>().TryGetDirection(state.Id, out Spatium.Core.Math.Vector3d along))
+                    {
+                        state.Attitude = Spatium.Core.Math.QuaternionD.FromTo(Spatium.Core.Math.Vector3d.UnitZ, along);
+                        state.PreviousAttitude = state.Attitude;
+                    }
+
+                    return;
+                }
+
+                s_burnPhase = 1;
+                s_burnStartedAt = Time.timeAsDouble;
+                c.Flight.SetThrottle(1);
+                if (c.Universe.TryGetActiveVehicle(out IVehicleReader stack) && stack.CurrentStage == 0)
+                {
+                    // The stack's engine is not lit until its first stage fires (Space).
+                    c.Flight.RequestStage();
+                }
+
+                LogBurn(c, burn, "lit");
+                return;
+            }
+
+            double elapsed = Time.timeAsDouble - s_burnStartedAt;
+            if (s_burnPhase == 1 && elapsed >= 4.0)
+            {
+                s_burnPhase = 2;
+                c.Flight.SetThrottle(0);
+                LogBurn(c, burn, "cut");
+                Capture(c, "08_flight_hand_burn");
+                return;
+            }
+
+            if (s_burnPhase == 1 && System.Math.Abs(elapsed - System.Math.Round(elapsed * 2.0) / 2.0) < 0.05)
+            {
+                LogBurn(c, burn, "burning");
+            }
+            else if (s_burnPhase == 2 && elapsed >= 5.0)
+            {
+                s_burnPhase = 3;
+                LogBurn(c, burn, "after");
+            }
+        }
+
+        static void LogBurn(Context c, BurnReadout burn, string label)
+        {
+            var inv = CultureInfo.InvariantCulture;
+            c.Universe.TryGetActiveVehicle(out IVehicleReader vehicle);
+            IPlanningReadModel planning = Planning(c);
+            string state = planning.Nodes.Count > 0 ? planning.Nodes[0].State.ToString() : "-";
+            bool marker = c.Container.Resolve<IManoeuvreDirection>().TryGetDirection(vehicle.Id, out Spatium.Core.Math.Vector3d direction);
+            Debug.Log($"PlayCapture: hand burn {label} t={c.Universe.Time.ToString("F1", inv)} node={burn.NodeNumber} state={state} " +
+                      $"planned={burn.DeltaVPlanned.ToString("F1", inv)} remaining={burn.DeltaVRemaining.ToString("F1", inv)} sensed={burn.IsSensed} " +
+                      $"|sensedDv|={vehicle.SensedDeltaV.Magnitude.ToString("F1", inv)} thr={vehicle.Throttle.ToString("F2", inv)} " +
+                      $"ignIn={burn.TimeToIgnition.ToString("F1", inv)} marker={marker} err={(burn.AttitudeError * 180 / Math.PI).ToString("F1", inv)}deg");
         }
 
         static void PlanSoi(List<Step> steps)
