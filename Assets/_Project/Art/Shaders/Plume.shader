@@ -1,6 +1,7 @@
 // Engine exhaust plume: additive, unlit, pre-exposed. Drawn on a cone mesh (uv.y = 0 at the nozzle exit, 1 at
 // the tip; uv.x around). Driven by EnginePlumeView through a property block: _Intensity (nits at the core) and
-// _Level (0-1 throttle, which also shortens the plume). _Expansion widens it as ambient pressure falls.
+// _Level (0-1 throttle, which also shortens the plume). _Expansion widens it as ambient pressure falls and
+// _LengthScale stretches it (EnginePlumeView sets both from how far the air has thinned).
 Shader "Spatium/FX/Plume"
 {
     Properties
@@ -10,6 +11,7 @@ Shader "Spatium/FX/Plume"
         _Intensity("Intensity (nits)", Float) = 60000
         _Level("Level", Range(0, 1)) = 1
         _Expansion("Expansion", Range(0, 4)) = 0.3
+        _LengthScale("Length scale", Range(0.1, 2)) = 1
         _Diamonds("Shock diamonds", Range(0, 1)) = 0.5
         _DiamondCount("Diamond count", Float) = 6
         _Softness("Edge softness", Range(0.5, 6)) = 2.2
@@ -44,6 +46,7 @@ Shader "Spatium/FX/Plume"
             float _Intensity;
             float _Level;
             float _Expansion;
+            float _LengthScale;
             float _Diamonds;
             float _DiamondCount;
             float _Softness;
@@ -73,7 +76,7 @@ Shader "Spatium/FX/Plume"
                 float3 p = input.positionOS;
                 float along = input.uv.y;
                 float flicker = 1.0 + 0.04 * sin(_Time.y * 61.0 + along * 9.0) * along;
-                p.y *= lerp(0.35, 1.0, _Level) * flicker;
+                p.y *= lerp(0.35, 1.0, _Level) * flicker * _LengthScale;
                 p.xz *= 1.0 + _Expansion * along * (1.5 - 0.5 * _Level);
 
                 float3 positionRWS = TransformObjectToWorld(p);

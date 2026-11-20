@@ -88,6 +88,37 @@ namespace Spatium.UI.Hud
                     changed |= _format.DeltaV(alert.Value, _first);
                     if (changed) Text = "Vehicle destroyed - surface impact at " + WithUnit(_first) + " (" + alert.Subject + ")";
                     break;
+                case AlertKind.AerodynamicLoad:
+                    changed |= _format.DynamicPressure(alert.Value, _first);
+                    changed |= _format.Degrees(alert.Value2, _second);
+                    if (changed) Text = "Dynamic pressure " + WithUnit(_first) + " - angle of attack " + _second.Text + "°";
+                    break;
+                case AlertKind.MaxQPassed:
+                    changed |= _format.DynamicPressure(alert.Value, _first);
+                    if (changed) Text = "Max-Q passed - " + WithUnit(_first);
+                    break;
+                case AlertKind.Jettisoned:
+                    if (changed) Text = alert.Subject + " jettisoned";
+                    break;
+                case AlertKind.EngineShutdown:
+                    if (changed) Text = alert.Subject + " engine shut down" + RestartsLeft(alert.Value);
+                    break;
+                case AlertKind.EngineRelit:
+                    if (changed) Text = alert.Subject + " engine relit" + RestartsLeft(alert.Value);
+                    break;
+                case AlertKind.EngineRestartUnavailable:
+                    if (changed) Text = alert.Subject + " engine - no restarts left";
+                    break;
+                case AlertKind.StructuralLoad:
+                    changed |= _format.Percent(alert.Value, _first);
+                    changed |= !ReferenceEquals(_subject, alert.Subject) || !ReferenceEquals(_subject2, alert.Subject2);
+                    _subject = alert.Subject;
+                    _subject2 = alert.Subject2;
+                    if (changed) Text = Capitalised(alert.Subject2.Length > 0 ? alert.Subject2 : "load") + " " + WithUnit(_first) + " at " + alert.Subject;
+                    break;
+                case AlertKind.StructuralFailure:
+                    if (changed) Text = "Structural failure - " + alert.Subject + " (" + alert.Subject2 + ")";
+                    break;
                 case AlertKind.SpeedFrameSwitched:
                     if (changed)
                     {
@@ -101,5 +132,25 @@ namespace Spatium.UI.Hud
 
             return changed;
         }
+
+        string _subject, _subject2;
+
+        /// <summary>" - 3 restarts left", " - 1 restart left", " - no restarts left"; nothing for an engine without a limit.</summary>
+        static string RestartsLeft(double count)
+        {
+            if (count < 0)
+            {
+                return string.Empty;
+            }
+
+            if (count < 1)
+            {
+                return " - no restarts left";
+            }
+
+            return " - " + ((int)count).ToString(System.Globalization.CultureInfo.InvariantCulture) + (count < 2 ? " restart left" : " restarts left");
+        }
+
+        static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
     }
 }

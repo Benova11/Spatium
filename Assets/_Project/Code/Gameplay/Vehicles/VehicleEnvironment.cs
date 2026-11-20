@@ -1,43 +1,40 @@
 using Spatium.Core.Bodies;
 using Spatium.Gameplay.Space;
-using UnityEngine;
 
 namespace Spatium.Gameplay.Vehicles
 {
     /// <inheritdoc cref="IVehicleEnvironment"/>
-    public sealed class VehicleEnvironment : IVehicleEnvironment, IAirFractionSource
+    public sealed class VehicleEnvironment : IVehicleEnvironment
     {
-        readonly IBodyCatalog _bodies;
+        readonly IAirFractionSource _air;
         readonly ScenePresentationSettings _settings;
 
-        public VehicleEnvironment(IBodyCatalog bodies, IOriginShift originShift, ScenePresentationSettings settings)
+        public VehicleEnvironment(IAirFractionSource air, IOriginShift originShift, ScenePresentationSettings settings)
         {
-            _bodies = bodies;
+            _air = air;
             _settings = settings;
             OriginShift = originShift;
         }
 
         public IOriginShift OriginShift { get; }
 
-        /// <summary>Beyond this distance from the origin a vehicle is not drawn in local space, m.</summary>
         public double LocalRange => _settings.VehicleRange;
 
-        /// <summary>1 at the surface of a body with an atmosphere, falling to 0 at its top; 0 on airless bodies.</summary>
-        public float AirFraction(BodyId body, double radius)
+        public float AirFraction(BodyId body, double radius) => _air.AirFraction(body, radius);
+
+        public float PlumeExpansion(BodyId body, double radius) =>
+            PlumeExpansionOf(_air.PressureFraction(body, radius), _settings.PlumeOpenPressureDecades);
+
+        /// <summary>The rule of <see cref="IVehicleEnvironment.PlumeExpansion"/> for a pressure fraction (0..1); pure.</summary>
+        public static float PlumeExpansionOf(float pressureFraction, double openDecades)
         {
-            CelestialBodyDefinition definition = _bodies.Get(body);
-            if (!definition.Atmosphere.HasAtmosphere)
+            if (!(pressureFraction > 0f) || !(openDecades > 0))
             {
-                return 0f;
+                return 1f;
             }
 
-            double altitude = radius - definition.Radius;
-            if (altitude >= definition.Atmosphere.Height * 0.5)
-            {
-                return 0f;
-            }
-
-            return Mathf.Clamp01((float)System.Math.Exp(-altitude / _settings.SmokeScaleHeight));
+            double decades = -System.Math.Log10(System.Math.Min(1.0, pressureFraction));
+            return (float)System.Math.Min(1.0, decades / openDecades);
         }
     }
 }

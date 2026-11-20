@@ -26,9 +26,14 @@ namespace Spatium.App.Installers
             builder.Register<StageDeltaVBudget>(Lifetime.Scoped).As<IDeltaVBudget>();
             builder.Register<FlightGeometry>(Lifetime.Scoped).As<IFlightGeometry>();
             builder.Register<MissionClock>(Lifetime.Scoped).As<IMissionClock>();
+            builder.Register<HudPartQuery>(Lifetime.Scoped).As<IHudPartQuery>();
+            // The structural seam: no structural model is wired yet (Core's structure reader plugs in behind this interface).
+            builder.Register<NullStructuralReadout>(Lifetime.Scoped).As<IStructuralReadout>();
+            builder.Register<HudVehicleSources>(Lifetime.Scoped);
             builder.Register<HudSources>(Lifetime.Scoped);
             builder.Register<FlightHudModel>(Lifetime.Scoped).AsSelf().As<IFlightHudModel, IHudCommands>();
             builder.Register<AlertChannels>(Lifetime.Scoped);
+            builder.Register<AlertVehicleSources>(Lifetime.Scoped);
             builder.Register<AlertFeed>(Lifetime.Scoped).AsSelf().As<IAlertFeed>();
 
             // Presentation (Spatium.UI).

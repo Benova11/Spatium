@@ -17,12 +17,14 @@ namespace Spatium.UI.Hud
         ThrValue, TwrValue, AccValue,
         HdgValue, PitValue, RolValue,
         AlertLevel, AlertText, AlertBadge,
+        MachValue, QValue, AoaValue, AoaUnit, MaxQValue, ThrReason, LoadValue, LoadUnit,
     }
 
     /// <summary>The flight HUD's styled regions (for state classes).</summary>
     public enum HudRegion
     {
         Root, AlertLine, AlertBadge, WarpReason, StageAction, SpeedFrameTag, AscentChip, AlertAction,
+        AirRows, MaxQRow, ThrReason,
     }
 
     /// <summary>
@@ -42,9 +44,14 @@ namespace Spatium.UI.Hud
             "thr-value", "twr-value", "acc-value",
             "hdg-value", "pit-value", "rol-value",
             "alert-level", "alert-text", "alert-badge",
+            "mach-value", "q-value", "aoa-value", "aoa-unit", "maxq-value", "thr-reason", "load-value", "load-unit",
         };
 
-        static readonly string[] RegionNames = { "hud-root", "alert-line", "alert-badge", "warp-reason", "stage-action", "speed-frame", "ascent-chip", "alert-action" };
+        static readonly string[] RegionNames =
+        {
+            "hud-root", "alert-line", "alert-badge", "warp-reason", "stage-action", "speed-frame", "ascent-chip", "alert-action",
+            "air-rows", "maxq-row", "thr-reason",
+        };
 
         [SerializeField] UIDocument _document;
 
@@ -56,6 +63,7 @@ namespace Spatium.UI.Hud
         VisualElement _root, _ladder, _chipRow, _stageList, _frameSrf, _frameOrb;
         AttitudeBallElement _ball;
         GaugeElement _throttle;
+        GaugeElement _load;
         int _pointerOver;
         bool _bound;
 
@@ -127,6 +135,10 @@ namespace Spatium.UI.Hud
             throttleHost.RegisterCallback<PointerMoveEvent>(e => { if (throttleHost.HasPointerCapture(e.pointerId)) Drag(throttleHost, e.localPosition); });
             throttleHost.RegisterCallback<PointerUpEvent>(e => throttleHost.ReleasePointer(e.pointerId));
 
+            _load = new GaugeElement(GaugeOrientation.Horizontal) { name = "load-bar" };
+            _load.AddToClassList("load-bar");
+            root.Q("load-bar-host").Add(_load);
+
             root.Query(className: "panel").ForEach(panel =>
             {
                 panel.RegisterCallback<PointerEnterEvent>(_ => _pointerOver++);
@@ -156,6 +168,11 @@ namespace Spatium.UI.Hud
         }
 
         public void SetThrottle(float actual, float command) => _throttle.SetValues(actual, command);
+
+        /// <summary>The load-margin bar: the worst connection's load over its limit, 0..1 (NaN or 0 shows an empty bar).</summary>
+        public void SetLoad(float fraction) => _load.SetValues(float.IsNaN(fraction) ? 0f : Mathf.Clamp01(fraction), float.NaN);
+
+        public void SetLoadClass(string className, bool on) => _load.EnableInClassList(className, on);
 
         public void SetFrame(bool surface)
         {
@@ -231,6 +248,11 @@ namespace Spatium.UI.Hud
             row.Burn.text = burn;
         }
 
+        /// <summary>The stage's engine state column (<c>R3</c>, <c>OFF R2</c>, <c>OUT</c>).</summary>
+        public void SetStageEngines(int index, string text) => _stageRows[index].Engines.text = text;
+
+        public void SetStageEnginesClass(int index, string className, bool on) => _stageRows[index].Engines.EnableInClassList(className, on);
+
         public void SetStageBar(int index, float fraction) => _stageRows[index].Bar.SetValues(fraction, float.NaN);
 
         public void SetStageRowClass(int index, string className, bool on) => _stageRows[index].Root.EnableInClassList(className, on);
@@ -241,7 +263,7 @@ namespace Spatium.UI.Hud
             ThrottleDragged?.Invoke(Mathf.Clamp01(fraction));
         }
 
-        /// <summary>One stage row: pointer, label, propellant bar, percent, Δv, burn time.</summary>
+        /// <summary>One stage row: pointer, label, propellant bar, percent, Δv, burn time, engine state.</summary>
         sealed class StageRow
         {
             public StageRow()
@@ -262,6 +284,8 @@ namespace Spatium.UI.Hud
                 Root.Add(DeltaVUnit);
                 Burn = Make("stage-burn t-mono-caption", string.Empty);
                 Root.Add(Burn);
+                Engines = Make("stage-engines t-mono-caption", string.Empty);
+                Root.Add(Engines);
             }
 
             public VisualElement Root { get; }
@@ -271,6 +295,7 @@ namespace Spatium.UI.Hud
             public Label DeltaV { get; }
             public Label DeltaVUnit { get; }
             public Label Burn { get; }
+            public Label Engines { get; }
 
             static Label Make(string classes, string text)
             {

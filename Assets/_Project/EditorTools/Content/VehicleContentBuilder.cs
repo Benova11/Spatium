@@ -14,7 +14,9 @@ namespace Spatium.EditorTools.Content
     /// reference payload is 12 t (13 t reaches orbit with ≈ 65 m/s to spare). Assets are the home of their numbers once created; this creates what is
     /// missing, or overwrites with <c>-forceContent</c>. Sizes are provisional until the art import measures the meshes.
     /// The headless mission tests fly a mirror of these numbers (<c>Tests/EditMode/Core/Support/TestVehicles.Lv1</c>):
-    /// change both together.
+    /// change both together. Aerodynamics (<see cref="AeroShapeTable"/>): the fairing is an ogive nose; everything else is a
+    /// flat-ended cylinder with turbulent skin friction — tanks, interstage, adapter and mount on the stack's side, the
+    /// engines' small faces in the stack's wake (the shadowing leaves them no windward face), the payload enclosed by the fairing.
     /// </summary>
     public static class VehicleContentBuilder
     {
@@ -52,7 +54,7 @@ namespace Spatium.EditorTools.Content
                 Part("payload_mass_sim", "Payload mass simulator", "payload", 12000, 1.25, 4.0, Stack(4.0, 2.5, 2.5), new List<PartModuleData>()),
                 // Jettisoned in one piece for now: a decoupler that leaves with the fairing.
                 Part("fairing_3m7", "Payload fairing", "structure", 1900, 1.85, 9.0, Stack(9.0, 3.7, 3.7),
-                    new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 3000, staysWithParent = false } }),
+                    new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 3000, staysWithParent = false } }, AeroShapeTable.OgiveNose),
                 Part("tank_3m7_l6_upper", "Upper-stage tank", "tank", 4000, 1.85, 6.0, Stack(6.0, 3.7, 3.7),
                     new List<PartModuleData> { Tank("lox", 51000 * LoxFraction), Tank("ch4", 51000 * Ch4Fraction) }),
                 Part("engine_vacuum", "Vacuum engine", "engine", 550, 1.3, 4.2, Stack(4.2, 1.25, 0),
@@ -180,12 +182,12 @@ namespace Spatium.EditorTools.Content
         }
 
         static PartAsset Part(string id, string name, string category, double dryMass, double radius, double length,
-            List<AttachNodeData> nodes, List<PartModuleData> modules)
+            List<AttachNodeData> nodes, List<PartModuleData> modules, string aeroShape = AeroShapeTable.Cylinder)
         {
             var asset = ContentUtil.LoadOrCreate<PartAsset>($"{Data}Parts/{id}.asset", out bool created);
             if (created || ContentUtil.Force)
             {
-                asset.EditorAuthor(id, name, category, dryMass, radius, length, 0, nodes, modules, asset.VisualAddress);
+                asset.EditorAuthor(id, name, category, dryMass, radius, length, 0, nodes, modules, new PartAeroData { shape = aeroShape }, asset.VisualAddress);
                 EditorUtility.SetDirty(asset);
             }
 

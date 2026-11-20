@@ -37,6 +37,10 @@ MonoBehaviour:
     directionZ: -1
     size: 2.5
   _modules: []
+  _aero:
+    shape: cylinder
+    skinFriction: -1
+    normalForce: -1
   _visualAddress: 
   _visualCentreAbovePivot: 0
   references:

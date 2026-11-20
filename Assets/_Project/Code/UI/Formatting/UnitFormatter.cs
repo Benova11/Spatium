@@ -76,6 +76,12 @@ namespace Spatium.UI.Formatting
 
         public bool Thrust(double newtons, FormattedValue into) => Fixed(newtons / 1e3, 0, false, 0, "kN", into);
 
+        public bool Mach(double mach, FormattedValue into) => Fixed(mach, 2, false, 0, string.Empty, into);
+
+        public bool DynamicPressure(double pascals, FormattedValue into) => Fixed(pascals / 1e3, 1, false, 0, "kPa", into);
+
+        public bool Degrees(double radians, FormattedValue into) => Fixed(radians * MathD.RadiansToDegrees, 1, false, 0, "deg", into);
+
         public bool WarpRate(double rate, FormattedValue into)
         {
             if (!IsFinite(rate))

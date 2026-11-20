@@ -31,11 +31,12 @@ namespace Spatium.Gameplay.Vehicles
             transform.SetLocalPositionAndRotation(position, rotation);
         }
 
-        public void SetEngineLevel(float level)
+        /// <summary>The engine's plumes: thrust level 0..1 and how far they have opened with the thinning air, 0..1.</summary>
+        public void SetEngineOutput(float level, float expansion)
         {
             for (int i = 0; i < _plumes.Length; i++)
             {
-                _plumes[i].SetLevel(level);
+                _plumes[i].SetOutput(level, expansion);
             }
         }
     }

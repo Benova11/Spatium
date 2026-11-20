@@ -57,7 +57,7 @@ namespace Spatium.Gameplay.Vehicles.Data
             }
 
             return new PartDefinition(asset.Id, asset.DisplayName, asset.DryMass, asset.Radius, asset.Length,
-                new Vector3d(0, 0, asset.CentreOfMassZ), nodes, modules);
+                new Vector3d(0, 0, asset.CentreOfMassZ), nodes, modules, AeroShapeTable.Resolve(asset.Aero, asset.Id));
         }
     }
 }
