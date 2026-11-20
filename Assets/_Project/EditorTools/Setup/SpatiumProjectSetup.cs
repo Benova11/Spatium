@@ -29,6 +29,8 @@ namespace Spatium.EditorTools.Setup
         const string HdrpAssetPath = Root + "/Settings/SpatiumHDRP.asset";
         const string BootScenePath = Root + "/Scenes/Boot.unity";
         const string SandboxScenePath = Root + "/Scenes/Sandbox.unity";
+        const string EntryScenePath = Root + "/Scenes/Entry.unity";
+        const string AssemblyScenePath = Root + "/Scenes/Assembly.unity";
 
         [MenuItem("Spatium/Setup/Set up project")]
         public static void Run()
@@ -44,6 +46,7 @@ namespace Spatium.EditorTools.Setup
             EnsureVContainerSettings(rootScope);
             EnsureHdrp();
             EnsureScenes();
+            Content.FlowContentBuilder.Build(config);
             EnsureAddressables(config);
             ApplyPlayerSettings();
 
@@ -173,6 +176,8 @@ namespace Spatium.EditorTools.Setup
             Content.PresentationContentBuilder.Build();
             Content.AudioContentBuilder.Build();
             SandboxSceneBuilder.Build(SandboxScenePath);
+            EntrySceneBuilder.Build(EntryScenePath);
+            AssemblySceneBuilder.Build(AssemblyScenePath);
 
             // Only Boot is a build scene; the sandbox loads through Addressables (rules Sec.8).
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(BootScenePath, true) };
@@ -192,14 +197,23 @@ namespace Spatium.EditorTools.Setup
         static void EnsureAddressables(GameFlowConfig config)
         {
             var settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
-            var guid = AssetDatabase.AssetPathToGUID(SandboxScenePath);
-            if (string.IsNullOrEmpty(guid))
+            // One home for the addresses: the config asset.
+            foreach ((string path, string address) in new[]
+                     {
+                         (SandboxScenePath, config.SandboxSceneAddress), (EntryScenePath, config.EntrySceneAddress),
+                         (AssemblyScenePath, config.AssemblySceneAddress),
+                     })
             {
-                throw new System.InvalidOperationException($"{SandboxScenePath} is not imported; cannot make it addressable.");
+                var guid = AssetDatabase.AssetPathToGUID(path);
+                if (string.IsNullOrEmpty(guid))
+                {
+                    throw new System.InvalidOperationException($"{path} is not imported; cannot make it addressable.");
+                }
+
+                var entry = settings.CreateOrMoveEntry(guid, settings.DefaultGroup);
+                entry.address = address;
             }
 
-            var entry = settings.CreateOrMoveEntry(guid, settings.DefaultGroup);
-            entry.address = config.SandboxSceneAddress; // one home: the config asset
             EditorUtility.SetDirty(settings);
         }
 

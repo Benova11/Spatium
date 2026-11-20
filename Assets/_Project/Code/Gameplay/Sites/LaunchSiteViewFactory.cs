@@ -2,7 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using Spatium.Gameplay.Vehicles.Data;
+using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Flow;
 using Spatium.Services.Assets;
 using Spatium.Services.Commands;
 using UnityEngine;
@@ -19,21 +20,23 @@ namespace Spatium.Gameplay.Sites
     {
         readonly IAssetService _assets;
         readonly LaunchFacilityAsset _facility;
-        readonly VehicleBlueprintAsset _launchVehicle;
+        readonly ISessionRequestSource _request;
+        readonly IPartCatalog _parts;
         readonly LaunchSiteView _view;
         readonly List<string> _loaded = new List<string>();
 
-        public LaunchSiteViewFactory(IAssetService assets, LaunchFacilityAsset facility, VehicleBlueprintAsset launchVehicle, LaunchSiteView view)
+        public LaunchSiteViewFactory(IAssetService assets, LaunchFacilityAsset facility, ISessionRequestSource request, IPartCatalog parts, LaunchSiteView view)
         {
             _assets = assets;
             _facility = facility;
-            _launchVehicle = launchVehicle;
+            _request = request;
+            _parts = parts;
             _view = view;
         }
 
         public async UniTask ExecuteAsync(CancellationToken cancellationToken = default)
         {
-            var offset = new Vector3(0f, (float)PadFrameHeight(_launchVehicle, _facility.VehiclePlaneHeight), 0f);
+            var offset = new Vector3(0f, (float)PadFrameHeight(_request.CurrentSession.Vehicle, _facility.VehiclePlaneHeight), 0f);
             for (int i = 0; i < _facility.PieceAddresses.Count; i++)
             {
                 string address = _facility.PieceAddresses[i];
@@ -48,15 +51,16 @@ namespace Spatium.Gameplay.Sites
         /// Height of the pad frame's origin below the launch site view (which stands at the vehicle's lowest point), metres:
         /// the engines' overhang below the stack bottom, less the mount's vehicle-plane height.
         /// </summary>
-        static double PadFrameHeight(VehicleBlueprintAsset vehicle, double vehiclePlaneHeight)
+        double PadFrameHeight(VehicleBlueprint vehicle, double vehiclePlaneHeight)
         {
             double lowest = double.MaxValue, stackBottom = double.MaxValue;
-            IReadOnlyList<VehicleBlueprintAsset.Placement> parts = vehicle.Parts;
+            IReadOnlyList<PartPlacement> parts = vehicle.Parts;
             for (int i = 0; i < parts.Count; i++)
             {
-                double bottom = parts[i].z - parts[i].part.Length * 0.5;
+                PartDefinition part = _parts.Get(parts[i].PartId);
+                double bottom = parts[i].Position.Z - part.Length * 0.5;
                 lowest = Math.Min(lowest, bottom);
-                if (!HasEngine(parts[i].part))
+                if (!HasEngine(part))
                 {
                     stackBottom = Math.Min(stackBottom, bottom);
                 }
@@ -66,11 +70,11 @@ namespace Spatium.Gameplay.Sites
         }
 
         /// <summary>Engines hang below the stack bottom (into the mount's flame opening); every other part stands on it.</summary>
-        static bool HasEngine(PartAsset part)
+        static bool HasEngine(PartDefinition part)
         {
             for (int m = 0; m < part.Modules.Count; m++)
             {
-                if (part.Modules[m] is EngineModuleData)
+                if (part.Modules[m] is EngineModuleDefinition)
                 {
                     return true;
                 }

@@ -20,6 +20,12 @@ namespace Spatium.Gameplay.Cameras
             _camera.farClipPlane = far;
         }
 
+        /// <summary>Vertical field of view, degrees.</summary>
+        public void SetFieldOfView(float degrees)
+        {
+            _camera.fieldOfView = degrees;
+        }
+
         public void SetActive(bool active)
         {
             _camera.enabled = active;

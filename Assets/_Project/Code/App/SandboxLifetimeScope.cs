@@ -48,7 +48,6 @@ namespace Spatium.App
         [Header("Data")]
         [SerializeField] UniverseAsset _universe;
         [SerializeField] PartLibraryAsset _partLibrary;
-        [SerializeField] VehicleBlueprintAsset _launchVehicle;
         [SerializeField] SimulationSettingsAsset _simulation;
         [SerializeField] CameraRigSettings _cameraRig;
         [SerializeField] FlightControlSettings _flightControl;
@@ -91,7 +90,7 @@ namespace Spatium.App
 
         void RequireReferences()
         {
-            if (_universe == null || _partLibrary == null || _launchVehicle == null || _simulation == null || _cameraRig == null || _flightControl == null
+            if (_universe == null || _partLibrary == null || _simulation == null || _cameraRig == null || _flightControl == null
                 || _mapSettings == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacility == null
                 || _vehicleEffects == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
                 || _hudSettings == null || _hud == null || _mapOverlay == null || _flightAudioSettings == null || _audio == null)
@@ -105,7 +104,6 @@ namespace Spatium.App
         {
             builder.RegisterInstance(_universe);
             builder.RegisterInstance(_partLibrary);
-            builder.RegisterInstance(_launchVehicle);
             builder.RegisterInstance(_cameraRig);
             builder.RegisterInstance(_flightControl);
             builder.RegisterInstance(_mapSettings);

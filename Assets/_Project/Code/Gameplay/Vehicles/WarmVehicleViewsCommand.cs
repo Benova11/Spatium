@@ -3,7 +3,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
-using Spatium.Gameplay.Vehicles.Data;
+using Spatium.Gameplay.Flow;
 using Spatium.Services.Commands;
 
 namespace Spatium.Gameplay.Vehicles
@@ -18,13 +18,13 @@ namespace Spatium.Gameplay.Vehicles
     {
         readonly IUniverseReader _universe;
         readonly IVehicleViewFactory _factory;
-        readonly VehicleBlueprintAsset _launchVehicle;
+        readonly ISessionRequestSource _request;
 
-        public WarmVehicleViewsCommand(IUniverseReader universe, IVehicleViewFactory factory, VehicleBlueprintAsset launchVehicle)
+        public WarmVehicleViewsCommand(IUniverseReader universe, IVehicleViewFactory factory, ISessionRequestSource request)
         {
             _universe = universe;
             _factory = factory;
-            _launchVehicle = launchVehicle;
+            _request = request;
         }
 
         public UniTask ExecuteAsync(CancellationToken cancellationToken = default)
@@ -45,7 +45,7 @@ namespace Spatium.Gameplay.Vehicles
 
             // Each separation makes a new vehicle (the dropped section); with the vehicles standing now, that is at most one
             // per stage and a spare.
-            int shells = _launchVehicle.Stages.Count + 1;
+            int shells = _request.CurrentSession.Vehicle.Stages.Count + 1;
             while (views.Count < shells)
             {
                 views.Add(_factory.CreateVehicle("Pooled vehicle"));
