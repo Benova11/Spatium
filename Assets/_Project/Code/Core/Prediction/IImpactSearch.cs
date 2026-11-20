@@ -7,8 +7,9 @@ namespace Spatium.Core.Prediction
     /// Where a coasting arc meets the terrain (brief §C "Impact on an airless body", Finding 3) — never the bare reference
     /// radius. First against R + <c>ITerrainModel.MaxHeightInBand</c> over the latitude band the orbit covers (analytic time
     /// to radius); then along the arc below that radius, terrain samples every
-    /// <see cref="PredictionSettings.TerrainSampleSpacing"/> of track until r − (R + h(lat, lon)) changes sign, refined by
-    /// bisection to the tolerance. An arc that passes under the band's top without touching the ground does not impact.
+    /// <see cref="PredictionSettings.TerrainSampleSpacing"/> of track until r − (R + h(lat, lon)) changes sign, refined by a
+    /// bracketing root finder (Illinois regula falsi, brief §C "bisection/Brent") to the tolerance. An arc that passes under
+    /// the band's top without touching the ground does not impact.
     /// (`sprint4/t3-terrain-contact` replaces the terrain model; this search only uses <c>HeightAt</c> and <c>MaxHeightInBand</c>.)
     /// </summary>
     public interface IImpactSearch

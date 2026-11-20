@@ -14,6 +14,7 @@ namespace Spatium.Core.Prediction
         readonly List<TrajectoryEvent> _events = new List<TrajectoryEvent>();
         readonly List<int> _nodePatches = new List<int>();
         readonly List<ManoeuvreNode> _nodes = new List<ManoeuvreNode>();
+        readonly List<TrajectoryEvent> _scratch = new List<TrajectoryEvent>();
 
         /// <summary>The patches in time order.</summary>
         public IReadOnlyList<TrajectoryPatch> Patches => _patches;
@@ -108,6 +109,9 @@ namespace Spatium.Core.Prediction
             HasResult = false;
             ReusedPatches = 0;
         }
+
+        /// <summary>The predictor's working list for one patch's events (kept here so the predictor stays stateless).</summary>
+        internal List<TrajectoryEvent> Scratch => _scratch;
 
         internal void AddPatch(in TrajectoryPatch patch) => _patches.Add(patch);
 

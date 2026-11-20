@@ -5,6 +5,7 @@ using Spatium.Core.Gravity;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
 using Spatium.Core.Prediction;
+using Spatium.Tests.EditMode.Core.Support;
 
 namespace Spatium.Tests.EditMode.Core.Prediction
 {
@@ -25,8 +26,9 @@ namespace Spatium.Tests.EditMode.Core.Prediction
             _catalog = TestBodies.CreateCatalog();
             _math = new KeplerOrbitMath();
             _ephemeris = new KeplerEphemeris(_catalog, _math);
-            _predictor = new TrajectoryPredictor(new PatchedConicsGravityModel(_catalog, _ephemeris, _math), _math, _catalog);
-            _sampler = new TrajectorySampler(_catalog, _math);
+            var rig = new PlanningRig(_catalog);
+            _predictor = rig.Predictor;
+            _sampler = rig.Sampler;
         }
 
         static StateVector Leo()

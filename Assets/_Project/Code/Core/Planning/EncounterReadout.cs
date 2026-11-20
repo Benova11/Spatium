@@ -31,7 +31,7 @@ namespace Spatium.Core.Planning
         /// <summary>Time of <see cref="ClosestDistance"/>.</summary>
         public double ClosestTime { get; internal set; } = double.NaN;
 
-        /// <summary>Periapsis inside the SOI: time (NaN when the arrival conic's periapsis is not reached on the patch, e.g. impact first).</summary>
+        /// <summary>The arrival conic's periapsis time (it may lie beyond an impact: compare <see cref="ImpactTime"/>); NaN when the conic is already past periapsis.</summary>
         public double PeriapsisTime { get; internal set; } = double.NaN;
 
         /// <summary><c>.pe_alt_m</c>: periapsis altitude above the datum (reference radius), m — of the arrival conic, even when it lies underground.</summary>
