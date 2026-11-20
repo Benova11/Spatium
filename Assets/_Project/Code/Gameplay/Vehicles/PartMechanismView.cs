@@ -38,7 +38,9 @@ namespace Spatium.Gameplay.Vehicles
         public void SetDeployment(float fraction)
         {
             float t = Mathf.Clamp01(fraction);
-            for (int i = 0; i < _joints.Length; i++)
+            int count = Mathf.Min(_joints.Length, Mathf.Min(Mathf.Min(_stowedPositions.Length, _stowedRotations.Length), Mathf.Min(_stowedScales.Length,
+                Mathf.Min(_deployedPositions.Length, Mathf.Min(_deployedRotations.Length, _deployedScales.Length)))));
+            for (int i = 0; i < count; i++)
             {
                 Transform joint = _joints[i];
                 if (joint == null)

@@ -20,17 +20,20 @@ namespace Spatium.Core.Assembly
         /// </summary>
         public const double AscentLossAllowance = 1550;
 
+        /// <summary>The ascent leg's stable id (the budget strip's tooltip explains this leg).</summary>
+        public const string AscentLegId = "ascent";
+
         public MissionTargetCatalog(double ascentToOrbit, double orbitAltitude)
         {
             AscentToOrbit = ascentToOrbit;
             string name = "LEO " + System.Math.Round(orbitAltitude / 1000).ToString(System.Globalization.CultureInfo.InvariantCulture) + " km";
             LowOrbit = new MissionTargetDefinition("leo_200", name, new[]
             {
-                new MissionLegDefinition("ascent", "Ascent to " + name, ascentToOrbit),
+                new MissionLegDefinition(AscentLegId, "Ascent to " + name, ascentToOrbit),
             }, true);
             LunarLandingAndReturn = new MissionTargetDefinition("lunar_landing_return", "Lunar landing and return", new[]
             {
-                new MissionLegDefinition("ascent", "Ascent to " + name, ascentToOrbit),
+                new MissionLegDefinition(AscentLegId, "Ascent to " + name, ascentToOrbit),
                 new MissionLegDefinition("tli", "Trans-lunar injection", 3200),
                 new MissionLegDefinition("mcc_out", "Outbound corrections", 30),
                 new MissionLegDefinition("loi", "Lunar orbit insertion", 940),

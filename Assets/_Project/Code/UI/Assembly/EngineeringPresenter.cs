@@ -17,9 +17,6 @@ namespace Spatium.UI.Assembly
         readonly AssemblyReadouts _readouts;
         readonly FormattedValue[] _fields = new FormattedValue[8];
         readonly FormattedValue _a = new FormattedValue();
-        /// <summary>The ascent leg's id in the mission targets (Core's <c>MissionTargetCatalog</c>).</summary>
-        const string AscentLegId = "ascent";
-
         readonly StringBuilder _tooltip = new StringBuilder(64);
 
         EngineeringView _panel;
@@ -185,7 +182,7 @@ namespace Spatium.UI.Assembly
                 _tooltip.Append(" (aerobraking: no Δv)");
             }
 
-            if (leg.LegId == AscentLegId)
+            if (leg.LegId == MissionTargetCatalog.AscentLegId)
             {
                 _tooltip.Append(" - orbital speed less the launch site's rotation, plus gravity, steering and drag as the stock vehicles fly them;"
                                 + " stages through the air carry their back-pressure along the reference ascent, fairings go early in the burn");

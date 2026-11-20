@@ -191,9 +191,7 @@ namespace Spatium.Core.Assembly
         {
             for (int k = 0; k < a.Count; k++)
             {
-                design.TryGetPart(a[k], out DesignPart pa);
-                design.TryGetPart(b[k], out DesignPart pb);
-                if (pa.PartId != pb.PartId)
+                if (!design.TryGetPart(a[k], out DesignPart pa) || !design.TryGetPart(b[k], out DesignPart pb) || pa.PartId != pb.PartId)
                 {
                     return false;
                 }

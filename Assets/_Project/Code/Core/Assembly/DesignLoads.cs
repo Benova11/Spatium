@@ -68,13 +68,13 @@ namespace Spatium.Core.Assembly
                 VehicleState released = _builder.Instantiate(vehicle);
                 released.Situation = Situation.Flying;
                 List<PartForceRecord> liftOffThrust = Thrust(released, liftOff, performance.Stages[liftOff].Condition.AmbientPressure);
-                cases.Add(new LoadCase(LoadCaseKind.LiftOff, -1, Total(liftOffThrust) / _mass.Get(released).Mass, false));
+                cases.Add(new LoadCase(LoadCaseKind.LiftOff, -1, AccelerationOf(released, liftOffThrust), false));
                 results.Add(Evaluate(released, liftOffThrust, gravity));
 
                 VehicleState maxQ = _builder.Instantiate(vehicle);
                 maxQ.Situation = Situation.Flying;
                 MaxQState trim = _maxQ.Solve(maxQ, vehicle.GeometryVersion, liftOff);
-                cases.Add(new LoadCase(LoadCaseKind.MaxQ, -1, Total(trim.Records) / _mass.Get(maxQ).Mass, false));
+                cases.Add(new LoadCase(LoadCaseKind.MaxQ, -1, AccelerationOf(maxQ, trim.Records), false));
                 results.Add(Evaluate(maxQ, trim.Records, gravity));
             }
 
@@ -88,8 +88,7 @@ namespace Spatium.Core.Assembly
 
                 VehicleState burnout = _burnouts.AtBurnout(vehicle, s);
                 List<PartForceRecord> thrust = Thrust(burnout, s, performance.Stages[s].PressureAtBurnout);
-                double mass = _mass.Get(burnout).Mass;
-                double acceleration = mass > 0 ? Total(thrust) / mass : 0;
+                double acceleration = AccelerationOf(burnout, thrust);
                 bool limited = acceleration > _cases.AscentAccelerationLimit;
                 if (limited)
                 {
@@ -198,18 +197,25 @@ namespace Spatium.Core.Assembly
             return records;
         }
 
+        /// <summary>The magnitude of the summed thrust (canted or gimballed engines partly cancel), N.</summary>
         static double Total(IReadOnlyList<PartForceRecord> records)
         {
-            double total = 0;
+            Vector3d total = Vector3d.Zero;
             for (int i = 0; i < records.Count; i++)
             {
                 if (records[i].Source == PartForceSource.Thrust)
                 {
-                    total += records[i].Force.Magnitude;
+                    total += records[i].Force;
                 }
             }
 
-            return total;
+            return total.Magnitude;
+        }
+
+        double AccelerationOf(VehicleState vehicle, IReadOnlyList<PartForceRecord> records)
+        {
+            double mass = _mass.Get(vehicle).Mass;
+            return mass > 0 ? Total(records) / mass : 0;
         }
 
         static void Scale(List<PartForceRecord> records, double factor)

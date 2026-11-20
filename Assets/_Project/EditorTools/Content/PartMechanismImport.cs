@@ -62,6 +62,11 @@ namespace Spatium.EditorTools.Content
                     if ((string)entry["type"] == AimAndTelescope)
                     {
                         joint = AimJoint(root.transform, t, entry, out stowedRoot);
+                        if (joint == null)
+                        {
+                            Debug.LogWarning($"[PartMechanismImport] {sidecar["id"]}: '{lod}' has a degenerate brace (target at its pivot); not posed.");
+                            continue;
+                        }
                     }
                     else
                     {
@@ -125,7 +130,14 @@ namespace Spatium.EditorTools.Content
             Vector3 pivot = Mirror.MultiplyPoint3x4(Vector(entry["pivot"], Vector3.zero));
             Vector3 deployed = Mirror.MultiplyVector(Vector(entry["target_deployed"], Vector3.zero)) - pivot;
             Vector3 stowed = Mirror.MultiplyVector(Vector(entry["target_stowed"], Vector3.zero)) - pivot;
-            Quaternion deployedAim = Quaternion.LookRotation(deployed.normalized, Vector3.up);
+            if (deployed.sqrMagnitude < 1e-8f || stowed.sqrMagnitude < 1e-8f)
+            {
+                stowedRoot = Matrix4x4.identity;
+                return null;
+            }
+
+            Vector3 up = Mathf.Abs(Vector3.Dot(deployed.normalized, Vector3.up)) > 0.99f ? Vector3.forward : Vector3.up;
+            Quaternion deployedAim = Quaternion.LookRotation(deployed.normalized, up);
 
             // The aim joint re-parents a piece of the imported model: the model instance is unpacked (its meshes stay the FBX's).
             GameObject instance = UnityEditor.PrefabUtility.GetOutermostPrefabInstanceRoot(brace.gameObject);

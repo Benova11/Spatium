@@ -158,7 +158,15 @@ namespace Spatium.UI.Assembly
 
         public async UniTask<CraftLoadError> RenameAsync(string name, CancellationToken cancellation)
         {
-            CraftLoadError refused = await ValidateAsync(name, CraftId, cancellation);
+            VehicleDesign asked = _model.Editor.Design;
+            string craftId = CraftId;
+            CraftLoadError refused = await ValidateAsync(name, craftId, cancellation);
+            if (!ReferenceEquals(asked, _model.Editor.Design) || craftId != CraftId)
+            {
+                // Another design or file arrived while the names were read: the rename was for the one that left.
+                return Done(CraftLoadError.None);
+            }
+
             if (refused != CraftLoadError.None)
             {
                 return Done(refused);

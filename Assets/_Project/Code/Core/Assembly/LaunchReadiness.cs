@@ -40,7 +40,14 @@ namespace Spatium.Core.Assembly
                 return Remember(design, new LaunchVerdict(LaunchRefusal.EmptyHall, null));
             }
 
-            return Remember(design, new LaunchVerdict(checklist != null && checklist.CanLaunch ? LaunchRefusal.None : LaunchRefusal.Blockers, checklist));
+            if (checklist == null)
+            {
+                // No checklist to judge: analyse rather than remember a refusal.
+                _lastDesign = null;
+                return Check(design);
+            }
+
+            return Remember(design, new LaunchVerdict(checklist.CanLaunch ? LaunchRefusal.None : LaunchRefusal.Blockers, checklist));
         }
 
         LaunchVerdict Remember(VehicleDesign design, LaunchVerdict verdict)
