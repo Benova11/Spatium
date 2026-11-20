@@ -3,8 +3,8 @@ using Spatium.Core.Prediction;
 
 namespace Spatium.Core.Planning
 {
-    /// <summary>Plan-level burn bookkeeping shared by the warp schedule and the next-event query (pure helpers).</summary>
-    internal static class PlanBurns
+    /// <summary>Plan-level burn bookkeeping shared by the warp schedule, the next-event query and the map's read model (pure helpers).</summary>
+    public static class PlanBurns
     {
         /// <summary>The Δv of the plan's future nodes before node <paramref name="index"/> (missed nodes spend nothing), m/s.</summary>
         public static double DeltaVBefore(IReadOnlyList<ManoeuvreNode> nodes, int index, double now)

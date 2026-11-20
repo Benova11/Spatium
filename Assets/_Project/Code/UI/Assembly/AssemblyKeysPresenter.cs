@@ -1,6 +1,7 @@
 using Spatium.Gameplay.Assembly;
 using Spatium.Gameplay.Session;
 using Spatium.Services.Input;
+using Spatium.Gameplay.Ui;
 
 namespace Spatium.UI.Assembly
 {
@@ -13,12 +14,12 @@ namespace Spatium.UI.Assembly
     public sealed class AssemblyKeysPresenter : IFramePresenter
     {
         readonly IAssemblyInput _input;
-        readonly IAssemblyUiGate _gate;
+        readonly IUiGate _gate;
         readonly IAssemblyFlows _flows;
         readonly AssemblyPanelContext _context;
         readonly AssemblyScreenView _view;
 
-        public AssemblyKeysPresenter(IAssemblyInput input, IAssemblyUiGate gate, IAssemblyFlows flows, AssemblyPanelContext context, AssemblyScreenView view)
+        public AssemblyKeysPresenter(IAssemblyInput input, IUiGate gate, IAssemblyFlows flows, AssemblyPanelContext context, AssemblyScreenView view)
         {
             _input = input;
             _gate = gate;

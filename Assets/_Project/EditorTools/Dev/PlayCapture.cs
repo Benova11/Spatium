@@ -22,7 +22,7 @@ namespace Spatium.EditorTools.Dev
     /// Usage: <c>tools/art/play-capture.sh &lt;scenario&gt;</c>.
     /// </summary>
     [InitializeOnLoad]
-    static class PlayCapture
+    static partial class PlayCapture
     {
         const string ScenarioKey = "Spatium.PlayCapture.Scenario";
 
@@ -96,6 +96,13 @@ namespace Spatium.EditorTools.Dev
             // Where the game starts: flight scenarios on the pad with the default stock vehicle (LV-1), hall scenarios per AssemblyCapture.
             var start = new Spatium.Services.Runtime.StartupOptions(AssemblyCapture.StartFor(scenario));
             VContainer.Unity.LifetimeScope.Enqueue(builder => builder.RegisterInstance<Spatium.Services.Runtime.IStartupOptions>(start));
+            if (scenario.StartsWith("plan_", StringComparison.Ordinal))
+            {
+                // The planning captures start the LV-9 upper stack in a parking orbit (dev only): placed before the session opens.
+                VContainer.Unity.LifetimeScope.Enqueue(builder =>
+                    builder.Register<ParkingOrbitStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>());
+            }
+
             if (scenario == "hud_atmosphere")
             {
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
@@ -112,13 +119,18 @@ namespace Spatium.EditorTools.Dev
         {
             IObjectResolver root = context.Container;
             root.Resolve<Spatium.Gameplay.Vehicles.IStockVehicles>().TryGet(stockId, out Spatium.Gameplay.Vehicles.StockVehicle vehicle);
+            FlyRequest(context, root.Resolve<Spatium.Gameplay.Flow.IFlowRequests>().StockFlight(vehicle));
+            Debug.Log($"PlayCapture: stock flight of '{stockId}' requested.");
+        }
+
+        /// <summary>Leaves the session for a flight of <paramref name="request"/> and holds the scenario until the new scope is up.</summary>
+        static void FlyRequest(Context context, Spatium.Gameplay.Flow.SessionRequest request)
+        {
             s_previousScope = context.Scope;
             s_rebinding = true;
             s_rebindStarted = Time.timeAsDouble;
             s_waitFrames = 0;
-            root.Resolve<Spatium.Gameplay.Flow.IGameFlowService>()
-                .EnterSandboxAsync(root.Resolve<Spatium.Gameplay.Flow.IFlowRequests>().StockFlight(vehicle), System.Threading.CancellationToken.None).Forget();
-            Debug.Log($"PlayCapture: stock flight of '{stockId}' requested.");
+            context.Container.Resolve<Spatium.Gameplay.Flow.IGameFlowService>().EnterSandboxAsync(request, System.Threading.CancellationToken.None).Forget();
         }
 
         public static void Run()
@@ -374,11 +386,11 @@ namespace Spatium.EditorTools.Dev
                             $"mass={vehicle.Mass:F0} stage={vehicle.CurrentStage}/{vehicle.StageCount} situation={vehicle.Situation} parts={vehicle.Parts.Count}";
             }
 
-            var trajectory = context.Container.Resolve<Spatium.Gameplay.Map.IMapTrajectory>();
-            if (trajectory.PatchCount > 0)
+            var planning = context.Container.Resolve<Spatium.Gameplay.Planning.IPlanningReadModel>();
+            if (planning.HasTrajectory && planning.Plan.Patches.Count > 0)
             {
-                var patch = trajectory.Patches[0];
-                telemetry += $" | patches={trajectory.PatchCount} end={patch.End} n={patch.Count} p0={patch.Points[0].Magnitude:F0} pMid={patch.Points[patch.Count / 2].Magnitude:F0} peAlt={patch.PeriapsisAltitude:F0} apAlt={patch.ApoapsisAltitude:F0}";
+                var patch = planning.Plan.Patches[0];
+                telemetry += $" | patches={planning.Plan.Patches.Count} end={patch.End} body={patch.Body} nodes={planning.Nodes.Count} target={planning.TargetName}";
             }
 
             // What the HUD says: the mission clock as formatted for display, the autopilot, and the current alert.
@@ -695,6 +707,12 @@ namespace Spatium.EditorTools.Dev
                         Shot(60.0, "05_destroyed");
                         At(60.1, Revert);
                         Shot(62.0, "06_pad_after_second_revert");
+                        break;
+                    case "plan_tli":
+                        PlanTli(steps);
+                        break;
+                    case "plan_soi":
+                        PlanSoi(steps);
                         break;
                     case "flight_menu":
                         // Esc menu on the pad: open (the flight pauses), shown with Revert to assembly when launched from the hall.

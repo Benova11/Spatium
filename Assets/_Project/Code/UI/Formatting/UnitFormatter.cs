@@ -68,6 +68,8 @@ namespace Spatium.UI.Formatting
 
         public bool DeltaV(double metresPerSecond, FormattedValue into) => Fixed(metresPerSecond, 0, false, 0, "m/s", into);
 
+        public bool DeltaVComponent(double metresPerSecond, FormattedValue into) => Fixed(metresPerSecond, 1, true, 0, "m/s", into);
+
         public bool Heading(double radians, FormattedValue into)
         {
             if (!IsFinite(radians))

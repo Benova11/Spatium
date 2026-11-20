@@ -73,6 +73,10 @@
 
 ## Activity Log
 
+- **2026-11-20** — Sprint 4 T5 (map planning) built on `sprint4/t5-map-planning`: target, nodes with gizmo and
+  panel, patches and encounter read-outs on the map, TARGET/BURN blocks and ADI markers, warp to next event; a free
+  return planned in game (3,160 m/s, periselene 110 km, return perigee 51 km). Awaits merge and gate 4.
+
 - **2026-11-20** — Sprint 3 (M3 Assembly) built: assembly screen, entry screen, flight menu, catalogue data for 16
   new parts, a pad per vehicle, per-vehicle ascent programs, stock LV-9 with the lunar stack (reaches orbit in
   game), two review passes fixed; gauntlet 381 tests. Sprint 4 (M4) planned from the flight-dynamics brief and the

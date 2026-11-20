@@ -51,6 +51,23 @@ namespace Spatium.UI.Elements
                     Ring(painter, at, r * 0.9f);
                     Spokes(painter, at, r * 0.9f, r * 0.35f);
                     break;
+                case BallMarker.Manoeuvre:
+                    // Open square with a crosshair (planning UX §3.1: the node glyph is the same shape).
+                    Square(painter, at, r * 0.8f);
+                    Line(painter, at + new Vector2(-r * 1.25f, 0), at + new Vector2(-r * 0.35f, 0));
+                    Line(painter, at + new Vector2(r * 0.35f, 0), at + new Vector2(r * 1.25f, 0));
+                    Line(painter, at + new Vector2(0, -r * 1.25f), at + new Vector2(0, -r * 0.35f));
+                    Line(painter, at + new Vector2(0, r * 0.35f), at + new Vector2(0, r * 1.25f));
+                    break;
+                case BallMarker.Target:
+                    Diamond(painter, at, r);
+                    break;
+                case BallMarker.AntiTarget:
+                    Diamond(painter, at, r);
+                    float d = r * 0.4f;
+                    Line(painter, at + new Vector2(-d, -d), at + new Vector2(d, d));
+                    Line(painter, at + new Vector2(-d, d), at + new Vector2(d, -d));
+                    break;
             }
         }
 
@@ -84,6 +101,28 @@ namespace Spatium.UI.Elements
             painter.MoveTo(at + new Vector2(0, -r * 0.85f));
             painter.LineTo(at + new Vector2(r * 0.8f, r * 0.6f));
             painter.LineTo(at + new Vector2(-r * 0.8f, r * 0.6f));
+            painter.ClosePath();
+            painter.Stroke();
+        }
+
+        static void Square(Painter2D painter, Vector2 at, float half)
+        {
+            painter.BeginPath();
+            painter.MoveTo(at + new Vector2(-half, -half));
+            painter.LineTo(at + new Vector2(half, -half));
+            painter.LineTo(at + new Vector2(half, half));
+            painter.LineTo(at + new Vector2(-half, half));
+            painter.ClosePath();
+            painter.Stroke();
+        }
+
+        static void Diamond(Painter2D painter, Vector2 at, float r)
+        {
+            painter.BeginPath();
+            painter.MoveTo(at + new Vector2(0, -r));
+            painter.LineTo(at + new Vector2(r, 0));
+            painter.LineTo(at + new Vector2(0, r));
+            painter.LineTo(at + new Vector2(-r, 0));
             painter.ClosePath();
             painter.Stroke();
         }

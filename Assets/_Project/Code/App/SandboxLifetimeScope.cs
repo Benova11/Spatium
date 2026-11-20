@@ -20,6 +20,7 @@ using Spatium.App.Installers;
 using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Hud;
 using Spatium.Gameplay.Map;
+using Spatium.Gameplay.Planning;
 using Spatium.Gameplay.Session;
 using Spatium.Gameplay.Sites;
 using Spatium.Gameplay.Sky;
@@ -53,6 +54,7 @@ namespace Spatium.App
         [SerializeField] CameraRigSettings _cameraRig;
         [SerializeField] FlightControlSettings _flightControl;
         [SerializeField] MapSettings _mapSettings;
+        [SerializeField] PlanningSettingsAsset _planningSettings;
         [SerializeField] ScenePresentationSettings _scenePresentation;
         [SerializeField] SkySettings _skySettings;
         [SerializeField] GraphicsQualityTier _graphicsQuality;
@@ -72,6 +74,8 @@ namespace Spatium.App
         [SerializeField] FlightHudView _hud;
         [SerializeField] MapOverlayView _mapOverlay;
         [SerializeField] FlightMenuView _flightMenu;
+        [SerializeField] PlanningHudView _planningHud;
+        [SerializeField] MapPlanningView _mapPlanning;
 
         [Header("Audio")]
         [SerializeField] FlightAudioSettings _flightAudioSettings;
@@ -93,7 +97,7 @@ namespace Spatium.App
         void RequireReferences()
         {
             if (_universe == null || _partLibrary == null || _simulation == null || _cameraRig == null || _flightControl == null
-                || _mapSettings == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacilities == null
+                || _mapSettings == null || _planningSettings == null || _planningHud == null || _mapPlanning == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacilities == null
                 || _vehicleEffects == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
                 || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _flightAudioSettings == null || _audio == null)
             {
@@ -140,23 +144,9 @@ namespace Spatium.App
             builder.Register<KeplerEphemeris>(Lifetime.Scoped).As<IEphemeris>();
             builder.Register<BodyFrames>(Lifetime.Scoped).As<IBodyFrames>();
             builder.Register<PatchedConicsGravityModel>(Lifetime.Scoped).As<IGravityModel>();
-            // Prediction and planning (Sprint 4 T2). Their tunables are Core's design values until mapped from an asset.
-            builder.RegisterInstance(PredictionSettings.Default);
-            builder.RegisterInstance(PlanningSettings.Default);
-            builder.Register<ImpactSearch>(Lifetime.Scoped).As<IImpactSearch>();
-            builder.Register<ClosestApproachSearch>(Lifetime.Scoped).As<IClosestApproachSearch>();
-            builder.Register<TrajectoryPredictor>(Lifetime.Scoped).As<ITrajectoryPredictor>();
-            builder.Register<TrajectorySampler>(Lifetime.Scoped).As<ITrajectorySampler>();
-            builder.Register<FlightPlanReader>(Lifetime.Scoped).As<IFlightPlanReader>();
-            builder.Register<ManoeuvreAnchoring>(Lifetime.Scoped).As<IManoeuvreAnchoring>();
-            builder.Register<FlightPlanEditor>(Lifetime.Scoped).As<IFlightPlanEditor>();
-            builder.Register<TargetEditor>(Lifetime.Scoped).As<ITargetEditor>();
-            builder.Register<NodeBurnCalculator>(Lifetime.Scoped).As<INodeBurnCalculator>();
-            builder.Register<NullNodeExecutionStatus>(Lifetime.Scoped).As<INodeExecutionStatus>();
-            builder.Register<NodeStateClassifier>(Lifetime.Scoped).As<INodeStateClassifier>();
-            builder.Register<TargetReadoutCalculator>(Lifetime.Scoped).As<ITargetReadoutCalculator>();
-            builder.Register<EncounterAnalysis>(Lifetime.Scoped).As<IEncounterAnalysis>();
-            builder.Register<NextEventQuery>(Lifetime.Scoped).As<INextEventQuery>();
+            // Prediction and planning (Sprint 4 T2), their tunables from the planning asset (one home).
+            PlanningInstaller.RegisterSettings(builder, _planningSettings);
+            PlanningInstaller.RegisterCore(builder);
 
             builder.Register<MassPropertiesCalculator>(Lifetime.Scoped).As<IMassProperties, IPartMassDistribution>();
             builder.Register<VehicleTopology>(Lifetime.Scoped).As<IVehicleTopology>();
@@ -270,7 +260,7 @@ namespace Spatium.App
             builder.RegisterComponent(_map);
             builder.RegisterComponent(_launchSite);
 
-            builder.Register<InputSystemControls>(Lifetime.Scoped).As<IFlightInput, ISessionInput, ICameraInput>();
+            builder.Register<InputSystemControls>(Lifetime.Scoped).As(typeof(IFlightInput), typeof(ISessionInput), typeof(ICameraInput), typeof(IPlanningInput), typeof(IPointerInput));
             builder.Register<FloatingOrigin>(Lifetime.Scoped).As<IFloatingOrigin, IFloatingOriginControl>();
             builder.Register<SessionGate>(Lifetime.Scoped).As<ISessionGate, ISessionGateControl>();
             builder.Register<SessionCommands>(Lifetime.Scoped).AsSelf().As<ISessionCommands>();
@@ -292,33 +282,38 @@ namespace Spatium.App
             builder.Register<SkyPresenter>(Lifetime.Scoped);
             builder.Register<VehiclesPresenter>(Lifetime.Scoped);
             builder.Register<OrbitCameraPresenter>(Lifetime.Scoped).AsSelf().As<ICameraCommands, ICameraPose>();
-            builder.Register<MapInputs>(Lifetime.Scoped);
-            builder.Register<MapTrajectory>(Lifetime.Scoped).As<IMapTrajectory>();
-            builder.Register<MapPresenter>(Lifetime.Scoped).AsSelf().As<IViewMode, IViewModeCommands, IMapReadModel>();
+            PlanningInstaller.RegisterPresentation(builder, _planningHud, _mapPlanning);
             HudInstaller.Register(builder, _hudSettings, _hud, _mapOverlay);
             // The flight menu (Esc): resume, the reverts, exit (vehicle-assembly UX §12).
             builder.RegisterComponent(_flightMenu);
             builder.Register<FlightMenuPresenter>(Lifetime.Scoped).AsSelf().As<IFlightMenu>();
             AudioInstaller.Register(builder, _flightAudioSettings, _audio);
 
-            // The presentation order, written out: session keys → input → focus (moves the origin) → sky → vehicles → map
-            // → camera → HUD read models (model, then alerts, which read it) → UI → audio (last: it reads the alert feed and the camera pose). Input is written this frame and read by
-            // the next simulation step.
+            // The presentation order, written out: session keys → warp (and warp to next event) → input → focus (moves the
+            // origin) → sky → vehicles → planning read model → map (camera and bodies, then the plan layer: drawing, then the
+            // pointer and keys) → camera → HUD read models (model, then alerts, which read it) → UI → audio (last: it reads the
+            // alert feed and the camera pose). Input is written this frame and read by the next simulation step.
             builder.Register(
                 resolver => new FramePresenterOrder(
                     resolver.Resolve<SessionCommands>(),
                     resolver.Resolve<WarpPresenter>(),
+                    resolver.Resolve<WarpToEventPresenter>(),
                     resolver.Resolve<FlightControlPresenter>(),
                     resolver.Resolve<FocusPresenter>(),
                     resolver.Resolve<SkyPresenter>(),
                     resolver.Resolve<LaunchSitePresenter>(),
                     resolver.Resolve<VehiclesPresenter>(),
+                    resolver.Resolve<PlanningReadModel>(),
                     resolver.Resolve<MapPresenter>(),
+                    resolver.Resolve<MapPlanDrawing>(),
+                    resolver.Resolve<MapPlanInteraction>(),
                     resolver.Resolve<OrbitCameraPresenter>(),
                     resolver.Resolve<FlightHudModel>(),
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<FlightHudPresenter>(),
+                    resolver.Resolve<PlanningHudPresenter>(),
                     resolver.Resolve<MapOverlayPresenter>(),
+                    resolver.Resolve<MapPlanningPresenter>(),
                     resolver.Resolve<FlightMenuPresenter>(),
                     resolver.Resolve<FlightAudioPresenter>(),
                     resolver.Resolve<FlightAudioEvents>()),

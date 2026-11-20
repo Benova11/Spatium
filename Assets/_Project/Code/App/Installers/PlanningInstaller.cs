@@ -1,0 +1,75 @@
+using Spatium.Core.Planning;
+using Spatium.Core.Prediction;
+using Spatium.Gameplay.Map;
+using Spatium.Gameplay.Planning;
+using Spatium.UI.Hud;
+using Spatium.UI.Map;
+using VContainer;
+using VContainer.Unity;
+
+namespace Spatium.App.Installers
+{
+    /// <summary>
+    /// Planning on the map (Sprint 4 T5; planning UX §2–§5, §8): the tunables from their asset (Core's prediction and planning
+    /// settings mapped once), Core's planning services, the planning read model and commands, warp to next event, the map's
+    /// focus, plan layer and interaction, and the HUD's and map's planning views. Their place in the frame order is written out
+    /// in <see cref="SandboxLifetimeScope"/>.
+    /// </summary>
+    static class PlanningInstaller
+    {
+        public static void RegisterSettings(IContainerBuilder builder, PlanningSettingsAsset settings)
+        {
+            builder.RegisterInstance(settings);
+            builder.RegisterInstance(settings.ToPredictionSettings());
+            builder.RegisterInstance(settings.ToPlanningSettings());
+        }
+
+        public static void RegisterCore(IContainerBuilder builder)
+        {
+            builder.Register<ImpactSearch>(Lifetime.Scoped).As<IImpactSearch>();
+            builder.Register<ClosestApproachSearch>(Lifetime.Scoped).As<IClosestApproachSearch>();
+            builder.Register<TrajectoryPredictor>(Lifetime.Scoped).As<ITrajectoryPredictor>();
+            builder.Register<TrajectorySampler>(Lifetime.Scoped).As<ITrajectorySampler>();
+            builder.Register<FlightPlanReader>(Lifetime.Scoped).As<IFlightPlanReader>();
+            builder.Register<ManoeuvreAnchoring>(Lifetime.Scoped).As<IManoeuvreAnchoring>();
+            builder.Register<FlightPlanEditor>(Lifetime.Scoped).As<IFlightPlanEditor>();
+            builder.Register<TargetEditor>(Lifetime.Scoped).As<ITargetEditor>();
+            builder.Register<NodeBurnCalculator>(Lifetime.Scoped).As<INodeBurnCalculator>();
+            builder.Register<NullNodeExecutionStatus>(Lifetime.Scoped).As<INodeExecutionStatus>();
+            builder.Register<NodeStateClassifier>(Lifetime.Scoped).As<INodeStateClassifier>();
+            builder.Register<TargetReadoutCalculator>(Lifetime.Scoped).As<ITargetReadoutCalculator>();
+            builder.Register<EncounterAnalysis>(Lifetime.Scoped).As<IEncounterAnalysis>();
+            builder.Register<NextEventQuery>(Lifetime.Scoped).As<INextEventQuery>();
+        }
+
+        public static void RegisterPresentation(IContainerBuilder builder, PlanningHudView hud, MapPlanningView map)
+        {
+            // Read model and commands (Spatium.Gameplay.Planning). Sensed Δv waits for Core's SensedDeltaV (sibling branch).
+            builder.Register<NullSensedDeltaVSource>(Lifetime.Scoped).As<ISensedDeltaVSource>();
+            builder.Register<PlanningPredictionServices>(Lifetime.Scoped);
+            builder.Register<PlanningBurnServices>(Lifetime.Scoped);
+            builder.Register<WarpToEventPresenter>(Lifetime.Scoped).AsSelf().As<IWarpToEvent>();
+            builder.Register<PlanningCommands>(Lifetime.Scoped).As<IPlanningCommands, IPlanningSelection>();
+            builder.Register<PlanningReadModel>(Lifetime.Scoped).AsSelf().As<IPlanningReadModel, IManoeuvreDirection>();
+
+            // The map (Spatium.Gameplay.Map).
+            builder.Register<MapPlanLayerState>(Lifetime.Scoped).As<IMapPlanLayer, IMapPlanLayerState>();
+            builder.Register<MapFocus>(Lifetime.Scoped).As<IMapFocus>();
+            builder.Register<MapInputs>(Lifetime.Scoped);
+            builder.Register<MapPresenter>(Lifetime.Scoped).AsSelf()
+                .As(typeof(IViewMode), typeof(IViewModeCommands), typeof(IMapReadModel), typeof(IMapProjection), typeof(IMapMarkerSink));
+            builder.Register<MapPlanSources>(Lifetime.Scoped);
+            builder.Register<MapPointerInputs>(Lifetime.Scoped);
+            builder.Register<MapPlanDrawing>(Lifetime.Scoped).AsSelf().As<IMapPathPicking>();
+            builder.Register<MapPlanInteraction>(Lifetime.Scoped).AsSelf().As<IMapInteraction>();
+
+            // Views and presenters (Spatium.UI).
+            builder.RegisterComponent(hud);
+            builder.RegisterComponent(map);
+            builder.Register<SandboxUiGate>(Lifetime.Scoped).As<Spatium.Gameplay.Ui.IUiGate>();
+            builder.Register<PlanningHudPresenter>(Lifetime.Scoped);
+            builder.Register<MapPlanningCommands>(Lifetime.Scoped);
+            builder.Register<MapPlanningPresenter>(Lifetime.Scoped);
+        }
+    }
+}

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Spatium.Core.Math;
+using Spatium.Core.Planning;
 using Spatium.Gameplay.Hud;
 using Spatium.Gameplay.Map;
 using Spatium.Gameplay.Session;
@@ -11,20 +12,24 @@ using UnityEngine;
 namespace Spatium.UI.Map
 {
     /// <summary>
-    /// Drives <see cref="MapOverlayView"/> while the map is open (UX spec §3.1, §3.3): places the map's markers in panel
-    /// space with their labels (hiding a label that collides with a higher-priority one: vehicle &gt; impact &gt; Pe &gt;
-    /// Ap &gt; SOI &gt; body), keeps the scale bar on a 1-2-5 length, and fills the flight strip. Strings are rebuilt only
-    /// when a formatted value changes.
+    /// Drives <see cref="MapOverlayView"/> while the map is open (flight-HUD UX §3.1, §3.3; planning UX §3.3, §8): places the
+    /// map's markers in panel space with their labels (the clutter rules: priority order, a label count, merging glyphs), keeps
+    /// the scale bar on a 1-2-5 length, and fills the flight strip. Strings are rebuilt only when a formatted value changes.
     /// </summary>
     public sealed class MapOverlayPresenter : IFramePresenter
     {
         const float ScaleBarTargetPixels = 140f;
         const float LabelWidth = 120f;
-        const float LabelHeight = 18f;
+        const float LabelHeight = 28f;
 
         sealed class Slot
         {
             public MapMarkerKind Kind = (MapMarkerKind)(-1);
+            public string Style;
+            public string Body;
+            public double Value = double.NaN;
+            public bool HasText = true;
+            public bool TextApplied;
             public string Name;
             public string Label = string.Empty;
             public string Sub = string.Empty;
@@ -32,6 +37,7 @@ namespace Spatium.UI.Map
             public readonly FormattedValue Time = new FormattedValue();
             public Vector2 Position;
             public int Priority;
+            public int State;
             public bool TextShown = true;
         }
 
@@ -42,6 +48,8 @@ namespace Spatium.UI.Map
         readonly HudInputs _inputs;
         readonly HudCommands _commands;
         readonly List<Slot> _slots = new List<Slot>();
+        readonly List<string> _nodeNumbers = new List<string>();
+        int[] _order = new int[32];
         readonly FormattedValue _scale = new FormattedValue();
         readonly FormattedValue _stagePercent = new FormattedValue();
         readonly FormattedValue _stageDv = new FormattedValue();
@@ -147,20 +155,68 @@ namespace Spatium.UI.Map
                 _view.SetMarkerCount(shown);
             }
 
+            Declutter(shown);
+        }
+
+        /// <summary>
+        /// Planning UX §8 clutter: labels in priority order, at most the asset's label count; a label is hidden when its glyph lies
+        /// within the merge distance of a shown one's, or its box overlaps a shown label (glyphs always stay).
+        /// </summary>
+        void Declutter(int shown)
+        {
+            if (_order.Length < shown)
+            {
+                _order = new int[Mathf.NextPowerOfTwo(shown)];
+            }
+
             for (int i = 0; i < shown; i++)
             {
-                bool clear = true;
-                for (int j = 0; j < shown && clear; j++)
+                _order[i] = i;
+            }
+
+            // Insertion sort by priority (stable: the list order breaks ties), no allocation.
+            for (int i = 1; i < shown; i++)
+            {
+                int key = _order[i];
+                int j = i - 1;
+                while (j >= 0 && _slots[_order[j]].Priority > _slots[key].Priority)
                 {
-                    clear = j == i || _slots[j].Priority > _slots[i].Priority || (_slots[j].Priority == _slots[i].Priority && j > i)
-                            || Mathf.Abs(_slots[j].Position.x - _slots[i].Position.x) > LabelWidth
-                            || Mathf.Abs(_slots[j].Position.y - _slots[i].Position.y) > LabelHeight;
+                    _order[j + 1] = _order[j];
+                    j--;
                 }
 
-                if (clear != _slots[i].TextShown)
+                _order[j + 1] = key;
+            }
+
+            int labels = 0;
+            int max = _inputs.PlanningSettings.MaxLabels;
+            float merge = _inputs.PlanningSettings.MergePixels;
+            for (int n = 0; n < shown; n++)
+            {
+                Slot slot = _slots[_order[n]];
+                bool clear = slot.HasText && labels < max;
+                for (int m = 0; m < n && clear; m++)
                 {
-                    _slots[i].TextShown = clear;
-                    _view.SetMarkerTextShown(i, clear);
+                    Slot other = _slots[_order[m]];
+                    if (!other.TextShown)
+                    {
+                        continue;
+                    }
+
+                    Vector2 d = slot.Position - other.Position;
+                    clear = d.magnitude > merge && (Mathf.Abs(d.x) > LabelWidth || Mathf.Abs(d.y) > LabelHeight);
+                }
+
+                if (clear)
+                {
+                    labels++;
+                }
+
+                if (clear != slot.TextShown || !slot.TextApplied)
+                {
+                    slot.TextShown = clear;
+                    slot.TextApplied = true;
+                    _view.SetMarkerTextShown(_order[n], clear);
                 }
             }
         }
@@ -168,18 +224,26 @@ namespace Spatium.UI.Map
         /// <summary>The marker's glyph, style and words; strings rebuilt only when what they quote changed.</summary>
         void Describe(int index, Slot slot, in MapMarker marker)
         {
-            bool kindChanged = slot.Kind != marker.Kind;
+            string style = StyleOf(marker);
+            bool kindChanged = slot.Kind != marker.Kind || !ReferenceEquals(slot.Style, style) || slot.State != marker.State;
             slot.Kind = marker.Kind;
-            bool changed = kindChanged;
+            slot.State = marker.State;
+            bool changed = kindChanged || !ReferenceEquals(slot.Body, marker.BodyName)
+                           || (slot.Value != marker.Value && !(double.IsNaN(slot.Value) && double.IsNaN(marker.Value)));
+            slot.Body = marker.BodyName;
+            slot.Value = marker.Value;
+            slot.HasText = true;
             switch (marker.Kind)
             {
                 case MapMarkerKind.Apoapsis:
                 case MapMarkerKind.Periapsis:
                     changed |= _format.Distance(marker.Altitude, slot.Altitude);
                     changed |= _format.TimeTo(marker.TimeTo, slot.Time);
+                    slot.HasText = !(marker.Value > 0.5);
                     if (changed)
                     {
-                        slot.Label = (marker.Kind == MapMarkerKind.Apoapsis ? "Ap " : "Pe ") + slot.Altitude.Text + " " + slot.Altitude.Unit;
+                        slot.Label = (marker.Kind == MapMarkerKind.Apoapsis ? "Ap " : "Pe ") + slot.Altitude.Text + " " + slot.Altitude.Unit
+                                     + (marker.BodyName.Length > 0 ? " (" + marker.BodyName + ")" : string.Empty);
                         slot.Sub = "in " + slot.Time.Text;
                     }
 
@@ -197,8 +261,55 @@ namespace Spatium.UI.Map
                     changed |= _format.TimeTo(marker.TimeTo, slot.Time);
                     if (changed)
                     {
-                        slot.Label = "SOI change";
+                        slot.Label = (marker.Value > 0.5 ? PlanningText.SoiExit : PlanningText.Soi) + " " + marker.BodyName;
                         slot.Sub = "in " + slot.Time.Text;
+                    }
+
+                    break;
+                case MapMarkerKind.ClosestApproach:
+                    changed |= _format.Distance(marker.Value, slot.Altitude);
+                    changed |= _format.TimeTo(marker.TimeTo, slot.Time);
+                    if (changed)
+                    {
+                        slot.Label = "CA " + slot.Altitude.Text + " " + slot.Altitude.Unit;
+                        slot.Sub = "in " + slot.Time.Text;
+                    }
+
+                    break;
+                case MapMarkerKind.TargetGhost:
+                    changed |= _format.TimeTo(marker.TimeTo, slot.Time);
+                    if (changed)
+                    {
+                        slot.Label = PlanningText.Ghost(marker.BodyName, marker.Value > 0.5, slot.Time.Text);
+                        slot.Sub = string.Empty;
+                    }
+
+                    break;
+                case MapMarkerKind.AscendingNode:
+                case MapMarkerKind.DescendingNode:
+                    changed |= _format.TimeTo(marker.TimeTo, slot.Time);
+                    if (changed)
+                    {
+                        slot.Label = marker.Kind == MapMarkerKind.AscendingNode ? PlanningText.RelativeAscendingNode : PlanningText.RelativeDescendingNode;
+                        slot.Sub = "in " + slot.Time.Text;
+                    }
+
+                    break;
+                case MapMarkerKind.Node:
+                    changed |= _format.TimeTo(marker.TimeTo, slot.Time);
+                    if (changed)
+                    {
+                        slot.Label = NodeNumber((int)marker.Value);
+                        slot.Sub = "in " + slot.Time.Text;
+                    }
+
+                    break;
+                case MapMarkerKind.GridRing:
+                    changed |= _format.RoundDistance(marker.Value, slot.Altitude);
+                    if (changed)
+                    {
+                        slot.Label = slot.Altitude.Text + " " + slot.Altitude.Unit;
+                        slot.Sub = string.Empty;
                     }
 
                     break;
@@ -214,10 +325,11 @@ namespace Spatium.UI.Map
                     break;
             }
 
+            slot.Priority = Priority(marker);
             if (kindChanged)
             {
-                slot.Priority = Priority(marker.Kind);
-                _view.SetMarkerGlyph(index, Glyph(marker.Kind), StyleClass(marker.Kind));
+                slot.Style = style;
+                _view.SetMarkerGlyph(index, Glyph(marker), style);
             }
 
             if (changed)
@@ -226,33 +338,63 @@ namespace Spatium.UI.Map
             }
         }
 
-        // The marker kinds' one table: glyph, style class, label priority (spec §3.3).
-        static MapGlyph Glyph(MapMarkerKind kind) => kind switch
+        /// <summary>Node numbers, built once each.</summary>
+        string NodeNumber(int number)
+        {
+            while (_nodeNumbers.Count <= number)
+            {
+                _nodeNumbers.Add(_nodeNumbers.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            return _nodeNumbers[number];
+        }
+
+        // The marker kinds' one table: glyph, style class, label priority (flight-HUD UX §3.3, planning UX §3.5, §8).
+        static MapGlyph Glyph(in MapMarker marker) => marker.Kind switch
         {
             MapMarkerKind.Vehicle => MapGlyph.Vehicle,
             MapMarkerKind.Apoapsis => MapGlyph.Apoapsis,
             MapMarkerKind.Periapsis => MapGlyph.Periapsis,
             MapMarkerKind.Impact => MapGlyph.Impact,
             MapMarkerKind.ReferenceChange => MapGlyph.PatchPoint,
+            MapMarkerKind.Node => marker.State == (int)ManoeuvreNodeState.Imminent || marker.State == (int)ManoeuvreNodeState.Burning ? MapGlyph.NodeImminent
+                : marker.State == (int)ManoeuvreNodeState.Invalid ? MapGlyph.NodeInvalid : MapGlyph.Node,
+            MapMarkerKind.ClosestApproach => MapGlyph.Diamond,
+            MapMarkerKind.AscendingNode => MapGlyph.TriangleUp,
+            MapMarkerKind.DescendingNode => MapGlyph.TriangleDown,
+            MapMarkerKind.Hover => MapGlyph.Dot,
             _ => MapGlyph.None,
         };
 
-        static string StyleClass(MapMarkerKind kind) => kind switch
+        static string StyleOf(in MapMarker marker) => marker.Kind switch
         {
             MapMarkerKind.Vehicle => "marker--vehicle",
             MapMarkerKind.Impact => "marker--impact",
             MapMarkerKind.Body => "marker--body",
-            _ => "marker--apsis",
+            MapMarkerKind.Node => PlanningText.StateClass((ManoeuvreNodeState)marker.State),
+            MapMarkerKind.ClosestApproach => "marker--target",
+            MapMarkerKind.TargetGhost => "marker--ghost",
+            MapMarkerKind.AscendingNode => "marker--relative",
+            MapMarkerKind.DescendingNode => "marker--relative",
+            MapMarkerKind.GridRing => "marker--grid",
+            _ => marker.Planned ? "marker--planned" : "marker--apsis",
         };
 
-        static int Priority(MapMarkerKind kind) => kind switch
+        /// <summary>UX §8: vehicle &gt; impact &gt; selected/next node &gt; SOI points &gt; CA &gt; Pe at target &gt; Ap/Pe &gt; bodies &gt; AN/DN &gt; other nodes.</summary>
+        static int Priority(in MapMarker marker) => marker.Kind switch
         {
             MapMarkerKind.Vehicle => 0,
             MapMarkerKind.Impact => 1,
-            MapMarkerKind.Periapsis => 2,
-            MapMarkerKind.Apoapsis => 3,
-            MapMarkerKind.ReferenceChange => 4,
-            _ => 5,
+            MapMarkerKind.Node => marker.Emphasised ? 2 : 10,
+            MapMarkerKind.ReferenceChange => 3,
+            MapMarkerKind.TargetGhost => 4,
+            MapMarkerKind.ClosestApproach => 4,
+            MapMarkerKind.Periapsis => marker.Emphasised ? 5 : 6,
+            MapMarkerKind.Apoapsis => 6,
+            MapMarkerKind.Body => 7,
+            MapMarkerKind.AscendingNode => 8,
+            MapMarkerKind.DescendingNode => 8,
+            _ => 11,
         };
 
         void PresentScale(Vector2 panel, Vector2 viewport)
@@ -332,7 +474,7 @@ namespace Spatium.UI.Map
             }
 
             HudAttitude attitude = _model.Attitude;
-            _view.SetBall(HudBall.Pose(attitude, _model.HasVehicle && !_model.VehicleLost, _model.HoldMode));
+            _view.SetBall(HudBall.Pose(attitude, _model.HasVehicle && !_model.VehicleLost, _model.HoldMode, _inputs.Planning));
         }
     }
 }

@@ -72,6 +72,32 @@ namespace Spatium.Tests.EditMode.Core.Prediction
         }
 
         [Test]
+        public void Sample_times_are_the_instants_of_the_sampled_points()
+        {
+            // The map turns a picked point into a time with them: point k must be the propagated state at time k, on an
+            // eccentric Earth patch (uneven in time) and on the Moon's hyperbola.
+            StateVector s = TestTrajectories.TranslunarInjection(_ephemeris, ArrivalTime, -1.5e7, out double t0);
+            TrajectoryPrediction prediction = Predict(TestBodies.Earth, s, t0, 8, 40 * TestBodies.Day);
+            const int count = 64;
+            var points = new Vector3d[count];
+            var times = new double[count];
+            for (int p = 0; p < 2; p++)
+            {
+                TrajectoryPatch patch = prediction.Patches[p];
+                _sampler.Sample(patch, points, count);
+                _sampler.SampleTimes(patch, times, count);
+                Assert.That(times[0], Is.EqualTo(patch.StartTime).Within(1e-6));
+                Assert.That(times[count - 1], Is.EqualTo(patch.EndTime).Within(1e-3));
+                double mu = _catalog.Get(patch.Body).GravitationalParameter;
+                for (int k = 0; k < count; k += 7)
+                {
+                    Vector3d propagated = _math.Propagate(patch.StartState, mu, times[k] - patch.StartTime).Position;
+                    Assert.That(Vector3d.Distance(propagated, points[k]), Is.LessThan(1e-6 * propagated.Magnitude), $"patch {p} point {k}");
+                }
+            }
+        }
+
+        [Test]
         public void Aiming_at_the_Moon_ends_in_impact_on_its_surface()
         {
             StateVector s = TestTrajectories.TranslunarInjection(_ephemeris, ArrivalTime, 0.0, out double t0);

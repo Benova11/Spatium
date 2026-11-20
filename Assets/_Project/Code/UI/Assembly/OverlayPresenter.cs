@@ -5,6 +5,7 @@ using Spatium.Core.Assembly;
 using Spatium.Core.Math;
 using Spatium.Gameplay.Assembly;
 using Spatium.Gameplay.Session;
+using Spatium.UI.Elements;
 using Spatium.UI.Formatting;
 using UnityEngine;
 
@@ -351,7 +352,7 @@ namespace Spatium.UI.Assembly
                 return false;
             }
 
-            at = AssemblyUiGate.ToPanel(screen, viewport, panel);
+            at = PanelPoint.ToPanel(screen, viewport, panel);
             return true;
         }
     }

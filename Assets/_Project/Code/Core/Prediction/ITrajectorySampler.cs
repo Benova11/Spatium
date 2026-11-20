@@ -33,5 +33,12 @@ namespace Spatium.Core.Prediction
         /// (UX §12 <c>trajectory_sample(t, frame_body)</c>). False outside the prediction.
         /// </summary>
         bool TrySampleAt(TrajectoryPrediction prediction, double time, BodyId frameBody, out TrajectoryPoint point);
+
+        /// <summary>
+        /// The instants of the points <see cref="Sample"/> (and its frame variants) write for the same <paramref name="count"/>:
+        /// <paramref name="destination"/>[k] is the time of point k, s since J2000 — what the map needs to turn a picked point
+        /// into a time (hover card, node placement).
+        /// </summary>
+        void SampleTimes(TrajectoryPatch patch, double[] destination, int count);
     }
 }
