@@ -1,0 +1,334 @@
+using System;
+using Spatium.Core.Math;
+
+namespace Spatium.UI.Formatting
+{
+    /// <summary>
+    /// UX spec §7, exactly: thousands grouped with U+202F (narrow no-break space), decimal point, true minus U+2212,
+    /// <c>+</c> only on signed rates, units switching up at the threshold and back down below 95 % of it. Strings are
+    /// built in a reused buffer, and only when the quantised value (or unit) changed.
+    /// </summary>
+    public sealed class UnitFormatter : IUnitFormatter
+    {
+        public const char GroupSeparator = ' ';
+        public const char Minus = '−';
+        const double DownSwitch = 0.95;
+
+        // Distance steps (§7): m 0 dp | km 1 dp | km 0 dp | Mm 1 dp; each step's lower bound in metres.
+        static readonly double[] DistanceFrom = { 0, 1e4, 1e7, 1e8 };
+        static readonly double[] DistanceDivisor = { 1, 1e3, 1e3, 1e6 };
+        static readonly int[] DistanceDecimals = { 0, 1, 0, 1 };
+        static readonly string[] DistanceUnit = { "m", "km", "km", "Mm" };
+        static readonly int[] WholeDecimals = { 0, 0, 0, 0 };
+
+        // Speed steps: m/s 1 dp | km/s 2 dp.
+        static readonly double[] SpeedFrom = { 0, 1e4 };
+        static readonly double[] SpeedDivisor = { 1, 1e3 };
+        static readonly int[] SpeedDecimals = { 1, 2 };
+        static readonly string[] SpeedUnit = { "m/s", "km/s" };
+
+        static readonly DateTime J2000 = new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+
+        readonly char[] _buffer = new char[64];
+        int _length;
+
+        public bool Distance(double metres, FormattedValue into) =>
+            Stepped(metres, into, DistanceFrom, DistanceDivisor, DistanceDecimals, DistanceUnit, false);
+
+        public bool RoundDistance(double metres, FormattedValue into) =>
+            Stepped(metres, into, DistanceFrom, DistanceDivisor, WholeDecimals, DistanceUnit, false);
+
+        public bool Kilometres(double metres, FormattedValue into) => Fixed(metres / 1e3, 0, false, 0, "km", into);
+
+        public bool Speed(double metresPerSecond, FormattedValue into) =>
+            Stepped(metresPerSecond, into, SpeedFrom, SpeedDivisor, SpeedDecimals, SpeedUnit, false);
+
+        public bool SignedSpeed(double metresPerSecond, FormattedValue into) =>
+            Stepped(metresPerSecond, into, SpeedFrom, SpeedDivisor, SpeedDecimals, SpeedUnit, true);
+
+        public bool DeltaV(double metresPerSecond, FormattedValue into) => Fixed(metresPerSecond, 0, false, 0, "m/s", into);
+
+        public bool Heading(double radians, FormattedValue into)
+        {
+            if (!IsFinite(radians))
+            {
+                return into.SetUnknown();
+            }
+
+            long tenths = Round(MathD.WrapTwoPi(radians) * MathD.RadiansToDegrees * 10.0) % 3600;
+            return Number(tenths, 1, 3, false, string.Empty, into);
+        }
+
+        public bool Pitch(double radians, FormattedValue into) => Fixed(radians * MathD.RadiansToDegrees, 1, true, 2, string.Empty, into);
+
+        public bool Roll(double radians, FormattedValue into) => Fixed(radians * MathD.RadiansToDegrees, 1, true, 3, string.Empty, into);
+
+        public bool Inclination(double radians, FormattedValue into) => Fixed(radians * MathD.RadiansToDegrees, 2, false, 0, "deg", into);
+
+        public bool Percent(double fraction, FormattedValue into) => Fixed(fraction * 100.0, 0, false, 0, "%", into);
+
+        public bool Ratio(double value, FormattedValue into) => Fixed(value, 2, false, 0, string.Empty, into);
+
+        public bool Gravities(double metresPerSecondSquared, FormattedValue into) =>
+            Fixed(metresPerSecondSquared / PhysicalConstants.StandardGravity, 2, false, 0, "g", into);
+
+        public bool Thrust(double newtons, FormattedValue into) => Fixed(newtons / 1e3, 0, false, 0, "kN", into);
+
+        public bool WarpRate(double rate, FormattedValue into)
+        {
+            if (!IsFinite(rate))
+            {
+                return into.SetUnknown();
+            }
+
+            long whole = Round(rate);
+            if (into.Matches(whole))
+            {
+                return false;
+            }
+
+            _length = 0;
+            Append('×');
+            AppendGrouped(whole);
+            return into.Set(whole, Commit(), string.Empty);
+        }
+
+        public string WarpRung(double rate)
+        {
+            if (rate >= 1e6 && rate % 1e6 == 0) return (rate / 1e6).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "M";
+            if (rate >= 1e3 && rate % 1e3 == 0) return (rate / 1e3).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "k";
+            return rate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        public bool TimeTo(double seconds, FormattedValue into)
+        {
+            if (!IsFinite(seconds) || seconds < 0)
+            {
+                return into.SetUnknown();
+            }
+
+            long total = (long)System.Math.Floor(seconds);
+            long days = total / 86400, hours = total / 3600 % 24, minutes = total / 60 % 60, secs = total % 60;
+            // Days drop the seconds, so the key is the whole minute there.
+            long key = days > 0 ? total / 60 * 2 + 1 : total * 2;
+            if (into.Matches(key))
+            {
+                return false;
+            }
+
+            _length = 0;
+            if (days > 0)
+            {
+                AppendDigits(days, 1); Append('d'); Append(' ');
+                AppendDigits(hours, 2); Append('h'); Append(' ');
+                AppendDigits(minutes, 2); Append('m');
+            }
+            else if (hours > 0)
+            {
+                AppendDigits(hours, 1); Append('h'); Append(' ');
+                AppendDigits(minutes, 2); Append('m'); Append(' ');
+                AppendDigits(secs, 2); Append('s');
+            }
+            else
+            {
+                AppendDigits(minutes, 1); Append('m'); Append(' ');
+                AppendDigits(secs, 2); Append('s');
+            }
+
+            return into.Set(key, Commit(), string.Empty);
+        }
+
+        public bool MissionClock(double seconds, FormattedValue into)
+        {
+            if (!IsFinite(seconds))
+            {
+                if (into.Matches(long.MaxValue))
+                {
+                    return false;
+                }
+
+                return into.Set(long.MaxValue, "T+ " + FormattedValue.Unknown, string.Empty);
+            }
+
+            bool before = seconds < 0;
+            long total = (long)System.Math.Floor(System.Math.Abs(seconds));
+            long key = before ? -total - 1 : total;
+            if (into.Matches(key))
+            {
+                return false;
+            }
+
+            long days = total / 86400, hours = total / 3600 % 24, minutes = total / 60 % 60, secs = total % 60;
+            _length = 0;
+            Append('T'); Append(before ? Minus : '+'); Append(' ');
+            if (days > 0)
+            {
+                AppendDigits(days, 1); Append('d'); Append(' ');
+            }
+
+            AppendDigits(hours, 2); Append(':');
+            AppendDigits(minutes, 2); Append(':');
+            AppendDigits(secs, 2);
+            return into.Set(key, Commit(), string.Empty);
+        }
+
+        public bool Utc(double secondsSinceJ2000, FormattedValue into)
+        {
+            if (!IsFinite(secondsSinceJ2000))
+            {
+                return into.SetUnknown();
+            }
+
+            long whole = (long)System.Math.Floor(secondsSinceJ2000);
+            if (into.Matches(whole))
+            {
+                return false;
+            }
+
+            DateTime t = J2000.AddSeconds(whole);
+            _length = 0;
+            AppendDigits(t.Year, 4); Append('-');
+            AppendDigits(t.Month, 2); Append('-');
+            AppendDigits(t.Day, 2); Append(' ');
+            AppendDigits(t.Hour, 2); Append(':');
+            AppendDigits(t.Minute, 2); Append(':');
+            AppendDigits(t.Second, 2);
+            return into.Set(whole, Commit(), "UTC");
+        }
+
+        /// <summary>A value with a unit ladder and hysteresis.</summary>
+        bool Stepped(double value, FormattedValue into, double[] from, double[] divisor, int[] decimals, string[] units, bool signed)
+        {
+            if (!IsFinite(value))
+            {
+                return into.SetUnknown();
+            }
+
+            double magnitude = System.Math.Abs(value);
+            int target = 0;
+            while (target + 1 < from.Length && magnitude >= from[target + 1])
+            {
+                target++;
+            }
+
+            int step = into.UnitIndex;
+            if (step < 0 || target > step)
+            {
+                step = target;
+            }
+            else
+            {
+                while (step > target && magnitude < from[step] * DownSwitch)
+                {
+                    step--;
+                }
+            }
+
+            into.UnitIndex = step;
+            long scaled = Round(value / divisor[step] * Pow10(decimals[step]));
+            return Number(scaled, decimals[step], 0, signed, units[step], into, step);
+        }
+
+        bool Fixed(double value, int decimals, bool signed, int integerDigits, string unit, FormattedValue into)
+        {
+            if (!IsFinite(value))
+            {
+                return into.SetUnknown();
+            }
+
+            return Number(Round(value * Pow10(decimals)), decimals, integerDigits, signed, unit, into);
+        }
+
+        /// <summary>Writes <paramref name="scaled"/> / 10^decimals; groups the integer part unless it is zero-padded.</summary>
+        bool Number(long scaled, int decimals, int integerDigits, bool signed, string unit, FormattedValue into, int step = 0)
+        {
+            long key = scaled * 8 + step;
+            if (into.Matches(key) && string.Equals(into.Unit, unit, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            _length = 0;
+            if (scaled < 0)
+            {
+                Append(Minus);
+            }
+            else if (signed)
+            {
+                Append('+');
+            }
+
+            long magnitude = System.Math.Abs(scaled);
+            long divisor = Pow10(decimals);
+            long whole = magnitude / divisor;
+            if (integerDigits > 0)
+            {
+                AppendDigits(whole, integerDigits);
+            }
+            else
+            {
+                AppendGrouped(whole);
+            }
+
+            if (decimals > 0)
+            {
+                Append('.');
+                AppendDigits(magnitude % divisor, decimals);
+            }
+
+            return into.Set(key, Commit(), unit);
+        }
+
+        void Append(char c) => _buffer[_length++] = c;
+
+        void AppendDigits(long value, int minDigits)
+        {
+            int start = _length;
+            do
+            {
+                _buffer[_length++] = (char)('0' + value % 10);
+                value /= 10;
+            }
+            while (value > 0 || _length - start < minDigits);
+
+            Array.Reverse(_buffer, start, _length - start);
+        }
+
+        void AppendGrouped(long value)
+        {
+            int start = _length;
+            int digits = 0;
+            do
+            {
+                if (digits > 0 && digits % 3 == 0)
+                {
+                    _buffer[_length++] = GroupSeparator;
+                }
+
+                _buffer[_length++] = (char)('0' + value % 10);
+                value /= 10;
+                digits++;
+            }
+            while (value > 0);
+
+            Array.Reverse(_buffer, start, _length - start);
+        }
+
+        string Commit() => new string(_buffer, 0, _length);
+
+        static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
+
+        static long Round(double value) => (long)System.Math.Round(value, MidpointRounding.AwayFromZero);
+
+        static long Pow10(int decimals)
+        {
+            long result = 1;
+            for (int i = 0; i < decimals; i++)
+            {
+                result *= 10;
+            }
+
+            return result;
+        }
+    }
+}

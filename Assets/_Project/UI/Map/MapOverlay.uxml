@@ -1,0 +1,60 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Map overlay (UX spec §3.1, §3.3): markers and labels over the map, the focus read-out, the scale bar and the
+         reduced flight strip. Clock, warp, alert line and orbit block stay on the flight HUD document above this one. -->
+    <Style src="../Styles/tokens.uss" />
+    <Style src="../Styles/map.uss" />
+    <ui:VisualElement name="map-root" class="sp-root map-root" picking-mode="Ignore">
+        <ui:VisualElement name="marker-layer" class="marker-layer" picking-mode="Ignore" />
+        <ui:VisualElement name="map-safe" class="map-safe" picking-mode="Ignore">
+
+            <ui:VisualElement name="focus-block" class="panel focus-block">
+                <ui:Label class="t-label key" text="FOCUS" />
+                <ui:Label name="focus-name" class="t-label c-accent focus-name" text="—" />
+                <ui:Label class="t-caption key-chip focus-key" text="TAB" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="scale-bar" class="scale-bar" picking-mode="Ignore">
+                <ui:VisualElement name="scale-line" class="scale-line" picking-mode="Ignore" />
+                <ui:Label name="scale-label" class="t-mono-caption scale-label" text="—" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="flight-strip" class="panel flight-strip">
+                <ui:VisualElement class="strip-cell">
+                    <ui:Label name="strip-stage" class="t-label strip-stage" text="—" />
+                    <ui:Label name="strip-stage-pct" class="t-value" text="—" />
+                    <ui:Label class="t-caption unit" text="%" />
+                    <ui:Label class="t-caption strip-key" text="Δv" />
+                    <ui:Label name="strip-dv" class="t-value" text="—" />
+                    <ui:Label class="t-caption strip-slash" text="/" />
+                    <ui:Label name="strip-dv-total" class="t-value strip-dv-total" text="—" />
+                    <ui:Label class="t-caption unit" text="m/s" />
+                </ui:VisualElement>
+                <ui:VisualElement class="strip-divider" />
+                <ui:VisualElement class="strip-cell">
+                    <ui:Label class="t-caption strip-key" text="SPD" />
+                    <ui:Label name="strip-speed" class="t-value strip-num" text="—" />
+                    <ui:Label name="strip-speed-unit" class="t-caption unit" text="m/s" />
+                    <ui:Label name="strip-frame" class="t-caption c-accent strip-frame" text="ORB" />
+                </ui:VisualElement>
+                <ui:VisualElement name="mini-adi-host" class="mini-adi-host adi-colours" picking-mode="Ignore" />
+                <ui:VisualElement class="strip-cell">
+                    <ui:Label class="t-caption strip-key" text="ALT" />
+                    <ui:Label name="strip-alt" class="t-value strip-num" text="—" />
+                    <ui:Label name="strip-alt-unit" class="t-caption unit" text="km" />
+                    <ui:Label name="strip-datum" class="t-caption strip-frame" text="ASL" />
+                </ui:VisualElement>
+                <ui:VisualElement class="strip-divider" />
+                <ui:VisualElement class="strip-cell">
+                    <ui:Label class="t-caption strip-key" text="THR" />
+                    <ui:Label name="strip-thr" class="t-value" text="—" />
+                    <ui:Label class="t-caption unit" text="%" />
+                </ui:VisualElement>
+                <ui:VisualElement class="strip-divider" />
+                <ui:VisualElement class="strip-cell">
+                    <ui:Label class="t-caption strip-key" text="HOLD" />
+                    <ui:Label name="strip-hold" class="t-label c-nominal strip-hold" text="—" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

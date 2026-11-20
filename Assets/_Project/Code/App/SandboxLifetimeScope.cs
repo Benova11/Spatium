@@ -11,7 +11,9 @@ using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Bodies;
 using Spatium.Gameplay.Cameras;
+using Spatium.App.Installers;
 using Spatium.Gameplay.Flight;
+using Spatium.Gameplay.Hud;
 using Spatium.Gameplay.Map;
 using Spatium.Gameplay.Session;
 using Spatium.Gameplay.Sites;
@@ -22,6 +24,8 @@ using Spatium.Gameplay.Vehicles.Data;
 using Spatium.Services.Commands;
 using Spatium.Services.Input;
 using Spatium.Services.Rendering;
+using Spatium.UI.Hud;
+using Spatium.UI.Map;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -54,6 +58,11 @@ namespace Spatium.App
         [SerializeField] MapView _map;
         [SerializeField] LaunchSiteView _launchSite;
 
+        [Header("HUD")]
+        [SerializeField] HudSettings _hudSettings;
+        [SerializeField] FlightHudView _hud;
+        [SerializeField] MapOverlayView _mapOverlay;
+
         protected override void Configure(IContainerBuilder builder)
         {
             RequireReferences();
@@ -70,7 +79,8 @@ namespace Spatium.App
         void RequireReferences()
         {
             if (_universe == null || _partLibrary == null || _launchVehicle == null || _cameraRig == null || _flightControl == null
-                || _mapSettings == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null)
+                || _mapSettings == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
+                || _hudSettings == null || _hud == null || _mapOverlay == null)
             {
                 throw new InvalidOperationException(
                     $"{nameof(SandboxLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
@@ -185,7 +195,7 @@ namespace Spatium.App
             builder.Register<VehicleViewFactory>(Lifetime.Scoped).As<IVehicleViewFactory>();
 
             builder.Register<FlightControlPresenter>(Lifetime.Scoped).AsSelf().As<IFlightControlState, IFlightCommands, IAutopilot>();
-            builder.Register<WarpPresenter>(Lifetime.Scoped).AsSelf().As<IWarpCommands>();
+            builder.Register<WarpPresenter>(Lifetime.Scoped).AsSelf().As<IWarpCommands, IWarpLadder>();
             builder.Register<FocusPresenter>(Lifetime.Scoped).AsSelf().As<ICameraFocus>();
             builder.Register<LaunchSiteFrame>(Lifetime.Scoped).As<ILaunchSiteFrame>();
             builder.Register<LaunchSitePresenter>(Lifetime.Scoped);
@@ -195,9 +205,11 @@ namespace Spatium.App
             builder.Register<MapInputs>(Lifetime.Scoped);
             builder.Register<MapTrajectory>(Lifetime.Scoped).As<IMapTrajectory>();
             builder.Register<MapPresenter>(Lifetime.Scoped).AsSelf().As<IViewMode, IViewModeCommands, IMapReadModel>();
+            HudInstaller.Register(builder, _hudSettings, _hud, _mapOverlay);
 
-            // The presentation order, written out: input → focus (moves the origin) → sky → vehicles → map → camera.
-            // Input is written this frame and read by the next simulation step.
+            // The presentation order, written out: input → focus (moves the origin) → sky → vehicles → map → camera
+            // → HUD read models (model, then alerts, which read it) → UI. Input is written this frame and read by the
+            // next simulation step.
             builder.Register<System.Collections.Generic.IReadOnlyList<IFramePresenter>>(
                 resolver => new IFramePresenter[]
                 {
@@ -209,6 +221,10 @@ namespace Spatium.App
                     resolver.Resolve<VehiclesPresenter>(),
                     resolver.Resolve<MapPresenter>(),
                     resolver.Resolve<OrbitCameraPresenter>(),
+                    resolver.Resolve<FlightHudModel>(),
+                    resolver.Resolve<AlertFeed>(),
+                    resolver.Resolve<FlightHudPresenter>(),
+                    resolver.Resolve<MapOverlayPresenter>(),
                 },
                 Lifetime.Scoped);
         }

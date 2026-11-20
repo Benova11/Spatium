@@ -11,5 +11,8 @@ namespace Spatium.Gameplay.Map
 
         /// <summary>Metres per screen pixel at the focus — for the scale bar.</summary>
         double MetresPerPixel { get; }
+
+        /// <summary>The pixel size of the view the marker positions and <see cref="MetresPerPixel"/> refer to.</summary>
+        UnityEngine.Vector2 ViewportPixels { get; }
     }
 }

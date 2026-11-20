@@ -24,8 +24,10 @@ namespace Spatium.EditorTools.Dev
     static class PlayCapture
     {
         const string ScenarioKey = "Spatium.PlayCapture.Scenario";
-        const int Width = 1920;
-        const int Height = 1080;
+
+        // Capture size: 1920×1080 unless "-captureSize 2560x1440" is on the command line.
+        static int Width => CaptureSize().x;
+        static int Height => CaptureSize().y;
 
         sealed class Step
         {
@@ -45,6 +47,10 @@ namespace Spatium.EditorTools.Dev
             public Camera MapCamera;
             public string OutDir;
             public RenderTexture Target;
+
+            /// <summary>The HUD panel's own target: UI Toolkit draws into it and Capture composites it over the camera.</summary>
+            public RenderTexture UiTarget;
+            public UnityEngine.UIElements.PanelSettings Panel;
         }
 
         static List<Step> s_steps;
@@ -123,6 +129,7 @@ namespace Spatium.EditorTools.Dev
                 Directory.CreateDirectory(s_context.OutDir);
                 Camera.main.targetTexture = s_context.Target;
                 s_context.MapCamera.targetTexture = s_context.Target;
+                RouteUi(s_context);
                 s_steps = Scenarios.Build(scenario);
                 s_next = 0;
                 s_startTime = Time.timeAsDouble;
@@ -145,19 +152,111 @@ namespace Spatium.EditorTools.Dev
 
         static void Finish(int code)
         {
+            if (s_context?.Panel != null)
+            {
+                // The panel settings are an asset: leave them as the scene builder wrote them.
+                s_context.Panel.targetTexture = null;
+                s_context.Panel.clearColor = false;
+            }
+
             SessionState.SetString(ScenarioKey, "");
             Debug.Log("PlayCapture: finished with code " + code);
             EditorApplication.Exit(code);
         }
 
-        static void Capture(Context context, string name)
+        static Vector2Int CaptureSize()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, "-captureSize");
+            if (index >= 0 && index + 1 < args.Length)
+            {
+                string[] parts = args[index + 1].Split('x');
+                if (parts.Length == 2 && int.TryParse(parts[0], out int w) && int.TryParse(parts[1], out int h))
+                {
+                    return new Vector2Int(w, h);
+                }
+            }
+
+            return new Vector2Int(1920, 1080);
+        }
+
+        /// <summary>
+        /// Renders the HUD panel into its own transparent texture (the scene's documents share one panel), so captures
+        /// show exactly what a player sees: the camera image with the UI composited over it.
+        /// </summary>
+        static void RouteUi(Context context)
+        {
+            var document = UnityEngine.Object.FindAnyObjectByType<UnityEngine.UIElements.UIDocument>();
+            if (document == null || document.panelSettings == null)
+            {
+                Debug.Log("PlayCapture: no UI document in the scene; captures show the cameras only.");
+                return;
+            }
+
+            context.UiTarget = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            context.Panel = document.panelSettings;
+            context.Panel.targetTexture = context.UiTarget;
+            context.Panel.clearColor = true;
+            context.Panel.colorClearValue = Color.clear;
+        }
+
+        static Color32[] Read(RenderTexture source)
         {
             RenderTexture previous = RenderTexture.active;
-            RenderTexture.active = context.Target;
-            var texture = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+            RenderTexture.active = source;
+            var texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
             texture.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
             texture.Apply();
             RenderTexture.active = previous;
+            Color32[] pixels = texture.GetPixels32();
+            UnityEngine.Object.Destroy(texture);
+            return pixels;
+        }
+
+        static float[] s_toLinear;
+
+        /// <summary>UI over camera, premultiplied "over", blended in linear light as the GPU would.</summary>
+        static void Composite(Color32[] scene, Color32[] ui)
+        {
+            if (s_toLinear == null)
+            {
+                s_toLinear = new float[256];
+                for (int i = 0; i < 256; i++)
+                {
+                    s_toLinear[i] = Mathf.GammaToLinearSpace(i / 255f);
+                }
+            }
+
+            for (int i = 0; i < scene.Length; i++)
+            {
+                Color32 u = ui[i];
+                if (u.a == 0)
+                {
+                    continue;
+                }
+
+                float keep = 1f - u.a / 255f;
+                Color32 c = scene[i];
+                scene[i] = new Color32(
+                    Encode(s_toLinear[u.r] + s_toLinear[c.r] * keep),
+                    Encode(s_toLinear[u.g] + s_toLinear[c.g] * keep),
+                    Encode(s_toLinear[u.b] + s_toLinear[c.b] * keep), 255);
+            }
+        }
+
+        static byte Encode(float linear) => (byte)Mathf.Clamp(Mathf.RoundToInt(Mathf.LinearToGammaSpace(Mathf.Clamp01(linear)) * 255f), 0, 255);
+
+        static void Capture(Context context, string name)
+        {
+            Color32[] pixels = Read(context.Target);
+            if (context.UiTarget != null)
+            {
+                Composite(pixels, Read(context.UiTarget));
+            }
+
+            var texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
+            texture.SetPixels32(pixels);
+            texture.Apply();
             File.WriteAllBytes(Path.Combine(context.OutDir, name + ".png"), texture.EncodeToPNG());
             UnityEngine.Object.Destroy(texture);
 
@@ -216,6 +315,26 @@ namespace Spatium.EditorTools.Dev
                         Shot(263.0, "06_map");
                         At(263.5, c => { c.View.SetMapOpen(false); c.Warp.SetRate(1000); });
                         Shot(268.0, "07_warp_1000x");
+                        break;
+                    case "hud":
+                        // Full HUD while coasting; a burn (Active, stage stack, warp limited); quiet for 8 s (receded);
+                        // the booster burned out (caution: the Alert state).
+                        Shot(2.0, "01_coast");
+                        At(2.1, c => { c.Flight.SetHoldMode(AttitudeMode.Prograde); c.Flight.RequestStage(); c.Flight.SetThrottle(1); c.Warp.SetRate(1000); });
+                        Shot(4.0, "02_burn_active");
+                        At(4.1, c => { c.Flight.SetThrottle(0); c.Warp.SetRate(1); });
+                        Shot(15.0, "03_quiet");
+                        At(15.1, c => { c.Flight.SetThrottle(1); c.Warp.SetRate(4); });
+                        Shot(58.0, "04_alert_depleted");
+                        break;
+                    case "map_overlay":
+                        // A short prograde burn so the apsides separate, then the map at two zoom levels.
+                        At(0.5, c => { c.Flight.SetHoldMode(AttitudeMode.Prograde); c.Flight.RequestStage(); c.Flight.SetThrottle(1); c.Warp.SetRate(4); });
+                        At(4.5, c => { c.Flight.SetThrottle(0); c.Warp.SetRate(1); });
+                        At(5.0, c => { c.View.SetMapOpen(true); c.View.SetMapViewDistance(4.0e7); });
+                        Shot(7.0, "01_map_orbit");
+                        At(7.1, c => c.View.SetMapViewDistance(1.2e9));
+                        Shot(8.5, "02_map_moon");
                         break;
                     default:
                         throw new ArgumentException("Unknown scenario: " + name);

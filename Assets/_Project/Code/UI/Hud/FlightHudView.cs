@@ -1,0 +1,265 @@
+using System;
+using System.Collections.Generic;
+using Spatium.UI.Elements;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Spatium.UI.Hud
+{
+    /// <summary>Every text the flight HUD shows, named once (the view's element table).</summary>
+    public enum HudText
+    {
+        Met, Utc, WarpRate, WarpReason,
+        OrbitBody, ApValue, ApUnit, ApTime, PeValue, PeUnit, PeTime, IncValue, PerValue,
+        DvTotal, StageActionText,
+        SpeedFrame, SpeedBody, SpeedValue, SpeedUnit, VsValue, VsUnit,
+        AltDatum, AltBody, AltValue, AltUnit, TerValue, TerUnit,
+        ThrValue, TwrValue, AccValue,
+        HdgValue, PitValue, RolValue,
+        AlertLevel, AlertText, AlertBadge,
+    }
+
+    /// <summary>The flight HUD's styled regions (for state classes).</summary>
+    public enum HudRegion
+    {
+        Root, AlertLine, AlertBadge, WarpReason, StageAction, SpeedFrameTag,
+    }
+
+    /// <summary>
+    /// The flight HUD (UX spec §2), a passive view (rules §6): holds the <see cref="UIDocument"/>, caches its elements once,
+    /// and exposes setters and the player's intents (clicks, throttle drag) as events. Builds the repeated rows (warp
+    /// rungs, hold chips, stage rows) when asked; makes no decisions.
+    /// </summary>
+    public sealed class FlightHudView : MonoBehaviour
+    {
+        static readonly string[] TextNames =
+        {
+            "met", "utc", "warp-rate", "warp-reason",
+            "orbit-body", "ap-value", "ap-unit", "ap-time", "pe-value", "pe-unit", "pe-time", "inc-value", "per-value",
+            "dv-total", "stage-action-text",
+            "speed-frame", "speed-body", "speed-value", "speed-unit", "vs-value", "vs-unit",
+            "alt-datum", "alt-body", "alt-value", "alt-unit", "ter-value", "ter-unit",
+            "thr-value", "twr-value", "acc-value",
+            "hdg-value", "pit-value", "rol-value",
+            "alert-level", "alert-text", "alert-badge",
+        };
+
+        static readonly string[] RegionNames = { "hud-root", "alert-line", "alert-badge", "warp-reason", "stage-action", "speed-frame" };
+
+        [SerializeField] UIDocument _document;
+
+        readonly Label[] _texts = new Label[TextNames.Length];
+        readonly VisualElement[] _regions = new VisualElement[RegionNames.Length];
+        readonly List<Label> _rungs = new List<Label>();
+        readonly List<Label> _chips = new List<Label>();
+        readonly List<StageRow> _stageRows = new List<StageRow>();
+        VisualElement _ladder, _chipRow, _stageList, _frameSrf, _frameOrb;
+        AttitudeBallElement _ball;
+        GaugeElement _throttle;
+        int _pointerOver;
+        bool _bound;
+
+        /// <summary>A warp rung was clicked (its index).</summary>
+        public event Action<int> RungClicked;
+
+        /// <summary>A hold chip was clicked (its index).</summary>
+        public event Action<int> HoldClicked;
+
+        /// <summary>The frame toggle was clicked.</summary>
+        public event Action FrameToggleClicked;
+
+        /// <summary>The throttle gauge was pressed or dragged (the throttle at the pointer, 0..1).</summary>
+        public event Action<float> ThrottleDragged;
+
+        /// <summary>The pointer is over a HUD panel (an "active" cue for the recede, spec §2.4).</summary>
+        public bool PointerOverHud => _pointerOver > 0;
+
+        /// <summary>Binds to the document once it has built its tree; false until it has.</summary>
+        public bool TryBind()
+        {
+            if (_bound)
+            {
+                return true;
+            }
+
+            VisualElement root = _document != null ? _document.rootVisualElement : null;
+            if (root == null || root.Q("hud-root") == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < TextNames.Length; i++)
+            {
+                _texts[i] = root.Q<Label>(TextNames[i]) ?? throw new InvalidOperationException($"FlightHud.uxml has no label '{TextNames[i]}'.");
+            }
+
+            for (int i = 0; i < RegionNames.Length; i++)
+            {
+                _regions[i] = root.Q(RegionNames[i]) ?? throw new InvalidOperationException($"FlightHud.uxml has no element '{RegionNames[i]}'.");
+            }
+
+            _ladder = root.Q("warp-ladder");
+            _chipRow = root.Q("hold-chips");
+            _stageList = root.Q("stage-rows");
+            _frameSrf = root.Q("frame-srf");
+            _frameOrb = root.Q("frame-orb");
+            root.Q("frame-toggle").RegisterCallback<ClickEvent>(_ => FrameToggleClicked?.Invoke());
+            _regions[(int)HudRegion.SpeedFrameTag].RegisterCallback<ClickEvent>(_ => FrameToggleClicked?.Invoke());
+
+            _ball = new AttitudeBallElement { name = "adi" };
+            _ball.style.flexGrow = 1;
+            root.Q("adi-host").Add(_ball);
+
+            _throttle = new GaugeElement(GaugeOrientation.Vertical) { name = "throttle" };
+            _throttle.style.flexGrow = 1;
+            VisualElement throttleHost = root.Q("throttle-host");
+            throttleHost.Add(_throttle);
+            throttleHost.RegisterCallback<PointerDownEvent>(e => { throttleHost.CapturePointer(e.pointerId); Drag(throttleHost, e.localPosition); });
+            throttleHost.RegisterCallback<PointerMoveEvent>(e => { if (throttleHost.HasPointerCapture(e.pointerId)) Drag(throttleHost, e.localPosition); });
+            throttleHost.RegisterCallback<PointerUpEvent>(e => throttleHost.ReleasePointer(e.pointerId));
+
+            root.Query(className: "panel").ForEach(panel =>
+            {
+                panel.RegisterCallback<PointerEnterEvent>(_ => _pointerOver++);
+                panel.RegisterCallback<PointerLeaveEvent>(_ => _pointerOver = Math.Max(0, _pointerOver - 1));
+            });
+
+            _bound = true;
+            return true;
+        }
+
+        public void SetText(HudText id, string text) => _texts[(int)id].text = text;
+
+        public void SetTextClass(HudText id, string className, bool on) => _texts[(int)id].EnableInClassList(className, on);
+
+        public void SetRegionClass(HudRegion region, string className, bool on) => _regions[(int)region].EnableInClassList(className, on);
+
+        public void SetBall(in BallPose pose) => _ball.SetPose(pose);
+
+        public void SetThrottle(float actual, float command) => _throttle.SetValues(actual, command);
+
+        public void SetFrame(bool surface)
+        {
+            _frameSrf.EnableInClassList("segment--active", surface);
+            _frameOrb.EnableInClassList("segment--active", !surface);
+        }
+
+        /// <summary>Builds the warp ladder: one rung per label, a divider after <paramref name="dividerAfter"/>.</summary>
+        public void BuildRungs(IReadOnlyList<string> labels, int dividerAfter)
+        {
+            _ladder.Clear();
+            _rungs.Clear();
+            for (int i = 0; i < labels.Count; i++)
+            {
+                int index = i;
+                var rung = new Label(labels[i]);
+                rung.AddToClassList("rung");
+                rung.RegisterCallback<ClickEvent>(_ => RungClicked?.Invoke(index));
+                _ladder.Add(rung);
+                _rungs.Add(rung);
+                if (i == dividerAfter)
+                {
+                    var divider = new VisualElement();
+                    divider.AddToClassList("rung-divider");
+                    _ladder.Add(divider);
+                }
+            }
+        }
+
+        public void SetRungClass(int index, string className, bool on) => _rungs[index].EnableInClassList(className, on);
+
+        public void BuildHoldChips(IReadOnlyList<string> labels)
+        {
+            _chipRow.Clear();
+            _chips.Clear();
+            for (int i = 0; i < labels.Count; i++)
+            {
+                int index = i;
+                var chip = new Label(labels[i]);
+                chip.AddToClassList("chip");
+                chip.RegisterCallback<ClickEvent>(_ => HoldClicked?.Invoke(index));
+                _chipRow.Add(chip);
+                _chips.Add(chip);
+            }
+        }
+
+        public void SetChipClass(int index, string className, bool on) => _chips[index].EnableInClassList(className, on);
+
+        /// <summary>Shows <paramref name="count"/> stage rows (building more when needed).</summary>
+        public void SetStageRowCount(int count)
+        {
+            while (_stageRows.Count < count)
+            {
+                var row = new StageRow();
+                _stageList.Add(row.Root);
+                _stageRows.Add(row);
+            }
+
+            for (int i = 0; i < _stageRows.Count; i++)
+            {
+                // A class, not an inline style: inline display would override the recede rules in hud.uss.
+                _stageRows[i].Root.EnableInClassList("stage-row--unused", i >= count);
+            }
+        }
+
+        public void SetStageRow(int index, string label, string percent, string deltaV, string burn)
+        {
+            StageRow row = _stageRows[index];
+            row.Label.text = label;
+            row.Percent.text = percent;
+            row.DeltaV.text = deltaV;
+            row.Burn.text = burn;
+        }
+
+        public void SetStageBar(int index, float fraction) => _stageRows[index].Bar.SetValues(fraction, float.NaN);
+
+        public void SetStageRowClass(int index, string className, bool on) => _stageRows[index].Root.EnableInClassList(className, on);
+
+        void Drag(VisualElement host, Vector2 local)
+        {
+            float fraction = 1f - local.y / Mathf.Max(1f, host.contentRect.height);
+            ThrottleDragged?.Invoke(Mathf.Clamp01(fraction));
+        }
+
+        /// <summary>One stage row: pointer, label, propellant bar, percent, Δv, burn time.</summary>
+        sealed class StageRow
+        {
+            public StageRow()
+            {
+                Root = new VisualElement();
+                Root.AddToClassList("stage-row");
+                Root.Add(Make("stage-pointer", ">"));
+                Label = Make("stage-label t-label", string.Empty);
+                Root.Add(Label);
+                Bar = new GaugeElement(GaugeOrientation.Horizontal);
+                Bar.AddToClassList("stage-bar");
+                Root.Add(Bar);
+                Percent = Make("stage-pct t-mono-caption", string.Empty);
+                Root.Add(Percent);
+                DeltaV = Make("stage-dv t-mono-caption", string.Empty);
+                Root.Add(DeltaV);
+                Root.Add(Make("t-caption unit", "m/s"));
+                Burn = Make("stage-burn t-mono-caption", string.Empty);
+                Root.Add(Burn);
+            }
+
+            public VisualElement Root { get; }
+            public Label Label { get; }
+            public GaugeElement Bar { get; }
+            public Label Percent { get; }
+            public Label DeltaV { get; }
+            public Label Burn { get; }
+
+            static Label Make(string classes, string text)
+            {
+                var label = new Label(text);
+                foreach (string c in classes.Split(' '))
+                {
+                    label.AddToClassList(c);
+                }
+
+                return label;
+            }
+        }
+    }
+}

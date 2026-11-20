@@ -1,0 +1,67 @@
+namespace Spatium.UI.Formatting
+{
+    /// <summary>
+    /// The one formatter service (rules §9; UX spec §7): SI values in, display text out. Each method writes into a
+    /// <see cref="FormattedValue"/> and returns true when its text changed; an unchanged quantised value builds no string,
+    /// so steady-state frames make no garbage. Unknown or non-finite values show <c>—</c>.
+    /// </summary>
+    public interface IUnitFormatter
+    {
+        /// <summary>Distance or altitude: m (0 dp) below 10 km, km (1 dp; 0 dp from 10 000 km), Mm (1 dp) from 100 000 km.</summary>
+        bool Distance(double metres, FormattedValue into);
+
+        /// <summary>A round distance (the map scale bar): the <see cref="Distance"/> units, 0 dp — <c>10 000 km</c>.</summary>
+        bool RoundDistance(double metres, FormattedValue into);
+
+        /// <summary>Distance in whole kilometres (alert texts).</summary>
+        bool Kilometres(double metres, FormattedValue into);
+
+        /// <summary>Speed: m/s (1 dp) below 10 000 m/s, else km/s (2 dp).</summary>
+        bool Speed(double metresPerSecond, FormattedValue into);
+
+        /// <summary>A signed rate (vertical speed): as <see cref="Speed"/> with an explicit <c>+</c>.</summary>
+        bool SignedSpeed(double metresPerSecond, FormattedValue into);
+
+        /// <summary>Δv: always m/s, 0 dp.</summary>
+        bool DeltaV(double metresPerSecond, FormattedValue into);
+
+        /// <summary>A duration ahead: <c>12m 40s</c>, <c>1h 08m 44s</c>, <c>2d 04h 13m</c>.</summary>
+        bool TimeTo(double seconds, FormattedValue into);
+
+        /// <summary>Mission elapsed time: <c>T+ 00:12:41</c>, <c>T+ 2d 04:13:09</c>; NaN gives <c>T+ —</c>.</summary>
+        bool MissionClock(double seconds, FormattedValue into);
+
+        /// <summary>Calendar time from simulation seconds since J2000 (TT ≈ UTC): <c>2027-03-14 09:12:41</c>, unit <c>UTC</c>.</summary>
+        bool Utc(double secondsSinceJ2000, FormattedValue into);
+
+        /// <summary>Heading, 0–360°: <c>091.2</c>.</summary>
+        bool Heading(double radians, FormattedValue into);
+
+        /// <summary>Pitch, signed, two integer digits: <c>+04.3</c>.</summary>
+        bool Pitch(double radians, FormattedValue into);
+
+        /// <summary>Roll, signed, three integer digits: <c>−000.4</c>.</summary>
+        bool Roll(double radians, FormattedValue into);
+
+        /// <summary>Inclination, 2 dp, unit <c>deg</c>.</summary>
+        bool Inclination(double radians, FormattedValue into);
+
+        /// <summary>A 0..1 fraction as a whole percentage, unit <c>%</c>.</summary>
+        bool Percent(double fraction, FormattedValue into);
+
+        /// <summary>A dimensionless ratio, 2 dp (TWR).</summary>
+        bool Ratio(double value, FormattedValue into);
+
+        /// <summary>Acceleration in standard gravities, 2 dp, unit <c>g</c>.</summary>
+        bool Gravities(double metresPerSecondSquared, FormattedValue into);
+
+        /// <summary>Thrust in kN, 0 dp.</summary>
+        bool Thrust(double newtons, FormattedValue into);
+
+        /// <summary>A warp rate: <c>×1 000</c>.</summary>
+        bool WarpRate(double rate, FormattedValue into);
+
+        /// <summary>A warp ladder rung's short label (<c>1k</c>, <c>1M</c>). Allocates; for building the ladder once.</summary>
+        string WarpRung(double rate);
+    }
+}

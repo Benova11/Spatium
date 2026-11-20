@@ -6,12 +6,16 @@ using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Map;
 using Spatium.Gameplay.Vehicles;
 using Spatium.Gameplay.Vehicles.Data;
+using Spatium.Gameplay.Hud;
 using Spatium.Services.Rendering;
+using Spatium.UI.Hud;
+using Spatium.UI.Map;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
+using UnityEngine.UIElements;
 
 namespace Spatium.EditorTools.Setup
 {
@@ -54,6 +58,7 @@ namespace Spatium.EditorTools.Setup
             camera.cullingMask = ~(1 << mapLayer);
             cameraObject.GetComponent<HDAdditionalCameraData>().volumeLayerMask = 1 << 0;
             MapView map = CreateMap(mapLayer);
+            (FlightHudView hud, MapOverlayView mapOverlay) = CreateHud();
 
             var scope = new GameObject("SandboxLifetimeScope").AddComponent<SandboxLifetimeScope>();
             ContentUtil.Write(scope,
@@ -63,12 +68,37 @@ namespace Spatium.EditorTools.Setup
                 ("_cameraRig", AssetDatabase.LoadAssetAtPath<CameraRigSettings>(VehicleContentBuilder.CameraRigPath)),
                 ("_flightControl", AssetDatabase.LoadAssetAtPath<FlightControlSettings>(VehicleContentBuilder.FlightControlPath)),
                 ("_mapSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Map.MapSettings>(VehicleContentBuilder.MapSettingsPath)),
-                ("_sky", sky), ("_camera", cameraView), ("_vehicleRoot", vehicleRoot), ("_map", map), ("_launchSite", launchSite));
+                ("_sky", sky), ("_camera", cameraView), ("_vehicleRoot", vehicleRoot), ("_map", map), ("_launchSite", launchSite),
+                ("_hudSettings", AssetDatabase.LoadAssetAtPath<HudSettings>(UiContentBuilder.HudSettingsPath)),
+                ("_hud", hud), ("_mapOverlay", mapOverlay));
 
             EditorSceneManager.SaveScene(scene, scenePath);
         }
 
         public const string MapLayerName = "Map";
+
+        /// <summary>The HUD and the map overlay: two UI documents on one panel, the HUD drawn over the overlay.</summary>
+        static (FlightHudView, MapOverlayView) CreateHud()
+        {
+            var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(UiContentBuilder.PanelSettingsPath);
+
+            var overlayObject = new GameObject("Map Overlay");
+            var overlayDocument = overlayObject.AddComponent<UIDocument>();
+            overlayDocument.panelSettings = panel;
+            overlayDocument.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(UiContentBuilder.MapOverlayPath);
+            overlayDocument.sortingOrder = 0;
+            var overlay = overlayObject.AddComponent<MapOverlayView>();
+            ContentUtil.Write(overlay, ("_document", overlayDocument));
+
+            var hudObject = new GameObject("Flight HUD");
+            var hudDocument = hudObject.AddComponent<UIDocument>();
+            hudDocument.panelSettings = panel;
+            hudDocument.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(UiContentBuilder.FlightHudPath);
+            hudDocument.sortingOrder = 10;
+            var hud = hudObject.AddComponent<FlightHudView>();
+            ContentUtil.Write(hud, ("_document", hudDocument));
+            return (hud, overlay);
+        }
 
         static MapView CreateMap(int layer)
         {

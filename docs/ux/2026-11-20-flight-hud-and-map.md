@@ -303,3 +303,15 @@ semantic colour; every control on a key; tooltips after 400 ms with the glossary
 2. Top rung 1 000 000× — recommend yes (needed for Mars later), under the same limits.
 3. Locale number formats — recommend fixed SI style for the slice.
 4. Auto-drop lead before a planned burn — recommend a setting, default 60 s.
+
+## 10. As built (Sprint 1 T8, M1 column)
+
+- **Type and size:** the panel's reference is 1920×1080, *scale with screen size, expand* (16:10 grows taller,
+  ultrawide wider; the 16:9 box is not yet constrained on ultrawide). Tokens are the §6 sizes × 0.8, floored at
+  10 px, so 1080p meets the minimum and 1440p renders at about the §6 sizes (ADI 196 → 261 px).
+- **Alerts are data:** the alert feed carries kind, level, subject and values; the UI's alert-text table writes §2.5's
+  words. Added one advisory for §2.2's frame switch. Vehicle-lost actions (revert, quickload) are not built.
+- **Frame hysteresis:** ORB from the ceiling up, back to SRF below ceiling − 2 km.
+- **Stage labels:** `S<activation> <ENGINE>` (e.g. `S1 BOOSTER`, `S3 VACUUM`), numbered by activation as in §2.1.
+- **Not yet:** hover read-outs and glossary tooltips, ADI ring labels, chevron along velocity, Ap/Pe flags oriented
+  to the body (they point up/down), the log of the last 20 alerts, reduce-motion and high-contrast settings.

@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using Spatium.Core.Simulation;
 using Spatium.Services.Input;
 
 namespace Spatium.Gameplay.Session
 {
     /// <summary>Steps the requested warp rate along the ladder from the player's keys (UX spec §4).</summary>
-    public sealed class WarpPresenter : IFramePresenter, IWarpCommands
+    public sealed class WarpPresenter : IFramePresenter, IWarpCommands, IWarpLadder
     {
         readonly ISessionInput _input;
         readonly ISimulationClockControl _clock;
@@ -28,6 +29,8 @@ namespace Spatium.Gameplay.Session
                 _ladder[settings.PhysicsWarpRates.Count + i] = settings.RailsWarpRates[i];
             }
         }
+
+        public IReadOnlyList<double> Rungs => _ladder;
 
         public void Present(float frameSeconds)
         {
