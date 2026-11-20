@@ -7,6 +7,7 @@ using Spatium.Core.Terrain;
 using Spatium.Core.Flight;
 using Spatium.Core.Gravity;
 using Spatium.Core.Orbits;
+using Spatium.Core.Planning;
 using Spatium.Core.Prediction;
 using Spatium.Core.Propulsion;
 using Spatium.Core.Simulation;
@@ -139,8 +140,23 @@ namespace Spatium.App
             builder.Register<KeplerEphemeris>(Lifetime.Scoped).As<IEphemeris>();
             builder.Register<BodyFrames>(Lifetime.Scoped).As<IBodyFrames>();
             builder.Register<PatchedConicsGravityModel>(Lifetime.Scoped).As<IGravityModel>();
+            // Prediction and planning (Sprint 4 T2). Their tunables are Core's design values until mapped from an asset.
+            builder.RegisterInstance(PredictionSettings.Default);
+            builder.RegisterInstance(PlanningSettings.Default);
+            builder.Register<ImpactSearch>(Lifetime.Scoped).As<IImpactSearch>();
+            builder.Register<ClosestApproachSearch>(Lifetime.Scoped).As<IClosestApproachSearch>();
             builder.Register<TrajectoryPredictor>(Lifetime.Scoped).As<ITrajectoryPredictor>();
             builder.Register<TrajectorySampler>(Lifetime.Scoped).As<ITrajectorySampler>();
+            builder.Register<FlightPlanReader>(Lifetime.Scoped).As<IFlightPlanReader>();
+            builder.Register<ManoeuvreAnchoring>(Lifetime.Scoped).As<IManoeuvreAnchoring>();
+            builder.Register<FlightPlanEditor>(Lifetime.Scoped).As<IFlightPlanEditor>();
+            builder.Register<TargetEditor>(Lifetime.Scoped).As<ITargetEditor>();
+            builder.Register<NodeBurnCalculator>(Lifetime.Scoped).As<INodeBurnCalculator>();
+            builder.Register<NullNodeExecutionStatus>(Lifetime.Scoped).As<INodeExecutionStatus>();
+            builder.Register<NodeStateClassifier>(Lifetime.Scoped).As<INodeStateClassifier>();
+            builder.Register<TargetReadoutCalculator>(Lifetime.Scoped).As<ITargetReadoutCalculator>();
+            builder.Register<EncounterAnalysis>(Lifetime.Scoped).As<IEncounterAnalysis>();
+            builder.Register<NextEventQuery>(Lifetime.Scoped).As<INextEventQuery>();
 
             builder.Register<MassPropertiesCalculator>(Lifetime.Scoped).As<IMassProperties, IPartMassDistribution>();
             builder.Register<VehicleTopology>(Lifetime.Scoped).As<IVehicleTopology>();
@@ -179,7 +195,7 @@ namespace Spatium.App
             builder.Register<RailsFloor>(Lifetime.Scoped).As<IRailsFloor>();
             builder.Register<RailsHandoff>(Lifetime.Scoped).As<IRailsHandoff>();
             builder.Register<ReferenceFrameHandoff>(Lifetime.Scoped).As<IReferenceFrameHandoff>();
-            builder.Register<NullWarpEventSchedule>(Lifetime.Scoped).As<IWarpEventSchedule>();
+            builder.Register<PlanWarpSchedule>(Lifetime.Scoped).As<IWarpEventSchedule>();
             builder.Register<RailsPolicy>(Lifetime.Scoped).As<IRailsPolicy>();
             builder.Register<WarpLimits>(Lifetime.Scoped).As<IWarpLimits>();
             builder.Register<RigidStructuralModel>(Lifetime.Scoped).As<IStructuralModel>();

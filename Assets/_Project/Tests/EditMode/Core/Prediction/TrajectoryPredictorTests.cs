@@ -5,6 +5,7 @@ using Spatium.Core.Gravity;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
 using Spatium.Core.Prediction;
+using Spatium.Tests.EditMode.Core.Support;
 
 namespace Spatium.Tests.EditMode.Core.Prediction
 {
@@ -25,8 +26,9 @@ namespace Spatium.Tests.EditMode.Core.Prediction
             _catalog = TestBodies.CreateCatalog();
             _math = new KeplerOrbitMath();
             _ephemeris = new KeplerEphemeris(_catalog, _math);
-            _predictor = new TrajectoryPredictor(new PatchedConicsGravityModel(_catalog, _ephemeris, _math), _math, _catalog);
-            _sampler = new TrajectorySampler(_catalog, _math);
+            var rig = new PlanningRig(_catalog);
+            _predictor = rig.Predictor;
+            _sampler = rig.Sampler;
         }
 
         static StateVector Leo()
@@ -113,7 +115,7 @@ namespace Spatium.Tests.EditMode.Core.Prediction
         {
             const double r1 = TestTrajectories.ParkingRadius, r2 = 4.2164e7;
             double dv1 = System.Math.Sqrt(Mu / r1) * (System.Math.Sqrt(2 * r2 / (r1 + r2)) - 1); // ≈ 2.45 km/s
-            var nodes = new[] { new ManoeuvreNode(1_000.0, dv1, 0.0, 0.0) };
+            var nodes = new[] { new ManoeuvreNode(1, 1_000.0, BodyId.None, dv1, 0.0, 0.0) };
 
             TrajectoryPrediction prediction = Predict(TestBodies.Earth, Leo(), 0.0, 4, 2 * TestBodies.Day, nodes);
             IReadOnlyList<TrajectoryPatch> patches = prediction.Patches;
@@ -186,7 +188,7 @@ namespace Spatium.Tests.EditMode.Core.Prediction
         TrajectoryPrediction Predict(BodyId body, StateVector state, double time, int maxPatches, double horizon, IReadOnlyList<ManoeuvreNode> nodes)
         {
             var prediction = new TrajectoryPrediction();
-            _predictor.Predict(body, state, time, maxPatches, horizon, nodes, prediction);
+            _predictor.Predict(new PredictionRequest(body, state, time, maxPatches, horizon, BodyId.None, PredictionPrecision.Fine), nodes, prediction);
             return prediction;
         }
     }

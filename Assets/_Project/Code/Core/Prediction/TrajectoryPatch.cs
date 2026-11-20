@@ -13,7 +13,10 @@ namespace Spatium.Core.Prediction
             StateVector startState,
             StateVector endState,
             OrbitalElements elements,
-            TrajectoryPatchEnd end)
+            TrajectoryPatchEnd end,
+            TrajectoryPatchKind kind,
+            BodyId nextBody,
+            int afterNode)
         {
             Body = body;
             StartTime = startTime;
@@ -22,6 +25,9 @@ namespace Spatium.Core.Prediction
             EndState = endState;
             Elements = elements;
             End = end;
+            Kind = kind;
+            NextBody = nextBody;
+            AfterNode = afterNode;
         }
 
         /// <summary>The reference body; states are in its BCI frame.</summary>
@@ -39,11 +45,29 @@ namespace Spatium.Core.Prediction
         /// <summary>The state at <see cref="EndTime"/>, in this patch's frame (before any manoeuvre that closes it).</summary>
         public StateVector EndState { get; }
 
-        /// <summary>The conic's elements, epoch <see cref="StartTime"/>.</summary>
+        /// <summary>
+        /// The conic's elements, <b>osculating at <see cref="StartTime"/></b> (their epoch). Under patched conics they hold for the
+        /// whole patch; under an n-body model they are only the start's osculating conic (ADR-0013's "osculating" role, brief §C).
+        /// </summary>
         public OrbitalElements Elements { get; }
 
         /// <summary>How the patch ends.</summary>
         public TrajectoryPatchEnd End { get; }
+
+        /// <summary>What the patch is (shape, or how it ends when that decides it).</summary>
+        public TrajectoryPatchKind Kind { get; }
+
+        /// <summary>The body the next patch is about when <see cref="End"/> is <see cref="TrajectoryPatchEnd.ReferenceChange"/>; else <see cref="BodyId.None"/>.</summary>
+        public BodyId NextBody { get; }
+
+        /// <summary>
+        /// Index (into the node list given to the predictor) of the latest manoeuvre applied at or before this patch's start;
+        /// −1 when the patch is on the current, unplanned path.
+        /// </summary>
+        public int AfterNode { get; }
+
+        /// <summary>True when the patch lies after a manoeuvre node (drawn as the planned path).</summary>
+        public bool IsPlanned => AfterNode >= 0;
 
         /// <summary><see cref="EndTime"/> − <see cref="StartTime"/>, s.</summary>
         public double Duration => EndTime - StartTime;

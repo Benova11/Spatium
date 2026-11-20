@@ -218,6 +218,9 @@ Conditions: F 930 kN, I_sp 363 s, 258.5 t in a 200 km circular orbit (n = 1.1834
 - TLI fixed vector: loss = Robbins ± 5 %, ω shift −0.40 ± 0.05°.
 - Residual after execution ≤ 0.1 m/s (≤ 0.02 m/s with cut-off within the step).
 
+**As built (S4 T2, `Core/Planning`):** `ManoeuvreNode` carries `FrameBody`; a move into another body's patch keeps the
+inertial Δv (1e-12). `INodeBurnCalculator`: t_b 578.9 s, t½ 352.1 s, Robbins 61.2 m/s on the reference case.
+
 ---
 
 ## C. Earth → Moon in patched conics
@@ -298,6 +301,10 @@ documented as **osculating at StartTime** (a Note against ADR-0013's "osculating
 - TLI read-outs equal vis-viva to 0.1 m/s.
 - A free return found by dragging nodes in-game: periselene 100–150 km, return perigee 30–70 km, with Δv_TLI = 3,159 ± 10 m/s
   (non-planar Moon: ± 15 **(U)**).
+
+**As built (S4 T2):** event list on `TrajectoryPrediction`; closest approach and terrain impact (band max, then
+Illinois root) are `IClosestApproachSearch`/`IImpactSearch`. Planar catalog: free return 3,158.74 m/s, φ 132.829°,
+v∞ 1,068.3, SOI +54.3 h, periselene +69.0 h, exit +83.8 h; SOI exit 14.774 h. Cost 0.76 ms cold, 0.21 ms dragging.
 
 ---
 

@@ -11,5 +11,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public SurfaceKind KindAt(BodyId body, GeodeticCoordinate where) => SurfaceKind.Land;
 
         public double MaxHeight(BodyId body) => double.NegativeInfinity;
+
+        public double MaxHeightInBand(BodyId body, double minLatitude, double maxLatitude) => double.NegativeInfinity;
     }
 }

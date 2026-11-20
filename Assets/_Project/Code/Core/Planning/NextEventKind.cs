@@ -1,0 +1,21 @@
+namespace Spatium.Core.Planning
+{
+    /// <summary>The kinds of event "warp to next event" (UX §3.6, key <c>;</c>) stops at.</summary>
+    public enum NextEventKind
+    {
+        /// <summary>Nothing ahead.</summary>
+        None = 0,
+
+        /// <summary>The next node's ignition (node time − ignition lead).</summary>
+        NodeIgnition = 1,
+
+        /// <summary>A reference-body change (SOI entry or exit).</summary>
+        ReferenceChange = 2,
+
+        /// <summary>The next periapsis.</summary>
+        Periapsis = 3,
+
+        /// <summary>Impact on the terrain.</summary>
+        Impact = 4,
+    }
+}
