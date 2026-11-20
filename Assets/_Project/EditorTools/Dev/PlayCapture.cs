@@ -506,6 +506,27 @@ namespace Spatium.EditorTools.Dev
                         Shot(20.0, "04_climb");
                         Shot(45.0, "05_pitch");
                         break;
+                    case "breakup":
+                        // A hard pitch-over near max-Q: the structure fails at a joint and the pieces fly on.
+                        At(0.5, c => c.Camera.SetOrbit(150f, 8f, 170f));
+                        At(1.0, c => c.Autopilot.EngageAscent());
+                        At(12.0, c => c.Warp.SetRate(2));
+                        Shot(20.0, "01_before");
+                        At(20.5, c =>
+                        {
+                            c.Universe.TryGetActiveVehicle(out IVehicleReader v);
+                            c.Autopilot.Disengage();
+                            c.Flight.SetThrottle(1);
+                            c.Flight.SetHoldDirection(Spatium.Core.Math.Vector3d.Cross(v.Position, v.Velocity).Normalized);
+                            c.Warp.SetRate(1);
+                        });
+                        Shot(21.5, "02_turning");
+                        Shot(22.5, "03");
+                        Shot(23.5, "04");
+                        Shot(24.5, "05");
+                        Shot(26.0, "06");
+                        Shot(29.0, "07_after");
+                        break;
                     case "cutoff":
                         At(1.0, c => c.Autopilot.EngageAscent());
                         At(20.0, c => c.Warp.SetRate(4));
@@ -633,7 +654,7 @@ namespace Spatium.EditorTools.Dev
                 {
                     // A faked break at the interstage (instance 5): the alert line's warning, then the loads back to normal.
                     // Through the simulation's own event sink, as the structural model will publish it.
-                    c.Container.Resolve<ISimulationEventSink>().Publish(new PartBroken(c.Universe.Time, c.Universe.ActiveVehicleId, 5));
+                    c.Container.Resolve<ISimulationEventSink>().Publish(new PartBroken(c.Universe.Time, c.Universe.ActiveVehicleId, 5, Spatium.Core.Structure.LoadComponent.Bending, 5.2e6, 4.82e6));
                     s_structure.Set(0.35, "interstage", "bending");
                 });
                 Shot(34.0, "12_t104_structural_failure");

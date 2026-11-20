@@ -29,7 +29,7 @@ MonoBehaviour:
     directionZ: 1
     size: 2.640000104904175
   _modules:
-  - rid: 7227328991999295489
+  - rid: 7227328992395919361
   _aero:
     shape: cylinder
     skinFriction: -1
@@ -39,7 +39,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328991999295489
+    - rid: 7227328992395919361
       type: {class: EngineModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         vacuumThrust: 930000
