@@ -15,6 +15,11 @@ MonoBehaviour:
   m_GroupName: Default Local Group
   m_GUID: d247bf79f7ff748da9a1bae2197569fc
   m_SerializeEntries:
+  - m_GUID: 03548844aa40a4acca7e294fb6ff403a
+    m_Address: Scenes/Entry
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 06d0b17b122054552877a07229c66ad9
     m_Address: Facilities/pad_mount
     m_ReadOnly: 0
@@ -22,6 +27,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0c55d1af5621e4194a4c2f68aa52f35a
     m_Address: Parts/heatshield_2m5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0cbc56faa45294a56b31627f037d18eb
+    m_Address: Scenes/Assembly
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

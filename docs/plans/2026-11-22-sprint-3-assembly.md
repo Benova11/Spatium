@@ -19,11 +19,11 @@ committing, saves it as a craft file, launches it, and can come back to change i
 
 | # | Task | Owner | State | Gates | Notes |
 |---|------|-------|-------|-------|-------|
-| T1 | Core + Meta: assembly model (edit operations, undo/redo, symmetry, auto-staging), validity checklist, engineering read-outs for a blueprint (per-stage mass/Δv/TWR/burn time under a chosen condition, centres of mass/thrust/pressure, predicted connection loads at reference cases), craft-file format and service | engineer (opus) | in progress | | interfaces frozen in its first commit |
-| T2 | Engine: assembly scene and scope, game-flow states (entry screen → assembly → launch → flight → revert to assembly), hall environment, assembly camera, part ghost/snap interaction | engineer (opus) | in progress | | interaction wiring against T1's interfaces follows |
-| T3 | UI: assembly screen per the UX spec (catalogue, stage stack, read-outs, checklist, part panel, overlays, craft files, entry screen) | engineer (opus) | todo | | after T1; with T2 |
+| T1 | Core + Meta: assembly model, staging, checklist, design analysis (reuses the flight code), craft files | engineer (opus) | merged | 1✅2✅3✅5✅4⏳ | as-built deviations in the UX spec's note; reference load cases and target legs await an astrodynamicist check |
+| T2 | Engine: entry and assembly scenes, flow with session requests, hall, camera, placement, craft storage on disk | engineer (opus) | merged | 1✅2✅3✅5✅4⏳ | captures `assembly_empty/lv1/edit/entry`; never driven by a real mouse or keyboard; hall lighting is a first pass |
+| T3 | UI: assembly screen per the UX spec, entry screen styling, revert-to-assembly button | engineer (opus) | in progress | | `sprint3/t3-assembly-ui` |
 | T4 | Art batch 2: 9 m launcher family, spacecraft, tall pad | engineer (opus) | merged | | 19 parts, all pass the validator; imported as addressable prefabs. Open for T5: capsule top node is Ø1.25 (no 2.5 m plane at the apex); stage 2 uses 7 of the mount's 34 engine nodes (inner 4 + 3 of the 12-ring); `adapter_payload_3m7` top is 2.5 m but the spec stacks a 3.7 m decoupler on it; tower roof 198 m; the 9 m pad set is imported but not on the site until a vehicle selects its pad |
-| T5 | Catalogue data for the new parts, stock vehicles (LV-9 + lunar stack), mission-runner check of LV-9's ascent; pad selection per vehicle | producer + engineer | todo | | after T4 parts land |
+| T5 | Catalogue data for the batch-2 parts, per-vehicle pad selection, stock LV-9 + lunar stack, its ascent | engineer (opus) | in progress | | `sprint3/t5-catalogue-lv9` |
 | T6 | Reviews, gauntlet, status | producer | todo | | |
 
 ## Decisions taken by the producer under the standing approval (GM may overturn)
@@ -36,3 +36,4 @@ committing, saves it as a craft file, launches it, and can come back to change i
 - 2026-11-20 — Planned; T1, T2 dispatched; T4 already running.
 - 2026-11-20 — From the Sprint 2 physics review, for T5: 9 m parts need authored structural limits (default rule breaks LV-9 at ignition); the 9 → 3.7 m adapter uses the frustum aero shape (T9); LV-9 needs its own ascent program.
 - 2026-11-20 — T4 merged and imported. The importer put both pad sets on one site; the current facility is limited to the 3.7 m set until T5.
+- 2026-11-20 — T1 and T2 merged (three assembly tests fixed against the Sprint 2 physics; the 1.2 % load mismatch was base drag at the plume). Gauntlet on the merge 1✅ 2✅ 3✅ (318) 5✅; assembly, pad and ascent captures pass. LV-1 tower raised to 85 m (`sprint3/art-pad-lv1-tall`). T3 and T5 dispatched.

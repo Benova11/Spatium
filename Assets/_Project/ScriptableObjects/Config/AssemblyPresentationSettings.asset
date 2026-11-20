@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 53ea3a1bf3c34432fb1604eaa40f70fb, type: 3}
-  m_Name: AssemblyPresentationSettings
+  m_Name: 
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Assembly.AssemblyPresentationSettings
   _hoverTint: {r: 7.2, g: 7.36, b: 7.6, a: 8}
   _selectedTint: {r: 10.71, g: 22.83, b: 24.359999, a: 30}

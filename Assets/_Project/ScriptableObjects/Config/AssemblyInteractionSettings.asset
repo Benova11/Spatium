@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 16ebc9d5ef6b74c1eb75eddd4b874a54, type: 3}
-  m_Name: AssemblyInteractionSettings
+  m_Name: 
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Assembly.AssemblyInteractionSettings
   _snapRadiusPixels: 24
   _dragThresholdPixels: 6
