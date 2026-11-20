@@ -71,14 +71,14 @@ namespace Spatium.Core.Vehicles
         /// <summary>
         /// Prunes the stage list to the piece's own parts: each activation keeps the ids it still has, empty ones go, and
         /// the current stage index counts the activations kept before it; the payload marker moves to the last kept activation
-        /// at or before it (−1 when none is: the piece has no ascent stage left).
+        /// at or before it (<see cref="VehicleBlueprint.NoAscentStages"/> when none is).
         /// </summary>
         static void KeepOwnStages(VehicleState piece)
         {
             var stages = new List<int[]>();
             int current = 0;
             bool limited = piece.AscentStageLimit != VehicleBlueprint.AllStages;
-            int limit = limited ? -1 : VehicleBlueprint.AllStages;
+            int limit = limited ? VehicleBlueprint.NoAscentStages : VehicleBlueprint.AllStages;
             for (int s = 0; s < piece.Stages.Count; s++)
             {
                 int[] group = piece.Stages[s];

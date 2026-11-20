@@ -11,12 +11,15 @@ namespace Spatium.Core.Vehicles
         /// <summary><see cref="AscentStageLimit"/> of a vehicle whose every stage belongs to the ascent (no payload stages).</summary>
         public const int AllStages = int.MaxValue;
 
+        /// <summary><see cref="AscentStageLimit"/> of a vehicle with no ascent stage left (a piece a break left with payload stages only).</summary>
+        public const int NoAscentStages = -1;
+
         public VehicleBlueprint(string name, IReadOnlyList<PartPlacement> parts, IReadOnlyList<BlueprintStage> stages, int ascentStageLimit = AllStages)
         {
             Name = name;
             Parts = parts;
             Stages = stages;
-            AscentStageLimit = ascentStageLimit < 0 ? AllStages : ascentStageLimit;
+            AscentStageLimit = ascentStageLimit < NoAscentStages ? NoAscentStages : ascentStageLimit;
         }
 
         public string Name { get; }
@@ -25,8 +28,8 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>
         /// The payload marker (flight-dynamics brief §A): the index of the last activation a flight program may fire on its
-        /// own; the stages after it are the payload's. <see cref="AllStages"/> when there is no payload stage (a negative
-        /// value reads as that too).
+        /// own; the stages after it are the payload's. <see cref="AllStages"/> when there is no payload stage;
+        /// <see cref="NoAscentStages"/> when none is the ascent's. Asset and craft files spell "all" as −1; their mappers translate.
         /// </summary>
         public int AscentStageLimit { get; }
     }

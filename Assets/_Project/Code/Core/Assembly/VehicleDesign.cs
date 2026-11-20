@@ -26,7 +26,7 @@ namespace Spatium.Core.Assembly
         public VehicleDesign(string name, IReadOnlyList<DesignPart> parts, int rootInstanceId, IReadOnlyList<DesignStage> stages,
             bool autoStaging, int nextInstanceId, int nextSymmetryGroup, int ascentStageLimit = VehicleBlueprint.AllStages)
         {
-            AscentStageLimit = ascentStageLimit < 0 ? VehicleBlueprint.AllStages : ascentStageLimit;
+            AscentStageLimit = System.Math.Max(VehicleBlueprint.NoAscentStages, ascentStageLimit);
             Name = name ?? string.Empty;
             var sorted = new List<DesignPart>(parts ?? Array.Empty<DesignPart>());
             sorted.Sort((a, b) => a.InstanceId.CompareTo(b.InstanceId));

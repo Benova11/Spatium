@@ -72,7 +72,9 @@ namespace Spatium.Core.Flight
                 next.StageIndex = vehicle.CurrentStage;
             }
 
-            bool steers = _guidance.IsConverged(in next, in target);
+            // Once converged, the solution is flown through every re-convergence (after an ignition): never back to prograde.
+            next.HasConverged |= _guidance.IsConverged(in next, in target);
+            bool steers = next.HasConverged;
             Vector3d direction = steers ? _guidance.Steering(in next, time) : Vector3d.Zero;
             if (thrusting && next.Status == PoweredGuidanceStatus.Frozen
                 && (next.VelocityToGo.Magnitude <= shutdownDeltaV || Vector3d.Dot(next.VelocityToGo, direction) <= 0))

@@ -9,6 +9,9 @@ namespace Spatium.Meta.Crafts
         /// <summary><see cref="AscentStageLimit"/> of a craft without payload stages.</summary>
         public const int NoLimit = -1;
 
+        /// <summary><see cref="AscentStageLimit"/> of a craft none of whose stages is the ascent's.</summary>
+        public const int NoAscentStages = -2;
+
         [JsonProperty("auto")] public bool Auto = true;
         [JsonProperty("stages")] public List<CraftStageRecord> Stages = new List<CraftStageRecord>();
 

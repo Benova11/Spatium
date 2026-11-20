@@ -58,7 +58,7 @@ namespace Spatium.Core.Flight
             if (!(releaseThrustToWeight > 0)) throw new ArgumentOutOfRangeException(nameof(releaseThrustToWeight));
             if (!(bucketStart > 0) || !(bucketStart < 1)) throw new ArgumentOutOfRangeException(nameof(bucketStart));
             if (!Enum.IsDefined(typeof(InsertionMode), insertionMode)) throw new ArgumentOutOfRangeException(nameof(insertionMode));
-            if (!(safeAltitude > 0) || safeAltitude > targetAltitude) throw new ArgumentOutOfRangeException(nameof(safeAltitude));
+            if (!(safeAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(safeAltitude));
             if (!(freezeTime > 0)) throw new ArgumentOutOfRangeException(nameof(freezeTime));
             if (!(convergenceTolerance > 0) || !(convergenceTolerance < 1)) throw new ArgumentOutOfRangeException(nameof(convergenceTolerance));
             if (convergedCycles < 1) throw new ArgumentOutOfRangeException(nameof(convergedCycles));

@@ -48,6 +48,9 @@ namespace Spatium.Core.Flight
         /// <summary>The vehicle's sensed Δv at the last cycle, m/s (step 1 subtracts what was sensed since).</summary>
         public Vector3d SensedAtCycle;
 
+        /// <summary>True once the solution has converged: from then on the vehicle steers on it, re-converging included.</summary>
+        public bool HasConverged;
+
         /// <summary>Consecutive cycles that met the convergence test.</summary>
         public int ConvergedCycles;
 

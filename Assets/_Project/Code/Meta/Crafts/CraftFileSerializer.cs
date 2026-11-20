@@ -104,7 +104,8 @@ namespace Spatium.Meta.Crafts
             }
 
             record.Staging.Auto = design.AutoStaging;
-            record.Staging.AscentStageLimit = design.AscentStageLimit == VehicleBlueprint.AllStages ? CraftStagingRecord.NoLimit : design.AscentStageLimit;
+            record.Staging.AscentStageLimit = design.AscentStageLimit == VehicleBlueprint.AllStages ? CraftStagingRecord.NoLimit
+                : design.AscentStageLimit == VehicleBlueprint.NoAscentStages ? CraftStagingRecord.NoAscentStages : design.AscentStageLimit;
             for (int s = 0; s < design.Stages.Count; s++)
             {
                 DesignStage stage = design.Stages[s];
@@ -232,7 +233,8 @@ namespace Spatium.Meta.Crafts
             }
 
             var design = new VehicleDesign(record.Name, parts, record.RootIndex, stages, staging.Auto, record.NextIndex, record.NextSymmetryGroup,
-                staging.AscentStageLimit < 0 ? VehicleBlueprint.AllStages : staging.AscentStageLimit);
+                staging.AscentStageLimit == CraftStagingRecord.NoLimit ? VehicleBlueprint.AllStages
+                : staging.AscentStageLimit < 0 ? VehicleBlueprint.NoAscentStages : staging.AscentStageLimit);
             CraftSummaryRecord summary = record.Summary ?? new CraftSummaryRecord();
             var document = new CraftDocument(record.CraftId, record.Description, record.CreatedUtc, record.EditedUtc, record.GameVersion, record.Target,
                 new CraftSummary(summary.PartCount, summary.Height, summary.MassWet, summary.DeltaVVacuum), design);
