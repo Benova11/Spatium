@@ -6,20 +6,30 @@ using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Bodies;
 using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Session;
+using Spatium.Gameplay.Vehicles;
 
 namespace Spatium.Gameplay.Hud
 {
-    /// <summary>The HUD model's supporting sources as one dependency: launch time, body presentation, tunables, warp limit, autopilot.</summary>
+    /// <summary>
+    /// The HUD model's supporting sources as one dependency: launch time, body presentation, tunables, warp limit, autopilot,
+    /// the module query (engine output) and the Δv budget.
+    /// </summary>
     public sealed class HudSources
     {
-        public HudSources(IMissionClock mission, IBodyPresentationCatalog bodies, HudSettings settings, IWarpLimits warpLimits, IAutopilot autopilot)
+        public HudSources(IMissionClock mission, IBodyPresentationCatalog bodies, HudSettings settings, IWarpLimits warpLimits, IAutopilot autopilot,
+            IVehicleModuleQuery modules, IDeltaVBudget deltaV)
         {
             Mission = mission;
             Bodies = bodies;
             Settings = settings;
             WarpLimits = warpLimits;
             Autopilot = autopilot;
+            Modules = modules;
+            DeltaV = deltaV;
         }
+
+        public IVehicleModuleQuery Modules { get; }
+        public IDeltaVBudget DeltaV { get; }
 
         public IWarpLimits WarpLimits { get; }
         public IAutopilot Autopilot { get; }
@@ -234,18 +244,17 @@ namespace Spatium.Gameplay.Hud
                 ProperAcceleration = telemetry.Acceleration;
             }
 
+            // The engines' spooled output (the module query's one rule): it follows the plume and the physics through the
+            // spool-down tail after a shutdown, instead of dropping to 0 the moment the shutdown is commanded.
             double throttle = 0;
             int engines = 0;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
-                IReadOnlyList<IPartModuleReader> modules = vehicle.Parts[i].Modules;
-                for (int m = 0; m < modules.Count; m++)
+                double level = _sources.Modules.EngineLevel(vehicle.Parts[i]);
+                if (level > 0)
                 {
-                    if (modules[m] is IEngineModuleReader engine && engine.Ignited)
-                    {
-                        throttle += engine.Throttle;
-                        engines++;
-                    }
+                    throttle += level;
+                    engines++;
                 }
             }
 
@@ -256,7 +265,7 @@ namespace Spatium.Gameplay.Hud
         {
             int count = _stageStack.Compute(vehicle.Id, _summaries);
             _stages.Clear();
-            TotalDeltaV = 0;
+            TotalDeltaV = _sources.DeltaV.Total(vehicle.Id);
             int current = -1;
             for (int i = 0; i < count; i++)
             {
@@ -275,11 +284,6 @@ namespace Spatium.Gameplay.Hud
             for (int i = 0; i < count; i++)
             {
                 StageSummary s = _summaries[i];
-                if (!double.IsInfinity(s.DeltaV))
-                {
-                    TotalDeltaV += s.DeltaV;
-                }
-
                 _stages.Add(new HudStage(Label(s), s.PropellantFraction, s.DeltaV, s.BurnTime, i == current));
             }
 

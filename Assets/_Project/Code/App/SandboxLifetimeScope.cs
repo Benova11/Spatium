@@ -54,9 +54,13 @@ namespace Spatium.App
         [SerializeField] MapSettings _mapSettings;
         [SerializeField] ScenePresentationSettings _scenePresentation;
         [SerializeField] SkySettings _skySettings;
+        [SerializeField] GraphicsQualityTier _graphicsQuality;
+        [SerializeField] LaunchFacilityAsset _launchFacility;
+        [SerializeField] VehicleEffectsAsset _vehicleEffects;
 
         [Header("Scene")]
         [SerializeField] HdrpSkyRenderer _sky;
+        [SerializeField] HdrpGraphicsQualityService _graphicsQualityService;
         [SerializeField] CameraView _camera;
         [SerializeField] VehicleRoot _vehicleRoot;
         [SerializeField] MapView _map;
@@ -87,7 +91,8 @@ namespace Spatium.App
         void RequireReferences()
         {
             if (_universe == null || _partLibrary == null || _launchVehicle == null || _simulation == null || _cameraRig == null || _flightControl == null
-                || _mapSettings == null || _scenePresentation == null || _skySettings == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
+                || _mapSettings == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacility == null
+                || _vehicleEffects == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
                 || _hudSettings == null || _hud == null || _mapOverlay == null || _flightAudioSettings == null || _audio == null)
             {
                 throw new InvalidOperationException(
@@ -105,6 +110,9 @@ namespace Spatium.App
             builder.RegisterInstance(_mapSettings);
             builder.RegisterInstance(_scenePresentation);
             builder.RegisterInstance(_skySettings);
+            builder.RegisterInstance(_graphicsQuality);
+            builder.RegisterInstance(_launchFacility);
+            builder.RegisterInstance(_vehicleEffects);
 
             // Definitions cross into Core as plain records, built once by the mappers (rules §9).
             builder.Register<IBodyCatalog>(_ => BodyDefinitionMapper.ToCatalog(_universe), Lifetime.Scoped);
@@ -215,6 +223,7 @@ namespace Spatium.App
         void RegisterPresentation(IContainerBuilder builder)
         {
             builder.RegisterComponent(_sky).As<ISkyRenderer, ISkyRendererSetup>();
+            builder.RegisterComponent(_graphicsQualityService).As<IGraphicsQualityService>();
             builder.RegisterComponent(_camera);
             builder.RegisterComponent(_vehicleRoot);
             builder.RegisterComponent(_map);
@@ -226,17 +235,19 @@ namespace Spatium.App
             builder.Register<SessionCommands>(Lifetime.Scoped).AsSelf().As<ISessionCommands>();
 
             builder.Register<PartVisualLibrary>(Lifetime.Scoped).AsSelf().As<IPartVisualLibrary>();
+            builder.Register<EffectVisualLibrary>(Lifetime.Scoped).AsSelf().As<IEffectVisualLibrary>();
+            builder.Register<LaunchSiteViewFactory>(Lifetime.Scoped);
             builder.Register<VehicleViewFactory>(Lifetime.Scoped).As<IVehicleViewFactory>();
 
             builder.Register<FlightControlPresenter>(Lifetime.Scoped).AsSelf().As<IFlightControlState, IFlightCommands, IAutopilot>();
             builder.Register<WarpPresenter>(Lifetime.Scoped).AsSelf().As<IWarpCommands, IWarpLadder>();
             builder.Register<FocusPresenter>(Lifetime.Scoped).AsSelf().As<ICameraFocus, IOriginShift>();
-            builder.Register<VehicleEnvironment>(Lifetime.Scoped).AsSelf().As<IAirFractionSource>();
+            builder.Register<VehicleEnvironment>(Lifetime.Scoped).As<IVehicleEnvironment, IAirFractionSource>();
             builder.Register<LaunchSiteFrame>(Lifetime.Scoped).As<ILaunchSiteFrame>();
             builder.Register<LaunchSitePresenter>(Lifetime.Scoped);
             builder.Register<SkyPresenter>(Lifetime.Scoped);
             builder.Register<VehiclesPresenter>(Lifetime.Scoped);
-            builder.Register<OrbitCameraPresenter>(Lifetime.Scoped).AsSelf().As<ICameraCommands>();
+            builder.Register<OrbitCameraPresenter>(Lifetime.Scoped).AsSelf().As<ICameraCommands, ICameraPose>();
             builder.Register<MapInputs>(Lifetime.Scoped);
             builder.Register<MapTrajectory>(Lifetime.Scoped).As<IMapTrajectory>();
             builder.Register<MapPresenter>(Lifetime.Scoped).AsSelf().As<IViewMode, IViewModeCommands, IMapReadModel>();
@@ -266,16 +277,23 @@ namespace Spatium.App
                 Lifetime.Scoped);
         }
 
-        /// <summary>The session's startup sequence, written out (rules §3): sky → part art → vehicle → warm view pools.</summary>
+        /// <summary>
+        /// The session's startup sequence, written out (rules §3): sky → graphics quality → part and effect art → launch pad →
+        /// vehicle → warm view pools.
+        /// </summary>
         static void RegisterStartup(IContainerBuilder builder)
         {
             builder.Register<InitializeSkyCommand>(Lifetime.Scoped);
+            builder.Register<ApplyGraphicsQualityCommand>(Lifetime.Scoped);
             builder.Register<SpawnLaunchVehicleCommand>(Lifetime.Scoped);
             builder.Register<WarmVehicleViewsCommand>(Lifetime.Scoped);
             builder.Register(
                 resolver => new SandboxStartOrder(
                     resolver.Resolve<InitializeSkyCommand>(),
+                    resolver.Resolve<ApplyGraphicsQualityCommand>(),
                     resolver.Resolve<PartVisualLibrary>(),
+                    resolver.Resolve<EffectVisualLibrary>(),
+                    resolver.Resolve<LaunchSiteViewFactory>(),
                     resolver.Resolve<SpawnLaunchVehicleCommand>(),
                     resolver.Resolve<WarmVehicleViewsCommand>()),
                 Lifetime.Scoped);

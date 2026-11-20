@@ -31,6 +31,9 @@ namespace Spatium.UI.Hud
 
         public static string LevelClass(AlertLevel level) => LevelClasses[(int)level];
 
+        /// <summary>The value with the unit the formatter chose ("12.4 km"); the bare dash when the value is unknown.</summary>
+        internal static string WithUnit(FormattedValue value) => value.Unit.Length == 0 ? value.Text : value.Text + " " + value.Unit;
+
         public static int LevelCount => LevelClasses.Length;
 
         public static string LevelClassAt(int index) => LevelClasses[index];
@@ -45,15 +48,15 @@ namespace Spatium.UI.Hud
                 case AlertKind.ImpactPredicted:
                     changed |= _format.Kilometres(alert.Value, _first);
                     changed |= _format.TimeTo(alert.Value2, _second);
-                    if (changed) Text = "Periapsis " + _first.Text + " km - surface impact in " + _second.Text + " (" + alert.Subject + ")";
+                    if (changed) Text = "Periapsis " + WithUnit(_first) + " - surface impact in " + _second.Text + " (" + alert.Subject + ")";
                     break;
                 case AlertKind.PeriapsisInAtmosphere:
                     changed |= _format.Kilometres(alert.Value, _first);
-                    if (changed) Text = "Periapsis " + _first.Text + " km - inside the atmosphere (" + alert.Subject + ")";
+                    if (changed) Text = "Periapsis " + WithUnit(_first) + " - inside the atmosphere (" + alert.Subject + ")";
                     break;
                 case AlertKind.PropellantDepleted:
                     changed |= _format.Thrust(alert.Value, _first);
-                    if (changed) Text = alert.Subject + " propellant depleted - thrust " + _first.Text + " kN";
+                    if (changed) Text = alert.Subject + " propellant depleted - thrust " + WithUnit(_first);
                     break;
                 case AlertKind.WarpLimited:
                     changed |= _warpReason.Update((Spatium.Core.Simulation.WarpLimitReason)alert.Code, alert.Subject, alert.Value2);
@@ -70,7 +73,7 @@ namespace Spatium.UI.Hud
                 case AlertKind.AscentComplete:
                     changed |= _format.Kilometres(alert.Value, _first);
                     changed |= _format.Kilometres(alert.Value2, _second);
-                    if (changed) Text = "Ascent program complete - orbit Ap " + _first.Text + " km / Pe " + _second.Text + " km (" + alert.Subject + ")";
+                    if (changed) Text = "Ascent program complete - orbit Ap " + WithUnit(_first) + " / Pe " + WithUnit(_second) + " (" + alert.Subject + ")";
                     break;
                 case AlertKind.AscentDisengaged:
                     if (changed) Text = "Ascent program disengaged - manual control";
@@ -83,7 +86,7 @@ namespace Spatium.UI.Hud
                     break;
                 case AlertKind.VehicleDestroyed:
                     changed |= _format.DeltaV(alert.Value, _first);
-                    if (changed) Text = "Vehicle destroyed - surface impact at " + _first.Text + " m/s (" + alert.Subject + ")";
+                    if (changed) Text = "Vehicle destroyed - surface impact at " + WithUnit(_first) + " (" + alert.Subject + ")";
                     break;
                 case AlertKind.SpeedFrameSwitched:
                     if (changed)

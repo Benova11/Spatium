@@ -11,18 +11,18 @@ namespace Spatium.Gameplay.Vehicles
     public sealed class VehicleViewFactory : IVehicleViewFactory, System.IDisposable
     {
         readonly IPartVisualLibrary _visuals;
+        readonly IEffectVisualLibrary _effects;
         readonly IPartCatalog _parts;
         readonly Transform _root;
-        readonly ExhaustTrailView _trailPrefab;
         readonly Dictionary<string, Stack<PartView>> _pool = new Dictionary<string, Stack<PartView>>();
         readonly Stack<VehicleView> _vehiclePool = new Stack<VehicleView>();
 
-        public VehicleViewFactory(IPartVisualLibrary visuals, IPartCatalog parts, VehicleRoot root)
+        public VehicleViewFactory(IPartVisualLibrary visuals, IEffectVisualLibrary effects, IPartCatalog parts, VehicleRoot root)
         {
             _visuals = visuals;
+            _effects = effects;
             _parts = parts;
             _root = root.transform;
-            _trailPrefab = root.ExhaustTrailPrefab;
         }
 
         public VehicleView CreateVehicle(string name)
@@ -35,7 +35,7 @@ namespace Spatium.Gameplay.Vehicles
             else
             {
                 view = new GameObject().AddComponent<VehicleView>();
-                view.SetTrail(Object.Instantiate(_trailPrefab, _root));
+                view.SetTrail(Object.Instantiate(_effects.ExhaustTrail, _root));
             }
 
             view.Trail.gameObject.SetActive(true);

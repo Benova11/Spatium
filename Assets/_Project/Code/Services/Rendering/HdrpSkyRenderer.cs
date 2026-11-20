@@ -18,6 +18,9 @@ namespace Spatium.Services.Rendering
         static readonly int DetailOffsetId = Shader.PropertyToID("_DetailOriginOffset");
         static readonly int DetailAbsoluteId = Shader.PropertyToID("_DetailOriginAbsolute");
         static readonly int DetailStrengthId = Shader.PropertyToID("_DetailStrength");
+        static readonly int CoastOffsetId = Shader.PropertyToID("_CoastOffset");
+        static readonly int CoastRangeId = Shader.PropertyToID("_CoastRange");
+        static readonly int CloudLayerVisibilityId = Shader.PropertyToID("_CloudLayerVisibility");
         static readonly int CloudOffsetId = Shader.PropertyToID("_CloudLongitudeOffset");
 
         const float MetresToKilometres = 0.001f;
@@ -39,6 +42,8 @@ namespace Spatium.Services.Rendering
         float _earthAerosolDensity;
         float _fullCloudDensity;
         bool _planetHasVolumetricClouds;
+        bool _planetWantsVolumetricClouds;
+        bool _volumetricCloudsAllowed = true;
 
         public void Initialize()
         {
@@ -118,7 +123,21 @@ namespace Spatium.Services.Rendering
             _environment.centerMode.Override(VisualEnvironment.PlanetMode.Manual);
             _environment.renderingSpace.Override(RenderingSpace.World);
 
-            _planetHasVolumetricClouds = profile.VolumetricClouds && _clouds != null;
+            _planetWantsVolumetricClouds = profile.VolumetricClouds;
+            UpdateVolumetricClouds();
+        }
+
+        /// <summary>The quality tier's say on volumetric clouds (<see cref="HdrpGraphicsQualityService"/>); allowed until told otherwise.</summary>
+        internal void SetVolumetricCloudsAllowed(bool allowed)
+        {
+            _volumetricCloudsAllowed = allowed;
+            UpdateVolumetricClouds();
+        }
+
+        /// <summary>Volumetric clouds draw when the planet has them and the quality tier allows them; they start hidden.</summary>
+        void UpdateVolumetricClouds()
+        {
+            _planetHasVolumetricClouds = _planetWantsVolumetricClouds && _volumetricCloudsAllowed && _clouds != null;
             if (_clouds != null)
             {
                 _clouds.enable.Override(false);
@@ -127,6 +146,10 @@ namespace Spatium.Services.Rendering
 
         public void SetVolumetricCloudStrength(float strength)
         {
+            // The planet shader's painted cloud layer is the far view of the same weather: it fades in as the
+            // volumetric layer fades out, so the two are never drawn on top of each other.
+            _material.SetFloat(CloudLayerVisibilityId, _planetHasVolumetricClouds ? 1f - strength : 1f);
+
             if (!_planetHasVolumetricClouds)
             {
                 return;
@@ -170,13 +193,15 @@ namespace Spatium.Services.Rendering
             _companionData.angularDiameter = angularDiameterDegrees;
         }
 
-        public void SetGroundDetail(Vector3 eastScene, Vector3 northScene, Vector2 originOffsetMetres, Vector2 originFromSiteMetres, float strength)
+        public void SetGroundDetail(in GroundDetailAnchor anchor)
         {
-            _material.SetVector(DetailEastId, eastScene);
-            _material.SetVector(DetailNorthId, northScene);
-            _material.SetVector(DetailOffsetId, originOffsetMetres);
-            _material.SetVector(DetailAbsoluteId, originFromSiteMetres);
-            _material.SetFloat(DetailStrengthId, strength);
+            _material.SetVector(DetailEastId, anchor.EastScene);
+            _material.SetVector(DetailNorthId, anchor.NorthScene);
+            _material.SetVector(DetailOffsetId, anchor.OriginOffsetMetres);
+            _material.SetVector(DetailAbsoluteId, anchor.OriginFromSiteMetres);
+            _material.SetFloat(DetailStrengthId, anchor.Strength);
+            _material.SetFloat(CoastOffsetId, anchor.CoastOffsetEastMetres);
+            _material.SetFloat(CoastRangeId, Mathf.Max(anchor.CoastRangeMetres, 1f));
         }
 
         public void SetExposure(float ev100)

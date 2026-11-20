@@ -20,4 +20,6 @@ MonoBehaviour:
   _launchLatitudeDegrees: 28.5
   _launchLongitudeDegrees: -80.56
   _launchAltitude: 5.85
-  _startTime: 984883200
+  _coastOffsetEast: 950
+  _coastRange: 60000
+  _startTime: 984883269.184

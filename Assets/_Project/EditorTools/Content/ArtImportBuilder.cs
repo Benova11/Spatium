@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Spatium.Gameplay.Sites;
 using Spatium.Gameplay.Vehicles;
 using Spatium.Gameplay.Vehicles.Data;
 using UnityEditor;
@@ -14,7 +15,9 @@ namespace Spatium.EditorTools.Content
     /// <summary>
     /// Stage 4 of the art pipeline: turns each gate-passed part folder (<c>Art/Parts/&lt;id&gt;/</c>: FBX, baked
     /// textures and the <c>.part.json</c> sidecar written by <c>tools/blender</c>) into HDRP materials, an
-    /// addressable prefab with its exhaust plumes wired, and updates the part asset's measured size.
+    /// addressable prefab with its exhaust plumes wired, and updates the part asset's measured size. Facilities become
+    /// addressable prefabs listed, with the mount's vehicle-plane height, in the <see cref="LaunchFacilityAsset"/>; the
+    /// exhaust trail becomes an addressable prefab named in the <see cref="VehicleEffectsAsset"/>.
     /// Regenerates everything on each run: prefabs and materials are generated artefacts.
     /// </summary>
     public static class ArtImportBuilder
@@ -23,6 +26,19 @@ namespace Spatium.EditorTools.Content
         const string FacilitiesRoot = "Assets/_Project/Art/Facilities";
         const string PrefabRoot = "Assets/_Project/Prefabs";
         const string FxRoot = "Assets/_Project/Art/FX";
+        const string Data = "Assets/_Project/ScriptableObjects/";
+
+        /// <summary>The launch pad's pieces and vehicle-plane height, written from the facilities' sidecars.</summary>
+        public const string LaunchFacilityPath = Data + "Sites/LaunchFacility.asset";
+
+        /// <summary>The shared vehicle effects' addresses.</summary>
+        public const string VehicleEffectsPath = Data + "Vehicles/VehicleEffects.asset";
+
+        /// <summary>The exhaust smoke prefab's address.</summary>
+        const string ExhaustTrailAddress = "FX/ExhaustTrail";
+
+        /// <summary>The mount's sidecar node that marks where the vehicle's stack bottom rests.</summary>
+        const string VehicleNode = "node_vehicle";
 
         [Serializable]
         sealed class Sidecar
@@ -77,6 +93,7 @@ namespace Spatium.EditorTools.Content
             int count = 0;
             count += ImportFolder(PartsRoot, "Parts", library);
             count += ImportFolder(FacilitiesRoot, "Facilities", null);
+            WriteLaunchFacility();
             BuildExhaustTrail();
             AssetDatabase.SaveAssets();
             Debug.Log($"[ArtImportBuilder] Imported {count} art asset(s).");
@@ -103,7 +120,7 @@ namespace Spatium.EditorTools.Content
                 }
 
                 Sidecar sidecar = JsonUtility.FromJson<Sidecar>(File.ReadAllText(sidecarPath));
-                GameObject prefab = BuildPrefab(folder, group, sidecar);
+                GameObject prefab = BuildPrefab(folder, group, sidecar, library);
                 MakeAddressable(prefab, $"{group}/{id}");
                 if (library != null)
                 {
@@ -116,7 +133,59 @@ namespace Spatium.EditorTools.Content
             return count;
         }
 
-        static GameObject BuildPrefab(string folder, string group, Sidecar sidecar)
+        /// <summary>
+        /// The launch facility asset: every facility piece's address (they share the pad frame) and the height of the mount's
+        /// <c>node_vehicle</c> — the one home of that number at runtime.
+        /// </summary>
+        static void WriteLaunchFacility()
+        {
+            if (!AssetDatabase.IsValidFolder(FacilitiesRoot))
+            {
+                return;
+            }
+
+            var addresses = new List<string>();
+            double vehiclePlane = 0;
+            bool found = false;
+            foreach (string folder in AssetDatabase.GetSubFolders(FacilitiesRoot))
+            {
+                string id = Path.GetFileName(folder);
+                string sidecarPath = $"{folder}/{id}.part.json";
+                if (!File.Exists(sidecarPath) || !File.Exists($"{folder}/{id}.fbx"))
+                {
+                    continue;
+                }
+
+                addresses.Add($"Facilities/{id}");
+                Sidecar sidecar = JsonUtility.FromJson<Sidecar>(File.ReadAllText(sidecarPath));
+                if (sidecar.nodes == null)
+                {
+                    continue;
+                }
+
+                foreach (Marker node in sidecar.nodes)
+                {
+                    if (node.name == VehicleNode)
+                    {
+                        // Blender part space z is the pad frame's up.
+                        vehiclePlane = System.Math.Round(node.position[2], 4); // the sidecar stores floats
+                        found = true;
+                    }
+                }
+            }
+
+            if (!found)
+            {
+                Debug.LogWarning($"[ArtImportBuilder] No facility sidecar has a '{VehicleNode}': the pad's vehicle plane is taken as 0.");
+            }
+
+            addresses.Sort(StringComparer.Ordinal);
+            var asset = ContentUtil.LoadOrCreate<LaunchFacilityAsset>(LaunchFacilityPath, out _);
+            asset.EditorAuthor(addresses, vehiclePlane);
+            EditorUtility.SetDirty(asset);
+        }
+
+        static GameObject BuildPrefab(string folder, string group, Sidecar sidecar, PartLibraryAsset library)
         {
             string id = sidecar.id;
             ConfigureModel($"{folder}/{id}.fbx");
@@ -150,7 +219,7 @@ namespace Spatium.EditorTools.Content
                     {
                         if (marker.name.StartsWith("fx_thrust", StringComparison.Ordinal))
                         {
-                            plumes.Add(BuildPlume(root.transform, sidecar, marker));
+                            plumes.Add(BuildPlume(root.transform, sidecar, marker, library));
                         }
                     }
                 }
@@ -267,10 +336,11 @@ namespace Spatium.EditorTools.Content
             return AssetDatabase.LoadAssetAtPath<Texture>(path);
         }
 
-        static UnityEngine.Object BuildPlume(Transform root, Sidecar sidecar, Marker marker)
+        static UnityEngine.Object BuildPlume(Transform root, Sidecar sidecar, Marker marker, PartLibraryAsset library)
         {
-            // Booster engines burn at sea level (narrow, long, bright); a vacuum engine's plume is wide and faint.
-            bool vacuum = sidecar.id.Contains("vacuum");
+            // Sea-level engines (boosters) burn narrow, long and bright; a vacuum engine's plume is wide and faint. Which is
+            // which is the part data's one rule (EngineModuleData.IsSeaLevelEngine), the same the flight sound uses.
+            bool vacuum = !IsSeaLevelEngine(library, sidecar.id);
             float exitRadius = sidecar.bounding_cylinder.radius * (vacuum ? 0.95f : 0.7f);
             float length = exitRadius * (vacuum ? 10f : 75f);
 
@@ -287,6 +357,33 @@ namespace Spatium.EditorTools.Content
             var view = plume.AddComponent<EnginePlumeView>();
             ContentUtil.Write(view, ("_renderer", renderer), ("_fullIntensity", vacuum ? 12000f : 220000f), ("_fullLightIntensity", 0f));
             return view;
+        }
+
+        /// <summary>Does the part asset for <paramref name="partId"/> carry a sea-level engine? A part without data counts as sea-level.</summary>
+        static bool IsSeaLevelEngine(PartLibraryAsset library, string partId)
+        {
+            if (library != null)
+            {
+                for (int i = 0; i < library.Parts.Count; i++)
+                {
+                    PartAsset part = library.Parts[i];
+                    if (part.Id != partId)
+                    {
+                        continue;
+                    }
+
+                    for (int m = 0; m < part.Modules.Count; m++)
+                    {
+                        if (part.Modules[m] is EngineModuleData engine)
+                        {
+                            return engine.IsSeaLevelEngine;
+                        }
+                    }
+                }
+            }
+
+            Debug.LogWarning($"[ArtImportBuilder] '{partId}' has thrust markers but no engine data in the part library; its plume is tuned for sea level.");
+            return true;
         }
 
         static Material PlumeMaterial(bool vacuum)
@@ -362,7 +459,7 @@ namespace Spatium.EditorTools.Content
             return mesh;
         }
 
-        public const string ExhaustTrailPath = PrefabRoot + "/FX/ExhaustTrail.prefab";
+        const string ExhaustTrailPath = PrefabRoot + "/FX/ExhaustTrail.prefab";
 
         /// <summary>The smoke a firing vehicle leaves in air: a world-space particle prefab shared by every vehicle.</summary>
         static void BuildExhaustTrail()
@@ -448,7 +545,10 @@ namespace Spatium.EditorTools.Content
                 ContentUtil.Write(view, ("_particles", particles), ("_fullRate", 55f));
 
                 Directory.CreateDirectory(Path.GetDirectoryName(ExhaustTrailPath)!);
-                PrefabUtility.SaveAsPrefabAsset(root, ExhaustTrailPath);
+                MakeAddressable(PrefabUtility.SaveAsPrefabAsset(root, ExhaustTrailPath), ExhaustTrailAddress);
+                var effects = ContentUtil.LoadOrCreate<VehicleEffectsAsset>(VehicleEffectsPath, out _);
+                effects.EditorAuthor(ExhaustTrailAddress);
+                EditorUtility.SetDirty(effects);
             }
             finally
             {

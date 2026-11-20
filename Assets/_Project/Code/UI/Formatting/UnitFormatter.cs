@@ -1,5 +1,6 @@
 using System;
 using Spatium.Core.Math;
+using Spatium.Gameplay.Bodies;
 
 namespace Spatium.UI.Formatting
 {
@@ -27,6 +28,7 @@ namespace Spatium.UI.Formatting
         static readonly int[] SpeedDecimals = { 1, 2 };
         static readonly string[] SpeedUnit = { "m/s", "km/s" };
 
+        /// <summary>The calendar origin the UTC clock counts from (TT seconds less TT − UTC land on it).</summary>
         static readonly DateTime J2000 = new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
         readonly char[] _buffer = new char[64];
@@ -179,7 +181,8 @@ namespace Spatium.UI.Formatting
                 return into.SetUnknown();
             }
 
-            long whole = (long)System.Math.Floor(secondsSinceJ2000);
+            // Simulation time is TT; the clock is UTC (leap seconds after 2017 are not modelled, see TimeScales).
+            long whole = (long)System.Math.Floor(secondsSinceJ2000 - TimeScales.TerrestrialMinusUtcSeconds + 1e-6);
             if (into.Matches(whole))
             {
                 return false;

@@ -1,6 +1,7 @@
 using Spatium.Gameplay.Session;
 using Spatium.Gameplay.Sky;
 using Spatium.Gameplay.Space;
+using Spatium.Services.Rendering;
 using UnityEditor;
 using UnityEngine;
 
@@ -8,7 +9,7 @@ namespace Spatium.EditorTools.Content
 {
     /// <summary>
     /// Seeds the settings assets that hold the simulation's and the scene presentation's tunables (rules §9): the
-    /// simulation (seeded from Core's design values), the local scene window and the sky. Creates what is missing;
+    /// simulation (seeded from Core's design values), the local scene window, the sky and the "High" graphics quality tier. Creates what is missing;
     /// <c>-forceContent</c> resets them to the seeds. After that, the assets are the home of their numbers.
     /// </summary>
     public static class PresentationContentBuilder
@@ -17,6 +18,7 @@ namespace Spatium.EditorTools.Content
         public const string SimulationSettingsPath = Config + "SimulationSettings.asset";
         public const string ScenePresentationPath = Config + "ScenePresentationSettings.asset";
         public const string SkySettingsPath = Config + "SkySettings.asset";
+        public const string GraphicsQualityHighPath = Config + "Quality/GraphicsQualityHigh.asset";
 
         [MenuItem("Spatium/Content/Build presentation settings")]
         public static void Build()
@@ -24,6 +26,7 @@ namespace Spatium.EditorTools.Content
             Seed<SimulationSettingsAsset>(SimulationSettingsPath);
             Seed<ScenePresentationSettings>(ScenePresentationPath);
             Seed<SkySettings>(SkySettingsPath);
+            Seed<GraphicsQualityTier>(GraphicsQualityHighPath); // the "High" tier: the type's seeded values
             AssetDatabase.SaveAssets();
             Debug.Log("[PresentationContentBuilder] Settings ready.");
         }

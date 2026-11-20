@@ -6,5 +6,8 @@ namespace Spatium.Gameplay.Session
     public interface IWarpLadder
     {
         IReadOnlyList<double> Rungs { get; }
+
+        /// <summary>How many of the lowest <see cref="Rungs"/> are physics warp (vehicles stay off rails); the rest are rails warp.</summary>
+        int PhysicsRungCount { get; }
     }
 }

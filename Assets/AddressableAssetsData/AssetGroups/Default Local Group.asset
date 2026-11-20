@@ -65,6 +65,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a99fa9ddcd5e840869935ba81413c998
+    m_Address: FX/ExhaustTrail
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b44338f016a274c3f813e329f947a963
     m_Address: Parts/mount_3m7_9
     m_ReadOnly: 0

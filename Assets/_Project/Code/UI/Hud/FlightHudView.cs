@@ -221,12 +221,13 @@ namespace Spatium.UI.Hud
             }
         }
 
-        public void SetStageRow(int index, string label, string percent, string deltaV, string burn)
+        public void SetStageRow(int index, string label, string percent, string deltaV, string deltaVUnit, string burn)
         {
             StageRow row = _stageRows[index];
             row.Label.text = label;
             row.Percent.text = percent;
             row.DeltaV.text = deltaV;
+            row.DeltaVUnit.text = deltaVUnit;
             row.Burn.text = burn;
         }
 
@@ -257,7 +258,8 @@ namespace Spatium.UI.Hud
                 Root.Add(Percent);
                 DeltaV = Make("stage-dv t-mono-caption", string.Empty);
                 Root.Add(DeltaV);
-                Root.Add(Make("t-caption unit", "m/s"));
+                DeltaVUnit = Make("t-caption unit", string.Empty);
+                Root.Add(DeltaVUnit);
                 Burn = Make("stage-burn t-mono-caption", string.Empty);
                 Root.Add(Burn);
             }
@@ -267,6 +269,7 @@ namespace Spatium.UI.Hud
             public GaugeElement Bar { get; }
             public Label Percent { get; }
             public Label DeltaV { get; }
+            public Label DeltaVUnit { get; }
             public Label Burn { get; }
 
             static Label Make(string classes, string text)

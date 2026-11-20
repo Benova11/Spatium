@@ -26,7 +26,6 @@ Shader "Spatium/Sky/PlanetSky"
         _DetailRange("Ground detail range (m)", Float) = 90000
         _DetailLocalRange("Local ground colour range (m)", Float) = 60000
         _DetailGroundTint("Local ground tint", Color) = (0.86, 0.98, 0.72, 1)
-        _CoastOffset("Coast: metres east of the site", Float) = 950
         _ShoreSand("Shore sand colour", Color) = (0.74, 0.68, 0.55, 1)
         _SeaColor("Coastal sea colour", Color) = (0.035, 0.11, 0.16, 1)
         _HasClouds("Has clouds", Float) = 1
@@ -71,7 +70,6 @@ Shader "Spatium/Sky/PlanetSky"
     float _DetailRange;
     float _DetailLocalRange;
     float4 _DetailGroundTint;
-    float _CoastOffset;
     float4 _ShoreSand;
     float4 _SeaColor;
 
@@ -83,6 +81,11 @@ Shader "Spatium/Sky/PlanetSky"
     float2 _DetailOriginOffset;
     float2 _DetailOriginAbsolute;   // the same offset, not wrapped: metres east/north of the anchored site
     float _DetailStrength;
+    // The site's coast, from the launch-site definition (set with the anchor): where it runs, metres east of the site,
+    // and how far from the site it is drawn before the map's own coastline takes over.
+    float _CoastOffset;
+    float _CoastRange;
+    float _CloudLayerVisibility;    // 0 near the surface (volumetric clouds carry the view), 1 from high altitude
 
     float4 _SurfaceTint;
     float _NightIntensity;
@@ -146,56 +149,75 @@ Shader "Spatium/Sky/PlanetSky"
         float3 albedo = SAMPLE_TEXTURE2D_GRAD(_SurfaceDay, sampler_SurfaceDay, uv, dx, dy).rgb * _SurfaceTint.rgb;
         float3 emission = SAMPLE_TEXTURE2D_GRAD(_SurfaceNight, sampler_SurfaceNight, uv, dx, dy).rgb;
 
+        // Water: Blue Marble oceans are dark and blue-dominant. One heuristic, here only.
+        float lum = dot(albedo, float3(0.3, 0.5, 0.2));
+        float water = _HasOcean * saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.0 - lum * 4.0);
+
         // Near the surface the map's half-kilometre texels are a blur: modulate it with tiled ground detail,
         // keeping the map's large-scale colour. Coordinates are built from the camera-relative hit point, so
         // they stay exact at planetary radii.
         float3 hitScene = _WorldSpaceCameraPos.xyz - V * tGround;
-        float2 localMetres = _DetailOriginOffset + float2(dot(hitScene, _DetailEastScene), dot(hitScene, _DetailNorthScene));
+        float2 planeMetres = float2(dot(hitScene, _DetailEastScene), dot(hitScene, _DetailNorthScene));
+        float2 localMetres = _DetailOriginOffset + planeMetres;
         float detailFade = _DetailStrength * saturate(1.0 - tGround / _DetailRange);
-        float3 nearTexel = SAMPLE_TEXTURE2D(_DetailNear, sampler_DetailNear, localMetres / 16.0).rgb;
-        float3 farTexel = SAMPLE_TEXTURE2D(_DetailFar, sampler_DetailFar, localMetres / 1024.0).rgb;
-        float3 midTexel = SAMPLE_TEXTURE2D(_DetailFar, sampler_DetailFar, localMetres / 173.0 + 0.37).rgb;
-        float nearWeight = saturate(1.0 - tGround / 900.0);
-        // Modulation (keeps the map's colour): far and mid tiles, plus the near tile close up.
-        float3 detail = (farTexel / max(_DetailFarMean.rgb, 0.02)) * lerp(float3(1, 1, 1), midTexel / max(_DetailFarMean.rgb, 0.02), 0.6);
-        detail = lerp(detail, detail * nearTexel / max(_DetailNearMean.rgb, 0.02), nearWeight);
-        // Local ground colour: within a few tens of kilometres the ground takes the detail textures' own
-        // colours (the map is too dark and too coarse to stand on), easing back to the map with distance.
-        float3 localGround = lerp(farTexel * (0.6 + 0.8 * midTexel), nearTexel * 1.15, nearWeight * 0.55) * _DetailGroundTint.rgb;
         float localWeight = _DetailStrength * saturate(1.0 - tGround / _DetailLocalRange);
+        // Derivatives are taken here, outside the branches below: implicit-gradient samples are not allowed in dynamic
+        // flow control, so the detail tiles are sampled with explicit gradients (one tile scale is a multiple of another).
+        float2 localDx = ddx(localMetres), localDy = ddy(localMetres);
 
-        // The site's coast: the map's half-kilometre water mask cannot draw a shoreline, so near the site the
-        // sea begins east of a gently wandering line, with a band of sand on the land side and surf along it.
-        float2 siteMetres = _DetailOriginAbsolute + float2(dot(hitScene, _DetailEastScene), dot(hitScene, _DetailNorthScene));
-        float coastLine = _CoastOffset + 260.0 * sin(siteMetres.y / 1700.0) + 120.0 * sin(siteMetres.y / 530.0 + 1.3) + 40.0 * sin(siteMetres.y / 170.0 + 0.7);
-        float seaward = siteMetres.x - coastLine;
-        float localSea = smoothstep(-12.0, 12.0, seaward);
-        float sandBand = saturate(1.0 - abs(seaward + 90.0) / 150.0);
-        float surf = saturate(1.0 - abs(seaward - 14.0) / 22.0) * (0.55 + 0.45 * sin(siteMetres.y / 31.0 + seaward * 0.21 - _Time.y * 0.5));
-        localGround = lerp(localGround, _ShoreSand.rgb * (0.75 + 0.5 * nearTexel.g), sandBand);
+        // The close-up ground work runs only where it shows (within tens of kilometres of the camera, over an anchored
+        // site's body); from orbit every ground pixel skips it.
+        [branch] if (detailFade > 0.0 || localWeight > 0.0)
+        {
+            float3 nearTexel = SAMPLE_TEXTURE2D_GRAD(_DetailNear, sampler_DetailNear, localMetres / 16.0, localDx / 16.0, localDy / 16.0).rgb;
+            float3 farTexel = SAMPLE_TEXTURE2D_GRAD(_DetailFar, sampler_DetailFar, localMetres / 1024.0, localDx / 1024.0, localDy / 1024.0).rgb;
+            float3 midTexel = SAMPLE_TEXTURE2D_GRAD(_DetailFar, sampler_DetailFar, localMetres / 173.0 + 0.37, localDx / 173.0, localDy / 173.0).rgb;
+            float nearWeight = saturate(1.0 - tGround / 900.0);
+            // Modulation (keeps the map's colour): far and mid tiles, plus the near tile close up.
+            float3 detail = (farTexel / max(_DetailFarMean.rgb, 0.02)) * lerp(float3(1, 1, 1), midTexel / max(_DetailFarMean.rgb, 0.02), 0.6);
+            detail = lerp(detail, detail * nearTexel / max(_DetailNearMean.rgb, 0.02), nearWeight);
+            // Local ground colour: within a few tens of kilometres the ground takes the detail textures' own
+            // colours (the map is too dark and too coarse to stand on), easing back to the map with distance.
+            float3 localGround = lerp(farTexel * (0.6 + 0.8 * midTexel), nearTexel * 1.15, nearWeight * 0.55) * _DetailGroundTint.rgb;
+            float groundWeight = localWeight * localWeight;
 
-        // Water: Blue Marble oceans are dark and blue-dominant. One heuristic, here only.
-        float lum = dot(albedo, float3(0.3, 0.5, 0.2));
-        float water = _HasOcean * saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.0 - lum * 4.0);
-        // Near the site the local coast decides what is sea; far away the map does.
-        float coastWeight = localWeight * localWeight;
-        water = lerp(water, localSea, coastWeight);
-        albedo *= lerp(float3(1, 1, 1), detail, detailFade * (1.0 - water));
-        albedo = lerp(albedo, localGround, coastWeight * (1.0 - water));
-        albedo = lerp(albedo, _SeaColor.rgb, coastWeight * water);
-        albedo = lerp(albedo, float3(0.82, 0.84, 0.84), coastWeight * surf * localSea * 0.85);
+            // The site's coast: the map's half-kilometre water mask cannot draw a shoreline, so near the site (not near
+            // the camera: anywhere else on the body the map's coastline holds) the sea begins east of a gently wandering
+            // line, with a band of sand on the land side and surf along it.
+            float2 siteMetres = _DetailOriginAbsolute + planeMetres;
+            float siteWeight = saturate(1.0 - length(siteMetres) / _CoastRange);
+            float coastWeight = groundWeight * siteWeight;
+            float surfLevel = 0.0;
+            [branch] if (coastWeight > 0.0)
+            {
+                float coastLine = _CoastOffset + 260.0 * sin(siteMetres.y / 1700.0) + 120.0 * sin(siteMetres.y / 530.0 + 1.3) + 40.0 * sin(siteMetres.y / 170.0 + 0.7);
+                float seaward = siteMetres.x - coastLine;
+                float localSea = smoothstep(-12.0, 12.0, seaward);
+                float sandBand = saturate(1.0 - abs(seaward + 90.0) / 150.0);
+                float surf = saturate(1.0 - abs(seaward - 14.0) / 22.0) * (0.55 + 0.45 * sin(siteMetres.y / 31.0 + seaward * 0.21 - _Time.y * 0.5));
+                localGround = lerp(localGround, _ShoreSand.rgb * (0.75 + 0.5 * nearTexel.g), sandBand * siteWeight);
+                // Near the site the local coast decides what is sea; far away the map does.
+                water = lerp(water, localSea, coastWeight);
+                surfLevel = surf * localSea;
+            }
+
+            albedo *= lerp(float3(1, 1, 1), detail, detailFade * (1.0 - water));
+            albedo = lerp(albedo, localGround, groundWeight * (1.0 - water));
+            albedo = lerp(albedo, _SeaColor.rgb, groundWeight * water);
+            albedo = lerp(albedo, float3(0.82, 0.84, 0.84), coastWeight * surfLevel * 0.85);
+        }
 
         // The primary light (the sun) drives cloud shadows and the night side.
         float3 L0 = _CelestialLightCount > 0 ? -_CelestialBodyDatas[0].forward.xyz : float3(0, 1, 0);
         float NdotL0 = dot(gN, L0);
 
         float2 cloudOffset = float2(_CloudLongitudeOffset, 0);
-        float cloud = _HasClouds * _CloudOpacity * SAMPLE_TEXTURE2D_GRAD(_CloudMap, sampler_CloudMap, uv + cloudOffset, dx, dy).r;
+        float cloud = _HasClouds * _CloudOpacity * _CloudLayerVisibility * SAMPLE_TEXTURE2D_GRAD(_CloudMap, sampler_CloudMap, uv + cloudOffset, dx, dy).r;
         // Shadow: the cloud deck sits a few km up; look towards the sun along the surface.
         float3 Lbody = mul((float3x3)_BodyFromScene, L0);
         float3 tangentL = Lbody - bodyN * dot(Lbody, bodyN);
         float3 shadowN = normalize(bodyN + tangentL * (0.0012 / max(NdotL0, 0.15)));
-        float cloudShadow = _HasClouds * _CloudOpacity * _CloudShadow
+        float cloudShadow = _HasClouds * _CloudOpacity * _CloudLayerVisibility * _CloudShadow
             * SAMPLE_TEXTURE2D_GRAD(_CloudMap, sampler_CloudMap, EquirectUVPlain(shadowN) + cloudOffset, dx, dy).r;
 
         float a = _OceanRoughness * _OceanRoughness;
@@ -222,6 +244,13 @@ Shader "Spatium/Sky/PlanetSky"
             float d = a * a / (PI * denom * denom);
             float f = 0.02 + 0.98 * pow(1.0 - saturate(dot(V, H)), 5.0);
             surface += water * _OceanGloss * d * f * 0.25 * irradiance * (1.0 - cloudShadow) * step(0.0, NdotL);
+
+            // Water also mirrors the sky: little straight down, nearly all of it towards the horizon (Fresnel).
+            // The sky's radiance is approximated from the sun's colour: deep blue overhead, pale near the horizon.
+            float ndv = saturate(dot(gN, V));
+            float skyFresnel = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+            float3 skyTint = lerp(float3(0.010, 0.024, 0.055), float3(0.034, 0.044, 0.056), pow(1.0 - ndv, 3.0));
+            surface += water * skyFresnel * skyTint * light.color.rgb * saturate(NdotL * 3.0 + 0.2) * (i == 0 ? 1.0 : 0.0);
 
             radiance += lerp(surface, INV_PI * _CloudAlbedo * irradiance, cloud);
         }
