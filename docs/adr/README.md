@@ -41,3 +41,4 @@ routine, easily reversed choices.
 | [0020](0020-vehicle-contact-in-core.md) | Vehicle–ground contact is computed in Core; no PhysX for vehicles in the slice | Accepted |
 | [0021](0021-planets-through-the-hdrp-sky.md) | The dominant planet is rendered by HDRP's physically based sky with our own planet shader | Accepted |
 | [0022](0022-ui-toolkit.md) | The UI is UI Toolkit | Accepted |
+| [0023](0023-single-launch-lunar-mission-on-a-9m-super-heavy.md) | The slice's Moon mission is single-launch on a 9 m super-heavy launcher | Accepted (flagged for GM) |
