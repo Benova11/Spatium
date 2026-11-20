@@ -1,0 +1,180 @@
+{
+  "id": "pad_mount",
+  "category": "facility",
+  "budget_class": "facility",
+  "description": "Launch table / mount, pad frame (origin on the apron at pad centre): 16 m steel-decked concrete table on four legs, deck top z = 6.5 m, 5.2 m flame opening for the nine-engine cluster, deluge ring, tail service mast with T-0 umbilical carrier (+Y), handrails. Four hold-down clamps clamp_0..3 at 45 deg are child objects pivoting on their base hinge (r = 2.95 m, tangential axis). node_vehicle = vehicle bottom plane at z = 7.05 m.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "ground/apron reference point (see description)",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 11.148,
+    "length": 10.7,
+    "z_min": 0.0,
+    "z_max": 10.7
+  },
+  "lods": [
+    {
+      "name": "pad_mount_LOD0",
+      "tris": 7116,
+      "budget": 80000
+    },
+    {
+      "name": "pad_mount_LOD1",
+      "tris": 3860,
+      "budget": 25000
+    },
+    {
+      "name": "pad_mount_LOD2",
+      "tris": 1240,
+      "budget": 6000
+    }
+  ],
+  "objects": [
+    {
+      "name": "clamp_0",
+      "lod_names": [
+        "clamp_0_LOD0",
+        "clamp_0_LOD1",
+        "clamp_0_LOD2"
+      ],
+      "pivot": [
+        2.08597,
+        2.08597,
+        6.75
+      ],
+      "parent": "pad_mount_LOD<k>"
+    },
+    {
+      "name": "clamp_1",
+      "lod_names": [
+        "clamp_1_LOD0",
+        "clamp_1_LOD1",
+        "clamp_1_LOD2"
+      ],
+      "pivot": [
+        -2.08597,
+        2.08597,
+        6.75
+      ],
+      "parent": "pad_mount_LOD<k>"
+    },
+    {
+      "name": "clamp_2",
+      "lod_names": [
+        "clamp_2_LOD0",
+        "clamp_2_LOD1",
+        "clamp_2_LOD2"
+      ],
+      "pivot": [
+        -2.08597,
+        -2.08597,
+        6.75
+      ],
+      "parent": "pad_mount_LOD<k>"
+    },
+    {
+      "name": "clamp_3",
+      "lod_names": [
+        "clamp_3_LOD0",
+        "clamp_3_LOD1",
+        "clamp_3_LOD2"
+      ],
+      "pivot": [
+        2.08597,
+        -2.08597,
+        6.75
+      ],
+      "parent": "pad_mount_LOD<k>"
+    }
+  ],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "pad_mount_main"
+    }
+  ],
+  "textures": {
+    "size": 4096,
+    "BaseColor": "pad_mount_BaseColor.png",
+    "Normal": "pad_mount_Normal.png",
+    "MaskMap": "pad_mount_MaskMap.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": null
+  },
+  "texel_density_px_per_m": 96.18,
+  "nodes": [
+    {
+      "name": "node_vehicle",
+      "kind": "vehicle",
+      "position": [
+        0.0,
+        0.0,
+        7.05
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "note": "vehicle bottom plane (mount_3m7_9 node_stack_bottom) seats here on the four clamp jaws"
+    }
+  ],
+  "markers": [
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        0.0,
+        0.0273,
+        4.7239
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 913012.7,
+    "method": "shell estimate: LOD0 surface area per material x effective wall thickness x density",
+    "assumptions": {
+      "concrete": {
+        "thickness_m": 0.4,
+        "density_kg_m3": 2400.0,
+        "area_m2": 864.41
+      },
+      "steel_painted": {
+        "thickness_m": 0.02,
+        "density_kg_m3": 7850.0,
+        "area_m2": 529.81
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      0.0,
+      0.0273,
+      4.7239
+    ]
+  },
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "8731d956e5f3b78f4b75d9853b537af29c0156779dbf31a30bcf4bbb03e2a009",
+    "library_sha256": "9f497663924f9fce1695658b117868f4b99d153674f772c344cc05508dd68e89",
+    "seed": 71,
+    "blender": "5.2.2 LTS"
+  }
+}

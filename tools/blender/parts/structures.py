@@ -37,7 +37,7 @@ def mount_geo(lod):
     prof = [(R - 0.07, 0.0), (R, 0.0), (R, H), (R - W, H), (R - W, 0.05), (R - 0.07, 0.05)]
     if lod == 0:
         prof = prof[:2] + [(R, 0.30), (R + 0.006, 0.31), (R + 0.006, 0.37), (R, 0.38)] + prof[2:]
-    lathe(m, fillet(prof, [0, 0.012] + [0] * (len(prof) - 2), F.FIL[lod], closed=True), seg, "skirt", "paint_white",
+    lathe(m, fillet(prof, [0, 0.008] + [0] * (len(prof) - 2), F.FIL[lod], closed=True), seg, "skirt", "paint_white",
           "shell", closed=True, density=lambda rmin, rmax, kind: 0.6 if rmax < R - W + 1e-3 else 1.0)
     # top closure: thrust-structure upper plate
     lathe(m, [(0.0, H - 0.09), (R - W - 0.002, H - 0.09), (R - W - 0.002, H - 0.03), (0.0, H - 0.03)], (64, 32, 16)[lod],
@@ -413,7 +413,7 @@ def adapter_surface(s):
 register(PartSpec(
     id="adapter_payload_3m7", category="adapter", budget_class="adapter", out_dir="Parts", tex=2048,
     build=adapter_geo, surface=adapter_surface, tags=TAGS,
-    description="Payload adapter, 3.7 m to 2.5 m, 1.2 m tall: machined aluminium isogrid cone with bolted "
+    description="Payload adapter, 3.7 m to 2.5 m, 1.2 m tall: machined aluminium grid-stiffened cone (ribs with diagonals) with bolted "
                 "flanges and a separation clamp band at the 2.5 m interface.",
     shell={"al_li": (0.006, 2700.0), "stainless": (0.004, 8000.0)},
     seed=61, preview={"az": 30.0, "el": 22.0, "detail": ((0.0, -1.5, 0.7), 20.0, 18.0, 2.0)}))

@@ -1,0 +1,304 @@
+{
+  "id": "mount_3m7_9",
+  "category": "structure",
+  "budget_class": "structure",
+  "description": "First-stage aft skirt / thrust section: nine engine positions (centre + ring of eight at r = 1.28 m) at the engine plane z = 1.60, quilted aft heat-shield blanket with flexible engine boots, four hold-down fittings at 45 deg, T-0 umbilical plate and raceway on +Y.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "centre of the bottom attach plane",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 1.9631,
+    "length": 2.6,
+    "z_min": 0.0,
+    "z_max": 2.6
+  },
+  "lods": [
+    {
+      "name": "mount_3m7_9_LOD0",
+      "tris": 5912,
+      "budget": 8000
+    },
+    {
+      "name": "mount_3m7_9_LOD1",
+      "tris": 2656,
+      "budget": 3000
+    },
+    {
+      "name": "mount_3m7_9_LOD2",
+      "tris": 516,
+      "budget": 800
+    }
+  ],
+  "objects": [],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "mount_3m7_9_main"
+    }
+  ],
+  "textures": {
+    "size": 4096,
+    "BaseColor": "mount_3m7_9_BaseColor.png",
+    "Normal": "mount_3m7_9_Normal.png",
+    "MaskMap": "mount_3m7_9_MaskMap.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": null
+  },
+  "texel_density_px_per_m": 365.55,
+  "nodes": [
+    {
+      "name": "node_stack_bottom",
+      "kind": "stack",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "diameter": 3.7,
+      "note": "vehicle bottom plane; seats on pad_mount node_vehicle via the four hold-down fittings"
+    },
+    {
+      "name": "node_stack_top",
+      "kind": "stack",
+      "position": [
+        0.0,
+        0.0,
+        2.6
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "diameter": 3.7
+    },
+    {
+      "name": "node_engine_0",
+      "kind": "engine",
+      "position": [
+        0.0,
+        0.0,
+        1.6
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "note": "engine gimbal interface; engine hangs along -Z (centre)"
+    },
+    {
+      "name": "node_engine_1",
+      "kind": "engine",
+      "position": [
+        1.18257,
+        0.48983,
+        1.6
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "note": "engine gimbal interface; engine hangs along -Z"
+    },
+    {
+      "name": "node_engine_2",
+      "kind": "engine",
+      "position": [
+        0.48983,
+        1.18257,
+        1.6
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "note": "engine gimbal interface; engine hangs along -Z"
+    },
+    {
+      "name": "node_engine_3",
+      "kind": "engine",
+      "position": [
+        -0.48983,
+        1.18257,
+        1.6
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "note": "engine gimbal interface; engine hangs along -Z"
+    },
+    {
+      "name": "node_engine_4",
+      "kind": "engine",
+      "position": [
+        -1.18257,
+        0.48983,
+        1.6
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "note": "engine gimbal interface; engine hangs along -Z"
+    },
+    {
+      "name": "node_engine_5",
+      "kind": "engine",
+      "position": [
+        -1.18257,
+        -0.48983,
+        1.6
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "note": "engine gimbal interface; engine hangs along -Z"
+    },
+    {
+      "name": "node_engine_6",
+      "kind": "engine",
+      "position": [
+        -0.48983,
+        -1.18257,
+        1.6
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "note": "engine gimbal interface; engine hangs along -Z"
+    },
+    {
+      "name": "node_engine_7",
+      "kind": "engine",
+      "position": [
+        0.48983,
+        -1.18257,
+        1.6
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "note": "engine gimbal interface; engine hangs along -Z"
+    },
+    {
+      "name": "node_engine_8",
+      "kind": "engine",
+      "position": [
+        1.18257,
+        -0.48983,
+        1.6
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "note": "engine gimbal interface; engine hangs along -Z"
+    }
+  ],
+  "markers": [
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        -0.0,
+        0.0126,
+        1.4556
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 3519.2,
+    "method": "shell estimate: LOD0 surface area per material x effective wall thickness x density + listed extras",
+    "assumptions": {
+      "paint_white": {
+        "thickness_m": 0.006,
+        "density_kg_m3": 2700.0,
+        "area_m2": 62.12
+      },
+      "al_li": {
+        "thickness_m": 0.006,
+        "density_kg_m3": 2700.0,
+        "area_m2": 20.96
+      },
+      "blanket_aft": {
+        "thickness_m": 0.03,
+        "density_kg_m3": 400.0,
+        "area_m2": 13.38
+      },
+      "ablative_tan": {
+        "thickness_m": 0.01,
+        "density_kg_m3": 1200.0,
+        "area_m2": 8.01
+      },
+      "stainless": {
+        "thickness_m": 0.02,
+        "density_kg_m3": 8000.0,
+        "area_m2": 2.8
+      },
+      "paint_grey": {
+        "thickness_m": 0.004,
+        "density_kg_m3": 2700.0,
+        "area_m2": 1.74
+      }
+    },
+    "extras": [
+      {
+        "kg": 1450.0,
+        "at": [
+          0.0,
+          0.0,
+          1.9
+        ],
+        "reason": "octaweb thrust structure (internal, not modelled)"
+      }
+    ],
+    "com_hint": [
+      -0.0,
+      0.0126,
+      1.4556
+    ]
+  },
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "8731d956e5f3b78f4b75d9853b537af29c0156779dbf31a30bcf4bbb03e2a009",
+    "library_sha256": "9f497663924f9fce1695658b117868f4b99d153674f772c344cc05508dd68e89",
+    "seed": 31,
+    "blender": "5.2.2 LTS"
+  }
+}
