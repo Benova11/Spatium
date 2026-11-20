@@ -210,6 +210,7 @@ MonoBehaviour:
   - partInstanceIds: 05000000i
   - partInstanceIds: 04000000i
   - partInstanceIds: 02000000i
+  _ascentStageLimit: -1
   _ascentProgram:
     pitchOverSpeed: 35
     pitchKickDegrees: 7
