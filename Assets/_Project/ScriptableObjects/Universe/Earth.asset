@@ -18,6 +18,60 @@ MonoBehaviour:
   _gravitationalParameter: 398600441800000
   _radius: 6378136.6
   _atmosphereHeight: 140000
+  _atmosphere:
+    _seaLevelPressure: 101325
+    _gasConstant: 287.05287
+    _heatCapacityRatio: 1.4
+    _referenceGravity: 9.80665
+    _geopotentialRadius: 6356766
+    _layeredTop: 86000
+    _layers:
+    - _baseGeopotentialAltitude: 0
+      _baseTemperature: 288.15
+      _lapseRate: -0.0065
+    - _baseGeopotentialAltitude: 11000
+      _baseTemperature: 216.65
+      _lapseRate: 0
+    - _baseGeopotentialAltitude: 20000
+      _baseTemperature: 216.65
+      _lapseRate: 0.001
+    - _baseGeopotentialAltitude: 32000
+      _baseTemperature: 228.65
+      _lapseRate: 0.0028
+    - _baseGeopotentialAltitude: 47000
+      _baseTemperature: 270.65
+      _lapseRate: 0
+    - _baseGeopotentialAltitude: 51000
+      _baseTemperature: 270.65
+      _lapseRate: -0.0028
+    - _baseGeopotentialAltitude: 71000
+      _baseTemperature: 214.65
+      _lapseRate: -0.002
+    _tail:
+    - _altitude: 90000
+      _temperature: 186.867
+      _pressure: 0.18435
+      _density: 3.44e-06
+    - _altitude: 100000
+      _temperature: 195.081
+      _pressure: 0.032012
+      _density: 5.6044e-07
+    - _altitude: 110000
+      _temperature: 240
+      _pressure: 0.0071493
+      _density: 9.6734e-08
+    - _altitude: 120000
+      _temperature: 360
+      _pressure: 0.0025366
+      _density: 2.2199e-08
+    - _altitude: 130000
+      _temperature: 469.268
+      _pressure: 0.0012503
+      _density: 8.1494e-09
+    - _altitude: 140000
+      _temperature: 559.627
+      _pressure: 0.00072029
+      _density: 3.8313e-09
   _siderealRotationPeriod: 86164.0989
   _rotationAngleAtEpochDegrees: 280.46061837
   _poleX: 0
