@@ -21,6 +21,12 @@ namespace Spatium.Gameplay.Assembly
         /// <summary>Commits what is held with these modifiers (<c>Shift</c> keeps the ghost, <c>Alt</c> one engine position only).</summary>
         void Commit(AssemblyModifiers modifiers);
 
+        /// <summary>
+        /// The modifiers held this frame (read every frame while holding): the snapped ghost's placement preview is the one a
+        /// click with them would commit (<c>Alt</c> narrows an engine ring to one position), so preview and commit always match.
+        /// </summary>
+        void HoldModifiers(AssemblyModifiers modifiers);
+
         /// <summary>Turns the ghost (or rolls the selected part) by <paramref name="degrees"/>.</summary>
         void RotateBy(GhostAxis axis, float degrees);
     }
