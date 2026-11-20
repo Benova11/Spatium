@@ -5,12 +5,14 @@
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
 - **Last updated:** 2026-11-20
-- **Current phase:** Sprint 2 — M2 Atmosphere and engines (Sprint 1 — M1 Orbit is built; its gate 6 awaits Ben)
-- **Current plan:** [`docs/plans/2026-11-21-sprint-2-atmosphere.md`](plans/2026-11-21-sprint-2-atmosphere.md) (Sprint 1: [`plans/2026-11-20-sprint-1-orbit.md`](plans/2026-11-20-sprint-1-orbit.md), kept until its verdict)
-- **Current focus:** Sprint 2 T1 (atmosphere + aerodynamics, Core) in flight; audio v0 merged; the delta review of
-  the HUD/audio/fixes is running.
-- **Overall health:** 🟢 The M1 loop runs in the game: pad → ascent program → staging → orbit → map → rails warp,
-  verified by scripted headless captures. Gate 6 (Ben's verdict) is open.
+- **Current phase:** Sprint 2 — M2 Atmosphere and engines (review fixes) and Sprint 3 — M3 Assembly (started)
+- **Current plan:** [`plans/2026-11-22-sprint-3-assembly.md`](plans/2026-11-22-sprint-3-assembly.md) · Sprint 2:
+  [`plans/2026-11-21-sprint-2-atmosphere.md`](plans/2026-11-21-sprint-2-atmosphere.md) · Sprint 1 (kept until its
+  verdict): [`plans/2026-11-20-sprint-1-orbit.md`](plans/2026-11-20-sprint-1-orbit.md)
+- **Current focus:** Sprint 2 gate-4 fixes (`sprint2/t8-review-fixes`), physics review running; Sprint 3 T1
+  (assembly model), T2 (assembly scene), T4 (art batch 2) in flight.
+- **Overall health:** 🟢 M1 and M2 run in the game: pad → ascent through the atmosphere → staging → orbit → map →
+  warp, plus structural break-up; verified by scripted headless captures. Gate 6 (Ben's verdicts) is open.
 
 ---
 
@@ -59,8 +61,8 @@
 |---|------|-------|
 | 1 | **GM decisions waiting (the producer proceeded on its recommendation; overturn any)** | (a) [ADR-0023](adr/0023-single-launch-lunar-mission-on-a-9m-super-heavy.md): the Moon mission flies on a 6,400 t, 9 m super-heavy because docking is out of scope — the alternative is to bring docking in; (b) LV-1 payload 12 t after the switch to methalox; (c) assembly UX defaults (`docs/ux/2026-11-21-vehicle-assembly.md` §15); (d) ADRs 0020–0022. |
 | 2 | **Gate 6 — Ben's verdicts** | M1 (Sprint 1 plan) and M2 (Sprint 2 plan). Fly: `Space` ignite/release, `G` ascent program, `M` map, `,` `.` `/` warp, `F10` revert. Listen: audio v0 has never been heard. |
-| 3 | Sprint 2 remaining | Structural loads with slender-body lift (T2, in flight); look pass (T5); reviews (T6). |
-| 4 | Sprint 3 — M3 Assembly | UX spec and reference mission/catalogue spec written; art batch 2 in flight (`sprint3/art-batch2`). Not planned in detail yet. |
+| 3 | Sprint 2 remaining | Gate-4 fixes (T8, in flight); physics review; look debts below. |
+| 4 | Sprint 3 — M3 Assembly | Planned; T1, T2, T4 in flight. |
 | 5 | Look debts | Map globe dark; star map orientation unverified by eye; plume and smoke are first passes; land near the pad is plain. |
 | 6 | Windows build module | Deferred by the GM (2026-11-20). |
 | 7 | Meshy commercial-use rights | Unverified; not used — all parts are procedural Blender. |
@@ -69,6 +71,10 @@
 | 10 | Untested by automation | Real key presses and clicks; anything audible. |
 
 ## Activity Log
+
+- **2026-11-20** — Sprint 2 T2 merged: structural loads and break-up (ADR-0018), slender-body lift, stage stack
+  fixes. In game: 201.9 × 199.1 km with 1.26 t left; break-up works. Gauntlet 238 tests. Gate-4 review: REQUEST
+  CHANGES (break-up edge cases) → T8. Sprint 3 planned and started.
 
 - **2026-11-20** — Sprint 2 under way: atmosphere + aerodynamics + guidance in the step (T1), HUD atmosphere column
   and real-air effects (T4), second-review fixes (T7), audio v0 (T3) merged; gauntlet green (206+ tests).
