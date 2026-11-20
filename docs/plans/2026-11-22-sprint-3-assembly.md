@@ -34,3 +34,4 @@ committing, saves it as a craft file, launches it, and can come back to change i
 ## Log
 
 - 2026-11-20 — Planned; T1, T2 dispatched; T4 already running.
+- 2026-11-20 — From the Sprint 2 physics review, for T5: 9 m parts need authored structural limits (default rule breaks LV-9 at ignition); the 9 → 3.7 m adapter uses the frustum aero shape (T9); LV-9 needs its own ascent program.
