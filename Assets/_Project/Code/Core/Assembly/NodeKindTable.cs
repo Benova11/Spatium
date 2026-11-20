@@ -21,11 +21,15 @@ namespace Spatium.Core.Assembly
             }
         }
 
-        /// <summary><c>stack_</c> → stack, <c>radial</c> → radial, <c>engine_</c> → engine position.</summary>
+        /// <summary>
+        /// <c>stack_</c> → stack, <c>radial</c> → radial (a host's hard point), <c>attach</c> → radial (a radial part's own
+        /// mounting face, the art's <c>node_attach</c>: legs, wings, antennas, RCS quads), <c>engine_</c> → engine position.
+        /// </summary>
         public static readonly NodeKindTable Default = new NodeKindTable(new[]
         {
             new KeyValuePair<string, NodeKind>("stack_", NodeKind.Stack),
             new KeyValuePair<string, NodeKind>("radial", NodeKind.Radial),
+            new KeyValuePair<string, NodeKind>("attach", NodeKind.Radial),
             new KeyValuePair<string, NodeKind>("engine_", NodeKind.Engine),
         });
 

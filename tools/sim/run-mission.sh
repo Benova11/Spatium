@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Fly the LongRun missions inside Unity: the pure-mirror ascents (MissionRunTests) and the shipping LV-1 built from its
-# assets (Lv1AssetMissionTests). Leaves Library/sim/run-request.json (LongRunGate lets the LongRun fixtures run only while
+# Fly the LongRun missions inside Unity: the pure-mirror ascents (MissionRunTests, Lv9MissionTests) and the shipping LV-1
+# and LV-9 built from their assets (Lv1AssetMissionTests, Lv9AssetMissionTests). Leaves Library/sim/run-request.json (LongRunGate lets the LongRun fixtures run only while
 # it exists; the gauntlet deletes it), runs them through the unity CLI headlessly, prints the results and each mission's
 # report, and removes the request. Needs the editor closed; waits for other headless Unity runs (tools/art/unity-wait.sh).
 # The plain-.NET loop flies the pure missions in seconds without Unity: tools/sim/core-test.sh --filter "TestCategory=LongRun".
@@ -12,7 +12,7 @@ OUT="$ROOT/Library/sim"
 REQUEST="$OUT/run-request.json"
 XML="$OUT/missions.xml"
 LOG="$OUT/missions.log"
-FILTER='Spatium\.Tests\.EditMode\.Sim\.(MissionRunTests|Lv1AssetMissionTests)'
+FILTER='Spatium\.Tests\.EditMode\.Sim\.(MissionRunTests|Lv1AssetMissionTests|Lv9MissionTests|Lv9AssetMissionTests)'
 
 command -v unity >/dev/null 2>&1 || { echo "run-mission: the 'unity' CLI is not on PATH (ADR-0007)." >&2; exit 2; }
 

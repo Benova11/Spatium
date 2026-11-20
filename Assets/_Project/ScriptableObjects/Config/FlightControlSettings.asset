@@ -30,3 +30,4 @@ MonoBehaviour:
   _ascentBucketStart: 0.8
   _ascentCutoffMargin: 500
   _ascentMinTimeToGo: 5
+  _ascentKickReferenceThrustToWeight: 1.44

@@ -16,3 +16,6 @@ MonoBehaviour:
   - id: lv1
     displayName: LV-1
     blueprint: {fileID: 11400000, guid: d3ca84ea38d124791a81f3b5470f321f, type: 2}
+  - id: lv9
+    displayName: LV-9
+    blueprint: {fileID: 11400000, guid: 38856fa49e652441daa398831ee3e12f, type: 2}

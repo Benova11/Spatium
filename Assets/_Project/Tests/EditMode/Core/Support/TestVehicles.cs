@@ -177,8 +177,11 @@ namespace Spatium.Tests.EditMode.Core.Support
         public static readonly double Lv1BoosterTankPropellant = TankGeometry.Capacity(Lv1BarrelRadius, 16.0, Lv1BulkDensity),
             Lv1UpperPropellant = TankGeometry.Capacity(Lv1BarrelRadius, 6.0, Lv1BulkDensity);
 
-        /// <summary>Design compressions (failure in compression), N, that LV-1's parts are sized to (<see cref="StructuralLimitRules.ForDesignCompression"/>).</summary>
-        public const double Lv1AdapterCompression = 1.2e6, Lv1FairingCompression = 0.85e6, Lv1UpperTankCompression = 1.0e6,
+        /// <summary>
+        /// Design compressions (failure in compression), N, that LV-1's parts are sized to (<see cref="StructuralLimitRules.ForDesignCompression"/>).
+        /// The upper tank is also LV-9's third-stage base and is sized to that case (<see cref="TestLv9.ThirdStage"/>).
+        /// </summary>
+        public const double Lv1AdapterCompression = 1.2e6, Lv1FairingCompression = 0.85e6, Lv1UpperTankCompression = TestLv9.ThirdStage,
             Lv1InterstageCompression = 4.5e6, Lv1BoosterTankCompression = 12.5e6;
 
         public const double Lv1BoosterThrust = 850000, Lv1BoosterIspVac = 327, Lv1BoosterIspSl = 300;

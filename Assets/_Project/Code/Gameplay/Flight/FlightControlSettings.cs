@@ -2,7 +2,12 @@ using UnityEngine;
 
 namespace Spatium.Gameplay.Flight
 {
-    /// <summary>Tunables of manual flight control (UX spec §5) and the ascent program's data (Core's <c>AscentParameters</c>).</summary>
+    /// <summary>
+    /// Tunables of manual flight control (UX spec §5) and the ascent program's defaults (Core's <c>AscentParameters</c>):
+    /// what a design from the hall flies (its kick derived from its thrust-to-weight), and the mission values every vehicle
+    /// shares. A stock vehicle brings its own kick, limits and hand-over (<c>AscentProgramData</c> on its asset); the session's
+    /// program is assembled by <see cref="IAscentProgramSource"/>.
+    /// </summary>
     [CreateAssetMenu(menuName = "Spatium/Config/Flight Control", fileName = "FlightControlSettings")]
     public sealed class FlightControlSettings : ScriptableObject
     {
@@ -38,6 +43,11 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _ascentCutoffMargin = 500;
         [Tooltip("The closed loop's time-to-go floor, s (its gains grow as 1/t_go^2 near cut-off).")]
         [SerializeField] double _ascentMinTimeToGo = 5;
+        [Tooltip("The lift-off thrust-to-weight the default kick is tuned at (LV-1's); a design's kick scales with its excess thrust-to-weight over this (AscentProgramSource.DerivedKick).")]
+        [SerializeField] double _ascentKickReferenceThrustToWeight = 1.44;
+
+        /// <summary>The lift-off thrust-to-weight the default kick is tuned at (<see cref="AscentProgramSource.DerivedKick"/>).</summary>
+        public double AscentKickReferenceThrustToWeight => _ascentKickReferenceThrustToWeight;
 
         public Spatium.Core.Flight.AscentParameters AscentProgram => new Spatium.Core.Flight.AscentParameters(
             targetAltitude: _ascentTargetAltitude,

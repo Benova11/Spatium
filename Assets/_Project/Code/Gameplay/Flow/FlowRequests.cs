@@ -20,6 +20,6 @@ namespace Spatium.Gameplay.Flow
 
         public AssemblyRequest StockCopy(StockVehicle vehicle) => AssemblyRequest.OpenCopyOf(vehicle.Blueprint, DesignNames.Copy(vehicle.Name, 1));
 
-        public SessionRequest StockFlight(StockVehicle vehicle) => new SessionRequest(vehicle.Blueprint, StockCopy(vehicle), string.Empty);
+        public SessionRequest StockFlight(StockVehicle vehicle) => new SessionRequest(vehicle.Blueprint, vehicle.AscentProgram, StockCopy(vehicle), string.Empty);
     }
 }

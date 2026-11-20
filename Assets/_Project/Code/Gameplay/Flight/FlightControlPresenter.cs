@@ -29,18 +29,21 @@ namespace Spatium.Gameplay.Flight
         readonly IControlInputBuffer _buffer;
         readonly IUniverseReader _universe;
         readonly FlightControlSettings _settings;
+        readonly IAscentProgramSource _program;
 
         VehicleId _vehicle;
         int _stageRequests;
         Vector3d _holdDirection = Vector3d.UnitZ;
         bool _programWritten;
 
-        public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings)
+        public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings,
+            IAscentProgramSource program)
         {
             _input = input;
             _buffer = buffer;
             _universe = universe;
             _settings = settings;
+            _program = program;
         }
 
         public bool AscentEngaged { get; private set; }
@@ -177,7 +180,7 @@ namespace Spatium.Gameplay.Flight
             if (!_programWritten)
             {
                 _buffer.Write(_vehicle, new ControlInput(ThrottleCommand, 0, 0, 0, HoldMode, _holdDirection, _stageRequests)
-                    .WithAscent(_settings.AscentProgram));
+                    .WithAscent(_program.Program));
                 _programWritten = true;
                 return true;
             }

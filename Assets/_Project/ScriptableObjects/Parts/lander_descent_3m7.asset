@@ -1,0 +1,111 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac8aa8089e47046abab5a97470ae0bbb, type: 3}
+  m_Name: lander_descent_3m7
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartAsset
+  _id: lander_descent_3m7
+  _displayName: Descent stage
+  _category: lander
+  _description: 'Lunar descent stage: an octagonal frame 4.2 m across the flats with 42.8 t of methalox in four tanks, an engine bay, four leg hinges and landing radar. Stays on the Moon; the return stage lifts off its top deck.'
+  _dryMass: 4722
+  _radius: 2.5230000019073486
+  _length: 4.900000095367432
+  _centreOfMassZ: 0
+  _attachNodes:
+  - id: stack_bottom
+    x: 0
+    y: 0
+    z: -2.450000047683716
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.7
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 2.450000047683716
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 3.7
+  - id: engine_0
+    x: 0
+    y: 0
+    z: -1.5000000596046448
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 1.25
+  - id: radial_0
+    x: 1.6072700023651123
+    y: 1.6072700023651123
+    z: -0.5200001001358032
+    directionX: 0.7071099877357483
+    directionY: 0.7071099877357483
+    directionZ: 0
+    size: 0.5
+  - id: radial_1
+    x: -1.6072700023651123
+    y: 1.6072700023651123
+    z: -0.5200001001358032
+    directionX: -0.7071099877357483
+    directionY: 0.7071099877357483
+    directionZ: 0
+    size: 0.5
+  - id: radial_2
+    x: -1.6072700023651123
+    y: -1.6072700023651123
+    z: -0.5200001001358032
+    directionX: -0.7071099877357483
+    directionY: -0.7071099877357483
+    directionZ: 0
+    size: 0.5
+  - id: radial_3
+    x: 1.6072700023651123
+    y: -1.6072700023651123
+    z: -0.5200001001358032
+    directionX: 0.7071099877357483
+    directionY: -0.7071099877357483
+    directionZ: 0
+    size: 0.5
+  _modules:
+  - rid: 7227328994327396352
+  - rid: 7227328994327396353
+  - rid: 7227328994327396354
+  _designCompression: 4950000
+  _aero:
+    shape: cylinder
+    skinFriction: -1
+    normalForce: -1
+    narrowDiameter: 0
+  _visualAddress: Parts/lander_descent_3m7
+  _visualCentreAbovePivot: 2.450000047683716
+  references:
+    version: 2
+    RefIds:
+    - rid: 7227328994327396352
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: lox
+        capacity: 33473.739130434784
+        ullagePressure: 0
+    - rid: 7227328994327396353
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: ch4
+        capacity: 9298.260869565218
+        ullagePressure: 0
+    - rid: 7227328994327396354
+      type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        ejectionImpulse: 5000
+        staysWithParent: 0

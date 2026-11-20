@@ -199,11 +199,21 @@ namespace Spatium.Tests.EditMode.Core.Structure
         /// LV-1 idle on the pad: the upper tank's joint to the adapter is barely loaded (the light payload's weight), yet its
         /// pressurised wall carries the dome tension p·πr². The reported load is that wall's — P − N, with P = p·πr² reported
         /// as the preload — and the connection is marked pressure-governed, so a read-out does not call it the joint's tension.
+        /// The shipping upper tank is sized for LV-9's third stage (a wall too thick for its tension to govern idle on LV-1),
+        /// so the scenario takes it at a 1 MN design compression — a wall its 2.7 MN dome tension does govern.
         /// </summary>
         [Test]
         public void An_idle_pressurised_tank_reports_its_wall_tension_as_the_pressure_preload()
         {
-            TestSimulation sim = TestSimulation.Earth();
+            var parts = new System.Collections.Generic.List<PartDefinition>();
+            foreach (PartDefinition part in TestVehicles.Lv1Definitions())
+            {
+                parts.Add(part.Id != "tank_3m7_l6_upper" ? part
+                    : new PartDefinition(part.Id, part.Name, part.DryMass, part.Radius, part.Length, part.CentreOfMassOffset, part.AttachNodes, part.Modules, part.Aero,
+                        StructuralLimitRules.ForDesignCompression(part.Radius, part.Length, part.Modules, 1.0e6)));
+            }
+
+            TestSimulation sim = TestSimulation.Earth(new PartCatalog(parts));
             VehicleState vehicle = sim.SpawnOnPad(TestVehicles.Lv1(), TestVehicles.Cape);
             sim.Steps(1);
 

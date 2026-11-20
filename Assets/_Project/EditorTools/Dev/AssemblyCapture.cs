@@ -159,6 +159,21 @@ namespace Spatium.EditorTools.Dev
                     Shot("05_part_selected");
                     break;
 
+                case "assembly_lv9":
+                    // The stock LV-9 (169.5 m) opened as a copy: the hall is 120 m clear and opens its roof for a taller stack.
+                    Then(() => Leave(() => Root().Resolve<IGameFlowService>().EnterAssemblyAsync(
+                        Root().Resolve<IFlowRequests>().StockCopy(Lv9()), System.Threading.CancellationToken.None).Forget()),
+                        2, () => Hall() != null);
+                    Then(() => Camera().ResetView(), 2, ArrivedInHall);
+                    Shot("01_lv9_full", 40);
+                    Then(() => { Camera().SetFocusHeight(3f); Camera().SetOrbit(30f, -12f, 30f); });
+                    Shot("02_first_stage_engines");
+                    Then(() => { Camera().SetFocusHeight(155f); Camera().SetOrbit(210f, 20f, 40f); });
+                    Shot("03_spacecraft");
+                    Then(() => { Camera().SetFocusHeight(110f); Camera().SetOrbit(140f, 10f, 260f); });
+                    Shot("04_roof_open");
+                    break;
+
                 case "assembly_edit":
                     OpenLv1Copy();
                     Shot("01_lv1_copy");
@@ -212,6 +227,10 @@ namespace Spatium.EditorTools.Dev
 
             return steps;
         }
+
+        /// <summary>The stock LV-9.</summary>
+        static StockVehicle Lv9() =>
+            Root().Resolve<IStockVehicles>().TryGet("lv9", out StockVehicle vehicle) ? vehicle : throw new InvalidOperationException("No stock LV-9.");
 
         /// <summary>Holds the ghost at the first free node of <paramref name="kind"/> (any kind for Other) the held part fits, framing it.</summary>
         static void SnapToFirstCompatibleNode(NodeKind kind)

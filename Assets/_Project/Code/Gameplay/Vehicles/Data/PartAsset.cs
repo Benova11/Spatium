@@ -13,6 +13,8 @@ namespace Spatium.Gameplay.Vehicles.Data
         [SerializeField] string _id = "part";
         [SerializeField] string _displayName = "Part";
         [SerializeField] string _category = "structure";
+        [Tooltip("What the part is and does, for the catalogue (factual, one or two sentences).")]
+        [SerializeField, TextArea] string _description = "";
 
         [Header("Physical (SI)")]
         [SerializeField] double _dryMass;
@@ -53,6 +55,9 @@ namespace Spatium.Gameplay.Vehicles.Data
             _visualAddress = visualAddress;
         }
 
+        /// <summary>Editor: the content builder sets the catalogue description.</summary>
+        public void EditorSetDescription(string description) => _description = description;
+
         /// <summary>Editor: the content builder sets the design compression the part's joints are sized to, N (0: the fallback rule).</summary>
         public void EditorSetDesignCompression(double designCompression) => _designCompression = designCompression;
 
@@ -70,6 +75,9 @@ namespace Spatium.Gameplay.Vehicles.Data
         public string Id => _id;
         public string DisplayName => _displayName;
         public string Category => _category;
+
+        /// <summary>The catalogue description (empty when none is authored).</summary>
+        public string Description => _description;
         public double DryMass => _dryMass;
         public double Radius => _radius;
         public double Length => _length;

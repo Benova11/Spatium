@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac8aa8089e47046abab5a97470ae0bbb, type: 3}
+  m_Name: capsule_2m5
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartAsset
+  _id: capsule_2m5
+  _displayName: Crew capsule
+  _category: command
+  _description: 'Two-crew capsule, 2.5 m base: flight control, twelve RCS thrusters, drogue and main parachutes, an entry trim of L/D 0.3. Its control torque stands in for the thrusters until the RCS model lands.'
+  _dryMass: 3325
+  _radius: 1.2761000394821167
+  _length: 2.4000000953674316
+  _centreOfMassZ: 0
+  _attachNodes:
+  - id: stack_bottom
+    x: 0
+    y: 0
+    z: -1.2000000476837158
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 2.5
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 1.2000000476837158
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 1.25
+  _modules:
+  - rid: 7227328994327396361
+  _designCompression: 860533.5375000001
+  _aero:
+    shape: blunt-nose
+    skinFriction: -1
+    normalForce: -1
+    narrowDiameter: 0
+  _visualAddress: Parts/capsule_2m5
+  _visualCentreAbovePivot: 1.2000000476837158
+  references:
+    version: 2
+    RefIds:
+    - rid: 7227328994327396361
+      type: {class: CommandModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        torquePitch: 3000
+        torqueYaw: 3000
+        torqueRoll: 1500
+        crewSeats: 2
+        controlPriority: 20

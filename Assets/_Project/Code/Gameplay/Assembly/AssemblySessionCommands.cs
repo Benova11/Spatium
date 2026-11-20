@@ -3,6 +3,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Spatium.Core.Assembly;
 using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Flow;
 using Spatium.Services.Diagnostics;
 
@@ -22,16 +23,18 @@ namespace Spatium.Gameplay.Assembly
         readonly IGameFlowService _flow;
         readonly IDesignWorkspace _workspace;
         readonly ILogService _log;
+        readonly IDesignAnalysis _analysis;
         bool _leaving;
 
         public AssemblySessionCommands(IAssemblyModel model, ILaunchReadiness readiness, IGameFlowService flow, IDesignWorkspace workspace,
-            ILogService log)
+            ILogService log, IDesignAnalysis analysis)
         {
             _model = model;
             _readiness = readiness;
             _flow = flow;
             _workspace = workspace;
             _log = log;
+            _analysis = analysis;
         }
 
         public LaunchVerdict Launch()
@@ -52,8 +55,11 @@ namespace Spatium.Gameplay.Assembly
             VehicleBlueprint blueprint = _model.Converter.ToBlueprint(design);
             _workspace.Remember(design);
             _log.Info(nameof(AssemblySessionCommands), $"Launching '{design.Name}' ({design.ConnectedPartCount} parts).");
+            // A design flies the default program with its kick derived from the lift-off thrust-to-weight the hall shows.
+            double liftOffTwr = _analysis.Analyse(design, MissionTargetDefinition.None).Performance.LiftOffTwr;
             // The immutable design value is the "as launched" snapshot: Revert to assembly reopens exactly it.
-            return Leave(_flow.EnterSandboxAsync(new SessionRequest(blueprint, AssemblyRequest.Open(design), string.Empty), CancellationToken.None))
+            return Leave(_flow.EnterSandboxAsync(new SessionRequest(blueprint, VehicleAscentProgram.Derived(liftOffTwr), AssemblyRequest.Open(design), string.Empty),
+                    CancellationToken.None))
                 ? verdict
                 : verdict.With(LaunchRefusal.FlowBusy);
         }

@@ -15,6 +15,7 @@ MonoBehaviour:
   _id: tank_3m7_l6_upper
   _displayName: Upper-stage tank
   _category: tank
+  _description: 
   _dryMass: 4000
   _radius: 1.9630999565124512
   _length: 6.599999904632568
@@ -27,7 +28,7 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.9261999130249023
+    size: 3.7
   - id: stack_top
     x: 0
     y: 0
@@ -35,7 +36,7 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: 1
-    size: 3.9261999130249023
+    size: 3.7
   - id: radial_0
     x: 1.850000023841858
     y: 0
@@ -43,7 +44,7 @@ MonoBehaviour:
     directionX: 1
     directionY: 0
     directionZ: 0
-    size: 3.9261999130249023
+    size: 1.25
   - id: radial_1
     x: -1.850000023841858
     y: 0
@@ -51,7 +52,7 @@ MonoBehaviour:
     directionX: -1
     directionY: 0
     directionZ: 0
-    size: 3.9261999130249023
+    size: 1.25
   - id: engine_0
     x: 0
     y: 0
@@ -59,11 +60,11 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.9261999130249023
+    size: 1.25
   _modules:
-  - rid: 7227328993463369732
-  - rid: 7227328993463369733
-  _designCompression: 1000000
+  - rid: 7227328994327396364
+  - rid: 7227328994327396365
+  _designCompression: 15886773
   _aero:
     shape: cylinder
     skinFriction: -1
@@ -74,13 +75,13 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328993463369732
+    - rid: 7227328994327396364
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lox
         capacity: 34848.63930399818
         ullagePressure: 250000
-    - rid: 7227328993463369733
+    - rid: 7227328994327396365
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: ch4

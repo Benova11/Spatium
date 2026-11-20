@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac8aa8089e47046abab5a97470ae0bbb, type: 3}
+  m_Name: mount_9m_7
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartAsset
+  _id: mount_9m_7
+  _displayName: Thrust structure, 7 engines
+  _category: structure
+  _description: 'Second-stage thrust structure of the 9 m family: the first stage''s aft section without its hold-downs, carrying seven engines on its inner positions (the four centre engines and three of the middle ring).'
+  _dryMass: 8000
+  _radius: 4.973800182342529
+  _length: 4.5
+  _centreOfMassZ: 0
+  _attachNodes:
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 2.25
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 9
+  - id: stack_bottom
+    x: 0
+    y: 0
+    z: -2.25
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 9
+  - id: engine_0
+    x: 0.671750009059906
+    y: 0.671750009059906
+    z: 0.15000009536743164
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 1.25
+  - id: engine_1
+    x: -0.671750009059906
+    y: 0.671750009059906
+    z: 0.15000009536743164
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 1.25
+  - id: engine_2
+    x: -0.671750009059906
+    y: -0.671750009059906
+    z: 0.15000009536743164
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 1.25
+  - id: engine_3
+    x: 0.671750009059906
+    y: -0.671750009059906
+    z: 0.15000009536743164
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 1.25
+  - id: engine_4
+    x: 2.4631099700927734
+    y: 0.6599900126457214
+    z: 0.15000009536743164
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 1.25
+  - id: engine_8
+    x: -1.8031200170516968
+    y: 1.8031200170516968
+    z: 0.15000009536743164
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 1.25
+  - id: engine_12
+    x: -0.6599900126457214
+    y: -2.4631099700927734
+    z: 0.15000009536743164
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 1.25
+  _modules: []
+  _designCompression: 94143840
+  _aero:
+    shape: cylinder
+    skinFriction: -1
+    normalForce: -1
+    narrowDiameter: 0
+  _visualAddress: Parts/mount_9m_34
+  _visualCentreAbovePivot: 2.25
+  references:
+    version: 2
+    RefIds: []

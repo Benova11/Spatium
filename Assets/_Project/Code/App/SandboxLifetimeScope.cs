@@ -55,7 +55,7 @@ namespace Spatium.App
         [SerializeField] ScenePresentationSettings _scenePresentation;
         [SerializeField] SkySettings _skySettings;
         [SerializeField] GraphicsQualityTier _graphicsQuality;
-        [SerializeField] LaunchFacilityAsset _launchFacility;
+        [SerializeField] LaunchFacilityLibraryAsset _launchFacilities;
         [SerializeField] VehicleEffectsAsset _vehicleEffects;
 
         [Header("Scene")]
@@ -92,7 +92,7 @@ namespace Spatium.App
         void RequireReferences()
         {
             if (_universe == null || _partLibrary == null || _simulation == null || _cameraRig == null || _flightControl == null
-                || _mapSettings == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacility == null
+                || _mapSettings == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacilities == null
                 || _vehicleEffects == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
                 || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _flightAudioSettings == null || _audio == null)
             {
@@ -111,7 +111,7 @@ namespace Spatium.App
             builder.RegisterInstance(_scenePresentation);
             builder.RegisterInstance(_skySettings);
             builder.RegisterInstance(_graphicsQuality);
-            builder.RegisterInstance(_launchFacility);
+            builder.RegisterInstance(_launchFacilities);
             builder.RegisterInstance(_vehicleEffects);
 
             // Definitions cross into Core as plain records, built once by the mappers (rules §9).
@@ -241,9 +241,11 @@ namespace Spatium.App
 
             builder.Register<PartVisualLibrary>(Lifetime.Scoped).AsSelf().As<IPartVisualLibrary>();
             builder.Register<EffectVisualLibrary>(Lifetime.Scoped).AsSelf().As<IEffectVisualLibrary>();
+            builder.Register<LaunchFacilitySelection>(Lifetime.Scoped).As<ILaunchFacilitySelection>();
             builder.Register<LaunchSiteViewFactory>(Lifetime.Scoped);
             builder.Register<VehicleViewFactory>(Lifetime.Scoped).As<IVehicleViewFactory>();
 
+            builder.Register<AscentProgramSource>(Lifetime.Scoped).As<IAscentProgramSource>();
             builder.Register<FlightControlPresenter>(Lifetime.Scoped).AsSelf().As<IFlightControlState, IFlightCommands, IAutopilot>();
             builder.Register<WarpPresenter>(Lifetime.Scoped).AsSelf().As<IWarpCommands, IWarpLadder>();
             builder.Register<FocusPresenter>(Lifetime.Scoped).AsSelf().As<ICameraFocus, IOriginShift>();

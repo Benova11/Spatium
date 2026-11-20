@@ -15,6 +15,7 @@ MonoBehaviour:
   _id: mount_3m7_9
   _displayName: Thrust structure, nine engines
   _category: structure
+  _description: 
   _dryMass: 2500
   _radius: 1.9630999565124512
   _length: 2.5999999046325684
@@ -27,7 +28,7 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.9261999130249023
+    size: 3.7
   - id: stack_top
     x: 0
     y: 0
@@ -35,7 +36,7 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: 1
-    size: 3.9261999130249023
+    size: 3.7
   - id: engine_0
     x: 0
     y: 0
@@ -43,7 +44,7 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.9261999130249023
+    size: 1.25
   - id: engine_1
     x: 1.182569980621338
     y: 0.48982998728752136
@@ -51,7 +52,7 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.9261999130249023
+    size: 1.25
   - id: engine_2
     x: 0.48982998728752136
     y: 1.182569980621338
@@ -59,7 +60,7 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.9261999130249023
+    size: 1.25
   - id: engine_3
     x: -0.48982998728752136
     y: 1.182569980621338
@@ -67,7 +68,7 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.9261999130249023
+    size: 1.25
   - id: engine_4
     x: -1.182569980621338
     y: 0.48982998728752136
@@ -75,7 +76,7 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.9261999130249023
+    size: 1.25
   - id: engine_5
     x: -1.182569980621338
     y: -0.48982998728752136
@@ -83,7 +84,7 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.9261999130249023
+    size: 1.25
   - id: engine_6
     x: -0.48982998728752136
     y: -1.182569980621338
@@ -91,7 +92,7 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.9261999130249023
+    size: 1.25
   - id: engine_7
     x: 0.48982998728752136
     y: -1.182569980621338
@@ -99,7 +100,7 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.9261999130249023
+    size: 1.25
   - id: engine_8
     x: 1.182569980621338
     y: -0.48982998728752136
@@ -107,9 +108,9 @@ MonoBehaviour:
     directionX: 0
     directionY: 0
     directionZ: -1
-    size: 3.9261999130249023
+    size: 1.25
   _modules:
-  - rid: 7227328993463369728
+  - rid: 7227328994327396355
   _designCompression: 0
   _aero:
     shape: cylinder
@@ -121,6 +122,6 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328993463369728
+    - rid: 7227328994327396355
       type: {class: LaunchClampModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data: 

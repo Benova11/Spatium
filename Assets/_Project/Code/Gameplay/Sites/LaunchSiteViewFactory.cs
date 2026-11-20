@@ -4,6 +4,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Flow;
+using Spatium.Gameplay.Vehicles;
 using Spatium.Services.Assets;
 using Spatium.Services.Commands;
 using UnityEngine;
@@ -11,35 +12,42 @@ using UnityEngine;
 namespace Spatium.Gameplay.Sites
 {
     /// <summary>
-    /// Session start: builds the launch pad under <see cref="LaunchSiteView"/> from the facility pieces' addresses
-    /// (<see cref="LaunchFacilityAsset"/>), loaded through <see cref="IAssetService"/>. The launch site view sits where the
+    /// Session start: builds the launch pad under <see cref="LaunchSiteView"/> from the facility pieces' addresses of the pad
+    /// set the vehicle launches from (<see cref="ILaunchFacilitySelection"/>), loaded through <see cref="IAssetService"/>. The launch site view sits where the
     /// launch vehicle's lowest point rests, so the pad is lowered until the vehicle's stack bottom lands on the mount's
     /// vehicle plane. Releases what it loaded when the session's scope disposes it; the instances go with the scene.
     /// </summary>
     public sealed class LaunchSiteViewFactory : IAsyncCommand, IDisposable
     {
         readonly IAssetService _assets;
-        readonly LaunchFacilityAsset _facility;
+        readonly ILaunchFacilitySelection _facilities;
         readonly ISessionRequestSource _request;
+        readonly IStockVehicles _stock;
         readonly IPartCatalog _parts;
         readonly LaunchSiteView _view;
         readonly List<string> _loaded = new List<string>();
 
-        public LaunchSiteViewFactory(IAssetService assets, LaunchFacilityAsset facility, ISessionRequestSource request, IPartCatalog parts, LaunchSiteView view)
+        public LaunchSiteViewFactory(IAssetService assets, ILaunchFacilitySelection facilities, ISessionRequestSource request, IStockVehicles stock,
+            IPartCatalog parts, LaunchSiteView view)
         {
             _assets = assets;
-            _facility = facility;
+            _facilities = facilities;
             _request = request;
+            _stock = stock;
             _parts = parts;
             _view = view;
         }
 
         public async UniTask ExecuteAsync(CancellationToken cancellationToken = default)
         {
-            var offset = new Vector3(0f, (float)PadFrameHeight(_request.CurrentSession.Vehicle, _facility.VehiclePlaneHeight), 0f);
-            for (int i = 0; i < _facility.PieceAddresses.Count; i++)
+            // Exactly one pad set stands on the site: the one the vehicle's base chooses (without a request, the default
+            // stock vehicle stands on the pad, as SpawnLaunchVehicleCommand places it).
+            VehicleBlueprint vehicle = _request.CurrentSession?.Vehicle ?? _stock.Default.Blueprint;
+            LaunchFacilityAsset facility = _facilities.For(vehicle);
+            var offset = new Vector3(0f, (float)PadFrameHeight(vehicle, facility.VehiclePlaneHeight), 0f);
+            for (int i = 0; i < facility.PieceAddresses.Count; i++)
             {
-                string address = _facility.PieceAddresses[i];
+                string address = facility.PieceAddresses[i];
                 // Recorded before the await: a load cancelled half-way is released too.
                 _loaded.Add(address);
                 GameObject prefab = await _assets.LoadAsync<GameObject>(address, cancellationToken);

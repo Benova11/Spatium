@@ -1,0 +1,137 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac8aa8089e47046abab5a97470ae0bbb, type: 3}
+  m_Name: service_3m7
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartAsset
+  _id: service_3m7
+  _displayName: Service and return stage
+  _category: service
+  _description: 'Service and return stage, 3.7 m tapering to 2.5 m: 12.2 t of methalox for lunar ascent and the return burn, the crew''s consumables, batteries and eight hard points for wings, antenna and RCS. Jettisoned before entry.'
+  _dryMass: 2944
+  _radius: 1.9270999431610107
+  _length: 3.4000000953674316
+  _centreOfMassZ: 0
+  _attachNodes:
+  - id: stack_bottom
+    x: 0
+    y: 0
+    z: -1.7000000476837158
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.7
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 1.7000000476837158
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 2.5
+  - id: engine_0
+    x: 0
+    y: 0
+    z: -0.8000000715255737
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 1.25
+  - id: radial_0
+    x: 1.850000023841858
+    y: 0
+    z: -0.25
+    directionX: 1
+    directionY: 0
+    directionZ: 0
+    size: 0.5
+  - id: radial_1
+    x: -1.850000023841858
+    y: 0
+    z: -0.25
+    directionX: -1
+    directionY: 0
+    directionZ: 0
+    size: 0.5
+  - id: radial_2
+    x: 0
+    y: -1.850000023841858
+    z: 0.25
+    directionX: 0
+    directionY: -1
+    directionZ: 0
+    size: 0.5
+  - id: radial_3
+    x: 1.308150053024292
+    y: 1.308150053024292
+    z: 0.39999985694885254
+    directionX: 0.7071099877357483
+    directionY: 0.7071099877357483
+    directionZ: 0
+    size: 0.5
+  - id: radial_4
+    x: -1.308150053024292
+    y: 1.308150053024292
+    z: 0.39999985694885254
+    directionX: -0.7071099877357483
+    directionY: 0.7071099877357483
+    directionZ: 0
+    size: 0.5
+  - id: radial_5
+    x: -1.308150053024292
+    y: -1.308150053024292
+    z: 0.39999985694885254
+    directionX: -0.7071099877357483
+    directionY: -0.7071099877357483
+    directionZ: 0
+    size: 0.5
+  - id: radial_6
+    x: 1.308150053024292
+    y: -1.308150053024292
+    z: 0.39999985694885254
+    directionX: 0.7071099877357483
+    directionY: -0.7071099877357483
+    directionZ: 0
+    size: 0.5
+  - id: radial_7
+    x: 0
+    y: 1.850000023841858
+    z: -0.9500000476837158
+    directionX: 0
+    directionY: 1
+    directionZ: 0
+    size: 0.5
+  _modules:
+  - rid: 7227328994327396357
+  - rid: 7227328994327396358
+  _designCompression: 1275000
+  _aero:
+    shape: cylinder
+    skinFriction: -1
+    normalForce: -1
+    narrowDiameter: 0
+  _visualAddress: Parts/service_3m7
+  _visualCentreAbovePivot: 1.7000000476837158
+  references:
+    version: 2
+    RefIds:
+    - rid: 7227328994327396357
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: lox
+        capacity: 9569.739130434784
+        ullagePressure: 0
+    - rid: 7227328994327396358
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: ch4
+        capacity: 2658.2608695652175
+        ullagePressure: 0

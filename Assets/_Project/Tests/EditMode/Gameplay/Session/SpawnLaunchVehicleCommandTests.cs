@@ -5,6 +5,7 @@ using Spatium.Core.Bodies;
 using Spatium.Core.Contact;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Flow;
 using Spatium.Gameplay.Session;
 using Spatium.Gameplay.Vehicles;
@@ -66,7 +67,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Session
             var designed = new VehicleBlueprint("Edited LV-1", Array.Empty<PartPlacement>(), Array.Empty<BlueprintStage>());
             var request = new Request
             {
-                CurrentSession = new SessionRequest(designed, AssemblyRequest.NewDesign("unused"), string.Empty),
+                CurrentSession = new SessionRequest(designed, VehicleAscentProgram.Defaults, AssemblyRequest.NewDesign("unused"), string.Empty),
             };
             var factory = new RecordingFactory();
             var pad = new RecordingPad();
@@ -89,7 +90,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Session
         }
 
         static readonly StockVehicle Lv1 = new StockVehicle("lv1", "LV-1",
-            new VehicleBlueprint("LV-1", Array.Empty<PartPlacement>(), Array.Empty<BlueprintStage>()));
+            new VehicleBlueprint("LV-1", Array.Empty<PartPlacement>(), Array.Empty<BlueprintStage>()), VehicleAscentProgram.Defaults);
 
         sealed class Stock : IStockVehicles
         {

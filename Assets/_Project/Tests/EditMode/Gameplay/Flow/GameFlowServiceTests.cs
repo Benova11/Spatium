@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using Spatium.Core.Assembly;
 using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Flow;
 using Spatium.Gameplay.Vehicles;
 using Spatium.Services.Assets;
@@ -94,7 +95,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flow
             _machine.Register(new SandboxFlowState());
             _machine.ChangeTo<BootFlowState>();
             _assets = new RecordingAssets();
-            _lv1 = new StockVehicle("lv1", "LV-1", Blueprint("LV-1"));
+            _lv1 = new StockVehicle("lv1", "LV-1", Blueprint("LV-1"), VehicleAscentProgram.Defaults);
             _flow = new GameFlowService(_machine, _assets, _config, new StartupOptions(StartScreen.Entry), new OneStockVehicle(_lv1),
                 new FlowRequests(new DesignWorkspace()));
         }
@@ -119,7 +120,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flow
             // Launch from the hall: the blueprint flies, the immutable design value is the "as launched" snapshot.
             VehicleDesign launched = VehicleDesign.Empty("My vehicle");
             VehicleBlueprint flown = Blueprint("My vehicle");
-            var session = new SessionRequest(flown, AssemblyRequest.Open(launched), string.Empty);
+            var session = new SessionRequest(flown, VehicleAscentProgram.Derived(1.3), AssemblyRequest.Open(launched), string.Empty);
             Run(_flow.EnterSandboxAsync(session, CancellationToken.None));
             Assert.That(_machine.Current, Is.TypeOf<SandboxFlowState>());
             Assert.That(_flow.CurrentSession.Vehicle, Is.SameAs(flown));
@@ -148,7 +149,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flow
             var assets = new GatedAssets();
             var flow = new GameFlowService(_machine, assets, _config, new StartupOptions(StartScreen.Entry), new OneStockVehicle(_lv1),
                 new FlowRequests(new DesignWorkspace()));
-            var first = new SessionRequest(Blueprint("First"), AssemblyRequest.NewDesign("First"), string.Empty);
+            var first = new SessionRequest(Blueprint("First"), VehicleAscentProgram.Defaults, AssemblyRequest.NewDesign("First"), string.Empty);
 
             UniTask<bool> loading = flow.EnterSandboxAsync(first, CancellationToken.None);
             Assert.That(flow.EnterAssemblyAsync(AssemblyRequest.NewDesign("Second"), CancellationToken.None).GetAwaiter().GetResult(), Is.False,
@@ -158,7 +159,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flow
             Assert.That(loading.GetAwaiter().GetResult(), Is.True);
             Assert.That(_machine.Current, Is.TypeOf<SandboxFlowState>());
 
-            var second = new SessionRequest(Blueprint("Second"), AssemblyRequest.NewDesign("Second"), string.Empty);
+            var second = new SessionRequest(Blueprint("Second"), VehicleAscentProgram.Defaults, AssemblyRequest.NewDesign("Second"), string.Empty);
             UniTask<bool> failing = flow.EnterSandboxAsync(second, CancellationToken.None);
             assets.Fail(new InvalidOperationException("scene missing"));
             Assert.Throws<InvalidOperationException>(() => failing.GetAwaiter().GetResult());

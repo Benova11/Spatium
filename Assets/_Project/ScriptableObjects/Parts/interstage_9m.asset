@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac8aa8089e47046abab5a97470ae0bbb, type: 3}
+  m_Name: interstage_9m
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartAsset
+  _id: interstage_9m
+  _displayName: Interstage 9 m
+  _category: decoupler
+  _description: 7 m interstage between the first and second stages, vented for the second stage's exhaust. Separates at its top ring and falls away with the first stage.
+  _dryMass: 8000
+  _radius: 4.717800140380859
+  _length: 7
+  _centreOfMassZ: 0
+  _attachNodes:
+  - id: stack_bottom
+    x: 0
+    y: 0
+    z: -3.5
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 9
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 3.5
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 9
+  _modules:
+  - rid: 7227328994327396362
+  _designCompression: 94143840
+  _aero:
+    shape: cylinder
+    skinFriction: -1
+    normalForce: -1
+    narrowDiameter: 0
+  _visualAddress: Parts/interstage_9m
+  _visualCentreAbovePivot: 3.5
+  references:
+    version: 2
+    RefIds:
+    - rid: 7227328994327396362
+      type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        ejectionImpulse: 1000000
+        staysWithParent: 0

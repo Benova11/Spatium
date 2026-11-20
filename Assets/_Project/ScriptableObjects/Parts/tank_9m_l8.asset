@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac8aa8089e47046abab5a97470ae0bbb, type: 3}
+  m_Name: tank_9m_l8
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartAsset
+  _id: tank_9m_l8
+  _displayName: "Propellant tank 9 m \xD7 8 m"
+  _category: tank
+  _description: 'Stainless-steel methalox tank section of the 9.0 m launcher family, 8 m long: 402.6 t of LOX and methane at 2.5 bar. Stacked sections form one stage-long tank.'
+  _dryMass: 26500
+  _radius: 4.717800140380859
+  _length: 8
+  _centreOfMassZ: 0
+  _attachNodes:
+  - id: stack_bottom
+    x: 0
+    y: 0
+    z: -4
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 9
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 4
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 9
+  _modules:
+  - rid: 7227328994327396370
+  - rid: 7227328994327396371
+  _designCompression: 132600000
+  _aero:
+    shape: cylinder
+    skinFriction: -1
+    normalForce: -1
+    narrowDiameter: 0
+  _visualAddress: Parts/tank_9m_l8
+  _visualCentreAbovePivot: 4
+  references:
+    version: 2
+    RefIds:
+    - rid: 7227328994327396370
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: lox
+        capacity: 315042.80687687494
+        ullagePressure: 250000
+    - rid: 7227328994327396371
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: ch4
+        capacity: 87511.89079913193
+        ullagePressure: 250000

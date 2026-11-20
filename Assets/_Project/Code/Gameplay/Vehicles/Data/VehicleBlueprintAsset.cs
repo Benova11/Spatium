@@ -35,19 +35,25 @@ namespace Spatium.Gameplay.Vehicles.Data
         [SerializeField] string _vehicleName = "Vehicle";
         [SerializeField] List<Placement> _parts = new List<Placement>();
         [SerializeField] List<Stage> _stages = new List<Stage>();
+        [Tooltip("The vehicle's own ascent program (its kick, limits and hand-over), flown when the ascent program is engaged.")]
+        [SerializeField] AscentProgramData _ascentProgram = new AscentProgramData();
 
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the content builders; not available in a player.</summary>
-        public void EditorAuthor(string vehicleName, List<Placement> parts, List<Stage> stages)
+        public void EditorAuthor(string vehicleName, List<Placement> parts, List<Stage> stages, AscentProgramData ascentProgram)
         {
             _vehicleName = vehicleName;
             _parts = parts;
             _stages = stages;
+            _ascentProgram = ascentProgram;
         }
 #endif
 
         public string VehicleName => _vehicleName;
         public IReadOnlyList<Placement> Parts => _parts;
         public IReadOnlyList<Stage> Stages => _stages;
+
+        /// <summary>The vehicle's ascent program data (<see cref="AscentProgramData"/>).</summary>
+        public AscentProgramData AscentProgram => _ascentProgram;
     }
 }

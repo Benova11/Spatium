@@ -374,3 +374,20 @@ service module carries the bulk (it lands and returns with the crew). The capsul
 6. **Risk:** entry numbers depend on C_D, trim L/D and Q* **(U)**. Tune them against §4.1 in M5, not by feel.
 7. **Not modelled, by design:** launch escape (an abort tower can later use the capsule's top node), boil-off,
    radiative heating, mascons.
+
+---
+
+## 9. As built (Sprint 3 T5, data differences only)
+
+| Item | Spec | Built | Why |
+|---|---|---|---|
+| `tank_9m_l8` propellant | 402.6 t | 402.6 t (π·4.5²·8 m³ × 0.95 × 832.6) | A 9 m section is a barrel segment of a stage-long tank; `TankGeometry`'s per-tank domes would give 302 t |
+| S3 propellant (`tank_3m7_l16` + `tank_3m7_l6_upper`) | 187 t | 175.9 t | LV-1's tanks at their geometric capacity |
+| `adapter_payload_3m7` on the lunar stack | in S3 (1 t) | not used | Its top node is 2.5 m; `decoupler_3m7` (3.7 m) sits on the S3 tank; the capsule's command module flies the vehicle |
+| Shroud parent | adapter top node | `decoupler_3m7` bottom plane (shared plane) | No payload adapter |
+| `mount_9m_7` | own part, 8 t | data-only variant: `mount_9m_34`'s art and nodes 0–3, 4, 8, 12, no hold-downs | Art batch reused the 34-engine mount |
+| Fixed masses | resources | in dry mass: service 400 kg RCS + 176 kg consumables, capsule 75 kg, shield 170 kg ablator | No RCS, life-support or ablation module yet |
+| Lift-off | 6,387 t, T/W 1.32, ≈ 169 m | 6,375 t, T/W 1.322, 169.5 m, 81 parts | — |
+| Δv (vacuum, analysis) | S1 4,060 · S2 4,910 · S3 815 to LEO | S1 4,071 · S2 4,993 · S3 4,091 (full load) | Fairing and adapter mass as listed; no payload adapter |
+| Flown to 200 km (kick 3.5°, LongRun) | S3 does insertion, 215 t in LEO | S2 completes insertion (Δv expended 9,035 m/s); S3 full, 175.9 t vs 130.8 t TLI needs with reserve (+45 t) | Lower losses than assumed (gravity 1.54 km/s) |
+| Design compressions | class A–D | `SizingMargin` 1.5 × sizing load: 9 m tank 132.6 MN, stage joint 94.1 MN, S3 base 15.9 MN, spacecraft base 4.95 MN, service 1.28 MN, capsule/shield 0.86 MN, shroud 1.07 MN | Peaks flown 66–74 % of failure |

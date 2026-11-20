@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using Spatium.Gameplay.Vehicles.Data;
+using UnityEditor;
+using static Spatium.EditorTools.Content.VehicleContentBuilder;
+
+namespace Spatium.EditorTools.Content
+{
+    /// <summary>
+    /// The lunar mission's parts (reference-mission spec §3.1, rows 10–26; ADR-0023): the 9 m launcher family and the
+    /// spacecraft. Dry masses, propellant, engines and decouplers are the spec's; sizes and nodes come from the art import.
+    /// <list type="bullet">
+    /// <item><b>Propellant.</b> A 9 m tank section is a barrel segment of a stage-long tank (the stage's domes sit in its
+    /// thrust structure and interstage), so it holds its barrel volume at the spec's 95 % fill: π·4.5²·8 m³ × 0.95 ×
+    /// 832.6 kg/m³ = 402.6 t (<c>TankGeometry</c>'s per-tank domes would cut it to 302 t and count domes a stage has once).
+    /// The lander's four tanks (54 m³) and the service stage's are internal: their masses are the spec's, and they are not
+    /// the parts' outer walls, so they preload no barrel (ullage pressure 0 for the structure rule).</item>
+    /// <item><b>Fixed masses.</b> What no module consumes yet rides in the dry mass: the service stage's 400 kg of RCS
+    /// propellant and 176 kg of consumables, the capsule's 60 kg of RCS propellant and 15 kg reserve, the heat shield's
+    /// 170 kg of ablator (spec §2.3).</item>
+    /// <item><b>Behaviour still to come</b> (mass, nodes, aero and structure only): legs (contact), solar wings and the
+    /// antenna (power, comms, deploy), RCS quads and the capsule's thrusters (RCS), the heat shield (thermal, ablation), the
+    /// capsule's parachutes and life support. The folded appendages fly as <see cref="AeroShapeTable.Stowed"/>.</item>
+    /// <item><b>Joints.</b> Every load-carrying part is sized to a design compression, the builders' one
+    /// <see cref="VehicleContentBuilder.SizingMargin"/> × the load it carries in its sizing case (<see cref="SizingLoad"/>).</item>
+    /// </list>
+    /// </summary>
+    public static class LunarCatalogueBuilder
+    {
+        const double G0 = Spatium.Core.Math.PhysicalConstants.StandardGravity;
+
+        /// <summary>The ascent's acceleration limit the joints are sized at, g (LV-9 throttles to hold it).</summary>
+        const double SizingG = 4.0;
+
+        /// <summary>The 9 m stage barrel's radius, m.</summary>
+        const double NineMetreRadius = 4.5;
+
+        /// <summary>The spec's fill of a stacked tank section (§2.2: 95 %).</summary>
+        const double SectionFill = 0.95;
+
+        /// <summary>Methalox bulk density at O/F 3.6, kg/m³ (LOX 1141, CH4 422).</summary>
+        const double BulkDensity = 832.6;
+
+        /// <summary>Sizing loads, N: the equivalent axial load of each part's sizing case.</summary>
+        public static class SizingLoad
+        {
+            /// <summary>The 9 m tank section: first-stage vacuum thrust, 34 × 2.60 MN = 88.4 MN, through the lowest tank.</summary>
+            public const double NineMetreTank = 34 * 2.60e6;
+
+            /// <summary>
+            /// The first/second-stage joint (interstage, second-stage thrust structure): the 1,600 t above it at 4 g at the end
+            /// of the first-stage burn (spec §3.2 class A: 63 MN).
+            /// </summary>
+            public const double StageJoint = 1.6e6 * SizingG * G0;
+
+            /// <summary>
+            /// The third stage's joints (the 9 → 3.7 m adapter, the 6 m tank at its base): 270 t above them (third stage,
+            /// spacecraft, shroud) at 4 g during the second-stage burn, 10.6 MN.
+            /// </summary>
+            public const double ThirdStage = 270e3 * SizingG * G0;
+
+            /// <summary>
+            /// The spacecraft's base (decoupler, descent stage): the flown peak, 3.3 MN equivalent at second-stage cut-off — the
+            /// 67.75 t stack at 4 g (2.66 MN) with 0.75 MN·m of steering bending (spec §3.2 class C: 3.5 MN failure).
+            /// </summary>
+            public const double Spacecraft = 3.3e6;
+
+            /// <summary>The shroud: its own 6 t at 4 g plus ≈ 0.5 MN of max-Q pressure on its 16 m² shoulder.</summary>
+            public const double Shroud = 6e3 * SizingG * G0 + 0.48e6;
+
+            /// <summary>
+            /// The service stage: the flown peak, 0.85 MN equivalent at second-stage cut-off — the return stage and capsule
+            /// above the descent stage, 19.5 t at 4 g (0.77 MN), with 0.12 MN·m of steering bending.
+            /// </summary>
+            public const double Service = 0.85e6;
+
+            /// <summary>Capsule and heat shield: 3.9 t at a 15 g splashdown (spec §3.2 class D).</summary>
+            public const double Capsule = 3.9e3 * 15 * G0;
+        }
+
+        /// <summary>Design compressions (failure in compression), N: <see cref="VehicleContentBuilder.SizingMargin"/> × <see cref="SizingLoad"/>.</summary>
+        public static class DesignCompression
+        {
+            public const double NineMetreTank = SizingMargin * SizingLoad.NineMetreTank, StageJoint = SizingMargin * SizingLoad.StageJoint,
+                ThirdStage = SizingMargin * SizingLoad.ThirdStage, Spacecraft = SizingMargin * SizingLoad.Spacecraft,
+                Shroud = SizingMargin * SizingLoad.Shroud, Service = SizingMargin * SizingLoad.Service, Capsule = SizingMargin * SizingLoad.Capsule;
+        }
+
+        /// <summary>Methalox in one 9 m tank section, kg.</summary>
+        public static double NineMetreSectionPropellant => System.Math.PI * NineMetreRadius * NineMetreRadius * 8.0 * SectionFill * BulkDensity;
+
+        /// <summary>The part assets (created or, with <c>-forceContent</c>, re-authored), for the part library.</summary>
+        public static List<PartAsset> Parts()
+        {
+            const double h = 1.0; // placeholder sizes: the art import measures every one of these parts
+            return new List<PartAsset>
+            {
+                Described(Part("tank_9m_l8", "Propellant tank 9 m × 8 m", "tank", 26500, 4.5, 8.0, Stack(8.0, 9.0, 9.0),
+                        Methalox(NineMetreSectionPropellant), designCompression: DesignCompression.NineMetreTank),
+                    "Stainless-steel methalox tank section of the 9.0 m launcher family, 8 m long: 402.6 t of LOX and methane at 2.5 bar. Stacked sections form one stage-long tank."),
+                Described(Part("mount_9m_34", "Thrust structure, 34 engines", "structure", 14000, 4.5, 4.5, Stack(4.5, 9.0, 9.0),
+                        new List<PartModuleData> { new LaunchClampModuleData() }),
+                    "First-stage aft section of the 9 m family: 34 engine positions in rings of 4, 12 and 18, an aft heat shield and eight hold-down lugs that clamp the vehicle to the pad until release."),
+                Described(Part("mount_9m_7", "Thrust structure, 7 engines", "structure", 8000, 4.5, 4.5, Stack(4.5, 9.0, 9.0), new List<PartModuleData>(),
+                        designCompression: DesignCompression.StageJoint),
+                    "Second-stage thrust structure of the 9 m family: the first stage's aft section without its hold-downs, carrying seven engines on its inner positions (the four centre engines and three of the middle ring)."),
+                Described(Part("engine_heavy", "Heavy methalox engine", "engine", 1700, h, 3.1, Stack(3.1, 1.25, 0),
+                        new List<PartModuleData> { Engine(2.60e6, 350, 327, 0.40, 6, 1, 3.0) }),
+                    "Full-flow staged-combustion methalox engine: 2.60 MN in vacuum (2.43 MN at sea level), Isp 350 s vacuum / 327 s sea level, throttle 40–100 %, gimbal ±6°, two ignitions."),
+                Described(Part("interstage_9m", "Interstage 9 m", "decoupler", 8000, 4.5, 7.0, Stack(7.0, 9.0, 9.0),
+                        new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 1.0e6, staysWithParent = false } },
+                        designCompression: DesignCompression.StageJoint),
+                    "7 m interstage between the first and second stages, vented for the second stage's exhaust. Separates at its top ring and falls away with the first stage."),
+                Described(Part("adapter_9m_3m7", "Adapter 9 m to 3.7 m", "decoupler", 5000, 4.5, 7.0, Stack(7.0, 3.7, 9.0),
+                        new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 1.5e5, staysWithParent = false } },
+                        AeroShapeTable.ConicalTransition, DesignCompression.ThirdStage, narrowDiameter: 3.7),
+                    "Conical 7 m adapter from the 9.0 m second stage to the 3.7 m third stage, enclosing the third stage's vacuum engine. Separates at its narrow end and stays with the second stage."),
+                Described(Part("fairing_lander_5m2", "Lander shroud 5.2 m", "structure", 6000, 2.6, 9.5, Stack(9.5, 3.7, 3.7),
+                        new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 2e4, staysWithParent = false } },
+                        AeroShapeTable.ConicalTransition, DesignCompression.Shroud, narrowDiameter: 3.7),
+                    "Hammerhead shroud, 9.5 m: a 3.7 m base ring, a 5.2 m barrel over the folded descent stage and an open top ring around the service stage. Jettisoned in one piece above the dense atmosphere."),
+                Described(Part("decoupler_3m7", "Decoupler 3.7 m", "decoupler", 300, 1.85, 1.0, Stack(1.0, 3.7, 3.7),
+                        new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 3e4, staysWithParent = false } },
+                        designCompression: DesignCompression.Spacecraft),
+                    "1 m separation ring between the third stage and the spacecraft, enclosing the descent engine's bell. Fires a frangible band and eight springs; stays with the third stage."),
+                Described(Part("lander_descent_3m7", "Descent stage", "lander", 4722, 2.5, 4.9, Stack(4.9, 3.7, 3.7),
+                        Separable(Methalox(42772, 0), 5000), designCompression: DesignCompression.Spacecraft),
+                    "Lunar descent stage: an octagonal frame 4.2 m across the flats with 42.8 t of methalox in four tanks, an engine bay, four leg hinges and landing radar. Stays on the Moon; the return stage lifts off its top deck."),
+                Described(Part("engine_lander", "Lander engine", "engine", 280, h, 1.9, Stack(1.9, 1.25, 0),
+                        new List<PartModuleData> { Engine(150000, 355, 240, 0.20, 6, 9, 1.0) }),
+                    "Throttleable methalox engine for landing and lunar ascent: 150 kN in vacuum, Isp 355 s, throttle 20–100 %, gimbal ±6°, ten ignitions. Flies on both the descent and the return stage."),
+                Described(Part("leg_lander", "Landing leg", "gear", 110, h, h, new List<AttachNodeData>(), new List<PartModuleData>(), AeroShapeTable.Stowed),
+                    "Deployable landing leg with a 0.7 m shock-absorbing stroke and a 0.9 m footpad; four give an 11 m footprint. Folded against the descent stage for launch. (Deployment and contact: later milestone.)"),
+                Described(Part("service_3m7", "Service and return stage", "service", 2368 + 400 + 176, 1.85, 3.4, Stack(3.4, 2.5, 3.7),
+                        Methalox(12228, 0), designCompression: DesignCompression.Service),
+                    "Service and return stage, 3.7 m tapering to 2.5 m: 12.2 t of methalox for lunar ascent and the return burn, the crew's consumables, batteries and eight hard points for wings, antenna and RCS. Jettisoned before entry."),
+                Described(Part("capsule_2m5", "Crew capsule", "command", 3250 + 60 + 15, 1.25, 2.4, Stack(2.4, 1.25, 2.5),
+                        new List<PartModuleData> { new CommandModuleData { torquePitch = 3000, torqueYaw = 3000, torqueRoll = 1500, crewSeats = 2, controlPriority = 20 } },
+                        AeroShapeTable.BluntNose, DesignCompression.Capsule),
+                    "Two-crew capsule, 2.5 m base: flight control, twelve RCS thrusters, drogue and main parachutes, an entry trim of L/D 0.3. Its control torque stands in for the thrusters until the RCS model lands."),
+                Described(Part("heatshield_2m5", "Heat shield 2.5 m", "heatshield", 400 + 170, 1.25, 0.3, Stack(0.3, 2.5, 2.5),
+                        new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 2000, staysWithParent = true } },
+                        AeroShapeTable.HeatShield, DesignCompression.Capsule),
+                    "Ablative heat shield, 2.5 m, nose radius 3.0 m, 170 kg of ablator. Separates the return stage from the capsule at its rim and stays on the capsule for entry."),
+                Described(Part("solar_wing", "Solar wing", "power", 40, h, h, new List<AttachNodeData>(), new List<PartModuleData>(), AeroShapeTable.Stowed),
+                    "Deployable 6 m² solar wing on a tracking boom, 2.1 kW at 1 AU. Folded for launch and for main-engine burns. (Power and deployment: later milestone.)"),
+                Described(Part("antenna_hga", "High-gain antenna", "comms", 25, h, h, new List<AttachNodeData>(), new List<PartModuleData>(), AeroShapeTable.Stowed),
+                    "0.9 m S-band dish on a two-axis gimbal, 23.7 dBi. Folded against its boom for launch. (Communications: later milestone.)"),
+                Described(Part("rcs_quad", "RCS quad", "rcs", 20, h, h, new List<AttachNodeData>(), new List<PartModuleData>()),
+                    "Block of four 220 N thrusters fed from the host's MMH/NTO. (Reaction control: later milestone.)"),
+            };
+        }
+
+        static PartAsset Described(PartAsset part, string description)
+        {
+            if (ContentUtil.Force || string.IsNullOrEmpty(part.Description))
+            {
+                part.EditorSetDescription(description);
+                EditorUtility.SetDirty(part);
+            }
+
+            return part;
+        }
+
+        /// <summary><paramref name="modules"/> plus a separation plane at the part's top: the part leaves its parent with what hangs below it.</summary>
+        static List<PartModuleData> Separable(List<PartModuleData> modules, double ejectionImpulse)
+        {
+            modules.Add(new DecouplerModuleData { ejectionImpulse = ejectionImpulse, staysWithParent = false });
+            return modules;
+        }
+    }
+}

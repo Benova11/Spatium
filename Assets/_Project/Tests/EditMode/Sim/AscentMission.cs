@@ -84,6 +84,21 @@ namespace Spatium.Tests.EditMode.Sim
             orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
             bucketStart: BucketStart, cutoffMargin: CutoffMargin, minTimeToGo: MinTimeToGo);
 
+        /// <summary>
+        /// LV-9's program (lift-off thrust-to-weight 1.32; the shipping vehicle asset's <c>AscentProgramData</c>, built by
+        /// <c>Lv9ContentBuilder.Program</c>: change both together), the mission values as <see cref="Lv1Parameters"/>.
+        /// </summary>
+        public static AscentParameters Lv9Parameters => Lv9(30.0, 3.5, 35000.0, 1000.0, 100000.0);
+
+        /// <summary>LV-9's program with the vehicle values given (for sweeps): pitch-over m/s, kick °, q limit Pa, hand-over Pa and m.</summary>
+        public static AscentParameters Lv9(double pitchOverSpeed, double kickDegrees, double maxQ, double handoverQ, double handoverAltitude, double maxG = 4.0) =>
+            new AscentParameters(
+                targetAltitude: TargetAltitude, pitchOverSpeed: pitchOverSpeed, pitchKick: kickDegrees * MathD.DegreesToRadians,
+                handoverDynamicPressure: handoverQ, handoverAltitude: handoverAltitude, launchAzimuth: 0.5 * System.Math.PI,
+                maxAcceleration: maxG * 9.80665, maxDynamicPressure: maxQ, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
+                orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
+                bucketStart: BucketStart, cutoffMargin: CutoffMargin, minTimeToGo: MinTimeToGo);
+
         public AscentParameters Program { get; }
         public TestSimulation Sim { get; }
         public VehicleState Vehicle { get; }

@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac8aa8089e47046abab5a97470ae0bbb, type: 3}
+  m_Name: engine_heavy
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartAsset
+  _id: engine_heavy
+  _displayName: Heavy methalox engine
+  _category: engine
+  _description: "Full-flow staged-combustion methalox engine: 2.60 MN in vacuum (2.43 MN at sea level), Isp 350 s vacuum / 327 s sea level, throttle 40\u2013100 %, gimbal \xB16\xB0, two ignitions."
+  _dryMass: 1700
+  _radius: 0.8690000176429749
+  _length: 3.1129000186920166
+  _centreOfMassZ: 0
+  _attachNodes:
+  - id: stack_top
+    x: 0
+    y: 0
+    z: 1.543549952097237
+    directionX: 0
+    directionY: 0
+    directionZ: 1
+    size: 1.25
+  _modules:
+  - rid: 7227328994327396372
+  _designCompression: 0
+  _aero:
+    shape: cylinder
+    skinFriction: -1
+    normalForce: -1
+    narrowDiameter: 0
+  _visualAddress: Parts/engine_heavy
+  _visualCentreAbovePivot: -1.543549952097237
+  references:
+    version: 2
+    RefIds:
+    - rid: 7227328994327396372
+      type: {class: EngineModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        vacuumThrust: 2600000
+        vacuumIsp: 350
+        seaLevelIsp: 327
+        minThrottle: 0.4
+        propellants:
+        - resource: lox
+          massFraction: 0.782608695652174
+        - resource: ch4
+          massFraction: 0.2173913043478261
+        gimbalRangeDegrees: 6
+        restarts: 1
+        spoolTime: 3

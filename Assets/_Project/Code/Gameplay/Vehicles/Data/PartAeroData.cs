@@ -14,7 +14,7 @@ namespace Spatium.Gameplay.Vehicles.Data
         /// <summary>The value of an override that keeps the shape's coefficient.</summary>
         public const double UsePreset = -1.0;
 
-        [Tooltip("Shape id: cylinder (flat ends), ogive-nose (a fairing), blunt-nose (a capsule apex), conical-transition (an adapter, narrow end up), heat-shield (a capsule's shield, -Z end). See AeroShapeTable.")]
+        [Tooltip("Shape id: cylinder (flat ends), ogive-nose (a fairing), blunt-nose (a capsule apex), conical-transition (an adapter, narrow end up), heat-shield (a capsule's shield, -Z end), stowed (a folded appendage: no drag, no shadow). See AeroShapeTable.")]
         public string shape = AeroShapeTable.Cylinder;
 
         [Tooltip("Incompressible skin-friction coefficient on the exposed wetted side; negative keeps the shape's (0.0021, Mach-corrected in flight).")]

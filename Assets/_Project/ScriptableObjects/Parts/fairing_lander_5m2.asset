@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac8aa8089e47046abab5a97470ae0bbb, type: 3}
+  m_Name: fairing_lander_5m2
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.PartAsset
+  _id: fairing_lander_5m2
+  _displayName: Lander shroud 5.2 m
+  _category: structure
+  _description: 'Hammerhead shroud, 9.5 m: a 3.7 m base ring, a 5.2 m barrel over the folded descent stage and an open top ring around the service stage. Jettisoned in one piece above the dense atmosphere.'
+  _dryMass: 6000
+  _radius: 2.5999999046325684
+  _length: 9.5
+  _centreOfMassZ: 0
+  _attachNodes:
+  - id: stack_bottom
+    x: 0
+    y: 0
+    z: -4.75
+    directionX: 0
+    directionY: 0
+    directionZ: -1
+    size: 3.7
+  _modules:
+  - rid: 7227328994327396373
+  _designCompression: 1073039.4
+  _aero:
+    shape: conical-transition
+    skinFriction: -1
+    normalForce: -1
+    narrowDiameter: 3.7
+  _visualAddress: Parts/fairing_lander_5m2
+  _visualCentreAbovePivot: 4.75
+  references:
+    version: 2
+    RefIds:
+    - rid: 7227328994327396373
+      type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        ejectionImpulse: 20000
+        staysWithParent: 0

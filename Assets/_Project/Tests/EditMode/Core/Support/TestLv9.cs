@@ -1,0 +1,267 @@
+using System.Collections.Generic;
+using Spatium.Core.Aerodynamics;
+using Spatium.Core.Math;
+using Spatium.Core.Structure;
+using Spatium.Core.Vehicles;
+
+namespace Spatium.Tests.EditMode.Core.Support
+{
+    /// <summary>
+    /// A hand copy of the shipping LV-9 with the lunar stack (reference-mission spec §2), so the headless fast loop can fly
+    /// it. <b>The home of these numbers is the part and vehicle assets</b> built by <c>EditorTools/Content/LunarCatalogueBuilder</c>
+    /// and <c>Lv9ContentBuilder</c> (on the art's measured sizes and nodes, copied here); the Unity-side
+    /// <c>Lv9AssetMirrorTests</c> catch drift. The LV-1 parts the stack reuses come from <see cref="TestVehicles.Lv1Definitions"/>.
+    /// Parts are placed node to node from the capsule (the root, at the origin) down, as the content builder places them.
+    /// </summary>
+    public static class TestLv9
+    {
+        /// <summary>The content builders' one sizing margin (<c>VehicleContentBuilder.SizingMargin</c>).</summary>
+        const double G0 = PhysicalConstants.StandardGravity, Margin = 1.5, SizingG = 4.0;
+
+        /// <summary>Design compressions, N (the builder's <c>LunarCatalogueBuilder.DesignCompression</c>: margin × sizing load).</summary>
+        public const double NineMetreTank = Margin * 34 * 2.60e6, StageJoint = Margin * 1.6e6 * SizingG * G0, ThirdStage = Margin * 270e3 * SizingG * G0,
+            Spacecraft = Margin * 3.3e6, Shroud = Margin * (6e3 * SizingG * G0 + 0.48e6), Service = Margin * 0.85e6,
+            Capsule = Margin * 3.9e3 * 15 * G0;
+
+        /// <summary>Methalox per 9 m tank section, kg: π·4.5²·8 m³ at 95 % fill, 832.6 kg/m³.</summary>
+        public static readonly double NineMetreSectionPropellant = System.Math.PI * 4.5 * 4.5 * 8.0 * 0.95 * 832.6;
+
+        public const double LanderPropellant = 42772, ServicePropellant = 12228;
+        public const double HeavyThrust = 2.60e6, HeavyIspVac = 350, HeavyIspSl = 327;
+        public const double LanderThrust = 150000, LanderIspVac = 355, LanderIspSl = 240;
+
+        public const int FirstStageTanks = 11, SecondStageTanks = 3;
+        public static readonly int[] SecondStageEngineNodes = { 0, 1, 2, 3, 4, 8, 12 };
+
+        // Instance ids, as Lv9ContentBuilder assigns them.
+        public const int Capsule1 = 1, HeatShield = 2, Service3 = 3, ReturnEngine = 4, Lander = 5, DescentEngine = 6, Decoupler = 7,
+            S3TopTank = 8, S3Tank = 9, S3Engine = 10, Adapter = 11, ShroudId = 12, S2Mount = 13, Interstage = 14, S1Mount = 15,
+            FirstWing = 20, Antenna = 22, FirstQuad = 23, FirstLeg = 30, FirstS2Tank = 40, FirstS2Engine = 50, FirstS1Tank = 60, FirstS1Engine = 100;
+
+        /// <summary>The batch-2 parts as the content builder authors them on the measured art.</summary>
+        public static PartDefinition[] Definitions()
+        {
+            const double tank9 = 4.7178, mount9 = 4.9738;
+            return new[]
+            {
+                Sized("capsule_2m5", 3325, 1.2761, 2.4, Nodes(Stack("stack_bottom", -1.2, -1, 2.5), Stack("stack_top", 1.2, 1, 1.25)), AeroCoefficients.BluntNose, Capsule,
+                    new CommandModuleDefinition(new Vector3d(3000, 3000, 1500), 2, 20)),
+                Sized("heatshield_2m5", 570, 1.25, 0.3387, Nodes(Stack("stack_bottom", 0.10935, -1, 2.5), Stack("stack_top", 0.16935, 1, 2.5)), AeroCoefficients.HeatShield, Capsule,
+                    new DecouplerModuleDefinition(2000, DecouplerSide.Parent)),
+                Sized("service_3m7", 2944, 1.9271, 3.4, ServiceNodes(), null, Service, Methalox(ServicePropellant, 0)),
+                Plain("engine_lander", 280, 0.566, 1.9241, Nodes(Stack("stack_top", 0.93795, 1, 1.25)), null,
+                    Engine(LanderThrust, LanderIspVac, LanderIspSl, 0.20, 6, 9, 1.0)),
+                Plain("solar_wing", 40, 6.72, 1.0, Nodes(Attach(0)), AeroCoefficients.Stowed),
+                Plain("antenna_hga", 25, 1.5003, 0.92, Nodes(Attach(0)), AeroCoefficients.Stowed),
+                Plain("rcs_quad", 20, 0.3511, 0.52, Nodes(Attach(0)), null),
+                Sized("lander_descent_3m7", 4722, 2.523, 4.9, LanderNodes(), null, Spacecraft,
+                    Methalox(LanderPropellant, 0, new DecouplerModuleDefinition(5000, DecouplerSide.Child))),
+                Plain("leg_lander", 110, 3.677, 4.6763, Nodes(Attach(2.19815)), AeroCoefficients.Stowed),
+                Sized("decoupler_3m7", 300, 1.85, 1.0, Nodes(Stack("stack_bottom", -0.5, -1, 3.7), Stack("stack_top", 0.5, 1, 3.7)), null, Spacecraft,
+                    new DecouplerModuleDefinition(3e4, DecouplerSide.Child)),
+                Sized("fairing_lander_5m2", 6000, 2.6, 9.5, Nodes(Stack("stack_bottom", -4.75, -1, 3.7)), AeroCoefficients.ConicalTransition(1.85, 2.6, 9.5), Shroud,
+                    new DecouplerModuleDefinition(2e4, DecouplerSide.Child)),
+                Sized("adapter_9m_3m7", 5000, 4.5, 7.0, Nodes(Stack("stack_bottom", -3.5, -1, 9.0), Stack("stack_top", 3.5, 1, 3.7)),
+                    AeroCoefficients.ConicalTransition(1.85, 4.5, 7.0), ThirdStage, new DecouplerModuleDefinition(1.5e5, DecouplerSide.Child)),
+                Sized("tank_9m_l8", 26500, tank9, 8.0, Nodes(Stack("stack_bottom", -4.0, -1, 9.0), Stack("stack_top", 4.0, 1, 9.0)), null, NineMetreTank,
+                    Methalox(NineMetreSectionPropellant, TankModuleDefinition.DefaultUllagePressure)),
+                Sized("mount_9m_7", 8000, mount9, 4.5, MountNodes(SecondStageEngineNodes), null, StageJoint),
+                new PartDefinition("mount_9m_34", "Thrust structure, 34 engines", 14000, mount9, 4.5, Vector3d.Zero, MountNodes(AllEngines()),
+                    new IPartModuleDefinition[] { new LaunchClampModuleDefinition() }),
+                Sized("interstage_9m", 8000, tank9, 7.0, Nodes(Stack("stack_bottom", -3.5, -1, 9.0), Stack("stack_top", 3.5, 1, 9.0)), null, StageJoint,
+                    new DecouplerModuleDefinition(1.0e6, DecouplerSide.Child)),
+                Plain("engine_heavy", 1700, 0.869, 3.1129, Nodes(Stack("stack_top", 1.54355, 1, 1.25)), null,
+                    Engine(HeavyThrust, HeavyIspVac, HeavyIspSl, 0.40, 6, 1, 3.0)),
+            };
+        }
+
+        /// <summary>Every part LV-9 flies: the batch-2 parts and the LV-1 parts its third stage reuses.</summary>
+        public static PartCatalog Catalog()
+        {
+            var all = new List<PartDefinition>(Definitions());
+            all.AddRange(TestVehicles.Lv1Definitions());
+            return new PartCatalog(all);
+        }
+
+        /// <summary>LV-9 with the lunar stack, placed node to node, with its twelve stages (Lv9ContentBuilder).</summary>
+        public static VehicleBlueprint Lv9(PartCatalog catalog)
+        {
+            var parts = new List<PartPlacement> { new PartPlacement(Capsule1, "capsule_2m5", -1, "", "", Vector3d.Zero, QuaternionD.Identity) };
+            Mount(catalog, parts, HeatShield, "heatshield_2m5", "stack_top", Capsule1, "stack_bottom");
+            Mount(catalog, parts, Service3, "service_3m7", "stack_top", HeatShield, "stack_bottom");
+            Mount(catalog, parts, ReturnEngine, "engine_lander", "stack_top", Service3, "engine_0");
+            Mount(catalog, parts, FirstWing, "solar_wing", "attach", Service3, "radial_0");
+            Mount(catalog, parts, FirstWing + 1, "solar_wing", "attach", Service3, "radial_1");
+            Mount(catalog, parts, Antenna, "antenna_hga", "attach", Service3, "radial_2");
+            for (int i = 0; i < 4; i++)
+            {
+                Mount(catalog, parts, FirstQuad + i, "rcs_quad", "attach", Service3, "radial_" + (3 + i));
+            }
+
+            Mount(catalog, parts, Lander, "lander_descent_3m7", "stack_top", Service3, "stack_bottom");
+            Mount(catalog, parts, DescentEngine, "engine_lander", "stack_top", Lander, "engine_0");
+            for (int i = 0; i < 4; i++)
+            {
+                Mount(catalog, parts, FirstLeg + i, "leg_lander", "attach", Lander, "radial_" + i);
+            }
+
+            Mount(catalog, parts, Decoupler, "decoupler_3m7", "stack_top", Lander, "stack_bottom");
+            Mount(catalog, parts, ShroudId, "fairing_lander_5m2", "stack_bottom", Decoupler, "stack_bottom");
+            Mount(catalog, parts, S3TopTank, "tank_3m7_l16", "stack_top", Decoupler, "stack_bottom");
+            Mount(catalog, parts, S3Tank, "tank_3m7_l6_upper", "stack_top", S3TopTank, "stack_bottom");
+            Mount(catalog, parts, S3Engine, "engine_vacuum", "stack_top", S3Tank, "engine_0");
+            Mount(catalog, parts, Adapter, "adapter_9m_3m7", "stack_top", S3Tank, "stack_bottom");
+            int above = Adapter;
+            for (int i = 0; i < SecondStageTanks; i++)
+            {
+                Mount(catalog, parts, FirstS2Tank + i, "tank_9m_l8", "stack_top", above, "stack_bottom");
+                above = FirstS2Tank + i;
+            }
+
+            Mount(catalog, parts, S2Mount, "mount_9m_7", "stack_top", above, "stack_bottom");
+            var s2 = new List<int>();
+            for (int i = 0; i < SecondStageEngineNodes.Length; i++)
+            {
+                Mount(catalog, parts, FirstS2Engine + i, "engine_heavy", "stack_top", S2Mount, "engine_" + SecondStageEngineNodes[i]);
+                s2.Add(FirstS2Engine + i);
+            }
+
+            Mount(catalog, parts, Interstage, "interstage_9m", "stack_top", S2Mount, "stack_bottom");
+            above = Interstage;
+            for (int i = 0; i < FirstStageTanks; i++)
+            {
+                Mount(catalog, parts, FirstS1Tank + i, "tank_9m_l8", "stack_top", above, "stack_bottom");
+                above = FirstS1Tank + i;
+            }
+
+            Mount(catalog, parts, S1Mount, "mount_9m_34", "stack_top", above, "stack_bottom");
+            var s1 = new List<int>();
+            for (int i = 0; i < 34; i++)
+            {
+                Mount(catalog, parts, FirstS1Engine + i, "engine_heavy", "stack_top", S1Mount, "engine_" + i);
+                s1.Add(FirstS1Engine + i);
+            }
+
+            return new VehicleBlueprint("LV-9", parts, new[]
+            {
+                new BlueprintStage(s1), new BlueprintStage(new[] { S1Mount }), new BlueprintStage(new[] { Interstage }), new BlueprintStage(s2),
+                new BlueprintStage(new[] { ShroudId }), new BlueprintStage(new[] { Adapter }), new BlueprintStage(new[] { S3Engine }),
+                new BlueprintStage(new[] { Decoupler }), new BlueprintStage(new[] { DescentEngine }), new BlueprintStage(new[] { Lander }),
+                new BlueprintStage(new[] { ReturnEngine }), new BlueprintStage(new[] { HeatShield }),
+            });
+        }
+
+        /// <summary>The builder's rule: node meets node; a radial part spun about Z until its node faces back along the host's.</summary>
+        static void Mount(PartCatalog catalog, List<PartPlacement> parts, int id, string partId, string node, int parentId, string parentNode)
+        {
+            PartPlacement parent = parts.Find(p => p.InstanceId == parentId);
+            catalog.Get(partId).TryGetAttachNode(node, out AttachNodeDefinition mine);
+            catalog.Get(parent.PartId).TryGetAttachNode(parentNode, out AttachNodeDefinition theirs);
+            double spin = System.Math.Abs(mine.Direction.Z) < 0.5
+                ? System.Math.Atan2(-theirs.Direction.Y, -theirs.Direction.X) - System.Math.Atan2(mine.Direction.Y, mine.Direction.X)
+                : 0;
+            QuaternionD rotation = QuaternionD.AxisAngle(Vector3d.UnitZ, spin);
+            parts.Add(new PartPlacement(id, partId, parentId, node, parentNode, parent.Position + theirs.Position - rotation.Rotate(mine.Position), rotation));
+        }
+
+        static PartDefinition Sized(string id, double dry, double radius, double length, AttachNodeDefinition[] nodes, AeroCoefficients aero,
+            double designCompression, params IPartModuleDefinition[] modules) =>
+            new PartDefinition(id, id, dry, radius, length, Vector3d.Zero, nodes, modules, aero,
+                StructuralLimitRules.ForDesignCompression(radius, length, modules, designCompression));
+
+        static PartDefinition Plain(string id, double dry, double radius, double length, AttachNodeDefinition[] nodes, AeroCoefficients aero,
+            params IPartModuleDefinition[] modules) =>
+            new PartDefinition(id, id, dry, radius, length, Vector3d.Zero, nodes, modules, aero);
+
+        static IPartModuleDefinition[] Methalox(double propellant, double ullagePressure, params IPartModuleDefinition[] more)
+        {
+            var modules = new List<IPartModuleDefinition>
+            {
+                new TankModuleDefinition(TestParts.Lox, propellant * TestVehicles.Lv1Lox, ullagePressure),
+                new TankModuleDefinition(TestVehicles.Ch4, propellant * TestVehicles.Lv1Ch4, ullagePressure),
+            };
+            modules.AddRange(more);
+            return modules.ToArray();
+        }
+
+        static EngineModuleDefinition Engine(double thrust, double ispVac, double ispSl, double minThrottle, double gimbalDegrees, int restarts, double spool) =>
+            new EngineModuleDefinition(thrust, ispVac, ispSl, minThrottle,
+                new[] { new PropellantRatio(TestParts.Lox, TestVehicles.Lv1Lox), new PropellantRatio(TestVehicles.Ch4, TestVehicles.Lv1Ch4) },
+                gimbalDegrees * MathD.DegreesToRadians, restarts, spool);
+
+        static AttachNodeDefinition[] Nodes(params AttachNodeDefinition[] nodes) => nodes;
+
+        static AttachNodeDefinition Stack(string id, double z, double direction, double size) =>
+            new AttachNodeDefinition(id, new Vector3d(0, 0, z), new Vector3d(0, 0, direction), size);
+
+        static AttachNodeDefinition Node(string id, double x, double y, double z, double dx, double dy, double size) =>
+            new AttachNodeDefinition(id, new Vector3d(x, y, z), new Vector3d(dx, dy, 0), size);
+
+        static AttachNodeDefinition Attach(double z) => Node("attach", 0, 0, z, -1, 0, 0.5);
+
+        static AttachNodeDefinition[] ServiceNodes()
+        {
+            const double d = 0.70711, c = 1.3082;
+            return new[]
+            {
+                Stack("stack_bottom", -1.7, -1, 3.7), Stack("stack_top", 1.7, 1, 2.5),
+                new AttachNodeDefinition("engine_0", new Vector3d(0, 0, -0.8), -Vector3d.UnitZ, 1.25),
+                Node("radial_0", 1.85, 0, -0.25, 1, 0, 0.5), Node("radial_1", -1.85, 0, -0.25, -1, 0, 0.5), Node("radial_2", 0, -1.85, 0.25, 0, -1, 0.5),
+                Node("radial_3", c, c, 0.4, d, d, 0.5), Node("radial_4", -c, c, 0.4, -d, d, 0.5), Node("radial_5", -c, -c, 0.4, -d, -d, 0.5),
+                Node("radial_6", c, -c, 0.4, d, -d, 0.5), Node("radial_7", 0, 1.85, -0.95, 0, 1, 0.5),
+            };
+        }
+
+        static AttachNodeDefinition[] LanderNodes()
+        {
+            const double d = 0.70711, c = 1.6073;
+            return new[]
+            {
+                Stack("stack_bottom", -2.45, -1, 3.7), Stack("stack_top", 2.45, 1, 3.7),
+                new AttachNodeDefinition("engine_0", new Vector3d(0, 0, -1.5), -Vector3d.UnitZ, 1.25),
+                Node("radial_0", c, c, -0.52, d, d, 0.5), Node("radial_1", -c, c, -0.52, -d, d, 0.5),
+                Node("radial_2", -c, -c, -0.52, -d, -d, 0.5), Node("radial_3", c, -c, -0.52, d, -d, 0.5),
+            };
+        }
+
+        static int[] AllEngines()
+        {
+            var all = new int[34];
+            for (int i = 0; i < all.Length; i++)
+            {
+                all[i] = i;
+            }
+
+            return all;
+        }
+
+        /// <summary>
+        /// The 9 m thrust structure's stack nodes at ±2.25 m and its engine positions on the plane 0.15 m above its centre, in
+        /// rings of 4 (±0.6718, ±0.6718), 12 (r 2.55 m at 15° + k·30°) and 18 (r 3.84 m at k·20°); <paramref name="engines"/> picks them.
+        /// </summary>
+        static AttachNodeDefinition[] MountNodes(int[] engines)
+        {
+            var nodes = new List<AttachNodeDefinition> { Stack("stack_bottom", -2.25, -1, 9.0), Stack("stack_top", 2.25, 1, 9.0) };
+            foreach (int i in engines)
+            {
+                double x, y;
+                if (i < 4)
+                {
+                    x = (i == 0 || i == 3 ? 1 : -1) * 0.6718;
+                    y = (i < 2 ? 1 : -1) * 0.6718;
+                }
+                else
+                {
+                    double radius = i < 16 ? 2.55 : 3.84;
+                    double angle = (i < 16 ? 15.0 + 30.0 * (i - 4) : 20.0 * (i - 16)) * MathD.DegreesToRadians;
+                    x = radius * System.Math.Cos(angle);
+                    y = radius * System.Math.Sin(angle);
+                }
+
+                nodes.Add(new AttachNodeDefinition("engine_" + i, new Vector3d(x, y, 0.15), -Vector3d.UnitZ, 1.25));
+            }
+
+            return nodes.ToArray();
+        }
+    }
+}
