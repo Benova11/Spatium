@@ -45,7 +45,7 @@ namespace Spatium.Gameplay.Bootstrap
             try
             {
                 await _initialize.ExecuteAsync(cancellation);
-                await _gameFlow.EnterSandboxAsync(cancellation);
+                await _gameFlow.EnterStartScreenAsync(cancellation);
             }
             catch (OperationCanceledException)
             {

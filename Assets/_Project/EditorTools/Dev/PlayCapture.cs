@@ -86,14 +86,20 @@ namespace Spatium.EditorTools.Dev
         /// </summary>
         static void InstallStubs(string scenario)
         {
-            if (s_stubsInstalled || scenario != "hud_atmosphere")
+            if (s_stubsInstalled)
             {
                 return;
             }
 
             s_stubsInstalled = true;
-            VContainer.Unity.LifetimeScope.Enqueue(builder =>
-                builder.RegisterInstance<Spatium.Gameplay.Hud.IStructuralReadout>(s_structure));
+            // Where the game starts: flight scenarios on the pad with the default stock vehicle (LV-1), hall scenarios per AssemblyCapture.
+            var start = new Spatium.Services.Runtime.StartupOptions(AssemblyCapture.StartFor(scenario));
+            VContainer.Unity.LifetimeScope.Enqueue(builder => builder.RegisterInstance<Spatium.Services.Runtime.IStartupOptions>(start));
+            if (scenario == "hud_atmosphere")
+            {
+                VContainer.Unity.LifetimeScope.Enqueue(builder =>
+                    builder.RegisterInstance<Spatium.Gameplay.Hud.IStructuralReadout>(s_structure));
+            }
         }
 
         public static void Run()
@@ -117,6 +123,17 @@ namespace Spatium.EditorTools.Dev
 
             try
             {
+                string scenario = SessionState.GetString(ScenarioKey, "orbit");
+                if (AssemblyCapture.Handles(scenario))
+                {
+                    if (AssemblyCapture.Drive(scenario, Width, Height))
+                    {
+                        Finish(0);
+                    }
+
+                    return;
+                }
+
                 Drive();
             }
             catch (Exception exception)

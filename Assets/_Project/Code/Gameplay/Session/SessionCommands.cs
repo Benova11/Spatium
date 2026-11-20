@@ -42,16 +42,27 @@ namespace Spatium.Gameplay.Session
             }
 
             _reverting = true;
-            RevertAsync().Forget();
+            RevertAsync("Reverting to launch.", _flow.RestartSandboxAsync).Forget();
         }
 
-        async UniTaskVoid RevertAsync()
+        public void RevertToAssembly()
+        {
+            if (_reverting)
+            {
+                return;
+            }
+
+            _reverting = true;
+            RevertAsync("Reverting to assembly.", _flow.RevertToAssemblyAsync).Forget();
+        }
+
+        async UniTaskVoid RevertAsync(string message, Func<CancellationToken, UniTask> move)
         {
             try
             {
-                _log.Info(nameof(SessionCommands), "Reverting to launch.");
+                _log.Info(nameof(SessionCommands), message);
                 // Not this scope's token: loading the scene destroys this scope, and the load must still complete.
-                await _flow.RestartSandboxAsync(CancellationToken.None);
+                await move(CancellationToken.None);
             }
             catch (Exception exception)
             {

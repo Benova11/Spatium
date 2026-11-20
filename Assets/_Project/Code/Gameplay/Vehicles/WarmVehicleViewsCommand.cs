@@ -3,7 +3,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
-using Spatium.Gameplay.Vehicles.Data;
+using Spatium.Gameplay.Flow;
 using Spatium.Services.Commands;
 
 namespace Spatium.Gameplay.Vehicles
@@ -20,13 +20,13 @@ namespace Spatium.Gameplay.Vehicles
     {
         readonly IUniverseReader _universe;
         readonly IVehicleViewFactory _factory;
-        readonly VehicleBlueprintAsset _launchVehicle;
+        readonly ISessionRequestSource _request;
 
-        public WarmVehicleViewsCommand(IUniverseReader universe, IVehicleViewFactory factory, VehicleBlueprintAsset launchVehicle)
+        public WarmVehicleViewsCommand(IUniverseReader universe, IVehicleViewFactory factory, ISessionRequestSource request)
         {
             _universe = universe;
             _factory = factory;
-            _launchVehicle = launchVehicle;
+            _request = request;
         }
 
         public UniTask ExecuteAsync(CancellationToken cancellationToken = default)
@@ -48,7 +48,7 @@ namespace Spatium.Gameplay.Vehicles
             // Each separation or structural break cuts one connection and makes one new vehicle, so one launch vehicle of n parts
             // becomes at most n vehicles (a full break-up into single parts) — the exact bound, which covers staging's
             // stages + 1 as well. Beyond it (more launches in one session) the factory builds a shell on demand.
-            int shells = _launchVehicle.Parts.Count;
+            int shells = _request.CurrentSession.Vehicle.Parts.Count;
             while (views.Count < shells)
             {
                 views.Add(_factory.CreateVehicle("Pooled vehicle"));

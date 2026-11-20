@@ -68,7 +68,6 @@ namespace Spatium.EditorTools.Setup
             ContentUtil.Write(scope,
                 ("_universe", AssetDatabase.LoadAssetAtPath<UniverseAsset>(UniverseContentBuilder.UniversePath)),
                 ("_partLibrary", AssetDatabase.LoadAssetAtPath<PartLibraryAsset>(VehicleContentBuilder.PartLibraryPath)),
-                ("_launchVehicle", AssetDatabase.LoadAssetAtPath<VehicleBlueprintAsset>(VehicleContentBuilder.LaunchVehiclePath)),
                 ("_simulation", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Session.SimulationSettingsAsset>(PresentationContentBuilder.SimulationSettingsPath)),
                 ("_scenePresentation", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Space.ScenePresentationSettings>(PresentationContentBuilder.ScenePresentationPath)),
                 ("_skySettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sky.SkySettings>(PresentationContentBuilder.SkySettingsPath)),

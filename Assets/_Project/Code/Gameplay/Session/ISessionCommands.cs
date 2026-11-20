@@ -9,5 +9,12 @@ namespace Spatium.Gameplay.Session
         /// are ignored.
         /// </summary>
         void RevertToLaunch();
+
+        /// <summary>
+        /// Discards this flight and returns to the assembly hall with the vehicle as it was launched (the "as launched"
+        /// design; a copy of the stock vehicle for a stock flight). Button only — no key (UX §15.4); the UI asks for
+        /// confirmation first. Further calls while a revert is under way are ignored.
+        /// </summary>
+        void RevertToAssembly();
     }
 }

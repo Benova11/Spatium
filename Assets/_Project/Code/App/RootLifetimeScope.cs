@@ -2,6 +2,7 @@ using System;
 using Spatium.Core.Simulation;
 using Spatium.Gameplay.Bootstrap;
 using Spatium.Gameplay.Flow;
+using Spatium.Gameplay.Vehicles;
 using Spatium.Services.Assets;
 using Spatium.Services.Audio;
 using Spatium.Services.Commands;
@@ -77,6 +78,10 @@ namespace Spatium.App
             builder.Register<UnityLogService>(Lifetime.Singleton).As<ILogService>();
             builder.Register<UnityTimeProvider>(Lifetime.Singleton).As<ITimeProvider>();
             builder.Register<UnityRuntimeEnvironment>(Lifetime.Singleton).As<IRuntimeEnvironment>();
+            // The command line and the save root are read once, here (rules §10).
+            builder.Register<IStartupOptions>(_ => new StartupOptions(StartupOptionsParser.Parse(Environment.GetCommandLineArgs())), Lifetime.Singleton);
+            builder.Register<UnityStoragePaths>(Lifetime.Singleton).As<IStoragePaths>();
+            builder.Register<UnityApplicationLifetime>(Lifetime.Singleton).As<IApplicationLifetime>();
             builder.Register<AssetService>(Lifetime.Singleton).As<IAssetService, IAssetServiceInitializer>();
             builder.Register<StateMachineManager>(Lifetime.Singleton).As<IStateMachineManager, ITickable>();
         }
@@ -85,8 +90,13 @@ namespace Spatium.App
         {
             builder.Register<GameFlowStateMachine>(Lifetime.Singleton).As<IGameFlowStateMachine, IGameFlowStateMachineSetup>();
             builder.Register<BootFlowState>(Lifetime.Singleton).As<IGameFlowState>();
+            builder.Register<EntryFlowState>(Lifetime.Singleton).As<IGameFlowState>();
+            builder.Register<AssemblyFlowState>(Lifetime.Singleton).As<IGameFlowState>();
             builder.Register<SandboxFlowState>(Lifetime.Singleton).As<IGameFlowState>();
-            builder.Register<GameFlowService>(Lifetime.Singleton).As<IGameFlowService>();
+            builder.Register<IStockVehicles>(resolver => new StockVehicles(resolver.Resolve<GameFlowConfig>().StockVehicles), Lifetime.Singleton);
+            builder.Register<DesignWorkspace>(Lifetime.Singleton).As<IDesignWorkspace>();
+            builder.Register<FlowRequests>(Lifetime.Singleton).As<IFlowRequests>();
+            builder.Register<GameFlowService>(Lifetime.Singleton).As<IGameFlowService, ISessionRequestSource, IAssemblyRequestSource>();
         }
 
         /// <summary>The boot sequence, written out. This list <i>is</i> the startup order.</summary>

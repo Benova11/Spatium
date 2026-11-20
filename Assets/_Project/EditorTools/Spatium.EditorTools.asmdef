@@ -8,6 +8,7 @@
         "Spatium.UI",
         "Spatium.App",
         "VContainer",
+        "UniTask",
         "Unity.Addressables",
         "Unity.Addressables.Editor",
         "Unity.ResourceManager",
