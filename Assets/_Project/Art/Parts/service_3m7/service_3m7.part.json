@@ -113,7 +113,7 @@
       "position": [
         1.85,
         0.0,
-        1.45
+        1.7
       ],
       "direction": [
         1.0,
@@ -129,7 +129,7 @@
       "position": [
         -1.85,
         0.0,
-        1.45
+        1.7
       ],
       "direction": [
         -1.0,
@@ -159,65 +159,65 @@
       "name": "node_radial_3",
       "kind": "radial",
       "position": [
-        1.30815,
-        1.30815,
+        1.70918,
+        0.70796,
         2.1
       ],
       "direction": [
-        0.70711,
-        0.70711,
+        0.92388,
+        0.38268,
         0.0
       ],
       "diameter": 0.5,
-      "note": "rcs_quad"
+      "note": "rcs_quad (22.5 + k*90 deg: clear of the stowed leg footpads at 45 + k*90)"
     },
     {
       "name": "node_radial_4",
       "kind": "radial",
       "position": [
-        -1.30815,
-        1.30815,
+        -0.70796,
+        1.70918,
         2.1
       ],
       "direction": [
-        -0.70711,
-        0.70711,
+        -0.38268,
+        0.92388,
         0.0
       ],
       "diameter": 0.5,
-      "note": "rcs_quad"
+      "note": "rcs_quad (22.5 + k*90 deg: clear of the stowed leg footpads at 45 + k*90)"
     },
     {
       "name": "node_radial_5",
       "kind": "radial",
       "position": [
-        -1.30815,
-        -1.30815,
+        -1.70918,
+        -0.70796,
         2.1
       ],
       "direction": [
-        -0.70711,
-        -0.70711,
+        -0.92388,
+        -0.38268,
         0.0
       ],
       "diameter": 0.5,
-      "note": "rcs_quad"
+      "note": "rcs_quad (22.5 + k*90 deg: clear of the stowed leg footpads at 45 + k*90)"
     },
     {
       "name": "node_radial_6",
       "kind": "radial",
       "position": [
-        1.30815,
-        -1.30815,
+        0.70796,
+        -1.70918,
         2.1
       ],
       "direction": [
-        0.70711,
-        -0.70711,
+        0.38268,
+        -0.92388,
         0.0
       ],
       "diameter": 0.5,
-      "note": "rcs_quad"
+      "note": "rcs_quad (22.5 + k*90 deg: clear of the stowed leg footpads at 45 + k*90)"
     },
     {
       "name": "node_radial_7",
@@ -243,7 +243,7 @@
       "position": [
         0.0,
         -0.0,
-        1.4097
+        1.4138
       ],
       "direction": [
         0,
@@ -281,13 +281,13 @@
     "com_hint": [
       0.0,
       -0.0,
-      1.4097
+      1.4138
     ]
   },
   "mechanism": null,
   "generator": {
     "script": "tools/blender/build_part.py",
-    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "parts_sha256": "659cc36820f437571e7f294a22bf380c43f4faa448cc147a40f9cea39a7117e1",
     "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
     "seed": 103,
     "blender": "5.2.2 LTS"

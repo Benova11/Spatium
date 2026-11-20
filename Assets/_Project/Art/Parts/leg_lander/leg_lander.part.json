@@ -2,7 +2,7 @@
   "id": "leg_lander",
   "category": "gear",
   "budget_class": "gear",
-  "description": "Landing leg (authored deployed): main shock strut 4.5 m (gold-MLI cylinder, chrome piston, 0.7 m stroke) on the corner hinge, two bracing struts, 0.9 m footpad with contact probe. Moving objects: main_strut (hinge), footpad (child of the strut), brace_a/b; stowed and deployed angles in 'mechanism'. Deployed pad radius 5.5 m from the vehicle axis.",
+  "description": "Landing leg (authored deployed): main shock strut 4.5 m (gold-MLI cylinder, chrome piston, 0.7 m stroke) on the corner hinge, two bracing struts, 0.9 m footpad. Stows vertical in the lander's chamfered corner. Moving objects: main_strut (hinge), footpad (child of the strut), brace_a/b; stowed and deployed angles in 'mechanism'. Deployed pad radius 5.5 m from the vehicle axis.",
   "units": "metres",
   "frame": {
     "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
@@ -18,20 +18,20 @@
     "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
   },
   "bounding_cylinder": {
-    "radius": 3.677,
-    "length": 4.6763,
-    "z_min": -4.5363,
+    "radius": 3.72,
+    "length": 3.4815,
+    "z_min": -3.3415,
     "z_max": 0.14
   },
   "lods": [
     {
       "name": "leg_lander_LOD0",
-      "tris": 1600,
+      "tris": 1568,
       "budget": 20000
     },
     {
       "name": "leg_lander_LOD1",
-      "tris": 768,
+      "tris": 744,
       "budget": 7000
     },
     {
@@ -64,9 +64,9 @@
         "footpad_LOD2"
       ],
       "pivot": [
-        3.22698,
+        3.27,
         0.0,
-        -3.13634
+        -3.09146
       ],
       "parent": "leg_lander_LOD<k>",
       "logical_parent": "main_strut"
@@ -79,7 +79,7 @@
         "brace_a_LOD2"
       ],
       "pivot": [
-        -0.05,
+        -0.02918,
         -0.45,
         -1.53
       ],
@@ -94,7 +94,7 @@
         "brace_b_LOD2"
       ],
       "pivot": [
-        -0.05,
+        -0.02918,
         0.45,
         -1.53
       ],
@@ -142,9 +142,9 @@
       "name": "com_hint",
       "kind": "marker",
       "position": [
-        1.7436,
+        1.7247,
         -0.0,
-        -1.9329
+        -1.861
       ],
       "direction": [
         0,
@@ -165,7 +165,7 @@
       "stainless": {
         "thickness_m": 0.004,
         "density_kg_m3": 7900.0,
-        "area_m2": 0.97
+        "area_m2": 0.88
       },
       "al_li": {
         "thickness_m": 0.006,
@@ -185,9 +185,9 @@
     },
     "extras": [],
     "com_hint": [
-      1.7436,
+      1.7247,
       -0.0,
-      -1.9329
+      -1.861
     ]
   },
   "mechanism": {
@@ -208,15 +208,17 @@
           0
         ],
         "deployed_angle_deg": 0.0,
-        "stowed_angle_deg": -132.1,
-        "note": "stowed: strut folded up along the lander corner"
+        "stowed_angle_deg": -133.392,
+        "logical_parent": null,
+        "note": "stowed: strut vertical, nested in the chamfered lander corner"
       },
       "footpad": {
         "parent": "main_strut",
+        "logical_parent": "main_strut",
         "pivot": [
-          3.227,
+          3.27,
           0.0,
-          -3.1363
+          -3.0915
         ],
         "axis": [
           0,
@@ -224,63 +226,64 @@
           0
         ],
         "deployed_angle_deg": 0.0,
-        "stowed_angle_deg": 132.1,
-        "note": "stays level with the host base"
+        "stowed_angle_deg": 223.392,
+        "note": "stowed on edge: sole faces the stage (relative to the strut)"
       },
       "brace_a": {
         "pivot": [
-          -0.05,
+          -0.0292,
           -0.45,
           -1.53
         ],
         "type": "aim_and_telescope",
         "target_deployed": [
-          2.0007,
+          2.0274,
           0.0,
-          -1.9445
+          -1.9167
         ],
         "target_stowed": [
-          0.1015,
           0.0,
-          2.7882
+          0.0,
+          2.79
         ]
       },
       "brace_b": {
         "pivot": [
-          -0.05,
+          -0.0292,
           0.45,
           -1.53
         ],
         "type": "aim_and_telescope",
         "target_deployed": [
-          2.0007,
+          2.0274,
           0.0,
-          -1.9445
+          -1.9167
         ],
         "target_stowed": [
-          0.1015,
           0.0,
-          2.7882
+          0.0,
+          2.79
         ]
       }
     },
     "shock_absorber": {
       "stroke_m": 0.7,
       "axis": [
-        0.7171,
+        0.7267,
         0.0,
-        -0.697
+        -0.687
       ],
       "k_n_per_m": 100000.0,
       "c_ns_per_m": 37500.0,
       "note": "piston slides along the strut axis; values from spec 3.1 #20"
     },
     "deployed_pad_radius_from_vehicle_axis_m": 5.5,
-    "pad_bottom_below_hinge_m": 3.3863
+    "angle_convention": "degrees, right-handed about 'axis' through 'pivot', Blender part frame; a piece's turn applies after its logical parent's",
+    "pad_bottom_below_hinge_m": 3.3415
   },
   "generator": {
     "script": "tools/blender/build_part.py",
-    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "parts_sha256": "659cc36820f437571e7f294a22bf380c43f4faa448cc147a40f9cea39a7117e1",
     "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
     "seed": 106,
     "blender": "5.2.2 LTS"

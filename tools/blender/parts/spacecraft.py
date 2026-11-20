@@ -273,12 +273,13 @@ def service_nodes():
          "note": "heatshield_2m5 bottom (rim plane); the dish nests into the recess below it"},
         {"name": "node_engine_0", "pos": (0, 0, F.SERVICE_ENGINE_Z), "axis_z": (0, 0, -1), "kind": "engine",
          "diameter": 1.25, "note": "engine_lander, recessed: its bell reaches 1.0 m into the lander's top well"},
-        rz_node("node_radial_0", F.R, 0.0, 1.45, 0.5, note="solar_wing (+X)"),
-        rz_node("node_radial_1", F.R, math.pi, 1.45, 0.5, note="solar_wing (-X)"),
+        rz_node("node_radial_0", F.R, 0.0, F.WING_NODE_Z, 0.5, note="solar_wing (+X)"),
+        rz_node("node_radial_1", F.R, math.pi, F.WING_NODE_Z, 0.5, note="solar_wing (-X)"),
         rz_node("node_radial_2", F.R, -math.pi / 2, 1.95, 0.5, note="antenna_hga (-Y)"),
     ]
     for k in range(4):
-        nodes.append(rz_node(f"node_radial_{3 + k}", F.R, math.pi / 4 + k * math.pi / 2, 2.10, 0.5, note="rcs_quad"))
+        nodes.append(rz_node(f"node_radial_{3 + k}", F.R, math.pi / 8 + k * math.pi / 2, 2.10, 0.5,
+                             note="rcs_quad (22.5 + k*90 deg: clear of the stowed leg footpads at 45 + k*90)"))
     nodes.append(rz_node("node_radial_7", F.R, math.pi / 2, 0.75, 0.5, note="spare (+Y)"))
     return nodes
 
@@ -385,6 +386,22 @@ def octagon(rc, a0=0.0):
     return [(rc * math.cos(a0 + k * math.pi / 4), rc * math.sin(a0 + k * math.pi / 4)) for k in range(8)]
 
 
+def lander_outline(rc, c=None):
+    """Octagon (corners at k*45 deg) with the four leg corners (45 + k*90) chamfered by c along each edge."""
+    c = F.LEG_CHAMFER if c is None else c
+    o = octagon(rc)
+    out = []
+    for k, p in enumerate(o):
+        if k % 2 == 1:
+            p = np.array(p)
+            for q in (o[k - 1], o[(k + 1) % 8]):
+                u = (np.array(q) - p) / np.linalg.norm(np.array(q) - p)
+                out.append(tuple(p + u * c))
+        else:
+            out.append(p)
+    return out
+
+
 def lander_nodes():
     H = F.LANDER_H
     nodes = [
@@ -397,7 +414,7 @@ def lander_nodes():
     ]
     for k in range(4):
         a = math.pi / 4 + k * math.pi / 2
-        nodes.append(rz_node(f"node_radial_{k}", F.LANDER_RC, a, F.LEG_HINGE_Z, 0.5,
+        nodes.append(rz_node(f"node_radial_{k}", F.LEG_HINGE_R, a, F.LEG_HINGE_Z, 0.5,
                              note="leg_lander upper hinge (diagonal corner)"))
     return nodes
 
@@ -406,7 +423,8 @@ def lander_geo(lod):
     m = Mesh("lander")
     H = F.LANDER_H
     rc = F.LANDER_RC
-    oct_ = octagon(rc)
+    oct_ = lander_outline(rc)
+    nv = len(oct_)
     # interface rings top and bottom (3.7 m)
     lathe(m, fillet([(F.R - 0.22, 0.0), (F.R, 0.0), (F.R, 0.25), (F.R - 0.22, 0.25)], [0, 0.006, 0, 0], F.FIL[lod],
                     closed=True), F.SEG[lod], "ring_bot", "al_li", "ring", closed=True)
@@ -423,8 +441,8 @@ def lander_geo(lod):
         beam(m, (x * 1.005, y * 1.005, zb), (x * 1.005, y * 1.005, H - 0.25), 0.14, 0.14, f"post{k}", "al_li", "corner",
              chamfer=0.012, density=0.7)
     if lod < 2:
-        for k in range(8):
-            a, b = oct_[k], oct_[(k + 1) % 8]
+        for k in range(nv):
+            a, b = oct_[k], oct_[(k + 1) % nv]
             for zz in (zb + 0.06, H - 0.31):
                 beam(m, (a[0], a[1], zz), (b[0], b[1], zz), 0.10, 0.12, f"edge{k}_{zz:.2f}", "al_li", "corner",
                      chamfer=0.008, density=0.6)
@@ -445,11 +463,12 @@ def lander_geo(lod):
     # leg hard-point fittings on the diagonal corners: upper hinge clevis + two lower brace fittings
     for k in range(4):
         a = math.pi / 4 + k * math.pi / 2
-        M = geom.chain(geom.mat_rz(a), geom.mat_t(rc + 0.02, 0, F.LEG_HINGE_Z))
-        box(m, (0.22, 0.36, 0.30), f"fit{k}", "titanium", "fitting", M=M, chamfer=0.02, density=0.8)
+        rch = rc - F.LEG_CHAMFER * math.cos(math.radians(67.5))  # chamfer face radius
+        M = geom.chain(geom.mat_rz(a), geom.mat_t((rch + F.LEG_HINGE_R) / 2 - 0.01, 0, F.LEG_HINGE_Z))
+        box(m, (F.LEG_HINGE_R - rch + 0.04, 0.30, 0.30), f"fit{k}", "titanium", "fitting", M=M, chamfer=0.02, density=0.8)
         if lod < 2:
             for j, dy in enumerate((-0.9, 0.9)):
-                M2 = geom.chain(geom.mat_rz(a), geom.mat_t(rc - 0.05, dy * 0.5, zb + 0.15))
+                M2 = geom.chain(geom.mat_rz(a), geom.mat_t(rch + 0.04, dy * 0.5, zb + 0.15))
                 box(m, (0.16, 0.18, 0.18), f"fitl{k}{j}", "titanium", "fitting", M=M2, chamfer=0.015, density=0.8)
     # landing radar (flag) on the -Y flat near the bottom
     ar = -math.pi / 2 - math.pi / 8
@@ -598,13 +617,14 @@ register(PartSpec(
 # ----------------------------------------------------------------------------------------------- leg_lander
 def leg_frame():
     """Deployed geometry in the leg frame (origin = upper hinge on the host corner, +X outward, +Z up)."""
-    reach = F.LEG_PAD_R - F.LANDER_RC
+    reach = F.LEG_PAD_R - F.LEG_HINGE_R
     drop = math.sqrt(F.LEG_LEN ** 2 - reach ** 2)
     d = np.array([reach, 0.0, -drop]) / F.LEG_LEN
     ball = d * F.LEG_LEN
     collar = d * (0.62 * F.LEG_LEN)
     base_z = (0.25 + 0.15) - F.LEG_HINGE_Z
-    braces = [np.array([-0.05, s_ * 0.45, base_z]) for s_ in (-1.0, 1.0)]
+    rch = F.LANDER_RC - F.LEG_CHAMFER * math.cos(math.radians(67.5))
+    braces = [np.array([rch + 0.10 - F.LEG_HINGE_R, s_ * 0.45, base_z]) for s_ in (-1.0, 1.0)]
     return d, ball, collar, braces
 
 
@@ -636,25 +656,28 @@ def leg_geo(lod):
     fprof = [(0.0, -0.25), (0.40, -0.25), (0.45, -0.20), (0.45, -0.14), (0.16, -0.03), (0.10, 0.04), (0.0, 0.06)]
     lathe(foot, fillet(fprof, [0, 0.03, 0.02, 0.02, 0.03, 0.02, 0], (2, 1, 0)[lod]), (32, 16, 10)[lod], "pad",
           "al_li", "foot", M=geom.mat_t(*ball), max_w=1.6)
-    if lod < 2:  # contact probe
-        tube(foot, [ball + np.array([0.36, 0, -0.20]), ball + np.array([0.36, 0, -1.4])], 0.012, (8, 6)[lod], "probe",
-             "stainless", "probe")
     bm = []
     for j, b in enumerate(braces):
         mb = Mesh(f"brace_{'ab'[j]}")
         tube(mb, [b, collar + (collar - b) / np.linalg.norm(collar - b) * -0.12], 0.05, (14, 8, 6)[lod], "tube", "paint_white",
              "brace", max_len=2.0)
         bm.append((f"brace_{'ab'[j]}", mb, tuple(b)))
-    stow = -132.1
+    # stowed: strut vertical (nested in the corner chamfer); footpad turned on edge, sole towards the stage
+    alpha = math.degrees(math.atan2(d[2], d[0]))
+    stow = round(alpha - 90.0, 3)
+    pad_stow = round(90.0 - stow, 3)
     collar_s = rot_y(collar, stow)
     mech = {
         "type": "landing_leg", "frame": "leg part frame (Blender): origin = upper hinge, +X outward, +Z up",
         "author_state": "deployed", "deploy_time_s": 10.0,
         "objects": {
             "main_strut": {"pivot": [0, 0, 0], "axis": [0, 1, 0], "deployed_angle_deg": 0.0,
-                           "stowed_angle_deg": stow, "note": "stowed: strut folded up along the lander corner"},
-            "footpad": {"parent": "main_strut", "pivot": [round(float(v), 4) for v in ball], "axis": [0, 1, 0],
-                        "deployed_angle_deg": 0.0, "stowed_angle_deg": -stow, "note": "stays level with the host base"},
+                           "stowed_angle_deg": stow, "logical_parent": None,
+                           "note": "stowed: strut vertical, nested in the chamfered lander corner"},
+            "footpad": {"parent": "main_strut", "logical_parent": "main_strut",
+                        "pivot": [round(float(v), 4) for v in ball], "axis": [0, 1, 0],
+                        "deployed_angle_deg": 0.0, "stowed_angle_deg": pad_stow,
+                        "note": "stowed on edge: sole faces the stage (relative to the strut)"},
             "brace_a": {"pivot": [round(float(v), 4) for v in braces[0]], "type": "aim_and_telescope",
                         "target_deployed": [round(float(v), 4) for v in collar],
                         "target_stowed": [round(float(v), 4) for v in collar_s]},
@@ -665,6 +688,8 @@ def leg_geo(lod):
         "shock_absorber": {"stroke_m": 0.70, "axis": [round(float(v), 4) for v in d], "k_n_per_m": 100000.0,
                            "c_ns_per_m": 37500.0, "note": "piston slides along the strut axis; values from spec 3.1 #20"},
         "deployed_pad_radius_from_vehicle_axis_m": F.LEG_PAD_R,
+        "angle_convention": "degrees, right-handed about 'axis' through 'pivot', Blender part frame; a piece's turn "
+                            "applies after its logical parent's",
         "pad_bottom_below_hinge_m": round(float(-ball[2] + 0.25), 4),
     }
     children = [("main_strut", strut, (0.0, 0.0, 0.0)), ("footpad", foot, tuple(ball), "main_strut")] + bm
@@ -694,7 +719,7 @@ register(PartSpec(
     id="leg_lander", category="gear", budget_class="gear", out_dir="Parts", tex=2048,
     build=leg_geo, surface=leg_surface, tags=TAGS, stack_role="radial",
     description="Landing leg (authored deployed): main shock strut 4.5 m (gold-MLI cylinder, chrome piston, 0.7 m "
-                "stroke) on the corner hinge, two bracing struts, 0.9 m footpad with contact probe. Moving objects: "
+                "stroke) on the corner hinge, two bracing struts, 0.9 m footpad. Stows vertical in the lander's chamfered corner. Moving objects: "
                 "main_strut (hinge), footpad (child of the strut), brace_a/b; stowed and deployed angles in "
                 "'mechanism'. Deployed pad radius 5.5 m from the vehicle axis.",
     shell={"paint_white": (0.004, 2700.0), "stainless": (0.004, 7900.0), "al_li": (0.006, 2700.0),
@@ -712,28 +737,47 @@ WING_PW = 1.2
 def wing_geo(lod):
     root = Mesh("solar_wing")
     box(root, (0.22, 0.30, 0.30), "mount", "titanium", "boom", M=geom.mat_t(0.11, 0, 0), chamfer=0.015)
-    tube(root, [(0.22, 0, 0), (0.62, 0, 0)], 0.045, (16, 10, 6)[lod], "boom", "al_li", "boom")
     if lod < 2:
-        lathe(root, [(0.0, -0.05), (0.08, -0.05), (0.08, 0.05), (0.0, 0.05)], (16, 10)[lod], "drum", "titanium", "boom",
+        box(root, (0.08, 0.22, 0.14), "clevis", "titanium", "boom", M=geom.mat_t(0.25, 0, 0), chamfer=0.01)
+    yoke = Mesh("yoke")
+    tube(yoke, [(0.25, 0, 0), (0.62, 0, 0)], 0.045, (16, 10, 6)[lod], "boom", "al_li", "boom")
+    if lod < 2:
+        lathe(yoke, [(0.0, -0.05), (0.08, -0.05), (0.08, 0.05), (0.0, 0.05)], (16, 10)[lod], "drum", "titanium", "boom",
               M=geom.chain(geom.mat_t(0.45, 0, 0), geom.mat_ry(math.pi / 2)))
-    children = []
+    hinge_x = 0.25
+    children = [("yoke", yoke, (hinge_x, 0.0, 0.0))]
     x0 = 0.64
+    piv = {}
     for k in range(WING_PANELS):
         pm = Mesh(f"panel_{k}")
         xa = x0 + k * (WING_PW + 0.02)
         box(pm, (WING_PW, 0.030, 1.0), "cells", "paint_black", "panel", M=geom.mat_t(xa + WING_PW / 2, 0, 0), chamfer=0.004,
             density=1.0)
-        children.append((f"panel_{k}", pm, (xa, 0.0, 0.0), f"panel_{k - 1}" if k else None))
-    children = [c if c[3] else c[:3] for c in children]
+        # accordion hinges sit on alternate faces so the folded panels stack 32 mm apart instead of coinciding
+        py = 0.0 if k == 0 else (0.016 if k % 2 else -0.016)
+        piv[k] = (round(xa, 4), py, 0.0)
+        children.append((f"panel_{k}", pm, piv[k], "yoke" if k == 0 else f"panel_{k - 1}"))
     mech = {"type": "accordion_array", "author_state": "deployed", "hinge_axis": [0, 0, 1], "deploy_time_s": 30.0,
-            "tracking_axis": [1, 0, 0], "objects": {}}
+            "tracking_axis": [1, 0, 0],
+            "angle_convention": "degrees, right-handed about 'axis' through 'pivot', Blender part frame; a piece's turn "
+                                "applies after its logical parent's",
+            "objects": {"yoke": {"pivot": [hinge_x, 0, 0], "axis": [0, 1, 0], "deployed_angle_deg": 0.0,
+                                 "stowed_angle_deg": 90.0, "parent": None, "logical_parent": None,
+                                 "note": "root hinge: stowed, the boom and the folded stack point down (-Z) along the "
+                                         "host's flank"}}}
     for k in range(WING_PANELS):
-        stowed = 0.0 if k == 0 else (180.0 if k % 2 else -180.0)
-        mech["objects"][f"panel_{k}"] = {"pivot": [round(x0 + k * (WING_PW + 0.02), 4), 0, 0], "deployed_angle_deg": 0.0,
-                                         "stowed_angle_deg": stowed,
-                                         "parent": f"panel_{k - 1}" if k else "solar_wing_LOD<k>"}
-    mech["note"] = ("folded: each panel rotates about its inboard hinge line (axis Z) relative to its parent panel, "
-                    "giving a five-layer stack on panel_0; tracking rotates the whole wing about the boom (axis X)")
+        if k == 0:
+            e = {"axis": [1, 0, 0], "stowed_angle_deg": 90.0,
+                 "note": "tracking turn about the boom: stowed, the panel planes lie parallel to the host's flank"}
+        else:
+            e = {"axis": [0, 0, 1], "stowed_angle_deg": 180.0 if k % 2 else -180.0,
+                 "note": "accordion fold onto the previous panel"}
+        parent = "yoke" if k == 0 else f"panel_{k - 1}"
+        e.update({"pivot": list(piv[k]), "deployed_angle_deg": 0.0, "parent": parent, "logical_parent": parent})
+        mech["objects"][f"panel_{k}"] = e
+    mech["note"] = ("stowed: panels 1-4 fold onto panel_0 (five layers, 0.16 m), panel_0 turns 90 deg about the boom so "
+                    "the stack is parallel to the host flank, and the root yoke folds 90 deg down: the stack lies "
+                    "0.24-0.39 m off the flank, 0.39-1.61 m below the hinge, +/-0.5 m wide")
     nodes = [{"name": "node_attach", "pos": (0, 0, 0), "axis_z": (-1, 0, 0), "kind": "radial", "diameter": 0.5}]
     return Geo(root=root, children=children, nodes=nodes, mechanism=mech)
 
@@ -761,9 +805,10 @@ def wing_surface(s):
 register(PartSpec(
     id="solar_wing", category="power", budget_class="small", out_dir="Parts", tex=2048,
     build=wing_geo, surface=wing_surface, tags=TAGS, stack_role="radial",
-    description="Deployable solar wing, 1.0 x 6.0 m deployed: five 1.2 x 1.0 m panels (panel_0..4, each a child of "
-                "the previous, pivot on its inboard hinge line, axis Z) on a 0.6 m boom with a tracking drum. Front "
-                "(-Y): 4 cm cells with interconnects and busbars; back white. Folded / deployed angles in 'mechanism'.",
+    description="Deployable solar wing, 1.0 x 6.0 m deployed: five 1.2 x 1.0 m panels (panel_0..4, logical chain "
+                "yoke > panel_0 > ... > panel_4) on a boom with a tracking drum; the boom is the 'yoke' piece on a root "
+                "hinge, so the stowed stack folds flat against the host's flank. Front (-Y): 4 cm cells with "
+                "interconnects and busbars; back white. Folded / deployed angles in 'mechanism'.",
     shell={"paint_black": (0.02, 1800.0), "al_li": (0.004, 2700.0), "titanium": (0.006, 4500.0)},
     mass_override={"value_kg": 40.0, "method": "catalogue value (spec 3.1 #24)"},
     seed=107, preview={"az": -20.0, "el": 30.0, "lift": 1.0, "detail": ((0.9, 0.0, 0.0), -15.0, 15.0, 1.4)}))
@@ -773,7 +818,11 @@ register(PartSpec(
 def hga_geo(lod):
     root = Mesh("antenna_hga")
     box(root, (0.16, 0.22, 0.22), "mount", "titanium", "boom", M=geom.mat_t(0.08, 0, 0), chamfer=0.012)
-    tube(root, [(0.16, 0, 0), (0.80, 0, 0)], 0.035, (16, 10, 6)[lod], "boom", "al_li", "boom")
+    tube(root, [(0.16, 0, 0), (F.HGA_FOLD_X - 0.03, 0, 0)], 0.035, (16, 10, 6)[lod], "boom", "al_li", "boom")
+    if lod < 2:
+        box(root, (0.08, 0.14, 0.10), "clevis", "titanium", "boom", M=geom.mat_t(F.HGA_FOLD_X, 0, 0), chamfer=0.008)
+    bm_ = Mesh("boom")
+    tube(bm_, [(F.HGA_FOLD_X, 0, 0), (0.80, 0, 0)], 0.035, (16, 10, 6)[lod], "boom2", "al_li", "boom")
     az = Mesh("gimbal_az")
     if lod < 2:
         lathe(az, [(0.0, -0.06), (0.07, -0.06), (0.07, 0.06), (0.0, 0.06)], (16, 10)[lod], "azdrum", "titanium", "yoke",
@@ -801,13 +850,21 @@ def hga_geo(lod):
     if lod < 2:
         lathe(el, [(0.0, -0.05), (0.03, -0.05), (0.045, 0.03), (0.0, 0.03)], (16, 10)[lod], "horn", "paint_grey", "feed",
               M=geom.chain(geom.mat_t(*(tip - np.array([0.03, 0, 0]))), geom.mat_ry(-math.pi / 2)))
-    children = [("gimbal_az", az, (0.86, 0.0, 0.0)), ("gimbal_el", el, (1.02, 0.0, 0.0), "gimbal_az")]
+    children = [("boom", bm_, (F.HGA_FOLD_X, 0.0, 0.0)), ("gimbal_az", az, (0.86, 0.0, 0.0), "boom"),
+                ("gimbal_el", el, (1.02, 0.0, 0.0), "gimbal_az")]
     mech = {"type": "two_axis_pointing", "author_state": "deployed, boresight +X (away from the host)",
-            "objects": {"gimbal_az": {"pivot": [0.86, 0, 0], "axis": [1, 0, 0], "range_deg": [-180, 180],
+            "angle_convention": "degrees, right-handed about 'axis' through 'pivot', Blender part frame; a piece's turn "
+                                "applies after its logical parent's",
+            "objects": {"boom": {"pivot": [F.HGA_FOLD_X, 0, 0], "axis": [0, 1, 0], "deployed_angle_deg": 0.0,
+                                 "stowed_angle_deg": 90.0, "parent": None, "logical_parent": None,
+                                 "note": "boom fold hinge: stowed, the outer boom points down (-Z) along the flank"},
+                        "gimbal_az": {"parent": "boom", "logical_parent": "boom", "pivot": [0.86, 0, 0],
+                                      "axis": [1, 0, 0], "range_deg": [-180, 180], "deployed_angle_deg": 0.0,
                                       "stowed_angle_deg": 0.0},
-                        "gimbal_el": {"parent": "gimbal_az", "pivot": [1.02, 0, 0], "axis": [0, 1, 0],
-                                      "range_deg": [-100, 100], "stowed_angle_deg": 90.0,
-                                      "note": "stowed: dish folded back against the boom"}},
+                        "gimbal_el": {"parent": "gimbal_az", "logical_parent": "gimbal_az", "pivot": [1.02, 0, 0],
+                                      "axis": [0, 1, 0], "range_deg": [-100, 100], "deployed_angle_deg": 0.0,
+                                      "stowed_angle_deg": 90.0,
+                                      "note": "stowed: with the boom folded, the dish lies face-in against the flank"}},
             "boresight": [1, 0, 0]}
     nodes = [{"name": "node_attach", "pos": (0, 0, 0), "axis_z": (-1, 0, 0), "kind": "radial", "diameter": 0.5}]
     return Geo(root=root, children=children, nodes=nodes, mechanism=mech)
@@ -830,9 +887,10 @@ def hga_surface(s):
 register(PartSpec(
     id="antenna_hga", category="comms", budget_class="small", out_dir="Parts", tex=2048,
     build=hga_geo, surface=hga_surface, tags=TAGS, stack_role="radial",
-    description="High-gain antenna, 0.9 m parabolic dish (f = 0.36 m) with a tripod feed on a 0.8 m boom and a "
-                "two-axis gimbal: gimbal_az (axis along the boom) and gimbal_el (child, axis Y). Pointing ranges and "
-                "the stowed pose in 'mechanism'.",
+    description="High-gain antenna, 0.9 m parabolic dish (f = 0.36 m) with a tripod feed on a 0.8 m boom with a "
+                "fold hinge at 0.55 m ('boom' piece) and a two-axis gimbal: gimbal_az (axis along the boom) and "
+                "gimbal_el (axis Y). Stowed, the dish lies face-in against the host's flank. Pointing ranges and the "
+                "stowed pose in 'mechanism'.",
     shell={"paint_white": (0.004, 1800.0), "al_li": (0.003, 2700.0), "titanium": (0.004, 4500.0)},
     mass_override={"value_kg": 25.0, "method": "catalogue value (spec 3.1 #25)"},
     seed=108, preview={"az": 60.0, "el": 15.0, "lift": 0.8, "detail": ((1.25, 0.0, 0.0), 40.0, 10.0, 1.2)}))
