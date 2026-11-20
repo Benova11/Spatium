@@ -46,12 +46,21 @@ the Unity import step creates them. Review renders: `art-source/review/parts/<da
   triangulated, tangent space exported. Blender (x, y, z) → Unity (−x, z, −y): **long axis arrives as Unity +Y**;
   import with `bakeAxisConversion` off (Riser-measured).
 - Pivot: stack parts at the centre of the bottom attach plane; engines at the centre of the top gimbal plane
-  (they hang along −Z); facilities share the pad frame (origin on the apron at the pad centre).
-- Empties: `node_stack_top|bottom`, `node_radial_<n>`, `node_engine_<n>`, `node_vehicle`; markers
-  `fx_thrust_<n>` (nozzle exit centre), `com_hint`. Each empty's local +Z (Blender) is its `direction` in the
-  sidecar = local +Y in Unity. `fx_thrust` also records `exhaust` (−Z in Blender).
-- Stack diameters from the standard table (1.25, 2.5, 3.7, 5.2 m), **measured on the geometry** at the node plane.
-- Budgets (LOD0/1/2): engine 40k/14k/4k; tank, structure, adapter 8k/3k/800; facility 80k/25k/6k.
+  (they hang along −Z); facilities share the pad frame (origin on the apron at the pad centre). Radial parts
+  (legs, wings, antenna, RCS quads): origin at the host contact point, the part extends along +X, +Z = host up,
+  `node_attach` points back into the host (−X).
+- Empties: `node_stack_top|bottom`, `node_radial_<n>`, `node_engine_<n>`, `node_vehicle`, `node_attach`; markers
+  `fx_thrust_<n>` (nozzle exit centre), `fx_rcs_<n>`, `com_hint`. Each empty's local +Z (Blender) is its
+  `direction` in the sidecar = local +Y in Unity. `fx_thrust`/`fx_rcs` also record `exhaust`.
+- **Every node carries a `diameter`.** `node_stack_top` is the +Z-most stack node pointing +Z, `node_stack_bottom`
+  the −Z-most pointing −Z (geometry may protrude beyond them: thrust cones, the heat-shield dish).
+- Stack diameters from the standard table (1.25, 2.5, 3.7, 5.2, **9.0** m), **measured on the geometry** at the
+  node plane.
+- Budgets (LOD0/1/2): engine 40k/14k/4k; tank, structure, adapter 8k/3k/800; facility 80k/25k/6k; capsule (hero
+  spacecraft) 60k/20k/6k; gear 20k/7k/2k; small 4k/1.2k/300.
+- Moving parts are direct children of the LOD root in the FBX (Blender's Apply Transform does not convert
+  grandchildren); the logical parent and the pivots, axes and stowed/deployed angles are in the sidecar's
+  `objects[].logical_parent` and `mechanism`.
 - ≤ 2 material slots (`<id>_main`, `<id>_hot` where code drives emission); one texture set per part, 2K for
   small/medium parts, 4K for large tanks, engines with large extensions, structures and facilities.
 

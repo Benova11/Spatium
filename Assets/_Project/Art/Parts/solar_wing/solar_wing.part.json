@@ -1,0 +1,272 @@
+{
+  "id": "solar_wing",
+  "category": "power",
+  "budget_class": "small",
+  "description": "Deployable solar wing, 1.0 x 6.0 m deployed: five 1.2 x 1.0 m panels (panel_0..4, each a child of the previous, pivot on its inboard hinge line, axis Z) on a 0.6 m boom with a tracking drum. Front (-Y): 4 cm cells with interconnects and busbars; back white. Folded / deployed angles in 'mechanism'.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "host contact point (node_attach); the part extends along +X (outward), +Z = host up",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 6.72,
+    "length": 1.0,
+    "z_min": -0.5,
+    "z_max": 0.5
+  },
+  "lods": [
+    {
+      "name": "solar_wing_LOD0",
+      "tris": 392,
+      "budget": 4000
+    },
+    {
+      "name": "solar_wing_LOD1",
+      "tris": 344,
+      "budget": 1200
+    },
+    {
+      "name": "solar_wing_LOD2",
+      "tris": 288,
+      "budget": 300
+    }
+  ],
+  "objects": [
+    {
+      "name": "panel_0",
+      "lod_names": [
+        "panel_0_LOD0",
+        "panel_0_LOD1",
+        "panel_0_LOD2"
+      ],
+      "pivot": [
+        0.64,
+        0.0,
+        0.0
+      ],
+      "parent": "solar_wing_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "panel_1",
+      "lod_names": [
+        "panel_1_LOD0",
+        "panel_1_LOD1",
+        "panel_1_LOD2"
+      ],
+      "pivot": [
+        1.86,
+        0.0,
+        0.0
+      ],
+      "parent": "solar_wing_LOD<k>",
+      "logical_parent": "panel_0"
+    },
+    {
+      "name": "panel_2",
+      "lod_names": [
+        "panel_2_LOD0",
+        "panel_2_LOD1",
+        "panel_2_LOD2"
+      ],
+      "pivot": [
+        3.08,
+        0.0,
+        0.0
+      ],
+      "parent": "solar_wing_LOD<k>",
+      "logical_parent": "panel_1"
+    },
+    {
+      "name": "panel_3",
+      "lod_names": [
+        "panel_3_LOD0",
+        "panel_3_LOD1",
+        "panel_3_LOD2"
+      ],
+      "pivot": [
+        4.3,
+        0.0,
+        0.0
+      ],
+      "parent": "solar_wing_LOD<k>",
+      "logical_parent": "panel_2"
+    },
+    {
+      "name": "panel_4",
+      "lod_names": [
+        "panel_4_LOD0",
+        "panel_4_LOD1",
+        "panel_4_LOD2"
+      ],
+      "pivot": [
+        5.52,
+        0.0,
+        0.0
+      ],
+      "parent": "solar_wing_LOD<k>",
+      "logical_parent": "panel_3"
+    }
+  ],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "solar_wing_main"
+    }
+  ],
+  "textures": {
+    "size": 2048,
+    "BaseColor": "solar_wing_BaseColor.png",
+    "Normal": "solar_wing_Normal.png",
+    "MaskMap": "solar_wing_MaskMap.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": null
+  },
+  "texel_density_px_per_m": 470.59,
+  "nodes": [
+    {
+      "name": "node_attach",
+      "kind": "radial",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "diameter": 0.5
+    }
+  ],
+  "markers": [
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        3.5684,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 40.0,
+    "method": "catalogue value (spec 3.1 #24)",
+    "assumptions": {
+      "paint_black": {
+        "thickness_m": 0.02,
+        "density_kg_m3": 1800.0,
+        "area_m2": 12.56
+      },
+      "al_li": {
+        "thickness_m": 0.004,
+        "density_kg_m3": 2700.0,
+        "area_m2": 0.12
+      },
+      "titanium": {
+        "thickness_m": 0.006,
+        "density_kg_m3": 4500.0,
+        "area_m2": 0.5
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      3.5684,
+      0.0,
+      0.0
+    ]
+  },
+  "mechanism": {
+    "type": "accordion_array",
+    "author_state": "deployed",
+    "hinge_axis": [
+      0,
+      0,
+      1
+    ],
+    "deploy_time_s": 30.0,
+    "tracking_axis": [
+      1,
+      0,
+      0
+    ],
+    "objects": {
+      "panel_0": {
+        "pivot": [
+          0.64,
+          0,
+          0
+        ],
+        "deployed_angle_deg": 0.0,
+        "stowed_angle_deg": 0.0,
+        "parent": "solar_wing_LOD<k>"
+      },
+      "panel_1": {
+        "pivot": [
+          1.86,
+          0,
+          0
+        ],
+        "deployed_angle_deg": 0.0,
+        "stowed_angle_deg": 180.0,
+        "parent": "panel_0"
+      },
+      "panel_2": {
+        "pivot": [
+          3.08,
+          0,
+          0
+        ],
+        "deployed_angle_deg": 0.0,
+        "stowed_angle_deg": -180.0,
+        "parent": "panel_1"
+      },
+      "panel_3": {
+        "pivot": [
+          4.3,
+          0,
+          0
+        ],
+        "deployed_angle_deg": 0.0,
+        "stowed_angle_deg": 180.0,
+        "parent": "panel_2"
+      },
+      "panel_4": {
+        "pivot": [
+          5.52,
+          0,
+          0
+        ],
+        "deployed_angle_deg": 0.0,
+        "stowed_angle_deg": -180.0,
+        "parent": "panel_3"
+      }
+    },
+    "note": "folded: each panel rotates about its inboard hinge line (axis Z) relative to its parent panel, giving a five-layer stack on panel_0; tracking rotates the whole wing about the boom (axis X)"
+  },
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "seed": 107,
+    "blender": "5.2.2 LTS"
+  }
+}

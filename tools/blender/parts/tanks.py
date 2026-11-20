@@ -92,12 +92,12 @@ def tank_geo(L, lod, upper=False):
     nodes = [
         {"name": "node_stack_bottom", "pos": (0, 0, 0), "axis_z": (0, 0, -1), "kind": "stack", "diameter": 3.7},
         {"name": "node_stack_top", "pos": (0, 0, L), "axis_z": (0, 0, 1), "kind": "stack", "diameter": 3.7},
-        {"name": "node_radial_0", "pos": (R, 0, L / 2), "axis_z": (1, 0, 0), "kind": "radial"},
-        {"name": "node_radial_1", "pos": (-R, 0, L / 2), "axis_z": (-1, 0, 0), "kind": "radial"},
+        {"name": "node_radial_0", "pos": (R, 0, L / 2), "axis_z": (1, 0, 0), "kind": "radial", "diameter": 1.25},
+        {"name": "node_radial_1", "pos": (-R, 0, L / 2), "axis_z": (-1, 0, 0), "kind": "radial", "diameter": 1.25},
     ]
     if upper:
         nodes.append({"name": "node_engine_0", "pos": (0, 0, -F.THRUST_CONE_DEPTH), "axis_z": (0, 0, -1),
-                      "kind": "engine", "note": "vacuum engine gimbal interface, engine hangs along -Z"})
+                      "kind": "engine", "diameter": 1.25, "note": "vacuum engine gimbal interface, engine hangs along -Z"})
     return Geo(root=m, nodes=nodes)
 
 

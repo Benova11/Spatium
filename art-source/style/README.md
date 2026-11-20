@@ -40,6 +40,7 @@ Binding for every hard-surface asset. Derived from the approved mood board (`art
 | 2.5 m | 1.25 m | payload interfaces, small stages |
 | **3.7 m** | **1.85 m** | **batch 1 launch vehicle family** |
 | 5.2 m | 2.6 m | heavy stages, large fairings |
+| **9.0 m** | **4.5 m** | **LV-9 super-heavy family (batch 2, spec 2026-11-21 §2.4, ADR-0023)** |
 
 The table's single home is `tools/blender/spatium_art/standards.py` (`STACK_DIAMETERS`); every `node_stack_*` is
 measured on the geometry against it (±2 mm). Authoring frame: Blender Z up = stack/thrust axis, +Y = crew /

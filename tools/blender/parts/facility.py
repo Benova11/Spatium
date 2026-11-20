@@ -108,7 +108,7 @@ def pad_mount_geo(lod):
         a = math.pi / 4 + k * math.pi / 2
         cm, piv = clamp_mesh(f"clamp_{k}", a, lod)
         children.append((f"clamp_{k}", cm, piv))
-    nodes = [{"name": "node_vehicle", "pos": (0, 0, F.VEHICLE_Z), "axis_z": (0, 0, 1), "kind": "vehicle",
+    nodes = [{"name": "node_vehicle", "pos": (0, 0, F.VEHICLE_Z), "axis_z": (0, 0, 1), "kind": "vehicle", "diameter": 3.7,
               "note": "vehicle bottom plane (mount_3m7_9 node_stack_bottom) seats here on the four clamp jaws"}]
     return Geo(root=m, children=children, nodes=nodes)
 

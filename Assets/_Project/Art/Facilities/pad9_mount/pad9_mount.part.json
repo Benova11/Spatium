@@ -1,0 +1,363 @@
+{
+  "id": "pad9_mount",
+  "category": "facility",
+  "budget_class": "facility",
+  "description": "LV-9 launch mount, pad frame: 34 m steel-decked concrete table on four 6 m legs, deck top z = 18 m, 12.4 m flame opening for the 34-engine cluster (8.98 m envelope), water-cooled steel flame diverter cone at ground level, deluge ring, two tail service masts (+Y). Eight hold-down clamps clamp_0..7 (22.5 + k*45 deg, matching mount_9m_34's lugs) are child objects on tangential hinges. node_vehicle = vehicle bottom plane at z = 19.0 m.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "ground/apron reference point (see description)",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 23.7931,
+    "length": 25.0,
+    "z_min": 0.0,
+    "z_max": 25.0
+  },
+  "lods": [
+    {
+      "name": "pad9_mount_LOD0",
+      "tris": 10416,
+      "budget": 80000
+    },
+    {
+      "name": "pad9_mount_LOD1",
+      "tris": 6000,
+      "budget": 25000
+    },
+    {
+      "name": "pad9_mount_LOD2",
+      "tris": 2016,
+      "budget": 6000
+    }
+  ],
+  "objects": [
+    {
+      "name": "clamp_0",
+      "lod_names": [
+        "clamp_0_LOD0",
+        "clamp_0_LOD1",
+        "clamp_0_LOD2"
+      ],
+      "pivot": [
+        6.37477,
+        2.64052,
+        18.5
+      ],
+      "parent": "pad9_mount_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "clamp_1",
+      "lod_names": [
+        "clamp_1_LOD0",
+        "clamp_1_LOD1",
+        "clamp_1_LOD2"
+      ],
+      "pivot": [
+        2.64052,
+        6.37477,
+        18.5
+      ],
+      "parent": "pad9_mount_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "clamp_2",
+      "lod_names": [
+        "clamp_2_LOD0",
+        "clamp_2_LOD1",
+        "clamp_2_LOD2"
+      ],
+      "pivot": [
+        -2.64052,
+        6.37477,
+        18.5
+      ],
+      "parent": "pad9_mount_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "clamp_3",
+      "lod_names": [
+        "clamp_3_LOD0",
+        "clamp_3_LOD1",
+        "clamp_3_LOD2"
+      ],
+      "pivot": [
+        -6.37477,
+        2.64052,
+        18.5
+      ],
+      "parent": "pad9_mount_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "clamp_4",
+      "lod_names": [
+        "clamp_4_LOD0",
+        "clamp_4_LOD1",
+        "clamp_4_LOD2"
+      ],
+      "pivot": [
+        -6.37477,
+        -2.64052,
+        18.5
+      ],
+      "parent": "pad9_mount_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "clamp_5",
+      "lod_names": [
+        "clamp_5_LOD0",
+        "clamp_5_LOD1",
+        "clamp_5_LOD2"
+      ],
+      "pivot": [
+        -2.64052,
+        -6.37477,
+        18.5
+      ],
+      "parent": "pad9_mount_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "clamp_6",
+      "lod_names": [
+        "clamp_6_LOD0",
+        "clamp_6_LOD1",
+        "clamp_6_LOD2"
+      ],
+      "pivot": [
+        2.64052,
+        -6.37477,
+        18.5
+      ],
+      "parent": "pad9_mount_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "clamp_7",
+      "lod_names": [
+        "clamp_7_LOD0",
+        "clamp_7_LOD1",
+        "clamp_7_LOD2"
+      ],
+      "pivot": [
+        6.37477,
+        -2.64052,
+        18.5
+      ],
+      "parent": "pad9_mount_LOD<k>",
+      "logical_parent": null
+    }
+  ],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "pad9_mount_main"
+    }
+  ],
+  "textures": {
+    "size": 4096,
+    "BaseColor": "pad9_mount_BaseColor.png",
+    "Normal": "pad9_mount_Normal.png",
+    "MaskMap": "pad9_mount_MaskMap.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": null
+  },
+  "texel_density_px_per_m": 46.0,
+  "nodes": [
+    {
+      "name": "node_vehicle",
+      "kind": "vehicle",
+      "position": [
+        0.0,
+        0.0,
+        19.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "diameter": 9.0,
+      "note": "LV-9 bottom plane (mount_9m_34 node_stack_bottom) seats here on the eight clamp jaws"
+    }
+  ],
+  "markers": [
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        -0.0,
+        0.0656,
+        13.0003
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 5719477.9,
+    "method": "shell estimate: LOD0 surface area per material x effective wall thickness x density",
+    "assumptions": {
+      "concrete": {
+        "thickness_m": 0.5,
+        "density_kg_m3": 2400.0,
+        "area_m2": 4183.48
+      },
+      "steel_painted": {
+        "thickness_m": 0.03,
+        "density_kg_m3": 7850.0,
+        "area_m2": 2969.44
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      -0.0,
+      0.0656,
+      13.0003
+    ]
+  },
+  "mechanism": {
+    "type": "hold_down_release",
+    "objects": {
+      "clamp_0": {
+        "pivot": [
+          6.374768774327879,
+          2.6405156833191197,
+          18.5
+        ],
+        "axis": [
+          -0.3826834323650898,
+          0.9238795325112867,
+          0.0
+        ],
+        "held_angle_deg": 0.0,
+        "released_angle_deg": 32.0
+      },
+      "clamp_1": {
+        "pivot": [
+          2.64051568331912,
+          6.374768774327879,
+          18.5
+        ],
+        "axis": [
+          -0.9238795325112867,
+          0.38268343236508984,
+          0.0
+        ],
+        "held_angle_deg": 0.0,
+        "released_angle_deg": 32.0
+      },
+      "clamp_2": {
+        "pivot": [
+          -2.6405156833191192,
+          6.374768774327879,
+          18.5
+        ],
+        "axis": [
+          -0.9238795325112867,
+          -0.3826834323650897,
+          0.0
+        ],
+        "held_angle_deg": 0.0,
+        "released_angle_deg": 32.0
+      },
+      "clamp_3": {
+        "pivot": [
+          -6.374768774327879,
+          2.6405156833191206,
+          18.5
+        ],
+        "axis": [
+          -0.3826834323650899,
+          -0.9238795325112867,
+          0.0
+        ],
+        "held_angle_deg": 0.0,
+        "released_angle_deg": 32.0
+      },
+      "clamp_4": {
+        "pivot": [
+          -6.37476877432788,
+          -2.640515683319119,
+          18.5
+        ],
+        "axis": [
+          0.38268343236508967,
+          -0.9238795325112868,
+          0.0
+        ],
+        "held_angle_deg": 0.0,
+        "released_angle_deg": 32.0
+      },
+      "clamp_5": {
+        "pivot": [
+          -2.6405156833191237,
+          -6.374768774327877,
+          18.5
+        ],
+        "axis": [
+          0.9238795325112865,
+          -0.38268343236509034,
+          0.0
+        ],
+        "held_angle_deg": 0.0,
+        "released_angle_deg": 32.0
+      },
+      "clamp_6": {
+        "pivot": [
+          2.640515683319121,
+          -6.374768774327878,
+          18.5
+        ],
+        "axis": [
+          0.9238795325112866,
+          0.38268343236509,
+          0.0
+        ],
+        "held_angle_deg": 0.0,
+        "released_angle_deg": 32.0
+      },
+      "clamp_7": {
+        "pivot": [
+          6.374768774327877,
+          -2.6405156833191237,
+          18.5
+        ],
+        "axis": [
+          0.3826834323650904,
+          0.9238795325112865,
+          0.0
+        ],
+        "held_angle_deg": 0.0,
+        "released_angle_deg": 32.0
+      }
+    },
+    "note": "rotate each clamp about its tangential hinge axis (positive swings the jaw outward)"
+  },
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "seed": 91,
+    "blender": "5.2.2 LTS"
+  }
+}

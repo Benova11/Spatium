@@ -1,0 +1,145 @@
+{
+  "id": "decoupler_3m7",
+  "category": "structure",
+  "budget_class": "structure",
+  "description": "3.7 m separation ring, 1.0 m: frangible stainless band at mid-height, eight separation springs and pyro bolt housings inside; stays with S3 and encloses the landing-engine bell.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "centre of the bottom attach plane",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 1.85,
+    "length": 1.0,
+    "z_min": 0.0,
+    "z_max": 1.0
+  },
+  "lods": [
+    {
+      "name": "decoupler_3m7_LOD0",
+      "tris": 5472,
+      "budget": 8000
+    },
+    {
+      "name": "decoupler_3m7_LOD1",
+      "tris": 2688,
+      "budget": 3000
+    },
+    {
+      "name": "decoupler_3m7_LOD2",
+      "tris": 576,
+      "budget": 800
+    }
+  ],
+  "objects": [],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "decoupler_3m7_main"
+    }
+  ],
+  "textures": {
+    "size": 2048,
+    "BaseColor": "decoupler_3m7_BaseColor.png",
+    "Normal": "decoupler_3m7_Normal.png",
+    "MaskMap": "decoupler_3m7_MaskMap.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": null
+  },
+  "texel_density_px_per_m": 257.0,
+  "nodes": [
+    {
+      "name": "node_stack_bottom",
+      "kind": "stack",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "diameter": 3.7
+    },
+    {
+      "name": "node_stack_top",
+      "kind": "stack",
+      "position": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "diameter": 3.7,
+      "note": "lander_descent_3m7 bottom; the ring stays with S3 and encloses the landing-engine bell"
+    }
+  ],
+  "markers": [
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        -0.0,
+        0.0,
+        0.5225
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 903.5,
+    "method": "shell estimate: LOD0 surface area per material x effective wall thickness x density",
+    "assumptions": {
+      "paint_white": {
+        "thickness_m": 0.012,
+        "density_kg_m3": 2700.0,
+        "area_m2": 25.68
+      },
+      "stainless": {
+        "thickness_m": 0.01,
+        "density_kg_m3": 7900.0,
+        "area_m2": 0.91
+      },
+      "al_li": {
+        "thickness_m": 0.01,
+        "density_kg_m3": 2700.0,
+        "area_m2": 0.0
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      -0.0,
+      0.0,
+      0.5225
+    ]
+  },
+  "mechanism": null,
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "265dadf766a7b27e6e6d56722aa710e89a699b07d38feffeb747b775eef2f81c",
+    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "seed": 87,
+    "blender": "5.2.2 LTS"
+  }
+}

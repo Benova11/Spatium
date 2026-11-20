@@ -1,0 +1,288 @@
+{
+  "id": "leg_lander",
+  "category": "gear",
+  "budget_class": "gear",
+  "description": "Landing leg (authored deployed): main shock strut 4.5 m (gold-MLI cylinder, chrome piston, 0.7 m stroke) on the corner hinge, two bracing struts, 0.9 m footpad with contact probe. Moving objects: main_strut (hinge), footpad (child of the strut), brace_a/b; stowed and deployed angles in 'mechanism'. Deployed pad radius 5.5 m from the vehicle axis.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "host contact point (node_attach); the part extends along +X (outward), +Z = host up",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 3.677,
+    "length": 4.6763,
+    "z_min": -4.5363,
+    "z_max": 0.14
+  },
+  "lods": [
+    {
+      "name": "leg_lander_LOD0",
+      "tris": 1600,
+      "budget": 20000
+    },
+    {
+      "name": "leg_lander_LOD1",
+      "tris": 768,
+      "budget": 7000
+    },
+    {
+      "name": "leg_lander_LOD2",
+      "tris": 404,
+      "budget": 2000
+    }
+  ],
+  "objects": [
+    {
+      "name": "main_strut",
+      "lod_names": [
+        "main_strut_LOD0",
+        "main_strut_LOD1",
+        "main_strut_LOD2"
+      ],
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "parent": "leg_lander_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "footpad",
+      "lod_names": [
+        "footpad_LOD0",
+        "footpad_LOD1",
+        "footpad_LOD2"
+      ],
+      "pivot": [
+        3.22698,
+        0.0,
+        -3.13634
+      ],
+      "parent": "leg_lander_LOD<k>",
+      "logical_parent": "main_strut"
+    },
+    {
+      "name": "brace_a",
+      "lod_names": [
+        "brace_a_LOD0",
+        "brace_a_LOD1",
+        "brace_a_LOD2"
+      ],
+      "pivot": [
+        -0.05,
+        -0.45,
+        -1.53
+      ],
+      "parent": "leg_lander_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "brace_b",
+      "lod_names": [
+        "brace_b_LOD0",
+        "brace_b_LOD1",
+        "brace_b_LOD2"
+      ],
+      "pivot": [
+        -0.05,
+        0.45,
+        -1.53
+      ],
+      "parent": "leg_lander_LOD<k>",
+      "logical_parent": null
+    }
+  ],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "leg_lander_main"
+    }
+  ],
+  "textures": {
+    "size": 2048,
+    "BaseColor": "leg_lander_BaseColor.png",
+    "Normal": "leg_lander_Normal.png",
+    "MaskMap": "leg_lander_MaskMap.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": null
+  },
+  "texel_density_px_per_m": 664.51,
+  "nodes": [
+    {
+      "name": "node_attach",
+      "kind": "radial",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "diameter": 0.5,
+      "note": "attaches to lander_descent_3m7 node_radial_<n> (corner hinge)"
+    }
+  ],
+  "markers": [
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        1.7436,
+        -0.0,
+        -1.9329
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 110.0,
+    "method": "catalogue value (spec 3.1 #20)",
+    "assumptions": {
+      "paint_white": {
+        "thickness_m": 0.004,
+        "density_kg_m3": 2700.0,
+        "area_m2": 3.07
+      },
+      "stainless": {
+        "thickness_m": 0.004,
+        "density_kg_m3": 7900.0,
+        "area_m2": 0.97
+      },
+      "al_li": {
+        "thickness_m": 0.006,
+        "density_kg_m3": 2700.0,
+        "area_m2": 1.54
+      },
+      "titanium": {
+        "thickness_m": 0.006,
+        "density_kg_m3": 4500.0,
+        "area_m2": 1.17
+      },
+      "mli_gold": {
+        "thickness_m": 0.002,
+        "density_kg_m3": 1400.0,
+        "area_m2": 0.0
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      1.7436,
+      -0.0,
+      -1.9329
+    ]
+  },
+  "mechanism": {
+    "type": "landing_leg",
+    "frame": "leg part frame (Blender): origin = upper hinge, +X outward, +Z up",
+    "author_state": "deployed",
+    "deploy_time_s": 10.0,
+    "objects": {
+      "main_strut": {
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "deployed_angle_deg": 0.0,
+        "stowed_angle_deg": -132.1,
+        "note": "stowed: strut folded up along the lander corner"
+      },
+      "footpad": {
+        "parent": "main_strut",
+        "pivot": [
+          3.227,
+          0.0,
+          -3.1363
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "deployed_angle_deg": 0.0,
+        "stowed_angle_deg": 132.1,
+        "note": "stays level with the host base"
+      },
+      "brace_a": {
+        "pivot": [
+          -0.05,
+          -0.45,
+          -1.53
+        ],
+        "type": "aim_and_telescope",
+        "target_deployed": [
+          2.0007,
+          0.0,
+          -1.9445
+        ],
+        "target_stowed": [
+          0.1015,
+          0.0,
+          2.7882
+        ]
+      },
+      "brace_b": {
+        "pivot": [
+          -0.05,
+          0.45,
+          -1.53
+        ],
+        "type": "aim_and_telescope",
+        "target_deployed": [
+          2.0007,
+          0.0,
+          -1.9445
+        ],
+        "target_stowed": [
+          0.1015,
+          0.0,
+          2.7882
+        ]
+      }
+    },
+    "shock_absorber": {
+      "stroke_m": 0.7,
+      "axis": [
+        0.7171,
+        0.0,
+        -0.697
+      ],
+      "k_n_per_m": 100000.0,
+      "c_ns_per_m": 37500.0,
+      "note": "piston slides along the strut axis; values from spec 3.1 #20"
+    },
+    "deployed_pad_radius_from_vehicle_axis_m": 5.5,
+    "pad_bottom_below_hinge_m": 3.3863
+  },
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "seed": 106,
+    "blender": "5.2.2 LTS"
+  }
+}

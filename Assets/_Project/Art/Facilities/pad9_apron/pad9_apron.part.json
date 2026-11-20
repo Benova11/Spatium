@@ -1,0 +1,103 @@
+{
+  "id": "pad9_apron",
+  "category": "facility",
+  "budget_class": "facility",
+  "description": "LV-9 pad apron, 300 m square, top at z = 0 (pad frame): opening under pad9_mount running as an 18 m wide, 12 m deep flame trench to the +X edge, low-detail propellant farm at the -X edge (four horizontal tanks, two spheres, pipe rack), floodlight masts, painted markings and joints.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "ground/apron reference point (see description)",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 212.132,
+    "length": 53.2,
+    "z_min": -12.0,
+    "z_max": 41.2
+  },
+  "lods": [
+    {
+      "name": "pad9_apron_LOD0",
+      "tris": 2932,
+      "budget": 80000
+    },
+    {
+      "name": "pad9_apron_LOD1",
+      "tris": 1652,
+      "budget": 25000
+    },
+    {
+      "name": "pad9_apron_LOD2",
+      "tris": 204,
+      "budget": 6000
+    }
+  ],
+  "objects": [],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "pad9_apron_main"
+    }
+  ],
+  "textures": {
+    "size": 4096,
+    "BaseColor": "pad9_apron_BaseColor.png",
+    "Normal": "pad9_apron_Normal.png",
+    "MaskMap": "pad9_apron_MaskMap.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": null
+  },
+  "texel_density_px_per_m": 13.36,
+  "nodes": [],
+  "markers": [
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        3.095,
+        0.0,
+        -1.3658
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 459609982.9,
+    "method": "shell estimate: LOD0 surface area per material x effective wall thickness x density",
+    "assumptions": {
+      "concrete": {
+        "thickness_m": 1.0,
+        "density_kg_m3": 2400.0,
+        "area_m2": 191504.16
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      3.095,
+      0.0,
+      -1.3658
+    ]
+  },
+  "mechanism": null,
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "seed": 93,
+    "blender": "5.2.2 LTS"
+  }
+}

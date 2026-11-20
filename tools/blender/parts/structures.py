@@ -70,7 +70,7 @@ def mount_geo(lod):
         {"name": "node_stack_top", "pos": (0, 0, H), "axis_z": (0, 0, 1), "kind": "stack", "diameter": 3.7},
     ]
     for k, (x, y) in enumerate(engine_positions()):
-        nodes.append({"name": f"node_engine_{k}", "pos": (x, y, F.ENGINE_PLANE), "axis_z": (0, 0, -1), "kind": "engine",
+        nodes.append({"name": f"node_engine_{k}", "pos": (x, y, F.ENGINE_PLANE), "axis_z": (0, 0, -1), "kind": "engine", "diameter": 1.25,
                       "note": "engine gimbal interface; engine hangs along -Z" + (" (centre)" if k == 0 else "")})
     return Geo(root=m, nodes=nodes)
 

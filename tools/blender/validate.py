@@ -218,10 +218,20 @@ def validate(spec, root):
     empties = {o.name.split(".")[0]: o for o in objs.values() if o.type == "EMPTY"}
     listed = [n["name"] for n in side["nodes"]] + [m["name"] for m in side["markers"]]
     rep.check(sorted(empties) == sorted(listed), f"FBX empties {sorted(empties)} != sidecar {sorted(listed)}")
-    pat_node = re.compile(r"^(node_(stack|radial|engine|dock)_[a-z0-9_]+|node_vehicle)$")
+    pat_node = re.compile(r"^(node_(stack|radial|engine|dock)_[a-z0-9_]+|node_vehicle|node_attach)$")
     pat_mark = re.compile(r"^(fx_(thrust|rcs|vent)_[0-9]+|com_hint)$")
     for n in side["nodes"]:
         rep.check(bool(pat_node.match(n["name"])), f"bad node name {n['name']}")
+        d = n.get("diameter")
+        rep.check(isinstance(d, (int, float)) and d > 0, f"{n['name']}: missing per-node 'diameter'")
+    st = {n["name"]: n for n in side["nodes"] if n["name"].startswith("node_stack_")}
+    zs = [n["position"][2] for n in st.values()]
+    if "node_stack_top" in st:
+        rep.check(st["node_stack_top"]["position"][2] >= max(zs) - 1e-6, "node_stack_top is not the +Z-most stack node")
+        rep.check(st["node_stack_top"]["direction"][2] > 0.99, "node_stack_top must point +Z")
+    if "node_stack_bottom" in st:
+        rep.check(st["node_stack_bottom"]["position"][2] <= min(zs) + 1e-6, "node_stack_bottom is not the -Z-most stack node")
+        rep.check(st["node_stack_bottom"]["direction"][2] < -0.99, "node_stack_bottom must point -Z")
     for m in side["markers"]:
         rep.check(bool(pat_mark.match(m["name"])), f"bad marker name {m['name']}")
     rep.check("com_hint" in empties, "missing com_hint")
@@ -236,6 +246,9 @@ def validate(spec, root):
     if role == "stack":
         rep.check("node_stack_bottom" in nodes and np.allclose(nodes["node_stack_bottom"]["position"], 0, atol=1e-4),
                   "stack part: node_stack_bottom must sit at the pivot (origin)")
+    elif role == "radial":
+        rep.check("node_attach" in nodes and np.allclose(nodes["node_attach"]["position"], 0, atol=1e-4),
+                  "radial part: node_attach must sit at the pivot (host contact point)")
     elif role == "engine":
         rep.check("node_stack_top" in nodes and np.allclose(nodes["node_stack_top"]["position"], 0, atol=1e-4),
                   "engine: node_stack_top must sit at the pivot (origin)")

@@ -12,9 +12,10 @@ import importlib
 @dataclass
 class Geo:
     root: object                                   # geom.Mesh for <id>_LOD<k>
-    children: list = field(default_factory=list)   # (name, geom.Mesh, pivot xyz) -> <name>_LOD<k>
+    children: list = field(default_factory=list)   # (name, geom.Mesh, pivot xyz[, parent child]) -> <name>_LOD<k>
     nodes: list = field(default_factory=list)      # dicts: name, pos, axis_z, kind, [diameter]
     markers: list = field(default_factory=list)    # dicts: name, pos, axis_z, [exhaust]
+    mechanism: dict = None                         # moving-part data for the game (pivots, axes, states)
 
 
 @dataclass
@@ -36,11 +37,11 @@ class PartSpec:
     seed: int = 7
     normal_gain: float = 2.5     # relief exaggeration: true-scale welds/rivets are sub-texel
     preview: dict = field(default_factory=dict)
-    stack_role: str = "stack"   # stack | radial | facility (pivot rule recorded in the sidecar)
+    stack_role: str = "stack"   # stack | engine | radial | facility (pivot rule recorded in the sidecar)
 
 
 REGISTRY = {}
-_MODULES = ("tanks", "engines", "structures", "facility")
+_MODULES = ("tanks", "engines", "structures", "facility", "lv9", "spacecraft", "facility9")
 
 
 def register(spec):

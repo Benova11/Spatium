@@ -92,10 +92,11 @@
       -1.0933
     ]
   },
+  "mechanism": null,
   "generator": {
     "script": "tools/blender/build_part.py",
-    "parts_sha256": "8731d956e5f3b78f4b75d9853b537af29c0156779dbf31a30bcf4bbb03e2a009",
-    "library_sha256": "9f497663924f9fce1695658b117868f4b99d153674f772c344cc05508dd68e89",
+    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
     "seed": 73,
     "blender": "5.2.2 LTS"
   }

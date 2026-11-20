@@ -36,6 +36,8 @@ done
 if [ "$FAMILY" = 1 ] && [ "${NO_PREVIEW:-0}" != 1 ]; then
   echo "== family render"
   run preview.py --family
+  echo "== family render (batch 2)"
+  run preview.py --family2
 fi
 echo "== final validation"
 run validate.py --part "${IDS[@]}"

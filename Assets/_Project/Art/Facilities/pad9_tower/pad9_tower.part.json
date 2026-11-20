@@ -1,0 +1,144 @@
+{
+  "id": "pad9_tower",
+  "category": "facility",
+  "budget_class": "facility",
+  "description": "LV-9 integration / service tower, pad frame: 14 m square steel lattice, levels every 6 m, roof at 198 m (the capsule hatch is 187.5 m above the apron), centre y = +22 m, stair/elevator core, propellant risers, two lightning masts to ~223 m. crew_arm (child, vertical hinge at the tower face) carries a white room to the capsule hatch.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "ground/apron reference point (see description)",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 30.4918,
+    "length": 223.5,
+    "z_min": 0.0,
+    "z_max": 223.5
+  },
+  "lods": [
+    {
+      "name": "pad9_tower_LOD0",
+      "tris": 17652,
+      "budget": 80000
+    },
+    {
+      "name": "pad9_tower_LOD1",
+      "tris": 17364,
+      "budget": 25000
+    },
+    {
+      "name": "pad9_tower_LOD2",
+      "tris": 5132,
+      "budget": 6000
+    }
+  ],
+  "objects": [
+    {
+      "name": "crew_arm",
+      "lod_names": [
+        "crew_arm_LOD0",
+        "crew_arm_LOD1",
+        "crew_arm_LOD2"
+      ],
+      "pivot": [
+        0.0,
+        15.0,
+        187.16
+      ],
+      "parent": "pad9_tower_LOD<k>",
+      "logical_parent": null
+    }
+  ],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "pad9_tower_main"
+    }
+  ],
+  "textures": {
+    "size": 4096,
+    "BaseColor": "pad9_tower_BaseColor.png",
+    "Normal": "pad9_tower_Normal.png",
+    "MaskMap": "pad9_tower_MaskMap.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": null
+  },
+  "texel_density_px_per_m": 68.25,
+  "nodes": [],
+  "markers": [
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        0.4661,
+        22.3132,
+        104.4088
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 2261798.7,
+    "method": "shell estimate: LOD0 surface area per material x effective wall thickness x density",
+    "assumptions": {
+      "steel_painted": {
+        "thickness_m": 0.015,
+        "density_kg_m3": 7850.0,
+        "area_m2": 15872.98
+      },
+      "galvanised": {
+        "thickness_m": 0.008,
+        "density_kg_m3": 7850.0,
+        "area_m2": 6254.06
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      0.4661,
+      22.3132,
+      104.4088
+    ]
+  },
+  "mechanism": {
+    "type": "swing_arm",
+    "objects": {
+      "crew_arm": {
+        "pivot": [
+          -1.2,
+          15.0,
+          187.16
+        ],
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "extended_angle_deg": 0.0,
+        "retracted_angle_deg": 120.0
+      }
+    },
+    "note": "author pose = extended to the capsule hatch; retract by rotating about the vertical hinge at the -X chord (pivot recorded on the arm root object at the tower face centre)",
+    "crew_arm_sill_z": 187.46
+  },
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
+    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "seed": 92,
+    "blender": "5.2.2 LTS"
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "id": "engine_lander",
+  "category": "engine",
+  "budget_class": "engine",
+  "description": "150 kN throttleable methalox engine (20-100 %), exit 1.1 m, 1.9 m long: compact pump-fed core, regenerative throat section, bolted niobium radiative extension; used on the descent and the return stage.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "centre of the top (gimbal) attach plane; the engine hangs along -Z",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 0.566,
+    "length": 1.9241,
+    "z_min": -1.9,
+    "z_max": 0.0241
+  },
+  "lods": [
+    {
+      "name": "engine_lander_LOD0",
+      "tris": 26544,
+      "budget": 40000
+    },
+    {
+      "name": "engine_lander_LOD1",
+      "tris": 9816,
+      "budget": 14000
+    },
+    {
+      "name": "engine_lander_LOD2",
+      "tris": 2900,
+      "budget": 4000
+    }
+  ],
+  "objects": [],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "engine_lander_main"
+    },
+    {
+      "index": 1,
+      "name": "engine_lander_hot"
+    }
+  ],
+  "textures": {
+    "size": 2048,
+    "BaseColor": "engine_lander_BaseColor.png",
+    "Normal": "engine_lander_Normal.png",
+    "MaskMap": "engine_lander_MaskMap.png",
+    "Emissive": "engine_lander_Emissive.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": "linear-intensity mask encoded sRGB; drive strength from code"
+  },
+  "texel_density_px_per_m": 454.44,
+  "nodes": [
+    {
+      "name": "node_stack_top",
+      "kind": "stack",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "diameter": 1.25,
+      "note": "gimbal interface; attaches to node_engine_0 of lander_descent_3m7 or service_3m7"
+    }
+  ],
+  "markers": [
+    {
+      "name": "fx_thrust_0",
+      "kind": "marker",
+      "position": [
+        0.0,
+        0.0,
+        -1.9
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "exhaust": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        0.0115,
+        -0.0013,
+        -1.0674
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 280.0,
+    "method": "catalogue value (spec 3.1 #19)",
+    "assumptions": {
+      "steel_nozzle": {
+        "thickness_m": 0.003,
+        "density_kg_m3": 8200.0,
+        "area_m2": 2.13
+      },
+      "niobium": {
+        "thickness_m": 0.001,
+        "density_kg_m3": 8600.0,
+        "area_m2": 4.94
+      },
+      "inconel": {
+        "thickness_m": 0.004,
+        "density_kg_m3": 8200.0,
+        "area_m2": 0.27
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      0.0115,
+      -0.0013,
+      -1.0674
+    ]
+  },
+  "mechanism": null,
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "265dadf766a7b27e6e6d56722aa710e89a699b07d38feffeb747b775eef2f81c",
+    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "seed": 105,
+    "blender": "5.2.2 LTS"
+  }
+}

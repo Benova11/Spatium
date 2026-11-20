@@ -9,10 +9,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 ASSETS_ART = REPO / "Assets" / "_Project" / "Art"
 REVIEW_DIR = REPO / "art-source" / "review" / "parts" / "2026-11-20"
+REVIEW_DIR_BATCH2 = REPO / "art-source" / "review" / "parts" / "2026-11-21-batch2"
 BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"
 
 # Standard stack diameters (metres). Every node_stack_* must sit on one of these, measured on the geometry.
-STACK_DIAMETERS = (1.25, 2.5, 3.7, 5.2)
+STACK_DIAMETERS = (1.25, 2.5, 3.7, 5.2, 9.0)
 DIAMETER_TOLERANCE = 0.002  # metres, on the radius measured at the node plane
 
 # Triangle budgets per LOD (spec section 4.3). LOD3 is not produced for batch 1.
@@ -23,6 +24,8 @@ BUDGETS = {
     "adapter": (8000, 3000, 800),
     "facility": (80000, 25000, 6000),
     "small": (4000, 1200, 300),
+    "capsule": (60000, 20000, 6000),   # hero spacecraft (capsule, service stage, lander stage)
+    "gear": (20000, 7000, 2000),       # landing gear / mechanisms
 }
 LOD_COUNT = 3
 
@@ -37,7 +40,7 @@ FBX_AXIS_FORWARD = "-Z"
 FBX_AXIS_UP = "Y"
 
 # Node naming.
-NODE_PREFIXES = ("node_stack_", "node_radial_", "node_engine_", "node_vehicle", "node_dock")
+NODE_PREFIXES = ("node_stack_", "node_radial_", "node_engine_", "node_vehicle", "node_dock", "node_attach")
 MARKER_PREFIXES = ("fx_thrust_", "fx_rcs_", "fx_vent_", "com_hint")
 
 SIDECAR_KEYS = ("id", "category", "budget_class", "units", "frame", "bounding_cylinder", "lods", "material_slots",

@@ -128,10 +128,11 @@
       0.6037
     ]
   },
+  "mechanism": null,
   "generator": {
     "script": "tools/blender/build_part.py",
-    "parts_sha256": "8731d956e5f3b78f4b75d9853b537af29c0156779dbf31a30bcf4bbb03e2a009",
-    "library_sha256": "9f497663924f9fce1695658b117868f4b99d153674f772c344cc05508dd68e89",
+    "parts_sha256": "265dadf766a7b27e6e6d56722aa710e89a699b07d38feffeb747b775eef2f81c",
+    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
     "seed": 61,
     "blender": "5.2.2 LTS"
   }
