@@ -25,12 +25,14 @@ using Spatium.Gameplay.Session;
 using Spatium.Gameplay.Sites;
 using Spatium.Gameplay.Sky;
 using Spatium.Gameplay.Space;
+using Spatium.Gameplay.Ui;
 using Spatium.Gameplay.Vehicles;
 using Spatium.Gameplay.Vehicles.Data;
 using Spatium.Services.Audio;
 using Spatium.Services.Commands;
 using Spatium.Services.Input;
 using Spatium.Services.Rendering;
+using Spatium.Services.Time;
 using Spatium.UI.Hud;
 using Spatium.UI.Map;
 using UnityEngine;
@@ -260,7 +262,17 @@ namespace Spatium.App
             builder.RegisterComponent(_map);
             builder.RegisterComponent(_launchSite);
 
-            builder.Register<InputSystemControls>(Lifetime.Scoped).As(typeof(IFlightInput), typeof(ISessionInput), typeof(ICameraInput), typeof(IPlanningInput), typeof(IPointerInput));
+            // The Input System adapter, and its keys gated by the UI in one place (a field typing, the flight menu up): every flight,
+            // session, camera and planning consumer reads the gated decorator; the pointer is gated per action by the map.
+            builder.Register<InputSystemControls>(Lifetime.Scoped).AsSelf().As<IPointerInput>();
+            builder.Register(
+                resolver =>
+                {
+                    InputSystemControls controls = resolver.Resolve<InputSystemControls>();
+                    return new UiGatedInput(controls, controls, controls, controls, resolver.Resolve<IUiGate>(), resolver.Resolve<IUiKeyboardRelease>(),
+                        resolver.Resolve<ITimeProvider>());
+                },
+                Lifetime.Scoped).As<IFlightInput, ISessionInput, ICameraInput, IPlanningInput>();
             builder.Register<FloatingOrigin>(Lifetime.Scoped).As<IFloatingOrigin, IFloatingOriginControl>();
             builder.Register<SessionGate>(Lifetime.Scoped).As<ISessionGate, ISessionGateControl>();
             builder.Register<SessionCommands>(Lifetime.Scoped).AsSelf().As<ISessionCommands>();

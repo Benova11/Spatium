@@ -14,7 +14,7 @@ namespace Spatium.Gameplay.Map
 
         public IPointerInput Pointer { get; }
 
-        /// <summary>A pointer over a HUD or overlay panel does not reach the map; keys typed into a field are not planning keys.</summary>
+        /// <summary>A pointer over a HUD, overlay or menu panel, or under a modal layer, does not reach the map.</summary>
         public IUiGate Ui { get; }
     }
 }

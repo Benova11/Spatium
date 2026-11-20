@@ -66,7 +66,7 @@ namespace Spatium.App.Installers
             // Views and presenters (Spatium.UI).
             builder.RegisterComponent(hud);
             builder.RegisterComponent(map);
-            builder.Register<SandboxUiGate>(Lifetime.Scoped).As<Spatium.Gameplay.Ui.IUiGate>();
+            builder.Register<SandboxUiGate>(Lifetime.Scoped).As<Spatium.Gameplay.Ui.IUiGate, Spatium.Gameplay.Ui.IUiKeyboardRelease>();
             builder.Register<PlanningHudPresenter>(Lifetime.Scoped);
             builder.Register<MapPlanningCommands>(Lifetime.Scoped);
             builder.Register<MapPlanningPresenter>(Lifetime.Scoped);

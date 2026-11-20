@@ -134,8 +134,7 @@ namespace Spatium.UI.Map
                 {
                     if (e.keyCode == KeyCode.Escape)
                     {
-                        FieldReverted?.Invoke(index);
-                        field.Blur();
+                        Revert(index);
                         e.StopPropagation();
                     }
                     else if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)
@@ -170,6 +169,31 @@ namespace Spatium.UI.Map
             {
                 field.SetValueWithoutNotify(text);
             }
+        }
+
+        /// <summary>Abandons the entry in the focused component field, if one has the keyboard: reverted, then blurred (<c>Esc</c>).</summary>
+        public void RevertFocusedField()
+        {
+            if (!(_root?.panel?.focusController?.focusedElement is VisualElement focused))
+            {
+                return;
+            }
+
+            for (int i = 0; i < _fields.Length; i++)
+            {
+                // The field or its inner text input (a TextField delegates its focus).
+                if (_fields[i] != null && (_fields[i] == focused || _fields[i].Contains(focused)))
+                {
+                    Revert(i);
+                    return;
+                }
+            }
+        }
+
+        void Revert(int index)
+        {
+            FieldReverted?.Invoke(index);
+            _fields[index].Blur();
         }
 
         /// <summary>Rewrites a component field's value even while focused (after <c>Esc</c>).</summary>
