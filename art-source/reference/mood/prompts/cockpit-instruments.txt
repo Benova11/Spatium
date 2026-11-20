@@ -1,0 +1,6 @@
+Subject: the interior of a small crewed capsule in orbit, seen from the commander's seat with no people visible.
+A compact instrument panel: a few dark glass displays showing an orbit diagram, an attitude indicator and
+numeric telemetry in a restrained amber/white/cyan instrument typeface style (shapes of readouts only, no
+legible words), physical guarded switches, a hand controller. Through the window above the panel, the sunlit
+planet limb. Cabin lit softly by the displays and by sunlight moving across the panel. Functional, uncluttered,
+real — the visual language for the simulation's flight interface.

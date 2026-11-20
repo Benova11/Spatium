@@ -1,0 +1,27 @@
+{
+    "name": "Spatium.EditorTools",
+    "rootNamespace": "Spatium.EditorTools",
+    "references": [
+        "Spatium.Core",
+        "Spatium.Services",
+        "Spatium.Gameplay",
+        "Spatium.App",
+        "VContainer",
+        "Unity.Addressables",
+        "Unity.Addressables.Editor",
+        "Unity.ResourceManager",
+        "Unity.RenderPipelines.HighDefinition.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "allowUnsafeCode": false,
+    "optionalUnityReferences": [],
+    "excludePlatforms": [],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "overrideReferences": true,
+    "precompiledReferences": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

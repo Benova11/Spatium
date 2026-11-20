@@ -1,0 +1,35 @@
+{
+    "name": "Spatium.Tests.EditMode",
+    "rootNamespace": "Spatium.Tests.EditMode",
+    "references": [
+        "Spatium.Core",
+        "Spatium.Services",
+        "Spatium.Gameplay",
+        "Spatium.UI",
+        "Spatium.Meta",
+        "Spatium.Platform",
+        "VContainer",
+        "MessagePipe",
+        "MessagePipe.VContainer",
+        "UniTask",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "allowUnsafeCode": false,
+    "optionalUnityReferences": [],
+    "excludePlatforms": [],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Newtonsoft.Json.dll"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

@@ -1,0 +1,36 @@
+# Architecture Decision Records (ADRs)
+
+Significant, hard-to-reverse decisions — architecture, tooling, platform, major design direction — and why.
+
+## When to write one
+
+When someone might later ask *"why did we do it this way?"* and the answer matters: a framework or tool choice,
+an architectural constraint, platform/monetisation direction, a major design-structure decision. Not for
+routine, easily reversed choices.
+
+## Format & lifecycle
+
+- One file per decision: `NNNN-short-title.md`; numbers are never reused. Use `template.md`.
+- Append-only once **Accepted**. A changed decision gets a new ADR that **supersedes** the old one; update the
+  old one's status and link.
+- Status: **Proposed**, **Accepted**, **Superseded by [ADR-XXXX]**, **Deprecated**.
+
+## Index
+
+| ADR | Title | Status |
+|-----|-------|--------|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| [0002](0002-interface-first-solid-architecture.md) | Interface-first SOLID architecture for all systems | Accepted |
+| [0003](0003-vcontainer-messagepipe-unitask.md) | VContainer, MessagePipe and UniTask as the core runtime stack | Accepted |
+| [0004](0004-desktop-first-macos-and-windows.md) | Desktop first: macOS and Windows | Accepted |
+| [0005](0005-wrap-external-dependencies.md) | Wrap all external dependencies behind interfaces | Accepted |
+| [0006](0006-unity-6-6-engine-and-hdrp.md) | Unity 6.6 (6000.6.7f1) with HDRP | Accepted |
+| [0007](0007-editor-tooling-mcp-cli-and-plugin.md) | Editor tooling: Unity MCP bridge, Unity CLI and the official Unity plugin | Accepted |
+| [0008](0008-ai-assisted-art-pipeline.md) | AI-assisted art pipeline — Astra → Meshy → Blender → Unity | Accepted |
+| [0009](0009-agent-division-of-labour.md) | Division of labour between Claude and Codex/Astra | Accepted |
+| [0010](0010-audio-sourcing-and-pipeline.md) | Audio sourcing and pipeline | Accepted |
+| [0011](0011-pure-double-precision-simulation-on-a-simulation-clock.md) | The simulation is pure, double precision, and stepped on its own clock | Accepted |
+| [0012](0012-floating-origin-and-layered-scale-spaces.md) | Floating origin and layered scale spaces for rendering | Accepted |
+| [0013](0013-gravity-model-behind-an-interface.md) | The gravity model sits behind an interface — patched conics first, n-body later | Accepted |
+| [0014](0014-burst-implementations-behind-core-contracts.md) | Fast paths are Burst/Jobs implementations behind Core contracts — no ECS for now | Accepted |
+| [0015](0015-studio-model-gm-producer-agent-team.md) | Studio model — Ben as GM, Claude as producer, a small agent team | Accepted |

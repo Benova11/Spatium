@@ -1,0 +1,24 @@
+{
+    "name": "Spatium.Services",
+    "rootNamespace": "Spatium.Services",
+    "references": [
+        "Spatium.Core",
+        "VContainer",
+        "MessagePipe",
+        "UniTask",
+        "Unity.Addressables",
+        "Unity.ResourceManager",
+        "UniTask.Addressables"
+    ],
+    "allowUnsafeCode": false,
+    "optionalUnityReferences": [],
+    "excludePlatforms": [],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "Newtonsoft.Json.dll"
+    ],
+    "includePlatforms": [],
+    "autoReferenced": true
+}

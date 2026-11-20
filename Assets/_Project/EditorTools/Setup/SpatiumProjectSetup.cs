@@ -1,0 +1,197 @@
+using System.IO;
+using System.Reflection;
+using Spatium.App;
+using Spatium.Gameplay.Flow;
+using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEditor.AddressableAssets.Settings;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
+using UnityEngine.SceneManagement;
+using VContainer.Unity;
+
+namespace Spatium.EditorTools.Setup
+{
+    /// <summary>
+    /// Idempotent project scaffold: config assets, the root scope prefab wired into
+    /// <c>VContainerSettings</c>, the Boot and Sandbox scenes, Addressables, HDRP and the desktop player
+    /// settings. Safe to re-run; it only creates what is missing and re-asserts the settings.
+    /// Headless: <c>Unity -batchmode -quit -executeMethod Spatium.EditorTools.Setup.SpatiumProjectSetup.Run</c>.
+    /// </summary>
+    public static class SpatiumProjectSetup
+    {
+        const string Root = "Assets/_Project";
+        const string ConfigPath = Root + "/ScriptableObjects/GameFlowConfig.asset";
+        const string RootScopePath = Root + "/Prefabs/RootLifetimeScope.prefab";
+        const string VContainerSettingsPath = Root + "/Settings/VContainerSettings.asset";
+        const string HdrpAssetPath = Root + "/Settings/SpatiumHDRP.asset";
+        const string BootScenePath = Root + "/Scenes/Boot.unity";
+        const string SandboxScenePath = Root + "/Scenes/Sandbox.unity";
+
+        [MenuItem("Spatium/Setup/Set up project")]
+        public static void Run()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                Debug.Log("[SpatiumProjectSetup] Cancelled — open scenes were left untouched.");
+                return;
+            }
+
+            var config = EnsureAsset<GameFlowConfig>(ConfigPath);
+            var rootScope = EnsureRootScopePrefab(config);
+            EnsureVContainerSettings(rootScope);
+            EnsureHdrp();
+            EnsureScenes();
+            EnsureAddressables(config);
+            ApplyPlayerSettings();
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[SpatiumProjectSetup] Project set up.");
+        }
+
+        static SerializedProperty Property(SerializedObject owner, string name)
+        {
+            return owner.FindProperty(name) ?? throw new System.InvalidOperationException(
+                $"{owner.targetObject.GetType().Name} has no serialized field '{name}'. Was it renamed? Update {nameof(SpatiumProjectSetup)}.");
+        }
+
+        static T EnsureAsset<T>(string path) where T : ScriptableObject
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null)
+            {
+                return asset;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        static RootLifetimeScope EnsureRootScopePrefab(GameFlowConfig config)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<RootLifetimeScope>(RootScopePath);
+            if (existing == null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(RootScopePath)!);
+                var go = new GameObject("RootLifetimeScope");
+                go.AddComponent<RootLifetimeScope>();
+                existing = PrefabUtility.SaveAsPrefabAsset(go, RootScopePath).GetComponent<RootLifetimeScope>();
+                Object.DestroyImmediate(go);
+            }
+
+            var so = new SerializedObject(existing);
+            Property(so, "_gameFlowConfig").objectReferenceValue = config;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(existing.gameObject);
+            return existing;
+        }
+
+        static void EnsureVContainerSettings(RootLifetimeScope rootScope)
+        {
+            var settings = EnsureAsset<VContainerSettings>(VContainerSettingsPath);
+            var so = new SerializedObject(settings);
+            Property(so, "RootLifetimeScope").objectReferenceValue = rootScope;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var preloaded = new System.Collections.Generic.List<Object>(PlayerSettings.GetPreloadedAssets());
+            preloaded.RemoveAll(o => o == null);
+            if (!preloaded.Contains(settings))
+            {
+                preloaded.Add(settings);
+                PlayerSettings.SetPreloadedAssets(preloaded.ToArray());
+            }
+        }
+
+        static void EnsureHdrp()
+        {
+            var pipeline = AssetDatabase.LoadAssetAtPath<HDRenderPipelineAsset>(HdrpAssetPath);
+            if (pipeline == null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(HdrpAssetPath)!);
+                pipeline = ScriptableObject.CreateInstance<HDRenderPipelineAsset>();
+                AssetDatabase.CreateAsset(pipeline, HdrpAssetPath);
+            }
+
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            var active = QualitySettings.GetQualityLevel();
+            for (var i = 0; i < QualitySettings.names.Length; i++)
+            {
+                QualitySettings.SetQualityLevel(i, false);
+                QualitySettings.renderPipeline = pipeline;
+            }
+
+            QualitySettings.SetQualityLevel(active, false);
+            EnsureHdrpGlobalSettings();
+        }
+
+        /// <summary>
+        /// HDRP will not render without its global settings asset. The HDRP Wizard creates it through
+        /// <c>HDRenderPipelineGlobalSettings.Ensure</c>, which is internal — so the scaffold calls the
+        /// same method by reflection and fails loudly if an HDRP upgrade moves it.
+        /// </summary>
+        static void EnsureHdrpGlobalSettings()
+        {
+            const string typeName = "UnityEngine.Rendering.HighDefinition.HDRenderPipelineGlobalSettings";
+            var type = typeof(HDRenderPipelineAsset).Assembly.GetType(typeName)
+                ?? throw new System.InvalidOperationException($"{typeName} not found. HDRP changed; update {nameof(SpatiumProjectSetup)}.");
+            var ensure = type.GetMethod("Ensure", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
+                ?? throw new System.InvalidOperationException($"{typeName}.Ensure not found. HDRP changed; update {nameof(SpatiumProjectSetup)}.");
+            if (ensure.Invoke(null, new object[] { true }) == null)
+            {
+                throw new System.InvalidOperationException("HDRP global settings could not be created.");
+            }
+        }
+
+        static void EnsureScenes()
+        {
+            Directory.CreateDirectory(Root + "/Scenes");
+
+            if (!File.Exists(BootScenePath))
+            {
+                // Boot is deliberately empty: the root scope is preloaded, and the flow loads the sandbox.
+                var boot = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                EditorSceneManager.SaveScene(boot, BootScenePath);
+            }
+
+            if (!File.Exists(SandboxScenePath))
+            {
+                var sandbox = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+                new GameObject("SandboxLifetimeScope").AddComponent<SandboxLifetimeScope>();
+                EditorSceneManager.SaveScene(sandbox, SandboxScenePath);
+            }
+
+            // Only Boot is a build scene; the sandbox loads through Addressables (rules Sec.8).
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(BootScenePath, true) };
+        }
+
+        static void EnsureAddressables(GameFlowConfig config)
+        {
+            var settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
+            var guid = AssetDatabase.AssetPathToGUID(SandboxScenePath);
+            if (string.IsNullOrEmpty(guid))
+            {
+                throw new System.InvalidOperationException($"{SandboxScenePath} is not imported; cannot make it addressable.");
+            }
+
+            var entry = settings.CreateOrMoveEntry(guid, settings.DefaultGroup);
+            entry.address = config.SandboxSceneAddress; // one home: the config asset
+            EditorUtility.SetDirty(settings);
+        }
+
+        static void ApplyPlayerSettings()
+        {
+            var standalone = UnityEditor.Build.NamedBuildTarget.Standalone;
+            PlayerSettings.companyName = "benefrat";
+            PlayerSettings.productName = "Spatium";
+            PlayerSettings.SetApplicationIdentifier(standalone, "com.benefrat.spatium");
+            PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetApiCompatibilityLevel(standalone, ApiCompatibilityLevel.NET_Standard);
+            PlayerSettings.colorSpace = ColorSpace.Linear; // HDRP requires linear
+        }
+    }
+}

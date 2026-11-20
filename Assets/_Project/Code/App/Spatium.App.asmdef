@@ -1,0 +1,25 @@
+{
+    "name": "Spatium.App",
+    "rootNamespace": "Spatium.App",
+    "references": [
+        "Spatium.Core",
+        "Spatium.Services",
+        "Spatium.Gameplay",
+        "Spatium.UI",
+        "Spatium.Meta",
+        "Spatium.Platform",
+        "VContainer",
+        "MessagePipe",
+        "MessagePipe.VContainer",
+        "UniTask"
+    ],
+    "allowUnsafeCode": false,
+    "optionalUnityReferences": [],
+    "excludePlatforms": [],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "overrideReferences": true,
+    "precompiledReferences": [],
+    "includePlatforms": [],
+    "autoReferenced": false
+}

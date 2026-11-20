@@ -1,0 +1,20 @@
+{
+    "name": "Spatium.Platform",
+    "rootNamespace": "Spatium.Platform",
+    "references": [
+        "Spatium.Core",
+        "Spatium.Services",
+        "VContainer",
+        "MessagePipe",
+        "UniTask"
+    ],
+    "allowUnsafeCode": false,
+    "optionalUnityReferences": [],
+    "excludePlatforms": [],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "overrideReferences": true,
+    "precompiledReferences": [],
+    "includePlatforms": [],
+    "autoReferenced": true
+}

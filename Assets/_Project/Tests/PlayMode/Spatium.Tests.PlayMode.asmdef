@@ -1,0 +1,28 @@
+{
+    "name": "Spatium.Tests.PlayMode",
+    "rootNamespace": "Spatium.Tests.PlayMode",
+    "references": [
+        "Spatium.Core",
+        "Spatium.Services",
+        "Spatium.Gameplay",
+        "VContainer",
+        "MessagePipe",
+        "MessagePipe.VContainer",
+        "UniTask",
+        "UnityEngine.TestRunner"
+    ],
+    "allowUnsafeCode": false,
+    "optionalUnityReferences": [],
+    "excludePlatforms": [],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "includePlatforms": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}
