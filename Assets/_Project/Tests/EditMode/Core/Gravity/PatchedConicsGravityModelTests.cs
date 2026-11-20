@@ -111,6 +111,44 @@ namespace Spatium.Tests.EditMode.Core.Gravity
             Assert.That(found, Is.GreaterThan(5).And.LessThan(checkedCases));
         }
 
+        [Test]
+        public void A_long_horizon_is_scanned_at_the_same_step_and_finds_the_same_encounters()
+        {
+            // 2e9 s is ~4e5 scan steps for these orbits: the old scan stretched its step past its 2e5-sample cap (aliasing
+            // grazing passes); chunks keep the step, so every encounter is found at the same instant as with a short horizon.
+            int compared = 0;
+            for (double offset = -8.0e7; offset <= 0; offset += 8.0e6)
+            {
+                StateVector s = TestTrajectories.TranslunarInjection(_ephemeris, ArrivalTime, offset, out double t0);
+                double horizon = ArrivalTime - t0 + 3 * TestBodies.Day;
+                if (!_gravity.TryFindReferenceChange(TestBodies.Earth, s, t0, horizon, out ReferenceChange near))
+                {
+                    continue;
+                }
+
+                Assert.That(_gravity.TryFindReferenceChange(TestBodies.Earth, s, t0, 2.0e9, out ReferenceChange far), Is.True, $"offset {offset:E2}");
+                Assert.That(far.NewBody, Is.EqualTo(near.NewBody));
+                Assert.That(far.Time, Is.EqualTo(near.Time).Within(1e-3), $"offset {offset:E2}");
+                compared++;
+            }
+
+            Assert.That(compared, Is.GreaterThan(3));
+        }
+
+        [Test]
+        public void A_state_already_outside_the_sphere_of_influence_is_handed_over_at_once()
+        {
+            // 1.2 SOI radii out and falling back in: in patched conics it belongs to the Sun now, not when it next climbs.
+            const double t0 = 1.0e7;
+            double soi = _catalog.Get(TestBodies.Earth).SphereOfInfluenceRadius;
+            var outside = new StateVector(new Vector3d(1.2 * soi, 0, 0), new Vector3d(-500, 200, 0));
+
+            Assert.That(_gravity.TryFindReferenceChange(TestBodies.Earth, outside, t0, 0.0, out ReferenceChange change), Is.True);
+            Assert.That(change.NewBody, Is.EqualTo(TestBodies.Sun));
+            Assert.That(change.Time, Is.EqualTo(t0));
+            AssertContinuous(TestBodies.Earth, outside, t0, change);
+        }
+
         /// <summary>The handed-over state is the same inertial point and velocity as the coasting state at that instant.</summary>
         void AssertContinuous(BodyId oldBody, StateVector start, double t0, ReferenceChange change)
         {

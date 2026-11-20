@@ -4,7 +4,10 @@ using Spatium.Core.Orbits;
 
 namespace Spatium.Core.Prediction
 {
-    /// <summary>Predicts a coasting trajectory as a chain of patches, through planned manoeuvres. Model-agnostic.</summary>
+    /// <summary>
+    /// Predicts a coasting trajectory as a chain of patches, through planned manoeuvres. Model-agnostic. The returned
+    /// prediction may be reused by the next call: read (or copy) it before predicting again.
+    /// </summary>
     public interface ITrajectoryPredictor
     {
         /// <summary>
