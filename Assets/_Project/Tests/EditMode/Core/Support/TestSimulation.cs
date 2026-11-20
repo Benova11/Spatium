@@ -19,7 +19,7 @@ namespace Spatium.Tests.EditMode.Core.Support
     /// <summary>
     /// The tests' composition root: the whole Core loop wired as the engine side will wire it, around one body catalog
     /// (<see cref="TestBodies"/>), gravity model, atmosphere, ambient and terrain. The phase order, written out once:
-    /// Guidance → Control → RailsHandoff → Propulsion → Aerodynamics → Gravity → Structure → Contact → (test observer) → Integration →
+    /// Guidance → Control → RailsHandoff → Propulsion → Aerodynamics → Gravity → Contact → Structure → (test observer) → Integration →
     /// Coast → ReferenceFrame.
     /// <see cref="Earth"/> is the real thing (patched conics, the 1976 standard atmosphere, spherical terrain with the Cape
     /// pad); the other factories
@@ -50,6 +50,9 @@ namespace Spatium.Tests.EditMode.Core.Support
             Propellant = new PropellantSource(Parts, Topology);
             Hold = new SurfaceHold(Frames, Mass);
             Support = new VehicleSupport(Modules, Extents);
+            Gear = new LandingGear(Parts);
+            ContactGeometry = new ContactGeometry(Gear, Extents);
+            Stability = new StaticStability(Gear, Mass);
             Separation = new SeparationService(Parts, Mass, Topology, Events, Hold, Support);
             Staging = new StagingService(Parts, Separation, Modules, Events);
             Inputs = new ControlInputBuffer();
@@ -81,8 +84,8 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events),
                 Aerodynamics,
                 new GravityPhase(gravity),
+                new ContactPhase(Frames, terrain, ContactGeometry, Mass, Stability, Events, ContactSettings.Default),
                 new StructurePhase(StructuralModel, Separation, Mass, Events),
-                new ContactPhase(Frames, terrain, Extents, Mass, Events, ContactSettings.Default),
                 Observer,
                 new IntegrationPhase(gravity, Mass, Hold),
                 new CoastPhase(ReferenceFrames),
@@ -115,6 +118,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         public VehicleTopology Topology { get; }
         public VehicleExtents Extents { get; }
         public VehicleSupport Support { get; }
+        public LandingGear Gear { get; }
+        public ContactGeometry ContactGeometry { get; }
+        public StaticStability Stability { get; }
         public PropellantSource Propellant { get; }
         public SeparationService Separation { get; }
         public StagingService Staging { get; }

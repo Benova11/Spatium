@@ -17,5 +17,11 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>The same for a blueprint not yet built.</summary>
         double LowestPoint(VehicleBlueprint blueprint, Vector3d up);
+
+        /// <summary>
+        /// The hull contact points of one part: <see cref="VehicleExtents.RimPointsPerEnd"/> points evenly round each end rim of
+        /// its bounding cylinder, written to <paramref name="into"/> (vehicle frame, at least 2 × that long); returns how many.
+        /// </summary>
+        int HullRim(IPartReader part, Vector3d[] into);
     }
 }

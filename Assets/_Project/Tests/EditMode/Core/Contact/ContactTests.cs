@@ -54,7 +54,9 @@ namespace Spatium.Tests.EditMode.Core.Contact
             Assert.That(throttle * TestParts.EngineS1Thrust, Is.LessThan(weight), "TWR < 1");
 
             sim.Input(vehicle, throttle, AttitudeMode.StabilityAssist, Vector3d.Zero, 1);
-            sim.Steps(5);
+            // Contact v1: it settles on its rim springs and is held after the settling dwell (brief §G: within 3 s).
+            int settling = sim.StepUntil(() => vehicle.Situation == Situation.Landed, 150);
+            TestContext.WriteLine($"landed after {settling} steps");
             Assert.That(vehicle.Situation, Is.EqualTo(Situation.Landed));
             Assert.That(sim.Events.Touchdowns.Count, Is.EqualTo(1));
             Assert.That(sim.Events.Touchdowns[0].Speed, Is.LessThan(0.5), "it only settled");
@@ -117,7 +119,8 @@ namespace Spatium.Tests.EditMode.Core.Contact
         {
             TestSimulation sim = TestSimulation.Earth();
             VehicleState pod = Drop(sim, 2);
-            sim.StepUntil(() => pod.Situation == Situation.Landed, 100);
+            int steps = sim.StepUntil(() => pod.Situation == Situation.Landed, 150); // the fall (0.64 s), bounces, the settling dwell
+            TestContext.WriteLine($"landed after {steps} steps");
 
             Assert.That(sim.Events.Touchdowns.Count, Is.EqualTo(1));
             Assert.That(sim.Events.Touchdowns[0].Speed, Is.EqualTo(ImpactSpeed(2)).Within(5).Percent);

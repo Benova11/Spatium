@@ -5,7 +5,9 @@ namespace Spatium.Core.Vehicles
 {
     /// <summary>
     /// The reference <see cref="IVehicleSupport"/>: the parts with an unreleased launch clamp
-    /// (<see cref="IVehicleModuleQuery.IsClamping"/>) if the vehicle has one, else the parts whose lowest point is within
+    /// (<see cref="IVehicleModuleQuery.IsClamping"/>) if the vehicle has one, else the parts that carried ground load in the
+    /// Contact phase's last evaluation (<see cref="VehicleState.GroundContact"/>: the legs a landed vehicle settled on), else
+    /// (a vehicle placed on the ground directly, or restored from a save) the parts whose lowest point is within
     /// <see cref="SupportTolerance"/> of the vehicle's lowest point along the local vertical (<see cref="IVehicleExtents"/>:
     /// the ones in ground contact). <b>Up</b> is defined here once: opposite the vehicle's gravity sample
     /// (<see cref="ForceAccumulator.GravityAcceleration"/>), or, before its first sample, the radial direction from its
@@ -34,6 +36,19 @@ namespace Spatium.Core.Vehicles
             for (int i = 0; i < n; i++)
             {
                 supported[i] = _modules.IsClamping(parts[i]);
+                count += supported[i] ? 1 : 0;
+            }
+
+            if (count > 0)
+            {
+                return count;
+            }
+
+            // Settled on the ground: the parts that carried ground load when it was last evaluated (the legs it stands on).
+            GroundContact contact = vehicle.GroundContact;
+            for (int i = 0; i < n && contact.Count > 0; i++)
+            {
+                supported[i] = contact.Carries(parts[i].InstanceId);
                 count += supported[i] ? 1 : 0;
             }
 

@@ -12,5 +12,6 @@ namespace Spatium.Core.Simulation
         public void Publish(in ReferenceBodyChanged e) { }
         public void Publish(in PartBroken e) { }
         public void Publish(in TouchedDown e) { }
+        public void Publish(in TouchdownAssessed e) { }
     }
 }

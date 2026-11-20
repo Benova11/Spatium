@@ -7,39 +7,61 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Contact
 {
     /// <summary>
-    /// Ground contact v0 (ADR-0020), between Gravity and Integration. Deliberately not the leg/suspension model: the
-    /// phase's seam (an <see cref="ISimulationPhase"/> over <see cref="ITerrainModel"/>, the vehicle's extents and the
-    /// surface hold) stays, the internals are replaced by penalty springs, damping and friction later.
-    /// <para>A free (<see cref="Situation.Flying"/>) vehicle whose lowest point (over every part's bounding cylinder, along
-    /// the local vertical) is more than <see cref="ContactSettings.PenetrationTolerance"/> below the ground: if its speed
-    /// relative to the rotating surface exceeds <see cref="ContactSettings.DestructionSpeed"/> it is
-    /// <see cref="Situation.Destroyed"/> (<see cref="VehicleDestroyed"/>, cause Impact, with the speed); otherwise it stops
-    /// inelastically — lifted back onto the ground, co-rotating — and becomes <see cref="Situation.Landed"/>
-    /// (<see cref="TouchedDown"/> with the speed), held by the surface hold from this step's integration on.</para>
-    /// <para>A landed vehicle lifts off (<see cref="Situation.Flying"/>) once this step's forces would accelerate it
-    /// upward relative to the ground: (F/m + g − ω×(ω×r))·up &gt; 0.</para>
+    /// Ground contact v1 (ADR-0020, M4 brief §D/§H), between Gravity and Structure: penalty spring-dampers at each deployed
+    /// leg's pad and on the hull rims, Coulomb friction, forces on the rigid vehicle at the contact points, settling into the
+    /// surface hold, and the touchdown report. No sub-stepping: the step's contact force is evaluated at its start and held
+    /// over it (explicit force, RK4 kinematics), which is dissipative while ζ ≥ ω·dt/4 (<see cref="ContactLaws"/>).
+    /// <para><b>Each free (<see cref="Situation.Flying"/>) vehicle near the ground</b> (its centre of mass within reach of any
+    /// candidate point of the ground under it): for every candidate (<see cref="IContactGeometry"/>) at r_p (BCI) the ground
+    /// height h and normal n under it (<see cref="ITerrainModel"/>, body-fixed, rotated to BCI); the penetration along the
+    /// normal s = (h − altitude)·(n·û) (exact for a plane); the point's velocity relative to the turning ground
+    /// v_p = v + ω_v × ρ − ω_B × r_p; the normal force from <see cref="ContactForces"/> with m_eff = M/(points in contact), and
+    /// friction against the tangential slip. The sum goes into the step's force and torque about the centre of mass, and part
+    /// by part into the structural model's records (<see cref="PartForceSource.Contact"/>: touchdown loads reach the leg
+    /// joints and the stack). Tip-over is emergent: nothing special-cases it.</para>
+    /// <para><b>Destroyed</b> when a hull point meets the ground faster than <see cref="ContactSettings.DestructionSpeed"/>
+    /// (<see cref="VehicleDestroyed"/>, cause Impact, with that speed). Legs absorb; a leg past its stroke rides its bump stop
+    /// and is reported bottomed, one loaded past its rating overloaded.</para>
+    /// <para><b>Touchdown:</b> the first contact deeper than <see cref="ContactSettings.PenetrationTolerance"/> after being off
+    /// the ground publishes <see cref="TouchedDown"/> (speed of the centre of mass relative to the surface) and starts the
+    /// report (sink rate, drift, tilt, slope, per-leg peaks). <b>Settled</b> (<see cref="SettlingRule"/>: in contact, surface
+    /// speed and relative rotation under their thresholds for the dwell) the vehicle becomes <see cref="Situation.Landed"/>,
+    /// held by the surface hold from this step's integration with its attitude kept (the hull rim's penalty sink, an artefact
+    /// of the method, is lifted out; the legs keep their compression), and <see cref="TouchdownAssessed"/> carries the report.
+    /// </para>
+    /// <para>A landed vehicle lifts off (<see cref="Situation.Flying"/>) once this step's forces would accelerate it upward
+    /// relative to the ground: (F/m + g − ω×(ω×r))·up &gt; 0; the legs then push from where they were held.</para>
     /// </summary>
     public sealed class ContactPhase : ISimulationPhase
     {
+        /// <summary>Slack on the near-ground test, m (ground relief across the vehicle's footprint).</summary>
+        const double ReachMargin = 100.0;
+
         readonly IBodyFrames _frames;
         readonly ITerrainModel _terrain;
-        readonly IVehicleExtents _extents;
+        readonly IContactGeometry _geometry;
         readonly IMassProperties _mass;
+        readonly IStaticStability _stability;
         readonly ISimulationEventSink _events;
         readonly ContactSettings _settings;
+
+        ContactCandidate[] _candidates = new ContactCandidate[64];
+        Hit[] _hits = new Hit[64];
 
         public ContactPhase(
             IBodyFrames frames,
             ITerrainModel terrain,
-            IVehicleExtents extents,
+            IContactGeometry geometry,
             IMassProperties mass,
+            IStaticStability stability,
             ISimulationEventSink events,
             ContactSettings settings)
         {
             _frames = frames;
             _terrain = terrain;
-            _extents = extents;
+            _geometry = geometry;
             _mass = mass;
+            _stability = stability;
             _events = events;
             _settings = settings;
         }
@@ -53,7 +75,7 @@ namespace Spatium.Core.Contact
                 VehicleState vehicle = universe.Vehicles[i];
                 if (vehicle.Situation == Situation.Flying)
                 {
-                    CheckImpact(vehicle, in context);
+                    Evaluate(vehicle, in context);
                 }
                 else if (vehicle.Situation == Situation.Landed || vehicle.Situation == Situation.Splashed)
                 {
@@ -62,41 +84,233 @@ namespace Spatium.Core.Contact
             }
         }
 
-        void CheckImpact(VehicleState vehicle, in StepContext context)
+        void Evaluate(VehicleState vehicle, in StepContext context)
         {
             BodyId body = vehicle.ReferenceBody;
-            Vector3d position = vehicle.Position;
-            GeodeticCoordinate where = _frames.ToGeodetic(body, position, context.Time);
-            double ground = _terrain.HeightAt(body, where);
-            Vector3d up = position.Normalized;
-            Vector3d upInVehicle = vehicle.Attitude.Inverse.Rotate(up);
+            double t = context.Time, dt = context.DeltaTime;
+            MassProperties massProperties = _mass.AsBuilt(vehicle);
+            Vector3d com = massProperties.CentreOfMass;
+            QuaternionD attitude = vehicle.Attitude;
+            QuaternionD toInertial = _frames.BodyFixedToInertial(body, t);
+            Vector3d spin = _frames.AngularVelocity(body);
+            Vector3d r = vehicle.Position, v = vehicle.Velocity, w = vehicle.AngularVelocity;
 
-            // The state is the centre of mass the vehicle was built on (the cache value, before this step's refresh).
-            double bottom = where.Altitude - Vector3d.Dot(_mass.AsBuilt(vehicle).CentreOfMass, upInVehicle) + _extents.LowestPoint(vehicle.Parts, upInVehicle);
-            double penetration = ground - bottom;
-            if (!(penetration > _settings.PenetrationTolerance))
+            int candidates = _geometry.Collect(vehicle, t, ref _candidates);
+            double reach = 0;
+            for (int i = 0; i < candidates; i++)
             {
+                reach = System.Math.Max(reach, (_candidates[i].Point - com).SqrMagnitude);
+            }
+
+            GeodeticCoordinate here = _frames.ToGeodetic(body, r, t);
+            if (candidates == 0 || here.Altitude - _terrain.HeightAt(body, here) > System.Math.Sqrt(reach) + ReachMargin)
+            {
+                Airborne(vehicle, in context);
                 return;
             }
 
-            double speed = (vehicle.Velocity - _frames.RotationVelocityAt(body, position)).Magnitude;
-            double time = context.Time;
-            if (speed > _settings.DestructionSpeed)
+            if (_hits.Length < candidates)
             {
-                vehicle.Situation = Situation.Destroyed;
-                vehicle.Forces.Clear();
-                _events.Publish(new VehicleDestroyed(time, vehicle.Id, DestructionCause.Impact, speed));
-                _events.Publish(new SituationChanged(time, vehicle.Id, Situation.Flying, Situation.Destroyed));
+                System.Array.Resize(ref _hits, candidates);
+            }
+
+            int hits = 0;
+            double deepest = 0;
+            for (int i = 0; i < candidates; i++)
+            {
+                Vector3d arm = attitude.Rotate(_candidates[i].Point - com);
+                Vector3d point = r + arm;
+                GeodeticCoordinate where = _frames.ToGeodetic(body, point, t);
+                double gap = _terrain.HeightAt(body, where) - where.Altitude;
+                if (!(gap > 0))
+                {
+                    continue;
+                }
+
+                Vector3d normal = toInertial.Rotate(_terrain.NormalAt(body, where));
+                double depth = gap * Vector3d.Dot(normal, point.Normalized);
+                if (!(depth > 0))
+                {
+                    continue;
+                }
+
+                Vector3d velocity = v + attitude.Rotate(Vector3d.Cross(w, _candidates[i].Point - com)) - Vector3d.Cross(spin, point);
+                _hits[hits++] = new Hit(i, depth, gap, normal, velocity);
+                deepest = System.Math.Max(deepest, depth);
+            }
+
+            if (hits == 0)
+            {
+                Airborne(vehicle, in context);
                 return;
             }
 
-            vehicle.Position = position + up * penetration;
+            GroundContact contact = vehicle.GroundContact;
+            Vector3d up = r.Normalized;
+            Vector3d surfaceVelocity = v - Vector3d.Cross(spin, r);
+            bool starts = !contact.Touching && !contact.LiftingOff && deepest > _settings.PenetrationTolerance;
+            if (starts)
+            {
+                StartTouchdown(vehicle, candidates, up, surfaceVelocity, here, toInertial, t);
+            }
+
+            double inverseMass = 1.0 / massProperties.Mass;
+            Matrix3d inverseInertia = massProperties.Inertia.Inverse;
+            ContactLaws laws = _settings.Laws;
+            QuaternionD toVehicle = attitude.Inverse;
+            Vector3d force = Vector3d.Zero, torque = Vector3d.Zero;
+            double impact = 0, seat = 0;
+            contact.Begin(context.StepIndex);
+            contact.AirborneTime = 0;
+            for (int h = 0; h < hits; h++)
+            {
+                Hit hit = _hits[h];
+                ContactCandidate candidate = _candidates[hit.Candidate];
+                Vector3d arm = candidate.Point - com;
+                double normalSpeed = Vector3d.Dot(hit.Velocity, hit.Normal);
+                ContactMass normalMass = ContactForces.Masses(arm, toVehicle.Rotate(hit.Normal), inverseMass, in inverseInertia, hits);
+                double load, compression;
+                bool bottomed = false;
+                if (candidate.Leg != null)
+                {
+                    load = ContactForces.Leg(candidate.Leg, hit.Depth, -normalSpeed, in normalMass, dt, laws, out compression, out bottomed);
+                    if (contact.Touching)
+                    {
+                        contact.TrackLeg(candidate.PartInstanceId, compression, load, bottomed, load > candidate.Leg.MaxLoad);
+                    }
+                }
+                else
+                {
+                    load = ContactForces.Hull(hit.Depth, -normalSpeed, in normalMass, dt, laws);
+                    compression = hit.Depth;
+                    impact = System.Math.Max(impact, hit.Velocity.Magnitude);
+                    seat = System.Math.Max(seat, hit.Gap);
+                }
+
+                Vector3d slip = hit.Velocity - hit.Normal * normalSpeed;
+                double slipSpeed = slip.Magnitude;
+                double slipMass = slipSpeed > 0 ? ContactForces.EffectiveMass(arm, toVehicle.Rotate(slip / slipSpeed), inverseMass, in inverseInertia, hits) : 0;
+                Vector3d pointForce = hit.Normal * load + ContactForces.Friction(load, slip, slipMass, dt, laws.Friction);
+                Vector3d local = toVehicle.Rotate(pointForce);
+                force += pointForce;
+                torque += Vector3d.Cross(arm, local);
+                vehicle.Forces.Parts.Add(context.StepIndex, new PartForceRecord(candidate.PartIndex, candidate.PartInstanceId, PartForceSource.Contact, local, candidate.Point));
+                contact.Add(new ContactPointLoad(candidate.PartInstanceId, candidate.Element, candidate.Point, load, compression, bottomed));
+                if (contact.Touching)
+                {
+                    contact.PeakLoad = System.Math.Max(contact.PeakLoad, load);
+                }
+            }
+
+            if (impact > _settings.DestructionSpeed)
+            {
+                Destroy(vehicle, impact, t);
+                return;
+            }
+
+            vehicle.Forces.Force += force;
+            vehicle.Forces.Torque += torque;
+
+            Vector3d relativeRate = w - toVehicle.Rotate(spin);
+            bool still = surfaceVelocity.Magnitude < _settings.Settling.Speed && relativeRate.Magnitude < _settings.Settling.Rate;
+            contact.SettledTime = still ? contact.SettledTime + dt : 0;
+            if (contact.SettledTime >= _settings.Settling.Dwell)
+            {
+                Land(vehicle, up, seat, t);
+            }
+        }
+
+        void StartTouchdown(VehicleState vehicle, int candidates, Vector3d up, Vector3d surfaceVelocity, GeodeticCoordinate here, QuaternionD toInertial, double time)
+        {
+            double vertical = Vector3d.Dot(surfaceVelocity, up);
+            double horizontal = (surfaceVelocity - up * vertical).Magnitude;
+            double tilt = Vector3d.Angle(vehicle.Attitude.Rotate(Vector3d.UnitZ), up);
+            Vector3d normal = toInertial.Rotate(_terrain.NormalAt(vehicle.ReferenceBody, here));
+            GroundContact contact = vehicle.GroundContact;
+            contact.StartTouchdown(time, -vertical, horizontal, tilt, Vector3d.Angle(normal, up));
+
+            // Every deployed leg (this step's leg candidates, in part order) gets a line in the report.
+            for (int i = 0; i < candidates; i++)
+            {
+                if (_candidates[i].Leg != null)
+                {
+                    contact.AddLeg(_candidates[i].PartInstanceId);
+                }
+            }
+
+            _events.Publish(new TouchedDown(time, vehicle.Id, surfaceVelocity.Magnitude));
+        }
+
+        void Airborne(VehicleState vehicle, in StepContext context)
+        {
+            GroundContact contact = vehicle.GroundContact;
+            contact.Begin(context.StepIndex);
+            contact.SettledTime = 0;
+            contact.LiftingOff = false;
+            contact.AirborneTime += context.DeltaTime;
+            if (contact.Touching && contact.AirborneTime >= _settings.Settling.BounceWindow)
+            {
+                // Bounced off and away: not a touchdown after all.
+                contact.Touching = false;
+            }
+        }
+
+        void Destroy(VehicleState vehicle, double speed, double time)
+        {
+            vehicle.Situation = Situation.Destroyed;
+            vehicle.Forces.Clear();
+            Finish(vehicle, TouchdownOutcome.Destroyed, time);
+            _events.Publish(new VehicleDestroyed(time, vehicle.Id, DestructionCause.Impact, speed));
+            _events.Publish(new SituationChanged(time, vehicle.Id, Situation.Flying, Situation.Destroyed));
+        }
+
+        void Land(VehicleState vehicle, Vector3d up, double seat, double time)
+        {
+            // The hull's penalty sink is an artefact of the method (the hull is rigid): the vehicle is held where it touches.
+            vehicle.Position += up * seat;
+            BodyId body = vehicle.ReferenceBody;
             vehicle.Velocity = _frames.RotationVelocityAt(body, vehicle.Position);
             vehicle.AngularVelocity = vehicle.Attitude.Inverse.Rotate(_frames.AngularVelocity(body));
             vehicle.SurfaceAnchor = SurfaceAnchor.None;
             vehicle.Situation = Situation.Landed;
-            _events.Publish(new TouchedDown(time, vehicle.Id, speed));
+            vehicle.GroundContact.SettledTime = 0;
             _events.Publish(new SituationChanged(time, vehicle.Id, Situation.Flying, Situation.Landed));
+            Finish(vehicle, TouchdownOutcome.Landed, time);
+        }
+
+        /// <summary>Closes the touchdown in progress (if any) with its report: <paramref name="end"/> is Landed or Destroyed.</summary>
+        void Finish(VehicleState vehicle, TouchdownOutcome end, double time)
+        {
+            GroundContact contact = vehicle.GroundContact;
+            if (!contact.Touching)
+            {
+                return;
+            }
+
+            contact.Touching = false;
+            TouchdownLimits limits = _settings.Limits;
+            var legs = contact.LegPeaks();
+            TouchdownLimit exceeded = TouchdownLimit.None;
+            exceeded |= contact.SinkRate > limits.MaxSinkRate ? TouchdownLimit.SinkRate : TouchdownLimit.None;
+            exceeded |= contact.HorizontalSpeed > limits.MaxHorizontalSpeed ? TouchdownLimit.HorizontalSpeed : TouchdownLimit.None;
+            exceeded |= contact.Slope > limits.MaxSlope ? TouchdownLimit.Slope : TouchdownLimit.None;
+            for (int i = 0; i < legs.Count; i++)
+            {
+                exceeded |= legs[i].Bottomed ? TouchdownLimit.LegBottomed : TouchdownLimit.None;
+                exceeded |= legs[i].Overloaded ? TouchdownLimit.LegOverloaded : TouchdownLimit.None;
+            }
+
+            double tilt = Vector3d.Angle(vehicle.Attitude.Rotate(Vector3d.UnitZ), vehicle.Position);
+            double tipLimit = _stability.TipLimit(vehicle, time);
+            TouchdownOutcome outcome = end == TouchdownOutcome.Destroyed ? end
+                : tilt > tipLimit ? TouchdownOutcome.Tipped
+                : exceeded != TouchdownLimit.None ? TouchdownOutcome.HardLanding
+                : TouchdownOutcome.Landed;
+
+            var report = new TouchdownReport(contact.FirstContactTime, contact.SinkRate, contact.HorizontalSpeed, contact.Tilt, contact.Slope,
+                legs, contact.PeakLoad, tilt, tipLimit, exceeded, outcome);
+            contact.LastReport = report;
+            _events.Publish(new TouchdownAssessed(time, vehicle.Id, report));
         }
 
         void CheckLiftOff(VehicleState vehicle, in StepContext context)
@@ -113,7 +327,37 @@ namespace Spatium.Core.Contact
 
             Situation from = vehicle.Situation;
             vehicle.Situation = Situation.Flying;
+            GroundContact contact = vehicle.GroundContact;
+            contact.LiftingOff = true;
+            contact.Touching = false;
+            contact.SettledTime = 0;
             _events.Publish(new SituationChanged(context.Time, vehicle.Id, from, Situation.Flying));
+        }
+
+        /// <summary>A candidate in contact this step.</summary>
+        readonly struct Hit
+        {
+            public Hit(int candidate, double depth, double gap, Vector3d normal, Vector3d velocity)
+            {
+                Candidate = candidate;
+                Depth = depth;
+                Gap = gap;
+                Normal = normal;
+                Velocity = velocity;
+            }
+
+            public int Candidate { get; }
+
+            /// <summary>Penetration along the normal, m.</summary>
+            public double Depth { get; }
+
+            /// <summary>Penetration along the local vertical, m.</summary>
+            public double Gap { get; }
+
+            public Vector3d Normal { get; }
+
+            /// <summary>The point's velocity relative to the ground, m/s, BCI.</summary>
+            public Vector3d Velocity { get; }
         }
     }
 }
