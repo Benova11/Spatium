@@ -50,10 +50,11 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Actions = new StageActionTable(Catalog, Kinds);
             StagingTopology = new StagingTopologyBuilder(Catalog, Actions, Kinds);
             AutoStaging = new AutoStaging(StagingTopology);
-            Converter = new DesignBlueprintConverter(Catalog, Geometry, AutoStaging, Kinds, Settings);
+            Symmetry = new SymmetryPlanner(Catalog, Kinds, Settings);
+            Converter = new DesignBlueprintConverter(Catalog, Geometry, AutoStaging, Kinds, Settings, Symmetry);
             StagingOperations = new StagingOperations(AutoStaging, Actions);
             Tweakables = new TweakableRules(Catalog, Catalog);
-            Operations = new DesignOperations(Catalog, Rules, StagingOperations, new SymmetryPlanner(Catalog, Kinds, Settings),
+            Operations = new DesignOperations(Catalog, Rules, StagingOperations, Symmetry,
                 new DesignRerooting(Catalog, Kinds, Settings), Tweakables, Settings);
             Editor = new VehicleDesignEditor(Operations, StagingOperations, new DesignHistory(Settings));
             StagingChecks = new StagingChecks(StagingTopology, Catalog);
@@ -95,6 +96,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
         public StageActionTable Actions { get; }
         public StagingTopologyBuilder StagingTopology { get; }
         public AutoStaging AutoStaging { get; }
+        public SymmetryPlanner Symmetry { get; }
         public DesignBlueprintConverter Converter { get; }
         public StagingOperations StagingOperations { get; }
         public TweakableRules Tweakables { get; }

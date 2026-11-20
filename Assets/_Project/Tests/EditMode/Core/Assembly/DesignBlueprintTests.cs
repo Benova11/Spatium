@@ -57,6 +57,64 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Assert.That(rig.Lv1().AutoStaging, Is.True, "a blueprint whose stages are the auto rule's opens with auto-staging on");
         }
 
+        /// <summary>
+        /// LV-1's eight outer boosters fill one ring of the mount: opened as a design they form one symmetry group, as the
+        /// editor's cluster fill makes them (the centre engine, alone on its ring, stays single). Deleting one deletes the
+        /// eight; the blueprint written back is the shipped one (the placement test above holds with the groups present).
+        /// </summary>
+        [Test]
+        public void Lv1_OuterBoosters_OpenAsOneSymmetryGroup()
+        {
+            var rig = new AssemblyRig();
+            VehicleDesign design = rig.Converter.FromBlueprint(TestVehicles.Lv1());
+            var outer = new List<int>();
+            for (int id = TestVehicles.Lv1FirstBooster + 1; id < TestVehicles.Lv1FirstBooster + 9; id++)
+            {
+                outer.Add(id);
+            }
+
+            Assert.That(design.TryGetPart(TestVehicles.Lv1FirstBooster, out DesignPart centre) && centre.SymmetryGroup == 0, Is.True, "the centre engine");
+            Assert.That(design.SymmetrySet(outer[0]), Is.EquivalentTo(outer));
+
+            rig.Editor.Load(design);
+            rig.Editor.DeletePart(outer[3], EditScope.SymmetrySet);
+            Assert.That(rig.Editor.Design.ConnectedPartCount, Is.EqualTo(TestVehicles.Lv1().Parts.Count - 8));
+            Assert.That(rig.Editor.Design.TryGetPart(TestVehicles.Lv1FirstBooster, out _), Is.True);
+        }
+
+        /// <summary>
+        /// LV-9's repeated parts open in groups: the service module's two wings and four RCS quads, the lander's four legs, and
+        /// each engine ring of the two mounts (S2: 4 + 3; S1: 4 + 12 + 18 = 34).
+        /// </summary>
+        [Test]
+        public void Lv9_RepeatedParts_OpenInSymmetryGroups()
+        {
+            var rig = new AssemblyRig(TestLv9.Catalog());
+            VehicleDesign design = rig.Converter.FromBlueprint(TestLv9.Lv9(TestLv9.Catalog()));
+            var sizes = new Dictionary<string, List<int>>();
+            var counted = new HashSet<int>();
+            foreach (DesignPart part in design.Parts)
+            {
+                if (part.SymmetryGroup == 0 || !counted.Add(part.SymmetryGroup))
+                {
+                    continue;
+                }
+
+                if (!sizes.TryGetValue(part.PartId, out List<int> list))
+                {
+                    sizes[part.PartId] = list = new List<int>();
+                }
+
+                list.Add(design.SymmetrySet(part.InstanceId).Count);
+            }
+
+            Assert.That(sizes["solar_wing"], Is.EqualTo(new[] { 2 }));
+            Assert.That(sizes["rcs_quad"], Is.EqualTo(new[] { 4 }));
+            Assert.That(sizes["leg_lander"], Is.EqualTo(new[] { 4 }));
+            Assert.That(sizes["engine_heavy"], Is.EquivalentTo(new[] { 4, 3, 4, 12, 18 }));
+            Assert.That(rig.Converter.ToBlueprint(design).Parts.Count, Is.EqualTo(TestLv9.Lv9(TestLv9.Catalog()).Parts.Count));
+        }
+
         [Test]
         public void Lv1_HeightAndDiameter_FollowTheBoundingCylinders()
         {
