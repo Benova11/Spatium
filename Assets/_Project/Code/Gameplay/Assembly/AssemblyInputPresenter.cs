@@ -42,6 +42,7 @@ namespace Spatium.Gameplay.Assembly
         public void Present(float frameSeconds)
         {
             AssemblyInputFrame frame = _input.Read();
+            _control.HoldModifiers(frame.Modifiers);
             if (!_ui.HasKeyboard && !_ui.IsModal)
             {
                 HandleKeys(frame);

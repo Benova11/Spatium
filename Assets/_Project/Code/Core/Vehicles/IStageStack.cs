@@ -42,7 +42,9 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>
         /// For each part of <paramref name="vehicle"/> (parallel to its part list), the activation that drops it (fires the
-        /// decoupler cutting its section off); <see cref="int.MaxValue"/> when never. <paramref name="into"/> holds at least the part count.
+        /// decoupler cutting its section off); <see cref="int.MaxValue"/> when never. A shell jettisoned inside a burn is
+        /// reported at that burn's ignition, as the stages are figured (<see cref="StageStack"/>'s rule). <paramref name="into"/>
+        /// holds at least the part count.
         /// </summary>
         void DropActivations(VehicleState vehicle, int[] into);
     }

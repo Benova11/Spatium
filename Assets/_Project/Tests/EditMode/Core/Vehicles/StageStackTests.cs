@@ -48,6 +48,45 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
             Assert.That(stages[1].EngineName, Is.EqualTo("Upper engine"));
         }
 
+        /// <summary>
+        /// LV-1's upper stack (adapter, payload, fairing, upper tank, vacuum engine; S1 ignites, S2 jettisons the fairing).
+        /// Before the burn is lit, the fairing that goes in it is not carried: the stage weighs the stack less the fairing. Once
+        /// lit with the fairing still attached, the fairing is carried — an honest figure for a pilot who has not dropped it.
+        /// </summary>
+        [Test]
+        public void A_fairing_jettisoned_in_a_burn_is_left_out_only_while_the_burn_is_unlit()
+        {
+            var keep = new System.Collections.Generic.HashSet<int>
+            {
+                TestVehicles.Lv1Adapter, TestVehicles.Lv1Fairing, TestVehicles.Lv1UpperTank, TestVehicles.Lv1UpperEngine, TestVehicles.Lv1PayloadId,
+            };
+            var parts = new System.Collections.Generic.List<PartPlacement>();
+            foreach (PartPlacement p in TestVehicles.Lv1().Parts)
+            {
+                if (keep.Contains(p.InstanceId))
+                {
+                    parts.Add(p);
+                }
+            }
+
+            var upper = new VehicleBlueprint("LV-1 upper", parts, new[]
+            {
+                new BlueprintStage(new[] { TestVehicles.Lv1UpperEngine }), new BlueprintStage(new[] { TestVehicles.Lv1Fairing }),
+            });
+            TestSimulation sim = TestSimulation.FreeSpace();
+            VehicleState vehicle = sim.SpawnFlying(upper);
+            double whole = sim.Mass.Get(vehicle).Mass;
+            var stages = new StageSummary[2];
+
+            Assert.That(StackFor(sim).Compute(vehicle.Id, stages), Is.EqualTo(1));
+            Assert.That(stages[0].MassAtIgnition, Is.EqualTo(whole - TestVehicles.Lv1FairingDry).Within(1e-6), "unlit: the fairing goes in the burn");
+
+            sim.Staging.ActivateNextStage(sim.Universe, vehicle);
+            Assert.That(StackFor(sim).Compute(vehicle.Id, stages), Is.EqualTo(1));
+            Assert.That(stages[0].Burning, Is.True);
+            Assert.That(stages[0].MassAtIgnition, Is.EqualTo(whole).Within(1e-6), "lit with the fairing on: it is carried");
+        }
+
         [Test]
         public void A_burning_stage_comes_first_and_counts_only_what_is_left()
         {

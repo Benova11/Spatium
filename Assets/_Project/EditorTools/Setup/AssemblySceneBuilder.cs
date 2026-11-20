@@ -77,7 +77,8 @@ namespace Spatium.EditorTools.Setup
             (GameObject roof, GameObject bay) = BuildRoof(root.transform, hall, materials);
             BuildGantries(root.transform, hall, materials);
             BuildLights(root.transform, hall);
-            ContentUtil.Write(hallView, ("_roof", roof), ("_roofBay", bay));
+            GameObject openSky = BuildOpenSky(root.transform, hall);
+            ContentUtil.Write(hallView, ("_roof", roof), ("_roofBay", bay), ("_openSky", openSky));
             ContentUtil.WriteList(hallView, "_walls", walls);
 
             var volumeObject = new GameObject("Hall Volume");
@@ -117,6 +118,7 @@ namespace Spatium.EditorTools.Setup
                 ("_partLibrary", AssetDatabase.LoadAssetAtPath<PartLibraryAsset>(VehicleContentBuilder.PartLibraryPath)),
                 ("_universe", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Bodies.UniverseAsset>(UniverseContentBuilder.UniversePath)),
                 ("_hallSettings", hall), ("_cameraSettings", cameraSettings), ("_presentation", presentation), ("_interaction", interaction),
+                ("_flightControl", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Flight.FlightControlSettings>(VehicleContentBuilder.FlightControlPath)),
                 ("_camera", cameraView), ("_hall", hallView), ("_designRoot", designRoot), ("_screen", screen));
 
             EditorSceneManager.SaveScene(scene, scenePath);
@@ -147,7 +149,8 @@ namespace Spatium.EditorTools.Setup
                 Floor = Lit("HallFloor", Concrete, 0.32f, 0f, floor),
                 Apron = Lit("HallApron", Asphalt, 0.2f, 0f, null),
                 Paint = Lit("HallPaintYellow", SafetyYellow, 0.45f, 0f, null),
-                Wall = Lit("HallWall", Cladding, 0.42f, 0.5f, cladding),
+                // Low metalness: the strips' grazing specular on a half-metal wall clipped to white near the roof.
+                Wall = Lit("HallWall", Cladding, 0.38f, 0.2f, cladding),
                 Door = Lit("HallDoor", DoorCladding, 0.45f, 0.4f, cladding),
                 Steel = Lit("HallSteel", Steel, 0.45f, 0.1f, null),
                 Dark = Lit("HallDarkSteel", DarkSteel, 0.4f, 0.3f, null),
@@ -155,7 +158,7 @@ namespace Spatium.EditorTools.Setup
                 Railing = Lit("HallRailing", SafetyYellow, 0.5f, 0.1f, null),
                 Roof = Lit("HallRoof", RoofDeck, 0.3f, 0.3f, cladding),
                 Crane = Lit("HallCrane", new Color(0.83f, 0.6f, 0.08f), 0.5f, 0.2f, null),
-                LightStrip = Emissive("HallLightStrip", new Color(1f, 0.97f, 0.92f), 60000f),
+                LightStrip = Emissive("HallLightStrip", new Color(1f, 0.97f, 0.92f), 12000f),
             };
         }
 
@@ -740,7 +743,8 @@ namespace Spatium.EditorTools.Setup
             {
                 Light light = NewLight(lights.transform, $"Strip {z:0}", LightType.Rectangle);
                 light.transform.SetPositionAndRotation(new Vector3(0f, c - 0.5f, z), Quaternion.Euler(90f, 0f, 0f));
-                light.areaSize = new Vector2(2f * h - 6f, 0.6f);
+                // Stopped 12 m short of each wall: its grazing light on the cladding beside the strips blew out.
+                light.areaSize = new Vector2(2f * h - 24f, 0.6f);
                 light.lightUnit = LightUnit.Lumen;
                 light.intensity = 2.6e6f;
                 light.colorTemperature = 4800f;
@@ -766,6 +770,66 @@ namespace Spatium.EditorTools.Setup
                 light.range = 160f;
                 light.GetComponent<HDAdditionalLightData>().EnableShadows(shadows);
             }
+        }
+
+        /// <summary>
+        /// What the open roof bay lets in (off until the bay opens): a sky dome far beyond the hall (unlit, emissive, a
+        /// gradient from haze to zenith) and daylight — a dimmed sun high to one side, with shadows, on the stack above the roof
+        /// and the apron, and a cooler sky fill spot from the other side on the stack between the roof and 170 m. The hall's
+        /// exposure stays fixed; these are sized to read at it.
+        /// </summary>
+        static GameObject BuildOpenSky(Transform root, AssemblyHallSettings hall)
+        {
+            var openSky = new GameObject("Open Sky");
+            openSky.transform.SetParent(root, false);
+            float c = hall.ClearHeight;
+            var aim = new Vector3(0f, c + 30f, 0f);
+
+            var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            dome.name = "Sky Dome";
+            Object.DestroyImmediate(dome.GetComponent<Collider>());
+            dome.transform.SetParent(openSky.transform, false);
+            dome.transform.localScale = Vector3.one * 4000f;
+            var renderer = dome.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = SkyDome();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            // The sun, low enough to model the stack's round sides; dimmed to what reads at the hall's fixed exposure. The roof
+            // deck and walls shadow the interior, so inside it reaches only what the open bay lets it.
+            Light key = NewLight(openSky.transform, "Daylight Key", LightType.Directional);
+            key.transform.rotation = Quaternion.LookRotation(new Vector3(95f, -140f, -75f));
+            key.lightUnit = LightUnit.Lux;
+            key.intensity = 4000f;
+            key.colorTemperature = 5600f;
+            key.GetComponent<HDAdditionalLightData>().EnableShadows(true);
+
+            Light fill = NewLight(openSky.transform, "Sky Fill", LightType.Spot);
+            Vector3 fillPosition = new Vector3(110f, c + 40f, -90f);
+            fill.transform.SetPositionAndRotation(fillPosition, Quaternion.LookRotation(aim - fillPosition));
+            fill.spotAngle = 45f;
+            fill.innerSpotAngle = 30f;
+            fill.lightUnit = LightUnit.Candela;
+            fill.intensity = 4e7f;
+            fill.colorTemperature = 9000f;
+            fill.range = 400f;
+
+            openSky.SetActive(false);
+            return openSky;
+        }
+
+        /// <summary>The sky dome's material: unlit, seen from inside (double-sided), emitting the sky gradient at daylight-sky luminance.</summary>
+        static Material SkyDome()
+        {
+            Material material = LoadOrCreateMaterial("HallSkyDome", "HDRP/Unlit");
+            material.SetColor("_UnlitColor", Color.black);
+            material.SetFloat("_DoubleSidedEnable", 1f);
+            HDMaterial.SetUseEmissiveIntensity(material, true);
+            HDMaterial.SetEmissiveColor(material, Color.white);
+            HDMaterial.SetEmissiveIntensity(material, 1800f, EmissiveIntensityUnit.Nits);
+            material.SetTexture("_EmissiveColorMap", HallTextures.SkyGradient(Art + "HallSky.png"));
+            HDMaterial.ValidateMaterial(material);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         static Light NewLight(Transform parent, string name, LightType type)

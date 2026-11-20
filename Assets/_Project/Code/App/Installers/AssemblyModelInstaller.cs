@@ -8,6 +8,7 @@ using Spatium.Core.Structure;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Assembly;
 using Spatium.Gameplay.Bodies;
+using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Vehicles.Data;
 using VContainer;
 
@@ -18,18 +19,26 @@ namespace Spatium.App.Installers
     /// catalogue; the flight's own services the read-outs run on (mass, topology, stage stack over a detached universe, the
     /// aerodynamics phase on reference conditions, the rigid structural model with the surface hold); the rules, geometry,
     /// staging, editor, analysis, preview and checklist; and the facade the hall's presenters take. Core's tunables are its
-    /// defaults with the hall's clear height from <see cref="AssemblyHallSettings"/> (one home).
+    /// defaults with the hall's clear height from <see cref="AssemblyHallSettings"/>; the ascent program a design flies —
+    /// <see cref="FlightControlSettings"/>' defaults — gives the burnout cases their acceleration limit and the mission
+    /// targets their orbit and azimuth, with the launch site from the universe (each number has one home).
     /// </summary>
     public static class AssemblyModelInstaller
     {
-        public static void Register(IContainerBuilder builder, PartLibraryAsset parts, UniverseAsset universe, AssemblyHallSettings hall)
+        public static void Register(IContainerBuilder builder, PartLibraryAsset parts, UniverseAsset universe, AssemblyHallSettings hall,
+            FlightControlSettings flight)
         {
             AssemblySettings defaults = AssemblySettings.Default;
             builder.RegisterInstance(new AssemblySettings(defaults.PartLimit, defaults.RollStep, defaults.DiameterTolerance, defaults.NodeMatchTolerance,
                 hall.ClearHeight, defaults.UndoMemoryBudgetBytes, defaults.LaunchBody));
             builder.RegisterInstance(NodeKindTable.Default);
             builder.RegisterInstance(NodePairingTable.Default);
-            builder.RegisterInstance(ReferenceLoadCases.Default);
+            Spatium.Core.Flight.AscentParameters program = flight.AscentProgram;
+            builder.RegisterInstance(ReferenceLoadCases.Default.WithAscentAccelerationLimit(program.MaxAcceleration));
+            builder.RegisterInstance(ReferenceAscent.Default);
+            Spatium.Core.Bodies.LaunchSite site = BodyDefinitionMapper.ToLaunchSite(universe);
+            builder.Register(resolver => MissionTargetCatalog.For(resolver.Resolve<IBodyCatalog>().Get(site.Body), site, program.LaunchAzimuth,
+                program.TargetAltitude), Lifetime.Scoped);
 
             // Definitions cross into Core as plain records (rules §9); a part a craft file names but the catalogue lacks loads as a placeholder.
             builder.Register(_ => new PlaceholderPartCatalog(VehicleDefinitionMapper.ToCatalog(parts)), Lifetime.Scoped).As<IPartCatalog, IMissingParts>();

@@ -27,7 +27,11 @@ namespace Spatium.Core.Assembly
         /// advisory when the gimbals hold it at max-Q, caution when they cannot.
         /// </summary>
         CentreOfPressureAhead = 21,
-        /// <summary>Caution: a connection predicted to fail, at or above 100 % of its failure limit (values: utilisation, design_utilisation, case, stage, component).</summary>
+        /// <summary>
+        /// Caution: a connection predicted to fail, at or above 100 % of its failure limit (values: utilisation,
+        /// design_utilisation, case, stage, component, acceleration_limit — the case's acceleration when the ascent program's
+        /// limit set it, else 0).
+        /// </summary>
         ConnectionOverLimit = 22,
         /// <summary>
         /// Caution: a connection predicted over its design limit (failure / <c>StructuralLimitRules.UltimateFactor</c>, i.e. from
@@ -36,11 +40,19 @@ namespace Spatium.Core.Assembly
         ConnectionOverDesignLimit = 23,
         /// <summary>Caution: an engine with no propellant it can reach (parts: the engines).</summary>
         EngineWithoutPropellant = 24,
-        /// <summary>Caution: the lift-off thrust line misses the CoM by more than the gimbal range (values: offset, gimbal_range).</summary>
+        /// <summary>
+        /// Caution: the lift-off thrust line misses the CoM by more than the gimbal range (values: offset, gimbal_range); not
+        /// raised when S1 ignites no engine (that blocker covers it).
+        /// </summary>
         UnbalancedThrust = 25,
         /// <summary>A staging check (<see cref="ChecklistItem.StagingCheck"/>; severity as the check's).</summary>
         StagingIssue = 26,
         /// <summary>Advisory: taller than the hall (values: height, hall_height).</summary>
         TallerThanHall = 27,
+        /// <summary>
+        /// Advisory: a connection within its design limit only because the ascent program throttles a stage's burnout to its
+        /// acceleration limit (parts: parent, child; values: stage, acceleration_at_limit, acceleration_limit, component).
+        /// </summary>
+        ConnectionHeldByAccelerationLimit = 28,
     }
 }

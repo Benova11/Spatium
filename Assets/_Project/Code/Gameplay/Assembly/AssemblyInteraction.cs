@@ -30,6 +30,7 @@ namespace Spatium.Gameplay.Assembly
         int _heldInstance = -1;
         int _symmetryIndex;
         int _rollSteps;
+        AssemblyModifiers _modifiers;
         Quaternion _freeRotation = Quaternion.identity;
         Vector3 _snapPosition;
         Quaternion _snapRotation = Quaternion.identity;
@@ -124,6 +125,18 @@ namespace Spatium.Gameplay.Assembly
             {
                 SnapChoice choice = _targets.Choose(screenPosition);
                 SetTarget(choice.Snapped, choice.Incompatible);
+            }
+        }
+
+        public void HoldModifiers(AssemblyModifiers modifiers)
+        {
+            bool narrowed = (modifiers & AssemblyModifiers.Alt) != (_modifiers & AssemblyModifiers.Alt);
+            _modifiers = modifiers;
+            if (narrowed && IsSnapped && _heldInstance < 0)
+            {
+                // The placement the click would commit changed (one engine position or the whole ring): preview it again.
+                PlaceSnappedGhost();
+                Revision++;
             }
         }
 
@@ -243,6 +256,7 @@ namespace Spatium.Gameplay.Assembly
                 return;
             }
 
+            _modifiers = modifiers;
             VehicleDesign design = _model.Editor.Design;
             IVehicleDesignEditor editor = _model.Editor;
             if (_heldInstance < 0 || IsSnapped)
@@ -406,9 +420,8 @@ namespace Spatium.Gameplay.Assembly
             _targets.PlaceGhost(TargetNode, _heldPartId, _rollSteps, out _snapPosition, out _snapRotation);
             if (_heldInstance < 0)
             {
-                // The plain click's placement: the same value Commit hands the editor (Alt, known only at the click, may narrow
-                // an engine ring to one position).
-                Preview = _model.Preview.Preview(_layout.Design, HeldPlacement(_layout.Design, AssemblyModifiers.None));
+                // The placement a click with the modifiers held now would commit: the same value Commit hands the editor.
+                Preview = _model.Preview.Preview(_layout.Design, HeldPlacement(_layout.Design, _modifiers));
                 HasPreview = true;
             }
         }

@@ -59,10 +59,12 @@ namespace Spatium.EditorTools.Content
             public const double StageJoint = 1.6e6 * SizingG * G0;
 
             /// <summary>
-            /// The third stage's joints (the 9 → 3.7 m adapter, the 6 m tank at its base): 270 t above them (third stage,
-            /// spacecraft, shroud) at 4 g during the second-stage burn, 10.6 MN.
+            /// The third stage's joints (the 9 → 3.7 m adapter, the 6 m tank at its base): the flown peak, 11.8 MN equivalent —
+            /// 270 t above them (third stage, spacecraft, shroud) at 4 g at second-stage cut-off (10.6 MN) with the closed loop's
+            /// steering bending (up to 8.4 MN·m). Sized at the bare 10.6 MN the stock LV-9 flew to 74 % of failure, over its
+            /// design limit (Sprint 3 T7; LongRun <c>Lv9MissionTests</c>).
             /// </summary>
-            public const double ThirdStage = 270e3 * SizingG * G0;
+            public const double ThirdStage = 11.8e6;
 
             /// <summary>
             /// The spacecraft's base (decoupler, descent stage): the flown peak, 3.3 MN equivalent at second-stage cut-off — the

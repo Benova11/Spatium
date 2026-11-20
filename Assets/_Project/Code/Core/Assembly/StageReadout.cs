@@ -16,7 +16,8 @@ namespace Spatium.Core.Assembly
     {
         public StageReadout(int index, IReadOnlyList<StageItem> items, bool isPropulsive, ResolvedCondition condition,
             double deltaV, double deltaVVacuum, double deltaVSeaLevel, double thrust, double twrIgnition, double twrBurnout, double burnTime,
-            double massAtIgnition, double massAtBurnout, double stageWetMass, double stageDryMass, IReadOnlyList<ResourceAmount> propellant)
+            double massAtIgnition, double massAtBurnout, double stageWetMass, double stageDryMass, IReadOnlyList<ResourceAmount> propellant,
+            double pressureAtBurnout)
         {
             Index = index;
             Items = items ?? Array.Empty<StageItem>();
@@ -34,6 +35,7 @@ namespace Spatium.Core.Assembly
             StageWetMass = stageWetMass;
             StageDryMass = stageDryMass;
             Propellant = propellant ?? Array.Empty<ResourceAmount>();
+            PressureAtBurnout = pressureAtBurnout;
         }
 
         /// <summary>Activation index (S1 = 0); the UI's number is <c>Index + 1</c>.</summary>
@@ -42,13 +44,16 @@ namespace Spatium.Core.Assembly
         /// <summary>True when the activation ignites engines (the row shows Δv, TWR, burn time and masses).</summary>
         public bool IsPropulsive { get; }
         public ResolvedCondition Condition { get; }
-        /// <summary>Δv under <see cref="Condition"/>, m/s.</summary>
+        /// <summary>
+        /// Δv under <see cref="Condition"/>, m/s; under <see cref="StageConditionKind.Ascent"/> the vacuum Δv less the
+        /// back-pressure loss along the reference ascent.
+        /// </summary>
         public double DeltaV { get; }
         /// <summary>Δv in vacuum, m/s.</summary>
         public double DeltaVVacuum { get; }
         /// <summary>Δv at the launch body's surface pressure, m/s.</summary>
         public double DeltaVSeaLevel { get; }
-        /// <summary>Combined thrust of the stage's engines at the condition's pressure and their limits, N.</summary>
+        /// <summary>Combined thrust of the stage's engines at the condition's pressure (at ignition) and their limits, N.</summary>
         public double Thrust { get; }
         public double TwrIgnition { get; }
         public double TwrBurnout { get; }
@@ -64,5 +69,10 @@ namespace Spatium.Core.Assembly
         public double StageDryMass { get; }
         /// <summary>Resources loaded in the stage's own parts, by resource (first-seen order), kg.</summary>
         public IReadOnlyList<ResourceAmount> Propellant { get; }
+        /// <summary>
+        /// The ambient pressure when the stage burns out, Pa: the condition's, or for <see cref="StageConditionKind.Ascent"/> the
+        /// reference ascent's at the burn time (<see cref="TwrBurnout"/> and the burnout load case use it).
+        /// </summary>
+        public double PressureAtBurnout { get; }
     }
 }

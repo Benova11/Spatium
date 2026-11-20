@@ -6,8 +6,8 @@ namespace Spatium.Core.Assembly
     /// <summary>
     /// The reference <see cref="IDesignChecklist"/>. Severities: the blockers of <see cref="ChecklistItemId"/>; Δv short,
     /// a connection over its design limit (failure / <c>StructuralLimitRules.UltimateFactor</c>) or over failure, engine without propellant, unbalanced thrust,
-    /// and CoP ahead without gimbal authority are cautions; CoP ahead held by the gimbals and taller than the hall are advisories; staging issues keep their
-    /// own severity. An empty hall has no items.
+    /// and CoP ahead without gimbal authority are cautions; CoP ahead held by the gimbals, a connection held within its design limit only by the ascent
+    /// program's acceleration limit, and taller than the hall are advisories; staging issues keep their own severity. An empty hall has no items.
     /// </summary>
     public sealed class DesignChecklistService : IDesignChecklist
     {
@@ -118,6 +118,16 @@ namespace Spatium.Core.Assembly
                 double utilisation = connection.WorstUtilisation;
                 if (connection.WorstDesignLimitUtilisation < 1)
                 {
+                    AccelerationHeadroom headroom = connection.Headroom;
+                    if (headroom.IsSet)
+                    {
+                        items.Add(new ChecklistItem(ChecklistItemId.ConnectionHeldByAccelerationLimit, CheckSeverity.Advisory, new[]
+                        {
+                            new CheckValue(CheckValueKeys.Stage, headroom.StageIndex), new CheckValue(CheckValueKeys.AccelerationAtLimit, headroom.AccelerationAtDesignLimit),
+                            new CheckValue(CheckValueKeys.AccelerationLimit, headroom.Limit), new CheckValue(CheckValueKeys.Component, (int)headroom.Governing),
+                        }, new[] { connection.ParentInstanceId, connection.ChildInstanceId }));
+                    }
+
                     continue;
                 }
 
@@ -127,6 +137,7 @@ namespace Spatium.Core.Assembly
                         new CheckValue(CheckValueKeys.Utilisation, utilisation), new CheckValue(CheckValueKeys.DesignUtilisation, connection.WorstDesignLimitUtilisation),
                         new CheckValue(CheckValueKeys.LoadCase, (int)loadCase.Kind),
                         new CheckValue(CheckValueKeys.Stage, loadCase.StageIndex), new CheckValue(CheckValueKeys.Component, (int)connection.Governing),
+                        new CheckValue(CheckValueKeys.AccelerationLimit, loadCase.IsAccelerationLimited ? loadCase.Acceleration : 0),
                     }, new[] { connection.ParentInstanceId, connection.ChildInstanceId }));
             }
 
@@ -135,7 +146,9 @@ namespace Spatium.Core.Assembly
                 items.Add(new ChecklistItem(ChecklistItemId.EngineWithoutPropellant, CheckSeverity.Caution, null, performance.EnginesWithoutPropellant));
             }
 
-            if (centres != null && centres.HasThrust && centres.ThrustLineOffset > centres.GimbalRange)
+            // Without an engine lit in S1 (the blocker above says so) the first thrust is an upper stage's, not a lift-off thrust line.
+            if (centres != null && centres.HasThrust && centres.ThrustLineOffset > centres.GimbalRange && performance.Stages.Count > 0
+                && performance.Stages[0].IsPropulsive)
             {
                 items.Add(new ChecklistItem(ChecklistItemId.UnbalancedThrust, CheckSeverity.Caution, new[]
                 {
