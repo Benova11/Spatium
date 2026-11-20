@@ -29,7 +29,8 @@ MonoBehaviour:
     directionY: 0
     directionZ: 0
     size: 0.5
-  _modules: []
+  _modules:
+  - rid: 7227328995841540096
   _designCompression: 0
   _aero:
     shape: stowed
@@ -40,4 +41,18 @@ MonoBehaviour:
   _visualCentreAbovePivot: -2.1981500908732414
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 7227328995841540096
+      type: {class: LandingLegModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        springStiffness: 100000
+        damping: 37500
+        stroke: 0.7
+        footX: 3.227
+        footY: 0
+        footZ: -1.1881499999999998
+        strutAxisX: 0.7171
+        strutAxisY: 0
+        strutAxisZ: -0.697
+        deployTime: 10
+        maxLoad: 150000

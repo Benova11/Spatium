@@ -5,10 +5,11 @@ namespace Spatium.Core.Contact
     /// <summary>
     /// The contact force laws' tunables (M4 brief §D, §H), one home; the leg's own spring and damper are leg data.
     /// <para><b>Stability at the fixed step</b> (brief §H): the force is held over the step (explicit), which feeds in ≈ ½k v² dt²
-    /// per step against c v² dt removed — dissipative while ζ ≥ ω·dt/4. Every element is therefore built on an effective mass
-    /// m_eff = M/n (the vehicle's mass shared over its n loaded points) with k ≤ m_eff·<see cref="MaxContactFrequency"/>²
-    /// (rule 1, ω·dt ≤ 0.5 at 50 Hz) and c ≤ m_eff/dt (an explicit damper never reverses the velocity it acts on). Neither cap
-    /// touches the reference lander (28.9 t: legs ω·dt 0.074, hull 0.17); both keep a light part on a stiff rim stable.</para>
+    /// per step against c v² dt removed — dissipative while ζ ≥ ω·dt/4. Every element is therefore capped on the apparent mass
+    /// m_app its point sees (the rigid body's 1/(1/M + (ρ×d)·J⁻¹(ρ×d)), shared over the n loaded points: smaller than M/n for a
+    /// point under a tall centre of mass, which rocks): k ≤ m_app·<see cref="MaxContactFrequency"/>² (rule 1, ω·dt ≤ 0.5 at
+    /// 50 Hz) and c ≤ m_app/dt (an explicit damper never reverses the velocity it acts on). Neither cap touches the reference
+    /// lander's legs (28.9 t: ω·dt 0.074); they keep a light part on a stiff rim stable.</para>
     /// </summary>
     public sealed class ContactLaws
     {

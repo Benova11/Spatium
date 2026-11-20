@@ -8,15 +8,15 @@ namespace Spatium.Core.Contact
 {
     /// <summary>
     /// Ground contact v1 (ADR-0020, M4 brief §D/§H), between Gravity and Structure: penalty spring-dampers at each deployed
-    /// leg's pad and on the hull rims, Coulomb friction, forces on the rigid vehicle at the contact points, settling into the
+    /// leg's pad and on the hull rims, Coulomb friction (a stick spring to an anchor on the ground, sliding past μF_n), forces on the rigid vehicle at the contact points, settling into the
     /// surface hold, and the touchdown report. No sub-stepping: the step's contact force is evaluated at its start and held
     /// over it (explicit force, RK4 kinematics), which is dissipative while ζ ≥ ω·dt/4 (<see cref="ContactLaws"/>).
     /// <para><b>Each free (<see cref="Situation.Flying"/>) vehicle near the ground</b> (its centre of mass within reach of any
     /// candidate point of the ground under it): for every candidate (<see cref="IContactGeometry"/>) at r_p (BCI) the ground
     /// height h and normal n under it (<see cref="ITerrainModel"/>, body-fixed, rotated to BCI); the penetration along the
     /// normal s = (h − altitude)·(n·û) (exact for a plane); the point's velocity relative to the turning ground
-    /// v_p = v + ω_v × ρ − ω_B × r_p; the normal force from <see cref="ContactForces"/> with m_eff = M/(points in contact), and
-    /// friction against the tangential slip. The sum goes into the step's force and torque about the centre of mass, and part
+    /// v_p = v + ω_v × ρ − ω_B × r_p; the normal force and friction from <see cref="ContactForces"/> on the point's masses
+    /// (its share M/n of the vehicle and its apparent mass, <see cref="ContactMass"/>). The sum goes into the step's force and torque about the centre of mass, and part
     /// by part into the structural model's records (<see cref="PartForceSource.Contact"/>: touchdown loads reach the leg
     /// joints and the stack). Tip-over is emergent: nothing special-cases it.</para>
     /// <para><b>Destroyed</b> when a hull point meets the ground faster than <see cref="ContactSettings.DestructionSpeed"/>
@@ -88,28 +88,59 @@ namespace Spatium.Core.Contact
         void Evaluate(VehicleState vehicle, in StepContext context)
         {
             BodyId body = vehicle.ReferenceBody;
-            double t = context.Time, dt = context.DeltaTime;
-            MassProperties massProperties = _mass.AsBuilt(vehicle);
-            Vector3d com = massProperties.CentreOfMass;
-            QuaternionD attitude = vehicle.Attitude;
-            QuaternionD toInertial = _frames.BodyFixedToInertial(body, t);
-            Vector3d spin = _frames.AngularVelocity(body);
-            Vector3d r = vehicle.Position, v = vehicle.Velocity, w = vehicle.AngularVelocity;
-
-            int candidates = _geometry.Collect(vehicle, t, ref _candidates);
+            var frame = new Frame(vehicle, _mass.AsBuilt(vehicle), _frames.BodyFixedToInertial(body, context.Time), _frames.AngularVelocity(body));
+            int candidates = _geometry.Collect(vehicle, context.Time, ref _candidates);
             double reach = 0;
             for (int i = 0; i < candidates; i++)
             {
-                reach = System.Math.Max(reach, (_candidates[i].Point - com).SqrMagnitude);
+                reach = System.Math.Max(reach, (_candidates[i].Point - frame.CentreOfMass).SqrMagnitude);
             }
 
-            GeodeticCoordinate here = _frames.ToGeodetic(body, r, t);
-            if (candidates == 0 || here.Altitude - _terrain.HeightAt(body, here) > System.Math.Sqrt(reach) + ReachMargin)
+            GeodeticCoordinate here = _frames.ToGeodetic(body, frame.Position, context.Time);
+            int hits = candidates == 0 || here.Altitude - _terrain.HeightAt(body, here) > System.Math.Sqrt(reach) + ReachMargin
+                ? 0
+                : FindHits(body, in frame, candidates, context.Time);
+            if (hits == 0)
             {
                 Airborne(vehicle, in context);
                 return;
             }
 
+            GroundContact contact = vehicle.GroundContact;
+            Vector3d up = frame.Position.Normalized;
+            Vector3d surfaceVelocity = frame.Velocity - Vector3d.Cross(frame.Spin, frame.Position);
+            if (!contact.Touching && !contact.LiftingOff)
+            {
+                StartTouchdown(vehicle, candidates, up, surfaceVelocity, here, frame.ToInertial, context.Time);
+            }
+
+            Loads loads = Push(vehicle, in frame, hits, in context);
+            if (loads.Impact > _settings.DestructionSpeed)
+            {
+                Destroy(vehicle, loads.Impact, context.Time);
+                return;
+            }
+
+            // Settled: still, and standing on three loaded legs if it has them down (on two it balances on an edge) or on its hull.
+            int legsDown = 0;
+            for (int i = 0; i < candidates; i++)
+            {
+                legsDown += _candidates[i].Leg != null ? 1 : 0;
+            }
+
+            Vector3d relativeRate = frame.AngularVelocity - frame.Attitude.Inverse.Rotate(frame.Spin);
+            bool supported = legsDown < 3 || loads.LegsLoaded >= 3 || loads.HullLoaded;
+            bool still = supported && surfaceVelocity.Magnitude < _settings.Settling.Speed && relativeRate.Magnitude < _settings.Settling.Rate;
+            contact.SettledTime = still ? contact.SettledTime + context.DeltaTime : 0;
+            if (contact.SettledTime >= _settings.Settling.Dwell)
+            {
+                Land(vehicle, up, loads.Seat, context.Time);
+            }
+        }
+
+        /// <summary>The candidates in the ground this step, into <c>_hits</c>; returns how many.</summary>
+        int FindHits(BodyId body, in Frame frame, int candidates, double time)
+        {
             if (_hits.Length < candidates)
             {
                 System.Array.Resize(ref _hits, candidates);
@@ -118,58 +149,52 @@ namespace Spatium.Core.Contact
             int hits = 0;
             for (int i = 0; i < candidates; i++)
             {
-                Vector3d arm = attitude.Rotate(_candidates[i].Point - com);
-                Vector3d point = r + arm;
-                GeodeticCoordinate where = _frames.ToGeodetic(body, point, t);
+                Vector3d arm = _candidates[i].Point - frame.CentreOfMass;
+                Vector3d point = frame.Position + frame.Attitude.Rotate(arm);
+                GeodeticCoordinate where = _frames.ToGeodetic(body, point, time);
                 double gap = _terrain.HeightAt(body, where) - where.Altitude;
                 if (!(gap > 0))
                 {
                     continue;
                 }
 
-                Vector3d normal = toInertial.Rotate(_terrain.NormalAt(body, where));
+                Vector3d normal = frame.ToInertial.Rotate(_terrain.NormalAt(body, where));
                 double depth = gap * Vector3d.Dot(normal, point.Normalized);
                 if (!(depth > 0))
                 {
                     continue;
                 }
 
-                Vector3d velocity = v + attitude.Rotate(Vector3d.Cross(w, _candidates[i].Point - com)) - Vector3d.Cross(spin, point);
+                Vector3d velocity = frame.Velocity + frame.Attitude.Rotate(Vector3d.Cross(frame.AngularVelocity, arm)) - Vector3d.Cross(frame.Spin, point);
                 _hits[hits++] = new Hit(i, depth, gap, point, normal, velocity);
             }
 
-            if (hits == 0)
-            {
-                Airborne(vehicle, in context);
-                return;
-            }
+            return hits;
+        }
 
-            GroundContact contact = vehicle.GroundContact;
-            Vector3d up = r.Normalized;
-            Vector3d surfaceVelocity = v - Vector3d.Cross(spin, r);
-            if (!contact.Touching && !contact.LiftingOff)
-            {
-                StartTouchdown(vehicle, candidates, up, surfaceVelocity, here, toInertial, t);
-            }
-
-            double inverseMass = 1.0 / massProperties.Mass;
-            Matrix3d inverseInertia = massProperties.Inertia.Inverse;
+        /// <summary>
+        /// Each point's normal load and friction, summed into the step's force and torque and recorded part by part; the
+        /// contact's points and stick anchors renewed.
+        /// </summary>
+        Loads Push(VehicleState vehicle, in Frame frame, int hits, in StepContext context)
+        {
+            double dt = context.DeltaTime;
+            double inverseMass = 1.0 / frame.Mass;
+            Matrix3d inverseInertia = frame.Inertia.Inverse;
             ContactLaws laws = _settings.Laws;
-            QuaternionD toVehicle = attitude.Inverse;
-            QuaternionD toBodyFixed = toInertial.Inverse;
+            QuaternionD toVehicle = frame.Attitude.Inverse, toBodyFixed = frame.ToInertial.Inverse;
+            GroundContact contact = vehicle.GroundContact;
             Vector3d local = Vector3d.Zero, torque = Vector3d.Zero;
-            double impact = 0, seat = 0;
-            int legsLoaded = 0;
-            bool hullLoaded = false;
+            var loads = new Loads();
             contact.Begin(context.StepIndex);
             contact.AirborneTime = 0;
 
-            // Point by point (vehicle frame from here on): the normal load, then friction.
+            // Vehicle frame from here on.
             for (int h = 0; h < hits; h++)
             {
                 Hit hit = _hits[h];
                 ContactCandidate candidate = _candidates[hit.Candidate];
-                Vector3d arm = candidate.Point - com;
+                Vector3d arm = candidate.Point - frame.CentreOfMass;
                 Vector3d normal = toVehicle.Rotate(hit.Normal);
                 double normalSpeed = Vector3d.Dot(hit.Velocity, hit.Normal);
                 ContactMass normalMass = ContactForces.Masses(arm, normal, inverseMass, in inverseInertia, hits);
@@ -183,15 +208,15 @@ namespace Spatium.Core.Contact
                         contact.TrackLeg(candidate.PartInstanceId, compression, load, bottomed, load > candidate.Leg.MaxLoad);
                     }
 
-                    legsLoaded += load > 0 ? 1 : 0;
+                    loads.LegsLoaded += load > 0 ? 1 : 0;
                 }
                 else
                 {
                     load = ContactForces.Hull(hit.Depth, -normalSpeed, in normalMass, dt, laws);
                     compression = hit.Depth;
-                    impact = System.Math.Max(impact, hit.Velocity.Magnitude);
-                    seat = System.Math.Max(seat, hit.Gap);
-                    hullLoaded |= load > 0;
+                    loads.Impact = System.Math.Max(loads.Impact, hit.Velocity.Magnitude);
+                    loads.Seat = System.Math.Max(loads.Seat, hit.Gap);
+                    loads.HullLoaded |= load > 0;
                 }
 
                 // Friction: the point's stick spring to its anchor on the ground (body-fixed; a new contact anchors where it is).
@@ -199,7 +224,7 @@ namespace Spatium.Core.Contact
                 Vector3d tangentialSlip = slip - normal * Vector3d.Dot(slip, normal);
                 Vector3d pointFixed = toBodyFixed.Rotate(hit.Point);
                 Vector3d anchor = contact.TryGetAnchor(candidate.Key, out Vector3d kept) ? kept : pointFixed;
-                Vector3d offset = toVehicle.Rotate(toInertial.Rotate(pointFixed - anchor));
+                Vector3d offset = toVehicle.Rotate(frame.ToInertial.Rotate(pointFixed - anchor));
                 offset -= normal * Vector3d.Dot(offset, normal);
                 Vector3d along = offset.SqrMagnitude > 0 ? offset : tangentialSlip;
                 double tangentialMass = along.SqrMagnitude > 0
@@ -208,50 +233,23 @@ namespace Spatium.Core.Contact
                 Vector3d friction = ContactForces.Friction(offset, tangentialSlip, load, tangentialMass, dt, laws, out double stiffness, out bool sliding);
                 if (sliding)
                 {
-                    // Slipping: the anchor follows so the spring stays at the Coulomb limit.
-                    anchor = pointFixed + toBodyFixed.Rotate(attitude.Rotate(friction / stiffness));
+                    // Slipping: the anchor follows so the spring stays at the Coulomb limit (offset = -F/k).
+                    anchor = pointFixed + toBodyFixed.Rotate(frame.Attitude.Rotate(friction / stiffness));
                 }
 
                 contact.SetAnchor(candidate.Key, anchor);
-
                 Vector3d pointForce = normal * load + friction;
                 local += pointForce;
                 torque += Vector3d.Cross(arm, pointForce);
                 vehicle.Forces.Parts.Add(context.StepIndex, new PartForceRecord(candidate.PartIndex, candidate.PartInstanceId, PartForceSource.Contact, pointForce, candidate.Point));
                 contact.Add(new ContactPointLoad(candidate.PartInstanceId, candidate.Element, candidate.Point, load, compression, bottomed));
-                if (contact.Touching)
-                {
-                    contact.PeakLoad = System.Math.Max(contact.PeakLoad, load);
-                }
+                contact.PeakLoad = contact.Touching ? System.Math.Max(contact.PeakLoad, load) : contact.PeakLoad;
             }
 
             contact.CommitAnchors();
-            Vector3d force = attitude.Rotate(local);
-
-            if (impact > _settings.DestructionSpeed)
-            {
-                Destroy(vehicle, impact, t);
-                return;
-            }
-
-            vehicle.Forces.Force += force;
+            vehicle.Forces.Force += frame.Attitude.Rotate(local);
             vehicle.Forces.Torque += torque;
-
-            Vector3d relativeRate = w - toVehicle.Rotate(spin);
-            // Standing on its legs needs three of them loaded (on two it is balancing on an edge); on its hull, any contact.
-            int legsDown = 0;
-            for (int i = 0; i < candidates; i++)
-            {
-                legsDown += _candidates[i].Leg != null ? 1 : 0;
-            }
-
-            bool supported = legsDown < 3 || legsLoaded >= 3 || hullLoaded;
-            bool still = supported && surfaceVelocity.Magnitude < _settings.Settling.Speed && relativeRate.Magnitude < _settings.Settling.Rate;
-            contact.SettledTime = still ? contact.SettledTime + dt : 0;
-            if (contact.SettledTime >= _settings.Settling.Dwell)
-            {
-                Land(vehicle, up, seat, t);
-            }
+            return loads;
         }
 
         void StartTouchdown(VehicleState vehicle, int candidates, Vector3d up, Vector3d surfaceVelocity, GeodeticCoordinate here, QuaternionD toInertial, double time)
@@ -367,6 +365,55 @@ namespace Spatium.Core.Contact
             contact.Touching = false;
             contact.SettledTime = 0;
             _events.Publish(new SituationChanged(context.Time, vehicle.Id, from, Situation.Flying));
+        }
+
+        /// <summary>The vehicle's state at the step's start, as contact reads it.</summary>
+        readonly struct Frame
+        {
+            public Frame(VehicleState vehicle, MassProperties mass, QuaternionD toInertial, Vector3d spin)
+            {
+                Position = vehicle.Position;
+                Velocity = vehicle.Velocity;
+                Attitude = vehicle.Attitude;
+                AngularVelocity = vehicle.AngularVelocity;
+                CentreOfMass = mass.CentreOfMass;
+                Mass = mass.Mass;
+                Inertia = mass.Inertia;
+                ToInertial = toInertial;
+                Spin = spin;
+            }
+
+            public Vector3d Position { get; }
+            public Vector3d Velocity { get; }
+            public QuaternionD Attitude { get; }
+
+            /// <summary>Vehicle frame, rad/s.</summary>
+            public Vector3d AngularVelocity { get; }
+
+            /// <summary>The centre of mass the state was built on, vehicle frame.</summary>
+            public Vector3d CentreOfMass { get; }
+
+            public double Mass { get; }
+            public Matrix3d Inertia { get; }
+
+            /// <summary>Body-fixed to inertial at the step's start.</summary>
+            public QuaternionD ToInertial { get; }
+
+            /// <summary>The body's spin, BCI, rad/s.</summary>
+            public Vector3d Spin { get; }
+        }
+
+        /// <summary>What one step's contact did, for the destruction and settling rules.</summary>
+        struct Loads
+        {
+            /// <summary>The fastest hull point in the ground, m/s (relative to it).</summary>
+            public double Impact;
+
+            /// <summary>The deepest hull point along the local vertical, m (lifted out when the vehicle is held).</summary>
+            public double Seat;
+
+            public int LegsLoaded;
+            public bool HullLoaded;
         }
 
         /// <summary>A candidate in contact this step.</summary>

@@ -145,6 +145,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 91527a338811247c1b9e13bb2e740d41
+    m_Address: Terrain/Moon/Tranquillitatis256
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a2abb5a7d8f1d49b6b1e6441a2f30129
     m_Address: Parts/tank_3m7_l8
     m_ReadOnly: 0
@@ -177,6 +182,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d790e46689fdf49f8b2e7aaae7bb7f0f
     m_Address: Parts/engine_lander
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: df2f363604bf542d7a7dfe200fe16133
+    m_Address: Terrain/Moon/LDEM16
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
