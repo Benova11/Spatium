@@ -32,8 +32,10 @@ namespace Spatium.Core.Structure
     /// (<see cref="StructuralLimits.PressurePreload"/>, a pressurised tank's wall tension) taken off the axial load its wall
     /// passes; compression and bending share the shell's buckling allowance by the linear interaction
     /// (N − P)/N_c + M/M_b ≤ 1 (both load the compression side of the wall, and a pressurised wall's tension relieves both;
-    /// the larger share is reported as the governing component, with the limit the other leaves it). The largest load-over-limit on either side governs. The reported components are the
-    /// joint's (preload excluded): they obey Newton's third law, the same whichever side is the parent.</para>
+    /// the larger share is reported as the governing component, with the limit the other leaves it). The largest load-over-limit on either side governs. The reported components
+    /// (axial, shear, bending, torsion) are the joint's (preload excluded): they obey Newton's third law, the same whichever
+    /// side is the parent. The governing load is the governing side's wall load (<see cref="ConnectionLoad.Load"/>: N − P in
+    /// compression, P − N in tension), reported with that preload (<see cref="ConnectionLoad.PressurePreload"/>).</para>
     /// Contact forces (computed after this, in the Contact phase) are not included: touchdown loads are not modelled.
     /// </summary>
     public sealed class RigidStructuralModel : IStructuralModel
@@ -188,13 +190,12 @@ namespace Spatium.Core.Structure
             double bending = (moment - axis * twist).Magnitude;
             double torsion = System.Math.Abs(twist);
 
-            LoadComponent governing = LoadComponent.None;
-            double load = 0, limit = 0, worst = 0;
-            Check(childDefinition.Structure, axial, shear, bending, torsion, ref governing, ref load, ref limit, ref worst);
-            Check(parentDefinition.Structure, axial, shear, bending, torsion, ref governing, ref load, ref limit, ref worst);
+            var governing = new Governing();
+            Check(childDefinition.Structure, axial, shear, bending, torsion, ref governing);
+            Check(parentDefinition.Structure, axial, shear, bending, torsion, ref governing);
 
             return new ConnectionLoad(parentPart.InstanceId, parentDefinition.Name, child.InstanceId, childDefinition.Name,
-                axial, shear, bending, torsion, governing, load, limit);
+                axial, shear, bending, torsion, governing.Component, governing.Load, governing.Limit, governing.Preload);
         }
 
         /// <summary>
@@ -202,12 +203,13 @@ namespace Spatium.Core.Structure
         /// load the wall passes is N − P (positive in compression). Compression and bending both load the shell's
         /// compression side, so they share one buckling allowance (linear interaction): R = (N − P)/N_c + M/M_b — a
         /// pressurised wall's surplus tension relieves bending as it does compression — credited to the larger share, whose
-        /// limit is what the other leaves of it. Net tension P − N is checked against N_t on its own.
+        /// limit is what the other leaves of it. Net tension P − N is checked against N_t on its own. The reported load is
+        /// the wall's (<see cref="ConnectionLoad.Load"/>), with the preload that entered it.
         /// </summary>
-        static void Check(StructuralLimits side, double axial, double shear, double bending, double torsion,
-            ref LoadComponent governing, ref double load, ref double limit, ref double worst)
+        static void Check(StructuralLimits side, double axial, double shear, double bending, double torsion, ref Governing governing)
         {
-            double wall = axial - side.PressurePreload;
+            double preload = side.PressurePreload;
+            double wall = axial - preload;
             double compressionShare = wall / side.MaxCompression;
             double bendingShare = bending / side.MaxBending;
             double buckling = compressionShare + bendingShare;
@@ -215,23 +217,31 @@ namespace Spatium.Core.Structure
             {
                 bool bendingLeads = bendingShare > compressionShare;
                 double lead = bendingLeads ? bending : wall;
-                Consider(bendingLeads ? LoadComponent.Bending : LoadComponent.Compression, lead, lead / buckling, ref governing, ref load, ref limit, ref worst);
+                governing.Consider(bendingLeads ? LoadComponent.Bending : LoadComponent.Compression, lead, lead / buckling, preload);
             }
 
-            Consider(LoadComponent.Tension, System.Math.Max(-wall, 0), side.MaxTension, ref governing, ref load, ref limit, ref worst);
-            Consider(LoadComponent.Shear, shear, side.MaxShear, ref governing, ref load, ref limit, ref worst);
-            Consider(LoadComponent.Torsion, torsion, side.MaxTorsion, ref governing, ref load, ref limit, ref worst);
+            governing.Consider(LoadComponent.Tension, System.Math.Max(-wall, 0), side.MaxTension, preload);
+            governing.Consider(LoadComponent.Shear, shear, side.MaxShear, 0);
+            governing.Consider(LoadComponent.Torsion, torsion, side.MaxTorsion, 0);
         }
 
-        static void Consider(LoadComponent component, double value, double max, ref LoadComponent governing, ref double load, ref double limit, ref double worst)
+        /// <summary>The worst load-over-limit found so far at one connection, with what it was.</summary>
+        struct Governing
         {
-            double utilisation = value / max;
-            if (utilisation > worst)
+            public LoadComponent Component;
+            public double Load, Limit, Preload, Worst;
+
+            public void Consider(LoadComponent component, double value, double max, double preload)
             {
-                worst = utilisation;
-                governing = component;
-                load = value;
-                limit = max;
+                double utilisation = value / max;
+                if (utilisation > Worst)
+                {
+                    Worst = utilisation;
+                    Component = component;
+                    Load = value;
+                    Limit = max;
+                    Preload = preload;
+                }
             }
         }
 

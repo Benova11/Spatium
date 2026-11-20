@@ -31,8 +31,8 @@ namespace Spatium.Gameplay.Hud
         public string Connection { get; }
 
         /// <summary>
-        /// The governing load component, lower case — <c>compression</c>, <c>tension</c>, <c>shear</c>, <c>bending</c>,
-        /// <c>torsion</c> (<see cref="LoadComponentLabels"/>; stable instances).
+        /// The governing load component, lower case — <c>compression</c>, <c>tension</c>, <c>pressure</c> (a pressurised
+        /// wall's own tension), <c>shear</c>, <c>bending</c>, <c>torsion</c> (<see cref="LoadComponentLabels"/>; stable instances).
         /// </summary>
         public string Component { get; }
 
