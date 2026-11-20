@@ -18,8 +18,14 @@ namespace Spatium.Core.Vehicles
         }
 
         public StageSummary(int activation, string engineName, bool burning, double propellantFraction, double deltaV, double burnTime,
-            double exhaustVelocity, StageEngineCondition condition, int restartsLeft)
+            double exhaustVelocity, StageEngineCondition condition, int restartsLeft,
+            double thrust = 0, double massFlow = 0, double massAtIgnition = 0, double massAtBurnout = 0, double dryMassAtIgnition = 0)
         {
+            Thrust = thrust;
+            MassFlow = massFlow;
+            MassAtIgnition = massAtIgnition;
+            MassAtBurnout = massAtBurnout;
+            DryMassAtIgnition = dryMassAtIgnition;
             Condition = condition;
             RestartsLeft = restartsLeft;
             ExhaustVelocity = exhaustVelocity;
@@ -31,8 +37,21 @@ namespace Spatium.Core.Vehicles
             BurnTime = burnTime;
         }
 
-        /// <summary>The engines' combined vacuum exhaust velocity F/ṁ, m/s (0 when unknown).</summary>
+        /// <summary>
+        /// The engines' combined effective exhaust velocity ΣF/Σṁ at the stage's ambient pressure (vacuum in flight), m/s
+        /// (0 when unknown).
+        /// </summary>
         public double ExhaustVelocity { get; }
+        /// <summary>The engines' combined thrust at the stage's ambient pressure and their limited throttle, N (counted engines only).</summary>
+        public double Thrust { get; }
+        /// <summary>Their combined propellant mass flow at that throttle, kg/s.</summary>
+        public double MassFlow { get; }
+        /// <summary>Vehicle mass when the stage lights (everything not yet dropped), kg.</summary>
+        public double MassAtIgnition { get; }
+        /// <summary>Vehicle mass when it burns out, kg.</summary>
+        public double MassAtBurnout { get; }
+        /// <summary>Dry mass of everything not yet dropped when the stage lights, kg.</summary>
+        public double DryMassAtIgnition { get; }
 
         /// <summary>Index in the vehicle's activation list of the activation that ignites these engines (S1 = 0).</summary>
         public int Activation { get; }
@@ -46,10 +65,10 @@ namespace Spatium.Core.Vehicles
         /// <summary>Propellant left in the stage's sections over their capacity, 0..1.</summary>
         public double PropellantFraction { get; }
 
-        /// <summary>Vacuum Δv by the rocket equation, m/s, carrying everything still attached when the stage burns.</summary>
+        /// <summary>Δv by the rocket equation at the stage's ambient pressure (vacuum in flight), m/s, carrying everything still attached when the stage burns.</summary>
         public double DeltaV { get; }
 
-        /// <summary>Time to burn the stage's propellant at full throttle, s.</summary>
+        /// <summary>Time to burn the stage's propellant at full throttle (capped by each engine's thrust limit), s.</summary>
         public double BurnTime { get; }
 
         /// <summary>

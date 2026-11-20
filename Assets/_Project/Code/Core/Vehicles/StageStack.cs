@@ -44,7 +44,12 @@ namespace Spatium.Core.Vehicles
 
         public int Compute(VehicleId id, StageSummary[] into)
         {
-            if (!_universe.TryGetVehicle(id, out VehicleState vehicle) || into.Length == 0)
+            return _universe.TryGetVehicle(id, out VehicleState vehicle) ? Compute(vehicle, VacuumStageAmbient.Instance, into) : 0;
+        }
+
+        public int Compute(VehicleState vehicle, IStageAmbient ambient, StageSummary[] into)
+        {
+            if (vehicle == null || into.Length == 0)
             {
                 return 0;
             }
@@ -63,10 +68,22 @@ namespace Spatium.Core.Vehicles
             int written = 0;
             for (int k = 0; k < keyCount && written < into.Length; k++)
             {
-                into[written++] = Burn(vehicle, topology.Section, _keys[k]);
+                into[written++] = Burn(vehicle, topology.Section, _keys[k], ambient.PressureFor(_keys[k]));
             }
 
             return written;
+        }
+
+        public void DropActivations(VehicleState vehicle, int[] into)
+        {
+            VehicleTopologyCache topology = _topology.Get(vehicle);
+            Ensure(ref _dropAt, vehicle.Parts.Count);
+            ComputeDrops(vehicle, topology);
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                int drop = _dropAt[topology.Section[i]];
+                into[i] = drop == NotDropped ? int.MaxValue : drop;
+            }
         }
 
         public double TotalDeltaV(VehicleId id)
@@ -314,7 +331,7 @@ namespace Spatium.Core.Vehicles
             return -1;
         }
 
-        StageSummary Burn(VehicleState vehicle, int[] section, int key)
+        StageSummary Burn(VehicleState vehicle, int[] section, int key, double pressure)
         {
             // Mass when the stage lights: every part whose section is still attached, dry plus remaining propellant.
             double mass = 0;
@@ -325,6 +342,8 @@ namespace Spatium.Core.Vehicles
                     mass += _parts.Get(vehicle.Parts[i].DefinitionId).DryMass;
                 }
             }
+
+            double dryMass = mass;
 
             for (int p = 0; p < _pools; p++)
             {
@@ -375,8 +394,9 @@ namespace Spatium.Core.Vehicles
                         continue;
                     }
 
-                    massFlow += EnginePerformance.MassFlow(engine, 1);
-                    thrust += engine.VacuumThrust;
+                    double throttle = Throttle(part, m, engine);
+                    massFlow += EnginePerformance.MassFlow(engine, throttle);
+                    thrust += EnginePerformance.Thrust(engine, throttle, pressure);
                     for (int r = 0; r < engine.Propellants.Count; r++)
                     {
                         PropellantRatio propellant = engine.Propellants[r];
@@ -408,7 +428,8 @@ namespace Spatium.Core.Vehicles
             }
 
             return new StageSummary(activation, engineName ?? string.Empty, burning, fraction, deltaV, burnTime, massFlow > 0 ? thrust / massFlow : 0.0,
-                condition, restarts == int.MaxValue ? (condition == StageEngineCondition.OutOfRestarts ? 0 : -1) : restarts);
+                condition, restarts == int.MaxValue ? (condition == StageEngineCondition.OutOfRestarts ? 0 : -1) : restarts,
+                thrust, massFlow, mass, burned < mass ? mass - burned : 0, dryMass);
         }
 
         /// <summary>Mass flow of <paramref name="resource"/> drawn from <paramref name="fromSection"/> by the stage's engines, kg/s.</summary>
@@ -431,7 +452,7 @@ namespace Spatium.Core.Vehicles
                         {
                             if (engine.Propellants[r].Resource == resource)
                             {
-                                demand += EnginePerformance.MassFlow(engine, 1) * engine.Propellants[r].MassFraction;
+                                demand += EnginePerformance.MassFlow(engine, Throttle(vehicle.Parts[i], m, engine)) * engine.Propellants[r].MassFraction;
                             }
                         }
                     }
@@ -460,7 +481,7 @@ namespace Spatium.Core.Vehicles
                             int pool = FindPool(section[i], engine.Propellants[r].Resource);
                             if (pool >= 0)
                             {
-                                double used = EnginePerformance.MassFlow(engine, 1) * engine.Propellants[r].MassFraction * burnTime;
+                                double used = EnginePerformance.MassFlow(engine, Throttle(vehicle.Parts[i], m, engine)) * engine.Propellants[r].MassFraction * burnTime;
                                 _amount[pool] = System.Math.Max(0, _amount[pool] - used);
                             }
                         }
@@ -510,6 +531,10 @@ namespace Spatium.Core.Vehicles
 
             return false;
         }
+
+        /// <summary>The full throttle the engine runs at: 1, capped by its thrust limit (the limiter rule's one home).</summary>
+        static double Throttle(PartState part, int module, EngineModuleDefinition engine) =>
+            EnginePerformance.LimitedThrottle(engine, 1, part.Modules[module] is EngineModuleState state ? state.ThrustLimit : 1);
 
         bool HasDecoupler(PartState part, DecouplerSide side)
         {

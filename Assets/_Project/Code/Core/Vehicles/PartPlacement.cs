@@ -12,7 +12,8 @@ namespace Spatium.Core.Vehicles
             string attachNodeId,
             string parentAttachNodeId,
             Vector3d position,
-            QuaternionD rotation)
+            QuaternionD rotation,
+            PartSettings settings = null)
         {
             InstanceId = instanceId;
             PartId = partId;
@@ -21,7 +22,11 @@ namespace Spatium.Core.Vehicles
             ParentAttachNodeId = parentAttachNodeId;
             Position = position;
             Rotation = rotation;
+            Settings = settings ?? PartSettings.Default;
         }
+
+        /// <summary>Tank fills and thrust limit set in assembly (<see cref="PartSettings.Default"/>: full, unlimited).</summary>
+        public PartSettings Settings { get; }
 
         /// <summary>Unique within the blueprint, ≥ 0.</summary>
         public int InstanceId { get; }
