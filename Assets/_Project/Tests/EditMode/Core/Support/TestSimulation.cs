@@ -96,6 +96,8 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages), programServices, DescentSettings);
             Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec, Descent });
             Targets = new TargetEditor(Universe, Catalog);
+            SiteReadouts = new LandingSiteReadouts(Catalog, Ephemeris, Frames, terrain, UniverseReader, PlanReader, 5.5);
+            DescentCommands = new DescentCommands(UniverseReader, Targets, Readouts, Telemetry, DescentSettings);
             Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
             Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain, Planning);
 
@@ -103,7 +105,10 @@ namespace Spatium.Tests.EditMode.Core.Support
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);
             Handoff = new RailsHandoff(Inputs, targets, Modules, Floor, Hold, Events, RailsSettings.Default);
             ReferenceFrames = new ReferenceFrameHandoff(gravity, Mass, Events);
-            Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new PlanWarpSchedule(Universe, Burns, Planning));
+            Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new WarpEventSchedules(new IWarpEventSchedule[]
+            {
+                new PlanWarpSchedule(Universe, Burns, Planning), new DescentWarpSchedule(UniverseReader, DescentSettings),
+            }));
             WarpLimits = new WarpLimits(Universe, Handoff, Settings);
             StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Support);
             StructureReader = new StructureReader(Universe);
@@ -145,6 +150,8 @@ namespace Spatium.Tests.EditMode.Core.Support
         public DescentSettings DescentSettings { get; }
         public DescentProgram Descent { get; }
         public TargetEditor Targets { get; }
+        public LandingSiteReadouts SiteReadouts { get; }
+        public DescentCommands DescentCommands { get; }
         public EncounterAnalysis Encounters { get; }
 
         /// <summary>Runs right before Integration each step (test instrumentation; no-op unless set).</summary>

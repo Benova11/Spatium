@@ -37,6 +37,9 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>Periapsis this far (orbit angle) before the site: PDI near periapsis, then the braking arc (≈ 480 km).</summary>
         const double PeriapsisLead = 16.0 * Degree;
 
+        /// <summary>The redesignation flown in APPROACH, m to the left of the approach.</summary>
+        const double Redesignation = 150.0;
+
         [SetUp]
         public void OnlyWhenRequested() => LongRunGate.RequireRequest();
 
@@ -108,6 +111,8 @@ namespace Spatium.Tests.EditMode.Sim
             sim.Inputs.Write(vehicle.Id, pilot.WithProgram(FlightProgramId.Descent));
             double pdi = double.NaN, pdiPredicted = double.NaN, contact = double.NaN;
             int saturated = 0, braking = 0;
+            double reach = double.NaN;
+            RedesignationOutcome redesignated = RedesignationOutcome.NotInApproach;
             ProgramPhase last = ProgramPhase.None;
             sim.StepUntil(() =>
             {
@@ -127,6 +132,12 @@ namespace Spatium.Tests.EditMode.Sim
                                               $"Δv used {memory.DeltaVUsed:F0} m/s, {sim.Computer.Status(vehicle.Id)}");
                         last = memory.Phase;
                         if (last == ProgramPhase.DescentBraking) pdi = sim.Universe.Time;
+                        if (last == ProgramPhase.DescentApproach)
+                        {
+                            // One redesignation (UX §15 check 11): 150 m to the left of the approach, inside the footprint.
+                            reach = sim.DescentCommands.ReachableRange(vehicle.Id);
+                            redesignated = sim.DescentCommands.Redesignate(vehicle.Id, 0.0, Redesignation).Outcome;
+                        }
                         if (last == ProgramPhase.DescentContact) contact = sim.Universe.Time;
                     }
 
@@ -154,9 +165,14 @@ namespace Spatium.Tests.EditMode.Sim
                                       $"mass {sim.Mass.Get(vehicle).Mass / 1000:F2} t, descent propellant left {left / 1000:F2} t");
             }
 
+            TestContext.WriteLine($"redesignation {Redesignation} m left at the high gate: {redesignated} (footprint {reach:F0} m)");
+            Assert.That(redesignated, Is.EqualTo(RedesignationOutcome.Moved), "the redesignation was taken");
             Assert.That(done.Outcome, Is.EqualTo(ProgramOutcome.Landed));
             Assert.That(report.Outcome, Is.EqualTo(TouchdownOutcome.Landed));
-            Assert.That(done.Report.Value2, Is.LessThanOrEqualTo(100.0), "within 100 m of the site");
+            Assert.That(done.Report.Value2, Is.LessThanOrEqualTo(100.0), "within 100 m of the (redesignated) site");
+            sim.SiteReadouts.TryGetTarget(vehicle.Id, out SiteReadout landed);
+            TestContext.WriteLine($"site {landed.Latitude / Degree:F4}° N {landed.Longitude / Degree:F4}° E: elevation {landed.Elevation:F0} m, slope {landed.Slope / Degree:F2}°, " +
+                                  $"Sun {landed.SunElevation / Degree:F1}°");
             Assert.That(report.SinkRate, Is.LessThanOrEqualTo(TouchdownLimits.Default.MaxSinkRate), "vertical within the limit");
             Assert.That(report.HorizontalSpeed, Is.LessThanOrEqualTo(0.3), "horizontal small (brief: < 0.3 m/s)");
             Assert.That(report.SettledTilt, Is.LessThan(report.TipLimit), "upright");
