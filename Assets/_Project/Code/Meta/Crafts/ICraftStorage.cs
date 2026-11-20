@@ -1,10 +1,13 @@
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 
 namespace Spatium.Meta.Crafts
 {
     /// <summary>
     /// Where craft files live, as text by craft id. The engine side implements it on the file system under the save root
-    /// (<c>&lt;id&gt;.craft.json</c> + the thumbnail sidecar); <see cref="InMemoryCraftStorage"/> serves tests.
+    /// (<c>&lt;id&gt;.craft.json</c> + the thumbnail sidecar); <see cref="InMemoryCraftStorage"/> serves tests. The async forms
+    /// do only the I/O off the main thread and complete back on the caller's context; the synchronous forms block.
     /// </summary>
     public interface ICraftStorage
     {
@@ -19,5 +22,14 @@ namespace Spatium.Meta.Crafts
 
         /// <summary>Removes <paramref name="craftId"/>; false if it did not exist.</summary>
         bool Delete(string craftId);
+
+        /// <summary><see cref="ListIds"/> with the folder read off the main thread.</summary>
+        UniTask<IReadOnlyList<string>> ListIdsAsync(CancellationToken cancellationToken);
+
+        /// <summary><see cref="TryRead"/> off the main thread; null when the craft does not exist or cannot be read.</summary>
+        UniTask<string> ReadAsync(string craftId, CancellationToken cancellationToken);
+
+        /// <summary><see cref="Write"/> off the main thread.</summary>
+        UniTask<bool> WriteAsync(string craftId, string content, CancellationToken cancellationToken);
     }
 }

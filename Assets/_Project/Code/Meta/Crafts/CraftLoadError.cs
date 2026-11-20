@@ -12,7 +12,7 @@ namespace Spatium.Meta.Crafts
         UnknownCraft = 3,
         /// <summary>Another craft has the name.</summary>
         NameInUse = 4,
-        /// <summary>The name is empty or longer than 48 characters.</summary>
+        /// <summary>The name is empty or longer than <c>DesignNames.MaxLength</c> (48) characters.</summary>
         InvalidName = 5,
         /// <summary>Stock crafts are read-only (save as a copy).</summary>
         ReadOnlyStock = 6,

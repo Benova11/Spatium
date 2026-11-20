@@ -162,6 +162,24 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             return item;
         }
 
+        [Test]
+        public void LaunchReadiness_RefusesAnEmptyHallAndBlockers_AndPassesLv1()
+        {
+            var rig = new AssemblyRig();
+            var readiness = new LaunchReadiness(rig.Analysis, rig.Checklist);
+
+            Assert.That(readiness.Check(VehicleDesign.Empty("Untitled vehicle")).Refusal, Is.EqualTo(LaunchRefusal.EmptyHall));
+            LaunchVerdict lv1 = readiness.Check(rig.Lv1());
+            Assert.That(lv1.IsAllowed, Is.True, Describe(lv1.Checklist));
+
+            rig.Editor.Load(rig.Lv1());
+            rig.Editor.AddLoose(P.Strut);
+            LaunchVerdict loose = readiness.Check(rig.Editor.Design);
+            Assert.That(loose.Refusal, Is.EqualTo(LaunchRefusal.Blockers));
+            Assert.That((bool)loose, Is.False);
+            Assert.That(loose.Checklist.BlockerCount, Is.GreaterThan(0));
+        }
+
         static DesignChecklist Evaluate(AssemblyRig rig, VehicleDesign design) =>
             rig.Checklist.Evaluate(rig.Analysis.Analyse(design, MissionTargetDefinition.None));
 

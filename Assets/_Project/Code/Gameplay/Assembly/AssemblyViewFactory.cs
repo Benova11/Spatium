@@ -8,10 +8,11 @@ using Object = UnityEngine.Object;
 namespace Spatium.Gameplay.Assembly
 {
     /// <summary>
-    /// Builds the hall's views under the design root and pools them: placed parts per part id (with a pick collider from the
-    /// bounding cylinder and their plumes off), ghosts per part id (the ghost materials swapped in once), node markers. A part
-    /// with no art gets a plain cylinder of its bounding size. Disposed with the hall's scope: the pools are dropped (their
-    /// objects go with the scene) and the one runtime material — the placeholder's — is destroyed.
+    /// Builds the hall's views under the design root and pools them: placed parts per part id (the art's colliders removed, one
+    /// pick collider from the bounding cylinder, plumes off), ghosts per part id (the ghost materials swapped in once), node
+    /// markers. A part with no art gets a plain cylinder of its bounding size in the settings' placeholder material. Pools are
+    /// warmed by <see cref="WarmAssemblyViewsCommand"/> at hall start. Disposed with the hall's scope: the pools are dropped
+    /// (their objects go with the scene).
     /// </summary>
     public sealed class AssemblyViewFactory : IAssemblyViewFactory, IPartPickIndex, IDisposable
     {
@@ -23,7 +24,6 @@ namespace Spatium.Gameplay.Assembly
         readonly Dictionary<string, Stack<GhostPartView>> _ghostPool = new Dictionary<string, Stack<GhostPartView>>();
         readonly Stack<NodeMarkerView> _markerPool = new Stack<NodeMarkerView>();
         readonly Dictionary<EntityId, AssemblyPartView> _byPick = new Dictionary<EntityId, AssemblyPartView>();
-        Material _placeholder;
 
         public AssemblyViewFactory(IPartVisualLibrary visuals, IPartCatalog parts, AssemblyPresentationSettings settings, VehicleRoot root)
         {
@@ -86,11 +86,6 @@ namespace Spatium.Gameplay.Assembly
             _ghostPool.Clear();
             _markerPool.Clear();
             _byPick.Clear();
-            if (_placeholder != null)
-            {
-                Object.Destroy(_placeholder);
-                _placeholder = null;
-            }
         }
 
         static Stack<T> Pool<T>(Dictionary<string, Stack<T>> pools, string partId)
@@ -115,6 +110,8 @@ namespace Spatium.Gameplay.Assembly
             holder.transform.SetParent(_root, false);
             var view = holder.AddComponent<AssemblyPartView>();
             Transform visual = BuildVisual(holder.transform, partId, radius, length);
+            // Only the pick cylinder is hit: the art's own colliders would crowd the picker's fixed hit buffer.
+            StripColliders(visual);
 
             var pick = new GameObject("Pick");
             pick.transform.SetParent(holder.transform, false);
@@ -134,10 +131,7 @@ namespace Spatium.Gameplay.Assembly
             holder.transform.SetParent(_root, false);
             var view = holder.AddComponent<GhostPartView>();
             Transform visual = BuildVisual(holder.transform, partId, radius, length);
-            foreach (Collider collider in visual.GetComponentsInChildren<Collider>(true))
-            {
-                Object.Destroy(collider);
-            }
+            StripColliders(visual);
 
             Renderer[] renderers = TintableRenderers(visual);
             var ok = new Material[renderers.Length][];
@@ -202,7 +196,7 @@ namespace Spatium.Gameplay.Assembly
                 visual.SetParent(holder, false);
                 GameObject cylinder = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 Object.Destroy(cylinder.GetComponent<Collider>());
-                cylinder.GetComponent<Renderer>().sharedMaterial = PlaceholderMaterial();
+                cylinder.GetComponent<Renderer>().sharedMaterial = _settings.PlaceholderMaterial;
                 cylinder.transform.SetParent(visual, false);
                 cylinder.transform.localScale = new Vector3(radius * 2f, length * 0.5f, radius * 2f);
                 cylinder.transform.localPosition = new Vector3(0f, length * 0.5f, 0f);
@@ -211,6 +205,16 @@ namespace Spatium.Gameplay.Assembly
             visual.localPosition = new Vector3(0f, -centreAbovePivot, 0f);
             visual.localRotation = Quaternion.identity;
             return visual;
+        }
+
+        /// <summary>Removes the art's own colliders (immediately, so a pick this frame cannot hit them).</summary>
+        static void StripColliders(Transform visual)
+        {
+            foreach (Collider collider in visual.GetComponentsInChildren<Collider>(true))
+            {
+                collider.enabled = false;
+                Object.Destroy(collider);
+            }
         }
 
         /// <summary>The art's renderers that take a tint or the ghost material: every one but the exhaust plumes'.</summary>
@@ -227,19 +231,6 @@ namespace Spatium.Gameplay.Assembly
             }
 
             return kept.ToArray();
-        }
-
-        /// <summary>A plain grey HDRP material for parts whose art is missing (the built-in default is not an HDRP shader).</summary>
-        Material PlaceholderMaterial()
-        {
-            if (_placeholder == null)
-            {
-                _placeholder = new Material(Shader.Find("HDRP/Lit")) { name = "Assembly part placeholder" };
-                _placeholder.SetColor("_BaseColor", new Color(0.6f, 0.6f, 0.6f));
-                _placeholder.SetFloat("_Smoothness", 0.35f);
-            }
-
-            return _placeholder;
         }
     }
 }

@@ -12,6 +12,7 @@ namespace Spatium.Core.Assembly
     /// <see cref="AerodynamicsPhase"/> built on <paramref name="conditions"/>) over a private one-vehicle universe. The air:
     /// speed of sound 340.294 m/s, V = M·a, ρ = 2q/V², p = 2q/(γM²) (the forces depend on q, M and α only). A nominal thrust
     /// records of the firing engines are written first, as Propulsion writes them in flight. Keeps the last <see cref="CacheSize"/> results.
+    /// Main thread only: the private universe and the cache are shared state.
     /// </summary>
     public sealed class ReferenceAerodynamics : IReferenceAerodynamics
     {

@@ -248,6 +248,43 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Assert.That(budget.Margin, Is.EqualTo(s1 + s2 - MissionTargetCatalog.AscentToLeo).Within(1e-6));
         }
 
+        /// <summary>
+        /// The burnout states the CoM track and the load cases use are the stage stack's own burn: each one's mass is the
+        /// stack's mass at burnout — for LV-1, and with the upper engine moved into the first stage (one stage burning from two
+        /// sections at once).
+        /// </summary>
+        [Test]
+        public void BurnoutStates_WeighWhatTheStageStackSays()
+        {
+            var rig = new AssemblyRig();
+            rig.Editor.Load(rig.Lv1());
+            AssertBurnoutParity(rig, rig.Editor.Design, 2);
+
+            Assert.That(rig.Editor.MoveToStage(TestVehicles.Lv1UpperEngine, 0, EditScope.ThisPart).IsApplied, Is.True);
+            AssertBurnoutParity(rig, rig.Editor.Design, 1);
+        }
+
+        static void AssertBurnoutParity(AssemblyRig rig, VehicleDesign design, int propulsiveStages)
+        {
+            StagePerformance performance = rig.Performance.Evaluate(design);
+            DesignVehicle vehicle = rig.Builder.Build(design);
+            int checkedStages = 0;
+            for (int s = 0; s < performance.Stages.Count; s++)
+            {
+                if (!performance.Stages[s].IsPropulsive)
+                {
+                    continue;
+                }
+
+                double burnout = rig.Mass.Get(rig.Burnouts.AtBurnout(vehicle, s)).Mass;
+                Assert.That(burnout, Is.EqualTo(performance.Stages[s].MassAtBurnout).Within(1e-9).Percent, "stage " + s);
+                Assert.That(performance.Stages[s].MassAtBurnout, Is.LessThan(performance.Stages[s].MassAtIgnition), "stage " + s + " burns something");
+                checkedStages++;
+            }
+
+            Assert.That(checkedStages, Is.EqualTo(propulsiveStages));
+        }
+
         [Test]
         public void Preview_GivesTheMassAndTheAffectedStagesFiguresWithoutEditing()
         {

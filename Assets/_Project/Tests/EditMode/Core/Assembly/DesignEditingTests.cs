@@ -231,6 +231,54 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Assert.That(editor.AddLoose(P.Strut).IsApplied, Is.True, "loose parts are not the vehicle's");
         }
 
+        [Test]
+        public void AutoRestaging_KeepsAConditionWithItsStage_WhenEarlierStagesGo()
+        {
+            var rig = new AssemblyRig();
+            VehicleDesignEditor editor = rig.Editor;
+            editor.Load(rig.Lv1());
+            editor.ResetToAuto();
+            int upper = editor.Design.StageOf(TestVehicles.Lv1UpperEngine);
+            Assert.That(upper, Is.EqualTo(3), "LV-1: ignite, release, separate, ignite the upper stage, jettison");
+            editor.SetStageCondition(upper, StageCondition.Vacuum(TestBodies.Moon));
+
+            // The mount goes: its boosters fall loose, so the ignition and release stages before the upper stage go too.
+            Assert.That(editor.DeletePart(TestVehicles.Lv1Mount, EditScope.ThisPart).IsApplied, Is.True);
+
+            VehicleDesign design = editor.Design;
+            int now = design.StageOf(TestVehicles.Lv1UpperEngine);
+            Assert.That(now, Is.LessThan(upper), "the upper stage moved up the list");
+            for (int s = 0; s < design.Stages.Count; s++)
+            {
+                Assert.That(design.Stages[s].Condition, Is.EqualTo(s == now ? StageCondition.Vacuum(TestBodies.Moon) : StageCondition.Auto),
+                    "the condition stays with the stage's parts, not its old index (stage " + s + ")");
+            }
+        }
+
+        [Test]
+        public void MakeRoot_OfALoosePart_IsRefusedAsNotConnected()
+        {
+            var rig = new AssemblyRig();
+            rig.Editor.AddRoot(P.Pod);
+            int loose = rig.Editor.AddLoose(P.Tank).AffectedInstanceIds[0];
+
+            Assert.That(rig.Editor.MakeRoot(loose).Refusal, Is.EqualTo(EditRefusal.NotConnected));
+        }
+
+        [Test]
+        public void Names_StayWithinTheLimit_AndCopiesAreCutToFit()
+        {
+            string long60 = new string('x', 60);
+            Assert.That(DesignNames.Copy(long60, 1), Has.Length.EqualTo(DesignNames.MaxLength).And.EndsWith(" copy"));
+            Assert.That(DesignNames.Copy(long60, 12), Has.Length.EqualTo(DesignNames.MaxLength).And.EndsWith(" copy 12"));
+            Assert.That(DesignNames.Copy("LV-1", 2), Is.EqualTo("LV-1 copy 2"));
+            Assert.That(DesignNames.Copy("  ", 1), Is.EqualTo(DesignNames.Untitled + " copy"));
+
+            var rig = new AssemblyRig();
+            Assert.That(rig.Editor.Rename(new string('n', DesignNames.MaxLength + 1)).Refusal, Is.EqualTo(EditRefusal.InvalidValue));
+            Assert.That(rig.Editor.Rename("  Lander  ").IsApplied && rig.Editor.Design.Name == "Lander", Is.True);
+        }
+
         static KeyValuePair<string, Func<EditResult>> Op(string name, Func<EditResult> run) => new KeyValuePair<string, Func<EditResult>>(name, run);
     }
 }

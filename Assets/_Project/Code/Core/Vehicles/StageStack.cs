@@ -13,7 +13,8 @@ namespace Spatium.Core.Vehicles
     /// for later stages. Δv is the rocket equation with the engines' combined effective exhaust velocity ΣF/Σṁ at the
     /// stage's ambient pressure (<see cref="IStageAmbient"/>; vacuum for a vehicle in the universe), each engine at full
     /// throttle capped by its thrust limit. <see cref="Compute(VehicleState, IStageAmbient, StageSummary[])"/> is the
-    /// design-time entry point the assembly screen uses on a vehicle it never adds to the universe.
+    /// design-time entry point the assembly screen uses on a vehicle it never adds to the universe. Not thread-safe (shared
+    /// scratch buffers): one thread — the main thread — per instance.
     /// </summary>
     public sealed class StageStack : IStageStack
     {

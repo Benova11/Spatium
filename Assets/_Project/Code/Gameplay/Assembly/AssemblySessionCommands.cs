@@ -13,22 +13,26 @@ namespace Spatium.Gameplay.Assembly
     /// <inheritdoc cref="IAssemblySessionCommands"/>
     /// <remarks>
     /// Moves go through <see cref="IGameFlowService"/> with <see cref="CancellationToken.None"/>: loading the next scene
-    /// destroys this scope, and the load must still complete. Disposed with the hall's scope, it records the design as the
-    /// last edited one, whichever way the hall was left.
+    /// destroys this scope, and the load must still complete. A move the flow refuses (another is loading) or that fails
+    /// leaves the hall usable. Disposed with the hall's scope, it records the design as the last edited one, whichever way
+    /// the hall was left.
     /// </remarks>
     public sealed class AssemblySessionCommands : IAssemblySessionCommands, IFramePresenter, IDisposable
     {
         readonly IAssemblyInput _input;
         readonly IAssemblyModel _model;
+        readonly ILaunchReadiness _readiness;
         readonly IGameFlowService _flow;
         readonly IDesignWorkspace _workspace;
         readonly ILogService _log;
         bool _leaving;
 
-        public AssemblySessionCommands(IAssemblyInput input, IAssemblyModel model, IGameFlowService flow, IDesignWorkspace workspace, ILogService log)
+        public AssemblySessionCommands(IAssemblyInput input, IAssemblyModel model, ILaunchReadiness readiness, IGameFlowService flow,
+            IDesignWorkspace workspace, ILogService log)
         {
             _input = input;
             _model = model;
+            _readiness = readiness;
             _flow = flow;
             _workspace = workspace;
             _log = log;
@@ -42,32 +46,36 @@ namespace Spatium.Gameplay.Assembly
             }
         }
 
-        public bool Launch()
+        public LaunchVerdict Launch()
         {
             VehicleDesign design = _model.Editor.Design;
-            if (_leaving || design.RootInstanceId < 0)
+            if (_leaving)
             {
-                return false;
+                return new LaunchVerdict(LaunchRefusal.AlreadyLeaving, null);
+            }
+
+            LaunchVerdict verdict = _readiness.Check(design);
+            if (!verdict.IsAllowed)
+            {
+                _log.Info(nameof(AssemblySessionCommands), $"Launch refused: {verdict.Refusal}.");
+                return verdict;
             }
 
             VehicleBlueprint blueprint = _model.Converter.ToBlueprint(design);
             _workspace.Remember(design);
-            _leaving = true;
             _log.Info(nameof(AssemblySessionCommands), $"Launching '{design.Name}' ({design.ConnectedPartCount} parts).");
             // The immutable design value is the "as launched" snapshot: Revert to assembly reopens exactly it.
-            Move(_flow.EnterSandboxAsync(new SessionRequest(blueprint, AssemblyRequest.Open(design), string.Empty), CancellationToken.None)).Forget();
-            return true;
+            return Leave(_flow.EnterSandboxAsync(new SessionRequest(blueprint, AssemblyRequest.Open(design), string.Empty), CancellationToken.None))
+                ? verdict
+                : verdict.With(LaunchRefusal.FlowBusy);
         }
 
         public void ExitToEntry()
         {
-            if (_leaving)
+            if (!_leaving)
             {
-                return;
+                Leave(_flow.EnterEntryAsync(CancellationToken.None));
             }
-
-            _leaving = true;
-            Move(_flow.EnterEntryAsync(CancellationToken.None)).Forget();
         }
 
         public void Dispose()
@@ -75,11 +83,27 @@ namespace Spatium.Gameplay.Assembly
             _workspace.Remember(_model.Editor.Design);
         }
 
-        async UniTaskVoid Move(UniTask move)
+        /// <summary>Starts leaving with <paramref name="move"/>; false when the flow refused it at once (nothing changes).</summary>
+        bool Leave(UniTask<bool> move)
+        {
+            if (move.Status == UniTaskStatus.Succeeded && !move.GetAwaiter().GetResult())
+            {
+                return false;
+            }
+
+            _leaving = true;
+            Move(move).Forget();
+            return true;
+        }
+
+        async UniTaskVoid Move(UniTask<bool> move)
         {
             try
             {
-                await move;
+                if (!await move)
+                {
+                    _leaving = false;
+                }
             }
             catch (Exception exception)
             {

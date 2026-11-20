@@ -48,9 +48,7 @@ namespace Spatium.App.Storage
 
         CraftDocument Document(StockVehicle vehicle)
         {
-            VehicleDesign converted = _converter.FromBlueprint(vehicle.Blueprint);
-            var design = new VehicleDesign(vehicle.Name, converted.Parts, converted.RootInstanceId, converted.Stages, converted.AutoStaging,
-                converted.NextInstanceId, converted.NextSymmetryGroup);
+            VehicleDesign design = _converter.FromBlueprint(vehicle.Blueprint).WithName(vehicle.Name);
             DesignReadout readout = _analysis.Analyse(design, MissionTargetDefinition.None);
             var summary = new CraftSummary(readout.PartCount, readout.Geometry.Height, readout.Performance.MassWet, readout.Performance.DeltaVVacuum);
             return new CraftDocument(vehicle.Id, string.Empty, StockDate, StockDate, string.Empty, MissionTargetDefinition.None.Id, summary, design);

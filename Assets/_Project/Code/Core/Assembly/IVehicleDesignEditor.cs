@@ -3,7 +3,7 @@
 //
 //  Editing (one VehicleDesignEditor instance implements all three; one command history):
 //   IVehicleDesignSource   — the current immutable VehicleDesign + Revision (poll to recompute).
-//   IVehicleDesignEditor   — part edits: AddRoot, AddPart (+symmetry), AddLoose, FillEngineCluster, Attach (re-attach a
+//   IVehicleDesignEditor   — part edits: Place (the hall's click, one DesignPlacement), AddRoot, AddPart (+symmetry), AddLoose, FillEngineCluster, Attach (re-attach a
 //                            sub-assembly), Detach, DeletePart, DeleteSubAssembly, DeleteLoose, Duplicate, Rotate,
 //                            MakeRoot, BreakSymmetry, SetFill, SetThrustLimit, SetPreviewDeployed, Rename, Load.
 //   IStagingEditor         — MoveToStage, MoveToNewStage, MoveStage, AddStage, RemoveStage, SetStageCondition,
@@ -122,7 +122,7 @@ namespace Spatium.Core.Assembly
         /// <summary>Shows a part's deployables deployed or stowed in the hall (visual only; still one undo step).</summary>
         EditResult SetPreviewDeployed(int instanceId, bool deployed, EditScope scope);
 
-        /// <summary>Renames the design (1–48 characters).</summary>
+        /// <summary>Renames the design (<see cref="DesignNames"/>: 1–<see cref="DesignNames.MaxLength"/> characters, trimmed).</summary>
         EditResult Rename(string name);
     }
 }

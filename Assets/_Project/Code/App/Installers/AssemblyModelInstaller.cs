@@ -95,6 +95,7 @@ namespace Spatium.App.Installers
             builder.Register<DesignAnalysis>(Lifetime.Scoped).As<IDesignAnalysis>();
             builder.Register<PlacementPreviewService>(Lifetime.Scoped).As<IPlacementPreview>();
             builder.Register<DesignChecklistService>(Lifetime.Scoped).As<IDesignChecklist>();
+            builder.Register<LaunchReadiness>(Lifetime.Scoped).As<ILaunchReadiness>();
         }
     }
 }
