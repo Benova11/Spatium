@@ -22,7 +22,7 @@ namespace Spatium.Gameplay.Assembly
         readonly Dictionary<string, Stack<AssemblyPartView>> _partPool = new Dictionary<string, Stack<AssemblyPartView>>();
         readonly Dictionary<string, Stack<GhostPartView>> _ghostPool = new Dictionary<string, Stack<GhostPartView>>();
         readonly Stack<NodeMarkerView> _markerPool = new Stack<NodeMarkerView>();
-        readonly Dictionary<int, AssemblyPartView> _byPick = new Dictionary<int, AssemblyPartView>();
+        readonly Dictionary<EntityId, AssemblyPartView> _byPick = new Dictionary<EntityId, AssemblyPartView>();
         Material _placeholder;
 
         public AssemblyViewFactory(IPartVisualLibrary visuals, IPartCatalog parts, AssemblyPresentationSettings settings, VehicleRoot root)
@@ -78,7 +78,7 @@ namespace Spatium.Gameplay.Assembly
             _markerPool.Push(view);
         }
 
-        public bool TryGetPart(int colliderInstanceId, out AssemblyPartView view) => _byPick.TryGetValue(colliderInstanceId, out view);
+        public bool TryGetPart(EntityId collider, out AssemblyPartView view) => _byPick.TryGetValue(collider, out view);
 
         public void Dispose()
         {

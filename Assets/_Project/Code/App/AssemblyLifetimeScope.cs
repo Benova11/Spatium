@@ -1,0 +1,120 @@
+using System;
+using Spatium.App.Installers;
+using Spatium.App.Storage;
+using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Assembly;
+using Spatium.Gameplay.Cameras;
+using Spatium.Gameplay.Session;
+using Spatium.Gameplay.Vehicles;
+using Spatium.Gameplay.Vehicles.Data;
+using Spatium.Meta.Crafts;
+using Spatium.Services.Input;
+using Spatium.Services.Runtime;
+using Spatium.Services.Storage;
+using UnityEngine;
+using VContainer;
+using VContainer.Unity;
+
+namespace Spatium.App
+{
+    /// <summary>
+    /// The assembly hall's composition root: the Core assembly model (through <see cref="AssemblyModelInstaller"/>), craft
+    /// storage, the hall's input, camera, views and presenters, and its startup list. Parented to
+    /// <see cref="RootLifetimeScope"/>; the scene and these references are written by <c>AssemblySceneBuilder</c>.
+    /// </summary>
+    public sealed class AssemblyLifetimeScope : LifetimeScope
+    {
+        [Header("Data")]
+        [SerializeField] PartLibraryAsset _partLibrary;
+        [SerializeField] AssemblyHallSettings _hallSettings;
+        [SerializeField] AssemblyCameraSettings _cameraSettings;
+        [SerializeField] AssemblyPresentationSettings _presentation;
+        [SerializeField] AssemblyInteractionSettings _interaction;
+
+        [Header("Scene")]
+        [SerializeField] CameraView _camera;
+        [SerializeField] AssemblyHallView _hall;
+        [SerializeField] VehicleRoot _designRoot;
+
+        protected override void Configure(IContainerBuilder builder)
+        {
+            RequireReferences();
+
+            builder.RegisterInstance(_partLibrary);
+            builder.RegisterInstance(_hallSettings);
+            builder.RegisterInstance(_cameraSettings);
+            builder.RegisterInstance(_presentation);
+            builder.RegisterInstance(_interaction);
+            builder.Register<IPartCatalog>(_ => VehicleDefinitionMapper.ToCatalog(_partLibrary), Lifetime.Scoped);
+            AssemblyModelInstaller.Register(builder, _hallSettings);
+            builder.Register<ICraftStorage>(
+                resolver => new FileCraftStorage(new FileTextStore(resolver.Resolve<IStoragePaths>().CraftDirectory, FileCraftStorage.Extension)),
+                Lifetime.Scoped);
+            builder.Register<StockCrafts>(Lifetime.Scoped).As<IStockCrafts>();
+
+            RegisterPresentation(builder);
+            RegisterStartup(builder);
+
+            builder.RegisterEntryPoint<AssemblyLoop>();
+            builder.RegisterEntryPoint<AssemblySessionController>();
+        }
+
+        void RequireReferences()
+        {
+            if (_partLibrary == null || _hallSettings == null || _cameraSettings == null || _presentation == null || _interaction == null
+                || _camera == null || _hall == null || _designRoot == null)
+            {
+                throw new InvalidOperationException($"{nameof(AssemblyLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
+            }
+        }
+
+        void RegisterPresentation(IContainerBuilder builder)
+        {
+            builder.RegisterComponent(_camera);
+            builder.RegisterComponent(_hall);
+            builder.RegisterComponent(_designRoot);
+
+            builder.Register<InputSystemAssemblyControls>(Lifetime.Scoped).As<IAssemblyInput, ICameraInput>();
+            builder.Register<SessionGate>(Lifetime.Scoped).As<ISessionGate, ISessionGateControl>();
+            builder.Register<PartVisualLibrary>(Lifetime.Scoped).AsSelf().As<IPartVisualLibrary>();
+            builder.Register<AssemblyViewFactory>(Lifetime.Scoped).As<IAssemblyViewFactory, IPartPickIndex>();
+            builder.Register<AssemblySelection>(Lifetime.Scoped).As<IAssemblySelection, IAssemblySelectionControl>();
+            builder.Register<DesignPresenter>(Lifetime.Scoped).AsSelf().As<IDesignLayout, IDesignBounds>();
+            builder.Register<PhysicsPartPicker>(Lifetime.Scoped).As<IPartPicker>();
+            builder.Register<NodeTargets>(Lifetime.Scoped).As<INodeTargets>();
+            builder.Register<AssemblyInteraction>(Lifetime.Scoped).AsSelf().As<IAssemblyInteraction, IAssemblyCommands, IAssemblyPointerControl>();
+            builder.Register<AssemblyInputPresenter>(Lifetime.Scoped);
+            builder.Register<GhostPresenter>(Lifetime.Scoped);
+            builder.Register<NodeMarkerPresenter>(Lifetime.Scoped);
+            builder.Register<AssemblyCameraPresenter>(Lifetime.Scoped).AsSelf().As<IAssemblyCameraCommands, IAssemblyCameraPose>();
+            builder.Register<HallPresenter>(Lifetime.Scoped);
+            builder.Register<AssemblySessionCommands>(Lifetime.Scoped).AsSelf().As<IAssemblySessionCommands>();
+
+            // The frame order, written out: the design (rebuilt on edits) → pointer and keys → placement (node fits, the ghost's pose) → the
+            // ghost → node markers → camera → the hall's cut-away (reads the camera) → leaving the hall (launch).
+            builder.Register(
+                resolver => new FramePresenterOrder(
+                    resolver.Resolve<DesignPresenter>(),
+                    resolver.Resolve<AssemblyInputPresenter>(),
+                    resolver.Resolve<AssemblyInteraction>(),
+                    resolver.Resolve<GhostPresenter>(),
+                    resolver.Resolve<NodeMarkerPresenter>(),
+                    resolver.Resolve<AssemblyCameraPresenter>(),
+                    resolver.Resolve<HallPresenter>(),
+                    resolver.Resolve<AssemblySessionCommands>()),
+                Lifetime.Scoped);
+        }
+
+        /// <summary>The hall's startup sequence, written out (rules §3): part art → the requested design.</summary>
+        static void RegisterStartup(IContainerBuilder builder)
+        {
+            builder.Register<OpenRequestedDesignCommand>(Lifetime.Scoped);
+            builder.Register(
+                resolver => new AssemblyStartOrder(
+                    resolver.Resolve<PartVisualLibrary>(),
+                    resolver.Resolve<OpenRequestedDesignCommand>()),
+                Lifetime.Scoped);
+            builder.Register<AssemblyStartCommand>(Lifetime.Scoped).As<IAssemblyStartCommand>();
+        }
+    }
+}

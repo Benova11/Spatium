@@ -22,8 +22,8 @@ namespace Spatium.Gameplay.Assembly
         /// <summary>The design instance shown; −1 while pooled.</summary>
         public int InstanceId { get; private set; } = -1;
 
-        /// <summary>The pick collider's instance id (the picker maps raycast hits back to the view with it).</summary>
-        public int PickId => _pick.GetInstanceID();
+        /// <summary>The pick collider's entity id (the picker maps raycast hits back to the view with it).</summary>
+        public EntityId PickId => _pick.GetEntityId();
 
         /// <summary>Called once by the factory: the renderers that take the tint and the pick collider.</summary>
         public void Setup(Renderer[] renderers, Collider pick)

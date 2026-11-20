@@ -35,7 +35,7 @@ namespace Spatium.Gameplay.Assembly
             for (int i = 0; i < count; i++)
             {
                 // Hidden (lifted) parts are inactive: their colliders are out of the scene's physics.
-                if (_hits[i].distance < nearest && _index.TryGetPart(_hits[i].colliderInstanceID, out AssemblyPartView view) && view.InstanceId >= 0)
+                if (_hits[i].distance < nearest && _index.TryGetPart(_hits[i].colliderEntityId, out AssemblyPartView view) && view.InstanceId >= 0)
                 {
                     nearest = _hits[i].distance;
                     instanceId = view.InstanceId;

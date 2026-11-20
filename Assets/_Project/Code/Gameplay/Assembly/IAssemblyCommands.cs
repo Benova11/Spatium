@@ -48,6 +48,9 @@ namespace Spatium.Gameplay.Assembly
         /// <summary>Turns the ghost (or, with nothing held, rolls the selected part) by <paramref name="steps"/> rotation steps.</summary>
         void Rotate(GhostAxis axis, int steps);
 
+        /// <summary>The ghost back to its unturned orientation (<c>Ctrl+Backspace</c>).</summary>
+        void ResetRotation();
+
         /// <summary>Toggles the radial angle snap (<c>C</c>).</summary>
         void ToggleAngleSnap();
 

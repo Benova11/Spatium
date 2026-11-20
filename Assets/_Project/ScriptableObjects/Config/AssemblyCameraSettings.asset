@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b34a2e4c8f814a9ba0aa3abdac9617f, type: 3}
+  m_Name: AssemblyCameraSettings
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Assembly.AssemblyCameraSettings
+  _verticalFieldOfView: 40
+  _defaultAzimuthDegrees: 35
+  _defaultElevationDegrees: 8
+  _minDistance: 3
+  _maxDistance: 600
+  _zoomPerNotch: 1.15
+  _fastZoomPerNotch: 1.6
+  _degreesPerPixel: 0.25
+  _panPerPixel: 0.0015
+  _panPerNotch: 0.08
+  _heightSpeed: 0.6
+  _dampingSeconds: 0.12
+  _minHeightAboveFloor: 1.2
+  _framingMargin: 1.12
+  _minElevationDegrees: -30
+  _maxElevationDegrees: 85
+  _nearClip: 0.1
+  _farClip: 5000

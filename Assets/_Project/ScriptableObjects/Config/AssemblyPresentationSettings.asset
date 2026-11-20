@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53ea3a1bf3c34432fb1604eaa40f70fb, type: 3}
+  m_Name: AssemblyPresentationSettings
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Assembly.AssemblyPresentationSettings
+  _hoverTint: {r: 16.199999, g: 16.56, b: 17.1, a: 18}
+  _selectedTint: {r: 21.42, g: 45.66, b: 48.719997, a: 60}
+  _siblingTint: {r: 8.568, g: 18.264, b: 19.487999, a: 24}
+  _looseTint: {r: 26.699999, g: 19.53, b: 6.9300003, a: 30}
+  _ghostMaterial: {fileID: 2100000, guid: f6db51615accc43658acebbe34a6a25f, type: 2}
+  _ghostIncompatibleMaterial: {fileID: 2100000, guid: a46806e26de7f4049ba72c4d77c47180, type: 2}
+  _nodeMarkerMesh: {fileID: 4300000, guid: 6330b8815e6a144fba2b4eed2de09c2f, type: 2}
+  _nodeMarkerMaterial: {fileID: 2100000, guid: 95e356b516b9e43398aec01259538548, type: 2}
+  _nodeFreeColour: {r: 0.353, g: 0.404, b: 0.459, a: 1}
+  _nodeCompatibleColour: {r: 0.357, g: 0.761, b: 0.812, a: 1}
+  _nodeIncompatibleColour: {r: 0.89, g: 0.651, b: 0.231, a: 1}
+  _nodeSnappedColour: {r: 0.75, g: 0.95, b: 1, a: 1}
+  _nodeMarkerMinDiameter: 0.6
+  _pickCylinderMesh: {fileID: 10203, guid: 0000000000000000e000000000000000, type: 0}

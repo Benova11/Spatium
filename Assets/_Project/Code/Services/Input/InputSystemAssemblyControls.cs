@@ -113,7 +113,7 @@ namespace Spatium.Services.Input
         /// <summary>Read once per frame; a second read in the same frame returns the same values (the click detection keeps state).</summary>
         AssemblyInputFrame IAssemblyInput.Read()
         {
-            int frame = Time.frameCount;
+            int frame = UnityEngine.Time.frameCount;
             if (frame != _readFrame)
             {
                 _readFrame = frame;

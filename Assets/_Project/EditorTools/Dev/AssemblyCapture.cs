@@ -1,0 +1,318 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using Cysharp.Threading.Tasks;
+using Spatium.App;
+using Spatium.Core.Assembly;
+using Spatium.Core.Simulation;
+using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Assembly;
+using Spatium.Gameplay.Flow;
+using Spatium.Gameplay.Session;
+using Spatium.Gameplay.Vehicles;
+using UnityEngine;
+using VContainer;
+using VContainer.Unity;
+using Object = UnityEngine.Object;
+
+namespace Spatium.EditorTools.Dev
+{
+    /// <summary>
+    /// <see cref="PlayCapture"/>'s assembly-hall scenarios (<c>assembly_*</c>): scripted through the hall's command interfaces
+    /// (<see cref="IAssemblyCommands"/>, <see cref="IAssemblyCameraCommands"/>, <see cref="IAssemblySessionCommands"/>) and the
+    /// game flow, across scene changes (hall → pad → hall). Steps run in order, each when its condition holds and the frames
+    /// it waits for have passed; every capture logs the flow state and the design's part count.
+    /// </summary>
+    static class AssemblyCapture
+    {
+        const string Prefix = "assembly_";
+
+        sealed class Step
+        {
+            public Func<bool> Ready;
+            public Action Do;
+            public int Settle;
+        }
+
+        static List<Step> s_steps;
+        static int s_next;
+        static int s_settled;
+        static string s_outDir;
+        static RenderTexture s_target;
+        static LifetimeScope s_bound;
+        static LifetimeScope s_leaving;
+        static double s_waitStarted;
+
+        /// <summary>True for the scenarios this driver runs.</summary>
+        public static bool Handles(string scenario) => scenario.StartsWith(Prefix, StringComparison.Ordinal);
+
+        /// <summary>Runs one editor update of <paramref name="scenario"/>; returns false while it is still running, true when done.</summary>
+        public static bool Drive(string scenario, int width, int height)
+        {
+            if (s_steps == null)
+            {
+                Time.captureFramerate = 60;
+                s_outDir = Path.Combine(Directory.GetCurrentDirectory(), "Library/captures", scenario);
+                Directory.CreateDirectory(s_outDir);
+                s_target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                s_steps = Build(scenario);
+                s_next = 0;
+                s_waitStarted = Time.realtimeSinceStartupAsDouble;
+                Debug.Log($"PlayCapture: assembly scenario '{scenario}' started, {s_steps.Count} steps.");
+            }
+
+            Rebind();
+            if (s_next >= s_steps.Count)
+            {
+                return true;
+            }
+
+            Step step = s_steps[s_next];
+            if (!step.Ready())
+            {
+                if (Time.realtimeSinceStartupAsDouble - s_waitStarted > 180.0)
+                {
+                    throw new TimeoutException($"PlayCapture: step {s_next} of the assembly scenario never became ready.");
+                }
+
+                return false;
+            }
+
+            if (s_settled++ < step.Settle)
+            {
+                return false;
+            }
+
+            step.Do();
+            s_next++;
+            s_settled = 0;
+            s_waitStarted = Time.realtimeSinceStartupAsDouble;
+            return false;
+        }
+
+        // ------------------------------------------------------------------ scenarios
+
+        static List<Step> Build(string scenario)
+        {
+            var steps = new List<Step>();
+            void Then(Action action, int settle = 2, Func<bool> ready = null) =>
+                steps.Add(new Step { Do = action, Settle = settle, Ready = ready ?? (() => Hall() != null || Pad() != null) });
+            void Shot(string name, int settle = 20) => Then(() => Capture(name), settle);
+            void OpenLv1Copy()
+            {
+                Then(() => Leave(() => Root().Resolve<IGameFlowService>().EnterAssemblyAsync(
+                    Root().Resolve<IFlowRequests>().StockCopy(Root().Resolve<IStockVehicles>().Default), System.Threading.CancellationToken.None).Forget()),
+                    2, () => Hall() != null);
+                Then(() => Camera().ResetView(), 2, ArrivedInHall);
+            }
+
+            switch (scenario)
+            {
+                case "assembly_empty":
+                    Then(() => { Camera().SetFocusHeight(32f); Camera().SetOrbit(35f, 14f, 95f); }, 2, () => Hall() != null);
+                    Shot("01_hall_cutaway");
+                    Then(() => { Camera().SetFocusHeight(14f); Camera().SetOrbit(15f, 12f, 30f); });
+                    Shot("02_hall_inside_to_door");
+                    Then(() => { Camera().SetFocusHeight(45f); Camera().SetOrbit(140f, 32f, 190f); });
+                    Shot("03_hall_wide");
+                    Then(() => { Camera().SetFocusHeight(40f); Camera().SetOrbit(250f, -12f, 22f); });
+                    Shot("04_hall_up_the_gantry");
+                    break;
+
+                case "assembly_lv1":
+                    OpenLv1Copy();
+                    Shot("01_lv1_full");
+                    Then(() => { Camera().SetFocusHeight(3.5f); Camera().SetOrbit(30f, -6f, 15f); });
+                    Shot("02_engine_cluster");
+                    Then(() => Commands().BeginPlace("tank_3m7_l8"));
+                    Then(SnapToFirstCompatibleNode);
+                    Shot("03_tank_ghost_at_node");
+                    Then(() => { Commands().CancelHeld(); Commands().ToggleNodesOverlay(); Camera().ResetView(); });
+                    Shot("04_free_nodes_overlay");
+                    Then(() => { Commands().ToggleNodesOverlay(); Commands().Select(3); Camera().FrameSelection(); });
+                    Shot("05_part_selected");
+                    break;
+
+                case "assembly_edit":
+                    OpenLv1Copy();
+                    Shot("01_lv1_copy");
+                    Then(() => { Commands().Select(2); Commands().DeleteSelected(); });
+                    Shot("02_fairing_removed");
+                    // Lift the first stage (tank B and everything below) to the floor, slot an 8 m tank under the interstage, put it back.
+                    Then(() => { Commands().LiftPart(6); Commands().PlaceHeld(); });
+                    Then(() => { Camera().SetFocusHeight(22f); Camera().SetOrbit(35f, 14f, 115f); });
+                    Shot("03_first_stage_on_floor");
+                    Then(() => Commands().BeginPlace("tank_3m7_l8"));
+                    Then(() => Commands().SnapHeldTo(5, "stack_bottom"));
+                    Shot("04_tank_ghost_under_interstage");
+                    Then(() => Commands().PlaceHeld());
+                    Then(() => Commands().LiftPart(6), 4);
+                    Then(() => Commands().SnapHeldTo(LastCreated(), "stack_bottom"));
+                    Then(() => { Commands().PlaceHeld(); Camera().ResetView(); });
+                    Shot("05_tank_added");
+                    Then(() => Commands().Undo());
+                    Shot("06_undo");
+                    Then(() => { Commands().Redo(); Camera().ResetView(); });
+                    Shot("07_redo");
+                    // Symmetric placement: ×3 on a radial node when the design has one; LV-1 has none, so an engine ring refill
+                    // instead — delete one outer booster, drop an engine on its position, the ring fills (UX §4.2).
+                    Then(LogRadialNodes);
+                    Then(() => { Commands().Select(12); Commands().DeleteSelected(); });
+                    Then(() => Commands().BeginPlace("engine_booster"));
+                    Then(() => Commands().SnapHeldTo(8, "engine_3"));
+                    Then(() => Commands().PlaceHeld());
+                    Then(() => { Camera().SetFocusHeight(3.5f); Camera().SetOrbit(30f, -6f, 15f); });
+                    Shot("08_symmetry_placement");
+                    Then(() => Leave(() => Session().Launch()));
+                    Then(() => Pad().Container.Resolve<Spatium.Gameplay.Cameras.ICameraCommands>().SetOrbit(125f, 6f, 160f), 2, ArrivedOnPad);
+                    Shot("09_pad_edited_vehicle", 40);
+                    Then(() => Leave(() => Pad().Container.Resolve<ISessionCommands>().RevertToAssembly()));
+                    Then(() => Camera().ResetView(), 2, ArrivedInHall);
+                    Shot("10_back_in_hall");
+                    break;
+
+                default:
+                    throw new ArgumentException("Unknown assembly scenario: " + scenario);
+            }
+
+            return steps;
+        }
+
+        /// <summary>Holds the ghost at the first free node the held part fits, framing it.</summary>
+        static void SnapToFirstCompatibleNode()
+        {
+            IReadOnlyList<NodeCandidate> nodes = Interaction().Nodes;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                if (nodes[i].IsCompatible)
+                {
+                    Commands().SnapHeldTo(nodes[i].Node.InstanceId, nodes[i].Node.NodeId);
+                    Camera().SetFocusHeight(nodes[i].ScenePosition.y);
+                    Camera().SetOrbit(35f, 10f, 26f);
+                    Debug.Log($"PlayCapture: ghost snapped to part {nodes[i].Node.InstanceId} node {nodes[i].Node.NodeId}");
+                    return;
+                }
+            }
+
+            Debug.Log($"PlayCapture: no free node fits the held part ({nodes.Count} free nodes)");
+        }
+
+        static void LogRadialNodes()
+        {
+            int radial = 0;
+            IReadOnlyList<NodeCandidate> nodes = Interaction().Nodes;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                if (nodes[i].Node.Kind == NodeKind.Radial)
+                {
+                    radial++;
+                }
+            }
+
+            Debug.Log($"PlayCapture: free radial nodes on the design: {radial}" + (radial == 0 ? " — engine ring refill on the mount instead" : string.Empty));
+        }
+
+        static int LastCreated()
+        {
+            EditResult edit = Interaction().LastEdit;
+            return edit.AffectedInstanceIds.Count > 0 ? edit.AffectedInstanceIds[0] : -1;
+        }
+
+        // ------------------------------------------------------------------ scopes
+
+        static AssemblyLifetimeScope Hall() => Open(Object.FindAnyObjectByType<AssemblyLifetimeScope>());
+
+        static SandboxLifetimeScope Pad() => Open(Object.FindAnyObjectByType<SandboxLifetimeScope>());
+
+        static T Open<T>(T scope) where T : LifetimeScope =>
+            scope != null && scope.Container != null && scope.Container.Resolve<ISessionGate>().IsOpen ? scope : null;
+
+        static bool ArrivedInHall() => Hall() != null && Hall() != s_leaving;
+
+        static bool ArrivedOnPad() => Pad() != null && Pad() != s_leaving;
+
+        static void Leave(Action move)
+        {
+            s_leaving = (LifetimeScope)Hall() ?? Pad();
+            move();
+        }
+
+        static IObjectResolver Root() => (Hall() as LifetimeScope ?? Pad()).Container;
+
+        static IAssemblyCommands Commands() => Hall().Container.Resolve<IAssemblyCommands>();
+
+        static IAssemblyInteraction Interaction() => Hall().Container.Resolve<IAssemblyInteraction>();
+
+        static IAssemblyCameraCommands Camera() => Hall().Container.Resolve<IAssemblyCameraCommands>();
+
+        static IAssemblySessionCommands Session() => Hall().Container.Resolve<IAssemblySessionCommands>();
+
+        /// <summary>Points the capture target at whichever scene's camera is live.</summary>
+        static void Rebind()
+        {
+            LifetimeScope scope = (LifetimeScope)Hall() ?? Pad();
+            if (scope == null || scope == s_bound || UnityEngine.Camera.main == null)
+            {
+                return;
+            }
+
+            s_bound = scope;
+            UnityEngine.Camera.main.targetTexture = s_target;
+        }
+
+        // ------------------------------------------------------------------ capture
+
+        static void Capture(string name)
+        {
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture.active = s_target;
+            var texture = new Texture2D(s_target.width, s_target.height, TextureFormat.RGBA32, false);
+            texture.ReadPixels(new Rect(0, 0, s_target.width, s_target.height), 0, 0);
+            texture.Apply();
+            RenderTexture.active = previous;
+            File.WriteAllBytes(Path.Combine(s_outDir, name + ".png"), texture.EncodeToPNG());
+            Object.Destroy(texture);
+            Debug.Log($"PlayCapture: captured {name} — {Describe()}");
+        }
+
+        static string Describe()
+        {
+            var text = new StringBuilder();
+            CultureInfo inv = CultureInfo.InvariantCulture;
+            AssemblyLifetimeScope hall = Hall();
+            SandboxLifetimeScope pad = Pad();
+            IObjectResolver container = hall != null ? hall.Container : pad.Container;
+            text.Append("flow=").Append(container.Resolve<IGameFlowStateMachine>().Current?.GetType().Name);
+            if (hall != null)
+            {
+                IDesignLayout layout = hall.Container.Resolve<IDesignLayout>();
+                IAssemblyInteraction interaction = hall.Container.Resolve<IAssemblyInteraction>();
+                VehicleDesign design = layout.Design;
+                text.Append(" design='").Append(design.Name).Append("' parts=").Append(design.ConnectedPartCount).Append('/').Append(design.Parts.Count)
+                    .Append(" loose=").Append(design.LooseRoots.Count).Append(" stages=").Append(design.Stages.Count)
+                    .Append(" height=").Append(layout.Geometry != null ? layout.Geometry.Height.ToString("F1", inv) : "-").Append('m')
+                    .Append(" selected=").Append(hall.Container.Resolve<IAssemblySelection>().Selected)
+                    .Append(" holding=").Append(interaction.HeldPartId ?? "-").Append(" snapped=").Append(interaction.IsSnapped)
+                    .Append(" freeNodes=").Append(interaction.Nodes.Count)
+                    .Append(" lastEdit=").Append(interaction.LastEdit.IsApplied ? "applied" : interaction.LastEdit.Refusal.ToString());
+                if (interaction.HasPreview)
+                {
+                    PlacementPreview preview = interaction.Preview;
+                    text.Append(" preview: +").Append((preview.DeltaMass / 1000).ToString("F1", inv)).Append("t S").Append(preview.AffectedStage + 1)
+                        .Append(" dv ").Append(preview.DeltaVBefore.ToString("F0", inv)).Append("->").Append(preview.DeltaVAfter.ToString("F0", inv))
+                        .Append(" twr ").Append(preview.TwrBefore.ToString("F2", inv)).Append("->").Append(preview.TwrAfter.ToString("F2", inv));
+                }
+            }
+            else if (pad.Container.Resolve<IUniverseReader>().TryGetActiveVehicle(out IVehicleReader vehicle))
+            {
+                text.Append(" vehicle='").Append(vehicle.Name).Append("' parts=").Append(vehicle.Parts.Count)
+                    .Append(" stages=").Append(vehicle.StageCount).Append(" situation=").Append(vehicle.Situation)
+                    .Append(" mass=").Append((vehicle.Mass / 1000).ToString("F1", inv)).Append('t');
+            }
+
+            return text.ToString();
+        }
+    }
+}

@@ -34,12 +34,12 @@ namespace Spatium.EditorTools.Setup
         const string Meshes = Art + "Generated/";
 
         /// <summary>Fixed exposure inside the hall, EV100 (an industrial high bay at roughly 600–900 lux).</summary>
-        const float HallExposure = 8.6f;
+        const float HallExposure = 10.4f;
 
-        static readonly Color Concrete = new Color(1f, 1f, 1f);
+        static readonly Color Concrete = new Color(0.8f, 0.8f, 0.8f);
         static readonly Color Cladding = new Color(0.30f, 0.33f, 0.37f);
         static readonly Color DoorCladding = new Color(0.55f, 0.57f, 0.58f);
-        static readonly Color Steel = new Color(0.72f, 0.73f, 0.72f);
+        static readonly Color Steel = new Color(0.56f, 0.58f, 0.6f);
         static readonly Color DarkSteel = new Color(0.17f, 0.19f, 0.21f);
         static readonly Color Grating = new Color(0.32f, 0.33f, 0.33f);
         static readonly Color SafetyYellow = new Color(0.86f, 0.64f, 0.06f);
@@ -53,15 +53,22 @@ namespace Spatium.EditorTools.Setup
 
         public static void Build(string scenePath)
         {
-            AssemblyHallSettings hall = Seed<AssemblyHallSettings>(HallSettingsPath);
-            AssemblyCameraSettings cameraSettings = Seed<AssemblyCameraSettings>(CameraSettingsPath);
-            AssemblyInteractionSettings interaction = Seed<AssemblyInteractionSettings>(InteractionSettingsPath);
-            AssemblyPresentationSettings presentation = Seed<AssemblyPresentationSettings>(PresentationSettingsPath);
-            Materials materials = BuildMaterials();
-            BuildPresentationContent(presentation);
-            VolumeProfile profile = BuildVolumeProfile();
+            Seed<AssemblyHallSettings>(HallSettingsPath);
+            Seed<AssemblyCameraSettings>(CameraSettingsPath);
+            Seed<AssemblyInteractionSettings>(InteractionSettingsPath);
+            BuildPresentationContent(Seed<AssemblyPresentationSettings>(PresentationSettingsPath));
+            BuildVolumeProfile();
+            AssetDatabase.SaveAssets();
 
+            // Everything the scene references is loaded after NewScene: opening a scene unloads assets nothing holds natively,
+            // which would leave references taken before it pointing at destroyed objects.
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var hall = AssetDatabase.LoadAssetAtPath<AssemblyHallSettings>(HallSettingsPath);
+            var cameraSettings = AssetDatabase.LoadAssetAtPath<AssemblyCameraSettings>(CameraSettingsPath);
+            var interaction = AssetDatabase.LoadAssetAtPath<AssemblyInteractionSettings>(InteractionSettingsPath);
+            var presentation = AssetDatabase.LoadAssetAtPath<AssemblyPresentationSettings>(PresentationSettingsPath);
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumeProfilePath);
+            Materials materials = BuildMaterials();
 
             var root = new GameObject("Hall");
             AssemblyHallView hallView = root.AddComponent<AssemblyHallView>();
@@ -79,7 +86,7 @@ namespace Spatium.EditorTools.Setup
             volume.sharedProfile = profile;
 
             var probeObject = new GameObject("Hall Reflection Probe");
-            probeObject.transform.position = new Vector3(0f, 30f, 0f);
+            probeObject.transform.position = new Vector3(0f, (hall.ClearHeight + 10f) * 0.5f, 0f);
             probeObject.AddComponent<ReflectionProbe>();
             var probe = probeObject.AddComponent<HDAdditionalReflectionData>();
             probe.mode = ProbeSettings.Mode.Realtime;
@@ -87,7 +94,6 @@ namespace Spatium.EditorTools.Setup
             InfluenceVolume influence = probe.influenceVolume;
             influence.shape = InfluenceShape.Box;
             influence.boxSize = new Vector3(hall.HalfWidth * 2f, hall.ClearHeight + 10f, hall.HalfWidth * 2f);
-            influence.offset = new Vector3(0f, (hall.ClearHeight + 10f) * 0.5f - 30f, 0f);
 
             var cameraObject = new GameObject("Assembly Camera") { tag = "MainCamera" };
             var camera = cameraObject.AddComponent<Camera>();
@@ -231,7 +237,7 @@ namespace Spatium.EditorTools.Setup
             return material;
         }
 
-        static VolumeProfile BuildVolumeProfile()
+        static void BuildVolumeProfile()
         {
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumeProfilePath);
             if (profile != null)
@@ -275,7 +281,6 @@ namespace Spatium.EditorTools.Setup
             bloom.threshold.Override(1.2f);
 
             EditorUtility.SetDirty(profile);
-            return profile;
         }
 
         static T Add<T>(VolumeProfile profile) where T : VolumeComponent

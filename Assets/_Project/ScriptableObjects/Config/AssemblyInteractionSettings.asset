@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16ebc9d5ef6b74c1eb75eddd4b874a54, type: 3}
+  m_Name: AssemblyInteractionSettings
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Assembly.AssemblyInteractionSettings
+  _snapRadiusPixels: 24
+  _dragThresholdPixels: 6
+  _rotationStepDegrees: 90
+  _fineRotationStepDegrees: 15
+  _freeGhostDepth: 0.75
+  _pickDistance: 2000
