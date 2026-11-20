@@ -5,7 +5,8 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Propulsion
 {
     /// <summary>
-    /// Runs every ignited engine for one step: spools throttle toward the command (raised to the engine's minimum when
+    /// Runs every engine for one step: applies the ignition rules (<see cref="UpdateIgnition"/>: throttle 0 is a shutdown,
+    /// a throttle-up relights for one restart), spools throttle toward the command (raised to the engine's minimum when
     /// above zero), draws the step's propellant by mixture from the engine's section (<see cref="IPropellantSource"/>),
     /// and adds thrust along the gimballed engine axis at the engine's position to the force accumulator (force in BCI,
     /// torque about the centre of mass in the vehicle frame). If a propellant cannot cover the step the engine burns
@@ -72,14 +73,16 @@ namespace Spatium.Core.Propulsion
                         continue;
                     }
 
-                    if (!state.Ignited)
+                    UpdateIgnition(vehicle, part, engine, state, command, in context);
+                    if (!state.Ignited && state.Throttle <= 0)
                     {
                         state.Throttle = 0;
                         state.CurrentThrust = 0;
                         continue;
                     }
 
-                    double target = command > 0 ? MathD.Clamp(command, engine.MinThrottle, 1) : 0;
+                    // A shut-down engine spools down to 0; a running one toward the command, raised to its minimum.
+                    double target = state.Ignited && command > 0 ? MathD.Clamp(command, engine.MinThrottle, 1) : 0;
                     state.Throttle = engine.SpoolTime > 0
                         ? MathD.MoveTowards(state.Throttle, target, context.DeltaTime / engine.SpoolTime)
                         : target;
@@ -120,6 +123,45 @@ namespace Spatium.Core.Propulsion
             forces.Force += vehicle.Attitude.Rotate(force);
             forces.Torque += torque;
             forces.MassExpelled += expelled;
+        }
+
+        /// <summary>
+        /// The throttle rules for ignition. A running engine whose command drops to 0 after it has run (spooled throttle
+        /// above 0) shuts down. A shut-down engine (lit before, not flamed out, fully spooled down) relights when the command
+        /// rises above 0, consuming a restart if <see cref="EngineModuleDefinition.AllowsIgnition"/> grants one; otherwise it
+        /// stays off and <see cref="EngineEvent.RestartUnavailable"/> is published once until the throttle is closed again.
+        /// An engine lit by staging with the throttle closed waits at zero throttle (no shutdown, no restart used).
+        /// </summary>
+        void UpdateIgnition(VehicleState vehicle, PartState part, EngineModuleDefinition engine, EngineModuleState state, double command, in StepContext context)
+        {
+            if (command <= 0)
+            {
+                state.RestartRefused = false;
+                if (state.Ignited && state.Throttle > 0)
+                {
+                    state.Ignited = false;
+                    _events.Publish(new EngineStateChanged(context.Time, vehicle.Id, part.InstanceId, EngineEvent.Shutdown));
+                }
+
+                return;
+            }
+
+            if (state.Ignited || state.FlamedOut || state.Ignitions == 0 || state.Throttle > 0 || state.RestartRefused)
+            {
+                return;
+            }
+
+            if (engine.AllowsIgnition(state.Ignitions))
+            {
+                state.Ignited = true;
+                state.Ignitions++;
+                _events.Publish(new EngineStateChanged(context.Time, vehicle.Id, part.InstanceId, EngineEvent.Ignited));
+            }
+            else
+            {
+                state.RestartRefused = true;
+                _events.Publish(new EngineStateChanged(context.Time, vehicle.Id, part.InstanceId, EngineEvent.RestartUnavailable));
+            }
         }
 
         /// <summary>The fraction of this step's demand the scarcest propellant can cover, 0..1.</summary>

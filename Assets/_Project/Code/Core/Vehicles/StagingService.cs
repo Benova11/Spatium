@@ -80,8 +80,7 @@ namespace Spatium.Core.Vehicles
                 return;
             }
 
-            bool restartsLeft = engine.Ignitions == 0 || definition.Restarts < 0 || engine.Ignitions <= definition.Restarts;
-            if (!restartsLeft)
+            if (!definition.AllowsIgnition(engine.Ignitions))
             {
                 return;
             }

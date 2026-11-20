@@ -3,7 +3,10 @@ namespace Spatium.Core.Vehicles
     /// <summary>Read-only engine state.</summary>
     public interface IEngineModuleReader : IPartModuleReader
     {
-        /// <summary>Ignited (running, possibly at zero throttle) and not flamed out.</summary>
+        /// <summary>
+        /// Ignited (running, possibly at zero throttle before its first throttle-up) and not flamed out. A throttle command
+        /// of 0 after running shuts it down (false; it spools down); a later throttle-up relights it for one restart.
+        /// </summary>
         bool Ignited { get; }
 
         /// <summary>Ran out of a propellant; stays out until re-ignited with propellant available.</summary>

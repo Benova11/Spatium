@@ -5,8 +5,9 @@ namespace Spatium.Core.Propulsion
 {
     /// <summary>
     /// The engine model's formulas (pure functions, the one home for them). Mass flow is set by the vacuum rating and
-    /// does not change with pressure; back-pressure only removes thrust:
-    /// F = F_vac·θ − F_vac·(1 − Isp_sl/Isp_vac)·θ·(p / p_sl), ṁ = F_vac·θ / (Isp_vac·g0).
+    /// does not change with pressure; back-pressure only removes thrust, p·A_e over the nozzle exit area, which does not
+    /// change with throttle: F = θ·F_vac − p·A_e with A_e = F_vac·(1 − Isp_sl/Isp_vac) / p_sl (so F = F_vac·Isp_sl/Isp_vac
+    /// at full throttle and sea level), clamped at 0; ṁ = F_vac·θ / (Isp_vac·g0).
     /// </summary>
     public static class EnginePerformance
     {
@@ -14,10 +15,12 @@ namespace Spatium.Core.Propulsion
         public static double Thrust(EngineModuleDefinition engine, double throttle, double ambientPressure)
         {
             double vacuum = engine.VacuumThrust * throttle;
-            double loss = engine.VacuumThrust * (1 - engine.SeaLevelIsp / engine.VacuumIsp) * throttle
-                          * (ambientPressure / PhysicalConstants.StandardSeaLevelPressure);
-            return System.Math.Max(0, vacuum - loss);
+            return System.Math.Max(0, vacuum - ambientPressure * ExitArea(engine));
         }
+
+        /// <summary>Effective nozzle exit area, m²: the back-pressure loss at sea level over the sea-level pressure.</summary>
+        public static double ExitArea(EngineModuleDefinition engine) =>
+            engine.VacuumThrust * (1 - engine.SeaLevelIsp / engine.VacuumIsp) / PhysicalConstants.StandardSeaLevelPressure;
 
         /// <summary>Propellant mass flow, kg/s, at throttle <paramref name="throttle"/>.</summary>
         public static double MassFlow(EngineModuleDefinition engine, double throttle) =>

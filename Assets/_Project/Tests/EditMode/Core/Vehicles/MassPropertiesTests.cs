@@ -55,24 +55,45 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
             Assert.That(mp.Inertia.M22, Is.EqualTo(AAxial + BTransverse).Within(Tolerance));
         }
 
-        [Test]
-        public void Propellant_is_a_point_mass_at_the_part_centre_and_drains_out_of_the_cache()
+        [TestCase(1.0)]
+        [TestCase(0.5)]
+        public void Settled_propellant_is_a_cylinder_filling_the_aft_part_of_the_tank(double fill)
         {
+            // The upper tank alone: r 1, L 4, 500 kg dry, 3000 kg LOX/RP-1 when full. Propellant m_p = 3000 f fills the aft
+            // fL: centroid z_p = −2 + 2f; dry centroid 0. Hand calculation about the common centre of mass.
             TestSimulation sim = TestSimulation.FreeSpace();
-            VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
-            MassProperties full = sim.Mass.Get(vehicle);
-
-            var tank = (TankModuleState)vehicle.Parts[vehicle.IndexOfPart(TestParts.TankS2)].Modules[0];
-            tank.Amount -= 1000;
+            VehicleState vehicle = sim.SpawnFlying(new VehicleBlueprint("Tank", new[] { TestParts.Root(0, "tank-s2") }, new BlueprintStage[0]));
+            var lox = (TankModuleState)vehicle.Parts[0].Modules[0];
+            var rp1 = (TankModuleState)vehicle.Parts[0].Modules[1];
+            lox.Amount = TestParts.TankS2Lox * fill;
+            rp1.Amount = TestParts.TankS2Rp1 * fill;
             vehicle.InvalidateMass();
-            MassProperties drained = sim.Mass.Get(vehicle);
+            MassProperties mp = sim.Mass.Get(vehicle);
 
-            // Removing a point mass m at z = −3 from the whole: M' = M − m, z' = (M z − m (−3)) / M'.
-            Assert.That(drained.Mass, Is.EqualTo(full.Mass - 1000).Within(Tolerance));
-            double expectedZ = (full.Mass * full.CentreOfMass.Z + 1000 * 3.0) / (full.Mass - 1000);
-            Assert.That(drained.CentreOfMass.Z, Is.EqualTo(expectedZ).Within(Tolerance));
-            // Axial moment: a point mass on the axis contributes nothing.
-            Assert.That(drained.Inertia.M22, Is.EqualTo(full.Inertia.M22).Within(Tolerance));
+            const double dry = TestParts.TankS2Dry, r = 1.0, length = 4.0;
+            double mp_ = (TestParts.TankS2Lox + TestParts.TankS2Rp1) * fill;
+            double zp = -0.5 * length + 0.5 * fill * length;
+            double com = mp_ * zp / (dry + mp_);
+            double transverse = dry * (3 * r * r + length * length) / 12 + dry * com * com
+                                + mp_ * (3 * r * r + fill * length * fill * length) / 12 + mp_ * (zp - com) * (zp - com);
+            double axial = 0.5 * (dry + mp_) * r * r;
+
+            Assert.That(mp.Mass, Is.EqualTo(dry + mp_).Within(Tolerance));
+            Assert.That(mp.CentreOfMass.Z, Is.EqualTo(com).Within(Tolerance));
+            Assert.That(mp.Inertia.M00, Is.EqualTo(transverse).Within(Tolerance));
+            Assert.That(mp.Inertia.M11, Is.EqualTo(transverse).Within(Tolerance));
+            Assert.That(mp.Inertia.M22, Is.EqualTo(axial).Within(Tolerance));
+            if (fill == 1.0)
+            {
+                // Full: one solid cylinder of the whole mass, centred.
+                Assert.That(mp.Inertia.M00, Is.EqualTo(3500.0 * (3 + 16) / 12).Within(Tolerance));
+            }
+            else
+            {
+                // Half: CoM z = 1500·(−1)/2000 = −0.75.
+                Assert.That(mp.CentreOfMass.Z, Is.EqualTo(-0.75).Within(Tolerance));
+                Assert.That(mp.Inertia.M00, Is.EqualTo(500.0 * 19 / 12 + 500 * 0.5625 + 1500.0 * 7 / 12 + 1500 * 0.0625).Within(Tolerance));
+            }
         }
     }
 }

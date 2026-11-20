@@ -10,5 +10,8 @@ namespace Spatium.Core.Vehicles
         public int Ignitions { get; set; }
         public double GimbalX { get; set; }
         public double GimbalY { get; set; }
+
+        /// <summary>A relight was refused for want of restarts and the throttle has not been closed since (one event per refusal).</summary>
+        public bool RestartRefused { get; set; }
     }
 }

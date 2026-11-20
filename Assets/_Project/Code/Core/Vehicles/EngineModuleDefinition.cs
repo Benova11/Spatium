@@ -57,6 +57,12 @@ namespace Spatium.Core.Vehicles
         /// <summary>Time to spool from 0 to full throttle, s; 0 = instant.</summary>
         public double SpoolTime { get; }
 
+        /// <summary>
+        /// Whether an engine that has lit <paramref name="ignitionsSoFar"/> times may light again: the first ignition is
+        /// free; every later one is a restart (the one home of the restart rule).
+        /// </summary>
+        public bool AllowsIgnition(int ignitionsSoFar) => ignitionsSoFar == 0 || Restarts < 0 || ignitionsSoFar <= Restarts;
+
         public IPartModuleState CreateState() => new EngineModuleState();
     }
 }
