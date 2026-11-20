@@ -1,0 +1,159 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using Spatium.Core.Assembly;
+using Spatium.Tests.EditMode.Core.Support;
+using P = Spatium.Tests.EditMode.Core.AssemblyModel.AssemblyTestParts;
+
+namespace Spatium.Tests.EditMode.Core.AssemblyModel
+{
+    /// <summary>Each blocking item on a minimal failing design; LV-1 is launchable.</summary>
+    public sealed class DesignChecklistTests
+    {
+        [Test]
+        public void Lv1_HasNoBlocker()
+        {
+            var rig = new AssemblyRig();
+            DesignChecklist checklist = Evaluate(rig, rig.Lv1());
+            Assert.That(checklist.BlockerCount, Is.EqualTo(0), Describe(checklist));
+        }
+
+        [Test]
+        public void EmptyHall_AnalysesWithoutAVehicle_AndHasNoItems()
+        {
+            var rig = new AssemblyRig();
+            DesignReadout readout = rig.Analysis.Analyse(VehicleDesign.Empty("Untitled vehicle 1"), MissionTargetCatalog.Leo200);
+            Assert.That(readout.PartCount, Is.EqualTo(0));
+            Assert.That(readout.Centres.HasThrust, Is.False);
+            Assert.That(readout.Connections, Is.Empty);
+            Assert.That(rig.Checklist.Evaluate(readout).Items, Is.Empty);
+        }
+
+        [Test]
+        public void NoCommandPart()
+        {
+            var rig = new AssemblyRig();
+            rig.Editor.AddRoot(P.Tank);
+            rig.Editor.AddPart(P.Engine, "stack_top", new AttachTarget(0, "stack_bottom"), 1);
+            AssertBlocker(rig, ChecklistItemId.NoCommandPart);
+        }
+
+        [Test]
+        public void NoEngineInTheFirstStage()
+        {
+            var rig = new AssemblyRig();
+            rig.Editor.AddRoot(P.Pod);
+            rig.Editor.AddPart(P.Tank, "stack_top", new AttachTarget(0, "stack_bottom"), 1);
+            rig.Editor.AddPart(P.Clamp, "stack_top", new AttachTarget(1, "stack_bottom"), 1);
+            AssertBlocker(rig, ChecklistItemId.NoEngineInFirstStage);
+        }
+
+        [Test]
+        public void LiftOffTwrBelowOne_ReportsTheTwr()
+        {
+            var rig = new AssemblyRig();
+            rig.Editor.AddRoot(P.Pod);
+            int last = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                last = rig.Editor.AddPart(P.Tank, "stack_top", new AttachTarget(last, "stack_bottom"), 1).AffectedInstanceIds[0];
+            }
+
+            rig.Editor.AddPart(P.Engine, "stack_top", new AttachTarget(last, "stack_bottom"), 1);
+            ChecklistItem item = AssertBlocker(rig, ChecklistItemId.LiftOffTwrBelowOne);
+
+            // Thrust at sea level F_vac·Isp_sl/Isp_vac over mass × μ/R² of the test Earth.
+            double mass = P.PodMass + 3 * (P.TankDry + P.TankLox + P.TankRp1) + P.EngineMass;
+            double g = TestBodies.EarthMu / (TestBodies.EarthRadius * TestBodies.EarthRadius);
+            Assert.That(item.ValueOf(CheckValueKeys.Twr), Is.EqualTo(P.EngineThrust * P.EngineIspSl / P.EngineIspVac / (mass * g)).Within(1e-9).Percent);
+        }
+
+        [Test]
+        public void LooseParts_ListsThem()
+        {
+            var rig = new AssemblyRig();
+            rig.Editor.Load(rig.Lv1());
+            int loose = rig.Editor.AddLoose(P.Strut).AffectedInstanceIds[0];
+            Assert.That(AssertBlocker(rig, ChecklistItemId.LooseParts).PartInstanceIds, Is.EqualTo(new[] { loose }));
+        }
+
+        [Test]
+        public void EmptyStaging()
+        {
+            var rig = new AssemblyRig();
+            rig.Editor.AddRoot(P.Pod);
+            AssertBlocker(rig, ChecklistItemId.EmptyStaging);
+        }
+
+        [Test]
+        public void ClampsUnstaged_BlocksThroughTheStagingCheck()
+        {
+            var rig = new AssemblyRig();
+            rig.Editor.Load(rig.Lv1());
+            rig.Editor.Unstage(TestVehicles.Lv1Mount, EditScope.ThisPart);
+            DesignChecklist checklist = Evaluate(rig, rig.Editor.Design);
+            ChecklistItem item = checklist.Find(ChecklistItemId.StagingIssue);
+            Assert.That(item, Is.Not.Null);
+            Assert.That(item.StagingCheck, Is.EqualTo(StagingCheckId.ClampsUnstaged));
+            Assert.That(item.Severity, Is.EqualTo(CheckSeverity.Blocker));
+        }
+
+        [Test]
+        public void PartLimitExceeded()
+        {
+            var rig = new AssemblyRig();
+            var parts = new List<DesignPart> { new DesignPart(0, P.Strut, DesignAttachment.None, PartTweaks.Default, 0) };
+            for (int i = 1; i <= rig.Settings.PartLimit; i++)
+            {
+                parts.Add(new DesignPart(i, P.Strut, new DesignAttachment(i - 1, "stack_bottom", "stack_top", 0, 0, 0), PartTweaks.Default, 0));
+            }
+
+            var design = new VehicleDesign("Too many", parts, 0, new DesignStage[0], true, 0, 1);
+            ChecklistItem item = AssertBlocker(rig, design, ChecklistItemId.PartLimitExceeded);
+            Assert.That(item.ValueOf(CheckValueKeys.Count), Is.EqualTo(rig.Settings.PartLimit + 1));
+        }
+
+        [Test]
+        public void MissingPart_LoadsAsAPlaceholder_AndBlocks()
+        {
+            var rig = new AssemblyRig();
+            rig.Catalog.Register("gone", 750);
+            var parts = new List<DesignPart>
+            {
+                new DesignPart(0, P.Pod, DesignAttachment.None, PartTweaks.Default, 0),
+                new DesignPart(1, "gone", new DesignAttachment(0, "stack_bottom", "stack_top", 0, 0, 0), PartTweaks.Default, 0),
+                new DesignPart(2, P.Engine, new DesignAttachment(1, "stack_bottom", "stack_top", 0, 0, 0), PartTweaks.Default, 0),
+            };
+            var design = new VehicleDesign("Missing", parts, 0, new DesignStage[0], true, 0, 1);
+
+            DesignReadout readout = rig.Analysis.Analyse(design, MissionTargetDefinition.None);
+            Assert.That(readout.Performance.MassDry, Is.EqualTo(P.PodMass + 750 + P.EngineMass).Within(1e-9), "the placeholder weighs its recorded mass");
+            Assert.That(AssertBlocker(rig, design, ChecklistItemId.MissingPart).PartInstanceIds, Is.EqualTo(new[] { 1 }));
+        }
+
+        static ChecklistItem AssertBlocker(AssemblyRig rig, ChecklistItemId id) => AssertBlocker(rig, rig.Editor.Design, id);
+
+        static ChecklistItem AssertBlocker(AssemblyRig rig, VehicleDesign design, ChecklistItemId id)
+        {
+            DesignChecklist checklist = Evaluate(rig, design);
+            ChecklistItem item = checklist.Find(id);
+            Assert.That(item, Is.Not.Null, id + " missing: " + Describe(checklist));
+            Assert.That(item.Severity, Is.EqualTo(CheckSeverity.Blocker));
+            Assert.That(checklist.CanLaunch, Is.False);
+            return item;
+        }
+
+        static DesignChecklist Evaluate(AssemblyRig rig, VehicleDesign design) =>
+            rig.Checklist.Evaluate(rig.Analysis.Analyse(design, MissionTargetDefinition.None));
+
+        static string Describe(DesignChecklist checklist)
+        {
+            var text = new System.Text.StringBuilder();
+            foreach (ChecklistItem item in checklist.Items)
+            {
+                text.Append(item.Id).Append('/').Append(item.Severity).Append(' ');
+            }
+
+            return text.ToString();
+        }
+    }
+}

@@ -23,5 +23,18 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>What the next activation does; <see cref="StageActivation.Index"/> −1 when none is left.</summary>
         StageActivation Next(VehicleId vehicle);
+
+        /// <summary>
+        /// The design-time entry point: the same figures for a vehicle that is not in the universe (the assembly screen's
+        /// vehicle built from a design), each stage's engines at the pressure <paramref name="ambient"/> gives for it. Fills
+        /// <paramref name="into"/> as <see cref="Compute(VehicleId, StageSummary[])"/> does.
+        /// </summary>
+        int Compute(VehicleState vehicle, IStageAmbient ambient, StageSummary[] into);
+
+        /// <summary>
+        /// For each part of <paramref name="vehicle"/> (parallel to its part list), the activation that drops it (fires the
+        /// decoupler cutting its section off); <see cref="int.MaxValue"/> when never. <paramref name="into"/> holds at least the part count.
+        /// </summary>
+        void DropActivations(VehicleState vehicle, int[] into);
     }
 }

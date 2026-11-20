@@ -326,6 +326,19 @@ launch]` on the vehicle-lost alert. Other vehicles stay (design §3). Reduce-mot
 | Part panel | `selection.part_def_id`, `.mass_dry_kg`, `.mass_wet_kg`, `.length_m`, `.diameters_m[]`, `.modules[]` {kind, values}, `.resources[]` {name, mass_kg, volume_m3, fill}, `.limits[]` {node, axial_n, shear_n, bending_nm, worst_utilisation, case}, `.tweakables[]`, `.is_root`, `.symmetry_count` |
 | Catalogue, files | `catalogue[]` {id, name, category, diameters_m[], card_values[], thumbnail, fits_selection}; `crafts[]` {id, name, thumbnail, edited_utc, part_count, height_m, mass_wet_kg, delta_v_vac_mps, is_stock} |
 
+**As built (Sprint 3 T1, `Spatium.Core.Assembly` / `Spatium.Meta.Crafts`; the view model maps these):**
+- **Frame:** Core vehicle frame, +Z up the stack, origin at the root part's origin; heights = `z − DesignGeometry.DatumZ`.
+- **Totals:** `DesignReadout.PartCount/PartLimit`, `Performance.MassWet/MassDry/DeltaVAsConfigured/DeltaVVacuum/LiftOffTwr`, `Geometry.Height/MaxDiameter`.
+- **Ghost:** `IPlacementPreview` → `Check` (`AttachCompatibility` adds `Occupied`, `Cycle`, `UnknownNode`), `DeltaMass`, `AffectedStage`, `DeltaV/Twr` before and after (the UI takes the difference).
+- **Stages:** `StageReadout` (`DeltaV` = `delta_v_ref` under `Condition`, `DeltaVVacuum`, `DeltaVSeaLevel`, `TwrIgnition/TwrBurnout`, `BurnTime`, `MassAtIgnition/AtBurnout`, `StageWetMass/DryMass`, `Propellant`, `Items` with `Action`, `PartId`, `Count`); `Condition` = `ResolvedCondition` {`Body`, `AmbientPressure`, `SurfaceGravity`, `IsAuto`}; `staging.unstaged` = `Performance.Unstaged`.
+- **Target:** `DeltaVBudget` (`Legs[]` = `LegCoverage` {`Leg`, `CoveredBy[]` {stage, Δv share}, `Shortfall`}, `Required`, `Margin`, `IsEstimate`).
+- **Checklist:** `DesignChecklist.Items` (`ChecklistItem` {`Id`, `Severity` incl. `Advisory`, `PartInstanceIds`, `Values` keyed by `CheckValueKeys`, `Staging`}); counts for blockers, cautions, advisories. Connection advisory from 70 % (`AssemblySettings.NearLimitUtilisation`), not 90 %.
+- **Centres:** `CentresReadout` (`ComTrack` at each propulsive stage's burnout; `CopCase` carries q; adds `AeroMomentAtMaxQ`, `GimbalMomentAvailable`, `ControlMargin`; max-Q judged on the lift-off mass).
+- **Loads:** `ConnectionPrediction` {`ChildInstanceId` = id, `ParentInstanceId`, `Position`, `PerCase[]` parallel to `DesignReadout.LoadCases` (Pad, Lift-off, Max-Q, each stage's burnout), `WorstUtilisation`, `Governing`, `WorstCase`}.
+- **Nodes:** `DesignGeometry.Nodes` (`DesignNode`: occupancy per facing — a node holds one end-to-end and one shared-plane attachment, as LV-1's fairing needs); compatibility by `IAttachmentRules`.
+- **Auto-staging:** one action kind per activation (LV-1: ign, rel, sep, ign, jet) until the simulation has in-stage delays.
+- **Craft record:** §11 names, but `roll_steps` (15°) and `radial` {`angle_rad`, `height_m`} replace `rotation`; adds `description`, `dry_mass_kg`, `next_index`, `next_symmetry_group`, `summary`; no `mirrored`; the deployed preview is not saved.
+
 **Formatter additions (extend flight §7, one home):** mass < 1 000 kg kg 0 dp, else t (2 dp < 100 t, 1 dp above);
 thrust kN 0 dp, MN 2 dp ≥ 10 000 kN; Isp s 0 dp; TWR 2 dp; length m 2 dp < 10 m, else 1 dp; diameter as the
 standard value; pressure kPa 1 dp; load % 0 dp (N, kN·m on hover); mass flow kg/s 1 dp.
