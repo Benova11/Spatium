@@ -186,7 +186,7 @@ namespace Spatium.Tests.EditMode.Core.Structure
                 }
                 else if (load.ChildPartInstanceId == TestVehicles.Lv1FirstBooster)
                 {
-                    Assert.That(load.Axial, Is.EqualTo(-engine * g).Within(1e-6).Percent, "an engine hanging from it");
+                    Assert.That(load.Axial, Is.EqualTo(-engine * g).Within(1e-5).Percent, "an engine hanging from it (round-off of the MN sums)");
                 }
 
                 Assert.That(load.Bending, Is.LessThan(1e-3 * above * g), "upright: no bending to speak of");

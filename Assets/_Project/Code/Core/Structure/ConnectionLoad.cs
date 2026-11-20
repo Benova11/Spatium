@@ -4,7 +4,8 @@ namespace Spatium.Core.Structure
     /// The internal load one connection (a part's link to its parent in the part tree) carries in a step, as the
     /// structural model computed it, and how close it is to failing. Components are taken at the connection point along
     /// the connection axis (from the parent side into the child side). <see cref="Utilisation"/> is the largest
-    /// load-over-limit among the components; that component is <see cref="Governing"/>. Plain value; no allocation.
+    /// load-over-limit among the components (limits are failure loads); that component is <see cref="Governing"/>.
+    /// <see cref="DesignLimitUtilisation"/> is the same against the design limit. Plain value; no allocation.
     /// </summary>
     public readonly struct ConnectionLoad
     {
@@ -69,5 +70,12 @@ namespace Spatium.Core.Structure
 
         /// <summary>Load over limit of the governing component: 0 unloaded, 1 at the limit; above 1 the connection breaks.</summary>
         public double Utilisation => Limit > 0 ? Load / Limit : 0;
+
+        /// <summary>
+        /// Load over the design limit (failure / <see cref="StructuralLimitRules.UltimateFactor"/>, NASA-STD-5001B):
+        /// <see cref="Utilisation"/> × 1.4. Above 1 the connection is past what it was designed to carry but not yet failing —
+        /// what a structural caution keys off.
+        /// </summary>
+        public double DesignLimitUtilisation => Utilisation * StructuralLimitRules.UltimateFactor;
     }
 }

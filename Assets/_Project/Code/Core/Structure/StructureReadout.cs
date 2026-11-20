@@ -23,6 +23,15 @@ namespace Spatium.Core.Structure
         /// <summary>The connection with the highest <see cref="ConnectionLoad.Utilisation"/>.</summary>
         public ConnectionLoad Worst { get; }
 
+        /// <summary>The worst connection's load over its failure load (1: it breaks).</summary>
+        public double FailureUtilisation => Worst.Utilisation;
+
+        /// <summary>
+        /// The worst connection's load over its design limit (failure / 1.4, <see cref="StructuralLimitRules.UltimateFactor"/>):
+        /// a caution belongs above 1, well before <see cref="FailureUtilisation"/> reaches 1.
+        /// </summary>
+        public double DesignLimitUtilisation => Worst.DesignLimitUtilisation;
+
         /// <summary>Number of connections evaluated (the vehicle's part count − 1 while loaded).</summary>
         public int ConnectionCount { get; }
 

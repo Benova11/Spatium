@@ -12,9 +12,9 @@ namespace Spatium.Gameplay.Flight
         [Header("Ascent program (tuned for LV-1 through the 1976 atmosphere; Tests/EditMode/Sim/AscentMission.Lv1Parameters)")]
         [SerializeField] double _ascentTargetAltitude = 200000;
         [Tooltip("Air-relative speed at which the pitch kick starts, m/s.")]
-        [SerializeField] double _ascentPitchOverSpeed = 20;
+        [SerializeField] double _ascentPitchOverSpeed = 35;
         [Tooltip("The kick's tilt from the vertical, held until the air-relative velocity has tilted as far.")]
-        [SerializeField] double _ascentPitchKickDegrees = 11;
+        [SerializeField] double _ascentPitchKickDegrees = 7;
         [Tooltip("Past max-Q, the zero-angle-of-attack gravity turn hands over to closed-loop steering below this dynamic pressure, Pa.")]
         [SerializeField] double _ascentHandoverDynamicPressure = 1000;
         [Tooltip("The closed loop takes over at this altitude at the latest (the only rule without air), m.")]
@@ -22,7 +22,7 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _ascentAzimuthDegrees = 90;
         [SerializeField] double _ascentMaxAccelerationG = 4;
         [Tooltip("The max-Q throttle bucket keeps the dynamic pressure under this, Pa.")]
-        [SerializeField] double _ascentMaxDynamicPressure = 33000;
+        [SerializeField] double _ascentMaxDynamicPressure = 40000;
         [SerializeField] double _ascentJettisonAltitude = 110000;
         [Tooltip("The fairing goes once the dynamic pressure is below this (and above the jettison altitude), Pa.")]
         [SerializeField] double _ascentJettisonDynamicPressure = 10;

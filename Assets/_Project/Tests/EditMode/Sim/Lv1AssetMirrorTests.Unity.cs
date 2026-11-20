@@ -1,7 +1,9 @@
 using NUnit.Framework;
+using Spatium.Core.Aerodynamics;
 using Spatium.Core.Atmosphere;
 using Spatium.Core.Math;
 using Spatium.Core.Propulsion;
+using Spatium.Core.Structure;
 using Spatium.Core.Vehicles;
 using Spatium.Tests.EditMode.Core.Support;
 
@@ -10,8 +12,8 @@ namespace Spatium.Tests.EditMode.Sim
     /// <summary>
     /// The fast loop flies a hand copy of LV-1 (<see cref="TestVehicles.Lv1"/>); this catches the copy drifting from the
     /// shipping assets: same total mass, stage count and centre of mass, and part by part the same dry mass, propellant
-    /// and engine figures. (Aerodynamic coefficients are not on the part assets yet: the shipping parts fly the
-    /// <c>AeroCoefficients.Cylinder</c> default, the copy gives the fairing its ogive nose.) Unity only.
+    /// (and tank pressure), engine figures, aerodynamic data and joint limits (design compressions, pressure preload).
+    /// Unity only.
     /// </summary>
     public sealed class Lv1AssetMirrorTests
     {
@@ -41,6 +43,9 @@ namespace Spatium.Tests.EditMode.Sim
                     AssertModule(expected.Id, expected.Modules[m], actual.Modules[m]);
                 }
 
+                AssertAero(expected.Id, expected.Aero, actual.Aero);
+                AssertLimits(expected.Id, expected.Structure, actual.Structure);
+
                 // The nodes the copy places LV-1 by (the shipping part may carry more, e.g. radial nodes).
                 foreach (AttachNodeDefinition node in expected.AttachNodes)
                 {
@@ -51,6 +56,42 @@ namespace Spatium.Tests.EditMode.Sim
             }
         }
 
+        static void AssertAero(string part, AeroCoefficients expected, AeroCoefficients actual)
+        {
+            AssertTable(part + " top-face drag", expected.TopFaceDrag, actual.TopFaceDrag);
+            AssertTable(part + " bottom-face drag", expected.BottomFaceDrag, actual.BottomFaceDrag);
+            AssertTable(part + " base drag", expected.BaseDrag, actual.BaseDrag);
+            Assert.That(actual.SkinFriction, Is.EqualTo(expected.SkinFriction).Within(1e-12), part + " skin friction");
+            Assert.That(actual.NormalForce, Is.EqualTo(expected.NormalForce).Within(1e-12), part + " normal force");
+            Assert.That(actual.TopNoseLength, Is.EqualTo(expected.TopNoseLength).Within(1e-9), part + " top nose length");
+            Assert.That(actual.BottomNoseLength, Is.EqualTo(expected.BottomNoseLength).Within(1e-9), part + " bottom nose length");
+            Assert.That(actual.Top.NoseCentreOfPressure, Is.EqualTo(expected.Top.NoseCentreOfPressure).Within(1e-9), part + " nose centre of pressure");
+            Assert.That(actual.NormalForceSlope, Is.EqualTo(expected.NormalForceSlope).Within(1e-12), part + " normal-force slope");
+        }
+
+        /// <summary>The same table: the same preset instance, or the same points.</summary>
+        static void AssertTable(string what, MachTable expected, MachTable actual)
+        {
+            if (ReferenceEquals(expected, actual))
+            {
+                return;
+            }
+
+            Assert.That(actual.Mach, Is.EqualTo(expected.Mach).AsCollection, what + " Mach points");
+            Assert.That(actual.Values, Is.EqualTo(expected.Values).AsCollection, what + " values");
+        }
+
+        /// <summary>Joint limits from the same design compression on the measured size (float-rounded in the asset: 1e-4 %).</summary>
+        static void AssertLimits(string part, StructuralLimits expected, StructuralLimits actual)
+        {
+            Assert.That(actual.MaxCompression, Is.EqualTo(expected.MaxCompression).Within(1e-4).Percent, part + " compression limit");
+            Assert.That(actual.MaxTension, Is.EqualTo(expected.MaxTension).Within(1e-4).Percent, part + " tension limit");
+            Assert.That(actual.MaxShear, Is.EqualTo(expected.MaxShear).Within(1e-4).Percent, part + " shear limit");
+            Assert.That(actual.MaxBending, Is.EqualTo(expected.MaxBending).Within(1e-4).Percent, part + " bending limit");
+            Assert.That(actual.MaxTorsion, Is.EqualTo(expected.MaxTorsion).Within(1e-4).Percent, part + " torsion limit");
+            Assert.That(actual.PressurePreload, Is.EqualTo(expected.PressurePreload).Within(1e-4).Percent, part + " pressure preload");
+        }
+
         static void AssertModule(string part, IPartModuleDefinition expected, IPartModuleDefinition actual)
         {
             if (expected is TankModuleDefinition tank)
@@ -58,6 +99,7 @@ namespace Spatium.Tests.EditMode.Sim
                 var other = (TankModuleDefinition)actual;
                 Assert.That(other.Resource, Is.EqualTo(tank.Resource), part + " tank resource");
                 Assert.That(other.Capacity, Is.EqualTo(tank.Capacity).Within(1e-6).Percent, part + " tank capacity");
+                Assert.That(other.UllagePressure, Is.EqualTo(tank.UllagePressure), part + " ullage pressure");
             }
             else if (expected is EngineModuleDefinition engine)
             {

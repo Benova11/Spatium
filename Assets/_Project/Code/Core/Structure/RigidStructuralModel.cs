@@ -29,10 +29,12 @@ namespace Spatium.Core.Structure
     /// O(parts), allocation-free once warm. Propellant counts where the mass model puts it (settled aft in its tank).</para>
     /// <para><b>Components</b> at c, with n the unit axis from the parent side into the child: axial F_c·n, <b>positive in
     /// compression</b> (the parent pushes the child away from itself); shear |F_c − (F_c·n)n|; torsion |M_c·n|; bending
-    /// |M_c − (M_c·n)n|. Each against the weaker of the two parts' <see cref="StructuralLimits"/>, except that compression
-    /// and bending share the shell's buckling allowance by the linear interaction N/N_c + M/M_b ≤ 1 (both load the
-    /// compression side of the wall; the larger share is reported as the governing component, with the limit the other
-    /// leaves it). The largest load-over-limit governs.</para>
+    /// |M_c − (M_c·n)n|. Each is checked against both parts' <see cref="StructuralLimits"/>, each part's own pressure preload
+    /// (<see cref="StructuralLimits.PressurePreload"/>, a pressurised tank's wall tension) taken off the axial load its wall
+    /// passes; compression and bending share the shell's buckling allowance by the linear interaction
+    /// (N − P)/N_c + M/M_b ≤ 1 (both load the compression side of the wall, and a pressurised wall's tension relieves both;
+    /// the larger share is reported as the governing component, with the limit the other leaves it). The largest load-over-limit on either side governs. The reported components are the
+    /// joint's (preload excluded): they obey Newton's third law, the same whichever side is the parent.</para>
     /// Contact forces (computed after this, in the Contact phase) are not included: touchdown loads are not modelled.
     /// </summary>
     public sealed class RigidStructuralModel : IStructuralModel
@@ -192,28 +194,39 @@ namespace Spatium.Core.Structure
             double bending = (moment - axis * twist).Magnitude;
             double torsion = System.Math.Abs(twist);
 
-            StructuralLimits c = childDefinition.Structure, q = parentDefinition.Structure;
             LoadComponent governing = LoadComponent.None;
             double load = 0, limit = 0, worst = 0;
-            // Compression and bending both load the shell's compression side, so they share one buckling allowance (linear
-            // interaction): R = N/N_c + M/M_b, credited to the larger share, whose limit is what the other leaves of it.
-            double compression = System.Math.Max(axial, 0);
-            double compressionShare = compression / System.Math.Min(c.MaxCompression, q.MaxCompression);
-            double bendingShare = bending / System.Math.Min(c.MaxBending, q.MaxBending);
+            Check(childDefinition.Structure, axial, shear, bending, torsion, ref governing, ref load, ref limit, ref worst);
+            Check(parentDefinition.Structure, axial, shear, bending, torsion, ref governing, ref load, ref limit, ref worst);
+
+            return new ConnectionLoad(parentPart.InstanceId, parentDefinition.Name, child.InstanceId, childDefinition.Name,
+                axial, shear, bending, torsion, governing, load, limit);
+        }
+
+        /// <summary>
+        /// Checks the joint load against one side's limits, with that part's own pressure preload P in its wall: the axial
+        /// load the wall passes is N − P (positive in compression). Compression and bending both load the shell's
+        /// compression side, so they share one buckling allowance (linear interaction): R = (N − P)/N_c + M/M_b — a
+        /// pressurised wall's surplus tension relieves bending as it does compression — credited to the larger share, whose
+        /// limit is what the other leaves of it. Net tension P − N is checked against N_t on its own.
+        /// </summary>
+        static void Check(StructuralLimits side, double axial, double shear, double bending, double torsion,
+            ref LoadComponent governing, ref double load, ref double limit, ref double worst)
+        {
+            double wall = axial - side.PressurePreload;
+            double compressionShare = wall / side.MaxCompression;
+            double bendingShare = bending / side.MaxBending;
             double buckling = compressionShare + bendingShare;
             if (buckling > 0)
             {
                 bool bendingLeads = bendingShare > compressionShare;
-                double lead = bendingLeads ? bending : compression;
+                double lead = bendingLeads ? bending : wall;
                 Consider(bendingLeads ? LoadComponent.Bending : LoadComponent.Compression, lead, lead / buckling, ref governing, ref load, ref limit, ref worst);
             }
 
-            Consider(LoadComponent.Tension, System.Math.Max(-axial, 0), System.Math.Min(c.MaxTension, q.MaxTension), ref governing, ref load, ref limit, ref worst);
-            Consider(LoadComponent.Shear, shear, System.Math.Min(c.MaxShear, q.MaxShear), ref governing, ref load, ref limit, ref worst);
-            Consider(LoadComponent.Torsion, torsion, System.Math.Min(c.MaxTorsion, q.MaxTorsion), ref governing, ref load, ref limit, ref worst);
-
-            return new ConnectionLoad(parentPart.InstanceId, parentDefinition.Name, child.InstanceId, childDefinition.Name,
-                axial, shear, bending, torsion, governing, load, limit);
+            Consider(LoadComponent.Tension, System.Math.Max(-wall, 0), side.MaxTension, ref governing, ref load, ref limit, ref worst);
+            Consider(LoadComponent.Shear, shear, side.MaxShear, ref governing, ref load, ref limit, ref worst);
+            Consider(LoadComponent.Torsion, torsion, side.MaxTorsion, ref governing, ref load, ref limit, ref worst);
         }
 
         static void Consider(LoadComponent component, double value, double max, ref LoadComponent governing, ref double load, ref double limit, ref double worst)

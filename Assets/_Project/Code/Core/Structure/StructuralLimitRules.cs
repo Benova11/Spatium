@@ -4,52 +4,67 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Structure
 {
     /// <summary>
-    /// The one rule (and the one table of per-module adjustments) that gives a part plausible joint limits when none are
-    /// authored. A part is treated as a thin-walled aluminium-alloy barrel of its bounding radius r:
+    /// The one rule (and the one table of per-module adjustments) that turns a part into joint limits (failure loads). A
+    /// part is a thin-walled aluminium-alloy barrel of its bounding radius r whose wall t is the <b>smeared</b> thickness of
+    /// a stiffened barrel (skin plus stringers and frames spread over the circumference); the material is
+    /// E = <see cref="YoungsModulus"/>, allowable <see cref="AllowableStress"/>.
     /// <list type="bullet">
-    /// <item>equivalent wall t = r / <see cref="RadiusPerWallThickness"/> (5 mm on a 3.7 m barrel — skin plus smeared
-    /// stringers of a pressure-stabilised tank) at an allowable stress σ = <see cref="AllowableStress"/>;</item>
-    /// <item>tension N_t = σ·2πrt (the ring's area at the allowable);</item>
-    /// <item>compression N_c = <see cref="CompressionKnockdown"/>·N_t (shell buckling: a thin cylinder fails well below the
-    /// classical buckling load; NASA SP-8007's knock-down for a pressurised barrel);</item>
-    /// <item>bending M = <see cref="BendingKnockdown"/>·σ·πr²t (the section modulus πr²t at the allowable, knocked down
-    /// for buckling of the compression side);</item>
-    /// <item>shear V = <see cref="ShearFraction"/>·N_t and torsion T = 2πr²t·(<see cref="ShearFraction"/>·σ) (shear
-    /// stress at half the allowable, a Tresca estimate).</item>
+    /// <item><b>Wall sizing.</b> A part sized to its loads names a <i>design compression</i> N_d (its failure compression,
+    /// N — e.g. 1.4 × the largest equivalent axial load N + 2M/r it must carry): the wall is the t at which the barrel's
+    /// buckling allowable N_c(t) equals N_d (<see cref="WallFor"/>), so the wall follows the load per circumference
+    /// rather than a fixed r/t. A part that names none falls back to t = r / <see cref="RadiusPerWallThickness"/>.</item>
+    /// <item><b>Compression</b> (NASA SP-8007, 1968 rev.): the classical buckling stress σ_cl = 0.605·E·t/r is knocked down
+    /// by γ = 1 − 0.901·(1 − e^(−φ)), φ = √(r/t)/16 (≈ 0.37 at r/t = 370) for an unpressurised shell — an interstage,
+    /// adapter, fairing, skirt — and, for a pressurised one (a part with a tank held at an ullage pressure,
+    /// <see cref="TankModuleDefinition.UllagePressure"/>), by at least <see cref="PressurisedKnockdown"/> (SP-8007's
+    /// pressure-stabilisation increment at a few bar); then capped by the material: σ_c = min(γ·σ_cl, σ_allow),
+    /// N_c = σ_c·2πrt.</item>
+    /// <item><b>Bending</b>: the same with SP-8007's bending knock-down γ_b = 1 − 0.731·(1 − e^(−φ)) (at least
+    /// <see cref="PressurisedKnockdown"/> pressurised), M_b = σ_b·πr²t. The structural model lets compression and bending
+    /// share the buckling allowance ((N − P)/N_c + M/M_b ≤ 1, P the pressure preload).</item>
+    /// <item><b>Tension</b> N_t = σ_allow·2πrt; <b>shear</b> V = <see cref="ShearFraction"/>·N_t and <b>torsion</b>
+    /// T = 2πr²t·(<see cref="ShearFraction"/>·σ_allow) (shear stress at half the allowable, a Tresca estimate; shear
+    /// buckling of the skin is not modelled).</item>
+    /// <item><b>Pressure preload.</b> A pressurised part's barrel carries the tension p·πr² of the pressure on its domes
+    /// (<see cref="StructuralLimits.PressurePreload"/>): the structural model subtracts it from the compression the joint
+    /// passes through that part's wall (2.5 bar on a 3.7 m barrel: 2.69 MN), and the wall is never thinner than its hoop
+    /// stress needs at the ultimate factor (<see cref="HoopWall"/>).</item>
     /// </list>
-    /// Then, per module (the one table): a <see cref="DecouplerModuleDefinition"/> part is a separation joint, every
-    /// component × <see cref="SeparationJointFactor"/>; an <see cref="EngineModuleDefinition"/> part's gimbal mount carries
-    /// at least <see cref="EngineMountThrustFactor"/> × its vacuum thrust axially, that thrust times sin(gimbal range) (at
-    /// least <see cref="MinimumMountGimbal"/>) in shear, and that shear on the part's half length in bending; a
-    /// <see cref="LaunchClampModuleDefinition"/> part is ground support sized for whatever it holds (which the part cannot
-    /// know): its limits are unbounded, so its connections are governed by the part on the other side.
-    /// <para>The knock-downs sit where NASA SP-8007 puts a barrel of r/t = 370: bending γ = 1 − 0.731(1 − e^(−√(r/t)/16))
-    /// ≈ 0.49; axial compression γ ≈ 0.37 unpressurised, ≈ 0.8 with the pressure-stabilisation increment of a tank at a few
-    /// bar. The structural model lets compression and bending share the buckling allowance (N/N_c + M/M_b ≤ 1).</para>
-    /// <para>Checked on LV-1 with slender-body aerodynamics (<c>StructureMissionTests</c>): the nominal ascent peaks at
-    /// 57 % (compression plus the pitch-kick's bending where the thrust enters the lower tank); a held 12° off the prograde
-    /// at max-Q (≈ 17° flown) reaches ≈ 90 % and holds; 20° (≈ 27° flown) breaks it at the interstage; a pitch-over of 60°
-    /// breaks it within 2 s. Making a held 12° break would need the interstage's bending allowance roughly halved
-    /// (or an unpressurised monocoque buckling rule, which also fails the nominal compression): not done.</para>
+    /// Then, per module (the one table): a <see cref="DecouplerModuleDefinition"/> part on the fallback wall is a separation
+    /// joint, every component × <see cref="SeparationJointFactor"/> (a part sized to its loads states its own); an
+    /// <see cref="EngineModuleDefinition"/> part's gimbal mount carries at least <see cref="EngineMountThrustFactor"/> × its
+    /// vacuum thrust axially, that thrust times sin(gimbal range) (at least <see cref="MinimumMountGimbal"/>) in shear, and
+    /// that shear on the part's half length in bending; a <see cref="LaunchClampModuleDefinition"/> part is ground support
+    /// sized for whatever it holds (which the part cannot know): its limits are unbounded, so its connections are governed
+    /// by the part on the other side.
+    /// <para>These are failure loads. The design limit a player should respect is failure / <see cref="UltimateFactor"/>
+    /// (NASA-STD-5001B's ultimate factor of safety): the read-out shows both. The wall's mass is not tied to t (dry masses
+    /// are authored): a stated simplification.</para>
     /// </summary>
     public static class StructuralLimitRules
     {
-        /// <summary>Allowable stress of the barrel material, Pa (2219/2195 aluminium alloy, with margin).</summary>
+        /// <summary>Young's modulus of the barrel material, Pa (2219/2195 aluminium-lithium alloy).</summary>
+        public const double YoungsModulus = 73e9;
+
+        /// <summary>Allowable (failure) stress of the barrel material, Pa (2219/2195 aluminium alloy, with margin).</summary>
         public const double AllowableStress = 250e6;
 
-        /// <summary>Radius over the equivalent wall thickness.</summary>
+        /// <summary>The classical axial buckling coefficient of a cylinder, 1/√(3(1 − ν²)) at ν = 0.3.</summary>
+        public const double ClassicalBucklingCoefficient = 0.605;
+
+        /// <summary>The least buckling knock-down of a pressurised barrel (SP-8007: γ + Δγ at a few bar of ullage).</summary>
+        public const double PressurisedKnockdown = 0.8;
+
+        /// <summary>Ultimate factor of safety: failure load over design limit load (NASA-STD-5001B).</summary>
+        public const double UltimateFactor = 1.4;
+
+        /// <summary>Radius over the smeared wall thickness when a part names no design compression (5 mm on a 3.7 m barrel).</summary>
         public const double RadiusPerWallThickness = 370.0;
-
-        /// <summary>Compression over tension capacity (shell-buckling knock-down of a pressure-stabilised barrel).</summary>
-        public const double CompressionKnockdown = 0.8;
-
-        /// <summary>Bending capacity over the section modulus at the allowable (compression-side buckling).</summary>
-        public const double BendingKnockdown = 0.5;
 
         /// <summary>Shear capacity over tension capacity.</summary>
         public const double ShearFraction = 0.5;
 
-        /// <summary>A separation joint (decoupler, interstage ring) carries this fraction of a barrel of its radius.</summary>
+        /// <summary>A separation joint (decoupler, interstage ring) on the fallback wall carries this fraction of a barrel of its radius.</summary>
         public const double SeparationJointFactor = 0.6;
 
         /// <summary>An engine's mount carries at least this multiple of its vacuum thrust axially.</summary>
@@ -58,26 +73,111 @@ namespace Spatium.Core.Structure
         /// <summary>The smallest gimbal range an engine mount is sized for in shear, rad (5°: fixed engines still see side loads).</summary>
         public const double MinimumMountGimbal = 5.0 * System.Math.PI / 180.0;
 
-        /// <summary>The limits for a part of bounding radius <paramref name="radius"/> and length <paramref name="length"/>, m, carrying <paramref name="modules"/>.</summary>
+        /// <summary>The limits of a part of bounding radius <paramref name="radius"/> and length <paramref name="length"/>, m, carrying <paramref name="modules"/>, on the fallback wall r/370.</summary>
         public static StructuralLimits For(double radius, double length, IReadOnlyList<IPartModuleDefinition> modules)
         {
             double r = System.Math.Max(radius, 0.01);
-            double wall = r / RadiusPerWallThickness;
+            return Build(r, length, modules, r / RadiusPerWallThickness, SeparationJointFactor);
+        }
+
+        /// <summary>
+        /// The limits of a part sized to fail in compression at <paramref name="designCompression"/>, N (its wall from
+        /// <see cref="WallFor"/>; no separation-joint reduction — the design compression is the joint's own).
+        /// </summary>
+        public static StructuralLimits ForDesignCompression(double radius, double length, IReadOnlyList<IPartModuleDefinition> modules, double designCompression)
+        {
+            double r = System.Math.Max(radius, 0.01);
+            return Build(r, length, modules, WallFor(r, designCompression, UllagePressure(modules)), 1.0);
+        }
+
+        /// <summary>
+        /// The smeared wall thickness, m, at which a barrel of radius <paramref name="radius"/> held at
+        /// <paramref name="pressure"/>, Pa (0: unpressurised), buckles in compression at <paramref name="compression"/>, N.
+        /// </summary>
+        public static double WallFor(double radius, double compression, double pressure)
+        {
+            if (!(compression > 0))
+            {
+                throw new System.ArgumentOutOfRangeException(nameof(compression), "A design compression is positive.");
+            }
+
+            // N_c(t) rises monotonically with t (γ rises as r/t falls): bisect, deterministically.
+            double low = 0, high = radius;
+            for (int i = 0; i < 200; i++)
+            {
+                double mid = 0.5 * (low + high);
+                if (CompressionCapacity(radius, mid, pressure) < compression) low = mid; else high = mid;
+            }
+
+            return high;
+        }
+
+        /// <summary>
+        /// The thinnest wall, m, that holds <paramref name="pressure"/> in hoop stress at the ultimate factor:
+        /// t = 1.4·p·r/σ_allow (hoop stress is not otherwise checked; 2.75 mm for 2.5 bar on a 3.93 m barrel).
+        /// </summary>
+        public static double HoopWall(double radius, double pressure) => UltimateFactor * pressure * radius / AllowableStress;
+
+        /// <summary>A barrel's buckling allowable in compression, N: min(γ·0.605·E·t/r, σ_allow)·2πrt.</summary>
+        public static double CompressionCapacity(double radius, double wall, double pressure) =>
+            Stress(AxialKnockdown(radius / wall, pressure), radius, wall) * 2 * System.Math.PI * radius * wall;
+
+        /// <summary>A barrel's buckling allowable in bending, N·m: min(γ_b·0.605·E·t/r, σ_allow)·πr²t.</summary>
+        public static double BendingCapacity(double radius, double wall, double pressure) =>
+            Stress(BendingKnockdown(radius / wall, pressure), radius, wall) * System.Math.PI * radius * radius * wall;
+
+        /// <summary>SP-8007's axial-compression knock-down at <paramref name="radiusPerWall"/> = r/t (at least <see cref="PressurisedKnockdown"/> when <paramref name="pressure"/> &gt; 0).</summary>
+        public static double AxialKnockdown(double radiusPerWall, double pressure)
+        {
+            double gamma = 1 - 0.901 * (1 - System.Math.Exp(-System.Math.Sqrt(radiusPerWall) / 16));
+            return pressure > 0 ? System.Math.Max(gamma, PressurisedKnockdown) : gamma;
+        }
+
+        /// <summary>SP-8007's bending knock-down at r/t (at least <see cref="PressurisedKnockdown"/> when pressurised).</summary>
+        public static double BendingKnockdown(double radiusPerWall, double pressure)
+        {
+            double gamma = 1 - 0.731 * (1 - System.Math.Exp(-System.Math.Sqrt(radiusPerWall) / 16));
+            return pressure > 0 ? System.Math.Max(gamma, PressurisedKnockdown) : gamma;
+        }
+
+        /// <summary>The highest ullage pressure among the part's tanks, Pa; 0 for a part without a pressurised tank.</summary>
+        public static double UllagePressure(IReadOnlyList<IPartModuleDefinition> modules)
+        {
+            double pressure = 0;
+            for (int m = 0; m < modules.Count; m++)
+            {
+                if (modules[m] is TankModuleDefinition tank)
+                {
+                    pressure = System.Math.Max(pressure, tank.UllagePressure);
+                }
+            }
+
+            return pressure;
+        }
+
+        static double Stress(double knockdown, double radius, double wall) =>
+            System.Math.Min(knockdown * ClassicalBucklingCoefficient * YoungsModulus * wall / radius, AllowableStress);
+
+        static StructuralLimits Build(double r, double length, IReadOnlyList<IPartModuleDefinition> modules, double wall, double separationFactor)
+        {
+            double pressure = UllagePressure(modules);
+            wall = System.Math.Max(wall, HoopWall(r, pressure));
             double tension = AllowableStress * 2 * System.Math.PI * r * wall;
-            double compression = CompressionKnockdown * tension;
-            double bending = BendingKnockdown * AllowableStress * System.Math.PI * r * r * wall;
+            double compression = CompressionCapacity(r, wall, pressure);
+            double bending = BendingCapacity(r, wall, pressure);
             double shear = ShearFraction * tension;
             double torsion = 2 * System.Math.PI * r * r * wall * ShearFraction * AllowableStress;
+            double preload = pressure * System.Math.PI * r * r;
 
             for (int m = 0; m < modules.Count; m++)
             {
                 if (modules[m] is DecouplerModuleDefinition)
                 {
-                    tension *= SeparationJointFactor;
-                    compression *= SeparationJointFactor;
-                    bending *= SeparationJointFactor;
-                    shear *= SeparationJointFactor;
-                    torsion *= SeparationJointFactor;
+                    tension *= separationFactor;
+                    compression *= separationFactor;
+                    bending *= separationFactor;
+                    shear *= separationFactor;
+                    torsion *= separationFactor;
                 }
                 else if (modules[m] is LaunchClampModuleDefinition)
                 {
@@ -96,7 +196,7 @@ namespace Spatium.Core.Structure
                 }
             }
 
-            return new StructuralLimits(compression, tension, shear, bending, torsion);
+            return new StructuralLimits(compression, tension, shear, bending, torsion, preload);
         }
     }
 }

@@ -23,6 +23,8 @@ namespace Spatium.Gameplay.Vehicles.Data
         [Header("Structure")]
         [SerializeField] List<AttachNodeData> _attachNodes = new List<AttachNodeData>();
         [SerializeReference] List<PartModuleData> _modules = new List<PartModuleData>();
+        [Tooltip("The compression the part's joints are sized to fail at, N (e.g. 1.5 x its largest flight load); 0 = Core's fallback wall r/370. See StructuralLimitRules.")]
+        [SerializeField] double _designCompression;
 
         [Header("Aerodynamics")]
         [SerializeField] PartAeroData _aero = new PartAeroData();
@@ -51,6 +53,9 @@ namespace Spatium.Gameplay.Vehicles.Data
             _visualAddress = visualAddress;
         }
 
+        /// <summary>Editor: the content builder sets the design compression the part's joints are sized to, N (0: the fallback rule).</summary>
+        public void EditorSetDesignCompression(double designCompression) => _designCompression = designCompression;
+
         /// <summary>Editor: the art import sets the size and address measured from the mesh.</summary>
         public void EditorSetVisual(double radius, double length, double centreAbovePivot, string visualAddress, List<AttachNodeData> attachNodes)
         {
@@ -71,6 +76,9 @@ namespace Spatium.Gameplay.Vehicles.Data
         public double CentreOfMassZ => _centreOfMassZ;
         public IReadOnlyList<AttachNodeData> AttachNodes => _attachNodes;
         public IReadOnlyList<PartModuleData> Modules => _modules;
+
+        /// <summary>The compression the part's joints are sized to fail at, N; 0 when the part takes Core's fallback wall.</summary>
+        public double DesignCompression => _designCompression;
 
         /// <summary>Aerodynamic shape and coefficients (mapped to Core through <see cref="AeroShapeTable"/>).</summary>
         public PartAeroData Aero => _aero;

@@ -19,10 +19,10 @@ namespace Spatium.Tests.EditMode.Core.Aerodynamics
         const double Radius = 1.0, NoseCalibres = 2.0, NoseLength = NoseCalibres * 2 * Radius, BodyLength = 10.0, Speed = 250.0;
         const double Degree = MathD.DegreesToRadians;
 
-        static readonly AeroCoefficients ConeAero = new AeroCoefficients(AeroCoefficients.OgiveFace, AeroCoefficients.FlatFace,
-            AeroCoefficients.BluntBase, 0, 0, NoseCalibres, 0);
+        static readonly AeroCoefficients ConeAero = new AeroCoefficients(new AeroEnd(AeroCoefficients.OgiveFace, NoseCalibres, AeroCoefficients.ConeCentreOfPressure),
+            new AeroEnd(AeroCoefficients.FlatFace), AeroCoefficients.BluntBase, 0, 0);
 
-        static readonly AeroCoefficients BodyAero = new AeroCoefficients(AeroCoefficients.FlatFace, AeroCoefficients.FlatFace,
+        static readonly AeroCoefficients BodyAero = new AeroCoefficients(new AeroEnd(AeroCoefficients.FlatFace), new AeroEnd(AeroCoefficients.FlatFace),
             AeroCoefficients.BluntBase, 0, 0);
 
         static TestSimulation Sim() => TestSimulation.Earth(new PartCatalog(new[]

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Cameras;
 using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Vehicles.Data;
@@ -8,15 +9,21 @@ using UnityEngine;
 namespace Spatium.EditorTools.Content
 {
     /// <summary>
-    /// Seeds the first part catalogue and the launch vehicle ("LV-1", a two-stage methalox launcher of the 3.7 m family).
-    /// Propellant loads are what the tanks hold: 95 % of the bounding cylinder at the bulk density of LOX (1141 kg/m³) and
-    /// liquid CH4 (422 kg/m³) at O/F 3.6, 832.6 kg/m³ (a 16 m tank 136 t, the 8 m 68 t, the 6 m upper 51 t); with them the
-    /// reference payload is 12 t (13 t reaches orbit with ≈ 65 m/s to spare). Assets are the home of their numbers once created; this creates what is
-    /// missing, or overwrites with <c>-forceContent</c>. Sizes are provisional until the art import measures the meshes.
-    /// The headless mission tests fly a mirror of these numbers (<c>Tests/EditMode/Core/Support/TestVehicles.Lv1</c>):
-    /// change both together. Aerodynamics (<see cref="AeroShapeTable"/>): the fairing is an ogive nose; everything else is a
-    /// flat-ended cylinder with turbulent skin friction — tanks, interstage, adapter and mount on the stack's side, the
-    /// engines' small faces in the stack's wake (the shadowing leaves them no windward face), the payload enclosed by the fairing.
+    /// Seeds the first part catalogue and the launch vehicle ("LV-1", a two-stage methalox launcher of the 3.7 m family:
+    /// three 16 m tanks on nine boosters, lift-off thrust-to-weight 1.44). Propellant loads are what the tanks hold
+    /// (<see cref="TankGeometry"/>: a 3.7 m barrel with √2:1 domes, less 3 % ullage) at the bulk density of LOX
+    /// (1141 kg/m³) and liquid CH4 (422 kg/m³) at O/F 3.6, 832.6 kg/m³: a 16 m tank 131.4 t, the 8 m 61.9 t, the 6 m upper
+    /// 44.5 t. With them the reference payload is 15.5 t (it reaches 200 × 200 km with ≈ 180 m/s to spare). Tanks are
+    /// held at 2.5 bar. Joint limits: each part on the load path is sized to a design compression (Core's
+    /// <c>StructuralLimitRules.ForDesignCompression</c>), 1.5 × the larger of its nominal-ascent peak and its load at a design
+    /// qα of 3,500 Pa·rad at max-Q (the booster tanks also for full gimbal at max-Q); see <see cref="DesignCompression"/>.
+    /// Assets are the home of their numbers once created; this creates what is missing, or overwrites with
+    /// <c>-forceContent</c>. Sizes are provisional until the art import measures the meshes. The headless mission tests fly a
+    /// mirror of these numbers (<c>Tests/EditMode/Core/Support/TestVehicles.Lv1</c>): change both together. Aerodynamics
+    /// (<see cref="AeroShapeTable"/>): the fairing is a tangent-ogive nose; everything else is a flat-ended cylinder with
+    /// turbulent skin friction — tanks, interstage, adapter and mount on the stack's side, the engines' small faces in the
+    /// stack's wake (the shadowing leaves them no windward face), the payload enclosed by the fairing. (The payload adapter
+    /// is a 3.7 m ring inside the fairing, not a conical transition.)
     /// </summary>
     public static class VehicleContentBuilder
     {
@@ -27,9 +34,22 @@ namespace Spatium.EditorTools.Content
         public const string FlightControlPath = Data + "Config/FlightControlSettings.asset";
         public const string MapSettingsPath = Data + "Config/MapSettings.asset";
 
-        // Methalox at a mixture ratio of 3.6 (oxidiser : fuel by mass).
+        // Methalox at a mixture ratio of 3.6 (oxidiser : fuel by mass), its bulk density, and the 3.7 m family's barrel radius.
         const double LoxFraction = 3.6 / 4.6;
         const double Ch4Fraction = 1.0 / 4.6;
+        const double BulkDensity = 832.6;
+        const double BarrelRadius = 1.85;
+
+        /// <summary>
+        /// Design compressions (failure in compression), N: 1.5 × the larger of the part's nominal-ascent peak equivalent
+        /// compression (N − P + M·N_c/M_b) and its load at qα = 3,500 Pa·rad at max-Q, from the headless LV-1 flights; the
+        /// booster tanks also for full gimbal at max-Q (8.2 MN → 12.5 MN). The upper tank's flight loads are carried by its
+        /// pressure: its hoop wall governs. Unnamed parts (payload simulator, engines, mount) use Core's fallback rule.
+        /// </summary>
+        static class DesignCompression
+        {
+            public const double PayloadAdapter = 1.2e6, Fairing = 0.85e6, UpperTank = 1.0e6, Interstage = 4.5e6, BoosterTank = 12.5e6;
+        }
 
         [MenuItem("Spatium/Content/Build vehicles")]
         public static void Build()
@@ -49,22 +69,26 @@ namespace Spatium.EditorTools.Content
             var parts = new List<PartAsset>
             {
                 Part("adapter_payload_3m7", "Payload adapter and avionics", "command", 1000, 1.85, 1.2, Stack(1.2, 3.7, 2.5),
-                    new List<PartModuleData> { new CommandModuleData { torquePitch = 40000, torqueYaw = 40000, torqueRoll = 20000, crewSeats = 0, controlPriority = 10 } }),
+                    new List<PartModuleData> { new CommandModuleData { torquePitch = 40000, torqueYaw = 40000, torqueRoll = 20000, crewSeats = 0, controlPriority = 10 } },
+                    designCompression: DesignCompression.PayloadAdapter),
                 // The reference payload: a mass simulator inside the fairing (no art: drawn as a placeholder cylinder).
-                Part("payload_mass_sim", "Payload mass simulator", "payload", 12000, 1.25, 4.0, Stack(4.0, 2.5, 2.5), new List<PartModuleData>()),
+                Part("payload_mass_sim", "Payload mass simulator", "payload", 15500, 1.25, 4.0, Stack(4.0, 2.5, 2.5), new List<PartModuleData>()),
                 // Jettisoned in one piece for now: a decoupler that leaves with the fairing.
                 Part("fairing_3m7", "Payload fairing", "structure", 1900, 1.85, 9.0, Stack(9.0, 3.7, 3.7),
-                    new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 3000, staysWithParent = false } }, AeroShapeTable.OgiveNose),
+                    new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 3000, staysWithParent = false } }, AeroShapeTable.OgiveNose,
+                    DesignCompression.Fairing),
                 Part("tank_3m7_l6_upper", "Upper-stage tank", "tank", 4000, 1.85, 6.0, Stack(6.0, 3.7, 3.7),
-                    new List<PartModuleData> { Tank("lox", 51000 * LoxFraction), Tank("ch4", 51000 * Ch4Fraction) }),
+                    Methalox(TankGeometry.Capacity(BarrelRadius, 6.0, BulkDensity)), designCompression: DesignCompression.UpperTank),
                 Part("engine_vacuum", "Vacuum engine", "engine", 550, 1.3, 4.2, Stack(4.2, 1.25, 0),
                     new List<PartModuleData> { Engine(930000, 363, 100, 0.4, 4, 3, 2.0) }),
                 Part("interstage_3m7", "Interstage", "decoupler", 1500, 1.85, 5.0, Stack(5.0, 3.7, 3.7),
-                    new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 60000, staysWithParent = false } }),
+                    new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 60000, staysWithParent = false } },
+                    designCompression: DesignCompression.Interstage),
                 Part("tank_3m7_l16", "Propellant tank 16 m", "tank", 9000, 1.85, 16.0, Stack(16.0, 3.7, 3.7),
-                    new List<PartModuleData> { Tank("lox", 136000 * LoxFraction), Tank("ch4", 136000 * Ch4Fraction) }),
+                    Methalox(TankGeometry.Capacity(BarrelRadius, 16.0, BulkDensity)), designCompression: DesignCompression.BoosterTank),
+                // Not on LV-1; sized as the 16 m tank it would replace.
                 Part("tank_3m7_l8", "Propellant tank 8 m", "tank", 4800, 1.85, 8.0, Stack(8.0, 3.7, 3.7),
-                    new List<PartModuleData> { Tank("lox", 68000 * LoxFraction), Tank("ch4", 68000 * Ch4Fraction) }),
+                    Methalox(TankGeometry.Capacity(BarrelRadius, 8.0, BulkDensity)), designCompression: DesignCompression.BoosterTank),
                 Part("mount_3m7_9", "Thrust structure, nine engines", "structure", 2500, 1.85, 2.0, Stack(2.0, 3.7, 3.7),
                     new List<PartModuleData> { new LaunchClampModuleData() }),
                 Part("engine_booster", "Booster engine", "engine", 470, 0.46, 2.8, Stack(2.8, 1.25, 0),
@@ -97,7 +121,9 @@ namespace Spatium.EditorTools.Content
             VehicleBlueprintAsset.Placement interstage = Attach(parts, 5, "interstage_3m7", "stack_top", upperTank, "stack_bottom");
             VehicleBlueprintAsset.Placement tankB = Attach(parts, 6, "tank_3m7_l16", "stack_top", interstage, "stack_bottom");
             VehicleBlueprintAsset.Placement tankA = Attach(parts, 7, "tank_3m7_l16", "stack_top", tankB, "stack_bottom");
-            VehicleBlueprintAsset.Placement mount = Attach(parts, 8, "mount_3m7_9", "stack_top", tankA, "stack_bottom");
+            // The stretch (lift-off thrust-to-weight 1.94 → 1.44): a third 16 m tank.
+            VehicleBlueprintAsset.Placement tankC = Attach(parts, 19, "tank_3m7_l16", "stack_top", tankA, "stack_bottom");
+            VehicleBlueprintAsset.Placement mount = Attach(parts, 8, "mount_3m7_9", "stack_top", tankC, "stack_bottom");
 
             var boosters = new List<int>();
             const double ringRadius = 1.28;
@@ -182,12 +208,13 @@ namespace Spatium.EditorTools.Content
         }
 
         static PartAsset Part(string id, string name, string category, double dryMass, double radius, double length,
-            List<AttachNodeData> nodes, List<PartModuleData> modules, string aeroShape = AeroShapeTable.Cylinder)
+            List<AttachNodeData> nodes, List<PartModuleData> modules, string aeroShape = AeroShapeTable.Cylinder, double designCompression = 0)
         {
             var asset = ContentUtil.LoadOrCreate<PartAsset>($"{Data}Parts/{id}.asset", out bool created);
             if (created || ContentUtil.Force)
             {
                 asset.EditorAuthor(id, name, category, dryMass, radius, length, 0, nodes, modules, new PartAeroData { shape = aeroShape }, asset.VisualAddress);
+                asset.EditorSetDesignCompression(designCompression);
                 EditorUtility.SetDirty(asset);
             }
 
@@ -205,7 +232,12 @@ namespace Spatium.EditorTools.Content
             return nodes;
         }
 
-        static TankModuleData Tank(string resource, double capacity) => new TankModuleData { resource = resource, capacity = capacity };
+        /// <summary>A methalox tank of <paramref name="propellant"/> kg at O/F 3.6, held at the default ullage pressure.</summary>
+        static List<PartModuleData> Methalox(double propellant) => new List<PartModuleData>
+        {
+            new TankModuleData { resource = "lox", capacity = propellant * LoxFraction, ullagePressure = TankModuleDefinition.DefaultUllagePressure },
+            new TankModuleData { resource = "ch4", capacity = propellant * Ch4Fraction, ullagePressure = TankModuleDefinition.DefaultUllagePressure },
+        };
 
         static EngineModuleData Engine(double thrust, double vacuumIsp, double seaLevelIsp, double minThrottle, double gimbalDegrees, int restarts, double spool) =>
             new EngineModuleData

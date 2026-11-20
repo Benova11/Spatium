@@ -69,14 +69,21 @@ namespace Spatium.Tests.EditMode.Core.Simulation
 
             Assert.That(SituationsOf(sim, spent.Id), Is.EqualTo(new[] { Situation.Flying, Situation.Coasting, Situation.Flying, Situation.Destroyed }),
                 "on rails above the atmosphere, integrated from its top down to the ground");
-            Assert.That(sim.Events.Destroyed.Count, Is.EqualTo(1));
-            Assert.That(sim.Events.Destroyed[0].Vehicle, Is.EqualTo(spent.Id));
-            // Integrated through the air from 140 km down: the drag has slowed it well below its vacuum ~2 km/s.
-            Assert.That(sim.Events.Destroyed[0].ImpactSpeed, Is.GreaterThan(50).And.LessThan(1000));
+            // Tumbling into the air on unpressurised-shell limits, the spent stage may break up on the way down (its pieces
+            // fall too): the spent stage itself is destroyed at the ground, slowed by the air well below its vacuum ~2 km/s.
+            VehicleDestroyed impact = default;
+            foreach (VehicleDestroyed destroyed in sim.Events.Destroyed)
+            {
+                Assert.That(destroyed.Vehicle, Is.Not.EqualTo(upper.Id), "only spent pieces come down");
+                impact = destroyed.Vehicle == spent.Id ? destroyed : impact;
+            }
+
+            Assert.That(impact.Vehicle, Is.EqualTo(spent.Id), "the spent stage hit the ground");
+            Assert.That(impact.ImpactSpeed, Is.GreaterThan(10).And.LessThan(1000));
             Assert.That(upper.Situation, Is.Not.EqualTo(Situation.Destroyed), "the upper stage flies on");
             Assert.That(sim.Orbits.TryGet(upper.Id, out OrbitReadout readout), Is.True);
             Assert.That(readout.Local.Altitude, Is.GreaterThan(200000));
-            TestContext.WriteLine($"spent stage destroyed at t = {sim.Events.Destroyed[0].Time:F1} s at {sim.Events.Destroyed[0].ImpactSpeed:F0} m/s; " +
+            TestContext.WriteLine($"spent stage destroyed at t = {impact.Time:F1} s at {impact.ImpactSpeed:F0} m/s ({sim.Events.Broken.Count} break-ups on the way); " +
                                   $"upper stage at {readout.Local.Altitude / 1000:F0} km, {upper.Situation}");
         }
 
