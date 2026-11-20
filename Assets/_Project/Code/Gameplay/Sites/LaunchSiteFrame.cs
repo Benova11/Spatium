@@ -1,5 +1,6 @@
 using Spatium.Core.Bodies;
 using Spatium.Core.Math;
+using Spatium.Gameplay.Bodies;
 
 namespace Spatium.Gameplay.Sites
 {
@@ -9,13 +10,19 @@ namespace Spatium.Gameplay.Sites
         readonly ILaunchSite _site;
         readonly IBodyFrames _frames;
 
-        public LaunchSiteFrame(ILaunchSite site, IBodyFrames frames)
+        public LaunchSiteFrame(ILaunchSite site, IBodyFrames frames, UniverseAsset universe)
         {
             _site = site;
             _frames = frames;
+            CoastOffsetEast = universe.CoastOffsetEast;
+            CoastRange = universe.CoastRange;
         }
 
         public BodyId Body => _site.Body;
+
+        public double CoastOffsetEast { get; }
+
+        public double CoastRange { get; }
 
         public SurfaceSiteFrame FrameAt(double time)
         {

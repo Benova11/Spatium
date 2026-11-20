@@ -18,11 +18,9 @@ MonoBehaviour:
   _ignition: {fileID: 11400000, guid: 3fe977bc445394784a4bcb491379ff6e, type: 2}
   _stageSeparation: {fileID: 11400000, guid: 70d4b81bdc04f465a9c848fd8ce4123f, type: 2}
   _alert: {fileID: 11400000, guid: 210fba738f8384b9fb6cf5fe72e7de1c, type: 2}
-  _boosterMinSeaLevelIspRatio: 0.5
   _engineAirGain: 1
   _engineStructureGain: 0.7
   _structureTransmission: 0.5
-  _openCutoffHz: 20000
   _structureCutoffHz: 180
   _enginePitch: {x: 0.94, y: 1.06}
   _referenceDistance: 60

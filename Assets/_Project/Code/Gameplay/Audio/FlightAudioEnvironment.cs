@@ -11,13 +11,13 @@ namespace Spatium.Gameplay.Audio
     public sealed class FlightAudioEnvironment : IFlightAudioEnvironment
     {
         readonly ICameraFocus _focus;
-        readonly CameraView _camera;
+        readonly ICameraPose _camera;
         readonly IViewMode _viewMode;
         readonly ISimulationClock _clock;
         readonly IAirFractionSource _air;
         readonly SimulationSettings _simulation;
 
-        public FlightAudioEnvironment(ICameraFocus focus, CameraView camera, IViewMode viewMode, ISimulationClock clock,
+        public FlightAudioEnvironment(ICameraFocus focus, ICameraPose camera, IViewMode viewMode, ISimulationClock clock,
             IAirFractionSource air, SimulationSettings simulation)
         {
             _focus = focus;
@@ -29,7 +29,7 @@ namespace Spatium.Gameplay.Audio
         }
 
         // The flight camera carries the AudioListener; the focus point is the vehicle's centre, both in scene space.
-        public float ListenerDistance => Vector3.Distance(_camera.transform.position, _focus.FocusPoint);
+        public float ListenerDistance => Vector3.Distance(_camera.Position, _focus.FocusPoint);
 
         public bool MapOpen => _viewMode.MapOpen;
 

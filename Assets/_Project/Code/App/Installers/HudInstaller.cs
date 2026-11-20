@@ -1,5 +1,6 @@
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Hud;
+using Spatium.Gameplay.Vehicles;
 using Spatium.UI.Formatting;
 using Spatium.UI.Hud;
 using Spatium.UI.Map;
@@ -22,6 +23,7 @@ namespace Spatium.App.Installers
 
             // Read models (Spatium.Gameplay.Hud).
             builder.Register<StageStack>(Lifetime.Scoped).As<IStageStack>();
+            builder.Register<StageDeltaVBudget>(Lifetime.Scoped).As<IDeltaVBudget>();
             builder.Register<FlightGeometry>(Lifetime.Scoped).As<IFlightGeometry>();
             builder.Register<MissionClock>(Lifetime.Scoped).As<IMissionClock>();
             builder.Register<HudSources>(Lifetime.Scoped);

@@ -86,12 +86,12 @@ namespace Spatium.Gameplay.Sky
             }
         }
 
-        /// <summary>Anchors the planet shader's tiled ground detail to the launch site's surface frame.</summary>
+        /// <summary>Anchors the planet shader's tiled ground detail and the site's coast to the launch site's surface frame.</summary>
         void UpdateGroundDetail(BodyId planet, double time)
         {
             if (planet != _site.Body)
             {
-                _sky.SetGroundDetail(Vector3.right, Vector3.forward, Vector2.zero, Vector2.zero, 0f);
+                _sky.SetGroundDetail(GroundDetailAnchor.None);
                 return;
             }
 
@@ -99,8 +99,9 @@ namespace Spatium.Gameplay.Sky
             Vector3d fromSite = _origin.Position - frame.Position;
             double east = Vector3d.Dot(fromSite, frame.East);
             double north = Vector3d.Dot(fromSite, frame.North);
-            _sky.SetGroundDetail(SceneSpace.ToScene(frame.East), SceneSpace.ToScene(frame.North),
-                new Vector2((float)(east % _settings.DetailWrap), (float)(north % _settings.DetailWrap)), new Vector2((float)east, (float)north), 1f);
+            _sky.SetGroundDetail(new GroundDetailAnchor(SceneSpace.ToScene(frame.East), SceneSpace.ToScene(frame.North),
+                new Vector2((float)(east % _settings.DetailWrap), (float)(north % _settings.DetailWrap)), new Vector2((float)east, (float)north), 1f,
+                (float)_site.CoastOffsetEast, (float)_site.CoastRange));
         }
 
         /// <summary>

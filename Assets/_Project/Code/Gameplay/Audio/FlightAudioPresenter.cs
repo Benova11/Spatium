@@ -1,7 +1,7 @@
-using System.Collections.Generic;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Session;
+using Spatium.Gameplay.Vehicles;
 using Spatium.Services.Audio;
 using UnityEngine;
 
@@ -22,10 +22,9 @@ namespace Spatium.Gameplay.Audio
         readonly IOrbitReader _orbits;
         readonly IFlightAudioEnvironment _environment;
         readonly IFlightMixer _mixer;
-        readonly IPartCatalog _catalog;
+        readonly IEngineReadout _engines;
         readonly IAudioService _audio;
         readonly FlightAudioSettings _settings;
-        readonly Dictionary<string, bool> _isBooster = new Dictionary<string, bool>();
 
         ILoopVoice _booster;
         ILoopVoice _vacuum;
@@ -34,13 +33,13 @@ namespace Spatium.Gameplay.Audio
         float _publishedWorldGain = -1f;
 
         public FlightAudioPresenter(IUniverseReader universe, IOrbitReader orbits, IFlightAudioEnvironment environment, IFlightMixer mixer,
-            IPartCatalog catalog, IAudioService audio, FlightAudioSettings settings)
+            IEngineReadout engines, IAudioService audio, FlightAudioSettings settings)
         {
             _universe = universe;
             _orbits = orbits;
             _environment = environment;
             _mixer = mixer;
-            _catalog = catalog;
+            _engines = engines;
             _audio = audio;
             _settings = settings;
         }
@@ -66,7 +65,7 @@ namespace Spatium.Gameplay.Audio
 
             double surfaceSpeed = _orbits.TryGet(vehicle.Id, out OrbitReadout readout) ? readout.Local.SurfaceSpeed : 0.0;
             float wind = _mixer.WindGain(air, surfaceSpeed);
-            _wind.Set(wind, _mixer.WindPitch(wind), _settings.OpenCutoffHz);
+            _wind.Set(wind, _mixer.WindPitch(wind), AudioCue.OpenLowPassHz);
         }
 
         void AcquireVoices()
@@ -94,7 +93,10 @@ namespace Spatium.Gameplay.Audio
             }
         }
 
-        /// <summary>The thrust level of each engine class: summed throttle of the firing engines over the class's engine count.</summary>
+        /// <summary>
+        /// The thrust level of each engine class: summed spooled output of the class's engines over its engine count. The
+        /// spooled output follows the plume and the physics through an engine's spool-down tail.
+        /// </summary>
         void ReadEngines(IVehicleReader vehicle, out float boosterLevel, out float vacuumLevel)
         {
             float boosterThrottle = 0f, vacuumThrottle = 0f;
@@ -102,25 +104,21 @@ namespace Spatium.Gameplay.Audio
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
                 IPartReader part = vehicle.Parts[i];
-                IReadOnlyList<IPartModuleReader> modules = part.Modules;
-                for (int m = 0; m < modules.Count; m++)
+                if (!_engines.HasEngine(part))
                 {
-                    if (!(modules[m] is IEngineModuleReader engine))
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    float throttle = engine.Ignited && !engine.FlamedOut ? (float)engine.Throttle : 0f;
-                    if (IsBooster(part.DefinitionId, m))
-                    {
-                        boosters++;
-                        boosterThrottle += throttle;
-                    }
-                    else
-                    {
-                        vacuums++;
-                        vacuumThrottle += throttle;
-                    }
+                float level = (float)_engines.Level(part);
+                if (_engines.IsSeaLevelEngine(part))
+                {
+                    boosters++;
+                    boosterThrottle += level;
+                }
+                else
+                {
+                    vacuums++;
+                    vacuumThrottle += level;
                 }
             }
 
@@ -128,29 +126,11 @@ namespace Spatium.Gameplay.Audio
             vacuumLevel = vacuums > 0 ? vacuumThrottle / vacuums : 0f;
         }
 
-        /// <summary>An engine that still delivers most of its thrust at sea level is a booster; the rest are vacuum engines.</summary>
-        bool IsBooster(string definitionId, int moduleIndex)
-        {
-            if (_isBooster.TryGetValue(definitionId, out bool booster))
-            {
-                return booster;
-            }
-
-            booster = false;
-            if (_catalog.Get(definitionId).Modules[moduleIndex] is EngineModuleDefinition definition)
-            {
-                booster = definition.SeaLevelIsp >= definition.VacuumIsp * _settings.BoosterMinSeaLevelIspRatio;
-            }
-
-            _isBooster[definitionId] = booster;
-            return booster;
-        }
-
         void Silence()
         {
-            _booster.Set(0f, 1f, _settings.OpenCutoffHz);
-            _vacuum.Set(0f, 1f, _settings.OpenCutoffHz);
-            _wind.Set(0f, 1f, _settings.OpenCutoffHz);
+            _booster.Set(0f, 1f, AudioCue.OpenLowPassHz);
+            _vacuum.Set(0f, 1f, AudioCue.OpenLowPassHz);
+            _wind.Set(0f, 1f, AudioCue.OpenLowPassHz);
         }
     }
 }

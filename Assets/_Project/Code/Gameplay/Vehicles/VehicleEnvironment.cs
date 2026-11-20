@@ -4,11 +4,8 @@ using UnityEngine;
 
 namespace Spatium.Gameplay.Vehicles
 {
-    /// <summary>
-    /// What vehicle views need to know about their surroundings: how far local space reaches, how much air there is (for
-    /// smoke) and whether the scene origin re-anchored this frame. One dependency for the vehicles presenter.
-    /// </summary>
-    public sealed class VehicleEnvironment : IAirFractionSource
+    /// <inheritdoc cref="IVehicleEnvironment"/>
+    public sealed class VehicleEnvironment : IVehicleEnvironment, IAirFractionSource
     {
         readonly IBodyCatalog _bodies;
         readonly ScenePresentationSettings _settings;

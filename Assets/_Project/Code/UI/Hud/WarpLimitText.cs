@@ -47,7 +47,7 @@ namespace Spatium.UI.Hud
                     Text = "in the atmosphere (" + body + ")";
                     break;
                 case WarpLimitReason.NearSurface:
-                    Text = _altitude.Text + " km above the " + body;
+                    Text = AlertText.WithUnit(_altitude) + " above the " + body;
                     break;
                 case WarpLimitReason.Turning:
                     Text = "turning to the held attitude";

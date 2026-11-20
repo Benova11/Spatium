@@ -42,9 +42,12 @@ the camera jitters.
 - **Near a surface** (below `ScenePresentationSettings.SurfaceAnchorCeiling`, 80 km) the origin is a point **fixed to
   the rotating body**: the ground, the pad and lingering smoke stay still in the scene while the vehicle moves away
   from the origin. Once the vehicle is more than `ReanchorDistance` (3 km) from that point, the origin re-anchors to
-  the vehicle and the jump is announced through `IOriginShift.ShiftThisFrame` for scene-space content without a
-  simulation position (the exhaust trail's particles move by it).
-- **Higher up** the origin simply **rides the focus every frame** (no threshold): nothing nearby needs to stay put.
+  the vehicle.
+- **Higher up** the origin simply **rides the focus every frame** (no threshold).
+- **Every origin move is announced** (Sprint 2): `IOriginShift.ShiftThisFrame` is the previous origin, carried with the
+  rotating body to this frame, minus the new one — zero while anchored, the jump on a re-anchor or on leaving the
+  anchor, the focus's body-fixed motion while riding it — so scene-space content carried by the air (the exhaust
+  trail's particles) stays put over the ground through the anchor ceiling. The rule is `OriginPlacement` (unit-tested).
 - **Scene axes are the inertial axes** of the origin's body (Core → scene through `SceneSpace`, a fixed axis swap),
   so the scene does not rotate with the body; the camera takes "up" and "north" from the focus. Only local space and
   the HDRP sky exist so far; the map is a separate rescaled layer (`MapPresenter`), not the scaled space above.

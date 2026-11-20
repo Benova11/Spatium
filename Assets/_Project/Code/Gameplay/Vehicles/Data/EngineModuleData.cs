@@ -18,6 +18,15 @@ namespace Spatium.Gameplay.Vehicles.Data
         public int restarts = -1;
         public double spoolTime = 1.5;
 
+        /// <summary>
+        /// The one rule for "is this a booster?": an engine whose sea-level Isp is at least this fraction of its vacuum Isp
+        /// is a sea-level engine (a booster); below it, a vacuum engine. Its plume and its sound follow the answer.
+        /// </summary>
+        public const double SeaLevelEngineMinIspRatio = 0.5;
+
+        /// <summary>True for an engine built to burn at sea level (see <see cref="SeaLevelEngineMinIspRatio"/>).</summary>
+        public bool IsSeaLevelEngine => seaLevelIsp >= vacuumIsp * SeaLevelEngineMinIspRatio;
+
         public override IPartModuleDefinition ToDefinition()
         {
             var ratios = new List<PropellantRatio>(propellants.Count);

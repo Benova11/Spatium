@@ -31,7 +31,10 @@ namespace Spatium.UI.Formatting
         /// <summary>Mission elapsed time: <c>T+ 00:12:41</c>, <c>T+ 2d 04:13:09</c>; NaN gives <c>T+ —</c>.</summary>
         bool MissionClock(double seconds, FormattedValue into);
 
-        /// <summary>Calendar time from simulation seconds since J2000 (TT ≈ UTC): <c>2027-03-14 09:12:41</c>, unit <c>UTC</c>.</summary>
+        /// <summary>
+        /// UTC calendar time from simulation (TT) seconds since J2000, less TT − UTC
+        /// (<see cref="Spatium.Gameplay.Bodies.TimeScales.TerrestrialMinusUtcSeconds"/>): <c>2027-03-14 09:12:41</c>, unit <c>UTC</c>.
+        /// </summary>
         bool Utc(double secondsSinceJ2000, FormattedValue into);
 
         /// <summary>Heading, 0–360°: <c>091.2</c>.</summary>
