@@ -57,16 +57,22 @@
 
 | # | Item | Notes |
 |---|------|-------|
-| 1 | **Gate 6 — Ben's verdict on M1** | Fly it: `Space` ignites/releases, `G` ascent program, `M` map, `,` `.` `/` warp, `F10` revert. Checks in the sprint plan. |
-| 2 | Sprint 2 — M2 Atmosphere and engines | Atmosphere + drag, max-Q, engine realism, structural loads and breakup; vehicle data to methalox (the art says LOX/CH4). |
-| 3 | Look debts | Launch site reads as a dry plain (no ocean/vegetation near the pad); map globe dark; star map orientation unverified by eye; plume and smoke are first passes; audio not wired. |
-| 4 | Windows build module | Deferred by the GM (2026-11-20). |
-| 5 | Meshy commercial-use rights | Unverified; not used so far — all parts are procedural Blender. |
-| 6 | `IAssetService` refcount | Shared handle per address has no reference counting; add before a second consumer shares an address. |
-| 7 | First player build | Pin graphics APIs, IL2CPP `link.xml`, shader stripping (the planet and plume shaders must be included). |
-| 8 | Untested by automation | Real key presses and clicks (headless captures drive the command interfaces, not the keyboard). |
+| 1 | **GM decisions waiting (the producer proceeded on its recommendation; overturn any)** | (a) [ADR-0023](adr/0023-single-launch-lunar-mission-on-a-9m-super-heavy.md): the Moon mission flies on a 6,400 t, 9 m super-heavy because docking is out of scope — the alternative is to bring docking in; (b) LV-1 payload 12 t after the switch to methalox; (c) assembly UX defaults (`docs/ux/2026-11-21-vehicle-assembly.md` §15); (d) ADRs 0020–0022. |
+| 2 | **Gate 6 — Ben's verdicts** | M1 (Sprint 1 plan) and M2 (Sprint 2 plan). Fly: `Space` ignite/release, `G` ascent program, `M` map, `,` `.` `/` warp, `F10` revert. Listen: audio v0 has never been heard. |
+| 3 | Sprint 2 remaining | Structural loads with slender-body lift (T2, in flight); look pass (T5); reviews (T6). |
+| 4 | Sprint 3 — M3 Assembly | UX spec and reference mission/catalogue spec written; art batch 2 in flight (`sprint3/art-batch2`). Not planned in detail yet. |
+| 5 | Look debts | Map globe dark; star map orientation unverified by eye; plume and smoke are first passes; land near the pad is plain. |
+| 6 | Windows build module | Deferred by the GM (2026-11-20). |
+| 7 | Meshy commercial-use rights | Unverified; not used — all parts are procedural Blender. |
+| 8 | `IAssetService` refcount | No reference counting per address; add before a second consumer shares an address. |
+| 9 | First player build | Pin graphics APIs, IL2CPP `link.xml`, shader stripping (planet and plume shaders). |
+| 10 | Untested by automation | Real key presses and clicks; anything audible. |
 
 ## Activity Log
+
+- **2026-11-20** — Sprint 2 under way: atmosphere + aerodynamics + guidance in the step (T1), HUD atmosphere column
+  and real-air effects (T4), second-review fixes (T7), audio v0 (T3) merged; gauntlet green (206+ tests).
+  Reference mission spec → ADR-0023 (9 m super-heavy, flagged for the GM). Assembly UX spec written.
 
 - **2026-11-20** — Sprint 1 (M1 Orbit) built: Core simulation (T2, T3, T5), engine side and map (T6), parts and
   pad (T7), HUD (T8/T8b), reviews and fixes (T9–T11). Gauntlet gates 1, 2, 3, 5 green; reviewer and
