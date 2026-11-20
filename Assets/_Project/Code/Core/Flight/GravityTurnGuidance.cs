@@ -12,7 +12,7 @@ namespace Spatium.Core.Flight
     /// <see cref="AttitudeMode.HoldDirection"/> steering. Run every fixed step by <see cref="GuidancePhase"/>.
     /// <list type="number">
     /// <item>Pad: throttle up and stage until an engine is lit; release (the next stage) once the thrust can lift the
-    /// vehicle (thrust-to-weight ≥ <see cref="ReleaseThrustToWeight"/> or fully spooled).</item>
+    /// vehicle (thrust-to-weight ≥ <see cref="AscentParameters.ReleaseThrustToWeight"/> or fully spooled).</item>
     /// <item>Vertical rise, then the pitch kick, then the gravity turn on the air-relative prograde (zero angle of
     /// attack; the air co-rotates with the body) — see <see cref="AscentParameters"/> — until the handover.</item>
     /// <item>Closed loop (PEG-lite, continuous burn, no coast): with a_T the commanded thrust acceleration and t_go the
@@ -26,12 +26,12 @@ namespace Spatium.Core.Flight
     /// hand-over a smooth turn, at a bounded gimbal side load (the stack's bending).</item>
     /// <item>Cut-off: throttle 0 once v_h plus what the engines still add while they spool down
     /// (<see cref="VehicleTelemetrySnapshot.ShutdownDeltaV"/>, which decays to 0 by itself) reaches √(μ/r), or the
-    /// periapsis is within <see cref="CutoffMargin"/> of the target. Once the throttle is closed it stays closed while the
+    /// periapsis is within <see cref="AscentParameters.CutoffMargin"/> of the target. Once the throttle is closed it stays closed while the
     /// engines are still producing thrust (no chatter, no re-light during the tail-off) and while the periapsis is within
     /// <see cref="AscentParameters.OrbitTolerance"/> of the target (done: <see cref="IsComplete"/>).</item>
     /// </list>
     /// Throttle: the smaller of min(1, a_max·m/F_vac) (the acceleration limit) and the max-Q bucket — full below
-    /// <see cref="BucketStart"/>·q_max, falling linearly to the engines' minimum at q_max — never below the lit engines'
+    /// <see cref="AscentParameters.BucketStart"/>·q_max, falling linearly to the engines' minimum at q_max — never below the lit engines'
     /// minimum throttle (then the limit gives way, not the engine). Staging: request the next stage
     /// (<see cref="IVehicleReader.LastStageRequestCount"/> + 1) when no engine is lit or able to relight, or when the next
     /// activation is a pure jettison (<see cref="StageActivation.IsPureJettison"/>), the vehicle is above
@@ -40,18 +40,6 @@ namespace Spatium.Core.Flight
     /// </summary>
     public sealed class GravityTurnGuidance : IAscentGuidance
     {
-        /// <summary>The pad release waits for this thrust-to-weight (or a fully spooled engine).</summary>
-        public const double ReleaseThrustToWeight = 1.2;
-
-        /// <summary>The bucket starts throttling down at this fraction of the dynamic-pressure limit.</summary>
-        public const double BucketStart = 0.8;
-
-        /// <summary>While burning, a periapsis this close to the target cuts the engines off, m.</summary>
-        const double CutoffMargin = 500.0;
-
-        /// <summary>The closed loop's time-to-go floor, s (its gains grow as 1/t_go² near cut-off).</summary>
-        const double MinTimeToGo = 5.0;
-
         readonly IUniverseReader _universe;
         readonly IOrbitReader _orbits;
         readonly IVehicleTelemetry _telemetry;
@@ -107,7 +95,7 @@ namespace Spatium.Core.Flight
 
             if (vehicle.Situation == Situation.Prelaunch)
             {
-                bool release = _modules.IsClamped(parts) && (telemetry.ThrustToWeight >= ReleaseThrustToWeight || telemetry.Thrust >= 0.999 * throttle * telemetry.MaxThrust);
+                bool release = _modules.IsClamped(parts) && (telemetry.ThrustToWeight >= parameters.ReleaseThrustToWeight || telemetry.Thrust >= 0.999 * throttle * telemetry.MaxThrust);
                 bool stage = stagesLeft && (!lit || release);
                 return Input(throttle, up, stage ? last + 1 : last);
             }
@@ -128,7 +116,7 @@ namespace Spatium.Core.Flight
                 return Input(0.0, v, last);
             }
 
-            if (Reached(in orbit, parameters, CutoffMargin) || horizontalSpeed + telemetry.ShutdownDeltaV >= circularSpeed)
+            if (Reached(in orbit, parameters, parameters.CutoffMargin) || horizontalSpeed + telemetry.ShutdownDeltaV >= circularSpeed)
             {
                 return Input(0.0, v, last);
             }
@@ -153,7 +141,7 @@ namespace Spatium.Core.Flight
             }
 
             Vector3d along = horizontalSpeed > 1e-3 ? horizontal / horizontalSpeed : Azimuth(local, parameters.LaunchAzimuth);
-            double timeToGo = System.Math.Max(TimeToGo(vehicle.Id, circularSpeed - horizontalSpeed, parameters.MaxAcceleration), MinTimeToGo);
+            double timeToGo = System.Math.Max(TimeToGo(vehicle.Id, circularSpeed - horizontalSpeed, parameters.MaxAcceleration), parameters.MinTimeToGo);
             double vertical = 6.0 * (parameters.TargetAltitude - altitude) / (timeToGo * timeToGo) - 4.0 * verticalSpeed / timeToGo
                               + mu / (radius * radius) - horizontalSpeed * horizontalSpeed / radius;
             double sinPitch = MathD.Clamp(vertical / thrustAcceleration, -1, 1);
@@ -258,7 +246,7 @@ namespace Spatium.Core.Flight
             }
 
             double limited = MathD.Clamp01(parameters.MaxAcceleration * telemetry.Mass / telemetry.MaxThrust);
-            double start = BucketStart * parameters.MaxDynamicPressure;
+            double start = parameters.BucketStart * parameters.MaxDynamicPressure;
             double depth = MathD.Clamp01((dynamicPressure - start) / (parameters.MaxDynamicPressure - start));
             double bucket = 1.0 - depth * (1.0 - minimumThrottle);
             return System.Math.Max(System.Math.Min(limited, bucket), minimumThrottle);

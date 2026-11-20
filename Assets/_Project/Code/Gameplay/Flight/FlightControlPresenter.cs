@@ -34,6 +34,7 @@ namespace Spatium.Gameplay.Flight
         int _stageRequests;
         Vector3d _holdDirection = Vector3d.UnitZ;
         bool _programWritten;
+        int _engagedBreaks;
 
         public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings)
         {
@@ -123,7 +124,7 @@ namespace Spatium.Gameplay.Flight
                 Disengage();
             }
 
-            if (AscentEngaged && FlyAscent())
+            if (AscentEngaged && FlyAscent(vehicle))
             {
                 return;
             }
@@ -168,16 +169,18 @@ namespace Spatium.Gameplay.Flight
 
         /// <summary>
         /// One frame of the engaged program: the first frame hands it to the simulation, later ones read its effective
-        /// command back. False once the program has disengaged itself (orbit reached, engines stopped: Core's
-        /// <see cref="IAscentGuidance.IsComplete"/>), with the program's last command kept as the pilot's.
+        /// command back. False once the program has disengaged itself, with the program's last command kept as the pilot's:
+        /// completed (orbit reached, engines stopped: Core's <see cref="IAscentGuidance.IsComplete"/>) unless the vehicle
+        /// broke up under it (Core's <see cref="GuidancePhase"/> disengages it then; reported as a plain disengage).
         /// </summary>
-        bool FlyAscent()
+        bool FlyAscent(IVehicleReader vehicle)
         {
             if (!_programWritten)
             {
                 _buffer.Write(_vehicle, new ControlInput(ThrottleCommand, 0, 0, 0, HoldMode, _holdDirection, _stageRequests)
                     .WithAscent(_settings.AscentProgram));
                 _programWritten = true;
+                _engagedBreaks = vehicle.StructuralBreaks;
                 return true;
             }
 
@@ -196,7 +199,7 @@ namespace Spatium.Gameplay.Flight
             }
 
             AscentEngaged = false;
-            AscentCompleted = true;
+            AscentCompleted = vehicle.StructuralBreaks == _engagedBreaks;
             _programWritten = false;
             return false;
         }

@@ -44,7 +44,6 @@ namespace Spatium.Core.Aerodynamics
         readonly IMassProperties _mass;
         readonly IStackShadowing _shadowing;
         readonly IFlightConditions _conditions;
-        PartExposure[] _exposure = new PartExposure[32];
 
         public AerodynamicsPhase(IPartCatalog parts, IMassProperties mass, IStackShadowing shadowing, IFlightConditions conditions)
         {
@@ -82,12 +81,7 @@ namespace Spatium.Core.Aerodynamics
             }
 
             int n = vehicle.Parts.Count;
-            if (_exposure.Length < n)
-            {
-                Array.Resize(ref _exposure, System.Math.Max(n, _exposure.Length * 2));
-            }
-
-            _shadowing.Compute(vehicle, _exposure);
+            PartExposure[] exposures = Exposure(vehicle);
 
             QuaternionD attitude = vehicle.Attitude;
             Vector3d air = attitude.Inverse.Rotate(flight.AirVelocity);
@@ -107,7 +101,7 @@ namespace Spatium.Core.Aerodynamics
                 PartState part = vehicle.Parts[i];
                 PartDefinition definition = _parts.Get(part.DefinitionId);
                 AeroCoefficients aero = definition.Aero;
-                PartExposure exposure = _exposure[i];
+                PartExposure exposure = exposures[i];
                 bool partFacesUp = part.Rotation.Rotate(Vector3d.UnitZ).Z >= 0;
 
                 double windward = noseFirst ? exposure.UpperArea : exposure.LowerArea;
@@ -151,6 +145,26 @@ namespace Spatium.Core.Aerodynamics
             ForceAccumulator forces = vehicle.Forces;
             forces.Force += attitude.Rotate(force);
             forces.Torque += torque;
+        }
+
+        /// <summary>The vehicle's stack exposure, computed once per part set (<see cref="VehicleState.Exposure"/>).</summary>
+        PartExposure[] Exposure(VehicleState vehicle)
+        {
+            StackExposureCache cache = vehicle.Exposure;
+            int n = vehicle.Parts.Count;
+            if (cache.Valid && cache.Parts.Length >= n)
+            {
+                return cache.Parts;
+            }
+
+            if (cache.Parts.Length < n)
+            {
+                cache.Parts = new PartExposure[n];
+            }
+
+            _shadowing.Compute(vehicle, cache.Parts);
+            cache.Valid = true;
+            return cache.Parts;
         }
 
         static void Add(VehicleState vehicle, int index, PartState part, Vector3d force, Vector3d point, Vector3d centreOfMass,

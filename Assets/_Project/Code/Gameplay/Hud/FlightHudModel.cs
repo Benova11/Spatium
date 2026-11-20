@@ -12,7 +12,7 @@ namespace Spatium.Gameplay.Hud
     /// <summary>
     /// Builds <see cref="IFlightHudModel"/> once per frame, after the simulation step and before the UI presenters.
     /// Reads only reader interfaces and the derived-figure services; allocation-free in steady state (stage labels are
-    /// built once per activation).
+    /// built once per activation and engine, and rebuilt for a new focus vehicle).
     /// </summary>
     public sealed class FlightHudModel : IFramePresenter, IFlightHudModel, IHudCommands
     {
@@ -38,7 +38,8 @@ namespace Spatium.Gameplay.Hud
         readonly EngineCondition[] _stageEngines = new EngineCondition[MaxStages];
         readonly int[] _stageRestarts = new int[MaxStages];
         readonly List<HudStage> _stages = new List<HudStage>(MaxStages);
-        readonly Dictionary<int, string> _labels = new Dictionary<int, string>();
+        // Keyed by activation and engine name: a break renumbers the activations, and focus can move to another vehicle.
+        readonly Dictionary<(int Activation, string Engine), string> _labels = new Dictionary<(int Activation, string Engine), string>();
         VehicleId _vehicle;
         bool _togglePending;
 
@@ -145,6 +146,7 @@ namespace Spatium.Gameplay.Hud
                 _vehicle = vehicle.Id;
                 _frame.Reset();
                 _maxQ.Reset();
+                _labels.Clear();
             }
 
             ReadBody(vehicle);
@@ -245,8 +247,9 @@ namespace Spatium.Gameplay.Hud
             MaxDynamicPressure = g.MaxDynamicPressure;
             MaxQPassedThisFrame = _maxQ.Update(g.DynamicPressure, g.MaxDynamicPressure, settings.MaxQPassedDrop, settings.MaxQMinimumPeak);
 
-            // The ascent program's max-Q bucket (Core's GravityTurnGuidance) throttles down from BucketStart of its limit.
-            double bucketStart = GravityTurnGuidance.BucketStart * _sources.Vehicle.AscentProgram.MaxDynamicPressure;
+            // The ascent program's max-Q bucket (Core's GravityTurnGuidance) throttles down from the program's BucketStart of its limit.
+            AscentParameters program = _sources.Vehicle.AscentProgram;
+            double bucketStart = program.BucketStart * program.MaxDynamicPressure;
             ThrottleLimitedByDynamicPressure = AscentEngaged && InAir && Thrust > 0 && g.DynamicPressure >= bucketStart
                                                && ThrottleCommand < FullThrottle;
         }
@@ -362,14 +365,14 @@ namespace Spatium.Gameplay.Hud
 
         string Label(in StageSummary stage)
         {
-            if (!_labels.TryGetValue(stage.Activation, out string label))
+            string name = stage.EngineName ?? string.Empty;
+            if (!_labels.TryGetValue((stage.Activation, name), out string label))
             {
                 // "S1 BOOSTER" from activation 0 and "Booster engine": the activation number, then the engine's first word.
-                string name = stage.EngineName ?? string.Empty;
                 int space = name.IndexOf(' ');
                 string word = (space > 0 ? name.Substring(0, space) : name).ToUpperInvariant();
                 label = "S" + (stage.Activation + 1) + " " + word;
-                _labels[stage.Activation] = label;
+                _labels[(stage.Activation, name)] = label;
             }
 
             return label;

@@ -1,3 +1,4 @@
+using System.Text;
 using Spatium.Gameplay.Hud;
 using Spatium.UI.Formatting;
 
@@ -6,7 +7,8 @@ namespace Spatium.UI.Hud
     /// <summary>
     /// Words for alerts (UX spec §2.5): the one table that turns an <see cref="AlertKind"/> and its values into the line's
     /// text, each naming the physical cause, unit and body. Rebuilds the string only when the alert or a quoted
-    /// (formatted) value changes.
+    /// (formatted) value changes at display precision; the lines that follow a live value (dynamic pressure, structural
+    /// load) are composed in one reused buffer.
     /// </summary>
     public sealed class AlertText
     {
@@ -17,6 +19,7 @@ namespace Spatium.UI.Hud
         readonly FormattedValue _first = new FormattedValue();
         readonly FormattedValue _second = new FormattedValue();
         readonly WarpLimitText _warpReason;
+        readonly StringBuilder _compose = new StringBuilder(96);
         int _serial = -1;
 
         public AlertText(IUnitFormatter format)
@@ -91,7 +94,14 @@ namespace Spatium.UI.Hud
                 case AlertKind.AerodynamicLoad:
                     changed |= _format.DynamicPressure(alert.Value, _first);
                     changed |= _format.Degrees(alert.Value2, _second);
-                    if (changed) Text = "Dynamic pressure " + WithUnit(_first) + " - angle of attack " + _second.Text + "°";
+                    if (changed)
+                    {
+                        // Changes with the shown values through max-Q: composed in the reused buffer (one string per change).
+                        StringBuilder text = Compose().Append("Dynamic pressure ");
+                        AppendWithUnit(text, _first).Append(" - angle of attack ");
+                        Text = AppendWithUnit(text, _second).ToString();
+                    }
+
                     break;
                 case AlertKind.MaxQPassed:
                     changed |= _format.DynamicPressure(alert.Value, _first);
@@ -114,7 +124,12 @@ namespace Spatium.UI.Hud
                     changed |= !ReferenceEquals(_subject, alert.Subject) || !ReferenceEquals(_subject2, alert.Subject2);
                     _subject = alert.Subject;
                     _subject2 = alert.Subject2;
-                    if (changed) Text = Capitalised(alert.Subject2.Length > 0 ? alert.Subject2 : "load") + " " + WithUnit(_first) + " at " + alert.Subject;
+                    if (changed)
+                    {
+                        StringBuilder text = AppendCapitalised(Compose(), alert.Subject2.Length > 0 ? alert.Subject2 : "load").Append(' ');
+                        Text = AppendWithUnit(text, _first).Append(" at ").Append(alert.Subject).ToString();
+                    }
+
                     break;
                 case AlertKind.StructuralFailure:
                     if (changed) Text = "Structural failure - " + alert.Subject + " (" + alert.Subject2 + ")";
@@ -135,6 +150,23 @@ namespace Spatium.UI.Hud
 
         string _subject, _subject2;
 
+        /// <summary>The reused buffer, emptied, for text that changes with a live value.</summary>
+        StringBuilder Compose()
+        {
+            _compose.Clear();
+            return _compose;
+        }
+
+        /// <summary>Appends the value with the unit the formatter chose (as <see cref="WithUnit"/>, without the intermediate string).</summary>
+        static StringBuilder AppendWithUnit(StringBuilder text, FormattedValue value)
+        {
+            text.Append(value.Text);
+            return value.Unit.Length == 0 ? text : text.Append(' ').Append(value.Unit);
+        }
+
+        static StringBuilder AppendCapitalised(StringBuilder text, string word) =>
+            word.Length == 0 ? text : text.Append(char.ToUpperInvariant(word[0])).Append(word, 1, word.Length - 1);
+
         /// <summary>" - 3 restarts left", " - 1 restart left", " - no restarts left"; nothing for an engine without a limit.</summary>
         static string RestartsLeft(double count)
         {
@@ -150,7 +182,5 @@ namespace Spatium.UI.Hud
 
             return " - " + ((int)count).ToString(System.Globalization.CultureInfo.InvariantCulture) + (count < 2 ? " restart left" : " restarts left");
         }
-
-        static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
     }
 }

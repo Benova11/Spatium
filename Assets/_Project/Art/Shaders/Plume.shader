@@ -1,7 +1,8 @@
 // Engine exhaust plume: additive, unlit, pre-exposed. Drawn on a cone mesh (uv.y = 0 at the nozzle exit, 1 at
 // the tip; uv.x around). Driven by EnginePlumeView through a property block: _Intensity (nits at the core) and
 // _Level (0-1 throttle, which also shortens the plume). _Expansion widens it as ambient pressure falls and
-// _LengthScale stretches it (EnginePlumeView sets both from how far the air has thinned).
+// _LengthScale stretches it (EnginePlumeView sets both from how far the air has thinned). The mesh's bounds hold the
+// largest shape Vert can make from the view's settings (ArtImportBuilder.PlumeBounds): keep the two in step.
 Shader "Spatium/FX/Plume"
 {
     Properties

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Spatium.Core.Aerodynamics;
 using Spatium.Core.Bodies;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
@@ -10,7 +11,7 @@ namespace Spatium.Core.Vehicles
     /// One rigid vehicle (ADR-0018), plain data. <see cref="Position"/>/<see cref="Velocity"/> are the centre of mass in
     /// the reference body's BCI frame; the vehicle frame's origin is the blueprint's reference point (part placements are
     /// measured from it), so the centre of mass moves within the vehicle frame as propellant drains.
-    /// <see cref="Forces"/>, <see cref="MassCache"/>, <see cref="Topology"/> and <see cref="Structure"/> are derived, per-step data the save
+    /// <see cref="Forces"/>, <see cref="MassCache"/>, <see cref="Topology"/>, <see cref="Exposure"/> and <see cref="Structure"/> are derived, per-step data the save
     /// mapper skips. Mass-derived figures (mass, centre of mass, inertia, reference position) are not on the state: they
     /// come from <see cref="IMassProperties"/> (or, for read-only consumers, <see cref="VehicleReader"/>), which refills the
     /// cache when it is stale — so a state rebuilt from its saved fields alone reads correctly before any step.
@@ -45,6 +46,13 @@ namespace Spatium.Core.Vehicles
         /// <summary>The highest structural utilisation flown through (saved; written by the structure phase).</summary>
         public StructuralPeak MaxStructuralLoad { get; set; }
 
+        /// <summary>
+        /// How many structural breaks have changed this vehicle's part set (<see cref="ISeparationService.Break"/>; a
+        /// commanded stage separation does not count). The engaged ascent program compares it with the count it engaged on
+        /// and disengages when it changes (<c>Flight.GuidancePhase</c>).
+        /// </summary>
+        public int StructuralBreaks { get; set; }
+
         public Vector3d PreviousReferencePosition { get; set; }
         public QuaternionD PreviousAttitude { get; set; } = QuaternionD.Identity;
         public Vector3d ProperAcceleration { get; set; }
@@ -52,6 +60,9 @@ namespace Spatium.Core.Vehicles
         public ForceAccumulator Forces { get; } = new ForceAccumulator();
         public MassPropertiesCache MassCache { get; } = new MassPropertiesCache();
         public VehicleTopologyCache Topology { get; } = new VehicleTopologyCache();
+
+        /// <summary>Which parts the air reaches (derived from the part placements; rebuilt when the part set changes).</summary>
+        public StackExposureCache Exposure { get; } = new StackExposureCache();
 
         /// <summary>The connection loads of the last evaluated step (derived; see <see cref="IStructureReader"/>).</summary>
         public StructuralLoads Structure { get; } = new StructuralLoads();
@@ -71,11 +82,12 @@ namespace Spatium.Core.Vehicles
             MassCache.Valid = false;
         }
 
-        /// <summary>Marks mass properties and topology stale (the part set changed).</summary>
+        /// <summary>Marks mass properties, topology and stack exposure stale (the part set changed).</summary>
         public void InvalidatePartSet()
         {
             MassCache.Valid = false;
             Topology.Valid = false;
+            Exposure.Valid = false;
         }
 
         /// <summary>Index of the part with this instance id in <see cref="Parts"/>, or −1.</summary>

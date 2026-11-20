@@ -30,6 +30,14 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _ascentOrbitTolerance = 5000;
         [Tooltip("The commanded direction is never more than this from the nose, degrees: the kick and the closed-loop hand-over turn at a bounded rate, with a bounded gimbal side load (the stack's bending).")]
         [SerializeField] double _ascentSteeringErrorLimitDegrees = 3;
+        [Tooltip("On the pad the clamps release once the thrust-to-weight reaches this (or the engines are fully spooled).")]
+        [SerializeField] double _ascentReleaseThrustToWeight = 1.2;
+        [Tooltip("The max-Q bucket starts throttling down at this fraction of the dynamic-pressure limit, 0-1.")]
+        [SerializeField] double _ascentBucketStart = 0.8;
+        [Tooltip("While burning, a periapsis this close to the target cuts the engines off, m.")]
+        [SerializeField] double _ascentCutoffMargin = 500;
+        [Tooltip("The closed loop's time-to-go floor, s (its gains grow as 1/t_go^2 near cut-off).")]
+        [SerializeField] double _ascentMinTimeToGo = 5;
 
         public Spatium.Core.Flight.AscentParameters AscentProgram => new Spatium.Core.Flight.AscentParameters(
             _ascentTargetAltitude,
@@ -43,7 +51,11 @@ namespace Spatium.Gameplay.Flight
             _ascentJettisonAltitude,
             _ascentJettisonDynamicPressure,
             _ascentOrbitTolerance,
-            _ascentSteeringErrorLimitDegrees * Spatium.Core.Math.MathD.DegreesToRadians);
+            _ascentSteeringErrorLimitDegrees * Spatium.Core.Math.MathD.DegreesToRadians,
+            _ascentReleaseThrustToWeight,
+            _ascentBucketStart,
+            _ascentCutoffMargin,
+            _ascentMinTimeToGo);
 
         public float ThrottleRatePerSecond => _throttleRatePerSecond;
         public float FineControlScale => _fineControlScale;

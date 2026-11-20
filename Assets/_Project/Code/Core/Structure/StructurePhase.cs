@@ -15,7 +15,9 @@ namespace Spatium.Core.Structure
     /// <see cref="PartBroken"/> is published. The step's forces, already summed for the whole vehicle, are then shared out:
     /// each piece gets the per-part records on its own parts (re-indexed), their sum and moment about its own centre of
     /// mass, the unrecorded remainder (reaction wheels) if it holds the old root, and the expelled mass in proportion to
-    /// its thrust — so Integration moves each piece by its own forces in the very step it broke.
+    /// its thrust — so Integration moves each piece by its own forces in the very step it broke. Both pieces' loads are
+    /// then evaluated again on those shares (<see cref="IStructureReader"/> never shows the pre-break list: one connection
+    /// per part but the root on each piece, right after the break).
     /// <para>Cascades are bounded: a break turns one vehicle into two along an existing connection, so a vehicle of n parts
     /// becomes at most n pieces, one more per step at most; single parts have no connection left to break. No further cap
     /// is needed. Allocation-free except when a vehicle breaks.</para>
@@ -109,6 +111,12 @@ namespace Spatium.Core.Structure
             VehicleState other = _separation.Break(universe, vehicle, worst.ChildPartInstanceId);
             Share(vehicle, recordCount, in context);
             Share(other, recordCount, in context);
+
+            // The pre-break loads named a failed connection and parts now on the other piece: both pieces are evaluated
+            // again on their own parts and forces, so the structure reader describes the post-break state from this step on
+            // (a piece past its limit breaks in the next step, as the class remarks say).
+            _model.Evaluate(vehicle, in context, vehicle.Structure);
+            _model.Evaluate(other, in context, other.Structure);
         }
 
         /// <summary>Gives <paramref name="piece"/> the recorded forces on its own parts and its share of the rest.</summary>

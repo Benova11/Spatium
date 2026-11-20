@@ -27,7 +27,7 @@ namespace Spatium.App.Installers
             builder.Register<FlightGeometry>(Lifetime.Scoped).As<IFlightGeometry>();
             builder.Register<MissionClock>(Lifetime.Scoped).As<IMissionClock>();
             builder.Register<HudPartQuery>(Lifetime.Scoped).As<IHudPartQuery>();
-            // The structural seam: no structural model is wired yet (Core's structure reader plugs in behind this interface).
+            // The structural read-out: Core's structure reader, named by the HUD's part labels.
             builder.Register<StructuralReadout>(Lifetime.Scoped).As<IStructuralReadout>();
             builder.Register<HudVehicleSources>(Lifetime.Scoped);
             builder.Register<HudSources>(Lifetime.Scoped);

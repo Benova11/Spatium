@@ -32,7 +32,11 @@ namespace Spatium.Core.Flight
             double jettisonAltitude,
             double jettisonDynamicPressure,
             double orbitTolerance,
-            double steeringErrorLimit)
+            double steeringErrorLimit,
+            double releaseThrustToWeight,
+            double bucketStart,
+            double cutoffMargin,
+            double minTimeToGo)
         {
             if (!(targetAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(targetAltitude));
             if (!(pitchOverSpeed >= 0)) throw new ArgumentOutOfRangeException(nameof(pitchOverSpeed));
@@ -45,6 +49,10 @@ namespace Spatium.Core.Flight
             if (!(jettisonDynamicPressure >= 0)) throw new ArgumentOutOfRangeException(nameof(jettisonDynamicPressure));
             if (!(orbitTolerance > 0)) throw new ArgumentOutOfRangeException(nameof(orbitTolerance));
             if (!(steeringErrorLimit > 0)) throw new ArgumentOutOfRangeException(nameof(steeringErrorLimit));
+            if (!(releaseThrustToWeight > 0)) throw new ArgumentOutOfRangeException(nameof(releaseThrustToWeight));
+            if (!(bucketStart > 0) || !(bucketStart < 1)) throw new ArgumentOutOfRangeException(nameof(bucketStart));
+            if (!(cutoffMargin >= 0)) throw new ArgumentOutOfRangeException(nameof(cutoffMargin));
+            if (!(minTimeToGo > 0)) throw new ArgumentOutOfRangeException(nameof(minTimeToGo));
             TargetAltitude = targetAltitude;
             PitchOverSpeed = pitchOverSpeed;
             PitchKick = pitchKick;
@@ -57,8 +65,11 @@ namespace Spatium.Core.Flight
             JettisonDynamicPressure = jettisonDynamicPressure;
             OrbitTolerance = orbitTolerance;
             SteeringErrorLimit = steeringErrorLimit;
+            ReleaseThrustToWeight = releaseThrustToWeight;
+            BucketStart = bucketStart;
+            CutoffMargin = cutoffMargin;
+            MinTimeToGo = minTimeToGo;
         }
-
 
         /// <summary>Altitude of the circular orbit flown to, m.</summary>
         public double TargetAltitude { get; }
@@ -99,5 +110,17 @@ namespace Spatium.Core.Flight
         /// with a bounded torque demand — the gimbals' side force is what bends the stack.
         /// </summary>
         public double SteeringErrorLimit { get; }
+
+        /// <summary>On the pad, the clamps release (the next stage) once the thrust-to-weight reaches this (or the engines are fully spooled).</summary>
+        public double ReleaseThrustToWeight { get; }
+
+        /// <summary>The max-Q bucket starts throttling down at this fraction of <see cref="MaxDynamicPressure"/>, 0..1.</summary>
+        public double BucketStart { get; }
+
+        /// <summary>While burning, a periapsis this close to the target cuts the engines off, m.</summary>
+        public double CutoffMargin { get; }
+
+        /// <summary>The closed loop's time-to-go floor, s (its gains grow as 1/t_go² near cut-off).</summary>
+        public double MinTimeToGo { get; }
     }
 }

@@ -6,7 +6,8 @@ using Spatium.Tests.EditMode.Core.Support;
 namespace Spatium.Tests.EditMode.Core.Vehicles
 {
     /// <summary>
-    /// Placements meet: in LV-1 (the mirror of the shipping blueprint and part nodes), every part's attach node sits on its
+    /// Placements meet: in LV-1 (the mirror of the shipping blueprint and part nodes; the shipping assets themselves in
+    /// <c>Lv1AssetMirrorTests</c>), every part's attach node sits on its
     /// parent's attach node (within 1 cm) — the connection the structural model cuts and the
     /// separation pushes along is where the parts actually join.
     /// </summary>
@@ -15,8 +16,12 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
         [Test]
         public void Every_LV1_placement_meets_its_parent_node_to_node()
         {
-            PartCatalog catalog = new PartCatalog(TestVehicles.Lv1Definitions());
-            VehicleBlueprint blueprint = TestVehicles.Lv1();
+            AssertNodesMeet(new PartCatalog(TestVehicles.Lv1Definitions()), TestVehicles.Lv1());
+        }
+
+        /// <summary>Every placement's attach node sits on its parent's (within 1 cm); also run over the shipping LV-1 (Unity only).</summary>
+        public static void AssertNodesMeet(PartCatalog catalog, VehicleBlueprint blueprint)
+        {
             foreach (PartPlacement child in blueprint.Parts)
             {
                 if (child.ParentInstanceId < 0)

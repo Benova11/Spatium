@@ -8,13 +8,15 @@ namespace Spatium.Gameplay.Hud
     /// </summary>
     public static class LoadComponentLabels
     {
-        // Indexed by LoadComponent: None, Compression, Tension, Shear, Bending, Torsion.
-        static readonly string[] Labels = { "load", "compression", "tension", "shear", "bending", "torsion" };
-
-        public static string For(LoadComponent component)
+        /// <summary>The component's lower-case word; <c>load</c> when none governs.</summary>
+        public static string For(LoadComponent component) => component switch
         {
-            int index = (int)component;
-            return index >= 0 && index < Labels.Length ? Labels[index] : Labels[0];
-        }
+            LoadComponent.Compression => "compression",
+            LoadComponent.Tension => "tension",
+            LoadComponent.Shear => "shear",
+            LoadComponent.Bending => "bending",
+            LoadComponent.Torsion => "torsion",
+            _ => "load",
+        };
     }
 }

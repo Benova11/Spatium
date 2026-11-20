@@ -76,6 +76,9 @@ namespace Spatium.Core.Vehicles
         /// <summary>Max-Q so far: the highest dynamic pressure the vehicle has flown through, with its time and altitude.</summary>
         DynamicPressurePeak MaxDynamicPressure { get; }
 
+        /// <summary>How many structural breaks have changed the vehicle's part set (<see cref="VehicleState.StructuralBreaks"/>).</summary>
+        int StructuralBreaks { get; }
+
         /// <summary>The parts, parents before children.</summary>
         IReadOnlyList<IPartReader> Parts { get; }
     }

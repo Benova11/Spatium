@@ -64,6 +64,177 @@ namespace Spatium.Tests.EditMode.Core.Structure
             Assert.That(vehicle.Forces.Force.Magnitude, Is.LessThan(1e-9));
             Assert.That(Vector3d.Distance(debris.Forces.Force, new Vector3d(0, 0, Thrust)), Is.LessThan(1e-9));
             Assert.That(debris.Forces.Parts.Count == 1 && debris.Forces.Parts[0].PartIndex == 0 && debris.Forces.Parts.StepIndex == step.StepIndex, Is.True);
+
+            // The reader describes the pieces right away, not the pre-break list: one connection per non-root part.
+            AssertDescribesItsOwnParts(sim, vehicle);
+            AssertDescribesItsOwnParts(sim, debris);
+            // c1 + c2 under no force (c3's thrust left with c3): the c1–c2 joint carries nothing.
+            Assert.That(sim.StructureReader.Connections(vehicle.Id)[0].Utilisation, Is.LessThan(1e-9));
+        }
+
+        /// <summary>
+        /// A stack on a hold-down whose joint is weak in tension: once its engine pulls harder than the stack weighs, the
+        /// clamp joint fails (tension = thrust − weight above it, past its 20 kN). Only the clamp piece is still clamped:
+        /// it stays on the pad; the stack flies free on its own thrust instead of hanging in mid-air on a support it no
+        /// longer has.
+        /// </summary>
+        [Test]
+        public void A_clamped_stack_that_breaks_off_its_clamp_flies_free_and_the_clamp_stays()
+        {
+            var parts = new List<PartDefinition>(TestParts.Definitions())
+            {
+                new PartDefinition("weak-clamp", "Weak hold-down", TestParts.ClampDry, 0.2, 1.0, Vector3d.Zero, TestParts.StackNodes(0.5),
+                    new IPartModuleDefinition[] { new LaunchClampModuleDefinition() }, null, new StructuralLimits(1e9, 20000, 1e9, 1e9, 1e9)),
+            };
+            TestSimulation sim = TestSimulation.Earth(new PartCatalog(parts.ToArray()));
+            VehicleState vehicle = sim.SpawnOnPad(new VehicleBlueprint("Clamped", new[]
+            {
+                TestParts.Root(TestParts.Pod, "pod"),
+                TestParts.Below(TestParts.TankS2, "tank-s2", TestParts.Pod, -3.0),
+                TestParts.Below(TestParts.EngineS2, "engine-s2", TestParts.TankS2, -6.0),
+                TestParts.Below(TestParts.Clamp, "weak-clamp", TestParts.EngineS2, -7.5),
+            }, new[] { new BlueprintStage(new[] { TestParts.EngineS2 }), new BlueprintStage(new[] { TestParts.Clamp }) }), TestVehicles.Cape);
+
+            // Ignite (stage 0) without releasing the clamp (stage 1).
+            sim.Input(vehicle, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, 1);
+            sim.StepUntil(() => sim.Events.Broken.Count > 0, 50);
+
+            PartBroken broken = sim.Events.Broken[0];
+            Assert.That(broken.PartInstanceId == TestParts.Clamp && broken.Component == LoadComponent.Tension, Is.True, "the clamp joint, in tension");
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(2));
+            VehicleState clamp = sim.Universe.Vehicles[1];
+            Assert.That(Ids(clamp), Is.EqualTo(new[] { TestParts.Clamp }));
+            Assert.That(vehicle.Situation, Is.EqualTo(Situation.Flying), "the unclamped stack is free");
+            Assert.That(vehicle.SurfaceAnchor.IsSet, Is.False);
+            Assert.That(clamp.Situation, Is.EqualTo(Situation.Prelaunch), "the clamp still holds itself");
+            Assert.That(sim.Events.Situations.Exists(e => e.Vehicle == vehicle.Id && e.From == Situation.Prelaunch && e.To == Situation.Flying), Is.True);
+
+            // T/W ≈ 2.1: over 2 s the stack climbs some 20 m (a ≈ 11 m/s²); the clamp does not move off the pad.
+            double stackStart = vehicle.Position.Magnitude, clampStart = clamp.Position.Magnitude;
+            sim.Steps(100);
+            Assert.That(vehicle.Position.Magnitude - stackStart, Is.GreaterThan(10.0), "the stack climbs on its own thrust");
+            Assert.That(System.Math.Abs(clamp.Position.Magnitude - clampStart), Is.LessThan(1e-3), "the clamp stays on the pad");
+            Assert.That(clamp.Situation, Is.EqualTo(Situation.Prelaunch));
+        }
+
+        /// <summary>
+        /// A two-stage stack under the ascent program whose interstage ring fails in compression on the first-stage burn:
+        /// the upper stage keeps the vehicle (the pod) with an unlit engine and a stage left, which the program would light
+        /// — but the program disengages when its vehicle's part set changes through a break, so no further stage is asked for.
+        /// </summary>
+        [Test]
+        public void A_break_disengages_the_ascent_program_and_it_stages_nothing_more()
+        {
+            var parts = new List<PartDefinition>(TestParts.Definitions())
+            {
+                new PartDefinition("ring", "Weak ring", 100, 1.0, 0.5, Vector3d.Zero, TestParts.StackNodes(0.25), null, null,
+                    new StructuralLimits(60000, 1e9, 1e9, 1e9, 1e9)),
+            };
+            TestSimulation sim = TestSimulation.Earth(new PartCatalog(parts.ToArray()));
+            const int ring = 10;
+            double radius = sim.Catalog.Get(TestSimulation.Body).Radius + 150000;
+            VehicleState vehicle = sim.Spawn(new VehicleBlueprint("Two-stage", new[]
+            {
+                TestParts.Root(TestParts.Pod, "pod"),
+                TestParts.Below(TestParts.TankS2, "tank-s2", TestParts.Pod, -3.0),
+                TestParts.Below(TestParts.EngineS2, "engine-s2", TestParts.TankS2, -6.0),
+                TestParts.Below(ring, "ring", TestParts.EngineS2, -7.25),
+                TestParts.Below(TestParts.TankS1, "tank-s1", ring, -12.5),
+                TestParts.Below(TestParts.EngineS1, "engine-s1", TestParts.TankS1, -18.5),
+            }, new[] { new BlueprintStage(new[] { TestParts.EngineS1 }), new BlueprintStage(new[] { TestParts.EngineS2 }) }),
+                new Vector3d(radius, 0, 0), Vector3d.Zero, QuaternionD.AxisAngle(Vector3d.UnitY, 0.5 * System.Math.PI), Situation.Flying);
+            sim.Inputs.Write(vehicle.Id, new ControlInput(0, 0, 0, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, 0).WithAscent(Sim.AscentMission.Parameters));
+
+            // The program lights stage 0; the ring's lower joint carries the upper stage and the ring at ≈ 21 m/s² (≈ 100 kN)
+            // and fails.
+            sim.StepUntil(() => sim.Events.Broken.Count > 0, 100);
+            Assert.That(sim.Events.Broken[0].PartInstanceId, Is.EqualTo(TestParts.TankS1));
+            Assert.That(Ids(vehicle), Is.EqualTo(new[] { TestParts.Pod, TestParts.TankS2, TestParts.EngineS2, ring }), "the pod's side keeps the vehicle");
+            Assert.That(vehicle.CurrentStage < vehicle.StageCount, Is.True, "a stage is left to light");
+            int requests = vehicle.Commands.LastStageRequestCount, stage = vehicle.CurrentStage;
+
+            sim.Steps(1);
+            Assert.That(sim.Inputs.TryRead(vehicle.Id, out ControlInput input) && !input.AscentEngaged, Is.True, "the program disengaged");
+
+            sim.Steps(100);
+            Assert.That(sim.Inputs.TryRead(vehicle.Id, out input) && !input.AscentEngaged, Is.True, "and stays off");
+            Assert.That(input.StageRequestCount, Is.LessThanOrEqualTo(requests), "no further stage requested");
+            Assert.That(vehicle.Commands.LastStageRequestCount, Is.EqualTo(requests));
+            Assert.That(vehicle.CurrentStage, Is.EqualTo(stage), "nothing activated");
+        }
+
+        /// <summary>
+        /// A weak ring under a pod on a burning stage: its lower joint carries pod and ring at F/m, which grows as propellant
+    /// drains until, some 17 s in, it passes 25 kN. Run at physics warp: a frame of several fixed steps whose last step
+    /// breaks the ring. After the frame
+        /// the structure reader and the events describe the two pieces — each piece's loads on its own parts only — not
+        /// the vehicle before the break.
+        /// </summary>
+        [Test]
+        public void A_break_in_a_multi_step_warped_frame_leaves_the_reader_and_events_on_the_pieces()
+        {
+            int breakSteps;
+            {
+                TestSimulation probe = WeakRingSim(out VehicleState probeVehicle);
+                probe.StepUntil(() => probe.Events.Broken.Count > 0, 2000);
+                breakSteps = (int)probe.Universe.StepCount;
+            }
+
+            TestSimulation sim = WeakRingSim(out VehicleState vehicle);
+            int warp = (int)sim.Settings.MaxPhysicsWarpRate;
+            Assert.That(warp, Is.GreaterThan(1));
+            sim.Steps(breakSteps - warp);
+            Assert.That(sim.Events.Broken, Is.Empty);
+
+            sim.Clock.RequestWarpRate(warp);
+            sim.Coordinator.Advance(sim.Settings.FixedStep);
+            Assert.That(sim.Coordinator.StepsLastFrame, Is.EqualTo(warp), "one frame of several steps");
+            Assert.That(sim.Universe.StepCount, Is.EqualTo(breakSteps), "the break was its last step");
+
+            Assert.That(sim.Events.Broken.Count, Is.EqualTo(1));
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(2));
+            VehicleState piece = sim.Universe.Vehicles[1];
+            VehicleCreated created = sim.Events.Created[sim.Events.Created.Count - 1];
+            Assert.That(created.Vehicle == piece.Id && created.Origin == vehicle.Id && sim.Events.Broken[0].Vehicle == vehicle.Id, Is.True);
+            Assert.That(breakSteps, Is.GreaterThan(warp), "the break comes mid-burn");
+            Assert.That(Ids(vehicle), Is.EqualTo(new[] { TestParts.Pod, 10 }));
+            AssertDescribesItsOwnParts(sim, vehicle);
+            AssertDescribesItsOwnParts(sim, piece);
+        }
+
+        static TestSimulation WeakRingSim(out VehicleState vehicle)
+        {
+            var parts = new List<PartDefinition>(TestParts.Definitions())
+            {
+                new PartDefinition("ring", "Weak ring", 100, 1.0, 0.5, Vector3d.Zero, TestParts.StackNodes(0.25), null, null,
+                    new StructuralLimits(25000, 1e9, 1e9, 1e9, 1e9)),
+            };
+            var sim = new TestSimulation(new PointMassGravity(0), new VacuumAtmosphere(), new VacuumAmbient(), new NoTerrain(), new PartCatalog(parts.ToArray()));
+            vehicle = sim.SpawnFlying(new VehicleBlueprint("Ring", new[]
+            {
+                TestParts.Root(TestParts.Pod, "pod"),
+                TestParts.Below(10, "ring", TestParts.Pod, -1.25),
+                TestParts.Below(TestParts.TankS2, "tank-s2", 10, -3.5),
+                TestParts.Below(TestParts.EngineS2, "engine-s2", TestParts.TankS2, -6.5),
+            }, new[] { new BlueprintStage(new[] { TestParts.EngineS2 }) }));
+            sim.Input(vehicle, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, 1);
+            return sim;
+        }
+
+        /// <summary>The reader holds one load per non-root part of <paramref name="piece"/>, each at a joint of its own.</summary>
+        static void AssertDescribesItsOwnParts(TestSimulation sim, VehicleState piece)
+        {
+            IReadOnlyList<ConnectionLoad> loads = sim.StructureReader.Connections(piece.Id);
+            Assert.That(loads.Count, Is.EqualTo(piece.Parts.Count - 1), piece.Id + " connections");
+            for (int i = 0; i < loads.Count; i++)
+            {
+                Assert.That(piece.IndexOfPart(loads[i].ChildPartInstanceId), Is.GreaterThanOrEqualTo(0), piece.Id + " joint on its own part");
+                Assert.That(piece.IndexOfPart(loads[i].ParentPartInstanceId), Is.GreaterThanOrEqualTo(0), piece.Id + " parent on its own part");
+            }
+
+            Assert.That(sim.StructureReader.TryGet(piece.Id, out StructureReadout readout), Is.True);
+            Assert.That(readout.IsLoaded, Is.EqualTo(piece.Parts.Count > 1));
+            Assert.That(!readout.IsLoaded || piece.IndexOfPart(readout.Worst.ChildPartInstanceId) >= 0, Is.True, piece.Id + " worst joint on its own part");
         }
 
         [Test]
@@ -111,7 +282,7 @@ namespace Spatium.Tests.EditMode.Core.Structure
             var parts = new List<PartDefinition>(TestParts.Definitions())
             {
                 new PartDefinition("ring", "Weak ring", 100, 1.0, 0.5, Vector3d.Zero, TestParts.StackNodes(0.25), null, null,
-                    new StructuralLimits(22000, 1e9, 1e9, 1e9, 1e9)),
+                    new StructuralLimits(25000, 1e9, 1e9, 1e9, 1e9)),
             };
             var sim = new TestSimulation(new PointMassGravity(0), new VacuumAtmosphere(), new VacuumAmbient(), new NoTerrain(), new PartCatalog(parts.ToArray()));
             VehicleState vehicle = sim.SpawnFlying(new VehicleBlueprint("Ring", new[]

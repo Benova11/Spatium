@@ -53,9 +53,12 @@ namespace Spatium.Tests.EditMode.Sim
         /// angle of attack under 3° above 5 kPa; a smaller kick lofts the trajectory and the closed loop pays in steering, a
         /// larger one at this thrust-to-weight flattens it into the dense air and tumbles it.
         /// </summary>
+        /// <summary>The program's release, bucket, cut-off and time-to-go tunables as the shipping settings carry them (test data).</summary>
+        const double ReleaseThrustToWeight = 1.2, BucketStart = 0.8, CutoffMargin = 500.0, MinTimeToGo = 5.0;
+
         public static AscentParameters Parameters => new AscentParameters(
             TargetAltitude, 50.0, 6.0 * MathD.DegreesToRadians, 1000.0, 100000.0, 0.5 * System.Math.PI, 4.0 * 9.80665,
-            33000.0, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians);
+            33000.0, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians, ReleaseThrustToWeight, BucketStart, CutoffMargin, MinTimeToGo);
 
         /// <summary>
         /// LV-1's program (lift-off thrust-to-weight 1.96 on methalox): as <see cref="Parameters"/> but the kick of 11° at
@@ -68,7 +71,7 @@ namespace Spatium.Tests.EditMode.Sim
         /// </summary>
         public static AscentParameters Lv1Parameters => new AscentParameters(
             TargetAltitude, 20.0, 11.0 * MathD.DegreesToRadians, 1000.0, 100000.0, 0.5 * System.Math.PI, 4.0 * 9.80665,
-            33000.0, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians);
+            33000.0, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians, ReleaseThrustToWeight, BucketStart, CutoffMargin, MinTimeToGo);
 
         public AscentParameters Program { get; }
         public TestSimulation Sim { get; }
@@ -222,7 +225,7 @@ namespace Spatium.Tests.EditMode.Sim
                 MinThrottleNearMaxQ = System.Math.Min(MinThrottleNearMaxQ, vehicle.Throttle);
             }
 
-            if (double.IsNaN(ThrottleDownTime) && vehicle.Throttle < 0.999 && air.DynamicPressure > GravityTurnGuidance.BucketStart * Program.MaxDynamicPressure)
+            if (double.IsNaN(ThrottleDownTime) && vehicle.Throttle < 0.999 && air.DynamicPressure > Program.BucketStart * Program.MaxDynamicPressure)
             {
                 ThrottleDownTime = context.Time - _launchTime;
             }

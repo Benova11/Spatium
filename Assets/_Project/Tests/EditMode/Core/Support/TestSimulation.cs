@@ -48,7 +48,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             Topology = new VehicleTopology(Parts);
             Extents = new VehicleExtents(Parts);
             Propellant = new PropellantSource(Parts, Topology);
-            Separation = new SeparationService(Parts, Mass, Topology, Events);
+            Hold = new SurfaceHold(Frames, Mass);
+            Separation = new SeparationService(Parts, Mass, Topology, Events, Hold, Modules, Extents);
             Staging = new StagingService(Parts, Separation, Modules, Events);
             Inputs = new ControlInputBuffer();
             Factory = new VehicleFactory(Universe, Parts, Mass, Events);
@@ -63,7 +64,6 @@ namespace Spatium.Tests.EditMode.Core.Support
             Clock = new SimulationClock(Universe, Settings);
 
             var targets = new AttitudeTargetTable();
-            Hold = new SurfaceHold(Frames, Mass);
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);
             Handoff = new RailsHandoff(Inputs, targets, Modules, Floor, Hold, Events, RailsSettings.Default);
             ReferenceFrames = new ReferenceFrameHandoff(gravity, Mass, Events);
