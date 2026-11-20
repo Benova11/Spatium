@@ -10,7 +10,7 @@ namespace Spatium.Core.Vehicles
     /// per-leg peaks, the settling and airborne clocks — with the last finished <see cref="TouchdownReport"/>. A held vehicle
     /// keeps the points it settled on (the support rule reads them). Written only by the Contact phase.
     /// </summary>
-    public sealed class GroundContact
+    public sealed class GroundContact : IGroundContactReader
     {
         ContactPointLoad[] _points = new ContactPointLoad[16];
         LegPeak[] _legs = new LegPeak[4];

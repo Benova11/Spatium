@@ -61,6 +61,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             Factory = new VehicleFactory(Universe, Parts, Mass, Events);
             Pads = new PadPlacement(Frames, Extents);
             Telemetry = new VehicleTelemetry(Universe, Parts, Mass, Topology, Propellant, Modules);
+            Readouts = new SurfaceReadouts(Universe, Frames, terrain, ContactGeometry, Mass, Telemetry, Stability);
+            Touchdowns = new TouchdownReader(Universe);
             Conditions = new FlightConditionsCalculator(Catalog, Frames, atmosphere);
             Shadowing = new StackShadowing(Parts);
             Aerodynamics = new AerodynamicsPhase(Parts, Mass, Shadowing, Conditions);
@@ -123,6 +125,8 @@ namespace Spatium.Tests.EditMode.Core.Support
         public LandingGear Gear { get; }
         public ContactGeometry ContactGeometry { get; }
         public StaticStability Stability { get; }
+        public SurfaceReadouts Readouts { get; }
+        public TouchdownReader Touchdowns { get; }
         public PropellantSource Propellant { get; }
         public SeparationService Separation { get; }
         public StagingService Staging { get; }
