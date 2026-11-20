@@ -23,12 +23,14 @@ namespace Spatium.Core.Structure
     /// least <see cref="MinimumMountGimbal"/>) in shear, and that shear on the part's half length in bending; a
     /// <see cref="LaunchClampModuleDefinition"/> part is ground support sized for whatever it holds (which the part cannot
     /// know): its limits are unbounded, so its connections are governed by the part on the other side.
-    /// <para>Checked on LV-1 (<c>StructureMissionTests</c>): the nominal ascent peaks at 56 % (compression where the
-    /// thrust enters the lower tank, full thrust before the 4 g limit) and every other joint lower; a step to full gimbal
-    /// at full thrust bends the 3.93 m barrel to ≈ 56 %; a pitch-over of 60° or more off the prograde near max-Q breaks it
-    /// in bending. A held 12° at max-Q stays under 10 % in bending, because the aerodynamics carry cross-flow normal force
-    /// only (∝ sin²α, no slender-body lift ∝ α): when that lift is modelled, <see cref="BendingKnockdown"/> is the number
-    /// to revisit.</para>
+    /// <para>The knock-downs sit where NASA SP-8007 puts a barrel of r/t = 370: bending γ = 1 − 0.731(1 − e^(−√(r/t)/16))
+    /// ≈ 0.49; axial compression γ ≈ 0.37 unpressurised, ≈ 0.8 with the pressure-stabilisation increment of a tank at a few
+    /// bar. The structural model lets compression and bending share the buckling allowance (N/N_c + M/M_b ≤ 1).</para>
+    /// <para>Checked on LV-1 with slender-body aerodynamics (<c>StructureMissionTests</c>): the nominal ascent peaks at
+    /// 57 % (compression plus the pitch-kick's bending where the thrust enters the lower tank); a held 12° off the prograde
+    /// at max-Q (≈ 17° flown) reaches ≈ 90 % and holds; 20° (≈ 27° flown) breaks it at the interstage; a pitch-over of 60°
+    /// breaks it within 2 s. Making a held 12° break would need the interstage's bending allowance roughly halved
+    /// (or an unpressurised monocoque buckling rule, which also fails the nominal compression): not done.</para>
     /// </summary>
     public static class StructuralLimitRules
     {

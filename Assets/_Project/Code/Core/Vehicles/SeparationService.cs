@@ -8,7 +8,9 @@ namespace Spatium.Core.Vehicles
     /// <summary>
     /// Splits a rigid vehicle in two. Each half inherits the rigid body's motion at its own centre of mass
     /// (v + ω × d, same ω), which conserves total linear and angular momentum exactly; the ejection impulse is then
-    /// applied equal and opposite at the connection point, which conserves both again. A structural break is the same split
+    /// applied equal and opposite at the connection point (<see cref="ConnectionGeometry"/>: the separating child's own
+    /// node), pushing the child out along its node's outward direction — away from what it was attached to — which
+    /// conserves both again. A structural break is the same split
     /// with no impulse, and each piece's stage list pruned to its own parts. Rare event: allocation is fine.
     /// </summary>
     public sealed class SeparationService : ISeparationService
@@ -91,7 +93,7 @@ namespace Spatium.Core.Vehicles
             MassProperties before = _mass.Get(vehicle);
             List<PartState> parts = vehicle.Parts;
             PartState childPart = parts[child];
-            ConnectionGeometry(parts[parent], childPart, out Vector3d point, out Vector3d axis);
+            ConnectionGeometry.Of(childPart, _parts.Get(childPart.DefinitionId), parts[parent], out Vector3d point, out Vector3d axis);
 
             // Descendants follow their ancestors in the list, so one forward pass marks the child's subtree.
             int n = parts.Count;
@@ -168,24 +170,6 @@ namespace Spatium.Core.Vehicles
             MassProperties mp = _mass.Get(piece);
             piece.Velocity += piece.Attitude.Rotate(impulse) / mp.Mass;
             piece.AngularVelocity += mp.Inertia.Inverse * Vector3d.Cross(point - mp.CentreOfMass, impulse);
-        }
-
-        void ConnectionGeometry(PartState parent, PartState child, out Vector3d point, out Vector3d axis)
-        {
-            PartDefinition parentDefinition = _parts.Get(parent.DefinitionId);
-            if (parentDefinition.TryGetAttachNode(child.ParentAttachNodeId, out AttachNodeDefinition node))
-            {
-                point = parent.Position + parent.Rotation.Rotate(node.Position);
-                axis = parent.Rotation.Rotate(node.Direction).Normalized;
-                return;
-            }
-
-            point = (parent.Position + child.Position) * 0.5;
-            axis = (child.Position - parent.Position).Normalized;
-            if (axis.SqrMagnitude == 0)
-            {
-                axis = Vector3d.UnitZ;
-            }
         }
 
         int HighestPriority(List<PartState> parts, bool[] inSubtree, bool subtree)

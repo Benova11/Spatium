@@ -12,8 +12,8 @@ namespace Spatium.Tests.EditMode.Sim
     /// <summary>
     /// Structural loads in flight (category LongRun, ADR-0018), on LV-1 (<see cref="TestVehicles.Lv1"/>) with the default
     /// joint limits (<see cref="StructuralLimitRules"/>): the nominal ascent stays under 60 % at every connection; a hard
-    /// pitch-over near max-Q breaks it on bending at its most utilised joint, and the pieces fly on stably until they are
-    /// down.
+    /// pitch-over near max-Q, or a sustained angle of attack well past the nominal, breaks it on bending at its most utilised
+    /// joint, and the pieces fly on stably until they are down.
     /// </summary>
     [Category("LongRun")]
     public sealed class StructureMissionTests
@@ -44,55 +44,111 @@ namespace Spatium.Tests.EditMode.Sim
 
         /// <summary>
         /// Off-nominal: from q = 25 kPa on the way up to max-Q the program keeps the throttle and staging but the nose is
-        /// commanded <paramref name="degrees"/> above the air-relative prograde — a hard pitch-over. LV-1 must break first at
-        /// the connection whose bending utilisation is highest, on bending, near max-Q; then every piece must fly on with a
-        /// finite state and bounded angular rate until it is on the ground.
-        /// <para>The default limits survive the attitude controller's full gimbal authority and a steady angle of attack up
-        /// to ≈ 45° at max-Q: the slice's aerodynamics give cross-flow normal force only (∝ sin²α, no slender-body lift),
-        /// so a held 12° loads LV-1's worst joint to under 10 % in bending (see the task report).</para>
+        /// commanded <paramref name="degrees"/> above the air-relative prograde - a hard pitch-over. LV-1 breaks within
+        /// seconds, near max-Q, on bending at the joint whose compression-plus-bending utilisation is highest; then every
+        /// piece flies on with a finite state and bounded angular rate until it is on the ground.
         /// </summary>
         [TestCase(60.0)]
         [TestCase(90.0)]
         public void LV1_pitched_hard_over_near_max_Q_breaks_on_bending_at_its_most_utilised_joint_and_the_debris_stays_stable(double degrees)
         {
-            double pitch = degrees * MathD.DegreesToRadians;
+            Offnominal run = Fly(degrees, PitchedUp, Horizon);
+            run.AssertBrokeOnBendingNearMaxQ();
+            run.AssertDebrisStableUntilDown();
+        }
+
+        /// <summary>
+        /// A sustained angle of attack at max-Q: from q = 25 kPa the nose is held <paramref name="degrees"/> to the side of
+        /// the air-relative prograde (sideways, so the hold stays defined as the path turns), throttle and staging by the
+        /// program. The angle of attack settles a few degrees above the command (the stack is aerodynamically unstable and
+        /// the controller holds it with a standing error). With the default limits a held 12 deg (about 17 deg flown) loads
+        /// LV-1's tank-to-tank joint to about 90 % (compression plus bending) and holds; 20 deg (about 27 deg flown) breaks it.
+        /// The brief's "12 +/- 3 deg breaks it" does not hold with a physically sized structure (see the task report).
+        /// </summary>
+        [TestCase(12.0, false)]
+        [TestCase(20.0, true)]
+        public void LV1_held_at_a_sustained_angle_of_attack_near_max_Q(double degrees, bool breaks)
+        {
+            Offnominal run = Fly(degrees, Sideways, breaks ? Horizon : SustainedHold);
+            if (!breaks)
+            {
+                Assert.That(run.Sim.Events.Broken, Is.Empty, "held");
+                Assert.That(run.Peak, Is.LessThan(1.0));
+                return;
+            }
+
+            run.AssertBrokeOnBendingNearMaxQ();
+            run.AssertDebrisStableUntilDown();
+        }
+
+        /// <summary>How long a hold that is expected to survive is flown, s.</summary>
+        const double SustainedHold = 40;
+
+        /// <summary>The air-relative prograde turned up (toward the local vertical) by <paramref name="angle"/>.</summary>
+        static Vector3d PitchedUp(TestSimulation sim, VehicleState vehicle, double angle)
+        {
+            Vector3d prograde = Air(sim, vehicle).AirVelocity.Normalized;
+            Vector3d up = vehicle.Position.Normalized;
+            Vector3d normal = (up - prograde * Vector3d.Dot(up, prograde)).Normalized;
+            return prograde * System.Math.Cos(angle) + normal * System.Math.Sin(angle);
+        }
+
+        /// <summary>The air-relative prograde turned sideways (out of the vertical plane) by <paramref name="angle"/>.</summary>
+        static Vector3d Sideways(TestSimulation sim, VehicleState vehicle, double angle)
+        {
+            Vector3d prograde = Air(sim, vehicle).AirVelocity.Normalized;
+            Vector3d side = Vector3d.Cross(prograde, vehicle.Position.Normalized).Normalized;
+            return prograde * System.Math.Cos(angle) + side * System.Math.Sin(angle);
+        }
+
+        /// <summary>
+        /// Flies LV-1 to q = 25 kPa, then holds <paramref name="hold"/>(<paramref name="degrees"/>) with the program's
+        /// throttle and staging until the first break (then the throttle closes), and on until every piece is down or
+        /// <paramref name="seconds"/> pass.
+        /// </summary>
+        static Offnominal Fly(double degrees, System.Func<TestSimulation, VehicleState, double, Vector3d> hold, double seconds)
+        {
+            double angle = degrees * MathD.DegreesToRadians;
             var mission = new AscentMission(TestVehicles.Lv1(), AscentMission.Lv1Parameters);
             TestSimulation sim = mission.Sim;
             VehicleState vehicle = mission.Vehicle;
             mission.Engage();
             sim.StepUntil(() => vehicle.Situation == Situation.Flying && Air(sim, vehicle).DynamicPressure >= ForcingPressure, 5000);
-            double forcedAt = sim.Universe.Time;
+            var run = new Offnominal { Sim = sim, ForcedAt = sim.Universe.Time };
 
-            int expectedChild = -1;
-            double pressureAtBreak = 0, maxRate = 0;
-            double end = forcedAt + Horizon;
+            double end = run.ForcedAt + seconds;
             while (sim.Universe.Time < end && !AllDown(sim))
             {
                 if (sim.Events.Broken.Count == 0)
                 {
                     ControlInput program = sim.Guidance.Guide(sim.Reader(vehicle), mission.Program);
-                    sim.Inputs.Write(vehicle.Id, new ControlInput(program.Throttle, 0, 0, 0, AttitudeMode.HoldDirection, PitchedOver(sim, vehicle, pitch), program.StageRequestCount));
+                    sim.Inputs.Write(vehicle.Id, new ControlInput(program.Throttle, 0, 0, 0, AttitudeMode.HoldDirection, hold(sim, vehicle, angle), program.StageRequestCount));
                 }
 
                 sim.Steps(1);
-                if (expectedChild < 0 && sim.Events.Broken.Count > 0)
+                if (sim.Events.Broken.Count == 0)
+                {
+                    run.Peak = System.Math.Max(run.Peak, vehicle.Structure.Worst.Utilisation);
+                    run.Flown = System.Math.Max(run.Flown, Air(sim, vehicle).AngleOfAttack);
+                }
+                else if (run.ExpectedChild < 0)
                 {
                     // The whole vehicle's loads of the breaking step are still on it (the pieces are evaluated next step).
-                    expectedChild = HighestBendingUtilisation(sim, vehicle.Structure);
-                    pressureAtBreak = Air(sim, vehicle).DynamicPressure;
+                    run.ExpectedChild = HighestBucklingUtilisation(sim, vehicle.Structure);
+                    run.PressureAtBreak = Air(sim, vehicle).DynamicPressure;
                     sim.Inputs.Write(vehicle.Id, new ControlInput(0, 0, 0, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, vehicle.Commands.LastStageRequestCount));
                 }
 
                 foreach (VehicleState piece in sim.Universe.Vehicles)
                 {
                     Assert.That(Finite(piece.Position) && Finite(piece.Velocity) && Finite(piece.AngularVelocity), Is.True, $"{piece.Name} state finite");
-                    maxRate = System.Math.Max(maxRate, piece.AngularVelocity.Magnitude);
+                    run.MaxRate = System.Math.Max(run.MaxRate, piece.AngularVelocity.Magnitude);
                 }
             }
 
             foreach (PartBroken broken in sim.Events.Broken)
             {
-                TestContext.WriteLine($"T+{broken.Time - forcedAt:F2} s: {broken.Vehicle} broke at part #{broken.PartInstanceId} on {broken.Component}, {broken.Load / 1000:F0} k of {broken.Limit / 1000:F0} k");
+                TestContext.WriteLine($"T+{broken.Time - run.ForcedAt:F2} s: {broken.Vehicle} broke at part #{broken.PartInstanceId} on {broken.Component}, {broken.Load / 1000:F0} k of {broken.Limit / 1000:F0} k");
             }
 
             foreach (VehicleState piece in sim.Universe.Vehicles)
@@ -100,22 +156,31 @@ namespace Spatium.Tests.EditMode.Sim
                 TestContext.WriteLine($"{piece.Name} ({piece.Parts.Count} parts, {piece.Stages.Count} stages): {piece.Situation}");
             }
 
-            TestContext.WriteLine($"q at the first break {pressureAtBreak / 1000:F1} kPa; largest angular rate {maxRate:F2} rad/s; all down by T+{sim.Universe.Time - forcedAt:F0} s");
-            Assert.That(sim.Events.Broken, Is.Not.Empty, "it broke");
-            Assert.That(sim.Events.Broken[0].Component, Is.EqualTo(LoadComponent.Bending), "on bending");
-            Assert.That(sim.Events.Broken[0].PartInstanceId, Is.EqualTo(expectedChild), "at the connection with the highest bending utilisation");
-            Assert.That(pressureAtBreak, Is.GreaterThan(20000), "near max-Q");
-            Assert.That(maxRate, Is.LessThan(MaxDebrisRate), "angular rates bounded");
-            Assert.That(AllDown(sim), Is.True, "every piece on the ground within the horizon");
+            TestContext.WriteLine($"commanded {degrees} deg, flown up to {run.Flown * MathD.RadiansToDegrees:F1} deg before any break; peak utilisation {run.Peak * 100:F0} %; " +
+                                  $"q at the first break {run.PressureAtBreak / 1000:F1} kPa; largest angular rate {run.MaxRate:F2} rad/s; ended T+{sim.Universe.Time - run.ForcedAt:F0} s");
+            return run;
         }
 
-        /// <summary>The air-relative prograde pitched up (toward the local vertical) by <paramref name="pitch"/>.</summary>
-        static Vector3d PitchedOver(TestSimulation sim, VehicleState vehicle, double pitch)
+        /// <summary>One off-nominal flight's outcome.</summary>
+        sealed class Offnominal
         {
-            Vector3d prograde = Air(sim, vehicle).AirVelocity.Normalized;
-            Vector3d up = vehicle.Position.Normalized;
-            Vector3d normal = (up - prograde * Vector3d.Dot(up, prograde)).Normalized;
-            return prograde * System.Math.Cos(pitch) + normal * System.Math.Sin(pitch);
+            public TestSimulation Sim;
+            public double ForcedAt, Peak, Flown, PressureAtBreak, MaxRate;
+            public int ExpectedChild = -1;
+
+            public void AssertBrokeOnBendingNearMaxQ()
+            {
+                Assert.That(Sim.Events.Broken, Is.Not.Empty, "it broke");
+                Assert.That(Sim.Events.Broken[0].Component, Is.EqualTo(LoadComponent.Bending), "on bending");
+                Assert.That(Sim.Events.Broken[0].PartInstanceId, Is.EqualTo(ExpectedChild), "at the joint with the highest compression-plus-bending utilisation");
+                Assert.That(PressureAtBreak, Is.GreaterThan(20000), "near max-Q");
+            }
+
+            public void AssertDebrisStableUntilDown()
+            {
+                Assert.That(MaxRate, Is.LessThan(MaxDebrisRate), "angular rates bounded");
+                Assert.That(AllDown(Sim), Is.True, "every piece on the ground within the horizon");
+            }
         }
 
         static FlightConditions Air(TestSimulation sim, VehicleState vehicle) =>
@@ -134,18 +199,22 @@ namespace Spatium.Tests.EditMode.Sim
             return true;
         }
 
-        /// <summary>The child part of the connection with the highest bending load over bending limit; prints every connection.</summary>
-        static int HighestBendingUtilisation(TestSimulation sim, StructuralLoads loads)
+        /// <summary>
+        /// The child part of the connection with the highest compression-plus-bending utilisation, recomputed from the loads
+        /// and the parts' limits (N/N_c + M/M_b, the shell's buckling interaction); prints every connection.
+        /// </summary>
+        static int HighestBucklingUtilisation(TestSimulation sim, StructuralLoads loads)
         {
             int child = -1;
             double best = 0;
             for (int i = 0; i < loads.Count; i++)
             {
                 ConnectionLoad load = loads[i];
-                double limit = System.Math.Min(Limits(sim, load.ChildPartInstanceId).MaxBending, Limits(sim, load.ParentPartInstanceId).MaxBending);
-                double utilisation = load.Bending / limit;
-                TestContext.WriteLine($"  {load.ParentName} → {load.ChildName} #{load.ChildPartInstanceId}: bending {load.Bending / 1000:F0} kN·m ({utilisation * 100:F0} %), " +
-                                      $"axial {load.Axial / 1000:F0} kN, shear {load.Shear / 1000:F0} kN; governing {load.Governing} {load.Utilisation * 100:F0} %");
+                StructuralLimits a = Limits(sim, load.ChildPartInstanceId), b = Limits(sim, load.ParentPartInstanceId);
+                double utilisation = System.Math.Max(load.Axial, 0) / System.Math.Min(a.MaxCompression, b.MaxCompression)
+                                     + load.Bending / System.Math.Min(a.MaxBending, b.MaxBending);
+                TestContext.WriteLine($"  {load.ParentName} -> {load.ChildName} #{load.ChildPartInstanceId}: bending {load.Bending / 1000:F0} kN m, " +
+                                      $"axial {load.Axial / 1000:F0} kN, shear {load.Shear / 1000:F0} kN; compression + bending {utilisation * 100:F0} %; governing {load.Governing} {load.Utilisation * 100:F0} %");
                 if (utilisation > best)
                 {
                     best = utilisation;

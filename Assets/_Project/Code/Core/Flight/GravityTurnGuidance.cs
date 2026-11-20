@@ -19,9 +19,11 @@ namespace Spatium.Core.Flight
     /// burn time to gain √(μ/r) − v_h over the remaining stages (rocket equation per stage, acceleration limit honoured;
     /// see <see cref="TimeToGo"/>), the vertical command a_v = 6(h_t − h)/t_go² − 4ḣ/t_go + μ/r² − v_h²/r (a vertical
     /// acceleration linear in time that brings h to h_t with ḣ = 0 when v_h reaches circular speed), nose elevation
-    /// sin θ = clamp(a_v/a_T, −1, 1) along the horizontal velocity, never commanded further than
-    /// <see cref="AscentParameters.SteeringErrorLimit"/> from where the nose points (a smooth hand-over: bounded rate and
-    /// gimbal side load). While no engine is lit (the separation gap) the nose holds where it points.</item>
+    /// sin θ = clamp(a_v/a_T, −1, 1) along the horizontal velocity. While no engine is lit (the separation gap) the nose
+    /// holds where it points.</item>
+    /// <item>In flight (kick, gravity turn, closed loop) the command is never further than
+    /// <see cref="AscentParameters.SteeringErrorLimit"/> from where the nose points: the kick becomes a ramp and the
+    /// hand-over a smooth turn, at a bounded gimbal side load (the stack's bending).</item>
     /// <item>Cut-off: throttle 0 once v_h plus what the engines still add while they spool down
     /// (<see cref="VehicleTelemetrySnapshot.ShutdownDeltaV"/>, which decays to 0 by itself) reaches √(μ/r), or the
     /// periapsis is within <see cref="CutoffMargin"/> of the target. Once the throttle is closed it stays closed while the
@@ -140,7 +142,7 @@ namespace Spatium.Core.Flight
             bool pastMaxQ = vehicle.MaxDynamicPressure.DynamicPressure >= parameters.HandoverDynamicPressure && dynamicPressure < parameters.HandoverDynamicPressure;
             if (altitude < parameters.HandoverAltitude && !pastMaxQ)
             {
-                return Input(throttle, GravityTurn(local, in orbit, parameters), request);
+                return Input(throttle, Limited(vehicle.Attitude.Rotate(Vector3d.UnitZ), GravityTurn(local, in orbit, parameters), parameters.SteeringErrorLimit), request);
             }
 
             double thrustAcceleration = telemetry.Mass > 0 ? throttle * telemetry.MaxThrust / telemetry.Mass : 0;

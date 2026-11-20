@@ -32,7 +32,7 @@ namespace Spatium.Core.Flight
             double jettisonAltitude,
             double jettisonDynamicPressure,
             double orbitTolerance,
-            double steeringErrorLimit = DefaultSteeringErrorLimit)
+            double steeringErrorLimit)
         {
             if (!(targetAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(targetAltitude));
             if (!(pitchOverSpeed >= 0)) throw new ArgumentOutOfRangeException(nameof(pitchOverSpeed));
@@ -59,8 +59,6 @@ namespace Spatium.Core.Flight
             SteeringErrorLimit = steeringErrorLimit;
         }
 
-        /// <summary>The design value of <see cref="SteeringErrorLimit"/>, rad (see there).</summary>
-        public const double DefaultSteeringErrorLimit = 5.0 * System.Math.PI / 180.0;
 
         /// <summary>Altitude of the circular orbit flown to, m.</summary>
         public double TargetAltitude { get; }
@@ -96,9 +94,9 @@ namespace Spatium.Core.Flight
         public double OrbitTolerance { get; }
 
         /// <summary>
-        /// In the closed loop the commanded direction is never more than this from where the nose points, rad: the loop's
-        /// command (a step of tens of degrees at the hand-over from the gravity turn) is followed at a bounded rate, with a
-        /// bounded torque demand — the gimbals' side force is what bends the stack.
+        /// The commanded direction is never more than this from where the nose points, rad: the pitch kick and the closed
+        /// loop's command (a step of tens of degrees at the hand-over from the gravity turn) are followed at a bounded rate,
+        /// with a bounded torque demand — the gimbals' side force is what bends the stack.
         /// </summary>
         public double SteeringErrorLimit { get; }
     }

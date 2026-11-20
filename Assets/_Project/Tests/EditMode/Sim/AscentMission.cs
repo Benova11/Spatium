@@ -55,17 +55,20 @@ namespace Spatium.Tests.EditMode.Sim
         /// </summary>
         public static AscentParameters Parameters => new AscentParameters(
             TargetAltitude, 50.0, 6.0 * MathD.DegreesToRadians, 1000.0, 100000.0, 0.5 * System.Math.PI, 4.0 * 9.80665,
-            33000.0, 110000.0, 10.0, 5000.0);
+            33000.0, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians);
 
         /// <summary>
-        /// LV-1's program (lift-off thrust-to-weight 1.96 on methalox): as <see cref="Parameters"/> but the kick of 10° at
-        /// 30 m/s — the stiffer vehicle needs an earlier, larger kick or it lofts. From a sweep (pitch-over 20–70 m/s × kick
-        /// 3–16°): 12° saves 0.1 km/s but sits next to the cliff (14° tumbles it). The shipping defaults in
+        /// LV-1's program (lift-off thrust-to-weight 1.96 on methalox): as <see cref="Parameters"/> but the kick of 11° at
+        /// 20 m/s — the stiffer vehicle needs an earlier, larger kick or it lofts. Retuned with slender-body lift (an
+        /// aerodynamically unstable stack flying on its gimbals) and the 3° steering-error limit, which turns the kick into a
+        /// ramp (peak gimbal 26 % of range instead of a step to 100 %): from a sweep (limit 3–5° × pitch-over 15–40 m/s ×
+        /// kick 8–14°), the least Δv that keeps the angle of attack under 3° above 5 kPa and every joint under 60 %; 11.5°
+        /// or a later pitch-over passes 3°, 14° tumbles it. The shipping defaults in
         /// <c>Gameplay/Flight/FlightControlSettings</c> carry these numbers.
         /// </summary>
         public static AscentParameters Lv1Parameters => new AscentParameters(
-            TargetAltitude, 30.0, 10.0 * MathD.DegreesToRadians, 1000.0, 100000.0, 0.5 * System.Math.PI, 4.0 * 9.80665,
-            33000.0, 110000.0, 10.0, 5000.0);
+            TargetAltitude, 20.0, 11.0 * MathD.DegreesToRadians, 1000.0, 100000.0, 0.5 * System.Math.PI, 4.0 * 9.80665,
+            33000.0, 110000.0, 10.0, 5000.0, 3.0 * MathD.DegreesToRadians);
 
         public AscentParameters Program { get; }
         public TestSimulation Sim { get; }
@@ -91,6 +94,12 @@ namespace Spatium.Tests.EditMode.Sim
         public double MaxAngleOfAttackUnderLoad { get; private set; }
 
         public const double AngleOfAttackWatchPressure = 5000.0;
+
+        /// <summary>The largest gimbal deflection of a firing engine, as a fraction of its range (|(g_x, g_y)|), over the ascent.</summary>
+        public double MaxGimbal { get; private set; }
+
+        /// <summary>The same while q &gt; <see cref="AngleOfAttackWatchPressure"/>.</summary>
+        public double MaxGimbalUnderLoad { get; private set; }
 
         /// <summary>The lowest commanded throttle while q was above half the bucket limit (the bucket at work).</summary>
         public double MinThrottleNearMaxQ { get; private set; } = 1.0;
@@ -200,9 +209,12 @@ namespace Spatium.Tests.EditMode.Sim
             MaxAcceleration = System.Math.Max(MaxAcceleration, forces.Force.Magnitude / mass);
 
             FlightConditions air = Sim.Conditions.For(vehicle.ReferenceBody, vehicle.Position, velocity, vehicle.Attitude);
+            double gimbal = Gimbal(vehicle);
+            MaxGimbal = System.Math.Max(MaxGimbal, gimbal);
             if (air.DynamicPressure > AngleOfAttackWatchPressure)
             {
                 MaxAngleOfAttackUnderLoad = System.Math.Max(MaxAngleOfAttackUnderLoad, air.AngleOfAttack);
+                MaxGimbalUnderLoad = System.Math.Max(MaxGimbalUnderLoad, gimbal);
             }
 
             if (air.DynamicPressure > 0.5 * Program.MaxDynamicPressure)
@@ -220,6 +232,23 @@ namespace Spatium.Tests.EditMode.Sim
                 Row(context.Time - _launchTime);
                 _nextRow = 20 * (System.Math.Floor((context.Time - _launchTime) / 20) + 1);
             }
+        }
+
+        static double Gimbal(VehicleState vehicle)
+        {
+            double largest = 0;
+            foreach (PartState part in vehicle.Parts)
+            {
+                foreach (IPartModuleState module in part.Modules)
+                {
+                    if (module is EngineModuleState engine && engine.CurrentThrust > 0)
+                    {
+                        largest = System.Math.Max(largest, System.Math.Sqrt(engine.GimbalX * engine.GimbalX + engine.GimbalY * engine.GimbalY));
+                    }
+                }
+            }
+
+            return largest;
         }
 
         /// <summary>The running engines' thrust at their throttle in vacuum, and (out) what they actually give, N.</summary>

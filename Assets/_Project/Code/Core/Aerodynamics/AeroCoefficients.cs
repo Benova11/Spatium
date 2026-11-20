@@ -10,7 +10,10 @@ namespace Spatium.Core.Aerodynamics
     /// <see cref="BottomFaceDrag"/> (the −Z face, flying tail-first), each a C_d(Mach) on that face's exposed area;</item>
     /// <item>base drag <see cref="BaseDrag"/> C_d(Mach) on the exposed leeward end face, unless an engine fires through it;</item>
     /// <item>skin friction <see cref="SkinFriction"/> × the exposed wetted side area 2πrL;</item>
-    /// <item>cross-flow normal force <see cref="NormalForce"/> C_n on the exposed side (planform) area 2rL.</item>
+    /// <item>cross-flow normal force <see cref="NormalForce"/> C_n on the exposed side (planform) area 2rL;</item>
+    /// <item>slender-body normal force (slope <see cref="NormalForceSlope"/>) on the windward end's exposed area (where the stack's cross-section grows in the
+    /// flow direction), acting 2/3 of the end's nose length from its tip: <see cref="TopNoseLength"/> /
+    /// <see cref="BottomNoseLength"/> in calibres (0: a flat face, the section steps at the face).</item>
     /// </list>
     /// The presets are starting data by shape (sources: Hoerner, <i>Fluid-Dynamic Drag</i> ch. 3/16 and 18 — flat-faced
     /// and ogive forebodies, base pressure; Allen &amp; Perkins cross-flow C_dc ≈ 1.2): content picks one, or authors its own.
@@ -39,16 +42,26 @@ namespace Spatium.Core.Aerodynamics
         /// <summary>Cross-flow drag coefficient of a circular cylinder (Allen &amp; Perkins).</summary>
         public const double DefaultNormalForce = 1.2;
 
+        /// <summary>Slender-body theory's normal-force slope on an area change, per radian (Munk: C_Nα = 2 on the area grown).</summary>
+        public const double SlenderBodyNormalForceSlope = 2.0;
+
+        /// <summary>Nose length of the ogive preset, calibres (a payload fairing's tangent ogive, ≈ 1.5 diameters).</summary>
+        public const double OgiveNoseLength = 1.5;
+
+        /// <summary>Nose length of the blunt-capsule preset, calibres (a capsule's cone, ≈ 0.85 diameters apex to base).</summary>
+        public const double BluntNoseLength = 0.85;
+
         /// <summary>The default: a cylinder with flat ends (tanks, interstages, engines, structure).</summary>
         public static readonly AeroCoefficients Cylinder = new AeroCoefficients(FlatFace, FlatFace, BluntBase, DefaultSkinFriction, DefaultNormalForce);
 
         /// <summary>A cylinder whose +Z end is an ogive nose (a payload fairing), flat −Z end.</summary>
-        public static readonly AeroCoefficients OgiveNose = new AeroCoefficients(OgiveFace, FlatFace, BluntBase, DefaultSkinFriction, DefaultNormalForce);
+        public static readonly AeroCoefficients OgiveNose = new AeroCoefficients(OgiveFace, FlatFace, BluntBase, DefaultSkinFriction, DefaultNormalForce, OgiveNoseLength);
 
         /// <summary>A cylinder whose +Z end is a blunt capsule nose, flat −Z end.</summary>
-        public static readonly AeroCoefficients BluntNose = new AeroCoefficients(BluntFace, FlatFace, BluntBase, DefaultSkinFriction, DefaultNormalForce);
+        public static readonly AeroCoefficients BluntNose = new AeroCoefficients(BluntFace, FlatFace, BluntBase, DefaultSkinFriction, DefaultNormalForce, BluntNoseLength);
 
-        public AeroCoefficients(MachTable topFaceDrag, MachTable bottomFaceDrag, MachTable baseDrag, double skinFriction, double normalForce)
+        public AeroCoefficients(MachTable topFaceDrag, MachTable bottomFaceDrag, MachTable baseDrag, double skinFriction, double normalForce,
+            double topNoseLength = 0, double bottomNoseLength = 0, double normalForceSlope = SlenderBodyNormalForceSlope)
         {
             TopFaceDrag = topFaceDrag ?? throw new ArgumentNullException(nameof(topFaceDrag));
             BottomFaceDrag = bottomFaceDrag ?? throw new ArgumentNullException(nameof(bottomFaceDrag));
@@ -58,8 +71,16 @@ namespace Spatium.Core.Aerodynamics
                 throw new ArgumentOutOfRangeException(nameof(skinFriction), "Coefficients are non-negative.");
             }
 
+            if (!(topNoseLength >= 0) || !(bottomNoseLength >= 0) || !(normalForceSlope >= 0))
+            {
+                throw new ArgumentOutOfRangeException(nameof(topNoseLength), "Nose lengths are non-negative.");
+            }
+
             SkinFriction = skinFriction;
             NormalForce = normalForce;
+            TopNoseLength = topNoseLength;
+            BottomNoseLength = bottomNoseLength;
+            NormalForceSlope = normalForceSlope;
         }
 
         /// <summary>C_d(Mach) of the +Z end face when it is windward (flying nose-first), on its exposed area.</summary>
@@ -76,5 +97,18 @@ namespace Spatium.Core.Aerodynamics
 
         /// <summary>Cross-flow normal-force coefficient on the exposed planform side area.</summary>
         public double NormalForce { get; }
+
+        /// <summary>Length over which the +Z end grows from a point to the full section, calibres (diameters); 0 for a flat face.</summary>
+        public double TopNoseLength { get; }
+
+        /// <summary>The same for the −Z end.</summary>
+        public double BottomNoseLength { get; }
+
+        /// <summary>
+        /// C_Nα per radian of the slender-body normal force on the windward end's area growth
+        /// (<see cref="SlenderBodyNormalForceSlope"/> for every body of revolution; 0 for a part the theory does not describe,
+        /// such as a flat plate face-on).
+        /// </summary>
+        public double NormalForceSlope { get; }
     }
 }

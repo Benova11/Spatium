@@ -84,5 +84,30 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
             Assert.That(sim.Events.Separations[0].Vehicle, Is.EqualTo(upper.Id));
             Assert.That(sim.Events.Separations[0].Separated, Is.EqualTo(lower.Id));
         }
+
+        /// <summary>
+        /// LV-1's fairing stands on the adapter's base plane: it is ejected along its own node's outward direction, forward
+        /// along the stack, away from what it enclosed — never aft into the stack. Coasting in free space, the two centres of
+        /// mass then separate monotonically over the next 2 s.
+        /// </summary>
+        [Test]
+        public void A_fairing_is_ejected_forward_away_from_the_stack_and_the_pieces_separate()
+        {
+            TestSimulation sim = TestSimulation.FreeSpace();
+            VehicleState vehicle = sim.SpawnFlying(TestVehicles.Lv1());
+            VehicleState fairing = sim.Separation.Separate(sim.Universe, vehicle, TestVehicles.Lv1Fairing, 3000);
+
+            Vector3d nose = vehicle.Attitude.Rotate(Vector3d.UnitZ);
+            Assert.That(Vector3d.Dot(fairing.Velocity - vehicle.Velocity, nose), Is.GreaterThan(0), "the fairing moves off forward");
+
+            double distance = Vector3d.Distance(fairing.Position, vehicle.Position);
+            for (int i = 0; i < 100; i++)
+            {
+                sim.Steps(1);
+                double now = Vector3d.Distance(fairing.Position, vehicle.Position);
+                Assert.That(now, Is.GreaterThan(distance), $"centres separating at step {i}");
+                distance = now;
+            }
+        }
     }
 }

@@ -97,7 +97,7 @@ namespace Spatium.Tests.EditMode.Sim
                 $"orbit at T+{mission.OrbitTime:F1} s: Ap {orbit.Orbit.ApoapsisAltitude / 1000:F2} km, Pe {orbit.Orbit.PeriapsisAltitude / 1000:F2} km, " +
                 $"i {orbit.Orbit.Inclination * MathD.RadiansToDegrees:F3}°; max-Q {maxQ.DynamicPressure / 1000:F2} kPa at T+{maxQ.Time - (sim.Universe.Time - mission.OrbitTime):F1} s, " +
                 $"{maxQ.Altitude / 1000:F2} km; bucket from T+{mission.ThrottleDownTime:F1} s to throttle {mission.MinThrottleNearMaxQ:F2}; " +
-                $"max AoA (q > 5 kPa) {mission.MaxAngleOfAttackUnderLoad * MathD.RadiansToDegrees:F2}°; max accel {mission.MaxAcceleration / G0:F3} g; " +
+                $"max AoA (q > 5 kPa) {mission.MaxAngleOfAttackUnderLoad * MathD.RadiansToDegrees:F2}°; peak gimbal {mission.MaxGimbal:P0} of range ({mission.MaxGimbalUnderLoad:P0} with q > 5 kPa); max accel {mission.MaxAcceleration / G0:F3} g; " +
                 $"mass {mission.StartMass / 1000:F1} t → {sim.Mass.Get(vehicle).Mass / 1000:F2} t; propellant left {mission.PropellantLeft() / 1000:F2} t");
             TestContext.WriteLine(
                 $"Δv expended {mission.DeltaVExpended:F0} m/s = speed gain {gain:F0} + gravity {mission.GravityLoss:F0} + drag {mission.DragLoss:F0} + " +
