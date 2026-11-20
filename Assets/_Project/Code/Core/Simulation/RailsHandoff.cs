@@ -50,7 +50,9 @@ namespace Spatium.Core.Simulation
                 return WarpLimitReason.EngineFiring;
             }
 
-            if (input.HasRotationInput || StageRequests.IsPending(in input, vehicle))
+            // A program engage or take-over still on its way: the flight computer acts on it in a fixed step, which a rails coast
+            // would never run (an engage sent with warp would wait forever).
+            if (input.HasRotationInput || StageRequests.IsPending(in input, vehicle) || input.ProgramRequestCount > vehicle.Program.RequestsConsumed)
             {
                 return WarpLimitReason.PilotInput;
             }
