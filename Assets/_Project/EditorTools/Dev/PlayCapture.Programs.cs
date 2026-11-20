@@ -228,8 +228,10 @@ namespace Spatium.EditorTools.Dev
 
             IFlightProgramReader program = vehicle.Program;
             TrackPhase(c, vehicle, "descent");
-            if (program.Outcome == ProgramOutcome.None)
+            FlightProgramId leg = s_programStage == 0 ? FlightProgramId.Execute : FlightProgramId.Descent;
+            if (program.Outcome == ProgramOutcome.None || program.Report.Program != leg)
             {
+                // Still flying, or the last outcome is the previous program's (the engage not yet consumed).
                 return;
             }
 

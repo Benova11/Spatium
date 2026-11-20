@@ -192,9 +192,13 @@ namespace Spatium.Core.Flight
             {
                 memory.Remaining = BurnRemaining.Along(in memory, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
                 ControlInput hold = Keep(program, input.Commanded(0, AttitudeMode.Manoeuvre, unit), in memory);
-                // ORIENT flies the hold off rails; WAIT too until the vehicle has settled, then it may coast on rails (torque-free).
-                bool settled = memory.Phase == ProgramPhase.ExecWait && error < 0.5 * _settings.ReadyAttitudeError
-                               && vehicle.AngularVelocity.Magnitude < _settings.CoastAngularRate;
+                // ORIENT flies the hold off rails; WAIT too until the vehicle has settled, then it may coast on rails (torque-free) —
+                // only while the residual spin, carried to the ignition, keeps the nose inside the ready gate (a 2e-5 rad/s spin
+                // over a 700 s wait is 0.8°: it would miss the gate and light late).
+                double rate = vehicle.AngularVelocity.Magnitude;
+                double untilIgnition = System.Math.Max(0.0, memory.IgnitionTime - now);
+                bool settled = memory.Phase == ProgramPhase.ExecWait && error + rate * untilIgnition < 0.5 * _settings.ReadyAttitudeError
+                               && rate < _settings.CoastAngularRate;
                 return settled ? hold : hold.HoldingActively();
             }
 

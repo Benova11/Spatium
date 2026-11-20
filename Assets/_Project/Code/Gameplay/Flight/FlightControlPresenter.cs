@@ -109,6 +109,17 @@ namespace Spatium.Gameplay.Flight
 
         public void RequestStage()
         {
+            // SPACE from the HUD or a scripted run follows the keyboard's take-over rule: passed to a program that waits for it
+            // (EXEC's STAGE), else it hands control back like any other command.
+            if (_universe.TryGetVehicle(_vehicle, out IVehicleReader vehicle) && vehicle.Program.Engaged
+                && !TakesOver(vehicle.Program.Active, _computer.Status(_vehicle).Phase, PilotInputKind.Stage, true)
+                && _buffer.TryRead(_vehicle, out ControlInput effective))
+            {
+                _stageRequests = effective.StageRequestCount + 1;
+                _buffer.Write(_vehicle, effective.WithStageRequestCount(_stageRequests));
+                return;
+            }
+
             Disengage();
             _stageRequests++;
         }
