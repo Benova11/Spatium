@@ -2,6 +2,9 @@ using System.Diagnostics;
 using System.IO;
 using NUnit.Framework;
 using Spatium.Core.Bodies;
+using Spatium.Core.Math;
+using Spatium.Core.Simulation;
+using Spatium.Core.Vehicles;
 using Spatium.Core.Terrain;
 using Spatium.Tests.EditMode.Core.Support;
 
@@ -66,6 +69,47 @@ namespace Spatium.Tests.EditMode.Core.Terrain
 
             // Determinism: the same query, the same bits.
             Assert.That(field.Sample(0.7 * Degrees, 23.5 * Degrees).Height, Is.EqualTo(field.Sample(0.7 * Degrees, 23.5 * Degrees).Height));
+        }
+
+        /// <summary>A lunar orbit of periselene 15 km and aposelene 100 km above the datum, inclined <paramref name="inclination"/> to the lunar equator.</summary>
+        static VehicleState DescentOrbit(BodyCatalog catalog, double periapsisAltitude, double inclination)
+        {
+            CelestialBodyDefinition moon = catalog.Get(TestBodies.Moon);
+            Vector3d axis = moon.RotationAxis.Normalized;
+            Vector3d node = Vector3d.Cross(axis, Vector3d.UnitX).Normalized;
+            Vector3d along = Vector3d.Cross(axis, node);
+            double rp = moon.Radius + periapsisAltitude, ra = moon.Radius + 100e3;
+            double vp = System.Math.Sqrt(moon.GravitationalParameter * (2 / rp - 2 / (rp + ra)));
+            return new VehicleState
+            {
+                ReferenceBody = TestBodies.Moon,
+                Position = node * rp,
+                Velocity = (along * System.Math.Cos(inclination) + axis * System.Math.Sin(inclination)) * vp,
+                Situation = Situation.Coasting,
+            };
+        }
+
+        [Test]
+        public void Over_the_real_Moon_a_100_by_15_km_equatorial_orbit_goes_on_rails_and_a_100_by_5_km_one_does_not()
+        {
+            var decoder = new HeightGridDecoder();
+            var registry = new HeightFieldRegistry();
+            registry.Register(TestBodies.Moon, new BodyHeightField(decoder.Decode(Load("moon_lola_ldem16.bytes"), TestBodies.MoonRadius),
+                new[] { decoder.Decode(Load("moon_lola_tranquillitatis_256.bytes"), TestBodies.MoonRadius) }, 32));
+            BodyCatalog catalog = TestBodies.CreateCatalog();
+            var terrain = new HeightFieldTerrain(catalog, registry, new NoTerrain());
+            var floor = new RailsFloor(catalog, terrain, RailsSettings.Default);
+
+            foreach (double inclination in new[] { 0.0, 1.0, 2.0, 5.0 })
+            {
+                VehicleState orbit = DescentOrbit(catalog, 15e3, inclination * Degrees);
+                double floorAltitude = floor.Radius(TestBodies.Moon, orbit.State) - TestBodies.MoonRadius;
+                TestContext.WriteLine($"i {inclination}°: band ground {terrain.MaxHeightInBand(TestBodies.Moon, -inclination * Degrees, inclination * Degrees):F0} m, " +
+                    $"floor {floorAltitude:F0} m (margin {RailsSettings.Default.SurfaceMargin:F0} m), 100 × 15 km {floor.Below(orbit)}");
+            }
+
+            Assert.That(floor.Below(DescentOrbit(catalog, 15e3, 0)), Is.EqualTo(WarpLimitReason.None), "100 × 15 km equatorial: on rails");
+            Assert.That(floor.Below(DescentOrbit(catalog, 5e3, 0)), Is.EqualTo(WarpLimitReason.NearSurface), "100 × 5 km: not");
         }
     }
 }

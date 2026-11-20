@@ -11,7 +11,7 @@ namespace Spatium.Gameplay.Bodies
     /// <summary>
     /// Session start, before anything stands on the ground (rules §3, §8): for every body with height data
     /// (<see cref="CelestialBodyAsset.HeightGridAddresses"/>) loads its grids through <see cref="IAssetService"/> (TextAssets of
-    /// SHG1 bytes), decodes them into Core's <see cref="HeightGrid"/>s against the body's radius, registers the blended field
+    /// SHG1 bytes), decodes them on the thread pool (the main thread only copies the bytes) into Core's <see cref="HeightGrid"/>s against the body's radius, registers the blended field
     /// (<see cref="BodyHeightField"/>: the first grid global, the rest regional tiles over it) and releases the assets — the
     /// samples live on in Core. Bodies without height data keep the analytic ground (the Earth: flat with its pad).
     /// </summary>
@@ -46,8 +46,11 @@ namespace Spatium.Gameplay.Bodies
                 for (int i = 0; i < addresses.Count; i++)
                 {
                     TextAsset data = await _assets.LoadAsync<TextAsset>(addresses[i], cancellationToken);
-                    grids[i] = _decoder.Decode(data.bytes, body.Radius);
+                    byte[] bytes = data.bytes;
                     _assets.Release(addresses[i]);
+                    // Decoding and the band table (≈ 1.3 s for LDEM_16) run on the thread pool: a pure transform of the bytes.
+                    double radius = body.Radius;
+                    grids[i] = await UniTask.RunOnThreadPool(() => _decoder.Decode(bytes, radius), cancellationToken: cancellationToken);
                 }
 
                 var details = new HeightGrid[grids.Length - 1];

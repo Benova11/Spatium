@@ -110,6 +110,21 @@ namespace Spatium.Tests.EditMode.Core.Contact
         }
 
         [Test]
+        public void A_leg_loaded_past_its_rating_makes_a_hard_landing_and_does_not_break()
+        {
+            // 4.5 m/s on four legs: c·v = 168.75 kN at contact, over the 150 kN rating.
+            TestSimulation sim = Flat();
+            VehicleState lander = Drop(sim, TestLander.Blueprint(0), 4.5);
+            sim.StepUntil(() => lander.Situation == Situation.Landed, 500);
+            TouchdownReport report = lander.GroundContact.LastReport;
+            Assert.That(report.Legs[0].PeakLoad, Is.GreaterThan(TestLander.LegMaxLoad));
+            Assert.That(report.Legs[0].Overloaded, Is.True);
+            Assert.That(report.Exceeded.HasFlag(TouchdownLimit.LegOverloaded), Is.True);
+            Assert.That(report.Outcome, Is.EqualTo(TouchdownOutcome.HardLanding));
+            Assert.That(lander.Parts.Count, Is.EqualTo(6), "legs stay on (breaking is a later task)");
+        }
+
+        [Test]
         public void On_two_legs_2_5_m_s_stays_in_the_stroke_and_3_m_s_bottoms_out()
         {
             TestSimulation sim = Flat();
