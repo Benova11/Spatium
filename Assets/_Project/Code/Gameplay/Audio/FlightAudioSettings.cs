@@ -39,8 +39,10 @@ namespace Spatium.Gameplay.Audio
 
         [Header("Wind")]
         [SerializeField, Range(0f, 1f)] float _windGain = 0.8f;
-        [Tooltip("Placeholder for dynamic pressure: the surface speed at which wind reaches full level (m/s).")]
-        [SerializeField] float _windReferenceSpeed = 400f;
+        [Tooltip("The dynamic pressure at which the wind reaches full level, Pa (about an ascent's max-Q).")]
+        [SerializeField] float _windFullDynamicPressure = 35000f;
+        [Tooltip("Soft knee of the wind level, as a fraction of the full dynamic pressure: smaller rises faster from silence.")]
+        [SerializeField, Range(0.01f, 2f)] float _windKnee = 0.25f;
         [Tooltip("Wind pitch at silence and at full level.")]
         [SerializeField] Vector2 _windPitch = new Vector2(0.85f, 1.15f);
 
@@ -74,7 +76,8 @@ namespace Spatium.Gameplay.Audio
         public float ReferenceDistance => _referenceDistance;
         public float MinDistanceFactor => _minDistanceFactor;
         public float WindGain => _windGain;
-        public float WindReferenceSpeed => _windReferenceSpeed;
+        public float WindFullDynamicPressure => _windFullDynamicPressure;
+        public float WindKnee => _windKnee;
         public float WindPitchCalm => _windPitch.x;
         public float WindPitchFull => _windPitch.y;
         public float MapWorldGain => _mapWorldGain;

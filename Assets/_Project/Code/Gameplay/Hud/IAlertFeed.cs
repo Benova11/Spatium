@@ -24,6 +24,30 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The ascent program reached orbit and disengaged itself. Values: apoapsis, periapsis altitude (m).</summary>
         AscentComplete,
+
+        /// <summary>q·α above the caution threshold. Subject: body. Values: dynamic pressure (Pa), angle of attack (rad).</summary>
+        AerodynamicLoad,
+
+        /// <summary>The dynamic-pressure peak has passed. Value: the peak (Pa).</summary>
+        MaxQPassed,
+
+        /// <summary>A separation dropped a piece without engines (a fairing). Subject: the part's name.</summary>
+        Jettisoned,
+
+        /// <summary>A stage's engine shut down. Subject: stage (<c>S2</c>). Value: restarts left (−1 unlimited).</summary>
+        EngineShutdown,
+
+        /// <summary>A stage's engine relit. Subject: stage. Value: restarts left (−1 unlimited).</summary>
+        EngineRelit,
+
+        /// <summary>A throttle-up asked a shut-down engine with no restarts left to relight. Subject: stage.</summary>
+        EngineRestartUnavailable,
+
+        /// <summary>A connection's load near its limit. Subject: connection label. Subject2: load component. Value: load / limit.</summary>
+        StructuralLoad,
+
+        /// <summary>A connection broke. Subject: the part's label. Subject2: the load component (or <c>overload</c>).</summary>
+        StructuralFailure,
     }
 
     /// <summary>
@@ -73,5 +97,8 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The highest level among active alerts; meaningful only when <see cref="HasAlert"/>.</summary>
         AlertLevel HighestLevel { get; }
+
+        /// <summary>Is an alert of this kind active (shown or behind the badge)? Read-outs colour themselves with it.</summary>
+        bool IsActive(AlertKind kind);
     }
 }

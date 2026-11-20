@@ -94,6 +94,21 @@ namespace Spatium.Tests.EditMode.UI
         }
 
         [Test]
+        public void Air_data_and_load_follow_the_M2_column()
+        {
+            // Spec §2.7 / §7: Mach 2 dp, q in kPa 1 dp, angle of attack in deg 1 dp, load as a whole percentage.
+            Assert.That(Text(v => Format.Mach(0.874, v)), Is.EqualTo("0.87"));
+            Assert.That(Text(v => Format.Mach(2.306, v)), Is.EqualTo("2.31"));
+            Assert.That(Text(v => Format.DynamicPressure(32412, v)), Is.EqualTo("32.4 kPa"));
+            Assert.That(Text(v => Format.DynamicPressure(1234567, v)), Is.EqualTo("1" + G + "234.6 kPa"), "grouped like every number");
+            Assert.That(Text(v => Format.Degrees(6.4 * Deg, v)), Is.EqualTo("6.4 deg"));
+            Assert.That(Text(v => Format.Percent(0.78, v)), Is.EqualTo("78 %"));
+            Assert.That(Text(v => Format.Mach(double.NaN, v)), Is.EqualTo("—"), "below the minimum Mach the model gives NaN: a dash");
+            Assert.That(Text(v => Format.Degrees(double.NaN, v)), Is.EqualTo("—"));
+            Assert.That(Text(v => Format.Percent(double.NaN, v)), Is.EqualTo("—"), "no structural model: a dash, never 0 %");
+        }
+
+        [Test]
         public void Unknown_values_show_a_dash_never_zero_or_NaN()
         {
             Assert.That(Format.Distance(double.NaN, new FormattedValue()), Is.True);

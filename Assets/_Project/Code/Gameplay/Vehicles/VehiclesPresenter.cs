@@ -114,10 +114,12 @@ namespace Spatium.Gameplay.Vehicles
             float totalLevel = 0f;
             Vector3 nozzles = Vector3.zero;
             int firing = 0;
+            // The plumes open as the ambient pressure falls: narrow and long at sea level, broad and faint in vacuum.
+            float expansion = _environment.PlumeExpansion(vehicle.ReferenceBody, radius);
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
                 float level = (float)_modules.EngineLevel(vehicle.Parts[i]);
-                view.Parts[i].SetEngineLevel(level);
+                view.Parts[i].SetEngineOutput(level, expansion);
                 if (level > 0f)
                 {
                     totalLevel += level;
@@ -126,7 +128,7 @@ namespace Spatium.Gameplay.Vehicles
                 }
             }
 
-            // Smoke only forms in air: it thins with altitude and is gone in space.
+            // Smoke only forms in air: it thins with the air density and is gone in space.
             Vector3 shift = _environment.OriginShift.ShiftThisFrame;
             if (shift != Vector3.zero)
             {

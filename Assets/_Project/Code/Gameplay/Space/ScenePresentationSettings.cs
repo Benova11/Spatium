@@ -4,7 +4,7 @@ namespace Spatium.Gameplay.Space
 {
     /// <summary>
     /// Tunables of the local scene window (rules §9, ADR-0012): where the floating origin anchors, how far local space
-    /// reaches, how the focus is framed, and the smoke's thinning with height. SI units.
+    /// reaches, how the focus is framed, and how far the engine plumes open as the air thins. SI units.
     /// </summary>
     [CreateAssetMenu(menuName = "Spatium/Config/Scene Presentation", fileName = "ScenePresentationSettings")]
     public sealed class ScenePresentationSettings : ScriptableObject
@@ -28,8 +28,9 @@ namespace Spatium.Gameplay.Space
         [SerializeField] double _framingMargin = 12.0;
 
         [Header("Effects")]
-        [Tooltip("Scale height that thins exhaust smoke with altitude until the atmosphere model lands (M2), m.")]
-        [SerializeField] double _smokeScaleHeight = 8500.0;
+        [Tooltip("Decades of ambient pressure below sea level over which an exhaust plume opens from its sea-level shape to its "
+                 + "vacuum shape (3: fully open at a thousandth of sea-level pressure, about 48 km on Earth).")]
+        [SerializeField] double _plumeOpenPressureDecades = 3.0;
 
         public double SurfaceAnchorCeiling => _surfaceAnchorCeiling;
         public double ReanchorDistance => _reanchorDistance;
@@ -37,6 +38,6 @@ namespace Spatium.Gameplay.Space
         public double LaunchSiteRange => _launchSiteRange;
         public double FramingExtentFactor => _framingExtentFactor;
         public double FramingMargin => _framingMargin;
-        public double SmokeScaleHeight => _smokeScaleHeight;
+        public double PlumeOpenPressureDecades => _plumeOpenPressureDecades;
     }
 }

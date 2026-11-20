@@ -37,13 +37,17 @@ MonoBehaviour:
     directionZ: 1
     size: 3.700000047683716
   _modules:
-  - rid: 7227328991450103811
+  - rid: 7227328991788269571
+  _aero:
+    shape: cylinder
+    skinFriction: -1
+    normalForce: -1
   _visualAddress: Parts/adapter_payload_3m7
   _visualCentreAbovePivot: 0.6000000238418579
   references:
     version: 2
     RefIds:
-    - rid: 7227328991450103811
+    - rid: 7227328991788269571
       type: {class: CommandModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         torquePitch: 40000

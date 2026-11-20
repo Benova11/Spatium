@@ -155,6 +155,10 @@ MonoBehaviour:
   _light: {fileID: 0}
   _fullIntensity: 12000
   _fullLightIntensity: 0
+  _seaLevelExpansion: 0.5
+  _vacuumExpansion: 1.6
+  _vacuumIntensity: 1
+  _vacuumLength: 1
 --- !u!1001 &5483196294173530594
 PrefabInstance:
   m_ObjectHideFlags: 0

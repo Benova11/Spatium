@@ -21,10 +21,9 @@ namespace Spatium.Gameplay.Audio
         /// <summary>Engine loop pitch for a throttle level, 0..1.</summary>
         float EnginePitch(float level);
 
-        /// <summary>Level of the wind/aero loop. The single place a real dynamic pressure plugs in.</summary>
-        /// <param name="air">Air fraction around the vehicle, 0..1.</param>
-        /// <param name="surfaceSpeed">Speed relative to the surface, m/s.</param>
-        float WindGain(float air, double surfaceSpeed);
+        /// <summary>Level of the wind/aero loop from the dynamic pressure the vehicle flies through.</summary>
+        /// <param name="dynamicPressure">q = ½ρ·v_air², Pa (Core's flight conditions; 0 in vacuum).</param>
+        float WindGain(double dynamicPressure);
 
         /// <summary>Wind loop pitch for a wind level, 0..1.</summary>
         float WindPitch(float windLevel);

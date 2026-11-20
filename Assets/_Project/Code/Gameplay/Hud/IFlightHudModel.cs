@@ -9,8 +9,12 @@ namespace Spatium.Gameplay.Hud
     /// <summary>One row of the HUD's stage stack.</summary>
     public readonly struct HudStage
     {
-        public HudStage(string label, double propellantFraction, double deltaV, double burnTime, bool current)
+        public HudStage(string label, double propellantFraction, double deltaV, double burnTime, bool current, int activation,
+            EngineCondition engines, int restartsLeft)
         {
+            Activation = activation;
+            Engines = engines;
+            RestartsLeft = restartsLeft;
             Label = label;
             PropellantFraction = propellantFraction;
             DeltaV = deltaV;
@@ -32,6 +36,17 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The stage burning now, or the next to light when none is.</summary>
         public bool Current { get; }
+
+        /// <summary>The activation that lights the stage's engines (S1 = 0).</summary>
+        public int Activation { get; }
+
+        /// <summary>
+        /// The stage's engines, the worst of them: flamed out over shut down over running over not yet lit.
+        /// </summary>
+        public EngineCondition Engines { get; }
+
+        /// <summary>Relights left (the fewest among the stage's engines); <see cref="EngineStatus.Unlimited"/> when unlimited.</summary>
+        public int RestartsLeft { get; }
     }
 
     /// <summary>The attitude ball's inputs: angles, and unit directions in the vehicle frame (nose +Z, top +Y).</summary>
@@ -176,6 +191,51 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>Thrust now, N.</summary>
         double Thrust { get; }
+
+        /// <summary>
+        /// The ascent program holds the throttle below full for the max-Q bucket (the dynamic pressure is inside the bucket
+        /// that keeps it under the program's limit): the throttle block names the reason, <c>q limit</c>.
+        /// </summary>
+        bool ThrottleLimitedByDynamicPressure { get; }
+
+        /// <summary>The vehicle flies through air (in flight, density above 0): the air data read-outs show.</summary>
+        bool InAir { get; }
+
+        /// <summary>Air-relative Mach number; NaN out of the air or below <see cref="HudSettings.MinimumMach"/>.</summary>
+        double Mach { get; }
+
+        /// <summary>Dynamic pressure q, Pa; NaN out of the air.</summary>
+        double DynamicPressure { get; }
+
+        /// <summary>Total angle of attack, rad; NaN while q is below <see cref="HudSettings.AngleOfAttackMinimumDynamicPressure"/>.</summary>
+        double AngleOfAttack { get; }
+
+        /// <summary>q·α, kPa·deg (<see cref="AerodynamicLoadRule.QAlpha"/>); 0 when either is unknown.</summary>
+        double QAlpha { get; }
+
+        /// <summary>The flight's highest dynamic pressure so far, Pa (Core's peak-hold); NaN with no vehicle.</summary>
+        double MaxDynamicPressure { get; }
+
+        /// <summary>Max-Q has passed (<see cref="MaxDynamicPressureMarker"/>): the speed block shows its marker.</summary>
+        bool MaxQPassed { get; }
+
+        /// <summary>True on the frame max-Q became passed (the advisory's moment).</summary>
+        bool MaxQPassedThisFrame { get; }
+
+        /// <summary>A structural model reports this vehicle's loads (<see cref="IStructuralReadout"/>).</summary>
+        bool StructureKnown { get; }
+
+        /// <summary>The worst connection's load over its limit, 0…; NaN when not known.</summary>
+        double StructuralLoad { get; }
+
+        /// <summary>The highest <see cref="StructuralLoad"/> of the flight so far; NaN when not known.</summary>
+        double StructuralPeak { get; }
+
+        /// <summary>Where the worst load is, e.g. <c>interstage</c>; empty when not known.</summary>
+        string LoadConnection { get; }
+
+        /// <summary>The governing load component, e.g. <c>bending</c>; empty when not known.</summary>
+        string LoadComponent { get; }
 
         AttitudeMode HoldMode { get; }
 

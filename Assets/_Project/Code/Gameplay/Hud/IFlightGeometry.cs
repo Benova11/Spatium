@@ -47,6 +47,21 @@ namespace Spatium.Gameplay.Hud
         /// <summary>Seconds until the trajectory meets the reference radius (NaN when it does not).</summary>
         public double TimeToImpact;
 
+        /// <summary>Air density at the vehicle, kg/m³ (0 in vacuum).</summary>
+        public double AirDensity;
+
+        /// <summary>Air-relative speed over the speed of sound (0 in vacuum).</summary>
+        public double Mach;
+
+        /// <summary>q = ½ρ·v_air², Pa.</summary>
+        public double DynamicPressure;
+
+        /// <summary>Total angle of attack, rad (0 when not moving through air).</summary>
+        public double AngleOfAttack;
+
+        /// <summary>The flight's highest dynamic pressure so far, Pa.</summary>
+        public double MaxDynamicPressure;
+
         public AttitudeAngles Angles;
 
         /// <summary>Local east, north and up, vehicle frame.</summary>

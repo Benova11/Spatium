@@ -37,13 +37,17 @@ MonoBehaviour:
     directionZ: 1
     size: 3.9261999130249023
   _modules:
-  - rid: 7227328991450103810
+  - rid: 7227328991788269570
+  _aero:
+    shape: cylinder
+    skinFriction: -1
+    normalForce: -1
   _visualAddress: Parts/interstage_3m7
   _visualCentreAbovePivot: 2.5
   references:
     version: 2
     RefIds:
-    - rid: 7227328991450103810
+    - rid: 7227328991788269570
       type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         ejectionImpulse: 60000

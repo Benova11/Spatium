@@ -97,6 +97,8 @@ namespace Spatium.UI.Hud
             PresentWarp();
             PresentOrbit();
             PresentFlight();
+            PresentAir();
+            PresentLoad();
             PresentStages();
             PresentAlert();
             PresentRecede(frameSeconds, flight);
@@ -352,6 +354,70 @@ namespace Spatium.UI.Hud
             }
         }
 
+        /// <summary>
+        /// The speed block's air data (spec §2.7): Mach, q, angle of attack and the max-Q marker, shown only in air and coloured
+        /// with the aerodynamic-load caution; the throttle's reason while the ascent program holds it for the max-Q bucket.
+        /// </summary>
+        void PresentAir()
+        {
+            bool air = _model.InAir;
+            if (air != _lastAir)
+            {
+                _lastAir = air;
+                _view.SetRegionClass(HudRegion.AirRows, "air-rows--none", !air);
+            }
+
+            Show(HudText.MachValue, _format.Mach(_model.Mach, Field(HudText.MachValue)));
+            Show(HudText.QValue, _format.DynamicPressure(_model.DynamicPressure, Field(HudText.QValue)));
+            Show(HudText.AoaValue, _format.Degrees(_model.AngleOfAttack, Field(HudText.AoaValue)), HudText.AoaUnit);
+
+            bool maxQ = _model.MaxQPassed;
+            if (maxQ != _lastMaxQ)
+            {
+                _lastMaxQ = maxQ;
+                _view.SetRegionClass(HudRegion.MaxQRow, "maxq-row--none", !maxQ);
+            }
+
+            Show(HudText.MaxQValue, _format.DynamicPressure(maxQ ? _model.MaxDynamicPressure : double.NaN, Field(HudText.MaxQValue)));
+
+            bool caution = _alerts.IsActive(AlertKind.AerodynamicLoad);
+            if (caution != _lastAeroCaution)
+            {
+                _lastAeroCaution = caution;
+                _view.SetTextClass(HudText.QValue, "num--caution", caution);
+                _view.SetTextClass(HudText.AoaValue, "num--caution", caution);
+            }
+
+            bool limited = _model.ThrottleLimitedByDynamicPressure;
+            if (limited != _lastThrottleLimited)
+            {
+                _lastThrottleLimited = limited;
+                _view.SetRegionClass(HudRegion.ThrReason, "thr-reason--none", !limited);
+            }
+        }
+
+        bool _lastAir, _lastMaxQ, _lastAeroCaution, _lastThrottleLimited;
+        int _lastLoadLevel = -1;
+
+        /// <summary>The load margin (spec §2.7): the worst connection's load, caution and warning colours from the HUD's tunables.</summary>
+        void PresentLoad()
+        {
+            double load = _model.StructuralLoad;
+            Show(HudText.LoadValue, _format.Percent(load, Field(HudText.LoadValue)), HudText.LoadUnit);
+            _view.SetLoad((float)load);
+
+            HudSettings settings = _inputs.Settings;
+            int level = !(load >= settings.LoadCaution) ? 0 : load >= settings.LoadWarning ? 2 : 1;
+            if (level != _lastLoadLevel)
+            {
+                _lastLoadLevel = level;
+                _view.SetTextClass(HudText.LoadValue, "num--caution", level == 1);
+                _view.SetTextClass(HudText.LoadValue, "num--warning", level == 2);
+                _view.SetLoadClass("load-bar--caution", level == 1);
+                _view.SetLoadClass("load-bar--warning", level == 2);
+            }
+        }
+
         void PresentStages()
         {
             IReadOnlyList<HudStage> stages = _model.Stages;
@@ -381,6 +447,7 @@ namespace Spatium.UI.Hud
                 }
 
                 _view.SetStageBar(row, (float)stage.PropellantFraction);
+                PresentStageEngines(row, stage);
                 if (!ReferenceEquals(_stageLabels[row], stage.Label) || _stageCurrent[row] != stage.Current)
                 {
                     _stageLabels[row] = stage.Label;
@@ -399,6 +466,48 @@ namespace Spatium.UI.Hud
         }
 
         readonly bool[] _stageCurrent = new bool[MaxStageRows];
+        readonly int[] _stageEngineKeys = { -1, -1, -1, -1, -1, -1 };
+
+        /// <summary>
+        /// The engine column's words (spec §2.7, M2): restarts left while ready or running (<c>R3</c>), <c>OFF R2</c> once shut
+        /// down, <c>OUT</c> flamed out; nothing for an engine without a restart limit. Built once.
+        /// </summary>
+        static readonly string[] RestartsText = { "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R9+" };
+        static readonly string[] OffText = { "OFF R0", "OFF R1", "OFF R2", "OFF R3", "OFF R4", "OFF R5", "OFF R6", "OFF R7", "OFF R8", "OFF R9", "OFF R9+" };
+
+        void PresentStageEngines(int row, in HudStage stage)
+        {
+            int key = (int)stage.Engines * 1000 + stage.RestartsLeft + 1;
+            if (key == _stageEngineKeys[row])
+            {
+                return;
+            }
+
+            _stageEngineKeys[row] = key;
+            int restarts = Mathf.Min(stage.RestartsLeft, RestartsText.Length - 1);
+            bool unlimited = stage.RestartsLeft == EngineStatus.Unlimited;
+            string text;
+            switch (stage.Engines)
+            {
+                case EngineCondition.FlamedOut:
+                    text = "OUT";
+                    break;
+                case EngineCondition.ShutDown:
+                    text = unlimited ? "OFF" : OffText[restarts];
+                    break;
+                case EngineCondition.Ready:
+                case EngineCondition.Running:
+                    text = unlimited ? string.Empty : RestartsText[restarts];
+                    break;
+                default:
+                    text = string.Empty;
+                    break;
+            }
+
+            _view.SetStageEngines(row, text);
+            bool caution = stage.Engines == EngineCondition.FlamedOut || (stage.Engines == EngineCondition.ShutDown && !unlimited && restarts == 0);
+            _view.SetStageEnginesClass(row, "stage-engines--caution", caution);
+        }
 
         void PresentStageAction(string currentLabel)
         {
