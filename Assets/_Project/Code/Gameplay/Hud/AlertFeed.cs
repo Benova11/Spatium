@@ -162,13 +162,13 @@ namespace Spatium.Gameplay.Hud
             }
         }
 
-        /// <summary>The load margin's alert: caution from the caution load, warning from the warning load, naming where and what.</summary>
+        /// <summary>The load margin's alert at the model's grade (<see cref="IFlightHudModel.LoadLevel"/>), naming where and what.</summary>
         void EvaluateStructure()
         {
-            double load = _model.StructuralLoad;
-            bool active = _model.HasVehicle && !_model.VehicleLost && _model.StructureKnown && load >= _settings.LoadCaution;
-            AlertLevel level = load >= _settings.LoadWarning ? AlertLevel.Warning : AlertLevel.Caution;
-            Hold(AlertKind.StructuralLoad, level, active, _model.LoadConnection, _model.LoadComponent, load, double.NaN);
+            StructuralLoadLevel grade = _model.LoadLevel;
+            bool active = _model.HasVehicle && !_model.VehicleLost && grade != StructuralLoadLevel.None;
+            AlertLevel level = grade == StructuralLoadLevel.Warning ? AlertLevel.Warning : AlertLevel.Caution;
+            Hold(AlertKind.StructuralLoad, level, active, _model.LoadConnection, _model.LoadComponent, _model.StructuralLoad, double.NaN);
         }
 
         /// <summary>Words the queued engine events now that the model has read the engines' new state.</summary>

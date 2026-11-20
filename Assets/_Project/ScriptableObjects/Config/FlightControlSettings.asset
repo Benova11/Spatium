@@ -14,3 +14,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Flight.FlightControlSettings
   _throttleRatePerSecond: 0.5
   _fineControlScale: 0.25
+  _ascentTargetAltitude: 200000
+  _ascentPitchOverSpeed: 35
+  _ascentPitchKickDegrees: 7
+  _ascentHandoverDynamicPressure: 1000
+  _ascentHandoverAltitude: 100000
+  _ascentAzimuthDegrees: 90
+  _ascentMaxAccelerationG: 4
+  _ascentMaxDynamicPressure: 40000
+  _ascentJettisonAltitude: 110000
+  _ascentJettisonDynamicPressure: 10
+  _ascentOrbitTolerance: 5000
+  _ascentSteeringErrorLimitDegrees: 3
+  _ascentReleaseThrustToWeight: 1.2
+  _ascentBucketStart: 0.8
+  _ascentCutoffMargin: 500
+  _ascentMinTimeToGo: 5

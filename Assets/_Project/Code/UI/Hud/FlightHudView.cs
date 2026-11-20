@@ -169,8 +169,12 @@ namespace Spatium.UI.Hud
 
         public void SetThrottle(float actual, float command) => _throttle.SetValues(actual, command);
 
-        /// <summary>The load-margin bar: the worst connection's load over its limit, 0..1 (NaN or 0 shows an empty bar).</summary>
-        public void SetLoad(float fraction) => _load.SetValues(float.IsNaN(fraction) ? 0f : Mathf.Clamp01(fraction), float.NaN);
+        /// <summary>
+        /// The load-margin bar: the worst connection's load over its failure load, 0..1 (NaN or 0 shows an empty bar), with
+        /// a tick at <paramref name="designLimit"/> (the design limit as a fraction of failure).
+        /// </summary>
+        public void SetLoad(float fraction, float designLimit) =>
+            _load.SetValues(float.IsNaN(fraction) ? 0f : Mathf.Clamp01(fraction), designLimit);
 
         public void SetLoadClass(string className, bool on) => _load.EnableInClassList(className, on);
 

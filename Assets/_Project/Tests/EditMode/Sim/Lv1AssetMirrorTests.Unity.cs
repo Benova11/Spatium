@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Spatium.Core.Aerodynamics;
 using Spatium.Core.Atmosphere;
+using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Propulsion;
 using Spatium.Core.Structure;
@@ -58,6 +59,30 @@ namespace Spatium.Tests.EditMode.Sim
             }
         }
 
+        /// <summary>The fast loop's LV-1 program (<see cref="AscentMission.Lv1Parameters"/>) is the one the game ships, field by field.</summary>
+        [Test]
+        public void The_test_LV1_ascent_program_is_the_shipping_one()
+        {
+            AscentParameters expected = AscentMission.Lv1Parameters, actual = ShippingLv1.Program();
+            const double Exact = 1e-12;
+            Assert.That(actual.TargetAltitude, Is.EqualTo(expected.TargetAltitude).Within(Exact).Percent, "target altitude");
+            Assert.That(actual.PitchOverSpeed, Is.EqualTo(expected.PitchOverSpeed).Within(Exact).Percent, "pitch-over speed");
+            Assert.That(actual.PitchKick, Is.EqualTo(expected.PitchKick).Within(Exact).Percent, "pitch kick");
+            Assert.That(actual.HandoverDynamicPressure, Is.EqualTo(expected.HandoverDynamicPressure).Within(Exact).Percent, "handover q");
+            Assert.That(actual.HandoverAltitude, Is.EqualTo(expected.HandoverAltitude).Within(Exact).Percent, "handover altitude");
+            Assert.That(actual.LaunchAzimuth, Is.EqualTo(expected.LaunchAzimuth).Within(Exact).Percent, "launch azimuth");
+            Assert.That(actual.MaxAcceleration, Is.EqualTo(expected.MaxAcceleration).Within(Exact).Percent, "max acceleration");
+            Assert.That(actual.MaxDynamicPressure, Is.EqualTo(expected.MaxDynamicPressure).Within(Exact).Percent, "max q");
+            Assert.That(actual.JettisonAltitude, Is.EqualTo(expected.JettisonAltitude).Within(Exact).Percent, "jettison altitude");
+            Assert.That(actual.JettisonDynamicPressure, Is.EqualTo(expected.JettisonDynamicPressure).Within(Exact).Percent, "jettison q");
+            Assert.That(actual.OrbitTolerance, Is.EqualTo(expected.OrbitTolerance).Within(Exact).Percent, "orbit tolerance");
+            Assert.That(actual.SteeringErrorLimit, Is.EqualTo(expected.SteeringErrorLimit).Within(Exact).Percent, "steering error limit");
+            Assert.That(actual.ReleaseThrustToWeight, Is.EqualTo(expected.ReleaseThrustToWeight).Within(Exact).Percent, "release T/W");
+            Assert.That(actual.BucketStart, Is.EqualTo(expected.BucketStart).Within(Exact).Percent, "bucket start");
+            Assert.That(actual.CutoffMargin, Is.EqualTo(expected.CutoffMargin).Within(Exact).Percent, "cut-off margin");
+            Assert.That(actual.MinTimeToGo, Is.EqualTo(expected.MinTimeToGo).Within(Exact).Percent, "min time-to-go");
+        }
+
         [Test]
         public void The_shipping_LV1_parts_meet_node_to_node()
         {
@@ -73,7 +98,13 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(actual.NormalForce, Is.EqualTo(expected.NormalForce).Within(1e-12), part + " normal force");
             Assert.That(actual.TopNoseLength, Is.EqualTo(expected.TopNoseLength).Within(1e-9), part + " top nose length");
             Assert.That(actual.BottomNoseLength, Is.EqualTo(expected.BottomNoseLength).Within(1e-9), part + " bottom nose length");
-            Assert.That(actual.Top.NoseCentreOfPressure, Is.EqualTo(expected.Top.NoseCentreOfPressure).Within(1e-9), part + " nose centre of pressure");
+            Assert.That(actual.Top.NoseCentreOfPressure, Is.EqualTo(expected.Top.NoseCentreOfPressure).Within(1e-9), part + " top nose centre of pressure");
+            Assert.That(actual.Bottom.NoseCentreOfPressure, Is.EqualTo(expected.Bottom.NoseCentreOfPressure).Within(1e-9), part + " bottom nose centre of pressure");
+            foreach ((string end, AeroEnd want, AeroEnd got) in new[] { ("top", expected.Top, actual.Top), ("bottom", expected.Bottom, actual.Bottom) })
+            {
+                Assert.That(got.ShieldSphereDepth, Is.EqualTo(want.ShieldSphereDepth).Within(1e-9), $"{part} {end} shield sphere depth");
+                Assert.That(got.ShieldNormalRatio, Is.EqualTo(want.ShieldNormalRatio).Within(1e-12), $"{part} {end} shield normal ratio");
+            }
             Assert.That(actual.NormalForceSlope, Is.EqualTo(expected.NormalForceSlope).Within(1e-12), part + " normal-force slope");
         }
 

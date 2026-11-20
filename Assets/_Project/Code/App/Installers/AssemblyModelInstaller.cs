@@ -47,6 +47,7 @@ namespace Spatium.App.Installers
             builder.Register<VehicleTopology>(Lifetime.Scoped).As<IVehicleTopology>();
             builder.Register<VehicleExtents>(Lifetime.Scoped).As<IVehicleExtents>();
             builder.Register<VehicleModuleQuery>(Lifetime.Scoped).As<IVehicleModuleQuery>();
+            builder.Register<VehicleSupport>(Lifetime.Scoped).As<IVehicleSupport>();
             builder.Register<PropellantSource>(Lifetime.Scoped).As<IPropellantSource>();
             // The stage stack's design-time entry never adds to a universe: a detached, empty one.
             builder.Register(resolver => new StageStack(new UniverseState(), resolver.Resolve<IPartCatalog>(), resolver.Resolve<IVehicleTopology>()),

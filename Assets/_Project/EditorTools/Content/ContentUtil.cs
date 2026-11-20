@@ -24,6 +24,19 @@ namespace Spatium.EditorTools.Content
             return asset;
         }
 
+        /// <summary>
+        /// <see cref="LoadOrCreate{T}"/> for a tunables asset whose numbers live in its C# field initialisers until first
+        /// saved: marks it dirty, so the next save serializes every field — a field the asset does not carry yet is written
+        /// with its shipping default; a value already in the asset (hand-tuned) is kept as it is. <c>-forceContent</c> does
+        /// not reset it.
+        /// </summary>
+        public static T LoadOrCreateSettings<T>(string path) where T : ScriptableObject
+        {
+            T asset = LoadOrCreate<T>(path, out _);
+            EditorUtility.SetDirty(asset);
+            return asset;
+        }
+
         public static void Write(Object target, params (string field, object value)[] values)
         {
             var serialized = new SerializedObject(target);

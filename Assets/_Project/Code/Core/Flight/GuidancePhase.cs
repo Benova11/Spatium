@@ -14,7 +14,8 @@ namespace Spatium.Core.Flight
     /// through a commanded stage separation, which is part of the program): the first run stamps the input with the
     /// vehicle's <see cref="VehicleState.StructuralBreaks"/> (<see cref="ControlInput.AscentBreakStamp"/>), and once the
     /// vehicle's count differs the program's last command is written back disengaged — the same hand-back as completion —
-    /// so it never flies, or stages, what is left of the vehicle. The broken-off piece has no input and no program. The
+    /// so it never flies, or stages, what is left of the vehicle. Either way the disengaged input says why
+    /// (<see cref="ControlInput.AscentOutcome"/>). The broken-off piece has no input and no program. The
     /// program's state lives only in the input and the vehicle state.</para>
     /// </summary>
     public sealed class GuidancePhase : ISimulationPhase
@@ -46,9 +47,15 @@ namespace Spatium.Core.Flight
 
                 AscentParameters parameters = input.Ascent;
                 bool broken = input.AscentBreakStamp != ControlInput.NotStamped && input.AscentBreakStamp != vehicle.StructuralBreaks;
-                if (broken || _ascent.IsComplete(reader, parameters))
+                if (broken)
                 {
-                    _inputs.Write(vehicle.Id, input.WithAscent(null));
+                    _inputs.Write(vehicle.Id, input.DisengagedBy(AscentOutcome.BrokenUp));
+                    continue;
+                }
+
+                if (_ascent.IsComplete(reader, parameters))
+                {
+                    _inputs.Write(vehicle.Id, input.DisengagedBy(AscentOutcome.Completed));
                     continue;
                 }
 

@@ -166,6 +166,7 @@ namespace Spatium.App
                     new[] { resolver.Resolve<ILaunchSite>() }, _simulation.PadRadius),
                 Lifetime.Scoped);
             builder.Register<VehicleExtents>(Lifetime.Scoped).As<IVehicleExtents>();
+            builder.Register<VehicleSupport>(Lifetime.Scoped).As<IVehicleSupport>();
             builder.Register<PadPlacement>(Lifetime.Scoped).As<IPadPlacement>();
             builder.Register<OrbitReader>(Lifetime.Scoped).As<IOrbitReader>();
             builder.Register<GravityTurnGuidance>(Lifetime.Scoped).As<IAscentGuidance>();

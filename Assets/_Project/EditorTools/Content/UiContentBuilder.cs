@@ -30,7 +30,7 @@ namespace Spatium.EditorTools.Content
         [MenuItem("Spatium/Content/Build UI")]
         public static void Build()
         {
-            ContentUtil.LoadOrCreate<HudSettings>(HudSettingsPath, out _);
+            ContentUtil.LoadOrCreateSettings<HudSettings>(HudSettingsPath);
             FontAsset fallback = BuildFallbackFont();
             PanelTextSettings text = BuildTextSettings(fallback);
             BuildPanelSettings(text);
