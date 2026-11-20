@@ -37,17 +37,19 @@ MonoBehaviour:
     directionZ: 1
     size: 3.700000047683716
   _modules:
-  - rid: 7227328992395919366
+  - rid: 7227328993243955206
+  _designCompression: 850000
   _aero:
     shape: ogive-nose
     skinFriction: -1
     normalForce: -1
+    narrowDiameter: 0
   _visualAddress: Parts/fairing_3m7
   _visualCentreAbovePivot: 4.5
   references:
     version: 2
     RefIds:
-    - rid: 7227328992395919366
+    - rid: 7227328993243955206
       type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         ejectionImpulse: 3000

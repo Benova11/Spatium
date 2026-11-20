@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: payload_mass_sim
   _displayName: Payload mass simulator
   _category: payload
-  _dryMass: 12000
+  _dryMass: 15500
   _radius: 1.25
   _length: 4
   _centreOfMassZ: 0
@@ -37,10 +37,12 @@ MonoBehaviour:
     directionZ: -1
     size: 2.5
   _modules: []
+  _designCompression: 0
   _aero:
     shape: cylinder
     skinFriction: -1
     normalForce: -1
+    narrowDiameter: 0
   _visualAddress: 
   _visualCentreAbovePivot: 0
   references:

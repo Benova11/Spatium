@@ -94,14 +94,24 @@ MonoBehaviour:
     z: -35.60000002384186
     flipDegrees: 0
     spinDegrees: 0
-  - instanceId: 8
-    part: {fileID: 11400000, guid: 1ffa6564448bd439791474516e8578bf, type: 2}
+  - instanceId: 19
+    part: {fileID: 11400000, guid: ab8a017a8861948a3a59ae580861f6d8, type: 2}
     parentInstanceId: 7
     attachNode: stack_top
     parentAttachNode: stack_bottom
     x: 0
     y: 0
-    z: -44.89999997615814
+    z: -51.60000002384186
+    flipDegrees: 0
+    spinDegrees: 0
+  - instanceId: 8
+    part: {fileID: 11400000, guid: 1ffa6564448bd439791474516e8578bf, type: 2}
+    parentInstanceId: 19
+    attachNode: stack_top
+    parentAttachNode: stack_bottom
+    x: 0
+    y: 0
+    z: -60.89999997615814
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 9
@@ -111,7 +121,7 @@ MonoBehaviour:
     parentAttachNode: engine_0
     x: 0
     y: 0
-    z: -45.988599880598485
+    z: -61.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 10
@@ -121,7 +131,7 @@ MonoBehaviour:
     parentAttachNode: engine_1
     x: 1.182569980621338
     y: 0.48982998728752136
-    z: -45.988599880598485
+    z: -61.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 11
@@ -131,7 +141,7 @@ MonoBehaviour:
     parentAttachNode: engine_2
     x: 0.48982998728752136
     y: 1.182569980621338
-    z: -45.988599880598485
+    z: -61.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 12
@@ -141,7 +151,7 @@ MonoBehaviour:
     parentAttachNode: engine_3
     x: -0.48982998728752136
     y: 1.182569980621338
-    z: -45.988599880598485
+    z: -61.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 13
@@ -151,7 +161,7 @@ MonoBehaviour:
     parentAttachNode: engine_4
     x: -1.182569980621338
     y: 0.48982998728752136
-    z: -45.988599880598485
+    z: -61.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 14
@@ -161,7 +171,7 @@ MonoBehaviour:
     parentAttachNode: engine_5
     x: -1.182569980621338
     y: -0.48982998728752136
-    z: -45.988599880598485
+    z: -61.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 15
@@ -171,7 +181,7 @@ MonoBehaviour:
     parentAttachNode: engine_6
     x: -0.48982998728752136
     y: -1.182569980621338
-    z: -45.988599880598485
+    z: -61.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 16
@@ -181,7 +191,7 @@ MonoBehaviour:
     parentAttachNode: engine_7
     x: 0.48982998728752136
     y: -1.182569980621338
-    z: -45.988599880598485
+    z: -61.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   - instanceId: 17
@@ -191,7 +201,7 @@ MonoBehaviour:
     parentAttachNode: engine_8
     x: 1.182569980621338
     y: -0.48982998728752136
-    z: -45.988599880598485
+    z: -61.988599880598485
     flipDegrees: 0
     spinDegrees: 0
   _stages:
