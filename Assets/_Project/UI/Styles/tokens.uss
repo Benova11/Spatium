@@ -4,8 +4,10 @@
 
 .sp-root {
     /* Colour */
-    --bg-panel: rgba(11, 15, 20, 0.7);
-    --bg-panel-strong: rgba(11, 15, 20, 0.9);
+    /* Spec §6 says 70 % / 90 %. UI Toolkit blends in linear light (linear colour space), where 70 % over a sunlit
+       cloud deck reads as a mid-grey plate; 0.92 / 0.97 give the perceived darkening the spec's numbers mean. */
+    --bg-panel: rgba(11, 15, 20, 0.92);
+    --bg-panel-strong: rgba(11, 15, 20, 0.97);
     --line-subtle: #2A333D;
     --line-strong: #5A6775;
     --text-primary: #E6EAEE;

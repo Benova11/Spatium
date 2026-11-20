@@ -12,7 +12,7 @@ namespace Spatium.Services.Input
     {
         readonly InputActionMap _map = new InputActionMap("Sandbox");
 
-        readonly InputAction _pitch, _yaw, _roll, _throttle, _throttleFull, _throttleCut, _stage, _stability, _fine;
+        readonly InputAction _pitch, _yaw, _roll, _throttle, _throttleFull, _throttleCut, _stage, _stability, _fine, _ascent;
         readonly InputAction[] _holds = new InputAction[9];
         readonly InputAction _warpUp, _warpDown, _warpReset, _map2, _pause, _hideHud, _frame, _cameraMode, _cameraReset;
         readonly InputAction _focusNext, _focusPrevious;
@@ -28,6 +28,7 @@ namespace Spatium.Services.Input
             _throttleCut = Button("ThrottleCut", "<Keyboard>/x");
             _stage = Button("Stage", "<Keyboard>/space");
             _stability = Button("Stability", "<Keyboard>/t");
+            _ascent = Button("AscentProgram", "<Keyboard>/g");
             _fine = Button("FineControl", "<Keyboard>/capsLock");
 
             for (int i = 0; i < _holds.Length; i++)
@@ -75,7 +76,7 @@ namespace Spatium.Services.Input
             return new FlightInputFrame(
                 _pitch.ReadValue<float>(), _yaw.ReadValue<float>(), _roll.ReadValue<float>(), _throttle.ReadValue<float>(),
                 _throttleFull.WasPressedThisFrame(), _throttleCut.WasPressedThisFrame(), _stage.WasPressedThisFrame(),
-                _stability.WasPressedThisFrame(), _fine.IsPressed(), hold);
+                _stability.WasPressedThisFrame(), _fine.IsPressed(), hold, _ascent.WasPressedThisFrame());
         }
 
         SessionInputFrame ISessionInput.Read()

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Spatium.Core.Flight;
+using Spatium.Core.Bodies;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Bodies;
@@ -8,15 +9,20 @@ using Spatium.Gameplay.Session;
 
 namespace Spatium.Gameplay.Hud
 {
-    /// <summary>The HUD model's supporting sources as one dependency: launch time, body presentation, tunables.</summary>
+    /// <summary>The HUD model's supporting sources as one dependency: launch time, body presentation, tunables, warp limit, autopilot.</summary>
     public sealed class HudSources
     {
-        public HudSources(IMissionClock mission, IBodyPresentationCatalog bodies, HudSettings settings)
+        public HudSources(IMissionClock mission, IBodyPresentationCatalog bodies, HudSettings settings, IWarpLimits warpLimits, IAutopilot autopilot)
         {
             Mission = mission;
             Bodies = bodies;
             Settings = settings;
+            WarpLimits = warpLimits;
+            Autopilot = autopilot;
         }
+
+        public IWarpLimits WarpLimits { get; }
+        public IAutopilot Autopilot { get; }
 
         public IMissionClock Mission { get; }
         public IBodyPresentationCatalog Bodies { get; }
@@ -31,6 +37,9 @@ namespace Spatium.Gameplay.Hud
     public sealed class FlightHudModel : IFramePresenter, IFlightHudModel, IHudCommands
     {
         const int MaxStages = 8;
+
+        /// <summary>Below this speed (m/s) in the active frame prograde has no meaning: the ball hides its markers.</summary>
+        const double MinimumDirectionSpeed = 0.5;
 
         readonly IUniverseReader _universe;
         readonly ISimulationClockControl _clock;
@@ -67,7 +76,12 @@ namespace Spatium.Gameplay.Hud
         public double SimTime { get; private set; }
         public double WarpRequested { get; private set; }
         public double WarpEffective { get; private set; }
-        public string WarpLimitReason => string.Empty;
+        public double WarpLimitMax { get; private set; }
+        public WarpLimitReason WarpLimitReason { get; private set; }
+        public string WarpLimitBody { get; private set; } = string.Empty;
+        public double WarpLimitAltitude { get; private set; }
+        public bool AscentEngaged { get; private set; }
+        public bool TrajectoryAlertsArmed { get; private set; }
         public bool Paused { get; private set; }
         public string ReferenceBodyName { get; private set; } = string.Empty;
         public string DatumLabel { get; private set; } = string.Empty;
@@ -112,6 +126,7 @@ namespace Spatium.Gameplay.Hud
             MissionElapsed = double.IsNaN(launch) ? double.NaN : SimTime - launch;
             ThrottleCommand = _control.ThrottleCommand;
             HoldMode = _control.HoldMode;
+            AscentEngaged = _sources.Autopilot.AscentEngaged;
 
             if (!_universe.TryGetActiveVehicle(out IVehicleReader vehicle))
             {
@@ -139,7 +154,31 @@ namespace Spatium.Gameplay.Hud
             ReadGeometry(vehicle);
             ReadPropulsion(vehicle);
             ReadStages(vehicle);
+            ReadWarpLimit(vehicle);
+            bool climbingUnderThrust = Thrust > 0 && VerticalSpeed > 0 && Altitude < _sources.Bodies.Get(vehicle.ReferenceBody).SurfaceFrameCeiling;
+            TrajectoryAlertsArmed = InFlight && !climbingUnderThrust;
         }
+
+        void ReadWarpLimit(IVehicleReader vehicle)
+        {
+            WarpLimit limit = _sources.WarpLimits.Current();
+            WarpLimitMax = limit.MaxRate;
+            WarpLimitReason = limit.Reason;
+            if (!limit.Body.IsNone && !ReferenceEquals(_warpLimitBodyId, limit.Body.Value))
+            {
+                _warpLimitBodyId = limit.Body.Value;
+                WarpLimitBody = _sources.Bodies.Get(limit.Body).DisplayName;
+            }
+            else if (limit.Body.IsNone)
+            {
+                _warpLimitBodyId = null;
+                WarpLimitBody = string.Empty;
+            }
+
+            WarpLimitAltitude = limit.Vehicle == vehicle.Id ? Altitude : double.NaN;
+        }
+
+        string _warpLimitBodyId;
 
         void ReadBody(IVehicleReader vehicle)
         {
@@ -180,7 +219,8 @@ namespace Spatium.Gameplay.Hud
             Attitude = new HudAttitude(g.Angles, g.East, g.North, g.Up,
                 surface ? g.SurfacePrograde : g.OrbitalPrograde,
                 surface ? g.SurfaceNormal : g.OrbitalNormal,
-                surface ? g.SurfaceRadial : g.OrbitalRadial);
+                surface ? g.SurfaceRadial : g.OrbitalRadial,
+                (surface ? g.SpeedSurface : g.SpeedOrbital) > MinimumDirectionSpeed);
         }
 
         void ReadPropulsion(IVehicleReader vehicle)
@@ -261,7 +301,7 @@ namespace Spatium.Gameplay.Hud
 
         void Clear()
         {
-            InFlight = ClosedOrbit = FrameChanged = false;
+            InFlight = ClosedOrbit = FrameChanged = TrajectoryAlertsArmed = false;
             ApoapsisAltitude = PeriapsisAltitude = TimeToApoapsis = TimeToPeriapsis = double.NaN;
             Inclination = Period = TimeToImpact = Altitude = double.NaN;
             VerticalSpeed = SpeedSurface = SpeedOrbital = double.NaN;

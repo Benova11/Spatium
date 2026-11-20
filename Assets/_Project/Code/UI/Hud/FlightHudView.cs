@@ -10,7 +10,7 @@ namespace Spatium.UI.Hud
     public enum HudText
     {
         Met, Utc, WarpRate, WarpReason,
-        OrbitBody, ApValue, ApUnit, ApTime, PeValue, PeUnit, PeTime, IncValue, PerValue,
+        OrbitBody, ApValue, ApUnit, ApTime, PeValue, PeUnit, PeTime, IncValue, IncUnit, PerValue,
         DvTotal, StageActionText,
         SpeedFrame, SpeedBody, SpeedValue, SpeedUnit, VsValue, VsUnit,
         AltDatum, AltBody, AltValue, AltUnit, TerValue, TerUnit,
@@ -22,7 +22,7 @@ namespace Spatium.UI.Hud
     /// <summary>The flight HUD's styled regions (for state classes).</summary>
     public enum HudRegion
     {
-        Root, AlertLine, AlertBadge, WarpReason, StageAction, SpeedFrameTag,
+        Root, AlertLine, AlertBadge, WarpReason, StageAction, SpeedFrameTag, AscentChip,
     }
 
     /// <summary>
@@ -35,7 +35,7 @@ namespace Spatium.UI.Hud
         static readonly string[] TextNames =
         {
             "met", "utc", "warp-rate", "warp-reason",
-            "orbit-body", "ap-value", "ap-unit", "ap-time", "pe-value", "pe-unit", "pe-time", "inc-value", "per-value",
+            "orbit-body", "ap-value", "ap-unit", "ap-time", "pe-value", "pe-unit", "pe-time", "inc-value", "inc-unit", "per-value",
             "dv-total", "stage-action-text",
             "speed-frame", "speed-body", "speed-value", "speed-unit", "vs-value", "vs-unit",
             "alt-datum", "alt-body", "alt-value", "alt-unit", "ter-value", "ter-unit",
@@ -44,7 +44,7 @@ namespace Spatium.UI.Hud
             "alert-level", "alert-text", "alert-badge",
         };
 
-        static readonly string[] RegionNames = { "hud-root", "alert-line", "alert-badge", "warp-reason", "stage-action", "speed-frame" };
+        static readonly string[] RegionNames = { "hud-root", "alert-line", "alert-badge", "warp-reason", "stage-action", "speed-frame", "ascent-chip" };
 
         [SerializeField] UIDocument _document;
 
@@ -53,7 +53,7 @@ namespace Spatium.UI.Hud
         readonly List<Label> _rungs = new List<Label>();
         readonly List<Label> _chips = new List<Label>();
         readonly List<StageRow> _stageRows = new List<StageRow>();
-        VisualElement _ladder, _chipRow, _stageList, _frameSrf, _frameOrb;
+        VisualElement _root, _ladder, _chipRow, _stageList, _frameSrf, _frameOrb;
         AttitudeBallElement _ball;
         GaugeElement _throttle;
         int _pointerOver;
@@ -64,6 +64,9 @@ namespace Spatium.UI.Hud
 
         /// <summary>A hold chip was clicked (its index).</summary>
         public event Action<int> HoldClicked;
+
+        /// <summary>The ascent-program chip was clicked.</summary>
+        public event Action AscentClicked;
 
         /// <summary>The frame toggle was clicked.</summary>
         public event Action FrameToggleClicked;
@@ -105,6 +108,8 @@ namespace Spatium.UI.Hud
             _frameOrb = root.Q("frame-orb");
             root.Q("frame-toggle").RegisterCallback<ClickEvent>(_ => FrameToggleClicked?.Invoke());
             _regions[(int)HudRegion.SpeedFrameTag].RegisterCallback<ClickEvent>(_ => FrameToggleClicked?.Invoke());
+            _regions[(int)HudRegion.AscentChip].RegisterCallback<ClickEvent>(_ => AscentClicked?.Invoke());
+            _root = root.Q("hud-root");
 
             _ball = new AttitudeBallElement { name = "adi" };
             _ball.style.flexGrow = 1;
@@ -135,6 +140,16 @@ namespace Spatium.UI.Hud
         public void SetRegionClass(HudRegion region, string className, bool on) => _regions[(int)region].EnableInClassList(className, on);
 
         public void SetBall(in BallPose pose) => _ball.SetPose(pose);
+
+        /// <summary>The HUD's size in panel pixels.</summary>
+        public Vector2 PanelSize => _root?.parent != null ? new Vector2(_root.parent.resolvedStyle.width, _root.parent.resolvedStyle.height) : Vector2.zero;
+
+        /// <summary>Insets the whole HUD from the panel's left and right edges (the 16:9 box on wide screens).</summary>
+        public void SetSideInset(float horizontal)
+        {
+            _root.style.left = horizontal;
+            _root.style.right = horizontal;
+        }
 
         public void SetThrottle(float actual, float command) => _throttle.SetValues(actual, command);
 

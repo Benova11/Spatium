@@ -16,11 +16,13 @@ namespace Spatium.UI.Hud
         readonly IUnitFormatter _format;
         readonly FormattedValue _first = new FormattedValue();
         readonly FormattedValue _second = new FormattedValue();
+        readonly WarpLimitText _warpReason;
         int _serial = -1;
 
         public AlertText(IUnitFormatter format)
         {
             _format = format;
+            _warpReason = new WarpLimitText(format);
         }
 
         public string Text { get; private set; } = string.Empty;
@@ -54,12 +56,19 @@ namespace Spatium.UI.Hud
                     if (changed) Text = alert.Subject + " propellant depleted - thrust " + _first.Text + " kN";
                     break;
                 case AlertKind.WarpLimited:
+                    changed |= _warpReason.Update((Spatium.Core.Simulation.WarpLimitReason)alert.Code, alert.Subject, alert.Value2);
                     if (changed)
                     {
                         string rate = _format.WarpRung(alert.Value);
-                        Text = string.IsNullOrEmpty(alert.Subject) ? "Warp limited to " + rate + "x" : "Warp limited to " + rate + "x - " + alert.Subject;
+                        Text = _warpReason.Text.Length == 0 ? "Warp limited to " + rate + "x" : "Warp limited to " + rate + "x - " + _warpReason.Text;
                     }
 
+                    break;
+                case AlertKind.AscentEngaged:
+                    if (changed) Text = "Ascent program engaged";
+                    break;
+                case AlertKind.AscentDisengaged:
+                    if (changed) Text = "Ascent program disengaged - manual control";
                     break;
                 case AlertKind.SphereOfInfluenceEntered:
                     if (changed) Text = "Entered " + alert.Subject + " sphere of influence - orbit now relative to " + alert.Subject;

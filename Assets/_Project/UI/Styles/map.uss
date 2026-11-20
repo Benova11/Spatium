@@ -145,10 +145,13 @@
     width: 96px;
     height: 96px;
     margin: -26px 8px 0 8px;
+}
+
+.mini-adi-host > .attitude-ball {
     --adi-detail: 0.6;
 }
 
-.adi-colours {
+.adi-colours > .attitude-ball {
     --adi-sky: #36506A;
     --adi-ground: #5A4733;
     --adi-line: rgba(230, 234, 238, 0.32);

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Spatium.Core.Flight;
 using Spatium.Core.Math;
+using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 
 namespace Spatium.Gameplay.Hud
@@ -36,8 +37,10 @@ namespace Spatium.Gameplay.Hud
     /// <summary>The attitude ball's inputs: angles, and unit directions in the vehicle frame (nose +Z, top +Y).</summary>
     public readonly struct HudAttitude
     {
-        public HudAttitude(AttitudeAngles angles, Vector3d east, Vector3d north, Vector3d up, Vector3d prograde, Vector3d normal, Vector3d radial)
+        public HudAttitude(AttitudeAngles angles, Vector3d east, Vector3d north, Vector3d up, Vector3d prograde, Vector3d normal, Vector3d radial,
+            bool directionsValid)
         {
+            DirectionsValid = directionsValid;
             Angles = angles;
             East = east;
             North = north;
@@ -60,6 +63,9 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>Radial out in the active speed frame (radial in is its negative).</summary>
         public Vector3d Radial { get; }
+
+        /// <summary>False when the velocity in the active frame is too small to give a direction (e.g. on the pad in SRF).</summary>
+        public bool DirectionsValid { get; }
     }
 
     /// <summary>
@@ -84,8 +90,20 @@ namespace Spatium.Gameplay.Hud
         double WarpRequested { get; }
         double WarpEffective { get; }
 
-        /// <summary>Why warp is limited; empty until the warp-limit service lands.</summary>
-        string WarpLimitReason { get; }
+        /// <summary>The highest warp rate allowed now (Core's <c>IWarpLimits</c>).</summary>
+        double WarpLimitMax { get; }
+
+        /// <summary>Why warp is limited; <see cref="Core.Simulation.WarpLimitReason.None"/> when only the ladder's top limits.</summary>
+        WarpLimitReason WarpLimitReason { get; }
+
+        /// <summary>The body the limit names (whose atmosphere or surface); empty when none.</summary>
+        string WarpLimitBody { get; }
+
+        /// <summary>The limiting vehicle's altitude when it is the active one, m; NaN otherwise.</summary>
+        double WarpLimitAltitude { get; }
+
+        /// <summary>The flight computer's ascent program is flying.</summary>
+        bool AscentEngaged { get; }
 
         bool Paused { get; }
 
@@ -99,6 +117,13 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>True when the orbit figures apply (in flight); false when landed, on the pad or lost.</summary>
         bool InFlight { get; }
+
+        /// <summary>
+        /// The one rule for when a low periapsis is news (spec §2.5): in flight, and not while climbing under thrust below
+        /// the body's surface-frame ceiling (an underground periapsis is expected during ascent). Alerts and the
+        /// periapsis colour both follow it.
+        /// </summary>
+        bool TrajectoryAlertsArmed { get; }
 
         bool ClosedOrbit { get; }
         double ApoapsisAltitude { get; }

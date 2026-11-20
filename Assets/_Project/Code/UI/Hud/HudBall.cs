@@ -12,6 +12,7 @@ namespace Spatium.UI.Hud
         public static BallPose Pose(in HudAttitude attitude, bool valid, AttitudeMode hold) => new BallPose
         {
             Valid = valid,
+            MarkersValid = valid && attitude.DirectionsValid,
             East = ToBall(attitude.East),
             North = ToBall(attitude.North),
             Up = ToBall(attitude.Up),

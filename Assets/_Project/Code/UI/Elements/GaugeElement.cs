@@ -34,6 +34,7 @@ namespace Spatium.UI.Elements
         public GaugeElement(GaugeOrientation orientation)
         {
             _orientation = orientation;
+            AddToClassList("gauge");
             generateVisualContent += Draw;
             RegisterCallback<CustomStyleResolvedEvent>(OnStyle);
         }

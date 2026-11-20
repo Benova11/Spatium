@@ -117,7 +117,8 @@ namespace Spatium.UI.Map
             for (int i = 0; i < markers.Count; i++)
             {
                 MapMarker marker = markers[i];
-                if (!marker.OnScreen)
+                // An underground periapsis is not a place the vehicle reaches (spec §3.2: the line ends at impact).
+                if (!marker.OnScreen || (marker.Kind == MapMarkerKind.Periapsis && marker.Altitude < 0))
                 {
                     continue;
                 }
@@ -323,11 +324,11 @@ namespace Spatium.UI.Map
 
             if (_format.Percent(_model.ThrottleCommand, _throttle)) _view.SetText(MapText.StripThrottle, _throttle.Text);
 
-            int hold = (int)_model.HoldMode;
+            int hold = _model.AscentEngaged ? -1 : (int)_model.HoldMode;
             if (hold != _lastHold)
             {
                 _lastHold = hold;
-                _view.SetText(MapText.StripHold, HoldTable.LabelOf(_model.HoldMode));
+                _view.SetText(MapText.StripHold, _model.AscentEngaged ? "ASCENT" : HoldTable.LabelOf(_model.HoldMode));
             }
 
             HudAttitude attitude = _model.Attitude;

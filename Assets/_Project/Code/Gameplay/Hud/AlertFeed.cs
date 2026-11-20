@@ -48,6 +48,7 @@ namespace Spatium.Gameplay.Hud
             public string Subject2;
             public double Value;
             public double Value2;
+            public int Code;
             public float Remaining;
         }
 
@@ -64,6 +65,7 @@ namespace Spatium.Gameplay.Hud
         double _lastSurfaceSpeed = double.NaN;
         double _lastRequestedWarp = 1;
         bool _checkWarpRefusal;
+        bool _ascentEngaged;
 
         public AlertFeed(IFlightHudModel model, IUniverseReader universe, IStageStack stages, ISimulationClockControl clock,
             IBodyPresentationCatalog bodies, HudSettings settings, AlertChannels channels)
@@ -100,6 +102,7 @@ namespace Spatium.Gameplay.Hud
             Expire(frameSeconds);
             EvaluateConditions();
             EvaluateWarpRefusal();
+            EvaluateAscent();
             if (_model.HasVehicle && !_model.VehicleLost && !double.IsNaN(_model.SpeedSurface))
             {
                 _lastSurfaceSpeed = _model.SpeedSurface;
@@ -124,7 +127,8 @@ namespace Spatium.Gameplay.Hud
         void EvaluateConditions()
         {
             string body = _model.ReferenceBodyName;
-            bool inFlight = _model.HasVehicle && !_model.VehicleLost && _model.InFlight;
+            // Not on the ground, and not while climbing under thrust below the surface-frame ceiling (the model's rule).
+            bool inFlight = _model.HasVehicle && !_model.VehicleLost && _model.TrajectoryAlertsArmed;
             double periapsis = _model.PeriapsisAltitude;
 
             bool impact = inFlight && periapsis < 0 && !double.IsNaN(_model.TimeToImpact);
@@ -158,8 +162,7 @@ namespace Spatium.Gameplay.Hud
                 _checkWarpRefusal = false;
                 if (_clock.RequestedWarpRate > _clock.WarpRate && _clock.WarpRate > 0)
                 {
-                    Raise(AlertKind.WarpLimited, AlertLevel.Advisory, false, _model.WarpLimitReason, string.Empty,
-                        _clock.WarpRate, 0, _settings.AdvisorySeconds);
+                    RaiseWarpLimited(_clock.WarpRate);
                 }
             }
 
@@ -167,6 +170,35 @@ namespace Spatium.Gameplay.Hud
             {
                 _lastRequestedWarp = _clock.RequestedWarpRate;
                 _checkWarpRefusal = true;
+            }
+        }
+
+        /// <summary>"Warp limited to …", worded from the same limit the ladder shows (Core's <c>IWarpLimits</c>).</summary>
+        void RaiseWarpLimited(double rate)
+        {
+            Raise(AlertKind.WarpLimited, AlertLevel.Advisory, false, _model.WarpLimitBody, string.Empty, rate, _model.WarpLimitAltitude,
+                _settings.AdvisorySeconds, (int)_model.WarpLimitReason);
+        }
+
+        void EvaluateAscent()
+        {
+            if (_model.AscentEngaged != _ascentEngaged)
+            {
+                _ascentEngaged = _model.AscentEngaged;
+                Raise(_ascentEngaged ? AlertKind.AscentEngaged : AlertKind.AscentDisengaged, AlertLevel.Advisory, false,
+                    string.Empty, string.Empty, 0, 0, _settings.AdvisorySeconds);
+                ClearKind(_ascentEngaged ? AlertKind.AscentDisengaged : AlertKind.AscentEngaged);
+            }
+        }
+
+        void ClearKind(AlertKind kind)
+        {
+            for (int i = 0; i < Capacity; i++)
+            {
+                if (_slots[i].Active && _slots[i].Kind == kind)
+                {
+                    _slots[i].Active = false;
+                }
             }
         }
 
@@ -194,7 +226,7 @@ namespace Spatium.Gameplay.Hud
             if (best != null)
             {
                 HighestLevel = best.Level;
-                Current = new HudAlert(best.Serial, best.Kind, best.Level, best.Sticky, best.Subject, best.Subject2, best.Value, best.Value2);
+                Current = new HudAlert(best.Serial, best.Kind, best.Level, best.Sticky, best.Subject, best.Subject2, best.Value, best.Value2, best.Code);
             }
         }
 
@@ -223,7 +255,7 @@ namespace Spatium.Gameplay.Hud
             slot.Value2 = value2;
         }
 
-        void Raise(AlertKind kind, AlertLevel level, bool sticky, string subject, string subject2, double value, double value2, float lifetime)
+        void Raise(AlertKind kind, AlertLevel level, bool sticky, string subject, string subject2, double value, double value2, float lifetime, int code = 0)
         {
             Slot slot = Find(kind, subject) ?? Free();
             bool fresh = !slot.Active || slot.Kind != kind;
@@ -235,6 +267,7 @@ namespace Spatium.Gameplay.Hud
             slot.Subject2 = subject2 ?? string.Empty;
             slot.Value = value;
             slot.Value2 = value2;
+            slot.Code = code;
             slot.Remaining = sticky ? float.PositiveInfinity : lifetime;
             if (fresh)
             {
@@ -336,7 +369,7 @@ namespace Spatium.Gameplay.Hud
         {
             if (e.To > 0 && e.To < _clock.RequestedWarpRate)
             {
-                Raise(AlertKind.WarpLimited, AlertLevel.Advisory, false, _model.WarpLimitReason, string.Empty, e.To, 0, _settings.AdvisorySeconds);
+                RaiseWarpLimited(e.To);
             }
         }
     }

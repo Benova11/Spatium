@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Boot the game headlessly in play mode, run a scripted scenario, write captures to Library/captures/<scenario>/.
-# Silent (BatchModeAudioMute). Needs the editor closed. Usage: tools/art/play-capture.sh <scenario> [timeout-seconds]
+# Silent (BatchModeAudioMute). Needs the editor closed. Usage: tools/art/play-capture.sh <scenario> [timeout-seconds] [extra Unity args, e.g. -captureSize 2560x1440]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 UNITY="/Applications/Unity/Hub/Editor/$(sed -n 's/^m_EditorVersion: //p' "$ROOT/ProjectSettings/ProjectVersion.txt")/Unity.app/Contents/MacOS/Unity"
-SCENARIO="${1:-orbit}"; LIMIT="${2:-600}"
+SCENARIO="${1:-orbit}"; shift || true
+LIMIT=600
+if [ $# -gt 0 ] && [[ "$1" =~ ^[0-9]+$ ]]; then LIMIT="$1"; shift; fi
 LOG="$ROOT/Library/play-capture.log"
 rm -rf "$ROOT/Library/captures/$SCENARIO"
-"$UNITY" -batchmode -projectPath "$ROOT" -executeMethod Spatium.EditorTools.Dev.PlayCapture.Run -scenario "$SCENARIO" -logFile "$LOG" &
+"$UNITY" -batchmode -projectPath "$ROOT" -executeMethod Spatium.EditorTools.Dev.PlayCapture.Run -scenario "$SCENARIO" -logFile "$LOG" "$@" &
 PID=$!; WAITED=0
 while kill -0 $PID 2>/dev/null; do
   if [ $WAITED -ge "$LIMIT" ]; then echo "play-capture: timed out after ${LIMIT}s"; kill $PID; sleep 5; kill -9 $PID 2>/dev/null; break; fi

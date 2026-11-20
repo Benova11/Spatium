@@ -81,6 +81,11 @@ namespace Spatium.Gameplay.Flight
             }
 
             FlightInputFrame input = _input.Read();
+            if (input.AscentToggle)
+            {
+                // G: guidance on or off (UX spec §5).
+                if (AscentEngaged) Disengage(); else EngageAscent();
+            }
 
             if (AscentEngaged)
             {

@@ -19,6 +19,8 @@ namespace Spatium.Gameplay.Hud
         SphereOfInfluenceLeft,
         VehicleDestroyed,
         SpeedFrameSwitched,
+        AscentEngaged,
+        AscentDisengaged,
     }
 
     /// <summary>
@@ -27,8 +29,9 @@ namespace Spatium.Gameplay.Hud
     /// </summary>
     public readonly struct HudAlert
     {
-        public HudAlert(int serial, AlertKind kind, AlertLevel level, bool sticky, string subject, string subject2, double value, double value2)
+        public HudAlert(int serial, AlertKind kind, AlertLevel level, bool sticky, string subject, string subject2, double value, double value2, int code)
         {
+            Code = code;
             Serial = serial;
             Kind = kind;
             Level = level;
@@ -50,6 +53,9 @@ namespace Spatium.Gameplay.Hud
         public string Subject2 { get; }
         public double Value { get; }
         public double Value2 { get; }
+
+        /// <summary>A kind-specific code (for <see cref="AlertKind.WarpLimited"/>: the <c>WarpLimitReason</c>).</summary>
+        public int Code { get; }
     }
 
     /// <summary>The alert line's source (UX spec §2.5): the most severe, most recent alert and how many others are active.</summary>

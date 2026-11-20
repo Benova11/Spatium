@@ -89,7 +89,8 @@ namespace Spatium.Core.Vehicles
             }
 
             referenceUp = referenceUp.Normalized;
-            Vector3d referenceRight = Vector3d.Cross(referenceUp, nose);
+            // The vehicle's right is nose × crew-up (−X: Core's +X is the left side; SceneSpace mirrors axes).
+            Vector3d referenceRight = Vector3d.Cross(nose, referenceUp);
             double roll = System.Math.Atan2(Vector3d.Dot(crewUp, referenceRight), Vector3d.Dot(crewUp, referenceUp));
 
             return new LocalFlightReadout(

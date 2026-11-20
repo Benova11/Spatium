@@ -3,6 +3,26 @@ using Spatium.Core.Vehicles;
 
 namespace Spatium.Gameplay.Hud
 {
+    /// <summary>Heading, pitch and roll of a vehicle against its local horizon frame, radians (as Core's orbit reader reads them).</summary>
+    public readonly struct AttitudeAngles
+    {
+        public AttitudeAngles(double heading, double pitch, double roll)
+        {
+            Heading = heading;
+            Pitch = pitch;
+            Roll = roll;
+        }
+
+        /// <summary>Azimuth of the nose from north towards east, [0, 2π).</summary>
+        public double Heading { get; }
+
+        /// <summary>Elevation of the nose above the local horizon, [−π/2, π/2].</summary>
+        public double Pitch { get; }
+
+        /// <summary>Rotation about the nose, positive rolled right, [−π, π).</summary>
+        public double Roll { get; }
+    }
+
     /// <summary>
     /// Orbit and attitude figures of one vehicle at one instant (SI, radians). NaN marks a figure that does not apply
     /// (open orbit, landed). Vectors marked "vehicle frame" are unit directions in the vehicle's axes.
@@ -46,9 +66,9 @@ namespace Spatium.Gameplay.Hud
     }
 
     /// <summary>
-    /// The HUD's derived orbit and attitude figures, in one place. Interim: computed here through <c>IOrbitMath</c> and
-    /// <c>IBodyFrames</c> until Core's <c>IOrbitReader</c> lands (Sprint 1 T5) — then this implementation becomes a thin
-    /// adapter over it and nothing else in the HUD changes.
+    /// The HUD's view of the vehicle's orbit and attitude: an adapter over Core's <c>IOrbitReader</c> (the one home of
+    /// these values), adding only what the HUD needs on top — the local axes in the vehicle frame for the ball, the
+    /// time to reach the surface, and NaN where a figure does not apply.
     /// </summary>
     public interface IFlightGeometry
     {

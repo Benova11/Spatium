@@ -66,6 +66,22 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
         }
 
         [Test]
+        public void Rolling_right_reads_positive_roll()
+        {
+            // Nose east, then rolled 20° so crew-up leans to the vehicle's right (nose × crew-up, i.e. south here).
+            (TestSimulation sim, VehicleState pod) = CircularDueEast(1.0e5);
+            Vector3d nose = pod.Attitude.Rotate(Vector3d.UnitZ);
+            Vector3d crewUp = pod.Attitude.Rotate(Vector3d.UnitY);
+            Vector3d right = Vector3d.Cross(nose, crewUp);
+            pod.Attitude = QuaternionD.AxisAngle(nose, 20 * MathD.DegreesToRadians) * pod.Attitude;
+            Assert.That(Vector3d.Dot(pod.Attitude.Rotate(Vector3d.UnitY), right), Is.GreaterThan(0), "crew-up leans right");
+
+            Assert.That(sim.Orbits.TryGet(pod.Id, out OrbitReadout readout), Is.True);
+            Assert.That(readout.Local.Roll, Is.EqualTo(20 * MathD.DegreesToRadians).Within(1e-9));
+            Assert.That(readout.Local.Heading, Is.EqualTo(0.5 * System.Math.PI).Within(1e-9), "rolling leaves the heading");
+        }
+
+        [Test]
         public void Time_to_apoapsis_and_periapsis_of_an_elliptic_orbit_match_Kepler()
         {
             TestSimulation sim = TestSimulation.Earth();

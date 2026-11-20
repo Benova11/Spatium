@@ -168,6 +168,8 @@
                 <ui:VisualElement name="hold-row" class="panel hold-row fade">
                     <ui:Label class="t-caption key" text="HOLD" />
                     <ui:VisualElement name="hold-chips" class="hold-chips" />
+                    <ui:VisualElement class="hold-divider" />
+                    <ui:Label name="ascent-chip" class="chip ascent-chip" text="ASCENT" tooltip="Ascent program (G)" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
