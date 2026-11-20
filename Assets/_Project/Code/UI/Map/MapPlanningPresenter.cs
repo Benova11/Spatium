@@ -347,8 +347,11 @@ namespace Spatium.UI.Map
             else if (node.State == ManoeuvreNodeState.Invalid)
             {
                 EncounterReadout encounter = _planning.PlanEncounter;
-                bool impact = encounter.Kind == EncounterKind.Impact && _format.TimeTo(encounter.ImpactTime - _planning.Now, _tag);
-                alert = PlanningText.Invalid(impact ? Name(encounter.Body) : string.Empty, _tag.Text);
+                bool impact = encounter.Kind == EncounterKind.Impact;
+                if (_format.TimeTo(impact ? encounter.ImpactTime - _planning.Now : double.NaN, _tag) || force || _lastAlertText == null)
+                {
+                    alert = PlanningText.Invalid(impact ? Name(encounter.Body) : string.Empty, _tag.Text);
+                }
             }
             else if (burn.IsShort)
             {
