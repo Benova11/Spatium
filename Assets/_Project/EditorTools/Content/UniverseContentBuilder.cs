@@ -12,7 +12,9 @@ namespace Spatium.EditorTools.Content
     /// Seeds the universe content: planet sky materials and profiles, the Sun/Earth/Moon body assets, the
     /// universe asset and the sandbox sky volume profile. Assets are the home of their numbers once created
     /// (rules §9); this only creates what is missing, unless run with <c>-forceContent</c>.
-    /// Body values: JPL/IERS/Meeus as cited in <c>Tests/EditMode/Core/TestBodies.cs</c>.
+    /// Body values: JPL/IERS/Meeus as cited in <c>Tests/EditMode/Core/TestBodies.cs</c> (identical values; the derivation of
+    /// the Moon's elements at the game epoch is written out there). Existing assets keep their numbers: re-run with
+    /// <c>-forceContent</c> after a value changes here.
     /// </summary>
     public static class UniverseContentBuilder
     {
@@ -24,6 +26,10 @@ namespace Spatium.EditorTools.Content
         const double AstronomicalUnit = 1.495978707e11;
         const double Day = 86400.0;
 
+        /// <summary>The game's start, 2031-03-18 14:40 UTC, s after J2000: the universe's start time and the Moon's element epoch.</summary>
+        static readonly double GameEpoch =
+            (new DateTime(2031, 3, 18, 14, 40, 0, DateTimeKind.Utc) - new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+
         [MenuItem("Spatium/Content/Build universe")]
         public static void Build()
         {
@@ -33,22 +39,27 @@ namespace Spatium.EditorTools.Content
 
             CelestialBodyAsset sun = Body("Sun", null, voidSky, new Color(1f, 0.93f, 0.7f),
                 mu: 1.32712440018e20, radius: 6.957e8, atmosphere: 0, rotationPeriod: 25.38 * Day, rotationAtEpoch: 0,
-                pole: SunPole(), a: 0, e: 0, i: 0, lan: 0, argPe: 0, m0: 0, surfaceCeiling: 0, datum: "DATUM");
+                pole: SunPole(), a: 0, e: 0, i: 0, lan: 0, argPe: 0, m0: 0, epoch: 0, surfaceCeiling: 0, datum: "DATUM");
 
+            // Earth turns at the stellar day (ERA rate): the frame is J2000-fixed with no precession.
+            const double earthMu = 3.986004418e14;
             double obliquity = 23.4392911 * Math.PI / 180.0;
             CelestialBodyAsset earth = Body("Earth", sun, earthSky, new Color(0.36f, 0.76f, 0.81f),
-                mu: 3.986004418e14, radius: 6.3781366e6, atmosphere: 140000, rotationPeriod: 86164.0905, rotationAtEpoch: 280.46061837,
+                mu: earthMu, radius: 6.3781366e6, atmosphere: 140000, rotationPeriod: 86164.0989, rotationAtEpoch: 280.46061837,
                 pole: (0, Math.Sin(obliquity), Math.Cos(obliquity)),
                 a: 1.00000261 * AstronomicalUnit, e: 0.01671123, i: 0, lan: 0, argPe: 102.93768193, m0: 100.46457166 - 102.93768193,
-                surfaceCeiling: 100000, datum: "ASL");
+                epoch: 0, surfaceCeiling: 100000, datum: "ASL");
 
-            const double moonNode = 125.0445479, moonPerigee = 83.3530513, moonTilt = 1.543 * Math.PI / 180.0;
+            // Moon: mean elements at the game epoch (Meeus ch. 47 precessed to J2000), synchronous rotation at its Kepler
+            // period, rotation angle at J2000 putting body +X toward the Earth on average (TestBodies has the derivation).
+            const double moonMu = 4.902800e12, moonA = 3.84748e8, moonNode = 240.9829105, moonTilt = 1.543 * Math.PI / 180.0;
             double node = moonNode * Math.PI / 180.0;
+            double moonRotation = 2.0 * Math.PI * Math.Sqrt(moonA * moonA * moonA / (earthMu + moonMu));
             CelestialBodyAsset moon = Body("Moon", earth, moonSky, new Color(0.78f, 0.78f, 0.76f),
-                mu: 4.9048695e12, radius: 1.7374e6, atmosphere: 0, rotationPeriod: 27.321661 * Day, rotationAtEpoch: 38.3213,
+                mu: moonMu, radius: 1.7374e6, atmosphere: 0, rotationPeriod: moonRotation, rotationAtEpoch: 157.3546651,
                 pole: (-Math.Sin(moonTilt) * Math.Sin(node), Math.Sin(moonTilt) * Math.Cos(node), Math.Cos(moonTilt)),
-                a: 3.844e8, e: 0.0549, i: 5.145, lan: moonNode, argPe: ((moonPerigee - moonNode) % 360 + 360) % 360, m0: 134.9633964,
-                surfaceCeiling: 15000, datum: "DATUM");
+                a: moonA, e: 0.0549, i: 5.145, lan: moonNode, argPe: 31.8345016, m0: 24.2705533,
+                epoch: GameEpoch, surfaceCeiling: 15000, datum: "DATUM");
 
             ContentUtil.Write(earth, ("_mapTexture", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Planets/Earth/earth_day.jpg")));
             ContentUtil.Write(moon, ("_mapTexture", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Planets/Moon/moon_color.jpg")));
@@ -58,7 +69,7 @@ namespace Spatium.EditorTools.Content
             if (created || ContentUtil.Force)
             {
                 // 2031-03-18 14:40 UTC: mid-morning at the launch site, Moon well placed for a later transfer.
-                double start = (new DateTime(2031, 3, 18, 14, 40, 0, DateTimeKind.Utc) - new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+                double start = GameEpoch;
                 ContentUtil.WriteList(universe, "_bodies", new UnityEngine.Object[] { sun, earth, moon });
                 ContentUtil.Write(universe,
                     ("_launchBody", earth),
@@ -82,7 +93,7 @@ namespace Spatium.EditorTools.Content
         static CelestialBodyAsset Body(string name, CelestialBodyAsset parent, SkyPlanetProfile sky, Color mapColour,
             double mu, double radius, double atmosphere, double rotationPeriod, double rotationAtEpoch,
             (double x, double y, double z) pole, double a, double e, double i, double lan, double argPe, double m0,
-            double surfaceCeiling, string datum)
+            double epoch, double surfaceCeiling, string datum)
         {
             var asset = ContentUtil.LoadOrCreate<CelestialBodyAsset>($"{Data}Universe/{name}.asset", out bool created);
             if (created || ContentUtil.Force)
@@ -93,7 +104,7 @@ namespace Spatium.EditorTools.Content
                     ("_siderealRotationPeriod", rotationPeriod), ("_rotationAngleAtEpochDegrees", rotationAtEpoch),
                     ("_poleX", pole.x), ("_poleY", pole.y), ("_poleZ", pole.z),
                     ("_semiMajorAxis", a), ("_eccentricity", e), ("_inclinationDegrees", i),
-                    ("_longitudeOfAscendingNodeDegrees", lan), ("_argumentOfPeriapsisDegrees", argPe), ("_meanAnomalyAtEpochDegrees", m0),
+                    ("_longitudeOfAscendingNodeDegrees", lan), ("_argumentOfPeriapsisDegrees", argPe), ("_meanAnomalyAtEpochDegrees", m0), ("_elementsEpoch", epoch),
                     ("_skyProfile", sky), ("_mapColour", mapColour), ("_surfaceFrameCeiling", surfaceCeiling), ("_altitudeDatumLabel", datum));
             }
 

@@ -39,7 +39,7 @@ namespace Spatium.Gameplay.Bodies
                 asset.LongitudeOfAscendingNodeDegrees * deg,
                 asset.ArgumentOfPeriapsisDegrees * deg,
                 asset.MeanAnomalyAtEpochDegrees * deg,
-                0.0);
+                asset.ElementsEpoch);
 
             AtmosphereDefinition atmosphere = asset.AtmosphereHeight > 0
                 ? new AtmosphereDefinition(asset.AtmosphereHeight)

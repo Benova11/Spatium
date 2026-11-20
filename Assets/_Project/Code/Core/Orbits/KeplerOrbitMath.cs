@@ -264,7 +264,7 @@ namespace Spatium.Core.Orbits
 
             if (e < 1.0)
             {
-                dt = MathD.WrapTwoPi(deltaM) / n;
+                dt = RefineTimeToRadius(state, mu, radius, MathD.WrapTwoPi(deltaM) / n);
                 return true;
             }
 
@@ -273,8 +273,31 @@ namespace Spatium.Core.Orbits
                 return false;
             }
 
-            dt = deltaM / n;
+            dt = RefineTimeToRadius(state, mu, radius, deltaM / n);
             return true;
+        }
+
+        /// <summary>
+        /// Newton on r(t) − radius from the anomaly-based estimate (two steps at most). Near-radial and near-parabolic
+        /// conics lose digits in the anomaly route (p → 0, e → 1); the propagated radius does not.
+        /// </summary>
+        double RefineTimeToRadius(StateVector state, double mu, double radius, double dt)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                StateVector there = Propagate(state, mu, dt);
+                double r = there.Position.Magnitude;
+                double rate = Vector3d.Dot(there.Position, there.Velocity) / r;
+                double correction = (radius - r) / rate;
+                if (!(System.Math.Abs(rate) > 0) || double.IsNaN(correction) || System.Math.Abs(correction) > 1e-3 * System.Math.Max(1.0, System.Math.Abs(dt)))
+                {
+                    break;
+                }
+
+                dt += correction;
+            }
+
+            return dt;
         }
 
         public Vector3d PositionAtTrueAnomaly(OrbitalElements elements, double trueAnomaly)

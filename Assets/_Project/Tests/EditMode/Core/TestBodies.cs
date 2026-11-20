@@ -8,17 +8,24 @@ namespace Spatium.Tests.EditMode.Core
     /// A Sun/Earth/Moon catalog from published values, for tests only (spec §3: test data, not a second home
     /// for tunables). Sources:
     /// <list type="bullet">
-    /// <item>μ: Sun 1.32712440018e20 (DE405/IERS), Earth 3.986004418e14 (WGS-84/IERS), Moon 4.9048695e12 (DE421).</item>
+    /// <item>μ: Sun 1.32712440018e20 (DE405/IERS), Earth 3.986004418e14 (WGS-84/IERS), Moon 4.902800e12 (DE440).</item>
     /// <item>Radii: Sun 6.957e8 (IAU 2015 nominal), Earth 6.3781366e6 (equatorial, IERS), Moon 1.7374e6 (mean).</item>
-    /// <item>Earth: sidereal day 86164.0905 s; obliquity 23.4392911° (IAU 1980 at J2000); Greenwich mean sidereal
+    /// <item>Earth: rotation period 86164.0989 s — the stellar day (ERA rate 1.00273781191135448 turns per UT1 day); the
+    /// frame is fixed at J2000 with no precession, so the mean sidereal day 86164.0905 s (which includes precession) would
+    /// drift 0.4° by 2031; obliquity 23.4392911° (IAU 1980 at J2000); Greenwich mean sidereal
     /// angle at J2000 280.46061837° (Meeus 12.4). Heliocentric mean elements at J2000 (Standish, JPL "Approximate
     /// Positions of the Planets", Table 1, EM barycentre): a = 1.00000261 AU, e = 0.01671123, i ≈ 0 (taken as 0, so
     /// Ω = 0), ϖ = 102.93768193°, L = 100.46457166° → ω = ϖ, M = L − ϖ.</item>
-    /// <item>Moon (about the Earth, J2000 ecliptic): a = 384 400 km, e = 0.0549, i = 5.145°; mean arguments at J2000
-    /// from Meeus ch. 47 (ELP-2000/82): Ω = 125.0445479°, ϖ = L′ − M′ = 83.3530513° → ω = ϖ − Ω, M′ = 134.9633964°.
-    /// Rotation: sidereal 27.321661 d (synchronous); axis ecliptic north tilted 1.543° away from the orbit pole
-    /// (Cassini state); prime-meridian angle 38.3213° (IAU W₀, approximate here).</item>
-    /// <item>Sun: sidereal rotation 25.38 d; pole tilted 7.25° to the ecliptic, node 75.76° (Carrington).</item>
+    /// <item>Moon (about the Earth, J2000 ecliptic): a = 384 748 km (the mean semi-major axis: with μ_E + μ_M it gives the
+    /// sidereal month 27.321661 d; the conventional 384 400 km gives 27.2845 d and puts the Moon ~200° off by 2031),
+    /// e = 0.0549, i = 5.145°. Mean elements re-epoched to the game's start <see cref="GameEpoch"/> (2031-03-18 14:40 UTC,
+    /// T = 0.3120906533 Julian centuries) from Meeus ch. 47 (ELP-2000/82) mean arguments of date, precessed to the J2000
+    /// ecliptic by subtracting p_A = 1.396971°·T from the longitudes: L′ = 297.0877703°, M′ = 24.2705533°,
+    /// F = 56.1050549°, Ω = 240.9829105° → ω = F − M′ = 31.8345016°, M = M′. Fixed elements: no apsidal or nodal motion,
+    /// so the position drifts by up to ~3° within weeks (design spec §8). Rotation: synchronous, period = the Kepler period
+    /// 2π√(a³/(μ_E + μ_M)); axis tilted 1.543° from ecliptic north away from the orbit pole (Cassini state, node at the
+    /// epoch); rotation angle at J2000 157.3546651° so that body +X (lon 0) faces the Earth on average: angle(t) =
+    /// ω + M(t) + 180° measured from the ascending node, which is the zero-angle X of this pole.</item>    /// <item>Sun: sidereal rotation 25.38 d; pole tilted 7.25° to the ecliptic, node 75.76° (Carrington).</item>
     /// </list>
     /// </summary>
     public static class TestBodies
@@ -28,11 +35,16 @@ namespace Spatium.Tests.EditMode.Core
 
         public const double SunMu = 1.32712440018e20;
         public const double EarthMu = 3.986004418e14;
-        public const double MoonMu = 4.9048695e12;
+        public const double MoonMu = 4.902800e12;
+
+        /// <summary>The game's start, 2031-03-18 14:40 UTC, s after J2000 (the Moon's element epoch).</summary>
+        public const double GameEpoch = 984_883_200.0;
+
+        public const double MoonSemiMajorAxis = 3.84748e8;
 
         public const double EarthRadius = 6.3781366e6;
         public const double MoonRadius = 1.7374e6;
-        public const double EarthSiderealDay = 86164.0905;
+        public const double EarthSiderealDay = 86164.0989;
         public const double EarthObliquity = 23.4392911 * MathD.DegreesToRadians;
 
         public static readonly BodyId Sun = new BodyId("sun");
@@ -60,15 +72,15 @@ namespace Spatium.Tests.EditMode.Core
                 Earth, "Earth", Sun, EarthMu, EarthRadius, EarthSiderealDay, 280.46061837 * deg, EarthPole,
                 earthOrbit, new AtmosphereDefinition(140_000.0));
 
-            double moonNode = 125.0445479 * deg;
-            double moonPerigee = 83.3530513 * deg;
+            double moonNode = 240.9829105 * deg;
             var moonOrbit = new OrbitalElements(
-                3.844e8, 0.0549, 5.145 * deg, moonNode, MathD.WrapTwoPi(moonPerigee - moonNode), 134.9633964 * deg, 0.0);
+                MoonSemiMajorAxis, 0.0549, 5.145 * deg, moonNode, 31.8345016 * deg, 24.2705533 * deg, GameEpoch);
             double moonPoleTilt = 1.543 * deg;
             var moonPole = new Vector3d(
                 -System.Math.Sin(moonPoleTilt) * System.Math.Sin(moonNode), System.Math.Sin(moonPoleTilt) * System.Math.Cos(moonNode), System.Math.Cos(moonPoleTilt));
+            double moonRotation = MathD.TwoPi * System.Math.Sqrt(MoonSemiMajorAxis * MoonSemiMajorAxis * MoonSemiMajorAxis / (EarthMu + MoonMu));
             var moon = new CelestialBodyDefinition(
-                Moon, "Moon", Earth, MoonMu, MoonRadius, 27.321661 * Day, 38.3213 * deg, moonPole,
+                Moon, "Moon", Earth, MoonMu, MoonRadius, moonRotation, 157.3546651 * deg, moonPole,
                 moonOrbit, AtmosphereDefinition.None);
 
             // Deliberately authored child-first: the catalog must order parents before children itself.
