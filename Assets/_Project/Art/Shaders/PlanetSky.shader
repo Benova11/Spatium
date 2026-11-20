@@ -83,6 +83,7 @@ Shader "Spatium/Sky/PlanetSky"
     float2 _DetailOriginOffset;
     float2 _DetailOriginAbsolute;   // the same offset, not wrapped: metres east/north of the anchored site
     float _DetailStrength;
+    float _CloudLayerVisibility;    // 0 near the surface (volumetric clouds carry the view), 1 from high altitude
 
     float4 _SurfaceTint;
     float _NightIntensity;
@@ -190,12 +191,12 @@ Shader "Spatium/Sky/PlanetSky"
         float NdotL0 = dot(gN, L0);
 
         float2 cloudOffset = float2(_CloudLongitudeOffset, 0);
-        float cloud = _HasClouds * _CloudOpacity * SAMPLE_TEXTURE2D_GRAD(_CloudMap, sampler_CloudMap, uv + cloudOffset, dx, dy).r;
+        float cloud = _HasClouds * _CloudOpacity * _CloudLayerVisibility * SAMPLE_TEXTURE2D_GRAD(_CloudMap, sampler_CloudMap, uv + cloudOffset, dx, dy).r;
         // Shadow: the cloud deck sits a few km up; look towards the sun along the surface.
         float3 Lbody = mul((float3x3)_BodyFromScene, L0);
         float3 tangentL = Lbody - bodyN * dot(Lbody, bodyN);
         float3 shadowN = normalize(bodyN + tangentL * (0.0012 / max(NdotL0, 0.15)));
-        float cloudShadow = _HasClouds * _CloudOpacity * _CloudShadow
+        float cloudShadow = _HasClouds * _CloudOpacity * _CloudLayerVisibility * _CloudShadow
             * SAMPLE_TEXTURE2D_GRAD(_CloudMap, sampler_CloudMap, EquirectUVPlain(shadowN) + cloudOffset, dx, dy).r;
 
         float a = _OceanRoughness * _OceanRoughness;
@@ -222,6 +223,13 @@ Shader "Spatium/Sky/PlanetSky"
             float d = a * a / (PI * denom * denom);
             float f = 0.02 + 0.98 * pow(1.0 - saturate(dot(V, H)), 5.0);
             surface += water * _OceanGloss * d * f * 0.25 * irradiance * (1.0 - cloudShadow) * step(0.0, NdotL);
+
+            // Water also mirrors the sky: little straight down, nearly all of it towards the horizon (Fresnel).
+            // The sky's radiance is approximated from the sun's colour: deep blue overhead, pale near the horizon.
+            float ndv = saturate(dot(gN, V));
+            float skyFresnel = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+            float3 skyTint = lerp(float3(0.010, 0.024, 0.055), float3(0.034, 0.044, 0.056), pow(1.0 - ndv, 3.0));
+            surface += water * skyFresnel * skyTint * light.color.rgb * saturate(NdotL * 3.0 + 0.2) * (i == 0 ? 1.0 : 0.0);
 
             radiance += lerp(surface, INV_PI * _CloudAlbedo * irradiance, cloud);
         }

@@ -18,6 +18,7 @@ namespace Spatium.Services.Rendering
         static readonly int DetailOffsetId = Shader.PropertyToID("_DetailOriginOffset");
         static readonly int DetailAbsoluteId = Shader.PropertyToID("_DetailOriginAbsolute");
         static readonly int DetailStrengthId = Shader.PropertyToID("_DetailStrength");
+        static readonly int CloudLayerVisibilityId = Shader.PropertyToID("_CloudLayerVisibility");
         static readonly int CloudOffsetId = Shader.PropertyToID("_CloudLongitudeOffset");
 
         const float MetresToKilometres = 0.001f;
@@ -127,6 +128,10 @@ namespace Spatium.Services.Rendering
 
         public void SetVolumetricCloudStrength(float strength)
         {
+            // The planet shader's painted cloud layer is the far view of the same weather: it fades in as the
+            // volumetric layer fades out, so the two are never drawn on top of each other.
+            _material.SetFloat(CloudLayerVisibilityId, _planetHasVolumetricClouds ? 1f - strength : 1f);
+
             if (!_planetHasVolumetricClouds)
             {
                 return;
