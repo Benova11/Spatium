@@ -12,6 +12,10 @@ namespace Spatium.Services.Rendering
     {
         static readonly int BodyFromSceneId = Shader.PropertyToID("_BodyFromScene");
         static readonly int StarsFromSceneId = Shader.PropertyToID("_StarsFromScene");
+        static readonly int DetailEastId = Shader.PropertyToID("_DetailEastScene");
+        static readonly int DetailNorthId = Shader.PropertyToID("_DetailNorthScene");
+        static readonly int DetailOffsetId = Shader.PropertyToID("_DetailOriginOffset");
+        static readonly int DetailStrengthId = Shader.PropertyToID("_DetailStrength");
         static readonly int CloudOffsetId = Shader.PropertyToID("_CloudLongitudeOffset");
 
         [SerializeField] Volume _volume;
@@ -125,6 +129,14 @@ namespace Spatium.Services.Rendering
         {
             _companion.transform.rotation = Quaternion.LookRotation(-directionToBody, PerpendicularTo(directionToBody));
             _companionData.angularDiameter = angularDiameterDegrees;
+        }
+
+        public void SetGroundDetail(Vector3 eastScene, Vector3 northScene, Vector2 originOffsetMetres, float strength)
+        {
+            _material.SetVector(DetailEastId, eastScene);
+            _material.SetVector(DetailNorthId, northScene);
+            _material.SetVector(DetailOffsetId, originOffsetMetres);
+            _material.SetFloat(DetailStrengthId, strength);
         }
 
         public void SetExposure(float ev100)

@@ -12,6 +12,7 @@ using Spatium.Gameplay.Cameras;
 using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Map;
 using Spatium.Gameplay.Session;
+using Spatium.Gameplay.Sites;
 using Spatium.Gameplay.Sky;
 using Spatium.Gameplay.Space;
 using Spatium.Gameplay.Vehicles;
@@ -46,6 +47,7 @@ namespace Spatium.App
         [SerializeField] CameraView _camera;
         [SerializeField] VehicleRoot _vehicleRoot;
         [SerializeField] MapView _map;
+        [SerializeField] LaunchSiteView _launchSite;
 
         protected override void Configure(IContainerBuilder builder)
         {
@@ -63,7 +65,7 @@ namespace Spatium.App
         void RequireReferences()
         {
             if (_universe == null || _partLibrary == null || _launchVehicle == null || _cameraRig == null || _flightControl == null
-                || _mapSettings == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null)
+                || _mapSettings == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null)
             {
                 throw new InvalidOperationException(
                     $"{nameof(SandboxLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
@@ -143,6 +145,7 @@ namespace Spatium.App
             builder.RegisterComponent(_camera);
             builder.RegisterComponent(_vehicleRoot);
             builder.RegisterComponent(_map);
+            builder.RegisterComponent(_launchSite);
 
             builder.Register<InputSystemControls>(Lifetime.Scoped).As<IFlightInput, ISessionInput, ICameraInput>();
             builder.Register<FloatingOrigin>(Lifetime.Scoped).As<IFloatingOrigin, IFloatingOriginControl>();
@@ -154,6 +157,8 @@ namespace Spatium.App
             builder.Register<FlightControlPresenter>(Lifetime.Scoped).AsSelf().As<IFlightControlState, IFlightCommands>();
             builder.Register<WarpPresenter>(Lifetime.Scoped).AsSelf().As<IWarpCommands>();
             builder.Register<FocusPresenter>(Lifetime.Scoped).AsSelf().As<ICameraFocus>();
+            builder.Register<LaunchSite>(Lifetime.Scoped).As<ILaunchSite>();
+            builder.Register<LaunchSitePresenter>(Lifetime.Scoped);
             builder.Register<SkyPresenter>(Lifetime.Scoped);
             builder.Register<VehiclesPresenter>(Lifetime.Scoped);
             builder.Register<OrbitCameraPresenter>(Lifetime.Scoped);
@@ -170,6 +175,7 @@ namespace Spatium.App
                     resolver.Resolve<FlightControlPresenter>(),
                     resolver.Resolve<FocusPresenter>(),
                     resolver.Resolve<SkyPresenter>(),
+                    resolver.Resolve<LaunchSitePresenter>(),
                     resolver.Resolve<VehiclesPresenter>(),
                     resolver.Resolve<MapPresenter>(),
                     resolver.Resolve<OrbitCameraPresenter>(),

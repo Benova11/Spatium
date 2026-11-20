@@ -27,6 +27,12 @@ namespace Spatium.Services.Rendering
         /// <summary>Strength of the near-surface volumetric cloud layer, 0 (off) to 1 (full).</summary>
         void SetVolumetricCloudStrength(float strength);
 
+        /// <summary>
+        /// Anchors tiled ground detail to the body: a surface frame's east and north in the scene, the scene
+        /// origin's offset in that frame in metres (already wrapped), and a strength (0 = none).
+        /// </summary>
+        void SetGroundDetail(Vector3 eastScene, Vector3 northScene, Vector2 originOffsetMetres, float strength);
+
         /// <summary>Camera exposure as EV100 (about 15 in full sunlight, low single digits on a night side).</summary>
         void SetExposure(float ev100);
 

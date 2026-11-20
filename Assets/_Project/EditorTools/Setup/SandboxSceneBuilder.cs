@@ -44,6 +44,8 @@ namespace Spatium.EditorTools.Setup
 
             var vehicleRoot = new GameObject("Vehicles").AddComponent<VehicleRoot>();
 
+            var launchSite = new GameObject("Launch Site").AddComponent<Spatium.Gameplay.Sites.LaunchSiteView>();
+
             int mapLayer = LayerMask.NameToLayer(MapLayerName);
             skyObject.layer = 0;
             camera.cullingMask = ~(1 << mapLayer);
@@ -58,7 +60,7 @@ namespace Spatium.EditorTools.Setup
                 ("_cameraRig", AssetDatabase.LoadAssetAtPath<CameraRigSettings>(VehicleContentBuilder.CameraRigPath)),
                 ("_flightControl", AssetDatabase.LoadAssetAtPath<FlightControlSettings>(VehicleContentBuilder.FlightControlPath)),
                 ("_mapSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Map.MapSettings>(VehicleContentBuilder.MapSettingsPath)),
-                ("_sky", sky), ("_camera", cameraView), ("_vehicleRoot", vehicleRoot), ("_map", map));
+                ("_sky", sky), ("_camera", cameraView), ("_vehicleRoot", vehicleRoot), ("_map", map), ("_launchSite", launchSite));
 
             EditorSceneManager.SaveScene(scene, scenePath);
         }

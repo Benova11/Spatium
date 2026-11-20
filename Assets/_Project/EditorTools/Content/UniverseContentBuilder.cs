@@ -134,12 +134,43 @@ namespace Spatium.EditorTools.Content
                 material.SetTexture("_SurfaceNight", ContentUtil.ImportTexture(Art + "Planets/Earth/earth_night.jpg", 8192, true, false));
                 material.SetTexture("_CloudMap", ContentUtil.ImportTexture(Art + "Planets/Earth/earth_clouds.png", 8192, false, false));
                 material.SetTexture("_StarMap", ContentUtil.ImportTexture(Art + "Sky/starmap_4k.exr", 2048, false, true));
+                SetDetail(material, "_DetailNear", "_DetailNearMean", Art + "Terrain/sandy_gravel_02_diff_2k.jpg");
+                SetDetail(material, "_DetailFar", "_DetailFarMean", Art + "Terrain/aerial_grass_rock_diff_2k.jpg");
                 material.SetFloat("_HasClouds", 1f);
                 material.SetFloat("_HasOcean", 1f);
                 EditorUtility.SetDirty(material);
             }
 
             return Profile("Earth", material, 1f, true);
+        }
+
+        /// <summary>Assigns a tiling detail texture and its mean colour (the shader divides by it, so detail only modulates).</summary>
+        static void SetDetail(Material material, string textureProperty, string meanProperty, string path)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer.wrapMode != TextureWrapMode.Repeat || importer.anisoLevel != 8)
+            {
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.anisoLevel = 8;
+                importer.isReadable = false;
+                importer.SaveAndReimport();
+            }
+
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            material.SetTexture(textureProperty, texture);
+
+            // Mean colour from the smallest mip, read back through a temporary render target.
+            RenderTexture target = RenderTexture.GetTemporary(1, 1, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(texture, target);
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture.active = target;
+            var pixel = new Texture2D(1, 1, TextureFormat.RGBA32, false, false);
+            pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+            pixel.Apply();
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(target);
+            material.SetColor(meanProperty, pixel.GetPixel(0, 0));
+            UnityEngine.Object.DestroyImmediate(pixel);
         }
 
         static SkyPlanetProfile BuildMoonSky()

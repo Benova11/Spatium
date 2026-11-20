@@ -19,6 +19,11 @@ Shader "Spatium/Sky/PlanetSky"
         _OceanGloss("Ocean glint strength", Range(0, 4)) = 1.0
         _OceanRoughness("Ocean roughness", Range(0.02, 0.5)) = 0.12
         _StarIntensity("Star intensity (nits)", Float) = 0.02
+        [NoScaleOffset] _DetailNear("Ground detail, near (tiles 16 m)", 2D) = "gray" {}
+        [NoScaleOffset] _DetailFar("Ground detail, far (tiles 1024 m)", 2D) = "gray" {}
+        _DetailNearMean("Near detail mean colour", Color) = (0.5, 0.5, 0.5, 1)
+        _DetailFarMean("Far detail mean colour", Color) = (0.5, 0.5, 0.5, 1)
+        _DetailRange("Ground detail range (m)", Float) = 90000
         _HasClouds("Has clouds", Float) = 1
         _HasOcean("Has ocean", Float) = 1
     }
@@ -53,6 +58,20 @@ Shader "Spatium/Sky/PlanetSky"
     TEXTURE2D(_SurfaceNight);   SAMPLER(sampler_SurfaceNight);
     TEXTURE2D(_CloudMap);       SAMPLER(sampler_CloudMap);
     TEXTURECUBE(_StarMap);      SAMPLER(sampler_StarMap);
+
+    TEXTURE2D(_DetailNear);     SAMPLER(sampler_DetailNear);
+    TEXTURE2D(_DetailFar);      SAMPLER(sampler_DetailFar);
+    float4 _DetailNearMean;
+    float4 _DetailFarMean;
+    float _DetailRange;
+
+    // Ground detail anchor, set every frame by the sky service: a surface frame fixed to the body (east and
+    // north unit vectors in the scene), the scene origin's offset in that frame (metres, wrapped to the far
+    // tile so it stays precise), and the strength (0 away from an anchored site).
+    float3 _DetailEastScene;
+    float3 _DetailNorthScene;
+    float2 _DetailOriginOffset;
+    float _DetailStrength;
 
     float4 _SurfaceTint;
     float _NightIntensity;
@@ -106,7 +125,7 @@ Shader "Spatium/Sky/PlanetSky"
         return float2(atan2(d.z, d.x) * (0.5 * INV_PI) + 0.5, asin(clamp(d.y, -1.0, 1.0)) * INV_PI + 0.5);
     }
 
-    float3 ShadeGround(float3 gN, float3 V)
+    float3 ShadeGround(float3 gN, float3 V, float tGround)
     {
         // All texture work happens before the light loop: gradients are not allowed inside it.
         float3 bodyN = mul((float3x3)_BodyFromScene, gN);
@@ -116,9 +135,21 @@ Shader "Spatium/Sky/PlanetSky"
         float3 albedo = SAMPLE_TEXTURE2D_GRAD(_SurfaceDay, sampler_SurfaceDay, uv, dx, dy).rgb * _SurfaceTint.rgb;
         float3 emission = SAMPLE_TEXTURE2D_GRAD(_SurfaceNight, sampler_SurfaceNight, uv, dx, dy).rgb;
 
+        // Near the surface the map's half-kilometre texels are a blur: modulate it with tiled ground detail,
+        // keeping the map's large-scale colour. Coordinates are built from the camera-relative hit point, so
+        // they stay exact at planetary radii.
+        float3 hitScene = _WorldSpaceCameraPos.xyz - V * tGround;
+        float2 localMetres = _DetailOriginOffset + float2(dot(hitScene, _DetailEastScene), dot(hitScene, _DetailNorthScene));
+        float detailFade = _DetailStrength * saturate(1.0 - tGround / _DetailRange);
+        float3 nearDetail = SAMPLE_TEXTURE2D(_DetailNear, sampler_DetailNear, localMetres / 16.0).rgb / max(_DetailNearMean.rgb, 0.02);
+        float3 farDetail = SAMPLE_TEXTURE2D(_DetailFar, sampler_DetailFar, localMetres / 1024.0).rgb / max(_DetailFarMean.rgb, 0.02);
+        float nearWeight = saturate(1.0 - tGround / 900.0);
+        float3 detail = lerp(farDetail, farDetail * nearDetail, nearWeight);
+
         // Water: Blue Marble oceans are dark and blue-dominant. One heuristic, here only.
         float lum = dot(albedo, float3(0.3, 0.5, 0.2));
         float water = _HasOcean * saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.0 - lum * 4.0);
+        albedo *= lerp(float3(1, 1, 1), detail, detailFade * (1.0 - water));
 
         // The primary light (the sun) drives cloud shadows and the night side.
         float3 L0 = _CelestialLightCount > 0 ? -_CelestialBodyDatas[0].forward.xyz : float3(0, 1, 0);
@@ -212,7 +243,7 @@ Shader "Spatium/Sky/PlanetSky"
                 tFrag = -tGround;
                 float3 gP = O + tGround * -V;
                 float3 gN = normalize(gP);
-                radiance = ShadeGround(gN, V);
+                radiance = ShadeGround(gN, V, tGround);
             }
         }
         else if (tFrag == FLT_INF)

@@ -2,6 +2,7 @@ using Spatium.Core.Bodies;
 using Spatium.Core.Math;
 using Spatium.Gameplay.Bodies;
 using Spatium.Gameplay.Session;
+using Spatium.Gameplay.Sites;
 using Spatium.Gameplay.Space;
 using Spatium.Services.Rendering;
 using UnityEngine;
@@ -19,6 +20,7 @@ namespace Spatium.Gameplay.Sky
         const double SecondsPerCloudTurn = 14.0 * 86400.0;
         const double CloudFadeStart = 18000.0;
         const double CloudFadeEnd = 45000.0;
+        const double DetailWrapMetres = 1024.0;
         const double SunlitExposure = 14.6;
         const double ShadowExposure = 5.5;
         const double TwilightDepth = 60000.0;
@@ -29,6 +31,7 @@ namespace Spatium.Gameplay.Sky
         readonly IBodyCatalog _bodies;
         readonly IBodyFrames _frames;
         readonly IBodyPresentationCatalog _presentation;
+        readonly ILaunchSite _site;
         readonly Matrix4x4 _starsFromScene;
 
         BodyId _planet = BodyId.None;
@@ -40,13 +43,15 @@ namespace Spatium.Gameplay.Sky
             IFloatingOrigin origin,
             IBodyCatalog bodies,
             IBodyFrames frames,
-            IBodyPresentationCatalog presentation)
+            IBodyPresentationCatalog presentation,
+            ILaunchSite site)
         {
             _sky = sky;
             _origin = origin;
             _bodies = bodies;
             _frames = frames;
             _presentation = presentation;
+            _site = site;
 
             QuaternionD equatorialFromEcliptic = QuaternionD.AxisAngle(Vector3d.UnitX, -ObliquityRadians);
             _starsFromScene = Matrix4x4.Rotate(SceneSpace.ToScene(equatorialFromEcliptic));
@@ -70,6 +75,8 @@ namespace Spatium.Gameplay.Sky
             _sky.SetVolumetricCloudStrength((float)MathD.Clamp01((CloudFadeEnd - altitude) / (CloudFadeEnd - CloudFadeStart)));
             _sky.SetCloudDrift((float)((time / SecondsPerCloudTurn) % 1.0));
 
+            UpdateGroundDetail(planet, time);
+
             Vector3d toSun = _origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized;
             _sky.SetSun(SceneSpace.ToScene(toSun));
             UpdateExposure(planet, toSun, frameSeconds);
@@ -81,6 +88,22 @@ namespace Spatium.Gameplay.Sky
                 double angularDiameter = 2.0 * System.Math.Asin(MathD.Clamp(_bodies.Get(_companion).Radius / distance, 0.0, 1.0));
                 _sky.SetCompanion(SceneSpace.ToScene(toCompanion / distance), (float)(angularDiameter * MathD.RadiansToDegrees));
             }
+        }
+
+        /// <summary>Anchors the planet shader's tiled ground detail to the launch site's surface frame.</summary>
+        void UpdateGroundDetail(BodyId planet, double time)
+        {
+            if (planet != _site.Body)
+            {
+                _sky.SetGroundDetail(Vector3.right, Vector3.forward, Vector2.zero, 0f);
+                return;
+            }
+
+            SurfaceSiteFrame frame = _site.FrameAt(time);
+            Vector3d fromSite = _origin.Position - frame.Position;
+            double east = Vector3d.Dot(fromSite, frame.East) % DetailWrapMetres;
+            double north = Vector3d.Dot(fromSite, frame.North) % DetailWrapMetres;
+            _sky.SetGroundDetail(SceneSpace.ToScene(frame.East), SceneSpace.ToScene(frame.North), new Vector2((float)east, (float)north), 1f);
         }
 
         /// <summary>
