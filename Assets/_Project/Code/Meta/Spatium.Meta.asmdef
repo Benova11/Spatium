@@ -14,7 +14,9 @@
     "versionDefines": [],
     "noEngineReferences": false,
     "overrideReferences": true,
-    "precompiledReferences": [],
+    "precompiledReferences": [
+        "Newtonsoft.Json.dll"
+    ],
     "includePlatforms": [],
     "autoReferenced": true
 }

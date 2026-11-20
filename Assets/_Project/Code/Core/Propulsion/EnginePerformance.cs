@@ -22,6 +22,13 @@ namespace Spatium.Core.Propulsion
         public static double ExitArea(EngineModuleDefinition engine) =>
             engine.VacuumThrust * (1 - engine.SeaLevelIsp / engine.VacuumIsp) / PhysicalConstants.StandardSeaLevelPressure;
 
+        /// <summary>
+        /// The throttle an engine runs at for a command above 0: the command raised to the engine's minimum, capped by its
+        /// thrust limit (a limit below the minimum throttle caps at the minimum). The one home of the limiter rule.
+        /// </summary>
+        public static double LimitedThrottle(EngineModuleDefinition engine, double command, double thrustLimit) =>
+            System.Math.Min(MathD.Clamp(command, engine.MinThrottle, 1), System.Math.Max(MathD.Clamp01(thrustLimit), engine.MinThrottle));
+
         /// <summary>Propellant mass flow, kg/s, at throttle <paramref name="throttle"/>.</summary>
         public static double MassFlow(EngineModuleDefinition engine, double throttle) =>
             engine.VacuumThrust * throttle / (engine.VacuumIsp * PhysicalConstants.StandardGravity);

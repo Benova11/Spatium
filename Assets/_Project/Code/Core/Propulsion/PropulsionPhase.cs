@@ -82,8 +82,9 @@ namespace Spatium.Core.Propulsion
                         continue;
                     }
 
-                    // A shut-down engine spools down to 0; a running one toward the command, raised to its minimum.
-                    double target = state.Ignited && command > 0 ? MathD.Clamp(command, engine.MinThrottle, 1) : 0;
+                    // A shut-down engine spools down to 0; a running one toward the command, raised to its minimum and
+                    // capped by its thrust limit.
+                    double target = state.Ignited && command > 0 ? EnginePerformance.LimitedThrottle(engine, command, state.ThrustLimit) : 0;
                     state.Throttle = engine.SpoolTime > 0
                         ? MathD.MoveTowards(state.Throttle, target, context.DeltaTime / engine.SpoolTime)
                         : target;
