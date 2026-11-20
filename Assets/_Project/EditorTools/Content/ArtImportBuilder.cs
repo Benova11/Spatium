@@ -24,6 +24,7 @@ namespace Spatium.EditorTools.Content
     {
         const string PartsRoot = "Assets/_Project/Art/Parts";
         const string FacilitiesRoot = "Assets/_Project/Art/Facilities";
+        const string DefaultPadSetPrefix = "pad_";
         const string PrefabRoot = "Assets/_Project/Prefabs";
         const string FxRoot = "Assets/_Project/Art/FX";
         const string Data = "Assets/_Project/ScriptableObjects/";
@@ -152,6 +153,13 @@ namespace Spatium.EditorTools.Content
                 string id = Path.GetFileName(folder);
                 string sidecarPath = $"{folder}/{id}.part.json";
                 if (!File.Exists(sidecarPath) || !File.Exists($"{folder}/{id}.fbx"))
+                {
+                    continue;
+                }
+
+                // One facility asset = one pad set. The 9 m pad set (pad9_*) gets its own facility asset when a vehicle
+                // chooses its pad (Sprint 3 T5); until then only the 3.7 m pad set stands on the site.
+                if (!id.StartsWith(DefaultPadSetPrefix, System.StringComparison.Ordinal))
                 {
                     continue;
                 }

@@ -20,6 +20,21 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0c55d1af5621e4194a4c2f68aa52f35a
+    m_Address: Parts/heatshield_2m5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0d6199e8cbbb6400ebbfec6d209b4bea
+    m_Address: Facilities/pad9_tower
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0e2ef82ad4b354b3fb79635907cc3b17
+    m_Address: Parts/adapter_9m_3m7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0ee51a49892ea4962b194e819794f3c9
     m_Address: Facilities/pad_apron
     m_ReadOnly: 0
@@ -30,8 +45,43 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2f8b98d35359041d69131c7f65297f0f
+    m_Address: Parts/rcs_quad
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 32ec8d39cb6c54426b578a25a1d3d96f
+    m_Address: Facilities/pad9_mount
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 44d3e287126224aca91fe00858295db6
+    m_Address: Parts/antenna_hga
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4bdcc569889cc4826a86c2980f95a8ea
+    m_Address: Parts/service_3m7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4f772a2ce180d47a48addf885ad25375
     m_Address: Parts/fairing_3m7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 56d7fa53f9f204c138e1ceda25e371be
+    m_Address: Parts/lander_descent_3m7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5daf7ccec0ad5458fa4620a8302c3376
+    m_Address: Facilities/pad9_apron
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6293d6fb6e4a740f5a63b0380ffc5a3d
+    m_Address: Parts/solar_wing
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -50,8 +100,28 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 70e158fb8dca8494780f3384ecb3e7b3
+    m_Address: Parts/fairing_lander_5m2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 71616079153f346f6b6b5f79d4b6f77d
+    m_Address: Parts/mount_9m_34
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 77ad1f841d09e452393737920b40becc
+    m_Address: Parts/engine_heavy
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 89576c9e3ba0949f0810b91769916d78
     m_Address: Parts/interstage_3m7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8da533d1bfeee4509b6c2f083c96a1c5
+    m_Address: Parts/decoupler_3m7
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -60,8 +130,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9080a8dbf1d93480798342f3988f472d
+    m_Address: Parts/interstage_9m
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a2abb5a7d8f1d49b6b1e6441a2f30129
     m_Address: Parts/tank_3m7_l8
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a4929db21ba274e958bd83823c15a8a5
+    m_Address: Parts/tank_9m_l8
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -82,6 +162,21 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d3a0a769cb2b944959a13cbc39a713d4
     m_Address: Parts/engine_booster
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d790e46689fdf49f8b2e7aaae7bb7f0f
+    m_Address: Parts/engine_lander
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f2167eb102d2447018bb22b60491351d
+    m_Address: Parts/capsule_2m5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f8866cf7d1e9e4935aba3172b83f21e6
+    m_Address: Parts/leg_lander
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
