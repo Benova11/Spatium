@@ -21,7 +21,7 @@ namespace Spatium.Meta.Crafts
     public sealed class CraftFileSerializer : ICraftFileSerializer
     {
         /// <summary>The format this build writes.</summary>
-        public const int FormatVersion = 1;
+        public const int FormatVersion = 2;
 
         static readonly KeyValuePair<string, StageConditionKind>[] ConditionNames =
         {
@@ -104,6 +104,7 @@ namespace Spatium.Meta.Crafts
             }
 
             record.Staging.Auto = design.AutoStaging;
+            record.Staging.AscentStageLimit = design.AscentStageLimit == VehicleBlueprint.AllStages ? CraftStagingRecord.NoLimit : design.AscentStageLimit;
             for (int s = 0; s < design.Stages.Count; s++)
             {
                 DesignStage stage = design.Stages[s];
@@ -230,7 +231,8 @@ namespace Spatium.Meta.Crafts
                     new StageCondition(KindOf(condition.Kind), string.IsNullOrEmpty(condition.Body) ? BodyId.None : new BodyId(condition.Body))));
             }
 
-            var design = new VehicleDesign(record.Name, parts, record.RootIndex, stages, staging.Auto, record.NextIndex, record.NextSymmetryGroup);
+            var design = new VehicleDesign(record.Name, parts, record.RootIndex, stages, staging.Auto, record.NextIndex, record.NextSymmetryGroup,
+                staging.AscentStageLimit < 0 ? VehicleBlueprint.AllStages : staging.AscentStageLimit);
             CraftSummaryRecord summary = record.Summary ?? new CraftSummaryRecord();
             var document = new CraftDocument(record.CraftId, record.Description, record.CreatedUtc, record.EditedUtc, record.GameVersion, record.Target,
                 new CraftSummary(summary.PartCount, summary.Height, summary.MassWet, summary.DeltaVVacuum), design);

@@ -1,3 +1,4 @@
+using Spatium.Core.Flight;
 using UnityEngine;
 
 namespace Spatium.Gameplay.Flight
@@ -20,9 +21,9 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _ascentPitchOverSpeed = 35;
         [Tooltip("The kick's tilt from the vertical, held until the air-relative velocity has tilted as far.")]
         [SerializeField] double _ascentPitchKickDegrees = 7;
-        [Tooltip("Past max-Q, the zero-angle-of-attack gravity turn hands over to closed-loop steering below this dynamic pressure, Pa.")]
+        [Tooltip("Past max-Q, the zero-angle-of-attack gravity turn hands over to powered guidance below this dynamic pressure, Pa.")]
         [SerializeField] double _ascentHandoverDynamicPressure = 1000;
-        [Tooltip("The closed loop takes over at this altitude at the latest (the only rule without air), m.")]
+        [Tooltip("Powered guidance takes over at this altitude at the latest (the only rule without air), m.")]
         [SerializeField] double _ascentHandoverAltitude = 100000;
         [SerializeField] double _ascentAzimuthDegrees = 90;
         [SerializeField] double _ascentMaxAccelerationG = 4;
@@ -33,16 +34,23 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _ascentJettisonDynamicPressure = 10;
         [Tooltip("The orbit is reached when the periapsis is within this of the target and the engines have stopped, m.")]
         [SerializeField] double _ascentOrbitTolerance = 5000;
-        [Tooltip("The commanded direction is never more than this from the nose, degrees: the kick and the closed-loop hand-over turn at a bounded rate, with a bounded gimbal side load (the stack's bending).")]
+        [Tooltip("The commanded direction is never more than this from the nose, degrees: the kick and the hand-over to powered guidance turn at a bounded rate, with a bounded gimbal side load (the stack's bending).")]
         [SerializeField] double _ascentSteeringErrorLimitDegrees = 3;
         [Tooltip("On the pad the clamps release once the thrust-to-weight reaches this (or the engines are fully spooled).")]
         [SerializeField] double _ascentReleaseThrustToWeight = 1.2;
         [Tooltip("The max-Q bucket starts throttling down at this fraction of the dynamic-pressure limit, 0-1.")]
         [SerializeField] double _ascentBucketStart = 0.8;
-        [Tooltip("While burning, a periapsis this close to the target cuts the engines off, m.")]
-        [SerializeField] double _ascentCutoffMargin = 500;
-        [Tooltip("The closed loop's time-to-go floor, s (its gains grow as 1/t_go^2 near cut-off).")]
-        [SerializeField] double _ascentMinTimeToGo = 5;
+        [Header("Powered guidance after the hand-over (UPFG-lite, flight-dynamics brief §A)")]
+        [Tooltip("Direct: burn straight into the circular orbit. (Auto and ViaApoapsis cut off on a transfer orbit; its circularisation is not built yet.)")]
+        [SerializeField] InsertionMode _ascentInsertionMode = InsertionMode.Direct;
+        [Tooltip("The free-radius insertion never cuts off below this altitude, m (the atmosphere's top + 10 km).")]
+        [SerializeField] double _ascentSafeAltitude = 150000;
+        [Tooltip("Below this time-to-go the guidance stops correcting and holds its steering to cut-off, s.")]
+        [SerializeField] double _ascentFreezeTime = 4;
+        [Tooltip("A guidance cycle converges when its time-to-go changes by less than this fraction ...")]
+        [SerializeField] double _ascentConvergenceTolerance = 0.01;
+        [Tooltip("... for this many cycles in a row; only then does the vehicle steer on it.")]
+        [SerializeField] int _ascentConvergedCycles = 3;
         [Tooltip("The lift-off thrust-to-weight the default kick is tuned at (LV-1's); a design's kick scales with its excess thrust-to-weight over this (Core's AscentKick.Derived); the Unity mirror test pins it to LV-1's analysed lift-off T/W.")]
         [SerializeField] double _ascentKickReferenceThrustToWeight = 1.44;
 
@@ -64,8 +72,11 @@ namespace Spatium.Gameplay.Flight
             steeringErrorLimit: _ascentSteeringErrorLimitDegrees * Spatium.Core.Math.MathD.DegreesToRadians,
             releaseThrustToWeight: _ascentReleaseThrustToWeight,
             bucketStart: _ascentBucketStart,
-            cutoffMargin: _ascentCutoffMargin,
-            minTimeToGo: _ascentMinTimeToGo);
+            insertionMode: _ascentInsertionMode,
+            safeAltitude: _ascentSafeAltitude,
+            freezeTime: _ascentFreezeTime,
+            convergenceTolerance: _ascentConvergenceTolerance,
+            convergedCycles: _ascentConvergedCycles);
 
         public float ThrottleRatePerSecond => _throttleRatePerSecond;
         public float FineControlScale => _fineControlScale;

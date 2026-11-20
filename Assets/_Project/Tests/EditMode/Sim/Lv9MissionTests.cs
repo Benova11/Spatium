@@ -13,25 +13,46 @@ namespace Spatium.Tests.EditMode.Sim
 {
     /// <summary>
     /// LV-9 with the lunar stack (the hand copy of the shipping assets, <see cref="TestLv9"/>) flies its own program
-    /// (<see cref="AscentMission.Lv9Parameters"/>) from the Cape to a 200 km circular parking orbit with the existing
-    /// gravity-turn and closed-loop guidance, at physics warp ×4 in 60 Hz frames as the game flies it (category LongRun).
-    /// Reports the usual telemetry, the connection peaks (the 9 m joints and the third stage's 3.7 m joints) and the
-    /// third stage's propellant left in orbit against what TLI needs (spec §2.4: 132.4 t with the 10 % reserve; 118.9 t bare
-    /// for 3,200 m/s on this third stage), and the step cost.
+    /// (<see cref="AscentMission.Lv9Parameters"/>) from the Cape to a 200 km circular parking orbit — the gravity turn, then
+    /// powered explicit guidance over the stages up to the payload marker — at physics warp ×4 in 60 Hz frames as the game
+    /// flies it (category LongRun). Reports the usual telemetry, the connection peaks (the 9 m joints and the third stage's
+    /// 3.7 m joints), the third stage's Δv and propellant left in orbit against what TLI needs, and the step cost.
+    /// <para>Acceptance (flight-dynamics brief §A): orbit, 200 ± 5 km circular with the angle of attack under 3° above 5 kPa,
+    /// for every kick from 2.5° to 4.5° (the old closed loop: 3–4°); never a stage past the marker (the spacecraft's stages
+    /// stay unfired); the flown program's Δv expended 8.95–9.10 km/s.</para>
+    /// <para>TLI check (brief finding 6): the third stage must keep the propellant for 3,200 m/s from the mass it has in LEO
+    /// plus a 10 % reserve, m_p ≥ 1.1·m₀(1 − e^(−3200/v_e)) — 168.6 t at the 258.5 t of a full third stage with the
+    /// spacecraft.</para>
     /// </summary>
     [Category("LongRun")]
     public sealed class Lv9MissionTests
     {
         const double Degree = MathD.DegreesToRadians;
 
-        /// <summary>The third stage's propellant TLI needs (3,200 m/s at Isp 363 s from 81.6 t dry + stack), kg, with the 10 % reserve.</summary>
-        const double TliPropellantWithReserve = 130.8e3;
+        /// <summary>TLI's Δv budget (reference mission §1.2 row 2), m/s.</summary>
+        const double TliDeltaV = 3200;
+
+        /// <summary>The propellant reserve kept on top of TLI's, as a share of it.</summary>
+        const double Reserve = 0.10;
 
         [SetUp]
         public void OnlyWhenRequested() => LongRunGate.RequireRequest();
 
         [Test]
-        public void LV9_flies_its_program_to_a_200_km_parking_orbit() => FliesToOrbit(AscentMission.Lv9Parameters);
+        public void LV9_flies_its_program_to_a_200_km_parking_orbit()
+        {
+            AscentMission mission = FliesToOrbit(AscentMission.Lv9Parameters);
+            Assert.That(mission.DeltaVExpended, Is.InRange(8950, 9100), "Δv expended 8.95–9.10 km/s");
+        }
+
+        /// <summary>
+        /// The kick window (brief §A): a low kick lofts the path and a high one flattens it, and powered guidance flies each
+        /// into the orbit. The low edge used to fail — at 2.5° the second stage burns out a few m/s short and the third stage
+        /// (T/W 0.37) finishes the insertion (the old closed loop saturated there and staged into the spacecraft).
+        /// </summary>
+        [TestCase(2.5), TestCase(3.0), TestCase(4.0), TestCase(4.5)]
+        public void LV9_reaches_orbit_for_every_kick_in_the_window(double kickDegrees) =>
+            FliesToOrbit(AscentMission.Lv9(30.0, kickDegrees, 35000.0, 1000.0, 100000.0));
 
         /// <summary>
         /// A copy of LV-9 launched from the hall flies the defaults (LV-1's program: pitch-over 35 m/s, q limit 40 kPa) with the
@@ -55,7 +76,7 @@ namespace Spatium.Tests.EditMode.Sim
         internal static double AnalysedLiftOffTwr(AssemblyRig rig, VehicleBlueprint blueprint) =>
             rig.Analysis.Analyse(rig.Converter.FromBlueprint(blueprint), MissionTargetDefinition.None).Performance.LiftOffTwr;
 
-        internal static void FliesToOrbit(Spatium.Core.Flight.AscentParameters program)
+        internal static AscentMission FliesToOrbit(Spatium.Core.Flight.AscentParameters program)
         {
             PartCatalog catalog = TestLv9.Catalog();
             var mission = new AscentMission(TestLv9.Lv9(catalog), program, TestSimulation.Earth(catalog));
@@ -69,8 +90,8 @@ namespace Spatium.Tests.EditMode.Sim
             TestSimulation sim = mission.Sim;
             VehicleState vehicle = mission.Vehicle;
             sim.Orbits.TryGet(vehicle.Id, out OrbitReadout orbit);
-            Assert.That(orbit.Orbit.ApoapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(10000), "apoapsis 200 ± 10 km");
-            Assert.That(orbit.Orbit.PeriapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(10000), "periapsis 200 ± 10 km");
+            Assert.That(orbit.Orbit.ApoapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(5000), "apoapsis 200 ± 5 km");
+            Assert.That(orbit.Orbit.PeriapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(5000), "periapsis 200 ± 5 km");
             Assert.That(orbit.Orbit.Inclination, Is.EqualTo(TestVehicles.Cape.Location.Latitude).Within(1.0 * Degree), "due east ⇒ i ≈ latitude");
             Assert.That(vehicle.MaxDynamicPressure.DynamicPressure, Is.LessThanOrEqualTo(1.05 * mission.Program.MaxDynamicPressure), "max-Q within the bucket limit + 5 %");
             Assert.That(mission.MaxAngleOfAttackUnderLoad, Is.LessThan(3 * Degree), "angle of attack < 3° while q > 5 kPa");
@@ -78,7 +99,49 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(mission.Structure.MaxUtilisation, Is.LessThan(1.0), "no joint failed");
             Assert.That(vehicle.IndexOfPart(TestLv9.ShroudId), Is.EqualTo(-1), "shroud jettisoned");
             Assert.That(vehicle.IndexOfPart(TestLv9.Capsule1), Is.GreaterThanOrEqualTo(0), "spacecraft carried to orbit");
-            Assert.That(ThirdStagePropellant(vehicle), Is.GreaterThan(TliPropellantWithReserve), "the third stage keeps TLI's propellant with its reserve");
+            Assert.That(vehicle.CurrentStage, Is.LessThanOrEqualTo(TestLv9.AscentStageLimit + 1), "no stage fired past the payload marker");
+            Assert.That(vehicle.IndexOfPart(TestLv9.Decoupler), Is.GreaterThanOrEqualTo(0), "the spacecraft is still on the third stage");
+            ThirdStage s3 = ThirdStageNow(sim, vehicle);
+            Assert.That(s3.Propellant, Is.GreaterThanOrEqualTo(s3.TliPropellantWithReserve), "the third stage keeps TLI's propellant with its reserve");
+            return mission;
+        }
+
+        /// <summary>The third stage as it stands in orbit (its stage summary: the second stage dropped), with what TLI needs of it.</summary>
+        readonly struct ThirdStage
+        {
+            public ThirdStage(in StageSummary summary)
+            {
+                StartMass = summary.MassAtIgnition;
+                Propellant = summary.MassAtIgnition - summary.MassAtBurnout;
+                ExhaustVelocity = summary.ExhaustVelocity;
+                DeltaV = summary.DeltaV;
+                TliPropellantWithReserve = (1.0 + Reserve) * StartMass * (1.0 - System.Math.Exp(-TliDeltaV / ExhaustVelocity));
+            }
+
+            /// <summary>m₀: the third stage with the spacecraft, kg.</summary>
+            public double StartMass { get; }
+            public double Propellant { get; }
+            public double ExhaustVelocity { get; }
+            public double DeltaV { get; }
+
+            /// <summary>1.1·m₀(1 − e^(−3200/v_e)), kg.</summary>
+            public double TliPropellantWithReserve { get; }
+        }
+
+        static ThirdStage ThirdStageNow(TestSimulation sim, VehicleState vehicle)
+        {
+            var stages = new StageSummary[16];
+            int count = sim.Stages.Compute(vehicle.Id, stages);
+            for (int k = 0; k < count; k++)
+            {
+                if (stages[k].Activation == TestLv9.AscentStageLimit)
+                {
+                    return new ThirdStage(stages[k]);
+                }
+            }
+
+            Assert.Fail("no third stage in the stage list");
+            return default;
         }
 
         static void Report(AscentMission mission, double wallSeconds)
@@ -87,41 +150,18 @@ namespace Spatium.Tests.EditMode.Sim
             VehicleState vehicle = mission.Vehicle;
             sim.Orbits.TryGet(vehicle.Id, out OrbitReadout orbit);
             DynamicPressurePeak maxQ = vehicle.MaxDynamicPressure;
-            double left = ThirdStagePropellant(vehicle);
+            ThirdStage s3 = ThirdStageNow(sim, vehicle);
             TestContext.WriteLine($"orbit at T+{mission.OrbitTime:F0} s: {orbit.Orbit.ApoapsisAltitude / 1000:F1} × {orbit.Orbit.PeriapsisAltitude / 1000:F1} km, " +
                                   $"i {orbit.Orbit.Inclination * MathD.RadiansToDegrees:F2}°; max-Q {maxQ.DynamicPressure / 1000:F1} kPa at {maxQ.Altitude / 1000:F1} km (T+{maxQ.Time - (sim.Universe.Time - mission.OrbitTime):F0} s); " +
                                   $"max acceleration {mission.MaxAcceleration / 9.80665:F2} g; max AoA under load {mission.MaxAngleOfAttackUnderLoad * MathD.RadiansToDegrees:F2}°; " +
                                   $"max gimbal {mission.MaxGimbal:P0} ({mission.MaxGimbalUnderLoad:P0} under load); min throttle near max-Q {mission.MinThrottleNearMaxQ:F2}");
-            TestContext.WriteLine($"in orbit: {sim.Mass.Get(vehicle).Mass / 1000:F1} t; third-stage propellant left {left / 1000:F1} t " +
-                                  $"(TLI needs {TliPropellantWithReserve / 1000:F1} t with its 10 % reserve; margin {(left - TliPropellantWithReserve) / 1000:F1} t)");
+            TestContext.WriteLine($"in orbit: {sim.Mass.Get(vehicle).Mass / 1000:F1} t (stage {vehicle.CurrentStage}, marker {vehicle.AscentStageLimit}); third stage with the spacecraft " +
+                                  $"{s3.StartMass / 1000:F1} t, propellant left {s3.Propellant / 1000:F1} t, Δv left {s3.DeltaV:F0} m/s at v_e {s3.ExhaustVelocity:F1} m/s " +
+                                  $"(TLI {TliDeltaV:F0} m/s needs {s3.TliPropellantWithReserve / 1000:F1} t with its 10 % reserve; margin {(s3.Propellant - s3.TliPropellantWithReserve) / 1000:F1} t)");
             TestContext.WriteLine(mission.Structure.Table());
             long steps = (long)System.Math.Round(mission.OrbitTime / sim.Settings.FixedStep);
             TestContext.WriteLine($"step cost: {wallSeconds:F1} s wall for ≈ {steps} steps of {vehicle.Parts.Count}–{TestLv9.Lv9(sim.Parts).Parts.Count} parts " +
                                   $"⇒ {wallSeconds / System.Math.Max(1, steps) * 1e6:F0} µs per step (plain .NET, all phases and the observer)");
-        }
-
-        /// <summary>Methalox left in the third stage's two tanks, kg.</summary>
-        static double ThirdStagePropellant(VehicleState vehicle)
-        {
-            double left = 0;
-            foreach (int id in new[] { TestLv9.S3TopTank, TestLv9.S3Tank })
-            {
-                int index = vehicle.IndexOfPart(id);
-                if (index < 0)
-                {
-                    continue;
-                }
-
-                foreach (IPartModuleState module in vehicle.Parts[index].Modules)
-                {
-                    if (module is TankModuleState tank)
-                    {
-                        left += tank.Amount;
-                    }
-                }
-            }
-
-            return left;
         }
     }
 }

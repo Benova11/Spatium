@@ -19,8 +19,8 @@ namespace Spatium.Meta.Crafts
             }
         }
 
-        /// <summary>Version 0 (the pre-release sketch format) → 1.</summary>
-        public static readonly CraftMigrationTable Default = new CraftMigrationTable(new ICraftMigration[] { new CraftMigrationV0ToV1() });
+        /// <summary>Version 0 (the pre-release sketch format) → 1 → 2 (the payload marker).</summary>
+        public static readonly CraftMigrationTable Default = new CraftMigrationTable(new ICraftMigration[] { new CraftMigrationV0ToV1(), new CraftMigrationV1ToV2() });
 
         /// <summary>The step reading <paramref name="version"/>, if there is one.</summary>
         public bool TryGet(int version, out ICraftMigration step)

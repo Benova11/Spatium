@@ -51,8 +51,11 @@ namespace Spatium.Gameplay.Flight
                 steeringErrorLimit: defaults.SteeringErrorLimit,
                 releaseThrustToWeight: defaults.ReleaseThrustToWeight,
                 bucketStart: defaults.BucketStart,
-                cutoffMargin: defaults.CutoffMargin,
-                minTimeToGo: defaults.MinTimeToGo);
+                insertionMode: defaults.InsertionMode,
+                safeAltitude: defaults.SafeAltitude,
+                freezeTime: defaults.FreezeTime,
+                convergenceTolerance: defaults.ConvergenceTolerance,
+                convergedCycles: defaults.ConvergedCycles);
         }
 
         static double Or(double value, double fallback) => double.IsNaN(value) ? fallback : value;

@@ -39,7 +39,7 @@ namespace Spatium.Gameplay.Vehicles.Data
                 stages.Add(new BlueprintStage(new List<int>(asset.Stages[i].partInstanceIds)));
             }
 
-            return new VehicleBlueprint(asset.VehicleName, parts, stages);
+            return new VehicleBlueprint(asset.VehicleName, parts, stages, ascentStageLimit: asset.AscentStageLimit);
         }
 
         /// <summary>A stock vehicle's ascent program data in SI (degrees → rad, g → m/s²).</summary>

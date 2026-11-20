@@ -171,7 +171,15 @@ namespace Spatium.App
             builder.Register<VehicleSupport>(Lifetime.Scoped).As<IVehicleSupport>();
             builder.Register<PadPlacement>(Lifetime.Scoped).As<IPadPlacement>();
             builder.Register<OrbitReader>(Lifetime.Scoped).As<IOrbitReader>();
+            builder.Register<PoweredExplicitGuidance>(Lifetime.Scoped).As<IPoweredGuidance>();
+            builder.Register<AscentInsertion>(Lifetime.Scoped).As<IAscentInsertion>();
             builder.Register<GravityTurnGuidance>(Lifetime.Scoped).As<IAscentGuidance>();
+            builder.Register<AscentProgram>(Lifetime.Scoped);
+
+            // The flight programs, one table (one program flies a vehicle at a time; node execution and descent join here).
+            builder.Register<IFlightProgramTable>(
+                resolver => new FlightProgramTable(new IFlightProgram[] { resolver.Resolve<AscentProgram>() }),
+                Lifetime.Scoped);
 
             builder.RegisterInstance(_simulation.ToRailsSettings());
             builder.RegisterInstance(_simulation.ToContactSettings());

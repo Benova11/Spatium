@@ -47,6 +47,12 @@ namespace Spatium.EditorTools.Content
             S3TopTank = 8, S3Tank = 9, S3Engine = 10, Adapter = 11, Shroud = 12, S2Mount = 13, Interstage = 14, S1Mount = 15,
             FirstWing = 20, Antenna = 22, FirstQuad = 23, FirstLeg = 30, FirstS2Tank = 40, FirstS2Engine = 50, FirstS1Tank = 60, FirstS1Engine = 100;
 
+        /// <summary>
+        /// LV-9's payload marker: the ascent may fire through the third-stage ignition (activation 6); the spacecraft
+        /// separation and the lander's and return engines' stages are the payload's (flight-dynamics brief §A).
+        /// </summary>
+        public const int AscentStageLimit = 6;
+
         /// <summary>LV-9's acceleration limit, g (its program's; the lunar parts' joints are sized at it).</summary>
         public const double MaxAccelerationG = 4.0;
 
@@ -131,7 +137,7 @@ namespace Spatium.EditorTools.Content
             };
 
             var vehicle = ContentUtil.LoadOrCreate<VehicleBlueprintAsset>(VehiclePath, out _);
-            vehicle.EditorAuthor("LV-9", parts, stages, Program);
+            vehicle.EditorAuthor("LV-9", parts, stages, ascentStageLimit: AscentStageLimit, ascentProgram: Program);
             EditorUtility.SetDirty(vehicle);
             Debug.Log($"[Lv9ContentBuilder] LV-9 ready: {parts.Count} parts, {stages.Count} stages.");
         }

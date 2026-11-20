@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.Assembly
 {
@@ -9,7 +10,9 @@ namespace Spatium.Core.Assembly
     /// held by instance id, attached node to node (<see cref="DesignAttachment"/>); positions are never stored. Exactly one
     /// part may be the <see cref="RootInstanceId"/>; every other unattached part is the root of a loose sub-assembly on the
     /// floor (<see cref="LooseRoots"/>). The stage list names instance ids; <see cref="AutoStaging"/> says whether it is
-    /// rebuilt by <see cref="IAutoStaging"/> after every edit. Converts to and from <c>VehicleBlueprint</c> through
+    /// rebuilt by <see cref="IAutoStaging"/> after every edit. The payload marker (<see cref="AscentStageLimit"/>; the
+    /// assembly stage list can draw it as a "Payload ▸" divider) is the design's own: authored on stock vehicles, "all stages"
+    /// for a new design, kept through staging edits. Converts to and from <c>VehicleBlueprint</c> through
     /// <see cref="IDesignBlueprintConverter"/>.
     /// </summary>
     public sealed class VehicleDesign : IEquatable<VehicleDesign>
@@ -21,8 +24,9 @@ namespace Spatium.Core.Assembly
         readonly Dictionary<int, int> _treeRoot = new Dictionary<int, int>();
 
         public VehicleDesign(string name, IReadOnlyList<DesignPart> parts, int rootInstanceId, IReadOnlyList<DesignStage> stages,
-            bool autoStaging, int nextInstanceId, int nextSymmetryGroup)
+            bool autoStaging, int nextInstanceId, int nextSymmetryGroup, int ascentStageLimit = VehicleBlueprint.AllStages)
         {
+            AscentStageLimit = ascentStageLimit < 0 ? VehicleBlueprint.AllStages : ascentStageLimit;
             Name = name ?? string.Empty;
             var sorted = new List<DesignPart>(parts ?? Array.Empty<DesignPart>());
             sorted.Sort((a, b) => a.InstanceId.CompareTo(b.InstanceId));
@@ -66,6 +70,15 @@ namespace Spatium.Core.Assembly
         /// <summary>The id the next new symmetry group gets.</summary>
         public int NextSymmetryGroup { get; }
 
+        /// <summary>
+        /// The payload marker: the index of the last stage a flight program may fire on its own (the stages after it are the
+        /// payload's); <see cref="VehicleBlueprint.AllStages"/> when there is no payload stage. Carried into the blueprint.
+        /// </summary>
+        public int AscentStageLimit { get; }
+
+        /// <summary>True when <see cref="AscentStageLimit"/> marks a payload (some stage lies beyond it).</summary>
+        public bool HasPayloadStages => AscentStageLimit < Stages.Count - 1;
+
         /// <summary>Children lists and each part's tree top (a part on a parent cycle — only from a corrupted file — is its own top).</summary>
         void IndexTrees(List<DesignPart> parts)
         {
@@ -108,15 +121,20 @@ namespace Spatium.Core.Assembly
 
         /// <summary>The same design with another stage list and auto flag.</summary>
         public VehicleDesign WithStages(IReadOnlyList<DesignStage> stages, bool autoStaging) =>
-            new VehicleDesign(Name, Parts, RootInstanceId, stages, autoStaging, NextInstanceId, NextSymmetryGroup);
+            new VehicleDesign(Name, Parts, RootInstanceId, stages, autoStaging, NextInstanceId, NextSymmetryGroup, AscentStageLimit);
+
+        /// <summary>The same design with another payload marker (<see cref="AscentStageLimit"/>).</summary>
+        public VehicleDesign WithAscentStageLimit(int ascentStageLimit) =>
+            new VehicleDesign(Name, Parts, RootInstanceId, Stages, AutoStaging, NextInstanceId, NextSymmetryGroup, ascentStageLimit);
 
         /// <summary>The same design with other parts and root (id counters only grow).</summary>
         public VehicleDesign WithParts(IReadOnlyList<DesignPart> parts, int rootInstanceId, int nextInstanceId, int nextSymmetryGroup) =>
             new VehicleDesign(Name, parts, rootInstanceId, Stages, AutoStaging, System.Math.Max(NextInstanceId, nextInstanceId),
-                System.Math.Max(NextSymmetryGroup, nextSymmetryGroup));
+                System.Math.Max(NextSymmetryGroup, nextSymmetryGroup), AscentStageLimit);
 
         /// <summary>The same design under another name.</summary>
-        public VehicleDesign WithName(string name) => new VehicleDesign(name, Parts, RootInstanceId, Stages, AutoStaging, NextInstanceId, NextSymmetryGroup);
+        public VehicleDesign WithName(string name) =>
+            new VehicleDesign(name, Parts, RootInstanceId, Stages, AutoStaging, NextInstanceId, NextSymmetryGroup, AscentStageLimit);
 
         /// <summary>The part with <paramref name="instanceId"/>, if any.</summary>
         public bool TryGetPart(int instanceId, out DesignPart part)
@@ -242,11 +260,11 @@ namespace Spatium.Core.Assembly
             return -1;
         }
 
-        /// <summary>Structural equality: same name, parts, root, stages, auto flag and id counters.</summary>
+        /// <summary>Structural equality: same name, parts, root, stages, auto flag, payload marker and id counters.</summary>
         public bool Equals(VehicleDesign other)
         {
             if (other == null || !string.Equals(Name, other.Name, StringComparison.Ordinal) || RootInstanceId != other.RootInstanceId
-                || AutoStaging != other.AutoStaging || NextInstanceId != other.NextInstanceId || NextSymmetryGroup != other.NextSymmetryGroup
+                || AutoStaging != other.AutoStaging || AscentStageLimit != other.AscentStageLimit || NextInstanceId != other.NextInstanceId || NextSymmetryGroup != other.NextSymmetryGroup
                 || Parts.Count != other.Parts.Count || Stages.Count != other.Stages.Count)
             {
                 return false;

@@ -29,6 +29,7 @@ namespace Spatium.Tests.EditMode.Sim
             TestContext.WriteLine($"copy {a.Mass:F1} kg, CoM z {a.CentreOfMass.Z:F3} m; assets {b.Mass:F1} kg, CoM z {b.CentreOfMass.Z:F3} m");
             Assert.That(a.Mass, Is.EqualTo(b.Mass).Within(1e-6).Percent, "total mass");
             Assert.That(copy.StageCount, Is.EqualTo(real.StageCount), "stage count");
+            Assert.That(copy.AscentStageLimit, Is.EqualTo(real.AscentStageLimit), "payload marker");
             Assert.That(Vector3d.Distance(a.CentreOfMass, b.CentreOfMass), Is.LessThan(0.01), "centre of mass within 1 cm");
 
             foreach (PartDefinition expected in TestLv9.Definitions())

@@ -88,7 +88,6 @@ namespace Spatium.Core.Flight
 
             double time = _universe.Time;
             Vector3d r = vehicle.Position;
-            Vector3d v = vehicle.Velocity;
             QuaternionD local = _frames.LocalFrameToInertial(vehicle.ReferenceBody, _frames.ToGeodetic(vehicle.ReferenceBody, r, time), time);
             Vector3d up = local.Rotate(Vector3d.UnitZ);
 
@@ -99,10 +98,11 @@ namespace Spatium.Core.Flight
                 return input.Commanded(throttle, up, stage ? last + 1 : last, in memory, breaks);
             }
 
-            // Cut off: the throttle stays closed through the tail-off; stopped short of the target, the program lets go.
+            // Cut off: the throttle stays closed through the tail-off, the nose held where the burn left it (a swing to
+            // prograde under the spooling-down thrust would bend the stack); stopped short of the target, the program lets go.
             if (memory.Status == PoweredGuidanceStatus.CutOff)
             {
-                return telemetry.Thrust > 0 ? input.Commanded(0.0, v, last, in memory, breaks) : input.DisengagedBy(AscentOutcome.OrbitMissed);
+                return telemetry.Thrust > 0 ? input.Commanded(0.0, input.HoldDirection, last, in memory, breaks) : input.DisengagedBy(AscentOutcome.OrbitMissed);
             }
 
             bool restartable = _modules.AnyEngineRestartable(parts);
@@ -128,7 +128,7 @@ namespace Spatium.Core.Flight
             InsertionStep step = _insertion.Step(vehicle, parameters, in memory, time, thrustAcceleration, telemetry.ShutdownDeltaV);
             if (step.CutOff)
             {
-                return input.Commanded(0.0, step.Steers ? step.Direction : v, last, step.Memory, breaks);
+                return input.Commanded(0.0, step.Steers ? Limited(nose, step.Direction, parameters.SteeringErrorLimit) : nose, last, step.Memory, breaks);
             }
 
             // Not converged yet: the gravity turn's prograde while thrusting, the nose where it points in a gap.

@@ -123,6 +123,21 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             }
         }
 
+        /// <summary>
+        /// The payload marker (LV-9's: the ascent ends at the third-stage ignition, activation 6) crosses blueprint → design →
+        /// blueprint, and staging upkeep keeps it; LV-1 has none (every stage is the ascent's).
+        /// </summary>
+        [Test]
+        public void The_payload_marker_round_trips_through_the_hall()
+        {
+            var rig = new AssemblyRig(TestLv9.Catalog());
+            VehicleDesign lv9 = rig.Converter.FromBlueprint(TestLv9.Lv9(TestLv9.Catalog()));
+            Assert.That(lv9.AscentStageLimit, Is.EqualTo(TestLv9.AscentStageLimit), "blueprint → design");
+            Assert.That(rig.Converter.ToBlueprint(lv9).AscentStageLimit, Is.EqualTo(TestLv9.AscentStageLimit), "design → blueprint");
+            Assert.That(rig.StagingOperations.Normalise(lv9).AscentStageLimit, Is.EqualTo(TestLv9.AscentStageLimit), "staging upkeep keeps it");
+            Assert.That(rig.Converter.FromBlueprint(TestVehicles.Lv1()).AscentStageLimit, Is.EqualTo(VehicleBlueprint.AllStages), "LV-1 flies all its stages");
+        }
+
         static string Group(int id) =>
             id == TestLv9.Capsule1 || id == TestLv9.HeatShield ? "capsule"
             : id == TestLv9.Service3 || id == TestLv9.ReturnEngine || (id >= TestLv9.FirstWing && id < TestLv9.FirstLeg) ? "return"
