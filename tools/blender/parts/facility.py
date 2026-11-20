@@ -199,22 +199,39 @@ def pad_tower_geo(lod):
     # propellant / pneumatic risers on the vehicle-facing leg pair
     if lod < 2:
         for k, x in enumerate((-hw + 0.9, -hw + 1.4, -hw + 1.85)):
-            tube(m, [(x, cy - hw + 0.6, 0.5), (x, cy - hw + 0.6, 49.0)], (0.20, 0.16, 0.10)[k], (12, 8)[lod],
+            tube(m, [(x, cy - hw + 0.6, 0.5), (x, cy - hw + 0.6, F.ARM_UPPER_Z)], (0.20, 0.16, 0.10)[k], (12, 8)[lod],
                  f"riser{k}", "galvanised" if k else "stainless", "pipe", density=0.4, max_len=10.0)
     # roof cap, lightning mast
     box(m, (w + 0.6, w + 0.6, 0.5), "roof", "steel_painted", "floor", M=geom.mat_t(0, cy, H + 0.25), chamfer=0.03,
         density=0.25)
-    mast = [(0.0, H + 0.5), (0.45, H + 0.5), (0.45, H + 1.5), (0.22, H + 3.0), (0.10, H + 16.0), (0.05, H + 18.0),
-            (0.0, H + 18.5)]
+    mh = 22.0 * H / 85.0  # lightning mast in proportion to the tower
+    mast = [(0.0, H + 0.5), (0.5, H + 0.5), (0.5, H + 1.6), (0.24, H + 3.4), (0.11, H + mh - 2.5), (0.05, H + mh - 0.5),
+            (0.0, H + mh)]
     lathe(m, list(reversed([(r, z) for r, z in mast]))[::-1], (24, 12, 8)[lod], "mast", "galvanised", "mast",
           M=geom.mat_t(0, cy, 0), max_w=2.0, density=0.5)
-    # swing arm (child, hinge on the tower face) reaching the upper stage
-    arm = Mesh("swing_arm")
-    z_arm = 49.0
     y_face = cy - hw
-    y_end = F.R + 0.35
+    y_end = F.R + 0.35   # clear of the 3.7 m envelope and the +Y raceway (r 1.96)
+    children = [("swing_arm", tower_arm("swing_arm", F.ARM_UPPER_Z, y_face, y_end, lod), (0.0, y_face, F.ARM_UPPER_Z)),
+                ("swing_arm_lower", tower_arm("swing_arm_lower", F.ARM_LOWER_Z, y_face, y_end, lod, light=True),
+                 (0.0, y_face, F.ARM_LOWER_Z))]
+    mech = {"type": "swing_arms", "objects": {
+        "swing_arm": {"pivot": [0.0, y_face, F.ARM_UPPER_Z], "axis": [0, 0, 1], "arm_z": F.ARM_UPPER_Z,
+                      "serves": "upper stage (tank_3m7_l6_upper, 62.65-68.65 m above the apron)",
+                      "extended_angle_deg": 0.0, "retracted_angle_deg": 110.0},
+        "swing_arm_lower": {"pivot": [0.0, y_face, F.ARM_LOWER_Z], "axis": [0, 0, 1], "arm_z": F.ARM_LOWER_Z,
+                            "serves": "first stage (upper tank_3m7_l16)",
+                            "extended_angle_deg": 0.0, "retracted_angle_deg": 110.0}},
+        "roof_z": H, "mast_top_z": round(H + mh, 3), "arm_end_y": round(y_end, 3),
+        "note": "author pose = extended; arms swing about the vertical axis through their pivot at the tower face"}
+    return Geo(root=m, children=children, nodes=[], mechanism=mech)
+
+
+def tower_arm(name, z_arm, y_face, y_end, lod, light=False):
+    """Umbilical swing arm: two-chord truss with posts and diagonals, walkway and an umbilical hood."""
+    arm = Mesh(name)
+    hgt = 1.8 if light else 2.4
     L = y_face - y_end
-    for k, (x, z) in enumerate(((-1.0, z_arm), (1.0, z_arm), (-1.0, z_arm + 2.4), (1.0, z_arm + 2.4))):
+    for k, (x, z) in enumerate(((-1.0, z_arm), (1.0, z_arm), (-1.0, z_arm + hgt), (1.0, z_arm + hgt))):
         beam(arm, (x, y_face, z), (x, y_end + 0.4, z), 0.25, 0.25, f"chord{k}", "steel_painted", "arm", chamfer=0.01,
              density=0.6)
     if lod < 2:
@@ -222,19 +239,24 @@ def pad_tower_geo(lod):
         for i in range(n + 1):
             y = y_face - (y_face - y_end - 0.4) * i / n
             for x in (-1.0, 1.0):
-                beam(arm, (x, y, z_arm), (x, y, z_arm + 2.4), 0.18, 0.18, f"post{i}{x:+.0f}", "steel_painted", "arm",
+                beam(arm, (x, y, z_arm), (x, y, z_arm + hgt), 0.18, 0.18, f"post{i}{x:+.0f}", "steel_painted", "arm",
                      chamfer=0.008, density=0.6)
             if i < n:
                 y2 = y_face - (y_face - y_end - 0.4) * (i + 1) / n
                 for x in (-1.0, 1.0):
-                    beam(arm, (x, y, z_arm), (x, y2, z_arm + 2.4), 0.14, 0.14, f"diag{i}{x:+.0f}", "steel_painted",
+                    beam(arm, (x, y, z_arm), (x, y2, z_arm + hgt), 0.14, 0.14, f"diag{i}{x:+.0f}", "steel_painted",
                          "arm", chamfer=0.006, density=0.6)
     box(arm, (2.3, L - 0.2, 0.10), "walk", "galvanised", "floor", M=geom.mat_t(0, (y_face + y_end) / 2 + 0.1, z_arm + 0.18),
         chamfer=0.01, density=0.5)
     # umbilical plate / hood at the vehicle end
-    box(arm, (2.0, 0.7, 2.0), "hood", "paint_white", "arm", M=geom.mat_t(0, y_end + 0.35, z_arm + 1.2), chamfer=0.05)
-    children = [("swing_arm", arm, (0.0, y_face, z_arm))]
-    return Geo(root=m, children=children, nodes=[])
+    hs = 1.4 if light else 2.0
+    box(arm, (hs, 0.7, hs), "hood", "paint_white", "arm", M=geom.mat_t(0, y_end + 0.35, z_arm + hgt / 2), chamfer=0.05)
+    if lod < 2:  # umbilical hoses from the walkway into the hood
+        for k, x in enumerate((-0.5, 0.0, 0.5)):
+            tube(arm, fillet3d([(x, y_face - 0.6, z_arm + 0.35), (x, (y_face + y_end) / 2, z_arm + 0.05),
+                                (x * 0.6, y_end + 0.75, z_arm + hgt / 2 - 0.3)], 1.0, (4, 2)[lod]),
+                 0.07 if light else 0.09, (10, 6)[lod], f"hose{k}", "rubber_black", "pipe", density=0.4)
+    return arm
 
 
 def pad_tower_surface(s):
@@ -253,10 +275,11 @@ def pad_tower_surface(s):
     core = s.t("core")
     s.groove(periodic(s.z, 2.5), 0.01, 0.002, core & (np.abs(s.N[:, 2]) < 0.5))
     s.groove(periodic(s.x + s.y, 0.6), 0.006, 0.0015, core & (np.abs(s.N[:, 2]) < 0.5))
-    for k, z in enumerate(range(5, 70, 10)):  # level numbers on the core
+    for k, z in enumerate(range(5, int(F.TOWER_H), 10)):  # level numbers on the core
         s.text(s.x - 1.8, s.z - (z + 1.5), f"L{z:02d}", 0.5, core & (s.N[:, 1] < -0.9), WHITE)
     arm = s.t("arm")
-    s.text(s.x, s.z - 50.2, "SWING ARM 2", 0.25, arm & (s.N[:, 1] < -0.9) & (s.y < F.R + 0.5), BLACK)
+    for zz, lab in ((F.ARM_UPPER_Z, "SWING ARM 2"), (F.ARM_LOWER_Z, "SWING ARM 1")):
+        s.text(s.x, s.z - (zz + 0.9), lab, 0.22, arm & (s.N[:, 1] < -0.9) & (s.y < F.R + 0.5), BLACK)
     mast = s.t("mast")
     band = (np.floor((s.z - F.TOWER_H) / 2.0) % 2) == 0
     s.paint(np.where(band & (s.z > F.TOWER_H + 2.0), 1.0, 0.0), mast, PALETTE["paint_red"][0], 0.5, 0.0)
@@ -265,12 +288,13 @@ def pad_tower_surface(s):
 register(PartSpec(
     id="pad_tower", category="facility", budget_class="facility", out_dir="Facilities", tex=4096,
     build=pad_tower_geo, surface=pad_tower_surface, tags=TAGS, stack_role="facility",
-    description="Fixed service / umbilical tower, pad frame: 9 m square steel lattice, 70 m to the roof, centre "
-                "at y = +12.5 m, levels every 5 m, stair/elevator core, propellant risers, lightning mast to "
-                "~88.5 m. swing_arm is a child object pivoting on its hinge at the tower face (z = 49 m, vertical "
-                "axis) reaching the upper stage.",
+    description="Fixed service / umbilical tower, pad frame: 9 m square steel lattice, 85 m to the roof (the "
+                "stretched LV-1's nose is at 77.7 m), centre at y = +12.5 m, levels every 5 m, stair/elevator core, "
+                "propellant risers, lightning mast to 107 m. Two umbilical swing arms are child objects pivoting on "
+                "vertical hinges at the tower face: swing_arm at z = 65 m (upper stage) and swing_arm_lower at "
+                "z = 35 m (first stage); heights in 'mechanism'.",
     shell={"steel_painted": (0.012, 7850.0), "galvanised": (0.008, 7850.0)}, seed=72,
-    preview={"az": 35.0, "el": 10.0, "lens": 35.0, "detail": ((0.0, 7.0, 50.0), 40.0, 10.0, 16.0)}))
+    preview={"az": 35.0, "el": 10.0, "lens": 35.0, "detail": ((0.0, 7.0, 66.0), 40.0, 10.0, 16.0)}))
 
 
 # ----------------------------------------------------------------------------------------------- pad_apron

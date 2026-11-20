@@ -175,7 +175,7 @@ def assemble(reg, root):
         if n["name"].startswith("node_engine_"):
             place(reg, root, "engine_booster", z + Vector(n["position"]) - node(sc["engine_booster"], "node_stack_top"))
     z = z + node(sc["mount_3m7_9"], "node_stack_top")
-    for _ in range(2):
+    for _ in range(3):  # stretched LV-1: three 16 m tanks (70.6 m)
         place(reg, root, "tank_3m7_l16", z)
         z = z + node(sc["tank_3m7_l16"], "node_stack_top")
     place(reg, root, "interstage_3m7", z)
@@ -197,9 +197,9 @@ def render_family(reg, root, out):
     zb, top = assemble(reg, root)
     print(f"[family] vehicle bottom z = {zb:.2f} m, top z = {top:.2f} m, height {top - zb:.2f} m")
     s.cycles.samples = 160
-    preview.camera(s, (4.0, 4.0, 40.0), -32.0, 6.0, 175.0, 50.0, (1000, 1600))
+    preview.camera(s, (4.0, 4.0, 48.0), -32.0, 6.0, 205.0, 50.0, (1000, 1600))
     preview.render(s, out / "family_stack_on_pad.png")
     preview.camera(s, (0.0, 0.0, 8.0), -28.0, 4.0, 30.0, 35.0, (1600, 1000))
     preview.render(s, out / "family_base_on_pad.png")
-    preview.camera(s, (0.0, 0.0, 47.0), -30.0, 4.0, 26.0, 50.0, (1600, 1000))
+    preview.camera(s, (0.0, 0.0, 65.5), -30.0, 4.0, 26.0, 50.0, (1600, 1000))
     preview.render(s, out / "family_upper_stage.png")

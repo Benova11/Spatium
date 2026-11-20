@@ -42,7 +42,9 @@ VEHICLE_Z = PAD_TABLE_TOP + CLAMP_H
 FLAME_HOLE_R = 2.6            # 5.2 m opening vs 3.5 m nine-engine cluster envelope
 TOWER_Y = 12.5                 # tower centre on the +Y (umbilical) side
 TOWER_W = 9.0
-TOWER_H = 70.0
+TOWER_H = 85.0                 # roof; LV-1 (70.6 m, three 16 m tanks) nose is at 77.7 m
+ARM_UPPER_Z = 65.0             # upper-stage umbilical arm (upper tank at 62.65-68.65 m)
+ARM_LOWER_Z = 35.0             # first-stage umbilical arm
 
 
 def booster_profile_r(zl):
