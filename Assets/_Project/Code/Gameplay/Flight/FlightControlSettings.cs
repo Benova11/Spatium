@@ -136,7 +136,7 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _descentMinimumThrustToWeight = 1.3;
         [Tooltip("Δv needed = the free-fall ground speed × (1 + this).")]
         [SerializeField] double _descentDeltaVMargin = 0.15;
-        [Tooltip("PDI and braking at this throttle (Apollo's 10 % margin).")]
+        [Tooltip("BRAKING's nominal throttle: PDI is timed so braking at it meets the gate (Apollo's 10 % margin).")]
         [SerializeField] double _descentBrakingThrottle = 0.90;
         [Tooltip("A gate counts as reached under this time-to-go, s.")]
         [SerializeField] double _descentGateArrivalTime = 2.0;
@@ -155,6 +155,18 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _descentSaturationAbort = 3.0;
         [SerializeField] double _descentPdiRefresh = 10.0;
         [SerializeField] double _descentPdiScanStep = 2.0;
+        [Tooltip("BRAKING (constant-throttle UPFG to the high gate): a cycle converges under this |Δt_go|/t_go ...")]
+        [SerializeField] double _descentBrakingConvergenceTolerance = 0.01;
+        [Tooltip("... for this many cycles in a row.")]
+        [SerializeField] int _descentBrakingConvergedCycles = 3;
+        [Tooltip("At most this many cycles to converge a solution at one state (PDI prediction, ARMED hold).")]
+        [SerializeField] int _descentBrakingSolveCycles = 20;
+        [Tooltip("Steering and throttle held for the last this many seconds before the gate, s.")]
+        [SerializeField] double _descentBrakingFreezeTime = 10.0;
+        [Tooltip("The downrange throttle trim stops this long before the gate, s.")]
+        [SerializeField] double _descentBrakingTrimUntil = 30.0;
+        [Tooltip("The trim's largest throttle change, fraction of full per second.")]
+        [SerializeField] double _descentBrakingTrimRate = 0.05;
         [SerializeField] double _descentRedesignationRange = 1000.0;
         [SerializeField] double _descentRedesignationFloor = 500.0;
         [Tooltip("Below this radar altitude a flying DESCENT holds warp at x1, m.")]
@@ -181,6 +193,8 @@ namespace Spatium.Gameplay.Flight
             new DescentTerminal(_descentTerminalUpperRate, _descentTerminalLowerRate, _descentTerminalRateSwitchAltitude, _descentTerminalVerticalTimeConstant,
                 _descentTerminalHorizontalTimeConstant, _descentTerminalMaxTiltDegrees * Degree, _descentTrimStep, _descentContactStroke),
             new DescentTimings(_descentLegDeployLead, _descentActiveLead, _descentSaturationAbort, _descentPdiRefresh, _descentPdiScanStep),
+            new BrakingGuidanceSettings(_descentBrakingConvergenceTolerance, _descentBrakingConvergedCycles, _descentBrakingSolveCycles,
+                _descentBrakingFreezeTime, _descentBrakingTrimUntil, _descentBrakingTrimRate),
             _descentRedesignationRange, _descentRedesignationFloor, _descentRealTimeBelow);
 
         /// <summary>The landing site's footprint radius for its slope read-out, m.</summary>

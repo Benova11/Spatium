@@ -91,6 +91,19 @@ namespace Spatium.Tests.EditMode.Core.Flight
             }
         }
 
+        [Test]
+        public void A_named_plane_and_a_climbing_cut_off_velocity_are_flown_to()
+        {
+            // The target generalised for DESCENT's gate and the ascent's launch-site plane (S4 T10): the plane of the start turned
+            // 0.5° about the start's radius, and a cut-off velocity of +50 m/s up and 7,800 m/s downrange at r_t (not circular).
+            (Vector3d r, Vector3d v) start = Start(120000, 6200, 4 * Degree);
+            Vector3d normal = QuaternionD.AxisAngle(start.r.Normalized, 0.5 * Degree).Rotate(Vector3d.Cross(start.r, start.v).Normalized);
+            var burn = new VacuumBurn(start, maxAcceleration: 4 * G0, target => target.InPlane(normal).WithCutOffVelocity(50.0, 7800.0, 0.0),
+                new TestStage(930e3, 348 * G0, 120e3, 100e3, dropAfter: 0, gapBefore: 0));
+            burn.Fly();
+            burn.AssertCutOff(radial: 50.0, downrange: 7800.0, plane: normal);
+        }
+
         // ---- Helpers ----------------------------------------------------------------------------------------------------
 
         static void AssertIntegrals(in ThrustIntegrals closed, in ThrustIntegrals numeric)
@@ -182,6 +195,11 @@ namespace Spatium.Tests.EditMode.Core.Flight
             readonly Vector3d _startNormal;
 
             public VacuumBurn((Vector3d r, Vector3d v) start, double maxAcceleration, params TestStage[] stages)
+                : this(start, maxAcceleration, target => target, stages)
+            {
+            }
+
+            public VacuumBurn((Vector3d r, Vector3d v) start, double maxAcceleration, Func<PoweredTarget, PoweredTarget> shape, params TestStage[] stages)
             {
                 _stages = stages;
                 _r = start.r;
@@ -192,6 +210,7 @@ namespace Spatium.Tests.EditMode.Core.Flight
                 _guidance = new PoweredExplicitGuidance(_gravity);
                 _target = new PoweredTarget(radius: TargetRadius, gravitationalParameter: Mu, mode: InsertionMode.Direct, safeRadius: EarthRadius + 150000,
                     maxAcceleration: maxAcceleration, convergenceTolerance: 0.01, convergedCycles: 3, freezeTime: 4.0, tuning: GuidanceTuning.Default);
+                _target = shape(_target);
             }
 
             public List<int> CyclesToConverge { get; } = new List<int>();
@@ -331,6 +350,21 @@ namespace Spatium.Tests.EditMode.Core.Flight
                 _r += (_v + (v2 + v3) * 2.0 + v4) * (h / 6.0);
                 _v += (a1 + (a2 + a3) * 2.0 + a4) * (h / 6.0);
                 _time += h;
+            }
+
+            /// <summary>Cut off at r_t with the given up and downrange speeds in the given plane.</summary>
+            public void AssertCutOff(double radial, double downrange, Vector3d plane)
+            {
+                Vector3d up = _r.Normalized;
+                Vector3d along = Vector3d.Cross(plane, up).Normalized;
+                double offPlane = System.Math.Asin(Vector3d.Dot(up, plane)), crossSpeed = Vector3d.Dot(_v, plane);
+                TestContext.WriteLine($"cut-off at t {_time:F1} s: r − r_t {_r.Magnitude - TargetRadius:F1} m, v_up {Vector3d.Dot(_v, up):F3}, " +
+                                      $"v_downrange {Vector3d.Dot(_v, along):F3}, v_normal {crossSpeed:F3} m/s, off the plane {offPlane / Degree:F5}°, residual {CutOffResidual:F4}");
+                Assert.That(_r.Magnitude - TargetRadius, Is.EqualTo(0).Within(200), "r = r_t ± 200 m");
+                Assert.That(Vector3d.Dot(_v, up), Is.EqualTo(radial).Within(0.3), "v_up");
+                Assert.That(Vector3d.Dot(_v, along), Is.EqualTo(downrange).Within(0.3), "v_downrange");
+                Assert.That(crossSpeed, Is.EqualTo(0).Within(0.3), "no velocity out of the named plane");
+                Assert.That(System.Math.Abs(offPlane), Is.LessThan(0.01 * Degree), "in the named plane (< 0.01°)");
             }
 
             public void AssertCircular200()

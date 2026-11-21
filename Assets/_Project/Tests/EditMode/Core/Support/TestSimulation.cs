@@ -57,7 +57,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             Support = new VehicleSupport(Modules, Extents);
             Gear = new LandingGear(Parts);
             ContactGeometry = new ContactGeometry(Gear, Extents);
-            Stability = new StaticStability(Gear, Mass);
+            Stability = new StaticStability(Gear, Mass, Catalog);
             Recentring = new StatePointRecentring(Mass);
             Separation = new SeparationService(Parts, Mass, Topology, Events, Hold, Support, Recentring);
             Staging = new StagingService(Parts, Separation, Modules, Events);
@@ -73,7 +73,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             Orbits = new OrbitReader(UniverseReader, Catalog, Frames, OrbitMath, Conditions);
             Stages = new StageStack(Universe, Parts, Topology);
             CutOff = new CutOffForecaster(Universe, Parts, Mass, ambient);
-            Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog, CutOff);
+            Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog, CutOff, Frames);
             Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Modules, Stages, Insertion);
             Clock = new SimulationClock(Universe, Settings);
 
@@ -94,13 +94,14 @@ namespace Spatium.Tests.EditMode.Core.Support
             ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings);
             DescentSettings = DescentSettings.Default;
             Descent = new DescentProgram(UniverseReader, PlanReader,
-                new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages), programServices, DescentSettings);
+                new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages), programServices, DescentSettings,
+                new BrakingGuidance(new PoweredExplicitGuidance(gravity), Catalog, DescentSettings));
             Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec, Descent });
             Targets = new TargetEditor(Universe, Catalog);
             SiteReadouts = new LandingSiteReadouts(Catalog, Ephemeris, Frames, terrain, UniverseReader, PlanReader, 5.5);
             DescentCommands = new DescentCommands(UniverseReader, Targets, Readouts, Telemetry, DescentSettings);
             Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
-            Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain, Planning);
+            Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain);
 
             var targets = new AttitudeTargetTable();
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);

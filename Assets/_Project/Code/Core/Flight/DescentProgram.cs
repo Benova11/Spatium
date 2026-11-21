@@ -18,18 +18,17 @@ namespace Spatium.Core.Flight
     /// redesignation moves it); else a point on the current ground track a braking half-time past periapsis (UX §7.4 "landing on
     /// track"). Its height is the terrain's (<see cref="Terrain.ITerrainModel"/>). The approach direction is the ground track's at the
     /// site, frozen at PDI; the gates lie uprange along it.</item>
-    /// <item><b>ARMED</b>: PDI is the first instant the constant-deceleration time-to-go t̂ = 2R_go/(v_h + v_h,gate) needs the
-    /// braking throttle (0.90) under the ZEM/ZEV law to the high gate (brief §D "PDI rule": the program owns the PDI timing). It
-    /// is predicted along the coast for the countdown; legs deploy at PDI − 30 s; the hold is flown off rails from PDI − 120 s,
+    /// <item><b>ARMED</b>: PDI is the first instant at which braking at the nominal throttle (0.90, Apollo's 10 % margin) from there
+    /// meets the high gate: the braking solution's downrange miss reaches 0 (brief §D "PDI rule": the program owns the PDI timing).
+    /// It is predicted along the coast for the countdown; legs deploy at PDI − 30 s; the hold is flown off rails from PDI − 120 s,
     /// pointing where PDI will thrust.</item>
-    /// <item><b>BRAKING</b>: <see cref="ZemZev"/> (its free-fall form, the coast from the gravity model) to the high gate on a
-    /// fixed arrival time — at PDI the least-thrust arrival (≈ the braking throttle by the PDI rule, Apollo's 10 % throttle
-    /// margin), then counting down; t_go ≥ 1 s (re-solving t_go every step for a constant 0.9 throttle drifts: braking harder
-    /// than the profile pushes the arrival out until the solution jumps); the engine never goes below its minimum throttle (the
-    /// feedback absorbs the excess). Required throttle above full for 3 s → <see cref="ProgramOutcome.SiteUnreachable"/>.</item>
-    /// <item><b>APPROACH</b>: the same law to the low gate on a fixed arrival time (t_go from the constant-deceleration estimate at
-    /// the high gate, then counting down: Apollo P64's quadratic approach), the thrust's tilt held under 45°; redesignation
-    /// (<see cref="IDescentCommands"/>) moves the site within the reachable footprint.</item>
+    /// <item><b>BRAKING</b>: <see cref="IBrakingGuidance"/> — constant throttle, linear-tangent steering (UPFG) to the gate's altitude and
+    /// velocity with the downrange free, a throttle trim on the downrange miss (Apollo P63's structure; S4 T10 replaced the ZEM/ZEV
+    /// law here, which spent 1,847 m/s against 1,723). The trimmed throttle never leaves [the engines' minimum, 1]; wanting more than full
+    /// for 3 s → <see cref="ProgramOutcome.SiteUnreachable"/>.</item>
+    /// <item><b>APPROACH</b>: <see cref="ZemZev"/> (its free-fall form, the coast from the gravity model) to the low gate on a fixed
+    /// arrival time (t_go from the constant-deceleration estimate at the high gate, then counting down: Apollo P64's quadratic approach), the
+    /// thrust's tilt held under 45°; redesignation (<see cref="IDescentCommands"/>) moves the site within the reachable footprint.</item>
     /// <item><b>TERMINAL</b>: <see cref="DescentTerminal"/>'s law: v_z,ref −1.5 → −1.0 m/s at 15 m radar altitude plus the pilot's
     /// trim; a_z = (v_z,ref − v_z)/τ_v + g, a_h = −v_h/τ_h, tilt ≤ 15°, upright.</item>
     /// <item><b>CONTACT</b>: the first pad stroke past 0.02 m cuts the engine (brief §D, Apollo's default); the program waits for
@@ -46,27 +45,26 @@ namespace Spatium.Core.Flight
             ProgramPhase.DescentContact, ProgramPhase.DescentLanded,
         };
 
-        /// <summary>Bisection steps on t_go (2⁻⁴⁰ of the bracket).</summary>
-        const int Bisections = 40;
+        /// <summary>Bisection steps refining the PDI time inside one scan step (2⁻¹⁶ of it).</summary>
+        const int Bisections = 16;
 
-        /// <summary>The t_go floor (brief: t_go ≥ 1 s), and BRAKING's search window about the last t_go (back, forward), s.</summary>
-        const double MinimumTimeToGo = 1.0, TimeToGoWindow = 120.0, TimeToGoSlack = 20.0;
+        /// <summary>The t_go floor (brief: t_go ≥ 1 s), s.</summary>
+        const double MinimumTimeToGo = 1.0;
 
-        /// <summary>
-        /// BRAKING re-solves its steady arrival while more than this is left, s; then it counts down (near the gate the jerk ratio's
-        /// minimum slides toward short arrivals and the law would saturate).
-        /// </summary>
-        const double SteadyUntil = 300.0;
+        /// <summary>A PDI bracket counts only with the predicted cut-off within this arc of the gate (rad): not across the far side.</summary>
+        const double PdiBracketArc = 1.0;
 
         readonly IUniverseReader _universe;
         readonly IFlightPlanReader _plans;
         readonly DescentEnvironment _world;
         readonly ProgramVehicleServices _vehicles;
         readonly DescentSettings _settings;
+        readonly IBrakingGuidance _braking;
 
         public DescentProgram(IUniverseReader universe, IFlightPlanReader plans, DescentEnvironment world, ProgramVehicleServices vehicles,
-            DescentSettings settings)
+            DescentSettings settings, IBrakingGuidance braking)
         {
+            _braking = braking;
             _universe = universe;
             _plans = plans;
             _world = world;
@@ -195,11 +193,13 @@ namespace Spatium.Core.Flight
             switch (memory.Phase)
             {
                 case ProgramPhase.DescentArmed:
-                    command = Armed(vehicle, in input, ref memory, maxThrust, now);
+                    command = Armed(vehicle, in input, program, ref memory, now);
                     break;
                 case ProgramPhase.DescentBraking:
+                    command = Braking(vehicle, in input, program, ref memory, maxThrust, in context);
+                    break;
                 case ProgramPhase.DescentApproach:
-                    command = Guided(vehicle, in input, program, ref memory, maxThrust, in context);
+                    command = Approach(vehicle, in input, ref memory, maxThrust, in context);
                     break;
                 case ProgramPhase.DescentTerminal:
                     command = Terminal(vehicle, in input, ref memory, maxThrust, now);
@@ -258,90 +258,122 @@ namespace Spatium.Core.Flight
             }
         }
 
-        ControlInput Armed(IVehicleReader vehicle, in ControlInput input, ref DescentMemory memory, double maxThrust, double now)
+        ControlInput Armed(IVehicleReader vehicle, in ControlInput input, FlightProgramState program, ref DescentMemory memory, double now)
         {
             memory.Downrange = ApproachDirection(vehicle.State, in memory, now);
             if (now - memory.PdiCheckedAt >= _settings.Timings.PdiRefresh)
             {
-                memory.PdiTime = PredictPdi(vehicle, in memory, maxThrust, now);
+                // From the last prediction's neighbourhood first (it moves little between refreshes), the whole orbit only if that fails.
+                double last = memory.PdiTime;
+                double from = !double.IsNaN(last) && last > now ? System.Math.Max(0.0, last - now - _settings.Timings.ActiveLead) : 0.0;
+                memory.PdiTime = PredictPdi(vehicle, in memory, now, from);
+                memory.PdiTime = double.IsNaN(memory.PdiTime) && from > 0 ? PredictPdi(vehicle, in memory, now, 0.0) : memory.PdiTime;
                 memory.PdiCheckedAt = now;
             }
 
-            double estimate = EstimateTimeToGo(vehicle.State, in memory, _settings.HighGate, now);
+            Vector3d direction = -SurfaceVelocity(vehicle, out _);
             bool near = !double.IsNaN(memory.PdiTime) && now >= memory.PdiTime - _settings.Timings.ActiveLead;
-            if (near)
+            if (!near || !TryBurnStage(vehicle, _settings.BrakingThrottle, out BurnStage stage))
             {
-                estimate = SteadyArrival(vehicle, in memory, now, estimate);
+                return input.Commanded(0, AttitudeMode.HoldDirection, direction);
             }
 
-            Vector3d acceleration = Law(vehicle.ReferenceBody, vehicle.State, in memory, _settings.HighGate, now, estimate);
-            double required = near ? acceleration.Magnitude * vehicle.Mass / maxThrust : 0.0;
-            ControlInput command = input.Commanded(0, AttitudeMode.HoldDirection, acceleration);
-            if (!double.IsNaN(memory.PdiTime) && now >= memory.PdiTime - _settings.Timings.LegDeployLead)
+            // Near PDI: the braking solution from here, kept warm from step to step; the hold points where PDI will thrust.
+            PoweredGuidanceMemory solution = SolveAt(vehicle.ReferenceBody, vehicle.State, now, vehicle.SensedDeltaV, in memory, in stage, program.Guidance,
+                out double miss);
+            bool converged = _braking.IsConverged(in solution);
+            program.Guidance = converged ? solution : default;
+            direction = converged ? _braking.Steering(in solution, now) : direction;
+            ControlInput command = input.Commanded(0, AttitudeMode.HoldDirection, direction).HoldingActively();
+            if (now >= memory.PdiTime - _settings.Timings.LegDeployLead)
             {
                 command = command.WithGear(GearCommand.Deploy);
             }
 
-            if (required >= _settings.BrakingThrottle)
+            if (converged && miss <= 0)
             {
-                // PDI (brief §D rule): the estimate needs the braking throttle now. Legs go down if they are not yet.
+                // PDI (brief §D: the program owns the PDI timing): braking at the nominal throttle from now meets the gate.
                 memory.Phase = ProgramPhase.DescentBraking;
                 memory.PdiTime = now;
                 memory.SensedAtPdi = vehicle.SensedDeltaV;
                 memory.SensedLast = vehicle.SensedDeltaV;
-                memory.TimeToGo = estimate;
-                return input.Commanded(_settings.BrakingThrottle, AttitudeMode.HoldDirection, acceleration).WithGear(GearCommand.Deploy).HoldingActively();
+                memory.TimeToGo = solution.TimeToGo;
+                memory.BrakingThrottle = _settings.BrakingThrottle;
+                return input.Commanded(_settings.BrakingThrottle, AttitudeMode.HoldDirection, direction).WithGear(GearCommand.Deploy).HoldingActively();
             }
 
-            return near ? command.HoldingActively() : command;
+            return command;
         }
 
-        ControlInput Guided(IVehicleReader vehicle, in ControlInput input, FlightProgramState program, ref DescentMemory memory, double maxThrust, in StepContext context)
+        /// <summary>
+        /// BRAKING (<see cref="IBrakingGuidance"/>): one corrector cycle to the high gate at the trimmed throttle, the steering from its
+        /// solution; the trim (while t_go is over <see cref="BrakingGuidanceSettings.TrimUntil"/>) moves the throttle toward the one that
+        /// removes the downrange miss, at most <see cref="BrakingGuidanceSettings.TrimRate"/> per second, within [the engines' minimum, 1].
+        /// The gate is reached at t_go ≤ <see cref="DescentSettings.GateArrivalTime"/>: APPROACH from the state there.
+        /// </summary>
+        ControlInput Braking(IVehicleReader vehicle, in ControlInput input, FlightProgramState program, ref DescentMemory memory, double maxThrust, in StepContext context)
         {
             double now = context.Time;
-            bool braking = memory.Phase == ProgramPhase.DescentBraking;
-            DescentGate gate = braking ? _settings.HighGate : _settings.LowGate;
-            double mass = vehicle.Mass;
-            double timeToGo = braking && memory.TimeToGo > SteadyUntil
-                ? SteadyArrival(vehicle, in memory, now, memory.TimeToGo - context.DeltaTime)
-                : System.Math.Max(MinimumTimeToGo, memory.TimeToGo - context.DeltaTime);
-            memory.BrakingSteps += braking ? 1 : 0;
-
-            memory.TimeToGo = timeToGo;
-            Vector3d acceleration = Law(vehicle.ReferenceBody, vehicle.State, in memory, gate, now, timeToGo);
-            double required = acceleration.Magnitude * mass / maxThrust;
-            if (braking)
+            BrakingGuidanceSettings law = _settings.Braking;
+            double throttle = memory.BrakingThrottle;
+            memory.BrakingSteps++;
+            if (!TryBurnStage(vehicle, throttle, out BurnStage stage))
             {
-                bool saturated = required > 1.0;
+                program.Release(ProgramOutcome.SiteUnreachable, ProgramReport.Of(FlightProgramId.Descent, memory.DeltaVUsed));
+                return input.Commanded(0, AttitudeMode.HoldDirection, vehicle.Position);
+            }
+
+            var navigation = new NavigationState(vehicle.ReferenceBody, now, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
+            PoweredGuidanceMemory guidance = program.Guidance;
+            BrakingGate gate = Gate(in memory, now + System.Math.Max(0.0, guidance.TimeToGo));
+            guidance = _braking.Cycle(in guidance, in navigation, in gate, in stage);
+            bool steers = _braking.IsConverged(in guidance);
+            if (steers && guidance.Status == PoweredGuidanceStatus.Active && guidance.TimeToGo > law.TrimUntil)
+            {
+                double wanted = _braking.TrimmedThrottle(throttle, _braking.Miss(in guidance, in gate), in guidance, in navigation, in gate);
+                bool saturated = !(wanted <= 1.0);
                 memory.SaturatedSteps += saturated ? 1 : 0;
                 memory.SaturatedSince = saturated ? (double.IsNaN(memory.SaturatedSince) ? now : memory.SaturatedSince) : double.NaN;
                 if (saturated && now - memory.SaturatedSince > _settings.Timings.SaturationAbort)
                 {
-                    // The site is out of reach: hand back with the engine as it is (brief §D guard, "abort prompt").
+                    // The gate is out of reach at full thrust: hand back with the engine as it is (brief §D guard, "abort prompt").
                     program.Release(ProgramOutcome.SiteUnreachable, ProgramReport.Of(FlightProgramId.Descent, memory.DeltaVUsed));
-                    return input.Commanded(1.0, AttitudeMode.HoldDirection, acceleration);
+                    return input.Commanded(1.0, AttitudeMode.HoldDirection, _braking.Steering(in guidance, now));
                 }
-            }
-            else
-            {
-                acceleration = Tilted(acceleration, vehicle.Position.Normalized, gate.MaxTilt);
+
+                double step = law.TrimRate * context.DeltaTime;
+                double floor = System.Math.Max(_vehicles.Modules.MinimumThrottle(vehicle.Parts), 1e-3);
+                throttle = MathD.Clamp(MathD.Clamp(wanted, throttle - step, throttle + step), floor, 1.0);
             }
 
+            memory.BrakingThrottle = throttle;
+            memory.TimeToGo = guidance.TimeToGo;
+            program.Guidance = guidance;
+            Vector3d direction = steers ? _braking.Steering(in guidance, now) : -SurfaceVelocity(vehicle, out _);
+            if (steers && guidance.TimeToGo <= _settings.GateArrivalTime)
+            {
+                memory.Phase = ProgramPhase.DescentApproach;
+                memory.TimeToGo = ApproachTimeToGo(vehicle.State, in memory, now);
+            }
+
+            return input.Commanded(Throttle(vehicle, throttle * maxThrust, maxThrust), AttitudeMode.HoldDirection, direction).WithGear(GearCommand.Deploy);
+        }
+
+        /// <summary>APPROACH: the ZEM/ZEV law to the low gate on its arrival time, counting down; the tilt held under the gate's limit.</summary>
+        ControlInput Approach(IVehicleReader vehicle, in ControlInput input, ref DescentMemory memory, double maxThrust, in StepContext context)
+        {
+            double now = context.Time;
+            DescentGate gate = _settings.LowGate;
+            double timeToGo = System.Math.Max(MinimumTimeToGo, memory.TimeToGo - context.DeltaTime);
+            memory.TimeToGo = timeToGo;
+            Vector3d acceleration = Tilted(Law(vehicle.ReferenceBody, vehicle.State, in memory, gate, now, timeToGo), vehicle.Position.Normalized, gate.MaxTilt);
             _world.Surface.TryGet(vehicle.Id, 0.0, out SurfaceReadout surface);
-            if (timeToGo <= _settings.GateArrivalTime || (!braking && surface.RadarAltitude <= _settings.LowGate.Height))
+            if (timeToGo <= _settings.GateArrivalTime || surface.RadarAltitude <= gate.Height)
             {
-                if (braking)
-                {
-                    memory.Phase = ProgramPhase.DescentApproach;
-                    memory.TimeToGo = ApproachTimeToGo(vehicle.State, in memory, now);
-                }
-                else
-                {
-                    memory.Phase = ProgramPhase.DescentTerminal;
-                }
+                memory.Phase = ProgramPhase.DescentTerminal;
             }
 
-            return input.Commanded(Throttle(vehicle, acceleration.Magnitude * mass, maxThrust), AttitudeMode.HoldDirection, acceleration)
+            return input.Commanded(Throttle(vehicle, acceleration.Magnitude * vehicle.Mass, maxThrust), AttitudeMode.HoldDirection, acceleration)
                 .WithGear(GearCommand.Deploy);
         }
 
@@ -386,55 +418,6 @@ namespace Spatium.Core.Flight
         }
 
         /// <summary>
-        /// BRAKING's arrival time: the t that makes the law's profile most nearly constant-thrust — the minimum of the jerk ratio
-        /// |ȧ(t)|·t/|a(t)| (the linear profile a(τ) = a + ȧτ changes by that share over the arrival) — by golden section on
-        /// [<paramref name="around"/> − <see cref="TimeToGoWindow"/>, <paramref name="around"/> + <see cref="TimeToGoSlack"/>]. For a
-        /// straight stop it is the constant-deceleration time (brief §D's estimate); the energy-optimal law at any other t starts weak
-        /// and ends saturated (or the reverse). Re-solved every step it moves with the clock when the vehicle flies the profile.
-        /// </summary>
-        double SteadyArrival(IVehicleReader vehicle, in DescentMemory memory, double now, double around)
-        {
-            double low = System.Math.Max(MinimumTimeToGo, around - TimeToGoWindow), high = System.Math.Max(low + 1.0, around + TimeToGoSlack);
-            const double golden = 0.6180339887498949;
-            double x1 = high - golden * (high - low), x2 = low + golden * (high - low);
-            double f1 = Jerk(vehicle, in memory, now, x1), f2 = Jerk(vehicle, in memory, now, x2);
-            for (int i = 0; i < Bisections; i++)
-            {
-                if (f1 < f2)
-                {
-                    high = x2;
-                    x2 = x1;
-                    f2 = f1;
-                    x1 = high - golden * (high - low);
-                    f1 = Jerk(vehicle, in memory, now, x1);
-                }
-                else
-                {
-                    low = x1;
-                    x1 = x2;
-                    f1 = f2;
-                    x2 = low + golden * (high - low);
-                    f2 = Jerk(vehicle, in memory, now, x2);
-                }
-            }
-
-            return 0.5 * (low + high);
-        }
-
-        /// <summary>|ȧ|·t/|a| of the high-gate law for an arrival in <paramref name="timeToGo"/>.</summary>
-        double Jerk(IVehicleReader vehicle, in DescentMemory memory, double now, double timeToGo)
-        {
-            GateState(in memory, _settings.HighGate, now + timeToGo, out Vector3d position, out Vector3d velocity);
-            StateVector fall = _world.Gravity.Coast(vehicle.ReferenceBody, vehicle.State, now, timeToGo);
-            double a = ZemZev.FromFreeFall(position, velocity, fall.Position, fall.Velocity, timeToGo).Magnitude;
-            double rate = ZemZev.RateFromFreeFall(position, velocity, fall.Position, fall.Velocity, timeToGo).Magnitude;
-            return a > 0 ? rate * timeToGo / a : double.PositiveInfinity;
-        }
-
-        double Need(IVehicleReader vehicle, in DescentMemory memory, double now, double timeToGo) =>
-            Law(vehicle.ReferenceBody, vehicle.State, in memory, _settings.HighGate, now, timeToGo).Magnitude;
-
-        /// <summary>
         /// The ZEM/ZEV thrust acceleration to <paramref name="gate"/> at now + t_go, recomputed every step (brief §D), with the free
         /// fall from the gravity model's own coast (<see cref="ZemZev.FromFreeFall"/>: the braking arc is too long for a constant g).
         /// </summary>
@@ -453,19 +436,6 @@ namespace Spatium.Core.Flight
             Vector3d downrange = _world.Frames.BodyFixedToInertial(memory.Body, time).Rotate(memory.Downrange);
             position = site + up * gate.Height - downrange * gate.Uprange;
             velocity = downrange * gate.HorizontalSpeed + up * gate.VerticalSpeed + _world.Frames.RotationVelocityAt(memory.Body, position);
-        }
-
-        /// <summary>
-        /// The constant-deceleration time-to-go to <paramref name="gate"/> (brief §D): 2·R_go/(v_h + v_h,gate), R_go the distance
-        /// to the gate now, v_h the surface-relative horizontal speed; at least 1 s.
-        /// </summary>
-        double EstimateTimeToGo(StateVector state, in DescentMemory memory, DescentGate gate, double now)
-        {
-            GateState(in memory, gate, now, out Vector3d position, out _);
-            Vector3d up = state.Position.Normalized;
-            Vector3d surface = state.Velocity - _world.Frames.RotationVelocityAt(memory.Body, state.Position);
-            double horizontal = (surface - up * Vector3d.Dot(surface, up)).Magnitude;
-            return System.Math.Max(MinimumTimeToGo, 2.0 * (position - state.Position).Magnitude / System.Math.Max(1e-3, horizontal + gate.HorizontalSpeed));
         }
 
         /// <summary>
@@ -489,27 +459,120 @@ namespace Spatium.Core.Flight
             return System.Math.Max(MinimumTimeToGo, System.Math.Min(byRange, byHeight));
         }
 
-        /// <summary>The first time along the coast the PDI rule holds, scanned at the prediction step; NaN within the scan's reach.</summary>
-        double PredictPdi(IVehicleReader vehicle, in DescentMemory memory, double maxThrust, double now)
+        /// <summary>
+        /// The PDI time (brief §D "PDI rule", the program owns it): the first instant along the coast at which braking at the nominal
+        /// throttle from there meets the gate — the braking solution's downrange miss (<see cref="IBrakingGuidance.Miss"/>) crosses
+        /// from + (short) to ≤ 0 — scanned every <see cref="DescentTimings.PdiScanStep"/> over one orbit (warm-started sample to sample),
+        /// then bisected, starting <paramref name="from"/> s on. NaN within the scan's reach.
+        /// </summary>
+        double PredictPdi(IVehicleReader vehicle, in DescentMemory memory, double now, double from)
         {
-            double mu = _world.Bodies.Get(vehicle.ReferenceBody).GravitationalParameter;
+            if (!TryBurnStage(vehicle, _settings.BrakingThrottle, out BurnStage stage))
+            {
+                return double.NaN;
+            }
+
+            BodyId body = vehicle.ReferenceBody;
+            CelestialBodyDefinition definition = _world.Bodies.Get(body);
+            double mu = definition.GravitationalParameter;
             StateVector state = vehicle.State;
-            double radius = state.Position.Magnitude;
-            double alpha = 2.0 / radius - state.Velocity.SqrMagnitude / mu;
+            double alpha = 2.0 / state.Position.Magnitude - state.Velocity.SqrMagnitude / mu;
             double horizon = alpha > 0 ? MathD.TwoPi / System.Math.Sqrt(mu * alpha * alpha * alpha) : 7200.0;
             double step = _settings.Timings.PdiScanStep;
-            for (double t = 0; t <= horizon; t += step)
+            double reach = PdiBracketArc * definition.Radius;
+            PoweredGuidanceMemory warm = default;
+            double before = double.NaN;
+            for (double t = from; t <= horizon; t += step)
             {
-                StateVector coasted = t > 0 ? _world.Gravity.Coast(vehicle.ReferenceBody, state, now, t) : state;
-                double estimate = EstimateTimeToGo(coasted, in memory, _settings.HighGate, now + t);
-                Vector3d acceleration = Law(vehicle.ReferenceBody, coasted, in memory, _settings.HighGate, now + t, estimate);
-                if (acceleration.Magnitude * vehicle.Mass / maxThrust >= _settings.BrakingThrottle)
+                double miss = MissAt(body, state, now, t, vehicle.SensedDeltaV, in memory, in stage, ref warm);
+                if (!double.IsNaN(miss) && miss <= 0 && miss > -reach)
                 {
-                    return now + t;
+                    if (t == from)
+                    {
+                        if (from > 0)
+                        {
+                            return double.NaN;
+                        }
+
+                        return now;
+                    }
+
+                    // Bisection on (t − step, t]: the miss is + there (or unconverged) and ≤ 0 at t.
+                    double low = double.IsNaN(before) ? t - step : before, high = t;
+                    for (int i = 0; i < Bisections; i++)
+                    {
+                        double mid = 0.5 * (low + high);
+                        double m = MissAt(body, state, now, mid, vehicle.SensedDeltaV, in memory, in stage, ref warm);
+                        if (!double.IsNaN(m) && m <= 0)
+                        {
+                            high = mid;
+                        }
+                        else
+                        {
+                            low = mid;
+                        }
+                    }
+
+                    return now + high;
                 }
+
+                before = !double.IsNaN(miss) && miss > 0 && miss < reach ? t : double.NaN;
             }
 
             return double.NaN;
+        }
+
+        /// <summary>The braking solution's downrange miss from the coast's state <paramref name="after"/> s on (NaN unconverged), m.</summary>
+        double MissAt(BodyId body, StateVector state, double now, double after, Vector3d sensed, in DescentMemory memory, in BurnStage stage,
+            ref PoweredGuidanceMemory warm)
+        {
+            StateVector coasted = after > 0 ? _world.Gravity.Coast(body, state, now, after) : state;
+            PoweredGuidanceMemory solution = SolveAt(body, coasted, now + after, sensed, in memory, in stage, warm, out double miss);
+            bool converged = _braking.IsConverged(in solution);
+            warm = converged ? solution : default;
+            return converged ? miss : double.NaN;
+        }
+
+        /// <summary>
+        /// A braking solution converged at <paramref name="state"/> (no thrust yet; the gate taken at the arrival the solution
+        /// predicts, refined once) and its downrange miss.
+        /// </summary>
+        PoweredGuidanceMemory SolveAt(BodyId body, StateVector state, double time, Vector3d sensed, in DescentMemory memory, in BurnStage stage,
+            PoweredGuidanceMemory warm, out double miss)
+        {
+            var navigation = new NavigationState(body, time, state.Position, state.Velocity, sensed);
+            PoweredGuidanceMemory solution = warm;
+            solution.SensedAtCycle = sensed;
+            solution.CycleTime = time;
+            BrakingGate gate = default;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                gate = Gate(in memory, time + System.Math.Max(0.0, solution.TimeToGo));
+                solution = _braking.Solve(in solution, in navigation, in gate, in stage);
+            }
+
+            miss = _braking.Miss(in solution, in gate);
+            return solution;
+        }
+
+        /// <summary>The high gate at <paramref name="arrival"/> as BRAKING flies to it.</summary>
+        BrakingGate Gate(in DescentMemory memory, double arrival)
+        {
+            GateState(in memory, _settings.HighGate, arrival, out Vector3d position, out Vector3d velocity);
+            return new BrakingGate(position, velocity, _world.Frames.BodyFixedToInertial(memory.Body, arrival).Rotate(memory.Downrange));
+        }
+
+        /// <summary>The first stage that can fire, at <paramref name="throttle"/>, as powered guidance plans it (the vehicle's mass now).</summary>
+        bool TryBurnStage(IVehicleReader vehicle, double throttle, out BurnStage stage)
+        {
+            if (!TryGetStage(vehicle.Id, out StageSummary summary) || !(summary.ExhaustVelocity > 0))
+            {
+                stage = default;
+                return false;
+            }
+
+            stage = new BurnStage(throttle * summary.Thrust, summary.ExhaustVelocity, vehicle.Mass, summary.MassAtIgnition - summary.MassAtBurnout, 0.0);
+            return stage.CanBurn;
         }
 
         /// <summary>The ground track's direction at the site (orbit normal × site up), level, body-fixed.</summary>

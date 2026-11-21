@@ -94,7 +94,11 @@ namespace Spatium.Core.Flight
             {
                 bool release = _modules.IsClamped(parts) && (telemetry.ThrustToWeight >= parameters.ReleaseThrustToWeight || telemetry.Thrust >= 0.999 * throttle * telemetry.MaxThrust);
                 bool stage = canStage && (!lit || release);
-                return Fly(program, input.Commanded(throttle, up, stage ? last + 1 : last), in memory);
+                // The target plane from the site and the inertial azimuth, kept on the program's saved memory: its value at the
+                // last step on the pad (lift-off) is the one the burn flies to.
+                PoweredGuidanceMemory pad = memory;
+                pad.PlaneNormal = _insertion.LaunchPlane(vehicle, parameters, time);
+                return Fly(program, input.Commanded(throttle, up, stage ? last + 1 : last), in pad);
             }
 
             // Cut off: the throttle stays closed through the tail-off, the nose held where the burn left it (a swing to

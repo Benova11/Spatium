@@ -17,7 +17,13 @@ namespace Spatium.Core.Contact
         /// </summary>
         bool TryEvaluate(VehicleState vehicle, Vector3d up, double time, out double margin, out double height);
 
-        /// <summary>The tip angle on level ground (up = the vehicle's +Z), rad; +∞ with fewer than three pads down.</summary>
+        /// <summary>
+        /// The slope it tips on, the legs' compliance included (up = the vehicle's +Z; <see cref="StaticStability"/>: α + Δθ(α) =
+        /// atan(margin/h)), rad; +∞ with fewer than three pads down.
+        /// </summary>
         double TipLimit(VehicleState vehicle, double time);
+
+        /// <summary>The rigid tip angle on level ground, atan(margin/h): the lean (from gravity) at which the CoM passes the support edge, rad; +∞ with fewer than three pads down.</summary>
+        double RigidTipLimit(VehicleState vehicle, double time);
     }
 }

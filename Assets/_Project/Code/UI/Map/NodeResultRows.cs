@@ -8,7 +8,8 @@ namespace Spatium.UI.Map
     /// <summary>
     /// The node panel's RESULT rows (planning UX §3.4): from Core's <see cref="NodeResult"/> for the selected node — an encounter
     /// gives <c>SOI Moon in 2d 14h</c>, <c>Pe 112.4 km (Moon)  Inc 168.4 deg retrograde</c>, <c>v∞</c> and
-    /// <c>Return Pe 48 km (Earth) - free return</c>; an impact <c>Impact (Moon) in 2d 16h</c> (warning); no encounter the
+    /// <c>Return Pe 48 km (Earth) - free return</c> (only with γ at entry inside the corridor; otherwise "returns to atmosphere
+    /// (too steep / too shallow)" or "no return"); an impact <c>Impact (Moon) in 2d 16h</c> (warning); no encounter the
     /// closest approach; a closed orbit <c>Ap</c>/<c>Pe</c>/<c>Inc</c>; an open one <c>v∞</c>. Every value has its unit and body.
     /// The quoted values are formatted every frame (no allocation when unchanged); the rows are rebuilt only when one changed.
     /// </summary>
@@ -24,7 +25,8 @@ namespace Spatium.UI.Map
         readonly FormattedValue _e = new FormattedValue(), _f = new FormattedValue(), _g = new FormattedValue();
         int _shape;
         BodyId _body, _returnBody;
-        bool _retrograde, _return, _free, _exit;
+        bool _retrograde, _return, _exit;
+        EntryCorridorFit _fit;
 
         public NodeResultRows(IUnitFormatter format)
         {
@@ -49,13 +51,13 @@ namespace Spatium.UI.Map
             BodyId body = e.Body.IsNone ? result.Body : e.Body;
             bool exit = !double.IsNaN(e.SoiExitTime);
             bool changed = shape != _shape || body != _body || e.ReturnBody != _returnBody || e.IsRetrograde != _retrograde
-                           || e.HasReturn != _return || e.IsFreeReturn != _free || exit != _exit;
+                           || e.HasReturn != _return || e.ReturnEntryCorridor != _fit || exit != _exit;
             _shape = shape;
             _body = body;
             _returnBody = e.ReturnBody;
             _retrograde = e.IsRetrograde;
             _return = e.HasReturn;
-            _free = e.IsFreeReturn;
+            _fit = e.ReturnEntryCorridor;
             _exit = exit;
 
             switch (shape)
@@ -100,7 +102,7 @@ namespace Spatium.UI.Map
                         "Pe " + _b.Text + " " + _b.Unit + " (" + name + ")   Inc " + _c.Text + " " + _c.Unit + (e.IsRetrograde ? PlanningText.Retrograde : string.Empty),
                         PlanningText.VInfinity + " " + _d.Text + " " + _d.Unit + (exit ? "   " + PlanningText.SoiExit + " in " + _f.Text : string.Empty),
                         e.HasReturn
-                            ? "Return Pe " + _e.Text + " " + _e.Unit + " (" + Name(bodies, e.ReturnBody) + ")" + (e.IsFreeReturn ? PlanningText.FreeReturn : PlanningText.NoReturn)
+                            ? "Return Pe " + _e.Text + " " + _e.Unit + " (" + Name(bodies, e.ReturnBody) + ")" + PlanningText.ReturnFit(e.ReturnEntryCorridor)
                             : string.Empty);
                     break;
                 case Approach:

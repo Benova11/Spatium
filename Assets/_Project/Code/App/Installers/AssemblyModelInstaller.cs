@@ -30,7 +30,7 @@ namespace Spatium.App.Installers
         {
             AssemblySettings defaults = AssemblySettings.Default;
             builder.RegisterInstance(new AssemblySettings(defaults.PartLimit, defaults.RollStep, defaults.DiameterTolerance, defaults.NodeMatchTolerance,
-                hall.ClearHeight, defaults.UndoMemoryBudgetBytes, defaults.LaunchBody));
+                hall.ClearHeight, defaults.UndoMemoryBudgetBytes, defaults.LaunchBody, defaults.WeakStageThrustToWeight));
             builder.RegisterInstance(NodeKindTable.Default);
             builder.RegisterInstance(NodePairingTable.Default);
             Spatium.Core.Flight.AscentParameters program = flight.AscentProgram;

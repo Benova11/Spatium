@@ -121,6 +121,69 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Assert.That(item.ValueOf(CheckValueKeys.Twr), Is.EqualTo(P.EngineThrust * P.EngineIspSl / P.EngineIspVac / (mass * g)).Within(1e-9).Percent);
         }
 
+        /// <summary>
+        /// An ascent stage after lift-off, up to the payload marker, lighting below 0.5 Earth g draws a caution with its stage and
+        /// T/W (T10 review); the stock vehicles are judged by the same rule (their upper-stage T/W printed).
+        /// </summary>
+        [Test]
+        public void WeakAscentStage_IsACautionWithItsStageAndTwr()
+        {
+            var lv1 = new AssemblyRig();
+            AssertWeakStageRule("LV-1", lv1, lv1.Lv1());
+            var lv9 = new AssemblyRig(TestLv9.Catalog());
+            AssertWeakStageRule("LV-9", lv9, lv9.Converter.FromBlueprint(TestLv9.Lv9(TestLv9.Catalog())));
+        }
+
+        static void AssertWeakStageRule(string name, AssemblyRig rig, VehicleDesign design)
+        {
+            DesignReadout readout = rig.Analysis.Analyse(design, MissionTargetDefinition.None);
+            DesignChecklist checklist = rig.Checklist.Evaluate(readout);
+            StagePerformance performance = readout.Performance;
+            var weak = new List<int>();
+            foreach (StageReadout stage in performance.Stages)
+            {
+                if (stage.IsPropulsive && stage.Index > performance.LiftOffStage && stage.Index <= design.AscentStageLimit)
+                {
+                    TestContext.WriteLine($"{name}: S{stage.Index + 1} T/W at ignition {stage.TwrIgnition:F3} (Earth g)");
+                    if (stage.TwrIgnition < 0.5)
+                    {
+                        weak.Add(stage.Index);
+                    }
+                }
+            }
+
+            var flagged = new List<int>();
+            foreach (ChecklistItem item in checklist.Items)
+            {
+                if (item.Id == ChecklistItemId.WeakAscentStage)
+                {
+                    Assert.That(item.Severity, Is.EqualTo(CheckSeverity.Caution));
+                    Assert.That(item.ValueOf(CheckValueKeys.Twr), Is.EqualTo(performance.Stages[(int)item.ValueOf(CheckValueKeys.Stage)].TwrIgnition));
+                    flagged.Add((int)item.ValueOf(CheckValueKeys.Stage));
+                }
+            }
+
+            Assert.That(flagged, Is.EqualTo(weak), name);
+        }
+
+        /// <summary>
+        /// The ascent leg follows the lift-off T/W (2,300/ψ₀ − 120 m/s on top of the ideal); below ψ₀ 1.1 the budget is beyond the
+        /// estimate and the checklist says so instead of quoting a number.
+        /// </summary>
+        [Test]
+        public void AscentLeg_FollowsTheLiftOffTwr_AndBelowTheFloorIsACaution()
+        {
+            var rig = new AssemblyRig();
+            var calculator = new DeltaVBudgetCalculator();
+            DeltaVBudget lv1Like = calculator.Assign(new StagePerformance(null, null, 0, 0, 0, 0, 1.44, 0, null), rig.Targets.LowOrbit);
+            Assert.That(lv1Like.Required, Is.EqualTo(rig.Targets.AscentToOrbit + 2300.0 / 1.44 - 120.0).Within(1e-9));
+            Assert.That(lv1Like.BeyondEstimate, Is.False);
+
+            DeltaVBudget weak = calculator.Assign(new StagePerformance(null, null, 0, 0, 0, 0, 1.05, 0, null), rig.Targets.LowOrbit);
+            Assert.That(weak.BeyondEstimate, Is.True);
+            Assert.That(weak.EstimateFloor, Is.EqualTo(1.1));
+        }
+
         [Test]
         public void LooseParts_ListsThem()
         {

@@ -26,6 +26,8 @@ namespace Spatium.UI.Assembly
         public const string CancelButton = "CANCEL";
         public const string BackButton = "BACK";
         public const string OkButton = "OK";
+        /// <summary>The budget header when the lift-off TWR lies below the ascent estimate's floor (no number is honest there).</summary>
+        public const string AscentBeyondEstimate = "lift-off TWR too low for the estimate";
         public const string SetButton = "SET";
         public const string DeleteButton = "DELETE";
         public const string ReplaceButton = "REPLACE";
@@ -271,6 +273,15 @@ namespace Spatium.UI.Assembly
                     return Staging(item.Staging, design);
                 case ChecklistItemId.ConnectionHeldByAccelerationLimit:
                     return Headroom(item, design);
+                case ChecklistItemId.WeakAscentStage:
+                    _format.Ratio(item.ValueOf(CheckValueKeys.Twr), _a);
+                    _format.Ratio(item.ValueOf(CheckValueKeys.Limit), _b);
+                    return "S" + ((int)item.ValueOf(CheckValueKeys.Stage) + 1) + " lights at TWR " + _a.Text
+                           + " (launch-body g) - below " + _b.Text + ": a weak upper stage loses much of its Δv to gravity on the way to orbit";
+                case ChecklistItemId.AscentEstimateOutOfRange:
+                    _format.Ratio(item.ValueOf(CheckValueKeys.Twr), _a);
+                    _format.Ratio(item.ValueOf(CheckValueKeys.Limit), _b);
+                    return "Lift-off TWR " + _a.Text + " - too low for the ascent estimate (below " + _b.Text + "); the ascent leg is a lower bound";
                 case ChecklistItemId.TallerThanHall:
                     _format.Length(item.ValueOf(CheckValueKeys.Height), _a);
                     _format.Length(item.ValueOf(CheckValueKeys.HallHeight), _b);

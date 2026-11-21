@@ -114,16 +114,18 @@ namespace Spatium.Tests.EditMode.Core.Contact
             Assert.That(pod.Position, Is.EqualTo(last), "a destroyed vehicle keeps its last state");
         }
 
+        /// <summary>Below the hull's destruction speed (5 m/s) a pod lands and stays: 1 m gives √(2gh) = 4.4 m/s.</summary>
         [Test]
-        public void Dropped_from_2_m_it_lands_and_stays_on_the_ground()
+        public void Dropped_from_1_m_it_lands_and_stays_on_the_ground()
         {
             TestSimulation sim = TestSimulation.Earth();
-            VehicleState pod = Drop(sim, 2);
-            int steps = sim.StepUntil(() => pod.Situation == Situation.Landed, 150); // the fall (0.64 s), bounces, the settling dwell
+            VehicleState pod = Drop(sim, 1);
+            Assert.That(ImpactSpeed(1), Is.LessThan(Spatium.Core.Contact.ContactSettings.Default.DestructionSpeed));
+            int steps = sim.StepUntil(() => pod.Situation == Situation.Landed, 150); // the fall (0.45 s), bounces, the settling dwell
             TestContext.WriteLine($"landed after {steps} steps");
 
             Assert.That(sim.Events.Touchdowns.Count, Is.EqualTo(1));
-            Assert.That(sim.Events.Touchdowns[0].Speed, Is.EqualTo(ImpactSpeed(2)).Within(5).Percent);
+            Assert.That(sim.Events.Touchdowns[0].Speed, Is.EqualTo(ImpactSpeed(1)).Within(5).Percent);
             sim.Steps(500);
             Assert.That(pod.Situation, Is.EqualTo(Situation.Landed));
             Assert.That(BottomAltitude(sim, pod), Is.EqualTo(0).Within(1e-6));

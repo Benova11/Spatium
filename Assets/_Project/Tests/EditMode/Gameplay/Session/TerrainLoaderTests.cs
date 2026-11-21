@@ -124,6 +124,14 @@ namespace Spatium.Tests.EditMode.Gameplay.Session
             public int Registered { get; private set; }
 
             public void Register(BodyId body, BodyHeightField field) => Registered++;
+
+            public int StagedCount => 0;
+
+            public BodyId StagedBody(int index, out BodyHeightField field) => throw new InvalidOperationException("not reached");
+
+            public void CommitStaged(BodyId body)
+            {
+            }
         }
 
         sealed class FakeLog : ILogService

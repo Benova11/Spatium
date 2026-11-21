@@ -20,8 +20,8 @@ namespace Spatium.Core.Flight
     /// v_bias = v_go − v_thrust, r_bias = r_go − r_thrust.</item>
     /// <item>Gravity over the burn by the gravity model's own coast (n-body inherits it): r_c1 = r − r_thrust/10 − v_thrust t_go/30,
     /// v_c1 = v + 1.2 r_thrust/t_go − v_thrust/10; v_grav = v_c2 − v_c1, r_grav = r_c2 − r_c1 − v_c1 t_go.</item>
-    /// <item>Target: r_p = r + v t_go + r_grav + r_thrust in the frozen plane; Direct: r_d = r_t·r̂_p, v_d = √(μ/r_t) downrange
-    /// (î_z = î_h × r̂_d); ViaApoapsis: r_d = max(|r_p|, r_safe)·r̂_p, v_d = √(2μ r_t/(r_d(r_d + r_t))) (apoapsis at r_t).
+    /// <item>Target: r_p = r + v t_go + r_grav + r_thrust in the target plane (frozen r × v, or the target's own); Direct: r_d =
+    /// r_t·r̂_p, v_d = the target's cut-off velocity in (r̂_d, î_z, î_h) — √(μ/r_t) downrange (î_z = î_h × r̂_d) for an orbit; ViaApoapsis: r_d = max(|r_p|, r_safe)·r̂_p, v_d = √(2μ r_t/(r_d(r_d + r_t))) (apoapsis at r_t).
     /// v_go = v_d − v − v_grav + v_bias.</item>
     /// <item>Converged when |Δt_go|/t_go is under the tolerance for the given cycles in a row; frozen once converged with
     /// t_go under the freeze time.</item>
@@ -51,16 +51,17 @@ namespace Spatium.Core.Flight
         {
             Vector3d r = navigation.Position;
             Vector3d v = navigation.Velocity;
-            Vector3d normal = Vector3d.Cross(r, v).Normalized;
+            Vector3d normal = target.HasPlane ? target.PlaneNormal : Vector3d.Cross(r, v).Normalized;
             Vector3d up = r.Normalized;
-            Vector3d downrange = Vector3d.Cross(normal, up);
+            Vector3d downrange = Vector3d.Cross(normal, up).Normalized;
 
             // The first r_d: over the point the burn ends, the range flown at the mean of the horizontal and target speeds
             // over a first t_go (PEGAS starts 20° downrange instead).
-            Vector3d initialVgo = downrange * target.CircularSpeed - v;
+            Vector3d initialVgo = CutOffVelocity(in target, up, downrange, normal) - v;
             double firstTgo = BurnPlan.Integrate(stages, count, initialVgo.Magnitude, target.MaxAcceleration).Duration;
-            double range = 0.5 * (Vector3d.Dot(v, downrange) + target.CircularSpeed) * firstTgo / r.Magnitude;
+            double range = 0.5 * (Vector3d.Dot(v, downrange) + target.DownrangeSpeed) * firstTgo / r.Magnitude;
             Vector3d endUp = up * System.Math.Cos(range) + downrange * System.Math.Sin(range);
+            Vector3d endDownrange = Vector3d.Cross(normal, endUp).Normalized;
             var memory = new PoweredGuidanceMemory
             {
                 Status = PoweredGuidanceStatus.Active,
@@ -68,7 +69,7 @@ namespace Spatium.Core.Flight
                 PlaneNormal = normal,
                 DesiredPosition = endUp * target.Radius,
                 // v_go less gravity's share (−g·t_go along the mid-burn vertical), so the first λ is nearly right.
-                VelocityToGo = Vector3d.Cross(normal, endUp) * target.CircularSpeed - v
+                VelocityToGo = CutOffVelocity(in target, endUp, endDownrange, normal) - v
                                + (up + endUp).Normalized * (target.GravitationalParameter / r.SqrMagnitude * firstTgo),
                 SensedAtCycle = navigation.SensedDeltaV,
                 CycleTime = navigation.Time,
@@ -131,7 +132,8 @@ namespace Spatium.Core.Flight
                 : r * (-0.5 * mu / (r.SqrMagnitude * r.Magnitude) * tgo * tgo);
             Vector3d rd = memory.DesiredPosition;
             Vector3d rgo = rd - (r + v * tgo + rgrav) + memory.PositionBias;
-            Vector3d iz = Vector3d.Cross(memory.PlaneNormal, rd.Normalized).Normalized;
+            Vector3d plane = target.HasPlane ? target.PlaneNormal : memory.PlaneNormal;
+            Vector3d iz = Vector3d.Cross(plane, rd.Normalized).Normalized;
             Vector3d rgoxy = rgo - iz * Vector3d.Dot(iz, rgo);
             double downrangeShare = Vector3d.Dot(lambda, iz);
             double lambdaDenominator = q - s * j / l;
@@ -166,15 +168,14 @@ namespace Spatium.Core.Flight
             // 7. Target update.
             InsertionMode mode = next.Mode;
             Vector3d rp = r + v * tgo + rgrav + rthrust;
-            rp -= memory.PlaneNormal * Vector3d.Dot(rp, memory.PlaneNormal);
+            rp -= plane * Vector3d.Dot(rp, plane);
             double radius = mode == InsertionMode.ViaApoapsis ? System.Math.Max(rp.Magnitude, target.SafeRadius) : target.Radius;
-            double speed = mode == InsertionMode.ViaApoapsis
-                ? System.Math.Sqrt(2.0 * mu * target.Radius / (radius * (radius + target.Radius)))
-                : target.CircularSpeed;
             Vector3d up = rp.Normalized;
             rd = up * radius;
-            Vector3d downrange = Vector3d.Cross(memory.PlaneNormal, up).Normalized;
-            Vector3d vd = downrange * speed;
+            Vector3d downrange = Vector3d.Cross(plane, up).Normalized;
+            Vector3d vd = mode == InsertionMode.ViaApoapsis
+                ? downrange * System.Math.Sqrt(2.0 * mu * target.Radius / (radius * (radius + target.Radius)))
+                : CutOffVelocity(in target, up, downrange, plane);
             Vector3d newVgo = vd - v - vgrav + vbias;
 
             if (!Finite(newVgo) || !Finite(lambdaRate) || !Finite(rgrav) || !Finite(rbias))
@@ -191,6 +192,7 @@ namespace Spatium.Core.Flight
             next.GravityPosition = rgrav;
             next.PositionBias = rbias;
             next.DesiredPosition = rd;
+            next.PlaneNormal = plane;
             next.TimeToGo = tgo;
             next.Lambda = lambda;
             next.LambdaRate = lambdaRate;
@@ -229,6 +231,10 @@ namespace Spatium.Core.Flight
             next.ConvergingSince = time;
             return next;
         }
+
+        /// <summary>The target's cut-off velocity at a point of unit up <paramref name="up"/>, in the frame (up, downrange, normal).</summary>
+        static Vector3d CutOffVelocity(in PoweredTarget target, Vector3d up, Vector3d downrange, Vector3d normal) =>
+            up * target.RadialSpeed + downrange * target.DownrangeSpeed + normal * target.NormalSpeed;
 
         static bool Finite(Vector3d a) => !double.IsNaN(a.X + a.Y + a.Z) && !double.IsInfinity(a.X + a.Y + a.Z);
     }

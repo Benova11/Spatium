@@ -18,8 +18,9 @@ namespace Spatium.Tests.EditMode.Sim
     /// flies it (category LongRun). Reports the usual telemetry, the connection peaks (the 9 m joints and the third stage's
     /// 3.7 m joints), the third stage's Δv and propellant left in orbit against what TLI needs, and the step cost.
     /// <para>Acceptance (flight-dynamics brief §A): orbit, 200 ± 5 km circular with the angle of attack under 3° above 5 kPa,
-    /// for every kick from 2.5° to 4.5° (the old closed loop: 3–4°); never a stage past the marker (the spacecraft's stages
-    /// stay unfired); the flown program's Δv expended 8.95–9.10 km/s.</para>
+    /// for every kick from 2.5° to 4.5°, on the second stage alone across 3.0–4.0° (S4 T10 review; the edges burn third-stage
+    /// propellant); i = latitude ± 0.05°; never a stage past the marker (the spacecraft's stages stay unfired); the flown program's
+    /// Δv expended 8.95–9.10 km/s with ≥ 90 m/s left on the second stage (its kick 3.8°; 4.1–4.3° break up at the hand-over).</para>
     /// <para>TLI check (brief finding 6): the third stage must keep the propellant for 3,200 m/s from the mass it has in LEO
     /// plus a 10 % reserve, m_p ≥ 1.1·m₀(1 − e^(−3222/v_e)) — 168.7 t at the 257.5 t of a full third stage with the
     /// spacecraft.</para>
@@ -35,6 +36,12 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>The propellant reserve kept on top of TLI's, as a share of it.</summary>
         const double Reserve = 0.10;
 
+        /// <summary>The vehicle's stage index while the second stage burns (the third lights at the next activation).</summary>
+        const int SecondStageOnly = 5;
+
+        /// <summary>The second stage's Δv left in orbit the stock program and the derived kick must keep (review: ≥ 90 m/s), m/s.</summary>
+        const double SecondStageMargin = 90.0;
+
         [SetUp]
         public void OnlyWhenRequested() => LongRunGate.RequireRequest();
 
@@ -43,21 +50,34 @@ namespace Spatium.Tests.EditMode.Sim
         {
             AscentMission mission = FliesToOrbit(AscentMission.Lv9Parameters);
             Assert.That(mission.DeltaVExpended, Is.InRange(8950, 9100), "Δv expended 8.95–9.10 km/s");
+            Assert.That(mission.Vehicle.CurrentStage, Is.LessThanOrEqualTo(SecondStageOnly), "orbit on the second stage");
+            Assert.That(SecondStageDeltaV(mission.Sim, mission.Vehicle), Is.GreaterThanOrEqualTo(SecondStageMargin), "the second stage keeps ≥ 90 m/s");
         }
 
         /// <summary>
-        /// The kick window (brief §A): a low kick lofts the path and a high one flattens it, and powered guidance flies each
-        /// into the orbit. The low edge used to fail — at 2.5° the second stage burns out a few m/s short and the third stage
-        /// (T/W 0.37) finishes the insertion (the old closed loop saturated there and staged into the spacecraft).
+        /// The kick window on the second stage alone (astrodynamics review, S4 T10): a low kick lofts the path and a high one
+        /// flattens it, and powered guidance flies each into the orbit with the third stage untouched (stage ≤ 5 at orbit). The
+        /// second stage's Δv left is the margin, reported.
         /// </summary>
-        [TestCase(2.5), TestCase(3.0), TestCase(4.0), TestCase(4.5)]
-        public void LV9_reaches_orbit_for_every_kick_in_the_window(double kickDegrees) =>
+        [TestCase(3.0), TestCase(3.5), TestCase(4.0)]
+        public void LV9_reaches_orbit_on_the_second_stage_for_every_kick_in_the_window(double kickDegrees)
+        {
+            AscentMission mission = FliesToOrbit(AscentMission.Lv9(30.0, kickDegrees, 35000.0, 1000.0, 100000.0));
+            Assert.That(mission.Vehicle.CurrentStage, Is.LessThanOrEqualTo(SecondStageOnly), "orbit on the second stage (the third stage not lit)");
+        }
+
+        /// <summary>
+        /// The edges (2.5°: lofted; 4.5°: flat) still reach orbit, but only by burning third-stage propellant (the TLI margin
+        /// erodes; the third-stage TLI check still holds); never past the marker.
+        /// </summary>
+        [TestCase(2.5), TestCase(4.5)]
+        public void LV9_at_the_kick_window_edges_reaches_orbit_on_the_third_stage(double kickDegrees) =>
             FliesToOrbit(AscentMission.Lv9(30.0, kickDegrees, 35000.0, 1000.0, 100000.0));
 
         /// <summary>
         /// A copy of LV-9 launched from the hall flies the defaults (LV-1's program: pitch-over 35 m/s, q limit 40 kPa) with the
         /// kick the rule derives (<see cref="AscentKick.Derived"/>) from the two vehicles' lift-off T/W as the hall analyses them
-        /// (LV-9 ≈ 1.32 against LV-1's ≈ 1.44: 7° × (0.32/0.44)² ≈ 3.75°).
+        /// (LV-9 ≈ 1.32 against LV-1's ≈ 1.44: 7° × 0.32/0.44 ≈ 5.1°), keeping ≥ 90 m/s on its second stage.
         /// </summary>
         [Test]
         public void A_hall_copy_of_LV9_flies_the_default_program_with_its_derived_kick()
@@ -68,8 +88,10 @@ namespace Spatium.Tests.EditMode.Sim
             double lv9 = AnalysedLiftOffTwr(new AssemblyRig(catalog), TestLv9.Lv9(catalog));
             double kick = AscentKick.Derived(defaults.PitchKick, reference, lv9);
             TestContext.WriteLine($"lift-off T/W: LV-1 {reference:F3}, LV-9 {lv9:F3}; derived kick {kick * MathD.RadiansToDegrees:F2}°");
-            FliesToOrbit(AscentMission.Lv9(defaults.PitchOverSpeed, kick * MathD.RadiansToDegrees, defaults.MaxDynamicPressure, defaults.HandoverDynamicPressure,
-                defaults.HandoverAltitude, defaults.MaxAcceleration / 9.80665));
+            AscentMission mission = FliesToOrbit(AscentMission.Lv9(defaults.PitchOverSpeed, kick * MathD.RadiansToDegrees, defaults.MaxDynamicPressure,
+                defaults.HandoverDynamicPressure, defaults.HandoverAltitude, defaults.MaxAcceleration / 9.80665));
+            Assert.That(mission.Vehicle.CurrentStage, Is.LessThanOrEqualTo(SecondStageOnly), "orbit on the second stage");
+            Assert.That(SecondStageDeltaV(mission.Sim, mission.Vehicle), Is.GreaterThanOrEqualTo(SecondStageMargin), "the second stage keeps ≥ 90 m/s");
         }
 
         /// <summary>A vehicle's lift-off thrust-to-weight as the hall's design analysis gives it.</summary>
@@ -90,11 +112,12 @@ namespace Spatium.Tests.EditMode.Sim
             TestSimulation sim = mission.Sim;
             VehicleState vehicle = mission.Vehicle;
             sim.Orbits.TryGet(vehicle.Id, out OrbitReadout orbit);
-            // With the in-step cut-off (S4 T4): within 0.2 km at kicks 2.5–4°, 1.1 km of periapsis at 4.5° (the third stage, T/W 0.37,
-            // ends on a long flat burn); the review's ±0.5 km is met by LV-1 only, so LV-9 is held at ±1.5 km.
-            Assert.That(orbit.Orbit.ApoapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(1500), "apoapsis 200 ± 1.5 km");
-            Assert.That(orbit.Orbit.PeriapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(1500), "periapsis 200 ± 1.5 km");
-            Assert.That(orbit.Orbit.Inclination, Is.EqualTo(TestVehicles.Cape.Location.Latitude).Within(1.0 * Degree), "due east ⇒ i ≈ latitude");
+            // With the in-step cut-off and the plane from the site (S4 T10): within 0.25 km at every kick 2.5–4.5° (4.5°: 200.0 × 199.8);
+            // held at the review's ±0.5 km, as LV-1.
+            Assert.That(orbit.Orbit.ApoapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(500), "apoapsis 200 ± 0.5 km");
+            Assert.That(orbit.Orbit.PeriapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(500), "periapsis 200 ± 0.5 km");
+            // The plane from the site and the inertial azimuth at lift-off (S4 T10; r × v frozen at the hand-over gave 28.62–28.72°).
+            Assert.That(orbit.Orbit.Inclination, Is.EqualTo(TestVehicles.Cape.Location.Latitude).Within(0.05 * Degree), "due east ⇒ i = latitude ± 0.05°");
             Assert.That(vehicle.MaxDynamicPressure.DynamicPressure, Is.LessThanOrEqualTo(1.05 * mission.Program.MaxDynamicPressure), "max-Q within the bucket limit + 5 %");
             Assert.That(mission.MaxAngleOfAttackUnderLoad, Is.LessThan(3 * Degree), "angle of attack < 3° while q > 5 kPa");
             Assert.That(mission.MaxAcceleration, Is.LessThanOrEqualTo(mission.Program.MaxAcceleration * 1.05), "acceleration limit + 5 %");
@@ -130,6 +153,22 @@ namespace Spatium.Tests.EditMode.Sim
             public double TliPropellantWithReserve { get; }
         }
 
+        /// <summary>The second stage's Δv left in orbit (0 once the third stage is the current one), m/s.</summary>
+        internal static double SecondStageDeltaV(TestSimulation sim, VehicleState vehicle)
+        {
+            var stages = new StageSummary[16];
+            int count = sim.Stages.Compute(vehicle.Id, stages);
+            for (int k = 0; k < count; k++)
+            {
+                if (stages[k].Activation < TestLv9.AscentStageLimit && stages[k].CanFire && stages[k].Thrust > 0)
+                {
+                    return stages[k].DeltaV;
+                }
+            }
+
+            return 0.0;
+        }
+
         static ThirdStage ThirdStageNow(TestSimulation sim, VehicleState vehicle)
         {
             var stages = new StageSummary[16];
@@ -160,6 +199,7 @@ namespace Spatium.Tests.EditMode.Sim
             TestContext.WriteLine($"in orbit: {sim.Mass.Get(vehicle).Mass / 1000:F1} t (stage {vehicle.CurrentStage}, marker {vehicle.AscentStageLimit}); third stage with the spacecraft " +
                                   $"{s3.StartMass / 1000:F1} t, propellant left {s3.Propellant / 1000:F1} t, Δv left {s3.DeltaV:F0} m/s at v_e {s3.ExhaustVelocity:F1} m/s " +
                                   $"(TLI {TliDeltaV:F0} m/s needs {s3.TliPropellantWithReserve / 1000:F1} t with its 10 % reserve; margin {(s3.Propellant - s3.TliPropellantWithReserve) / 1000:F1} t)");
+            TestContext.WriteLine($"second stage Δv left {SecondStageDeltaV(sim, vehicle):F0} m/s; unpowered spans {string.Join(", ", mission.UnpoweredSpans.ConvertAll(x => x.ToString("F2")))} s");
             TestContext.WriteLine(mission.Structure.Table());
             long steps = (long)System.Math.Round(mission.OrbitTime / sim.Settings.FixedStep);
             TestContext.WriteLine($"step cost: {wallSeconds:F1} s wall for ≈ {steps} steps of {vehicle.Parts.Count}–{TestLv9.Lv9(sim.Parts).Parts.Count} parts " +

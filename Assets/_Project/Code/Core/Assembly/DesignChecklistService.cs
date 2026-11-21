@@ -6,7 +6,7 @@ namespace Spatium.Core.Assembly
     /// <summary>
     /// The reference <see cref="IDesignChecklist"/>. Severities: the blockers of <see cref="ChecklistItemId"/>; Δv short,
     /// a connection over its design limit (failure / <c>StructuralLimitRules.UltimateFactor</c>) or over failure, engine without propellant, unbalanced thrust,
-    /// and CoP ahead without gimbal authority are cautions; CoP ahead held by the gimbals, a connection held within its design limit only by the ascent
+    /// a weak ascent stage, a lift-off T/W below the ascent estimate's floor and CoP ahead without gimbal authority are cautions; CoP ahead held by the gimbals, a connection held within its design limit only by the ascent
     /// program's acceleration limit, and taller than the hall are advisories; staging issues keep their own severity. An empty hall has no items.
     /// </summary>
     public sealed class DesignChecklistService : IDesignChecklist
@@ -60,6 +60,20 @@ namespace Spatium.Core.Assembly
                     new[] { new CheckValue(CheckValueKeys.Twr, performance.LiftOffTwr), new CheckValue(CheckValueKeys.Stage, performance.LiftOffStage) }, null));
             }
 
+            for (int s = 0; s < performance.Stages.Count; s++)
+            {
+                StageReadout stage = performance.Stages[s];
+                if (stage.IsPropulsive && stage.Index > performance.LiftOffStage && performance.LiftOffStage >= 0 && stage.Index <= design.AscentStageLimit
+                    && stage.TwrIgnition < _settings.WeakStageThrustToWeight)
+                {
+                    items.Add(new ChecklistItem(ChecklistItemId.WeakAscentStage, CheckSeverity.Caution, new[]
+                    {
+                        new CheckValue(CheckValueKeys.Stage, stage.Index), new CheckValue(CheckValueKeys.Twr, stage.TwrIgnition),
+                        new CheckValue(CheckValueKeys.Limit, _settings.WeakStageThrustToWeight),
+                    }, null));
+                }
+            }
+
             var loose = new List<int>();
             var missing = new List<int>();
             for (int i = 0; i < design.Parts.Count; i++)
@@ -99,6 +113,14 @@ namespace Spatium.Core.Assembly
                 {
                     new CheckValue(CheckValueKeys.DeltaV, budget.Available), new CheckValue(CheckValueKeys.Required, budget.Required),
                     new CheckValue(CheckValueKeys.Shortfall, budget.Shortfall),
+                }, null));
+            }
+
+            if (budget != null && budget.BeyondEstimate && performance.LiftOffTwr >= 1)
+            {
+                items.Add(new ChecklistItem(ChecklistItemId.AscentEstimateOutOfRange, CheckSeverity.Caution, new[]
+                {
+                    new CheckValue(CheckValueKeys.Twr, performance.LiftOffTwr), new CheckValue(CheckValueKeys.Limit, budget.EstimateFloor),
                 }, null));
             }
 

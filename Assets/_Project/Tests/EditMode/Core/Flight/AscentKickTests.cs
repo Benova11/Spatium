@@ -3,7 +3,7 @@ using Spatium.Core.Flight;
 
 namespace Spatium.Tests.EditMode.Core.Flight
 {
-    /// <summary>The derived pitch kick (<see cref="AscentKick.Derived"/>): the squared excess-T/W share, held within its bounds.</summary>
+    /// <summary>The derived pitch kick (<see cref="AscentKick.Derived"/>): the excess-T/W share, held within its bounds.</summary>
     public sealed class AscentKickTests
     {
         const double Kick = 7.0;
@@ -14,10 +14,10 @@ namespace Spatium.Tests.EditMode.Core.Flight
             Assert.That(AscentKick.Derived(Kick, Reference, Reference), Is.EqualTo(Kick).Within(1e-12));
 
         [Test]
-        public void Between_the_bounds_the_kick_scales_with_the_squared_excess()
+        public void Between_the_bounds_the_kick_scales_with_the_excess()
         {
             double share = (1.32 - 1) / (Reference - 1);
-            Assert.That(AscentKick.Derived(Kick, Reference, 1.32), Is.EqualTo(Kick * share * share).Within(1e-12));
+            Assert.That(AscentKick.Derived(Kick, Reference, 1.32), Is.EqualTo(Kick * share).Within(1e-12));
         }
 
         [TestCase(0.8)]

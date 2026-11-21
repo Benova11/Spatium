@@ -27,6 +27,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             var registry = new HeightFieldRegistry();
             registry.Register(TestBodies.Moon, new BodyHeightField(decoder.Decode(global, TestBodies.MoonRadius),
                 new[] { decoder.Decode(tile, TestBodies.MoonRadius) }, 32));
+            registry.CommitStaged(TestBodies.Moon); // staged until committed (a session commits it before the first step)
             terrain = new HeightFieldTerrain(catalog, registry, new SphericalTerrain(catalog, null, null, 0.0));
             return true;
         }

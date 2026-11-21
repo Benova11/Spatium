@@ -72,6 +72,9 @@ MonoBehaviour:
       _temperature: 559.627
       _pressure: 0.00072029
       _density: 0.0000000038313
+    _entryInterfaceAltitude: 121900
+    _corridorSteepDegrees: -7.4
+    _corridorShallowDegrees: -5.2
   _siderealRotationPeriod: 86164.0989
   _rotationAngleAtEpochDegrees: 280.46061837
   _poleX: 0

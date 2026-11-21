@@ -31,6 +31,9 @@ namespace Spatium.Core.Flight
         /// <summary>The guidance's last time-to-go to its gate, s.</summary>
         public double TimeToGo;
 
+        /// <summary>BRAKING's throttle: the nominal one at PDI, then as the downrange trim moves it (the braking solution itself is <see cref="FlightProgramState.Guidance"/>).</summary>
+        public double BrakingThrottle;
+
         /// <summary>When the required throttle last went above full (NaN while it is within reach), s.</summary>
         public double SaturatedSince;
 

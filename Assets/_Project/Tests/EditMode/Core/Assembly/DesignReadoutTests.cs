@@ -225,15 +225,16 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
 
         // Flown to 200 × 200 km on their programs, LongRun telemetry (tools/sim/core-test.sh --filter "TestCategory=LongRun"):
         // MissionRunTests.LV1_flies_through_max_Q… and Lv9MissionTests.LV9_flies_its_program_to_a_200_km_parking_orbit.
-        const double Lv1FlownBackPressure = 69, Lv1FlownMassInOrbit = 22160;   // 1.11 t of upper-stage propellant left
-        const double Lv9FlownBackPressure = 54, Lv9FlownMassInOrbit = 367500;  // second stage finishes the insertion, third full
+        const double Lv1FlownBackPressure = 69, Lv1FlownMassInOrbit = 22230;   // 1.18 t of upper-stage propellant left (S4 T10)
+        const double Lv9FlownBackPressure = 55, Lv9FlownMassInOrbit = 373200;  // second stage finishes the insertion (kick 3.8°, 106 m/s left), third full
 
         /// <summary>
-        /// The ascent leg: √(μ/(R+h)) − ω·R·cos φ·sin A + the loss allowance, with the test Earth (Cape 28.5° N, due east, 200 km):
-        /// 7,784.3 − 408.7 + 1,550 m/s.
+        /// The ascent leg: √(μ/(R+h)) − ω·R·cos φ·sin A, with the test Earth (Cape 28.5° N, due east, 200 km): 7,784.3 − 408.7 m/s,
+        /// plus the loss 2,300/ψ₀ − 120 m/s, which passes through the two stock vehicles as flown (LV-1 ψ₀ 1.44 → 1,478; LV-9
+        /// 1.32 → 1,623 m/s; T10 astrodynamics review) and gives no number below ψ₀ 1.1.
         /// </summary>
         [Test]
-        public void Ascent_requirement_is_circular_speed_less_the_rotation_credit_plus_the_loss_allowance()
+        public void Ascent_requirement_is_circular_speed_less_the_rotation_credit_plus_the_lift_off_loss()
         {
             var rig = new AssemblyRig();
             double circular = System.Math.Sqrt(TestBodies.EarthMu / (TestBodies.EarthRadius + 200000));
@@ -241,14 +242,18 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
                               * System.Math.Cos(V.Cape.Location.Latitude);
             Assert.That(circular, Is.EqualTo(7784.3).Within(0.1));
             Assert.That(rotation, Is.EqualTo(408.7).Within(0.2));
-            Assert.That(rig.Targets.AscentToOrbit, Is.EqualTo(circular - rotation + MissionTargetCatalog.AscentLossAllowance).Within(1e-6));
+            Assert.That(rig.Targets.AscentToOrbit, Is.EqualTo(circular - rotation).Within(1e-6));
+            AscentLossModel loss = rig.Targets.AscentLoss;
+            Assert.That(loss.Loss(1.44), Is.EqualTo(1478).Within(5), "LV-1 as flown");
+            Assert.That(loss.Loss(1.32), Is.EqualTo(1623).Within(5), "LV-9 as flown");
+            Assert.That(loss.Covers(1.05), Is.False, "below ψ₀ 1.1 the estimate gives no number");
         }
 
         /// <summary>
         /// What the hall estimates against what flies: the stages fired on the pad lose their back-pressure along the reference
         /// ascent (flown: LV-1 69, LV-9 54 m/s; within 10 m/s), the fairing and the shroud go early in the upper burn, and the
-        /// margin over the ascent leg left in the stages that fly it matches the propellant left in orbit (LV-1 ≈ 183 m/s, LV-9
-        /// ≈ 53 m/s, the third stage untouched) within 100 m/s — the spread of the loss allowance between the two vehicles.
+        /// margin over the ascent leg left in the stages that fly it matches the propellant left in orbit (LV-1 ≈ 194 m/s, LV-9
+        /// ≈ 106 m/s, the third stage untouched) within 100 m/s — the spread of the loss allowance between the two vehicles.
         /// </summary>
         [Test]
         public void Ascent_estimate_agrees_with_the_flown_LV1_and_LV9()
@@ -272,7 +277,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             double estimated = insertion.DeltaV - last.DeltaV;
             double exhaust = insertion.DeltaVVacuum / System.Math.Log(insertion.MassAtIgnition / insertion.MassAtBurnout);
             double flown = exhaust * System.Math.Log(flownMassInOrbit / insertion.MassAtBurnout);
-            TestContext.WriteLine($"{name}: back-pressure {backPressure:F0} (flown {flownBackPressure:F0}) m/s; ascent covered by " +
+            TestContext.WriteLine($"{name}: lift-off TWR {readout.Performance.LiftOffTwr:F3}, ascent leg {ascent.DeltaV:F0} m/s; back-pressure {backPressure:F0} (flown {flownBackPressure:F0}) m/s; ascent covered by " +
                                   $"{ascent.CoveredBy.Count} stages, margin left in S{last.StageIndex + 1} {estimated:F0} m/s (flown {flown:F0})");
             Assert.That(backPressure, Is.EqualTo(flownBackPressure).Within(10), name + " back-pressure loss");
             Assert.That(ascent.CoveredBy.Count, Is.EqualTo(2), name + ": the first two propulsive stages fly the ascent");

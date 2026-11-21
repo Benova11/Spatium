@@ -44,6 +44,17 @@ namespace Spatium.UI.Hud
         public const string OfTheOrbit = " of the orbit";
         public const string FreeReturn = " - free return";
         public const string NoReturn = " - no return";
+        public const string TooSteep = " - returns to atmosphere (too steep)";
+        public const string TooShallow = " - returns to atmosphere (too shallow)";
+
+        /// <summary>The return row's verdict: "free return" only inside the entry corridor (brief §C, NASA TN D-6725).</summary>
+        public static string ReturnFit(EntryCorridorFit fit) => fit switch
+        {
+            EntryCorridorFit.InCorridor => FreeReturn,
+            EntryCorridorFit.TooSteep => TooSteep,
+            EntryCorridorFit.TooShallow => TooShallow,
+            _ => NoReturn,
+        };
         public const string Retrograde = " retrograde";
         public const string Arrow = " -> ";
         public const string ComputingTag = "computing";

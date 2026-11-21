@@ -20,5 +20,13 @@ namespace Spatium.Core.Flight
         /// </summary>
         InsertionStep Step(IVehicleReader vehicle, AscentParameters parameters, in PoweredGuidanceMemory memory, in Simulation.StepContext context,
             double throttle, double thrustAcceleration);
+
+        /// <summary>
+        /// The target plane from the launch site now (<paramref name="time"/>): the unit normal of the plane through the body's
+        /// centre and the vehicle's position heading along the inertial launch azimuth (<see cref="LaunchAzimuth"/>; due east gives
+        /// inclination = latitude). The ascent takes it at lift-off and carries it in <see cref="PoweredGuidanceMemory.PlaneNormal"/>;
+        /// the burn then flies to that plane instead of freezing r × v at the hand-over.
+        /// </summary>
+        Math.Vector3d LaunchPlane(IVehicleReader vehicle, AscentParameters parameters, double time);
     }
 }

@@ -202,6 +202,7 @@ namespace Spatium.App
             builder.Register<AttitudeAuthority>(Lifetime.Scoped).As<IAttitudeAuthority>();
             builder.Register<ProgramVehicleServices>(Lifetime.Scoped);
             builder.Register<DescentEnvironment>(Lifetime.Scoped);
+            builder.Register<BrakingGuidance>(Lifetime.Scoped).As<IBrakingGuidance>();
             builder.Register<NodeExecutionProgram>(Lifetime.Scoped);
             builder.Register<DescentProgram>(Lifetime.Scoped);
             builder.Register<IFlightProgramTable>(
@@ -240,6 +241,10 @@ namespace Spatium.App
             builder.Register<RigidStructuralModel>(Lifetime.Scoped).As<IStructuralModel>();
             builder.Register<StructureReader>(Lifetime.Scoped).As<IStructureReader>();
 
+            builder.Register(
+                resolver => new HeightFieldCommitPhase(resolver.Resolve<IHeightFieldRegistry>(), resolver.Resolve<ITerrainModel>(), resolver.Resolve<IBodyFrames>(),
+                    resolver.Resolve<IBodyCatalog>(), _simulation.TerrainCommitClearance),
+                Lifetime.Scoped);
             builder.Register<GuidancePhase>(Lifetime.Scoped);
             builder.Register<ControlPhase>(Lifetime.Scoped);
             builder.Register<RailsHandoffPhase>(Lifetime.Scoped);
@@ -255,6 +260,7 @@ namespace Spatium.App
             // The phase order, written out (rules §11.2). This list is the simulation step.
             builder.Register(
                 resolver => new SimulationPhaseOrder(
+                    resolver.Resolve<HeightFieldCommitPhase>(),
                     resolver.Resolve<GuidancePhase>(),
                     resolver.Resolve<ControlPhase>(),
                     resolver.Resolve<RailsHandoffPhase>(),
@@ -384,7 +390,8 @@ namespace Spatium.App
         /// <summary>
         /// The session's startup sequence, written out (rules §3): sky → graphics quality → part and effect art → terrain (the
         /// launch body's height data, before anything stands on it; other bodies stream in when first reached) → launch pad →
-        /// vehicle → warm view pools.
+        /// vehicle → the active vehicle's reference and target bodies' terrain, awaited and applied before the first step → warm
+        /// view pools.
         /// </summary>
         static void RegisterStartup(IContainerBuilder builder)
         {
@@ -392,6 +399,7 @@ namespace Spatium.App
             builder.Register<ApplyGraphicsQualityCommand>(Lifetime.Scoped);
             builder.Register<LoadTerrainCommand>(Lifetime.Scoped);
             builder.Register<SpawnLaunchVehicleCommand>(Lifetime.Scoped);
+            builder.Register<AwaitVehicleTerrainCommand>(Lifetime.Scoped);
             builder.Register<WarmVehicleViewsCommand>(Lifetime.Scoped);
             builder.Register(
                 resolver => new SandboxStartOrder(
@@ -402,6 +410,7 @@ namespace Spatium.App
                     resolver.Resolve<LoadTerrainCommand>(),
                     resolver.Resolve<LaunchSiteViewFactory>(),
                     resolver.Resolve<SpawnLaunchVehicleCommand>(),
+                    resolver.Resolve<AwaitVehicleTerrainCommand>(),
                     resolver.Resolve<WarmVehicleViewsCommand>()),
                 Lifetime.Scoped);
             builder.Register<SandboxStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>();
