@@ -15,6 +15,7 @@ namespace Spatium.Gameplay.Vehicles
         readonly ITerrainModel _terrain;
         readonly IBodyFrames _frames;
         readonly IBodyCatalog _bodies;
+        readonly IEphemeris _ephemeris;
 
         public VehicleEnvironment(IAirFractionSource air, IOriginShift originShift, ScenePresentationSettings settings, IHeightFieldSource fields,
             ITerrainModel terrain, ISolarSystem solarSystem)
@@ -25,6 +26,7 @@ namespace Spatium.Gameplay.Vehicles
             _terrain = terrain;
             _frames = solarSystem.Frames;
             _bodies = solarSystem.Bodies;
+            _ephemeris = solarSystem.Ephemeris;
             OriginShift = originShift;
         }
 
@@ -37,27 +39,31 @@ namespace Spatium.Gameplay.Vehicles
         public float PlumeExpansion(BodyId body, double radius) =>
             PlumeExpansionOf(_air.PressureFraction(body, radius), _settings.PlumeOpenPressureDecades);
 
-        public bool TryGetDustGround(BodyId body, Vector3d nozzle, double time, out Vector3d ground, out Vector3d up, out float strength)
+        public bool TryGetDustGround(BodyId body, Vector3d nozzle, double time, out DustGround dust)
         {
-            ground = up = Vector3d.Zero;
-            strength = 0f;
+            dust = default;
             if (!_fields.TryGet(body, out _) || _air.PressureFraction(body, nozzle.Magnitude) > 0f)
             {
                 return false;
             }
 
             GeodeticCoordinate under = _frames.ToGeodetic(body, nozzle, time);
-            double height = under.Altitude - _terrain.HeightAt(body, under);
+            double groundHeight = _terrain.HeightAt(body, under);
+            double height = under.Altitude - groundHeight;
             if (!(height < _settings.DustOnsetHeight))
             {
                 return false;
             }
 
-            up = _frames.BodyFixedToInertial(body, time).Rotate(_terrain.NormalAt(body, under));
-            ground = nozzle.Normalized * (_bodies.Get(body).Radius + _terrain.HeightAt(body, under));
+            Vector3d up = _frames.BodyFixedToInertial(body, time).Rotate(_terrain.NormalAt(body, under));
+            Vector3d ground = nozzle.Normalized * (_bodies.Get(body).Radius + groundHeight);
             // Strength falls with height as the jet spreads: (1 − h/h₀)², so it builds up over the last tens of metres.
             double fraction = 1.0 - System.Math.Max(0.0, height) / _settings.DustOnsetHeight;
-            strength = (float)(fraction * fraction);
+            double gravity = _bodies.Get(body).GravitationalParameter / ground.SqrMagnitude;
+            // Grains above sunlit ground are sunlit; at the terminator they fade with the Sun's last degrees.
+            Vector3d toSun = (_ephemeris.StateRelativeTo(_bodies.Root, body, time).Position - ground).Normalized;
+            double sunlight = MathD.Clamp01(Vector3d.Dot(toSun, ground.Normalized) / _settings.DustSunlitElevationSine);
+            dust = new DustGround(ground, up, (float)(fraction * fraction), (float)gravity, (float)sunlight);
             return true;
         }
 

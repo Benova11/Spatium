@@ -33,6 +33,8 @@ namespace Spatium.Gameplay.Space
         [SerializeField] double _plumeOpenPressureDecades = 3.0;
         [Tooltip("Below this height above loose airless ground a firing engine blows dust off it (none above, full on the ground), m.")]
         [SerializeField] double _dustOnsetHeight = 30.0;
+        [Tooltip("Blown dust dims with the Sun's last elevation above the horizon: fully sunlit from this sine of elevation up.")]
+        [SerializeField] double _dustSunlitElevationSine = 0.1;
 
         public double SurfaceAnchorCeiling => _surfaceAnchorCeiling;
         public double ReanchorDistance => _reanchorDistance;
@@ -42,5 +44,6 @@ namespace Spatium.Gameplay.Space
         public double FramingMargin => _framingMargin;
         public double PlumeOpenPressureDecades => _plumeOpenPressureDecades;
         public double DustOnsetHeight => _dustOnsetHeight;
+        public double DustSunlitElevationSine => _dustSunlitElevationSine;
     }
 }

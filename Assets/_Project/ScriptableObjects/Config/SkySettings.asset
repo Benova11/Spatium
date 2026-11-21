@@ -16,6 +16,17 @@ MonoBehaviour:
   _shadowExposure: 5.5
   _twilightDepth: 60000
   _adaptationSeconds: 1.5
+  _sunIlluminance: 128000
+  _airlessGroundReflectance: 0.1
+  _airlessMeterViewCosine: 0.3
+  _airlessMeterMinimumIncidence: 0.05
+  _airlessMeterTarget: 0.3
+  _groundBounceViewFraction: 0.5
+  _airlessShadowExposure: -1.5
+  _shadowRangePerAltitude: 2.5
+  _firstShadowCascade: 60
+  _secondShadowCascade: 400
+  _maxShadowRange: 500000
   _cloudFadeStart: 18000
   _cloudFadeEnd: 45000
   _cloudDriftPeriod: 1209600

@@ -21,6 +21,12 @@ namespace Spatium.EditorTools.Content
     /// </summary>
     public static class UniverseContentBuilder
     {
+        /// <summary>
+        /// The star map's brightest texels, nits (one home for the three sky materials): invisible at sunlit exposures, out at a
+        /// dark-adapted one (an airless body's shadow) — the mood board's "stars only when the Sun is out of the picture".
+        /// </summary>
+        const float StarIntensity = 0.1f;
+
         const string Art = "Assets/_Project/Art/";
         const string Data = "Assets/_Project/ScriptableObjects/";
         public const string UniversePath = Data + "Universe/Universe.asset";
@@ -224,6 +230,7 @@ namespace Spatium.EditorTools.Content
                 material.SetTexture("_SurfaceNight", ContentUtil.ImportTexture(Art + "Planets/Earth/earth_night.jpg", 8192, true, false));
                 material.SetTexture("_CloudMap", ContentUtil.ImportTexture(Art + "Planets/Earth/earth_clouds.png", 8192, false, false));
                 material.SetTexture("_StarMap", ContentUtil.ImportTexture(Art + "Sky/starmap_4k.exr", 2048, false, true));
+                material.SetFloat("_StarIntensity", StarIntensity);
                 SetDetail(material, "_DetailNear", "_DetailNearMean", Art + "Terrain/sandy_gravel_02_diff_2k.jpg");
                 SetDetail(material, "_DetailFar", "_DetailFarMean", Art + "Terrain/aerial_grass_rock_diff_2k.jpg");
                 material.SetFloat("_HasClouds", 1f);
@@ -270,6 +277,7 @@ namespace Spatium.EditorTools.Content
             {
                 material.SetTexture("_SurfaceDay", ContentUtil.ImportTexture(Art + "Planets/Moon/moon_color.jpg", 8192, true, false));
                 material.SetTexture("_StarMap", ContentUtil.ImportTexture(Art + "Sky/starmap_4k.exr", 2048, false, true));
+                material.SetFloat("_StarIntensity", StarIntensity);
                 material.SetFloat("_HasClouds", 0f);
                 material.SetFloat("_HasOcean", 0f);
                 material.SetFloat("_NightIntensity", 0f);
@@ -285,6 +293,7 @@ namespace Spatium.EditorTools.Content
             if (created || ContentUtil.Force)
             {
                 material.SetTexture("_StarMap", ContentUtil.ImportTexture(Art + "Sky/starmap_4k.exr", 2048, false, true));
+                material.SetFloat("_StarIntensity", StarIntensity);
                 material.SetColor("_SurfaceTint", Color.black);
                 material.SetFloat("_HasClouds", 0f);
                 material.SetFloat("_HasOcean", 0f);

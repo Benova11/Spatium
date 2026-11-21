@@ -56,6 +56,13 @@ namespace Spatium.EditorTools.Dev
             Get<Spatium.Gameplay.Cameras.CameraView>(context).SetFieldOfView(degrees);
         }
 
+        /// <summary>The flight camera looking down <paramref name="elevation"/>° past the vehicle, square to the Sun's azimuth (raking light).</summary>
+        static void AcrossTheSun(Context context, float elevation, float distance)
+        {
+            (double az, double _) = MoonStart.BearingOf(context.Container, new BodyId("sun"));
+            context.Camera.SetOrbit((float)(az + 90.0), elevation, distance);
+        }
+
         static void EndDevView(Context context)
         {
             if (s_devCamera != null)
@@ -158,7 +165,8 @@ namespace Spatium.EditorTools.Dev
                 text.Append(' ').Append(clearance.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
             }
 
-            Debug.Log("PlayCapture: terrain " + Get<Spatium.Gameplay.Terrain.TerrainPresenter>(context).Diagnostics());
+            Debug.Log("PlayCapture: terrain " + Get<Spatium.Gameplay.Terrain.TerrainPresenter>(context).Diagnostics()
+                      + $" rocks={Get<Spatium.Gameplay.Terrain.RockPresenter>(context).DrawnCount}");
             var universe = Get<IUniverseReader>(context);
             universe.TryGetActiveVehicle(out IVehicleReader vehicle);
             Debug.Log(text.Append(" situation=").Append(vehicle.Situation).ToString());
@@ -231,16 +239,17 @@ namespace Spatium.EditorTools.Dev
                 switch (name)
                 {
                     case "moon_orbit":
-                        // 100 km circular: near the morning terminator (Sun 6° up under the vehicle), then near local noon; the horizon
-                        // and straight down each time. Then the approach from 40,000 km (the Moon as the sky's planet, whole).
+                        // 100 km circular: near the morning terminator (Sun 6° up under the vehicle), looking down 35° across the Sun's
+                        // rays (they rake the terrain from the side), then straight down; near local noon; the approach from 40,000 km
+                        // (the Moon as the sky's planet, whole); the night side looking away from the Sun (stars at the shadow exposure).
                         At(0.1, c => MoonStart.Orbit(c.Container, Lat, MoonStart.MorningLongitude(c.Container, 6.0), 100000));
-                        At(0.2, c => c.Camera.SetOrbit(100f, 3f, 45f));
+                        At(0.2, c => AcrossTheSun(c, 35f, 45f));
                         Frames(1.0, 4.0, "100 km orbit, terminator");
                         Shot(4.0, "01_terminator_horizon");
                         At(4.05, c => c.Camera.SetOrbit(100f, 89f, 60f));
                         Shot(5.0, "02_terminator_down");
                         At(5.05, c => MoonStart.Orbit(c.Container, Lat, MoonStart.MorningLongitude(c.Container, 75.0), 100000));
-                        At(5.1, c => c.Camera.SetOrbit(100f, 3f, 45f));
+                        At(5.1, c => AcrossTheSun(c, 25f, 45f));
                         Shot(8.0, "03_noon_horizon");
                         At(8.05, c => c.Camera.SetOrbit(100f, 89f, 60f));
                         Shot(9.0, "04_noon_down");
@@ -252,6 +261,14 @@ namespace Spatium.EditorTools.Dev
                         });
                         Shot(11.0, "05_approach_40000km");
                         At(11.05, c => LongLens(c, NormalLens));
+                        At(11.1, c => MoonStart.Orbit(c.Container, Lat, MoonStart.MorningLongitude(c.Container, 6.0) - 70.0, 100000));
+                        At(11.2, c =>
+                        {
+                            // Up into the sky away from the Earth (its glare out of frame), the vehicle earthlit in front.
+                            (double az, double _) = MoonStart.BearingOf(c.Container, new BodyId("earth"));
+                            c.Camera.SetOrbit((float)(az + 180.0), -30f, 40f);
+                        });
+                        Shot(15.0, "06_night_side_stars");
                         return true;
 
                     case "moon_far":
@@ -302,6 +319,12 @@ namespace Spatium.EditorTools.Dev
                             double t = 12.5 + i / 60.0;
                             double altitude = 30000.0 * System.Math.Pow(20.0 / 30000.0, i / 2400.0);
                             At(t, c => { MoonStart.MoveTo(c.Container, Lat, Lon, altitude); FrameSample(c); });
+                            // A burst between 5 km and 500 m, two frames apart each time: patches that pop between them show.
+                            if (i >= 588 && i <= 1342 && (i - 588) % 84 < 2)
+                            {
+                                int frame = i;
+                                Shot(t + 0.001, $"burst_{frame:D4}_{altitude:F0}m");
+                            }
                         }
 
                         At(52.6, c => FramesReport(c, "continuous descent 30 km to 20 m in 40 s"));
@@ -320,20 +343,26 @@ namespace Spatium.EditorTools.Dev
                         {
                             (double az, double el) = MoonStart.BearingOf(c.Container, new BodyId("earth"));
                             Debug.Log($"PlayCapture: Earth at azimuth {az:F1}°, elevation {el:F1}°");
-                            // From the ground on the far side of the lander from the Earth, looking up past the lander at it.
-                            Vector3 up = Get<Spatium.Gameplay.Cameras.ICameraFocus>(c).LocalUp;
-                            Vector3 ground = PadCentre(c);
-                            Vector3 toEarth = MoonStart.SceneDirectionTo(c.Container, new BodyId("earth"));
-                            Vector3 away = -Vector3.ProjectOnPlane(toEarth, up).normalized;
-                            // Close to the lander, so its top stands just under the Earth; the Earth near the frame's centre (the
-                            // extra capture camera's sky is only true near its axis).
-                            Vector3 eye = ground + away * 5.5f + up * 1.4f;
-                            Vector3 look = (0.75f * toEarth + 0.25f * (ground + up * 11f - eye).normalized).normalized;
-                            DevView(c, eye, eye + look, 46f);
+                            // The flight camera low on the side away from the Earth, wide, looking up at the lander with the Earth
+                            // over it (it stands ~66° up here).
+                            LongLens(c, 96f);
+                            c.Camera.SetOrbit((float)(az + 180.0), -21f, 13f);
                         });
                         Shot(6.5, "02_earth_in_sky");
-                        At(6.55, EndDevView);
-                        At(6.6, c =>
+                        At(6.55, c =>
+                        {
+                            LongLens(c, NormalLens);
+                            // Looking up from beside the lander with a long lens, the Earth on the axis (the capture camera's
+                            // sky is true there): the disc large enough to read.
+                            // Standing 12 m from the lander on the Earth's side, clear of it.
+                            Vector3 up = Get<Spatium.Gameplay.Cameras.ICameraFocus>(c).LocalUp;
+                            Vector3 toEarth = MoonStart.SceneDirectionTo(c.Container, new BodyId("earth"));
+                            Vector3 eye = PadCentre(c) + Vector3.ProjectOnPlane(toEarth, up).normalized * 12f + up * 1.7f;
+                            DevView(c, eye, eye + toEarth, 8f);
+                        });
+                        Shot(7.0, "02b_earth_look_up");
+                        At(7.05, EndDevView);
+                        At(7.1, c =>
                         {
                             (Vector3 pad, double _) = MoonStart.Pads(c.Container)[0];
                             Vector3 up = Get<Spatium.Gameplay.Cameras.ICameraFocus>(c).LocalUp;

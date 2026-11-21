@@ -21,10 +21,16 @@ namespace Spatium.Gameplay.Terrain
         readonly float[] _low = new float[Rows * Columns];
         readonly float[] _high = new float[Rows * Columns];
         readonly Vector3d[] _centres = new Vector3d[Rows * Columns];
+        readonly double[] _ringCosines = new double[Rows];
 
         /// <param name="margin">How far below the lowest and above the highest sample a cell's bounds go, m.</param>
         public TerrainReliefMap(BodyHeightField field, double margin)
         {
+            for (int k = 0; k < _ringCosines.Length; k++)
+            {
+                _ringCosines[k] = Math.Cos(Math.Min(180.0, k + 1 + 0.71) * Degree);
+            }
+
             for (int row = 0; row < Rows; row++)
             {
                 for (int column = 0; column < Columns; column++)
@@ -62,13 +68,27 @@ namespace Spatium.Gameplay.Terrain
                 floor[k] = float.MaxValue;
             }
 
+            // A cell belongs in ring k (its centre within (k + 1)° + 0.71°) when its cosine to the direction reaches the ring's:
+            // a binary search over the precomputed ring cosines (decreasing with k), no inverse cosine per cell.
+            int rings = Math.Min(floor.Length, _ringCosines.Length);
             for (int index = 0; index < _low.Length; index++)
             {
-                double angle = Math.Acos(MathD.Clamp(Vector3d.Dot(direction, _centres[index]), -1, 1)) / Degree - 0.71;
-                int k = Math.Max(0, (int)Math.Ceiling(angle) - 1);
-                if (k < floor.Length && _low[index] < floor[k])
+                double c = Vector3d.Dot(direction, _centres[index]);
+                if (c < _ringCosines[rings - 1])
                 {
-                    floor[k] = _low[index];
+                    continue;
+                }
+
+                int lo = 0, hi = rings - 1;
+                while (lo < hi)
+                {
+                    int mid = (lo + hi) >> 1;
+                    if (c >= _ringCosines[mid]) hi = mid; else lo = mid + 1;
+                }
+
+                if (_low[index] < floor[lo])
+                {
+                    floor[lo] = _low[index];
                 }
             }
 

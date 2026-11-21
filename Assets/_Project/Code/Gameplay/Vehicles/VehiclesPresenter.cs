@@ -136,6 +136,7 @@ namespace Spatium.Gameplay.Vehicles
             if (shift != Vector3.zero)
             {
                 view.Trail.Shift(shift);
+                view.Dust.Shift(shift);
             }
 
             float air = _environment.AirFraction(vehicle.ReferenceBody, radius);
@@ -155,7 +156,7 @@ namespace Spatium.Gameplay.Vehicles
         {
             if (firing == 0)
             {
-                view.Dust.SetEmission(view.Dust.transform.position, Vector3.up, 0f);
+                view.Dust.SetEmission(view.Dust.transform.position, Vector3.up, 0f, 0f, 0f);
                 return;
             }
 
@@ -163,13 +164,14 @@ namespace Spatium.Gameplay.Vehicles
             Vector3d reference = Vector3d.Lerp(vehicle.PreviousReferencePosition, vehicle.ReferencePosition, alpha);
             QuaternionD attitude = QuaternionD.Slerp(vehicle.PreviousAttitude, vehicle.Attitude, alpha);
             Vector3d nozzle = reference + attitude.Rotate(SceneSpace.ToCore(nozzlesScene / firing));
-            if (!_environment.TryGetDustGround(vehicle.ReferenceBody, nozzle, _coordinator.RenderTime, out Vector3d ground, out Vector3d up, out float strength))
+            if (!_environment.TryGetDustGround(vehicle.ReferenceBody, nozzle, _coordinator.RenderTime, out DustGround dust))
             {
-                view.Dust.SetEmission(view.Dust.transform.position, Vector3.up, 0f);
+                view.Dust.SetEmission(view.Dust.transform.position, Vector3.up, 0f, 0f, 0f);
                 return;
             }
 
-            view.Dust.SetEmission(_origin.ToScene(vehicle.ReferenceBody, ground), SceneSpace.ToScene(up), strength * Mathf.Clamp01(totalLevel / firing));
+            view.Dust.SetEmission(_origin.ToScene(vehicle.ReferenceBody, dust.Ground), SceneSpace.ToScene(dust.Up), dust.Strength * Mathf.Clamp01(totalLevel / firing),
+                dust.Gravity, dust.Sunlight);
         }
 
         /// <summary>Legs drawn as the gear and contact models have them: how far out, and how far each strut is compressed.</summary>

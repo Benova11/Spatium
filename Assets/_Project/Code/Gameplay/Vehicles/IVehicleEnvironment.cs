@@ -31,8 +31,8 @@ namespace Spatium.Gameplay.Vehicles
         /// Where an exhaust from <paramref name="nozzle"/> (BCI, m) meets loose ground: the ground point under it (BCI), the ground's
         /// up there (BCI unit) and how strongly it blows dust (0–1: full on the ground, none from
         /// <see cref="ScenePresentationSettings.DustOnsetHeight"/> up). False where nothing is blown — a body with air (its pads are
-        /// built) or without height data.
+        /// built) or without height data. Also the body's gravity there and how sunlit the grains are.
         /// </summary>
-        bool TryGetDustGround(BodyId body, Vector3d nozzle, double time, out Vector3d ground, out Vector3d up, out float strength);
+        bool TryGetDustGround(BodyId body, Vector3d nozzle, double time, out DustGround dust);
     }
 }

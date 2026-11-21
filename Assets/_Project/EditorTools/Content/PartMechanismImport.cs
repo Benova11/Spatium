@@ -45,6 +45,8 @@ namespace Spatium.EditorTools.Content
             var deployedPositions = new List<Vector3>();
             var deployedRotations = new List<Quaternion>();
             var deployedScales = new List<Vector3>();
+            var pieceNames = new List<string>();
+            var lodNames = new List<string>();
 
             foreach (KeyValuePair<string, JToken> piece in pieces)
             {
@@ -77,6 +79,8 @@ namespace Spatium.EditorTools.Content
 
                     Matrix4x4 stowedLocal = joint.parent.worldToLocalMatrix * root.transform.localToWorldMatrix * stowedRoot;
                     joints.Add(joint);
+                    pieceNames.Add(piece.Key);
+                    lodNames.Add(lod);
                     deployedPositions.Add(joint.localPosition);
                     deployedRotations.Add(joint.localRotation);
                     deployedScales.Add(joint.localScale);
@@ -94,7 +98,47 @@ namespace Spatium.EditorTools.Content
             var view = root.AddComponent<PartMechanismView>();
             view.EditorAuthor(joints.ToArray(), stowedPositions.ToArray(), stowedRotations.ToArray(), stowedScales.ToArray(),
                 deployedPositions.ToArray(), deployedRotations.ToArray(), deployedScales.ToArray());
+            AuthorStroke(view, sidecar, joints, pieceNames, lodNames, deployedPositions);
             view.SetDeployment(0f);
+        }
+
+        /// <summary>
+        /// A leg's shock absorber (sidecar <c>shock_absorber</c>): each LOD's footpad slides toward its strut's hinge as the strut
+        /// compresses — the line from the pad's pivot to the hinge (the pivot lies on the absorber's axis), in the pad's parent space.
+        /// </summary>
+        static void AuthorStroke(PartMechanismView view, JObject sidecar, List<Transform> joints, List<string> pieceNames, List<string> lodNames,
+            List<Vector3> deployedPositions)
+        {
+            if (sidecar["mechanism"]?["shock_absorber"] == null)
+            {
+                return;
+            }
+
+            var pads = new List<int>();
+            var directions = new List<Vector3>();
+            for (int i = 0; i < joints.Count; i++)
+            {
+                if (pieceNames[i] != "footpad")
+                {
+                    continue;
+                }
+
+                string lod = lodNames[i].Substring("footpad".Length);
+                for (int j = 0; j < joints.Count; j++)
+                {
+                    if (pieceNames[j] != "main_strut" || lodNames[j] != "main_strut" + lod)
+                    {
+                        continue;
+                    }
+
+                    Vector3 hinge = joints[i].parent == joints[j] ? Vector3.zero : deployedPositions[j];
+                    pads.Add(i);
+                    directions.Add((hinge - deployedPositions[i]).normalized);
+                    break;
+                }
+            }
+
+            view.EditorAuthorStroke(pads.ToArray(), directions.ToArray());
         }
 
         /// <summary>Blender part space ↔ prefab root space: (x, y, z) ↔ (x, z, y). Its own inverse.</summary>

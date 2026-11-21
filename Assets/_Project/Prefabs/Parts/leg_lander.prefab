@@ -259,6 +259,11 @@ MonoBehaviour:
   - {x: 1, y: 1, z: 1}
   - {x: 1, y: 1, z: 1}
   - {x: 1, y: 1, z: 1}
+  _strokeJoints: 030000000400000005000000i
+  _strokeDirections:
+  - {x: 0.7266667, y: 0.6869902, z: 0}
+  - {x: 0.7266667, y: 0.6869902, z: 0}
+  - {x: 0.7266667, y: 0.6869902, z: 0}
 --- !u!114 &7581495682032466417
 MonoBehaviour:
   m_ObjectHideFlags: 0

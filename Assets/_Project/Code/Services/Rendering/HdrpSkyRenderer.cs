@@ -52,6 +52,7 @@ namespace Spatium.Services.Rendering
         [SerializeField] Volume _volume;
         [SerializeField] Light _sun;
         [SerializeField] Light _companion;
+        [SerializeField] Light _groundBounce;
         [SerializeField] StaticLightingSky _staticLightingSky;
 
         VolumeProfile _profile;
@@ -292,6 +293,21 @@ namespace Spatium.Services.Rendering
             _material.SetFloat(CompanionIrradianceId, lux);
         }
 
+        public void SetGroundBounce(Vector3 direction, float illuminance)
+        {
+            bool on = illuminance > 0.01f;
+            if (_groundBounce.enabled != on)
+            {
+                _groundBounce.enabled = on;
+            }
+
+            if (on)
+            {
+                _groundBounce.transform.rotation = Quaternion.LookRotation(direction, PerpendicularTo(direction));
+                _groundBounce.intensity = illuminance;
+            }
+        }
+
         /// <summary>The quality tier's shadow distance: the least the Sun's shadows reach (<see cref="HdrpGraphicsQualityService"/>).</summary>
         internal void SetShadowFloor(float distance)
         {
@@ -301,7 +317,7 @@ namespace Spatium.Services.Rendering
 
         public float ShadowRange => Mathf.Max(_shadowRange, _shadowFloor);
 
-        public void SetShadowRange(float maxDistance)
+        public void SetShadowRange(float maxDistance, float firstCascade, float secondCascade)
         {
             float range = Mathf.Max(maxDistance, _shadowFloor);
             if (Mathf.Abs(range - _shadowRange) <= 0.02f * range || !_profile.TryGet(out HDShadowSettings shadows))
@@ -313,9 +329,10 @@ namespace Spatium.Services.Rendering
             shadows.maxShadowDistance.Override(range);
             // Four cascades: the first two always hold the vehicle (its first ~60 m and ~400 m), the last two the ground beyond.
             shadows.cascadeShadowSplitCount.Override(4);
-            shadows.cascadeShadowSplit0.Override(Mathf.Clamp(60f / range, 0.0005f, 0.05f));
-            shadows.cascadeShadowSplit1.Override(Mathf.Clamp(400f / range, 0.002f, 0.15f));
-            shadows.cascadeShadowSplit2.Override(Mathf.Clamp(Mathf.Sqrt(400f / range), 0.15f, 0.3f));
+            // As fractions of the range; bounded so each cascade keeps a share when the range is short.
+            shadows.cascadeShadowSplit0.Override(Mathf.Clamp(firstCascade / range, 0.0005f, 0.05f));
+            shadows.cascadeShadowSplit1.Override(Mathf.Clamp(secondCascade / range, 0.002f, 0.15f));
+            shadows.cascadeShadowSplit2.Override(Mathf.Clamp(Mathf.Sqrt(secondCascade / range), 0.15f, 0.3f));
         }
 
         public void SetGroundDetail(in GroundDetailAnchor anchor)

@@ -16,16 +16,30 @@ namespace Spatium.Gameplay.Sky
         [Tooltip("Time constant of the exposure's adaptation, s (real time).")]
         [SerializeField] double _adaptationSeconds = 1.5;
 
-        [Tooltip("Below this altitude over an airless body the airless-ground bias is applied (fading in from it), m.")]
-        [SerializeField] double _airlessSurfaceCeiling = 20000.0;
-        [Tooltip("Exposure added on airless ground, EV: regolith reflects about as brightly at any Sun elevation when seen at a low " +
-                 "angle (Lommel–Seeliger), so the operator does not open up for a low Sun; this only opens up for its dark albedo " +
-                 "(mare ≈ 0.07, a third of a grey card's) as a photographer on the surface would, short of clipping the white lander.")]
-        [SerializeField] double _airlessSurfaceBias = 1.0;
+        [Header("Airless daylight (metered for the sunlit ground)")]
+        [Tooltip("The Sun's illuminance at 1 AU above any atmosphere, lux (the scene's Sun light is given this).")]
+        [SerializeField] double _sunIlluminance = 128000.0;
+        [Tooltip("Normal albedo of the ground the operator meters on, and that lights the shadows (mare regolith).")]
+        [SerializeField] double _airlessGroundReflectance = 0.1;
+        [Tooltip("Cosine of the typical viewing angle onto the ground in the lunar-Lambert gain 2μ0/(μ0 + μ) of the metered ground.")]
+        [SerializeField] double _airlessMeterViewCosine = 0.3;
+        [Tooltip("The smallest Sun incidence (cosine) the meter opens up for (at the terminator).")]
+        [SerializeField] double _airlessMeterMinimumIncidence = 0.05;
+        [Tooltip("The pre-tonemap value the metered ground is exposed to (about 45 % display grey after the tonemapper).")]
+        [SerializeField] double _airlessMeterTarget = 0.30;
+        [Tooltip("The fraction of a shaded vertical face's view that sunlit ground fills on the surface (aloft it shrinks with the disc).")]
+        [SerializeField] double _groundBounceViewFraction = 0.5;
+        [Tooltip("Exposure (EV) in an airless body's shadow: dark-adapted, the ground under earthshine near black and the stars out "
+                 + "(no sky glow hides them).")]
+        [SerializeField] double _airlessShadowExposure = -1.5;
 
         [Header("Shadows")]
         [Tooltip("How far the Sun's shadows reach per metre of altitude, m (the quality tier's distance is the least).")]
         [SerializeField] double _shadowRangePerAltitude = 2.5;
+        [Tooltip("The first shadow cascade ends this far from the camera, m (it holds the vehicle close up).")]
+        [SerializeField] double _firstShadowCascade = 60.0;
+        [Tooltip("The second shadow cascade ends this far from the camera, m (the vehicle and its shadow at a distance).")]
+        [SerializeField] double _secondShadowCascade = 400.0;
         [Tooltip("The farthest the Sun's shadows reach, m.")]
         [SerializeField] double _maxShadowRange = 500000.0;
 
@@ -45,10 +59,17 @@ namespace Spatium.Gameplay.Sky
         public double ShadowExposure => _shadowExposure;
         public double TwilightDepth => _twilightDepth;
         public double AdaptationSeconds => _adaptationSeconds;
-        public double AirlessSurfaceCeiling => _airlessSurfaceCeiling;
-        public double AirlessSurfaceBias => _airlessSurfaceBias;
+        public double SunIlluminance => _sunIlluminance;
+        public double AirlessGroundReflectance => _airlessGroundReflectance;
+        public double AirlessMeterViewCosine => _airlessMeterViewCosine;
+        public double AirlessMeterMinimumIncidence => _airlessMeterMinimumIncidence;
+        public double AirlessMeterTarget => _airlessMeterTarget;
+        public double GroundBounceViewFraction => _groundBounceViewFraction;
+        public double AirlessShadowExposure => _airlessShadowExposure;
         public double ShadowRangePerAltitude => _shadowRangePerAltitude;
         public double MaxShadowRange => _maxShadowRange;
+        public double FirstShadowCascade => _firstShadowCascade;
+        public double SecondShadowCascade => _secondShadowCascade;
         public double CloudFadeStart => _cloudFadeStart;
         public double CloudFadeEnd => _cloudFadeEnd;
         public double CloudDriftPeriod => _cloudDriftPeriod;

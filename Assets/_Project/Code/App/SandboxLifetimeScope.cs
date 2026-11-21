@@ -309,7 +309,7 @@ namespace Spatium.App
 
             // The presentation order, written out: session keys → warp (and warp to next event) → input → focus (moves the
             // origin) → sky → vehicles → planning read model → terrain streaming (reads its paths) → map (camera and bodies, then the plan layer: drawing, then the
-            // pointer and keys) → camera → terrain patches (read the camera's place) → HUD read models (model, then alerts, which
+            // pointer and keys) → camera → terrain patches and rocks (read the camera's place) → HUD read models (model, then alerts, which
             // read it) → UI → audio (last: it reads the alert feed and the camera pose). Input is written this frame and read by
             // the next simulation step.
             builder.Register(
@@ -329,6 +329,7 @@ namespace Spatium.App
                     resolver.Resolve<MapPlanInteraction>(),
                     resolver.Resolve<OrbitCameraPresenter>(),
                     resolver.Resolve<TerrainPresenter>(),
+                    resolver.Resolve<RockPresenter>(),
                     resolver.Resolve<FlightHudModel>(),
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<FlightHudPresenter>(),

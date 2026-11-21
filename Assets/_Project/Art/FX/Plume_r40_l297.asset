@@ -152,7 +152,7 @@ Mesh:
     m_UVInfo: 0
   m_LocalAABB:
     m_Center: {x: 0, y: -15.451798, z: 0}
-    m_Extent: {x: 2.6364708, y: 15.451798, z: 2.6364708}
+    m_Extent: {x: 3.509903, y: 15.451798, z: 3.509903}
   m_CookingOptions: 30
   m_PreBakeConvexCollisionMesh: 0
   m_PreBakeTriangleCollisionMesh: 0

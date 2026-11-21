@@ -30,7 +30,7 @@ MonoBehaviour:
     directionZ: 1
     size: 1.25
   _modules:
-  - rid: 7227328996136189964
+  - rid: 7227328998778863629
   _designCompression: 0
   _aero:
     shape: cylinder
@@ -42,7 +42,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328996136189964
+    - rid: 7227328998778863629
       type: {class: EngineModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         vacuumThrust: 150000
@@ -57,3 +57,5 @@ MonoBehaviour:
         gimbalRangeDegrees: 6
         restarts: 9
         spoolTime: 1
+        plumeVacuumExpansion: 7
+        plumeVacuumIntensity: 0.06

@@ -40,8 +40,17 @@ namespace Spatium.Services.Rendering
         /// </summary>
         void SetCompanion(Vector3 directionToBody, float angularDiameterDegrees, Matrix4x4 bodyFromScene, float reflectedSunFraction);
 
-        /// <summary>How far from the camera the Sun's shadows reach, m: a few hundred metres on the ground, far more from orbit.</summary>
-        void SetShadowRange(float maxDistance);
+        /// <summary>
+        /// Light reflected by the sunlit ground into shadows (an airless body's only fill): a shadowless directional light
+        /// travelling along <paramref name="direction"/> (scene, unit; up and toward the Sun), <paramref name="illuminance"/> lux.
+        /// </summary>
+        void SetGroundBounce(Vector3 direction, float illuminance);
+
+        /// <summary>
+        /// How far from the camera the Sun's shadows reach, m (a few hundred metres on the ground, far more from orbit), and the
+        /// ends of the first two cascades, m, which stay on the vehicle at any range.
+        /// </summary>
+        void SetShadowRange(float maxDistance, float firstCascade, float secondCascade);
 
         /// <summary>Strength of the near-surface volumetric cloud layer, 0 (off) to 1 (full).</summary>
         void SetVolumetricCloudStrength(float strength);

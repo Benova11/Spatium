@@ -28,7 +28,7 @@ namespace Spatium.Services.Rendering
                 shadows = profile.Add<HDShadowSettings>();
             }
 
-            shadows.maxShadowDistance.Override(tier.MaxShadowDistance);
+            // The sky adapter is the one writer of the shadow distance (it follows altitude); the tier sets its floor.
             _sky.SetShadowFloor(tier.MaxShadowDistance);
             _sky.SetVolumetricCloudsAllowed(tier.VolumetricClouds);
         }
