@@ -225,8 +225,8 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
 
         // Flown to 200 × 200 km on their programs, LongRun telemetry (tools/sim/core-test.sh --filter "TestCategory=LongRun"):
         // MissionRunTests.LV1_flies_through_max_Q… and Lv9MissionTests.LV9_flies_its_program_to_a_200_km_parking_orbit.
-        const double Lv1FlownBackPressure = 69, Lv1FlownMassInOrbit = 22160;   // 1.11 t of upper-stage propellant left
-        const double Lv9FlownBackPressure = 54, Lv9FlownMassInOrbit = 367500;  // second stage finishes the insertion, third full
+        const double Lv1FlownBackPressure = 69, Lv1FlownMassInOrbit = 22230;   // 1.18 t of upper-stage propellant left (S4 T10)
+        const double Lv9FlownBackPressure = 55, Lv9FlownMassInOrbit = 373200;  // second stage finishes the insertion (kick 3.8°, 106 m/s left), third full
 
         /// <summary>
         /// The ascent leg: √(μ/(R+h)) − ω·R·cos φ·sin A, with the test Earth (Cape 28.5° N, due east, 200 km): 7,784.3 − 408.7 m/s,
@@ -252,8 +252,8 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
         /// <summary>
         /// What the hall estimates against what flies: the stages fired on the pad lose their back-pressure along the reference
         /// ascent (flown: LV-1 69, LV-9 54 m/s; within 10 m/s), the fairing and the shroud go early in the upper burn, and the
-        /// margin over the ascent leg left in the stages that fly it matches the propellant left in orbit (LV-1 ≈ 183 m/s, LV-9
-        /// ≈ 53 m/s, the third stage untouched) within 100 m/s — the spread of the loss allowance between the two vehicles.
+        /// margin over the ascent leg left in the stages that fly it matches the propellant left in orbit (LV-1 ≈ 194 m/s, LV-9
+        /// ≈ 106 m/s, the third stage untouched) within 100 m/s — the spread of the loss allowance between the two vehicles.
         /// </summary>
         [Test]
         public void Ascent_estimate_agrees_with_the_flown_LV1_and_LV9()

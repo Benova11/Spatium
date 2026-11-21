@@ -112,10 +112,10 @@ namespace Spatium.Tests.EditMode.Sim
             TestSimulation sim = mission.Sim;
             VehicleState vehicle = mission.Vehicle;
             sim.Orbits.TryGet(vehicle.Id, out OrbitReadout orbit);
-            // With the in-step cut-off (S4 T4): within 0.2 km at kicks 2.5–4°, 1.1 km of periapsis at 4.5° (the third stage, T/W 0.37,
-            // ends on a long flat burn); the review's ±0.5 km is met by LV-1 only, so LV-9 is held at ±1.5 km.
-            Assert.That(orbit.Orbit.ApoapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(1500), "apoapsis 200 ± 1.5 km");
-            Assert.That(orbit.Orbit.PeriapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(1500), "periapsis 200 ± 1.5 km");
+            // With the in-step cut-off and the plane from the site (S4 T10): within 0.25 km at every kick 2.5–4.5° (4.5°: 200.0 × 199.8);
+            // held at the review's ±0.5 km, as LV-1.
+            Assert.That(orbit.Orbit.ApoapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(500), "apoapsis 200 ± 0.5 km");
+            Assert.That(orbit.Orbit.PeriapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(500), "periapsis 200 ± 0.5 km");
             // The plane from the site and the inertial azimuth at lift-off (S4 T10; r × v frozen at the hand-over gave 28.62–28.72°).
             Assert.That(orbit.Orbit.Inclination, Is.EqualTo(TestVehicles.Cape.Location.Latitude).Within(0.05 * Degree), "due east ⇒ i = latitude ± 0.05°");
             Assert.That(vehicle.MaxDynamicPressure.DynamicPressure, Is.LessThanOrEqualTo(1.05 * mission.Program.MaxDynamicPressure), "max-Q within the bucket limit + 5 %");
