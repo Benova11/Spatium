@@ -96,6 +96,44 @@ namespace Spatium.Tests.EditMode.Core.Flight
         }
 
         /// <summary>
+        /// S4 T11 item 4 (confirmed defect): taking over EXEC mid-burn keeps the burn's baseline — the vehicle's saved burn record, seeded by
+        /// EXEC's ignition — so the hand-flown remaining Δv continues from EXEC's Δv_go (not the whole node again), keeps falling as the
+        /// pilot burns on, and the node reads BURNING.
+        /// </summary>
+        [Test]
+        public void Taking_over_EXEC_mid_burn_continues_the_remaining_delta_v()
+        {
+            TestSimulation sim = TestSimulation.EarthWithoutAir();
+            VehicleState vehicle = InOrbit(sim, TestParts.SingleStage());
+            double nodeTime = sim.Universe.Time + NodeDelay;
+            PlanEditResult added = sim.PlanEditor.Add(vehicle.Id, nodeTime);
+            sim.PlanEditor.SetComponents(vehicle.Id, added.NodeId, DeltaV, 0, 0);
+            sim.Inputs.TryRead(vehicle.Id, out ControlInput pilot);
+            sim.Inputs.Write(vehicle.Id, pilot.WithProgram(FlightProgramId.Execute));
+            sim.StepUntil(() => BurnRemaining.IsIgnited(vehicle.Program.Execution) && sim.Telemetry.TryGet(vehicle.Id, out var t) && t.Thrust > 0,
+                (int)((NodeDelay + 60) / sim.Settings.FixedStep));
+            sim.Steps(100);
+
+            NodeExecutionMemory exec = vehicle.Program.Execution;
+            double execToGo = BurnRemaining.ToGo(in exec, vehicle.SensedDeltaV).Magnitude;
+            Assert.That(vehicle.BurnRecord.Covers(added.NodeId), Is.True, "EXEC's ignition seeded the record");
+            Assert.That(vehicle.BurnRecord.SensedAtStart.X, Is.EqualTo(exec.SensedAtIgnition.X), "the same baseline");
+
+            sim.Inputs.TryRead(vehicle.Id, out ControlInput held);
+            sim.Inputs.Write(vehicle.Id, held.DisengagedByPilot());
+            sim.Steps(1);
+            Assert.That(vehicle.Program.Outcome, Is.EqualTo(ProgramOutcome.InterruptedByPilot));
+            double handToGo = BurnRemaining.SinceStart(added.NodeId, exec.DeltaV, vehicle.SensedDeltaV, vehicle.BurnRecord).Magnitude;
+            TestContext.WriteLine($"EXEC to go {execToGo:F3} m/s; by hand one step later {handToGo:F3} m/s (node {DeltaV} m/s)");
+            Assert.That(handToGo, Is.LessThan(execToGo).And.GreaterThan(execToGo - 1.0), "continues (one step of thrust less), not the whole node");
+
+            sim.Steps(50);
+            double later = BurnRemaining.SinceStart(added.NodeId, exec.DeltaV, vehicle.SensedDeltaV, vehicle.BurnRecord).Magnitude;
+            Assert.That(later, Is.LessThan(handToGo), "falls as the pilot burns on");
+            Assert.That(sim.ExecStatus.PhaseOf(vehicle.Id, added.NodeId), Is.EqualTo(NodeExecutionPhase.Burning), "BURNING by hand");
+        }
+
+        /// <summary>
         /// S4 T11 item 6: a reference-body change under thrust (the frame handoff's re-expression, done here directly — Earth → Moon,
         /// positions and velocities shifted by the Moon's state) cuts the engine that step and releases
         /// <see cref="ProgramOutcome.FrameChanged"/> with Δv_go along the burn (sensed Δv is frame-free: 100 m/s less what was flown);

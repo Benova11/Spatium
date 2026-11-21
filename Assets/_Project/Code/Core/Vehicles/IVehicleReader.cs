@@ -73,6 +73,9 @@ namespace Spatium.Core.Vehicles
         /// <summary>The integral of the proper acceleration so far, m/s, BCI (<see cref="VehicleState.SensedDeltaV"/>).</summary>
         Vector3d SensedDeltaV { get; }
 
+        /// <summary>Where the current node burn began (<see cref="VehicleState.BurnRecord"/>).</summary>
+        Planning.NodeBurnRecord BurnRecord { get; }
+
         /// <summary>The payload marker: the last activation a flight program may fire (<see cref="VehicleState.AscentStageLimit"/>).</summary>
         int AscentStageLimit { get; }
 

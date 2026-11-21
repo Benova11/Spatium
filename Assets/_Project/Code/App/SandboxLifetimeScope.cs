@@ -264,6 +264,7 @@ namespace Spatium.App
                 resolver => new HeightFieldCommitPhase(resolver.Resolve<IHeightFieldRegistry>(), resolver.Resolve<ITerrainModel>(), resolver.Resolve<IBodyFrames>(),
                     resolver.Resolve<IBodyCatalog>(), _simulation.TerrainCommitClearance),
                 Lifetime.Scoped);
+            builder.Register<NodeBurnRecorder>(Lifetime.Scoped).As<INodeBurnRecorder>();
             builder.Register<GuidancePhase>(Lifetime.Scoped);
             builder.Register<ControlPhase>(Lifetime.Scoped);
             builder.Register<RailsHandoffPhase>(Lifetime.Scoped);

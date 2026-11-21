@@ -90,6 +90,12 @@ namespace Spatium.Core.Vehicles
         /// </summary>
         public Vector3d SensedDeltaV { get; set; }
 
+        /// <summary>
+        /// Where the current node burn began (saved; <see cref="Planning.NodeBurnRecord"/>): written by <see cref="Flight.NodeBurnRecorder"/>
+        /// when thrust first starts inside a node's ignition window, or seeded by EXEC's ignition. A split-off piece starts without one.
+        /// </summary>
+        public Planning.NodeBurnRecord BurnRecord { get; set; }
+
         public ForceAccumulator Forces { get; } = new ForceAccumulator();
 
         /// <summary>Where the coasting conic is anchored (derived, not saved: a load re-anchors on the first coast).</summary>

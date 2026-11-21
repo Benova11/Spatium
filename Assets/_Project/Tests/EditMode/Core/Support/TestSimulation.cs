@@ -130,7 +130,7 @@ namespace Spatium.Tests.EditMode.Core.Support
 
             var phases = new ISimulationPhase[]
             {
-                new GuidancePhase(Inputs, UniverseReader, Programs),
+                new GuidancePhase(Inputs, UniverseReader, Programs, new NodeBurnRecorder(BurnTiming, Telemetry, Planning)),
                 new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default), targets, new TorqueActuators(Parts), Gear),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),

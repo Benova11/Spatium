@@ -28,7 +28,6 @@ namespace Spatium.Tests.EditMode.Gameplay.Planning
         CountingPredictor _predictor;
         FakeBurns _burns;
         FakeSelection _selection;
-        FakeSensed _sensed;
         PlanningSettingsAsset _settings;
         PlanningReadModel _model;
         VehicleState _vehicle;
@@ -42,13 +41,11 @@ namespace Spatium.Tests.EditMode.Gameplay.Planning
             _predictor = new CountingPredictor(_rig.Predictor);
             _burns = new FakeBurns();
             _selection = new FakeSelection();
-            _sensed = new FakeSensed();
             _settings = ScriptableObject.CreateInstance<PlanningSettingsAsset>();
             var universe = new UniverseReader(_rig.Universe, new MassPropertiesCalculator(new PartCatalog(new PartDefinition[0])));
             var prediction = new PlanningPredictionServices(_predictor, _rig.Reader, _rig.Anchoring, _rig.Encounters, new NoNextEvent(), _rig.Catalog, _rig.Ephemeris);
             var execution = new NullNodeExecutionStatus();
-            var burns = new PlanningBurnServices(_burns, new NodeStateClassifier(execution, _rig.Planning), _rig.TargetReadouts, execution,
-                _sensed);
+            var burns = new PlanningBurnServices(_burns, new NodeStateClassifier(execution, _rig.Planning), _rig.TargetReadouts, execution);
             _model = new PlanningReadModel(universe, prediction, burns, _selection, _settings, PredictionSettings.Default);
         }
 
@@ -162,38 +159,28 @@ namespace Spatium.Tests.EditMode.Gameplay.Planning
             }
         }
 
+        /// <summary>
+        /// The hand-flown burn line reads Core's burn record (S4 T11: the baseline moved out of presentation; Core's recorder writes it, here
+        /// set as it would): before it the planned Δv whatever was sensed earlier (the ascent's), then the node's Δv less what was sensed
+        /// since the record.
+        /// </summary>
         [Test]
-        public void Remaining_delta_v_counts_only_what_was_sensed_since_the_nodes_ignition()
+        public void Remaining_delta_v_counts_only_what_was_sensed_since_Core_s_burn_record()
         {
-            // 100 m/s prograde at +600 s; the fake burn's ignition lead is 50 s, so ignition comes at +550 s.
             int id = _rig.Editor.Add(_vehicle.Id, T0 + 600.0).NodeId;
             _rig.Editor.SetComponents(_vehicle.Id, id, 100.0, 0.0, 0.0);
-            _sensed.Value = new Vector3d(0, 7, 0);
+            _vehicle.SensedDeltaV = new Vector3d(0, 7, 0);
             _model.Present(Frame);
             Assert.That(_model.Burn.HasNode && _model.Burn.NodeId == id, Is.True);
-            Assert.That(_model.Burn.DeltaVRemaining, Is.EqualTo(100.0).Within(1e-9), "before ignition: the planned Δv (the ascent's sensed Δv is not this burn's)");
+            Assert.That(_model.Burn.DeltaVRemaining, Is.EqualTo(100.0).Within(1e-9), "before the record: the planned Δv (the ascent's sensed Δv is not this burn's)");
             Assert.That(_model.Burn.IsSensed, Is.False);
 
             Vector3d along = _model.Nodes[0].InertialDeltaV.Normalized;
-            _rig.Universe.Restore(T0 + 551.0, 0, 0.02);
+            _vehicle.BurnRecord = new NodeBurnRecord(id, _vehicle.SensedDeltaV, T0 + 551.0);
+            _vehicle.SensedDeltaV += along * 40.0;
             _model.Present(Frame);
-            Assert.That(_model.Burn.IsSensed, Is.True, "ignition time: the baseline is taken");
-            Assert.That(_model.Burn.DeltaVRemaining, Is.EqualTo(100.0).Within(1e-9));
-
-            _sensed.Value += along * 40.0;
-            _model.Present(Frame);
+            Assert.That(_model.Burn.IsSensed, Is.True);
             Assert.That(_model.Burn.DeltaVRemaining, Is.EqualTo(60.0).Within(1e-6), "40 m/s along the node's vector leaves 60");
-        }
-
-        sealed class FakeSensed : ISensedDeltaVSource
-        {
-            public Vector3d Value;
-
-            public bool TryGetSensedDeltaV(VehicleId vehicle, out Vector3d sensed)
-            {
-                sensed = Value;
-                return true;
-            }
         }
 
         sealed class CountingPredictor : ITrajectoryPredictor

@@ -16,6 +16,8 @@ namespace Spatium.Core.Flight
     /// (<see cref="ProgramOutcome.BrokenUp"/>) — it never flies, or stages, what is left of the vehicle (a commanded separation
     /// is not a break). A destroyed vehicle's program lets go (<see cref="ProgramOutcome.VehicleLost"/>).</item>
     /// <item>The program's command for the step is written to the vehicle's input, so Control flies it.</item>
+    /// <item>First, for every vehicle engaged or not: the start of a node burn is recorded (<see cref="INodeBurnRecorder"/>, the saved
+    /// baseline of the burn's remaining Δv whoever flies it).</item>
     /// </list>
     /// Programs run once per fixed step whatever the frame rate or warp, in the game and in headless runs alike; their state is
     /// the vehicle's saved <see cref="FlightProgramState"/>.
@@ -25,9 +27,11 @@ namespace Spatium.Core.Flight
         readonly IControlInputBuffer _inputs;
         readonly IUniverseReader _universe;
         readonly IFlightProgramTable _programs;
+        readonly INodeBurnRecorder _burns;
 
-        public GuidancePhase(IControlInputBuffer inputs, IUniverseReader universe, IFlightProgramTable programs)
+        public GuidancePhase(IControlInputBuffer inputs, IUniverseReader universe, IFlightProgramTable programs, INodeBurnRecorder burns)
         {
+            _burns = burns;
             _inputs = inputs;
             _universe = universe;
             _programs = programs;
@@ -40,6 +44,7 @@ namespace Spatium.Core.Flight
             for (int i = 0; i < universe.Vehicles.Count; i++)
             {
                 VehicleState vehicle = universe.Vehicles[i];
+                _burns.Record(vehicle, context.Time);
                 FlightProgramState program = vehicle.Program;
                 _inputs.TryRead(vehicle.Id, out ControlInput input);
                 if (input.ProgramRequestCount > program.RequestsConsumed)
