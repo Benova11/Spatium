@@ -12,7 +12,8 @@ namespace Spatium.Core.Simulation
     /// <see cref="ISimulationPhase.MaxStep"/>. Each step runs the phases in the order given, then moves time.</para>
     /// <para>Rails warp (everything on rails per <see cref="IRailsPolicy"/> and warp above physics warp): the frame's whole
     /// warped time is advanced in policy-sized jumps. A jump that ends at a boundary of the active vehicle resets the
-    /// requested warp to ×1 and ends the frame; a jump after which something is off rails ends the frame too.</para>
+    /// requested warp to ×1 and ends the frame, and the next frame takes fixed steps at physics warp at most whatever is asked for
+    /// then (a stop at a node's ignition lets EXEC light); a jump after which something is off rails ends the frame too.</para>
     /// </summary>
     public sealed class SimulationCoordinator : ISimulationCoordinator
     {
@@ -31,6 +32,12 @@ namespace Spatium.Core.Simulation
         // The step length the last fixed-step frame actually used (the smallest phase MaxStep may undercut the fixed step):
         // the interpolation alpha is a fraction of it, so the render time is too.
         double _stepLength;
+
+        // Set when a rails jump stopped at a boundary that drops warp (a node's ignition, a reference change, a floor): the next
+        // frame runs at physics warp at most, in fixed steps, even if rails warp is asked for again at once, so what the stop exists
+        // for acts — EXEC lights in a fixed step, which a rails jump never runs (re-asked at once, warp would otherwise jump on past
+        // the ignition: S4 T8).
+        bool _stepBeforeRails;
 
         public SimulationCoordinator(
             UniverseState universe,
@@ -65,7 +72,8 @@ namespace Spatium.Core.Simulation
                 return;
             }
 
-            ApplyWarpRate(System.Math.Min(_clock.RequestedWarpRate, _limits.Current().MaxRate));
+            double rate = System.Math.Min(_clock.RequestedWarpRate, _limits.Current().MaxRate);
+            ApplyWarpRate(_stepBeforeRails ? System.Math.Min(rate, _settings.MaxPhysicsWarpRate) : rate);
             if (_clock.WarpRate > _settings.MaxPhysicsWarpRate && _rails.AllOnRails(_universe))
             {
                 AdvanceOnRails(frameSeconds * _clock.WarpRate);
@@ -73,6 +81,7 @@ namespace Spatium.Core.Simulation
             }
 
             AdvanceFixedSteps(frameSeconds * _clock.WarpRate);
+            _stepBeforeRails &= StepsLastFrame == 0;
         }
 
         void AdvanceFixedSteps(double warpedSeconds)
@@ -116,6 +125,7 @@ namespace Spatium.Core.Simulation
                 {
                     _clock.OverrideRequestedWarpRate(1);
                     ApplyWarpRate(1);
+                    _stepBeforeRails = true;
                     break;
                 }
 

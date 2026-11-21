@@ -17,6 +17,22 @@ namespace Spatium.Tests.EditMode.Core.Support
         public static bool TryLoad(BodyCatalog catalog, out ITerrainModel terrain)
         {
             terrain = null;
+            if (!TryDecode(out BodyHeightField moon))
+            {
+                return false;
+            }
+
+            var registry = new HeightFieldRegistry();
+            registry.Register(TestBodies.Moon, moon);
+            registry.CommitStaged(TestBodies.Moon); // staged until committed (a session commits it before the first step)
+            terrain = new HeightFieldTerrain(catalog, registry, new SphericalTerrain(catalog, null, null, 0.0));
+            return true;
+        }
+
+        /// <summary>The Moon's height field (LDEM_16 with the SLDEM2015 band and the site tile blended in), as the engine side decodes it; false when the grids are absent.</summary>
+        public static bool TryDecode(out BodyHeightField moon)
+        {
+            moon = null;
             byte[] global = Find("moon_lola_ldem16.bytes"), band = Find("moon_sldem2015_band64.bytes"), tile = Find("moon_lola_tranquillitatis_256.bytes");
             if (global == null || band == null || tile == null)
             {
@@ -24,11 +40,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             }
 
             var decoder = new HeightGridDecoder();
-            var registry = new HeightFieldRegistry();
-            registry.Register(TestBodies.Moon, new BodyHeightField(decoder.Decode(global, TestBodies.MoonRadius),
-                new[] { decoder.Decode(band, TestBodies.MoonRadius), decoder.Decode(tile, TestBodies.MoonRadius) }, 32));
-            registry.CommitStaged(TestBodies.Moon); // staged until committed (a session commits it before the first step)
-            terrain = new HeightFieldTerrain(catalog, registry, new SphericalTerrain(catalog, null, null, 0.0));
+            moon = new BodyHeightField(decoder.Decode(global, TestBodies.MoonRadius),
+                new[] { decoder.Decode(band, TestBodies.MoonRadius), decoder.Decode(tile, TestBodies.MoonRadius) }, 32);
             return true;
         }
 
