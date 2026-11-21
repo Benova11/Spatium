@@ -9,8 +9,10 @@ namespace Spatium.Core.Planning
 {
     /// <summary>
     /// The reference <see cref="IEncounterAnalysis"/>. Formulas: periapsis r_p = a(1 − e); v∞ = √(2ε), ε = v²/2 − μ/r
-    /// (vis-viva); inclination = ∠(ĥ, body pole); to the orbit plane = ∠(ĥ, ĥ_body about its parent); entry flight-path angle
-    /// γ = asin(r̂·v̂) where the return conic crosses R + <see cref="PlanningSettings.EntryInterfaceAltitude"/> inbound.
+    /// (vis-viva); inclination = ∠(ĥ, body pole); to the orbit plane = ∠(ĥ, ĥ_body about its parent). The return: it reaches the
+    /// atmosphere when its perigee lies below the atmosphere's top; its entry flight-path angle γ_EI at the origin's entry
+    /// interface comes from the conic's energy and angular momentum (<see cref="EntryCorridor.FlightPathAngle"/>), and only a γ_EI
+    /// inside the body's corridor (<see cref="AtmosphereDefinition.Entry"/>; Earth −7.4° … −5.2°, NASA TN D-6725) is a free return.
     /// </summary>
     public sealed class EncounterAnalysis : IEncounterAnalysis
     {
@@ -19,16 +21,14 @@ namespace Spatium.Core.Planning
         readonly IOrbitMath _orbitMath;
         readonly IBodyFrames _frames;
         readonly ITerrainModel _terrain;
-        readonly PlanningSettings _settings;
 
-        public EncounterAnalysis(IBodyCatalog catalog, IEphemeris ephemeris, IOrbitMath orbitMath, IBodyFrames frames, ITerrainModel terrain, PlanningSettings settings)
+        public EncounterAnalysis(IBodyCatalog catalog, IEphemeris ephemeris, IOrbitMath orbitMath, IBodyFrames frames, ITerrainModel terrain)
         {
             _catalog = catalog;
             _ephemeris = ephemeris;
             _orbitMath = orbitMath;
             _frames = frames;
             _terrain = terrain;
-            _settings = settings;
         }
 
         public void Analyse(TrajectoryPrediction prediction, PlanTarget target, EncounterReadout into) =>
@@ -183,28 +183,36 @@ namespace Spatium.Core.Planning
             }
         }
 
-        /// <summary>The return to the origin body: its conic's next periapsis, the free-return flag and the entry angle.</summary>
+        /// <summary>The return to the origin body: its conic's next periapsis, whether it reaches the atmosphere, γ_EI and the corridor fit.</summary>
         void FillReturn(TrajectoryPatch back, EncounterReadout into)
         {
             CelestialBodyDefinition origin = _catalog.Get(back.Body);
             double mu = origin.GravitationalParameter;
             into.HasReturn = true;
             into.ReturnBody = back.Body;
-            if (!double.IsInfinity(_orbitMath.TimeToPeriapsis(back.StartState, mu)))
+            if (double.IsInfinity(_orbitMath.TimeToPeriapsis(back.StartState, mu)))
             {
-                double altitude = _orbitMath.PeriapsisRadius(back.Elements) - origin.Radius;
-                into.ReturnPeriapsisAltitude = altitude;
-                double ceiling = origin.Atmosphere.HasAtmosphere ? origin.Atmosphere.Height : 0.0;
-                into.IsFreeReturn = altitude < ceiling;
+                return;
             }
 
-            double entry = origin.Radius + _settings.EntryInterfaceAltitude;
-            if (_orbitMath.TryGetTimeToRadius(back.StartState, mu, entry, RadialDirection.Inward, out double dt))
+            double altitude = _orbitMath.PeriapsisRadius(back.Elements) - origin.Radius;
+            into.ReturnPeriapsisAltitude = altitude;
+            AtmosphereDefinition air = origin.Atmosphere;
+            into.ReturnsToAtmosphere = air.HasAtmosphere && altitude < air.Height;
+            EntryCorridor corridor = air.Entry;
+            if (!into.ReturnsToAtmosphere || !corridor.Exists)
             {
-                StateVector there = _orbitMath.Propagate(back.StartState, mu, dt);
-                double sine = Vector3d.Dot(there.Position.Normalized, there.Velocity.Normalized);
-                into.ReturnEntryFlightPathAngle = System.Math.Asin(MathD.Clamp(sine, -1, 1));
+                return;
             }
+
+            StateVector start = back.StartState;
+            double energy = 0.5 * start.Velocity.SqrMagnitude - mu / start.Position.Magnitude;
+            double momentum = Vector3d.Cross(start.Position, start.Velocity).Magnitude;
+            double gamma = EntryCorridor.FlightPathAngle(mu, energy, momentum, origin.Radius + corridor.InterfaceAltitude);
+            into.ReturnEntryFlightPathAngle = gamma;
+            into.ReturnEntryCorridor = double.IsNaN(gamma) || gamma > corridor.ShallowLimit ? EntryCorridorFit.TooShallow
+                : gamma < corridor.SteepLimit ? EntryCorridorFit.TooSteep
+                : EntryCorridorFit.InCorridor;
         }
 
         /// <summary>∠(ĥ, <paramref name="pole"/>) for the conic through <paramref name="state"/>, rad in [0, π].</summary>

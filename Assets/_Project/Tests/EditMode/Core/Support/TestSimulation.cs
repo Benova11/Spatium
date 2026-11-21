@@ -100,7 +100,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             SiteReadouts = new LandingSiteReadouts(Catalog, Ephemeris, Frames, terrain, UniverseReader, PlanReader, 5.5);
             DescentCommands = new DescentCommands(UniverseReader, Targets, Readouts, Telemetry, DescentSettings);
             Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
-            Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain, Planning);
+            Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain);
 
             var targets = new AttitudeTargetTable();
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);

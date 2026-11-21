@@ -36,7 +36,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             Editor = new FlightPlanEditor(Universe, Anchoring, Planning);
             Reader = new FlightPlanReader(Universe);
             Targets = new TargetEditor(Universe, catalog);
-            Encounters = new EncounterAnalysis(catalog, Ephemeris, OrbitMath, Frames, Terrain, Planning);
+            Encounters = new EncounterAnalysis(catalog, Ephemeris, OrbitMath, Frames, Terrain);
             TargetReadouts = new TargetReadoutCalculator(catalog, Ephemeris, OrbitMath);
         }
 

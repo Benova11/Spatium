@@ -24,6 +24,7 @@ namespace Spatium.Core.Bodies
             HasAtmosphere = false;
             Layers = Array.Empty<AtmosphereLayer>();
             Tail = Array.Empty<AtmosphereTailNode>();
+            Entry = EntryCorridor.None;
         }
 
         /// <param name="height">Top of the atmosphere above the reference radius, m (&gt; 0): vacuum above.</param>
@@ -35,6 +36,7 @@ namespace Spatium.Core.Bodies
         /// <param name="layers">The layers, first at geopotential 0, bases ascending.</param>
         /// <param name="layeredTop">Geometric altitude where the layered model hands over to the tail, m.</param>
         /// <param name="tail">Tail nodes above <paramref name="layeredTop"/>, ascending; may be empty when the layers reach <paramref name="height"/>.</param>
+        /// <param name="entry">The entry interface and corridor; <see cref="EntryCorridor.None"/> when omitted.</param>
         public AtmosphereDefinition(
             double height,
             double seaLevelPressure,
@@ -44,7 +46,8 @@ namespace Spatium.Core.Bodies
             double geopotentialRadius,
             IReadOnlyList<AtmosphereLayer> layers,
             double layeredTop,
-            IReadOnlyList<AtmosphereTailNode> tail)
+            IReadOnlyList<AtmosphereTailNode> tail,
+            EntryCorridor entry = null)
         {
             if (!(height > 0))
             {
@@ -97,6 +100,7 @@ namespace Spatium.Core.Bodies
             Layers = layers;
             LayeredTop = layeredTop;
             Tail = tail;
+            Entry = entry ?? EntryCorridor.None;
         }
 
         /// <summary>False for <see cref="None"/>.</summary>
@@ -128,5 +132,8 @@ namespace Spatium.Core.Bodies
 
         /// <summary>The upper-atmosphere tail's nodes, ascending, above <see cref="LayeredTop"/>.</summary>
         public IReadOnlyList<AtmosphereTailNode> Tail { get; }
+
+        /// <summary>The entry interface and corridor (<see cref="EntryCorridor.None"/> without one).</summary>
+        public EntryCorridor Entry { get; }
     }
 }

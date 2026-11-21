@@ -28,7 +28,6 @@ namespace Spatium.Gameplay.Planning
         [SerializeField] double _imminentWindow = 60.0;
         [SerializeField] double _warpArrivalLead = 60.0;
         [SerializeField] double _stagingGap = 2.0;
-        [SerializeField] double _entryInterfaceAltitude = 121_900.0;
         [SerializeField] double _minimumNodeSeparation = 1.0;
 
         [Header("Map read model (UX §3.3)")]
@@ -70,7 +69,7 @@ namespace Spatium.Gameplay.Planning
 
         /// <summary>Core's planning tunables from this asset.</summary>
         public PlanningSettings ToPlanningSettings() =>
-            new PlanningSettings(_imminentWindow, _warpArrivalLead, _stagingGap, _entryInterfaceAltitude, _minimumNodeSeparation);
+            new PlanningSettings(_imminentWindow, _warpArrivalLead, _stagingGap, _minimumNodeSeparation);
 
         /// <summary>The gizmo's rate drag and step rules from this asset.</summary>
         public GizmoRules ToGizmoRules() => new GizmoRules(_rateUnit, _rateDisplacementPixels, _rateCap, _step, _coarseFactor, _fineFactor);

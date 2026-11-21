@@ -83,7 +83,8 @@ namespace Spatium.Tests.EditMode.Core
                 new AtmosphereTailNode(120_000, 360.000, 2.5366e-3, 2.2199e-8),
                 new AtmosphereTailNode(130_000, 469.268, 1.2503e-3, 8.1494e-9),
                 new AtmosphereTailNode(140_000, 559.627, 7.2029e-4, 3.8313e-9),
-            });
+            },
+            new EntryCorridor(121_900.0, -7.4 * MathD.DegreesToRadians, -5.2 * MathD.DegreesToRadians));
 
         public static BodyCatalog CreateCatalog()
         {

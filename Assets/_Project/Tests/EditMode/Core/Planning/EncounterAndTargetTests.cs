@@ -102,13 +102,13 @@ namespace Spatium.Tests.EditMode.Core.Planning
             Assert.That(x[0], Is.EqualTo(3_158.7).Within(10.0), "the task's acceptance (brief: 3,159 ± 10)");
             Assert.That(x[0], Is.EqualTo(3_158.7).Within(1.0), "brief §G: 1 m/s");
             Assert.That(x[1] * MathD.RadiansToDegrees, Is.EqualTo(132.83).Within(0.05), "brief §G: φ 0.05°");
-            Assert.That(readout.HasReturn && readout.IsFreeReturn, Is.True);
+            Assert.That(readout.HasReturn && readout.ReturnsToAtmosphere && readout.InEntryCorridor, Is.True, "a 50 km return perigee: γ_EI ≈ −6.0°, in the corridor");
             Assert.That(readout.ReturnBody, Is.EqualTo(PlanarTestBodies.Earth));
             Assert.That(readout.IsRetrograde, Is.True, "a circumlunar free return passes behind the Moon");
             Assert.That(readout.VInfinity, Is.EqualTo(1_068.0).Within(15.0));
             Assert.That(readout.SoiEntryTime / 3600.0, Is.EqualTo(54.3).Within(1.0));
             Assert.That(readout.PeriapsisTime / 3600.0, Is.EqualTo(69.0).Within(1.0));
-            Assert.That(readout.ReturnEntryFlightPathAngle, Is.LessThan(0.0));
+            Assert.That(readout.ReturnEntryFlightPathAngle * MathD.RadiansToDegrees, Is.InRange(-7.4, -5.2));
         }
 
         [Test]
