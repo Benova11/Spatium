@@ -16,8 +16,8 @@ namespace Spatium.Gameplay.Terrain
     /// <summary>
     /// Draws loose rocks on the ground round the camera while terrain patches draw the body and the camera is near the ground
     /// (Sprint 4 T7b; visual only — the contact model does not know them, so none appears under the vehicle). The scatter
-    /// (<see cref="IRockField"/>) is gathered again when the camera has moved a little; every frame the rocks are posed through
-    /// the floating origin from their body-fixed places. Runs after the terrain presenter.
+    /// (<see cref="IRockField"/>) is gathered again when the camera has moved a little or the rocks come back into view, and posed
+    /// then, relative to the gather's anchor; every frame only the anchor is posed through the floating origin. Runs after the terrain presenter.
     /// </summary>
     public sealed class RockPresenter : IFramePresenter
     {
@@ -30,8 +30,7 @@ namespace Spatium.Gameplay.Terrain
         readonly IRockField _field;
         readonly RockScene _scene;
         readonly List<RockInstance> _rocks = new List<RockInstance>();
-        Vector3d _gatheredAt;
-        BodyId _gatheredOn;
+        readonly RockGather _gather = new RockGather();
 
         public RockPresenter(IFloatingOrigin origin, ICameraPose camera, IUniverseReader universe, ISolarSystem solarSystem,
             ITerrainActivation activation, IRockField field, RockScene scene)
@@ -63,12 +62,12 @@ namespace Spatium.Gameplay.Terrain
             {
                 _rocks.Clear();
                 _scene.Views.HideFrom(0);
-                // Gather afresh when rocks are wanted again, wherever the camera is then.
-                _gatheredOn = BodyId.None;
+                _gather.Hidden();
                 return;
             }
 
-            if (body != _gatheredOn || (camera - _gatheredAt).SqrMagnitude > settings.RockRefresh * settings.RockRefresh)
+            Quaternion sceneRotation = SceneSpace.ToScene(inertialFromBody);
+            if (_gather.Due(body, camera, settings.RockRefresh))
             {
                 Vector3d vehicle = camera;
                 if (_universe.TryGetActiveVehicle(out IVehicleReader active) && active.ReferenceBody == body)
@@ -77,19 +76,19 @@ namespace Spatium.Gameplay.Terrain
                 }
 
                 _field.Collect(field, radius, camera, vehicle, look.RockMeshes.Count, _rocks);
-                _gatheredAt = camera;
-                _gatheredOn = body;
+                _gather.Gathered(body, camera);
+                // Posed once per gather, relative to the anchor (the camera's place then): metres, precise in a float.
+                for (int i = 0; i < _rocks.Count; i++)
+                {
+                    RockInstance rock = _rocks[i];
+                    _scene.Views.Show(i, look.RockMeshes[rock.Mesh], look.RockMaterial, SceneSpace.ToScene(rock.Position - camera), rock.Rotation, rock.Scale);
+                }
+
+                _scene.Views.HideFrom(_rocks.Count);
             }
 
-            Quaternion sceneRotation = SceneSpace.ToScene(inertialFromBody);
-            for (int i = 0; i < _rocks.Count; i++)
-            {
-                RockInstance rock = _rocks[i];
-                _scene.Views.Show(i, look.RockMeshes[rock.Mesh], look.RockMaterial, _origin.ToScene(body, inertialFromBody.Rotate(rock.Position)),
-                    sceneRotation * rock.Rotation, rock.Scale);
-            }
-
-            _scene.Views.HideFrom(_rocks.Count);
+            // Every frame only the root moves: the anchor through the floating origin, turned with the body.
+            _scene.Views.SetRoot(_origin.ToScene(body, inertialFromBody.Rotate(_gather.Anchor)), sceneRotation);
         }
 
         /// <summary>True when the camera is within twice the scatter radius of the ground under it.</summary>

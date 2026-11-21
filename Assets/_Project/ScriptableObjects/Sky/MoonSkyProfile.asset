@@ -27,3 +27,5 @@ MonoBehaviour:
   - {fileID: 4300000, guid: 1faf45126ee904c819a7b94402dd6248, type: 2}
   - {fileID: 4300000, guid: 261f0de3fe3884becb28a28aa6c2d6ce, type: 2}
   _rockMaterial: {fileID: 2100000, guid: 9a691bb12aff746e2a924e5cfae71405, type: 2}
+  _bloomIntensity: 0.015
+  _bloomScatter: 0.35

@@ -19,3 +19,5 @@ MonoBehaviour:
   _geometricAlbedo: 0.434
   _rockMeshes: []
   _rockMaterial: {fileID: 0}
+  _bloomIntensity: -1
+  _bloomScatter: -1

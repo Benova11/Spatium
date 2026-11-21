@@ -12,8 +12,11 @@ namespace Spatium.Gameplay.Terrain
         /// <summary>Jobs started and not yet taken back.</summary>
         int InFlight { get; }
 
-        /// <summary>Starts building <paramref name="key"/> of <paramref name="body"/>; false when the queue is full.</summary>
-        bool TryStart(BodyId body, TerrainPatchKey key, BodyHeightField field, double radius);
+        /// <summary>
+        /// Starts building <paramref name="key"/> of <paramref name="body"/>, its horizon baked toward <paramref name="sun"/>
+        /// (body-fixed unit; zero for none); false when the queue is full.
+        /// </summary>
+        bool TryStart(BodyId body, TerrainPatchKey key, BodyHeightField field, double radius, Spatium.Core.Math.Vector3d sun);
 
         /// <summary>Takes one finished patch, if any; hand its buffer back with <see cref="Recycle"/> once uploaded.</summary>
         bool TryTakeFinished(out TerrainPatchData patch);

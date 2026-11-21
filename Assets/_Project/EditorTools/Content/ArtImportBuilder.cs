@@ -467,6 +467,10 @@ namespace Spatium.EditorTools.Content
             material.SetFloat("_Expansion", vacuum ? 1.6f : 0.25f);
             material.SetFloat("_Diamonds", vacuum ? 0f : 0.55f);
             material.SetFloat("_Softness", vacuum ? 1.4f : 2.2f);
+            // In vacuum a methalox flame has no air to finish burning in: a faint blue-violet cone (Plume.shader's _Vacuum).
+            material.SetColor("_VacuumCoreColor", new Color(0.78f, 0.8f, 1f));
+            material.SetColor("_VacuumEdgeColor", new Color(0.5f, 0.42f, 1f));
+            material.SetFloat("_VacuumFalloff", 4.5f);
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -575,8 +579,12 @@ namespace Spatium.EditorTools.Content
             }
 
             material.SetFloat("_SurfaceType", 1f);
-            material.SetFloat("_BlendMode", 0f);
+            // Additive: a thin sheet of grains adds the sunlight it scatters (it hides little of the ground behind it); its colour
+            // is that contribution, nits (HDRP's unlit shader takes the particle colour's RGB, not its alpha).
+            material.SetFloat("_BlendMode", 1f);
             material.SetFloat("_ZWrite", 0f);
+            // The sheets lie flat on the ground: seen from above or (rarely) below.
+            material.SetFloat("_DoubleSidedEnable", 1f);
             material.SetTexture("_UnlitColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
             // Sunlit smoke: unlit, so its brightness is authored for daylight exposure (nits).
             material.SetColor("_UnlitColor", new Color(1f, 1f, 1f, 1f));
@@ -661,19 +669,23 @@ namespace Spatium.EditorTools.Content
             const string texturePath = FxRoot + "/puff.png";
             const string materialPath = FxRoot + "/SurfaceDust.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
-            if (material == null)
+            if (material == null || material.shader.name != "Spatium/FX/Dust")
             {
-                material = new Material(Shader.Find("HDRP/Unlit"));
+                if (material != null)
+                {
+                    AssetDatabase.DeleteAsset(materialPath);
+                }
+
+                material = new Material(Shader.Find("Spatium/FX/Dust"));
                 AssetDatabase.CreateAsset(material, materialPath);
             }
 
-            material.SetFloat("_SurfaceType", 1f);
-            material.SetFloat("_BlendMode", 0f);
-            material.SetFloat("_ZWrite", 0f);
-            material.SetTexture("_UnlitColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
-            material.SetColor("_UnlitColor", Color.white);
-            material.SetColor("_EmissiveColor", Color.black);
-            HDMaterial.ValidateMaterial(material);
+            // Additive and pre-exposed (Dust.shader): a thin sheet adds the sunlight it scatters and hides little behind it.
+            // A sheet at its centre adds ~2500 nits (the sunlit regolith is ~4000); its soft puff and its fade over its life thin it.
+            material.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
+            material.SetFloat("_Radiance", 2500f);
+            material.SetFloat("_ForwardScatter", 1.5f);
+            material.SetFloat("_ForwardScatterPower", 4f);
             EditorUtility.SetDirty(material);
 
             var root = new GameObject("SurfaceDust");
@@ -685,12 +697,19 @@ namespace Spatium.EditorTools.Content
                 main.playOnAwake = true;
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
                 main.maxParticles = 8000;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.7f);
-                main.startSpeed = new ParticleSystem.MinMaxCurve(30f, 110f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.22f);
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1.1f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(25f, 70f);
+                // Soft sheets lying on the ground (flat quads in the emitter's frame, whose up is the ground's), overlapping into a
+                // continuous film that thins as it spreads.
+                main.startSize = new ParticleSystem.MinMaxCurve(3f, 7f);
+                main.startRotation3D = true;
+                main.startRotationX = new ParticleSystem.MinMaxCurve(90f * Mathf.Deg2Rad);
+                main.startRotationY = new ParticleSystem.MinMaxCurve(0f, 2f * Mathf.PI);
+                main.startRotationZ = new ParticleSystem.MinMaxCurve(0f);
                 // Gravity is the body's, along the ground's down, set by the view (a force in the emitter's frame).
                 main.gravityModifier = 0f;
-                main.startColor = new Color(3900f, 3700f, 3400f, 0.035f);
+                // The sheet's tint and full-sunlight weight (its radiance is the material's).
+                main.startColor = new Color(1f, 0.97f, 0.93f, 1f);
 
                 ParticleSystem.EmissionModule emission = particles.emission;
                 emission.rateOverTime = 0f;
@@ -702,6 +721,8 @@ namespace Spatium.EditorTools.Content
                 shape.radius = 10f;
                 shape.radiusThickness = 0.7f;
                 shape.rotation = new Vector3(90f, 0f, 0f);
+                // Born a little above the ground so the flat sheets do not sink into it as they start.
+                shape.position = new Vector3(0f, 0.4f, 0f);
 
                 ParticleSystem.ForceOverLifetimeModule fall = particles.forceOverLifetime;
                 fall.enabled = true;
@@ -713,8 +734,8 @@ namespace Spatium.EditorTools.Content
                 // The jet's own unsteadiness along the surface (no air: it is the gas sheet, not wind): a light, slow wobble.
                 ParticleSystem.NoiseModule wobble = particles.noise;
                 wobble.enabled = true;
-                wobble.strength = 6f;
-                wobble.frequency = 0.15f;
+                wobble.strength = 3f;
+                wobble.frequency = 0.3f;
                 wobble.scrollSpeed = 0.5f;
                 wobble.damping = true;
 
@@ -723,27 +744,35 @@ namespace Spatium.EditorTools.Content
                 lift.enabled = true;
                 lift.space = ParticleSystemSimulationSpace.Local;
                 lift.x = new ParticleSystem.MinMaxCurve(0f, 0f);
-                lift.y = new ParticleSystem.MinMaxCurve(1.5f, 5f);
+                lift.y = new ParticleSystem.MinMaxCurve(1f, 2.5f);
+
+                // Spreading as it flies: a sheet a few metres across at the ring, twice that where it fades.
+                ParticleSystem.SizeOverLifetimeModule spread = particles.sizeOverLifetime;
+                spread.enabled = true;
+                spread.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.8f));
                 lift.z = new ParticleSystem.MinMaxCurve(0f, 0f);
 
                 ParticleSystem.ColorOverLifetimeModule colour = particles.colorOverLifetime;
                 colour.enabled = true;
                 var gradient = new Gradient();
                 gradient.SetKeys(
-                    new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.06f), new GradientAlphaKey(0.6f, 0.6f), new GradientAlphaKey(0f, 1f) });
+                    // Additive: the fade is in the colour (black adds nothing) — in quickly, thinning as the sheet spreads.
+                    new[] { new GradientColorKey(Color.black, 0f), new GradientColorKey(Color.white, 0.1f), new GradientColorKey(new Color(0.45f, 0.45f, 0.45f), 0.55f),
+                        new GradientColorKey(Color.black, 1f) },
+                    new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
                 colour.color = gradient;
 
                 var renderer = root.GetComponent<ParticleSystemRenderer>();
                 renderer.sharedMaterial = material;
-                renderer.renderMode = ParticleSystemRenderMode.Stretch;
-                renderer.velocityScale = 0.03f;
-                renderer.lengthScale = 2f;
+                // Billboards held in the emitter's frame (not facing the camera), each turned flat onto the ground by its 3D
+                // start rotation: the particle colour reaches the unlit shader as it does for any billboard.
+                renderer.renderMode = ParticleSystemRenderMode.Billboard;
+                renderer.alignment = ParticleSystemRenderSpace.Local;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.sortMode = ParticleSystemSortMode.Distance;
 
                 var view = root.AddComponent<SurfaceDustView>();
-                ContentUtil.Write(view, ("_particles", particles), ("_fullRate", 9000f), ("_sunlit", main.startColor.color));
+                ContentUtil.Write(view, ("_particles", particles), ("_fullRate", 6000f), ("_sunlit", main.startColor.color));
 
                 Directory.CreateDirectory(Path.GetDirectoryName(SurfaceDustPath)!);
                 MakeAddressable(PrefabUtility.SaveAsPrefabAsset(root, SurfaceDustPath), SurfaceDustAddress);

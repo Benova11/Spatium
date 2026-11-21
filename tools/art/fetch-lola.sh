@@ -13,6 +13,11 @@
 #                per row, ~4.7 MB in all) — the tiles themselves are never downloaded: every range request carries
 #                max-filesize 3072 (a server ignoring Range would be cut off, not stream 2.1 GB), and each answer must be a
 #                206 of exactly 3,072 bytes.
+#   3. Band:     5.99 N .. 5.99 S, all longitudes — the reference lunar orbit's ground track — from SLDEM2015 (LOLA
+#                co-registered with SELENE stereo: no streaks between LOLA's ground tracks, which LDEM_64 has at low
+#                latitude), cut out of the 2.8 GB 128 px/deg float image by one 283,115,520-byte range request
+#                (max-filesize the same; the answer must be a 206 of exactly that length), averaged 2 x 2 to 64 px/deg
+#                (474 m) and columns rotated to start at 180 E.
 #
 # Requests carry a generic user agent and nothing else about the caller. curl's per-transfer options (fail, user agent,
 # retry) reset at each "next" in a config file, so the window config repeats them in every entry; --fail-early stops the run
@@ -33,13 +38,20 @@ LABEL_16_SUM=9aef29463ccc6ed3a3fbe0df3ecd830a99c69e16b564f455507dee2697096579
 LABEL_256N_SUM=0d631ad27e215ebece591306e21f49d3c72e6b4da278c6cbaeb79199717dd54b
 LABEL_256S_SUM=7b8bb0d163f33856fac49e8e77d85ea7917dc0acb1ec664c3d50447bfaf520f7
 IMAGE_16_SUM=a511e40d7a3ea3275945b4da2a1df377133264fab0be94b7434b1cf8907254cb
+BAND_OUT=moon_sldem2015_band64.bytes
+BAND_OUT_SUM=657b965dcf09944f750afed7182310ee5b5daf9e8e97a7d44c41a77088a33190
+LABEL_SLDEM_SUM=948d15d1a52db229521a6dfad64494c0f3dc437a55f048440f65f5d19b5a7493
+BAND_PART_SUM=2fe72419b9325b18f80878b7b3c5518059991e39fffce3f8f80c0ed1f64a08f9
+BAND_RANGE=1274019840-1557135359
+BAND_BYTES=283115520
+SLDEM=https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx/data/sldem2015/global/float_img/sldem2015_128_60s_60n_000_360_float
 
 sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
 matches() { [ -f "$1" ] && [ "$(sha "$1")" = "$2" ]; }
 fail() { echo "fetch-lola: $*" >&2; exit 1; }
 
-if matches "$OUT/$GLOBAL_OUT" "$GLOBAL_OUT_SUM" && matches "$OUT/$WINDOW_OUT" "$WINDOW_OUT_SUM"; then
-  echo "fetch-lola: $GLOBAL_OUT and $WINDOW_OUT present and matching their pins - nothing to fetch."
+if matches "$OUT/$GLOBAL_OUT" "$GLOBAL_OUT_SUM" && matches "$OUT/$WINDOW_OUT" "$WINDOW_OUT_SUM" && matches "$OUT/$BAND_OUT" "$BAND_OUT_SUM"; then
+  echo "fetch-lola: $GLOBAL_OUT, $WINDOW_OUT and $BAND_OUT present and matching their pins - nothing to fetch."
   exit 0
 fi
 
@@ -80,4 +92,22 @@ if ! matches "$OUT/$WINDOW_OUT" "$WINDOW_OUT_SUM"; then
   matches "$OUT/$WINDOW_OUT" "$WINDOW_OUT_SUM" || fail "$WINDOW_OUT does not match its pin"
 fi
 
-echo "fetch-lola: wrote $OUT/$GLOBAL_OUT and $OUT/$WINDOW_OUT (pins match)"
+# 3. Equatorial band: one range of the SLDEM2015 image.
+if ! matches "$OUT/$BAND_OUT" "$BAND_OUT_SUM"; then
+  if ! matches "$RAW/sldem2015_128.lbl" "$LABEL_SLDEM_SUM"; then
+    curl -fsS -A "$UA" --retry 3 -o "$RAW/sldem2015_128.lbl" "$SLDEM.lbl"
+    matches "$RAW/sldem2015_128.lbl" "$LABEL_SLDEM_SUM" || fail "sldem2015_128.lbl fails its checksum"
+  fi
+
+  if ! matches "$RAW/sldem2015_128_band.part" "$BAND_PART_SUM"; then
+    status=$(curl -fsS -A "$UA" --retry 3 -r "$BAND_RANGE" --max-filesize "$BAND_BYTES" -o "$RAW/sldem2015_128_band.part" \
+      -w "%{http_code} %{size_download}" "$SLDEM.img")
+    [ "$status" = "206 $BAND_BYTES" ] || fail "the band was not a 206 of $BAND_BYTES bytes ($status)"
+    matches "$RAW/sldem2015_128_band.part" "$BAND_PART_SUM" || fail "sldem2015_128_band.part fails its checksum"
+  fi
+
+  python3 -I "$ROOT/tools/art/lola_convert.py" sldem-band "$RAW/sldem2015_128.lbl" "$RAW/sldem2015_128_band.part" "$OUT/$BAND_OUT"
+  matches "$OUT/$BAND_OUT" "$BAND_OUT_SUM" || fail "$BAND_OUT does not match its pin"
+fi
+
+echo "fetch-lola: wrote $OUT/$GLOBAL_OUT, $OUT/$WINDOW_OUT and $OUT/$BAND_OUT (pins match)"

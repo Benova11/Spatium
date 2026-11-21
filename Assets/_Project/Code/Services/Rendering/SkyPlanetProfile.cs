@@ -17,6 +17,11 @@ namespace Spatium.Services.Rendering
         [Tooltip("Loose rocks drawn on the body's ground near the camera (procedural meshes from the builder); none for bodies without.")]
         [SerializeField] Mesh[] _rockMeshes = System.Array.Empty<Mesh>();
         [SerializeField] Material _rockMaterial;
+        [Tooltip("The camera's bloom intensity under this sky (negative: the volume's own, the Earth's). Without air only the " +
+                 "lens's veiling glare: the Sun's disc is ~10⁵ times the metered white there, so the air's bloom would wash the frame.")]
+        [SerializeField] float _bloomIntensity = -1f;
+        [Tooltip("The camera's bloom scatter under this sky (negative: the volume's own).")]
+        [SerializeField] float _bloomScatter = -1f;
 
         /// <summary>A <c>Spatium/Sky/PlanetSky</c> material.</summary>
         public Material PlanetMaterial => _planetMaterial;
@@ -35,6 +40,12 @@ namespace Spatium.Services.Rendering
 
         /// <summary>The rocks' material.</summary>
         public Material RockMaterial => _rockMaterial;
+
+        /// <summary>Bloom intensity under this sky; negative for the volume's own.</summary>
+        public float BloomIntensity => _bloomIntensity;
+
+        /// <summary>Bloom scatter under this sky; negative for the volume's own.</summary>
+        public float BloomScatter => _bloomScatter;
 
         /// <summary>Geometric albedo of the whole disc, 0–1.</summary>
         public float GeometricAlbedo => _geometricAlbedo;

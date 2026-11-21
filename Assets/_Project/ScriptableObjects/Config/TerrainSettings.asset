@@ -32,7 +32,7 @@ MonoBehaviour:
   _rockSink: 0.35
   _maxRocks: 1000
   _rockRefresh: 1
-  _builderThreads: 3
+  _builderThreads: 6
   _maxBuildsInFlight: 12
   _maxUploadsPerFrame: 16
   _cacheCapacity: 900

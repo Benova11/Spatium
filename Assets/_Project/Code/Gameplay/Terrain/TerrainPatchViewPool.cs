@@ -31,6 +31,16 @@ namespace Spatium.Gameplay.Terrain
             _vertexCount = shape.VertexCount;
         }
 
+        public void Warm(int count)
+        {
+            while (_meshes.Count < count)
+            {
+                TerrainPatchView view = Create();
+                view.SetVisible(false);
+                _free.Push(view);
+            }
+        }
+
         public TerrainPatchView Acquire(BodyId body, TerrainPatchData patch)
         {
             TerrainPatchView view = _free.Count > 0 ? _free.Pop() : Create();

@@ -21,6 +21,9 @@ namespace Spatium.Services.Rendering
         /// <summary>Unit direction from the focus to the Sun, in the scene.</summary>
         void SetSun(Vector3 directionToSun);
 
+        /// <summary>The Sun's illuminance on a surface square to it (above any air), lux.</summary>
+        void SetSunIlluminance(float lux);
+
         /// <summary>
         /// The radius of the planet's ground sphere, m — the datum, or under the body's lowest ground while terrain patches draw
         /// the ground near the focus (the sky's sphere then only fills what they do not cover).

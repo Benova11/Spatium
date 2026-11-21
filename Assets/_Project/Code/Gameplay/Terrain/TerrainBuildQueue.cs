@@ -24,6 +24,7 @@ namespace Spatium.Gameplay.Terrain
         readonly SemaphoreSlim _signal = new SemaphoreSlim(0);
         readonly CancellationTokenSource _stop = new CancellationTokenSource();
         Thread[] _workers;
+        bool _disposed;
 
         public TerrainBuildQueue(ITerrainPatchBuilder builder, TerrainSettings settings)
         {
@@ -34,9 +35,9 @@ namespace Spatium.Gameplay.Terrain
 
         public int InFlight { get; private set; }
 
-        public bool TryStart(BodyId body, TerrainPatchKey key, BodyHeightField field, double radius)
+        public bool TryStart(BodyId body, TerrainPatchKey key, BodyHeightField field, double radius, Spatium.Core.Math.Vector3d sun)
         {
-            if (InFlight >= _settings.MaxBuildsInFlight || _stop.IsCancellationRequested)
+            if (InFlight >= _settings.MaxBuildsInFlight || _disposed)
             {
                 return false;
             }
@@ -47,6 +48,7 @@ namespace Spatium.Gameplay.Terrain
             patch.Key = key;
             patch.Field = field;
             patch.Radius = radius;
+            patch.SunDirection = sun;
             InFlight++;
             _jobs.Enqueue(patch);
             _signal.Release();
@@ -73,16 +75,26 @@ namespace Spatium.Gameplay.Terrain
         /// <summary>Stops the workers; a job running finishes into a buffer nobody reads.</summary>
         public void Dispose()
         {
-            if (_stop.IsCancellationRequested)
+            if (_disposed)
             {
                 return;
             }
 
+            _disposed = true;
             _stop.Cancel();
             if (_workers != null)
             {
                 _signal.Release(_workers.Length);
+                // A worker part-way through a patch finishes it (milliseconds) before it sees the cancellation; only then are the
+                // signal and the token's source released.
+                foreach (Thread worker in _workers)
+                {
+                    worker.Join(TimeSpan.FromSeconds(2));
+                }
             }
+
+            _signal.Dispose();
+            _stop.Dispose();
         }
 
         void StartWorkers()

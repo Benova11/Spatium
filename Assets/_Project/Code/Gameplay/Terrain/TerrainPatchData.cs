@@ -36,6 +36,12 @@ namespace Spatium.Gameplay.Terrain
         /// <summary>The body's reference radius, m (job input).</summary>
         public double Radius { get; set; }
 
+        /// <summary>
+        /// The direction to the Sun, body-fixed unit (job input): the horizon is baked along its azimuth; zero for none (the body is
+        /// the Sun, or no light to shade).
+        /// </summary>
+        public Vector3d SunDirection { get; set; }
+
         /// <summary>True when the build threw (job output); the buffer's contents are then meaningless.</summary>
         public bool Failed { get; set; }
 
@@ -66,7 +72,8 @@ namespace Spatium.Gameplay.Terrain
 
         /// <summary>
         /// The vertex colour, used as data (HDRP Lit passes only two components of each UV): r the height data's sample spacing
-        /// there, m; g the detail period, m; b 1 on a skirt's lower edge, 0 on the ground.
+        /// there, m; g the detail period, m; b 1 on a skirt's lower edge, 0 on the ground; a the sine of the horizon's elevation
+        /// toward the Sun's azimuth (−1 when none was baked): the Sun is hidden while its own elevation's sine is below it.
         /// </summary>
         public Color[] Scales { get; }
 
