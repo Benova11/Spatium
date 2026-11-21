@@ -17,3 +17,5 @@ MonoBehaviour:
   _volumetricClouds: 1
   _surfaceMaterial: {fileID: 0}
   _geometricAlbedo: 0.434
+  _rockMeshes: []
+  _rockMaterial: {fileID: 0}
