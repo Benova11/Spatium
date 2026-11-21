@@ -170,6 +170,8 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _descentSaturationAbort = CoreDescent.Timings.SaturationAbort;
         [SerializeField] double _descentPdiRefresh = CoreDescent.Timings.PdiRefresh;
         [SerializeField] double _descentPdiScanStep = CoreDescent.Timings.PdiScanStep;
+        [Tooltip("The PDI scan's coarse pass over the orbit, s; the fine scan then runs only over its bracket.")]
+        [SerializeField] double _descentPdiCoarseScanStep = CoreDescent.Timings.PdiCoarseScanStep;
         [Tooltip("The PDI and periapsis scans' reach on an open orbit (no period), s.")]
         [SerializeField] double _descentOpenOrbitHorizon = CoreDescent.Timings.OpenOrbitHorizon;
         [Tooltip("The periapsis scan's step when DESCENT picks the site on the ground track, s.")]
@@ -216,7 +218,7 @@ namespace Spatium.Gameplay.Flight
                 _descentTerminalHorizontalTimeConstant, _descentTerminalMaxTiltDegrees * Degree, _descentTrimStep, _descentContactStroke,
                 _descentTerminalMinimumRate),
             new DescentTimings(_descentLegDeployLead, _descentActiveLead, _descentSaturationAbort, _descentPdiRefresh, _descentPdiScanStep,
-                _descentOpenOrbitHorizon, _descentTrackScanStep),
+                _descentOpenOrbitHorizon, _descentTrackScanStep, _descentPdiCoarseScanStep),
             new BrakingGuidanceSettings(_descentBrakingConvergenceTolerance, _descentBrakingConvergedCycles, _descentBrakingSolveCycles,
                 _descentBrakingFreezeTime, _descentBrakingTrimUntil, _descentBrakingTrimRate, _descentBrakingDivergedCycles, CoreDescent.Braking.Tuning),
             _descentRedesignationRange, _descentRedesignationFloor, _descentRealTimeBelow, _descentMinimumTimeToGo, _descentPdiBracketArcDegrees * Degree);

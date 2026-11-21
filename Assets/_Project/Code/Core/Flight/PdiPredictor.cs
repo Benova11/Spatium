@@ -45,45 +45,56 @@ namespace Spatium.Core.Flight
             CelestialBodyDefinition definition = _world.Bodies.Get(body);
             StateVector state = vehicle.State;
             double horizon = Period(state, definition.GravitationalParameter);
-            double step = _settings.Timings.PdiScanStep;
-            double reach = _settings.PdiBracketArc * definition.Radius;
+            double step = _settings.Timings.PdiScanStep, coarse = System.Math.Max(step, _settings.Timings.PdiCoarseScanStep);
+            var scan = new Scan(body, state, now, vehicle.SensedDeltaV, stage, _settings.PdiBracketArc * definition.Radius);
+
+            // Coarse pass over the orbit (the first prediction's cost is its samples: each two braking solves), then the fine scan only
+            // over the coarse bracket — the same first crossing at the fine step, an order of magnitude cheaper (S4 T11 cost report).
             PoweredGuidanceMemory warm = default;
-            double before = double.NaN;
-            for (double t = from; t <= horizon; t += step)
+            double found = FirstCrossing(in scan, in memory, from, horizon, coarse, ref warm);
+            if (double.IsNaN(found) || found == from)
             {
-                double miss = MissAt(body, state, now, t, vehicle.SensedDeltaV, in memory, in stage, ref warm);
-                if (!double.IsNaN(miss) && miss <= 0 && miss > -reach)
+                // None in reach; or braking from the scan's start already meets the gate: PDI now (stale when refreshing ahead).
+                return double.IsNaN(found) || from > 0 ? double.NaN : now;
+            }
+
+            warm = default;
+            double start = System.Math.Max(from, found - coarse);
+            double fine = FirstCrossing(in scan, in memory, start, found, step, ref warm);
+            double high = double.IsNaN(fine) ? found : fine;
+            double low = double.IsNaN(fine) ? found - coarse : fine - step;
+
+            // Bisection on (low, high]: the miss is + at low (or unconverged) and ≤ 0 at high.
+            for (int i = 0; i < Bisections; i++)
+            {
+                double mid = 0.5 * (low + high);
+                double m = MissAt(in scan, in memory, mid, ref warm);
+                if (!double.IsNaN(m) && m <= 0)
                 {
-                    if (t == from)
-                    {
-                        if (from > 0)
-                        {
-                            return double.NaN;
-                        }
-
-                        return now;
-                    }
-
-                    // Bisection on (t − step, t]: the miss is + there (or unconverged) and ≤ 0 at t.
-                    double low = double.IsNaN(before) ? t - step : before, high = t;
-                    for (int i = 0; i < Bisections; i++)
-                    {
-                        double mid = 0.5 * (low + high);
-                        double m = MissAt(body, state, now, mid, vehicle.SensedDeltaV, in memory, in stage, ref warm);
-                        if (!double.IsNaN(m) && m <= 0)
-                        {
-                            high = mid;
-                        }
-                        else
-                        {
-                            low = mid;
-                        }
-                    }
-
-                    return now + high;
+                    high = mid;
                 }
+                else
+                {
+                    low = mid;
+                }
+            }
 
-                before = !double.IsNaN(miss) && miss > 0 && miss < reach ? t : double.NaN;
+            return now + high;
+        }
+
+        /// <summary>
+        /// The first sample time in [<paramref name="from"/>, <paramref name="to"/>] at <paramref name="step"/> whose miss is ≤ 0 within the
+        /// bracket arc (warm-started sample to sample); NaN when none.
+        /// </summary>
+        double FirstCrossing(in Scan scan, in DescentMemory memory, double from, double to, double step, ref PoweredGuidanceMemory warm)
+        {
+            for (double t = from; t <= to; t += step)
+            {
+                double miss = MissAt(in scan, in memory, t, ref warm);
+                if (!double.IsNaN(miss) && miss <= 0 && miss > -scan.Reach)
+                {
+                    return t;
+                }
             }
 
             return double.NaN;
@@ -136,11 +147,10 @@ namespace Spatium.Core.Flight
         }
 
         /// <summary>The braking solution's downrange miss from the coast's state <paramref name="after"/> s on (NaN unconverged), m.</summary>
-        double MissAt(BodyId body, StateVector state, double now, double after, Vector3d sensed, in DescentMemory memory, in BurnStage stage,
-            ref PoweredGuidanceMemory warm)
+        double MissAt(in Scan scan, in DescentMemory memory, double after, ref PoweredGuidanceMemory warm)
         {
-            StateVector coasted = after > 0 ? _world.Gravity.Coast(body, state, now, after) : state;
-            PoweredGuidanceMemory solution = SolveAt(body, coasted, now + after, sensed, in memory, in stage, warm, out double miss);
+            StateVector coasted = after > 0 ? _world.Gravity.Coast(scan.Body, scan.State, scan.Now, after) : scan.State;
+            PoweredGuidanceMemory solution = SolveAt(scan.Body, coasted, scan.Now + after, scan.Sensed, in memory, scan.Stage, warm, out double miss);
             bool converged = _braking.IsConverged(in solution);
             warm = converged ? solution : default;
             return converged ? miss : double.NaN;
@@ -151,6 +161,27 @@ namespace Spatium.Core.Flight
         {
             double alpha = 2.0 / state.Position.Magnitude - state.Velocity.SqrMagnitude / mu;
             return alpha > 0 ? MathD.TwoPi / System.Math.Sqrt(mu * alpha * alpha * alpha) : _settings.Timings.OpenOrbitHorizon;
+        }
+    
+        /// <summary>What one PDI scan samples from: the coast's start, the stage at the braking throttle, the bracket's reach (m).</summary>
+        readonly struct Scan
+        {
+            public Scan(BodyId body, StateVector state, double now, Vector3d sensed, BurnStage stage, double reach)
+            {
+                Body = body;
+                State = state;
+                Now = now;
+                Sensed = sensed;
+                Stage = stage;
+                Reach = reach;
+            }
+
+            public BodyId Body { get; }
+            public StateVector State { get; }
+            public double Now { get; }
+            public Vector3d Sensed { get; }
+            public BurnStage Stage { get; }
+            public double Reach { get; }
         }
     }
 }
