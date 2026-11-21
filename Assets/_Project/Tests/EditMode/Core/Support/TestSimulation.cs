@@ -34,8 +34,12 @@ namespace Spatium.Tests.EditMode.Core.Support
         /// <param name="parts">The part catalog; the test parts and both launchers' mirrors when null.</param>
         /// <param name="contact">The contact tunables; <see cref="ContactSettings.Default"/> when null.</param>
         /// <param name="catalog">The body catalog the gravity model was built on; <see cref="TestBodies"/>' when null.</param>
+        /// <param name="heightFields">
+        /// The height-field registry behind <paramref name="terrain"/> when its staged fields are to be applied as the game applies
+        /// them (<see cref="HeightFieldCommitPhase"/> first in the step, the default clearance); none (fields committed by hand) when null.
+        /// </param>
         public TestSimulation(IGravityModel gravity, IAtmosphereModel atmosphere, IAmbientConditions ambient, ITerrainModel terrain, PartCatalog parts = null,
-            ContactSettings contact = null, BodyCatalog catalog = null)
+            ContactSettings contact = null, BodyCatalog catalog = null, IHeightFieldRegistry heightFields = null)
         {
             Gravity = gravity;
             Atmosphere = atmosphere;
@@ -115,7 +119,13 @@ namespace Spatium.Tests.EditMode.Core.Support
             StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Support);
             StructureReader = new StructureReader(Universe);
 
-            var phases = new ISimulationPhase[]
+            var phases = new List<ISimulationPhase>();
+            if (heightFields != null)
+            {
+                phases.Add(new HeightFieldCommitPhase(heightFields, terrain, Frames, Catalog, HeightFieldCommitPhase.DefaultClearance));
+            }
+
+            phases.AddRange(new ISimulationPhase[]
             {
                 new GuidancePhase(Inputs, UniverseReader, Programs),
                 new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default), targets, new TorqueActuators(Parts), Gear),
@@ -129,8 +139,8 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new IntegrationPhase(gravity, Mass, Hold),
                 new CoastPhase(ReferenceFrames),
                 new ReferenceFramePhase(ReferenceFrames),
-            };
-            Coordinator = new SimulationCoordinator(Universe, phases, Settings, Clock, Rails, WarpLimits, Events);
+            });
+            Coordinator = new SimulationCoordinator(Universe, phases.ToArray(), Settings, Clock, Rails, WarpLimits, Events);
         }
 
         public IGravityModel Gravity { get; }
@@ -242,6 +252,22 @@ namespace Spatium.Tests.EditMode.Core.Support
             var orbitMath = new KeplerOrbitMath();
             var gravity = new PatchedConicsGravityModel(catalog, new KeplerEphemeris(catalog, orbitMath), orbitMath);
             return new TestSimulation(gravity, new VacuumAtmosphere(), new VacuumAmbient(), terrain, parts, contact);
+        }
+
+        /// <summary>
+        /// The whole world of a mission from the pad to the Moon: patched conics over the test catalog, the 1976 standard atmosphere,
+        /// the Earth's flat ground with the Cape pad, and the Moon's ground from <paramref name="heightFields"/> (the analytic sphere
+        /// until a field is committed; staged fields are applied by <see cref="HeightFieldCommitPhase"/>, as in the game).
+        /// </summary>
+        public static TestSimulation EarthAndMoon(PartCatalog parts, HeightFieldRegistry heightFields)
+        {
+            BodyCatalog catalog = TestBodies.CreateCatalog();
+            var orbitMath = new KeplerOrbitMath();
+            var gravity = new PatchedConicsGravityModel(catalog, new KeplerEphemeris(catalog, orbitMath), orbitMath);
+            var terrain = new HeightFieldTerrain(catalog, heightFields,
+                new SphericalTerrain(catalog, new[] { new BodySurfaceHeight(TestBodies.Earth, 0) }, new ILaunchSite[] { TestVehicles.Cape }, 200.0));
+            var atmosphere = new LayeredAtmosphereModel(catalog);
+            return new TestSimulation(gravity, atmosphere, new AtmosphericAmbient(catalog, atmosphere), terrain, parts, null, catalog, heightFields);
         }
 
         /// <summary>
