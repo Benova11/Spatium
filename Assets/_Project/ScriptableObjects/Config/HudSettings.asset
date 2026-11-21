@@ -34,3 +34,4 @@ MonoBehaviour:
   _descentRateSeconds: 10
   _slopeCautionDegrees: 8
   _legsStowedBelow: 1000
+  _slowReadoutSeconds: 0.25
