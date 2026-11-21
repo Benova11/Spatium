@@ -137,7 +137,7 @@ namespace Spatium.Core.Contact
             touchdown.SettledTime = still ? touchdown.SettledTime + context.DeltaTime : 0;
             if (touchdown.SettledTime >= _settings.Settling.Dwell)
             {
-                Land(vehicle, up, loads.Seat, context.Time);
+                Land(vehicle, in frame, loads.Seat, context.Time);
             }
         }
 
@@ -303,13 +303,10 @@ namespace Spatium.Core.Contact
             _events.Publish(new SituationChanged(time, vehicle.Id, Situation.Flying, Situation.Destroyed));
         }
 
-        void Land(VehicleState vehicle, Vector3d up, double seat, double time)
+        void Land(VehicleState vehicle, in Frame frame, double seat, double time)
         {
             // The hull's penalty sink is an artefact of the method (the hull is rigid): the vehicle is held where it touches.
-            vehicle.Position += up * seat;
-            BodyId body = vehicle.ReferenceBody;
-            vehicle.Velocity = _frames.RotationVelocityAt(body, vehicle.Position);
-            vehicle.AngularVelocity = vehicle.Attitude.Inverse.Rotate(_frames.AngularVelocity(body));
+            SurfaceSeating.Raise(vehicle, seat, frame.Spin, frame.ToInertial);
             vehicle.SurfaceAnchor = SurfaceAnchor.None;
             vehicle.Situation = Situation.Landed;
             vehicle.Touchdown.SettledTime = 0;
