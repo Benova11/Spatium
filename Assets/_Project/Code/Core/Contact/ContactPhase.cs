@@ -342,8 +342,9 @@ namespace Spatium.Core.Contact
 
             double tilt = Vector3d.Angle(vehicle.Attitude.Rotate(Vector3d.UnitZ), vehicle.Position);
             double tipLimit = _stability.TipLimit(vehicle, time);
+            // Tipped when the settled lean (springs included) carries the CoM past the support edge: the rigid angle.
             TouchdownOutcome outcome = end == TouchdownOutcome.Destroyed ? end
-                : tilt > tipLimit ? TouchdownOutcome.Tipped
+                : tilt > _stability.RigidTipLimit(vehicle, time) ? TouchdownOutcome.Tipped
                 : exceeded != TouchdownLimit.None ? TouchdownOutcome.HardLanding
                 : TouchdownOutcome.Landed;
 

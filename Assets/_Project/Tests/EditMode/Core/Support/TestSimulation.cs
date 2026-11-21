@@ -57,7 +57,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             Support = new VehicleSupport(Modules, Extents);
             Gear = new LandingGear(Parts);
             ContactGeometry = new ContactGeometry(Gear, Extents);
-            Stability = new StaticStability(Gear, Mass);
+            Stability = new StaticStability(Gear, Mass, Catalog);
             Recentring = new StatePointRecentring(Mass);
             Separation = new SeparationService(Parts, Mass, Topology, Events, Hold, Support, Recentring);
             Staging = new StagingService(Parts, Separation, Modules, Events);

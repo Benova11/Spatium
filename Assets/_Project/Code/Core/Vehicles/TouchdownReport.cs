@@ -60,8 +60,9 @@ namespace Spatium.Core.Vehicles
         public double SettledTilt { get; }
 
         /// <summary>
-        /// Its static tip angle on level ground, atan(margin/h): the CoM's distance from the deployed feet's support polygon edge
-        /// over its height above them (rad; +∞ for a vehicle without legs, judged by its outcome alone).
+        /// The slope it tips on, the legs' springs included (rad; +∞ for a vehicle without legs, judged by its outcome alone): α
+        /// with α + Δθ(α) = atan(margin/h), the CoM's distance from the support polygon's edge over its height above the feet
+        /// (<c>Contact.StaticStability</c>).
         /// </summary>
         public double TipLimit { get; }
 

@@ -30,7 +30,7 @@ MonoBehaviour:
   _railsAngularRateTolerance: 0.01
   _railsSurfaceMargin: 2000
   _railsBoundaryTolerance: 1
-  _destructionSpeed: 12
+  _destructionSpeed: 5
   _hullStiffness: 2000000
   _hullDampingRatio: 0.5
   _bumpStopStiffness: 1000000

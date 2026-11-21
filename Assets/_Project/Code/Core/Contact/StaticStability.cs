@@ -1,4 +1,5 @@
 using System;
+using Spatium.Core.Bodies;
 using Spatium.Core.Math;
 using Spatium.Core.Vehicles;
 
@@ -9,22 +10,86 @@ namespace Spatium.Core.Contact
     /// normal to up; the support polygon is their convex hull (Andrew's monotone chain, counter-clockwise); the margin is the
     /// smallest signed distance from the projected CoM to its edges; the height is the CoM's height above the mean pad along
     /// up. Allocation-free once warm.
+    /// <para><b>Compliant tip angle</b> (<see cref="TipLimit"/>; T10 astrodynamics review): on a slope α the legs' springs let the
+    /// vehicle lean a further Δθ — the moment balance of the CoM's weight against the pads' vertical springs about the tipping
+    /// direction n̂ (small strokes, all pads loaded): Δθ(α) = m·g·h·sin α / (K − m·g·h·cos α), K = Σ k_i·d_i², d_i the pad's
+    /// distance from the pads' centroid along n̂ (four pads of stiffness k on radius R_p: K = 2·k·R_p², whatever the heading). It
+    /// tips when the total lean reaches the rigid angle: α + Δθ(α) = atan(margin/h), solved for α by bisection (the left side
+    /// grows with α); 0 when K ≤ m·g·h (it cannot stand at all). n̂ is the nearest edge's outward normal; g = μ/r² of the
+    /// reference body at the vehicle.</para>
     /// </summary>
     public sealed class StaticStability : IStaticStability
     {
+        const int Bisections = 60;
+
         readonly ILandingGearReader _gear;
         readonly IMassProperties _mass;
-        double[] _x = new double[8], _y = new double[8];
+        readonly IBodyCatalog _bodies;
+        double[] _x = new double[8], _y = new double[8], _k = new double[8];
         int[] _order = new int[8], _hull = new int[17];
+        double _edgeX, _edgeY, _stiffness;
 
-        public StaticStability(ILandingGearReader gear, IMassProperties mass)
+        public StaticStability(ILandingGearReader gear, IMassProperties mass, IBodyCatalog bodies)
         {
             _gear = gear;
             _mass = mass;
+            _bodies = bodies;
         }
 
-        public double TipLimit(VehicleState vehicle, double time) =>
+        public double RigidTipLimit(VehicleState vehicle, double time) =>
             TryEvaluate(vehicle, Vector3d.UnitZ, time, out double margin, out double height) ? System.Math.Atan2(margin, height) : double.PositiveInfinity;
+
+        public double TipLimit(VehicleState vehicle, double time)
+        {
+            if (!TryEvaluate(vehicle, Vector3d.UnitZ, time, out double margin, out double height))
+            {
+                return double.PositiveInfinity;
+            }
+
+            double rigid = System.Math.Atan2(margin, height);
+            double gravity = _bodies.Get(vehicle.ReferenceBody).GravitationalParameter / vehicle.Position.SqrMagnitude;
+            return CompliantTipAngle(rigid, _mass.Get(vehicle).Mass * gravity * height, RotationalStiffness());
+        }
+
+        /// <summary>
+        /// The slope α on which a vehicle of rigid tip angle <paramref name="rigid"/> (rad), weight-moment m·g·h
+        /// (<paramref name="weightMoment"/>, N·m) and stance stiffness K (<paramref name="stiffness"/>, N·m/rad) tips:
+        /// α + Δθ(α) = rigid, Δθ(α) = m·g·h·sin α/(K − m·g·h·cos α).
+        /// </summary>
+        public static double CompliantTipAngle(double rigid, double weightMoment, double stiffness)
+        {
+            if (!(rigid > 0) || !(stiffness > weightMoment))
+            {
+                return 0.0;
+            }
+
+            double low = 0.0, high = rigid;
+            for (int i = 0; i < Bisections; i++)
+            {
+                double mid = 0.5 * (low + high);
+                double total = mid + Lean(mid, weightMoment, stiffness);
+                if (total < rigid)
+                {
+                    low = mid;
+                }
+                else
+                {
+                    high = mid;
+                }
+            }
+
+            return 0.5 * (low + high);
+        }
+
+        /// <summary>The springs' extra lean on slope <paramref name="slope"/>: Δθ = m·g·h·sin α/(K − m·g·h·cos α), rad (+∞ when the stance cannot hold).</summary>
+        public static double Lean(double slope, double weightMoment, double stiffness)
+        {
+            double denominator = stiffness - weightMoment * System.Math.Cos(slope);
+            return denominator > 0 ? weightMoment * System.Math.Sin(slope) / denominator : double.PositiveInfinity;
+        }
+
+        /// <summary>K = Σ k_i·((p_i − c)·n̂)² over the pads of the last evaluation, n̂ its nearest edge's outward normal.</summary>
+        double RotationalStiffness() => _stiffness;
 
         public bool TryEvaluate(VehicleState vehicle, Vector3d up, double time, out double margin, out double height)
         {
@@ -45,6 +110,7 @@ namespace Spatium.Core.Contact
                 Ensure(n + 1);
                 _x[n] = Vector3d.Dot(pad, e1);
                 _y[n] = Vector3d.Dot(pad, e2);
+                _k[n] = leg.SpringStiffness;
                 padHeight += Vector3d.Dot(pad, up);
                 n++;
             }
@@ -66,7 +132,29 @@ namespace Spatium.Core.Contact
                 double length = System.Math.Sqrt(ex * ex + ey * ey);
                 // Counter-clockwise hull: the interior is to the left of each edge.
                 double distance = (ex * (cy - _y[a]) - ey * (cx - _x[a])) / length;
-                margin = System.Math.Min(margin, distance);
+                if (distance < margin)
+                {
+                    margin = distance;
+                    // The outward normal (to the right of a CCW edge).
+                    _edgeX = ey / length;
+                    _edgeY = -ex / length;
+                }
+            }
+
+            double meanX = 0, meanY = 0;
+            for (int i = 0; i < n; i++)
+            {
+                meanX += _x[i];
+                meanY += _y[i];
+            }
+
+            meanX /= n;
+            meanY /= n;
+            _stiffness = 0;
+            for (int i = 0; i < n; i++)
+            {
+                double d = (_x[i] - meanX) * _edgeX + (_y[i] - meanY) * _edgeY;
+                _stiffness += _k[i] * d * d;
             }
 
             return hull >= 3;
@@ -122,6 +210,7 @@ namespace Spatium.Core.Contact
             int size = System.Math.Max(n, _x.Length * 2);
             Array.Resize(ref _x, size);
             Array.Resize(ref _y, size);
+            Array.Resize(ref _k, size);
             Array.Resize(ref _order, size);
             Array.Resize(ref _hull, 2 * size + 1);
         }

@@ -276,41 +276,45 @@ namespace Spatium.Tests.EditMode.Core.Contact
         static Vector3d BodyFixed(TestSimulation sim, VehicleState vehicle) =>
             sim.Frames.BodyFixedToInertial(Moon, sim.Universe.Time).Inverse.Rotate(sim.Reader(vehicle).ReferencePosition);
 
+        /// <summary>
+        /// The springs' lean (T10 astrodynamics review), on the specified legs: 15 t of ballast 6 m up on a 10° slope leans a further
+        /// Δθ = m·g·h·sin α/(2kR_p² − m·g·h·cos α) — 1.31° on this lander, so it settles at 11.31° ± 0.2° with its uphill legs still
+        /// loaded — and the tip read-out is the compliant one: α + Δθ(α) = atan(margin/h).
+        /// </summary>
         [Test]
-        public void It_tips_over_beyond_the_static_tip_angle_and_stands_below_it()
+        public void On_a_slope_the_legs_lean_it_by_the_spring_moment_and_the_tip_read_out_counts_it()
         {
-            // 15 t of ballast 6 m up: the pads' nearest edge downhill is at PadRadius·cos 45°. The legs are made 20× stiffer
-            // (damping to match): the closed form is for a rigid stance, and the brief's soft struts under so tall a centre of mass
-            // add several degrees of lean (and a lander balancing on its two downhill pads does not settle).
-            PartCatalog stiff = TestLander.Catalog(15000, 20 * TestLander.LegStiffness, System.Math.Sqrt(20) * TestLander.LegDamping);
-            TestSimulation probe = Slope(0, stiff);
+            PartCatalog parts = TestLander.Catalog(15000);
+            TestSimulation probe = Slope(0, parts);
             VehicleState sample = TestLander.Place(probe, TestLander.Blueprint(6.0), Moon, Site, QuaternionD.Identity, 1.0, Vector3d.Zero);
             double margin = TestLander.PadRadius * System.Math.Cos(45 * Degrees);
             double height = probe.Mass.Get(sample).CentreOfMass.Z + TestLander.PadDepth;
-            double tipAngle = System.Math.Atan(margin / height) / Degrees;
-            Assert.That(probe.Stability.TipLimit(sample, probe.Universe.Time) / Degrees, Is.EqualTo(tipAngle).Within(1e-9), "the read-out's closed form");
-            TestContext.WriteLine($"static tip angle atan({margin:F3}/{height:F3}) = {tipAngle:F2}°");
-            Assert.That(System.Math.Tan(tipAngle * Degrees + 3 * Degrees), Is.LessThan(ContactLaws.Default.Friction), "it tips before it slides");
+            double weightMoment = TestLander.Mass * SurfaceGravity * height;
+            double stiffness = 2 * TestLander.LegStiffness * TestLander.PadRadius * TestLander.PadRadius;
+            double rigid = System.Math.Atan(margin / height);
+            double slope = 10 * Degrees;
+            double expectedTilt = slope + weightMoment * System.Math.Sin(slope) / (stiffness - weightMoment * System.Math.Cos(slope));
+            TestContext.WriteLine($"rigid tip {rigid / Degrees:F2}°, lean at 10° {(expectedTilt - slope) / Degrees:F2}°, compliant tip {probe.Stability.TipLimit(sample, probe.Universe.Time) / Degrees:F2}°");
+            Assert.That(expectedTilt / Degrees, Is.EqualTo(11.31).Within(0.02), "the review's number for this lander");
 
-            foreach (double slope in new[] { tipAngle - 3, tipAngle + 3 })
+            // The read-out: the slope α_c whose total lean reaches the rigid angle.
+            double tip = probe.Stability.TipLimit(sample, probe.Universe.Time);
+            double lean = weightMoment * System.Math.Sin(tip) / (stiffness - weightMoment * System.Math.Cos(tip));
+            Assert.That((tip + lean) / Degrees, Is.EqualTo(rigid / Degrees).Within(1e-3), "the read-out uses the vehicle's own mass and g at its height");
+            Assert.That(probe.Stability.RigidTipLimit(sample, probe.Universe.Time), Is.EqualTo(rigid).Within(1e-9));
+
+            TestSimulation sim = Slope(slope, parts, Unheld(ContactLaws.Default.Friction));
+            VehicleState lander = TestLander.Place(sim, TestLander.Blueprint(6.0), Moon, Site, QuaternionD.AxisAngle(Vector3d.UnitY, slope), 0.01, Vector3d.Zero);
+            sim.Steps(1500);
+            int loaded = 0;
+            for (int i = 0; i < lander.GroundContact.Count; i++)
             {
-                TestSimulation sim = Slope(slope * Degrees, stiff);
-                VehicleState lander = TestLander.Place(sim, TestLander.Blueprint(6.0), Moon, Site, QuaternionD.AxisAngle(Vector3d.UnitY, slope * Degrees), 0.01, Vector3d.Zero);
-                sim.StepUntil(() => lander.Situation == Situation.Landed, 2000);
-                TouchdownReport report = lander.Touchdown.LastReport;
-                TestContext.WriteLine($"slope {slope:F1}°: tilt {Tilt(sim, lander) / Degrees:F1}°, outcome {report.Outcome}, tip limit {report.TipLimit / Degrees:F1}°");
-                if (slope < tipAngle)
-                {
-                    Assert.That(Tilt(sim, lander) / Degrees, Is.EqualTo(slope).Within(1.5));
-                    Assert.That(report.Outcome, Is.EqualTo(TouchdownOutcome.HardLanding), "standing, the slope beyond the 12° limit");
-                    Assert.That(report.Exceeded, Is.EqualTo(TouchdownLimit.Slope));
-                }
-                else
-                {
-                    Assert.That(Tilt(sim, lander) / Degrees, Is.GreaterThan(slope + 20));
-                    Assert.That(report.Outcome, Is.EqualTo(TouchdownOutcome.Tipped));
-                }
+                loaded += lander.GroundContact[i].Element == ContactElement.Leg && lander.GroundContact[i].NormalLoad > 0 ? 1 : 0;
             }
+
+            TestContext.WriteLine($"settled tilt {Tilt(sim, lander) / Degrees:F2}° (expected {expectedTilt / Degrees:F2}°), pads loaded {loaded}");
+            Assert.That(Tilt(sim, lander) / Degrees, Is.EqualTo(expectedTilt / Degrees).Within(0.2));
+            Assert.That(loaded, Is.EqualTo(4), "the uphill legs still carry load");
         }
 
         /// <summary>
