@@ -76,6 +76,7 @@ namespace Spatium.Core.Vehicles
         static void KeepOwnStages(VehicleState piece)
         {
             var stages = new List<int[]>();
+            var roles = new List<string>();
             int current = 0;
             bool limited = piece.AscentStageLimit != VehicleBlueprint.AllStages;
             int limit = limited ? VehicleBlueprint.NoAscentStages : VehicleBlueprint.AllStages;
@@ -97,6 +98,7 @@ namespace Spatium.Core.Vehicles
                 }
 
                 stages.Add(own.ToArray());
+                roles.Add(s < piece.StageRoles.Count ? piece.StageRoles[s] : null);
                 if (limited && s <= piece.AscentStageLimit)
                 {
                     limit = stages.Count - 1;
@@ -109,8 +111,11 @@ namespace Spatium.Core.Vehicles
             }
 
             piece.Stages = stages;
+            piece.StageRoles = roles;
             piece.CurrentStage = current;
             piece.AscentStageLimit = limit;
+            // The activations were renumbered: an armed confirm or a pair's owed ignition no longer names the right one.
+            piece.Staging.ClearPending();
         }
 
         /// <summary>The split itself: both halves keep the rigid motion, then the impulse; the new half joins the universe.</summary>
@@ -176,6 +181,7 @@ namespace Spatium.Core.Vehicles
                 Situation = vehicle.Situation,
                 Parts = split,
                 Stages = new List<int[]>(vehicle.Stages),
+                StageRoles = new List<string>(vehicle.StageRoles),
                 CurrentStage = vehicle.CurrentStage,
                 AscentStageLimit = vehicle.AscentStageLimit,
                 SensedDeltaV = vehicle.SensedDeltaV,

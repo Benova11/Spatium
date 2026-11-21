@@ -6,14 +6,14 @@ namespace Spatium.Core.Flight
 {
     /// <summary>
     /// First phase of a step: turns each vehicle's latest <see cref="ControlInput"/> into actuator commands — throttle,
-    /// staging (one stage per step while a request is pending, see <see cref="StageRequests"/>), and a torque demand (pilot rotation input, else the attitude mode's hold)
+    /// staging (the staging rules, <see cref="IStagingRules"/>: pairs, lock-out, confirm-to-drop), and a torque demand (pilot rotation input, else the attitude mode's hold)
     /// shared over wheels and gimbals; a landing-gear command (<see cref="ControlInput.Gear"/>) moves the legs. A vehicle with no
     /// input written gets <c>default</c> input (throttle 0, Free).
     /// </summary>
     public sealed class ControlPhase : ISimulationPhase
     {
         readonly IControlInputBuffer _inputs;
-        readonly IStagingService _staging;
+        readonly IStagingRules _staging;
         readonly IMassProperties _mass;
         readonly IAttitudeController _controller;
         readonly IAttitudeTargetTable _targets;
@@ -22,7 +22,7 @@ namespace Spatium.Core.Flight
 
         public ControlPhase(
             IControlInputBuffer inputs,
-            IStagingService staging,
+            IStagingRules staging,
             IMassProperties mass,
             IAttitudeController controller,
             IAttitudeTargetTable targets,
@@ -57,16 +57,7 @@ namespace Spatium.Core.Flight
                 commands.Throttle = MathD.Clamp01(input.Throttle);
                 commands.ShutdownTime = input.HasShutdownTime ? input.ShutdownTime : double.NaN;
 
-                if (StageRequests.IsPending(in input, vehicle))
-                {
-                    // Counted before activating, so a separation inside the activation hands the consumed count to the
-                    // new piece; taken back if nothing fired.
-                    commands.LastStageRequestCount++;
-                    if (!_staging.ActivateNextStage(universe, vehicle))
-                    {
-                        commands.LastStageRequestCount--;
-                    }
-                }
+                _staging.Apply(universe, vehicle, in input, context.Time);
 
                 // The gear command is idempotent: a leg's extension is analytic in time, re-anchored where it is.
                 if (input.Gear == GearCommand.Deploy)

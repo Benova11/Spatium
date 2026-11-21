@@ -352,9 +352,15 @@ namespace Spatium.Tests.EditMode.Sim
             LunarMissionLeg leg = Begin("S3 disposal", double.NaN);
             double left = StagePropellant(TestLv9.S3Tank);
             int before = Vehicle.CurrentStage;
+            // Throttle 0: one press does one thing (separate S7 TLI), then — once the lock-out is over — one lights the descent engine.
             Coast(0);
             PressStage();
             Frames(30, 1);
+            while (Sim.StagingRules.Next(Vehicle.Id).Locked)
+            {
+                Frames(1, 1);
+            }
+
             PressStage();
             Frames(30, 1);
             leg.Outcome = $"stage {before} → {Vehicle.CurrentStage}";

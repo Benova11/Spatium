@@ -50,6 +50,19 @@ namespace Spatium.Core.Vehicles
 
         public VehicleCommands Commands { get; set; } = new VehicleCommands();
 
+        /// <summary>
+        /// The staging rules' memory (saved; <see cref="Flight.StagingRules"/>): lock-out, an armed confirm-to-drop, a pair's owed
+        /// ignition. A piece split off starts fresh; a structural break forgets what is pending.
+        /// </summary>
+        public Flight.StagingState Staging { get; set; } = new Flight.StagingState();
+
+        /// <summary>
+        /// Each activation's authored role label (saved; parallel to <see cref="Stages"/>, from <see cref="BlueprintStage.Role"/>): null
+        /// where the blueprint leaves it to the default (<see cref="IStageRoles"/> derives it from the parts). Kept in step with the
+        /// stage list by a separation (copied) and a break (pruned with it).
+        /// </summary>
+        public List<string> StageRoles { get; set; } = new List<string>();
+
         /// <summary>Where the surface hold pins the vehicle while it is held (saved); <see cref="SurfaceAnchor.None"/> when free.</summary>
         public SurfaceAnchor SurfaceAnchor { get; set; }
 
