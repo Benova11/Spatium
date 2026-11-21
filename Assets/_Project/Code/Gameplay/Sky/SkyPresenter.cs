@@ -34,6 +34,7 @@ namespace Spatium.Gameplay.Sky
         BodyId _planet = BodyId.None;
         BodyId _companion = BodyId.None;
         bool _airless;
+        bool _sunIlluminanceSet;
         double _exposure = -1;
 
         public SkyPresenter(
@@ -83,7 +84,13 @@ namespace Spatium.Gameplay.Sky
 
             Vector3d toSun = _origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized;
             _sky.SetSun(SceneSpace.ToScene(toSun));
-            _sky.SetSunIlluminance((float)_settings.SunIlluminance);
+            if (!_sunIlluminanceSet)
+            {
+                // The Sun's illuminance has one home (SkySettings): set on the light on the first frame (before any reflected
+                // light reads it), not baked into the scene.
+                _sky.SetSunIlluminance((float)_settings.SunIlluminance);
+                _sunIlluminanceSet = true;
+            }
             UpdateExposure(planet, toSun, altitude, frameSeconds);
             _sky.SetShadowRange((float)System.Math.Min(_settings.MaxShadowRange, System.Math.Max(0.0, altitude) * _settings.ShadowRangePerAltitude),
                 (float)_settings.FirstShadowCascade, (float)_settings.SecondShadowCascade);
@@ -158,16 +165,20 @@ namespace Spatium.Gameplay.Sky
                 double gain = 2.0 * incidence / (incidence + _settings.AirlessMeterViewCosine);
                 double ground = _settings.AirlessGroundReflectance * _settings.SunIlluminance * gain / System.Math.PI;
                 double metered = System.Math.Log(ground / (1.2 * _settings.AirlessMeterTarget), 2.0);
-                // Past the terminator the ground under the focus is dark while the focus itself may still be sunlit (high over
-                // the night side): the picture is then the lit vehicle, exposed as for sunlight, not a meter on dark ground.
-                double groundLit = MathD.Clamp01(0.5 + Vector3d.Dot(up, toSun) / (2.0 * _settings.AirlessMeterTerminatorWidth));
+                // The meter stays on the ground under the focus at every altitude while the Sun is up there (the same sunlit
+                // ground reads the same grey from orbit to the pads); only once the Sun has set under the focus — the ground
+                // dark, the focus itself perhaps still sunlit high over the night side — does it blend to plain sunlight.
+                double groundLit = MathD.Clamp01(1.0 + Vector3d.Dot(up, toSun) / _settings.AirlessMeterTerminatorWidth);
                 sunlit = MathD.Lerp(_settings.SunlitExposure, metered, groundLit);
 
                 // The sunlit ground is the shadows' fill: irradiance ρ·E·g × the fraction of view it fills (half on the surface;
                 // aloft, the disc's sin²) — arriving from the ground on the side away from the Sun, up and toward it.
                 double disc = MathD.Clamp(radius / position.Magnitude, 0.0, 1.0);
                 double view = _settings.GroundBounceViewFraction * disc * disc;
-                bounce = (float)(lit * _settings.AirlessGroundReflectance * _settings.SunIlluminance * gain * view);
+                // Only sunlit ground bounces: its true incidence, not the meter's floor (over the night side there is none).
+                double sunUp = System.Math.Max(0.0, Vector3d.Dot(up, toSun));
+                double bounceGain = 2.0 * sunUp / (sunUp + _settings.AirlessMeterViewCosine);
+                bounce = (float)(lit * _settings.AirlessGroundReflectance * _settings.SunIlluminance * bounceGain * view);
             }
 
             Vector3d sunAcross = toSun - up * Vector3d.Dot(toSun, up);

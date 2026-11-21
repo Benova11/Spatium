@@ -59,6 +59,7 @@ namespace Spatium.Gameplay.Terrain
         BodyId _body;
         int _frame;
         double _clock;
+        int _rebuilding;
 
         public TerrainPresenter(IFloatingOrigin origin, ICameraPose camera, ISolarSystem solarSystem, ITerrainActivation activation,
             ITerrainPatchSelection selection, ITerrainBuildQueue builds, TerrainContext context)
@@ -111,26 +112,17 @@ namespace Spatium.Gameplay.Terrain
         /// <summary>How many patches are drawn this frame (diagnostics).</summary>
         public int DrawnCount => _draw.Count;
 
-        /// <summary>The deepest level drawn this frame, and the patches built and in flight (diagnostics).</summary>
-        public string Diagnostics()
-        {
-            int deepest = 0;
-            var perLevel = new int[24];
-            for (int i = 0; i < _draw.Count; i++)
-            {
-                deepest = System.Math.Max(deepest, _draw[i].Level);
-                perLevel[_draw[i].Level]++;
-            }
+        /// <summary>The patches drawn this frame (diagnostics; read by the dev tools).</summary>
+        public IReadOnlyList<TerrainPatchKey> Drawn => _draw;
 
-            var levels = new System.Text.StringBuilder();
-            for (int i = 0; i <= deepest; i++)
-            {
-                levels.Append(i == 0 ? "" : ",").Append(perLevel[i]);
-            }
+        /// <summary>Patches built and kept, being built, and asked for this frame (diagnostics).</summary>
+        public int BuiltCount => _built.Count;
 
-            return $"drawn={_draw.Count} deepest=L{deepest} built={_built.Count} building={_building.Count} requested={_request.Count} " +
-                   $"per level: {levels}";
-        }
+        /// <inheritdoc cref="BuiltCount"/>
+        public int BuildingCount => _building.Count;
+
+        /// <inheritdoc cref="BuiltCount"/>
+        public int RequestedCount => _request.Count;
 
         public void Present(float frameSeconds)
         {
@@ -223,6 +215,7 @@ namespace Spatium.Gameplay.Terrain
                 if (!patch.Failed && patch.Body == body && _built.TryGetValue(patch.Key, out Entry stale))
                 {
                     // A rebuild for a turned Sun: the new mesh takes the old one's place.
+                    _rebuilding = System.Math.Max(0, _rebuilding - 1);
                     TerrainPatchView old = stale.View;
                     stale.View = _views.Acquire(body, patch);
                     stale.Sun = patch.SunDirection;
@@ -261,8 +254,10 @@ namespace Spatium.Gameplay.Terrain
                 return;
             }
 
+            // Rebuilds take at most half the queue, so new patches (the camera moving) always find room.
             double refresh = System.Math.Cos(_settings.HorizonRefreshDegrees * MathD.DegreesToRadians);
-            for (int i = 0; i < _draw.Count; i++)
+            int room = _settings.MaxBuildsInFlight / 2 - _rebuilding;
+            for (int i = 0; i < _draw.Count && room > 0; i++)
             {
                 TerrainPatchKey key = _draw[i];
                 Entry entry = _built[key];
@@ -277,6 +272,8 @@ namespace Spatium.Gameplay.Terrain
                 }
 
                 _building.Add(key);
+                _rebuilding++;
+                room--;
             }
         }
 

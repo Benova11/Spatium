@@ -393,7 +393,7 @@ namespace Spatium.App
             builder.Register<LoadTerrainCommand>(Lifetime.Scoped);
             builder.Register<SpawnLaunchVehicleCommand>(Lifetime.Scoped);
             builder.Register<WarmVehicleViewsCommand>(Lifetime.Scoped);
-            builder.Register<Spatium.Gameplay.Terrain.WarmTerrainViewsCommand>(Lifetime.Scoped);
+            builder.Register<WarmTerrainViewsCommand>(Lifetime.Scoped);
             builder.Register(
                 resolver => new SandboxStartOrder(
                     resolver.Resolve<InitializeSkyCommand>(),
@@ -404,7 +404,7 @@ namespace Spatium.App
                     resolver.Resolve<LaunchSiteViewFactory>(),
                     resolver.Resolve<SpawnLaunchVehicleCommand>(),
                     resolver.Resolve<WarmVehicleViewsCommand>(),
-                    resolver.Resolve<Spatium.Gameplay.Terrain.WarmTerrainViewsCommand>()),
+                    resolver.Resolve<WarmTerrainViewsCommand>()),
                 Lifetime.Scoped);
             builder.Register<SandboxStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>();
         }

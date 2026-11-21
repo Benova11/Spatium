@@ -61,15 +61,46 @@ namespace Spatium.Gameplay.Terrain
             // The highest ground the march can meet: the band of latitudes within its reach of the patch.
             double reachAngle = 0.75 * size + shape.HorizonReach / radius;
             double reachTop = horizon ? field.MaxHeightInBand(centreLat - reachAngle, centreLat + reachAngle) : 0.0;
-            for (int j = 0; j <= n; j++)
+            // Where the cells are finer than the data, the horizon cannot change faster than the data do: march every stride-th
+            // vertex (the largest power of two, at most 8, whose span stays within the data's spacing) and interpolate between.
+            int stride = 1;
+            double spacing = field.SampleSpacingAt(centreLat, centreLon) * radius;
+            while (stride < 8 && n % (2 * stride) == 0 && 2 * stride * cell <= spacing)
             {
-                for (int i = 0; i <= n; i++)
+                stride *= 2;
+            }
+
+            for (int j = 0; j <= n; j += stride)
+            {
+                for (int i = 0; i <= n; i += stride)
                 {
                     int index = j * row + i;
                     Color scale = patch.Scales[index];
                     scale.a = horizon
                         ? (float)HorizonSine(patch.Field, radius, CubeSphere.Direction(face, s0 + size * i / n, t0 + size * j / n), sun, cell, reachTop, shape)
                         : -1f;
+                    patch.Scales[index] = scale;
+                }
+            }
+
+            for (int j = 0; stride > 1 && j <= n; j++)
+            {
+                int j0 = j - j % stride, j1 = System.Math.Min(n, j0 + stride);
+                float v = (float)(j - j0) / stride;
+                for (int i = 0; i <= n; i++)
+                {
+                    if (i % stride == 0 && j % stride == 0)
+                    {
+                        continue;
+                    }
+
+                    int i0 = i - i % stride, i1 = System.Math.Min(n, i0 + stride);
+                    float u = (float)(i - i0) / stride;
+                    float a = Mathf.Lerp(patch.Scales[j0 * row + i0].a, patch.Scales[j0 * row + i1].a, u);
+                    float b = Mathf.Lerp(patch.Scales[j1 * row + i0].a, patch.Scales[j1 * row + i1].a, u);
+                    int index = j * row + i;
+                    Color scale = patch.Scales[index];
+                    scale.a = Mathf.Lerp(a, b, v);
                     patch.Scales[index] = scale;
                 }
             }
@@ -118,6 +149,7 @@ namespace Spatium.Gameplay.Terrain
             double sunElevation = System.Math.Asin(System.Math.Max(-1.0, System.Math.Min(1.0, Vector3d.Dot(sun, direction))));
             double floor = System.Math.Tan(System.Math.Max(0.0, sunElevation - shape.HorizonMargin));
             double rise = highest - (r0 - radius);
+            double best = 0.0;
             for (double distance = step; distance <= shape.HorizonReach; distance *= shape.HorizonStepGrowth)
             {
                 if (rise / distance < System.Math.Max(steepest, floor))
@@ -125,20 +157,33 @@ namespace Spatium.Gameplay.Terrain
                     break;
                 }
 
-                double theta = distance / radius;
-                double cos = System.Math.Cos(theta), sin = System.Math.Sin(theta);
-                Vector3d point = direction * cos + azimuth * sin;
-                ToLatLon(point, out double lat, out double lon);
-                double r = radius + field.Sample(lat, lon).Height;
-                double tan = (r * cos - r0) / (r * sin);
+                double tan = ElevationTan(field, radius, direction, azimuth, r0, distance);
                 if (tan > steepest)
                 {
                     steepest = tan;
+                    best = distance;
                 }
+            }
+
+            // The steepest step was found at a step's resolution: look again between its neighbours, eight times finer.
+            for (int k = 1; best > 0.0 && k < 8; k++)
+            {
+                double distance = best / shape.HorizonStepGrowth * System.Math.Pow(shape.HorizonStepGrowth * shape.HorizonStepGrowth, k / 8.0);
+                steepest = System.Math.Max(steepest, ElevationTan(field, radius, direction, azimuth, r0, distance));
             }
 
             // Nothing met that could rise above the Sun's lowest elevation: the horizon is out of play.
             return double.IsNegativeInfinity(steepest) ? -1.0 : steepest / System.Math.Sqrt(1.0 + steepest * steepest);
+        }
+
+        /// <summary>The tangent of the elevation of the ground <paramref name="distance"/> along the great circle toward <paramref name="azimuth"/>, seen from radius <paramref name="r0"/>.</summary>
+        static double ElevationTan(BodyHeightField field, double radius, Vector3d direction, Vector3d azimuth, double r0, double distance)
+        {
+            double theta = distance / radius;
+            double cos = System.Math.Cos(theta), sin = System.Math.Sin(theta);
+            ToLatLon(direction * cos + azimuth * sin, out double lat, out double lon);
+            double r = radius + field.Sample(lat, lon).Height;
+            return (r * cos - r0) / (r * sin);
         }
 
         /// <summary>The grid coordinates of perimeter vertex <paramref name="e"/> (0 … 4n − 1), counter-clockwise from the corner (0, 0).</summary>

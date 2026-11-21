@@ -8,7 +8,8 @@ namespace Spatium.Tests.EditMode.Gameplay.Terrain
 {
     /// <summary>
     /// The terrain's self-shadow (Sprint 4 T7c): the horizon a patch bakes toward the Sun, against the analytic answer for a
-    /// 3 km cliff on flat ground — a vertex 0.5° (15.16 km) west of it sees the cliff's top at tan e = (3000 − d²/2R)/d.
+    /// 3 km cliff on flat ground — a vertex 0.5° (15.16 km) west of it sees the cliff's top at tan e = (3000 − d²/2R)/d, within
+    /// what the bicubic interpolation of the cliff's edge allows.
     /// </summary>
     public sealed class TerrainHorizonTests
     {
@@ -49,17 +50,22 @@ namespace Spatium.Tests.EditMode.Gameplay.Terrain
             return (at * Math.Sin(elevationDeg * Degree) + eastward * Math.Cos(elevationDeg * Degree)).Normalized;
         }
 
+        static double Sine(double tan) => tan / Math.Sqrt(1.0 + tan * tan);
+
         [Test]
         public void A_cliff_toward_the_Sun_rises_to_its_analytic_horizon_and_one_behind_it_does_not()
         {
             BodyHeightField field = Cliff();
             Vector3d at = Direction(0.0, 0.0);
-            double d = 0.5 * Degree * Radius;
-            double tan = (3000.0 - d * d / (2.0 * Radius)) / d;
-            double expected = tan / Math.Sqrt(1.0 + tan * tan);
+            // The bicubic interpolant smooths the cliff's edge over a cell (474 m) and may overshoot its height by at most
+            // CatmullRom.OvershootFactor: the horizon lies between the sharp cliff seen from half a cell farther and the
+            // overshoot's top at the edge.
+            double d = 0.5 * Degree * Radius, cell = Radius * Degree / 64.0;
+            double lowest = Sine((3000.0 - (d + 0.5 * cell) * (d + 0.5 * cell) / (2.0 * Radius)) / (d + 0.5 * cell));
+            double highest = Sine((3000.0 * (1.0 + CatmullRom.OvershootFactor) - (d - 0.5 * cell) * (d - 0.5 * cell) / (2.0 * Radius)) / (d - 0.5 * cell));
 
             double low = HeightFieldPatchBuilder.HorizonSine(field, Radius, at, Sun(at, 5.0, true), 5.0, 3000.0, Shape);
-            Assert.That(low, Is.EqualTo(expected).Within(0.03 * expected), "a 5° Sun behind the cliff: the cliff's top is the horizon");
+            Assert.That(low, Is.InRange(lowest, highest), "a 5° Sun behind the cliff: the cliff's top is the horizon");
             Assert.That(Math.Sin(5.0 * Degree), Is.LessThan(low), "so the Sun is hidden");
 
             // A high Sun cannot be hidden: the march may stop early, but what it bakes stays below the Sun.

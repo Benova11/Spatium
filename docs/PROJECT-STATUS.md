@@ -74,6 +74,13 @@
 
 ## Activity Log
 
+- **2026-11-21** — Sprint 4 T7c (Moon look, pass 3) on `sprint4/t7c-moon-look`: the terrain shades itself from a horizon
+  baked per patch vertex toward the Sun (the shadow map only near the camera), SLDEM2015 at 474 m for ±6° of latitude
+  (the reference orbit's track; 35 MB, pinned in `fetch-lola.sh`), airless glare (no sky flare, a tight lens bloom),
+  faint blue-violet vacuum plumes, additive ground-hugging dust sheets, the meter on the ground until sunset under the
+  focus, Sun illuminance set at run time, terrain and rock pools warmed at session start, a `descent_look` burst over
+  the real descent. Awaits review and merge.
+
 - **2026-11-21** — Sprint 4 T7b (Moon look, pass 2) on `sprint4/t7b-moon-look`: exposure metered on the sunlit ground
   (one home in `SkySettings`, the +1 EV hack gone), ground-bounce fill light, craters as shaded relief (elliptical,
   degraded, thinned below a few metres), regolith clasts, procedural rocks (visual only; none above 15 cm within 7 m of

@@ -42,6 +42,9 @@ namespace Spatium.Gameplay.Terrain
         [Tooltip("A drawn patch is rebuilt once the Sun's direction over the body has turned this far since it was built, degrees " +
                  "(its elevation is followed live; only its azimuth is baked).")]
         [SerializeField] double _horizonRefreshDegrees = 2.0;
+        [Tooltip("The horizon march may stop once no farther ground can rise above the Sun's elevation less this, degrees: the refresh " +
+                 "angle and a little more (the Sun sinks at most that far before the patch is rebuilt).")]
+        [SerializeField] double _horizonMarginDegrees = 2.5;
         [Tooltip("Only terrain patches within this distance of the camera cast into the Sun's shadow map (near-field objects: the " +
                  "vehicle on the ground and its shadow); beyond, the ground shades itself from its baked horizon, m.")]
         [SerializeField] double _shadowCasterRange = 3000.0;
@@ -65,6 +68,16 @@ namespace Spatium.Gameplay.Terrain
         [SerializeField] double _rockExclusion = 7.0;
         [Tooltip("Pebbles up to this size may lie anywhere, under the pads too (a leg's stroke is 0.7 m), m.")]
         [SerializeField] double _rockPebbleSize = 0.15;
+        [Tooltip("A rock leans up to this far off the ground's up, either way about two axes, degrees.")]
+        [SerializeField] double _rockTiltDegrees = 15.0;
+        [Tooltip("A rock's height as a fraction of its diameter: between these.")]
+        [SerializeField] double _rockHeightMin = 0.5;
+        [Tooltip("(the largest height fraction)")]
+        [SerializeField] double _rockHeightMax = 0.85;
+        [Tooltip("A rock's depth across as a fraction of its diameter: between these.")]
+        [SerializeField] double _rockAspectMin = 0.75;
+        [Tooltip("(the largest depth fraction)")]
+        [SerializeField] double _rockAspectMax = 1.1;
         [Tooltip("How much of a rock's height is buried in the regolith.")]
         [SerializeField] double _rockSink = 0.35;
         [Tooltip("Most rocks drawn at once.")]
@@ -74,7 +87,7 @@ namespace Spatium.Gameplay.Terrain
 
         [Header("Build budget")]
         [Tooltip("Background threads that build patch meshes.")]
-        [SerializeField] int _builderThreads = 3;
+        [SerializeField] int _builderThreads = 6;
         [Tooltip("Patch builds in flight at once.")]
         [SerializeField] int _maxBuildsInFlight = 12;
         [Tooltip("Built patches uploaded to the GPU per frame at most.")]
@@ -114,6 +127,11 @@ namespace Spatium.Gameplay.Terrain
         public double RockExclusion => _rockExclusion;
         public double RockSink => _rockSink;
         public double RockPebbleSize => _rockPebbleSize;
+        public double RockTiltDegrees => _rockTiltDegrees;
+        public double RockHeightMin => _rockHeightMin;
+        public double RockHeightMax => _rockHeightMax;
+        public double RockAspectMin => _rockAspectMin;
+        public double RockAspectMax => _rockAspectMax;
         public int MaxRocks => _maxRocks;
         public double RockRefresh => _rockRefresh;
         public double HorizonRefreshDegrees => _horizonRefreshDegrees;
@@ -122,6 +140,6 @@ namespace Spatium.Gameplay.Terrain
 
         /// <summary>The patch mesh shape.</summary>
         public TerrainMeshShape Shape => new TerrainMeshShape(_resolution, _skirtPerCell, _detailPeriod, _horizonReach, _horizonStepGrowth,
-            (_horizonRefreshDegrees + 0.5) * System.Math.PI / 180.0);
+            _horizonMarginDegrees * System.Math.PI / 180.0);
     }
 }

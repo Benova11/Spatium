@@ -35,18 +35,43 @@ namespace Spatium.Gameplay.Terrain
                 return 0;
             }
 
+            // The camera's own face and any neighbour its reach crosses into: each cell belongs to the face it lies on (|u|, |v|
+            // within the face's quarter turn), so rocks are neither lost nor doubled at a seam.
             Vector3d down = camera.Normalized;
-            int face = FaceOf(down);
-            Vector3d sAxis = CubeSphere.SAxis(face), tAxis = CubeSphere.TAxis(face), normal = Normals[face];
-            double nd = Vector3d.Dot(down, normal);
-            double uCam = System.Math.Atan(Vector3d.Dot(down, sAxis) / nd) * radius, vCam = System.Math.Atan(Vector3d.Dot(down, tAxis) / nd) * radius;
+            double edge = QuarterPi * radius, reach = _settings.RockRadius;
+            for (int face = 0; face < 6 && rocks.Count < _settings.MaxRocks; face++)
+            {
+                double nd = Vector3d.Dot(down, Normals[face]);
+                if (nd <= 0.1)
+                {
+                    continue;
+                }
 
+                double uCam = System.Math.Atan(Vector3d.Dot(down, CubeSphere.SAxis(face)) / nd) * radius;
+                double vCam = System.Math.Atan(Vector3d.Dot(down, CubeSphere.TAxis(face)) / nd) * radius;
+                if (System.Math.Abs(uCam) > edge + reach || System.Math.Abs(vCam) > edge + reach)
+                {
+                    continue;
+                }
+
+                CollectOnFace(field, radius, camera, vehicle, meshCount, rocks, face, uCam, vCam, edge);
+            }
+
+            return rocks.Count;
+        }
+
+        /// <summary>The rocks of one cube face's cells within reach of the camera (its face metres <paramref name="uCam"/>, <paramref name="vCam"/>).</summary>
+        void CollectOnFace(BodyHeightField field, double radius, Vector3d camera, Vector3d vehicle, int meshCount, List<RockInstance> rocks,
+            int face, double uCam, double vCam, double edge)
+        {
+            Vector3d sAxis = CubeSphere.SAxis(face);
             double cell = _settings.RockCell, reach = _settings.RockRadius;
             double slope = _settings.RockSlope, minimum = _settings.RockMinDiameter;
             double chance = _settings.RockDensity * System.Math.Pow(minimum, -slope) * cell * cell;
             int i0 = (int)System.Math.Floor((uCam - reach) / cell), i1 = (int)System.Math.Floor((uCam + reach) / cell);
             int j0 = (int)System.Math.Floor((vCam - reach) / cell), j1 = (int)System.Math.Floor((vCam + reach) / cell);
             Vector3d vehicleUp = vehicle.Normalized;
+            float tilt = (float)_settings.RockTiltDegrees;
 
             for (int j = j0; j <= j1 && rocks.Count < _settings.MaxRocks; j++)
             {
@@ -60,9 +85,10 @@ namespace Spatium.Gameplay.Terrain
 
                     double u = (i + Unit(ref h)) * cell, v = (j + Unit(ref h)) * cell;
                     double diameter = System.Math.Min(_settings.RockMaxDiameter, minimum * System.Math.Pow(System.Math.Max(Unit(ref h), 1e-6), -1.0 / slope));
-                    // Cheap rejections first, on the face's metres (never nearer than the true distance by more than the camera's height).
+                    // Cheap rejections first, on the face's metres: off this face (another face owns that ground), out of reach,
+                    // too small to see from here.
                     double planar = System.Math.Sqrt((u - uCam) * (u - uCam) + (v - vCam) * (v - vCam));
-                    if (planar > reach || diameter < planar * _settings.RockVisibleAngle)
+                    if (System.Math.Abs(u) > edge || System.Math.Abs(v) > edge || planar > reach || diameter < planar * _settings.RockVisibleAngle)
                     {
                         continue;
                     }
@@ -83,11 +109,12 @@ namespace Spatium.Gameplay.Terrain
                         continue;
                     }
 
-                    float height = (float)(diameter * (0.5 + 0.35 * Unit(ref h)));
-                    var scale = new Vector3((float)diameter, height, (float)(diameter * (0.75 + 0.35 * Unit(ref h))));
+                    float height = (float)(diameter * (_settings.RockHeightMin + (_settings.RockHeightMax - _settings.RockHeightMin) * Unit(ref h)));
+                    float aspect = (float)(_settings.RockAspectMin + (_settings.RockAspectMax - _settings.RockAspectMin) * Unit(ref h));
+                    var scale = new Vector3((float)diameter, height, (float)diameter * aspect);
                     Vector3 up = SceneSpace.ToScene(direction);
                     Vector3 forward = SceneSpace.ToScene(Vector3d.ProjectOnPlane(sAxis, direction).Normalized);
-                    Quaternion turn = Quaternion.Euler((Unit(ref h) - 0.5f) * 30f, Unit(ref h) * 360f, (Unit(ref h) - 0.5f) * 30f);
+                    Quaternion turn = Quaternion.Euler((Unit(ref h) - 0.5f) * 2f * tilt, Unit(ref h) * 360f, (Unit(ref h) - 0.5f) * 2f * tilt);
                     rocks.Add(new RockInstance
                     {
                         Position = direction * (ground - _settings.RockSink * height),
@@ -97,17 +124,6 @@ namespace Spatium.Gameplay.Terrain
                     });
                 }
             }
-
-            return rocks.Count;
-        }
-
-        /// <summary>The cube face a body-fixed direction falls on (its largest component).</summary>
-        static int FaceOf(Vector3d d)
-        {
-            double ax = System.Math.Abs(d.X), ay = System.Math.Abs(d.Y), az = System.Math.Abs(d.Z);
-            if (ax >= ay && ax >= az) return d.X >= 0 ? 0 : 1;
-            if (ay >= az) return d.Y >= 0 ? 2 : 3;
-            return d.Z >= 0 ? 4 : 5;
         }
 
         static uint Hash(uint face, uint i, uint j)

@@ -16,12 +16,10 @@ namespace Spatium.Gameplay.Vehicles
         readonly IBodyFrames _frames;
         readonly IBodyCatalog _bodies;
         readonly IEphemeris _ephemeris;
-        readonly Spatium.Gameplay.Cameras.ICameraPose _camera;
 
         public VehicleEnvironment(IAirFractionSource air, IOriginShift originShift, ScenePresentationSettings settings, IHeightFieldSource fields,
-            ITerrainModel terrain, ISolarSystem solarSystem, Spatium.Gameplay.Cameras.ICameraPose camera)
+            ITerrainModel terrain, ISolarSystem solarSystem)
         {
-            _camera = camera;
             _air = air;
             _settings = settings;
             _fields = fields;
@@ -65,9 +63,6 @@ namespace Spatium.Gameplay.Vehicles
             // Grains above sunlit ground are sunlit; at the terminator they fade with the Sun's last degrees.
             Vector3d toSun = (_ephemeris.StateRelativeTo(_bodies.Root, body, time).Position - ground).Normalized;
             double sunlight = MathD.Clamp01(Vector3d.Dot(toSun, ground.Normalized) / _settings.DustSunlitElevationSine);
-            // Fine grains scatter forward: looking toward the Sun through the sheet, it glows (the camera's view against the Sun).
-            double toward = System.Math.Max(0.0, UnityEngine.Vector3.Dot(_camera.Forward, Spatium.Gameplay.Space.SceneSpace.ToScene(toSun)));
-            sunlight *= 1.0 + _settings.DustForwardScatter * System.Math.Pow(toward, _settings.DustForwardScatterPower);
             dust = new DustGround(ground, up, (float)(fraction * fraction), (float)gravity, (float)sunlight);
             return true;
         }

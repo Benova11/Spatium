@@ -28,19 +28,8 @@ SAMPLER(sampler_MoonAlbedo);
 float4 _SpatiumSunDirection;
 float4 _SpatiumPlanetCentre;
 
-// Material (outside UnityPerMaterial: this shader is not SRP-batched).
-float _AlbedoScale;
-float _AlbedoContrast;
-float _LunarWeight;
-float _OppositionAmplitude;
-float _OppositionWidth;
-float _CraterDensity;
-float _CraterDepth;
-float _UndulationSlope;
-float _GrainSlope;
-float _ShadowFill;
-float _HorizonSoftness;
-float _RegolithSmoothness;
+// Material floats: declared inside UnityPerMaterial by RegolithProperties.hlsl (the generated fork of LitProperties.hlsl),
+// so the shader stays SRP-batcher compatible.
 
 // The detail period, m (vertex colour g: TerrainSettings is its home); set per fragment before the detail is evaluated.
 static float _DetailPeriod = 8192.0;
@@ -161,8 +150,10 @@ void RegolithCraters(float2 p, float cell, float fade, float density, float dept
                 float b = dot(v, sunAzimuth);
                 float tRim = -b + sqrt(max(r * r - dist * dist + b * b, 0.0));
                 float rise = rim - bowl;
-                float hidden = saturate((rise - tRim * tanElevation) / (0.08 * depth + 1e-4));
-                detail.shade = min(detail.shade, 1.0 - hidden * fade);
+                // A worn bowl's rim is a soft swell: its shadow edge is soft, and the shallow bowl is lit by its own walls
+                // round it — a grey crescent, not a black stroke over barely visible relief.
+                float hidden = saturate((rise - tRim * tanElevation) / (lerp(0.4, 0.08, fresh) * depth + 1e-4));
+                detail.shade = min(detail.shade, 1.0 - hidden * fade * lerp(0.55, 1.0, fresh));
             }
         }
     }
@@ -264,7 +255,7 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
     // as the Sun moves. Soft over the Sun's half-width.
     float horizon = input.color.a;
     float3 up = normalize(GetAbsolutePositionWS(input.positionRWS) - _SpatiumPlanetCentre.xyz);
-    float terrainLit = horizon <= -0.999 ? 1.0 : smoothstep(horizon - _HorizonSoftness, horizon + _HorizonSoftness, dot(L, up));
+    float terrainLit = horizon <= -0.999 ? 1.0 : smoothstep(horizon - max(_HorizonSoftness, 1e-5), horizon + max(_HorizonSoftness, 1e-5), dot(L, up));
 
     // Inside a shadow (a crater's own or the terrain's) the Sun does not reach; the sunlit ground round it does (a crater's lit
     // wall is about a third of the floor's view at ~0.4 incidence: 1/12 of flat lit ground). Turn the normal so the direct

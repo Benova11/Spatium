@@ -88,7 +88,7 @@ namespace Spatium.EditorTools.Content
             EditorUtility.SetDirty(regolith);
 
             ContentUtil.Write(moonSky, ("_surfaceMaterial", regolith), ("_geometricAlbedo", MoonGeometricAlbedo),
-                ("_rockMaterial", RockMaterial()));
+                ("_rockMaterial", RockMaterial()), ("_bloomIntensity", 0.015f), ("_bloomScatter", 0.35f));
             WriteRockMeshes(moonSky);
             ContentUtil.Write(earth.SkyProfile, ("_geometricAlbedo", EarthGeometricAlbedo));
             // The Earth's sky draws the Moon as its companion: the same calibration (its own ground keeps its look).

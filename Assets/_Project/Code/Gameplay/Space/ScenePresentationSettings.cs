@@ -35,10 +35,6 @@ namespace Spatium.Gameplay.Space
         [SerializeField] double _dustOnsetHeight = 30.0;
         [Tooltip("Blown dust dims with the Sun's last elevation above the horizon: fully sunlit from this sine of elevation up.")]
         [SerializeField] double _dustSunlitElevationSine = 0.1;
-        [Tooltip("Blown dust looked at toward the Sun is this many times brighter on top of its sunlit brightness (forward scattering).")]
-        [SerializeField] double _dustForwardScatter = 3.0;
-        [Tooltip("How tightly the forward-scattered glow gathers round the Sun's direction (a power of the cosine).")]
-        [SerializeField] double _dustForwardScatterPower = 4.0;
 
         public double SurfaceAnchorCeiling => _surfaceAnchorCeiling;
         public double ReanchorDistance => _reanchorDistance;
@@ -49,7 +45,5 @@ namespace Spatium.Gameplay.Space
         public double PlumeOpenPressureDecades => _plumeOpenPressureDecades;
         public double DustOnsetHeight => _dustOnsetHeight;
         public double DustSunlitElevationSine => _dustSunlitElevationSine;
-        public double DustForwardScatter => _dustForwardScatter;
-        public double DustForwardScatterPower => _dustForwardScatterPower;
     }
 }

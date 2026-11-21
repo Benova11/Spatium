@@ -90,6 +90,10 @@ namespace Spatium.EditorTools.Dev
         static readonly List<double> s_lookFrames = new List<double>();
         static Context s_lookContext;
 
+        /// <summary>The frame a capture was last read back on (its GPU readback and PNG write make that frame and the next long).</summary>
+        static int s_lastCaptureFrame = -100;
+        static int s_lookCaptureFrames;
+
         static void DescentLookReset()
         {
             s_lookNext = 0;
@@ -124,27 +128,29 @@ namespace Spatium.EditorTools.Dev
             while (s_lookNext < s_lookAltitudes.Length && altitude <= s_lookAltitudes[s_lookNext] && !landed)
             {
                 Capture(c, $"d{s_lookNext + 1}_{s_lookAltitudes[s_lookNext]:F0}m");
-                Debug.Log($"PlayCapture: descent look at radar {altitude:F0} m: terrain {Get<Spatium.Gameplay.Terrain.TerrainPresenter>(c).Diagnostics()}");
+                Debug.Log($"PlayCapture: descent look at radar {altitude:F0} m: terrain {TerrainDiagnostics.Describe(Get<Spatium.Gameplay.Terrain.TerrainPresenter>(c))}");
                 s_lookNext++;
             }
 
             if (landed && s_lookLandedAt < 0)
             {
                 s_lookLandedAt = c.Universe.Time;
-                Capture(c, "d6_touchdown");
-            }
-            else if (landed && c.Universe.Time > s_lookLandedAt + 4.0)
-            {
-                Capture(c, "d7_after_cutoff");
-                s_lookDone = true;
                 if (s_lookSampling)
                 {
                     UnityEngine.Rendering.RenderPipelineManager.endContextRendering -= SampleLookFrame;
                     s_lookSampling = false;
                     s_frameTimes.Clear();
                     s_frameTimes.AddRange(s_lookFrames);
-                    FramesReport(c, $"real descent 15 km to touchdown, {GC.CollectionCount(0) - s_lookGc} gen-0 collections");
+                    FramesReport(c, $"real descent 15 km to touchdown, {s_lookCaptureFrames} capture frames left out, " +
+                                    $"{GC.CollectionCount(0) - s_lookGc} gen-0 collections");
                 }
+
+                Capture(c, "d6_touchdown");
+            }
+            else if (landed && c.Universe.Time > s_lookLandedAt + 4.0)
+            {
+                Capture(c, "d7_after_cutoff");
+                s_lookDone = true;
             }
         }
 
@@ -159,11 +165,18 @@ namespace Spatium.EditorTools.Dev
             double now = Time.realtimeSinceStartupAsDouble;
             double ms = (now - s_lookLast) * 1000.0;
             s_lookLast = now;
+            // A capture's readback and PNG write are the harness's cost, not the game's: those frames are left out.
+            if (Time.frameCount - s_lastCaptureFrame <= 2)
+            {
+                s_lookCaptureFrames++;
+                return;
+            }
+
             s_lookFrames.Add(ms);
             if (ms > 40.0 && s_lookContext != null)
             {
                 Debug.Log($"PlayCapture: long frame {ms:F0} ms (frame {Time.frameCount}, gen-0 GCs {GC.CollectionCount(0) - s_lookGc}): " +
-                          Get<Spatium.Gameplay.Terrain.TerrainPresenter>(s_lookContext).Diagnostics());
+                          TerrainDiagnostics.Describe(Get<Spatium.Gameplay.Terrain.TerrainPresenter>(s_lookContext)));
             }
         }
 
@@ -255,7 +268,7 @@ namespace Spatium.EditorTools.Dev
                 text.Append(' ').Append(clearance.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
             }
 
-            Debug.Log("PlayCapture: terrain " + Get<Spatium.Gameplay.Terrain.TerrainPresenter>(context).Diagnostics()
+            Debug.Log("PlayCapture: terrain " + TerrainDiagnostics.Describe(Get<Spatium.Gameplay.Terrain.TerrainPresenter>(context))
                       + $" rocks={Get<Spatium.Gameplay.Terrain.RockPresenter>(context).DrawnCount}");
             var universe = Get<IUniverseReader>(context);
             universe.TryGetActiveVehicle(out IVehicleReader vehicle);
@@ -274,7 +287,7 @@ namespace Spatium.EditorTools.Dev
 
             static bool BuildMoon(string name, List<Step> steps)
             {
-                if (name == "moon_descent_real")
+                if (name == "descent_look")
                 {
                     // The real descent (T4's `descent`: deorbit, DESCENT, touchdown by the flight computer) watched for the look:
                     // shots at set radar altitudes, at touchdown and after cut-off, and every frame's cost from 15 km down.
