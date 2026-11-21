@@ -14,13 +14,16 @@ namespace Spatium.Tests.EditMode.Core.Support
         public static readonly BodyId Earth = TestBodies.Earth;
         public static readonly BodyId Moon = TestBodies.Moon;
 
-        /// <summary>The planar catalog.</summary>
-        public static BodyCatalog CreateCatalog()
+        /// <summary>The planar catalog (the Moon at the brief's a = 384,748 km).</summary>
+        public static BodyCatalog CreateCatalog() => CreateCatalog(TestBodies.MoonSemiMajorAxis);
+
+        /// <summary>The planar catalog with the Moon on a circle of radius <paramref name="moonDistance"/>, m (e.g. the real Moon's D at an epoch).</summary>
+        public static BodyCatalog CreateCatalog(double moonDistance)
         {
             var earth = new CelestialBodyDefinition(
                 Earth, "Earth", BodyId.None, TestBodies.EarthMu, TestBodies.EarthRadius, TestBodies.EarthSiderealDay, 0.0, Vector3d.UnitZ,
                 default, TestBodies.EarthAtmosphere());
-            double a = TestBodies.MoonSemiMajorAxis;
+            double a = moonDistance;
             double month = MathD.TwoPi * System.Math.Sqrt(a * a * a / (TestBodies.EarthMu + TestBodies.MoonMu));
             var moon = new CelestialBodyDefinition(
                 Moon, "Moon", Earth, TestBodies.MoonMu, TestBodies.MoonRadius, month, 0.0, Vector3d.UnitZ,
