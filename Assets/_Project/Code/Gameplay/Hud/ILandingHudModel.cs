@@ -1,0 +1,120 @@
+using System.Collections.Generic;
+using Spatium.Core.Flight;
+using Spatium.Core.Math;
+using Spatium.Core.Vehicles;
+
+namespace Spatium.Gameplay.Hud
+{
+    /// <summary>
+    /// The landing column's read model (planning UX §7.1–§7.6, §12 "Surface", "Site", "Legs / contact"): what the surface column, the
+    /// STOP gauge, the cross-pointer, HVR, LEGS, the contact light, the touchdown report and the site row show, with the decisions
+    /// (<see cref="SurfaceColumnRules"/>, <see cref="LegStateRule"/>, <see cref="TouchdownMessages"/>) taken once here. SI and radians;
+    /// NaN means not applicable (the UI shows —). Refreshed once per frame after the flight HUD's model; never formatted here.
+    /// </summary>
+    public interface ILandingHudModel
+    {
+        /// <summary>The surface column replaces the atmosphere column (airless body below its surface-frame ceiling, or DESCENT flying).</summary>
+        bool SurfaceColumn { get; }
+
+        /// <summary><c>RDR</c>: the lowest contact point's height above the terrain below it, m.</summary>
+        double RadarAltitude { get; }
+
+        /// <summary><c>RDR</c> is the primary altitude (below the HUD's radar-primary height on an airless body).</summary>
+        bool RadarPrimary { get; }
+
+        /// <summary>m/s, positive up, surface frame.</summary>
+        double VerticalSpeed { get; }
+
+        /// <summary>VS descends faster than RDR / the caution time below the cross-pointer height.</summary>
+        bool DescentRateCaution { get; }
+
+        /// <summary>m/s, surface frame.</summary>
+        double HorizontalSpeed { get; }
+
+        /// <summary><c>TTI</c>: ballistic time to the terrain, s; NaN when there is no impact on the path.</summary>
+        double TimeToImpact { get; }
+
+        /// <summary>The ballistic speed at the terrain, m/s (the STOP warning's "at 64 m/s"); NaN with no impact.</summary>
+        double ImpactSpeed { get; }
+
+        /// <summary>Core's stop height applies (not while braking with the horizontal speed above the vertical one).</summary>
+        bool StopShown { get; }
+
+        /// <summary><c>STOP</c>, m (+∞ when full thrust cannot stop).</summary>
+        double StopHeight { get; }
+
+        /// <summary>STOP / RDR, the gauge's fill.</summary>
+        double StopFraction { get; }
+
+        ReadoutLevel StopLevel { get; }
+
+        /// <summary><c>IGN in</c>: seconds of coasting left before a full-thrust stop; NaN when not shown (engine firing, no impact).</summary>
+        double IgnitionIn { get; }
+
+        /// <summary>The cross-pointer shows (below its radar height).</summary>
+        bool CrossPointer { get; }
+
+        /// <summary>Horizontal surface velocity along the vehicle's forward (+Y) and right (+X) axes, m/s.</summary>
+        double ForwardSpeed { get; }
+
+        double LateralSpeed { get; }
+
+        /// <summary>The cross-pointer's full scale, m/s.</summary>
+        double CrossPointerScale { get; }
+
+        /// <summary><c>HVR</c>: hover time on the current stage, s; NaN when it cannot hover.</summary>
+        double HoverTime { get; }
+
+        /// <summary>Full thrust cannot hold a hover (hover throttle above 1).</summary>
+        bool CannotHover { get; }
+
+        /// <summary>The vehicle's legs in part order (empty: no legs).</summary>
+        IReadOnlyList<LegReadout> Legs { get; }
+
+        /// <summary>The legs' row word: the most advanced state among them.</summary>
+        LegState LegsSummary { get; }
+
+        /// <summary>The longest travel left among the moving legs, s (<c>DEPLOYING 6s</c>).</summary>
+        double LegsSecondsLeft { get; }
+
+        /// <summary>The <c>CONTACT</c> light: a pad or the hull touches the ground (touchdown in progress or loaded).</summary>
+        bool Contact { get; }
+
+        /// <summary>The vehicle is landed (settled, held on the surface).</summary>
+        bool Landed { get; }
+
+        /// <summary>The live tip check: the centre of mass leans past the support polygon's edge now.</summary>
+        bool Tipping { get; }
+
+        /// <summary>The tilt from the local vertical now, and the tilt at which it tips over along that lean (rad; NaN without three pads down).</summary>
+        double Tilt { get; }
+
+        double TipAngleLimit { get; }
+
+        /// <summary>The last finished touchdown on this vehicle (null before the first).</summary>
+        TouchdownReport Touchdown { get; }
+
+        /// <summary>Bumped when a new touchdown report arrives (the alert's moment).</summary>
+        int TouchdownSerial { get; }
+
+        /// <summary>What <see cref="Touchdown"/> says (cause and limit).</summary>
+        TouchdownMessage TouchdownMessage { get; }
+
+        /// <summary>The vehicle's target is a landing site and its read-outs are valid.</summary>
+        bool HasSite { get; }
+
+        /// <summary>Core's site read-outs (range, slope, Sun …), refreshed a few times a second.</summary>
+        SiteReadout Site { get; }
+
+        /// <summary>The Sun's elevation over the site when the vehicle next passes it, rad (UX §7.4 "21° in 1d").</summary>
+        double SiteSunAtArrival { get; }
+
+        ReadoutLevel SiteSlopeLevel { get; }
+
+        /// <summary>The horizontal surface velocity's direction (BCI unit), or zero below 1 m/s (the ground-relative chase).</summary>
+        Vector3d SurfaceHeading { get; }
+
+        /// <summary>The program's phase when DESCENT flies (TERMINAL trim feedback, APPROACH redesignation); None otherwise.</summary>
+        ProgramPhase DescentPhase { get; }
+    }
+}

@@ -69,6 +69,7 @@ namespace Spatium.Gameplay.Planning
         VehicleId _burnStartVehicle;
         int _burnStartNode;
         Vector3d _burnStartSensed;
+        int _execLitNode;
 
         public PlanningReadModel(IUniverseReader universe, PlanningPredictionServices prediction, PlanningBurnServices burns,
             IPlanningSelection selection, PlanningSettingsAsset settings, PredictionSettings limits)
@@ -413,9 +414,13 @@ namespace Spatium.Gameplay.Planning
                     // EXEC flies this node: Core's remaining Δv (its baseline, saved on the vehicle; under an energy cut-off the
                     // energy-equivalent Δv to go) — one definition for the burn line, the ADI marker and the MNV hold.
                     _burn.IsFiring = program.IsFiring;
-                    _burn.IsSensed = program.TimeToIgnition <= 0;
+                    // Begun once its engine has lit (a STAGE wait before ignition is not yet the burn).
+                    _execLitNode = program.IsFiring ? node.Id : _execLitNode;
+                    _burn.IsSensed = _execLitNode == node.Id;
                     _burn.DeltaVRemaining = program.RemainingMagnitude;
                     _burn.RemainingDirection = program.Remaining.Normalized;
+                    _burn.TimeLeft = program.TimeLeft;
+                    _burn.IsExecuted = true;
                 }
                 else
                 {
@@ -433,6 +438,7 @@ namespace Spatium.Gameplay.Planning
 
                 _burn.RemainingInVehicle = vehicle.Attitude.Inverse.Rotate(_burn.RemainingDirection);
                 _burn.AttitudeError = Vector3d.Angle(vehicle.Attitude.Rotate(Vector3d.UnitZ), _burn.RemainingDirection);
+                _burn.DeltaVShown = BurnDeltaVDisplay.Shown(_burn);
                 return;
             }
         }

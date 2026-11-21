@@ -38,6 +38,9 @@ namespace Spatium.Gameplay.Planning
 
         public bool SetTarget(BodyId body) => _targets.SetTarget(Active, PlanTarget.ForBody(body));
 
+        public bool SetSiteTarget(BodyId body, double latitude, double longitude) =>
+            _targets.SetTarget(Active, PlanTarget.ForSite(body, latitude, longitude));
+
         public bool ClearTarget() => _targets.ClearTarget(Active);
 
         public bool ToggleTarget(BodyId body) =>

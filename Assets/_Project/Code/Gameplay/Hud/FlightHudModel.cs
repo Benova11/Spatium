@@ -170,8 +170,11 @@ namespace Spatium.Gameplay.Hud
             ReadStructure(vehicle);
             ReadStages(vehicle);
             ReadWarpLimit(vehicle);
-            bool climbingUnderThrust = Thrust > 0 && VerticalSpeed > 0 && Altitude < _sources.Bodies.Get(vehicle.ReferenceBody).SurfaceFrameCeiling;
-            TrajectoryAlertsArmed = InFlight && !climbingUnderThrust && !AscentEngaged;
+            double ceiling = _sources.Bodies.Get(vehicle.ReferenceBody).SurfaceFrameCeiling;
+            bool climbingUnderThrust = Thrust > 0 && VerticalSpeed > 0 && Altitude < ceiling;
+            // Planning UX §7.3: below an airless body's surface-frame ceiling the STOP warning speaks for the terrain, not the periapsis.
+            bool airlessDescent = !(AtmosphereHeight > 0) && Altitude < ceiling;
+            TrajectoryAlertsArmed = InFlight && !climbingUnderThrust && !AscentEngaged && !airlessDescent;
         }
 
         void ReadWarpLimit(IVehicleReader vehicle)

@@ -12,6 +12,9 @@ namespace Spatium.UI.Hud
         readonly IUnitFormatter _format;
         readonly FormattedValue _first = new FormattedValue();
         readonly FormattedValue _second = new FormattedValue();
+        readonly FormattedValue _third = new FormattedValue();
+        readonly System.Text.StringBuilder _compose = new System.Text.StringBuilder(96);
+        ProgramStatusKind _lastKind = (ProgramStatusKind)(-1);
 
         public ProgramText(IUnitFormatter format)
         {
@@ -54,6 +57,116 @@ namespace Spatium.UI.Hud
                 case ProgramPhase.DescentLanded: return "LANDED";
                 default: return string.Empty;
             }
+        }
+
+        /// <summary>The PROGRAM block's state word (UX §12 <c>fc.active.state</c>).</summary>
+        public static string StateWord(ProgramState state)
+        {
+            switch (state)
+            {
+                case ProgramState.Armed: return "ARMED";
+                case ProgramState.Active: return "ACTIVE";
+                case ProgramState.Hold: return "HOLD";
+                case ProgramState.Done: return "DONE";
+                case ProgramState.Refused: return "REFUSED";
+                default: return "OFF";
+            }
+        }
+
+        /// <summary>
+        /// The take-over rule as the block states it (UX §4.3, §7.5): what a key does to the running program in its phase; empty when the
+        /// general rule (any flight key takes over) is all there is to say.
+        /// </summary>
+        public static string TakeoverNote(ProgramPhase phase)
+        {
+            switch (phase)
+            {
+                case ProgramPhase.ExecStage: return "SPACE stages and the program continues; other flight keys take over";
+                case ProgramPhase.DescentTerminal: return "Throttle keys trim the descent rate 0.5 m/s; other flight keys take over";
+                case ProgramPhase.DescentApproach: return "Arrows move the site; flight keys take over";
+                default: return string.Empty;
+            }
+        }
+
+        /// <summary>The note after a pilot's take-over (UX §6.2 "Disengage"): who flies, and how to give it back.</summary>
+        public static string TookOver(FlightProgramId program) => "Pilot took over - G re-engages " + Word(program);
+
+        /// <summary>
+        /// The running program's status line (UX §6.1 third row) from Core's status kind and numbers, e.g. <c>PDI in 4m 12s · site 412 km</c>.
+        /// Updates <see cref="StatusText"/>; true when it changed (formatted values at display precision).
+        /// </summary>
+        public bool Status(in ProgramStatus status)
+        {
+            bool changed = status.Kind != _lastKind;
+            _lastKind = status.Kind;
+            switch (status.Kind)
+            {
+                case ProgramStatusKind.Orienting:
+                    changed |= _format.Degrees(status.Value1, _first) | _format.TimeTo(status.Value2, _second);
+                    if (changed) StatusText = Compose().Append("ERR ").Append(AlertText.WithUnit(_first)).Append(" · IGN in ").Append(_second.Text).ToString();
+                    break;
+                case ProgramStatusKind.IgnitionIn:
+                    changed |= _format.TimeTo(status.Value1, _first) | _format.DeltaV(status.Value2, _second) | _format.Degrees(status.Value3, _third);
+                    if (changed)
+                    {
+                        StatusText = Compose().Append("IGN in ").Append(_first.Text).Append(" · dv ").Append(AlertText.WithUnit(_second))
+                            .Append(" · ERR ").Append(AlertText.WithUnit(_third)).ToString();
+                    }
+
+                    break;
+                case ProgramStatusKind.Burning:
+                    changed |= _format.DeltaV(status.Value1, _first) | _format.TimeTo(status.Value2, _second) | _format.Degrees(status.Value3, _third);
+                    if (changed)
+                    {
+                        StatusText = Compose().Append("rem ").Append(AlertText.WithUnit(_first)).Append(" · ").Append(_second.Text)
+                            .Append(" left · ERR ").Append(AlertText.WithUnit(_third)).ToString();
+                    }
+
+                    break;
+                case ProgramStatusKind.StageToContinue:
+                    changed |= _format.DeltaV(status.Value1, _first);
+                    if (changed) StatusText = Compose().Append("Press SPACE to stage - program continues · rem ").Append(AlertText.WithUnit(_first)).ToString();
+                    break;
+                case ProgramStatusKind.PdiIn:
+                    changed |= _format.TimeTo(status.Value1, _first) | _format.Distance(status.Value2, _second);
+                    if (changed) StatusText = Compose().Append("PDI in ").Append(_first.Text).Append(" · site ").Append(AlertText.WithUnit(_second)).ToString();
+                    break;
+                case ProgramStatusKind.SiteAhead:
+                    changed |= _format.Distance(status.Value1, _first) | _format.TimeTo(status.Value2, _second) | _format.TimeTo(status.Value3, _third);
+                    if (changed)
+                    {
+                        StatusText = Compose().Append("site ").Append(AlertText.WithUnit(_first)).Append(" ahead · gate in ").Append(_second.Text)
+                            .Append(" · HVR ").Append(_third.Text).ToString();
+                    }
+
+                    break;
+                case ProgramStatusKind.RateOfDescent:
+                    changed |= _format.SignedSpeed(status.Value1, _first) | _format.Distance(status.Value2, _second);
+                    if (changed) StatusText = Compose().Append("ROD ").Append(AlertText.WithUnit(_first)).Append(" · RDR ").Append(AlertText.WithUnit(_second)).ToString();
+                    break;
+                case ProgramStatusKind.Contact:
+                    changed |= _format.Speed(status.Value1, _first);
+                    if (changed) StatusText = Compose().Append("CONTACT · sink ").Append(AlertText.WithUnit(_first)).ToString();
+                    break;
+                case ProgramStatusKind.Ascending:
+                    changed |= _format.TimeTo(status.Value1, _first);
+                    if (changed) StatusText = double.IsNaN(status.Value1) ? "open loop" : "guided · to go " + _first.Text;
+                    break;
+                default:
+                    if (changed) StatusText = string.Empty;
+                    break;
+            }
+
+            return changed;
+        }
+
+        /// <summary>The last status line built by <see cref="Status"/>.</summary>
+        public string StatusText { get; private set; } = string.Empty;
+
+        System.Text.StringBuilder Compose()
+        {
+            _compose.Clear();
+            return _compose;
         }
 
         /// <summary>The PROG chip: the running program and its phase ("EXEC BURN"), or the selection when none runs.</summary>

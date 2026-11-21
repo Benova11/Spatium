@@ -285,6 +285,22 @@
     margin-top: 2px;
 }
 
+.burn-bar-host {
+    height: 6px;
+    margin-top: 3px;
+    margin-bottom: 2px;
+}
+
+.burn-stage {
+    margin-top: 3px;
+    padding: 1px 4px;
+    color: var(--caution);
+    border-width: 1px;
+    border-color: var(--caution);
+    border-radius: 2px;
+    -unity-text-align: middle-center;
+}
+
 .warp-next {
     margin-top: 2px;
     color: var(--text-secondary);
@@ -810,4 +826,249 @@
 
 .hud--hidden .alert-line--warning {
     display: flex;
+}
+
+/* ---------- Flight computer (planning UX §6) ---------- */
+
+.program-block {
+    margin-top: var(--space-2);
+    width: 196px;
+}
+
+.program-block--none,
+.program-note--none,
+.prog-list--none,
+.surface-rows--none,
+.landed-line--none,
+.landing-block--none,
+.stop-ign--none,
+.site-row--none,
+.contact-chip--none,
+.stop-row--none {
+    display: none;
+}
+
+.program-name {
+    margin-left: 4px;
+}
+
+.program-state {
+    margin-left: 4px;
+    font-size: var(--t-caption);
+    color: var(--text-secondary);
+}
+
+.program-key {
+    flex-shrink: 0;
+    margin-left: 2px;
+}
+
+.program-state--refused {
+    color: var(--caution);
+}
+
+.program-phases {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 2px;
+}
+
+.program-phase {
+    font-size: var(--t-caption);
+    color: var(--text-tertiary);
+    margin-right: 5px;
+    border-bottom-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+}
+
+.program-phase--done {
+    color: var(--text-secondary);
+}
+
+.program-phase--current {
+    color: var(--accent);
+    border-color: var(--accent);
+    -unity-font-style: bold;
+}
+
+.program-status {
+    color: var(--text-primary);
+    margin-top: 2px;
+    white-space: normal;
+}
+
+.program-note {
+    color: var(--text-secondary);
+    white-space: normal;
+    margin-top: 2px;
+}
+
+.prog-key {
+    margin-right: 4px;
+}
+
+.prog-list {
+    background-color: rgba(11, 15, 20, 0.97);
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    margin-bottom: 4px;
+    min-width: 300px;
+}
+
+.prog-item {
+    flex-direction: row;
+    padding: 2px 4px;
+}
+
+.prog-item:hover {
+    background-color: var(--accent-wash);
+}
+
+.prog-item-word {
+    width: 64px;
+    font-size: var(--t-label);
+    color: var(--text-primary);
+}
+
+.prog-item--selected .prog-item-word {
+    color: var(--accent);
+}
+
+.prog-item-reason {
+    font-size: var(--t-caption);
+    color: var(--text-secondary);
+    white-space: normal;
+    flex-shrink: 1;
+}
+
+.prog-item--unavailable .prog-item-word {
+    color: var(--text-tertiary);
+}
+
+/* ---------- Landing (planning UX §7) ---------- */
+
+.rdr-title,
+.rdr-big-row {
+    display: none;
+}
+
+.altitude-block--radar .rdr-title,
+.altitude-block--radar .rdr-big-row {
+    display: flex;
+}
+
+.altitude-block--radar .alt-title {
+    display: none;
+}
+
+.altitude-block--radar .alt-big-row {
+    display: none;
+}
+
+.landed-line {
+    color: var(--nominal);
+    margin-top: 2px;
+}
+
+.landing-block {
+    width: 186px;
+    margin-left: var(--space-2);
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.stop-gauge-host {
+    width: 60px;
+    height: 8px;
+    margin-left: 6px;
+}
+
+.stop-value--caution,
+.vs--caution {
+    color: var(--caution);
+}
+
+.stop-value--warning {
+    color: var(--warning);
+}
+
+.stop-ign {
+    color: var(--text-primary);
+    margin-left: 34px;
+}
+
+.site-value {
+    color: var(--text-primary);
+}
+
+.site-value--caution {
+    color: var(--caution);
+}
+
+.site-value--warning {
+    color: var(--warning);
+}
+
+.legs-host {
+    width: 24px;
+    height: 24px;
+    margin-left: 2px;
+    margin-right: 4px;
+}
+
+.legs-word {
+    color: var(--text-primary);
+}
+
+.contact-chip {
+    margin-left: 6px;
+    padding: 0 4px;
+    color: var(--nominal);
+    border-width: 1px;
+    border-color: var(--nominal);
+    border-radius: 2px;
+}
+
+.site-mark-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.stop-gauge--caution {
+    --gauge-fill: #E3A63B;
+}
+
+.stop-gauge--warning {
+    --gauge-fill: #E5554D;
+}
+
+.site-mark-label {
+    position: absolute;
+    font-size: var(--t-label);
+    color: #5BC2CF;
+    -unity-font-style: bold;
+}
+
+#site-mark {
+    --site-colour: #5BC2CF;
+    --site-footprint: rgba(230, 234, 238, 0.7);
+}
+
+#cross-pointer {
+    --xptr-colour: #5BC2CF;
+    --xptr-scale: rgba(230, 234, 238, 0.4);
+}
+
+#legs {
+    --legs-colour: #E6EAEE;
+    --legs-loaded: #7DBB94;
+    --legs-bad: #E5554D;
+}
+
+.hud--map #site-mark {
+    display: none;
 }

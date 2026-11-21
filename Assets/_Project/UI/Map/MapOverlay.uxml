@@ -29,8 +29,26 @@
                 <ui:Label name="object-focus" class="chip card-button" text="Focus" tooltip="Focus the map on it" />
                 <ui:Label name="object-target" class="chip card-button" text="Set as target  Y" tooltip="Set as target (Y)" />
             </ui:VisualElement>
+            <!-- Planning UX §7.4: a body with named landing sites offers the first as the landing site. -->
+            <ui:VisualElement name="object-site-row" class="row card-buttons object-site-row--none">
+                <ui:Label name="object-site" class="chip card-button" text="Set landing site" tooltip="Target the named landing site on this body" />
+            </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="map-safe" class="map-safe" picking-mode="Ignore">
+
+            <!-- Planning UX §7.4: the landing-site card (the target is a site). -->
+            <ui:VisualElement name="site-card" class="panel site-card site-card--none">
+                <ui:VisualElement class="row node-title">
+                    <ui:Label class="t-label" text="SITE" />
+                    <ui:Label name="site-name" class="t-label c-accent site-name" text="—" />
+                </ui:VisualElement>
+                <ui:Label name="site-coords" class="t-mono-caption node-line" text="" />
+                <ui:Label name="site-ground" class="t-mono-caption node-line" text="" tooltip="Elevation above the reference radius; slope over the lander's footprint" />
+                <ui:Label name="site-sun" class="t-mono-caption node-line" text="" tooltip="The Sun's elevation over the site: 7-20 deg gives long shadows to land by" />
+                <ui:Label name="site-range" class="t-mono-caption node-line" text="" />
+                <ui:Label name="site-pass" class="t-mono-caption node-line" text="" tooltip="How far the site lies off your orbit's plane when you next pass it" />
+                <ui:Label name="site-footprint" class="t-mono-caption node-line site-footprint--none" text="" tooltip="DESCENT's reachable footprint for redesignation (APPROACH)" />
+            </ui:VisualElement>
 
             <ui:VisualElement name="focus-block" class="panel focus-block">
                 <ui:Label class="t-label key" text="FOCUS" />
@@ -81,6 +99,7 @@
                 <ui:Label name="node-result-4" class="t-mono-caption node-result" text="" />
                 <ui:VisualElement class="row node-buttons">
                     <ui:Label name="node-warp" class="chip node-button" text="Warp to node  ;" tooltip="Warp to the next event (;)" />
+                    <ui:Label name="node-execute" class="chip node-button" text="Execute  G" tooltip="Fly this manoeuvre with the EXEC program (select EXEC, then G)" />
                     <ui:Label name="node-reset" class="chip node-button" text="Reset" tooltip="Zero this manoeuvre" />
                     <ui:Label name="node-delete" class="chip node-button" text="Delete  Del" tooltip="Delete this manoeuvre (Del)" />
                 </ui:VisualElement>

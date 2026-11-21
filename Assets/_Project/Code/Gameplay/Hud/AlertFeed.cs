@@ -15,7 +15,7 @@ namespace Spatium.Gameplay.Hud
     /// they quote the engine's state after the event. Fixed capacity, allocation-free except when an event names a new subject.
     /// Runs after <see cref="FlightHudModel"/> in the presenter order.
     /// </summary>
-    public sealed class AlertFeed : IFramePresenter, IAlertFeed, IDisposable
+    public sealed class AlertFeed : IFramePresenter, IAlertFeed, IAlertSink, IDisposable
     {
         const int Capacity = 16;
         const int PendingCapacity = 16;
@@ -90,6 +90,14 @@ namespace Spatium.Gameplay.Hud
         public void Dispose() => _subscriptions.Dispose();
 
         public bool IsActive(AlertKind kind) => Find(kind, null) != null;
+
+        void IAlertSink.Raise(AlertKind kind, AlertLevel level, string subject, string subject2, double value, double value2, int code) =>
+            Raise(kind, level, false, subject, subject2, value, value2,
+                level == AlertLevel.Warning ? _settings.EventWarningSeconds : level == AlertLevel.Caution ? _settings.CautionSeconds : _settings.AdvisorySeconds,
+                code);
+
+        void IAlertSink.Hold(AlertKind kind, AlertLevel level, bool active, string subject, double value, double value2) =>
+            Hold(kind, level, active, subject, string.Empty, value, value2);
 
         public void Present(float frameSeconds)
         {

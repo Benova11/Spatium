@@ -20,6 +20,7 @@ namespace Spatium.UI.Hud
         readonly FormattedValue _second = new FormattedValue();
         readonly WarpLimitText _warpReason;
         readonly ProgramText _program;
+        readonly LandingText _landing;
         readonly StringBuilder _compose = new StringBuilder(96);
         int _serial = -1;
 
@@ -28,6 +29,7 @@ namespace Spatium.UI.Hud
             _format = format;
             _warpReason = new WarpLimitText(format);
             _program = new ProgramText(format);
+            _landing = new LandingText(format);
         }
 
         public string Text { get; private set; } = string.Empty;
@@ -165,6 +167,26 @@ namespace Spatium.UI.Hud
                     break;
                 case AlertKind.StructuralFailure:
                     if (changed) Text = "Structural failure - " + alert.Subject + " (" + alert.Subject2 + ")";
+                    break;
+                case AlertKind.StopUnsafe:
+                    changed |= _format.TimeTo(alert.Value, _first);
+                    changed |= _format.Speed(alert.Value2, _second);
+                    if (changed) Text = "Full thrust cannot stop above the terrain - impact in " + _first.Text + " at " + WithUnit(_second) + " (" + alert.Subject + ")";
+                    break;
+                case AlertKind.LegsStowed:
+                    changed |= _format.Distance(alert.Value, _first);
+                    if (changed) Text = "Legs stowed - " + WithUnit(_first) + " above the terrain (" + alert.Subject + ")";
+                    break;
+                case AlertKind.Tipping:
+                    changed |= _format.Degrees(alert.Value, _first);
+                    changed |= _format.Degrees(alert.Value2, _second);
+                    if (changed) Text = "Vehicle tipping - tilt " + WithUnit(_first) + ", beyond the " + WithUnit(_second) + " tip angle on this slope";
+                    break;
+                case AlertKind.Touchdown:
+                    if (changed) Text = _landing.Touchdown(alert.Code, alert.Value, alert.Value2, alert.Subject2, alert.Subject);
+                    break;
+                case AlertKind.Redesignation:
+                    if (changed) Text = _landing.Redesignation(alert.Code, alert.Value, alert.Value2);
                     break;
                 case AlertKind.SpeedFrameSwitched:
                     if (changed)

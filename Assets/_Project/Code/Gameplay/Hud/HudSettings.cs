@@ -38,6 +38,41 @@ namespace Spatium.Gameplay.Hud
             + "not tuned here: it starts at the connection's design limit (Core's StructuralLimitRules.UltimateFactor).")]
         [SerializeField] double _loadWarning = 0.9;
 
+        [Header("Flight computer and landing (planning UX §4.2, §6.1, §7.2)")]
+        [Tooltip("Seconds the PROGRAM block and the burn's residual stay after a program finishes, refuses or is taken over.")]
+        [SerializeField] float _programLingerSeconds = 5f;
+        [Tooltip("On an airless body radar altitude becomes the primary altitude below this, m (UX §7.2, radar_primary_alt_m).")]
+        [SerializeField] double _radarPrimaryAltitude = 3000.0;
+        [Tooltip("The cross-pointer and the descent-rate caution show below this radar altitude, m.")]
+        [SerializeField] double _crossPointerBelow = 500.0;
+        [Tooltip("The cross-pointer's full scale, m/s (square-root scale).")]
+        [SerializeField] double _crossPointerFullScale = 10.0;
+        [Tooltip("The STOP gauge (STOP / RDR) turns caution from this fraction …")]
+        [SerializeField] double _stopCaution = 0.7;
+        [Tooltip("… and warning from this one.")]
+        [SerializeField] double _stopWarning = 1.0;
+        [Tooltip("Below the cross-pointer height, VS is in caution when descending faster than RDR over this many seconds.")]
+        [SerializeField] double _descentRateSeconds = 10.0;
+        [Tooltip("A site's slope reads caution above this, degrees (warning from the contact model's slope limit).")]
+        [SerializeField] double _slopeCautionDegrees = 8.0;
+
+        [Tooltip("Below this radar altitude on an airless body, stowed legs are a caution, m (UX §7.1).")]
+        [SerializeField] double _legsStowedBelow = 1000.0;
+
+        [Tooltip("Read-outs that cost a terrain sample or a list of refusals (the site's, the PROG list's) refresh this often, s.")]
+        [SerializeField] float _slowReadoutSeconds = 0.25f;
+
+        public float SlowReadoutSeconds => _slowReadoutSeconds;
+        public double LegsStowedBelow => _legsStowedBelow;
+        public float ProgramLingerSeconds => _programLingerSeconds;
+        public double RadarPrimaryAltitude => _radarPrimaryAltitude;
+        public double CrossPointerBelow => _crossPointerBelow;
+        public double CrossPointerFullScale => _crossPointerFullScale;
+        public double StopCaution => _stopCaution;
+        public double StopWarning => _stopWarning;
+        public double DescentRateSeconds => _descentRateSeconds;
+        public double SlopeCaution => _slopeCautionDegrees * System.Math.PI / 180.0;
+
         public double FrameHysteresis => _frameHysteresis;
         public float QuietAfterSeconds => _quietAfterSeconds;
         public float AdvisorySeconds => _advisorySeconds;

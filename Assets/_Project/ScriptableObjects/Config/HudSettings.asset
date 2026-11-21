@@ -25,3 +25,13 @@ MonoBehaviour:
   _qAlphaCaution: 120
   _qAlphaClearFraction: 0.9
   _loadWarning: 0.9
+  _programLingerSeconds: 5
+  _radarPrimaryAltitude: 3000
+  _crossPointerBelow: 500
+  _crossPointerFullScale: 10
+  _stopCaution: 0.7
+  _stopWarning: 1
+  _descentRateSeconds: 10
+  _slopeCautionDegrees: 8
+  _legsStowedBelow: 1000
+  _slowReadoutSeconds: 0.25

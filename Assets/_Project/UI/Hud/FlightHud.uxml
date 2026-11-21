@@ -125,6 +125,24 @@
                 <ui:Label name="burn-line" class="t-mono-caption burn-line" text="" />
                 <ui:Label name="burn-detail" class="t-mono-caption burn-line" text="" />
                 <ui:Label name="burn-countdown" class="t-primary burn-countdown burn-countdown--none" text="" />
+                <!-- Planning UX §4.2 burning: fill = Δv to go over the plan; the attitude error; EXEC's STAGE prompt. -->
+                <ui:VisualElement name="burn-bar-host" class="burn-bar-host burn-countdown--none" />
+                <ui:Label name="burn-error" class="t-mono-caption burn-line burn-countdown--none" text="" tooltip="Attitude error: the nose's angle off the manoeuvre vector" />
+                <ui:Label name="burn-stage" class="t-label burn-stage burn-countdown--none" text="STAGE - press SPACE" />
+            </ui:VisualElement>
+
+            <!-- Planning UX §6.1: the PROGRAM block (right column, last) while a program is armed/active/hold, or a few seconds after it ends. -->
+            <ui:VisualElement name="program-block" class="panel program-block program-block--none">
+                <ui:VisualElement class="row block-title">
+                    <ui:Label class="t-caption" text="PROGRAM" />
+                    <ui:Label name="program-name" class="t-label c-accent program-name" text="—" />
+                    <ui:Label name="program-state" class="t-label program-state" text="" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Label name="program-key" class="t-caption key-chip program-key" text="G off" />
+                </ui:VisualElement>
+                <ui:VisualElement name="program-phases" class="program-phases" />
+                <ui:Label name="program-status" class="t-mono-caption program-status" text="" />
+                <ui:Label name="program-note" class="t-caption program-note program-note--none" text="" />
             </ui:VisualElement>
             </ui:VisualElement>
 
@@ -186,6 +204,20 @@
                                 <ui:Label class="t-caption unit" text="kPa" />
                             </ui:VisualElement>
                         </ui:VisualElement>
+                        <!-- Planning UX §7.1: the surface column replaces the air rows on an airless body. -->
+                        <ui:VisualElement name="surface-rows" class="surface-rows surface-rows--none">
+                            <ui:VisualElement class="row small-row" tooltip="Horizontal speed over the surface">
+                                <ui:Label class="t-caption key" text="HS" />
+                                <ui:Label name="hs-value" class="t-value small-num" text="—" />
+                                <ui:Label name="hs-unit" class="t-caption unit" text="m/s" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="row small-row" tooltip="Time to impact: coasting with the engine off, until the terrain">
+                                <ui:Label class="t-caption key" text="TTI" />
+                                <ui:Label name="tti-value" class="t-value small-num" text="—" />
+                                <ui:Label class="t-caption unit" text="" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:Label name="landed-line" class="t-label landed-line landed-line--none" text="LANDED" />
                     </ui:VisualElement>
                     </ui:VisualElement>
 
@@ -195,19 +227,28 @@
 
                     <ui:VisualElement class="cluster-side cluster-right" picking-mode="Ignore">
                     <ui:VisualElement name="altitude-block" class="panel side-block altitude-block fade">
-                        <ui:VisualElement class="row block-title side-title">
+                        <!-- Planning UX §7.2: RDR is primary below the body's radar height on an airless body; ALT DATUM drops to the small row. -->
+                        <ui:VisualElement class="row block-title side-title rdr-title">
+                            <ui:Label class="t-label" text="RDR" />
+                            <ui:Label name="rdr-body" class="t-caption" text="—" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="row big-row rdr-big-row">
+                            <ui:Label name="rdr-big" class="t-primary big-num" text="—" />
+                            <ui:Label name="rdr-big-unit" class="t-caption unit" text="m" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="row block-title side-title alt-title">
                             <ui:Label class="t-label" text="ALT" />
                             <ui:Label name="alt-datum" class="t-label c-accent" text="ASL" />
                             <ui:Label name="alt-body" class="t-caption" text="—" />
                         </ui:VisualElement>
-                        <ui:VisualElement class="row big-row">
+                        <ui:VisualElement class="row big-row alt-big-row">
                             <ui:Label name="alt-value" class="t-primary big-num" text="—" />
                             <ui:Label name="alt-unit" class="t-caption unit" text="km" />
                         </ui:VisualElement>
-                        <ui:VisualElement class="row small-row">
-                            <ui:Label class="t-caption key" text="TER" />
-                            <ui:Label name="ter-value" class="t-value small-num" text="—" />
-                            <ui:Label name="ter-unit" class="t-caption unit" text="m" />
+                        <ui:VisualElement name="rdr-row" class="row small-row rdr-row" tooltip="Radar altitude: height above the terrain directly below">
+                            <ui:Label name="rdr-key" class="t-caption key" text="RDR" />
+                            <ui:Label name="rdr-value" class="t-value small-num" text="—" />
+                            <ui:Label name="rdr-unit" class="t-caption unit" text="m" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
@@ -239,6 +280,32 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
+
+                    <!-- Planning UX §7.2: the landing instruments (surface column shown, or landed). -->
+                    <ui:VisualElement name="landing-block" class="panel landing-block landing-block--none">
+                        <ui:VisualElement name="stop-row" class="row prop-row stop-row" tooltip="STOP: height lost stopping at full thrust from now; keep it below RDR">
+                            <ui:Label class="t-caption key" text="STOP" />
+                            <ui:Label name="stop-value" class="t-value prop-num stop-value" text="—" />
+                            <ui:Label name="stop-unit" class="t-caption unit" text="m" />
+                            <ui:VisualElement name="stop-gauge-host" class="stop-gauge-host" />
+                        </ui:VisualElement>
+                        <ui:Label name="stop-ign" class="t-mono-caption stop-ign stop-ign--none" text="" tooltip="Latest ignition: coasting time left before a full-thrust stop ends at the ground" />
+                        <ui:VisualElement class="row prop-row" tooltip="Hover time on the current stage's propellant">
+                            <ui:Label class="t-caption key" text="HVR" />
+                            <ui:Label name="hvr-value" class="t-value prop-num" text="—" />
+                            <ui:Label class="t-caption unit" text="" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="site-row" class="row prop-row site-row site-row--none" tooltip="Landing site: range along the surface and slope over the footprint">
+                            <ui:Label class="t-caption key" text="SITE" />
+                            <ui:Label name="site-value" class="t-value site-value" text="—" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="row prop-row legs-row">
+                            <ui:Label class="t-caption key" text="LEGS" />
+                            <ui:VisualElement name="legs-host" class="legs-host" />
+                            <ui:Label name="legs-word" class="t-caption legs-word" text="—" />
+                            <ui:Label name="contact-chip" class="t-label contact-chip contact-chip--none" text="CONTACT" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
 
@@ -259,7 +326,9 @@
                     <ui:Label class="t-caption key" text="HOLD" />
                     <ui:VisualElement name="hold-chips" class="hold-chips" />
                     <ui:VisualElement class="hold-divider" />
-                    <ui:Label name="ascent-chip" class="chip ascent-chip" text="ASCENT" tooltip="Ascent program (G)" />
+                    <ui:Label class="t-caption key prog-key" text="PROG" />
+                    <ui:Label name="ascent-chip" class="chip ascent-chip" text="ASCENT" tooltip="The selected program: G engages / disengages it, C selects the next, click for the list" />
+                    <ui:VisualElement name="prog-list" class="panel prog-list prog-list--none" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

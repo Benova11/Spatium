@@ -404,6 +404,21 @@ namespace Spatium.UI.Map
                 case MapPlanningButton.Delete:
                     commands.DeleteNode(id);
                     break;
+                case MapPlanningButton.Execute:
+                    // Planning UX §3.4 [Execute G]: EXEC selected and engaged (or disengaged while it flies), as G with EXEC selected.
+                    Spatium.Core.Flight.ProgramStatus status = _commands.Autopilot.Status;
+                    if (status.Program == Spatium.Core.Flight.FlightProgramId.Execute && (status.State == Spatium.Core.Flight.ProgramState.Armed
+                            || status.State == Spatium.Core.Flight.ProgramState.Active || status.State == Spatium.Core.Flight.ProgramState.Hold))
+                    {
+                        _commands.Autopilot.Disengage();
+                    }
+                    else
+                    {
+                        _commands.Autopilot.Select(Spatium.Core.Flight.FlightProgramId.Execute);
+                        _commands.Autopilot.Engage(Spatium.Core.Flight.FlightProgramId.Execute);
+                    }
+
+                    break;
             }
         }
 

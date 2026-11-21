@@ -1,4 +1,6 @@
 using Spatium.Core.Bodies;
+using Spatium.Core.Flight;
+using Spatium.Gameplay.Hud;
 using Spatium.Core.Planning;
 using Spatium.Gameplay.Planning;
 using Spatium.Gameplay.Session;
@@ -20,6 +22,8 @@ namespace Spatium.UI.Hud
         readonly IUnitFormatter _format;
         readonly IBodyCatalog _bodies;
         readonly PlanningSettingsAsset _settings;
+        readonly IFlightHudModel _hud;
+        readonly HudSettings _hudSettings;
 
         readonly FormattedValue _nextIn = new FormattedValue();
         readonly FormattedValue _vInf = new FormattedValue();
@@ -31,7 +35,11 @@ namespace Spatium.UI.Hud
         readonly FormattedValue _dnIn = new FormattedValue(), _dnDv = new FormattedValue();
         readonly FormattedValue _encounterValue = new FormattedValue(), _encounterIn = new FormattedValue();
         readonly FormattedValue _burnIn = new FormattedValue(), _burnDv = new FormattedValue(), _burnTime = new FormattedValue();
-        readonly FormattedValue _ignition = new FormattedValue(), _remaining = new FormattedValue();
+        readonly FormattedValue _ignition = new FormattedValue(), _error = new FormattedValue();
+        readonly FormattedValue _residual = new FormattedValue();
+        bool _lastFiringRows, _lastStage, _lastErrorRow, _lastResidualShown;
+        float _residualLeft;
+        ProgramState _lastProgramState;
 
         NextEventKind _lastNextKind = (NextEventKind)(-1);
         int _lastNextNode = -1;
@@ -42,8 +50,11 @@ namespace Spatium.UI.Hud
         int _lastBurnNumber = -1, _lastEncounterKind = -1;
         string _lastTargetName;
 
-        public PlanningHudPresenter(PlanningHudView view, IPlanningReadModel planning, IUnitFormatter format, IBodyCatalog bodies, PlanningSettingsAsset settings)
+        public PlanningHudPresenter(PlanningHudView view, IPlanningReadModel planning, IUnitFormatter format, IBodyCatalog bodies, PlanningSettingsAsset settings,
+            IFlightHudModel hud, HudSettings hudSettings)
         {
+            _hud = hud;
+            _hudSettings = hudSettings;
             _view = view;
             _planning = planning;
             _format = format;
@@ -61,7 +72,7 @@ namespace Spatium.UI.Hud
             PresentNextEvent();
             PresentOrbitRows();
             PresentTarget();
-            PresentBurn();
+            PresentBurn(frameSeconds);
         }
 
         void PresentNextEvent()
@@ -208,45 +219,49 @@ namespace Spatium.UI.Hud
             }
         }
 
-        void PresentBurn()
+        void PresentBurn(float frameSeconds)
         {
             BurnReadout burn = _planning.Burn;
-            bool shown = burn.HasNode;
+            bool residual = PresentResidual(frameSeconds, burn.HasNode);
+            bool shown = burn.HasNode || residual;
             if (shown != _lastBurnShown)
             {
                 _lastBurnShown = shown;
                 _view.SetRegionClass(PlanningHudRegion.BurnBlock, "burn-block--none", !shown);
             }
 
-            if (!shown)
+            if (!burn.HasNode)
             {
+                ShowRows(false, false, false);
                 return;
             }
 
-            bool far = burn.TimeToIgnition > _settings.BurnCountdownSeconds && !burn.IsFiring;
+            bool begun = burn.IsSensed || burn.IsFiring;
+            bool far = burn.TimeToIgnition > _settings.BurnCountdownSeconds && !begun;
             if (far != _lastFar)
             {
                 _lastFar = far;
                 _view.SetRegionClass(PlanningHudRegion.BurnBlock, "burn-block--far", far);
             }
 
+            // Planning UX §4.2 and as built §16: the planned Δv until ignition, the Δv to go (EXEC: energy-equivalent) once begun.
             bool changed = _format.TimeTo(System.Math.Max(0.0, burn.TimeToIgnition), _burnIn);
-            changed |= _format.DeltaV(burn.IsFiring ? burn.DeltaVRemaining : burn.DeltaVPlanned, _burnDv);
-            changed |= _format.TimeTo(burn.BurnTime, _burnTime);
-            if (changed || burn.NodeNumber != _lastBurnNumber || burn.IsFiring != _lastFiring)
+            changed |= _format.DeltaV(burn.DeltaVShown, _burnDv);
+            changed |= _format.TimeTo(begun && !double.IsNaN(burn.TimeLeft) ? burn.TimeLeft : burn.BurnTime, _burnTime);
+            if (changed || burn.NodeNumber != _lastBurnNumber || begun != _lastFiring)
             {
                 _lastBurnNumber = burn.NodeNumber;
-                _lastFiring = burn.IsFiring;
+                _lastFiring = begun;
                 // UX §4.2's one line, broken in two to fit the right column: what and when, then how much and how long.
-                _view.SetText(PlanningHudText.BurnLine, burn.IsFiring
+                _view.SetText(PlanningHudText.BurnLine, begun
                     ? PlanningText.Burn + " " + burn.NodeNumber + "  " + PlanningText.Remaining + " " + _burnDv.Text + " " + _burnDv.Unit
                     : PlanningText.Burn + " " + burn.NodeNumber + "  in " + _burnIn.Text);
-                _view.SetText(PlanningHudText.BurnDetail, burn.IsFiring
-                    ? _burnTime.Text
+                _view.SetText(PlanningHudText.BurnDetail, begun
+                    ? _burnTime.Text + " left"
                     : "dv " + _burnDv.Text + " " + _burnDv.Unit + PlanningText.Separator + _burnTime.Text);
             }
 
-            bool countdown = !far && !burn.IsFiring;
+            bool countdown = !far && !begun;
             if (countdown != _lastCountdown)
             {
                 _lastCountdown = countdown;
@@ -258,10 +273,77 @@ namespace Spatium.UI.Hud
                 _view.SetText(PlanningHudText.BurnCountdown, PlanningText.IgnitionIn + " " + _ignition.Text);
             }
 
-            if (burn.IsFiring && _format.DeltaV(burn.DeltaVRemaining, _remaining))
+            ProgramStatus program = _hud.Program;
+            bool stage = program.Program == FlightProgramId.Execute && program.Phase == ProgramPhase.ExecStage;
+            ShowRows(begun, begun || countdown, stage);
+            if (begun)
             {
-                _view.SetText(PlanningHudText.BurnCountdown, PlanningText.Remaining + " " + _remaining.Text + " " + _remaining.Unit);
+                _view.SetBurnBar(burn.DeltaVPlanned > 0 ? (float)(burn.DeltaVShown / burn.DeltaVPlanned) : 0f);
             }
+
+            if ((begun || countdown) && _format.Degrees(burn.AttitudeError, _error))
+            {
+                _view.SetText(PlanningHudText.BurnError, "ERR " + _error.Text + " " + _error.Unit);
+            }
+        }
+
+        /// <summary>The burning rows: the bar while firing, ERR from the countdown on (the pilot points), EXEC's STAGE prompt.</summary>
+        void ShowRows(bool firing, bool error, bool stage)
+        {
+            if (firing != _lastFiringRows)
+            {
+                _lastFiringRows = firing;
+                _view.SetRegionClass(PlanningHudRegion.BurnBar, "burn-countdown--none", !firing);
+            }
+
+            if (error != _lastErrorRow)
+            {
+                _lastErrorRow = error;
+                _view.SetRegionClass(PlanningHudRegion.BurnError, "burn-countdown--none", !error);
+            }
+
+            if (stage != _lastStage)
+            {
+                _lastStage = stage;
+                _view.SetRegionClass(PlanningHudRegion.BurnStage, "burn-countdown--none", !stage);
+            }
+        }
+
+        /// <summary>
+        /// UX §4.2 "After": <c>residual 0.2 m/s</c> for a few seconds once EXEC reports the node flown (Core's report); true while it
+        /// shows (the node has left the plan).
+        /// </summary>
+        bool PresentResidual(float frameSeconds, bool hasNode)
+        {
+            ProgramStatus program = _hud.Program;
+            bool done = program.State == ProgramState.Done && program.Program == FlightProgramId.Execute && program.Outcome == ProgramOutcome.Completed;
+            if (done && _lastProgramState != ProgramState.Done)
+            {
+                _residualLeft = _hudSettings.ProgramLingerSeconds;
+                _format.DeltaV(program.Report.Value2, _residual);
+            }
+
+            _lastProgramState = program.State;
+            _residualLeft = System.Math.Max(0f, _residualLeft - frameSeconds);
+            bool residual = _residualLeft > 0 && !hasNode;
+            if (residual != _lastResidualShown)
+            {
+                _lastResidualShown = residual;
+                _lastBurnNumber = -1;
+                if (residual)
+                {
+                    _view.SetText(PlanningHudText.BurnLine, PlanningText.Burn + " complete");
+                    _view.SetText(PlanningHudText.BurnDetail, string.Empty);
+                    _view.SetText(PlanningHudText.BurnCountdown, "residual " + _residual.Text + " " + _residual.Unit);
+                    _view.SetRegionClass(PlanningHudRegion.BurnBlock, "burn-block--far", false);
+                    _lastFar = false;
+                }
+
+                _lastCountdown = residual;
+                _view.SetRegionClass(PlanningHudRegion.BurnCountdown, "burn-countdown--none", !residual);
+            }
+
+            return residual;
         }
 
         string BodyName(BodyId body) => !body.IsNone && _bodies.Contains(body) ? _bodies.Get(body).Name : string.Empty;

@@ -3,9 +3,9 @@ using Spatium.Core.Math;
 namespace Spatium.Gameplay.Planning
 {
     /// <summary>
-    /// The burn read-out (planning UX §4.2, §12 <c>burn.*</c>) for the next node, owned and refilled by the read model. Until
-    /// the execution program and Core's sensed Δv land, <see cref="DeltaVRemaining"/> is the planned Δv,
-    /// <see cref="IsFiring"/> comes from Core's <c>INodeExecutionStatus</c> hook and <see cref="Residual"/> is unknown (NaN).
+    /// The burn read-out (planning UX §4.2, §12 <c>burn.*</c>) for the next node, owned and refilled by the read model. Under EXEC the
+    /// remaining Δv, time left and firing state are Core's (<c>INodeExecutionStatus</c>); flown by hand the remaining Δv is the planned
+    /// vector less the sensed Δv since ignition (one code path chooses). The residual is the program's report (the HUD reads it).
     /// </summary>
     public sealed class BurnReadout
     {
@@ -54,14 +54,20 @@ namespace Spatium.Gameplay.Planning
         /// <summary>The remaining Δv comes from sensed thrust (false: the planned vector is shown).</summary>
         public bool IsSensed { get; internal set; }
 
+        /// <summary>The EXEC program flies this node (its remaining Δv, time left and baseline are Core's).</summary>
+        public bool IsExecuted { get; internal set; }
+
+        /// <summary>The Δv the burn line shows (<see cref="BurnDeltaVDisplay"/>): planned until ignition, to-go once the burn has begun.</summary>
+        public double DeltaVShown { get; internal set; } = double.NaN;
+
         /// <summary>Resets to "no node".</summary>
         internal void Clear()
         {
             HasNode = false;
             NodeId = NodeNumber = 0;
-            TimeToIgnition = TimeToNode = DeltaVPlanned = DeltaVRemaining = BurnTime = TimeLeft = AttitudeError = Residual = double.NaN;
+            TimeToIgnition = TimeToNode = DeltaVPlanned = DeltaVRemaining = DeltaVShown = BurnTime = TimeLeft = AttitudeError = Residual = double.NaN;
             RemainingDirection = RemainingInVehicle = Vector3d.Zero;
-            IsFiring = IsSensed = false;
+            IsFiring = IsSensed = IsExecuted = false;
         }
     }
 }

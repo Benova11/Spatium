@@ -543,26 +543,33 @@ All values SI, `double` in the model, formatted by the one formatter. Frames nam
 14. Colour-blind pass (deuteranopia filter): patches, states, legs and alerts read by shape and word.
 15. Reduce-motion: no spring, flash or camera ease; hints dismiss and stay dismissed.
 
-## 16. As built (Sprint 4 T5: §2–§5, §8)
+## 16. As built (Sprint 4 T5: §2–§5, §8; T9 review; T6: §4, §6, §7)
 
-- **Read model:** `IPlanningReadModel` (Gameplay) re-predicts only on a new plan revision, target, reference body,
-  situation or drag state, every 0.25 s while off rails, or when the present passes the first patch's end or a
-  node; dragging precision while a handle or node is held. Tunables on `PlanningSettings.asset` (one home).
-- **Map:** patches in the focused body's frame (dash 8/6 current, 4/4 planned, 70/45 % later patches, unburnt path
-  1 px 35 %); ghost at SOI entry or CA with its SOI and the CA tie; Ap/Pe with body, SOI points, impact, nodes, REL
-  AN/DN; clutter: ≤ 12 labels by §8 priority, 16 px merge **hides** (no expanding stack yet); `F3` grid; `Home`.
-- **Gizmo and panel** as §3.2/§3.4. `ign N left` (no "of 3": Core gives ignitions left only). `[Execute G]` waits
-  for EXEC. No `[Pin]` and no node-panel `Tab` stepping (`Tab` cycles the focus, which includes nodes).
-- **HUD:** TARGET block adds REL AN/DN with the plane-change Δv; the BURN line is two lines in the 196 px column;
-  ORBIT gains `v∞` and `SOI`; the ladder shows `next:`. ADI: manoeuvre marker and target diamonds (no target
-  prograde/retrograde: §11 keeps relative-velocity markers out). MNV hold on the planned vector until sensed Δv lands.
-- **Not yet:** the SOI camera ease (the frame switch cuts), the phase arc, hover glossary lines, hints (§10).
-- **Review fixes (S4 T9).** `KEYS TO FIELD` holds for every key, in one place (`UiGatedInput`): while a node field has
-  focus no warp, camera, flight, map or menu key acts; `Esc` reverts and blurs the field and does not open the menu.
-  While the flight menu is up only its `Esc` reaches the scene, and no pointer action reaches the map. Remaining Δv on
-  the burn line and the ADI marker counts what the accelerometers sensed since ignition, also when flown by hand.
-- **Known cost (S4 T9): prediction is synchronous on the main thread.** One drag frame re-predicts the plan (and, when a
-  node is moved in time, the plan without it) plus Core's editor anchor; the current path, the next event and per-node
-  anchors are no longer redone. Measured on the free return with a trim node, Moon targeted (`PlanningDragCostReport`,
-  edit mode): gizmo drag 0.78 → 0.37 ms per frame, node move 0.88 → 0.47 ms. `IsComputing` stays false and there is no
-  50 % "computing" line: moving prediction to a worker needs Core's services without shared scratch (later).
+- **Planning (T5/T9):** `IPlanningReadModel` re-predicts on a new plan revision, target, body, situation or drag, every 0.25 s
+  off rails, or past a patch end or node; tunables on `PlanningSettings.asset`. Map as §3.3/§8 (16 px merge **hides**, no
+  stack); gizmo and panel as §3.2/§3.4 (`ign N left`, no `[Pin]`, `Tab` cycles focus). HUD TARGET adds REL AN/DN with the
+  plane-change Δv; ORBIT gains `v∞`, `SOI`; ladder `next:`. `KEYS TO FIELD` holds every key in one place (`UiGatedInput`).
+  Prediction is synchronous (drag 0.37 ms, move 0.47 ms; `IsComputing` false). Not yet: SOI camera ease, phase arc, glossary.
+- **PROG (T6):** chip `PROG [EXEC]` + list (click): each program with Core's refusal worded; `C` steps, `G` engages; the
+  choice holds until Core's default changes. PROGRAM block: program, state, phase row (current `[BRACKETED]` + underline),
+  status line from `ProgramStatusKind` numbers, refusal/ending with its numbers for 5 s (`HudSettings`), a take-over note
+  (TERMINAL trim, STAGE, APPROACH arrows; `Pilot took over - G re-engages …`).
+- **Burn (T6):** the line shows the **planned Δv until the burn begins and Δv to go after** (`BurnDeltaVDisplay`): under EXEC
+  Core's to-go is energy-equivalent ((ε_target − ε)/|v|; 3,802 vs 3,160 m/s before the TLI). Burning: bar (to go / planned),
+  time left (Core's at thrust), `ERR` (also in the countdown); `STAGE - press SPACE` in EXEC's STAGE; `residual` from EXEC's
+  report for 5 s. ADI marker and MNV: one path — Core's remaining vector under EXEC, the sensed baseline by hand. Map nodes:
+  BURNING accent filled, DONE nominal; node panel `[Execute G]`.
+- **Landing (T6):** surface column (HS, TTI) replaces air rows on an airless body below its ceiling or under DESCENT; `TER`
+  is now `RDR`, primary below 3 km (`HudSettings`, one value for all airless bodies, not per body). Landing block: STOP +
+  gauge (hidden while Core says not applicable), `IGN in`, HVR, SITE (slope caution 8°, warning at the contact model's
+  limit), LEGS plan-view glyphs + word, CONTACT chip; cross-pointer below 500 m; `U` toggles legs (one step's gear command).
+  Alerts: STOP warning replaces impact below the ceiling; legs stowed < 1 km; tipping (live tip angle); touchdown advisory /
+  hard landing (first cause + limit, bottomed leg) / tipped. **Not:** tilt in the landing advisory (LANDED line has it),
+  `CONTACT - cut the engine` hint, vehicle-lost line naming the leg limit, stop point/impact markers on terrain.
+- **Site (T6):** world mark = ring (vehicle's widest part as footprint) + cross + `SITE 0.42 km`, dashed reach ring in
+  APPROACH; arrows ±100 m (Alt 500, `FlightControlSettings`) via Core, refusals on the alert line. Map: `SITE` glyph; site
+  card (lat/lon, elevation, slope, Sun now/at the pass, range, bearing, crossrange, footprint ±). Sites are data
+  (`PlanningSettings` named sites; object card `[Set landing site]`). **Not:** clicking the surface to pick a site, the
+  footprint ellipse and ground track on the map.
+- **Camera (T6):** below 5 km RDR on an airless body the chase bearing follows the surface heading (1 s ease); `V` adds
+  `DOWN`; the camera stays 2 m above the terrain (`CameraRigSettings`). Hints (§10) not built.
