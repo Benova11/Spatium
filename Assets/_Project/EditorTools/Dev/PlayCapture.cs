@@ -745,6 +745,10 @@ namespace Spatium.EditorTools.Dev
                     case "site_target":
                         SiteTarget(steps);
                         break;
+                    case "mission_moon":
+                        // The end-to-end mission, pad to the Moon's surface (Sprint 4 T8): PlayCapture.Mission.cs.
+                        MissionMoon(steps);
+                        break;
                     case "flight_menu":
                         // Esc menu on the pad: open (the flight pauses), shown with Revert to assembly when launched from the hall.
                         At(0.2, c => c.Camera.SetOrbit(125f, 6f, 150f));

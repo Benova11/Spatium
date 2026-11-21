@@ -392,3 +392,19 @@ service module carries the bulk (it lands and returns with the crew). The capsul
 | Flown to 200 km (kick 3.5°, LongRun) | S3 does insertion, 215 t in LEO | S2 completes insertion (Δv expended 9,035 m/s); S3 full, 175.9 t vs 130.8 t TLI needs with reserve (+45 t) | Lower losses than assumed (gravity 1.54 km/s) |
 | Design compressions | class A–D | `SizingMargin` 1.5 × sizing load: 9 m tank 132.6 MN, stage joint 94.1 MN, S3 base 17.7 MN, spacecraft base 4.95 MN, service 1.28 MN, capsule/shield 0.86 MN, shroud 1.07 MN | S3 base sized to its flown peak (11.8 MN equiv. with steering bending; T7): peaks flown ≤ 69.5 % of failure, within the design limit |
 | Ascent leg (hall estimate, T7) | 9,300–9,600 | 8,926 m/s: 7,784 − 409 + 1,550 (gravity + steering + drag, flown mean of LV-1 1,478 / LV-9 1,623); back-pressure carried by the pad stages | Flown expended: LV-1 8,902, LV-9 9,034 |
+
+**Flown end to end (S4 T8; `LunarMissionEndToEndTests` LongRun = `mission_moon` in game, identical to the figures shown).**
+Window: lift-off game start + 7.441 d (due east, plane = site north at lift-off holding the Moon at arrival; Moon δ 21.4°).
+
+| Leg | Stage | Budget m/s | Planned | Used | Left after (t) |
+|---|---|---|---|---|---|
+| Ascent | S1+S2 | 9,300–9,600 | — | 8,982 | S2 11.3, S3 175.9 |
+| TLI (free return) | S2 rest + S3 | 3,222 | 3,163.8 | 3,229.7 | S3 25.5 (dropped) |
+| MCC (+1 d, plane over site) | D | 30 | 13.7 | 13.7 | D 42.5 |
+| LOI | D | 929 (940) | 898.3 | 902.0 | D 27.1 |
+| Deorbit (from 112 × 108 km) | D | 20 | 21.4 | 21.4 | D 26.8 |
+| PDI → touchdown | D | ≤ 2,100 | — | 2,046 | D 3.84 |
+
+Landed 28 m from the site, 1.00 m/s, Sun 11°, 9 orbits in LLO, crossrange 0.5 km (no plane change), T+3 d 20 h 28 m.
+Return stage + capsule on the Moon 19.53 t, 12.23 t propellant, 3,424 m/s: M5's 2,920 m/s needs 12.20 t with the 10 %
+reserve — closes by 0.03 t (+504 m/s without the reserve). TLI 8 m/s over its line (non-planar free return +5).

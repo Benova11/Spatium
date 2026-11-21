@@ -44,6 +44,8 @@ namespace Spatium.App.Installers
             builder.Register<TargetReadoutCalculator>(Lifetime.Scoped).As<ITargetReadoutCalculator>();
             builder.Register<EncounterAnalysis>(Lifetime.Scoped).As<IEncounterAnalysis>();
             builder.Register<NextEventQuery>(Lifetime.Scoped).As<INextEventQuery>();
+            // Launch windows toward a body (Sprint 4 T8): the future launch-window read-out; the mission capture reads it now.
+            builder.Register<LaunchWindowCalculator>(Lifetime.Scoped).As<ILaunchWindowCalculator>();
         }
 
         public static void RegisterPresentation(IContainerBuilder builder, PlanningHudView hud, MapPlanningView map)
