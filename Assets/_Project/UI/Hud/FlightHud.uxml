@@ -134,7 +134,7 @@
             <!-- Planning UX §6.1: the PROGRAM block (right column, last) while a program is armed/active/hold, or a few seconds after it ends. -->
             <ui:VisualElement name="program-block" class="panel program-block program-block--none">
                 <ui:VisualElement class="row block-title">
-                    <ui:Label class="t-label" text="PROGRAM" />
+                    <ui:Label class="t-caption" text="PROGRAM" />
                     <ui:Label name="program-name" class="t-label c-accent program-name" text="—" />
                     <ui:Label name="program-state" class="t-label program-state" text="" />
                     <ui:VisualElement class="spacer" />

@@ -29,7 +29,7 @@ namespace Spatium.UI.Hud
                 case LegState.Stowing: return "STOWING";
                 case LegState.Deploying: return "DEPLOYING";
                 case LegState.Down: return "DOWN";
-                case LegState.Loaded: return "CONTACT";
+                case LegState.Loaded: return "LOADED";
                 case LegState.Bottomed: return "BOTTOMED";
                 default: return string.Empty;
             }

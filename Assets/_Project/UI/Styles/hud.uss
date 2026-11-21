@@ -854,7 +854,13 @@
 
 .program-state {
     margin-left: 4px;
+    font-size: var(--t-caption);
     color: var(--text-secondary);
+}
+
+.program-key {
+    flex-shrink: 0;
+    margin-left: 2px;
 }
 
 .program-state--refused {
@@ -902,6 +908,7 @@
 }
 
 .prog-list {
+    background-color: rgba(11, 15, 20, 0.97);
     position: absolute;
     right: 0;
     bottom: 100%;
@@ -955,12 +962,8 @@
     display: none;
 }
 
-.altitude-block--radar .alt-big-row .big-num {
-    font-size: var(--t-value);
-}
-
 .altitude-block--radar .alt-big-row {
-    height: 17px;
+    display: none;
 }
 
 .landed-line {
@@ -1008,8 +1011,8 @@
 }
 
 .legs-host {
-    width: 30px;
-    height: 16px;
+    width: 24px;
+    height: 24px;
     margin-left: 2px;
     margin-right: 4px;
 }

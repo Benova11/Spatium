@@ -205,6 +205,13 @@ namespace Spatium.UI.Hud
             }
         }
 
+        /// <summary>The refusal without its "EXEC unavailable - " head (the list names the program already).</summary>
+        static string Reason(string sentence)
+        {
+            int dash = sentence.IndexOf(" - ", StringComparison.Ordinal);
+            return dash >= 0 ? "unavailable: " + sentence.Substring(dash + 3) : sentence;
+        }
+
         /// <summary>The PROG list while open: each program's word, the selection marked, and why it would refuse now (refreshed twice a second).</summary>
         void PresentList()
         {
@@ -222,7 +229,7 @@ namespace Spatium.UI.Hud
             {
                 ProgramRefusal refusal = _computer.Availability(_universe.ActiveVehicleId, programs[i]);
                 string reason = refusal.IsAvailable ? "available"
-                    : _listText.Refused(programs[i], refusal.Kind, refusal.Value1, refusal.Value2, refusal.Index, body);
+                    : Reason(_listText.Refused(programs[i], refusal.Kind, refusal.Value1, refusal.Value2, refusal.Index, body));
                 _view.SetItem(i, ProgramText.Word(programs[i]), reason, programs[i] == selection, refusal.IsAvailable);
             }
         }

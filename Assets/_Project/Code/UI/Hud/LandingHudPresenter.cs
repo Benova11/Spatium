@@ -105,7 +105,7 @@ namespace Spatium.UI.Hud
                 _format.Speed(report.SinkRate, _sink);
                 _format.Speed(report.HorizontalSpeed, _drift);
                 _format.Degrees(report.Tilt, _tilt);
-                _view.SetText(LandingHudText.Landed, "LANDED  sink " + AlertText.WithUnit(_sink) + " · drift " + AlertText.WithUnit(_drift)
+                _view.SetText(LandingHudText.Landed, "LANDED  sink " + AlertText.WithUnit(_sink) + "\ndrift " + AlertText.WithUnit(_drift)
                     + " · tilt " + AlertText.WithUnit(_tilt));
             }
         }
@@ -192,7 +192,7 @@ namespace Spatium.UI.Hud
 
             if (_format.TimeTo(_landing.HoverTime, _hvr))
             {
-                _view.SetText(LandingHudText.HvrValue, _landing.CannotHover ? "— cannot hover" : _hvr.Text);
+                _view.SetText(LandingHudText.HvrValue, _hvr.Text);
             }
 
             bool site = _landing.HasSite;

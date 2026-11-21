@@ -98,8 +98,8 @@ namespace Spatium.Gameplay.Hud
             ProgramStatus program = _hud.Program;
             bool running = program.State == ProgramState.Armed || program.State == ProgramState.Active || program.State == ProgramState.Hold;
             DescentPhase = running && program.Program == FlightProgramId.Descent ? program.Phase : ProgramPhase.None;
-            ReadSurface(vehicle);
             ReadLegs(vehicle);
+            ReadSurface(vehicle);
             ReadTouchdown(vehicle);
             ReadSite(vehicle, frameSeconds);
         }
@@ -128,7 +128,8 @@ namespace Spatium.Gameplay.Hud
             DescentRateCaution = SurfaceColumn && !Landed
                 && SurfaceColumnRules.DescentRateCaution(VerticalSpeed, RadarAltitude, _settings.CrossPointerBelow, _settings.DescentRateSeconds);
 
-            StopShown = SurfaceColumn && !Landed && SurfaceColumnRules.StopShown(surface.StopHeight);
+            // On the ground (a pad or the hull touching) there is nothing left to stop.
+            StopShown = SurfaceColumn && !Landed && !Contact && SurfaceColumnRules.StopShown(surface.StopHeight);
             StopHeight = StopShown ? surface.StopHeight : double.NaN;
             StopFraction = StopShown ? SurfaceColumnRules.StopFraction(StopHeight, RadarAltitude) : double.NaN;
             StopLevel = StopShown ? SurfaceColumnRules.StopLevel(StopFraction, _settings.StopCaution, _settings.StopWarning) : ReadoutLevel.None;
@@ -139,8 +140,9 @@ namespace Spatium.Gameplay.Hud
             CrossPointer = SurfaceColumn && !Landed && SurfaceColumnRules.CrossPointer(RadarAltitude, _settings.CrossPointerBelow);
             ForwardSpeed = surface.ForwardSpeed;
             LateralSpeed = surface.LateralSpeed;
-            CannotHover = surface.HoverThrottle > 1;
-            HoverTime = CannotHover ? double.NaN : surface.HoverTime;
+            // Hover applies in flight; landed with the engine off it is not news.
+            CannotHover = !Landed && surface.HoverThrottle > 1;
+            HoverTime = CannotHover || Landed ? double.NaN : surface.HoverTime;
 
             // The live tip check (brief §D read-out): TipAngle is how much further it may lean; negative = past the edge.
             Vector3d up = vehicle.Position.Normalized;

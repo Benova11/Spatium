@@ -80,8 +80,8 @@ namespace Spatium.UI.Elements
             Painter2D p = context.painter2D;
             p.lineWidth = 1.2f;
             Vector2 centre = r.center;
-            float spread = Mathf.Min(r.width, r.height) * 0.5f - 3f;
-            float g = 2.6f;
+            float g = 2.4f;
+            float spread = Mathf.Min(r.width, r.height) * 0.5f - g - 1f;
             for (int i = 0; i < _count; i++)
             {
                 // Plan view seen from above: +X right, +Y (forward) up the screen.
