@@ -15,11 +15,8 @@ namespace Spatium.Gameplay.Hud
     /// </summary>
     public sealed class LandingHudModel : IFramePresenter, ILandingHudModel
     {
-        /// <summary>Below this horizontal surface speed the heading has no direction, m/s.</summary>
+        /// <summary>Below this horizontal surface speed the heading has no direction, m/s (a numerical floor, not a tunable).</summary>
         const double MinimumHeadingSpeed = 1.0;
-
-        /// <summary>The site read-outs (terrain sampling, the next pass) are refreshed this often, s of frame time.</summary>
-        const float SiteInterval = 0.25f;
 
         readonly IUniverseReader _universe;
         readonly IFlightHudModel _hud;
@@ -211,7 +208,7 @@ namespace Spatium.Gameplay.Hud
         void ReadSite(IVehicleReader vehicle, float frameSeconds)
         {
             _siteAge += frameSeconds;
-            if (_siteAge < SiteInterval)
+            if (_siteAge < _settings.SlowReadoutSeconds)
             {
                 return;
             }

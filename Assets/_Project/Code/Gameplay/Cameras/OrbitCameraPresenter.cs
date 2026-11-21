@@ -12,7 +12,7 @@ namespace Spatium.Gameplay.Cameras
     /// UX §7.7) the chase measures its bearing from the surface velocity's heading instead of north (eased), <c>V</c> cycles to the
     /// <c>DOWN</c> look beside the descent stage, and the camera is kept above the terrain under it.
     /// </summary>
-    public sealed class OrbitCameraPresenter : IFramePresenter, ICameraCommands, ICameraPose, ICameraModeReader
+    public sealed class OrbitCameraPresenter : IFramePresenter, ICameraCommands, ICameraPose, ICameraModeReader, ICameraModeCommands, ICameraProjection
     {
         readonly CameraView _view;
         readonly ICameraInput _input;
@@ -55,6 +55,10 @@ namespace Spatium.Gameplay.Cameras
         {
             Mode = Mode == CameraMode.Chase && NearGround ? CameraMode.Down : CameraMode.Chase;
         }
+
+        public Vector2 PixelSize => _view.PixelSize;
+
+        public bool TryProject(Vector3 scene, out Vector2 pixels, out float pixelsPerMetre) => _view.TryProject(scene, out pixels, out pixelsPerMetre);
 
         public void SetOrbit(float azimuthDegrees, float elevationDegrees, float distance)
         {

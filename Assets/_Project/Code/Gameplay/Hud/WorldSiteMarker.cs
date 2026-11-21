@@ -23,11 +23,11 @@ namespace Spatium.Gameplay.Hud
         readonly ILandingHudModel _landing;
         readonly IBodyFrames _frames;
         readonly IFloatingOrigin _origin;
-        readonly CameraView _camera;
+        readonly ICameraProjection _camera;
         readonly IPlanningReadModel _planning;
         readonly IDescentCommands _descent;
 
-        public WorldSiteMarker(IUniverseReader universe, ILandingHudModel landing, IBodyFrames frames, IFloatingOrigin origin, CameraView camera,
+        public WorldSiteMarker(IUniverseReader universe, ILandingHudModel landing, IBodyFrames frames, IFloatingOrigin origin, ICameraProjection camera,
             IPlanningReadModel planning, IDescentCommands descent)
         {
             _universe = universe;

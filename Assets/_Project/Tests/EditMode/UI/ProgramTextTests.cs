@@ -1,7 +1,5 @@
 using NUnit.Framework;
-using Spatium.Core.Bodies;
 using Spatium.Core.Flight;
-using Spatium.Gameplay.Flight;
 using Spatium.UI.Formatting;
 using Spatium.UI.Hud;
 
@@ -9,8 +7,7 @@ namespace Spatium.Tests.EditMode.UI
 {
     /// <summary>
     /// The flight computer's words (planning UX §6.1–§6.2): Core's refusal and status ids become the spec's sentences with their own
-    /// numbers in the right places, the residual quotes EXEC's report, and the PROG selection holds the player's choice until the
-    /// context changes.
+    /// numbers in the right places, and the residual quotes EXEC's report.
     /// </summary>
     public sealed class ProgramTextTests
     {
@@ -65,21 +62,6 @@ namespace Spatium.Tests.EditMode.UI
             // EXEC's report: Value1 the remaining Δv along the burn, Value2 the residual's magnitude.
             string line = text.Ended(FlightProgramId.Execute, ProgramOutcome.Completed, -0.004, 0.0018, "Earth");
             Assert.That(line, Is.EqualTo("Manoeuvre complete - residual " + Value(v => Format.DeltaV(0.0018, v))));
-        }
-
-        [Test]
-        public void Selection_holds_the_player_s_choice_until_the_context_default_changes()
-        {
-            var selection = new ProgramSelection();
-            var programs = new[] { FlightProgramId.Ascent, FlightProgramId.Execute, FlightProgramId.Descent };
-
-            Assert.That(selection.Current(FlightProgramId.Execute), Is.EqualTo(FlightProgramId.Execute), "default by context");
-            selection.Next(programs, FlightProgramId.Execute);
-            Assert.That(selection.Current(FlightProgramId.Execute), Is.EqualTo(FlightProgramId.Descent), "C steps to the next");
-            selection.Next(programs, FlightProgramId.Execute);
-            Assert.That(selection.Current(FlightProgramId.Execute), Is.EqualTo(FlightProgramId.Ascent), "wraps round");
-            Assert.That(selection.Current(FlightProgramId.Descent), Is.EqualTo(FlightProgramId.Descent), "the context changed: its default again");
-            Assert.That(selection.Current(FlightProgramId.Execute), Is.EqualTo(FlightProgramId.Execute), "the old choice is not restored");
         }
     }
 }

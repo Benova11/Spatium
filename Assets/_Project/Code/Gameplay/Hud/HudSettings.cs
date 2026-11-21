@@ -59,6 +59,10 @@ namespace Spatium.Gameplay.Hud
         [Tooltip("Below this radar altitude on an airless body, stowed legs are a caution, m (UX §7.1).")]
         [SerializeField] double _legsStowedBelow = 1000.0;
 
+        [Tooltip("Read-outs that cost a terrain sample or a list of refusals (the site's, the PROG list's) refresh this often, s.")]
+        [SerializeField] float _slowReadoutSeconds = 0.25f;
+
+        public float SlowReadoutSeconds => _slowReadoutSeconds;
         public double LegsStowedBelow => _legsStowedBelow;
         public float ProgramLingerSeconds => _programLingerSeconds;
         public double RadarPrimaryAltitude => _radarPrimaryAltitude;

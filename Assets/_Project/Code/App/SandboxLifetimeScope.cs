@@ -324,7 +324,7 @@ namespace Spatium.App
             builder.Register<SkyPresenter>(Lifetime.Scoped);
             builder.Register<VehiclesPresenter>(Lifetime.Scoped);
             builder.Register<TerrainStreamingPresenter>(Lifetime.Scoped);
-            builder.Register<OrbitCameraPresenter>(Lifetime.Scoped).AsSelf().As<ICameraCommands, ICameraPose, ICameraModeReader>();
+            builder.Register<OrbitCameraPresenter>(Lifetime.Scoped).AsSelf().As(typeof(ICameraCommands), typeof(ICameraPose), typeof(ICameraModeReader), typeof(ICameraModeCommands), typeof(ICameraProjection));
             PlanningInstaller.RegisterPresentation(builder, _planningHud, _mapPlanning);
             HudInstaller.Register(builder, _hudSettings, _hud, _mapOverlay);
             FlightComputerInstaller.Register(builder, _programHud, _landingHud);
@@ -337,7 +337,8 @@ namespace Spatium.App
             // The presentation order, written out: session keys → warp (and warp to next event) → input (and redesignation) → focus (moves
             // the origin) → sky → vehicles → planning read model → terrain streaming (reads its paths) → map (camera and bodies, then the
             // plan layer: drawing and the site, then the pointer and keys) → camera → terrain patches (read the camera's place) → HUD read
-            // models (model, landing model, the site in view, landing alerts, then the alert feed, which ranks them) → UI → audio (last: it reads the alert feed and the camera pose). Input is written this frame and read by
+            // models (model, landing model, the site in view, landing alerts, then the alert feed, which ranks them) → UI → audio. The camera
+            // and the map's site read the landing model a frame old (its heading, radar altitude and site move little in a frame) (last: it reads the alert feed and the camera pose). Input is written this frame and read by
             // the next simulation step.
             builder.Register(
                 resolver => new FramePresenterOrder(

@@ -29,7 +29,6 @@ namespace Spatium.UI.Hud
         readonly FormattedValue _stop = new FormattedValue(), _ign = new FormattedValue(), _hvr = new FormattedValue(), _siteRange = new FormattedValue();
         readonly FormattedValue _siteSlope = new FormattedValue(), _legsLeft = new FormattedValue(), _sink = new FormattedValue();
         readonly FormattedValue _drift = new FormattedValue(), _tilt = new FormattedValue(), _markRange = new FormattedValue();
-        readonly LegGlyph[] _legGlyphs = new LegGlyph[8];
 
         // The layout's shipped states (FlightHud.uxml): surface rows, LANDED, the landing block, IGN, SITE and CONTACT hidden.
         bool _lastColumn, _lastLanded, _lastBlock, _lastIgn, _lastSite, _lastContact, _lastRadar, _lastCross, _lastVs, _lastStopRow = true;
@@ -230,12 +229,10 @@ namespace Spatium.UI.Hud
                 _view.SetLegCount(legs.Count);
             }
 
-            for (int i = 0; i < legs.Count && i < _legGlyphs.Length; i++)
+            for (int i = 0; i < legs.Count; i++)
             {
                 LegReadout leg = legs[i];
-                LegGlyph glyph = Glyph(leg.State);
-                _legGlyphs[i] = glyph;
-                _view.SetLeg(i, glyph, (float)leg.Azimuth, (float)leg.Extension);
+                _view.SetLeg(i, Glyph(leg.State), (float)leg.Azimuth, (float)leg.Extension);
             }
 
             LegState summary = _landing.LegsSummary;

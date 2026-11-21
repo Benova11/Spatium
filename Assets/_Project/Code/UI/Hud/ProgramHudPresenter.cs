@@ -34,7 +34,7 @@ namespace Spatium.UI.Hud
         ProgramPhase _lastPhase = (ProgramPhase)(-1);
         ProgramOutcome _lastOutcome = (ProgramOutcome)(-1);
         string _lastNoteText;
-        int _listFrame;
+        float _listAge;
 
         public ProgramHudPresenter(ProgramHudView view, IFlightHudModel hud, IAutopilot autopilot, IFlightComputer computer, IUniverseReader universe,
             IUnitFormatter format, HudSettings settings)
@@ -45,6 +45,8 @@ namespace Spatium.UI.Hud
             _computer = computer;
             _universe = universe;
             _settings = settings;
+            // Each ProgramText is a per-owner wording buffer (its formatted values remember what they last showed): one for the
+            // block, one for the list, so neither rebuilds the other's strings.
             _text = new ProgramText(format);
             _listText = new ProgramText(format);
         }
@@ -67,7 +69,7 @@ namespace Spatium.UI.Hud
             }
 
             PresentBlock(frameSeconds);
-            PresentList();
+            PresentList(frameSeconds);
         }
 
         public void Dispose()
@@ -84,7 +86,7 @@ namespace Spatium.UI.Hud
         {
             _listOpen = !_listOpen;
             _view.SetListVisible(_listOpen);
-            _listFrame = -1;
+            _listAge = float.PositiveInfinity;
         }
 
         void OnItem(int index)
@@ -201,7 +203,8 @@ namespace Spatium.UI.Hud
 
             for (int i = 0; i < phases.Count; i++)
             {
-                _view.SetPhase(i, ProgramText.PhaseWord(phases[i]), i == at, done || (at >= 0 && i < at));
+                string word = ProgramText.PhaseWord(phases[i]);
+                _view.SetPhase(i, i == at ? "[" + word + "]" : word, i == at, done || (at >= 0 && i < at));
             }
         }
 
@@ -212,15 +215,16 @@ namespace Spatium.UI.Hud
             return dash >= 0 ? "unavailable: " + sentence.Substring(dash + 3) : sentence;
         }
 
-        /// <summary>The PROG list while open: each program's word, the selection marked, and why it would refuse now (refreshed twice a second).</summary>
-        void PresentList()
+        /// <summary>The PROG list while open: each program's word, the selection marked, and why it would refuse now (refreshed at the HUD's slow read-out interval).</summary>
+        void PresentList(float frameSeconds)
         {
-            if (!_listOpen || (_listFrame >= 0 && _listFrame++ < 30))
+            _listAge += frameSeconds;
+            if (!_listOpen || _listAge < _settings.SlowReadoutSeconds)
             {
                 return;
             }
 
-            _listFrame = 0;
+            _listAge = 0;
             IReadOnlyList<FlightProgramId> programs = _computer.Programs;
             _view.SetItemCount(programs.Count);
             FlightProgramId selection = _autopilot.Selection;

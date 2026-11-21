@@ -89,11 +89,11 @@ namespace Spatium.UI.Hud
             }
         }
 
-        /// <summary>Phase <paramref name="index"/>: its word, and whether it is the current one (bracketed, accent, underlined) or behind it.</summary>
-        public void SetPhase(int index, string word, bool current, bool done)
+        /// <summary>Phase <paramref name="index"/>: its text, and whether it is the current one (accent, underlined) or behind it.</summary>
+        public void SetPhase(int index, string text, bool current, bool done)
         {
             Label label = _phases[index];
-            label.text = current ? "[" + word + "]" : word;
+            label.text = text;
             label.EnableInClassList("program-phase--current", current);
             label.EnableInClassList("program-phase--done", done);
         }

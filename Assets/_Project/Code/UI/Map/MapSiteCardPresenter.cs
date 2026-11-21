@@ -119,7 +119,7 @@ namespace Spatium.UI.Map
             }
 
             double passIn = has ? site.TimeNextPass - _planning.Now : double.NaN;
-            if (_format.Degrees(has ? site.SunElevation : double.NaN, _sunNow) | _format.Degrees(_landing.SiteSunAtArrival, _sunPass) | _format.TimeTo(passIn, _passIn))
+            if (_format.Degrees(has ? site.SunElevation : double.NaN, _sunNow) | _format.Degrees(_landing.SiteSunAtArrival, _sunPass))
             {
                 _view.SetText(MapPlanningText.SiteSun, "Sun " + AlertText.WithUnit(_sunNow) + " now, " + AlertText.WithUnit(_sunPass) + " at the pass");
             }

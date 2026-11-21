@@ -239,9 +239,9 @@ namespace Spatium.EditorTools.Dev
                         Capture(d, "05_terminal");
                         LogHud(d, "descent TERMINAL");
                         var camera = d.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeReader>();
-                        camera.CycleMode();
+                        d.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeCommands>().CycleMode();
                         Debug.Log($"PlayCapture: {scenario} V -> {camera.Mode} (near ground {camera.NearGround})");
-                        Defer(e => { Capture(e, "05b_terminal_down"); e.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeReader>().CycleMode(); });
+                        Defer(e => { Capture(e, "05b_terminal_down"); e.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeCommands>().CycleMode(); });
                     });
                     break;
                 case ProgramPhase.DescentContact:
