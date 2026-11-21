@@ -30,8 +30,34 @@ namespace Spatium.Gameplay.Terrain
         [SerializeField] int _resolution = 32;
         [Tooltip("Skirt depth per metre of cell size (the sphere's sagitta over a cell is added).")]
         [SerializeField] double _skirtPerCell = 0.3;
-        [Tooltip("Period of the surface shader's procedural detail, m (a power of two).")]
-        [SerializeField] double _detailPeriod = 8192.0;
+        [Tooltip("Period of the surface shader's procedural detail, m (a power of two, four times the largest crater cell at least).")]
+        [SerializeField] double _detailPeriod = 32768.0;
+
+        [Header("Rocks (visual only)")]
+        [Tooltip("Rocks are scattered within this distance of the camera, m (and only while the camera is this close to the ground).")]
+        [SerializeField] double _rockRadius = 70.0;
+        [Tooltip("Side of the ground cells that each hold at most one rock, m.")]
+        [SerializeField] double _rockCell = 2.0;
+        [Tooltip("Rocks larger than 1 m per square metre (k in N(>D) = k·D^−slope; ≈ 8 rocks over 0.3 m within 50 m).")]
+        [SerializeField] double _rockDensity = 1e-4;
+        [Tooltip("Slope of the cumulative size distribution (many small, few large).")]
+        [SerializeField] double _rockSlope = 2.5;
+        [Tooltip("Smallest rock drawn, m.")]
+        [SerializeField] double _rockMinDiameter = 0.05;
+        [Tooltip("Largest rock drawn, m (well below what the contact model would have to know about).")]
+        [SerializeField] double _rockMaxDiameter = 1.2;
+        [Tooltip("A rock is drawn while its diameter exceeds its distance times this angle, rad.")]
+        [SerializeField] double _rockVisibleAngle = 0.003;
+        [Tooltip("No rock lies within this distance of the vehicle's ground point when it appears (the pads' reach is 5.5 m), m.")]
+        [SerializeField] double _rockExclusion = 7.0;
+        [Tooltip("Pebbles up to this size may lie anywhere, under the pads too (a leg's stroke is 0.7 m), m.")]
+        [SerializeField] double _rockPebbleSize = 0.15;
+        [Tooltip("How much of a rock's height is buried in the regolith.")]
+        [SerializeField] double _rockSink = 0.35;
+        [Tooltip("Most rocks drawn at once.")]
+        [SerializeField] int _maxRocks = 1000;
+        [Tooltip("The scatter is gathered again once the camera has moved this far, m.")]
+        [SerializeField] double _rockRefresh = 1.0;
 
         [Header("Build budget")]
         [Tooltip("Background threads that build patch meshes.")]
@@ -42,6 +68,14 @@ namespace Spatium.Gameplay.Terrain
         [SerializeField] int _maxUploadsPerFrame = 16;
         [Tooltip("Built patches kept (drawn or recently drawn) before the least recently used are released.")]
         [SerializeField] int _cacheCapacity = 900;
+        [Tooltip("Over capacity, a patch neither drawn nor asked about for this long is released, s.")]
+        [SerializeField] double _evictionAge = 1.0;
+
+        [Header("Horizon culling")]
+        [Tooltip("The coarse relief map's room for what falls between its 0.25° samples, m (a crater under ~8 km is at most ~1.5 km deep).")]
+        [SerializeField] double _reliefMapMargin = 1500.0;
+        [Tooltip("The lowest-ground profile round the camera is gathered again once the camera has moved this far over the body, degrees.")]
+        [SerializeField] double _floorRefreshDegrees = 0.1;
 
         public double ActivationAltitude => _activationAltitude;
         public double SkyGroundMargin => _skyGroundMargin;
@@ -52,6 +86,21 @@ namespace Spatium.Gameplay.Terrain
         public int MaxBuildsInFlight => _maxBuildsInFlight;
         public int MaxUploadsPerFrame => _maxUploadsPerFrame;
         public int CacheCapacity => _cacheCapacity;
+        public double EvictionAge => _evictionAge;
+        public double ReliefMapMargin => _reliefMapMargin;
+        public double FloorRefreshDegrees => _floorRefreshDegrees;
+        public double RockRadius => _rockRadius;
+        public double RockCell => _rockCell;
+        public double RockDensity => _rockDensity;
+        public double RockSlope => _rockSlope;
+        public double RockMinDiameter => _rockMinDiameter;
+        public double RockMaxDiameter => _rockMaxDiameter;
+        public double RockVisibleAngle => _rockVisibleAngle;
+        public double RockExclusion => _rockExclusion;
+        public double RockSink => _rockSink;
+        public double RockPebbleSize => _rockPebbleSize;
+        public int MaxRocks => _maxRocks;
+        public double RockRefresh => _rockRefresh;
 
         /// <summary>The patch mesh shape.</summary>
         public TerrainMeshShape Shape => new TerrainMeshShape(_resolution, _skirtPerCell, _detailPeriod);

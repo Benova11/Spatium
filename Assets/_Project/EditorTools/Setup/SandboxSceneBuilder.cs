@@ -31,6 +31,7 @@ namespace Spatium.EditorTools.Setup
 
             Light sun = CreateSun();
             Light companion = CreateCompanion(sun);
+            Light bounce = CreateGroundBounce();
 
             var skyObject = new GameObject("Sky");
             var volume = skyObject.AddComponent<Volume>();
@@ -40,7 +41,7 @@ namespace Spatium.EditorTools.Setup
             var staticSky = skyObject.AddComponent<StaticLightingSky>();
             staticSky.profile = volume.sharedProfile;
             staticSky.staticLightingSkyUniqueID = (int)SkyType.PhysicallyBased;
-            ContentUtil.Write(sky, ("_volume", volume), ("_sun", sun), ("_companion", companion), ("_staticLightingSky", staticSky));
+            ContentUtil.Write(sky, ("_volume", volume), ("_sun", sun), ("_companion", companion), ("_groundBounce", bounce), ("_staticLightingSky", staticSky));
             var quality = skyObject.AddComponent<HdrpGraphicsQualityService>();
             ContentUtil.Write(quality, ("_volume", volume), ("_sun", sun), ("_sky", sky));
 
@@ -183,13 +184,32 @@ namespace Spatium.EditorTools.Setup
             HDAdditionalLightData.InitDefaultHDAdditionalLightData(data);
             light.type = LightType.Directional;
             light.lightUnit = LightUnit.Lux;
-            light.intensity = 128000f; // solar illuminance above the atmosphere at 1 AU, lux
+            // Solar illuminance above the atmosphere at 1 AU, lux: the sky settings are its home (the airless meter reads it too).
+            light.intensity = (float)AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sky.SkySettings>(PresentationContentBuilder.SkySettingsPath).SunIlluminance;
             light.colorTemperature = 5778f;
             light.useColorTemperature = true;
             // Shadow resolution and distance are the graphics quality tier's (IGraphicsQualityService, at session start).
             data.EnableShadows(true);
             data.interactsWithSky = true;
             data.angularDiameter = 0.533f;
+            return light;
+        }
+
+        /// <summary>The sunlit ground's light into shadows (airless bodies): shadowless, off the sky, driven by the sky adapter.</summary>
+        static Light CreateGroundBounce()
+        {
+            var go = new GameObject("Ground Bounce");
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Directional;
+            var data = go.AddComponent<HDAdditionalLightData>();
+            HDAdditionalLightData.InitDefaultHDAdditionalLightData(data);
+            light.type = LightType.Directional;
+            light.lightUnit = LightUnit.Lux;
+            light.intensity = 0f;
+            light.color = new Color(1f, 0.96f, 0.9f);
+            data.EnableShadows(false);
+            data.interactsWithSky = false;
+            light.enabled = false;
             return light;
         }
 

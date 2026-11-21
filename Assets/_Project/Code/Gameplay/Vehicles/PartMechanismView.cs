@@ -18,10 +18,10 @@ namespace Spatium.Gameplay.Vehicles
         [SerializeField] Quaternion[] _deployedRotations = System.Array.Empty<Quaternion>();
         [SerializeField] Vector3[] _deployedScales = System.Array.Empty<Vector3>();
 
-        // The footpads (one per LOD) and the direction each slides as its strut compresses (toward the strut's hinge, in the
-        // footpad's parent space): found once, on the first pose with a compression.
-        int[] _strokeJoints;
-        Vector3[] _strokeDirections;
+        // The footpads (one per LOD, indices into the joints) and the direction each slides as its strut compresses (toward the
+        // strut's hinge, in the footpad's parent space): bound by the art import from the sidecar's shock absorber.
+        [SerializeField] int[] _strokeJoints = System.Array.Empty<int>();
+        [SerializeField] Vector3[] _strokeDirections = System.Array.Empty<Vector3>();
 
         /// <summary>The import's author: the joints and their local poses in each state (parallel arrays).</summary>
         public void EditorAuthor(Transform[] joints, Vector3[] stowedPositions, Quaternion[] stowedRotations, Vector3[] stowedScales,
@@ -67,7 +67,6 @@ namespace Spatium.Gameplay.Vehicles
 
             if (compression > 0f && t >= 1f)
             {
-                FindStrokeJoints(count);
                 for (int k = 0; k < _strokeJoints.Length; k++)
                 {
                     Transform pad = _joints[_strokeJoints[k]];
@@ -76,43 +75,11 @@ namespace Spatium.Gameplay.Vehicles
             }
         }
 
-        /// <summary>Each LOD's footpad and its matching strut (by the art's names: <c>footpad_LODn</c>, <c>main_strut_LODn</c>).</summary>
-        void FindStrokeJoints(int count)
+        /// <summary>The import's author: the footpads that slide with the shock absorber and their directions (parallel arrays).</summary>
+        public void EditorAuthorStroke(int[] joints, Vector3[] directions)
         {
-            if (_strokeJoints != null)
-            {
-                return;
-            }
-
-            var pads = new System.Collections.Generic.List<int>();
-            var directions = new System.Collections.Generic.List<Vector3>();
-            for (int i = 0; i < count; i++)
-            {
-                Transform pad = _joints[i];
-                if (pad == null || !pad.name.StartsWith("footpad", System.StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                string lod = pad.name.Substring("footpad".Length);
-                for (int j = 0; j < count; j++)
-                {
-                    Transform strut = _joints[j];
-                    if (strut == null || strut.name != "main_strut" + lod)
-                    {
-                        continue;
-                    }
-
-                    // The hinge in the pad's parent space: the strut's deployed origin, or the parent's origin when the pad hangs from the strut.
-                    Vector3 hinge = pad.parent == strut ? Vector3.zero : _deployedPositions[j];
-                    pads.Add(i);
-                    directions.Add((hinge - _deployedPositions[i]).normalized);
-                    break;
-                }
-            }
-
-            _strokeJoints = pads.ToArray();
-            _strokeDirections = directions.ToArray();
+            _strokeJoints = joints;
+            _strokeDirections = directions;
         }
     }
 }

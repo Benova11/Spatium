@@ -20,7 +20,7 @@ namespace Spatium.Gameplay.Terrain
         readonly GraphicsQualityTier _tier;
 
         TerrainView _view;
-        readonly float[] _floor = new float[180];
+        readonly float[] _floor = new float[TerrainReliefMap.Rows];
         TerrainReliefMap _floorMap;
         Vector3d _floorFrom;
         ITerrainPatchCache _built;
@@ -103,7 +103,7 @@ namespace Spatium.Gameplay.Terrain
             }
 
             Vector3d from = _view.Camera.Normalized;
-            if (_view.Relief != _floorMap || Vector3d.Angle(from, _floorFrom) > 0.1 * MathD.DegreesToRadians)
+            if (_view.Relief != _floorMap || Vector3d.Angle(from, _floorFrom) > _settings.FloorRefreshDegrees * MathD.DegreesToRadians)
             {
                 _floorMap = _view.Relief;
                 _floorFrom = from;

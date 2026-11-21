@@ -369,8 +369,19 @@ namespace Spatium.EditorTools.Content
             float length = exitRadius * (vacuum ? 10f : 75f);
             // Ambient pressure (EnginePlumeView.SetOutput): a booster's plume widens from narrow and long at sea level to a broad,
             // fainter, shorter plume by staging altitude; a vacuum engine's is tuned for vacuum and only narrows in thick air.
-            // In vacuum a vacuum engine's exhaust expands to a broad, faint cone (Sprint 4 T7: the lander's plume over the Moon).
-            float seaLevelExpansion = vacuum ? 0.5f : 0.25f, vacuumExpansion = vacuum ? 2.6f : 5f;
+            float seaLevelExpansion = vacuum ? 0.5f : 0.25f, vacuumExpansion = vacuum ? 1.6f : 5f;
+            EngineModuleData data = EngineData(library, sidecar.id);
+            if (data != null && data.plumeVacuumExpansion > 0)
+            {
+                vacuumExpansion = (float)data.plumeVacuumExpansion;
+            }
+
+            float vacuumIntensity = vacuum ? 1f : 0.5f;
+            if (data != null && data.plumeVacuumIntensity > 0)
+            {
+                vacuumIntensity = (float)data.plumeVacuumIntensity;
+            }
+
             float vacuumLength = vacuum ? 1f : 0.85f;
 
             var plume = new GameObject("Plume " + marker.name);
@@ -385,12 +396,32 @@ namespace Spatium.EditorTools.Content
             renderer.enabled = false;
 
             var view = plume.AddComponent<EnginePlumeView>();
-            ContentUtil.Write(view, ("_renderer", renderer), ("_fullIntensity", vacuum ? 4500f : 220000f), ("_fullLightIntensity", 0f),
+            ContentUtil.Write(view, ("_renderer", renderer), ("_fullIntensity", vacuum ? 12000f : 220000f), ("_fullLightIntensity", 0f),
                 ("_seaLevelExpansion", seaLevelExpansion), ("_vacuumExpansion", vacuumExpansion),
-                // In vacuum a low-expansion (sea-level) nozzle's exhaust is under-expanded: it balloons wide and its glow thins
-                // out — a methalox plume over sunlit regolith is faint (Sprint 4 T7).
-                ("_vacuumIntensity", vacuum ? 1f : 0.12f), ("_vacuumLength", vacuumLength));
+                ("_vacuumIntensity", vacuumIntensity), ("_vacuumLength", vacuumLength));
             return view;
+        }
+
+        /// <summary>The part's engine data, or null.</summary>
+        static EngineModuleData EngineData(PartLibraryAsset library, string partId)
+        {
+            for (int i = 0; library != null && i < library.Parts.Count; i++)
+            {
+                if (library.Parts[i].Id != partId)
+                {
+                    continue;
+                }
+
+                for (int m = 0; m < library.Parts[i].Modules.Count; m++)
+                {
+                    if (library.Parts[i].Modules[m] is EngineModuleData engine)
+                    {
+                        return engine;
+                    }
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Does the part asset for <paramref name="partId"/> carry a sea-level engine? A part without data counts as sea-level.</summary>
@@ -653,23 +684,39 @@ namespace Spatium.EditorTools.Content
                 main.loop = true;
                 main.playOnAwake = true;
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
-                main.maxParticles = 4000;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.65f);
-                main.startSpeed = new ParticleSystem.MinMaxCurve(40f, 120f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.3f);
-                main.gravityModifier = 1.62f / 9.81f;
-                // Sunlit regolith (albedo ≈ 0.1 under 128 klx ≈ 4,000 nits), thin.
-                main.startColor = new Color(3900f, 3700f, 3400f, 0.16f);
+                main.maxParticles = 8000;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.7f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(30f, 110f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.22f);
+                // Gravity is the body's, along the ground's down, set by the view (a force in the emitter's frame).
+                main.gravityModifier = 0f;
+                main.startColor = new Color(3900f, 3700f, 3400f, 0.035f);
 
                 ParticleSystem.EmissionModule emission = particles.emission;
                 emission.rateOverTime = 0f;
 
-                // A disc on the ground (the shape's circle turned into the X–Z plane): grains leave it radially.
+                // A ring on the ground 3–10 m from the nozzle axis, where the jet turns along the surface (the shape's circle
+                // turned into the X–Z plane, emitting from its outer 70 %): grains leave it radially.
                 ParticleSystem.ShapeModule shape = particles.shape;
                 shape.shapeType = ParticleSystemShapeType.Circle;
-                shape.radius = 4.5f;
-                shape.radiusThickness = 1f;
+                shape.radius = 10f;
+                shape.radiusThickness = 0.7f;
                 shape.rotation = new Vector3(90f, 0f, 0f);
+
+                ParticleSystem.ForceOverLifetimeModule fall = particles.forceOverLifetime;
+                fall.enabled = true;
+                fall.space = ParticleSystemSimulationSpace.Local;
+                fall.x = new ParticleSystem.MinMaxCurve(0f);
+                fall.y = new ParticleSystem.MinMaxCurve(-1.62f);
+                fall.z = new ParticleSystem.MinMaxCurve(0f);
+
+                // The jet's own unsteadiness along the surface (no air: it is the gas sheet, not wind): a light, slow wobble.
+                ParticleSystem.NoiseModule wobble = particles.noise;
+                wobble.enabled = true;
+                wobble.strength = 6f;
+                wobble.frequency = 0.15f;
+                wobble.scrollSpeed = 0.5f;
+                wobble.damping = true;
 
                 // A few degrees up off the ground (a few m/s against tens to a hundred along it).
                 ParticleSystem.VelocityOverLifetimeModule lift = particles.velocityOverLifetime;
@@ -690,13 +737,13 @@ namespace Spatium.EditorTools.Content
                 var renderer = root.GetComponent<ParticleSystemRenderer>();
                 renderer.sharedMaterial = material;
                 renderer.renderMode = ParticleSystemRenderMode.Stretch;
-                renderer.velocityScale = 0.07f;
-                renderer.lengthScale = 1.5f;
+                renderer.velocityScale = 0.03f;
+                renderer.lengthScale = 2f;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.sortMode = ParticleSystemSortMode.Distance;
 
                 var view = root.AddComponent<SurfaceDustView>();
-                ContentUtil.Write(view, ("_particles", particles), ("_fullRate", 3000f));
+                ContentUtil.Write(view, ("_particles", particles), ("_fullRate", 9000f), ("_sunlit", main.startColor.color));
 
                 Directory.CreateDirectory(Path.GetDirectoryName(SurfaceDustPath)!);
                 MakeAddressable(PrefabUtility.SaveAsPrefabAsset(root, SurfaceDustPath), SurfaceDustAddress);

@@ -84,7 +84,8 @@ namespace Spatium.Gameplay.Sky
             Vector3d toSun = _origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized;
             _sky.SetSun(SceneSpace.ToScene(toSun));
             UpdateExposure(planet, toSun, altitude, frameSeconds);
-            _sky.SetShadowRange((float)System.Math.Min(_settings.MaxShadowRange, System.Math.Max(0.0, altitude) * _settings.ShadowRangePerAltitude));
+            _sky.SetShadowRange((float)System.Math.Min(_settings.MaxShadowRange, System.Math.Max(0.0, altitude) * _settings.ShadowRangePerAltitude),
+                (float)_settings.FirstShadowCascade, (float)_settings.SecondShadowCascade);
 
             if (!_companion.IsNone)
             {
@@ -133,9 +134,9 @@ namespace Spatium.Gameplay.Sky
 
         /// <summary>
         /// The camera operator: exposes for sunlight when the focus is lit and opens up in the planet's shadow. The lit fraction
-        /// falls off over the last kilometres before the sun-ray grazes the surface (twilight). Near the ground of an airless body
-        /// a bias trims for the regolith: lunar-Lambert ground seen at a low angle is about as bright at any Sun elevation, so the
-        /// operator does not open up for a low Sun.
+        /// falls off over the last kilometres before the sun-ray grazes the surface (twilight). Over an airless body it meters on
+        /// the sunlit ground (no sky adds light; the ground is what the picture is about), and sets that ground's light into the
+        /// shadows as the bounce fill.
         /// </summary>
         void UpdateExposure(BodyId planet, Vector3d toSun, double altitude, float frameSeconds)
         {
@@ -146,12 +147,29 @@ namespace Spatium.Gameplay.Sky
             double clearance = along >= 0 || planet == _bodies.Root ? double.MaxValue : (position - toSun * along).Magnitude - radius;
             double lit = MathD.Clamp01((clearance + _settings.TwilightDepth) / (2.0 * _settings.TwilightDepth));
             double sunlit = _settings.SunlitExposure;
+            float bounce = 0f;
+            Vector3d up = position.Normalized;
             if (_airless)
             {
-                sunlit += _settings.AirlessSurfaceBias * (1.0 - MathD.Clamp01(altitude / _settings.AirlessSurfaceCeiling));
+                // Metered on the sunlit ground under the focus: L = ρ·E·g/π with the lunar-Lambert gain g = 2μ0/(μ0 + μ), exposed
+                // so it lands on the target value: multiplier 1/(1.2·2^EV) (HDRP's fixed exposure) → EV = log2(L / (1.2·target)).
+                double incidence = System.Math.Max(_settings.AirlessMeterMinimumIncidence, Vector3d.Dot(up, toSun));
+                double gain = 2.0 * incidence / (incidence + _settings.AirlessMeterViewCosine);
+                double ground = _settings.AirlessGroundReflectance * _settings.SunIlluminance * gain / System.Math.PI;
+                sunlit = System.Math.Log(ground / (1.2 * _settings.AirlessMeterTarget), 2.0);
+
+                // The sunlit ground is the shadows' fill: irradiance ρ·E·g × the fraction of view it fills (half on the surface;
+                // aloft, the disc's sin²) — arriving from the ground on the side away from the Sun, up and toward it.
+                double disc = MathD.Clamp(radius / position.Magnitude, 0.0, 1.0);
+                double view = _settings.GroundBounceViewFraction * disc * disc;
+                bounce = (float)(lit * _settings.AirlessGroundReflectance * _settings.SunIlluminance * gain * view);
             }
 
-            double target = MathD.Lerp(_settings.ShadowExposure, sunlit, lit);
+            Vector3d sunAcross = toSun - up * Vector3d.Dot(toSun, up);
+            Vector3d travel = (up + (sunAcross.SqrMagnitude > 1e-12 ? sunAcross.Normalized : Vector3d.Zero)).Normalized;
+            _sky.SetGroundBounce(SceneSpace.ToScene(travel), bounce);
+
+            double target = MathD.Lerp(_airless ? _settings.AirlessShadowExposure : _settings.ShadowExposure, sunlit, lit);
             double blend = 1.0 - System.Math.Exp(-frameSeconds / _settings.AdaptationSeconds);
             _exposure = _exposure < 0 ? target : MathD.Lerp(_exposure, target, blend);
             _sky.SetExposure((float)_exposure);

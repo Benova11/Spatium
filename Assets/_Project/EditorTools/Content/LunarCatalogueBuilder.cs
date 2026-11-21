@@ -143,7 +143,7 @@ namespace Spatium.EditorTools.Content
                         Separable(Methalox(42772, 0), 5000), designCompression: DesignCompression.Spacecraft),
                     "Lunar descent stage: an octagonal frame 4.2 m across the flats with 42.8 t of methalox in four tanks, an engine bay, four leg hinges and landing radar. Stays on the Moon; the return stage lifts off its top deck."),
                 Described(Part("engine_lander", "Lander engine", "engine", 280, h, 1.9, Stack(1.9, 1.25, 0),
-                        new List<PartModuleData> { Engine(150000, 355, 240, 0.20, 6, 9, 1.0) }),
+                        new List<PartModuleData> { LanderEngine(Engine(150000, 355, 240, 0.20, 6, 9, 1.0)) }),
                     "Throttleable methalox engine for landing and lunar ascent: 150 kN in vacuum, Isp 355 s, throttle 20–100 %, gimbal ±6°, ten ignitions. Flies on both the descent and the return stage."),
                 Described(LegMechanismSidecar.WithLeg(Part("leg_lander", "Landing leg", "gear", 110, h, h, new List<AttachNodeData>(), new List<PartModuleData>(), AeroShapeTable.Stowed)),
                     "Deployable landing leg with a 0.7 m shock-absorbing stroke and a 0.9 m footpad; four give an 11 m footprint. Folded against the descent stage for launch; deploys in 10 s."),
@@ -183,6 +183,18 @@ namespace Spatium.EditorTools.Content
         {
             modules.Add(new DecouplerModuleData { ejectionImpulse = ejectionImpulse, staysWithParent = false });
             return modules;
+        }
+    
+        /// <summary>
+        /// The lander engine's plume: a short, low-expansion bell (its sea-level Isp is two thirds of its vacuum Isp) firing in
+        /// vacuum is strongly under-expanded — its exhaust balloons into a wide, thin cone that barely shows against sunlit
+        /// regolith (Apollo descent footage).
+        /// </summary>
+        static EngineModuleData LanderEngine(EngineModuleData engine)
+        {
+            engine.plumeVacuumExpansion = 7.0;
+            engine.plumeVacuumIntensity = 0.06;
+            return engine;
         }
     }
 }

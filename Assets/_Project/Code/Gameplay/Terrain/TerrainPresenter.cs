@@ -29,6 +29,7 @@ namespace Spatium.Gameplay.Terrain
             public double MaxHeight;
             public int LastDrawn;
             public int LastWanted;
+            public double LastWantedAt;
             public bool Visible;
         }
 
@@ -55,6 +56,7 @@ namespace Spatium.Gameplay.Terrain
         readonly Spatium.Services.Diagnostics.ILogService _log;
         BodyId _body;
         int _frame;
+        double _clock;
 
         public TerrainPresenter(IFloatingOrigin origin, ICameraPose camera, ISolarSystem solarSystem, ITerrainActivation activation,
             ITerrainPatchSelection selection, ITerrainBuildQueue builds, TerrainContext context)
@@ -83,6 +85,7 @@ namespace Spatium.Gameplay.Terrain
             }
 
             entry.LastWanted = _frame;
+            entry.LastWantedAt = _clock;
             return true;
         }
 
@@ -92,6 +95,7 @@ namespace Spatium.Gameplay.Terrain
             {
                 // Asked about while the walk passes through it (its children drawn): an ancestor in use, kept from eviction.
                 entry.LastWanted = _frame;
+                entry.LastWantedAt = _clock;
                 lowest = entry.MinHeight;
                 highest = entry.MaxHeight;
                 return true;
@@ -128,6 +132,7 @@ namespace Spatium.Gameplay.Terrain
         public void Present(float frameSeconds)
         {
             _frame++;
+            _clock += frameSeconds;
             BodyId body = _origin.Body;
             double radius = _bodies.Get(body).Radius;
             if (body != _body)
@@ -215,6 +220,7 @@ namespace Spatium.Gameplay.Terrain
                     entry.MaxHeight = patch.MaxHeight;
                     entry.LastDrawn = _frame;
                     entry.LastWanted = _frame;
+                    entry.LastWantedAt = _clock;
                     entry.Visible = false;
                     _built.Add(patch.Key, entry);
                 }
@@ -253,7 +259,7 @@ namespace Spatium.Gameplay.Terrain
 
                 // Over capacity: release patches neither drawn nor asked about for a second (children still waiting for a
                 // sibling are asked about every frame, so they stay).
-                if (spare > 0 && _frame - entry.LastWanted > 60)
+                if (spare > 0 && _clock - entry.LastWantedAt > _settings.EvictionAge)
                 {
                     _evict.Add(pair.Key);
                     spare--;

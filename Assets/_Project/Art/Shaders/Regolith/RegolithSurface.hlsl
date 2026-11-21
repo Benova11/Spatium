@@ -8,7 +8,7 @@
 //
 // What the height data cannot give is drawn here and only here — it moves no vertex, so the ground the legs stand on is the
 // Core height field exactly (visual-only detail; see docs/adr/0024):
-//  * seeded craters, seven octaves from 2 km to 0.5 m cells, each octave fading out where the height data already resolve it
+//  * seeded craters, nine octaves from 8 km to 0.03 m cells, each octave fading out where the height data already resolve it
 //    and where the pixel footprint can no longer hold it; a bowl (depth/diameter by freshness) with a raised rim, brighter
 //    ejecta round fresh ones, and the bowl's own shadow from its rim when the Sun is low (an analytic test along the Sun's
 //    azimuth: the rim hides the Sun where it rises above the Sun's elevation);
@@ -93,7 +93,8 @@ float RegolithOctaveFade(float size, float footprint, float dataSpacing)
     return resolvable * unresolvedByData;
 }
 
-void RegolithCraters(float2 p, float cell, float fade, float2 sunAzimuth, float tanElevation, uint salt, inout RegolithDetail detail)
+void RegolithCraters(float2 p, float cell, float fade, float density, float depthScale, float2 sunAzimuth, float tanElevation, uint salt,
+    inout RegolithDetail detail)
 {
     int period = max(1, (int)round(_DetailPeriod / cell));
     float2 q = p / cell;
@@ -106,7 +107,7 @@ void RegolithCraters(float2 p, float cell, float fade, float2 sunAzimuth, float 
         {
             int2 c = (int2)base + int2(ox, oy);
             float4 h = RegolithHash4(c, period, salt);
-            if (h.x > _CraterDensity)
+            if (h.x > density)
             {
                 continue;
             }
@@ -114,6 +115,12 @@ void RegolithCraters(float2 p, float cell, float fade, float2 sunAzimuth, float 
             float r = cell * lerp(0.1, 0.48, h.w * h.w);
             float2 centre = ((float2)c + 0.25 + 0.5 * h.yz) * cell;
             float2 v = p - centre;
+            // Slightly elliptical (oblique impacts, slumping): up to 1.2 : 1 along a seeded axis.
+            float axisAngle = 6.2832 * frac(h.z * 5.71 + h.w * 3.13);
+            float2 axis = float2(cos(axisAngle), sin(axisAngle));
+            float stretch = 1.0 + 0.2 * frac(h.y * 11.3);
+            float along = dot(v, axis);
+            v += axis * along * (1.0 / stretch - 1.0);
             float dist = length(v);
             // Rims are not circles: a few lobes, seeded.
             float2 lobe = dist > 1e-5 ? v / dist : float2(1.0, 0.0);
@@ -126,10 +133,11 @@ void RegolithCraters(float2 p, float cell, float fade, float2 sunAzimuth, float 
                 continue;
             }
 
-            // Freshness: most craters are old (shallow, rims worn away); a few are fresh (deep, sharp rim, bright ejecta).
-            float fresh = pow(frac(h.w * 13.7 + h.y * 7.3), 3.0);
-            float depth = 2.0 * r * _CraterDepth * lerp(0.25, 1.4, fresh);
-            float rim = lerp(0.05, 0.35, fresh) * depth;
+            // Degradation: most craters are old (d/D a few hundredths, rims worn away); a few are fresh (d/D ≈ 0.2, sharp rim,
+            // bright ejecta). The depth fraction of _CraterDepth runs 0.2 … 1.6.
+            float fresh = pow(frac(h.w * 13.7 + h.y * 7.3), 4.0);
+            float depth = 2.0 * r * _CraterDepth * depthScale * lerp(0.2, 1.6, fresh);
+            float rim = lerp(0.03, 0.35, fresh) * depth;
             float inside = x < 1.0 ? 1.0 : 0.0;
             float bowl = inside * depth * (x * x - 1.0);
             float bowlSlope = inside * 2.0 * depth * x;
@@ -140,7 +148,8 @@ void RegolithCraters(float2 p, float cell, float fade, float2 sunAzimuth, float 
             bowlSlope *= lerp(1.0 - 0.6 * smoothstep(0.55, 1.0, x), 1.0, fresh);
             float2 radial = dist > 1e-5 ? v / dist : float2(0.0, 0.0);
             detail.slope += fade * (bowlSlope + rimSlope) / r * radial;
-            detail.albedo *= 1.0 + fade * (fresh * 0.55 * exp(-(x - 1.2) * (x - 1.2) / 0.2) + fresh * 0.25 * inside - 0.04 * inside);
+            // Fresh craters expose brighter, less weathered regolith: their walls and an ejecta blanket; old ones are the ground's tone.
+            detail.albedo *= 1.0 + fade * fresh * (0.5 * exp(-(x - 1.2) * (x - 1.2) / 0.25) + 0.3 * inside);
 
             // The bowl's own shadow: from this point toward the Sun's azimuth the rim is tRim away and rises (rim − bowl) above it.
             if (inside > 0.0)
@@ -167,6 +176,26 @@ void RegolithUndulation(float2 p, float scale, float slope, float fade, uint sal
     detail.albedo *= 1.0 + fade * 0.16 * (a.x + b.x - 1.0);
 }
 
+// Clasts: a few bright (fresh glass, breccia chips) and dark grains per cell, each a small dome — what makes regolith read as
+// soil rather than paint at arm's length.
+void RegolithClasts(float2 p, float cell, float fade, uint salt, inout RegolithDetail detail)
+{
+    int period = max(1, (int)round(_DetailPeriod / cell));
+    float2 q = p / cell;
+    int2 c = (int2)floor(q);
+    float4 h = RegolithHash4(c, period, salt);
+    float2 v = (frac(q) - (0.2 + 0.6 * h.yz)) * cell;
+    float r = cell * lerp(0.12, 0.35, h.w);
+    float x = length(v) / r;
+    // About one cell in four holds a clast: a bright chip (one in ten) or a darker one, a low dome half buried in the fines.
+    if (x < 1.0 && (h.x > 0.9 || h.x < 0.15))
+    {
+        float tone = h.x > 0.9 ? 1.5 : 0.7;
+        detail.albedo *= lerp(1.0, tone, fade * saturate(1.0 - x * x));
+        detail.slope += fade * 0.3 * (v / max(length(v), 1e-5)) * x;
+    }
+}
+
 void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
 {
     float3 N = normalize(input.tangentToWorld[2]);
@@ -188,15 +217,20 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
     detail.albedo = 1.0;
     detail.shade = 1.0;
 
-    float cell = 2048.0;
+    float cell = 8192.0;
     [loop]
-    for (uint k = 0; k < 7; k++)
+    for (uint k = 0; k < 9; k++)
     {
-        float fade = RegolithOctaveFade(cell, footprint, dataSpacing);
+        // An octave's craters are about half its cell across: fade by that size (the data resolve craters above their spacing).
+        float fade = RegolithOctaveFade(0.5 * cell, footprint, dataSpacing);
+        // Below a few metres the regolith's gardening wins: craters there are fewer than saturation and shallower — worn
+        // dimples, not a sponge of fresh pits (Apollo surface photographs).
+        float small = sqrt(saturate(cell / 32.0));
         [branch]
         if (fade > 0.001)
         {
-            RegolithCraters(p, cell, fade, sunAzimuth, tanElevation, 11u + k, detail);
+            RegolithCraters(p, cell, fade, _CraterDensity * lerp(0.12, 1.0, small), lerp(0.45, 1.0, small), sunAzimuth, tanElevation,
+                11u + k, detail);
         }
 
         cell *= 0.25;
@@ -217,7 +251,16 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
         scale *= 0.5;
     }
 
+    RegolithClasts(p, 0.07, RegolithOctaveFade(0.07, footprint, dataSpacing), 211u, detail);
+    RegolithClasts(p, 0.023, RegolithOctaveFade(0.023, footprint, dataSpacing), 223u, detail);
+
     float3 n = normalize(N - detail.slope.x * T - detail.slope.y * B);
+    // Inside a crater's own shadow the Sun does not reach; the crater's sunlit wall does (about a third of the floor's view, at
+    // ~0.4 incidence: 1/12 of flat lit ground). Turn the normal so the direct light it takes is that fill: n·L = flat·0.08.
+    float hidden = 1.0 - detail.shade;
+    float wallFill = 0.08 * saturate(dot(N, L));
+    float3 away = SafeNormalize(n - L * (dot(n, L) - wallFill));
+    n = normalize(lerp(n, away, smoothstep(0.0, 1.0, hidden)));
     surfaceData.normalWS = n;
 
     float3 albedo = pow(max(SAMPLE_TEXTURE2D(_MoonAlbedo, sampler_MoonAlbedo, input.texCoord1.xy).rgb, 1e-4), _AlbedoContrast)
@@ -226,7 +269,6 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
     float mu = saturate(dot(n, V));
     float phase = acos(clamp(dot(L, V), -1.0, 1.0));
     albedo *= LunarReflectanceFactor(mu0, mu, phase, _LunarWeight, _OppositionAmplitude, _OppositionWidth);
-    albedo *= lerp(_ShadowFloor, 1.0, detail.shade);
 
     surfaceData.baseColor = saturate(albedo);
     surfaceData.metallic = 0.0;

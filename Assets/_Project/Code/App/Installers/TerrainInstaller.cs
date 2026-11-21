@@ -24,6 +24,10 @@ namespace Spatium.App.Installers
             builder.Register<TerrainPatchViewPool>(Lifetime.Scoped).As<ITerrainPatchViews>();
             builder.Register<TerrainContext>(Lifetime.Scoped);
             builder.Register<TerrainPresenter>(Lifetime.Scoped);
+            builder.Register<RockField>(Lifetime.Scoped).As<IRockField>();
+            builder.Register<RockViewPool>(Lifetime.Scoped).As<IRockViews>();
+            builder.Register<RockScene>(Lifetime.Scoped);
+            builder.Register<RockPresenter>(Lifetime.Scoped);
         }
     }
 }

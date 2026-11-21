@@ -14,6 +14,9 @@ namespace Spatium.Services.Rendering
         [Tooltip("The body's geometric albedo (fraction of sunlight a full disc returns toward the Sun): how bright it lights a " +
                  "companion's night side (Moon 0.12, Earth 0.434).")]
         [SerializeField, Range(0f, 1f)] float _geometricAlbedo;
+        [Tooltip("Loose rocks drawn on the body's ground near the camera (procedural meshes from the builder); none for bodies without.")]
+        [SerializeField] Mesh[] _rockMeshes = System.Array.Empty<Mesh>();
+        [SerializeField] Material _rockMaterial;
 
         /// <summary>A <c>Spatium/Sky/PlanetSky</c> material.</summary>
         public Material PlanetMaterial => _planetMaterial;
@@ -26,6 +29,12 @@ namespace Spatium.Services.Rendering
 
         /// <summary>The terrain patches' material (null for a body without height data).</summary>
         public Material SurfaceMaterial => _surfaceMaterial;
+
+        /// <summary>The body's rock shapes (empty: no rocks).</summary>
+        public System.Collections.Generic.IReadOnlyList<Mesh> RockMeshes => _rockMeshes ?? System.Array.Empty<Mesh>();
+
+        /// <summary>The rocks' material.</summary>
+        public Material RockMaterial => _rockMaterial;
 
         /// <summary>Geometric albedo of the whole disc, 0–1.</summary>
         public float GeometricAlbedo => _geometricAlbedo;

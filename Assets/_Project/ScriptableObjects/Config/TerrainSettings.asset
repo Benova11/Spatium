@@ -10,15 +10,32 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bc5b0e2f1ac5e4b46b3df69f84671782, type: 3}
-  m_Name: TerrainSettings
+  m_Name: 
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Terrain.TerrainSettings
   _activationAltitude: 400000
   _skyGroundMargin: 1000
   _maxLevel: 14
+  _refineConeDegrees: 60
+  _refineAllWithin: 300
   _resolution: 32
   _skirtPerCell: 0.3
-  _detailPeriod: 8192
+  _detailPeriod: 32768
+  _rockRadius: 70
+  _rockCell: 2
+  _rockDensity: 0.0001
+  _rockSlope: 2.5
+  _rockMinDiameter: 0.05
+  _rockMaxDiameter: 1.2
+  _rockVisibleAngle: 0.003
+  _rockExclusion: 7
+  _rockPebbleSize: 0.15
+  _rockSink: 0.35
+  _maxRocks: 1000
+  _rockRefresh: 1
   _builderThreads: 3
   _maxBuildsInFlight: 12
   _maxUploadsPerFrame: 16
   _cacheCapacity: 900
+  _evictionAge: 1
+  _reliefMapMargin: 1500
+  _floorRefreshDegrees: 0.1

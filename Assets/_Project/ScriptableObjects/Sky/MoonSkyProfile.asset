@@ -17,3 +17,13 @@ MonoBehaviour:
   _volumetricClouds: 0
   _surfaceMaterial: {fileID: 2100000, guid: 91e793883693f47788c4fa56367bd2c1, type: 2}
   _geometricAlbedo: 0.12
+  _rockMeshes:
+  - {fileID: 4300000, guid: f920a40e638bc444dbb26a146d44f129, type: 2}
+  - {fileID: 4300000, guid: 69724c210ee5047a49ab7a209a174374, type: 2}
+  - {fileID: 4300000, guid: a024c8f9dd35a4151a1bd273e35f2e60, type: 2}
+  - {fileID: 4300000, guid: 4d4abb97392ea47b681da7e5aed82c3c, type: 2}
+  - {fileID: 4300000, guid: 2a16e46cde4ec47b4957e3f3087309d9, type: 2}
+  - {fileID: 4300000, guid: aac7d3bceb79645a8acd7336ade66e89, type: 2}
+  - {fileID: 4300000, guid: 1faf45126ee904c819a7b94402dd6248, type: 2}
+  - {fileID: 4300000, guid: 261f0de3fe3884becb28a28aa6c2d6ce, type: 2}
+  _rockMaterial: {fileID: 2100000, guid: 9a691bb12aff746e2a924e5cfae71405, type: 2}

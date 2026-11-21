@@ -90,7 +90,7 @@ Material:
     - _OppositionAmplitude: 0.4
     - _OppositionWidth: 0.07
     - _SkyRadianceCalibration: 1.2
-    - _StarIntensity: 0.02
+    - _StarIntensity: 0.1
     - _SurfaceContrast: 1
     - _SurfaceScale: 1
     m_Colors:

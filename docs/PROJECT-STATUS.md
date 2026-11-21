@@ -74,6 +74,13 @@
 
 ## Activity Log
 
+- **2026-11-21** — Sprint 4 T7b (Moon look, pass 2) on `sprint4/t7b-moon-look`: exposure metered on the sunlit ground
+  (one home in `SkySettings`, the +1 EV hack gone), ground-bounce fill light, craters as shaded relief (elliptical,
+  degraded, thinned below a few metres), regolith clasts, procedural rocks (visual only; none above 15 cm within 7 m of
+  the vehicle), the lander's wide faint vacuum plume from per-engine data, dust ring under local gravity following
+  origin shifts, dark-adapted night exposure, reviewer should-fixes (tunables, one shadow writer, stroke joints at
+  import, `acos`-free relief floor). Awaits review and merge; the real-descent burst waits for T4.
+
 - **2026-11-21** — Sprint 4 T7 built on `sprint4/t7-moon-surface` (ADR-0024): the Moon from LEO to the footpad — the sky's
   planet/companion rule, terrain patches from the Core height field below 400 km, a regolith shader with shader-only detail
   and lunar photometry, the Earth in the lunar sky, strut compression and leg deployment drawn, surface dust, `moon_*`

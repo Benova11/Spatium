@@ -19,6 +19,15 @@ namespace Spatium.Gameplay.Vehicles.Data
         public double spoolTime = 1.5;
 
         /// <summary>
+        /// How far this engine's plume opens in vacuum (the plume shader's expansion; 0 = its class's: a booster's or a vacuum
+        /// engine's). A low-expansion nozzle firing in vacuum is under-expanded: its exhaust balloons out wide.
+        /// </summary>
+        public double plumeVacuumExpansion;
+
+        /// <summary>The plume's brightness in vacuum relative to its sea-level brightness (0 = its class's).</summary>
+        public double plumeVacuumIntensity;
+
+        /// <summary>
         /// The one rule for "is this a booster?": an engine whose sea-level Isp is at least this fraction of its vacuum Isp
         /// is a sea-level engine (a booster); below it, a vacuum engine. Its plume and its sound follow the answer.
         /// </summary>
