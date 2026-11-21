@@ -200,6 +200,7 @@ namespace Spatium.App
             builder.Register<AttitudeAuthority>(Lifetime.Scoped).As<IAttitudeAuthority>();
             builder.Register<ProgramVehicleServices>(Lifetime.Scoped);
             builder.Register<DescentEnvironment>(Lifetime.Scoped);
+            builder.Register<BrakingGuidance>(Lifetime.Scoped).As<IBrakingGuidance>();
             builder.Register<NodeExecutionProgram>(Lifetime.Scoped);
             builder.Register<DescentProgram>(Lifetime.Scoped);
             builder.Register<IFlightProgramTable>(

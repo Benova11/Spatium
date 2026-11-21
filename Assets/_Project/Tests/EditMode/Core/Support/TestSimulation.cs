@@ -94,7 +94,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings);
             DescentSettings = DescentSettings.Default;
             Descent = new DescentProgram(UniverseReader, PlanReader,
-                new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages), programServices, DescentSettings);
+                new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages), programServices, DescentSettings,
+                new BrakingGuidance(new PoweredExplicitGuidance(gravity), Catalog, DescentSettings));
             Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec, Descent });
             Targets = new TargetEditor(Universe, Catalog);
             SiteReadouts = new LandingSiteReadouts(Catalog, Ephemeris, Frames, terrain, UniverseReader, PlanReader, 5.5);

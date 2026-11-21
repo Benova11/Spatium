@@ -21,6 +21,7 @@ namespace Spatium.Core.Flight
             double gateArrivalTime,
             DescentTerminal terminal,
             DescentTimings timings,
+            BrakingGuidanceSettings braking,
             double redesignationRange,
             double redesignationFloor,
             double realTimeBelow)
@@ -29,6 +30,7 @@ namespace Spatium.Core.Flight
             LowGate = lowGate ?? throw new ArgumentNullException(nameof(lowGate));
             Terminal = terminal ?? throw new ArgumentNullException(nameof(terminal));
             Timings = timings ?? throw new ArgumentNullException(nameof(timings));
+            Braking = braking ?? throw new ArgumentNullException(nameof(braking));
             if (!(engagePeriapsisAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(engagePeriapsisAltitude));
             if (!(engageAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(engageAltitude));
             if (!(minimumThrustToWeight > 1)) throw new ArgumentOutOfRangeException(nameof(minimumThrustToWeight));
@@ -53,13 +55,13 @@ namespace Spatium.Core.Flight
         /// The design values (brief §D Rec., Apollo-like (U)): high gate 2,000 m up, 4 km before the site at 50 m/s level and
         /// −30 m/s vertical; low gate 60 m up, 30 m before it at 2 and −2 m/s; engage with periapsis below 30 km or below 15 km
         /// (UX §6.2), local T/W ≥ 1.3 at full throttle, Δv ≥ the free-fall speed at the datum + 15 %; braking at 0.90 throttle (Apollo's
-        /// 10 % margin); next gate when the time-to-go is under 2 s; the terminal law and timings in their records; redesignation
+        /// 10 % margin) by <see cref="BrakingGuidanceSettings.Default"/>; next gate when the time-to-go is under 2 s; the terminal law and timings in their records; redesignation
         /// ±1 km above 500 m (brief §D APPROACH); real time below 500 m radar altitude.
         /// </summary>
         public static DescentSettings Default => new DescentSettings(
             new DescentGate(2000.0, 4000.0, 50.0, -30.0, 45.0 * MathD.DegreesToRadians),
             new DescentGate(60.0, 30.0, 2.0, -2.0, 45.0 * MathD.DegreesToRadians),
-            30_000.0, 15_000.0, 1.3, 0.15, 0.90, 2.0, DescentTerminal.Default, DescentTimings.Default, 1000.0, 500.0, 500.0);
+            30_000.0, 15_000.0, 1.3, 0.15, 0.90, 2.0, DescentTerminal.Default, DescentTimings.Default, BrakingGuidanceSettings.Default, 1000.0, 500.0, 500.0);
 
         /// <summary>BRAKING's target: the high gate (its tilt limit is not applied in braking).</summary>
         public DescentGate HighGate { get; }
@@ -79,7 +81,7 @@ namespace Spatium.Core.Flight
         /// <summary>Δv needed = the free-fall surface speed at the datum × (1 + this): the ideal plus the guidance's and hover's share.</summary>
         public double DeltaVMargin { get; }
 
-        /// <summary>BRAKING flies the time-to-go that needs this throttle; PDI is when the estimate first needs it (brief §D).</summary>
+        /// <summary>BRAKING's nominal throttle: PDI is timed so that braking at it meets the gate; the trim moves it from there (brief §D, Apollo's 10 % margin).</summary>
         public double BrakingThrottle { get; }
 
         /// <summary>A gate counts as reached when the time-to-go to it is under this, s (the law is singular at 0).</summary>
@@ -90,6 +92,9 @@ namespace Spatium.Core.Flight
 
         /// <summary>The program's timings (legs, guards, PDI prediction).</summary>
         public DescentTimings Timings { get; }
+
+        /// <summary>BRAKING's guidance (<see cref="BrakingGuidance"/>).</summary>
+        public BrakingGuidanceSettings Braking { get; }
 
         /// <summary>Redesignation moves the site at most this far (downrange and crossrange), m …</summary>
         public double RedesignationRange { get; }

@@ -21,7 +21,7 @@ namespace Spatium.Tests.EditMode.Sim
     /// ARMED to LANDED at the site 0.7° N, 23.5° E on the real LOLA terrain when the grids are checked out (else a plane at the
     /// site's elevation, −1.9 km).
     /// <para>Acceptance: within 100 m of the site; touchdown inside the contact limits (vertical ≤ the 3.0 m/s limit, horizontal
-    /// small, upright, outcome Landed); Δv from PDI ≤ 2,000 m/s (brief (U ±5 %): reported against the brief's rough 2,030);
+    /// small, upright, outcome Landed); Δv from PDI ≤ 2,100 m/s (brief 2,000 (U ±5 %)), braking saturated &lt; 5 %;
     /// propellant left in the descent stage.</para>
     /// </summary>
     [Category("LongRun")]
@@ -120,6 +120,8 @@ namespace Spatium.Tests.EditMode.Sim
             RedesignationOutcome redesignated = RedesignationOutcome.NotInApproach;
             ProgramPhase last = ProgramPhase.None;
             WarpLimit brakingLimit = default, terminalLimit = default;
+            double pdiAltitude = double.NaN, highest = double.NegativeInfinity, lowestThrottle = double.PositiveInfinity, highestThrottle = 0.0;
+            double atApproach = double.NaN, atTerminal = double.NaN;
             sim.StepUntil(() =>
             {
                 FlightProgramState program = vehicle.Program;
@@ -145,8 +147,19 @@ namespace Spatium.Tests.EditMode.Sim
                             redesignated = sim.DescentCommands.Redesignate(vehicle.Id, 0.0, Redesignation).Outcome;
                         }
                         if (last == ProgramPhase.DescentContact) contact = sim.Universe.Time;
+                        if (last == ProgramPhase.DescentApproach) atApproach = memory.DeltaVUsed;
+                        if (last == ProgramPhase.DescentTerminal) atTerminal = memory.DeltaVUsed;
                         if (last == ProgramPhase.DescentBraking) brakingLimit = sim.WarpLimits.Current();
                         if (last == ProgramPhase.DescentTerminal) terminalLimit = sim.WarpLimits.Current();
+                    }
+
+                    if (memory.Phase == ProgramPhase.DescentBraking)
+                    {
+                        double datum = vehicle.Position.Magnitude - radius;
+                        pdiAltitude = double.IsNaN(pdiAltitude) ? datum : pdiAltitude;
+                        highest = System.Math.Max(highest, datum);
+                        lowestThrottle = System.Math.Min(lowestThrottle, memory.BrakingThrottle);
+                        highestThrottle = System.Math.Max(highestThrottle, memory.BrakingThrottle);
                     }
 
                     saturated = memory.SaturatedSteps;
@@ -173,6 +186,8 @@ namespace Spatium.Tests.EditMode.Sim
                                       $"mass {sim.Mass.Get(vehicle).Mass / 1000:F2} t, descent propellant left {left / 1000:F2} t");
             }
 
+            TestContext.WriteLine($"Δv: braking {atApproach:F0}, approach {atTerminal - atApproach:F0}, terminal {done.Report.Value1 - atTerminal:F0} m/s; braking from " +
+                                  $"{pdiAltitude:F0} m above the datum at PDI, highest {highest:F0} m (climb {highest - pdiAltitude:F0} m), throttle {lowestThrottle:F3}–{highestThrottle:F3}");
             TestContext.WriteLine($"redesignation {Redesignation} m left at the high gate: {redesignated} (footprint {reach:F0} m)");
             Assert.That(redesignated, Is.EqualTo(RedesignationOutcome.Moved), "the redesignation was taken");
             Assert.That(done.Outcome, Is.EqualTo(ProgramOutcome.Landed));
@@ -184,11 +199,10 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(report.SinkRate, Is.LessThanOrEqualTo(TouchdownLimits.Default.MaxSinkRate), "vertical within the limit");
             Assert.That(report.HorizontalSpeed, Is.LessThanOrEqualTo(0.3), "horizontal small (brief: < 0.3 m/s)");
             Assert.That(report.SettledTilt, Is.LessThan(report.TipLimit), "upright");
-            // Brief §D acceptance: Δv from PDI ≤ 2,000 m/s (U ±5 %) — NOT met as built: 2,158 m/s measured (the brief's own toy
-            // E-guidance: ≈ 2,030). Braking to the high gate takes 1,847 (ideal ≈ 1,640: the steady-thrust ZEM/ZEV profile climbs
-            // 4 km and its throttle falls from 0.90 to ≈ 0.55 as the mass drops), approach and terminal 311 (≈ g × 165 s of
-            // near-hover). Bound here as a regression guard at the measured value + 2 %; the gap is reported.
-            Assert.That(done.Report.Value1, Is.LessThanOrEqualTo(2200.0), "Δv from PDI (regression bound; brief 2,000 ±5 % not met)");
+            // Brief §D acceptance: Δv from PDI ≤ 2,000 m/s (U ±5 %): bound at its top, 2,100 (as built S4 T10: 2,034 — braking 1,723 at a
+            // constant 0.90 throttle, approach and terminal as before); braking saturated under 5 % of its steps.
+            Assert.That(done.Report.Value1, Is.LessThanOrEqualTo(2100.0), "Δv from PDI (brief 2,000 ±5 %)");
+            Assert.That((double)saturated / System.Math.Max(1, braking), Is.LessThan(0.05), "braking saturated (brief: < 5 %)");
             Assert.That(left, Is.GreaterThan(0.0), "propellant left in the descent stage");
             Assert.That(landed.SunElevation / Degree, Is.InRange(7.0, 15.0), "the Sun low over the site at touchdown");
             Assert.That(brakingLimit.Reason, Is.Not.EqualTo(WarpLimitReason.Landing), "physics warp allowed while braking high up");
