@@ -553,21 +553,22 @@ All values SI, `double` in the model, formatted by the one formatter. Frames nam
 - **PROG (T6):** chip `PROG [EXEC]` + list (click): each program with Core's refusal worded; `C` steps, `G` engages; the
   choice holds until Core's default changes. PROGRAM block: program, state, phase row (current `[BRACKETED]` + underline),
   status line from `ProgramStatusKind` numbers, refusal/ending with its numbers for 5 s (`HudSettings`), a take-over note
-  (TERMINAL trim, STAGE, APPROACH arrows; `Pilot took over - G re-engages …`).
+  built from Core's take-over rule (inputs that pass in the phase; trim step from settings); `G` re-engages DESCENT in the
+  phase the state calls for (T11), not ARMED.
 - **Burn (T6):** the line shows the **planned Δv until the burn begins and Δv to go after** (`BurnDeltaVDisplay`): under EXEC
   Core's to-go is energy-equivalent ((ε_target − ε)/|v|; 3,802 vs 3,160 m/s before the TLI). Burning: bar (to go / planned),
   time left (Core's at thrust), `ERR` (also in the countdown); `STAGE - press SPACE` in EXEC's STAGE; `residual` from EXEC's
-  report for 5 s. ADI marker and MNV: one path — Core's remaining vector under EXEC, the sensed baseline by hand. Map nodes:
+  report for 5 s. ADI marker and MNV: Core's remaining vector under EXEC, Core's burn record by hand (a take-over continues the count). Map nodes:
   BURNING accent filled, DONE nominal; node panel `[Execute G]`.
 - **Landing (T6):** surface column (HS, TTI) replaces air rows on an airless body below its ceiling or under DESCENT; `TER`
   is now `RDR`, primary below 3 km (`HudSettings`, one value for all airless bodies, not per body). Landing block: STOP +
-  gauge (hidden while Core says not applicable), `IGN in`, HVR, SITE (slope caution 8°, warning at the contact model's
+  gauge (hidden while Core says not applicable: all powered descent; no braking stop cue, by design), `IGN in`, HVR, SITE (slope caution 8°, warning at the contact model's
   limit), LEGS plan-view glyphs + word, CONTACT chip; cross-pointer below 500 m; `U` toggles legs (one step's gear command).
   Alerts: STOP warning replaces impact below the ceiling; legs stowed < 1 km; tipping (live tip angle); touchdown advisory /
   hard landing (first cause + limit, bottomed leg) / tipped. **Not:** tilt in the landing advisory (LANDED line has it),
   `CONTACT - cut the engine` hint, vehicle-lost line naming the leg limit, stop point/impact markers on terrain.
 - **Site (T6):** world mark = ring (vehicle's widest part as footprint) + cross + `SITE 0.42 km`, dashed reach ring in
-  APPROACH; arrows ±100 m (Alt 500, `FlightControlSettings`) via Core, refusals on the alert line. Map: `SITE` glyph; site
+  APPROACH; arrows ±100 m (Alt 500) via Core, adding up to the footprint edge; refusals (and map site edits past ARMED) on the alert line. Map: `SITE` glyph; site
   card (lat/lon, elevation, slope, Sun now/at the pass, range, bearing, crossrange, footprint ±). Sites are data
   (`PlanningSettings` named sites; object card `[Set landing site]`). **Not:** clicking the surface to pick a site, the
   footprint ellipse and ground track on the map.

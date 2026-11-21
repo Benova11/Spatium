@@ -236,7 +236,8 @@ inertial Δv (1e-12). `INodeBurnCalculator`: t_b 578.9 s, t½ 352.1 s, Robbins 6
 energy cut-off from 100 m/s (mostly along-track), else Δv_go·û. The cut falls inside the step: `ICutOffForecast` plays the
 spool-down forward and Propulsion runs that share of the step. Measured: 100 m/s LEO residual 0.06 mm/s (2 s spool). TLI on
 LV-9 S3 (257.5 t): loss 62.4 vs Robbins 62.0 m/s (0.7 %), ω −0.38°, residual 1.8 mm/s. Post-TLI periselene −1,034 km
-(impact); MCC at +1 d 17.0 m/s by EXEC → 110.9 km.
+(impact); MCC at +1 d 17.0 m/s by EXEC → 110.9 km. T11: a hand-flown burn counts from Core's saved
+`VehicleState.BurnRecord` (EXEC's ignition seeds it; a take-over continues).
 
 ---
 
@@ -425,19 +426,15 @@ At dt = 0.02 s the peak stroke is 2 % low against dt = 0.0002 s.
 - Δv from PDI to touchdown ≤ 2,000 m/s **(U ±5 %)**.
 - Throttle saturated < 5 % of BRAKE time.
 
-**As built (S4 T4, DESCENT):** `Flight.DescentProgram`. ZEM/ZEV uses the gravity model's free fall: constant g fails over
-the 15° braking arc. BRAKING flies the steadiest arrival (least |ȧ|·t/|a|) on a fixed clock below 300 s. PDI fires when it
-needs 0.90 throttle. APPROACH takes the shorter of the range and height estimates. TERMINAL and gates as above. Note: the
-control law is a = 6ZEM/t² − 2ZEV/t; "a_cmd − g" counts g twice. LongRun, LOLA site, one 150 m redesignation: Landed 27.5 m
-from the site, sink 1.00, drift 0.00 m/s, saturated 0 %, 2.98 t left. **Δv from PDI 2,158 m/s, over 2,000:** braking 1,847
-(climbs 4 km, throttle falls 0.90→0.55), approach + terminal 311. Tried and dropped: braking-throttle floor (climbs 26
-km, unreachable) and a least-Δv or shortest-feasible arrival (2,155; the linear-a profile is the limit, not t_go). Lit:
-the mission's epoch puts the Sun at 11° over the site at touchdown.
-**As built (S4 T10, BRAKING):** constant 0.90 throttle, UPFG linear-tangent to the gate's radius, plane and velocity, downrange
-free; PDI when the predicted cut-off reaches the gate; trim θ·D/(D + miss) until t_go 30 s. LongRun: Δv from PDI **2,034**
-(braking 1,723, approach 228, terminal 83; was 2,158), climbs 605 m, throttle 0.900–0.901, 0 % saturated, 27.6 m, 3.99 t left.
-Contact: tip read-out compliant (α + Δθ = atan(m/h); 10° slope settles 11.32°); two legs first (< 3 pads in 0.1 s) → 2.5 m/s;
-hull destruction 5 m/s (U).
+**As built (S4 T4/T10, DESCENT):** ZEM/ZEV uses the gravity model's free fall (constant g fails over the braking arc); the law is
+a = 6ZEM/t² − 2ZEV/t ("a_cmd − g" counts g twice). T4's ZEM/ZEV braking spent 2,158 m/s; T10's BRAKING: constant 0.90 throttle,
+UPFG linear-tangent to the gate's radius, plane and velocity, downrange free; PDI when the predicted cut-off reaches the gate; trim
+θ·D/(D + miss) until t_go 30 s. LongRun (LOLA site, 150 m redesignation): Δv from PDI **2,034** (braking 1,723, approach 228,
+terminal 83), 27.6 m, 3.99 t left, 0 % saturated. Contact: compliant tip read-out; two legs first → 2.5 m/s; hull 5 m/s (U).
+**As built (S4 T11):** `DescentProgram` dispatches to engage checks, site geometry, `PdiPredictor` (20 s coarse pass: first
+prediction 11.5 → 1.2 ms) and one strategy per phase. Re-engaging enters by radar altitude (< low gate TERMINAL, < high gate
+APPROACH, site within the gate's uprange); ARMED never coasts on a falling path. Redesignation adds up from the APPROACH site;
+other site edits are refused past ARMED. BRAKING gives up after 10 diverged cycles; EXEC cuts off on an SOI change (FrameChanged).
 
 ---
 

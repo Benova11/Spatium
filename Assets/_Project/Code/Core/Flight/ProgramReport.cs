@@ -4,11 +4,12 @@ namespace Spatium.Core.Flight
 {
     /// <summary>
     /// The numbers that go with a program's <see cref="ProgramOutcome"/> (the advisory's values, UX §4.2 "residual", §7.6), an
-    /// immutable value carried on <see cref="ControlInput.Report"/> once the program has let go. Meaning per outcome:
-    /// EXEC Completed — <see cref="Value1"/> the residual (m/s, signed: + short of the target, − beyond it),
-    /// <see cref="Residual"/> the same as (P, N, R) m/s, <see cref="NodeId"/> the node; PropellantExhausted — Value1 the Δv still
-    /// to go; AttitudeLost — Value1 the error (rad); DESCENT — Value1 the Δv used from PDI (m/s), Value2 the touchdown's
-    /// distance from the site (m).
+    /// immutable value kept on <see cref="FlightProgramState.Report"/> once the program has let go. Meaning per outcome:
+    /// EXEC Completed — <see cref="Value1"/> the cut-off measure left along the burn (m/s, signed: + short of the target, − beyond it),
+    /// <see cref="Value2"/> the residual's magnitude (m/s; DONE at or under the done residual — the HUD's "residual"),
+    /// <see cref="Residual"/> the residual as (P, N, R) m/s, <see cref="NodeId"/> the node; PropellantExhausted — Value1 the Δv still
+    /// to go; FrameChanged — Value1 Δv_go along the burn; AttitudeLost — Value1 the error (rad); DESCENT — Value1 the Δv used from PDI
+    /// (or from re-engaging) (m/s), Value2 the touchdown's distance from the site (m).
     /// </summary>
     public readonly struct ProgramReport
     {

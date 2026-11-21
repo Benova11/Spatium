@@ -1,0 +1,66 @@
+using NUnit.Framework;
+using Spatium.Core.Flight;
+using Spatium.Core.Math;
+using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Flight;
+using Spatium.Gameplay.Planning;
+using Spatium.Services.Input;
+using Spatium.Tests.EditMode.Core;
+using Spatium.Tests.EditMode.Core.Support;
+using UnityEngine;
+
+namespace Spatium.Tests.EditMode.Gameplay.Flight
+{
+    /// <summary>
+    /// S4 T11 item 3: on taking focus of a vehicle (or after a load) the flight controls reseed the descent-trim counter from Core's
+    /// <see cref="FlightProgramState.TrimClicksConsumed"/>. Reset to 0 instead, the pilot's input carried 0 clicks: re-engaged in
+    /// TERMINAL, DESCENT read 0 − consumed as N clicks the other way and the descent rate jumped by N × the trim step.
+    /// </summary>
+    public sealed class FlightControlTrimReseedTests
+    {
+        [Test]
+        public void Taking_focus_carries_the_trim_clicks_Core_has_consumed()
+        {
+            TestSimulation sim = TestSimulation.OverTerrain(TestSimulation.FlatGround(), TestLander.Catalog());
+            VehicleState lander = sim.Factory.Create(TestLander.Powered(0), new VehiclePlacement(TestBodies.Moon,
+                new Spatium.Core.Orbits.StateVector(new Vector3d(TestBodies.MoonRadius + 100.0, 0, 0), Vector3d.Zero), QuaternionD.Identity, Vector3d.Zero,
+                Situation.Flying));
+            sim.Universe.ActiveVehicleId = lander.Id;
+            lander.Program.TrimClicksConsumed = 3;
+
+            var settings = ScriptableObject.CreateInstance<FlightControlSettings>();
+            try
+            {
+                var programs = new FlightProgramControls(sim.Computer, ProgramTakeoverRules.Default, new NoAscent(), new ProgramSelection(), sim.Gear);
+                var presenter = new FlightControlPresenter(new NoKeys(), sim.Inputs, sim.UniverseReader, settings, programs, new NoNode());
+                presenter.Present(1f / 60f);
+
+                Assert.That(sim.Inputs.TryRead(lander.Id, out ControlInput written), Is.True);
+                Assert.That(written.DescentTrimClicks, Is.EqualTo(3), "the count Core has consumed: no clicks pending, none reversed");
+            }
+            finally
+            {
+                Object.DestroyImmediate(settings);
+            }
+        }
+
+        sealed class NoKeys : IFlightInput
+        {
+            public FlightInputFrame Read() => new FlightInputFrame(0, 0, 0, 0, false, false, false, false, false, -1, false);
+        }
+
+        sealed class NoAscent : IAscentProgramSource
+        {
+            public AscentParameters Program => null;
+        }
+
+        sealed class NoNode : IManoeuvreDirection
+        {
+            public bool TryGetDirection(VehicleId vehicle, out Vector3d direction)
+            {
+                direction = Vector3d.Zero;
+                return false;
+            }
+        }
+    }
+}
