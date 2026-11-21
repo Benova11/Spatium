@@ -7,7 +7,8 @@ namespace Spatium.Core.Planning
     /// <summary>
     /// The reference <see cref="ILaunchWindowCalculator"/>: scans f(t) = N̂_site(t) · r̂_target(t + transit) — the site's local north
     /// at lift-off (the due-east plane's normal) against the target's direction at the arrival — in steps of 1/96 of the body's
-    /// sidereal day for two days, and bisects the first sign change to 1 ms. Allocation-free and deterministic.
+    /// sidereal day for two days, and bisects the first sign change to 1 ms. When the target's declination is within a few tenths of a degree
+    /// of the latitude the day's two roots fall inside one sample and are missed (no window reported). Allocation-free and deterministic.
     /// </summary>
     public sealed class LaunchWindowCalculator : ILaunchWindowCalculator
     {
@@ -34,7 +35,7 @@ namespace Spatium.Core.Planning
         public bool TryFindNext(ILaunchSite site, BodyId target, double after, double transit, out LaunchWindow window)
         {
             window = default;
-            double day = _bodies.Get(site.Body).SiderealRotationPeriod;
+            double day = System.Math.Abs(_bodies.Get(site.Body).SiderealRotationPeriod);
             double step = day / SamplesPerDay;
             double a = after, fa = Miss(site, target, a, transit);
             for (int i = 1; i <= Days * SamplesPerDay; i++)

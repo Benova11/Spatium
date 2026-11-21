@@ -238,10 +238,12 @@ namespace Spatium.Tests.EditMode.Sim
                     // The transit to the closest approach (any side) refines the window: the plane must hold the Moon when it is met.
                     StateVector parking = IdealParking(window, out double insertion);
                     if (!ClosestPass(parking, insertion, insertion + MinimumCoast, out double met) ||
-                        !_windows.TryFindNext(TestVehicles.Cape, Moon, window.LaunchTime - 1800.0, met - window.LaunchTime, out window))
+                        !_windows.TryFindNext(TestVehicles.Cape, Moon, window.LaunchTime - 1800.0, met - window.LaunchTime, out LaunchWindow refined))
                     {
                         break;
                     }
+
+                    window = refined;
                 }
 
                 StateVector orbit = IdealParking(window, out double inserted);

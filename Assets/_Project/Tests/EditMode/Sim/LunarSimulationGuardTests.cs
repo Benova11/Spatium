@@ -46,11 +46,13 @@ namespace Spatium.Tests.EditMode.Sim
 
             var earth = new Invariants(TestBodies.EarthMu);
             var lunar = new Invariants(TestBodies.MoonMu);
+            // Arrive on rails a little before the crossing, off the step grid (as the SOI guard does), so the change falls inside a fixed step.
+            const double lead = 120.0137;
             void Record() => (pod.ReferenceBody == TestBodies.Earth ? earth : lunar).Record(pod.State);
             sim.Clock.RequestWarpRate(1000);
-            while (sim.Universe.Time < crossing - 120.0137)
+            while (sim.Universe.Time < crossing - lead)
             {
-                sim.Coordinator.Advance(System.Math.Min(Frame, (crossing - 120.0137 - sim.Universe.Time) / 1000));
+                sim.Coordinator.Advance(System.Math.Min(Frame, (crossing - lead - sim.Universe.Time) / 1000));
                 Record();
             }
 

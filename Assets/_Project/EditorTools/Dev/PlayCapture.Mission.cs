@@ -54,7 +54,13 @@ namespace Spatium.EditorTools.Dev
             steps.Add(new Step { At = 0.1, Do = c => FlyStock(c, "lv9") });
             steps.Add(new Step { At = 0.6, Do = c =>
             {
+                // Fresh state whatever the domain-reload setting.
                 s_mission = MissionStage.Plan;
+                s_liftOff = double.NaN;
+                s_terrainAt = double.NaN;
+                s_maxQShot = false;
+                s_stagePressedAt = double.NegativeInfinity;
+                s_missionFrame = -1;
                 s_wallStart = Time.realtimeSinceStartupAsDouble;
                 s_holdAt = 0.6;
                 s_hold = MissionFrame;
@@ -400,7 +406,7 @@ namespace Spatium.EditorTools.Dev
             double best = double.PositiveInfinity;
             foreach (MoonMissionPlanner.Pass pass in s_planner.Passes(vehicle.State, now, MoonMissionPlanner.MaximumStay))
             {
-                double deorbit = pass.Time - 196.0 / 360.0 * period;
+                double deorbit = pass.Time - MoonMissionPlanner.DeorbitLead / MathD.TwoPi * period;
                 if (deorbit < now + MissionOrientLead + 600.0 || pass.Sun < MoonMissionPlanner.SunLow || pass.Sun > MoonMissionPlanner.SunHigh)
                 {
                     continue;
@@ -412,6 +418,11 @@ namespace Spatium.EditorTools.Dev
                     best = score;
                     s_pass = pass;
                 }
+            }
+
+            if (double.IsPositiveInfinity(best))
+            {
+                throw new InvalidOperationException("PlayCapture: mission_moon found no landing pass with the Sun 7-15 deg up.");
             }
 
             double dv = s_planner.SolveDeorbit(vehicle.State, now, s_pass, out double at);

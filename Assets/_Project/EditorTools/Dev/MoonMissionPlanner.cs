@@ -27,7 +27,7 @@ namespace Spatium.EditorTools.Dev
         readonly IOrbitMath _orbitMath;
         readonly ILandingSiteReadouts _sites;
         readonly IBodyFrames _frames;
-        readonly double _earthMu, _moonMu, _moonRadius;
+        readonly double _earthMu, _earthRadius, _moonMu, _moonRadius;
 
         public MoonMissionPlanner(IObjectResolver container)
         {
@@ -39,6 +39,7 @@ namespace Spatium.EditorTools.Dev
             _frames = container.Resolve<IBodyFrames>();
             var bodies = container.Resolve<IBodyCatalog>();
             _earthMu = bodies.Get(Earth).GravitationalParameter;
+            _earthRadius = bodies.Get(Earth).Radius;
             _moonMu = bodies.Get(Moon).GravitationalParameter;
             _moonRadius = bodies.Get(Moon).Radius;
         }
@@ -56,7 +57,7 @@ namespace Spatium.EditorTools.Dev
         const double ScanHalfWidth = 1200.0, ScanStep = 20.0;
 
         /// <summary>The deorbit is this far (orbit angle) before the site: half a revolution to periapsis, periapsis 16° before the site (as the landing LongRun).</summary>
-        const double DeorbitLead = 196.0 * Degree;
+        internal const double DeorbitLead = 196.0 * Degree;
 
         /// <summary>The descent orbit's periapsis above the datum (brief §D: 100 × 15 km), m.</summary>
         const double DescentPeriapsis = 15e3;
@@ -475,10 +476,12 @@ namespace Spatium.EditorTools.Dev
                 {
                     StateVector parking = IdealParking(window, site, out double insertion);
                     if (!ClosestPass(parking, insertion, insertion + MinimumCoast, out double met) ||
-                        !windows.TryFindNext(site, Moon, window.LaunchTime - 1800.0, met - window.LaunchTime, out window))
+                        !windows.TryFindNext(site, Moon, window.LaunchTime - 1800.0, met - window.LaunchTime, out LaunchWindow refined))
                     {
                         break;
                     }
+
+                    window = refined;
                 }
 
                 StateVector orbit = IdealParking(window, site, out double inserted);
@@ -507,7 +510,7 @@ namespace Spatium.EditorTools.Dev
         /// <summary>The parking orbit the ascent reaches from <paramref name="window"/> (circular, 200 km, the window's plane), at insertion.</summary>
         StateVector IdealParking(in LaunchWindow window, ILaunchSite site, out double insertion)
         {
-            double r = _frames.SurfacePosition(Earth, new GeodeticCoordinate(0, 0, 0), 0).Magnitude + ParkingAltitude;
+            double r = _earthRadius + ParkingAltitude;
             insertion = window.LaunchTime + InsertionDelay;
             Vector3d where = _frames.SurfacePosition(Earth, site.Location, window.LaunchTime).Normalized;
             Vector3d radial = QuaternionD.AxisAngle(window.PlaneNormal, InsertionArc).Rotate(where);
