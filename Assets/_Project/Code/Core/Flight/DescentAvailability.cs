@@ -1,5 +1,4 @@
 using Spatium.Core.Bodies;
-using Spatium.Core.Contact;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
 using Spatium.Core.Planning;
@@ -21,11 +20,13 @@ namespace Spatium.Core.Flight
         readonly ProgramVehicleServices _vehicles;
         readonly IDescentThrust _thrust;
         readonly IDescentSiteGeometry _geometry;
+        readonly IDescentEngagement _engagement;
         readonly DescentSettings _settings;
 
         public DescentAvailability(IFlightPlanReader plans, DescentEnvironment world, ProgramVehicleServices vehicles, IDescentThrust thrust,
-            IDescentSiteGeometry geometry, DescentSettings settings)
+            IDescentSiteGeometry geometry, IDescentEngagement engagement, DescentSettings settings)
         {
+            _engagement = engagement;
             _geometry = geometry;
             _plans = plans;
             _world = world;
@@ -61,16 +62,17 @@ namespace Spatium.Core.Flight
 
             double mu = definition.GravitationalParameter;
             double radius = definition.Radius;
-            double periapsis = Apsides.PeriapsisRadius(vehicle.State, mu) - radius;
+            double periapsis = _world.PeriapsisRadius(vehicle) - radius;
             double altitude = vehicle.Position.Magnitude - radius;
             if (periapsis > _settings.EngagePeriapsisAltitude && altitude > _settings.EngageAltitude)
             {
                 return ProgramRefusal.Of(ProgramRefusalKind.PeriapsisTooHigh, periapsis, _settings.EngagePeriapsisAltitude, body);
             }
 
-            if (target.IsSite && _world.Surface.TryGet(vehicle.Id, 0.0, out SurfaceReadout surface) && surface.RadarAltitude < _settings.HighGate.Height)
+            if (target.IsSite && _engagement.EntryPhase(vehicle) == ProgramPhase.DescentApproach)
             {
-                // Below the high gate DESCENT enters APPROACH (or TERMINAL): only with the site inside the approach envelope.
+                // Entering APPROACH (re-engaging below the high gate): only with the site inside the approach envelope. TERMINAL flies
+                // down from where it is and does not steer for the site.
                 var site = new DescentMemory { Phase = ProgramPhase.DescentApproach, Body = body, SiteLatitude = target.Latitude, SiteLongitude = target.Longitude };
                 double distance = _geometry.SiteDistance(vehicle, in site, now);
                 if (distance > _settings.HighGate.Uprange)

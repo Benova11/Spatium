@@ -11,6 +11,12 @@ namespace Spatium.Core.Flight
         /// <summary>The memory DESCENT starts from on <paramref name="vehicle"/> at <paramref name="now"/>, with the phase to enter set.</summary>
         DescentMemory Start(IVehicleReader vehicle, double now);
 
+        /// <summary>
+        /// The phase DESCENT enters on <paramref name="vehicle"/> now (the one home of the entry rule; the engage check asks it): radar
+        /// altitude under the low gate's height TERMINAL, under the high gate's APPROACH, else ARMED.
+        /// </summary>
+        ProgramPhase EntryPhase(IVehicleReader vehicle);
+
         /// <summary>The site target as it stands (redesignated through <see cref="IDescentCommands"/>), written into <paramref name="memory"/>.</summary>
         void FollowTarget(VehicleId vehicle, ref DescentMemory memory);
     }

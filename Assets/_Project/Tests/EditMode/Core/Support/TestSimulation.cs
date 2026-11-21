@@ -93,7 +93,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, BurnTiming, programServices, ExecSettings);
             ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings);
             DescentSettings = DescentSettings.Default;
-            var descentWorld = new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages);
+            var descentWorld = new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages, OrbitMath);
             BrakingGuidance = new BrakingGuidance(new PoweredExplicitGuidance(gravity), Catalog, DescentSettings);
             DescentThrust = new DescentThrust(Stages, programServices);
             DescentGeometry = new DescentSiteGeometry(descentWorld, DescentSettings);
@@ -107,8 +107,10 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new DescentContactPhase(descentWorld, DescentGeometry),
                 new DescentLandedPhase(),
             });
-            Descent = new DescentProgram(UniverseReader, new DescentAvailability(PlanReader, descentWorld, programServices, DescentThrust, DescentGeometry, DescentSettings),
-                new DescentEngagement(PlanReader, DescentGeometry, Pdi, descentWorld, DescentSettings), DescentPhases, DescentThrust, DescentSettings);
+            var engagement = new DescentEngagement(PlanReader, DescentGeometry, Pdi, descentWorld, DescentSettings);
+            Descent = new DescentProgram(UniverseReader,
+                new DescentAvailability(PlanReader, descentWorld, programServices, DescentThrust, DescentGeometry, engagement, DescentSettings),
+                engagement, DescentPhases, DescentThrust, DescentSettings);
             Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec, Descent });
             Targets = new TargetEditor(Universe, Catalog);
             SiteReadouts = new LandingSiteReadouts(Catalog, Ephemeris, Frames, terrain, UniverseReader, PlanReader, 5.5);

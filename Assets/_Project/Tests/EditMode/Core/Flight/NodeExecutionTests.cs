@@ -224,6 +224,43 @@ namespace Spatium.Tests.EditMode.Core.Flight
         }
 
         /// <summary>
+        /// S4 T11 item 4: a burn flown by hand is recorded (Core's recorder) when thrust starts inside the node's ignition window — lit
+        /// 30 s early (inside the 60 s window), or 5 s after t_n — and its remaining Δv falls from the node's by what is sensed since;
+        /// thrust 200 s before ignition (outside the window) records nothing.
+        /// </summary>
+        [TestCase(-200.0, false)]
+        [TestCase(-30.0, true)]
+        [TestCase(-1.0, true)]
+        public void A_hand_flown_burn_is_recorded_inside_its_ignition_window(double litBeforeIgnition, bool recorded)
+        {
+            TestSimulation sim = TestSimulation.EarthWithoutAir();
+            VehicleState vehicle = InOrbit(sim, TestParts.SingleStage());
+            double nodeTime = sim.Universe.Time + NodeDelay;
+            PlanEditResult added = sim.PlanEditor.Add(vehicle.Id, nodeTime);
+            sim.PlanEditor.SetComponents(vehicle.Id, added.NodeId, DeltaV, 0, 0);
+            double ignition = sim.BurnTiming.IgnitionTime(vehicle.Id, 0);
+            // -1 stands for "5 s after t_n" (lit late by hand).
+            double lit = litBeforeIgnition == -1.0 ? nodeTime + 5.0 : ignition + litBeforeIgnition;
+            sim.StepUntil(() => sim.Universe.Time >= lit, (int)((lit - sim.Universe.Time) / sim.Settings.FixedStep) + 2);
+            Vector3d node = vehicle.FlightPlan.Nodes[0].DeltaVIn(sim.Anchoring.TryAnchor(vehicle.Id, vehicle.FlightPlan, nodeTime,
+                Spatium.Core.Prediction.PredictionPrecision.Fine, out ManoeuvreAnchor anchor) ? anchor.Basis : default);
+            sim.Input(vehicle, 1, AttitudeMode.StabilityAssist, Vector3d.UnitZ, 1);
+            sim.Steps(50);
+
+            NodeBurnRecord record = vehicle.BurnRecord;
+            TestContext.WriteLine($"lit at {lit - nodeTime:F1} s from t_n: recorded {record.Covers(added.NodeId)} at {record.StartTime - nodeTime:F2} s");
+            Assert.That(record.Covers(added.NodeId), Is.EqualTo(recorded));
+            if (recorded)
+            {
+                Vector3d sensed = vehicle.SensedDeltaV - record.SensedAtStart;
+                Vector3d left = BurnRemaining.SinceStart(added.NodeId, node, vehicle.SensedDeltaV, in record);
+                Assert.That(sensed.Magnitude, Is.GreaterThan(1.0), "burnt since the record");
+                Assert.That((left - (node - sensed)).Magnitude, Is.LessThan(1e-9), "Δv_node − sensed since the start");
+                Assert.That(sim.ExecStatus.PhaseOf(vehicle.Id, added.NodeId), Is.EqualTo(NodeExecutionPhase.Burning), "BURNING by hand");
+            }
+        }
+
+        /// <summary>
         /// S4 T11 item 6: a reference-body change under thrust (the frame handoff's re-expression, done here directly — Earth → Moon,
         /// positions and velocities shifted by the Moon's state) cuts the engine that step and releases
         /// <see cref="ProgramOutcome.FrameChanged"/> with Δv_go along the burn (sensed Δv is frame-free: 100 m/s less what was flown);

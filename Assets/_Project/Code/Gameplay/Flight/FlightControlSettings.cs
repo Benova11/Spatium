@@ -205,7 +205,7 @@ namespace Spatium.Gameplay.Flight
 
         /// <summary>
         /// DESCENT's tunables (Core's <c>DescentSettings</c>). The braking corrector's tuning (unconverged timeout, growing-cycle latch,
-        /// post-ignition cycles) is the ascent's, from Core's default.
+        /// post-ignition cycles) is Core's default (<c>GuidanceTuning.Default</c>), not this asset's ascent tuning.
         /// </summary>
         public DescentSettings Descent => new DescentSettings(
             new DescentGate(_descentHighGateHeight, _descentHighGateUprange, _descentHighGateHorizontalSpeed, _descentHighGateVerticalSpeed,

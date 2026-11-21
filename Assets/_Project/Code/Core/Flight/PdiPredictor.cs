@@ -15,15 +15,11 @@ namespace Spatium.Core.Flight
         /// <summary>Bisection steps refining the PDI time inside one scan step (2⁻¹⁶ of it).</summary>
         const int Bisections = 16;
 
-        /// <summary>Stages read for the braking half-time on the track (the current stage is all it uses).</summary>
-        const int StageBuffer = 8;
-
         readonly DescentEnvironment _world;
         readonly IBrakingGuidance _braking;
         readonly IDescentSiteGeometry _geometry;
         readonly IDescentThrust _thrust;
         readonly DescentSettings _settings;
-        readonly StageSummary[] _stage = new StageSummary[StageBuffer];
 
         public PdiPredictor(DescentEnvironment world, IBrakingGuidance braking, IDescentSiteGeometry geometry, IDescentThrust thrust, DescentSettings settings)
         {
@@ -62,7 +58,7 @@ namespace Spatium.Core.Flight
             double start = System.Math.Max(from, found - coarse);
             double fine = FirstCrossing(in scan, in memory, start, found, step, ref warm);
             double high = double.IsNaN(fine) ? found : fine;
-            double low = double.IsNaN(fine) ? found - coarse : fine - step;
+            double low = System.Math.Max(from, double.IsNaN(fine) ? found - coarse : fine - step);
 
             // Bisection on (low, high]: the miss is + at low (or unconverged) and ≤ 0 at high.
             for (int i = 0; i < Bisections; i++)
@@ -139,8 +135,9 @@ namespace Spatium.Core.Flight
             }
 
             StateVector periapsis = _world.Gravity.Coast(body, state, now, at);
-            _world.Stages.Compute(vehicle.Id, _stage);
-            double braking = _stage[0].Thrust > 0 ? 0.5 * periapsis.Velocity.Magnitude / (_settings.BrakingThrottle * _stage[0].Thrust / vehicle.Mass) : 0.0;
+            double braking = _thrust.TryGetStage(vehicle.Id, out StageSummary stage)
+                ? 0.5 * periapsis.Velocity.Magnitude / (_settings.BrakingThrottle * stage.Thrust / vehicle.Mass)
+                : 0.0;
             StateVector site = _world.Gravity.Coast(body, state, now, at + braking);
             GeodeticCoordinate where = _world.Frames.ToGeodetic(body, site.Position, now + at + braking);
             return new GeodeticCoordinate(where.Latitude, where.Longitude, 0.0);

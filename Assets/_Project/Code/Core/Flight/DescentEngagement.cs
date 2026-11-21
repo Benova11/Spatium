@@ -38,8 +38,7 @@ namespace Spatium.Core.Flight
 
         public DescentMemory Start(IVehicleReader vehicle, double now)
         {
-            _world.Surface.TryGet(vehicle.Id, 0.0, out SurfaceReadout surface);
-            ProgramPhase entry = EntryPhase(surface.RadarAltitude);
+            ProgramPhase entry = EntryPhase(vehicle);
             var memory = new DescentMemory
             {
                 Phase = entry,
@@ -74,10 +73,17 @@ namespace Spatium.Core.Flight
             }
         }
 
-        ProgramPhase EntryPhase(double radarAltitude) =>
-            radarAltitude < _settings.LowGate.Height ? ProgramPhase.DescentTerminal
-            : radarAltitude < _settings.HighGate.Height ? ProgramPhase.DescentApproach
-            : ProgramPhase.DescentArmed;
+        public ProgramPhase EntryPhase(IVehicleReader vehicle)
+        {
+            if (!_world.Surface.TryGet(vehicle.Id, 0.0, out SurfaceReadout surface))
+            {
+                return ProgramPhase.DescentArmed;
+            }
+
+            return surface.RadarAltitude < _settings.LowGate.Height ? ProgramPhase.DescentTerminal
+                : surface.RadarAltitude < _settings.HighGate.Height ? ProgramPhase.DescentApproach
+                : ProgramPhase.DescentArmed;
+        }
 
         /// <summary>The point v_h²/(2·g·tan θ_max) ahead of the one below the vehicle along its horizontal surface velocity.</summary>
         GeodeticCoordinate StoppingPoint(IVehicleReader vehicle, double now)

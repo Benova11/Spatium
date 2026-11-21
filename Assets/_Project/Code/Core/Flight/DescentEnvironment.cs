@@ -1,6 +1,7 @@
 using Spatium.Core.Bodies;
 using Spatium.Core.Contact;
 using Spatium.Core.Gravity;
+using Spatium.Core.Orbits;
 using Spatium.Core.Terrain;
 using Spatium.Core.Vehicles;
 
@@ -15,8 +16,9 @@ namespace Spatium.Core.Flight
     public sealed class DescentEnvironment
     {
         public DescentEnvironment(IGravityModel gravity, IBodyFrames frames, IBodyCatalog bodies, ITerrainModel terrain, ISurfaceReadouts surface,
-            ITouchdownReader touchdowns, ILandingGearReader gear, IStageStack stages)
+            ITouchdownReader touchdowns, ILandingGearReader gear, IStageStack stages, IOrbitMath orbits)
         {
+            Orbits = orbits;
             Gravity = gravity;
             Frames = frames;
             Bodies = bodies;
@@ -35,5 +37,12 @@ namespace Spatium.Core.Flight
         public ITouchdownReader Touchdowns { get; }
         public ILandingGearReader Gear { get; }
         public IStageStack Stages { get; }
+
+        /// <summary>Two-body orbit math (the periapsis of the coast, for the engage check and ARMED's fall guard).</summary>
+        public IOrbitMath Orbits { get; }
+
+        /// <summary>The periapsis radius of <paramref name="vehicle"/>'s coast about its reference body, m.</summary>
+        public double PeriapsisRadius(IVehicleReader vehicle) =>
+            Orbits.PeriapsisRadius(Orbits.ElementsFromState(vehicle.State, Bodies.Get(vehicle.ReferenceBody).GravitationalParameter, 0.0));
     }
 }

@@ -57,9 +57,22 @@ namespace Spatium.Core.Flight
             bool near = !double.IsNaN(memory.PdiTime) && now >= memory.PdiTime - _settings.Timings.ActiveLead;
             if (!near || !_thrust.TryBurnStage(vehicle, _settings.BrakingThrottle, out BurnStage stage))
             {
-                command = Sinking(in step, out Vector3d up, out double sink)
-                    ? Arrest(in step, up, sink)
-                    : step.Input.Commanded(0, AttitudeMode.HoldDirection, direction);
+                if (!Falling(vehicle))
+                {
+                    command = step.Input.Commanded(0, AttitudeMode.HoldDirection, direction);
+                    return false;
+                }
+
+                // Low on a falling path: never coast engine-off. Hold the vertical speed at 0 (no cut when it is reached: no on/off
+                // cycling); with no PDI before the free fall would reach the ground, let go with the hover running (brief §D guard).
+                command = Arrest(in step);
+                _world.Surface.TryGet(vehicle.Id, 0.0, out Contact.SurfaceReadout surface);
+                if (double.IsNaN(memory.PdiTime) || memory.PdiTime - now > surface.TimeToImpact)
+                {
+                    // No PDI, or one past the ground (the coast the scan follows ignores the terrain): out of reach from here.
+                    step.Program.Release(ProgramOutcome.SiteUnreachable, ProgramReport.Of(FlightProgramId.Descent, memory.DeltaVUsed));
+                }
+
                 return false;
             }
 
@@ -88,24 +101,24 @@ namespace Spatium.Core.Flight
         }
 
         /// <summary>
-        /// True below <see cref=DescentSettings.EngageAltitude/> while sinking (<paramref name=sink/> &gt; 0, m/s): there ARMED never
-        /// coasts with the engine off — engaged low without a PDI ahead (a high gate above, a braking solution that does not converge),
-        /// a coast is a free fall.
+        /// True below <see cref="DescentSettings.EngageAltitude"/> on a path whose periapsis is under the datum — a fall, not an orbit's
+        /// descent to a low periapsis: there ARMED never coasts with the engine off (engaged low without a PDI near, a coast is a free
+        /// fall).
         /// </summary>
-        bool Sinking(in DescentStep step, out Vector3d up, out double sink)
+        bool Falling(IVehicleReader vehicle)
         {
-            IVehicleReader vehicle = step.Vehicle;
-            Vector3d surface = _geometry.SurfaceVelocity(vehicle, out up);
-            sink = -Vector3d.Dot(surface, up);
-            Bodies.CelestialBodyDefinition body = _world.Bodies.Get(vehicle.ReferenceBody);
-            double altitude = vehicle.Position.Magnitude - body.Radius;
-            return altitude < _settings.EngageAltitude && sink > 0 && Orbits.Apsides.PeriapsisRadius(vehicle.State, body.GravitationalParameter) < body.Radius;
+            double radius = _world.Bodies.Get(vehicle.ReferenceBody).Radius;
+            return vehicle.Position.Magnitude - radius < _settings.EngageAltitude && _world.PeriapsisRadius(vehicle) < radius;
         }
 
-        /// <summary>The hold for <see cref=Sinking/>: thrust straight up for g plus the sink arrested on TERMINAL's vertical time constant.</summary>
-        ControlInput Arrest(in DescentStep step, Vector3d up, double sink)
+        /// <summary>
+        /// The hold for <see cref="Falling"/>: thrust straight up for g plus the vertical speed driven to 0 on TERMINAL's vertical time
+        /// constant (rising, the throttle falls to the engines' minimum, never 0).
+        /// </summary>
+        ControlInput Arrest(in DescentStep step)
         {
             IVehicleReader vehicle = step.Vehicle;
+            double sink = -Vector3d.Dot(_geometry.SurfaceVelocity(vehicle, out Vector3d up), up);
             double gravity = -Vector3d.Dot(_world.Gravity.AccelerationAt(vehicle.ReferenceBody, vehicle.Position, step.Now), up);
             double acceleration = gravity + sink / _settings.Terminal.VerticalTimeConstant;
             return step.Input.Commanded(_thrust.Throttle(vehicle, acceleration * vehicle.Mass, step.MaxThrust), AttitudeMode.HoldDirection, up)

@@ -4,7 +4,7 @@ namespace Spatium.Core.Flight
 {
     /// <summary>
     /// Keeps <see cref="VehicleState.BurnRecord"/> (<see cref="NodeBurnRecorder"/>): run by <see cref="GuidancePhase"/> for every vehicle
-    /// each step, after the program's.
+    /// each step, before the program's (it reads the state the last step left).
     /// </summary>
     public interface INodeBurnRecorder
     {

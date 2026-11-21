@@ -134,7 +134,8 @@ namespace Spatium.Tests.EditMode.Core.Flight
 
         /// <summary>
         /// S4 T11: ARMED below the engage altitude on a falling path (here 3 km up, sinking 20 m/s, above the high gate, the site 50 km
-        /// away: no PDI within reach) never coasts with the engine off: it thrusts up for g plus the sink.
+        /// away: no PDI within reach) never coasts with the engine off: it thrusts up for g plus the sink, and — no PDI from here — lets go
+        /// with SiteUnreachable leaving that hover command running.
         /// </summary>
         [Test]
         public void ARMED_low_and_falling_thrusts_instead_of_coasting()
@@ -149,8 +150,8 @@ namespace Spatium.Tests.EditMode.Core.Flight
             sim.Steps(2);
 
             sim.Inputs.TryRead(lander.Id, out ControlInput command);
-            Assert.That(lander.Program.Active, Is.EqualTo(FlightProgramId.Descent), lander.Program.Refusal.ToString());
-            Assert.That(lander.Program.Descent.Phase, Is.EqualTo(ProgramPhase.DescentArmed));
+            TestContext.WriteLine($"{lander.Program.Active} {lander.Program.Descent.Phase} PDI {lander.Program.Descent.PdiTime - sim.Universe.Time:F1} s; throttle {command.Throttle:F3}");
+            Assert.That(lander.Program.Outcome, Is.EqualTo(ProgramOutcome.SiteUnreachable), lander.Program.Refusal.ToString());
             Assert.That(command.Throttle, Is.GreaterThan(0.0), "thrusting, not coasting");
             Assert.That(Vector3d.Angle(command.HoldDirection, lander.Position.Normalized), Is.LessThan(1e-6), "straight up");
         }

@@ -175,13 +175,15 @@ namespace Spatium.UI.Map
             BodyId body = _commands.Interaction.SelectedBody;
             if (_settings.TryGetSite(body.Value, out NamedLandingSite site))
             {
-                if (!_commands.Planning.SetSiteTarget(body, site.Latitude, site.Longitude)
-                    && _commands.Planning.SiteTargetRefusal(body, site.Latitude, site.Longitude) == TargetEditRefusal.SiteFlownByDescent)
+                if (_commands.Planning.SiteTargetRefusal(body, site.Latitude, site.Longitude) == TargetEditRefusal.SiteFlownByDescent)
                 {
                     // Core refuses: DESCENT is flying the site (past ARMED), which moves only by redesignation within its footprint.
                     _commands.Alerts.Raise(AlertKind.Redesignation, AlertLevel.Advisory, string.Empty, string.Empty, double.NaN, double.NaN,
                         (int)RedesignationOutcome.SiteFlownByDescent);
+                    return;
                 }
+
+                _commands.Planning.SetSiteTarget(body, site.Latitude, site.Longitude);
             }
         }
     }
