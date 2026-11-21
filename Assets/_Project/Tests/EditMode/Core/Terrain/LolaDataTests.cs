@@ -96,6 +96,7 @@ namespace Spatium.Tests.EditMode.Core.Terrain
             var registry = new HeightFieldRegistry();
             registry.Register(TestBodies.Moon, new BodyHeightField(decoder.Decode(Load("moon_lola_ldem16.bytes"), TestBodies.MoonRadius),
                 new[] { decoder.Decode(Load("moon_lola_tranquillitatis_256.bytes"), TestBodies.MoonRadius) }, 32));
+            registry.CommitStaged(TestBodies.Moon); // staged until committed (a session commits it before the first step)
             BodyCatalog catalog = TestBodies.CreateCatalog();
             var terrain = new HeightFieldTerrain(catalog, registry, new NoTerrain());
             var floor = new RailsFloor(catalog, terrain, RailsSettings.Default);

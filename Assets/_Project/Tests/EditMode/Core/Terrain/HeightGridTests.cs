@@ -151,6 +151,7 @@ namespace Spatium.Tests.EditMode.Core.Terrain
             var registry = new HeightFieldRegistry();
             // A quadratic bowl-and-ridge ~ 100 m of relief over 3.5 km, so the normal tilts by a few degrees.
             registry.Register(TestBodies.Moon, new BodyHeightField(Grid(24, 24, (r, c) => 4 * Quadratic(r, c)), null, 1));
+            registry.CommitStaged(TestBodies.Moon); // staged until committed (a session commits it before the first step)
             var terrain = new HeightFieldTerrain(catalog, registry, new NoTerrain());
             double radius = catalog.Get(TestBodies.Moon).Radius;
 
@@ -202,6 +203,7 @@ namespace Spatium.Tests.EditMode.Core.Terrain
             var registry = new HeightFieldRegistry();
             // A paraboloid hill, 500 m high, centred on row/column 20 (exactly reproduced).
             registry.Register(TestBodies.Moon, new BodyHeightField(Grid(41, 41, (r, c) => 1000 - ((r - 20) * (r - 20) + (c - 20) * (c - 20))), null, 1));
+            registry.CommitStaged(TestBodies.Moon); // staged until committed (a session commits it before the first step)
             var terrain = new HeightFieldTerrain(catalog, registry, new NoTerrain());
             var query = new SurfaceQuery(frames, terrain);
             double radius = catalog.Get(TestBodies.Moon).Radius;
