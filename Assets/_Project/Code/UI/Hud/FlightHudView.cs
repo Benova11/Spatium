@@ -13,7 +13,7 @@ namespace Spatium.UI.Hud
         OrbitBody, ApValue, ApUnit, ApTime, PeValue, PeUnit, PeTime, IncValue, IncUnit, PerValue,
         DvTotal, StageActionText,
         SpeedFrame, SpeedBody, SpeedValue, SpeedUnit, VsValue, VsUnit,
-        AltDatum, AltBody, AltValue, AltUnit, TerValue, TerUnit,
+        AltDatum, AltBody, AltValue, AltUnit,
         ThrValue, TwrValue, AccValue,
         HdgValue, PitValue, RolValue,
         AlertLevel, AlertText, AlertBadge,
@@ -40,7 +40,7 @@ namespace Spatium.UI.Hud
             "orbit-body", "ap-value", "ap-unit", "ap-time", "pe-value", "pe-unit", "pe-time", "inc-value", "inc-unit", "per-value",
             "dv-total", "stage-action-text",
             "speed-frame", "speed-body", "speed-value", "speed-unit", "vs-value", "vs-unit",
-            "alt-datum", "alt-body", "alt-value", "alt-unit", "ter-value", "ter-unit",
+            "alt-datum", "alt-body", "alt-value", "alt-unit",
             "thr-value", "twr-value", "acc-value",
             "hdg-value", "pit-value", "rol-value",
             "alert-level", "alert-text", "alert-badge",
@@ -72,9 +72,6 @@ namespace Spatium.UI.Hud
 
         /// <summary>A hold chip was clicked (its index).</summary>
         public event Action<int> HoldClicked;
-
-        /// <summary>The ascent-program chip was clicked.</summary>
-        public event Action AscentClicked;
 
         /// <summary>The alert line's action (revert to launch, on the vehicle-lost warning) was clicked.</summary>
         public event Action AlertActionClicked;
@@ -119,7 +116,6 @@ namespace Spatium.UI.Hud
             _frameOrb = root.Q("frame-orb");
             root.Q("frame-toggle").RegisterCallback<ClickEvent>(_ => FrameToggleClicked?.Invoke());
             _regions[(int)HudRegion.SpeedFrameTag].RegisterCallback<ClickEvent>(_ => FrameToggleClicked?.Invoke());
-            _regions[(int)HudRegion.AscentChip].RegisterCallback<ClickEvent>(_ => AscentClicked?.Invoke());
             _regions[(int)HudRegion.AlertAction].RegisterCallback<ClickEvent>(_ => AlertActionClicked?.Invoke());
             _root = root.Q("hud-root");
 

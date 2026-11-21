@@ -32,5 +32,8 @@ namespace Spatium.Gameplay.Map
 
         /// <summary>A reference-grid ring's distance label.</summary>
         GridRing,
+
+        /// <summary>The target landing site on its body (planning UX §7.3). Value: the site's range from the vehicle, m.</summary>
+        Site,
     }
 }

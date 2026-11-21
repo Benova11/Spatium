@@ -103,7 +103,7 @@ namespace Spatium.EditorTools.Dev
                     builder.Register<ParkingOrbitStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>());
             }
 
-            if (scenario == "descent")
+            if (scenario == "descent" || scenario == "hard_landing" || scenario == "site_target")
             {
                 // The descent capture starts the LV-9 lander stack in lunar orbit (dev only): placed before the session opens.
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
@@ -738,6 +738,12 @@ namespace Spatium.EditorTools.Dev
                         break;
                     case "descent":
                         Descent(steps);
+                        break;
+                    case "hard_landing":
+                        HardLanding(steps);
+                        break;
+                    case "site_target":
+                        SiteTarget(steps);
                         break;
                     case "flight_menu":
                         // Esc menu on the pad: open (the flight pauses), shown with Revert to assembly when launched from the hall.

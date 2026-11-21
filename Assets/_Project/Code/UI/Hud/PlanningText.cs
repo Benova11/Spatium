@@ -69,7 +69,8 @@ namespace Spatium.UI.Hud
             ManoeuvreNodeState.Imminent => "marker--node-imminent",
             ManoeuvreNodeState.Missed => "marker--node-missed",
             ManoeuvreNodeState.Invalid => "marker--node-invalid",
-            ManoeuvreNodeState.Burning => "marker--node-imminent",
+            ManoeuvreNodeState.Burning => "marker--node-burning",
+            ManoeuvreNodeState.Done => "marker--node-done",
             _ => "marker--node",
         };
 

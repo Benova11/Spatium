@@ -1,0 +1,325 @@
+using System;
+using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Hud;
+using Spatium.Gameplay.Map;
+using Spatium.Gameplay.Session;
+using Spatium.UI.Elements;
+using Spatium.UI.Formatting;
+using UnityEngine;
+
+namespace Spatium.UI.Hud
+{
+    /// <summary>
+    /// Drives <see cref="LandingHudView"/> from <see cref="ILandingHudModel"/> and <see cref="IWorldSiteMark"/> (planning UX §7.1–§7.3,
+    /// §7.6): the surface column (HS, TTI, LANDED with the touchdown's numbers), RDR as primary or secondary altitude, the STOP row with
+    /// its graded gauge and <c>IGN in</c>, HVR, SITE, LEGS and the contact light, the cross-pointer below its height, and the site mark in
+    /// the world view. Every decision is the model's; this formats and touches an element only when its text or state changed.
+    /// </summary>
+    public sealed class LandingHudPresenter : IFramePresenter
+    {
+        readonly LandingHudView _view;
+        readonly ILandingHudModel _landing;
+        readonly IFlightHudModel _hud;
+        readonly IWorldSiteMark _site;
+        readonly IUnitFormatter _format;
+        readonly IViewMode _viewMode;
+
+        readonly FormattedValue _hs = new FormattedValue(), _tti = new FormattedValue();
+        FormattedValue _rdr = new FormattedValue(), _alt = new FormattedValue();
+        readonly FormattedValue _stop = new FormattedValue(), _ign = new FormattedValue(), _hvr = new FormattedValue(), _siteRange = new FormattedValue();
+        readonly FormattedValue _siteSlope = new FormattedValue(), _legsLeft = new FormattedValue(), _sink = new FormattedValue();
+        readonly FormattedValue _drift = new FormattedValue(), _tilt = new FormattedValue(), _markRange = new FormattedValue();
+        readonly LegGlyph[] _legGlyphs = new LegGlyph[8];
+
+        // The layout's shipped states (FlightHud.uxml): surface rows, LANDED, the landing block, IGN, SITE and CONTACT hidden.
+        bool _lastColumn, _lastLanded, _lastBlock, _lastIgn, _lastSite, _lastContact, _lastRadar, _lastCross, _lastVs, _lastStopRow = true;
+        bool _lastMark;
+        ReadoutLevel _lastStopLevel, _lastSlopeLevel;
+        LegState _lastLegs = (LegState)(-1);
+        int _lastLegCount = -1, _lastTouchdown = -1;
+        string _lastBody;
+
+        public LandingHudPresenter(LandingHudView view, ILandingHudModel landing, IFlightHudModel hud, IWorldSiteMark site, IUnitFormatter format,
+            IViewMode viewMode)
+        {
+            _view = view;
+            _landing = landing;
+            _hud = hud;
+            _site = site;
+            _format = format;
+            _viewMode = viewMode;
+        }
+
+        public void Present(float frameSeconds)
+        {
+            if (!_view.TryBind())
+            {
+                return;
+            }
+
+            PresentColumn();
+            PresentAltitude();
+            PresentBlock();
+            PresentLegs();
+            PresentCrossPointer();
+            PresentSiteMark();
+        }
+
+        void PresentColumn()
+        {
+            bool column = _landing.SurfaceColumn && !_landing.Landed;
+            if (Changed(ref _lastColumn, column))
+            {
+                _view.SetRegionClass(LandingHudRegion.SurfaceRows, "surface-rows--none", !column);
+            }
+
+            if (_format.Speed(_landing.HorizontalSpeed, _hs))
+            {
+                _view.SetText(LandingHudText.HsValue, _hs.Text);
+                _view.SetText(LandingHudText.HsUnit, _hs.Unit);
+            }
+
+            if (_format.TimeTo(_landing.TimeToImpact, _tti))
+            {
+                _view.SetText(LandingHudText.TtiValue, _tti.Text);
+            }
+
+            bool vs = _landing.DescentRateCaution;
+            if (Changed(ref _lastVs, vs))
+            {
+                _view.SetRegionClass(LandingHudRegion.VsValue, "vs--caution", vs);
+            }
+
+            bool landed = _landing.Landed;
+            if (Changed(ref _lastLanded, landed))
+            {
+                _view.SetRegionClass(LandingHudRegion.Landed, "landed-line--none", !landed);
+                _lastTouchdown = -1;
+            }
+
+            TouchdownReport report = _landing.Touchdown;
+            if (landed && report != null && _landing.TouchdownSerial != _lastTouchdown)
+            {
+                // UX §7.6 "speed block shows LANDED" with the touchdown's numbers (Core's report).
+                _lastTouchdown = _landing.TouchdownSerial;
+                _format.Speed(report.SinkRate, _sink);
+                _format.Speed(report.HorizontalSpeed, _drift);
+                _format.Degrees(report.Tilt, _tilt);
+                _view.SetText(LandingHudText.Landed, "LANDED  sink " + AlertText.WithUnit(_sink) + " · drift " + AlertText.WithUnit(_drift)
+                    + " · tilt " + AlertText.WithUnit(_tilt));
+            }
+        }
+
+        void PresentAltitude()
+        {
+            bool radar = _landing.RadarPrimary && !_landing.Landed;
+            if (Changed(ref _lastRadar, radar))
+            {
+                _view.SetRegionClass(LandingHudRegion.AltitudeBlock, "altitude-block--radar", radar);
+                _view.SetText(LandingHudText.RdrKey, radar ? _hud.DatumLabel : "RDR");
+                // The values move between rows: fresh read-outs so both rows are rewritten (once per swap).
+                _rdr = new FormattedValue();
+                _alt = new FormattedValue();
+            }
+
+            if (!ReferenceEquals(_lastBody, _hud.ReferenceBodyName))
+            {
+                _lastBody = _hud.ReferenceBodyName;
+                _view.SetText(LandingHudText.RdrBody, _lastBody);
+            }
+
+            // Primary: RDR big, ALT DATUM in the small row. Secondary: RDR in the small row (UX §7.2, the as-built TER renamed).
+            double radarAltitude = _landing.SurfaceColumn ? _landing.RadarAltitude : double.NaN;
+            if (_format.Distance(radarAltitude, _rdr))
+            {
+                _view.SetText(radar ? LandingHudText.RdrBig : LandingHudText.RdrValue, _rdr.Text);
+                _view.SetText(radar ? LandingHudText.RdrBigUnit : LandingHudText.RdrUnit, _rdr.Unit);
+            }
+
+            if (radar && _format.Distance(_hud.Altitude, _alt))
+            {
+                _view.SetText(LandingHudText.RdrValue, _alt.Text);
+                _view.SetText(LandingHudText.RdrUnit, _alt.Unit);
+            }
+        }
+
+        void PresentBlock()
+        {
+            bool block = _hud.HasVehicle && !_hud.VehicleLost && (_landing.SurfaceColumn || _landing.Landed);
+            if (Changed(ref _lastBlock, block))
+            {
+                _view.SetRegionClass(LandingHudRegion.LandingBlock, "landing-block--none", !block);
+            }
+
+            if (!block)
+            {
+                return;
+            }
+
+            bool stopRow = _landing.StopShown;
+            if (Changed(ref _lastStopRow, stopRow))
+            {
+                _view.SetRegionClass(LandingHudRegion.StopRow, "stop-row--none", !stopRow);
+            }
+
+            if (_format.Distance(_landing.StopHeight, _stop))
+            {
+                _view.SetText(LandingHudText.StopValue, _stop.Text);
+                _view.SetText(LandingHudText.StopUnit, _stop.Unit);
+            }
+
+            _view.SetStopGauge(stopRow ? (float)Math.Min(1.0, _landing.StopFraction) : 0f);
+            ReadoutLevel level = _landing.StopLevel;
+            if (level != _lastStopLevel)
+            {
+                _lastStopLevel = level;
+                _view.SetTextClass(LandingHudText.StopValue, "stop-value--caution", level == ReadoutLevel.Caution);
+                _view.SetTextClass(LandingHudText.StopValue, "stop-value--warning", level == ReadoutLevel.Warning);
+                _view.SetStopGaugeClass("stop-gauge--caution", level == ReadoutLevel.Caution);
+                _view.SetStopGaugeClass("stop-gauge--warning", level == ReadoutLevel.Warning);
+            }
+
+            bool ign = !double.IsNaN(_landing.IgnitionIn);
+            if (Changed(ref _lastIgn, ign))
+            {
+                _view.SetRegionClass(LandingHudRegion.StopIgnition, "stop-ign--none", !ign);
+            }
+
+            if (ign && _format.TimeTo(_landing.IgnitionIn, _ign))
+            {
+                _view.SetText(LandingHudText.StopIgnition, "IGN in " + _ign.Text);
+            }
+
+            if (_format.TimeTo(_landing.HoverTime, _hvr))
+            {
+                _view.SetText(LandingHudText.HvrValue, _landing.CannotHover ? "— cannot hover" : _hvr.Text);
+            }
+
+            bool site = _landing.HasSite;
+            if (Changed(ref _lastSite, site))
+            {
+                _view.SetRegionClass(LandingHudRegion.SiteRow, "site-row--none", !site);
+            }
+
+            if (site && (_format.Distance(_landing.Site.Range, _siteRange) | _format.Degrees(_landing.Site.Slope, _siteSlope)))
+            {
+                _view.SetText(LandingHudText.SiteValue, AlertText.WithUnit(_siteRange) + "  " + AlertText.WithUnit(_siteSlope));
+            }
+
+            ReadoutLevel slope = _landing.SiteSlopeLevel;
+            if (slope != _lastSlopeLevel)
+            {
+                _lastSlopeLevel = slope;
+                _view.SetTextClass(LandingHudText.SiteValue, "site-value--caution", slope == ReadoutLevel.Caution);
+                _view.SetTextClass(LandingHudText.SiteValue, "site-value--warning", slope == ReadoutLevel.Warning);
+            }
+
+            bool contact = _landing.Contact || _landing.Landed;
+            if (Changed(ref _lastContact, contact))
+            {
+                _view.SetRegionClass(LandingHudRegion.ContactChip, "contact-chip--none", !contact);
+            }
+        }
+
+        void PresentLegs()
+        {
+            var legs = _landing.Legs;
+            if (legs.Count != _lastLegCount)
+            {
+                _lastLegCount = legs.Count;
+                _view.SetLegCount(legs.Count);
+            }
+
+            for (int i = 0; i < legs.Count && i < _legGlyphs.Length; i++)
+            {
+                LegReadout leg = legs[i];
+                LegGlyph glyph = Glyph(leg.State);
+                _legGlyphs[i] = glyph;
+                _view.SetLeg(i, glyph, (float)leg.Azimuth, (float)leg.Extension);
+            }
+
+            LegState summary = _landing.LegsSummary;
+            bool moving = summary == LegState.Deploying || summary == LegState.Stowing;
+            bool changed = summary != _lastLegs;
+            changed |= moving && _format.TimeTo(_landing.LegsSecondsLeft, _legsLeft);
+            if (changed)
+            {
+                _lastLegs = summary;
+                string word = legs.Count == 0 ? "none" : LandingText.LegsWord(summary);
+                _view.SetText(LandingHudText.LegsWord, moving ? word + " " + _legsLeft.Text : word);
+            }
+        }
+
+        /// <summary>The LEGS glyph for a leg state (UX §7.2: tick, ring at 50 %, ring, filled, X).</summary>
+        static LegGlyph Glyph(LegState state)
+        {
+            switch (state)
+            {
+                case LegState.Stowed: return LegGlyph.Stowed;
+                case LegState.Stowing:
+                case LegState.Deploying: return LegGlyph.Moving;
+                case LegState.Down: return LegGlyph.Down;
+                case LegState.Loaded: return LegGlyph.Loaded;
+                default: return LegGlyph.Bottomed;
+            }
+        }
+
+        void PresentCrossPointer()
+        {
+            bool cross = _landing.CrossPointer && !_viewMode.MapOpen;
+            if (Changed(ref _lastCross, cross))
+            {
+                _view.SetCrossPointerVisible(cross);
+            }
+
+            if (cross)
+            {
+                // Square-root scale to the full scale (the LM's X-pointer): fine near zero, still on the dial at ±full scale.
+                double scale = _landing.CrossPointerScale;
+                _view.SetCrossPointer(Root(_landing.ForwardSpeed / scale), Root(_landing.LateralSpeed / scale));
+            }
+        }
+
+        static float Root(double fraction) => (float)(Math.Sign(fraction) * Math.Sqrt(Math.Min(1.0, Math.Abs(fraction))));
+
+        void PresentSiteMark()
+        {
+            bool shown = _site.Visible && !_viewMode.MapOpen && _hud.HasVehicle && !_hud.VehicleLost;
+            if (Changed(ref _lastMark, shown))
+            {
+                _view.SetSiteShown(shown);
+            }
+
+            if (!shown)
+            {
+                return;
+            }
+
+            Vector2 panel = _view.PanelSize;
+            Vector2 screen = _site.ScreenSize;
+            if (panel.x <= 0 || screen.x <= 0)
+            {
+                return;
+            }
+
+            float k = panel.y / screen.y;
+            var at = new Vector2(_site.ScreenPosition.x * panel.x / screen.x, panel.y - _site.ScreenPosition.y * k);
+            _view.SetSiteMark(at, _site.FootprintPixels * k, _site.ReachPixels * k);
+            if (_format.Distance(_site.Range, _markRange))
+            {
+                _view.SetSiteLabel("SITE " + AlertText.WithUnit(_markRange));
+            }
+        }
+
+        static bool Changed(ref bool last, bool now)
+        {
+            if (last == now)
+            {
+                return false;
+            }
+
+            last = now;
+            return true;
+        }
+    }
+}

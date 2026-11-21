@@ -18,6 +18,20 @@ namespace Spatium.Gameplay.Cameras
         [SerializeField] float _nearClip = 0.5f;
         [SerializeField] float _farClip = 3000000f;
 
+        [Header("Near the ground on an airless body (planning UX §7.7)")]
+        [Tooltip("Below this radar altitude the chase follows the surface velocity's heading and V offers DOWN, m.")]
+        [SerializeField] float _groundRelativeBelow = 5000f;
+        [Tooltip("Seconds the chase takes to swing to the surface heading (reduce-motion: cut).")]
+        [SerializeField] float _groundRelativeEaseSeconds = 1f;
+        [Tooltip("The DOWN look stands this far beside the vehicle's axis, m …")]
+        [SerializeField] float _downLookSide = 7f;
+        [Tooltip("… this far below its focus point, m …")]
+        [SerializeField] float _downLookDrop = 2f;
+        [Tooltip("… and leans this far from straight down toward the surface heading, degrees.")]
+        [SerializeField] float _downLookLeanDegrees = 25f;
+        [Tooltip("The camera never goes closer to the terrain than this, m.")]
+        [SerializeField] float _terrainClearance = 2f;
+
         public float DefaultDistance => _defaultDistance;
         public float MinDistance => _minDistance;
         public float MaxDistance => _maxDistance;
@@ -29,5 +43,11 @@ namespace Spatium.Gameplay.Cameras
         public float ZoomDampingSeconds => _zoomDampingSeconds;
         public float NearClip => _nearClip;
         public float FarClip => _farClip;
+        public float GroundRelativeBelow => _groundRelativeBelow;
+        public float GroundRelativeEaseSeconds => _groundRelativeEaseSeconds;
+        public float DownLookSide => _downLookSide;
+        public float DownLookDrop => _downLookDrop;
+        public float DownLookLeanDegrees => _downLookLeanDegrees;
+        public float TerrainClearance => _terrainClearance;
     }
 }

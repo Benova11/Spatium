@@ -2,6 +2,8 @@ using Spatium.Core.Planning;
 using Spatium.Core.Prediction;
 using UnityEngine;
 
+using System.Collections.Generic;
+
 namespace Spatium.Gameplay.Planning
 {
     /// <summary>
@@ -64,6 +66,10 @@ namespace Spatium.Gameplay.Planning
         [Tooltip("Above this time to ignition the burn line is one quiet line.")]
         [SerializeField] double _burnCountdownSeconds = 600.0;
 
+        [Header("Landing sites (UX §7.4)")]
+        [Tooltip("Named landing sites offered on a body's object card; the first per body is its reference site.")]
+        [SerializeField] NamedLandingSite[] _landingSites = { new NamedLandingSite() };
+
         /// <summary>Core's prediction tunables from this asset.</summary>
         public PredictionSettings ToPredictionSettings() => new PredictionSettings(_defaultPatchLimit, _maxPatchLimit, _maxHorizonSeconds,
             _fineTimeTolerance, _draggingTimeTolerance, _scanStepsPerOrbit, _maxScanSamples, _terrainSampleSpacing, _maxTerrainSamples, _conicMatchTolerance);
@@ -91,5 +97,25 @@ namespace Spatium.Gameplay.Planning
         public float MergePixels => _mergePixels;
         public float ApsisLabelMinOrbitPixels => _apsisLabelMinOrbitPixels;
         public double BurnCountdownSeconds => _burnCountdownSeconds;
+
+        /// <summary>The named landing sites (data).</summary>
+        public System.Collections.Generic.IReadOnlyList<NamedLandingSite> LandingSites => _landingSites ?? System.Array.Empty<NamedLandingSite>();
+
+        /// <summary>The first named site on <paramref name="body"/> (its id), if any.</summary>
+        public bool TryGetSite(string body, out NamedLandingSite site)
+        {
+            IReadOnlyList<NamedLandingSite> sites = LandingSites;
+            for (int i = 0; i < sites.Count; i++)
+            {
+                if (sites[i] != null && sites[i].Body == body)
+                {
+                    site = sites[i];
+                    return true;
+                }
+            }
+
+            site = null;
+            return false;
+        }
     }
 }

@@ -363,6 +363,7 @@ namespace Spatium.UI.Map
             MapMarkerKind.AscendingNode => MapGlyph.TriangleUp,
             MapMarkerKind.DescendingNode => MapGlyph.TriangleDown,
             MapMarkerKind.Hover => MapGlyph.Dot,
+            MapMarkerKind.Site => MapGlyph.Site,
             _ => MapGlyph.None,
         };
 
@@ -377,6 +378,7 @@ namespace Spatium.UI.Map
             MapMarkerKind.AscendingNode => "marker--relative",
             MapMarkerKind.DescendingNode => "marker--relative",
             MapMarkerKind.GridRing => "marker--grid",
+            MapMarkerKind.Site => "marker--target",
             _ => marker.Planned ? "marker--planned" : "marker--apsis",
         };
 
@@ -385,6 +387,7 @@ namespace Spatium.UI.Map
         {
             MapMarkerKind.Vehicle => 0,
             MapMarkerKind.Impact => 1,
+            MapMarkerKind.Site => 2,
             MapMarkerKind.Node => marker.Emphasised ? 2 : 10,
             MapMarkerKind.ReferenceChange => 3,
             MapMarkerKind.TargetGhost => 4,

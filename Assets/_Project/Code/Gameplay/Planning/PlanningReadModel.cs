@@ -416,6 +416,8 @@ namespace Spatium.Gameplay.Planning
                     _burn.IsSensed = program.TimeToIgnition <= 0;
                     _burn.DeltaVRemaining = program.RemainingMagnitude;
                     _burn.RemainingDirection = program.Remaining.Normalized;
+                    _burn.TimeLeft = program.TimeLeft;
+                    _burn.IsExecuted = true;
                 }
                 else
                 {
@@ -433,6 +435,7 @@ namespace Spatium.Gameplay.Planning
 
                 _burn.RemainingInVehicle = vehicle.Attitude.Inverse.Rotate(_burn.RemainingDirection);
                 _burn.AttitudeError = Vector3d.Angle(vehicle.Attitude.Rotate(Vector3d.UnitZ), _burn.RemainingDirection);
+                _burn.DeltaVShown = BurnDeltaVDisplay.Shown(_burn);
                 return;
             }
         }

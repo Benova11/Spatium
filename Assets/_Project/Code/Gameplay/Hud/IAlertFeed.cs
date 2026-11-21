@@ -74,6 +74,28 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>A connection broke. Subject: the part's label. Subject2: the load component (or <c>overload</c>).</summary>
         StructuralFailure,
+
+        /// <summary>
+        /// Airless descent (planning UX §7.3): full thrust cannot stop above the terrain (STOP ≥ RDR). Subject: body. Values: time to
+        /// impact (s), ballistic impact speed (m/s). Replaces the impact warning below the surface-frame ceiling.
+        /// </summary>
+        StopUnsafe,
+
+        /// <summary>Legs stowed close to the ground (UX §7.1). Subject: body. Value: radar altitude (m).</summary>
+        LegsStowed,
+
+        /// <summary>
+        /// A touchdown finished (UX §7.6). Code: <c>TouchdownOutcome</c> × 1000 + the cause's <c>TouchdownLimit</c> flag × 10 + 1 when a
+        /// leg bottomed (2 overloaded). Values: the cause's measured value and its limit (sink/horizontal m/s, slope or tilt rad); for
+        /// a landing within limits the sink and horizontal speeds. Subject: body. Subject2: the leg number, or empty.
+        /// </summary>
+        Touchdown,
+
+        /// <summary>The vehicle leans past its support polygon (UX §7.6). Subject: body. Values: tilt, tip angle (rad).</summary>
+        Tipping,
+
+        /// <summary>A redesignation was refused (UX §7.5). Code: <c>RedesignationOutcome</c>. Values: the move asked for, the reach (m).</summary>
+        Redesignation,
     }
 
     /// <summary>

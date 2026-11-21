@@ -34,7 +34,7 @@ namespace Spatium.App.Installers
             builder.Register<FlightHudModel>(Lifetime.Scoped).AsSelf().As<IFlightHudModel, IHudCommands>();
             builder.Register<AlertChannels>(Lifetime.Scoped);
             builder.Register<AlertVehicleSources>(Lifetime.Scoped);
-            builder.Register<AlertFeed>(Lifetime.Scoped).AsSelf().As<IAlertFeed>();
+            builder.Register<AlertFeed>(Lifetime.Scoped).AsSelf().As<IAlertFeed, IAlertSink>();
 
             // Presentation (Spatium.UI).
             builder.Register<UnitFormatter>(Lifetime.Scoped).As<IUnitFormatter>();

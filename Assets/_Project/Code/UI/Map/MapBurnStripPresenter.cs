@@ -50,7 +50,7 @@ namespace Spatium.UI.Map
                 return;
             }
 
-            bool changed = _format.TimeTo(System.Math.Max(0.0, burn.TimeToIgnition), _stripIn) | _format.DeltaV(burn.DeltaVRemaining, _stripDv);
+            bool changed = _format.TimeTo(System.Math.Max(0.0, burn.TimeToIgnition), _stripIn) | _format.DeltaV(burn.DeltaVShown, _stripDv);
             if (changed || burn.NodeNumber != _lastStripNumber || burn.IsFiring != _lastStripFiring)
             {
                 _lastStripNumber = burn.NodeNumber;

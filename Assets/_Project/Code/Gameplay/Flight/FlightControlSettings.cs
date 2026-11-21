@@ -14,6 +14,10 @@ namespace Spatium.Gameplay.Flight
     {
         [SerializeField] float _throttleRatePerSecond = 0.5f;
         [SerializeField] float _fineControlScale = 0.25f;
+        [Tooltip("One arrow press moves the landing site this far in APPROACH, m (planning UX §7.5) …")]
+        [SerializeField] double _redesignationStep = 100.0;
+        [Tooltip("… and this far with Alt held, m.")]
+        [SerializeField] double _redesignationCoarseStep = 500.0;
 
         [Header("Ascent program (tuned for LV-1 through the 1976 atmosphere; Tests/EditMode/Sim/AscentMission.Lv1Parameters)")]
         [SerializeField] double _ascentTargetAltitude = 200000;
@@ -184,5 +188,7 @@ namespace Spatium.Gameplay.Flight
 
         public float ThrottleRatePerSecond => _throttleRatePerSecond;
         public float FineControlScale => _fineControlScale;
+        public double RedesignationStep => _redesignationStep;
+        public double RedesignationCoarseStep => _redesignationCoarseStep;
     }
 }

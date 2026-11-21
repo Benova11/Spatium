@@ -49,19 +49,26 @@ namespace Spatium.EditorTools.Dev
                 }
 
                 Debug.Log($"PlayCapture: exec_tli G selects {c.Autopilot.Selection}");
+                c.Container.Resolve<Spatium.UI.Hud.IProgramList>().ToggleList();
+            });
+            At(1.3, c =>
+            {
+                Capture(c, "00_prog_list");
+                c.Container.Resolve<Spatium.UI.Hud.IProgramList>().ToggleList();
                 c.Autopilot.Engage(FlightProgramId.Execute);
                 s_programStage = 0;
                 s_lastPhase = ProgramPhase.None;
             });
-            At(1.4, c => Debug.Log($"PlayCapture: exec_tli engaged: {c.Autopilot.Status}; ; warp to ignition={Commands(c).WarpToNextEvent()}"));
+            At(1.6, c => Debug.Log($"PlayCapture: exec_tli engaged: {c.Autopilot.Status}; ; warp to ignition={Commands(c).WarpToNextEvent()}"));
             for (int i = 0; i < 4000; i++)
             {
-                At(1.5 + i * 0.25, WatchExecTli);
+                At(1.7 + i * 0.25, WatchExecTli);
             }
         }
 
         static void WatchExecTli(Context c)
         {
+            RunDeferred(c);
             if (s_programStage >= 4 || !c.Universe.TryGetActiveVehicle(out IVehicleReader vehicle))
             {
                 return;
@@ -79,7 +86,8 @@ namespace Spatium.EditorTools.Dev
                 string leg = s_programStage == 0 ? "TLI" : "MCC";
                 ProgramReport report = program.Report;
                 c.Warp.SetRate(1);
-                Capture(c, s_programStage == 0 ? "02_tli_done" : "04_mcc_done");
+                string doneShot = s_programStage == 0 ? "02_tli_done" : "04_mcc_done";
+                Defer(d => { Capture(d, doneShot); LogHud(d, "exec_tli " + doneShot); });
                 Debug.Log($"PlayCapture: exec_tli {leg} {program.Outcome} at t={c.Universe.Time.ToString("F1", Inv)}: remaining {report.Value1.ToString("F3", Inv)} m/s, " +
                           $"residual {(report.Value2 * 1000).ToString("F1", Inv)} mm/s (P {report.Residual.X.ToString("F4", Inv)} N {report.Residual.Y.ToString("F4", Inv)} " +
                           $"R {report.Residual.Z.ToString("F4", Inv)}); {c.Container.Resolve<Spatium.Gameplay.Hud.IFlightHudModel>().Program}");
@@ -157,40 +165,88 @@ namespace Spatium.EditorTools.Dev
             Debug.Log($"PlayCapture: {scenario} t={c.Universe.Time.ToString("F1", Inv)} phase {phase}: {status} | warp {c.Container.Resolve<ISimulationClock>().WarpRate:F0} " +
                       $"limit {c.Container.Resolve<IWarpLimits>().Current().Reason} radar {surface.RadarAltitude.ToString("F0", Inv)} m " +
                       $"v_z {surface.VerticalSpeed.ToString("F1", Inv)} v_h {surface.HorizontalSpeed.ToString("F1", Inv)} m/s mass {(vehicle.Mass / 1000).ToString("F2", Inv)} t");
+            string leg = scenario == "exec_tli" ? (s_programStage == 0 ? "tli" : "mcc") : "deorbit";
             switch (phase)
             {
-                case ProgramPhase.ExecWait:
-                    if (!c.Container.Resolve<IWarpToEvent>().IsActive)
+                case ProgramPhase.ExecOrient:
+                    if (scenario == "exec_tli" && s_programStage == 0)
                     {
-                        Debug.Log($"PlayCapture: {scenario} ; warp to ignition={Commands(c).WarpToNextEvent()}");
+                        Defer(d => { Capture(d, "01a_orient"); LogHud(d, scenario + " ORIENT"); });
                     }
 
+                    break;
+                case ProgramPhase.ExecWait:
+                    // The countdown at 1×, then warp to the ignition.
+                    Defer(d =>
+                    {
+                        if (scenario == "exec_tli" && s_programStage == 0)
+                        {
+                            Capture(d, "01b_wait_countdown");
+                            LogHud(d, scenario + " WAIT");
+                        }
+
+                        if (!d.Container.Resolve<IWarpToEvent>().IsActive)
+                        {
+                            Debug.Log($"PlayCapture: {scenario} ; warp to ignition={Commands(d).WarpToNextEvent()}");
+                        }
+                    });
                     break;
                 case ProgramPhase.ExecStage:
                     if (!s_stagePressed)
                     {
                         s_stagePressed = true;
-                        c.Flight.RequestStage();
-                        Debug.Log($"PlayCapture: {scenario} Space pressed at STAGE");
+                        c.Warp.SetRate(1);
+                        // The STAGE prompt on screen first, then SPACE.
+                        Defer(d =>
+                        {
+                            Capture(d, "01d_" + leg + "_stage_prompt");
+                            LogHud(d, scenario + " STAGE");
+                            d.Flight.RequestStage();
+                            Debug.Log($"PlayCapture: {scenario} Space pressed at STAGE");
+                        });
                     }
 
                     break;
                 case ProgramPhase.ExecBurn:
-                    Capture(c, scenario == "exec_tli" ? (s_programStage == 0 ? "01_tli_burn" : "03_mcc_burn") : "01_deorbit_burn");
-                    c.Warp.SetRate(4);
+                    Defer(d =>
+                    {
+                        Capture(d, scenario == "exec_tli" ? (s_programStage == 0 ? "01c_tli_burn" : "03_mcc_burn") : "01_deorbit_burn");
+                        LogHud(d, scenario + " BURN");
+                        d.Warp.SetRate(4);
+                    });
+                    break;
+                case ProgramPhase.DescentArmed:
+                    Defer(d => { Capture(d, "02b_armed_pdi"); LogHud(d, "descent ARMED"); });
                     break;
                 case ProgramPhase.DescentBraking:
-                    Capture(c, "03_braking");
-                    c.Warp.SetRate(4);
+                    c.Warp.SetRate(1);
+                    Defer(d => { Capture(d, "03_braking"); LogHud(d, "descent BRAKING"); d.Warp.SetRate(4); });
                     break;
                 case ProgramPhase.DescentApproach:
-                    Capture(c, "04_approach");
+                    c.Warp.SetRate(1);
+                    Defer(d =>
+                    {
+                        Capture(d, "04_approach");
+                        LogHud(d, "descent APPROACH");
+                        RedesignationResult moved = d.Container.Resolve<Spatium.Gameplay.Flight.ISiteRedesignation>().Redesignate(100.0, 0.0);
+                        Debug.Log($"PlayCapture: {scenario} redesignated 100 m downrange: {moved.Outcome} (asked {moved.Requested:F0} m, reach {moved.Reachable:F0} m)");
+                        Defer(e => { Capture(e, "04b_redesignated"); LogHud(e, "descent APPROACH after redesignation"); });
+                    });
                     break;
                 case ProgramPhase.DescentTerminal:
-                    Capture(c, "05_terminal");
+                    Defer(d =>
+                    {
+                        Capture(d, "05_terminal");
+                        LogHud(d, "descent TERMINAL");
+                        var camera = d.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeReader>();
+                        camera.CycleMode();
+                        Debug.Log($"PlayCapture: {scenario} V -> {camera.Mode} (near ground {camera.NearGround})");
+                        Defer(e => { Capture(e, "05b_terminal_down"); e.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeReader>().CycleMode(); });
+                    });
                     break;
-                case ProgramPhase.DescentLanded:
-                    Capture(c, "06_landed");
+                case ProgramPhase.DescentContact:
+                    Capture(c, "05c_contact");
+                    LogHud(c, "descent CONTACT");
                     break;
             }
         }
@@ -199,6 +255,7 @@ namespace Spatium.EditorTools.Dev
         {
             void At(double t, Action<Context> action) => steps.Add(new Step { At = t, Do = action });
 
+            s_scenario = s_scenario ?? "descent";
             steps.Add(new Step { At = 0.1, Do = c => FlyRequest(c, LunarOrbitStart.Request(c.Container)) });
             At(0.6, c =>
             {
@@ -223,13 +280,19 @@ namespace Spatium.EditorTools.Dev
 
         static void WatchDescent(Context c)
         {
+            RunDeferred(c);
             if (s_programStage >= 2 || !c.Universe.TryGetActiveVehicle(out IVehicleReader vehicle))
             {
                 return;
             }
 
             IFlightProgramReader program = vehicle.Program;
-            TrackPhase(c, vehicle, "descent");
+            if (HardLandingCut(c, vehicle))
+            {
+                return;
+            }
+
+            TrackPhase(c, vehicle, s_scenario);
             if (++s_probes % 200 == 0)
             {
                 // Every 20 s of scenario time: where the descent is and what holds warp down.
@@ -250,6 +313,7 @@ namespace Spatium.EditorTools.Dev
             {
                 c.Warp.SetRate(1);
                 Capture(c, "02_deorbit_done");
+                LogHud(c, "descent deorbit done");
                 Spatium.Core.Bodies.CelestialBodyDefinition moon = c.Container.Resolve<Spatium.Core.Bodies.IBodyCatalog>().Get(LunarOrbitStart.Moon);
                 double periselene = Periapsis(vehicle, moon.GravitationalParameter) - moon.Radius;
                 Debug.Log($"PlayCapture: descent deorbit {program.Outcome}: residual {(report.Value2 * 1000).ToString("F1", Inv)} mm/s, periselene " +
@@ -277,9 +341,10 @@ namespace Spatium.EditorTools.Dev
 
             var site = c.Container.Resolve<ILandingSiteReadouts>();
             Debug.Log($"PlayCapture: descent Sun {(site.SunElevation(LunarOrbitStart.Moon, LunarOrbitStart.SiteLatitude, LunarOrbitStart.SiteLongitude, c.Universe.Time) * 180 / Math.PI).ToString("F1", Inv)} deg over the site");
-            Capture(c, "06_landed");
+            // The touchdown report on the alert line and the LANDED line a moment later, then the end.
             s_programStage = 2;
-            EndScenario();
+            Defer(d => { Capture(d, s_scenario == "hard_landing" ? "02_hard_landing" : "06_landed"); LogHud(d, s_scenario + " landed"); });
+            Defer(d => { Capture(d, s_scenario == "hard_landing" ? "03_after" : "06b_landed_report"); LogHud(d, s_scenario + " after"); EndScenario(); });
         }
 
         /// <summary>Ends the scenario after the running step (its remaining probes are not needed).</summary>

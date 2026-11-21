@@ -1,0 +1,105 @@
+using Spatium.Core.Flight;
+using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Hud;
+using Spatium.UI.Formatting;
+
+namespace Spatium.UI.Hud
+{
+    /// <summary>
+    /// The landing's words (planning UX §7.2, §7.5, §7.6): the one table for the LEGS row, the touchdown report's causes and limits and
+    /// the redesignation's refusals. Numbers come in from Core (the report, <c>TouchdownLimits</c>, DESCENT's reach), never from here.
+    /// </summary>
+    public sealed class LandingText
+    {
+        readonly IUnitFormatter _format;
+        readonly FormattedValue _first = new FormattedValue();
+        readonly FormattedValue _second = new FormattedValue();
+
+        public LandingText(IUnitFormatter format)
+        {
+            _format = format;
+        }
+
+        /// <summary>The LEGS row's word for the legs' summary state.</summary>
+        public static string LegsWord(LegState state)
+        {
+            switch (state)
+            {
+                case LegState.Stowed: return "STOWED";
+                case LegState.Stowing: return "STOWING";
+                case LegState.Deploying: return "DEPLOYING";
+                case LegState.Down: return "DOWN";
+                case LegState.Loaded: return "CONTACT";
+                case LegState.Bottomed: return "BOTTOMED";
+                default: return string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// The touchdown line from <see cref="AlertKind.Touchdown"/>'s code (outcome × 1000 + cause × 10 + leg cause), its two values and
+        /// the leg number.
+        /// </summary>
+        public string Touchdown(int code, double value, double limit, string leg, string body)
+        {
+            var outcome = (TouchdownOutcome)(code / 1000);
+            var cause = (TouchdownLimit)(code % 1000 / 10);
+            int legCause = code % 10;
+            string legText = leg.Length == 0 ? string.Empty
+                : legCause == 1 ? "leg " + leg + " stroke bottomed"
+                : legCause == 2 ? "leg " + leg + " overloaded"
+                : string.Empty;
+            switch (outcome)
+            {
+                case TouchdownOutcome.Landed:
+                    _format.Speed(value, _first);
+                    _format.Speed(limit, _second);
+                    return "Touchdown " + AlertText.WithUnit(_first) + " vertical, " + AlertText.WithUnit(_second) + " horizontal - within leg limits (" + body + ")";
+                case TouchdownOutcome.Tipped:
+                    _format.Degrees(value, _first);
+                    _format.Degrees(limit, _second);
+                    return "Vehicle tipped over - tilt " + AlertText.WithUnit(_first) + ", beyond the " + AlertText.WithUnit(_second) + " tip angle (" + body + ")";
+                case TouchdownOutcome.HardLanding:
+                    string tail = legText.Length > 0 ? "; " + legText : string.Empty;
+                    switch (cause)
+                    {
+                        case TouchdownLimit.SinkRate:
+                            _format.Speed(value, _first);
+                            _format.Speed(limit, _second);
+                            return "Hard landing " + AlertText.WithUnit(_first) + " vertical - above the " + AlertText.WithUnit(_second) + " leg limit" + tail;
+                        case TouchdownLimit.HorizontalSpeed:
+                            _format.Speed(value, _first);
+                            _format.Speed(limit, _second);
+                            return "Hard landing " + AlertText.WithUnit(_first) + " horizontal - above the " + AlertText.WithUnit(_second) + " leg limit" + tail;
+                        case TouchdownLimit.Slope:
+                            _format.Degrees(value, _first);
+                            _format.Degrees(limit, _second);
+                            return "Hard landing on a " + AlertText.WithUnit(_first) + " slope - above the " + AlertText.WithUnit(_second) + " limit" + tail;
+                        default:
+                            return legText.Length > 0 ? "Hard landing - " + legText : "Hard landing - a touchdown limit was exceeded (" + body + ")";
+                    }
+
+                default:
+                    return "Touchdown (" + body + ")";
+            }
+        }
+
+        /// <summary>A refused redesignation (UX §7.5: "Site beyond reach - 1.8 km downrange, 1.2 km reachable").</summary>
+        public string Redesignation(int outcome, double requested, double reachable)
+        {
+            switch ((RedesignationOutcome)outcome)
+            {
+                case RedesignationOutcome.BeyondReach:
+                    _format.Distance(requested, _first);
+                    _format.Distance(reachable, _second);
+                    return "Site beyond reach - " + AlertText.WithUnit(_first) + " asked, " + AlertText.WithUnit(_second) + " reachable";
+                case RedesignationOutcome.BelowFloor:
+                    return "Site fixed - too low to redesignate";
+                case RedesignationOutcome.NotInApproach:
+                    return "Redesignation works in APPROACH only";
+                default:
+                    _format.Distance(requested, _first);
+                    return "Site moved " + AlertText.WithUnit(_first);
+            }
+        }
+    }
+}

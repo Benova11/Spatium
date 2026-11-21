@@ -80,6 +80,8 @@ namespace Spatium.App
         [SerializeField] FlightMenuView _flightMenu;
         [SerializeField] PlanningHudView _planningHud;
         [SerializeField] MapPlanningView _mapPlanning;
+        [SerializeField] ProgramHudView _programHud;
+        [SerializeField] LandingHudView _landingHud;
 
         [Header("Audio")]
         [SerializeField] FlightAudioSettings _flightAudioSettings;
@@ -103,7 +105,7 @@ namespace Spatium.App
             if (_universe == null || _partLibrary == null || _simulation == null || _cameraRig == null || _flightControl == null
                 || _mapSettings == null || _planningSettings == null || _planningHud == null || _mapPlanning == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacilities == null
                 || _vehicleEffects == null || _terrain == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
-                || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _flightAudioSettings == null || _audio == null)
+                || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _programHud == null || _landingHud == null || _flightAudioSettings == null || _audio == null)
             {
                 throw new InvalidOperationException(
                     $"{nameof(SandboxLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
@@ -322,19 +324,20 @@ namespace Spatium.App
             builder.Register<SkyPresenter>(Lifetime.Scoped);
             builder.Register<VehiclesPresenter>(Lifetime.Scoped);
             builder.Register<TerrainStreamingPresenter>(Lifetime.Scoped);
-            builder.Register<OrbitCameraPresenter>(Lifetime.Scoped).AsSelf().As<ICameraCommands, ICameraPose>();
+            builder.Register<OrbitCameraPresenter>(Lifetime.Scoped).AsSelf().As<ICameraCommands, ICameraPose, ICameraModeReader>();
             PlanningInstaller.RegisterPresentation(builder, _planningHud, _mapPlanning);
             HudInstaller.Register(builder, _hudSettings, _hud, _mapOverlay);
+            FlightComputerInstaller.Register(builder, _programHud, _landingHud);
             // The flight menu (Esc): resume, the reverts, exit (vehicle-assembly UX §12).
             builder.RegisterComponent(_flightMenu);
             builder.Register<FlightMenuPresenter>(Lifetime.Scoped).AsSelf().As<IFlightMenu>();
             AudioInstaller.Register(builder, _flightAudioSettings, _audio);
             TerrainInstaller.Register(builder, _terrain);
 
-            // The presentation order, written out: session keys → warp (and warp to next event) → input → focus (moves the
-            // origin) → sky → vehicles → planning read model → terrain streaming (reads its paths) → map (camera and bodies, then the plan layer: drawing, then the
-            // pointer and keys) → camera → terrain patches (read the camera's place) → HUD read models (model, then alerts, which
-            // read it) → UI → audio (last: it reads the alert feed and the camera pose). Input is written this frame and read by
+            // The presentation order, written out: session keys → warp (and warp to next event) → input (and redesignation) → focus (moves
+            // the origin) → sky → vehicles → planning read model → terrain streaming (reads its paths) → map (camera and bodies, then the
+            // plan layer: drawing and the site, then the pointer and keys) → camera → terrain patches (read the camera's place) → HUD read
+            // models (model, landing model, the site in view, landing alerts, then the alert feed, which ranks them) → UI → audio (last: it reads the alert feed and the camera pose). Input is written this frame and read by
             // the next simulation step.
             builder.Register(
                 resolver => new FramePresenterOrder(
@@ -342,6 +345,7 @@ namespace Spatium.App
                     resolver.Resolve<WarpPresenter>(),
                     resolver.Resolve<WarpToEventPresenter>(),
                     resolver.Resolve<FlightControlPresenter>(),
+                    resolver.Resolve<RedesignationPresenter>(),
                     resolver.Resolve<FocusPresenter>(),
                     resolver.Resolve<SkyPresenter>(),
                     resolver.Resolve<LaunchSitePresenter>(),
@@ -350,17 +354,24 @@ namespace Spatium.App
                     resolver.Resolve<TerrainStreamingPresenter>(),
                     resolver.Resolve<MapPresenter>(),
                     resolver.Resolve<MapPlanDrawing>(),
+                    resolver.Resolve<MapSiteMarker>(),
                     resolver.Resolve<MapPlanInteraction>(),
                     resolver.Resolve<OrbitCameraPresenter>(),
                     resolver.Resolve<TerrainPresenter>(),
                     resolver.Resolve<FlightHudModel>(),
+                    resolver.Resolve<LandingHudModel>(),
+                    resolver.Resolve<WorldSiteMarker>(),
+                    resolver.Resolve<LandingAlerts>(),
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<FlightHudPresenter>(),
                     resolver.Resolve<PlanningHudPresenter>(),
+                    resolver.Resolve<ProgramHudPresenter>(),
+                    resolver.Resolve<LandingHudPresenter>(),
                     resolver.Resolve<MapOverlayPresenter>(),
                     resolver.Resolve<MapHoverCardPresenter>(),
                     resolver.Resolve<MapNodeCardPresenter>(),
                     resolver.Resolve<MapBurnStripPresenter>(),
+                    resolver.Resolve<MapSiteCardPresenter>(),
                     resolver.Resolve<FlightMenuPresenter>(),
                     resolver.Resolve<FlightAudioPresenter>(),
                     resolver.Resolve<FlightAudioEvents>()),

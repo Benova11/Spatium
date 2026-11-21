@@ -121,19 +121,6 @@ namespace Spatium.UI.Hud
             _view.HoldClicked += index => _commands.Flight.SetHoldMode(HoldTable.Modes[index]);
             _view.FrameToggleClicked += () => _commands.Hud.ToggleSpeedFrame();
             _view.ThrottleDragged += fraction => _commands.Flight.SetThrottle(fraction);
-            _view.AscentClicked += () =>
-            {
-                // The PROG chip (planning UX §6.1): the selected program on or off, as G.
-                if (_commands.Autopilot.Status.State == Spatium.Core.Flight.ProgramState.Armed || _commands.Autopilot.Status.State == Spatium.Core.Flight.ProgramState.Active
-                    || _commands.Autopilot.Status.State == Spatium.Core.Flight.ProgramState.Hold)
-                {
-                    _commands.Autopilot.Disengage();
-                }
-                else
-                {
-                    _commands.Autopilot.Engage(_commands.Autopilot.Selection);
-                }
-            };
             _view.AlertActionClicked += () => _commands.Session.RevertToLaunch();
             _view.SetRegionClass(HudRegion.AlertAction, "alert-action--none", true);
         }
@@ -333,7 +320,6 @@ namespace Spatium.UI.Hud
             Show(HudText.SpeedValue, _format.Speed(_model.Speed, Field(HudText.SpeedValue)), HudText.SpeedUnit);
             Show(HudText.VsValue, _format.SignedSpeed(_model.VerticalSpeed, Field(HudText.VsValue)), HudText.VsUnit);
             Show(HudText.AltValue, _format.Distance(_model.Altitude, Field(HudText.AltValue)), HudText.AltUnit);
-            Show(HudText.TerValue, _format.Distance(_model.TerrainAltitude, Field(HudText.TerValue)), HudText.TerUnit);
             Show(HudText.ThrValue, _format.Percent(_model.ThrottleCommand, Field(HudText.ThrValue)));
             Show(HudText.TwrValue, _format.Ratio(_model.ThrustToWeight, Field(HudText.TwrValue)));
             Show(HudText.AccValue, _format.Gravities(_model.ProperAcceleration, Field(HudText.AccValue)));
@@ -357,7 +343,7 @@ namespace Spatium.UI.Hud
                 _view.SetRegionClass(HudRegion.AscentChip, "chip--ascent-engaged", _lastAscent);
             }
 
-            // The chip names the program and its phase (planning UX §6.1 "PROG [EXEC v]"); the PROGRAM block is the UI task's.
+            // The chip names the program and its phase (planning UX §6.1 "PROG [EXEC v]"); its list and the PROGRAM block are ProgramHudPresenter's.
             string chip = ProgramText.Chip(in program, _model.ProgramSelection);
             if (!string.Equals(chip, _lastChip, System.StringComparison.Ordinal))
             {

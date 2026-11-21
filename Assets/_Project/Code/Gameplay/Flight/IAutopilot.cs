@@ -33,6 +33,12 @@ namespace Spatium.Gameplay.Flight
         /// <summary>The program G engages now (UX §6.1: the default selection by context; Core's <c>IFlightComputer.DefaultSelection</c>).</summary>
         FlightProgramId Selection { get; }
 
+        /// <summary>The player picks <paramref name="program"/> in the PROG list; it holds until the context's default changes.</summary>
+        void Select(FlightProgramId program);
+
+        /// <summary>Steps the selection to the next program in the PROG list (<c>C</c>).</summary>
+        void SelectNext();
+
         /// <summary>Flies the launch-to-orbit program from the pad.</summary>
         void EngageAscent();
 
