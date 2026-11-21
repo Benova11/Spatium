@@ -5,7 +5,7 @@ namespace Spatium.Core.Flight
 {
     /// <summary>
     /// The memory of the EXEC program (<see cref="NodeExecutionProgram"/>), carried from step to step on the vehicle's
-    /// <see cref="ControlInput.Execution"/> — the program keeps no state (rules §11.1). A plain value; <c>default</c> is "not
+    /// <see cref="FlightProgramState.Execution"/> (saved) — the program keeps no state (rules §11.1). A plain value; <c>default</c> is "not
     /// run yet" (<see cref="Phase"/> None). Inertial vectors are in <see cref="Body"/>'s BCI frame (SI).
     /// </summary>
     public struct NodeExecutionMemory

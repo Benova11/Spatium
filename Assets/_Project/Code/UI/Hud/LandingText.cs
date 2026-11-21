@@ -102,6 +102,8 @@ namespace Spatium.UI.Hud
                     return "Site fixed - too low to redesignate";
                 case RedesignationOutcome.NotInApproach:
                     return "Redesignation works in APPROACH only";
+                case RedesignationOutcome.SiteFlownByDescent:
+                    return "Site fixed - DESCENT is flying it; move it with the redesignation keys";
                 default:
                     _format.Distance(requested, _first);
                     return "Site moved " + AlertText.WithUnit(_first);

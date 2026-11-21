@@ -30,9 +30,13 @@ namespace Spatium.Core.Flight
 
         public ProgramPhase Phase => ProgramPhase.DescentApproach;
 
-        /// <summary>The arrival time at the low gate from the state now.</summary>
-        public void Enter(in DescentStep step, ref DescentMemory memory) =>
+        /// <summary>The arrival time at the low gate from the state now; the site now is the footprint's centre.</summary>
+        public void Enter(in DescentStep step, ref DescentMemory memory)
+        {
             memory.TimeToGo = _geometry.ApproachTimeToGo(step.Vehicle.State, in memory, step.Now);
+            memory.ApproachSiteLatitude = memory.SiteLatitude;
+            memory.ApproachSiteLongitude = memory.SiteLongitude;
+        }
 
         public bool Step(in DescentStep step, ref DescentMemory memory, out ControlInput command)
         {

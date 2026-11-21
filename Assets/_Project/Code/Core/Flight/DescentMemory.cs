@@ -5,7 +5,7 @@ namespace Spatium.Core.Flight
 {
     /// <summary>
     /// The memory of the DESCENT program (<see cref="DescentProgram"/>), carried from step to step on the vehicle's
-    /// <see cref="ControlInput.Descent"/> — the program keeps no state (rules §11.1). A plain value; <c>default</c> is "not run
+    /// <see cref="FlightProgramState.Descent"/> (saved) — the program keeps no state (rules §11.1). A plain value; <c>default</c> is "not run
     /// yet" (<see cref="Phase"/> None). Body-fixed vectors are in <see cref="Body"/>'s body-fixed frame (SI).
     /// </summary>
     public struct DescentMemory
@@ -18,6 +18,12 @@ namespace Spatium.Core.Flight
 
         /// <summary>The site the program flies to (latitude, longitude, rad): the target site, or the one it chose on the track.</summary>
         public double SiteLatitude, SiteLongitude;
+
+        /// <summary>
+        /// APPROACH: the site (latitude, longitude, rad) when APPROACH began — the reachable footprint's centre; redesignations are measured
+        /// from it, so they add up (S4 T11).
+        /// </summary>
+        public double ApproachSiteLatitude, ApproachSiteLongitude;
 
         /// <summary>The approach direction at the site, body-fixed unit, level (frozen at PDI: the gates lie uprange along it).</summary>
         public Vector3d Downrange;

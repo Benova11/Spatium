@@ -155,6 +155,53 @@ namespace Spatium.Tests.EditMode.Core.Flight
             Assert.That(Vector3d.Angle(command.HoldDirection, lander.Position.Normalized), Is.LessThan(1e-6), "straight up");
         }
 
+        /// <summary>
+        /// S4 T11 item 2: in APPROACH (engaged from 1,500 m over ground 1.9 km below the datum) redesignation offsets add up from the
+        /// site where APPROACH began — 100 m clicks stop at the reachable footprint's edge — a 100 m click moves the site 100 m on the
+        /// ground (the site's sphere, not the vehicle's), and a site edit through the target editor (the map's site card) is refused
+        /// while DESCENT flies the site.
+        /// </summary>
+        [Test]
+        public void Redesignation_clicks_stop_at_the_footprint_edge_and_a_map_edit_is_refused_in_APPROACH()
+        {
+            const double ground = -1900.0;
+            TestSimulation sim = TestSimulation.OverTerrain(new PlaneTerrain(Moon, TestBodies.MoonRadius + ground, Site, 0.0), TestLander.Catalog());
+            VehicleState lander = TestLander.Place(sim, TestLander.Powered(0), Moon, Site, QuaternionD.Identity, 1500.0, Vector3d.Zero);
+            Assert.That(sim.Targets.SetTarget(lander.Id, Spatium.Core.Planning.PlanTarget.ForSite(Moon, Site.Latitude, Site.Longitude)), Is.True, "ARMED-free: set");
+            sim.Input(lander, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Inputs.TryRead(lander.Id, out ControlInput pilot);
+            sim.Inputs.Write(lander.Id, pilot.WithProgram(FlightProgramId.Descent));
+            sim.Steps(2);
+            Assert.That(lander.Program.Descent.Phase, Is.EqualTo(ProgramPhase.DescentApproach), lander.Program.Refusal.ToString());
+
+            DescentMemory memory = lander.Program.Descent;
+            Vector3d before = sim.DescentGeometry.SitePosition(in memory, sim.Universe.Time);
+            RedesignationResult first = sim.DescentCommands.Redesignate(lander.Id, 0.0, 100.0);
+            sim.Steps(1);
+            memory = lander.Program.Descent;
+            double moved = (sim.DescentGeometry.SitePosition(in memory, sim.Universe.Time) - before).Magnitude;
+            Assert.That(first.Outcome, Is.EqualTo(RedesignationOutcome.Moved));
+            Assert.That(moved, Is.EqualTo(100.0).Within(0.01), "100 m on the ground");
+
+            double reach = sim.DescentCommands.ReachableRange(lander.Id);
+            int taken = 1;
+            RedesignationResult last = first;
+            for (int i = 0; i < 40 && last.Outcome == RedesignationOutcome.Moved; i++)
+            {
+                last = sim.DescentCommands.Redesignate(lander.Id, 0.0, 100.0);
+                taken += last.Outcome == RedesignationOutcome.Moved ? 1 : 0;
+            }
+
+            TestContext.WriteLine($"reach {reach:F0} m: {taken} clicks of 100 m taken, then {last.Outcome} ({last.Requested:F0} m asked)");
+            Assert.That(last.Outcome, Is.EqualTo(RedesignationOutcome.BeyondReach), "the clicks stop");
+            Assert.That(taken * 100.0, Is.LessThanOrEqualTo(last.Reachable + 1e-6), "inside the footprint");
+            Assert.That((taken + 1) * 100.0, Is.GreaterThan(last.Reachable), "at its edge");
+
+            var map = Spatium.Core.Planning.PlanTarget.ForSite(Moon, Site.Latitude + 0.0001, Site.Longitude);
+            Assert.That(sim.Targets.SetTarget(lander.Id, map), Is.False, "the map's site edit is refused in APPROACH");
+            Assert.That(sim.Targets.Check(lander.Id, map), Is.EqualTo(Spatium.Core.Planning.TargetEditRefusal.SiteFlownByDescent));
+        }
+
         [Test]
         public void Descent_refuses_with_its_reason()
         {
