@@ -74,6 +74,12 @@
 
 ## Activity Log
 
+- **2026-11-21** — Sprint 4 T10 built on `sprint4/t10-physics-honesty` (the astrodynamicist's review of M4): DESCENT brakes at a
+  constant 0.90 throttle on UPFG steering with PDI timed by a predictor (Δv from PDI 2,158 → 2,034 m/s); ascent plane from
+  the site at lift-off (i 28.50°), staging gap with the ignition delay, LV-9 kick 3.8° and a linear derived kick (stage 2 keeps
+  ≥ 100 m/s); free return = entry corridor; hall ascent loss from lift-off T/W; weak-upper-stage caution (LV-9's S3 raises it);
+  compliant tip read-out, two-legs-first, hull 5 m/s; terrain fields applied on a step boundary; design §8 extended.
+
 - **2026-11-21** — Sprint 4 T7 built on `sprint4/t7-moon-surface` (ADR-0024): the Moon from LEO to the footpad — the sky's
   planet/companion rule, terrain patches from the Core height field below 400 km, a regolith shader with shader-only detail
   and lunar photometry, the Earth in the lunar sky, strut compression and leg deployment drawn, surface dust, `moon_*`
