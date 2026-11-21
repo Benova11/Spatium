@@ -193,7 +193,7 @@ namespace Spatium.EditorTools.Content
         static EngineModuleData LanderEngine(EngineModuleData engine)
         {
             engine.plumeVacuumExpansion = 7.0;
-            engine.plumeVacuumIntensity = 0.06;
+            engine.plumeVacuumIntensity = 0.02;
             return engine;
         }
     }

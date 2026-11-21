@@ -19,7 +19,7 @@ MonoBehaviour:
   _sunIlluminance: 128000
   _airlessGroundReflectance: 0.1
   _airlessMeterViewCosine: 0.3
-  _airlessMeterMinimumIncidence: 0.05
+  _airlessMeterMinimumIncidence: 0.02
   _airlessMeterTarget: 0.3
   _groundBounceViewFraction: 0.5
   _airlessShadowExposure: -1.5

@@ -27,6 +27,18 @@ SOUTH_ROWS = range(0, 589)         # LDEM_256_90S_00S_000_180 lines: 0.0020 S ..
 FIRST_SAMPLE = 5248                # 20.5020 E
 WINDOW = 1536
 NORTH_FILE = "ldem_256_00n_90n_000_180.img"
+
+# The equatorial band (fetch-lola.sh), on LDEM_64's lattice (64 px/deg, 474 m; 5.992 N .. 5.992 S, all longitudes).
+# Columns are rotated to start at 180 E, so the band's one blend seam (where a detail grid's weight falls to 0 at its first
+# and last column) lies on the far side's 180th meridian.
+RES_64 = 64
+
+# The same band from SLDEM2015 (LOLA co-registered with SELENE Terrain Camera stereo: no gaps between LOLA's ground tracks,
+# which leave interpolation streaks in LDEM_64 at low latitude): lines 6912 .. 8447 of the 128 px/deg float image
+# (km above 1737.4 km), averaged 2 x 2 to 64 px/deg, so its samples sit exactly where LDEM_64's do.
+RES_128 = 128
+SLDEM_FIRST_LINE = 6912
+SLDEM_LINES = 1536
 SOUTH_FILE = "ldem_256_90s_00s_000_180.img"
 
 
@@ -123,15 +135,62 @@ def convert_window(lbl_north, lbl_south, rows_dir, out):
     write(out, WINDOW, WINDOW, first_lat, first_lon, -1.0 / RES_256, 1.0 / RES_256, north["SCALING_FACTOR"], b"".join(chunks))
 
 
+def sldem_label(path):
+    text = open(path, "r", encoding="latin-1").read()
+    values = {}
+    for key in ["LINES", "LINE_SAMPLES", "SAMPLE_BITS", "MAP_RESOLUTION", "LINE_PROJECTION_OFFSET", "SAMPLE_PROJECTION_OFFSET",
+                "CENTER_LONGITUDE", "OFFSET"]:
+        match = re.search(r"^\s*" + key + r"\s*=\s*([-+0-9.]+)", text, re.MULTILINE)
+        if not match:
+            raise SystemExit(f"lola_convert: {path} has no {key}")
+        values[key] = float(match.group(1))
+    if "PC_REAL" not in text or values["SAMPLE_BITS"] != 32 or "KILOMETER" not in text or values["OFFSET"] != 1737.4:
+        raise SystemExit(f"lola_convert: {path} is not 32-bit little-endian km on the 1737.4 km datum")
+    return values
+
+
+def convert_sldem_band(lbl, part, out):
+    from array import array
+    lab = sldem_label(lbl)
+    columns = int(lab["LINE_SAMPLES"])
+    if lab["MAP_RESOLUTION"] != RES_128 or columns != 360 * RES_128:
+        raise SystemExit("lola_convert: unexpected SLDEM2015 layout")
+    heights = array("f")
+    with open(part, "rb") as f:
+        heights.frombytes(f.read())
+    if sys.byteorder != "little":
+        heights.byteswap()
+    if len(heights) != SLDEM_LINES * columns:
+        raise SystemExit(f"lola_convert: {part} holds {len(heights)} samples, expected {SLDEM_LINES * columns}")
+    out_columns, out_rows, half = columns // 2, SLDEM_LINES // 2, columns // 4
+    samples = array("h", bytes(2 * out_columns * out_rows))
+    for row in range(out_rows):
+        a = 2 * row * columns
+        b = a + columns
+        base = row * out_columns
+        for c in range(out_columns):
+            k = 2 * c
+            km = 0.25 * (heights[a + k] + heights[a + k + 1] + heights[b + k] + heights[b + k + 1])
+            # Rotated to start at 180 E, as the LDEM_64 band; 0.5 m per DN.
+            samples[base + (c + half) % out_columns] = int(round(km * 2000.0))
+    if sys.byteorder != "little":
+        samples.byteswap()
+    first_lat = (lab["LINE_PROJECTION_OFFSET"] - (SLDEM_FIRST_LINE + 0.5)) / RES_128
+    first_lon = lab["CENTER_LONGITUDE"] + (2 * half + 0.5 - lab["SAMPLE_PROJECTION_OFFSET"]) / RES_128 - 360.0
+    write(out, out_columns, out_rows, first_lat, first_lon, -1.0 / RES_64, 1.0 / RES_64, 0.5, samples.tobytes())
+
+
 def main(argv):
     if len(argv) >= 2 and argv[1] == "global" and len(argv) == 5:
         convert_global(argv[2], argv[3], argv[4])
     elif len(argv) >= 2 and argv[1] == "window-config" and len(argv) == 5:
         window_config(argv[2], argv[3], argv[4])
+    elif len(argv) >= 2 and argv[1] == "sldem-band" and len(argv) == 5:
+        convert_sldem_band(argv[2], argv[3], argv[4])
     elif len(argv) >= 2 and argv[1] == "window" and len(argv) == 6:
         convert_window(argv[2], argv[3], argv[4], argv[5])
     else:
-        raise SystemExit("usage: lola_convert.py global LBL IMG OUT | window-config ROWS BASE USER_AGENT | window LBL_N LBL_S ROWS OUT")
+        raise SystemExit("usage: lola_convert.py global LBL IMG OUT | window-config ROWS BASE USER_AGENT | window LBL_N LBL_S ROWS OUT | sldem-band LBL PART OUT")
 
 
 if __name__ == "__main__":

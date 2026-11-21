@@ -24,7 +24,8 @@ namespace Spatium.Gameplay.Terrain
         readonly double[] _ringCosines = new double[Rows];
 
         /// <param name="margin">How far below the lowest and above the highest sample a cell's bounds go, m.</param>
-        public TerrainReliefMap(BodyHeightField field, double margin)
+        /// <param name="stop">Checked once per row: a map no longer wanted stops building (the constructor throws).</param>
+        public TerrainReliefMap(BodyHeightField field, double margin, System.Threading.CancellationToken stop)
         {
             for (int k = 0; k < _ringCosines.Length; k++)
             {
@@ -33,6 +34,7 @@ namespace Spatium.Gameplay.Terrain
 
             for (int row = 0; row < Rows; row++)
             {
+                stop.ThrowIfCancellationRequested();
                 for (int column = 0; column < Columns; column++)
                 {
                     double low = double.MaxValue, high = double.MinValue;

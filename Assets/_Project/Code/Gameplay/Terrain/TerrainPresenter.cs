@@ -31,12 +31,14 @@ namespace Spatium.Gameplay.Terrain
             public int LastWanted;
             public double LastWantedAt;
             public bool Visible;
+            public Vector3d Sun;
         }
 
         readonly IFloatingOrigin _origin;
         readonly ICameraPose _camera;
         readonly IBodyFrames _frames;
         readonly IBodyCatalog _bodies;
+        readonly IEphemeris _ephemeris;
         readonly ITerrainActivation _activation;
         readonly ITerrainPatchSelection _selection;
         readonly ITerrainBuildQueue _builds;
@@ -57,6 +59,7 @@ namespace Spatium.Gameplay.Terrain
         BodyId _body;
         int _frame;
         double _clock;
+        int _rebuilding;
 
         public TerrainPresenter(IFloatingOrigin origin, ICameraPose camera, ISolarSystem solarSystem, ITerrainActivation activation,
             ITerrainPatchSelection selection, ITerrainBuildQueue builds, TerrainContext context)
@@ -65,6 +68,7 @@ namespace Spatium.Gameplay.Terrain
             _camera = camera;
             _frames = solarSystem.Frames;
             _bodies = solarSystem.Bodies;
+            _ephemeris = solarSystem.Ephemeris;
             _activation = activation;
             _selection = selection;
             _builds = builds;
@@ -108,26 +112,17 @@ namespace Spatium.Gameplay.Terrain
         /// <summary>How many patches are drawn this frame (diagnostics).</summary>
         public int DrawnCount => _draw.Count;
 
-        /// <summary>The deepest level drawn this frame, and the patches built and in flight (diagnostics).</summary>
-        public string Diagnostics()
-        {
-            int deepest = 0;
-            var perLevel = new int[24];
-            for (int i = 0; i < _draw.Count; i++)
-            {
-                deepest = System.Math.Max(deepest, _draw[i].Level);
-                perLevel[_draw[i].Level]++;
-            }
+        /// <summary>The patches drawn this frame (diagnostics; read by the dev tools).</summary>
+        public IReadOnlyList<TerrainPatchKey> Drawn => _draw;
 
-            var levels = new System.Text.StringBuilder();
-            for (int i = 0; i <= deepest; i++)
-            {
-                levels.Append(i == 0 ? "" : ",").Append(perLevel[i]);
-            }
+        /// <summary>Patches built and kept, being built, and asked for this frame (diagnostics).</summary>
+        public int BuiltCount => _built.Count;
 
-            return $"drawn={_draw.Count} deepest=L{deepest} built={_built.Count} building={_building.Count} requested={_request.Count} " +
-                   $"per level: {levels}";
-        }
+        /// <inheritdoc cref="BuiltCount"/>
+        public int BuildingCount => _building.Count;
+
+        /// <inheritdoc cref="BuiltCount"/>
+        public int RequestedCount => _request.Count;
 
         public void Present(float frameSeconds)
         {
@@ -155,6 +150,9 @@ namespace Spatium.Gameplay.Terrain
             Vector3d cameraInertial = _origin.Position + SceneSpace.ToCore(_camera.Position);
             Vector3d cameraBody = inertialFromBody.Inverse.Rotate(cameraInertial);
             Vector3d forwardBody = inertialFromBody.Inverse.Rotate(SceneSpace.ToCore(_camera.Forward));
+            Vector3d sunBody = body == _bodies.Root
+                ? Vector3d.Zero
+                : inertialFromBody.Inverse.Rotate(_ephemeris.StateRelativeTo(_bodies.Root, body, _origin.Time).Position).Normalized;
             _reliefMaps.TryGet(field, out TerrainReliefMap reliefMap);
             _selection.Select(new TerrainView(cameraBody, forwardBody, radius, _relief.LowestGround(body), field, reliefMap), this, _draw, _request);
 
@@ -166,7 +164,7 @@ namespace Spatium.Gameplay.Terrain
                     continue;
                 }
 
-                if (!_builds.TryStart(body, key, field, radius))
+                if (!_builds.TryStart(body, key, field, radius, sunBody))
                 {
                     break;
                 }
@@ -174,8 +172,12 @@ namespace Spatium.Gameplay.Terrain
                 _building.Add(key);
             }
 
+            RebuildStaleHorizons(body, field, radius, sunBody);
+
             Quaternion sceneRotation = SceneSpace.ToScene(inertialFromBody);
-            double castRange = _shadows.ShadowRange;
+            // Near-field ground casts into the Sun's shadow map (the vehicle on it, its shadow); beyond, the ground shades
+            // itself from its baked horizon — a shadow map hundreds of kilometres across would only blot it.
+            double castRange = System.Math.Min(_shadows.ShadowRange, _settings.ShadowCasterRange);
             for (int i = 0; i < _draw.Count; i++)
             {
                 Entry entry = _built[_draw[i]];
@@ -210,7 +212,18 @@ namespace Spatium.Gameplay.Terrain
                     _log.Error(nameof(TerrainPresenter), $"Terrain patch {patch.Key} of {patch.Body} could not be built ({patch.Error}); it is left out.");
                 }
 
-                if (!patch.Failed && patch.Body == body && !_built.ContainsKey(patch.Key))
+                if (!patch.Failed && patch.Body == body && _built.TryGetValue(patch.Key, out Entry stale))
+                {
+                    // A rebuild for a turned Sun: the new mesh takes the old one's place.
+                    _rebuilding = System.Math.Max(0, _rebuilding - 1);
+                    TerrainPatchView old = stale.View;
+                    stale.View = _views.Acquire(body, patch);
+                    stale.Sun = patch.SunDirection;
+                    stale.Visible = false;
+                    old.SetVisible(false);
+                    _views.Release(old);
+                }
+                else if (!patch.Failed && patch.Body == body)
                 {
                     Entry entry = _spareEntries.Count > 0 ? _spareEntries.Pop() : new Entry();
                     entry.View = _views.Acquire(body, patch);
@@ -222,10 +235,45 @@ namespace Spatium.Gameplay.Terrain
                     entry.LastWanted = _frame;
                     entry.LastWantedAt = _clock;
                     entry.Visible = false;
+                    entry.Sun = patch.SunDirection;
                     _built.Add(patch.Key, entry);
                 }
 
                 _builds.Recycle(patch);
+            }
+        }
+
+        /// <summary>
+        /// Drawn patches whose horizon was baked for a Sun that has since turned more than the refresh angle are built again, as
+        /// far as the queue has room after the new patches (the old mesh stays drawn until the new one replaces it).
+        /// </summary>
+        void RebuildStaleHorizons(BodyId body, BodyHeightField field, double radius, Vector3d sunBody)
+        {
+            if (sunBody.SqrMagnitude < 0.5)
+            {
+                return;
+            }
+
+            // Rebuilds take at most half the queue, so new patches (the camera moving) always find room.
+            double refresh = System.Math.Cos(_settings.HorizonRefreshDegrees * MathD.DegreesToRadians);
+            int room = _settings.MaxBuildsInFlight / 2 - _rebuilding;
+            for (int i = 0; i < _draw.Count && room > 0; i++)
+            {
+                TerrainPatchKey key = _draw[i];
+                Entry entry = _built[key];
+                if (Vector3d.Dot(entry.Sun, sunBody) >= refresh || _building.Contains(key))
+                {
+                    continue;
+                }
+
+                if (!_builds.TryStart(body, key, field, radius, sunBody))
+                {
+                    return;
+                }
+
+                _building.Add(key);
+                _rebuilding++;
+                room--;
             }
         }
 

@@ -30,6 +30,37 @@ namespace Spatium.Tests.EditMode.Gameplay.Terrain
         }
 
         [Test]
+        public void At_a_cube_face_seam_rocks_lie_on_both_sides()
+        {
+            var settings = ScriptableObject.CreateInstance<TerrainSettings>();
+            try
+            {
+                // Longitude 45° on the equator is the seam between the +X and +Y faces.
+                var rocks = new List<RockInstance>();
+                Vector3d camera = Ground(0.0, 45.0, 3.0);
+                new RockField(settings).Collect(FlatField(), Radius, camera, Ground(10.0, 10.0, 0.0), 8, rocks);
+                int west = 0, east = 0;
+                foreach (RockInstance rock in rocks)
+                {
+                    if (System.Math.Abs(rock.Position.X) > System.Math.Abs(rock.Position.Y)) west++; else east++;
+                }
+
+                var seen = new HashSet<(double, double, double)>();
+                foreach (RockInstance rock in rocks)
+                {
+                    Assert.That(seen.Add((rock.Position.X, rock.Position.Y, rock.Position.Z)), Is.True, "no rock is gathered twice at the seam");
+                }
+
+                Assert.That(west, Is.GreaterThan(5), "rocks on the +X face's side");
+                Assert.That(east, Is.GreaterThan(5), "rocks on the +Y face's side");
+            }
+            finally
+            {
+                Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
         public void Rocks_belong_to_the_ground_and_keep_clear_of_the_vehicle()
         {
             var settings = ScriptableObject.CreateInstance<TerrainSettings>();

@@ -46,6 +46,7 @@ namespace Spatium.Services.Rendering
         static readonly int SurfaceScaleId = Shader.PropertyToID("_SurfaceScale");
         static readonly int CompanionScaleId = Shader.PropertyToID("_CompanionScale");
         static readonly int SunDirectionGlobalId = Shader.PropertyToID("_SpatiumSunDirection");
+        static readonly int PlanetCentreGlobalId = Shader.PropertyToID("_SpatiumPlanetCentre");
 
         const float MetresToKilometres = 0.001f;
 
@@ -61,6 +62,12 @@ namespace Spatium.Services.Rendering
         VolumetricClouds _clouds;
         Exposure _exposure;
         HDAdditionalLightData _companionData;
+        HDAdditionalLightData _sunData;
+        // The Sun's illuminance, lux: SkySettings' (its one home), pushed by the sky presenter before any reflected light uses it.
+        float _sunIlluminance;
+        Bloom _bloom;
+        float _airBloomIntensity, _airBloomScatter, _airSunFlare;
+
         Material _material;
         Matrix4x4 _starsFromScene = Matrix4x4.identity;
         Vector3 _earthAirDensity;
@@ -102,6 +109,13 @@ namespace Spatium.Services.Rendering
             _earthOzoneDensity = _sky.ozoneDensityDimmer.value;
             _fullCloudDensity = _clouds != null ? _clouds.densityMultiplier.value : 0f;
             _companionData = _companion.GetComponent<HDAdditionalLightData>();
+            _sunData = _sun.GetComponent<HDAdditionalLightData>();
+            _airSunFlare = _sunData.flareMultiplier;
+            if (profile.TryGet(out _bloom))
+            {
+                _airBloomIntensity = _bloom.intensity.value;
+                _airBloomScatter = _bloom.scatter.value;
+            }
         }
 
         /// <summary>
@@ -156,6 +170,15 @@ namespace Spatium.Services.Rendering
             SetPlanetRadius(radiusMetres);
             _environment.centerMode.Override(VisualEnvironment.PlanetMode.Manual);
             _environment.renderingSpace.Override(RenderingSpace.World);
+
+            // Without air nothing scatters sunlight round the Sun: no sky flare (HDRP's halo round the disc). The camera's bloom
+            // is the sky profile's (an airless one: only the lens's own tight glare), or the volume's own (the Earth's look).
+            _sunData.flareMultiplier = profile.AirDensity <= 0f ? 0f : _airSunFlare;
+            if (_bloom != null)
+            {
+                _bloom.intensity.Override(profile.BloomIntensity >= 0f ? profile.BloomIntensity : _airBloomIntensity);
+                _bloom.scatter.Override(profile.BloomScatter >= 0f ? profile.BloomScatter : _airBloomScatter);
+            }
 
             _planetWantsVolumetricClouds = profile.VolumetricClouds;
             UpdateVolumetricClouds();
@@ -260,6 +283,7 @@ namespace Spatium.Services.Rendering
         public void SetPlanetPose(Vector3 centreScene, Matrix4x4 bodyFromScene)
         {
             _environment.planetCenter.Override(centreScene * MetresToKilometres);
+            Shader.SetGlobalVector(PlanetCentreGlobalId, centreScene);
             _material.SetMatrix(BodyFromSceneId, bodyFromScene);
         }
 
@@ -279,13 +303,22 @@ namespace Spatium.Services.Rendering
             Shader.SetGlobalVector(SunDirectionGlobalId, directionToSun);
         }
 
+        public void SetSunIlluminance(float lux)
+        {
+            _sunIlluminance = lux;
+            if (_sun.intensity != lux)
+            {
+                _sun.intensity = lux;
+            }
+        }
+
         public void SetCompanion(Vector3 directionToBody, float angularDiameterDegrees, Matrix4x4 bodyFromScene, float reflectedSunFraction)
         {
             _companion.transform.rotation = Quaternion.LookRotation(-directionToBody, PerpendicularTo(directionToBody));
             _companionData.angularDiameter = angularDiameterDegrees;
             float albedo = _companionProfile != null ? _companionProfile.GeometricAlbedo : 0f;
             // Illuminance from the companion: its geometric albedo × the Sun's illuminance × (R/d)²·Φ(α) (the caller's fraction).
-            float lux = albedo * _sun.intensity * reflectedSunFraction;
+            float lux = albedo * _sunIlluminance * reflectedSunFraction;
             _companion.intensity = lux;
             _material.SetVector(CompanionDirectionId, new Vector4(directionToBody.x, directionToBody.y, directionToBody.z,
                 Mathf.Sin(0.5f * angularDiameterDegrees * Mathf.Deg2Rad)));

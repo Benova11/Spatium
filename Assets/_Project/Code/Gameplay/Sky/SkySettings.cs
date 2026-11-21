@@ -24,7 +24,7 @@ namespace Spatium.Gameplay.Sky
         [Tooltip("Cosine of the typical viewing angle onto the ground in the lunar-Lambert gain 2μ0/(μ0 + μ) of the metered ground.")]
         [SerializeField] double _airlessMeterViewCosine = 0.3;
         [Tooltip("The smallest Sun incidence (cosine) the meter opens up for (at the terminator).")]
-        [SerializeField] double _airlessMeterMinimumIncidence = 0.05;
+        [SerializeField] double _airlessMeterMinimumIncidence = 0.02;
         [Tooltip("The pre-tonemap value the metered ground is exposed to (about 45 % display grey after the tonemapper).")]
         [SerializeField] double _airlessMeterTarget = 0.30;
         [Tooltip("The fraction of a shaded vertical face's view that sunlit ground fills on the surface (aloft it shrinks with the disc).")]
@@ -32,6 +32,9 @@ namespace Spatium.Gameplay.Sky
         [Tooltip("Exposure (EV) in an airless body's shadow: dark-adapted, the ground under earthshine near black and the stars out "
                  + "(no sky glow hides them).")]
         [SerializeField] double _airlessShadowExposure = -1.5;
+        [Tooltip("Once the Sun has set under the focus, over this cosine of its depression the airless meter blends from the " +
+                 "ground to plain sunlight exposure (a lit vehicle over the dark side).")]
+        [SerializeField] double _airlessMeterTerminatorWidth = 0.05;
 
         [Header("Shadows")]
         [Tooltip("How far the Sun's shadows reach per metre of altitude, m (the quality tier's distance is the least).")]
@@ -66,6 +69,7 @@ namespace Spatium.Gameplay.Sky
         public double AirlessMeterTarget => _airlessMeterTarget;
         public double GroundBounceViewFraction => _groundBounceViewFraction;
         public double AirlessShadowExposure => _airlessShadowExposure;
+        public double AirlessMeterTerminatorWidth => _airlessMeterTerminatorWidth;
         public double ShadowRangePerAltitude => _shadowRangePerAltitude;
         public double MaxShadowRange => _maxShadowRange;
         public double FirstShadowCascade => _firstShadowCascade;

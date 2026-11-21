@@ -103,7 +103,7 @@ namespace Spatium.EditorTools.Dev
                     builder.Register<ParkingOrbitStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>());
             }
 
-            if (scenario == "descent" || scenario == "hard_landing" || scenario == "site_target")
+            if (scenario.StartsWith("descent", StringComparison.Ordinal) || scenario == "hard_landing" || scenario == "site_target")
             {
                 // The descent capture starts the LV-9 lander stack in lunar orbit (dev only): placed before the session opens.
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
@@ -382,6 +382,7 @@ namespace Spatium.EditorTools.Dev
 
         static void Capture(Context context, string name)
         {
+            s_lastCaptureFrame = Time.frameCount;
             Color32[] pixels = Read(context.Target);
             if (context.UiTarget != null)
             {

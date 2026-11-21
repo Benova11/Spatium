@@ -19,7 +19,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Terrain
     {
         const double Radius = 1.7374e6;
         const double Degree = Math.PI / 180.0;
-        static readonly TerrainMeshShape Shape = new TerrainMeshShape(32, 0.3, 8192.0);
+        static readonly TerrainMeshShape Shape = new TerrainMeshShape(32, 0.3, 8192.0, 0.0, 1.2, 0.0);
 
         static BodyHeightField s_field;
 

@@ -48,11 +48,14 @@ namespace Spatium.Tests.EditMode.Core.Terrain
             var watch = Stopwatch.StartNew();
             HeightGrid global = decoder.Decode(Load("moon_lola_ldem16.bytes"), TestBodies.MoonRadius);
             long globalMs = watch.ElapsedMilliseconds;
+            HeightGrid band = decoder.Decode(Load("moon_sldem2015_band64.bytes"), TestBodies.MoonRadius);
+            long bandMs = watch.ElapsedMilliseconds - globalMs;
             HeightGrid tile = decoder.Decode(Load("moon_lola_tranquillitatis_256.bytes"), TestBodies.MoonRadius);
-            TestContext.WriteLine($"decode + band table: LDEM_16 {globalMs} ms, tile {watch.ElapsedMilliseconds - globalMs} ms");
+            TestContext.WriteLine($"decode + band table: LDEM_16 {globalMs} ms, SLDEM2015 band {bandMs} ms, tile {watch.ElapsedMilliseconds - globalMs - bandMs} ms");
 
             Assert.That(global.Layout.WrapsLongitude && global.Layout.SpansPoles, Is.True);
-            var field = new BodyHeightField(global, new[] { tile }, 32);
+            Assert.That(band.Layout.WrapsLongitude && !band.Layout.SpansPoles, Is.True, "the band goes all the way round");
+            var field = new BodyHeightField(global, new[] { band, tile }, 32);
 
             // Apollo 11, 0.674° N 23.473° E (LROC): mare datum ≈ −1.9 km (brief §E, ±0.5).
             double apollo = field.Sample(0.674 * Degrees, 23.473 * Degrees).Height;
@@ -60,6 +63,9 @@ namespace Spatium.Tests.EditMode.Core.Terrain
             TestContext.WriteLine($"Apollo 11 site: {apollo:F1} m (tile), {coarse:F1} m (LDEM_16)");
             Assert.That(apollo, Is.EqualTo(-1900).Within(500));
             Assert.That(coarse, Is.EqualTo(apollo).Within(100), "the two products agree");
+            // The band agrees with the global grid where both are smooth (the mare east of the site, 2° N 40° E).
+            Assert.That(band.Sample(2 * Degrees, 40 * Degrees).Height, Is.EqualTo(global.Sample(2 * Degrees, 40 * Degrees).Height).Within(150),
+                "the band and the global grid agree on the mare");
 
             // Global relief −9.13 … +10.79 km (Smith et al., GRL 37, 2010); the 1.9 km grid smooths the extremes a little.
             Assert.That(global.HighestHeight, Is.InRange(10000.0, 10790.0 * (1 + CatmullRom.OvershootFactor)));
@@ -95,7 +101,8 @@ namespace Spatium.Tests.EditMode.Core.Terrain
             var decoder = new HeightGridDecoder();
             var registry = new HeightFieldRegistry();
             registry.Register(TestBodies.Moon, new BodyHeightField(decoder.Decode(Load("moon_lola_ldem16.bytes"), TestBodies.MoonRadius),
-                new[] { decoder.Decode(Load("moon_lola_tranquillitatis_256.bytes"), TestBodies.MoonRadius) }, 32));
+                new[] { decoder.Decode(Load("moon_sldem2015_band64.bytes"), TestBodies.MoonRadius),
+                    decoder.Decode(Load("moon_lola_tranquillitatis_256.bytes"), TestBodies.MoonRadius) }, 32));
             registry.CommitStaged(TestBodies.Moon); // staged until committed (a session commits it before the first step)
             BodyCatalog catalog = TestBodies.CreateCatalog();
             var terrain = new HeightFieldTerrain(catalog, registry, new NoTerrain());

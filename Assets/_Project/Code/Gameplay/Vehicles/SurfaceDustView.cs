@@ -13,7 +13,7 @@ namespace Spatium.Gameplay.Vehicles
     {
         [SerializeField] ParticleSystem _particles;
         [SerializeField] float _fullRate;
-        [Tooltip("The grains' colour in full sunlight (nits; alpha their opacity).")]
+        [Tooltip("The sheets' colour in full sunlight, sRGB-encoded as particle colours are (linear nits = value^2.2).")]
         [SerializeField] Color _sunlit = Color.white;
 
         ParticleSystem.Particle[] _buffer;
@@ -39,8 +39,10 @@ namespace Spatium.Gameplay.Vehicles
             ParticleSystem.ForceOverLifetimeModule fall = _particles.forceOverLifetime;
             fall.y = new ParticleSystem.MinMaxCurve(-gravity);
             ParticleSystem.MainModule main = _particles.main;
+            // Particle colours are sRGB-encoded (linearised by the renderer): scale by the sunlight's encoded value.
             Color colour = _sunlit;
-            main.startColor = new Color(colour.r * sunlight, colour.g * sunlight, colour.b * sunlight, colour.a);
+            float encoded = Mathf.Pow(Mathf.Max(0f, sunlight), 1f / 2.2f);
+            main.startColor = new Color(colour.r * encoded, colour.g * encoded, colour.b * encoded, colour.a);
         }
 
         /// <summary>Moves every grain in flight by <paramref name="sceneDelta"/> when the floating origin re-anchors.</summary>
