@@ -105,7 +105,7 @@ namespace Spatium.Core.Flight
             Vector3d normal = Vector3d.Cross(up, gate.Downrange).Normalized;
             Vector3d downrange = Vector3d.Cross(normal, up);
             return new PoweredTarget(radius, mu, InsertionMode.Direct, radius, double.PositiveInfinity, _settings.ConvergenceTolerance,
-                    _settings.ConvergedCycles, _settings.FreezeTime, GuidanceTuning.Default)
+                    _settings.ConvergedCycles, _settings.FreezeTime, _settings.Tuning)
                 .InPlane(normal)
                 .WithCutOffVelocity(Vector3d.Dot(gate.Velocity, up), Vector3d.Dot(gate.Velocity, downrange), Vector3d.Dot(gate.Velocity, normal));
         }

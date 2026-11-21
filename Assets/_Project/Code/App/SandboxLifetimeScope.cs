@@ -204,6 +204,25 @@ namespace Spatium.App
             builder.Register<DescentEnvironment>(Lifetime.Scoped);
             builder.Register<BrakingGuidance>(Lifetime.Scoped).As<IBrakingGuidance>();
             builder.Register<NodeExecutionProgram>(Lifetime.Scoped);
+            // DESCENT: engage checks, site frame, PDI prediction and one strategy per phase in its table (S4 T11 split).
+            builder.Register<DescentThrust>(Lifetime.Scoped).As<IDescentThrust>();
+            builder.Register<DescentSiteGeometry>(Lifetime.Scoped).As<IDescentSiteGeometry>();
+            builder.Register<PdiPredictor>(Lifetime.Scoped).As<IPdiPredictor>();
+            builder.Register<DescentAvailability>(Lifetime.Scoped).As<IDescentAvailability>();
+            builder.Register<DescentEngagement>(Lifetime.Scoped).As<IDescentEngagement>();
+            builder.Register<DescentArmedPhase>(Lifetime.Scoped);
+            builder.Register<DescentBrakingPhase>(Lifetime.Scoped);
+            builder.Register<DescentApproachPhase>(Lifetime.Scoped);
+            builder.Register<DescentTerminalPhase>(Lifetime.Scoped);
+            builder.Register<DescentContactPhase>(Lifetime.Scoped);
+            builder.Register<DescentLandedPhase>(Lifetime.Scoped);
+            builder.Register<IDescentPhaseTable>(
+                resolver => new DescentPhaseTable(new IDescentPhase[]
+                {
+                    resolver.Resolve<DescentArmedPhase>(), resolver.Resolve<DescentBrakingPhase>(), resolver.Resolve<DescentApproachPhase>(),
+                    resolver.Resolve<DescentTerminalPhase>(), resolver.Resolve<DescentContactPhase>(), resolver.Resolve<DescentLandedPhase>(),
+                }),
+                Lifetime.Scoped);
             builder.Register<DescentProgram>(Lifetime.Scoped);
             builder.Register<IFlightProgramTable>(
                 resolver => new FlightProgramTable(new IFlightProgram[]

@@ -197,7 +197,7 @@ namespace Spatium.Core.Flight
                 // over a 700 s wait is 0.8°: it would miss the gate and light late).
                 double rate = vehicle.AngularVelocity.Magnitude;
                 double untilIgnition = System.Math.Max(0.0, memory.IgnitionTime - now);
-                bool settled = memory.Phase == ProgramPhase.ExecWait && error + rate * untilIgnition < 0.5 * _settings.ReadyAttitudeError
+                bool settled = memory.Phase == ProgramPhase.ExecWait && error + rate * untilIgnition < _settings.CoastMargin * _settings.ReadyAttitudeError
                                && rate < _settings.CoastAngularRate;
                 return settled ? hold : hold.HoldingActively();
             }

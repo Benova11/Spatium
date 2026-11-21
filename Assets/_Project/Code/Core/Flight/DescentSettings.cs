@@ -24,7 +24,9 @@ namespace Spatium.Core.Flight
             BrakingGuidanceSettings braking,
             double redesignationRange,
             double redesignationFloor,
-            double realTimeBelow)
+            double realTimeBelow,
+            double minimumTimeToGo,
+            double pdiBracketArc)
         {
             HighGate = highGate ?? throw new ArgumentNullException(nameof(highGate));
             LowGate = lowGate ?? throw new ArgumentNullException(nameof(lowGate));
@@ -40,6 +42,8 @@ namespace Spatium.Core.Flight
             if (!(redesignationRange >= 0)) throw new ArgumentOutOfRangeException(nameof(redesignationRange));
             if (!(redesignationFloor >= 0)) throw new ArgumentOutOfRangeException(nameof(redesignationFloor));
             if (!(realTimeBelow >= 0)) throw new ArgumentOutOfRangeException(nameof(realTimeBelow));
+            if (!(minimumTimeToGo > 0)) throw new ArgumentOutOfRangeException(nameof(minimumTimeToGo));
+            if (!(pdiBracketArc > 0)) throw new ArgumentOutOfRangeException(nameof(pdiBracketArc));
             EngagePeriapsisAltitude = engagePeriapsisAltitude;
             EngageAltitude = engageAltitude;
             MinimumThrustToWeight = minimumThrustToWeight;
@@ -49,6 +53,8 @@ namespace Spatium.Core.Flight
             RedesignationRange = redesignationRange;
             RedesignationFloor = redesignationFloor;
             RealTimeBelow = realTimeBelow;
+            MinimumTimeToGo = minimumTimeToGo;
+            PdiBracketArc = pdiBracketArc;
         }
 
         /// <summary>
@@ -56,12 +62,14 @@ namespace Spatium.Core.Flight
         /// −30 m/s vertical; low gate 60 m up, 30 m before it at 2 and −2 m/s; engage with periapsis below 30 km or below 15 km
         /// (UX §6.2), local T/W ≥ 1.3 at full throttle, Δv ≥ the free-fall speed at the datum + 15 %; braking at 0.90 throttle (Apollo's
         /// 10 % margin) by <see cref="BrakingGuidanceSettings.Default"/>; next gate when the time-to-go is under 2 s; the terminal law and timings in their records; redesignation
-        /// ±1 km above 500 m (brief §D APPROACH); real time below 500 m radar altitude.
+        /// ±1 km above 500 m (brief §D APPROACH); real time below 500 m radar altitude; t_go never under 1 s (brief §D); a PDI
+        /// bracket counts with the predicted cut-off within 1 rad of the gate.
         /// </summary>
         public static DescentSettings Default => new DescentSettings(
             new DescentGate(2000.0, 4000.0, 50.0, -30.0, 45.0 * MathD.DegreesToRadians),
             new DescentGate(60.0, 30.0, 2.0, -2.0, 45.0 * MathD.DegreesToRadians),
-            30_000.0, 15_000.0, 1.3, 0.15, 0.90, 2.0, DescentTerminal.Default, DescentTimings.Default, BrakingGuidanceSettings.Default, 1000.0, 500.0, 500.0);
+            30_000.0, 15_000.0, 1.3, 0.15, 0.90, 2.0, DescentTerminal.Default, DescentTimings.Default, BrakingGuidanceSettings.Default, 1000.0, 500.0, 500.0,
+            1.0, 1.0);
 
         /// <summary>BRAKING's target: the high gate (its tilt limit is not applied in braking).</summary>
         public DescentGate HighGate { get; }
@@ -104,5 +112,14 @@ namespace Spatium.Core.Flight
 
         /// <summary>Below this radar altitude a flying DESCENT holds warp at ×1 (<see cref="DescentWarpCeiling"/>), m.</summary>
         public double RealTimeBelow { get; }
+
+        /// <summary>APPROACH's time-to-go never falls under this (brief §D: t_go ≥ 1 s; the law is singular at 0), s.</summary>
+        public double MinimumTimeToGo { get; }
+
+        /// <summary>
+        /// The PDI scan takes a bracket only with the predicted cut-off within this arc of the gate (angle at the body's centre), rad:
+        /// a sign change of the miss across the far side of the body is not a PDI.
+        /// </summary>
+        public double PdiBracketArc { get; }
     }
 }
