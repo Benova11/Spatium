@@ -5,7 +5,7 @@ namespace Spatium.Core.Terrain
     /// <summary>
     /// The writer side of <see cref="IHeightFieldSource"/>. A field arrives when its asynchronous load completes — a moment set by
     /// load speed, not by simulation state — so it is <b>staged</b>, never applied mid-step: the ground changes only when the
-    /// simulation commits it, on a step boundary and only while no vehicle on that body is near its surface
+    /// simulation commits it, on a step boundary and only while no free vehicle on that body is near its surface (landed ones are re-seated)
     /// (<see cref="HeightFieldCommitPhase"/>), or at session start before the first step (<see cref="CommitStaged"/>).
     /// </summary>
     public interface IHeightFieldRegistry
