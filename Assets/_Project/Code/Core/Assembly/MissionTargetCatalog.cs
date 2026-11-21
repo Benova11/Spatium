@@ -6,37 +6,36 @@ namespace Spatium.Core.Assembly
     /// <summary>
     /// The reference mission targets (immutable; the one home of these numbers, built at composition from the launch site,
     /// the launch body and the ascent program's target orbit and azimuth). The in-space legs: reference mission spec
-    /// 2026-11-21 §1.2 (architecture A), vacuum-equivalent including typical losses. The ascent leg is
-    /// <see cref="AscentRequirement.ToCircularOrbit"/> with <see cref="AscentLossAllowance"/>; the stages fired on the pad
-    /// carry their back-pressure loss themselves (<see cref="StageConditionKind.Ascent"/>).
+    /// 2026-11-21 §1.2 (architecture A), vacuum-equivalent including typical losses, aligned with the flight-dynamics brief's
+    /// as-built values: TLI 3,222 m/s (free return 3,160 ideal + 62 finite-burn loss of the fixed-vector burn, brief §B/§C),
+    /// LOI 929 m/s (912 at the free return's v∞ 1.07 km/s + 5° of plane change, brief §D). The ascent leg is
+    /// <see cref="AscentRequirement.ToCircularOrbit"/> without losses plus <see cref="AscentLoss"/> for the design's lift-off
+    /// T/W (resolved by the budget); the stages fired on the pad carry their back-pressure loss themselves
+    /// (<see cref="StageConditionKind.Ascent"/>).
     /// </summary>
     public sealed class MissionTargetCatalog
     {
-        /// <summary>
-        /// Gravity + steering + drag on the way to a 200 km orbit, m/s: the mean of the two stock vehicles as flown on their
-        /// programs (LongRun <c>MissionRunTests</c> / <c>Lv9MissionTests</c>, 28.5° N due east): LV-1 (lift-off T/W 1.44)
-        /// 1,351 + 89 + 38 = 1,478; LV-9 (T/W 1.32) 1,541 + 63 + 19 = 1,623. A vehicle near either flies within about ±75 m/s
-        /// of it; a lower lift-off T/W loses more to gravity.
-        /// </summary>
-        public const double AscentLossAllowance = 1550;
-
         /// <summary>The ascent leg's stable id (the budget strip's tooltip explains this leg).</summary>
         public const string AscentLegId = "ascent";
 
-        public MissionTargetCatalog(double ascentToOrbit, double orbitAltitude)
+        /// <param name="ascentToOrbit">The ascent's ideal Δv (orbital speed less the site's rotation), m/s.</param>
+        /// <param name="orbitAltitude">The parking orbit's altitude, m.</param>
+        /// <param name="ascentLoss">The ascent's loss by lift-off T/W (<see cref="AscentLossModel.Default"/>).</param>
+        public MissionTargetCatalog(double ascentToOrbit, double orbitAltitude, AscentLossModel ascentLoss)
         {
             AscentToOrbit = ascentToOrbit;
+            AscentLoss = ascentLoss ?? AscentLossModel.None;
             string name = "LEO " + System.Math.Round(orbitAltitude / 1000).ToString(System.Globalization.CultureInfo.InvariantCulture) + " km";
             LowOrbit = new MissionTargetDefinition("leo_200", name, new[]
             {
-                new MissionLegDefinition(AscentLegId, "Ascent to " + name, ascentToOrbit),
+                new MissionLegDefinition(AscentLegId, "Ascent to " + name, ascentToOrbit, AscentLoss),
             }, true);
             LunarLandingAndReturn = new MissionTargetDefinition("lunar_landing_return", "Lunar landing and return", new[]
             {
-                new MissionLegDefinition(AscentLegId, "Ascent to " + name, ascentToOrbit),
-                new MissionLegDefinition("tli", "Trans-lunar injection", 3200),
+                new MissionLegDefinition(AscentLegId, "Ascent to " + name, ascentToOrbit, AscentLoss),
+                new MissionLegDefinition("tli", "Trans-lunar injection", 3222),
                 new MissionLegDefinition("mcc_out", "Outbound corrections", 30),
-                new MissionLegDefinition("loi", "Lunar orbit insertion", 940),
+                new MissionLegDefinition("loi", "Lunar orbit insertion", 929),
                 new MissionLegDefinition("deorbit", "Deorbit", 20),
                 new MissionLegDefinition("descent", "Powered descent", 1860),
                 new MissionLegDefinition("hover", "Terminal descent and hover", 120),
@@ -50,14 +49,18 @@ namespace Spatium.Core.Assembly
 
         /// <summary>
         /// The catalogue for launches from <paramref name="site"/> on <paramref name="body"/> along <paramref name="azimuth"/>
-        /// (rad) to a circular orbit of <paramref name="orbitAltitude"/> (m). From Earth at 28.5° N due east to 200 km:
-        /// 7,784 − 409 + 1,550 = 8,926 m/s.
+        /// (rad) to a circular orbit of <paramref name="orbitAltitude"/> (m), with the default ascent-loss fit. From Earth at
+        /// 28.5° N due east to 200 km: 7,784 − 409 = 7,375 m/s ideal, + 2,300/ψ₀ − 120 (LV-1 ψ₀ 1.44: 8,852; LV-9 1.32: 8,998).
         /// </summary>
         public static MissionTargetCatalog For(CelestialBodyDefinition body, ILaunchSite site, double azimuth, double orbitAltitude) =>
-            new MissionTargetCatalog(AscentRequirement.ToCircularOrbit(body, site.Location.Latitude, azimuth, orbitAltitude, AscentLossAllowance), orbitAltitude);
+            new MissionTargetCatalog(AscentRequirement.ToCircularOrbit(body, site.Location.Latitude, azimuth, orbitAltitude, 0.0), orbitAltitude,
+                AscentLossModel.Default);
 
-        /// <summary>The ascent leg's Δv: pad to the low circular orbit, m/s.</summary>
+        /// <summary>The ascent leg's ideal Δv: pad to the low circular orbit without losses, m/s.</summary>
         public double AscentToOrbit { get; }
+
+        /// <summary>The ascent leg's loss by lift-off T/W.</summary>
+        public AscentLossModel AscentLoss { get; }
 
         /// <summary><c>leo_200</c>: one leg, the ascent to the low circular orbit.</summary>
         public MissionTargetDefinition LowOrbit { get; }

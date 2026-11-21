@@ -11,7 +11,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Assembly
     /// </summary>
     public sealed class AssemblyScreenModelTests
     {
-        static readonly MissionTargetCatalog Targets = new MissionTargetCatalog(8926, 200000);
+        static readonly MissionTargetCatalog Targets = new MissionTargetCatalog(8926, 200000, AscentLossModel.None);
 
         static AssemblyScreenModel Model(FakeAssemblyCore core) => new AssemblyScreenModel(core, core, core, core, new LaunchReadiness(core, core), Targets);
 

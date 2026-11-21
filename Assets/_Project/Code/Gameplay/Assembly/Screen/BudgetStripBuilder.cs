@@ -34,7 +34,7 @@ namespace Spatium.Gameplay.Assembly
                     }
                 }
 
-                double dv = coverage.Leg.DeltaV;
+                double dv = coverage.DeltaV;
                 legs.Add(new BudgetLegRow(coverage.Leg.Id, coverage.Leg.Name, dv, at * unit, dv * unit, covering, coverage.Shortfall));
                 at += dv;
             }
