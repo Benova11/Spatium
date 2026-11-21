@@ -16,8 +16,12 @@ namespace Spatium.Core.Contact
             Limits = limits ?? throw new ArgumentNullException(nameof(limits));
         }
 
-        /// <summary>The design values: destroyed above 12 m/s; the laws', settling rule's and limits' defaults; contact looked for within 100 m.</summary>
-        public static ContactSettings Default => new ContactSettings(12.0, ContactLaws.Default, SettlingRule.Default, TouchdownLimits.Default, 100.0);
+        /// <summary>
+        /// The design values: a hull meeting the ground above 5 m/s is destroyed (T10 astrodynamics review: a crew vehicle's
+        /// structure and occupants do not survive a 12 m/s hull impact; 5 m/s is (U) — Apollo CM land-landing tolerances were of that
+        /// order, and the legs' own limits govern below it); the laws', settling rule's and limits' defaults; contact looked for within 100 m.
+        /// </summary>
+        public static ContactSettings Default => new ContactSettings(5.0, ContactLaws.Default, SettlingRule.Default, TouchdownLimits.Default, 100.0);
 
         /// <summary>Slack on the near-ground test (ground relief across the vehicle's footprint), m.</summary>
         public double ReachMargin { get; }

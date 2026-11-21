@@ -30,7 +30,7 @@ MonoBehaviour:
   _railsAngularRateTolerance: 0.01
   _railsSurfaceMargin: 2000
   _railsBoundaryTolerance: 1
-  _destructionSpeed: 12
+  _destructionSpeed: 5
   _hullStiffness: 2000000
   _hullDampingRatio: 0.5
   _bumpStopStiffness: 1000000
@@ -50,6 +50,7 @@ MonoBehaviour:
   _slopedAbove: 0.08726646259971647
   _maxHorizontalSpeed: 1
   _maxSlope: 0.20943951023931953
+  _firstPadsWindow: 0.1
   _saturationAngle: 0.2
   _maxNaturalFrequency: 4
   _padRadius: 200

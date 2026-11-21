@@ -54,5 +54,15 @@ namespace Spatium.Core.Assembly
         /// acceleration limit (parts: parent, child; values: stage, acceleration_at_limit, acceleration_limit, component).
         /// </summary>
         ConnectionHeldByAccelerationLimit = 28,
+        /// <summary>
+        /// Caution: an ascent stage after lift-off (up to the payload marker) lights with T/W below
+        /// <see cref="AssemblySettings.WeakStageThrustToWeight"/> in launch-body surface g (values: stage, twr, limit).
+        /// </summary>
+        WeakAscentStage = 29,
+        /// <summary>
+        /// Caution: the lift-off T/W lies below the ascent-loss estimate's floor (<see cref="AscentLossModel"/>): the ascent leg
+        /// shows only a lower bound (values: twr, limit).
+        /// </summary>
+        AscentEstimateOutOfRange = 30,
     }
 }

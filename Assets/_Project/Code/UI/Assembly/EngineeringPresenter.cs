@@ -124,6 +124,10 @@ namespace Spatium.UI.Assembly
             {
                 verdict = FormattedValue.Unknown;
             }
+            else if (model.Readout != null && model.Readout.Budget != null && model.Readout.Budget.BeyondEstimate)
+            {
+                verdict = AssemblyText.AscentBeyondEstimate;
+            }
             else if (budget.Shortfall > 0)
             {
                 f.DeltaV(budget.Shortfall, _a);
@@ -184,7 +188,8 @@ namespace Spatium.UI.Assembly
 
             if (leg.LegId == MissionTargetCatalog.AscentLegId)
             {
-                _tooltip.Append(" - orbital speed less the launch site's rotation, plus gravity, steering and drag as the stock vehicles fly them;"
+                _tooltip.Append(" - orbital speed less the launch site's rotation, plus gravity, steering and drag estimated from the lift-off TWR"
+                                + " (2,300/TWR - 120 m/s, a fit through the stock vehicles as flown, about ±10 %);"
                                 + " stages through the air carry their back-pressure along the reference ascent, fairings go early in the burn");
             }
 

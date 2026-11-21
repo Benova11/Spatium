@@ -52,8 +52,11 @@ namespace Spatium.Gameplay.Bodies
                 tail[i] = new AtmosphereTailNode(node.Altitude, node.Temperature, node.Pressure, node.Density);
             }
 
+            EntryCorridor entry = air.EntryInterfaceAltitude > 0
+                ? new EntryCorridor(air.EntryInterfaceAltitude, air.CorridorSteepDegrees * MathD.DegreesToRadians, air.CorridorShallowDegrees * MathD.DegreesToRadians)
+                : EntryCorridor.None;
             return new AtmosphereDefinition(asset.AtmosphereHeight, air.SeaLevelPressure, air.GasConstant, air.HeatCapacityRatio,
-                air.ReferenceGravity, air.GeopotentialRadius, layers, air.LayeredTop, tail);
+                air.ReferenceGravity, air.GeopotentialRadius, layers, air.LayeredTop, tail, entry);
         }
 
         static CelestialBodyDefinition ToDefinition(CelestialBodyAsset asset)

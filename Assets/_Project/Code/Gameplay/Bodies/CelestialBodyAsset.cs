@@ -122,6 +122,12 @@ namespace Spatium.Gameplay.Bodies
             [SerializeField] List<Layer> _layers = new List<Layer>();
             [SerializeField] List<TailNode> _tail = new List<TailNode>();
 
+            [Tooltip("Entry interface above the reference radius, m (Apollo 121.9 km; brief §F). 0: no entry corridor.")]
+            [SerializeField] double _entryInterfaceAltitude = 121_900.0;
+            [Tooltip("Entry corridor at the interface, deg (Graves & Harpold, NASA TN D-6725: −7.4 steep … −5.2 shallow at 10.98 km/s, L/D 0.3; (U) ±0.2).")]
+            [SerializeField] double _corridorSteepDegrees = -7.4;
+            [SerializeField] double _corridorShallowDegrees = -5.2;
+
             public AtmosphereProfile()
             {
             }
@@ -147,6 +153,9 @@ namespace Spatium.Gameplay.Bodies
             public double LayeredTop => _layeredTop;
             public IReadOnlyList<Layer> Layers => _layers;
             public IReadOnlyList<TailNode> Tail => _tail;
+            public double EntryInterfaceAltitude => _entryInterfaceAltitude;
+            public double CorridorSteepDegrees => _corridorSteepDegrees;
+            public double CorridorShallowDegrees => _corridorShallowDegrees;
         }
 
         /// <summary>One layer: base geopotential altitude (m′), base temperature (K), lapse rate (K/m′).</summary>

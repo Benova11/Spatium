@@ -75,6 +75,8 @@ namespace Spatium.Gameplay.Session
         [SerializeField] double _maxHorizontalSpeed = TouchdownLimits.Default.MaxHorizontalSpeed;
         [Tooltip("Touchdown limit: ground slope, rad.")]
         [SerializeField] double _maxSlope = TouchdownLimits.Default.MaxSlope;
+        [Tooltip("\"Two legs first\": fewer than three pads loaded within this of first contact gets the sloped sink limit, s (producer default 0.1 (U)).")]
+        [SerializeField] double _firstPadsWindow = TouchdownLimits.Default.FirstPadsWindow;
 
         [Header("Attitude controller")]
         [Tooltip("Attitude error at which the proportional demand alone uses the full torque of the weakest axis, rad.")]
@@ -85,9 +87,14 @@ namespace Spatium.Gameplay.Session
         [Header("Terrain")]
         [Tooltip("Radius of the pad's flat ground around each launch site, m.")]
         [SerializeField] double _padRadius = 200.0;
+        [Tooltip("A body's newly loaded height field is applied only while every vehicle on it is this far above the ground (old and new), m.")]
+        [SerializeField] double _terrainCommitClearance = Spatium.Core.Terrain.HeightFieldCommitPhase.DefaultClearance;
 
         /// <summary>Radius of the pad's flat ground around each launch site, m.</summary>
         public double PadRadius => _padRadius;
+
+        /// <summary>The height-field commit clearance (<see cref="Spatium.Core.Terrain.HeightFieldCommitPhase"/>), m.</summary>
+        public double TerrainCommitClearance => _terrainCommitClearance;
 
         public SimulationSettings ToSimulationSettings() =>
             new SimulationSettings(_fixedStep, _maxStepsPerFrame, _physicsWarpRates, _railsWarpRates);
@@ -100,7 +107,7 @@ namespace Spatium.Gameplay.Session
             new ContactLaws(_hullStiffness, _hullDampingRatio, _bumpStopStiffness, _bumpStopDampingRatio, _friction, _maxContactFrequency,
                 _stickFrequency, _stickDampingRatio),
             new SettlingRule(_settleSpeed, _settleRate, _settleDwell, _bounceWindow, _liftOffMargin),
-            new TouchdownLimits(_maxSinkRate, _maxSinkRateSloped, _slopedAbove, _maxHorizontalSpeed, _maxSlope),
+            new TouchdownLimits(_maxSinkRate, _maxSinkRateSloped, _slopedAbove, _maxHorizontalSpeed, _maxSlope, _firstPadsWindow),
             _reachMargin);
 
         public AttitudeControllerSettings ToAttitudeControllerSettings() =>

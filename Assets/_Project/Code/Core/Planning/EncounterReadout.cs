@@ -67,15 +67,24 @@ namespace Spatium.Core.Planning
         /// <summary><c>.return_pe_alt_m</c>: the return conic's next periapsis altitude above the origin's datum, m; NaN without a return.</summary>
         public double ReturnPeriapsisAltitude { get; internal set; } = double.NaN;
 
-        /// <summary>
-        /// <c>.is_free_return</c>: the return periapsis lies below the origin's atmosphere ceiling (or, airless, below its
-        /// datum): with no further burn the vehicle comes home (UX §3.4 RESULT, brief §C).
-        /// </summary>
-        public bool IsFreeReturn { get; internal set; }
+        /// <summary>The return periapsis lies below the origin's atmosphere top: the vehicle meets the air — in the corridor or not.</summary>
+        public bool ReturnsToAtmosphere { get; internal set; }
+
+        /// <summary>Where the return's γ_EI falls against the origin's entry corridor (<see cref="Bodies.AtmosphereDefinition.Entry"/>).</summary>
+        public EntryCorridorFit ReturnEntryCorridor { get; internal set; }
+
+        /// <summary>γ_EI within the origin's entry corridor (Earth −7.4° … −5.2°, NASA TN D-6725): flyable entry with no further burn.</summary>
+        public bool InEntryCorridor => ReturnEntryCorridor == EntryCorridorFit.InCorridor;
 
         /// <summary>
-        /// Flight-path angle (rad, negative descending) where the return conic crosses <see cref="PlanningSettings.EntryInterfaceAltitude"/>
-        /// inbound — M5's corridor read-out; NaN when it does not reach it.
+        /// <c>.is_free_return</c> (UX §3.4 RESULT, brief §C): the same as <see cref="InEntryCorridor"/> — a return that skips out
+        /// or comes in too steep is not a free return (it only <see cref="ReturnsToAtmosphere"/>).
+        /// </summary>
+        public bool IsFreeReturn => InEntryCorridor;
+
+        /// <summary>
+        /// γ_EI: the flight-path angle (rad, negative descending) where the return conic crosses the origin's entry interface
+        /// inbound — M5's corridor read-out; NaN when it does not reach it or the return stays above the atmosphere.
         /// </summary>
         public double ReturnEntryFlightPathAngle { get; internal set; } = double.NaN;
 
@@ -103,7 +112,8 @@ namespace Spatium.Core.Planning
             HasReturn = false;
             ReturnBody = BodyId.None;
             ReturnPeriapsisAltitude = ReturnEntryFlightPathAngle = double.NaN;
-            IsFreeReturn = false;
+            ReturnsToAtmosphere = false;
+            ReturnEntryCorridor = EntryCorridorFit.None;
             BodyPositionInParentFrame = Vector3d.Zero;
             VehiclePositionInParentFrame = Vector3d.Zero;
             PatchIndex = -1;

@@ -58,10 +58,76 @@ namespace Spatium.Tests.EditMode.Core.Planning
         [Test]
         public void Free_return_search_reproduces_the_brief()
         {
-            // Newton on (Δv, φ) for periselene 110 km and return perigee 50 km, from the brief's values (§C table).
-            var x = new[] { 3_158.7, 132.83 * MathD.DegreesToRadians };
-            var f = new double[2];
+            // Newton on (Δv, φ) for periselene 110 km and return perigee 50 km, from the brief's values (§C table). The free return
+            // has two solution families (≈ 3,155–3,160 and ≈ 3,175–3,178 m/s; T10 review): the start picks the family, so nothing
+            // here assumes the solution is unique.
             var readout = new EncounterReadout();
+            double[] x = SolveFreeReturn(3_158.7, 132.83 * MathD.DegreesToRadians, readout);
+            TestContext.WriteLine($"free return: Δv {x[0]:F2} m/s, φ {x[1] * MathD.RadiansToDegrees:F3}°, periselene {readout.PeriapsisAltitude / 1000:F1} km, " +
+                $"return perigee {readout.ReturnPeriapsisAltitude / 1000:F1} km, v∞ {readout.VInfinity:F1} m/s, " +
+                $"SOI entry +{(readout.SoiEntryTime - 0.0) / 3600:F1} h, periselene +{readout.PeriapsisTime / 3600:F1} h, exit +{readout.SoiExitTime / 3600:F1} h, " +
+                $"entry γ {readout.ReturnEntryFlightPathAngle * MathD.RadiansToDegrees:F2}°");
+
+            Assert.That(readout.Kind, Is.EqualTo(EncounterKind.SphereOfInfluence));
+            Assert.That(readout.PeriapsisAltitude, Is.EqualTo(110_000.0).Within(10_000.0));
+            Assert.That(readout.ReturnPeriapsisAltitude, Is.EqualTo(50_000.0).Within(10_000.0));
+            Assert.That(x[0], Is.EqualTo(3_158.7).Within(10.0), "the task's acceptance (brief: 3,159 ± 10)");
+            Assert.That(x[0], Is.EqualTo(3_158.7).Within(1.0), "brief §G: 1 m/s");
+            Assert.That(x[1] * MathD.RadiansToDegrees, Is.EqualTo(132.83).Within(0.05), "brief §G: φ 0.05°");
+            Assert.That(readout.HasReturn && readout.ReturnsToAtmosphere && readout.InEntryCorridor, Is.True, "a 50 km return perigee: γ_EI ≈ −6.0°, in the corridor");
+            Assert.That(readout.ReturnBody, Is.EqualTo(PlanarTestBodies.Earth));
+            Assert.That(readout.IsRetrograde, Is.True, "a circumlunar free return passes behind the Moon");
+            Assert.That(readout.VInfinity, Is.EqualTo(1_068.0).Within(15.0));
+            Assert.That(readout.SoiEntryTime / 3600.0, Is.EqualTo(54.3).Within(1.0));
+            Assert.That(readout.PeriapsisTime / 3600.0, Is.EqualTo(69.0).Within(1.0));
+            Assert.That(readout.ReturnEntryFlightPathAngle * MathD.RadiansToDegrees, Is.InRange(-7.4, -5.2));
+        }
+
+        /// <summary>
+        /// The second family (T10 review: ≈ 3,175–3,178 m/s): started there, the same search meets the same two constraints with a
+        /// faster, different transfer — a free return is not unique.
+        /// </summary>
+        [Test]
+        public void Free_return_has_a_second_solution_family()
+        {
+            var readout = new EncounterReadout();
+            double[] x = SolveFreeReturn(SecondFamilyDeltaV, SecondFamilyLead * MathD.DegreesToRadians, readout);
+            TestContext.WriteLine($"second family: Δv {x[0]:F2} m/s, φ {x[1] * MathD.RadiansToDegrees:F3}°, periselene {readout.PeriapsisAltitude / 1000:F1} km +{readout.PeriapsisTime / 3600:F1} h, " +
+                $"return perigee {readout.ReturnPeriapsisAltitude / 1000:F1} km, v∞ {readout.VInfinity:F1} m/s");
+            Assert.That(readout.PeriapsisAltitude, Is.EqualTo(110_000.0).Within(10_000.0));
+            Assert.That(readout.ReturnPeriapsisAltitude, Is.EqualTo(50_000.0).Within(10_000.0));
+            Assert.That(x[0], Is.InRange(3_175.0, 3_180.0), "the review's ≈ 3,175–3,178 (this model: 3,178.5)");
+            Assert.That(x[0] - 3_158.7, Is.GreaterThan(15.0), "a different solution from the brief's");
+        }
+
+        /// <summary>
+        /// The real Moon's distance at the mission epoch, D = 369,600 km, in the same planar model (T10 review reference values):
+        /// Δv 3,155 ± 10 m/s, periselene +65.6 h, v∞ 1,079 m/s, lead ≈ 131.7° (this model finds 132.4°: within 1°, the review's
+        /// lead is the looser number).
+        /// </summary>
+        [Test]
+        public void Free_return_at_the_real_Moon_distance()
+        {
+            _rig = new PlanningRig(PlanarTestBodies.CreateCatalog(369_600_000.0));
+            var readout = new EncounterReadout();
+            double[] x = SolveFreeReturn(3_155.4, 132.45 * MathD.DegreesToRadians, readout);
+            TestContext.WriteLine($"D 369,600 km: Δv {x[0]:F2} m/s, φ {x[1] * MathD.RadiansToDegrees:F3}°, periselene +{readout.PeriapsisTime / 3600:F1} h, v∞ {readout.VInfinity:F1} m/s");
+            Assert.That(readout.PeriapsisAltitude, Is.EqualTo(110_000.0).Within(10_000.0));
+            Assert.That(readout.ReturnPeriapsisAltitude, Is.EqualTo(50_000.0).Within(10_000.0));
+            Assert.That(x[0], Is.EqualTo(3_155.0).Within(10.0));
+            Assert.That(readout.PeriapsisTime / 3600.0, Is.EqualTo(65.6).Within(1.0));
+            Assert.That(readout.VInfinity, Is.EqualTo(1_079.0).Within(15.0));
+            Assert.That(x[1] * MathD.RadiansToDegrees, Is.EqualTo(131.7).Within(1.0));
+        }
+
+        /// <summary>Where a scan of lead and Δv finds the second family's crossing of the 50 km return perigee (planar catalog): 135.0°, 3,178.5 m/s.</summary>
+        const double SecondFamilyDeltaV = 3_178.4, SecondFamilyLead = 135.0;
+
+        /// <summary>Damped Newton on (Δv, φ) for periselene 110 km and return perigee 50 km from the given start; returns (Δv, φ).</summary>
+        double[] SolveFreeReturn(double deltaV, double lead, EncounterReadout readout)
+        {
+            var x = new[] { deltaV, lead };
+            var f = new double[2];
             for (int iteration = 0; iteration < 30; iteration++)
             {
                 Residual(x, f, readout);
@@ -91,24 +157,7 @@ namespace Spatium.Tests.EditMode.Core.Planning
             }
 
             Residual(x, f, readout);
-            TestContext.WriteLine($"free return: Δv {x[0]:F2} m/s, φ {x[1] * MathD.RadiansToDegrees:F3}°, periselene {readout.PeriapsisAltitude / 1000:F1} km, " +
-                $"return perigee {readout.ReturnPeriapsisAltitude / 1000:F1} km, v∞ {readout.VInfinity:F1} m/s, " +
-                $"SOI entry +{(readout.SoiEntryTime - 0.0) / 3600:F1} h, periselene +{readout.PeriapsisTime / 3600:F1} h, exit +{readout.SoiExitTime / 3600:F1} h, " +
-                $"entry γ {readout.ReturnEntryFlightPathAngle * MathD.RadiansToDegrees:F2}°");
-
-            Assert.That(readout.Kind, Is.EqualTo(EncounterKind.SphereOfInfluence));
-            Assert.That(readout.PeriapsisAltitude, Is.EqualTo(110_000.0).Within(10_000.0));
-            Assert.That(readout.ReturnPeriapsisAltitude, Is.EqualTo(50_000.0).Within(10_000.0));
-            Assert.That(x[0], Is.EqualTo(3_158.7).Within(10.0), "the task's acceptance (brief: 3,159 ± 10)");
-            Assert.That(x[0], Is.EqualTo(3_158.7).Within(1.0), "brief §G: 1 m/s");
-            Assert.That(x[1] * MathD.RadiansToDegrees, Is.EqualTo(132.83).Within(0.05), "brief §G: φ 0.05°");
-            Assert.That(readout.HasReturn && readout.IsFreeReturn, Is.True);
-            Assert.That(readout.ReturnBody, Is.EqualTo(PlanarTestBodies.Earth));
-            Assert.That(readout.IsRetrograde, Is.True, "a circumlunar free return passes behind the Moon");
-            Assert.That(readout.VInfinity, Is.EqualTo(1_068.0).Within(15.0));
-            Assert.That(readout.SoiEntryTime / 3600.0, Is.EqualTo(54.3).Within(1.0));
-            Assert.That(readout.PeriapsisTime / 3600.0, Is.EqualTo(69.0).Within(1.0));
-            Assert.That(readout.ReturnEntryFlightPathAngle, Is.LessThan(0.0));
+            return x;
         }
 
         [Test]
