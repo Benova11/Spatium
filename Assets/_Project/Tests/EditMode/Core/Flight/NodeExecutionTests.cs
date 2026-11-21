@@ -96,6 +96,96 @@ namespace Spatium.Tests.EditMode.Core.Flight
         }
 
         /// <summary>
+        /// S4 T11 item 13: EXEC through a staging. The lower stage holds ≈ 35 m/s of a 100 m/s node; it runs dry under thrust, EXEC
+        /// waits in STAGE (holding attitude, the throttle open, never staging itself), the pilot's SPACE passes to the vehicle, the upper
+        /// stage's thrust comes back (BURN again), and the node completes with the residual within the brief's 0.1 m/s and leaves the plan.
+        /// </summary>
+        [Test]
+        public void EXEC_waits_in_STAGE_takes_the_pilot_s_stage_and_completes_on_the_next_stage()
+        {
+            TestSimulation sim = TestSimulation.EarthWithoutAir();
+            VehicleState vehicle = InOrbit(sim, TestParts.TwoStage());
+            int tank = vehicle.IndexOfPart(TestParts.TankS1);
+            int section = sim.Topology.Get(vehicle).Section[tank];
+            const double left = 100.0; // ≈ 35 m/s on ≈ 8.8 t at 320 s
+            sim.Propellant.Draw(vehicle, section, TestParts.Lox, TestParts.TankS1Lox - 0.7 * left);
+            sim.Propellant.Draw(vehicle, section, TestParts.Rp1, TestParts.TankS1Rp1 - 0.3 * left);
+            vehicle.InvalidateMass();
+            TestContext.WriteLine($"S1 left {sim.Propellant.Available(vehicle, section, TestParts.Lox) + sim.Propellant.Available(vehicle, section, TestParts.Rp1):F0} kg; stage {vehicle.CurrentStage}/{vehicle.StageCount}; Δv {sim.Stages.TotalDeltaV(vehicle.Id):F0} m/s");
+
+            double nodeTime = sim.Universe.Time + NodeDelay;
+            PlanEditResult added = sim.PlanEditor.Add(vehicle.Id, nodeTime);
+            sim.PlanEditor.SetComponents(vehicle.Id, added.NodeId, DeltaV, 0, 0);
+            sim.Inputs.TryRead(vehicle.Id, out ControlInput pilot);
+            sim.Inputs.Write(vehicle.Id, pilot.WithProgram(FlightProgramId.Execute));
+
+            bool staged = false, burnAgain = false;
+            int stageBefore = -1;
+            sim.StepUntil(() =>
+            {
+                FlightProgramState program = vehicle.Program;
+                if (program.Active == FlightProgramId.Execute && program.Execution.Phase == ProgramPhase.ExecStage && !staged)
+                {
+                    // SPACE in STAGE passes to the vehicle (Core: the stage request count on the input).
+                    sim.Inputs.TryRead(vehicle.Id, out ControlInput command);
+                    stageBefore = vehicle.CurrentStage;
+                    sim.Inputs.Write(vehicle.Id, command.WithStageRequestCount(command.StageRequestCount + 1));
+                    staged = true;
+                }
+
+                burnAgain |= staged && program.Active == FlightProgramId.Execute && program.Execution.Phase == ProgramPhase.ExecBurn
+                             && sim.Telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot t) && t.Thrust > 0;
+                return program.Outcome != ProgramOutcome.None;
+            }, (int)((NodeDelay + 120) / sim.Settings.FixedStep));
+
+            FlightProgramState done = vehicle.Program;
+            TestContext.WriteLine($"stage {stageBefore} -> {vehicle.CurrentStage}; {done.Outcome}, residual {done.Report.Value2 * 1000:F2} mm/s");
+            Assert.That(staged, Is.True, "EXEC waited in STAGE");
+            Assert.That(vehicle.CurrentStage, Is.EqualTo(stageBefore + 1), "the pilot's stage, once");
+            Assert.That(burnAgain, Is.True, "thrust back: BURN");
+            Assert.That(done.Outcome, Is.EqualTo(ProgramOutcome.Completed));
+            // Brief §B acceptance: ≤ 0.1 m/s (0.02 with the in-step cut-off on one stage; measured 26.9 mm/s through this staging).
+            Assert.That(done.Report.Value2, Is.LessThanOrEqualTo(0.1), "residual");
+            Assert.That(vehicle.FlightPlan.Count, Is.EqualTo(0), "DONE");
+        }
+
+        /// <summary>
+        /// S4 T11 item 13: the in-step cut-off at physics warp ×4 (four 0.02 s steps a frame, frames at 60 Hz), with the engine's 2 s
+        /// spool-down: the residual along the burn stays far under one step's Δv (a·dt = F/m·0.02 s, ≈ 0.4 m/s here) — the cut lands
+        /// inside the step at any warp, since physics warp takes the same steps (measured: the ×1 run's 0.06 mm/s along, 4.57 mm/s total).
+        /// </summary>
+        [Test]
+        public void In_step_cut_off_at_physics_warp_4_with_spool_down_leaves_a_residual_far_under_one_step()
+        {
+            TestSimulation sim = TestSimulation.EarthWithoutAir();
+            VehicleState vehicle = InOrbit(sim, TestParts.SpoolingStage());
+            double nodeTime = sim.Universe.Time + NodeDelay;
+            PlanEditResult added = sim.PlanEditor.Add(vehicle.Id, nodeTime);
+            sim.PlanEditor.SetComponents(vehicle.Id, added.NodeId, DeltaV, 0, 0);
+            sim.Inputs.TryRead(vehicle.Id, out ControlInput pilot);
+            sim.Inputs.Write(vehicle.Id, pilot.WithProgram(FlightProgramId.Execute));
+            // The coast to the node at ×1; the burn at physics warp ×4.
+            sim.StepUntil(() => vehicle.Program.Execution.Phase == ProgramPhase.ExecWait && sim.Universe.Time > nodeTime - 120.0,
+                (int)(NodeDelay / sim.Settings.FixedStep));
+            double oneStep = double.NaN;
+            for (int frame = 0; frame < 60 * 400 && vehicle.Program.Outcome == ProgramOutcome.None; frame++)
+            {
+                sim.Clock.RequestWarpRate(4);
+                sim.Coordinator.Advance(1.0 / 60.0);
+                if (double.IsNaN(oneStep) && sim.Telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot t) && t.Thrust >= TestParts.EngineS2Thrust)
+                {
+                    oneStep = t.Thrust / t.Mass * sim.Settings.FixedStep;
+                }
+            }
+
+            FlightProgramState done = vehicle.Program;
+            TestContext.WriteLine($"warp {sim.Clock.WarpRate}: {done.Outcome}, residual {done.Report.Value1 * 1000:F3} mm/s along, {done.Report.Value2 * 1000:F3} mm/s total; one step {oneStep:F3} m/s");
+            Assert.That(done.Outcome, Is.EqualTo(ProgramOutcome.Completed));
+            Assert.That(System.Math.Abs(done.Report.Value1), Is.LessThan(0.01 * oneStep), "the cut inside the step: along the burn, under 1 % of a step's Δv");
+            Assert.That(done.Report.Value2, Is.LessThanOrEqualTo(0.02), "the whole residual (the rest is pointing, across the burn): brief ≤ 0.02 m/s");
+        }
+
+        /// <summary>
         /// S4 T11 item 4 (confirmed defect): taking over EXEC mid-burn keeps the burn's baseline — the vehicle's saved burn record, seeded by
         /// EXEC's ignition — so the hand-flown remaining Δv continues from EXEC's Δv_go (not the whole node again), keeps falling as the
         /// pilot burns on, and the node reads BURNING.
