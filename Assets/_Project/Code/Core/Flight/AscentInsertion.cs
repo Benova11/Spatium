@@ -9,9 +9,12 @@ namespace Spatium.Core.Flight
     /// <list type="bullet">
     /// <item>The burn plan is the vehicle's propulsive stages from <see cref="IStageStack"/> (vacuum thrust and exhaust
     /// velocity at full limited throttle, mass at ignition and at burnout), only those lit at or before the payload marker
-    /// (<see cref="IVehicleReader.AscentStageLimit"/>), each later one after a gap of half its engines' spool time (the thrust
-    /// ramps up linearly, so it loses half the spool's impulse).</item>
-    /// <item>The target: circular at the program's altitude over the reference body (μ and radius from the catalog).</item>
+    /// (<see cref="IVehicleReader.AscentStageLimit"/>), each later one after a gap of the separation-to-ignition delay (one fixed step
+    /// per activation between them) plus half its engines' spool time (the thrust ramps up linearly, so it loses half the spool's
+    /// impulse).</item>
+    /// <item>The target: circular at the program's altitude over the reference body (μ and radius from the catalog), in the plane the
+    /// program took at lift-off (<see cref="LaunchPlane"/>: the site and the inertial launch azimuth; the astrodynamics review: r × v
+    /// frozen at the hand-over after an air-relative gravity turn put due-east ascents at i = 28.62–28.72° instead of 28.5°).</item>
     /// <item>The first step with thrust after the hand-over starts the burn; each later one runs a corrector cycle, the
     /// first after a gap as an ignition (two converged cycles again). Without thrust (a staging gap), and once frozen, only
     /// the sensed Δv is taken off v_go and the last solution's steering is held.</item>
@@ -30,12 +33,14 @@ namespace Spatium.Core.Flight
         readonly IStageStack _stages;
         readonly IBodyCatalog _bodies;
         readonly Propulsion.ICutOffForecast _cutOff;
+        readonly IBodyFrames _frames;
         StageSummary[] _summaries = new StageSummary[8];
         BurnStage[] _plan = new BurnStage[8];
         int _planCount;
 
-        public AscentInsertion(IPoweredGuidance guidance, IStageStack stages, IBodyCatalog bodies, Propulsion.ICutOffForecast cutOff)
+        public AscentInsertion(IPoweredGuidance guidance, IStageStack stages, IBodyCatalog bodies, Propulsion.ICutOffForecast cutOff, IBodyFrames frames)
         {
+            _frames = frames;
             _guidance = guidance;
             _stages = stages;
             _bodies = bodies;
@@ -57,12 +62,12 @@ namespace Spatium.Core.Flight
                 return new InsertionStep(in memory, false, Vector3d.Zero);
             }
 
-            PoweredTarget target = Target(vehicle.ReferenceBody, parameters);
+            PoweredTarget target = Target(vehicle.ReferenceBody, parameters, in memory);
             var navigation = new NavigationState(vehicle.ReferenceBody, time, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
             PoweredGuidanceMemory next;
             if (memory.Status == PoweredGuidanceStatus.Idle)
             {
-                next = _guidance.Start(in navigation, in target, _plan, Plan(vehicle), vehicle.CurrentStage);
+                next = _guidance.Start(in navigation, in target, _plan, Plan(vehicle, context.DeltaTime), vehicle.CurrentStage);
             }
             else if (!thrusting || memory.Status == PoweredGuidanceStatus.Frozen)
             {
@@ -74,7 +79,7 @@ namespace Spatium.Core.Flight
                 next = memory.StageIndex == PoweredGuidanceMemory.Unpowered
                     ? _guidance.Ignited(in memory, in target, time, vehicle.CurrentStage)
                     : memory;
-                next = _guidance.Cycle(in next, in navigation, in target, _plan, Plan(vehicle));
+                next = _guidance.Cycle(in next, in navigation, in target, _plan, Plan(vehicle, context.DeltaTime));
                 next.StageIndex = vehicle.CurrentStage;
             }
 
@@ -124,10 +129,23 @@ namespace Spatium.Core.Flight
             return new InsertionStep(in next, steers, direction, double.NaN, verdict, shortfall);
         }
 
-        PoweredTarget Target(BodyId body, AscentParameters parameters)
+        public Vector3d LaunchPlane(IVehicleReader vehicle, AscentParameters parameters, double time)
+        {
+            BodyId body = vehicle.ReferenceBody;
+            CelestialBodyDefinition definition = _bodies.Get(body);
+            Vector3d r = vehicle.Position;
+            QuaternionD local = _frames.LocalFrameToInertial(body, _frames.ToGeodetic(body, r, time), time);
+            Vector3d east = local.Rotate(Vector3d.UnitX), north = local.Rotate(Vector3d.UnitY), up = local.Rotate(Vector3d.UnitZ);
+            double rotation = Vector3d.Dot(_frames.RotationVelocityAt(body, r), east);
+            double orbital = System.Math.Sqrt(definition.GravitationalParameter / (definition.Radius + parameters.TargetAltitude));
+            return LaunchAzimuth.PlaneNormal(up, east, north, LaunchAzimuth.Inertial(parameters.LaunchAzimuth, rotation, orbital));
+        }
+
+        /// <summary>The target: circular at the program's altitude, in the plane taken at lift-off when there is one (else r × v at the start).</summary>
+        PoweredTarget Target(BodyId body, AscentParameters parameters, in PoweredGuidanceMemory memory)
         {
             CelestialBodyDefinition definition = _bodies.Get(body);
-            return new PoweredTarget(
+            PoweredTarget target = new PoweredTarget(
                 radius: definition.Radius + parameters.TargetAltitude,
                 gravitationalParameter: definition.GravitationalParameter,
                 mode: parameters.InsertionMode,
@@ -137,10 +155,17 @@ namespace Spatium.Core.Flight
                 convergedCycles: parameters.ConvergedCycles,
                 freezeTime: parameters.FreezeTime,
                 tuning: parameters.Tuning);
+            return memory.PlaneNormal.SqrMagnitude > 0 ? target.InPlane(memory.PlaneNormal) : target;
         }
 
-        /// <summary>The stages the burn may use, in firing order, up to the payload marker; returns how many.</summary>
-        int Plan(IVehicleReader vehicle)
+        /// <summary>
+        /// The stages the burn may use, in firing order, up to the payload marker; returns how many. A later stage's gap is the
+        /// separation-to-ignition delay plus half its spool: the program asks for one activation per fixed step once the stage
+        /// before is spent (the step that sees no thrust asks for the next), so the delay is (its activation − the last one fired
+        /// before it) steps of <paramref name="step"/> s (LV-9 measured: 0.04 s at both stagings); the thrust then ramps up linearly,
+        /// losing half the spool's impulse.
+        /// </summary>
+        int Plan(IVehicleReader vehicle, double step)
         {
             int summaries = _stages.Compute(vehicle.Id, _summaries);
             while (summaries == _summaries.Length)
@@ -151,6 +176,7 @@ namespace Spatium.Core.Flight
             }
 
             int count = 0;
+            int previousActivation = vehicle.CurrentStage - 1;
             for (int k = 0; k < summaries; k++)
             {
                 StageSummary stage = _summaries[k];
@@ -164,8 +190,10 @@ namespace Spatium.Core.Flight
                     continue;
                 }
 
+                double delay = System.Math.Max(1, stage.Activation - previousActivation) * step;
                 _plan[count++] = new BurnStage(stage.Thrust, stage.ExhaustVelocity, stage.MassAtIgnition, stage.MassAtIgnition - stage.MassAtBurnout,
-                    stage.Burning ? 0.0 : 0.5 * stage.SpoolTime);
+                    stage.Burning ? 0.0 : delay + 0.5 * stage.SpoolTime);
+                previousActivation = System.Math.Max(previousActivation, stage.Activation);
             }
 
             _planCount = count;

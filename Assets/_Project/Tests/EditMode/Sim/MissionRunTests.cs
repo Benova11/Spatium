@@ -153,7 +153,7 @@ namespace Spatium.Tests.EditMode.Sim
             double ap = orbit.Orbit.ApoapsisAltitude, pe = orbit.Orbit.PeriapsisAltitude;
             Assert.That(ap, Is.EqualTo(AscentMission.TargetAltitude).Within(10000), "apoapsis 200 ± 10 km");
             Assert.That(pe, Is.EqualTo(AscentMission.TargetAltitude).Within(10000), "periapsis 200 ± 10 km");
-            Assert.That(orbit.Orbit.Inclination, Is.EqualTo(TestVehicles.Cape.Location.Latitude).Within(1.0 * Degree), "due east ⇒ i ≈ latitude");
+            Assert.That(orbit.Orbit.Inclination, Is.EqualTo(TestVehicles.Cape.Location.Latitude).Within(0.05 * Degree), "due east ⇒ i = latitude ± 0.05° (plane from the site at lift-off)");
             Assert.That(vehicle.MaxDynamicPressure.DynamicPressure, Is.LessThanOrEqualTo(1.05 * mission.Program.MaxDynamicPressure), "max-Q within the bucket limit + 5 %");
             Assert.That(mission.ThrottleDownTime, Is.Not.NaN, "the max-Q bucket throttled down");
             Assert.That(mission.MaxAngleOfAttackUnderLoad, Is.LessThan(3 * Degree), "angle of attack < 3° while q > 5 kPa");

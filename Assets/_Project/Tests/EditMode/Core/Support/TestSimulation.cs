@@ -73,7 +73,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             Orbits = new OrbitReader(UniverseReader, Catalog, Frames, OrbitMath, Conditions);
             Stages = new StageStack(Universe, Parts, Topology);
             CutOff = new CutOffForecaster(Universe, Parts, Mass, ambient);
-            Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog, CutOff);
+            Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog, CutOff, Frames);
             Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Modules, Stages, Insertion);
             Clock = new SimulationClock(Universe, Settings);
 

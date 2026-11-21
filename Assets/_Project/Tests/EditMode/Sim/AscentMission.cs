@@ -98,7 +98,7 @@ namespace Spatium.Tests.EditMode.Sim
         /// LV-9's program (lift-off thrust-to-weight 1.32; the shipping vehicle asset's <c>AscentProgramData</c>, built by
         /// <c>Lv9ContentBuilder.Program</c>: change both together), the mission values as <see cref="Lv1Parameters"/>.
         /// </summary>
-        public static AscentParameters Lv9Parameters => Lv9(30.0, 3.5, 35000.0, 1000.0, 100000.0);
+        public static AscentParameters Lv9Parameters => Lv9(30.0, 3.8, 35000.0, 1000.0, 100000.0);
 
         /// <summary>LV-9's program with the vehicle values given (for sweeps): pitch-over m/s, kick °, q limit Pa, hand-over Pa and m.</summary>
         public static AscentParameters Lv9(double pitchOverSpeed, double kickDegrees, double maxQ, double handoverQ, double handoverAltitude, double maxG = 4.0) =>
@@ -167,6 +167,11 @@ namespace Spatium.Tests.EditMode.Sim
         double _segmentDeltaV, _segmentStartMass, _segmentEndMass, _segmentIsp = double.NaN;
 
         public double MaxAcceleration { get; private set; }
+
+        /// <summary>The spans without thrust between powered flight (staging: separation to first thrust), s.</summary>
+        public List<double> UnpoweredSpans { get; } = new List<double>();
+
+        double _unpowered;
 
         /// <summary>The largest angle of attack while q &gt; <see cref="AngleOfAttackWatchPressure"/>, rad.</summary>
         public double MaxAngleOfAttackUnderLoad { get; private set; }
@@ -310,6 +315,16 @@ namespace Spatium.Tests.EditMode.Sim
             thrust = vehicle.Attitude.Rotate(thrust);
             aero = vehicle.Attitude.Rotate(aero);
             double vacuum = VacuumThrust(vehicle, out double actual, out double massFlow);
+
+            if (!(vacuum > 0))
+            {
+                _unpowered += dt;
+            }
+            else if (_unpowered > 0)
+            {
+                UnpoweredSpans.Add(_unpowered);
+                _unpowered = 0;
+            }
 
             DeltaVExpended += vacuum / mass * dt;
             PressureLoss += (vacuum - actual) / mass * dt;
