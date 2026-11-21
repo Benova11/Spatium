@@ -43,6 +43,7 @@ MonoBehaviour:
   _execReadyAttitudeErrorDegrees: 0.1
   _execReadyAngularRate: 0.005
   _execCoastAngularRate: 0.00002
+  _execCoastMargin: 0.5
   _execReorientErrorDegrees: 1
   _execAttitudeLostDegrees: 10
   _execEnergyCutOffThreshold: 100
@@ -67,6 +68,8 @@ MonoBehaviour:
   _descentDeltaVMargin: 0.15
   _descentBrakingThrottle: 0.9
   _descentGateArrivalTime: 2
+  _descentMinimumTimeToGo: 1
+  _descentPdiBracketArcDegrees: 57.29577951308232
   _descentTerminalUpperRate: 1.5
   _descentTerminalLowerRate: 1
   _descentTerminalRateSwitchAltitude: 15
@@ -75,17 +78,22 @@ MonoBehaviour:
   _descentTerminalMaxTiltDegrees: 15
   _descentTrimStep: 0.5
   _descentContactStroke: 0.02
+  _descentTerminalMinimumRate: 0.1
   _descentLegDeployLead: 30
   _descentActiveLead: 120
   _descentSaturationAbort: 3
   _descentPdiRefresh: 10
   _descentPdiScanStep: 2
+  _descentPdiCoarseScanStep: 20
+  _descentOpenOrbitHorizon: 7200
+  _descentTrackScanStep: 10
   _descentBrakingConvergenceTolerance: 0.01
   _descentBrakingConvergedCycles: 3
   _descentBrakingSolveCycles: 20
   _descentBrakingFreezeTime: 10
   _descentBrakingTrimUntil: 30
   _descentBrakingTrimRate: 0.05
+  _descentBrakingDivergedCycles: 10
   _descentRedesignationRange: 1000
   _descentRedesignationFloor: 500
   _descentRealTimeBelow: 500
