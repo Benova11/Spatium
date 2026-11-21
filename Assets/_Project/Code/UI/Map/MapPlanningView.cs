@@ -13,19 +13,20 @@ namespace Spatium.UI.Map
         NodeTitle, NodeTag, NodeAt, NodeDeltaV, NodeBurn, NodeIgnition, NodeLoss, NodeAlert, NodeAdvisory, NodeChain, NodeResultTag,
         NodeResult1, NodeResult2, NodeResult3, NodeResult4,
         StripBurn,
+        SiteName, SiteCoords, SiteGround, SiteSun, SiteRange, SitePass, SiteFootprint,
     }
 
     /// <summary>The planning tools' styled regions (for state classes).</summary>
     public enum MapPlanningRegion
     {
-        HoverCard, ObjectCard, NodePanel, NodeTag, NodeKeys, NodeAlert, NodeAdvisory, NodeOrbitEarlier, NodeOrbitLater,
-        NodeResult1, NodeResult2, NodeResult3, NodeResult4, StripBurn, StripBurnDivider, NodeLoss,
+        HoverCard, ObjectCard, ObjectSiteRow, NodePanel, NodeTag, NodeKeys, NodeAlert, NodeAdvisory, NodeOrbitEarlier, NodeOrbitLater,
+        NodeResult1, NodeResult2, NodeResult3, NodeResult4, StripBurn, StripBurnDivider, NodeLoss, SiteCard, SiteFootprint,
     }
 
     /// <summary>The planning tools' buttons (the view raises them; the presenter decides).</summary>
     public enum MapPlanningButton
     {
-        ObjectFocus, ObjectTarget, NodePrevious, NodeNext, NodeClose, OrbitEarlier, OrbitLater, Warp, Reset, Delete,
+        ObjectFocus, ObjectTarget, NodePrevious, NodeNext, NodeClose, OrbitEarlier, OrbitLater, Warp, Reset, Delete, Execute, ObjectSite,
     }
 
     /// <summary>
@@ -42,17 +43,18 @@ namespace Spatium.UI.Map
             "node-title", "node-tag", "node-at", "node-dv", "node-burn", "node-ignition", "node-loss", "node-alert", "node-advisory", "node-chain", "node-result-tag",
             "node-result-1", "node-result-2", "node-result-3", "node-result-4",
             "strip-burn-text",
+            "site-name", "site-coords", "site-ground", "site-sun", "site-range", "site-pass", "site-footprint",
         };
 
         static readonly string[] RegionNames =
         {
-            "hover-card", "object-card", "node-panel", "node-tag", "node-keys", "node-alert", "node-advisory", "node-orbit-earlier", "node-orbit-later",
-            "node-result-1", "node-result-2", "node-result-3", "node-result-4", "strip-burn", "strip-burn-divider", "node-loss",
+            "hover-card", "object-card", "object-site-row", "node-panel", "node-tag", "node-keys", "node-alert", "node-advisory", "node-orbit-earlier", "node-orbit-later",
+            "node-result-1", "node-result-2", "node-result-3", "node-result-4", "strip-burn", "strip-burn-divider", "node-loss", "site-card", "site-footprint",
         };
 
         static readonly string[] ButtonNames =
         {
-            "object-focus", "object-target", "node-prev", "node-next", "node-close", "node-orbit-earlier", "node-orbit-later", "node-warp", "node-reset", "node-delete",
+            "object-focus", "object-target", "node-prev", "node-next", "node-close", "node-orbit-earlier", "node-orbit-later", "node-warp", "node-reset", "node-delete", "node-execute", "object-site",
         };
 
         static readonly string[] FieldNames = { "node-pro", "node-nrm", "node-rad" };
@@ -154,6 +156,8 @@ namespace Spatium.UI.Map
         }
 
         public void SetText(MapPlanningText id, string text) => _texts[(int)id].text = text;
+
+        public void SetTextClass(MapPlanningText id, string className, bool on) => _texts[(int)id].EnableInClassList(className, on);
 
         public void SetRegionClass(MapPlanningRegion region, string className, bool on) => _regions[(int)region].EnableInClassList(className, on);
 

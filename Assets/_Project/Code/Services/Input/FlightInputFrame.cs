@@ -4,8 +4,15 @@ namespace Spatium.Services.Input
     public readonly struct FlightInputFrame
     {
         public FlightInputFrame(float pitch, float yaw, float roll, float throttleRate, bool throttleFull, bool throttleCut,
-            bool stage, bool stabilityToggle, bool fineControl, int holdSelection, bool ascentToggle)
+            bool stage, bool stabilityToggle, bool fineControl, int holdSelection, bool ascentToggle, bool programSelect = false,
+            bool gearToggle = false, int redesignateDownrange = 0, int redesignateCrossrange = 0, bool coarse = false, bool hint = false)
         {
+            ProgramSelect = programSelect;
+            GearToggle = gearToggle;
+            RedesignateDownrange = redesignateDownrange;
+            RedesignateCrossrange = redesignateCrossrange;
+            Coarse = coarse;
+            Hint = hint;
             Pitch = pitch;
             Yaw = yaw;
             Roll = roll;
@@ -45,7 +52,25 @@ namespace Spatium.Services.Input
         /// <summary>Hold-mode key pressed this frame: 0 = off, 1–8 per the UX table; −1 = none.</summary>
         public int HoldSelection { get; }
 
-        /// <summary>Guidance key (G) pressed this frame: engage or disengage the ascent program.</summary>
+        /// <summary>Program key (G) pressed this frame: engage or disengage the selected program (planning UX §6.1).</summary>
         public bool AscentToggle { get; }
+
+        /// <summary><c>C</c> pressed this frame: step the flight computer's program selection (planning UX §6.1).</summary>
+        public bool ProgramSelect { get; }
+
+        /// <summary><c>U</c> pressed this frame: deploy or stow the landing legs (planning UX §7.2).</summary>
+        public bool GearToggle { get; }
+
+        /// <summary>Arrow up/down pressed this frame (+1 / −1): move the landing site downrange in APPROACH (planning UX §7.5); 0 none.</summary>
+        public int RedesignateDownrange { get; }
+
+        /// <summary>Arrow left/right pressed this frame (+1 left / −1 right): move the landing site crossrange; 0 none.</summary>
+        public int RedesignateCrossrange { get; }
+
+        /// <summary><c>Alt</c> held: the redesignation step ×5.</summary>
+        public bool Coarse { get; }
+
+        /// <summary><c>F1</c> pressed this frame: dismiss the hint line, or recall the last one (planning UX §10).</summary>
+        public bool Hint { get; }
     }
 }

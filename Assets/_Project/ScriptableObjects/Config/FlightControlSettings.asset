@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Flight.FlightControlSettings
   _throttleRatePerSecond: 0.5
   _fineControlScale: 0.25
+  _redesignationStep: 100
+  _redesignationCoarseStep: 500
   _ascentTargetAltitude: 200000
   _ascentPitchOverSpeed: 35
   _ascentPitchKickDegrees: 7

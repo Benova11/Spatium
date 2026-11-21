@@ -13,7 +13,7 @@ namespace Spatium.Services.Input
     {
         readonly InputActionMap _map = new InputActionMap("Sandbox");
 
-        readonly InputAction _pitch, _yaw, _roll, _throttle, _throttleFull, _throttleCut, _stage, _stability, _fine, _ascent;
+        readonly InputAction _pitch, _yaw, _roll, _throttle, _throttleFull, _throttleCut, _stage, _stability, _fine, _ascent, _programSelect, _gear, _hint;
         readonly InputAction[] _holds = new InputAction[9];
         readonly InputAction _warpUp, _warpDown, _warpReset, _map2, _pause, _hideHud, _frame, _cameraMode, _cameraReset;
         readonly InputAction _focusNext, _focusPrevious, _revert, _menu;
@@ -34,6 +34,10 @@ namespace Spatium.Services.Input
             _stability = Button("Stability", "<Keyboard>/t");
             _ascent = Button("AscentProgram", "<Keyboard>/g");
             _fine = Button("FineControl", "<Keyboard>/capsLock");
+            // Planning UX §9: C steps the program selection, U deploys / stows the legs, F1 the hint line.
+            _programSelect = Button("ProgramSelect", "<Keyboard>/c");
+            _gear = Button("LandingGear", "<Keyboard>/u");
+            _hint = Button("Hint", "<Keyboard>/f1");
 
             for (int i = 0; i < _holds.Length; i++)
             {
@@ -104,7 +108,18 @@ namespace Spatium.Services.Input
             return new FlightInputFrame(
                 _pitch.ReadValue<float>(), _yaw.ReadValue<float>(), _roll.ReadValue<float>(), _throttle.ReadValue<float>(),
                 _throttleFull.WasPressedThisFrame(), _throttleCut.WasPressedThisFrame(), _stage.WasPressedThisFrame(),
-                _stability.WasPressedThisFrame(), _fine.IsPressed(), hold, _ascent.WasPressedThisFrame());
+                _stability.WasPressedThisFrame(), _fine.IsPressed(), hold, _ascent.WasPressedThisFrame(), _programSelect.WasPressedThisFrame(),
+                _gear.WasPressedThisFrame(), Step(PlanningNudge.Prograde, PlanningNudge.Retrograde), Step(PlanningNudge.RadialIn, PlanningNudge.RadialOut),
+                _fastZoom.IsPressed(), _hint.WasPressedThisFrame());
+        }
+
+        /// <summary>
+        /// The arrows as a redesignation step this frame (planning UX §9: arrows redesignate in the flight view, nudge the node on the
+        /// map — the readers decide by view): +1 for <paramref name="plus"/>, −1 for <paramref name="minus"/>.
+        /// </summary>
+        int Step(PlanningNudge plus, PlanningNudge minus)
+        {
+            return (_nudges[(int)plus].WasPressedThisFrame() ? 1 : 0) - (_nudges[(int)minus].WasPressedThisFrame() ? 1 : 0);
         }
 
         SessionInputFrame ISessionInput.Read()

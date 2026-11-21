@@ -13,6 +13,9 @@ namespace Spatium.Gameplay.Planning
         /// <summary>Targets <paramref name="body"/> (UX §2.1 step 2); false when refused.</summary>
         bool SetTarget(BodyId body);
 
+        /// <summary>Targets the landing site at (<paramref name="latitude"/>, <paramref name="longitude"/>) rad on <paramref name="body"/> (UX §7.4).</summary>
+        bool SetSiteTarget(BodyId body, double latitude, double longitude);
+
         /// <summary>Clears the target (UX §2.1 step 3).</summary>
         bool ClearTarget();
 

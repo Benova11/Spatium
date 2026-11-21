@@ -35,6 +35,8 @@ namespace Spatium.Gameplay.Flight
         readonly IFlightComputer _computer;
         readonly IProgramTakeoverRules _takeover;
         readonly IManoeuvreDirection _manoeuvre;
+        readonly IProgramSelection _selection;
+        readonly ILandingGearReader _gear;
 
         VehicleId _vehicle;
         int _stageRequests;
@@ -42,6 +44,7 @@ namespace Spatium.Gameplay.Flight
         int _trimClicks;
         float _lastThrottleRate;
         Vector3d _holdDirection = Vector3d.UnitZ;
+        GearCommand _gearCommand;
 
         public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings,
             FlightProgramControls programs, IManoeuvreDirection manoeuvre)
@@ -50,6 +53,8 @@ namespace Spatium.Gameplay.Flight
             _program = programs.Ascent;
             _computer = programs.Computer;
             _takeover = programs.Takeover;
+            _selection = programs.Selection;
+            _gear = programs.Gear;
             _input = input;
             _buffer = buffer;
             _universe = universe;
@@ -67,7 +72,14 @@ namespace Spatium.Gameplay.Flight
 
         public ProgramStatus Status => _computer.Status(_vehicle);
 
-        public FlightProgramId Selection => _universe.TryGetVehicle(_vehicle, out IVehicleReader vehicle) && vehicle.Situation == Situation.Prelaunch
+        public FlightProgramId Selection => _selection.Current(ContextDefault());
+
+        public void Select(FlightProgramId program) => _selection.Choose(program, ContextDefault());
+
+        public void SelectNext() => _selection.Next(_computer.Programs, ContextDefault());
+
+        /// <summary>The selection by context (UX §6.1): ASCENT on the pad, else Core's default.</summary>
+        FlightProgramId ContextDefault() => _universe.TryGetVehicle(_vehicle, out IVehicleReader vehicle) && vehicle.Situation == Situation.Prelaunch
             ? FlightProgramId.Ascent
             : _computer.DefaultSelection(_vehicle);
 
@@ -138,9 +150,26 @@ namespace Spatium.Gameplay.Flight
                 _stageRequests = vehicle.LastStageRequestCount;
                 _programRequests = vehicle.Program.RequestsConsumed;
                 _trimClicks = 0;
+                _gearCommand = GearCommand.None;
             }
 
             FlightInputFrame input = _input.Read();
+            if (input.ProgramSelect)
+            {
+                // C: the next program in the PROG list; selecting never engages or disengages (UX §6.1).
+                SelectNext();
+            }
+
+            if (input.GearToggle)
+            {
+                // U (UX §7.2): held until a step has moved the legs' target.
+                _gearCommand = LandingGearToggle.Next(vehicle, _gear);
+            }
+            else if (_gearCommand != GearCommand.None && LandingGearToggle.Next(vehicle, _gear) != _gearCommand)
+            {
+                _gearCommand = GearCommand.None;
+            }
+
             if (RequestPending(vehicle))
             {
                 // A request is on its way to the simulation: leave it in the buffer until a step has acted on it.
@@ -192,7 +221,7 @@ namespace Spatium.Gameplay.Flight
             Vector3d hold = HoldMode == AttitudeMode.Manoeuvre && _manoeuvre.TryGetDirection(_vehicle, out Vector3d node) ? node : _holdDirection;
             _buffer.Write(_vehicle, new ControlInput(
                     ThrottleCommand, input.Pitch * scale, input.Yaw * scale, input.Roll * scale, HoldMode, hold, _stageRequests)
-                .WithRequestCounts(_programRequests, _trimClicks));
+                .WithRequestCounts(_programRequests, _trimClicks).WithGear(_gearCommand));
         }
 
         /// <summary>
@@ -242,7 +271,13 @@ namespace Spatium.Gameplay.Flight
                     _trimClicks = effective.DescentTrimClicks;
                 }
 
-                if (input.Stage || trim != 0)
+                if (_gearCommand != GearCommand.None)
+                {
+                    // U under a program (not a flight key: it does not take over); one step moves the legs' target.
+                    effective = effective.WithGear(_gearCommand);
+                }
+
+                if (input.Stage || trim != 0 || _gearCommand != GearCommand.None)
                 {
                     _buffer.Write(_vehicle, effective);
                 }

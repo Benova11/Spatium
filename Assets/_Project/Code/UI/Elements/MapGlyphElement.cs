@@ -33,6 +33,9 @@ namespace Spatium.UI.Elements
 
         /// <summary>The hovered point on a path: a ghost dot.</summary>
         Dot,
+
+        /// <summary>A landing site (planning UX §7.3): a ring with a cross through it.</summary>
+        Site,
     }
 
     /// <summary>
@@ -187,6 +190,18 @@ namespace Spatium.UI.Elements
                     p.BeginPath();
                     p.Arc(c, s * 0.4f, Angle.Degrees(0f), Angle.Degrees(360f));
                     p.Fill();
+                    break;
+                case MapGlyph.Site:
+                    p.BeginPath();
+                    p.Arc(c, s * 0.6f, Angle.Degrees(0f), Angle.Degrees(360f));
+                    p.ClosePath();
+                    p.Stroke();
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(-s, 0));
+                    p.LineTo(c + new Vector2(s, 0));
+                    p.MoveTo(c + new Vector2(0, -s));
+                    p.LineTo(c + new Vector2(0, s));
+                    p.Stroke();
                     break;
             }
         }

@@ -309,6 +309,8 @@
 .marker--node-next .marker-glyph,
 .marker--node-imminent .marker-glyph,
 .marker--node-missed .marker-glyph,
+.marker--node-burning .marker-glyph,
+.marker--node-done .marker-glyph,
 .marker--node-invalid .marker-glyph {
     width: 18px;
     height: 18px;
@@ -478,4 +480,42 @@
 
 .strip-burn-text {
     color: var(--text-primary);
+}
+
+.object-site-row--none {
+    display: none;
+}
+
+/* Planning UX §3.5: BURNING in full accent (the filled glyph, thicker by its class); DONE in nominal until it leaves the plan. */
+.marker--node-burning .marker-glyph {
+    --glyph-color: rgb(91, 194, 207);
+}
+
+.marker--node-done .marker-glyph {
+    --glyph-color: rgb(125, 187, 148);
+}
+
+/* Planning UX §7.4: the landing-site card, top right under the focus block. */
+.site-card {
+    position: absolute;
+    left: 0;
+    top: 150px;
+    width: 300px;
+}
+
+.site-card--none,
+.site-footprint--none {
+    display: none;
+}
+
+.site-name {
+    margin-left: 6px;
+}
+
+.site-ground--caution {
+    color: var(--caution);
+}
+
+.site-ground--warning {
+    color: var(--warning);
 }
