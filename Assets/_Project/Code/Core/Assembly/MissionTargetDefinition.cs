@@ -32,7 +32,10 @@ namespace Spatium.Core.Assembly
         /// <summary>True when the leg values are estimates including typical losses (the UI says <c>est.</c>).</summary>
         public bool IsEstimate { get; }
 
-        /// <summary>The sum of the legs' Δv, m/s.</summary>
+        /// <summary>
+        /// The sum of the legs' ideal Δv, m/s — without the ascent loss, which depends on the design's lift-off T/W: a design's
+        /// requirement is <see cref="DeltaVBudget.Required"/> (the one home of that total).
+        /// </summary>
         public double RequiredDeltaV
         {
             get

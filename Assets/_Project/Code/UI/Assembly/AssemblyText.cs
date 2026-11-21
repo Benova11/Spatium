@@ -277,7 +277,7 @@ namespace Spatium.UI.Assembly
                     _format.Ratio(item.ValueOf(CheckValueKeys.Twr), _a);
                     _format.Ratio(item.ValueOf(CheckValueKeys.Limit), _b);
                     return "S" + ((int)item.ValueOf(CheckValueKeys.Stage) + 1) + " lights at TWR " + _a.Text
-                           + " (Earth g) - below " + _b.Text + ": a weak upper stage loses much of its Δv to gravity on the way to orbit";
+                           + " (launch-body g) - below " + _b.Text + ": a weak upper stage loses much of its Δv to gravity on the way to orbit";
                 case ChecklistItemId.AscentEstimateOutOfRange:
                     _format.Ratio(item.ValueOf(CheckValueKeys.Twr), _a);
                     _format.Ratio(item.ValueOf(CheckValueKeys.Limit), _b);

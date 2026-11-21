@@ -17,6 +17,7 @@ namespace Spatium.UI.Assembly
         readonly AssemblyReadouts _readouts;
         readonly FormattedValue[] _fields = new FormattedValue[8];
         readonly FormattedValue _a = new FormattedValue();
+        readonly FormattedValue _b = new FormattedValue();
         readonly StringBuilder _tooltip = new StringBuilder(64);
 
         EngineeringView _panel;
@@ -161,6 +162,21 @@ namespace Spatium.UI.Assembly
             _panel.CommitStrip();
         }
 
+        /// <summary>The target's loss model for the leg <paramref name="legId"/> (the one home of its numbers).</summary>
+        AscentLossModel AscentLoss(string legId)
+        {
+            MissionTargetDefinition target = _readouts.Model.Target;
+            for (int i = 0; target != null && i < target.Legs.Count; i++)
+            {
+                if (target.Legs[i].Id == legId)
+                {
+                    return target.Legs[i].AscentLoss;
+                }
+            }
+
+            return AscentLossModel.None;
+        }
+
         string Tooltip(BudgetLegRow leg)
         {
             _tooltip.Clear();
@@ -188,9 +204,13 @@ namespace Spatium.UI.Assembly
 
             if (leg.LegId == MissionTargetCatalog.AscentLegId)
             {
-                _tooltip.Append(" - orbital speed less the launch site's rotation, plus gravity, steering and drag estimated from the lift-off TWR"
-                                + " (2,300/TWR - 120 m/s, a fit through the stock vehicles as flown, about ±10 %);"
-                                + " stages through the air carry their back-pressure along the reference ascent, fairings go early in the burn");
+                AscentLossModel loss = AscentLoss(leg.LegId);
+                _readouts.Format.DeltaV(loss.Coefficient, _a);
+                _readouts.Format.DeltaV(loss.Offset, _b);
+                _tooltip.Append(" - orbital speed less the launch site's rotation, plus gravity, steering and drag estimated from the lift-off TWR (")
+                    .Append(_a.Text).Append("/TWR - ").Append(_b.Text).Append(" m/s, a fit through the stock vehicles as flown, about ±")
+                    .Append(System.Math.Round(loss.Uncertainty * 100.0).ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(" %);")
+                    .Append(" stages through the air carry their back-pressure along the reference ascent, fairings go early in the burn");
             }
 
             return _tooltip.ToString();

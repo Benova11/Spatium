@@ -144,7 +144,11 @@ namespace Spatium.UI.Assembly
         public void AskCustomTarget()
         {
             // Pre-filled with what the current target asks for, worded as the target menu words it.
-            double required = _readouts.Model.Target.RequiredDeltaV;
+            // The budget's own total (the ascent loss for this design's lift-off T/W included); the legs' ideal sum without a readout.
+            DesignReadout readout = _readouts.Model.Readout;
+            double required = readout != null && readout.Budget != null && !readout.Budget.BeyondEstimate
+                ? readout.Budget.Required
+                : _readouts.Model.Target.RequiredDeltaV;
             string field = required > 0 && _readouts.Format.DeltaV(required, _value) ? _value.Text : string.Empty;
             Ask(Question.CustomTarget, string.Empty, AssemblyText.CustomTargetPrompt, field, AssemblyText.SetButton, AssemblyText.CancelButton, null);
         }

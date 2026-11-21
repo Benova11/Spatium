@@ -263,7 +263,11 @@ namespace Spatium.Core.Flight
             memory.Downrange = ApproachDirection(vehicle.State, in memory, now);
             if (now - memory.PdiCheckedAt >= _settings.Timings.PdiRefresh)
             {
-                memory.PdiTime = PredictPdi(vehicle, in memory, now);
+                // From the last prediction's neighbourhood first (it moves little between refreshes), the whole orbit only if that fails.
+                double last = memory.PdiTime;
+                double from = !double.IsNaN(last) && last > now ? System.Math.Max(0.0, last - now - _settings.Timings.ActiveLead) : 0.0;
+                memory.PdiTime = PredictPdi(vehicle, in memory, now, from);
+                memory.PdiTime = double.IsNaN(memory.PdiTime) && from > 0 ? PredictPdi(vehicle, in memory, now, 0.0) : memory.PdiTime;
                 memory.PdiCheckedAt = now;
             }
 
@@ -459,9 +463,9 @@ namespace Spatium.Core.Flight
         /// The PDI time (brief §D "PDI rule", the program owns it): the first instant along the coast at which braking at the nominal
         /// throttle from there meets the gate — the braking solution's downrange miss (<see cref="IBrakingGuidance.Miss"/>) crosses
         /// from + (short) to ≤ 0 — scanned every <see cref="DescentTimings.PdiScanStep"/> over one orbit (warm-started sample to sample),
-        /// then bisected. NaN within the scan's reach.
+        /// then bisected, starting <paramref name="from"/> s on. NaN within the scan's reach.
         /// </summary>
-        double PredictPdi(IVehicleReader vehicle, in DescentMemory memory, double now)
+        double PredictPdi(IVehicleReader vehicle, in DescentMemory memory, double now, double from)
         {
             if (!TryBurnStage(vehicle, _settings.BrakingThrottle, out BurnStage stage))
             {
@@ -478,13 +482,18 @@ namespace Spatium.Core.Flight
             double reach = PdiBracketArc * definition.Radius;
             PoweredGuidanceMemory warm = default;
             double before = double.NaN;
-            for (double t = 0; t <= horizon; t += step)
+            for (double t = from; t <= horizon; t += step)
             {
                 double miss = MissAt(body, state, now, t, vehicle.SensedDeltaV, in memory, in stage, ref warm);
                 if (!double.IsNaN(miss) && miss <= 0 && miss > -reach)
                 {
-                    if (t == 0)
+                    if (t == from)
                     {
+                        if (from > 0)
+                        {
+                            return double.NaN;
+                        }
+
                         return now;
                     }
 
