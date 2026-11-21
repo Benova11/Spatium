@@ -78,6 +78,12 @@ MonoBehaviour:
   _descentSaturationAbort: 3
   _descentPdiRefresh: 10
   _descentPdiScanStep: 2
+  _descentBrakingConvergenceTolerance: 0.01
+  _descentBrakingConvergedCycles: 3
+  _descentBrakingSolveCycles: 20
+  _descentBrakingFreezeTime: 10
+  _descentBrakingTrimUntil: 30
+  _descentBrakingTrimRate: 0.05
   _descentRedesignationRange: 1000
   _descentRedesignationFloor: 500
   _descentRealTimeBelow: 500

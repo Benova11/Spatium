@@ -27,6 +27,9 @@ MonoBehaviour:
     _layeredTop: 0
     _layers: []
     _tail: []
+    _entryInterfaceAltitude: 121900
+    _corridorSteepDegrees: -7.4
+    _corridorShallowDegrees: -5.2
   _siderealRotationPeriod: 2192832
   _rotationAngleAtEpochDegrees: 0
   _poleX: 0.12232136153829132
@@ -46,3 +49,4 @@ MonoBehaviour:
   _altitudeDatumLabel: DATUM
   _heightGridAddresses: []
   _heightGridBlendCells: 32
+  _lowestGround: 0

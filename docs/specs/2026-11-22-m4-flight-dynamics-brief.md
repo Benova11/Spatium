@@ -154,6 +154,10 @@ order; PEGAS adds it after, which drifted), φ̇ = −φL/J (PEGAS), and r_d/v_g
 Integrals match quadrature to 1e-9. Flown (LongRun): LV-9 2.0–4.5° all 200 ± 2 km, 3.5° 8,994 m/s (steering 12),
 2.5° 9,194; LV-1 5–8° (Δv 8,893 at 7°, 1.19 t left). The S3 check is 1.1·m₀(1 − e^(−3200/v_e)): 168.0 t at the as-built
 257.5 t. The marker is authored (LV-9 6), not proposed: the legs carry no `LandingLeg` module yet.
+**As built (S4 T10):** plane from the site and inertial azimuth at lift-off (β_i = β + asin(v_rot cos β/v_o)), saved on the
+program: i 28.50° (was 28.62–28.72°), orbit ± 0.5 km. Gap = activations to ignition × step + spool/2 (0.04 s flown). LV-9 on S2
+alone at 3.0–4.0° (S2 left 13/86/100 m/s); 2.5°/4.5° need S3; 4.1–4.3° break up at T+161 s. Kick 3.8° (S2 106 m/s); derived
+kick linear in excess T/W (LV-9 5.11°, 129 m/s).
 
 ---
 
@@ -429,6 +433,11 @@ from the site, sink 1.00, drift 0.00 m/s, saturated 0 %, 2.98 t left. **Δv from
 (climbs 4 km, throttle falls 0.90→0.55), approach + terminal 311. Tried and dropped: braking-throttle floor (climbs 26
 km, unreachable) and a least-Δv or shortest-feasible arrival (2,155; the linear-a profile is the limit, not t_go). Lit:
 the mission's epoch puts the Sun at 11° over the site at touchdown.
+**As built (S4 T10, BRAKING):** constant 0.90 throttle, UPFG linear-tangent to the gate's radius, plane and velocity, downrange
+free; PDI when the predicted cut-off reaches the gate; trim θ·D/(D + miss) until t_go 30 s. LongRun: Δv from PDI **2,034**
+(braking 1,723, approach 228, terminal 83; was 2,158), climbs 605 m, throttle 0.900–0.901, 0 % saturated, 27.6 m, 3.99 t left.
+Contact: tip read-out compliant (α + Δθ = atan(m/h); 10° slope settles 11.32°); two legs first (< 3 pads in 0.1 s) → 2.5 m/s;
+hull destruction 5 m/s (U).
 
 ---
 
@@ -487,6 +496,8 @@ that body (`TerrainStreamingPresenter`) — a TLI path reaches the Moon days of 
 analytic sphere. A missing or bad address is logged and the body keeps the sphere for the session; handles are released in
 a `finally`. No rails→physics gate near an unloaded surface: pre-loading on reach is the guarantee (a session started at a
 non-launch body's surface would need its own start-time load).
+**As built (S4 T10):** a loaded field is staged; it is applied on a step boundary with every vehicle on the body 5 km clear of
+old and new ground, and at session start before the first step (launch, reference and target bodies).
 
 ---
 
@@ -499,6 +510,10 @@ non-launch body's surface would need its own start-time load).
 | Return time | 2.5–3.0 d (Apollo 11: TEI → splashdown 60 h) | Orloff SP-2000-4029 |
 | Entry interface | h 121.9 km, v_inertial **10.98 km/s**, **γ −6.5°**; corridor −5.2° (overshoot) … −7.4° (undershoot), L/D 0.3 | RM §4.1 (U ±0.2°) |
 | Check | R: 12.23 t loaded vs 11.12 t needed for 2,930 m/s (ascent + TEI + MCC) | RM §2.3 ✓ |
+
+**As built (S4 T10):** "free return" = γ at 121.9 km inside −7.4…−5.2° (TN D-6725; body data, γ from ε and h); returns to the
+atmosphere otherwise. Two families: 3,158.7 m/s (φ 132.83°) and 3,178.5 (φ 135.0°); at D = 369,600 km 3,155.3, +65.5 h,
+v∞ 1,078, φ 132.5°. Hall ascent loss 2,300/ψ₀ − 120 m/s (ψ₀ 1.1–2.5, ±10 %); TLI 3,222, LOI 929.
 
 ---
 

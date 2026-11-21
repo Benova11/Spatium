@@ -25,7 +25,6 @@ MonoBehaviour:
   _imminentWindow: 60
   _warpArrivalLead: 60
   _stagingGap: 2
-  _entryInterfaceAltitude: 121900
   _minimumNodeSeparation: 1
   _patchesShown: 3
   _repredictIntervalSeconds: 0.25

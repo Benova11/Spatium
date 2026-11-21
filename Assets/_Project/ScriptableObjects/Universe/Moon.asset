@@ -27,6 +27,9 @@ MonoBehaviour:
     _layeredTop: 0
     _layers: []
     _tail: []
+    _entryInterfaceAltitude: 121900
+    _corridorSteepDegrees: -7.4
+    _corridorShallowDegrees: -5.2
   _siderealRotationPeriod: 2360591.889611759
   _rotationAngleAtEpochDegrees: 157.3546651
   _poleX: 0.023547143344316318
