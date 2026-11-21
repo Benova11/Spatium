@@ -9,8 +9,8 @@
 - **Current plan:** [`plans/2026-11-23-sprint-4-to-the-moon.md`](plans/2026-11-23-sprint-4-to-the-moon.md) · built,
   kept until their verdicts: [Sprint 3](plans/2026-11-22-sprint-3-assembly.md),
   [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md), [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 4: T6 (flight-computer and landing UI), T10 (physics honesty, braking law), T7b (the
-  Moon's look, pass 2); T1–T5, T7, T9 merged.
+- **Current focus:** Sprint 4 closing: T8 (review pass 2, end-to-end mission Earth → lunar landing), T7c (the Moon's
+  look, pass 3); T1–T7b, T9, T10 merged.
 - **Overall health:** 🟢 M1 and M2 run in the game (pad → ascent through the atmosphere → staging → orbit → map →
   warp; structural break-up); the assembly hall runs end to end without UI panels. All verified by scripted
   headless captures only. Gate 6 (Ben's verdicts) is open.
@@ -73,6 +73,11 @@
 | 10 | Untested by automation | Real key presses and clicks; anything audible. |
 
 ## Activity Log
+
+- **2026-11-21** — Sprint 4 (M4) nearly built: ascent guidance across stages, manoeuvre nodes and multi-patch planning
+  on the map, flight computer (EXEC, DESCENT) with its UI, lunar terrain from LOLA with per-leg contact, the Moon
+  drawn from orbit to the surface (ADR-0024). In game: TLI by EXEC + MCC → periselene 110 km; descent lands 30 m
+  from the site at 1.00 m/s using 2,034–2,047 m/s. Gauntlet 524 tests.
 
 - **2026-11-21** — Sprint 4 T7b (Moon look, pass 2) on `sprint4/t7b-moon-look`: exposure metered on the sunlit ground
   (one home in `SkySettings`, the +1 EV hack gone), ground-bounce fill light, craters as shaded relief (elliptical,
