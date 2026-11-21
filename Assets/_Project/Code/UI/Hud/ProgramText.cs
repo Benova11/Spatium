@@ -240,6 +240,10 @@ namespace Spatium.UI.Hud
                     return head + "needs " + AlertText.WithUnit(_first) + ", the stage has " + AlertText.WithUnit(_second);
                 case ProgramRefusalKind.NoEngine: return head + "no engine that can fire";
                 case ProgramRefusalKind.SiteOnAnotherBody: return head + "the landing site is on another body";
+                case ProgramRefusalKind.SiteOutOfReach:
+                    _format.Kilometres(value1, _first);
+                    _format.Kilometres(value2, _second);
+                    return head + "the site is " + AlertText.WithUnit(_first) + " away below the high gate; within " + AlertText.WithUnit(_second) + " needed";
                 default: return head.TrimEnd(' ', '-');
             }
         }

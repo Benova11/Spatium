@@ -99,6 +99,62 @@ namespace Spatium.Tests.EditMode.Core.Flight
             Assert.That(program.Outcome, Is.EqualTo(ProgramOutcome.Landed));
         }
 
+        /// <summary>
+        /// S4 T11 blocker: engaged from a hover 300 m above a flat Moon (the take-over case), DESCENT enters APPROACH — not ARMED, which
+        /// coasted with the engine off — and lands within the contact limits, near the site set 150 m away.
+        /// </summary>
+        [Test]
+        public void Engaged_from_a_hover_at_300_m_it_enters_APPROACH_and_lands_inside_the_limits()
+        {
+            TestSimulation sim = TestSimulation.OverTerrain(new PlaneTerrain(Moon, TestBodies.MoonRadius, Site, 0.0), TestLander.Catalog());
+            VehicleState lander = TestLander.Place(sim, TestLander.Powered(0), Moon, Site, QuaternionD.Identity, 300.0, Vector3d.Zero);
+            double east = 150.0 / TestBodies.MoonRadius;
+            Assert.That(sim.Targets.SetTarget(lander.Id, Spatium.Core.Planning.PlanTarget.ForSite(Moon, Site.Latitude, Site.Longitude + east)), Is.True);
+            sim.Input(lander, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Inputs.TryRead(lander.Id, out ControlInput pilot);
+            sim.Inputs.Write(lander.Id, pilot.WithProgram(FlightProgramId.Descent));
+
+            ProgramPhase first = ProgramPhase.None;
+            sim.StepUntil(() =>
+            {
+                FlightProgramState program = lander.Program;
+                first = first == ProgramPhase.None && program.Active == FlightProgramId.Descent ? program.Descent.Phase : first;
+                return program.Outcome != ProgramOutcome.None;
+            }, 15000);
+
+            FlightProgramState done = lander.Program;
+            sim.Touchdowns.TryGetLastTouchdown(lander.Id, out TouchdownReport report);
+            TestContext.WriteLine($"first phase {first}; {done.Outcome}, {done.Report.Value2:F1} m from the site, Δv {done.Report.Value1:F0} m/s; " +
+                                  $"sink {report?.SinkRate:F2}, drift {report?.HorizontalSpeed:F2} m/s");
+            Assert.That(first, Is.EqualTo(ProgramPhase.DescentApproach), "entered APPROACH from the hover");
+            Assert.That(done.Outcome, Is.EqualTo(ProgramOutcome.Landed), done.Refusal.ToString());
+            Assert.That(report.SinkRate, Is.LessThanOrEqualTo(TouchdownLimits.Default.MaxSinkRate));
+            Assert.That(done.Report.Value2, Is.LessThan(30.0), "near the site");
+        }
+
+        /// <summary>
+        /// S4 T11: ARMED below the engage altitude on a falling path (here 3 km up, sinking 20 m/s, above the high gate, the site 50 km
+        /// away: no PDI within reach) never coasts with the engine off: it thrusts up for g plus the sink.
+        /// </summary>
+        [Test]
+        public void ARMED_low_and_falling_thrusts_instead_of_coasting()
+        {
+            TestSimulation sim = TestSimulation.OverTerrain(new PlaneTerrain(Moon, TestBodies.MoonRadius, Site, 0.0), TestLander.Catalog());
+            Vector3d up = sim.Frames.SurfacePosition(Moon, Site, sim.Universe.Time).Normalized;
+            VehicleState lander = TestLander.Place(sim, TestLander.Powered(0), Moon, Site, QuaternionD.Identity, 3000.0, up * -20.0);
+            sim.Targets.SetTarget(lander.Id, Spatium.Core.Planning.PlanTarget.ForSite(Moon, Site.Latitude, Site.Longitude + 50e3 / TestBodies.MoonRadius));
+            sim.Input(lander, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Inputs.TryRead(lander.Id, out ControlInput pilot);
+            sim.Inputs.Write(lander.Id, pilot.WithProgram(FlightProgramId.Descent));
+            sim.Steps(2);
+
+            sim.Inputs.TryRead(lander.Id, out ControlInput command);
+            Assert.That(lander.Program.Active, Is.EqualTo(FlightProgramId.Descent), lander.Program.Refusal.ToString());
+            Assert.That(lander.Program.Descent.Phase, Is.EqualTo(ProgramPhase.DescentArmed));
+            Assert.That(command.Throttle, Is.GreaterThan(0.0), "thrusting, not coasting");
+            Assert.That(Vector3d.Angle(command.HoldDirection, lander.Position.Normalized), Is.LessThan(1e-6), "straight up");
+        }
+
         [Test]
         public void Descent_refuses_with_its_reason()
         {

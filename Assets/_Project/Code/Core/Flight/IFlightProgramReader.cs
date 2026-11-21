@@ -12,5 +12,8 @@ namespace Spatium.Core.Flight
         ProgramReport Report { get; }
         ProgramRefusal Refusal { get; }
         int RequestsConsumed { get; }
+
+        /// <summary>The last descent-rate trim click count acted on (the engine side reseeds its counter from it on a focus change or a load).</summary>
+        int TrimClicksConsumed { get; }
     }
 }

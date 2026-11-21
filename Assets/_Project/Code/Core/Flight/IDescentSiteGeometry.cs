@@ -24,6 +24,12 @@ namespace Spatium.Core.Flight
         Vector3d ApproachDirection(StateVector state, in DescentMemory memory, double time);
 
         /// <summary>
+        /// The approach direction for an entry below the high gate (re-engaging after a take-over): level, body-fixed unit, from the
+        /// point below the vehicle toward the site; with the site below the vehicle, along the horizontal surface velocity.
+        /// </summary>
+        Vector3d EntryDirection(IVehicleReader vehicle, in DescentMemory memory, double time);
+
+        /// <summary>
         /// APPROACH's arrival time at the low gate from <paramref name="state"/>: the shorter of the constant-deceleration estimates on
         /// the horizontal and the vertical, at least <see cref="DescentSettings.MinimumTimeToGo"/>, s.
         /// </summary>

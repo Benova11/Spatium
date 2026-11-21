@@ -40,7 +40,7 @@ namespace Spatium.Core.Flight
 
         public IReadOnlyList<ProgramPhase> Phases => DescentPhaseTable.Sequence;
 
-        public ProgramRefusal Availability(IVehicleReader vehicle, in ControlInput input) => _availability.Check(vehicle);
+        public ProgramRefusal Availability(IVehicleReader vehicle, in ControlInput input) => _availability.Check(vehicle, _universe.Time);
 
         public ProgramStatus Status(IVehicleReader vehicle, IFlightProgramReader program)
         {

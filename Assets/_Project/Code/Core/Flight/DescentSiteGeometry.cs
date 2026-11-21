@@ -18,6 +18,9 @@ namespace Spatium.Core.Flight
         /// </summary>
         const double ClosingSpeedFloor = 1e-3;
 
+        /// <summary>A numerical guard: a site closer than this (horizontally) to the point below the vehicle has no direction from it, m.</summary>
+        const double ColocatedDistance = 1.0;
+
         readonly DescentEnvironment _world;
         readonly DescentSettings _settings;
 
@@ -54,6 +57,28 @@ namespace Spatium.Core.Flight
             Vector3d track = Vector3d.Cross(Vector3d.Cross(state.Position, state.Velocity), up);
             Vector3d level = (track - up * Vector3d.Dot(track, up)).Normalized;
             return _world.Frames.BodyFixedToInertial(memory.Body, time).Inverse.Rotate(level);
+        }
+
+        public Vector3d EntryDirection(IVehicleReader vehicle, in DescentMemory memory, double time)
+        {
+            Vector3d site = SitePosition(in memory, time);
+            Vector3d up = site.Normalized;
+            Vector3d toSite = site - vehicle.Position;
+            Vector3d level = toSite - up * Vector3d.Dot(toSite, up);
+            if (!(level.Magnitude > ColocatedDistance))
+            {
+                Vector3d surface = SurfaceVelocity(vehicle, out _);
+                level = surface - up * Vector3d.Dot(surface, up);
+            }
+
+            if (!(level.Magnitude > ColocatedDistance * 1e-3))
+            {
+                // Still over the site: any level direction does (the gates then lie uprange along it).
+                level = Vector3d.Cross(Vector3d.UnitZ, up);
+                level = level.SqrMagnitude > 0 ? level : Vector3d.UnitX;
+            }
+
+            return _world.Frames.BodyFixedToInertial(memory.Body, time).Inverse.Rotate(level.Normalized);
         }
 
         /// <summary>

@@ -100,15 +100,15 @@ namespace Spatium.Tests.EditMode.Core.Support
             Pdi = new PdiPredictor(descentWorld, BrakingGuidance, DescentGeometry, DescentThrust, DescentSettings);
             DescentPhases = new DescentPhaseTable(new IDescentPhase[]
             {
-                new DescentArmedPhase(Pdi, BrakingGuidance, DescentGeometry, DescentThrust, DescentSettings),
+                new DescentArmedPhase(Pdi, BrakingGuidance, DescentGeometry, DescentThrust, descentWorld, DescentSettings),
                 new DescentBrakingPhase(BrakingGuidance, DescentGeometry, DescentThrust, Readouts, DescentSettings),
                 new DescentApproachPhase(descentWorld, DescentGeometry, DescentThrust, DescentSettings),
                 new DescentTerminalPhase(descentWorld, DescentGeometry, DescentThrust, DescentSettings),
                 new DescentContactPhase(descentWorld, DescentGeometry),
                 new DescentLandedPhase(),
             });
-            Descent = new DescentProgram(UniverseReader, new DescentAvailability(PlanReader, descentWorld, programServices, DescentThrust, DescentSettings),
-                new DescentEngagement(PlanReader, DescentGeometry, Pdi), DescentPhases, DescentThrust, DescentSettings);
+            Descent = new DescentProgram(UniverseReader, new DescentAvailability(PlanReader, descentWorld, programServices, DescentThrust, DescentGeometry, DescentSettings),
+                new DescentEngagement(PlanReader, DescentGeometry, Pdi, descentWorld, DescentSettings), DescentPhases, DescentThrust, DescentSettings);
             Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec, Descent });
             Targets = new TargetEditor(Universe, Catalog);
             SiteReadouts = new LandingSiteReadouts(Catalog, Ephemeris, Frames, terrain, UniverseReader, PlanReader, 5.5);

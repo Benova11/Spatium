@@ -1,4 +1,5 @@
 using Spatium.Core.Bodies;
+using Spatium.Core.Contact;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
 using Spatium.Core.Planning;
@@ -19,10 +20,13 @@ namespace Spatium.Core.Flight
         readonly DescentEnvironment _world;
         readonly ProgramVehicleServices _vehicles;
         readonly IDescentThrust _thrust;
+        readonly IDescentSiteGeometry _geometry;
         readonly DescentSettings _settings;
 
-        public DescentAvailability(IFlightPlanReader plans, DescentEnvironment world, ProgramVehicleServices vehicles, IDescentThrust thrust, DescentSettings settings)
+        public DescentAvailability(IFlightPlanReader plans, DescentEnvironment world, ProgramVehicleServices vehicles, IDescentThrust thrust,
+            IDescentSiteGeometry geometry, DescentSettings settings)
         {
+            _geometry = geometry;
             _plans = plans;
             _world = world;
             _vehicles = vehicles;
@@ -30,7 +34,7 @@ namespace Spatium.Core.Flight
             _settings = settings;
         }
 
-        public ProgramRefusal Check(IVehicleReader vehicle)
+        public ProgramRefusal Check(IVehicleReader vehicle, double now)
         {
             if (vehicle.Situation != Situation.Flying && vehicle.Situation != Situation.Coasting)
             {
@@ -57,11 +61,22 @@ namespace Spatium.Core.Flight
 
             double mu = definition.GravitationalParameter;
             double radius = definition.Radius;
-            double periapsis = Periapsis(vehicle.State, mu) - radius;
+            double periapsis = Apsides.PeriapsisRadius(vehicle.State, mu) - radius;
             double altitude = vehicle.Position.Magnitude - radius;
             if (periapsis > _settings.EngagePeriapsisAltitude && altitude > _settings.EngageAltitude)
             {
                 return ProgramRefusal.Of(ProgramRefusalKind.PeriapsisTooHigh, periapsis, _settings.EngagePeriapsisAltitude, body);
+            }
+
+            if (target.IsSite && _world.Surface.TryGet(vehicle.Id, 0.0, out SurfaceReadout surface) && surface.RadarAltitude < _settings.HighGate.Height)
+            {
+                // Below the high gate DESCENT enters APPROACH (or TERMINAL): only with the site inside the approach envelope.
+                var site = new DescentMemory { Phase = ProgramPhase.DescentApproach, Body = body, SiteLatitude = target.Latitude, SiteLongitude = target.Longitude };
+                double distance = _geometry.SiteDistance(vehicle, in site, now);
+                if (distance > _settings.HighGate.Uprange)
+                {
+                    return ProgramRefusal.Of(ProgramRefusalKind.SiteOutOfReach, distance, _settings.HighGate.Uprange, body);
+                }
             }
 
             if (!HasLegs(vehicle))
@@ -104,16 +119,6 @@ namespace Spatium.Core.Flight
             }
 
             return false;
-        }
-
-        static double Periapsis(StateVector state, double mu)
-        {
-            double r = state.Position.Magnitude;
-            double a = 1.0 / (2.0 / r - state.Velocity.SqrMagnitude / mu);
-            double h = Vector3d.Cross(state.Position, state.Velocity).Magnitude;
-            double p = h * h / mu;
-            double e = System.Math.Sqrt(System.Math.Max(0.0, 1.0 - p / a));
-            return a > 0 ? a * (1 - e) : p / (1 + e);
         }
 
         /// <summary>

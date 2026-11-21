@@ -8,7 +8,7 @@ namespace Spatium.Core.Flight
     /// </summary>
     public interface IDescentAvailability
     {
-        /// <summary>The first failing engage condition for <paramref name="vehicle"/>; <see cref="ProgramRefusal.None"/> when it may engage.</summary>
-        ProgramRefusal Check(IVehicleReader vehicle);
+        /// <summary>The first failing engage condition for <paramref name="vehicle"/> at <paramref name="now"/>; <see cref="ProgramRefusal.None"/> when it may engage.</summary>
+        ProgramRefusal Check(IVehicleReader vehicle, double now);
     }
 }

@@ -149,7 +149,7 @@ namespace Spatium.Gameplay.Flight
                 _vehicle = vehicle.Id;
                 _stageRequests = vehicle.LastStageRequestCount;
                 _programRequests = vehicle.Program.RequestsConsumed;
-                _trimClicks = 0;
+                _trimClicks = vehicle.Program.TrimClicksConsumed;
                 _gearCommand = GearCommand.None;
             }
 

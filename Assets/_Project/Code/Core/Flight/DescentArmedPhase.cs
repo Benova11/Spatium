@@ -16,10 +16,13 @@ namespace Spatium.Core.Flight
         readonly IBrakingGuidance _braking;
         readonly IDescentSiteGeometry _geometry;
         readonly IDescentThrust _thrust;
+        readonly DescentEnvironment _world;
         readonly DescentSettings _settings;
 
-        public DescentArmedPhase(IPdiPredictor pdi, IBrakingGuidance braking, IDescentSiteGeometry geometry, IDescentThrust thrust, DescentSettings settings)
+        public DescentArmedPhase(IPdiPredictor pdi, IBrakingGuidance braking, IDescentSiteGeometry geometry, IDescentThrust thrust, DescentEnvironment world,
+            DescentSettings settings)
         {
+            _world = world;
             _pdi = pdi;
             _braking = braking;
             _geometry = geometry;
@@ -54,7 +57,9 @@ namespace Spatium.Core.Flight
             bool near = !double.IsNaN(memory.PdiTime) && now >= memory.PdiTime - _settings.Timings.ActiveLead;
             if (!near || !_thrust.TryBurnStage(vehicle, _settings.BrakingThrottle, out BurnStage stage))
             {
-                command = step.Input.Commanded(0, AttitudeMode.HoldDirection, direction);
+                command = Sinking(in step, out Vector3d up, out double sink)
+                    ? Arrest(in step, up, sink)
+                    : step.Input.Commanded(0, AttitudeMode.HoldDirection, direction);
                 return false;
             }
 
@@ -80,6 +85,31 @@ namespace Spatium.Core.Flight
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// True below <see cref=DescentSettings.EngageAltitude/> while sinking (<paramref name=sink/> &gt; 0, m/s): there ARMED never
+        /// coasts with the engine off — engaged low without a PDI ahead (a high gate above, a braking solution that does not converge),
+        /// a coast is a free fall.
+        /// </summary>
+        bool Sinking(in DescentStep step, out Vector3d up, out double sink)
+        {
+            IVehicleReader vehicle = step.Vehicle;
+            Vector3d surface = _geometry.SurfaceVelocity(vehicle, out up);
+            sink = -Vector3d.Dot(surface, up);
+            Bodies.CelestialBodyDefinition body = _world.Bodies.Get(vehicle.ReferenceBody);
+            double altitude = vehicle.Position.Magnitude - body.Radius;
+            return altitude < _settings.EngageAltitude && sink > 0 && Orbits.Apsides.PeriapsisRadius(vehicle.State, body.GravitationalParameter) < body.Radius;
+        }
+
+        /// <summary>The hold for <see cref=Sinking/>: thrust straight up for g plus the sink arrested on TERMINAL's vertical time constant.</summary>
+        ControlInput Arrest(in DescentStep step, Vector3d up, double sink)
+        {
+            IVehicleReader vehicle = step.Vehicle;
+            double gravity = -Vector3d.Dot(_world.Gravity.AccelerationAt(vehicle.ReferenceBody, vehicle.Position, step.Now), up);
+            double acceleration = gravity + sink / _settings.Terminal.VerticalTimeConstant;
+            return step.Input.Commanded(_thrust.Throttle(vehicle, acceleration * vehicle.Mass, step.MaxThrust), AttitudeMode.HoldDirection, up)
+                .HoldingActively();
         }
 
         public ProgramStatus Status(IVehicleReader vehicle, in DescentMemory memory, double now) =>

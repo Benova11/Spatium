@@ -46,8 +46,18 @@ namespace Spatium.Tests.EditMode.Sim
         [SetUp]
         public void OnlyWhenRequested() => LongRunGate.RequireRequest();
 
-        [Test]
-        public void Deorbit_by_EXEC_then_DESCENT_lands_at_the_Tranquillitatis_site()
+        /// <summary>How long the pilot flies by hand (the program's last command held) before re-engaging, s.</summary>
+        const double HandFlown = 3.0;
+
+        /// <param name="takeOverIn">
+        /// None: the program flies throughout. APPROACH or TERMINAL (S4 T11 blocker): the pilot takes over 5 s into that phase, flies
+        /// <see cref="HandFlown"/> s with the program's last command held, and re-engages DESCENT — it must continue in that phase,
+        /// not restart at ARMED, and land inside the limits.
+        /// </param>
+        [TestCase(ProgramPhase.None)]
+        [TestCase(ProgramPhase.DescentApproach)]
+        [TestCase(ProgramPhase.DescentTerminal)]
+        public void Deorbit_by_EXEC_then_DESCENT_lands_at_the_Tranquillitatis_site(ProgramPhase takeOverIn)
         {
             PartCatalog catalog = TestLv9.Catalog();
             BodyCatalog bodies = TestBodies.CreateCatalog();
@@ -122,9 +132,43 @@ namespace Spatium.Tests.EditMode.Sim
             WarpLimit brakingLimit = default, terminalLimit = default;
             double pdiAltitude = double.NaN, highest = double.NegativeInfinity, lowestThrottle = double.PositiveInfinity, highestThrottle = 0.0;
             double atApproach = double.NaN, atTerminal = double.NaN;
+            double phaseEntered = double.NaN, tookOver = double.NaN;
+            ProgramPhase resumedIn = ProgramPhase.None;
             sim.StepUntil(() =>
             {
                 FlightProgramState program = vehicle.Program;
+                if (takeOverIn != ProgramPhase.None && double.IsNaN(tookOver) && program.Active == FlightProgramId.Descent && program.Descent.Phase == takeOverIn)
+                {
+                    phaseEntered = double.IsNaN(phaseEntered) ? sim.Universe.Time : phaseEntered;
+                    if (sim.Universe.Time - phaseEntered >= 5.0)
+                    {
+                        // The pilot takes over: the program's last command stays on the stick.
+                        sim.Inputs.TryRead(vehicle.Id, out ControlInput held);
+                        sim.Inputs.Write(vehicle.Id, held.DisengagedByPilot());
+                        tookOver = sim.Universe.Time;
+                        return false;
+                    }
+                }
+
+                if (!double.IsNaN(tookOver) && resumedIn == ProgramPhase.None)
+                {
+                    if (program.Active == FlightProgramId.Descent && program.Descent.Phase != ProgramPhase.None)
+                    {
+                        resumedIn = program.Descent.Phase;
+                        TestContext.WriteLine($"  {sim.Universe.Time:F1} s: re-engaged after {HandFlown} s by hand, resumed in {resumedIn}");
+                    }
+                    else if (program.Active == FlightProgramId.None && sim.Universe.Time - tookOver >= HandFlown)
+                    {
+                        sim.Inputs.TryRead(vehicle.Id, out ControlInput pilotNow);
+                        sim.Inputs.Write(vehicle.Id, pilotNow.WithProgram(FlightProgramId.Descent));
+                    }
+
+                    if (program.Active != FlightProgramId.Descent)
+                    {
+                        return false;
+                    }
+                }
+
                 if (program.Active == FlightProgramId.Descent)
                 {
                     DescentMemory memory = program.Descent;
@@ -166,7 +210,8 @@ namespace Spatium.Tests.EditMode.Sim
                     braking = memory.BrakingSteps;
                 }
 
-                return (program.Outcome != ProgramOutcome.None && program.Report.Program == FlightProgramId.Descent) || vehicle.Situation == Situation.Destroyed;
+                return (program.Outcome != ProgramOutcome.None && program.Outcome != ProgramOutcome.InterruptedByPilot && program.Report.Program == FlightProgramId.Descent)
+                       || vehicle.Situation == Situation.Destroyed;
             }, (int)(2 * period / sim.Settings.FixedStep));
             long ms = watch.ElapsedMilliseconds;
 
@@ -190,6 +235,7 @@ namespace Spatium.Tests.EditMode.Sim
                                   $"{pdiAltitude:F0} m above the datum at PDI, highest {highest:F0} m (climb {highest - pdiAltitude:F0} m), throttle {lowestThrottle:F3}–{highestThrottle:F3}");
             TestContext.WriteLine($"redesignation {Redesignation} m left at the high gate: {redesignated} (footprint {reach:F0} m)");
             Assert.That(redesignated, Is.EqualTo(RedesignationOutcome.Moved), "the redesignation was taken");
+            Assert.That(resumedIn, Is.EqualTo(takeOverIn), "re-engaged in the phase it was taken over in");
             Assert.That(done.Outcome, Is.EqualTo(ProgramOutcome.Landed));
             Assert.That(report.Outcome, Is.EqualTo(TouchdownOutcome.Landed));
             Assert.That(done.Report.Value2, Is.LessThanOrEqualTo(100.0), "within 100 m of the (redesignated) site");
