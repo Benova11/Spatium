@@ -64,9 +64,10 @@ namespace Spatium.Tests.EditMode.Sim
         readonly LaunchWindowCalculator _windows;
         readonly NextEventQuery _nextEvent;
 
-        public LunarMission()
+        /// <param name="lola">Whether to stage the Moon's LOLA field when the path reaches the Moon (off: the analytic sphere; legs that never reach the Moon).</param>
+        public LunarMission(bool lola = true)
         {
-            Lola = LolaTerrain.TryDecode(out _moonField);
+            Lola = lola && LolaTerrain.TryDecode(out _moonField);
             Sim = TestSimulation.EarthAndMoon(TestLv9.Catalog(), _fields);
             Sim.Universe.Restore(GameStart, 0, Sim.Settings.FixedStep);
             _windows = new LaunchWindowCalculator(Sim.Catalog, Sim.Frames, Sim.Ephemeris);
@@ -137,6 +138,21 @@ namespace Spatium.Tests.EditMode.Sim
             if (FlyPad() && FlyAscent() && FlyTli() && FlyDisposal() && FlyCorrection() && FlyCoast() && FlyLoi() && FlyPhasing() && FlyDeorbit())
             {
                 FlyDescent();
+            }
+        }
+
+        /// <summary>
+        /// The first legs only (the gauntlet's cheap determinism guard): warp on the pad to <paramref name="liftOff"/>, engage the ascent
+        /// and fly <paramref name="seconds"/> of it in 60 Hz frames at physics warp ×4.
+        /// </summary>
+        public void FlyFirstSeconds(double liftOff, double seconds)
+        {
+            WarpTo(liftOff - EngageLead);
+            Ascent.Engage();
+            double end = Sim.Universe.Time + seconds;
+            while (Sim.Universe.Time < end)
+            {
+                Frame(4.0, FrameSeconds);
             }
         }
 
