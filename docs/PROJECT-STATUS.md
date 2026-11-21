@@ -5,15 +5,15 @@
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
 - **Last updated:** 2026-11-20
-- **Current phase:** Sprint 4 — M4 To the Moon (in progress); M1, M2, M3 built, awaiting Ben's verdicts
-- **Current plan:** [`plans/2026-11-23-sprint-4-to-the-moon.md`](plans/2026-11-23-sprint-4-to-the-moon.md) · built,
-  kept until their verdicts: [Sprint 3](plans/2026-11-22-sprint-3-assembly.md),
-  [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md), [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 4 closing: T8 (review pass 2, end-to-end mission Earth → lunar landing), T7c (the Moon's
-  look, pass 3); T1–T7b, T9, T10 merged.
-- **Overall health:** 🟢 M1 and M2 run in the game (pad → ascent through the atmosphere → staging → orbit → map →
-  warp; structural break-up); the assembly hall runs end to end without UI panels. All verified by scripted
-  headless captures only. Gate 6 (Ben's verdicts) is open.
+- **Current phase:** Sprint 5 — M5 And back (planning); M1–M4 built, awaiting Ben's verdicts
+- **Current plan:** built, kept until their verdicts: [Sprint 4](plans/2026-11-23-sprint-4-to-the-moon.md),
+  [Sprint 3](plans/2026-11-22-sprint-3-assembly.md), [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md),
+  [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
+- **Current focus:** Sprint 5 design: flight-dynamics brief and UX spec for the return (lunar ascent, TEI, entry,
+  parachutes, splashdown, cockpit view).
+- **Overall health:** 🟢 The whole outbound mission runs in the game in one continuous scripted flight: assemble or
+  pick LV-9 → launch window → orbit → plan and fly the injection → mid-course correction → lunar orbit → descent →
+  landed on real lunar terrain. Verified by scripted headless captures only; nothing has been played by hand.
 
 ---
 
@@ -64,7 +64,7 @@
 | 1 | **GM decisions waiting (the producer proceeded on its recommendation; overturn any)** | (a) [ADR-0023](adr/0023-single-launch-lunar-mission-on-a-9m-super-heavy.md): the Moon mission flies on a 6,400 t, 9 m super-heavy because docking is out of scope — the alternative is to bring docking in; (b) LV-1 stretched to three 16 m tanks (lift-off T/W 1.44, payload 15.5 t) after the physics review; (c) assembly UX defaults (`docs/ux/2026-11-21-vehicle-assembly.md` §15); (d) ADRs 0020–0022. |
 | 2 | **Gate 6 — Ben's verdicts** | M1 (Sprint 1 plan) and M2 (Sprint 2 plan). Fly: `Space` ignite/release, `G` ascent program, `M` map, `,` `.` `/` warp, `F10` revert. Listen: audio v0 has never been heard. |
 | 3 | Sprint 2 | Built; gates 1–5 green; gate 6 (Ben) open. Look debts below. |
-| 4 | Sprint 3 — M3 Assembly | Built; gates 1–5 green; gate 6 (Ben) open. Debts on its board's last Log line. |
+| 4 | Sprints 3 and 4 — M3 Assembly, M4 To the Moon | Built; gates 1–5 green; gate 6 (Ben) open. Debts on each board's last Log lines. |
 | 5 | Look debts | Map globe dark; star map orientation unverified by eye; plume and smoke are first passes; land near the pad is plain. |
 | 6 | Windows build module | Deferred by the GM (2026-11-20). |
 | 7 | Meshy commercial-use rights | Unverified; not used — all parts are procedural Blender. |
@@ -73,6 +73,11 @@
 | 10 | Untested by automation | Real key presses and clicks; anything audible. |
 
 ## Activity Log
+
+- **2026-11-21** — Sprint 4 (M4 To the Moon) built: one continuous mission from the Earth pad to the lunar surface runs
+  in the game and in Core with the same numbers (landed 28 m from the site at 1.00 m/s, T+3 d 20:28); two code
+  reviews and a physics review fixed; gauntlet 553 tests, 16 simulation guards. The vehicle closes the
+  Earth–Moon–Earth budget with 0.03 t over the 10 % reserve.
 
 - **2026-11-21** — Sprint 4 (M4) nearly built: ascent guidance across stages, manoeuvre nodes and multi-patch planning
   on the map, flight computer (EXEC, DESCENT) with its UI, lunar terrain from LOLA with per-leg contact, the Moon
