@@ -20,8 +20,10 @@ namespace Spatium.Core.Vehicles
             double settledTilt,
             double tipLimit,
             TouchdownLimit exceeded,
-            TouchdownOutcome outcome)
+            TouchdownOutcome outcome,
+            int firstPads = -1)
         {
+            FirstPads = firstPads;
             Time = time;
             SinkRate = sinkRate;
             HorizontalSpeed = horizontalSpeed;
@@ -67,6 +69,12 @@ namespace Spatium.Core.Vehicles
         public double TipLimit { get; }
 
         public TouchdownLimit Exceeded { get; }
+
+        /// <summary>Pads loaded within the limits' first-pads window of first contact (−1: not counted, e.g. no legs).</summary>
+        public int FirstPads { get; }
+
+        /// <summary>It came down on fewer than three pads ("two legs first", brief §D): judged against the sloped sink limit.</summary>
+        public bool TwoLegsFirst => FirstPads >= 0 && FirstPads < 3;
 
         public TouchdownOutcome Outcome { get; }
 

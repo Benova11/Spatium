@@ -63,11 +63,11 @@ namespace Spatium.Core.Vehicles
                 Array.Resize(ref _legs, LegCount * 2);
             }
 
-            _legs[LegCount++] = new LegPeak { PartInstanceId = partInstanceId };
+            _legs[LegCount++] = new LegPeak { PartInstanceId = partInstanceId, FirstLoaded = double.NaN };
         }
 
-        /// <summary>Raises a leg's peaks with one step's values.</summary>
-        public void TrackLeg(int partInstanceId, double compression, double load, bool bottomed, bool overloaded)
+        /// <summary>Raises a leg's peaks with one step's values (<paramref name="time"/>: the step's, for when it first took load).</summary>
+        public void TrackLeg(int partInstanceId, double compression, double load, bool bottomed, bool overloaded, double time)
         {
             for (int i = 0; i < LegCount; i++)
             {
@@ -81,8 +81,21 @@ namespace Spatium.Core.Vehicles
                 leg.Load = System.Math.Max(leg.Load, load);
                 leg.Bottomed |= bottomed;
                 leg.Overloaded |= overloaded;
+                leg.FirstLoaded = load > 0 && double.IsNaN(leg.FirstLoaded) ? time : leg.FirstLoaded;
                 return;
             }
+        }
+
+        /// <summary>How many tracked legs first took load within <paramref name="window"/> s of first contact.</summary>
+        public int LegsLoadedWithin(double window)
+        {
+            int count = 0;
+            for (int i = 0; i < LegCount; i++)
+            {
+                count += _legs[i].FirstLoaded <= FirstContactTime + window ? 1 : 0;
+            }
+
+            return count;
         }
 
         /// <summary>The tracked legs' peaks, as a new list (once per touchdown, for its report).</summary>
@@ -100,7 +113,7 @@ namespace Spatium.Core.Vehicles
         struct LegPeak
         {
             public int PartInstanceId;
-            public double Compression, Load;
+            public double Compression, Load, FirstLoaded;
             public bool Bottomed, Overloaded;
         }
     }

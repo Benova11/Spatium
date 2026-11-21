@@ -209,7 +209,7 @@ namespace Spatium.Core.Contact
                     load = ContactForces.Leg(candidate.Leg, hit.Depth, -normalSpeed, in normalMass, dt, laws, out compression, out bottomed);
                     if (touchdown.Touching)
                     {
-                        touchdown.TrackLeg(candidate.PartInstanceId, compression, load, bottomed, load > candidate.Leg.MaxLoad);
+                        touchdown.TrackLeg(candidate.PartInstanceId, compression, load, bottomed, load > candidate.Leg.MaxLoad, context.Time);
                     }
 
                     loads.LegsLoaded += load > 0 ? 1 : 0;
@@ -331,7 +331,11 @@ namespace Spatium.Core.Contact
             TouchdownLimits limits = _settings.Limits;
             var legs = touchdown.LegPeaks();
             TouchdownLimit exceeded = TouchdownLimit.None;
-            exceeded |= touchdown.SinkRate > limits.SinkRateLimit(touchdown.Slope) ? TouchdownLimit.SinkRate : TouchdownLimit.None;
+            // Two legs first (fewer than three pads loaded in the window after first contact) is judged like a slope; only a vehicle
+            // standing on three or more legs can come down "first" on fewer.
+            int firstPads = legs.Count >= 3 ? touchdown.LegsLoadedWithin(limits.FirstPadsWindow) : -1;
+            double sinkLimit = firstPads >= 0 ? limits.SinkRateLimit(touchdown.Slope, firstPads) : limits.SinkRateLimit(touchdown.Slope);
+            exceeded |= touchdown.SinkRate > sinkLimit ? TouchdownLimit.SinkRate : TouchdownLimit.None;
             exceeded |= touchdown.HorizontalSpeed > limits.MaxHorizontalSpeed ? TouchdownLimit.HorizontalSpeed : TouchdownLimit.None;
             exceeded |= touchdown.Slope > limits.MaxSlope ? TouchdownLimit.Slope : TouchdownLimit.None;
             for (int i = 0; i < legs.Count; i++)
@@ -349,7 +353,7 @@ namespace Spatium.Core.Contact
                 : TouchdownOutcome.Landed;
 
             var report = new TouchdownReport(touchdown.FirstContactTime, touchdown.SinkRate, touchdown.HorizontalSpeed, touchdown.Tilt, touchdown.Slope,
-                legs, touchdown.PeakLoad, tilt, tipLimit, exceeded, outcome);
+                legs, touchdown.PeakLoad, tilt, tipLimit, exceeded, outcome, firstPads);
             touchdown.LastReport = report;
             _events.Publish(new TouchdownAssessed(time, vehicle.Id, report));
         }

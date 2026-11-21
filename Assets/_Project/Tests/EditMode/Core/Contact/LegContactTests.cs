@@ -109,6 +109,34 @@ namespace Spatium.Tests.EditMode.Core.Contact
             Assert.That(report.Legs[0].Bottomed, Is.False);
         }
 
+        /// <summary>
+        /// "Two legs first" (brief §D: the 2-leg case takes the whole sink, 0.646 m stroke at 2.5 m/s): at 2.8 m/s on level ground the
+        /// lander is within the 3.0 m/s limit when its four pads meet the ground together, and over the 2.5 m/s limit when a 5° lean
+        /// brings two pads down 0.15 s before the others (fewer than three within the 0.1 s window).
+        /// </summary>
+        [Test]
+        public void Coming_down_on_two_legs_first_is_judged_against_the_sloped_sink_limit()
+        {
+            TestSimulation level = Flat();
+            VehicleState upright = Drop(level, TestLander.Blueprint(0), 2.8);
+            level.StepUntil(() => upright.Situation == Situation.Landed, 500);
+            TouchdownReport together = upright.Touchdown.LastReport;
+            Assert.That(together.FirstPads, Is.EqualTo(4));
+            Assert.That(together.TwoLegsFirst, Is.False);
+            Assert.That(together.Exceeded.HasFlag(TouchdownLimit.SinkRate), Is.False, "2.8 m/s on four legs: within 3.0");
+
+            TestSimulation sim = Flat();
+            Vector3d up = sim.Frames.SurfacePosition(Moon, Site, sim.Universe.Time).Normalized;
+            VehicleState leaning = TestLander.Place(sim, TestLander.Blueprint(0), Moon, Site, QuaternionD.AxisAngle(Vector3d.UnitX, 5 * Degrees), 0.22, up * -2.8);
+            sim.StepUntil(() => leaning.Situation == Situation.Landed, 500);
+            TouchdownReport report = leaning.Touchdown.LastReport;
+            TestContext.WriteLine($"leaning 5°: sink {report.SinkRate:F2} m/s, pads first {report.FirstPads}, exceeded {report.Exceeded}, outcome {report.Outcome}");
+            Assert.That(report.FirstPads, Is.EqualTo(2));
+            Assert.That(report.TwoLegsFirst, Is.True);
+            Assert.That(report.SinkRate, Is.GreaterThan(TouchdownLimits.Default.MaxSinkRateSloped).And.LessThan(TouchdownLimits.Default.MaxSinkRate));
+            Assert.That(report.Exceeded.HasFlag(TouchdownLimit.SinkRate), Is.True, "over the 2.5 m/s two-legs-first limit");
+        }
+
         [Test]
         public void A_leg_loaded_past_its_rating_makes_a_hard_landing_and_does_not_break()
         {
