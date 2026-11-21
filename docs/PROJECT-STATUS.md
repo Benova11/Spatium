@@ -5,12 +5,13 @@
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
 - **Last updated:** 2026-11-20
-- **Current phase:** Sprint 5 — M5 And back (planning); M1–M4 built, awaiting Ben's verdicts
-- **Current plan:** built, kept until their verdicts: [Sprint 4](plans/2026-11-23-sprint-4-to-the-moon.md),
+- **Current phase:** Sprint 5 — M5 And back (in progress); M1–M4 built, awaiting Ben's verdicts
+- **Current plan:** [`plans/2026-11-24-sprint-5-and-back.md`](plans/2026-11-24-sprint-5-and-back.md) · built, kept until
+  their verdicts: [Sprint 4](plans/2026-11-23-sprint-4-to-the-moon.md),
   [Sprint 3](plans/2026-11-22-sprint-3-assembly.md), [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md),
   [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 5 design: flight-dynamics brief and UX spec for the return (lunar ascent, TEI, entry,
-  parachutes, splashdown, cockpit view).
+- **Current focus:** Sprint 5 T1 (staging safety and the UX review of M4), T2 (attitude-command limits, stage
+  attitude thrusters), T3 (entry physics: heating, parachutes, water).
 - **Overall health:** 🟢 The whole outbound mission runs in the game in one continuous scripted flight: assemble or
   pick LV-9 → launch window → orbit → plan and fly the injection → mid-course correction → lunar orbit → descent →
   landed on real lunar terrain. Verified by scripted headless captures only; nothing has been played by hand.

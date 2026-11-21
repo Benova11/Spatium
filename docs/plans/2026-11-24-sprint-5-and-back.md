@@ -1,0 +1,48 @@
+# Sprint 5 — And back (M5)
+
+2026-11-21 → · **Goal:** from the lunar surface the player lifts off, plans and flies the return, separates,
+re-enters, deploys parachutes and splashes down — by hand or with the flight computer — and can fly any of it from
+the cockpit. **GM approval:** standing (2026-11-20). Specs: `docs/specs/2026-11-23-m5-flight-dynamics-brief.md`,
+`docs/ux/2026-11-23-return-and-entry.md`.
+
+## Done-when (gate 6)
+
+1. Staging cannot end a mission by accident; the burn program says when it must be engaged.
+2. Lunar lift-off into the return plane, TEI planned on the map against the entry corridor, corrections flown.
+3. Entry with heating, g-load and a guided or hand-flown bank profile; a wrong attitude or angle fails honestly.
+4. Parachutes inside their envelope; splashdown in the ocean near the predicted point; a mission summary.
+5. One continuous mission, Earth pad → Moon → Earth, in Core and in the game with the same numbers.
+6. The cockpit view at the mood board's bar.
+
+## Board
+
+| # | Task | Owner | State | Gates | Notes |
+|---|------|-------|-------|-------|-------|
+| T1 | Staging rules in Core (next-action prompt, staging pair, lock-out, confirm to drop a firing stage), stage labels by role, EXEC engage-by, STOP in any regime, the UX review's M4 findings, input hardening | engineer (opus) | in progress | | `sprint5/t1-staging-and-ux-fixes` |
+| T2 | Core control: attitude-command rate and acceleration limits (LV-9 breaks at kicks 4.1–4.3° from a steering transient at hand-over; the stock 3.8° peaks at 87 % of failure), stage-level attitude thrusters (ORIENT 18 min → ≤ 3.5 min), budget lines | engineer (opus) | in progress | | `sprint5/t2-attitude-control` |
+| T3 | Core entry physics: entry read-out for any segment, capsule aero data (trim from a lateral CoM offset), entry attitude mode, Sutton–Graves heating + ablation + shield failure + part heating, parachutes (q and Mach limits, reefing), land/sea mask and water contact | engineer (opus) | in progress | | `sprint5/t3-entry-physics` |
+| T4 | Core programs: lunar ASCENT (ignite attached, release at T/W 1.2, plane rule, 15 × 100 km), ENTRY (predictor–corrector on bank, g limiter, reversals, manual and ballistic modes, chute sequence), return planning read-outs (landing point on the rotating Earth), mission record, in-memory checkpoints | engineer (opus) | todo | | after T1–T3 |
+| T5 | Engine + UI: SURFACE block and windows, TEI corridor gauge and splash marker, entry column and bank indicator, chutes row, splashdown report and mission summary, hints, surface point picking | engineer (opus) | todo | | after T3/T4 interfaces |
+| T6 | Cockpit view: interior art (Blender), working displays, head look, lighting modes, entry plasma | art + engineer | todo | | UX §cockpit |
+| T7 | Look: Earth entry (plasma, heating glow), parachutes, the sea and splashdown, capsule afloat | engineer (opus) | todo | | |
+| T8 | Reviews, end-to-end mission Earth → Moon → Earth, gauntlet, status | producer + engineer | todo | | includes the unreviewed final diffs of S4-T11 and S4-T7c |
+
+## Decisions taken by the producer under the standing approval (GM may overturn)
+
+- UX spec §19 defaults (staging pair and lock-out; ENTRY never jettisons; read-only cockpit; baro chutes with a manual
+  key; no blackout cue; in-memory checkpoints).
+- Crew limit 12 g (ends the mission, does not destroy the vehicle); splash label "ocean"/"land" only; a survivable
+  landing on land completes the mission; capsule land limit 9 m/s.
+- Radiative heating stays unmodelled (stated); default return 2.7 d; lunar ascent prograde; stage-level attitude
+  thrusters added now; budget lines: TLI 3,240, deorbit 22, lunar ascent 1,850, TEI 950, corrections 30.
+
+## Cut order if it runs long
+
+Bank reversals → heating of non-shield parts (exposure rule instead) → reefing → mask resolution → predictor–corrector
+(constant bank + manual instruments) → automatic plane targeting. Never cut: the release rule at lunar lift-off, trim
+from the CoM offset with the entry attitude mode, Sutton–Graves + ablation + shield failure, the general entry
+read-out, parachute limits, the ocean/land outcome, the attitude-command rate limit.
+
+## Log
+
+- 2026-11-21 — Planned from the M5 brief and UX spec (both also reviewed M4). T1–T3 dispatched.
