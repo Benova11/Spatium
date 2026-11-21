@@ -1,3 +1,5 @@
+using Spatium.Core.Math;
+
 namespace Spatium.Core.Contact
 {
     /// <summary>
@@ -6,6 +8,12 @@ namespace Spatium.Core.Contact
     /// </summary>
     public readonly struct SurfaceReadout
     {
+        /// <summary>
+        /// Below this horizontal surface speed <see cref="SurfaceHeading"/> has no direction, m/s (a numerical floor, not a tunable:
+        /// under it the heading of a hovering vehicle would swing with every sensor-level wobble).
+        /// </summary>
+        public const double HeadingSpeedFloor = 1.0;
+
         public SurfaceReadout(
             double radarAltitude,
             double verticalSpeed,
@@ -18,7 +26,11 @@ namespace Spatium.Core.Contact
             double hoverThrottle,
             double hoverTime,
             double staticMargin,
-            double tipAngle)
+            double tipAngle,
+            double impactSpeed,
+            double tilt,
+            double rigidTipLimit,
+            Vector3d surfaceHeading)
         {
             RadarAltitude = radarAltitude;
             VerticalSpeed = verticalSpeed;
@@ -32,6 +44,10 @@ namespace Spatium.Core.Contact
             HoverTime = hoverTime;
             StaticMargin = staticMargin;
             TipAngle = tipAngle;
+            ImpactSpeed = impactSpeed;
+            Tilt = tilt;
+            RigidTipLimit = rigidTipLimit;
+            SurfaceHeading = surfaceHeading;
         }
 
         /// <summary>The lowest contact point (a deployed pad, else the hull) above the ground directly below it, m.</summary>
@@ -76,5 +92,26 @@ namespace Spatium.Core.Contact
 
         /// <summary>atan(margin/height): how much further it can lean before it tips, rad (NaN without three pads down).</summary>
         public double TipAngle { get; }
+    
+        /// <summary>
+        /// The surface-relative speed at the impact point of <see cref="TimeToImpact"/>'s fall (the same propagation: engine off, the
+        /// local g held over the fall, the horizontal speed kept): √(v_z² + 2gh + v_h²), m/s (NaN when there is no g to fall in).
+        /// </summary>
+        public double ImpactSpeed { get; }
+
+        /// <summary>The vehicle's axis (+Z) from the local vertical at the centre of mass, rad.</summary>
+        public double Tilt { get; }
+
+        /// <summary>
+        /// The tilt at which the centre of mass passes the support polygon's nearest edge on level ground, atan(margin/h) with "up" the
+        /// vehicle's axis (<see cref="IStaticStability.RigidTipLimit"/>: the angle the touchdown report judges "tipped" by), rad (NaN
+        /// without three pads down).
+        /// </summary>
+        public double RigidTipLimit { get; }
+
+        /// <summary>
+        /// The horizontal surface-relative velocity's direction (inertial unit vector), or zero below <see cref="HeadingSpeedFloor"/>.
+        /// </summary>
+        public Vector3d SurfaceHeading { get; }
     }
 }

@@ -73,21 +73,6 @@ namespace Spatium.UI.Hud
             }
         }
 
-        /// <summary>
-        /// The take-over rule as the block states it (UX §4.3, §7.5): what a key does to the running program in its phase; empty when the
-        /// general rule (any flight key takes over) is all there is to say.
-        /// </summary>
-        public static string TakeoverNote(ProgramPhase phase)
-        {
-            switch (phase)
-            {
-                case ProgramPhase.ExecStage: return "SPACE stages and the program continues; other flight keys take over";
-                case ProgramPhase.DescentTerminal: return "Throttle keys trim the descent rate 0.5 m/s; other flight keys take over";
-                case ProgramPhase.DescentApproach: return "Arrows move the site; flight keys take over";
-                default: return string.Empty;
-            }
-        }
-
         /// <summary>The note after a pilot's take-over (UX §6.2 "Disengage"): who flies, and how to give it back.</summary>
         public static string TookOver(FlightProgramId program) => "Pilot took over - G re-engages " + Word(program);
 

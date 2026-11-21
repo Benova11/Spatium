@@ -85,9 +85,9 @@ namespace Spatium.Gameplay.Hud
         LegsStowed,
 
         /// <summary>
-        /// A touchdown finished (UX §7.6). Code: <c>TouchdownOutcome</c> × 1000 + the cause's <c>TouchdownLimit</c> flag × 10 + 1 when a
-        /// leg bottomed (2 overloaded). Values: the cause's measured value and its limit (sink/horizontal m/s, slope or tilt rad); for
-        /// a landing within limits the sink and horizontal speeds. Subject: body. Subject2: the leg number, or empty.
+        /// A touchdown finished (UX §7.6). Code: <see cref="TouchdownAlertCode"/> (outcome, first cause, the leg and its cause). Values:
+        /// the cause's measured value and its limit (sink/horizontal m/s, slope or tilt rad); for a landing within limits the sink and
+        /// horizontal speeds. Subject: body. Subject2: the label of a part that broke during the touchdown (then a warning), or empty.
         /// </summary>
         Touchdown,
 

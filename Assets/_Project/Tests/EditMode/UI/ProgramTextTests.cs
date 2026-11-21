@@ -63,5 +63,21 @@ namespace Spatium.Tests.EditMode.UI
             string line = text.Ended(FlightProgramId.Execute, ProgramOutcome.Completed, -0.004, 0.0018, "Earth");
             Assert.That(line, Is.EqualTo("Manoeuvre complete - residual " + Value(v => Format.DeltaV(0.0018, v))));
         }
+    
+        [Test]
+        public void Takeover_note_words_the_inputs_core_passes_to_the_program_with_descent_s_trim_step()
+        {
+            var notes = new TakeoverNotes(ProgramTakeoverRules.Default, DescentSettings.Default, Format);
+            Assert.That(notes.Note(FlightProgramId.Execute, ProgramPhase.ExecStage), Is.EqualTo("SPACE stages and the program continues; other flight keys take over"));
+            Assert.That(notes.Note(FlightProgramId.Descent, ProgramPhase.DescentTerminal),
+                Is.EqualTo("Throttle keys trim the descent rate ±" + Value(v => Format.Speed(DescentSettings.Default.Terminal.TrimStep, v))
+                           + " per press; other flight keys take over"));
+            Assert.That(notes.Note(FlightProgramId.Execute, ProgramPhase.ExecBurn), Is.Empty, "every flight key takes over: nothing to add");
+
+            // The rule, not the phase, decides: with no exceptions TERMINAL's throttle keys take over like the rest.
+            var strict = new TakeoverNotes(new ProgramTakeoverRules(new ProgramTakeoverRule[0]), DescentSettings.Default, Format);
+            Assert.That(strict.Note(FlightProgramId.Descent, ProgramPhase.DescentTerminal), Is.Empty);
+            Assert.That(strict.Note(FlightProgramId.Descent, ProgramPhase.DescentApproach), Is.EqualTo("Arrows move the site; flight keys take over"));
+        }
     }
 }

@@ -11,5 +11,12 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>A condition alert: present while <paramref name="active"/>, its values refreshed each call.</summary>
         void Hold(AlertKind kind, AlertLevel level, bool active, string subject, double value, double value2);
+
+        /// <summary>
+        /// Takes the active vehicle's structural failure into the caller's line (planning UX §7.6: a touchdown that breaks a part says so
+        /// on its own line, not behind the badge): when a part broke at or after <paramref name="since"/> (simulation time, s), clears the
+        /// structural-failure alerts and gives the broken part's label; false (nothing cleared) otherwise.
+        /// </summary>
+        bool TryTakeStructuralFailure(double since, out string part);
     }
 }

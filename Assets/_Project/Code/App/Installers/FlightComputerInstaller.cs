@@ -31,6 +31,8 @@ namespace Spatium.App.Installers
             // Views and presenters (Spatium.UI).
             builder.RegisterComponent(programHud);
             builder.RegisterComponent(landingHud);
+            builder.Register<TakeoverNotes>(Lifetime.Scoped).As<ITakeoverNotes>();
+            builder.Register<ProgramHudSources>(Lifetime.Scoped);
             builder.Register<ProgramHudPresenter>(Lifetime.Scoped).AsSelf().As<IProgramList>();
             builder.Register<LandingHudPresenter>(Lifetime.Scoped);
             builder.Register<MapSiteCardPresenter>(Lifetime.Scoped);

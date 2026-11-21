@@ -36,17 +36,23 @@ namespace Spatium.UI.Hud
         }
 
         /// <summary>
-        /// The touchdown line from <see cref="AlertKind.Touchdown"/>'s code (outcome × 1000 + cause × 10 + leg cause), its two values and
-        /// the leg number.
+        /// The touchdown line from <see cref="AlertKind.Touchdown"/>'s code (<see cref="TouchdownAlertCode"/>) and its two values, with
+        /// the part that broke during the touchdown (<paramref name="broken"/>, empty for none) at its end: "…; strut broke".
         /// </summary>
-        public string Touchdown(int code, double value, double limit, string leg, string body)
+        public string Touchdown(int code, double value, double limit, string broken, string body)
         {
-            var outcome = (TouchdownOutcome)(code / 1000);
-            var cause = (TouchdownLimit)(code % 1000 / 10);
-            int legCause = code % 10;
-            string legText = leg.Length == 0 ? string.Empty
-                : legCause == 1 ? "leg " + leg + " stroke bottomed"
-                : legCause == 2 ? "leg " + leg + " overloaded"
+            string line = TouchdownLine(code, value, limit, body);
+            return broken.Length == 0 ? line : line + "; " + broken + " broke";
+        }
+
+        string TouchdownLine(int code, double value, double limit, string body)
+        {
+            TouchdownOutcome outcome = TouchdownAlertCode.Outcome(code);
+            TouchdownLimit cause = TouchdownAlertCode.Cause(code);
+            TouchdownLimit legCause = TouchdownAlertCode.LegCause(code);
+            string leg = TouchdownAlertCode.Leg(code).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string legText = legCause == TouchdownLimit.LegBottomed ? "leg " + leg + " stroke bottomed"
+                : legCause == TouchdownLimit.LegOverloaded ? "leg " + leg + " overloaded"
                 : string.Empty;
             switch (outcome)
             {
