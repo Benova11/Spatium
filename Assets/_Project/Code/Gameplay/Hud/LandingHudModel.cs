@@ -15,9 +15,6 @@ namespace Spatium.Gameplay.Hud
     /// </summary>
     public sealed class LandingHudModel : IFramePresenter, ILandingHudModel
     {
-        /// <summary>Below this horizontal surface speed the heading has no direction, m/s (a numerical floor, not a tunable).</summary>
-        const double MinimumHeadingSpeed = 1.0;
-
         readonly IUniverseReader _universe;
         readonly IFlightHudModel _hud;
         readonly LandingSources _sources;
@@ -117,11 +114,7 @@ namespace Spatium.Gameplay.Hud
             VerticalSpeed = surface.VerticalSpeed;
             HorizontalSpeed = surface.HorizontalSpeed;
             TimeToImpact = Landed || double.IsInfinity(surface.TimeToImpact) ? double.NaN : surface.TimeToImpact;
-            // Ballistic speed at the terrain: v_z' = √(v_z² + 2gh) with the local g = μ/r², the horizontal speed kept.
-            double r = vehicle.Position.Magnitude;
-            double g = _sources.Bodies.Get(vehicle.ReferenceBody).GravitationalParameter / (r * r);
-            double sink = System.Math.Sqrt(VerticalSpeed * VerticalSpeed + 2 * g * System.Math.Max(0, RadarAltitude));
-            ImpactSpeed = double.IsNaN(TimeToImpact) ? double.NaN : System.Math.Sqrt(sink * sink + HorizontalSpeed * HorizontalSpeed);
+            ImpactSpeed = double.IsNaN(TimeToImpact) ? double.NaN : surface.ImpactSpeed;
             DescentRateCaution = SurfaceColumn && !Landed
                 && SurfaceColumnRules.DescentRateCaution(VerticalSpeed, RadarAltitude, _settings.CrossPointerBelow, _settings.DescentRateSeconds);
 
@@ -142,14 +135,10 @@ namespace Spatium.Gameplay.Hud
             HoverTime = CannotHover || Landed ? double.NaN : surface.HoverTime;
 
             // The live tip check (brief §D read-out): TipAngle is how much further it may lean; negative = past the edge.
-            Vector3d up = vehicle.Position.Normalized;
-            Tilt = Vector3d.Angle(vehicle.Attitude.Rotate(Vector3d.UnitZ), up);
-            TipAngleLimit = double.IsNaN(surface.TipAngle) ? double.NaN : Tilt + surface.TipAngle;
+            Tilt = surface.Tilt;
+            TipAngleLimit = surface.RigidTipLimit;
             Tipping = !double.IsNaN(surface.TipAngle) && surface.TipAngle < 0;
-
-            Vector3d relative = vehicle.Velocity - _sources.Frames.RotationVelocityAt(vehicle.ReferenceBody, vehicle.Position);
-            Vector3d horizontal = relative - up * Vector3d.Dot(relative, up);
-            SurfaceHeading = horizontal.Magnitude > MinimumHeadingSpeed ? horizontal.Normalized : Vector3d.Zero;
+            SurfaceHeading = surface.SurfaceHeading;
         }
 
         void ReadLegs(IVehicleReader vehicle)

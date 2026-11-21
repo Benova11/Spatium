@@ -86,9 +86,10 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The live tip check: the centre of mass leans past the support polygon's edge now.</summary>
         bool Tipping { get; }
 
-        /// <summary>The tilt from the local vertical now, and the tilt at which it tips over along that lean (rad; NaN without three pads down).</summary>
+        /// <summary>The tilt from the local vertical now, rad (Core's <c>SurfaceReadout.Tilt</c>).</summary>
         double Tilt { get; }
 
+        /// <summary>The tilt at which it tips over on level ground, rad; NaN without three pads down (Core's <c>SurfaceReadout.RigidTipLimit</c>).</summary>
         double TipAngleLimit { get; }
 
         /// <summary>The last finished touchdown on this vehicle (null before the first).</summary>
@@ -111,7 +112,7 @@ namespace Spatium.Gameplay.Hud
 
         ReadoutLevel SiteSlopeLevel { get; }
 
-        /// <summary>The horizontal surface velocity's direction (BCI unit), or zero below 1 m/s (the ground-relative chase).</summary>
+        /// <summary>The horizontal surface velocity's direction (BCI unit), or zero below Core's floor (<c>SurfaceReadout.HeadingSpeedFloor</c>; the ground-relative chase).</summary>
         Vector3d SurfaceHeading { get; }
 
         /// <summary>The program's phase when DESCENT flies (TERMINAL trim feedback, APPROACH redesignation); None otherwise.</summary>

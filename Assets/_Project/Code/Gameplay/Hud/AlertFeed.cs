@@ -50,6 +50,7 @@ namespace Spatium.Gameplay.Hud
         double _lastSurfaceSpeed = double.NaN;
         double _lastRequestedWarp = 1;
         double _lastBreakTime = double.NaN;
+        string _lastBreakLabel = string.Empty;
         bool _checkWarpRefusal;
         bool _ascentEngaged;
         bool _programRunning;
@@ -98,6 +99,22 @@ namespace Spatium.Gameplay.Hud
 
         void IAlertSink.Hold(AlertKind kind, AlertLevel level, bool active, string subject, double value, double value2) =>
             Hold(kind, level, active, subject, string.Empty, value, value2);
+
+        bool IAlertSink.TryTakeStructuralFailure(double since, out string part)
+        {
+            part = _lastBreakLabel;
+            if (!(_lastBreakTime >= since))
+            {
+                return false;
+            }
+
+            for (Slot slot = Find(AlertKind.StructuralFailure, null); slot != null; slot = Find(AlertKind.StructuralFailure, null))
+            {
+                slot.Active = false;
+            }
+
+            return true;
+        }
 
         public void Present(float frameSeconds)
         {
@@ -576,6 +593,7 @@ namespace Spatium.Gameplay.Hud
             _lastBreakTime = e.Time;
             IPartReader part = FindPartAnywhere(e.Vehicle, e.PartInstanceId);
             string label = part != null ? _vehicles.Parts.Label(part) : "structure";
+            _lastBreakLabel = label;
             Raise(AlertKind.StructuralFailure, AlertLevel.Warning, false, label, LoadComponentLabels.For(e.Component), 0, 0, _settings.EventWarningSeconds);
         }
 
