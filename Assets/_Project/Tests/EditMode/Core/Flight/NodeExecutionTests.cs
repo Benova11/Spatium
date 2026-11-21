@@ -96,6 +96,42 @@ namespace Spatium.Tests.EditMode.Core.Flight
         }
 
         /// <summary>
+        /// S4 T11 item 6: a reference-body change under thrust (the frame handoff's re-expression, done here directly — Earth → Moon,
+        /// positions and velocities shifted by the Moon's state) cuts the engine that step and releases
+        /// <see cref="ProgramOutcome.FrameChanged"/> with Δv_go along the burn (sensed Δv is frame-free: 100 m/s less what was flown);
+        /// the node stays in the plan. Before, the old body's μ and planned energy met the new frame's state.
+        /// </summary>
+        [Test]
+        public void EXEC_cuts_and_lets_go_when_the_frame_changes_mid_burn()
+        {
+            TestSimulation sim = TestSimulation.EarthWithoutAir();
+            VehicleState vehicle = InOrbit(sim, TestParts.SingleStage());
+            double nodeTime = sim.Universe.Time + NodeDelay;
+            PlanEditResult added = sim.PlanEditor.Add(vehicle.Id, nodeTime);
+            sim.PlanEditor.SetComponents(vehicle.Id, added.NodeId, DeltaV, 0, 0);
+            sim.Inputs.TryRead(vehicle.Id, out ControlInput pilot);
+            sim.Inputs.Write(vehicle.Id, pilot.WithProgram(FlightProgramId.Execute));
+            sim.StepUntil(() => BurnRemaining.IsIgnited(vehicle.Program.Execution) && sim.Telemetry.TryGet(vehicle.Id, out var t) && t.Thrust > 0,
+                (int)((NodeDelay + 60) / sim.Settings.FixedStep));
+            sim.Steps(100);
+            Vector3d flown = vehicle.SensedDeltaV - vehicle.Program.Execution.SensedAtIgnition;
+            Vector3d unit = vehicle.Program.Execution.DeltaV.Normalized;
+
+            StateVector moon = sim.Ephemeris.StateRelativeTo(TestBodies.Moon, TestBodies.Earth, sim.Universe.Time);
+            vehicle.ReferenceBody = TestBodies.Moon;
+            vehicle.Position -= moon.Position;
+            vehicle.Velocity -= moon.Velocity;
+            sim.Steps(2);
+
+            FlightProgramState program = vehicle.Program;
+            sim.Telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot after);
+            Assert.That(program.Outcome, Is.EqualTo(ProgramOutcome.FrameChanged));
+            Assert.That(program.Report.Value1, Is.EqualTo(DeltaV - Vector3d.Dot(flown, unit)).Within(1e-6), "Δv_go along the burn at the change");
+            Assert.That(after.Thrust, Is.EqualTo(0.0), "engine cut");
+            Assert.That(vehicle.FlightPlan.IndexOf(added.NodeId), Is.GreaterThanOrEqualTo(0), "the node is kept");
+        }
+
+        /// <summary>
         /// The cut-off inside the step as a general propulsion capability: a constant-thrust engine (no spool) commanded off
         /// 0.37 of the way into a step gives exactly the rocket equation's Δv for the burn time up to that instant.
         /// </summary>

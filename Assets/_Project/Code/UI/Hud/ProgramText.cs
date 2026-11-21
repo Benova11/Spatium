@@ -203,6 +203,9 @@ namespace Spatium.UI.Hud
                 case ProgramOutcome.InsufficientDeltaV:
                     _format.DeltaV(value1, _first);
                     return "Ascent stages " + AlertText.WithUnit(_first) + " short of orbit - program off";
+                case ProgramOutcome.FrameChanged:
+                    _format.DeltaV(value1, _first);
+                    return "Sphere of influence changed during the burn - engine cut, " + AlertText.WithUnit(_first) + " remaining; re-plan the manoeuvre, EXEC off";
                 default: return name + " program off";
             }
         }

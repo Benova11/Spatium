@@ -77,5 +77,12 @@ namespace Spatium.Core.Flight
 
         /// <summary>ASCENT: the stages up to the payload marker cannot give the |v_go| the converged solution needs (Value1 short by, m/s).</summary>
         InsufficientDeltaV = 17,
+
+        /// <summary>
+        /// EXEC: the vehicle crossed into another body's sphere of influence during the burn; the engine was cut that step (the node's
+        /// vector, energy and μ belong to the old frame). <see cref="ProgramReport.Value1"/> = Δv_go along the burn (m/s); the node is
+        /// kept.
+        /// </summary>
+        FrameChanged = 18,
     }
 }
