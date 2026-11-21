@@ -54,5 +54,8 @@ namespace Spatium.Core.Flight
 
         /// <summary>Steps in BRAKING, and those of them with the required throttle above full (brief §D: saturated &lt; 5 %).</summary>
         public int BrakingSteps, SaturatedSteps;
+
+        /// <summary>BRAKING: cycles in a row whose solution was unusable (non-finite or negative t_go); it gives up at the settings' limit.</summary>
+        public int DivergedSteps;
     }
 }

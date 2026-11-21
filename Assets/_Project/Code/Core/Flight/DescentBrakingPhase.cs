@@ -9,7 +9,8 @@ namespace Spatium.Core.Flight
     /// steering on its solution; the trim (while t_go is over <see cref="BrakingGuidanceSettings.TrimUntil"/>) moves the throttle
     /// toward the one that removes the downrange miss, at most <see cref="BrakingGuidanceSettings.TrimRate"/> per second, within [the
     /// engines' minimum, 1]. Wanting more than full for <see cref="DescentTimings.SaturationAbort"/> →
-    /// <see cref="ProgramOutcome.SiteUnreachable"/>. The gate is reached at t_go ≤ <see cref="DescentSettings.GateArrivalTime"/>.
+    /// <see cref="ProgramOutcome.SiteUnreachable"/>, as is a solution unusable (<see cref="IBrakingGuidance.IsUsable"/>) for
+    /// <see cref="BrakingGuidanceSettings.DivergedCycles"/> cycles in a row (meanwhile the last usable one is held). The gate is reached at t_go ≤ <see cref="DescentSettings.GateArrivalTime"/>.
     /// </summary>
     public sealed class DescentBrakingPhase : IDescentPhase
     {
@@ -57,7 +58,27 @@ namespace Spatium.Core.Flight
             var navigation = new NavigationState(vehicle.ReferenceBody, now, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
             PoweredGuidanceMemory guidance = program.Guidance;
             BrakingGate gate = _geometry.HighGate(in memory, now + System.Math.Max(0.0, guidance.TimeToGo));
+            PoweredGuidanceMemory previous = guidance;
             guidance = _braking.Cycle(in guidance, in navigation, in gate, in stage);
+            if (!_braking.IsUsable(in guidance))
+            {
+                // Diverged (t_go non-finite or negative): never fly it. Hold the last solution and throttle; after k cycles in a row
+                // the gate is out of reach from here (behind, or the corrector cannot solve it).
+                memory.DivergedSteps++;
+                if (memory.DivergedSteps >= law.DivergedCycles)
+                {
+                    program.Release(ProgramOutcome.SiteUnreachable, ProgramReport.Of(FlightProgramId.Descent, memory.DeltaVUsed));
+                }
+
+                Vector3d held = _braking.IsConverged(in previous) && _braking.IsUsable(in previous)
+                    ? _braking.Steering(in previous, now)
+                    : -_geometry.SurfaceVelocity(vehicle, out _);
+                command = step.Input.Commanded(_thrust.Throttle(vehicle, throttle * step.MaxThrust, step.MaxThrust), AttitudeMode.HoldDirection, held)
+                    .WithGear(GearCommand.Deploy);
+                return false;
+            }
+
+            memory.DivergedSteps = 0;
             bool steers = _braking.IsConverged(in guidance);
             if (steers && guidance.Status == PoweredGuidanceStatus.Active && guidance.TimeToGo > law.TrimUntil)
             {

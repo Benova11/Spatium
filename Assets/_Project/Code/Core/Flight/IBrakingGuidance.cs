@@ -13,11 +13,17 @@ namespace Spatium.Core.Flight
         /// </summary>
         PoweredGuidanceMemory Solve(in PoweredGuidanceMemory warm, in NavigationState navigation, in BrakingGate gate, in BurnStage stage);
 
-        /// <summary>One corrector cycle in flight; once frozen (t_go under the freeze time) the sensed Δv only.</summary>
+        /// <summary>
+        /// One corrector cycle in flight; once frozen (t_go under the freeze time) the sensed Δv only. Its convergence is re-checked
+        /// every cycle (<see cref="PoweredGuidanceMemory.HasConverged"/> clears on an unusable solution, <see cref="IsUsable"/>).
+        /// </summary>
         PoweredGuidanceMemory Cycle(in PoweredGuidanceMemory memory, in NavigationState navigation, in BrakingGate gate, in BurnStage stage);
 
         /// <summary>True when the solution may be steered on.</summary>
         bool IsConverged(in PoweredGuidanceMemory memory);
+
+        /// <summary>False for a diverged solution: a non-finite or negative time-to-go, or non-finite steering.</summary>
+        bool IsUsable(in PoweredGuidanceMemory memory);
 
         /// <summary>The thrust direction at <paramref name="time"/> (unit, inertial).</summary>
         Math.Vector3d Steering(in PoweredGuidanceMemory memory, double time);
