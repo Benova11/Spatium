@@ -13,7 +13,7 @@ namespace Spatium.UI.Hud
     /// Drives <see cref="ProgramHudView"/> (planning UX §6.1–§6.3): the PROGRAM block while a program is armed, active or holding, and
     /// for the HUD's linger time after it is done, refused or taken over — the program and state, its phases as a row with the current
     /// one marked, the status line from Core's status kind and numbers, the refusal or ending with its numbers, and the take-over rule
-    /// as a note; and the PROG chip's list (click the chip), each program with its availability (Core's refusal, worded). Words come
+    /// as a note (<see cref="ITakeoverNotes"/>); and the PROG chip's list (click the chip), each program with its availability (Core's refusal, worded). Words come
     /// from <see cref="ProgramText"/>; a string is rebuilt only when a value it quotes changed.
     /// </summary>
     public sealed class ProgramHudPresenter : IFramePresenter, IProgramList, IDisposable
@@ -23,6 +23,7 @@ namespace Spatium.UI.Hud
         readonly IAutopilot _autopilot;
         readonly IFlightComputer _computer;
         readonly IUniverseReader _universe;
+        readonly ITakeoverNotes _takeover;
         readonly HudSettings _settings;
         readonly ProgramText _text;
         readonly ProgramText _listText;
@@ -36,14 +37,15 @@ namespace Spatium.UI.Hud
         string _lastNoteText;
         float _listAge;
 
-        public ProgramHudPresenter(ProgramHudView view, IFlightHudModel hud, IAutopilot autopilot, IFlightComputer computer, IUniverseReader universe,
-            IUnitFormatter format, HudSettings settings)
+        public ProgramHudPresenter(ProgramHudView view, IFlightHudModel hud, IAutopilot autopilot, ProgramHudSources sources, IUnitFormatter format,
+            HudSettings settings)
         {
             _view = view;
             _hud = hud;
             _autopilot = autopilot;
-            _computer = computer;
-            _universe = universe;
+            _computer = sources.Computer;
+            _universe = sources.Universe;
+            _takeover = sources.Takeover;
             _settings = settings;
             // Each ProgramText is a per-owner wording buffer (its formatted values remember what they last showed): one for the
             // block, one for the list, so neither rebuilds the other's strings.
@@ -157,7 +159,7 @@ namespace Spatium.UI.Hud
                 _view.SetText(ProgramHudText.Status, _text.StatusText);
             }
 
-            string note = running ? ProgramText.TakeoverNote(status.Phase)
+            string note = running ? _takeover.Note(status.Program, status.Phase)
                 : status.Outcome == ProgramOutcome.InterruptedByPilot ? ProgramText.TookOver(status.Program)
                 : string.Empty;
             if (!ReferenceEquals(note, _lastNoteText))

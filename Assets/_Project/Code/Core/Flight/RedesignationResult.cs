@@ -12,7 +12,10 @@ namespace Spatium.Core.Flight
 
         public RedesignationOutcome Outcome { get; }
 
-        /// <summary>The distance of the move asked for, m.</summary>
+        /// <summary>
+        /// The site's offset the move asks for, m: from where it was when APPROACH began (the footprint's centre) — so repeated clicks
+        /// add up and stop at the footprint's edge (S4 T11).
+        /// </summary>
         public double Requested { get; }
 
         /// <summary>The reachable footprint's half-width at the time, m.</summary>

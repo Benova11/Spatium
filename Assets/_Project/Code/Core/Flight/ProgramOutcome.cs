@@ -1,8 +1,8 @@
 namespace Spatium.Core.Flight
 {
     /// <summary>
-    /// Why a flight program let go of its vehicle (<see cref="ControlInput.Outcome"/>): a stable id the HUD words from its own
-    /// text table (UX §6.2, HUD §10), with the numbers in <see cref="ControlInput.Report"/>. Decided by the simulation
+    /// Why a flight program let go of its vehicle (<see cref="FlightProgramState.Outcome"/>): a stable id the HUD words from its own
+    /// text table (UX §6.2, HUD §10), with the numbers in <see cref="FlightProgramState.Report"/>. Decided by the simulation
     /// (<see cref="GuidancePhase"/>) when a program disengages itself, or by the pilot's take-over. The numeric values are
     /// stable (the T1 ascent outcomes keep theirs).
     /// </summary>
@@ -13,7 +13,7 @@ namespace Spatium.Core.Flight
 
         /// <summary>
         /// The program finished: ascent — orbit reached, engines stopped (<see cref="IAscentGuidance.IsComplete"/>); EXEC — the
-        /// node is flown, residual in <see cref="ProgramReport.Value1"/> (m/s); DESCENT — landed and settled (the touchdown
+        /// node is flown, the residual's magnitude in <see cref="ProgramReport.Value2"/> (m/s); DESCENT — landed and settled (the touchdown
         /// report's outcome is <see cref="Landed"/> … <see cref="VehicleLost"/>, not this).
         /// </summary>
         Completed = 1,
@@ -56,7 +56,7 @@ namespace Spatium.Core.Flight
 
         /// <summary>
         /// The program refused when the simulation first ran it (its engage conditions failed): the reason is in
-        /// <see cref="ControlInput.Refusal"/>.
+        /// <see cref="FlightProgramState.Refusal"/>.
         /// </summary>
         Refused = 13,
 
@@ -77,5 +77,12 @@ namespace Spatium.Core.Flight
 
         /// <summary>ASCENT: the stages up to the payload marker cannot give the |v_go| the converged solution needs (Value1 short by, m/s).</summary>
         InsufficientDeltaV = 17,
+
+        /// <summary>
+        /// EXEC: the vehicle crossed into another body's sphere of influence during the burn; the engine was cut that step (the node's
+        /// vector, energy and μ belong to the old frame). <see cref="ProgramReport.Value1"/> = Δv_go along the burn (m/s); the node is
+        /// kept.
+        /// </summary>
+        FrameChanged = 18,
     }
 }

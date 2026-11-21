@@ -6,6 +6,25 @@ namespace Spatium.Core.Flight
     /// own; <see cref="GuidancePhase"/> runs the engaged one on this every step and writes its command to the input buffer
     /// (the command is derived: rebuilt by the first step after a load). A save needs every field; a vehicle that splits off
     /// starts with a fresh one (nothing engaged).
+    /// <para><b>What a save mapper must carry</b> (S4 T11; the save itself is not built yet) — on this state:</para>
+    /// <list type="bullet">
+    /// <item><see cref="Active"/>, <see cref="Ascent"/> (the parameters record), <see cref="BreakStamp"/>.</item>
+    /// <item>All of <see cref="PoweredGuidanceMemory"/> (<see cref="Guidance"/>: status, mode, plane, v_go, r_grav, r_bias, r_d, t_go,
+    /// cycle time, λ, λ̇, λ time, sensed at cycle, HasConverged, converged/growing cycles, converging since, stage index, short since,
+    /// IsShort).</item>
+    /// <item>All of <see cref="NodeExecutionMemory"/> (<see cref="Execution"/>), including <c>SensedAtIgnition</c>, <c>ThrottleOpenedAt</c>,
+    /// <c>CutOffTime</c>, <c>DryStage</c>, <c>Remaining</c>, the node basis, μ, planned energy, the energy cut-off choice.</item>
+    /// <item>All of <see cref="DescentMemory"/> (<see cref="Descent"/>), including <c>Downrange</c>, <c>ApproachSiteLatitude/Longitude</c>,
+    /// <c>PdiTime</c>/<c>PdiCheckedAt</c>, <c>SaturatedSince</c>, <c>SensedAtPdi</c>, <c>SensedLast</c>, <c>DeltaVUsed</c>,
+    /// <c>RateTrim</c>, <c>ContactTime</c>/<c>SinkAtContact</c>, the step counters (<c>BrakingSteps</c>, <c>SaturatedSteps</c>,
+    /// <c>DivergedSteps</c>).</item>
+    /// <item><see cref="RequestsConsumed"/>, <see cref="TrimClicksConsumed"/> (the engine side reseeds its counters from them),
+    /// <see cref="Outcome"/>, <see cref="Report"/>, <see cref="Refusal"/>.</item>
+    /// </list>
+    /// <para>Alongside, on <c>VehicleState</c>: <c>SensedDeltaV</c>, <c>TouchdownState</c> (in progress and the last report),
+    /// <c>LastStageRequestCount</c>, the <c>Target</c> (with a redesignated site), the flight plan with its node ids (and the next id),
+    /// and the node burn record (<c>BurnRecord</c>). Derived, not saved: <c>CoastAnchor</c> (re-anchored on the first coast) and
+    /// <c>GroundContact</c> (the Contact phase rebuilds it), and the command in the input buffer.</para>
     /// </summary>
     public sealed class FlightProgramState : IFlightProgramReader
     {

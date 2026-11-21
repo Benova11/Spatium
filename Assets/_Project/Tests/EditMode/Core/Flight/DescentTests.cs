@@ -99,6 +99,110 @@ namespace Spatium.Tests.EditMode.Core.Flight
             Assert.That(program.Outcome, Is.EqualTo(ProgramOutcome.Landed));
         }
 
+        /// <summary>
+        /// S4 T11 blocker: engaged from a hover 300 m above a flat Moon (the take-over case), DESCENT enters APPROACH — not ARMED, which
+        /// coasted with the engine off — and lands within the contact limits, near the site set 150 m away.
+        /// </summary>
+        [Test]
+        public void Engaged_from_a_hover_at_300_m_it_enters_APPROACH_and_lands_inside_the_limits()
+        {
+            TestSimulation sim = TestSimulation.OverTerrain(new PlaneTerrain(Moon, TestBodies.MoonRadius, Site, 0.0), TestLander.Catalog());
+            VehicleState lander = TestLander.Place(sim, TestLander.Powered(0), Moon, Site, QuaternionD.Identity, 300.0, Vector3d.Zero);
+            double east = 150.0 / TestBodies.MoonRadius;
+            Assert.That(sim.Targets.SetTarget(lander.Id, Spatium.Core.Planning.PlanTarget.ForSite(Moon, Site.Latitude, Site.Longitude + east)), Is.True);
+            sim.Input(lander, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Inputs.TryRead(lander.Id, out ControlInput pilot);
+            sim.Inputs.Write(lander.Id, pilot.WithProgram(FlightProgramId.Descent));
+
+            ProgramPhase first = ProgramPhase.None;
+            sim.StepUntil(() =>
+            {
+                FlightProgramState program = lander.Program;
+                first = first == ProgramPhase.None && program.Active == FlightProgramId.Descent ? program.Descent.Phase : first;
+                return program.Outcome != ProgramOutcome.None;
+            }, 15000);
+
+            FlightProgramState done = lander.Program;
+            sim.Touchdowns.TryGetLastTouchdown(lander.Id, out TouchdownReport report);
+            TestContext.WriteLine($"first phase {first}; {done.Outcome}, {done.Report.Value2:F1} m from the site, Δv {done.Report.Value1:F0} m/s; " +
+                                  $"sink {report?.SinkRate:F2}, drift {report?.HorizontalSpeed:F2} m/s");
+            Assert.That(first, Is.EqualTo(ProgramPhase.DescentApproach), "entered APPROACH from the hover");
+            Assert.That(done.Outcome, Is.EqualTo(ProgramOutcome.Landed), done.Refusal.ToString());
+            Assert.That(report.SinkRate, Is.LessThanOrEqualTo(TouchdownLimits.Default.MaxSinkRate));
+            Assert.That(done.Report.Value2, Is.LessThan(30.0), "near the site");
+        }
+
+        /// <summary>
+        /// S4 T11: ARMED below the engage altitude on a falling path (here 3 km up, sinking 20 m/s, above the high gate, the site 50 km
+        /// away: no PDI within reach) never coasts with the engine off: it thrusts up for g plus the sink, and — no PDI from here — lets go
+        /// with SiteUnreachable leaving that hover command running.
+        /// </summary>
+        [Test]
+        public void ARMED_low_and_falling_thrusts_instead_of_coasting()
+        {
+            TestSimulation sim = TestSimulation.OverTerrain(new PlaneTerrain(Moon, TestBodies.MoonRadius, Site, 0.0), TestLander.Catalog());
+            Vector3d up = sim.Frames.SurfacePosition(Moon, Site, sim.Universe.Time).Normalized;
+            VehicleState lander = TestLander.Place(sim, TestLander.Powered(0), Moon, Site, QuaternionD.Identity, 3000.0, up * -20.0);
+            sim.Targets.SetTarget(lander.Id, Spatium.Core.Planning.PlanTarget.ForSite(Moon, Site.Latitude, Site.Longitude + 50e3 / TestBodies.MoonRadius));
+            sim.Input(lander, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Inputs.TryRead(lander.Id, out ControlInput pilot);
+            sim.Inputs.Write(lander.Id, pilot.WithProgram(FlightProgramId.Descent));
+            sim.Steps(2);
+
+            sim.Inputs.TryRead(lander.Id, out ControlInput command);
+            TestContext.WriteLine($"{lander.Program.Active} {lander.Program.Descent.Phase} PDI {lander.Program.Descent.PdiTime - sim.Universe.Time:F1} s; throttle {command.Throttle:F3}");
+            Assert.That(lander.Program.Outcome, Is.EqualTo(ProgramOutcome.SiteUnreachable), lander.Program.Refusal.ToString());
+            Assert.That(command.Throttle, Is.GreaterThan(0.0), "thrusting, not coasting");
+            Assert.That(Vector3d.Angle(command.HoldDirection, lander.Position.Normalized), Is.LessThan(1e-6), "straight up");
+        }
+
+        /// <summary>
+        /// S4 T11 item 2: in APPROACH (engaged from 1,500 m over ground 1.9 km below the datum) redesignation offsets add up from the
+        /// site where APPROACH began — 100 m clicks stop at the reachable footprint's edge — a 100 m click moves the site 100 m on the
+        /// ground (the site's sphere, not the vehicle's), and a site edit through the target editor (the map's site card) is refused
+        /// while DESCENT flies the site.
+        /// </summary>
+        [Test]
+        public void Redesignation_clicks_stop_at_the_footprint_edge_and_a_map_edit_is_refused_in_APPROACH()
+        {
+            const double ground = -1900.0;
+            TestSimulation sim = TestSimulation.OverTerrain(new PlaneTerrain(Moon, TestBodies.MoonRadius + ground, Site, 0.0), TestLander.Catalog());
+            VehicleState lander = TestLander.Place(sim, TestLander.Powered(0), Moon, Site, QuaternionD.Identity, 1500.0, Vector3d.Zero);
+            Assert.That(sim.Targets.SetTarget(lander.Id, Spatium.Core.Planning.PlanTarget.ForSite(Moon, Site.Latitude, Site.Longitude)), Is.True, "ARMED-free: set");
+            sim.Input(lander, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Inputs.TryRead(lander.Id, out ControlInput pilot);
+            sim.Inputs.Write(lander.Id, pilot.WithProgram(FlightProgramId.Descent));
+            sim.Steps(2);
+            Assert.That(lander.Program.Descent.Phase, Is.EqualTo(ProgramPhase.DescentApproach), lander.Program.Refusal.ToString());
+
+            DescentMemory memory = lander.Program.Descent;
+            Vector3d before = sim.DescentGeometry.SitePosition(in memory, sim.Universe.Time);
+            RedesignationResult first = sim.DescentCommands.Redesignate(lander.Id, 0.0, 100.0);
+            sim.Steps(1);
+            memory = lander.Program.Descent;
+            double moved = (sim.DescentGeometry.SitePosition(in memory, sim.Universe.Time) - before).Magnitude;
+            Assert.That(first.Outcome, Is.EqualTo(RedesignationOutcome.Moved));
+            Assert.That(moved, Is.EqualTo(100.0).Within(0.01), "100 m on the ground");
+
+            double reach = sim.DescentCommands.ReachableRange(lander.Id);
+            int taken = 1;
+            RedesignationResult last = first;
+            for (int i = 0; i < 40 && last.Outcome == RedesignationOutcome.Moved; i++)
+            {
+                last = sim.DescentCommands.Redesignate(lander.Id, 0.0, 100.0);
+                taken += last.Outcome == RedesignationOutcome.Moved ? 1 : 0;
+            }
+
+            TestContext.WriteLine($"reach {reach:F0} m: {taken} clicks of 100 m taken, then {last.Outcome} ({last.Requested:F0} m asked)");
+            Assert.That(last.Outcome, Is.EqualTo(RedesignationOutcome.BeyondReach), "the clicks stop");
+            Assert.That(taken * 100.0, Is.LessThanOrEqualTo(last.Reachable + 1e-6), "inside the footprint");
+            Assert.That((taken + 1) * 100.0, Is.GreaterThan(last.Reachable), "at its edge");
+
+            var map = Spatium.Core.Planning.PlanTarget.ForSite(Moon, Site.Latitude + 0.0001, Site.Longitude);
+            Assert.That(sim.Targets.SetTarget(lander.Id, map), Is.False, "the map's site edit is refused in APPROACH");
+            Assert.That(sim.Targets.Check(lander.Id, map), Is.EqualTo(Spatium.Core.Planning.TargetEditRefusal.SiteFlownByDescent));
+        }
+
         [Test]
         public void Descent_refuses_with_its_reason()
         {

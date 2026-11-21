@@ -123,8 +123,16 @@ namespace Spatium.Core.Contact
                 tipAngle = System.Math.Atan2(m, height);
             }
 
-            readout = new SurfaceReadout(radar, vertical, horizontal.Magnitude, forwardSpeed, lateralSpeed, timeToImpact, stopHeight, ignition,
-                hoverThrottle, hoverTime, margin, tipAngle);
+            // The fall TimeToImpact propagates (uniform g, horizontal speed kept), carried to the ground: energy conserved.
+            double horizontalSpeed = horizontal.Magnitude;
+            double impactSpeed = g > 0 ? System.Math.Sqrt(vertical * vertical + 2.0 * g * h + horizontalSpeed * horizontalSpeed) : double.NaN;
+            double tilt = Vector3d.Angle(vehicle.Attitude.Rotate(Vector3d.UnitZ), up);
+            double rigidTipLimit = _stability.RigidTipLimit(vehicle, time);
+            rigidTipLimit = double.IsPositiveInfinity(rigidTipLimit) ? double.NaN : rigidTipLimit;
+            Vector3d heading = horizontalSpeed > SurfaceReadout.HeadingSpeedFloor ? horizontal / horizontalSpeed : Vector3d.Zero;
+
+            readout = new SurfaceReadout(radar, vertical, horizontalSpeed, forwardSpeed, lateralSpeed, timeToImpact, stopHeight, ignition,
+                hoverThrottle, hoverTime, margin, tipAngle, impactSpeed, tilt, rigidTipLimit, heading);
             return true;
         }
     }

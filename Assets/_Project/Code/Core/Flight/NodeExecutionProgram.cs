@@ -42,7 +42,8 @@ namespace Spatium.Core.Flight
     /// <see cref="NodeExecutionSettings.DoneResidual"/> is DONE and the node leaves the plan (UX §3.5); a larger one keeps it.</item>
     /// </list>
     /// Outcomes: Completed (residual), InterruptedByPilot (the engine side), PropellantExhausted, AttitudeLost (error past
-    /// <see cref="NodeExecutionSettings.AttitudeLostError"/> under thrust: the engine is cut), IgnitionFailed, NodeRemoved.
+    /// <see cref="NodeExecutionSettings.AttitudeLostError"/> under thrust: the engine is cut), IgnitionFailed, NodeRemoved, FrameChanged (an SOI
+    /// crossing under thrust: the engine is cut; before ignition the node is anchored afresh in the new frame instead).
     /// </summary>
     public sealed class NodeExecutionProgram : IFlightProgram
     {
@@ -143,6 +144,16 @@ namespace Spatium.Core.Flight
             double now = context.Time;
             NodeExecutionMemory memory = program.Execution;
             bool ignited = BurnRemaining.IsIgnited(in memory);
+            if (ignited && vehicle.ReferenceBody != memory.Body)
+            {
+                // An SOI crossing under thrust: μ, the planned energy and the anchor are the old body's, the state is the new one's —
+                // neither cut-off measure holds. Cut the engine now and hand back with Δv_go along the burn (sensed Δv is the same in
+                // both frames: their axes are parallel); the node stays in the plan for the pilot to re-plan.
+                double toGo = Vector3d.Dot(BurnRemaining.ToGo(in memory, vehicle.SensedDeltaV), memory.DeltaV.Normalized);
+                return Release(program, input.Commanded(0, AttitudeMode.StabilityAssist, Vector3d.Zero).WithShutdownAt(now), ProgramOutcome.FrameChanged,
+                    new ProgramReport(Id, memory.NodeId, toGo, double.NaN, Vector3d.Zero));
+            }
+
             if (memory.Phase == ProgramPhase.None || (!ignited && vehicle.ReferenceBody != memory.Body))
             {
                 // First run, or the frame changed before ignition (an SOI crossing): anchor the node afresh.
@@ -197,7 +208,7 @@ namespace Spatium.Core.Flight
                 // over a 700 s wait is 0.8°: it would miss the gate and light late).
                 double rate = vehicle.AngularVelocity.Magnitude;
                 double untilIgnition = System.Math.Max(0.0, memory.IgnitionTime - now);
-                bool settled = memory.Phase == ProgramPhase.ExecWait && error + rate * untilIgnition < 0.5 * _settings.ReadyAttitudeError
+                bool settled = memory.Phase == ProgramPhase.ExecWait && error + rate * untilIgnition < _settings.CoastMargin * _settings.ReadyAttitudeError
                                && rate < _settings.CoastAngularRate;
                 return settled ? hold : hold.HoldingActively();
             }

@@ -66,12 +66,19 @@ namespace Spatium.Core.Flight
             _stages[0] = stage;
             PoweredTarget target = Target(in navigation, in gate);
             PoweredGuidanceMemory next = _guidance.Cycle(in memory, in navigation, in target, _stages, 1);
-            next.HasConverged |= _guidance.IsConverged(in next, in target);
+            // Re-checked every cycle: converged now, or converged before and still a usable solution (a cycle or two of the corrector's
+            // own test failing in flight does not drop the steering) — never a non-finite or negative time-to-go.
+            next.HasConverged = IsUsable(in next) && (_guidance.IsConverged(in next, in target) || memory.HasConverged);
             return next;
         }
 
         public bool IsConverged(in PoweredGuidanceMemory memory) =>
             memory.HasConverged || memory.Status == PoweredGuidanceStatus.Frozen;
+
+        public bool IsUsable(in PoweredGuidanceMemory memory) =>
+            memory.TimeToGo >= 0 && !double.IsInfinity(memory.TimeToGo) && IsFinite(memory.Lambda) && IsFinite(memory.LambdaRate);
+
+        static bool IsFinite(Vector3d v) => !double.IsNaN(v.X + v.Y + v.Z) && !double.IsInfinity(v.X + v.Y + v.Z);
 
         public Vector3d Steering(in PoweredGuidanceMemory memory, double time) => _guidance.Steering(in memory, time);
 
@@ -105,7 +112,7 @@ namespace Spatium.Core.Flight
             Vector3d normal = Vector3d.Cross(up, gate.Downrange).Normalized;
             Vector3d downrange = Vector3d.Cross(normal, up);
             return new PoweredTarget(radius, mu, InsertionMode.Direct, radius, double.PositiveInfinity, _settings.ConvergenceTolerance,
-                    _settings.ConvergedCycles, _settings.FreezeTime, GuidanceTuning.Default)
+                    _settings.ConvergedCycles, _settings.FreezeTime, _settings.Tuning)
                 .InPlane(normal)
                 .WithCutOffVelocity(Vector3d.Dot(gate.Velocity, up), Vector3d.Dot(gate.Velocity, downrange), Vector3d.Dot(gate.Velocity, normal));
         }

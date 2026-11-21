@@ -123,47 +123,50 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
 
         /// <summary>
         /// An ascent stage after lift-off, up to the payload marker, lighting below 0.5 Earth g draws a caution with its stage and
-        /// T/W (T10 review); the stock vehicles are judged by the same rule (their upper-stage T/W printed).
+        /// T/W (T10 review). The test launcher's second stage (S2, index 1; the interstage drops with S1) lights at
+        /// M = capsule 10 t + tank 4 t + LOX 70 t + RP-1 30 t + engine 1 t = 115 t with F_vac = 930 kN (in flight: vacuum), so its
+        /// thrust limit λ sets T/W = λ·F_vac / (M·g), g = μ/R² of the test Earth: 0.45 is one caution with that T/W, 0.55 none.
         /// </summary>
         [Test]
-        public void WeakAscentStage_IsACautionWithItsStageAndTwr()
+        public void WeakAscentStage_AtTwr045_IsOneCautionWithItsStageAndTwr()
         {
-            var lv1 = new AssemblyRig();
-            AssertWeakStageRule("LV-1", lv1, lv1.Lv1());
-            var lv9 = new AssemblyRig(TestLv9.Catalog());
-            AssertWeakStageRule("LV-9", lv9, lv9.Converter.FromBlueprint(TestLv9.Lv9(TestLv9.Catalog())));
+            List<ChecklistItem> weak = WeakStageItems(0.45, out string described);
+            Assert.That(weak.Count, Is.EqualTo(1), described);
+            Assert.That(weak[0].Severity, Is.EqualTo(CheckSeverity.Caution));
+            Assert.That(weak[0].ValueOf(CheckValueKeys.Stage), Is.EqualTo(1), "S2");
+            Assert.That(weak[0].ValueOf(CheckValueKeys.Twr), Is.EqualTo(0.45).Within(1e-9));
         }
 
-        static void AssertWeakStageRule(string name, AssemblyRig rig, VehicleDesign design)
+        [Test]
+        public void WeakAscentStage_AtTwr055_IsNoCaution()
         {
-            DesignReadout readout = rig.Analysis.Analyse(design, MissionTargetDefinition.None);
-            DesignChecklist checklist = rig.Checklist.Evaluate(readout);
-            StagePerformance performance = readout.Performance;
-            var weak = new List<int>();
-            foreach (StageReadout stage in performance.Stages)
-            {
-                if (stage.IsPropulsive && stage.Index > performance.LiftOffStage && stage.Index <= design.AscentStageLimit)
-                {
-                    TestContext.WriteLine($"{name}: S{stage.Index + 1} T/W at ignition {stage.TwrIgnition:F3} (Earth g)");
-                    if (stage.TwrIgnition < 0.5)
-                    {
-                        weak.Add(stage.Index);
-                    }
-                }
-            }
+            Assert.That(WeakStageItems(0.55, out string described), Is.Empty, described);
+        }
 
-            var flagged = new List<int>();
+        /// <summary>The test launcher with S2 limited to <paramref name="thrustToWeight"/> at ignition: its weak-stage items.</summary>
+        static List<ChecklistItem> WeakStageItems(double thrustToWeight, out string described)
+        {
+            var parts = new List<Spatium.Core.Vehicles.PartDefinition>(AssemblyTestParts.Definitions());
+            parts.AddRange(V.Definitions());
+            var rig = new AssemblyRig(new Spatium.Core.Vehicles.PartCatalog(parts));
+            Assert.That(rig.Settings.WeakStageThrustToWeight, Is.EqualTo(0.5), "the cases straddle the checklist's threshold");
+            rig.Editor.Load(rig.Converter.FromBlueprint(V.TwoStageLauncher()));
+            double massAtIgnition = V.CapsuleMass + V.S2TankDry + V.S2Lox + V.S2Rp1 + V.S2EngineDry;
+            double g = TestBodies.EarthMu / (TestBodies.EarthRadius * TestBodies.EarthRadius);
+            rig.Editor.SetThrustLimit(V.S2Engine, thrustToWeight * massAtIgnition * g / V.S2Thrust, EditScope.ThisPart);
+
+            DesignChecklist checklist = Evaluate(rig, rig.Editor.Design);
+            described = Describe(checklist);
+            var weak = new List<ChecklistItem>();
             foreach (ChecklistItem item in checklist.Items)
             {
                 if (item.Id == ChecklistItemId.WeakAscentStage)
                 {
-                    Assert.That(item.Severity, Is.EqualTo(CheckSeverity.Caution));
-                    Assert.That(item.ValueOf(CheckValueKeys.Twr), Is.EqualTo(performance.Stages[(int)item.ValueOf(CheckValueKeys.Stage)].TwrIgnition));
-                    flagged.Add((int)item.ValueOf(CheckValueKeys.Stage));
+                    weak.Add(item);
                 }
             }
 
-            Assert.That(flagged, Is.EqualTo(weak), name);
+            return weak;
         }
 
         /// <summary>

@@ -95,5 +95,48 @@ namespace Spatium.Tests.EditMode.Core.Simulation
             Assert.That(Vector3d.Distance(a.Position, b.Position), Is.LessThan(0.25), "position, m (×1 drift ~0.2 m over 120 s)");
             Assert.That(Vector3d.Distance(a.Velocity, b.Velocity), Is.LessThan(1e-6), "velocity, m/s");
         }
+
+        /// <summary>
+        /// S4 T11: the ×1 coasting anchor (epoch-anchored conic, S4 T4) re-anchors in the new frame at the SOI change: 3 min past the
+        /// crossing, ×1 in fixed steps ends where one rails jump at maximum warp does, and on the analytic Moon-frame conic from the
+        /// state just after the crossing — the anchor does not carry the Earth-frame epoch or conic across.
+        /// </summary>
+        [Test]
+        public void The_coasting_anchor_re_anchors_across_the_SOI_change_like_a_rails_jump()
+        {
+            const double after = 180.0;
+            TestSimulation slow = TestSimulation.Earth();
+            VehicleState a = Arrive(slow, out double start);
+            double end = start + Span + after;
+            StateVector atChange = default;
+            double changeTime = double.NaN;
+            int steps = (int)System.Math.Round((end - start) / slow.Settings.FixedStep);
+            for (int i = 0; i < steps; i++)
+            {
+                slow.Steps(1);
+                if (double.IsNaN(changeTime) && a.ReferenceBody == TestBodies.Moon)
+                {
+                    changeTime = slow.Universe.Time;
+                    atChange = a.State;
+                }
+            }
+
+            TestSimulation fast = TestSimulation.Earth();
+            VehicleState b = Arrive(fast, out _);
+            for (int frame = 0; frame < 100 && fast.Universe.Time < end; frame++)
+            {
+                fast.Clock.RequestWarpRate(fast.Settings.MaxWarpRate);
+                fast.Coordinator.Advance((end - fast.Universe.Time) / fast.Settings.MaxWarpRate);
+            }
+
+            StateVector analytic = slow.OrbitMath.Propagate(atChange, TestBodies.MoonMu, slow.Universe.Time - changeTime);
+            double parity = Vector3d.Distance(a.Position, b.Position), conic = Vector3d.Distance(a.Position, analytic.Position);
+            TestContext.WriteLine($"{after} s past the crossing: ×1 vs rails {parity:E2} m, {Vector3d.Distance(a.Velocity, b.Velocity):E2} m/s; ×1 vs the Moon-frame conic {conic:E2} m");
+            Assert.That(a.ReferenceBody, Is.EqualTo(TestBodies.Moon));
+            Assert.That(b.ReferenceBody, Is.EqualTo(TestBodies.Moon));
+            Assert.That(fast.Universe.Time, Is.EqualTo(slow.Universe.Time).Within(1e-6));
+            Assert.That(conic, Is.LessThan(1e-3), "×1 after the change is the analytic conic in the new frame, m");
+            Assert.That(parity, Is.LessThan(1e-3), "×1 = one rails jump, m (measured 6e-5)");
+        }
     }
 }

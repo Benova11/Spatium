@@ -57,10 +57,11 @@ namespace Spatium.Core.Flight
             Ascent = programRequest == FlightProgramId.Ascent ? ascent : null;
             DescentTrimClicks = descentTrimClicks;
             _shutdownTime = shutdownTime;
+            HasShutdownTime = !double.IsNaN(shutdownTime);
             RequiresActiveControl = activeControl;
         }
 
-        // NaN = none; default(ControlInput) holds 0, which HasShutdownTime also reads as none.
+        // Meaningful only with HasShutdownTime (an explicit flag: default(ControlInput) has none, and t = 0 is a valid cut-off time).
         readonly double _shutdownTime;
 
         /// <summary>Main throttle, 0..1.</summary>
@@ -105,8 +106,8 @@ namespace Spatium.Core.Flight
         /// </summary>
         public int DescentTrimClicks { get; }
 
-        /// <summary>True when this command ends the engines' thrust at <see cref="ShutdownTime"/>.</summary>
-        public bool HasShutdownTime => !double.IsNaN(_shutdownTime) && _shutdownTime != 0;
+        /// <summary>True when this command ends the engines' thrust at <see cref="ShutdownTime"/> (set by <see cref="WithShutdownAt"/>).</summary>
+        public bool HasShutdownTime { get; }
 
         /// <summary>
         /// The simulation time at which the engines are cut (s; meaningful with <see cref="HasShutdownTime"/>): inside the step

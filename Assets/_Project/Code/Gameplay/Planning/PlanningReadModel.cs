@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Spatium.Core.Bodies;
+using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
 using Spatium.Core.Planning;
@@ -66,9 +67,6 @@ namespace Spatium.Gameplay.Planning
         bool _pathDue = true;
         bool _nextEventDue = true;
         FlightPlan _planState = FlightPlan.Empty;
-        VehicleId _burnStartVehicle;
-        int _burnStartNode;
-        Vector3d _burnStartSensed;
         int _execLitNode;
 
         public PlanningReadModel(IUniverseReader universe, PlanningPredictionServices prediction, PlanningBurnServices burns,
@@ -424,14 +422,11 @@ namespace Spatium.Gameplay.Planning
                 }
                 else
                 {
-                    // Hand-flown: the presentation-side baseline (sensed Δv from the ignition time), until Core owns one for this case too.
-                    Vector3d remaining = node.InertialDeltaV;
-                    if (_burns.Sensed.TryGetSensedDeltaV(vehicle.Id, out Vector3d sensed) && BurnStarted(vehicle, node, in sensed))
-                    {
-                        remaining -= sensed - _burnStartSensed;
-                        _burn.IsSensed = true;
-                    }
-
+                    // Hand-flown: Core's burn record (saved; EXEC's ignition seeds it, so a take-over continues the count) and Core's
+                    // definition of what is left (BurnRemaining.SinceStart).
+                    NodeBurnRecord record = vehicle.BurnRecord;
+                    Vector3d remaining = BurnRemaining.SinceStart(node.Id, node.InertialDeltaV, vehicle.SensedDeltaV, in record);
+                    _burn.IsSensed = record.Covers(node.Id);
                     _burn.DeltaVRemaining = remaining.Magnitude;
                     _burn.RemainingDirection = remaining.Normalized;
                 }
@@ -441,30 +436,6 @@ namespace Spatium.Gameplay.Planning
                 _burn.DeltaVShown = BurnDeltaVDisplay.Shown(_burn);
                 return;
             }
-        }
-
-        /// <summary>
-        /// True once <paramref name="node"/>'s burn has begun on <paramref name="vehicle"/>: its baseline (the sensed Δv at ignition)
-        /// is taken the first frame its ignition time has come, or its engine fires inside the ignition window (lit early by
-        /// hand), and kept for that (vehicle, node) pair.
-        /// </summary>
-        bool BurnStarted(IVehicleReader vehicle, PlanningNodeReadout node, in Vector3d sensed)
-        {
-            if (_burnStartVehicle == vehicle.Id && _burnStartNode == node.Id)
-            {
-                return true;
-            }
-
-            bool lit = vehicle.Throttle > 0 && (node.State == ManoeuvreNodeState.Imminent || node.State == ManoeuvreNodeState.Burning);
-            if (Now < node.IgnitionTime && !lit)
-            {
-                return false;
-            }
-
-            _burnStartVehicle = vehicle.Id;
-            _burnStartNode = node.Id;
-            _burnStartSensed = sensed;
-            return true;
         }
 
         void PresentTarget(IVehicleReader vehicle)

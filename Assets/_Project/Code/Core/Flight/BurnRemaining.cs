@@ -63,6 +63,14 @@ namespace Spatium.Core.Flight
             return gain > 0 ? Along(in memory, position, velocity, sensed) / gain : double.PositiveInfinity;
         }
 
+        /// <summary>
+        /// A node's remaining Δv by its burn record (<see cref="Planning.NodeBurnRecord"/>, whoever flies it): Δv_node − (sensed − sensed at
+        /// the start) once the record covers the node, the whole <paramref name="nodeDeltaV"/> before, m/s inertial. The same baseline as
+        /// EXEC's (its ignition seeds the record), so a take-over mid-burn continues the count.
+        /// </summary>
+        public static Vector3d SinceStart(int nodeId, Vector3d nodeDeltaV, Vector3d sensed, in Planning.NodeBurnRecord record) =>
+            record.Covers(nodeId) ? nodeDeltaV - (sensed - record.SensedAtStart) : nodeDeltaV;
+
         /// <summary>True once the burn has started (the phases from BURN on).</summary>
         public static bool IsIgnited(in NodeExecutionMemory memory) =>
             memory.Phase == ProgramPhase.ExecBurn || memory.Phase == ProgramPhase.ExecStage || memory.Phase == ProgramPhase.ExecTrim

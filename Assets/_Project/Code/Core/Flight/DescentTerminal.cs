@@ -12,7 +12,7 @@ namespace Spatium.Core.Flight
     public sealed class DescentTerminal
     {
         public DescentTerminal(double upperRate, double lowerRate, double rateSwitchAltitude, double verticalTimeConstant, double horizontalTimeConstant,
-            double maxTilt, double trimStep, double contactStroke)
+            double maxTilt, double trimStep, double contactStroke, double minimumDescentRate)
         {
             if (!(upperRate > 0) || !(lowerRate > 0)) throw new ArgumentOutOfRangeException(nameof(upperRate));
             if (!(rateSwitchAltitude >= 0)) throw new ArgumentOutOfRangeException(nameof(rateSwitchAltitude));
@@ -20,6 +20,7 @@ namespace Spatium.Core.Flight
             if (!(maxTilt > 0)) throw new ArgumentOutOfRangeException(nameof(maxTilt));
             if (!(trimStep > 0)) throw new ArgumentOutOfRangeException(nameof(trimStep));
             if (!(contactStroke > 0)) throw new ArgumentOutOfRangeException(nameof(contactStroke));
+            if (!(minimumDescentRate > 0)) throw new ArgumentOutOfRangeException(nameof(minimumDescentRate));
             UpperRate = upperRate;
             LowerRate = lowerRate;
             RateSwitchAltitude = rateSwitchAltitude;
@@ -28,13 +29,15 @@ namespace Spatium.Core.Flight
             MaxTilt = maxTilt;
             TrimStep = trimStep;
             ContactStroke = contactStroke;
+            MinimumDescentRate = minimumDescentRate;
         }
 
         /// <summary>
         /// Brief §D: 1.5 m/s above 15 m, 1.0 m/s below; τ_v 1 s, τ_h 3 s; tilt ≤ 15°; the trim ±0.5 m/s a click (UX §7.5; the brief
-        /// says 0.3 — the UX's player-facing value is kept); engine cut at 0.02 m of stroke.
+        /// says 0.3 — the UX's player-facing value is kept), never trimmed slower than 0.1 m/s down (TERMINAL does not climb); engine cut at
+        /// 0.02 m of stroke.
         /// </summary>
-        public static DescentTerminal Default => new DescentTerminal(1.5, 1.0, 15.0, 1.0, 3.0, 15.0 * MathD.DegreesToRadians, 0.5, 0.02);
+        public static DescentTerminal Default => new DescentTerminal(1.5, 1.0, 15.0, 1.0, 3.0, 15.0 * MathD.DegreesToRadians, 0.5, 0.02, 0.1);
 
         /// <summary>Descent rate above <see cref="RateSwitchAltitude"/>, m/s (positive down).</summary>
         public double UpperRate { get; }
@@ -59,5 +62,8 @@ namespace Spatium.Core.Flight
 
         /// <summary>A pad stroke past this is contact: the engine is cut, m.</summary>
         public double ContactStroke { get; }
+
+        /// <summary>The trimmed descent rate never goes under this, m/s (positive down): the trim slows the descent, never reverses it.</summary>
+        public double MinimumDescentRate { get; }
     }
 }

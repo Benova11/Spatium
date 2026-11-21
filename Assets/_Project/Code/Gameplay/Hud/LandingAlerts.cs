@@ -7,7 +7,8 @@ namespace Spatium.Gameplay.Hud
     /// The landing's alert lines (planning UX §7.1, §7.3, §7.6), raised into the one feed (<see cref="IAlertSink"/>) from the landing
     /// read model: the STOP warning ("full thrust cannot stop above the terrain", replacing the impact warning below an airless body's
     /// surface-frame ceiling), stowed legs close to the ground, the live tip-over warning, and each finished touchdown with its cause
-    /// and limit. Runs after <see cref="LandingHudModel"/> and before <see cref="AlertFeed"/> ranks the line.
+    /// and limit — a part broken during the touchdown folded into that line as one warning. Runs after <see cref="LandingHudModel"/>
+    /// and before <see cref="AlertFeed"/> ranks the line.
     /// </summary>
     public sealed class LandingAlerts : IFramePresenter
     {
@@ -55,14 +56,15 @@ namespace Spatium.Gameplay.Hud
                 return;
             }
 
-            AlertLevel level = message.Outcome == TouchdownOutcome.Landed ? AlertLevel.Advisory
+            // A part that broke during this touchdown is its cause's consequence: one warning line, not a second alert behind the badge.
+            bool broke = _sink.TryTakeStructuralFailure(report.Time, out string broken);
+            AlertLevel level = broke ? AlertLevel.Warning
+                : message.Outcome == TouchdownOutcome.Landed ? AlertLevel.Advisory
                 : message.Outcome == TouchdownOutcome.HardLanding ? AlertLevel.Caution
                 : AlertLevel.Warning;
-            int legCode = message.LegCause == TouchdownLimit.LegBottomed ? 1 : message.LegCause == TouchdownLimit.LegOverloaded ? 2 : 0;
-            int code = (int)message.Outcome * 1000 + (int)message.Cause * 10 + legCode;
             bool within = message.Outcome == TouchdownOutcome.Landed;
-            _sink.Raise(AlertKind.Touchdown, level, body, message.Leg > 0 ? message.Leg.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty,
-                within ? report.SinkRate : message.Value, within ? report.HorizontalSpeed : message.Limit, code);
+            _sink.Raise(AlertKind.Touchdown, level, body, broke ? broken : string.Empty,
+                within ? report.SinkRate : message.Value, within ? report.HorizontalSpeed : message.Limit, TouchdownAlertCode.Of(in message));
         }
     }
 }

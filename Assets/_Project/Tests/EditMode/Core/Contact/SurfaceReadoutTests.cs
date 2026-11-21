@@ -15,14 +15,20 @@ namespace Spatium.Tests.EditMode.Core.Contact
         static readonly GeodeticCoordinate Site = new GeodeticCoordinate(0.0, 0.4, 0.0);
 
         /// <summary>The powered lander, pads <paramref name="height"/> over the flat Moon, sinking at <paramref name="sink"/>, engine lit at zero throttle.</summary>
-        static VehicleState Descending(TestSimulation sim, double height, double sink)
+        static VehicleState Descending(TestSimulation sim, double height, double sink) =>
+            Flying(sim, QuaternionD.Identity, height, Up(sim) * -sink);
+
+        /// <summary>The powered lander at <paramref name="attitudeInLocal"/>, pads <paramref name="height"/> over the flat Moon, moving at <paramref name="velocity"/> over the ground, one step on.</summary>
+        static VehicleState Flying(TestSimulation sim, QuaternionD attitudeInLocal, double height, Vector3d velocity)
         {
-            Vector3d up = sim.Frames.SurfacePosition(Moon, Site, 0).Normalized;
-            VehicleState lander = TestLander.Place(sim, TestLander.Powered(0), Moon, Site, QuaternionD.Identity, height, up * -sink);
+            VehicleState lander = TestLander.Place(sim, TestLander.Powered(0), Moon, Site, attitudeInLocal, height, velocity);
             sim.Input(lander, 0, AttitudeMode.Free, Vector3d.Zero, 1);
             sim.Steps(1);
             return lander;
         }
+
+        /// <summary>The site's local vertical (BCI unit).</summary>
+        static Vector3d Up(TestSimulation sim) => sim.Frames.SurfacePosition(Moon, Site, 0).Normalized;
 
         [Test]
         public void Radar_altitude_and_time_to_impact_match_the_engine_off_fall()
@@ -58,6 +64,50 @@ namespace Spatium.Tests.EditMode.Core.Contact
             TestContext.WriteLine($"stopped {end.RadarAltitude:F2} m above the ground");
             // The rocket-equation stop (StopBurn): within ~1 m (the constant-mass formula stopped 10.65 m high).
             Assert.That(end.RadarAltitude, Is.InRange(-0.05, 1.0));
+        }
+    
+        [Test]
+        public void Impact_speed_of_a_vertical_fall_is_the_energy_equation_s()
+        {
+            // Pads h = 200 m over the flat Moon, falling at v0 = 5 m/s, engine idle: v_impact = √(v0² + 2gh), g = μ/r² at the vehicle.
+            const double h = 200.0, v0 = 5.0;
+            TestSimulation sim = TestSimulation.OverTerrain(TestSimulation.FlatGround(), TestLander.Catalog(0));
+            VehicleState lander = Descending(sim, h, v0);
+            double g = sim.Catalog.Get(Moon).GravitationalParameter / lander.Position.SqrMagnitude;
+            double expected = System.Math.Sqrt(v0 * v0 + 2.0 * g * h);
+            Assert.That(sim.Readouts.TryGet(lander.Id, 0, out SurfaceReadout readout), Is.True);
+            TestContext.WriteLine($"impact speed {readout.ImpactSpeed:F5} m/s, √(v0² + 2gh) {expected:F5} m/s");
+            // One step into the fall v² + 2gh is unchanged (energy under the read-out's uniform g); the tolerance covers the step's
+            // integration and g's change over the 0.1 m fallen (~1e-7 relative) — the uniform-g propagation itself is the formula.
+            Assert.That(readout.ImpactSpeed, Is.EqualTo(expected).Within(1e-3));
+        }
+
+        [Test]
+        public void Tilt_is_the_angle_from_the_local_vertical()
+        {
+            const double angle = 10.0 * System.Math.PI / 180.0;
+            TestSimulation sim = TestSimulation.OverTerrain(TestSimulation.FlatGround(), TestLander.Catalog(0));
+            VehicleState lander = Flying(sim, QuaternionD.AxisAngle(Vector3d.UnitX, angle), 5.0, Vector3d.Zero);
+            Assert.That(sim.Readouts.TryGet(lander.Id, 0, out SurfaceReadout readout), Is.True);
+            // The origin sits 8 m along the tilted axis from the site, turning the vertical by ≤ 8·sin 10°/R_Moon ≈ 8e-7 rad.
+            Assert.That(readout.Tilt, Is.EqualTo(angle).Within(2e-6));
+        }
+
+        [Test]
+        public void Surface_heading_is_the_horizontal_direction_above_the_floor_and_none_below()
+        {
+            TestSimulation slow = TestSimulation.OverTerrain(TestSimulation.FlatGround(), TestLander.Catalog(0));
+            Vector3d up = Up(slow);
+            Vector3d across = Vector3d.Cross(up, Vector3d.UnitZ).Normalized;
+            VehicleState creeping = Flying(slow, QuaternionD.Identity, 100.0, across * (0.5 * SurfaceReadout.HeadingSpeedFloor));
+            Assert.That(slow.Readouts.TryGet(creeping.Id, 0, out SurfaceReadout below), Is.True);
+            Assert.That(below.SurfaceHeading.Magnitude, Is.Zero, "below the floor: no direction");
+
+            TestSimulation fast = TestSimulation.OverTerrain(TestSimulation.FlatGround(), TestLander.Catalog(0));
+            VehicleState moving = Flying(fast, QuaternionD.Identity, 100.0, across * (3.0 * SurfaceReadout.HeadingSpeedFloor) - up * 2.0);
+            Assert.That(fast.Readouts.TryGet(moving.Id, 0, out SurfaceReadout above), Is.True);
+            Assert.That(Vector3d.Angle(above.SurfaceHeading, across), Is.LessThan(1e-6), "the horizontal velocity's direction (the sink left out)");
+            Assert.That(above.SurfaceHeading.Magnitude, Is.EqualTo(1.0).Within(1e-12));
         }
     }
 }

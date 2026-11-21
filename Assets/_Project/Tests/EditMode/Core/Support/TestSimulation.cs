@@ -97,13 +97,28 @@ namespace Spatium.Tests.EditMode.Core.Support
             Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, BurnTiming, programServices, ExecSettings);
             ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings);
             DescentSettings = DescentSettings.Default;
-            Descent = new DescentProgram(UniverseReader, PlanReader,
-                new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages), programServices, DescentSettings,
-                new BrakingGuidance(new PoweredExplicitGuidance(gravity), Catalog, DescentSettings));
+            var descentWorld = new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages, OrbitMath);
+            BrakingGuidance = new BrakingGuidance(new PoweredExplicitGuidance(gravity), Catalog, DescentSettings);
+            DescentThrust = new DescentThrust(Stages, programServices);
+            DescentGeometry = new DescentSiteGeometry(descentWorld, DescentSettings);
+            Pdi = new PdiPredictor(descentWorld, BrakingGuidance, DescentGeometry, DescentThrust, DescentSettings);
+            DescentPhases = new DescentPhaseTable(new IDescentPhase[]
+            {
+                new DescentArmedPhase(Pdi, BrakingGuidance, DescentGeometry, DescentThrust, descentWorld, DescentSettings),
+                new DescentBrakingPhase(BrakingGuidance, DescentGeometry, DescentThrust, Readouts, DescentSettings),
+                new DescentApproachPhase(descentWorld, DescentGeometry, DescentThrust, DescentSettings),
+                new DescentTerminalPhase(descentWorld, DescentGeometry, DescentThrust, DescentSettings),
+                new DescentContactPhase(descentWorld, DescentGeometry),
+                new DescentLandedPhase(),
+            });
+            var engagement = new DescentEngagement(PlanReader, DescentGeometry, Pdi, descentWorld, DescentSettings);
+            Descent = new DescentProgram(UniverseReader,
+                new DescentAvailability(PlanReader, descentWorld, programServices, DescentThrust, DescentGeometry, engagement, DescentSettings),
+                engagement, DescentPhases, DescentThrust, DescentSettings);
             Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec, Descent });
             Targets = new TargetEditor(Universe, Catalog);
             SiteReadouts = new LandingSiteReadouts(Catalog, Ephemeris, Frames, terrain, UniverseReader, PlanReader, 5.5);
-            DescentCommands = new DescentCommands(UniverseReader, Targets, Readouts, Telemetry, DescentSettings);
+            DescentCommands = new DescentCommands(UniverseReader, Targets, PlanReader, Readouts, Telemetry, DescentGeometry, DescentSettings);
             Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
             Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain);
 
@@ -127,7 +142,7 @@ namespace Spatium.Tests.EditMode.Core.Support
 
             phases.AddRange(new ISimulationPhase[]
             {
-                new GuidancePhase(Inputs, UniverseReader, Programs),
+                new GuidancePhase(Inputs, UniverseReader, Programs, new NodeBurnRecorder(BurnTiming, Telemetry, Planning)),
                 new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default), targets, new TorqueActuators(Parts), Gear),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
@@ -162,6 +177,11 @@ namespace Spatium.Tests.EditMode.Core.Support
         public FlightComputer Computer { get; }
         public DescentSettings DescentSettings { get; }
         public DescentProgram Descent { get; }
+        public BrakingGuidance BrakingGuidance { get; }
+        public DescentThrust DescentThrust { get; }
+        public DescentSiteGeometry DescentGeometry { get; }
+        public PdiPredictor Pdi { get; }
+        public DescentPhaseTable DescentPhases { get; }
         public TargetEditor Targets { get; }
         public LandingSiteReadouts SiteReadouts { get; }
         public DescentCommands DescentCommands { get; }

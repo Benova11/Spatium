@@ -92,97 +92,121 @@ namespace Spatium.Gameplay.Flight
             tuning: new Spatium.Core.Flight.GuidanceTuning(_guidanceUnconvergedTimeout, _guidanceMaxGrowingCycles, _guidancePostIgnitionCycles,
                 _guidanceConvergenceTimeout));
 
+        // The EXEC and DESCENT fields start from Core's design values (one home per number: the asset may override them; the code does
+        // not repeat them).
+        static readonly NodeExecutionSettings CoreExec = NodeExecutionSettings.Default;
+        static readonly DescentSettings CoreDescent = DescentSettings.Default;
+        const double Degree = Spatium.Core.Math.MathD.DegreesToRadians;
+        const double G0 = Spatium.Core.Math.PhysicalConstants.StandardGravity;
+
         [Header("EXEC, node execution (flight-dynamics brief §B; Core's NodeExecutionSettings)")]
         [Tooltip("ORIENT is done within this of the node vector, degrees (brief: 0.1°) ...")]
-        [SerializeField] double _execReadyAttitudeErrorDegrees = 0.1;
+        [SerializeField] double _execReadyAttitudeErrorDegrees = CoreExec.ReadyAttitudeError / Degree;
         [Tooltip("... turning slower than this, rad/s (brief: 0.005).")]
-        [SerializeField] double _execReadyAngularRate = 0.005;
+        [SerializeField] double _execReadyAngularRate = CoreExec.ReadyAngularRate;
         [Tooltip("WAIT coasts on rails only once turning slower than this, rad/s.")]
-        [SerializeField] double _execCoastAngularRate = 2e-5;
+        [SerializeField] double _execCoastAngularRate = CoreExec.CoastAngularRate;
+        [Tooltip("... and only while the error plus the spin carried to ignition stays under this fraction of the ready gate (0-1).")]
+        [SerializeField] double _execCoastMargin = CoreExec.CoastMargin;
         [Tooltip("In WAIT, back to ORIENT past this error, degrees.")]
-        [SerializeField] double _execReorientErrorDegrees = 1.0;
+        [SerializeField] double _execReorientErrorDegrees = CoreExec.ReorientError / Degree;
         [Tooltip("Under thrust, an error past this cuts the engine (attitude lost), degrees.")]
-        [SerializeField] double _execAttitudeLostDegrees = 10.0;
+        [SerializeField] double _execAttitudeLostDegrees = CoreExec.AttitudeLostError / Degree;
         [Tooltip("Burns of at least this Δv cut off on the planned orbital energy, m/s (brief §B).")]
-        [SerializeField] double _execEnergyCutOffThreshold = 100.0;
+        [SerializeField] double _execEnergyCutOffThreshold = CoreExec.EnergyCutOffThreshold;
         [Tooltip("... when |v̂·û| is at least this (the burn mostly along-track).")]
-        [SerializeField] double _execEnergyCutOffAlignment = 0.5;
+        [SerializeField] double _execEnergyCutOffAlignment = CoreExec.EnergyCutOffAlignment;
         [Tooltip("TRIM: the last part of the burn at minimum throttle, s of minimum-throttle acceleration (brief §B step 5).")]
-        [SerializeField] double _execTrimTime = 2.0;
+        [SerializeField] double _execTrimTime = CoreExec.TrimTime;
         [Tooltip("SETTLE: ullage before ignition, s (0 until RCS exists).")]
-        [SerializeField] double _execUllageTime = 0.0;
+        [SerializeField] double _execUllageTime = CoreExec.UllageTime;
         [Tooltip("The burn's g-limit, g.")]
-        [SerializeField] double _execMaxAccelerationG = 4.0;
+        [SerializeField] double _execMaxAccelerationG = CoreExec.MaxAcceleration / G0;
         [Tooltip("Thrust must appear within this of opening the throttle, s.")]
-        [SerializeField] double _execIgnitionTimeout = 5.0;
+        [SerializeField] double _execIgnitionTimeout = CoreExec.IgnitionTimeout;
         [Tooltip("A residual at or under this is DONE and the node leaves the plan, m/s (UX §3.5).")]
-        [SerializeField] double _execDoneResidual = 0.5;
+        [SerializeField] double _execDoneResidual = CoreExec.DoneResidual;
 
         [Header("DESCENT (flight-dynamics brief §D; Core's DescentSettings)")]
-        [SerializeField] double _descentHighGateHeight = 2000.0;
-        [SerializeField] double _descentHighGateUprange = 4000.0;
-        [SerializeField] double _descentHighGateHorizontalSpeed = 50.0;
-        [SerializeField] double _descentHighGateVerticalSpeed = -30.0;
-        [SerializeField] double _descentLowGateHeight = 60.0;
-        [SerializeField] double _descentLowGateUprange = 30.0;
-        [SerializeField] double _descentLowGateHorizontalSpeed = 2.0;
-        [SerializeField] double _descentLowGateVerticalSpeed = -2.0;
+        [SerializeField] double _descentHighGateHeight = CoreDescent.HighGate.Height;
+        [SerializeField] double _descentHighGateUprange = CoreDescent.HighGate.Uprange;
+        [SerializeField] double _descentHighGateHorizontalSpeed = CoreDescent.HighGate.HorizontalSpeed;
+        [SerializeField] double _descentHighGateVerticalSpeed = CoreDescent.HighGate.VerticalSpeed;
+        [SerializeField] double _descentLowGateHeight = CoreDescent.LowGate.Height;
+        [SerializeField] double _descentLowGateUprange = CoreDescent.LowGate.Uprange;
+        [SerializeField] double _descentLowGateHorizontalSpeed = CoreDescent.LowGate.HorizontalSpeed;
+        [SerializeField] double _descentLowGateVerticalSpeed = CoreDescent.LowGate.VerticalSpeed;
         [Tooltip("APPROACH's tilt limit, degrees (brief: 45°).")]
-        [SerializeField] double _descentApproachMaxTiltDegrees = 45.0;
+        [SerializeField] double _descentApproachMaxTiltDegrees = CoreDescent.LowGate.MaxTilt / Degree;
         [Tooltip("Engage with periapsis below this above the datum, m (UX: descent_engage_pe_m) ...")]
-        [SerializeField] double _descentEngagePeriapsisAltitude = 30000.0;
+        [SerializeField] double _descentEngagePeriapsisAltitude = CoreDescent.EngagePeriapsisAltitude;
         [Tooltip("... or already below this, m.")]
-        [SerializeField] double _descentEngageAltitude = 15000.0;
-        [SerializeField] double _descentMinimumThrustToWeight = 1.3;
+        [SerializeField] double _descentEngageAltitude = CoreDescent.EngageAltitude;
+        [SerializeField] double _descentMinimumThrustToWeight = CoreDescent.MinimumThrustToWeight;
         [Tooltip("Δv needed = the free-fall ground speed × (1 + this).")]
-        [SerializeField] double _descentDeltaVMargin = 0.15;
+        [SerializeField] double _descentDeltaVMargin = CoreDescent.DeltaVMargin;
         [Tooltip("BRAKING's nominal throttle: PDI is timed so braking at it meets the gate (Apollo's 10 % margin).")]
-        [SerializeField] double _descentBrakingThrottle = 0.90;
+        [SerializeField] double _descentBrakingThrottle = CoreDescent.BrakingThrottle;
         [Tooltip("A gate counts as reached under this time-to-go, s.")]
-        [SerializeField] double _descentGateArrivalTime = 2.0;
-        [SerializeField] double _descentTerminalUpperRate = 1.5;
-        [SerializeField] double _descentTerminalLowerRate = 1.0;
-        [SerializeField] double _descentTerminalRateSwitchAltitude = 15.0;
-        [SerializeField] double _descentTerminalVerticalTimeConstant = 1.0;
-        [SerializeField] double _descentTerminalHorizontalTimeConstant = 3.0;
-        [SerializeField] double _descentTerminalMaxTiltDegrees = 15.0;
+        [SerializeField] double _descentGateArrivalTime = CoreDescent.GateArrivalTime;
+        [Tooltip("APPROACH's time-to-go never falls under this, s (brief: 1 s).")]
+        [SerializeField] double _descentMinimumTimeToGo = CoreDescent.MinimumTimeToGo;
+        [Tooltip("The PDI scan takes a bracket only with the predicted cut-off within this arc of the gate, degrees.")]
+        [SerializeField] double _descentPdiBracketArcDegrees = CoreDescent.PdiBracketArc / Degree;
+        [SerializeField] double _descentTerminalUpperRate = CoreDescent.Terminal.UpperRate;
+        [SerializeField] double _descentTerminalLowerRate = CoreDescent.Terminal.LowerRate;
+        [SerializeField] double _descentTerminalRateSwitchAltitude = CoreDescent.Terminal.RateSwitchAltitude;
+        [SerializeField] double _descentTerminalVerticalTimeConstant = CoreDescent.Terminal.VerticalTimeConstant;
+        [SerializeField] double _descentTerminalHorizontalTimeConstant = CoreDescent.Terminal.HorizontalTimeConstant;
+        [SerializeField] double _descentTerminalMaxTiltDegrees = CoreDescent.Terminal.MaxTilt / Degree;
         [Tooltip("Descent-rate trim per throttle-key click in TERMINAL, m/s (UX §7.5).")]
-        [SerializeField] double _descentTrimStep = 0.5;
+        [SerializeField] double _descentTrimStep = CoreDescent.Terminal.TrimStep;
         [Tooltip("A pad stroke past this is contact: the engine is cut, m.")]
-        [SerializeField] double _descentContactStroke = 0.02;
-        [SerializeField] double _descentLegDeployLead = 30.0;
-        [SerializeField] double _descentActiveLead = 120.0;
-        [SerializeField] double _descentSaturationAbort = 3.0;
-        [SerializeField] double _descentPdiRefresh = 10.0;
-        [SerializeField] double _descentPdiScanStep = 2.0;
+        [SerializeField] double _descentContactStroke = CoreDescent.Terminal.ContactStroke;
+        [Tooltip("The trimmed descent rate never goes under this, m/s down (TERMINAL never climbs).")]
+        [SerializeField] double _descentTerminalMinimumRate = CoreDescent.Terminal.MinimumDescentRate;
+        [SerializeField] double _descentLegDeployLead = CoreDescent.Timings.LegDeployLead;
+        [SerializeField] double _descentActiveLead = CoreDescent.Timings.ActiveLead;
+        [SerializeField] double _descentSaturationAbort = CoreDescent.Timings.SaturationAbort;
+        [SerializeField] double _descentPdiRefresh = CoreDescent.Timings.PdiRefresh;
+        [SerializeField] double _descentPdiScanStep = CoreDescent.Timings.PdiScanStep;
+        [Tooltip("The PDI scan's coarse pass over the orbit, s; the fine scan then runs only over its bracket.")]
+        [SerializeField] double _descentPdiCoarseScanStep = CoreDescent.Timings.PdiCoarseScanStep;
+        [Tooltip("The PDI and periapsis scans' reach on an open orbit (no period), s.")]
+        [SerializeField] double _descentOpenOrbitHorizon = CoreDescent.Timings.OpenOrbitHorizon;
+        [Tooltip("The periapsis scan's step when DESCENT picks the site on the ground track, s.")]
+        [SerializeField] double _descentTrackScanStep = CoreDescent.Timings.TrackScanStep;
         [Tooltip("BRAKING (constant-throttle UPFG to the high gate): a cycle converges under this |Δt_go|/t_go ...")]
-        [SerializeField] double _descentBrakingConvergenceTolerance = 0.01;
+        [SerializeField] double _descentBrakingConvergenceTolerance = CoreDescent.Braking.ConvergenceTolerance;
         [Tooltip("... for this many cycles in a row.")]
-        [SerializeField] int _descentBrakingConvergedCycles = 3;
+        [SerializeField] int _descentBrakingConvergedCycles = CoreDescent.Braking.ConvergedCycles;
         [Tooltip("At most this many cycles to converge a solution at one state (PDI prediction, ARMED hold).")]
-        [SerializeField] int _descentBrakingSolveCycles = 20;
+        [SerializeField] int _descentBrakingSolveCycles = CoreDescent.Braking.SolveCycles;
         [Tooltip("Steering and throttle held for the last this many seconds before the gate, s.")]
-        [SerializeField] double _descentBrakingFreezeTime = 10.0;
+        [SerializeField] double _descentBrakingFreezeTime = CoreDescent.Braking.FreezeTime;
         [Tooltip("The downrange throttle trim stops this long before the gate, s.")]
-        [SerializeField] double _descentBrakingTrimUntil = 30.0;
+        [SerializeField] double _descentBrakingTrimUntil = CoreDescent.Braking.TrimUntil;
         [Tooltip("The trim's largest throttle change, fraction of full per second.")]
-        [SerializeField] double _descentBrakingTrimRate = 0.05;
-        [SerializeField] double _descentRedesignationRange = 1000.0;
-        [SerializeField] double _descentRedesignationFloor = 500.0;
+        [SerializeField] double _descentBrakingTrimRate = CoreDescent.Braking.TrimRate;
+        [Tooltip("BRAKING gives up (site unreachable) after this many cycles in a row with a non-finite or negative time-to-go.")]
+        [SerializeField] int _descentBrakingDivergedCycles = CoreDescent.Braking.DivergedCycles;
+        [SerializeField] double _descentRedesignationRange = CoreDescent.RedesignationRange;
+        [SerializeField] double _descentRedesignationFloor = CoreDescent.RedesignationFloor;
         [Tooltip("Below this radar altitude a flying DESCENT holds warp at x1, m.")]
-        [SerializeField] double _descentRealTimeBelow = 500.0;
+        [SerializeField] double _descentRealTimeBelow = CoreDescent.RealTimeBelow;
         [Tooltip("The landing site's slope is sampled over this radius (the lander's footprint), m.")]
         [SerializeField] double _siteFootprintRadius = 5.5;
-
-        const double Degree = Spatium.Core.Math.MathD.DegreesToRadians;
 
         /// <summary>EXEC's tunables (Core's <c>NodeExecutionSettings</c>).</summary>
         public NodeExecutionSettings NodeExecution => new NodeExecutionSettings(
             _execReadyAttitudeErrorDegrees * Degree, _execReadyAngularRate, _execCoastAngularRate, _execReorientErrorDegrees * Degree,
             _execAttitudeLostDegrees * Degree, _execEnergyCutOffThreshold, _execEnergyCutOffAlignment, _execTrimTime, _execUllageTime,
-            _execMaxAccelerationG * Spatium.Core.Math.PhysicalConstants.StandardGravity, _execIgnitionTimeout, _execDoneResidual);
+            _execMaxAccelerationG * G0, _execIgnitionTimeout, _execDoneResidual, _execCoastMargin);
 
-        /// <summary>DESCENT's tunables (Core's <c>DescentSettings</c>).</summary>
+        /// <summary>
+        /// DESCENT's tunables (Core's <c>DescentSettings</c>). The braking corrector's tuning (unconverged timeout, growing-cycle latch,
+        /// post-ignition cycles) is Core's default (<c>GuidanceTuning.Default</c>), not this asset's ascent tuning.
+        /// </summary>
         public DescentSettings Descent => new DescentSettings(
             new DescentGate(_descentHighGateHeight, _descentHighGateUprange, _descentHighGateHorizontalSpeed, _descentHighGateVerticalSpeed,
                 _descentApproachMaxTiltDegrees * Degree),
@@ -191,11 +215,13 @@ namespace Spatium.Gameplay.Flight
             _descentEngagePeriapsisAltitude, _descentEngageAltitude, _descentMinimumThrustToWeight, _descentDeltaVMargin, _descentBrakingThrottle,
             _descentGateArrivalTime,
             new DescentTerminal(_descentTerminalUpperRate, _descentTerminalLowerRate, _descentTerminalRateSwitchAltitude, _descentTerminalVerticalTimeConstant,
-                _descentTerminalHorizontalTimeConstant, _descentTerminalMaxTiltDegrees * Degree, _descentTrimStep, _descentContactStroke),
-            new DescentTimings(_descentLegDeployLead, _descentActiveLead, _descentSaturationAbort, _descentPdiRefresh, _descentPdiScanStep),
+                _descentTerminalHorizontalTimeConstant, _descentTerminalMaxTiltDegrees * Degree, _descentTrimStep, _descentContactStroke,
+                _descentTerminalMinimumRate),
+            new DescentTimings(_descentLegDeployLead, _descentActiveLead, _descentSaturationAbort, _descentPdiRefresh, _descentPdiScanStep,
+                _descentOpenOrbitHorizon, _descentTrackScanStep, _descentPdiCoarseScanStep),
             new BrakingGuidanceSettings(_descentBrakingConvergenceTolerance, _descentBrakingConvergedCycles, _descentBrakingSolveCycles,
-                _descentBrakingFreezeTime, _descentBrakingTrimUntil, _descentBrakingTrimRate),
-            _descentRedesignationRange, _descentRedesignationFloor, _descentRealTimeBelow);
+                _descentBrakingFreezeTime, _descentBrakingTrimUntil, _descentBrakingTrimRate, _descentBrakingDivergedCycles, CoreDescent.Braking.Tuning),
+            _descentRedesignationRange, _descentRedesignationFloor, _descentRealTimeBelow, _descentMinimumTimeToGo, _descentPdiBracketArcDegrees * Degree);
 
         /// <summary>The landing site's footprint radius for its slope read-out, m.</summary>
         public double SiteFootprintRadius => _siteFootprintRadius;

@@ -56,5 +56,11 @@ namespace Spatium.Core.Flight
 
         /// <summary>DESCENT: the site is on another body than the vehicle's reference body. Body = the site's body.</summary>
         SiteOnAnotherBody = 27,
+
+        /// <summary>
+        /// DESCENT: engaged below the high gate (re-engaging after a take-over) with the site outside the approach envelope — farther
+        /// than the high gate's uprange. Value1 = the horizontal distance to the site (m), Value2 = the limit (m).
+        /// </summary>
+        SiteOutOfReach = 28,
     }
 }

@@ -73,21 +73,6 @@ namespace Spatium.UI.Hud
             }
         }
 
-        /// <summary>
-        /// The take-over rule as the block states it (UX §4.3, §7.5): what a key does to the running program in its phase; empty when the
-        /// general rule (any flight key takes over) is all there is to say.
-        /// </summary>
-        public static string TakeoverNote(ProgramPhase phase)
-        {
-            switch (phase)
-            {
-                case ProgramPhase.ExecStage: return "SPACE stages and the program continues; other flight keys take over";
-                case ProgramPhase.DescentTerminal: return "Throttle keys trim the descent rate 0.5 m/s; other flight keys take over";
-                case ProgramPhase.DescentApproach: return "Arrows move the site; flight keys take over";
-                default: return string.Empty;
-            }
-        }
-
         /// <summary>The note after a pilot's take-over (UX §6.2 "Disengage"): who flies, and how to give it back.</summary>
         public static string TookOver(FlightProgramId program) => "Pilot took over - G re-engages " + Word(program);
 
@@ -218,6 +203,9 @@ namespace Spatium.UI.Hud
                 case ProgramOutcome.InsufficientDeltaV:
                     _format.DeltaV(value1, _first);
                     return "Ascent stages " + AlertText.WithUnit(_first) + " short of orbit - program off";
+                case ProgramOutcome.FrameChanged:
+                    _format.DeltaV(value1, _first);
+                    return "Sphere of influence changed during the burn - engine cut, " + AlertText.WithUnit(_first) + " remaining; re-plan the manoeuvre, EXEC off";
                 default: return name + " program off";
             }
         }
@@ -255,6 +243,10 @@ namespace Spatium.UI.Hud
                     return head + "needs " + AlertText.WithUnit(_first) + ", the stage has " + AlertText.WithUnit(_second);
                 case ProgramRefusalKind.NoEngine: return head + "no engine that can fire";
                 case ProgramRefusalKind.SiteOnAnotherBody: return head + "the landing site is on another body";
+                case ProgramRefusalKind.SiteOutOfReach:
+                    _format.Kilometres(value1, _first);
+                    _format.Kilometres(value2, _second);
+                    return head + "the site is " + AlertText.WithUnit(_first) + " away below the high gate; within " + AlertText.WithUnit(_second) + " needed";
                 default: return head.TrimEnd(' ', '-');
             }
         }

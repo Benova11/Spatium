@@ -16,6 +16,9 @@ namespace Spatium.Gameplay.Planning
         /// <summary>Targets the landing site at (<paramref name="latitude"/>, <paramref name="longitude"/>) rad on <paramref name="body"/> (UX §7.4).</summary>
         bool SetSiteTarget(BodyId body, double latitude, double longitude);
 
+        /// <summary>Why <see cref="SetSiteTarget"/> would refuse that site for the active vehicle (None when it would accept it).</summary>
+        Spatium.Core.Planning.TargetEditRefusal SiteTargetRefusal(BodyId body, double latitude, double longitude);
+
         /// <summary>Clears the target (UX §2.1 step 3).</summary>
         bool ClearTarget();
 
