@@ -56,11 +56,14 @@ namespace Spatium.EditorTools.Dev
             Get<Spatium.Gameplay.Cameras.CameraView>(context).SetFieldOfView(degrees);
         }
 
-        /// <summary>The flight camera looking down <paramref name="elevation"/>° past the vehicle, square to the Sun's azimuth (raking light).</summary>
+        /// <summary>
+        /// The flight camera looking down <paramref name="elevation"/>° past the vehicle, 60° off the line away from the Sun: the
+        /// light rakes across the view, and the view stays near the orbit's ground track (the ±6° band of 474 m height data).
+        /// </summary>
         static void AcrossTheSun(Context context, float elevation, float distance)
         {
             (double az, double _) = MoonStart.BearingOf(context.Container, new BodyId("sun"));
-            context.Camera.SetOrbit((float)(az + 90.0), elevation, distance);
+            context.Camera.SetOrbit((float)(az + 60.0), elevation, distance);
         }
 
         static void EndDevView(Context context)
@@ -77,6 +80,93 @@ namespace Spatium.EditorTools.Dev
         static T Get<T>(Context context) => (T)context.Container.Resolve(typeof(T));
 
         /// <summary>Starts sampling the frame time (wall clock per rendered frame).</summary>
+        static readonly double[] s_lookAltitudes = { 10000, 2000, 500, 100, 20 };
+        static int s_lookNext;
+        static double s_lookLandedAt = -1;
+        static bool s_lookDone;
+        static bool s_lookSampling;
+        static double s_lookLast;
+        static int s_lookGc;
+        static readonly List<double> s_lookFrames = new List<double>();
+        static Context s_lookContext;
+
+        static void DescentLookReset()
+        {
+            s_lookNext = 0;
+            s_lookLandedAt = -1;
+            s_lookDone = false;
+            s_lookFrames.Clear();
+        }
+
+        /// <summary>Every 0.1 s of the real descent: shots by radar altitude, touchdown and after cut-off; frame costs from 15 km.</summary>
+        static void WatchDescentLook(Context c)
+        {
+            if (s_lookDone || !c.Universe.TryGetActiveVehicle(out IVehicleReader vehicle) || vehicle.ReferenceBody != new BodyId("moon"))
+            {
+                return;
+            }
+
+            c.Container.Resolve<Spatium.Core.Contact.ISurfaceReadouts>().TryGet(vehicle.Id, 0.0, out Spatium.Core.Contact.SurfaceReadout surface);
+            double altitude = surface.RadarAltitude;
+            bool landed = vehicle.Situation == Situation.Landed;
+            if (!s_lookSampling && altitude < 15000 && !landed && vehicle.Situation == Situation.Flying)
+            {
+                s_lookContext = c;
+                s_lookSampling = true;
+                s_lookLast = Time.realtimeSinceStartupAsDouble;
+                s_lookGc = GC.CollectionCount(0);
+                UnityEngine.Rendering.RenderPipelineManager.endContextRendering += SampleLookFrame;
+                (double az, double _) = MoonStart.BearingOf(c.Container, new BodyId("sun"));
+                c.Camera.SetOrbit((float)(az + 130.0), 16f, 45f);
+                Debug.Log($"PlayCapture: descent look sampling from radar {altitude:F0} m");
+            }
+
+            while (s_lookNext < s_lookAltitudes.Length && altitude <= s_lookAltitudes[s_lookNext] && !landed)
+            {
+                Capture(c, $"d{s_lookNext + 1}_{s_lookAltitudes[s_lookNext]:F0}m");
+                Debug.Log($"PlayCapture: descent look at radar {altitude:F0} m: terrain {Get<Spatium.Gameplay.Terrain.TerrainPresenter>(c).Diagnostics()}");
+                s_lookNext++;
+            }
+
+            if (landed && s_lookLandedAt < 0)
+            {
+                s_lookLandedAt = c.Universe.Time;
+                Capture(c, "d6_touchdown");
+            }
+            else if (landed && c.Universe.Time > s_lookLandedAt + 4.0)
+            {
+                Capture(c, "d7_after_cutoff");
+                s_lookDone = true;
+                if (s_lookSampling)
+                {
+                    UnityEngine.Rendering.RenderPipelineManager.endContextRendering -= SampleLookFrame;
+                    s_lookSampling = false;
+                    s_frameTimes.Clear();
+                    s_frameTimes.AddRange(s_lookFrames);
+                    FramesReport(c, $"real descent 15 km to touchdown, {GC.CollectionCount(0) - s_lookGc} gen-0 collections");
+                }
+            }
+        }
+
+        /// <summary>One rendered frame of the real descent: its wall-clock cost; a long one is logged with what the terrain was doing.</summary>
+        static void SampleLookFrame(UnityEngine.Rendering.ScriptableRenderContext context, List<Camera> cameras)
+        {
+            if (cameras.Count == 0 || cameras[0] != Camera.main)
+            {
+                return;
+            }
+
+            double now = Time.realtimeSinceStartupAsDouble;
+            double ms = (now - s_lookLast) * 1000.0;
+            s_lookLast = now;
+            s_lookFrames.Add(ms);
+            if (ms > 40.0 && s_lookContext != null)
+            {
+                Debug.Log($"PlayCapture: long frame {ms:F0} ms (frame {Time.frameCount}, gen-0 GCs {GC.CollectionCount(0) - s_lookGc}): " +
+                          Get<Spatium.Gameplay.Terrain.TerrainPresenter>(s_lookContext).Diagnostics());
+            }
+        }
+
         static void FramesStart(Context context)
         {
             s_frameTimes.Clear();
@@ -184,6 +274,20 @@ namespace Spatium.EditorTools.Dev
 
             static bool BuildMoon(string name, List<Step> steps)
             {
+                if (name == "moon_descent_real")
+                {
+                    // The real descent (T4's `descent`: deorbit, DESCENT, touchdown by the flight computer) watched for the look:
+                    // shots at set radar altitudes, at touchdown and after cut-off, and every frame's cost from 15 km down.
+                    Descent(steps);
+                    steps.Add(new Step { At = 0.05, Do = c => DescentLookReset() });
+                    for (int i = 0; i < 24000; i++)
+                    {
+                        steps.Add(new Step { At = 1.25 + i * 0.1, Do = WatchDescentLook });
+                    }
+
+                    return true;
+                }
+
                 int first = steps.Count;
                 if (!BuildMoonSteps(name, steps))
                 {
@@ -264,9 +368,10 @@ namespace Spatium.EditorTools.Dev
                         At(11.1, c => MoonStart.Orbit(c.Container, Lat, MoonStart.MorningLongitude(c.Container, 6.0) - 70.0, 100000));
                         At(11.2, c =>
                         {
-                            // Up into the sky away from the Earth (its glare out of frame), the vehicle earthlit in front.
+                            // Up into the sky away from the Earth: the camera on the Earth's side of the vehicle, below it, looking
+                            // up past it (the Earth behind the camera; its overexposed disc and the lens's bloom out of frame).
                             (double az, double _) = MoonStart.BearingOf(c.Container, new BodyId("earth"));
-                            c.Camera.SetOrbit((float)(az + 180.0), -30f, 40f);
+                            c.Camera.SetOrbit((float)az, -30f, 40f);
                         });
                         Shot(15.0, "06_night_side_stars");
                         return true;

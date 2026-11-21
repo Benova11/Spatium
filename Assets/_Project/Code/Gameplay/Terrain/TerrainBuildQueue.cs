@@ -34,7 +34,7 @@ namespace Spatium.Gameplay.Terrain
 
         public int InFlight { get; private set; }
 
-        public bool TryStart(BodyId body, TerrainPatchKey key, BodyHeightField field, double radius)
+        public bool TryStart(BodyId body, TerrainPatchKey key, BodyHeightField field, double radius, Spatium.Core.Math.Vector3d sun)
         {
             if (InFlight >= _settings.MaxBuildsInFlight || _stop.IsCancellationRequested)
             {
@@ -47,6 +47,7 @@ namespace Spatium.Gameplay.Terrain
             patch.Key = key;
             patch.Field = field;
             patch.Radius = radius;
+            patch.SunDirection = sun;
             InFlight++;
             _jobs.Enqueue(patch);
             _signal.Release();

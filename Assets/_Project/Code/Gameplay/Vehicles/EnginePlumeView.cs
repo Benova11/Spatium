@@ -14,6 +14,7 @@ namespace Spatium.Gameplay.Vehicles
         static readonly int LevelId = Shader.PropertyToID("_Level");
         static readonly int ExpansionId = Shader.PropertyToID("_Expansion");
         static readonly int LengthScaleId = Shader.PropertyToID("_LengthScale");
+        static readonly int VacuumId = Shader.PropertyToID("_Vacuum");
 
         [SerializeField] Renderer _renderer;
         [SerializeField] Light _light;
@@ -57,6 +58,7 @@ namespace Spatium.Gameplay.Vehicles
             _block.SetFloat(LevelId, level);
             _block.SetFloat(ExpansionId, Mathf.Lerp(_seaLevelExpansion, _vacuumExpansion, open));
             _block.SetFloat(LengthScaleId, Mathf.Lerp(1f, _vacuumLength, open));
+            _block.SetFloat(VacuumId, open);
             _renderer.SetPropertyBlock(_block);
         }
     }

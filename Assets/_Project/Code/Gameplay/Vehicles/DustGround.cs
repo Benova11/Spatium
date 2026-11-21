@@ -26,7 +26,7 @@ namespace Spatium.Gameplay.Vehicles
         /// <summary>The body's gravity at the ground, m/s².</summary>
         public float Gravity { get; }
 
-        /// <summary>How sunlit the grains are, 0 (Sun below the horizon) – 1.</summary>
+        /// <summary>How sunlit the grains are: 0 with the Sun below the horizon, 1 in full sunlight, more seen toward the Sun (forward scattering).</summary>
         public float Sunlight { get; }
     }
 }

@@ -46,6 +46,7 @@ MonoBehaviour:
   _altitudeDatumLabel: DATUM
   _heightGridAddresses:
   - Terrain/Moon/LDEM16
+  - Terrain/Moon/Band64
   - Terrain/Moon/Tranquillitatis256
   _heightGridBlendCells: 32
   _lowestGround: -9200

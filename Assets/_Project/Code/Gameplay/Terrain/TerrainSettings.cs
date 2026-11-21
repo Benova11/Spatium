@@ -33,6 +33,19 @@ namespace Spatium.Gameplay.Terrain
         [Tooltip("Period of the surface shader's procedural detail, m (a power of two, four times the largest crater cell at least).")]
         [SerializeField] double _detailPeriod = 32768.0;
 
+        [Header("Terrain self-shadow (horizon toward the Sun)")]
+        [Tooltip("How far along the Sun's azimuth each vertex looks for the terrain that hides the Sun, m (a 3 km rim at a 3° Sun " +
+                 "throws its shadow ~57 km).")]
+        [SerializeField] double _horizonReach = 60000.0;
+        [Tooltip("Each step of the horizon march is this much longer than the last (the first is half a cell or half the data's spacing).")]
+        [SerializeField] double _horizonStepGrowth = 1.2;
+        [Tooltip("A drawn patch is rebuilt once the Sun's direction over the body has turned this far since it was built, degrees " +
+                 "(its elevation is followed live; only its azimuth is baked).")]
+        [SerializeField] double _horizonRefreshDegrees = 2.0;
+        [Tooltip("Only terrain patches within this distance of the camera cast into the Sun's shadow map (near-field objects: the " +
+                 "vehicle on the ground and its shadow); beyond, the ground shades itself from its baked horizon, m.")]
+        [SerializeField] double _shadowCasterRange = 3000.0;
+
         [Header("Rocks (visual only)")]
         [Tooltip("Rocks are scattered within this distance of the camera, m (and only while the camera is this close to the ground).")]
         [SerializeField] double _rockRadius = 70.0;
@@ -66,6 +79,8 @@ namespace Spatium.Gameplay.Terrain
         [SerializeField] int _maxBuildsInFlight = 12;
         [Tooltip("Built patches uploaded to the GPU per frame at most.")]
         [SerializeField] int _maxUploadsPerFrame = 16;
+        [Tooltip("Patch views (each with its mesh) made at session start on a body the patches draw: the descent's working set.")]
+        [SerializeField] int _warmPatchViews = 800;
         [Tooltip("Built patches kept (drawn or recently drawn) before the least recently used are released.")]
         [SerializeField] int _cacheCapacity = 900;
         [Tooltip("Over capacity, a patch neither drawn nor asked about for this long is released, s.")]
@@ -101,8 +116,12 @@ namespace Spatium.Gameplay.Terrain
         public double RockPebbleSize => _rockPebbleSize;
         public int MaxRocks => _maxRocks;
         public double RockRefresh => _rockRefresh;
+        public double HorizonRefreshDegrees => _horizonRefreshDegrees;
+        public int WarmPatchViews => _warmPatchViews;
+        public double ShadowCasterRange => _shadowCasterRange;
 
         /// <summary>The patch mesh shape.</summary>
-        public TerrainMeshShape Shape => new TerrainMeshShape(_resolution, _skirtPerCell, _detailPeriod);
+        public TerrainMeshShape Shape => new TerrainMeshShape(_resolution, _skirtPerCell, _detailPeriod, _horizonReach, _horizonStepGrowth,
+            (_horizonRefreshDegrees + 0.5) * System.Math.PI / 180.0);
     }
 }

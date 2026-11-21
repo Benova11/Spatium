@@ -46,6 +46,7 @@ namespace Spatium.Services.Rendering
         static readonly int SurfaceScaleId = Shader.PropertyToID("_SurfaceScale");
         static readonly int CompanionScaleId = Shader.PropertyToID("_CompanionScale");
         static readonly int SunDirectionGlobalId = Shader.PropertyToID("_SpatiumSunDirection");
+        static readonly int PlanetCentreGlobalId = Shader.PropertyToID("_SpatiumPlanetCentre");
 
         const float MetresToKilometres = 0.001f;
 
@@ -260,6 +261,7 @@ namespace Spatium.Services.Rendering
         public void SetPlanetPose(Vector3 centreScene, Matrix4x4 bodyFromScene)
         {
             _environment.planetCenter.Override(centreScene * MetresToKilometres);
+            Shader.SetGlobalVector(PlanetCentreGlobalId, centreScene);
             _material.SetMatrix(BodyFromSceneId, bodyFromScene);
         }
 
@@ -277,6 +279,14 @@ namespace Spatium.Services.Rendering
             _sun.transform.rotation = Quaternion.LookRotation(-directionToSun, PerpendicularTo(directionToSun));
             // Surface shaders (the regolith's photometry and its procedural crater shadows) read the Sun's direction.
             Shader.SetGlobalVector(SunDirectionGlobalId, directionToSun);
+        }
+
+        public void SetSunIlluminance(float lux)
+        {
+            if (_sun.intensity != lux)
+            {
+                _sun.intensity = lux;
+            }
         }
 
         public void SetCompanion(Vector3 directionToBody, float angularDiameterDegrees, Matrix4x4 bodyFromScene, float reflectedSunFraction)

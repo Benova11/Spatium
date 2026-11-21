@@ -7,7 +7,7 @@ using Object = UnityEngine.Object;
 namespace Spatium.Gameplay.Terrain
 {
     /// <inheritdoc cref="IRockViews"/>
-    /// <remarks>Renderers are made on first use under one root and reused; disposal destroys the root and with it every renderer.</remarks>
+    /// <remarks>Renderers are made at session start (or on first use past that) under one root and reused; disposal destroys the root and with it every renderer.</remarks>
     public sealed class RockViewPool : IRockViews, IDisposable
     {
         readonly List<MeshFilter> _filters = new List<MeshFilter>();
@@ -15,7 +15,25 @@ namespace Spatium.Gameplay.Terrain
         Transform _root;
         int _shown;
 
-        public void Show(int index, Mesh mesh, Material material, Vector3 position, Quaternion rotation, Vector3 scale)
+        public void Warm(int count)
+        {
+            while (_filters.Count < count)
+            {
+                Create();
+            }
+        }
+
+        public void SetRoot(Vector3 position, Quaternion rotation)
+        {
+            if (_root == null)
+            {
+                _root = new GameObject("Rocks").transform;
+            }
+
+            _root.SetPositionAndRotation(position, rotation);
+        }
+
+        public void Show(int index, Mesh mesh, Material material, Vector3 localPosition, Quaternion localRotation, Vector3 scale)
         {
             while (_filters.Count <= index)
             {
@@ -34,7 +52,7 @@ namespace Spatium.Gameplay.Terrain
                 renderer.sharedMaterial = material;
             }
 
-            filter.transform.SetPositionAndRotation(position, rotation);
+            filter.transform.SetLocalPositionAndRotation(localPosition, localRotation);
             filter.transform.localScale = scale;
             if (!renderer.enabled)
             {

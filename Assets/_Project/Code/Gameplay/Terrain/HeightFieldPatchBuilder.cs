@@ -55,11 +55,33 @@ namespace Spatium.Gameplay.Terrain
                 }
             }
 
+            // The horizon toward the Sun at every grid vertex (its skirt vertex shares it).
+            Vector3d sun = patch.SunDirection;
+            bool horizon = shape.HorizonReach > 0.0 && sun.SqrMagnitude > 0.5;
+            // The highest ground the march can meet: the band of latitudes within its reach of the patch.
+            double reachAngle = 0.75 * size + shape.HorizonReach / radius;
+            double reachTop = horizon ? field.MaxHeightInBand(centreLat - reachAngle, centreLat + reachAngle) : 0.0;
+            for (int j = 0; j <= n; j++)
+            {
+                for (int i = 0; i <= n; i++)
+                {
+                    int index = j * row + i;
+                    Color scale = patch.Scales[index];
+                    scale.a = horizon
+                        ? (float)HorizonSine(patch.Field, radius, CubeSphere.Direction(face, s0 + size * i / n, t0 + size * j / n), sun, cell, reachTop, shape)
+                        : -1f;
+                    patch.Scales[index] = scale;
+                }
+            }
+
             int k = row * row;
             for (int e = 0; e < 4 * n; e++)
             {
                 Perimeter(e, n, out int i, out int j);
                 Vertex(patch, k + e, face, s0 + size * i / n, t0 + size * j / n, radius, centre, centreLon, offsetU, offsetV, skirt, shape.DetailPeriod);
+                Color scale = patch.Scales[k + e];
+                scale.a = patch.Scales[j * row + i].a;
+                patch.Scales[k + e] = scale;
                 min = Vector3.Min(min, patch.Positions[k + e]);
             }
 
@@ -67,6 +89,56 @@ namespace Spatium.Gameplay.Terrain
             patch.BoundsMax = max;
             patch.MinHeight = lowest;
             patch.MaxHeight = highest;
+        }
+
+        /// <summary>
+        /// The sine of the horizon's elevation seen from the ground at <paramref name="direction"/> (body-fixed unit) toward the
+        /// Sun's azimuth: march along the great circle toward the Sun in steps growing by the shape's factor (the first half a cell
+        /// or half the data's spacing, whichever is larger) out to the shape's reach, and keep the steepest
+        /// tan e = ((R + h)·cos θ − (R + h₀)) / ((R + h)·sin θ) — the sphere's fall-off included. −1 with the Sun overhead
+        /// (no azimuth; nothing can hide it). The march stops early once nothing farther can matter: ground no higher than
+        /// <paramref name="highest"/> beyond distance d rises at most (highest − h₀)/d, and once that is below both the steepest
+        /// found and the lowest elevation the Sun reaches before the patch is rebuilt (its elevation now less the shape's
+        /// margin), no farther point can hide it.
+        /// </summary>
+        public static double HorizonSine(BodyHeightField field, double radius, Vector3d direction, Vector3d sun, double cell, double highest,
+            in TerrainMeshShape shape)
+        {
+            Vector3d across = sun - direction * Vector3d.Dot(sun, direction);
+            if (across.SqrMagnitude < 1e-12)
+            {
+                return -1.0;
+            }
+
+            Vector3d azimuth = across.Normalized;
+            ToLatLon(direction, out double lat0, out double lon0);
+            double r0 = radius + field.Sample(lat0, lon0).Height;
+            double step = 0.5 * System.Math.Max(cell, field.SampleSpacingAt(lat0, lon0) * radius);
+            double steepest = double.NegativeInfinity;
+            double sunElevation = System.Math.Asin(System.Math.Max(-1.0, System.Math.Min(1.0, Vector3d.Dot(sun, direction))));
+            double floor = System.Math.Tan(System.Math.Max(0.0, sunElevation - shape.HorizonMargin));
+            double rise = highest - (r0 - radius);
+            for (double distance = step; distance <= shape.HorizonReach; distance *= shape.HorizonStepGrowth)
+            {
+                if (rise / distance < System.Math.Max(steepest, floor))
+                {
+                    break;
+                }
+
+                double theta = distance / radius;
+                double cos = System.Math.Cos(theta), sin = System.Math.Sin(theta);
+                Vector3d point = direction * cos + azimuth * sin;
+                ToLatLon(point, out double lat, out double lon);
+                double r = radius + field.Sample(lat, lon).Height;
+                double tan = (r * cos - r0) / (r * sin);
+                if (tan > steepest)
+                {
+                    steepest = tan;
+                }
+            }
+
+            // Nothing met that could rise above the Sun's lowest elevation: the horizon is out of play.
+            return double.IsNegativeInfinity(steepest) ? -1.0 : steepest / System.Math.Sqrt(1.0 + steepest * steepest);
         }
 
         /// <summary>The grid coordinates of perimeter vertex <paramref name="e"/> (0 … 4n − 1), counter-clockwise from the corner (0, 0).</summary>

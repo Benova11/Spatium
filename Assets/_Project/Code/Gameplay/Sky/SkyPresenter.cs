@@ -83,6 +83,7 @@ namespace Spatium.Gameplay.Sky
 
             Vector3d toSun = _origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized;
             _sky.SetSun(SceneSpace.ToScene(toSun));
+            _sky.SetSunIlluminance((float)_settings.SunIlluminance);
             UpdateExposure(planet, toSun, altitude, frameSeconds);
             _sky.SetShadowRange((float)System.Math.Min(_settings.MaxShadowRange, System.Math.Max(0.0, altitude) * _settings.ShadowRangePerAltitude),
                 (float)_settings.FirstShadowCascade, (float)_settings.SecondShadowCascade);
@@ -156,7 +157,11 @@ namespace Spatium.Gameplay.Sky
                 double incidence = System.Math.Max(_settings.AirlessMeterMinimumIncidence, Vector3d.Dot(up, toSun));
                 double gain = 2.0 * incidence / (incidence + _settings.AirlessMeterViewCosine);
                 double ground = _settings.AirlessGroundReflectance * _settings.SunIlluminance * gain / System.Math.PI;
-                sunlit = System.Math.Log(ground / (1.2 * _settings.AirlessMeterTarget), 2.0);
+                double metered = System.Math.Log(ground / (1.2 * _settings.AirlessMeterTarget), 2.0);
+                // Past the terminator the ground under the focus is dark while the focus itself may still be sunlit (high over
+                // the night side): the picture is then the lit vehicle, exposed as for sunlight, not a meter on dark ground.
+                double groundLit = MathD.Clamp01(0.5 + Vector3d.Dot(up, toSun) / (2.0 * _settings.AirlessMeterTerminatorWidth));
+                sunlit = MathD.Lerp(_settings.SunlitExposure, metered, groundLit);
 
                 // The sunlit ground is the shadows' fill: irradiance ρ·E·g × the fraction of view it fills (half on the surface;
                 // aloft, the disc's sin²) — arriving from the ground on the side away from the Sun, up and toward it.

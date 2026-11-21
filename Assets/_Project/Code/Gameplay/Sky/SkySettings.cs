@@ -32,6 +32,9 @@ namespace Spatium.Gameplay.Sky
         [Tooltip("Exposure (EV) in an airless body's shadow: dark-adapted, the ground under earthshine near black and the stars out "
                  + "(no sky glow hides them).")]
         [SerializeField] double _airlessShadowExposure = -1.5;
+        [Tooltip("Across the terminator under the focus (this cosine of the Sun's zenith angle either side) the airless meter " +
+                 "blends from the sunlit ground to plain sunlight exposure (a lit vehicle over the dark side).")]
+        [SerializeField] double _airlessMeterTerminatorWidth = 0.05;
 
         [Header("Shadows")]
         [Tooltip("How far the Sun's shadows reach per metre of altitude, m (the quality tier's distance is the least).")]
@@ -66,6 +69,7 @@ namespace Spatium.Gameplay.Sky
         public double AirlessMeterTarget => _airlessMeterTarget;
         public double GroundBounceViewFraction => _groundBounceViewFraction;
         public double AirlessShadowExposure => _airlessShadowExposure;
+        public double AirlessMeterTerminatorWidth => _airlessMeterTerminatorWidth;
         public double ShadowRangePerAltitude => _shadowRangePerAltitude;
         public double MaxShadowRange => _maxShadowRange;
         public double FirstShadowCascade => _firstShadowCascade;

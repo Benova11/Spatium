@@ -30,7 +30,8 @@ PROPERTIES = """        // Spatium regolith (RegolithSurface.hlsl): the map, the
         _CraterDepth("Crater depth / diameter", Float) = 0.12
         _UndulationSlope("Undulation slope", Float) = 0.05
         _GrainSlope("Grain slope", Float) = 0.12
-        _ShadowFloor("Crater shadow floor", Range(0, 1)) = 0.06
+        _ShadowFill("Shadow fill (n.L in shadow, of the flat ground's)", Range(0, 1)) = 0.08
+        _HorizonSoftness("Horizon softness (sine; the Sun's half-width and more)", Float) = 0.006
         _RegolithSmoothness("Smoothness", Range(0, 1)) = 0.08
 
 """

@@ -6,7 +6,7 @@ using Spatium.Core.Terrain;
 namespace Spatium.Tests.EditMode.Core.Support
 {
     /// <summary>
-    /// The real Moon from the shipped LOLA grids (LDEM_16 global + the Tranquillitatis LDEM_256 tile), as the engine side
+    /// The real Moon from the shipped LOLA grids (LDEM_16 global, the SLDEM2015 equatorial band (64 px/deg), the Tranquillitatis LDEM_256 tile), as the engine side
     /// registers them, when the Git LFS files are checked out; tests fall back to a synthetic plane otherwise.
     /// </summary>
     public static class LolaTerrain
@@ -17,8 +17,8 @@ namespace Spatium.Tests.EditMode.Core.Support
         public static bool TryLoad(BodyCatalog catalog, out ITerrainModel terrain)
         {
             terrain = null;
-            byte[] global = Find("moon_lola_ldem16.bytes"), tile = Find("moon_lola_tranquillitatis_256.bytes");
-            if (global == null || tile == null)
+            byte[] global = Find("moon_lola_ldem16.bytes"), band = Find("moon_sldem2015_band64.bytes"), tile = Find("moon_lola_tranquillitatis_256.bytes");
+            if (global == null || band == null || tile == null)
             {
                 return false;
             }
@@ -26,7 +26,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             var decoder = new HeightGridDecoder();
             var registry = new HeightFieldRegistry();
             registry.Register(TestBodies.Moon, new BodyHeightField(decoder.Decode(global, TestBodies.MoonRadius),
-                new[] { decoder.Decode(tile, TestBodies.MoonRadius) }, 32));
+                new[] { decoder.Decode(band, TestBodies.MoonRadius), decoder.Decode(tile, TestBodies.MoonRadius) }, 32));
             terrain = new HeightFieldTerrain(catalog, registry, new SphericalTerrain(catalog, null, null, 0.0));
             return true;
         }

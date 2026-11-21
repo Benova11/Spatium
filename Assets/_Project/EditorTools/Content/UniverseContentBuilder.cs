@@ -98,7 +98,7 @@ namespace Spatium.EditorTools.Content
         }
 
         /// <summary>
-        /// The Moon's ground (M4 brief §E): NASA LRO LOLA LDEM_16 globally and an LDEM_256 tile over SW Mare Tranquillitatis,
+        /// The Moon's ground (M4 brief §E): NASA LRO LOLA LDEM_16 globally, an SLDEM2015 band ±6° about the equator and an LDEM_256 tile over SW Mare Tranquillitatis,
         /// converted by <c>tools/art/fetch-lola.sh</c> (provenance: Art/Planets/PROVENANCE.md), made addressable and listed on
         /// the body, global first. A grid not checked out (Git LFS) is left off with a warning: the Moon then keeps the
         /// analytic sphere. The Earth has none (flat ground and its pad).
@@ -108,6 +108,8 @@ namespace Spatium.EditorTools.Content
             (string file, string address)[] grids =
             {
                 (Art + "Planets/Moon/moon_lola_ldem16.bytes", "Terrain/Moon/LDEM16"),
+                // The reference orbit's ground track: SLDEM2015 at 64 px/deg for ±6° of latitude (blended over the global grid, under the tile).
+                (Art + "Planets/Moon/moon_sldem2015_band64.bytes", "Terrain/Moon/Band64"),
                 (Art + "Planets/Moon/moon_lola_tranquillitatis_256.bytes", "Terrain/Moon/Tranquillitatis256"),
             };
 

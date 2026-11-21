@@ -371,7 +371,7 @@ namespace Spatium.App
         /// <summary>
         /// The session's startup sequence, written out (rules §3): sky → graphics quality → part and effect art → terrain (the
         /// launch body's height data, before anything stands on it; other bodies stream in when first reached) → launch pad →
-        /// vehicle → warm view pools.
+        /// vehicle → warm view pools (vehicles; terrain patches and rocks when the session starts at a body they draw).
         /// </summary>
         static void RegisterStartup(IContainerBuilder builder)
         {
@@ -380,6 +380,7 @@ namespace Spatium.App
             builder.Register<LoadTerrainCommand>(Lifetime.Scoped);
             builder.Register<SpawnLaunchVehicleCommand>(Lifetime.Scoped);
             builder.Register<WarmVehicleViewsCommand>(Lifetime.Scoped);
+            builder.Register<Spatium.Gameplay.Terrain.WarmTerrainViewsCommand>(Lifetime.Scoped);
             builder.Register(
                 resolver => new SandboxStartOrder(
                     resolver.Resolve<InitializeSkyCommand>(),
@@ -389,7 +390,8 @@ namespace Spatium.App
                     resolver.Resolve<LoadTerrainCommand>(),
                     resolver.Resolve<LaunchSiteViewFactory>(),
                     resolver.Resolve<SpawnLaunchVehicleCommand>(),
-                    resolver.Resolve<WarmVehicleViewsCommand>()),
+                    resolver.Resolve<WarmVehicleViewsCommand>(),
+                    resolver.Resolve<Spatium.Gameplay.Terrain.WarmTerrainViewsCommand>()),
                 Lifetime.Scoped);
             builder.Register<SandboxStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>();
         }

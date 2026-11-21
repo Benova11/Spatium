@@ -184,8 +184,7 @@ namespace Spatium.EditorTools.Setup
             HDAdditionalLightData.InitDefaultHDAdditionalLightData(data);
             light.type = LightType.Directional;
             light.lightUnit = LightUnit.Lux;
-            // Solar illuminance above the atmosphere at 1 AU, lux: the sky settings are its home (the airless meter reads it too).
-            light.intensity = (float)AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sky.SkySettings>(PresentationContentBuilder.SkySettingsPath).SunIlluminance;
+            // Its illuminance is set at run time from the sky settings (SkyPresenter → ISkyRenderer.SetSunIlluminance), its one home.
             light.colorTemperature = 5778f;
             light.useColorTemperature = true;
             // Shadow resolution and distance are the graphics quality tier's (IGraphicsQualityService, at session start).

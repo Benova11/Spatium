@@ -38,7 +38,7 @@ namespace Spatium.EditorTools.Content
         {
             ("_LunarWeight", 1f), ("_OppositionAmplitude", 0.4f), ("_OppositionWidth", 0.07f),
             ("_CraterDensity", 0.26f), ("_CraterDepth", 0.12f), ("_UndulationSlope", 0.035f), ("_GrainSlope", 0.05f),
-            ("_ShadowFloor", 0.06f), ("_RegolithSmoothness", 0.08f),
+            ("_ShadowFill", 0.08f), ("_HorizonSoftness", 0.006f), ("_RegolithSmoothness", 0.08f),
         };
 
         /// <summary>

@@ -190,6 +190,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e1cadaa050d8c4bfb8d4e8486bdf695b
+    m_Address: Terrain/Moon/Band64
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f2167eb102d2447018bb22b60491351d
     m_Address: Parts/capsule_2m5
     m_ReadOnly: 0
