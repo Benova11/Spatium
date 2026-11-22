@@ -206,10 +206,15 @@ MonoBehaviour:
     spinDegrees: 0
   _stages:
   - partInstanceIds: 090000000a0000000b0000000c0000000d0000000e0000000f0000001000000011000000i
+    role: BOOST
   - partInstanceIds: 08000000i
+    role: 
   - partInstanceIds: 05000000i
+    role: 
   - partInstanceIds: 04000000i
+    role: UPPER
   - partInstanceIds: 02000000i
+    role: FAIRING
   _ascentStageLimit: -1
   _ascentProgram:
     pitchOverSpeed: 35

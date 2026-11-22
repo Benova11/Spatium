@@ -53,6 +53,7 @@ MonoBehaviour:
   _execMaxAccelerationG: 4
   _execIgnitionTimeout: 5
   _execDoneResidual: 0.5
+  _execEngageMargin: 60
   _descentHighGateHeight: 2000
   _descentHighGateUprange: 4000
   _descentHighGateHorizontalSpeed: 50
@@ -98,3 +99,7 @@ MonoBehaviour:
   _descentRedesignationFloor: 500
   _descentRealTimeBelow: 500
   _siteFootprintRadius: 5.5
+  _stagingMinimumLockout: 1
+  _stagingSpoolMargin: 0.5
+  _stagingConfirmWindow: 2
+  _stagingFiringPropellantFraction: 0.01
