@@ -22,7 +22,7 @@ namespace Spatium.Gameplay.Hud
             Current = current;
         }
 
-        /// <summary>e.g. <c>S1 BOOSTER</c>: the activation number and the engine.</summary>
+        /// <summary>e.g. <c>S9 DESCENT</c>: the activation number and the stage's role (UX return-and-entry §6.3).</summary>
         public string Label { get; }
 
         /// <summary>0..1.</summary>
@@ -263,7 +263,14 @@ namespace Spatium.Gameplay.Hud
 
         double TotalDeltaV { get; }
 
-        StageActivation NextActivation { get; }
+        /// <summary>What the next SPACE does (Core's staging rules, UX return-and-entry §3): the prompt's read model.</summary>
+        StagingNext Staging { get; }
+
+        /// <summary>
+        /// The label of activation <paramref name="activation"/>'s stage, e.g. <c>S9 DESCENT</c> (number and role, built once per
+        /// activation and role); empty when out of range.
+        /// </summary>
+        string StageLabel(int activation);
     }
 
     /// <summary>HUD-local commands (the frame toggle is a HUD choice, not a flight command).</summary>

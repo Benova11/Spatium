@@ -32,13 +32,14 @@ namespace Spatium.UI.Hud
         readonly HudRecede _recede = new HudRecede();
         readonly AlertText _alertText;
         readonly WarpLimitText _warpReason;
+        readonly StagingText _stagingText;
         readonly FormattedValue[] _fields = new FormattedValue[System.Enum.GetValues(typeof(HudText)).Length];
         readonly FormattedValue[,] _stageFields = new FormattedValue[MaxStageRows, 3];
         readonly string[] _stageLabels = new string[MaxStageRows];
         bool _initialised;
         double _lastWarpRequested = -1;
         int _lastRung = -2, _lastRequestedRung = -2, _lastHold = -1, _lastStageRows = -1, _lastAlertLevel = -2, _lastOthers = -1;
-        int _lastActionKey = int.MinValue;
+        bool _lastStageActionNone;
         string _lastBody, _lastDatum, _lastSpeedBody, _lastAltBody;
         HudPresence _lastPresence = (HudPresence)(-1);
         SpeedFrame _lastFrame = (SpeedFrame)(-1);
@@ -60,6 +61,7 @@ namespace Spatium.UI.Hud
             _commands = commands;
             _alertText = new AlertText(format);
             _warpReason = new WarpLimitText(format);
+            _stagingText = new StagingText(format);
             for (int r = 0; r < MaxStageRows; r++)
             {
                 for (int c = 0; c < 3; c++)
@@ -450,7 +452,6 @@ namespace Spatium.UI.Hud
             Show(HudText.DvTotal, _format.DeltaV(_model.TotalDeltaV, Field(HudText.DvTotal)));
 
             // The stack reads top to bottom as the vehicle stands: the last stage to burn on top, the current at the bottom.
-            string currentLabel = null;
             for (int i = 0; i < rows; i++)
             {
                 HudStage stage = stages[i];
@@ -474,25 +475,20 @@ namespace Spatium.UI.Hud
                     _view.SetStageRowClass(row, "stage-row--current", stage.Current);
                     _view.SetStageRowClass(row, "stage-row--other", !stage.Current);
                 }
-
-                if (stage.Current)
-                {
-                    currentLabel = stage.Label;
-                }
             }
 
-            PresentStageAction(currentLabel);
+            PresentStageAction();
         }
 
         readonly bool[] _stageCurrent = new bool[MaxStageRows];
         readonly int[] _stageEngineKeys = { -1, -1, -1, -1, -1, -1 };
 
         /// <summary>
-        /// The engine column's words (spec §2.7, M2): restarts left while ready or running (<c>R3</c>), <c>OFF R2</c> once shut
+        /// The engine column's words (spec §2.7, M2): ignitions left while ready or running (<c>ign 3</c>, UX return-and-entry §6.3), <c>OFF ign 2</c> once shut
         /// down, <c>OUT</c> flamed out; nothing for an engine without a restart limit. Built once.
         /// </summary>
-        static readonly string[] RestartsText = { "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R9+" };
-        static readonly string[] OffText = { "OFF R0", "OFF R1", "OFF R2", "OFF R3", "OFF R4", "OFF R5", "OFF R6", "OFF R7", "OFF R8", "OFF R9", "OFF R9+" };
+        static readonly string[] RestartsText = { "ign 0", "ign 1", "ign 2", "ign 3", "ign 4", "ign 5", "ign 6", "ign 7", "ign 8", "ign 9", "ign 9+" };
+        static readonly string[] OffText = { "OFF ign 0", "OFF ign 1", "OFF ign 2", "OFF ign 3", "OFF ign 4", "OFF ign 5", "OFF ign 6", "OFF ign 7", "OFF ign 8", "OFF ign 9", "OFF ign 9+" };
 
         void PresentStageEngines(int row, in HudStage stage)
         {
@@ -528,35 +524,25 @@ namespace Spatium.UI.Hud
             _view.SetStageEnginesClass(row, "stage-engines--caution", caution);
         }
 
-        void PresentStageAction(string currentLabel)
+        void PresentStageAction()
         {
-            StageActivation next = _model.NextActivation;
-            int key = next.Index * 8 + (next.Ignites ? 1 : 0) + (next.Separates ? 2 : 0) + (next.Releases ? 4 : 0);
-            if (key == _lastActionKey)
+            // UX return-and-entry §3: what the next SPACE does, from Core's staging rules; the countdown while locked.
+            StagingNext next = _model.Staging;
+            bool none = next.Kind == StagingKind.None;
+            if (none != _lastStageActionNone)
+            {
+                _lastStageActionNone = none;
+                _view.SetRegionClass(HudRegion.StageAction, "stage-action--none", none);
+            }
+
+            if (none || !_stagingText.Update(in next, _model))
             {
                 return;
             }
 
-            _lastActionKey = key;
-            _view.SetRegionClass(HudRegion.StageAction, "stage-action--none", next.Index < 0);
-            if (next.Index < 0)
-            {
-                return;
-            }
-
-            string current = currentLabel != null && currentLabel.IndexOf(' ') > 0 ? currentLabel.Substring(0, currentLabel.IndexOf(' ')) : "stage";
-            string text = next.Releases ? "release clamps" : string.Empty;
-            if (next.Separates)
-            {
-                text += (text.Length > 0 ? ", " : string.Empty) + "separate " + current;
-            }
-
-            if (next.Ignites)
-            {
-                text += (text.Length > 0 ? ", " : string.Empty) + "ignite S" + (next.Index + 1);
-            }
-
-            _view.SetText(HudText.StageActionText, text.Length > 0 ? text : "activate S" + (next.Index + 1));
+            _view.SetText(HudText.StageActionText, _stagingText.Text);
+            _view.SetRegionClass(HudRegion.StageAction, "stage-action--caution", _stagingText.Caution);
+            _view.SetRegionClass(HudRegion.StageAction, "stage-action--locked", _stagingText.Locked);
         }
 
         void PresentAlert()

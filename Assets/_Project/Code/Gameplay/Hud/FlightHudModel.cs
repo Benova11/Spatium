@@ -39,8 +39,8 @@ namespace Spatium.Gameplay.Hud
         readonly EngineCondition[] _stageEngines = new EngineCondition[MaxStages];
         readonly int[] _stageRestarts = new int[MaxStages];
         readonly List<HudStage> _stages = new List<HudStage>(MaxStages);
-        // Keyed by activation and engine name: a break renumbers the activations, and focus can move to another vehicle.
-        readonly Dictionary<(int Activation, string Engine), string> _labels = new Dictionary<(int Activation, string Engine), string>();
+        // Keyed by activation and role: a break renumbers the activations, and focus can move to another vehicle.
+        readonly Dictionary<(int Activation, string Role), string> _labels = new Dictionary<(int Activation, string Role), string>();
         VehicleId _vehicle;
         bool _togglePending;
 
@@ -119,7 +119,7 @@ namespace Spatium.Gameplay.Hud
         public AttitudeMode HoldMode { get; private set; }
         public IReadOnlyList<HudStage> Stages => _stages;
         public double TotalDeltaV { get; private set; }
-        public StageActivation NextActivation { get; private set; }
+        public StagingNext Staging { get; private set; }
 
         public void ToggleSpeedFrame() => _togglePending = true;
 
@@ -327,11 +327,11 @@ namespace Spatium.Gameplay.Hud
             for (int i = 0; i < count; i++)
             {
                 StageSummary s = _summaries[i];
-                _stages.Add(new HudStage(Label(s), s.PropellantFraction, s.DeltaV, s.BurnTime, i == current, s.Activation,
+                _stages.Add(new HudStage(StageLabel(s.Activation), s.PropellantFraction, s.DeltaV, s.BurnTime, i == current, s.Activation,
                     _stageEngines[i], _stageRestarts[i]));
             }
 
-            NextActivation = _stageStack.Next(vehicle.Id);
+            Staging = _sources.Vehicle.Staging.Next(vehicle.Id);
         }
 
         /// <summary>Per stage row, its engines' worst condition and fewest restarts left (the part query's rule).</summary>
@@ -377,16 +377,19 @@ namespace Spatium.Gameplay.Hud
             }
         }
 
-        string Label(in StageSummary stage)
+        public string StageLabel(int activation)
         {
-            string name = stage.EngineName ?? string.Empty;
-            if (!_labels.TryGetValue((stage.Activation, name), out string label))
+            string role = _universe.TryGetActiveVehicle(out IVehicleReader vehicle) ? _sources.Vehicle.Roles.RoleOf(vehicle.Id, activation) : string.Empty;
+            if (activation < 0)
             {
-                // "S1 BOOSTER" from activation 0 and "Booster engine": the activation number, then the engine's first word.
-                int space = name.IndexOf(' ');
-                string word = (space > 0 ? name.Substring(0, space) : name).ToUpperInvariant();
-                label = "S" + (stage.Activation + 1) + " " + word;
-                _labels[(stage.Activation, name)] = label;
+                return string.Empty;
+            }
+
+            if (!_labels.TryGetValue((activation, role), out string label))
+            {
+                // "S9 DESCENT": the activation number, then the stage's role (Core's: authored, else from its parts).
+                label = role.Length > 0 ? "S" + (activation + 1) + " " + role : "S" + (activation + 1);
+                _labels[(activation, role)] = label;
             }
 
             return label;
@@ -407,7 +410,7 @@ namespace Spatium.Gameplay.Hud
             LoadLevel = StructuralLoadLevel.None;
             TotalDeltaV = double.NaN;
             _stages.Clear();
-            NextActivation = new StageActivation(-1, false, false, false);
+            Staging = StagingNext.None;
         }
     }
 }

@@ -223,6 +223,25 @@ namespace Spatium.Gameplay.Flight
                 _descentBrakingFreezeTime, _descentBrakingTrimUntil, _descentBrakingTrimRate, _descentBrakingDivergedCycles, CoreDescent.Braking.Tuning),
             _descentRedesignationRange, _descentRedesignationFloor, _descentRealTimeBelow, _descentMinimumTimeToGo, _descentPdiBracketArcDegrees * Degree);
 
+        static readonly StagingSettings CoreStaging = StagingSettings.Default;
+
+        [Header("Staging rules (UX return-and-entry §3; Core's StagingSettings)")]
+        [Tooltip("After an ignition or separation, SPACE is ignored at least this long, s ...")]
+        [SerializeField] double _stagingMinimumLockout = CoreStaging.MinimumLockout;
+        [Tooltip("... or the spool time of the engines just lit plus this, s.")]
+        [SerializeField] double _stagingSpoolMargin = CoreStaging.SpoolMargin;
+        [Tooltip("Dropping a firing stage needs a second SPACE within this, s ...")]
+        [SerializeField] double _stagingConfirmWindow = CoreStaging.ConfirmWindow;
+        [Tooltip("... when it holds more than this fraction of its propellant (0-1).")]
+        [SerializeField] double _stagingFiringPropellantFraction = CoreStaging.FiringPropellantFraction;
+
+        /// <summary>
+        /// The staging rules' tunables (Core's <c>StagingSettings</c>); the lift-off release thrust-to-weight is the ascent's clamp-release
+        /// field above — one home for the number (M5 brief §A).
+        /// </summary>
+        public StagingSettings Staging => new StagingSettings(_stagingMinimumLockout, _stagingSpoolMargin, _stagingConfirmWindow,
+            _stagingFiringPropellantFraction, _ascentReleaseThrustToWeight);
+
         /// <summary>The landing site's footprint radius for its slope read-out, m.</summary>
         public double SiteFootprintRadius => _siteFootprintRadius;
 

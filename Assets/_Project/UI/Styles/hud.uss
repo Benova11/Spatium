@@ -447,6 +447,15 @@
     display: none;
 }
 
+/* UX return-and-entry §3: confirm-to-drop reads as a caution, the lock-out in the tertiary tone. */
+.stage-action--caution #stage-action-text {
+    color: #E3A63B;
+}
+
+.stage-action--locked #stage-action-text {
+    opacity: 0.55;
+}
+
 .key-chip {
     padding: 0 4px;
     margin-right: 6px;
