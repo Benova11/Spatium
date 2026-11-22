@@ -110,8 +110,11 @@ namespace Spatium.UI.Hud
         public static string LongBurn(string burn, string percent) =>
             "Burn " + burn + " is " + percent + "% of the orbit - the result will differ from the plan; split it into two burns";
 
-        /// <summary><c>Burn continues on S5 after S3 runs dry - stage with SPACE</c>.</summary>
-        public static string CrossesStage(string next, string first) => "Burn continues on " + next + " after " + first + " runs dry - stage with SPACE";
+        /// <summary>
+        /// The burn crosses a stage (UX return-and-entry §3, N16): <c>staging at +4s: S4 CORE 98 m/s, then S7 TLI - one SPACE press</c>.
+        /// </summary>
+        public static string StagingPair(string after, string first, string firstDv, string next) =>
+            "staging at +" + after + ": " + first + " " + firstDv + ", then " + next + " - one SPACE press";
 
         /// <summary><c>Moon at SOI entry, 2d 14h</c> / <c>Moon at CA, 2d 22h</c>.</summary>
         public static string Ghost(string body, bool closestApproach, string when) => body + (closestApproach ? " at CA, " : " at SOI entry, ") + when;

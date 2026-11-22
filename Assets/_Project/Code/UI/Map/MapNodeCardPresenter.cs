@@ -218,6 +218,7 @@ namespace Spatium.UI.Map
             PresentCautions(node, segments, force);
         }
 
+        readonly FormattedValue _stagingAt = new FormattedValue(), _stagingDv = new FormattedValue();
         readonly FormattedValue _engageIn = new FormattedValue();
         readonly FormattedValue _turn = new FormattedValue();
         int _lastEngageKey = int.MinValue;
@@ -310,14 +311,17 @@ namespace Spatium.UI.Map
                 _view.SetRegionClass(MapPlanningRegion.NodeAlert, "node-alert--none", !shown);
             }
 
+            // UX return-and-entry §3 (review N16): the staging pair named before the burn — one SPACE in EXEC's STAGE drops and lights.
             bool advisory = segments > 1 && !burn.IsShort;
-            if (advisory != _lastAdvisory || (advisory && force))
+            bool numbers = advisory && (_format.TimeTo(node.Segments[0].BurnTime, _stagingAt) | _format.DeltaV(node.Segments[0].DeltaV, _stagingDv));
+            if (advisory != _lastAdvisory || (advisory && (force || numbers)))
             {
                 _lastAdvisory = advisory;
                 _view.SetRegionClass(MapPlanningRegion.NodeAdvisory, "node-alert--none", !advisory);
                 if (advisory)
                 {
-                    _view.SetText(MapPlanningText.NodeAdvisory, PlanningText.CrossesStage(StageName(node.Segments[1].Activation, true), StageName(node.Segments[0].Activation, true)));
+                    _view.SetText(MapPlanningText.NodeAdvisory, PlanningText.StagingPair(_stagingAt.Text, StageName(node.Segments[0].Activation, true),
+                        AlertText.WithUnit(_stagingDv), StageName(node.Segments[1].Activation, true)));
                 }
             }
         }
@@ -396,21 +400,12 @@ namespace Spatium.UI.Map
             return text;
         }
 
-        /// <summary>The HUD's stage label for an activation (<c>S3 VACUUM</c>), or just <c>S3</c>.</summary>
+        /// <summary>The HUD's stage label for an activation (<c>S9 DESCENT</c>: number and role), or just <c>S9</c>.</summary>
         string StageName(int activation, bool full)
         {
-            IReadOnlyList<HudStage> stages = _hud.Stages;
-            for (int i = 0; i < stages.Count; i++)
-            {
-                if (stages[i].Activation == activation && stages[i].Label != null)
-                {
-                    string label = stages[i].Label;
-                    int space = label.IndexOf(' ');
-                    return full || space < 0 ? label : label.Substring(0, space);
-                }
-            }
-
-            return "S" + (activation + 1).ToString(CultureInfo.InvariantCulture);
+            string label = _hud.StageLabel(activation);
+            int space = label.IndexOf(' ');
+            return full || space < 0 ? label : label.Substring(0, space);
         }
 
         string Name(BodyId body) => !body.IsNone && _system.Bodies.Contains(body) ? _system.Bodies.Get(body).Name : PlanningText.Missing;

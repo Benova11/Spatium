@@ -110,7 +110,7 @@ namespace Spatium.UI.Hud
                     break;
                 case ProgramStatusKind.StageToContinue:
                     changed |= _format.DeltaV(status.Value1, _first);
-                    if (changed) StatusText = Compose().Append("Press SPACE to stage - program continues · rem ").Append(AlertText.WithUnit(_first)).ToString();
+                    if (changed) StatusText = Compose().Append("Press SPACE once - drop and ignite (the stage prompt names them); EXEC continues · rem ").Append(AlertText.WithUnit(_first)).ToString();
                     break;
                 case ProgramStatusKind.PdiIn:
                     changed |= _format.TimeTo(status.Value1, _first) | _format.Distance(status.Value2, _second);
