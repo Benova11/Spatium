@@ -96,7 +96,7 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(outcome, Is.Not.EqualTo(ProgramOutcome.None), "a named outcome, not a silent flight");
         }
 
-        [TestCase(5.0), TestCase(6.0), TestCase(8.0)]
+        [TestCase(5.0), TestCase(6.0), TestCase(7.5)] // 8° flew before S5 T2; flown crisply under the attitude limits it is too flat (Lv1KickSweepTests)
         public void LV1_reaches_orbit_for_every_kick_in_its_window(double kickDegrees)
         {
             AscentParameters program = AscentMission.Lv9(35.0, kickDegrees, 40000.0, 1000.0, 100000.0);

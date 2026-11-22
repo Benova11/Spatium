@@ -59,7 +59,7 @@ namespace Spatium.EditorTools.Content
         /// <summary>LV-9's ascent program (see <c>Tests/EditMode/Sim/AscentMission.Lv9Parameters</c> for how it was tuned).</summary>
         public static AscentProgramData Program => new AscentProgramData
         {
-            pitchOverSpeed = 30, pitchKickDegrees = 3.8, maxAccelerationG = MaxAccelerationG, maxDynamicPressure = 35000, handoverDynamicPressure = 1000,
+            pitchOverSpeed = 30, pitchKickDegrees = 3.2, maxAccelerationG = MaxAccelerationG, maxDynamicPressure = 35000, handoverDynamicPressure = 1000,
             handoverAltitude = 100000,
         };
 

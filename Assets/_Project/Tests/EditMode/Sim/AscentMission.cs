@@ -105,9 +105,11 @@ namespace Spatium.Tests.EditMode.Sim
 
         /// <summary>
         /// LV-9's program (lift-off thrust-to-weight 1.32; the shipping vehicle asset's <c>AscentProgramData</c>, built by
-        /// <c>Lv9ContentBuilder.Program</c>: change both together), the mission values as <see cref="Lv1Parameters"/>.
+        /// <c>Lv9ContentBuilder.Program</c>: change both together), the mission values as <see cref="Lv1Parameters"/>. Kick 3.2°
+        /// since S5 T2: under the launchers' attitude limits the kick is flown crisply (the command shaped, its motion fed forward)
+        /// and the window moved ≈ 0.5° down; 3.2° keeps the most on the second stage (91 m/s; the old 3.8° now needs the third).
         /// </summary>
-        public static AscentParameters Lv9Parameters => Lv9(30.0, 3.8, 35000.0, 1000.0, 100000.0);
+        public static AscentParameters Lv9Parameters => Lv9(30.0, 3.2, 35000.0, 1000.0, 100000.0);
 
         /// <summary>LV-9's program with the vehicle values given (for sweeps): pitch-over m/s, kick °, q limit Pa, hand-over Pa and m.</summary>
         public static AscentParameters Lv9(double pitchOverSpeed, double kickDegrees, double maxQ, double handoverQ, double handoverAltitude, double maxG = 4.0) =>

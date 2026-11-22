@@ -17,10 +17,11 @@ namespace Spatium.Tests.EditMode.Sim
     /// powered explicit guidance over the stages up to the payload marker — at physics warp ×4 in 60 Hz frames as the game
     /// flies it (category LongRun). Reports the usual telemetry, the connection peaks (the 9 m joints and the third stage's
     /// 3.7 m joints), the third stage's Δv and propellant left in orbit against what TLI needs, and the step cost.
-    /// <para>Acceptance (flight-dynamics brief §A): orbit, 200 ± 5 km circular with the angle of attack under 3° above 5 kPa,
-    /// for every kick from 2.5° to 4.5°, on the second stage alone across 3.0–4.0° (S4 T10 review; the edges burn third-stage
-    /// propellant); i = latitude ± 0.05°; never a stage past the marker (the spacecraft's stages stay unfired); the flown program's
-    /// Δv expended 8.95–9.10 km/s with ≥ 90 m/s left on the second stage (its kick 3.8°; 4.1–4.3° break up at the hand-over).</para>
+    /// <para>Acceptance (flight-dynamics brief §A; M5 finding 1): orbit, 200 ± 5 km circular with the angle of attack under 3° above
+    /// 5 kPa, for every kick from 2.5° to 4.2° (<see cref="Lv9KickSweepTests"/>), on the second stage alone across 2.5–3.6° (the
+    /// kicks above burn third-stage propellant); i = latitude ± 0.05°; never a stage past the marker (the spacecraft's stages stay
+    /// unfired); the flown program's Δv expended 8.95–9.10 km/s with ≥ 90 m/s left on the second stage (its kick 3.2°). Since the
+    /// attitude limits (S5 T2) the hand-over no longer bends the third stage: no joint above 68 % anywhere in the window.</para>
     /// <para>TLI check (brief finding 6): the third stage must keep the propellant for 3,200 m/s from the mass it has in LEO
     /// plus a 10 % reserve, m_p ≥ 1.1·m₀(1 − e^(−3240/v_e)) — ≈ 169.5 t at the 257.5 t of a full third stage with the
     /// spacecraft.</para>
@@ -59,7 +60,7 @@ namespace Spatium.Tests.EditMode.Sim
         /// flattens it, and powered guidance flies each into the orbit with the third stage untouched (stage ≤ 5 at orbit). The
         /// second stage's Δv left is the margin, reported.
         /// </summary>
-        [TestCase(3.0), TestCase(3.5), TestCase(4.0)]
+        [TestCase(2.6), TestCase(3.0), TestCase(3.5)]
         public void LV9_reaches_orbit_on_the_second_stage_for_every_kick_in_the_window(double kickDegrees)
         {
             AscentMission mission = FliesToOrbit(AscentMission.Lv9(30.0, kickDegrees, 35000.0, 1000.0, 100000.0));
@@ -67,10 +68,10 @@ namespace Spatium.Tests.EditMode.Sim
         }
 
         /// <summary>
-        /// The edges (2.5°: lofted; 4.5°: flat) still reach orbit, but only by burning third-stage propellant (the TLI margin
-        /// erodes; the third-stage TLI check still holds); never past the marker.
+        /// Past the second stage's window (3.8°, the old stock kick; 4.2°, the flat edge) orbit is still reached, but only by
+        /// burning third-stage propellant (the TLI margin erodes; the third-stage TLI check still holds); never past the marker.
         /// </summary>
-        [TestCase(2.5), TestCase(4.5)]
+        [TestCase(3.8), TestCase(4.2)]
         public void LV9_at_the_kick_window_edges_reaches_orbit_on_the_third_stage(double kickDegrees) =>
             FliesToOrbit(AscentMission.Lv9(30.0, kickDegrees, 35000.0, 1000.0, 100000.0));
 
@@ -96,7 +97,8 @@ namespace Spatium.Tests.EditMode.Sim
 
         /// <summary>
         /// The hand-over transient (flight-dynamics brief M5 finding 1), reported: the worst joint second by second across the
-        /// gravity turn's hand-over to powered guidance (q falling below 1 kPa past max-Q), at kicks around the stock 3.8°.
+        /// gravity turn's hand-over to powered guidance (q falling below 1 kPa past max-Q), at the kicks that broke up or nearly did before
+        /// the attitude limits (S5 T2): the old stock 3.8°, 4.0° and 4.2°.
         /// Reports; asserts only that the flight reached the hand-over.
         /// </summary>
         [TestCase(3.8), TestCase(4.0), TestCase(4.2)]
