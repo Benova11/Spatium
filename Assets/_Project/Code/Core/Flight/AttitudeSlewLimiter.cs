@@ -4,13 +4,20 @@ using Spatium.Core.Simulation;
 namespace Spatium.Core.Flight
 {
     /// <summary>
-    /// The reference <see cref="IAttitudeSlewLimiter"/>: a second-order command shaper on the sphere of directions. Each step the
-    /// wanted rate points from the command toward the target, sized to stop on it in whole steps at b·α_s (≈ √(2·b·α_s·θ), at
-    /// most θ/dt and ω_s; θ the angle to go, b = <see cref="BrakingMargin"/>); the command's rate moves toward it by at most
-    /// α_s·dt for the step ahead, and the next step starts where that rate has carried the direction. A step command so becomes
-    /// a ramp at ω_s with α_s corners and stops on the target; a target turning at ω follows with a lag of ≈ ω²/(2·b·α_s) (a
-    /// command that leads the nose — the ascent's bounded lead — must not be fed its own rate back). Rotation about the nose is
-    /// dropped (it moves no direction). Stateless: the state is the <see cref="SlewCommand"/>.
+    /// The reference <see cref="IAttitudeSlewLimiter"/>: a rate limiter on the commanded direction with a second-order shaper on
+    /// what it holds back.
+    /// <list type="number">
+    /// <item><b>Carry.</b> The command turns with its target by the target's own turn over the last step, up to ω_s·dt: a
+    /// target turning slower than ω_s (prograde through a gravity turn, a guidance law's steering) is followed exactly, as if
+    /// there were no limiter.</item>
+    /// <item><b>Shape.</b> What is left between command and target — a jump (a program's hand-over, a new mode) or the attitude
+    /// to turn through at an engage — closes at a relative rate r sized to stop on the target in whole steps at b·α_s
+    /// (≈ √(2·b·α_s·θ), at most θ/dt and ω_s; θ the angle left, b = <see cref="BrakingMargin"/>), r moving toward it by at most
+    /// α_s·dt per step. A step command so becomes a ramp at ω_s with α_s corners and stops on the target.</item>
+    /// </list>
+    /// The command's <see cref="SlewCommand.Rate"/> and <see cref="SlewCommand.Acceleration"/> are this closing motion only (the
+    /// controller feeds them forward; the carried motion it follows as a plain loop does). Rotation about the nose is dropped (it
+    /// moves no direction). Stateless: the state is the <see cref="SlewCommand"/>.
     /// </summary>
     public sealed class AttitudeSlewLimiter : IAttitudeSlewLimiter
     {
@@ -23,12 +30,23 @@ namespace Spatium.Core.Flight
         public SlewCommand Step(in SlewCommand previous, Vector3d nose, Vector3d angularVelocity, Vector3d target, in SlewProfile profile, in StepContext context)
         {
             double dt = context.DeltaTime;
+            Vector3d goal = target.Normalized;
             Vector3d direction;
             Vector3d rate;
             if (previous.IsContinuedAt(context.StepIndex))
             {
-                // Where the last step carried the command by now: its mean rate (the rate changed at a constant acceleration).
-                direction = QuaternionD.FromRotationVector((previous.Rate - previous.Acceleration * (0.5 * dt)) * dt).Rotate(previous.Direction).Normalized;
+                // Where the last step's closing motion took the command (its mean rate: the rate changed at a constant
+                // acceleration), then carried with the target's own turn, at most ω_s·dt.
+                direction = QuaternionD.FromRotationVector((previous.Rate - previous.Acceleration * (0.5 * dt)) * dt).Rotate(previous.Direction);
+                Vector3d turn = Turn(previous.Target, goal, Vector3d.Zero);
+                double turned = turn.Magnitude;
+                double allowed = profile.SlewRate * dt;
+                if (turned > allowed)
+                {
+                    turn *= allowed / turned;
+                }
+
+                direction = QuaternionD.FromRotationVector(turn).Rotate(direction).Normalized;
                 rate = previous.Rate;
             }
             else
@@ -37,7 +55,6 @@ namespace Spatium.Core.Flight
                 rate = angularVelocity - direction * Vector3d.Dot(angularVelocity, direction);
             }
 
-            Vector3d goal = target.Normalized;
             Vector3d toGo = Turn(direction, goal, rate);
             double angle = toGo.Magnitude;
             Vector3d wanted = Vector3d.Zero;
@@ -56,7 +73,7 @@ namespace Spatium.Core.Flight
 
             Vector3d next = rate + change;
             next -= direction * Vector3d.Dot(next, direction);
-            return new SlewCommand(direction, next, dt > 0 ? (next - rate) / dt : Vector3d.Zero, context.StepIndex);
+            return new SlewCommand(direction, next, dt > 0 ? (next - rate) / dt : Vector3d.Zero, goal, context.StepIndex);
         }
 
         /// <summary>

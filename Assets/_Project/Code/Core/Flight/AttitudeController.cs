@@ -7,7 +7,7 @@ namespace Spatium.Core.Flight
     /// <summary>
     /// The attitude controller. Every commanded attitude is first shaped (<see cref="IAttitudeSlewLimiter"/>: the nose direction
     /// turns at no more than ω_s with α_s corners, <see cref="SlewProfile"/>), then tracked by a critically damped loop on the
-    /// rotation-vector error e (vehicle frame) with the shaped command's rate ω_c and acceleration α_ff fed forward:
+    /// rotation-vector error e (vehicle frame) with the shaped command's closing motion (rate ω_c, acceleration α_ff) fed forward:
     /// <code>
     /// v = ê · min(ω_n|e|/2, √(α_c|e|), ω_s)              the rate wanted toward the command
     /// α = α_ff + 2ω_n (v − (ω − ω_c)),  |α| ≤ α_c          the demand, capped
@@ -52,7 +52,9 @@ namespace Spatium.Core.Flight
             QuaternionD commanded = (QuaternionD.FromTo(targetNose, slew.Direction) * target).Normalized;
             QuaternionD toBody = attitude.Inverse;
             Vector3d error = (toBody * commanded).ToRotationVector();
-            // The command's rate at the step's start (the vehicle's ω is too); the feed-forward changes it over the step.
+            // The command's closing rate at the step's start (the vehicle's ω is too); the feed-forward changes it over the step. A
+            // target that turns by itself (prograde through a gravity turn) is carried, not fed forward: the loop follows it as a
+            // plain loop does — the lag 2ω/ω_n the ascent programs are tuned with.
             Vector3d commandRate = toBody.Rotate(slew.Rate - slew.Acceleration * dt);
             Vector3d feedForward = toBody.Rotate(slew.Acceleration);
 
