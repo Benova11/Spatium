@@ -30,7 +30,7 @@ namespace Spatium.Core.Thermal
     /// (<see cref="DestructionCause.Overheated"/>) — a return stage not jettisoned burns up. A part's temperature starts at the air's
     /// when the phase first meets it; out of the air it is left as it is (no solar or radiative balance in space).</item>
     /// <item><b>The entry record</b> (<see cref="EntryRecord"/>): the stagnation flux (the shield's, else the hottest windward face's),
-    /// its load and peak, and the peak sensed acceleration while in air.</item>
+    /// its load and peak, and the peak sensed acceleration while in air and off the ground.</item>
     /// </list>
     /// At most one part fails per vehicle per step (the next step meets the rest). Deterministic; allocation-free except on a loss.
     /// </summary>
@@ -155,7 +155,8 @@ namespace Spatium.Core.Thermal
                 record.PeakFluxAltitude = flight.Altitude;
             }
 
-            double sensed = vehicle.ProperAcceleration.Magnitude;
+            // The flight's peak g: the air's and the chutes', not a touchdown's (the contact report has its own).
+            double sensed = vehicle.Touchdown.Touching ? 0 : vehicle.ProperAcceleration.Magnitude;
             if (sensed > record.PeakAcceleration)
             {
                 record.PeakAcceleration = sensed;

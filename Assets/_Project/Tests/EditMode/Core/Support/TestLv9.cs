@@ -213,6 +213,20 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new BlueprintStage(new[] { HeatShield }),
             }, VehicleBlueprint.AllStages);
 
+        /// <summary>The capsule and its heat shield alone, as they enter after the return stage's jettison (M5 brief §C).</summary>
+        public static VehicleBlueprint CapsuleStack(PartCatalog catalog) =>
+            Subset(Lv9(catalog), "LV-9 capsule", new List<int> { Capsule1, HeatShield }, new BlueprintStage[0], VehicleBlueprint.AllStages);
+
+        /// <summary>
+        /// The return stack: the capsule and shield on the service stage with its engine, wings, antenna and RCS quads, the last stage
+        /// the heat shield's separation (M5 brief §C: jettison at EI − 15 min).
+        /// </summary>
+        public static VehicleBlueprint ReturnStack(PartCatalog catalog) =>
+            Subset(Lv9(catalog), "LV-9 return stack", new List<int>
+            {
+                Capsule1, HeatShield, Service3, ReturnEngine, FirstWing, FirstWing + 1, Antenna, FirstQuad, FirstQuad + 1, FirstQuad + 2, FirstQuad + 3,
+            }, new[] { new BlueprintStage(new[] { HeatShield }) }, VehicleBlueprint.AllStages);
+
         static VehicleBlueprint Subset(VehicleBlueprint full, string name, List<int> keep, BlueprintStage[] stages, int ascentStageLimit)
         {
             var parts = new List<PartPlacement>();

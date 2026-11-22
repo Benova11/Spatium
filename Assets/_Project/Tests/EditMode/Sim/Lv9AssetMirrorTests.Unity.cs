@@ -38,6 +38,7 @@ namespace Spatium.Tests.EditMode.Sim
                 Assert.That(actual.DryMass, Is.EqualTo(expected.DryMass), expected.Id + " dry mass");
                 Assert.That(actual.Radius, Is.EqualTo(expected.Radius).Within(0.001), expected.Id + " radius");
                 Assert.That(actual.Length, Is.EqualTo(expected.Length).Within(0.001), expected.Id + " length");
+                Assert.That(Vector3d.Distance(actual.CentreOfMassOffset, expected.CentreOfMassOffset), Is.LessThan(1e-9), expected.Id + " centre of mass");
                 Assert.That(actual.Modules.Count, Is.EqualTo(expected.Modules.Count), expected.Id + " modules");
                 for (int m = 0; m < expected.Modules.Count; m++)
                 {

@@ -22,7 +22,7 @@ namespace Spatium.Core.Recovery
     /// pulls F = −q·C_D·S(t)·v̂_air at its riser attach point (BCI force, vehicle-frame torque about the centre of mass, a part force
     /// record for the structure).</item>
     /// </list>
-    /// A vehicle at rest (landed, splashed) cuts its sets. Stated: no canopy swing or riser elasticity, no random canopy failure
+    /// A vehicle touching down or at rest (landed, splashed) cuts its sets (Apollo released its mains on splashdown). Stated: no canopy swing or riser elasticity, no random canopy failure
     /// (tearing is deterministic), no wind. Allocation-free once warm.
     /// </summary>
     public sealed class ParachutePhase : ISimulationPhase
@@ -60,7 +60,7 @@ namespace Spatium.Core.Recovery
                     continue;
                 }
 
-                if (vehicle.Situation != Situation.Flying)
+                if (vehicle.Situation != Situation.Flying || vehicle.Touchdown.Touching)
                 {
                     CutAll(count);
                     vehicle.Recovery.PendingDeploys = 0;
