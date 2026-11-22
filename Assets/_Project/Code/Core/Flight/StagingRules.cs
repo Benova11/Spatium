@@ -4,23 +4,26 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Flight
 {
     /// <summary>
-    /// The reference <see cref="IStagingRules"/> and <see cref="IStagingReadout"/> (UX return-and-entry §3), pure and deterministic
-    /// (simulation time only; state on <see cref="StagingState"/>):
+    /// The reference <see cref="IStagingRules"/> and <see cref="IStagingReadout"/> (UX return-and-entry §3; M5 flight-dynamics brief
+    /// §A), pure and deterministic (simulation time only; state on <see cref="StagingState"/>):
     /// <list type="number">
     /// <item><b>What the next request does</b> (<see cref="StagingNext"/>): ignite, separate, jettison (a shell, or a drop with nothing
     /// to light after it), release, a pair, a lift-off; the stage it drops, whether that stage is firing and what it still holds.</item>
-    /// <item><b>Staging pair:</b> with thrust commanded (the throttle command in effect &gt; 0 — the pilot's, or a program holding a burn
-    /// such as EXEC's STAGE) a separation followed by an ignition is one request: the separation now, the ignition at the first step
-    /// after it with no engine lit on what is left (the ascent's "stage when no engine is lit" rule; the dropped engines' spool-down
-    /// leaves with them). With the throttle at 0 one request does one thing. <b>Lift-off</b> (the vehicle landed) is the same pair
-    /// with both halves in one step, so the upper stack never stands unsupported; at throttle 0 on the surface it waits for thrust
-    /// (<see cref="StagingNext.NeedsThrust"/>) — a separation alone would drop the upper stack onto the ground.</item>
+    /// <item><b>Staging pair (in flight):</b> with thrust commanded (the throttle command in effect &gt; 0 — the pilot's, or a program
+    /// holding a burn such as EXEC's STAGE) a separation followed by an ignition is one request: the separation now, the ignition at the
+    /// first step after it with no engine lit on what is left (the ascent's "stage when no engine is lit" rule; the dropped engines'
+    /// spool-down leaves with them). With the throttle at 0 one request does one thing.</item>
+    /// <item><b>Lift-off (the vehicle landed):</b> ignite-then-release, the pad's rule (brief §A finding 2 — separating first would drop
+    /// the upper stage onto the lower one while its engine spools, and vehicles do not touch each other): one request lights the next
+    /// ignition ahead of its turn with the stage below still attached; once the departing stage's thrust reaches
+    /// <see cref="StagingSettings.ReleaseThrustToWeight"/> × its local weight the separation fires by itself (then the ignition's own turn,
+    /// a no-op). At throttle 0 the engine waits lit and nothing moves. A program's request (a lunar ASCENT) does the same.</item>
     /// <item><b>Lock-out:</b> after any activation pilot requests are consumed and ignored for
     /// <see cref="StagingSettings.LockoutFor"/>(spool time of the engines it lit) — max(1 s, spool + 0.5 s).</item>
     /// <item><b>Confirm to drop a firing stage:</b> a request that would separate a stage with a lit engine holding more than
     /// <see cref="StagingSettings.FiringPropellantFraction"/> of its propellant only arms; a second within
-    /// <see cref="StagingSettings.ConfirmWindow"/> acts (as a pair if the pair rule holds). The lift-off pair is exempt (the stage
-    /// stays on the ground).</item>
+    /// <see cref="StagingSettings.ConfirmWindow"/> acts (as a pair if the pair rule holds). The lift-off is exempt (the stage stays on
+    /// the ground).</item>
     /// </list>
     /// <b>Programs are exempt</b> (<see cref="StageRequestSource.Program"/>, the ascent): their requests fire one activation per step as
     /// before, counted only when one fires, bounded by the payload marker the program keeps (<see cref="IVehicleReader.AscentStageLimit"/>);
@@ -33,17 +36,20 @@ namespace Spatium.Core.Flight
         readonly IStageStack _stack;
         readonly IStageActivations _activations;
         readonly IVehicleModuleQuery _modules;
+        readonly IPartCatalog _parts;
         readonly StagingSettings _settings;
         readonly StageSummary[] _summaries = new StageSummary[16];
+        int[] _drops = new int[64];
 
         public StagingRules(UniverseState universe, IStagingService staging, IStageStack stack, IStageActivations activations, IVehicleModuleQuery modules,
-            StagingSettings settings)
+            IPartCatalog parts, StagingSettings settings)
         {
             _universe = universe;
             _staging = staging;
             _stack = stack;
             _activations = activations;
             _modules = modules;
+            _parts = parts;
             _settings = settings;
         }
 
@@ -58,6 +64,22 @@ namespace Spatium.Core.Flight
             {
                 state.ConfirmActivation = -1;
                 state.ConfirmUntil = StagingState.Never;
+            }
+
+            if (state.ReleaseActivation >= 0)
+            {
+                // A lift-off in progress: release the stage below once the departing stage's thrust carries it.
+                if (state.ReleaseActivation != vehicle.CurrentStage)
+                {
+                    state.ReleaseActivation = -1;
+                }
+                else if (ReleaseReached(vehicle, state.ReleaseActivation))
+                {
+                    state.ReleaseActivation = -1;
+                    Activate(universe, vehicle, time);
+                    // The ignition's own turn: its engines are lit already (nothing more fires), the stage list moves on.
+                    _staging.ActivateNextStage(universe, vehicle);
+                }
             }
 
             if (state.PairActivation >= 0)
@@ -83,10 +105,11 @@ namespace Spatium.Core.Flight
             {
                 // A program's own staging: one activation per step, counted before activating (a separation inside it hands the
                 // consumed count to the new piece) and taken back if nothing fired; beyond the last stage it stays pending, harmlessly.
-                if (vehicle.CurrentStage < vehicle.Stages.Count)
+                if (vehicle.CurrentStage < vehicle.Stages.Count && state.ReleaseActivation < 0)
                 {
                     commands.LastStageRequestCount++;
-                    if (!Activate(universe, vehicle, time))
+                    StagingNext asked = Describe(vehicle, input.Throttle, time);
+                    if (asked.Kind == StagingKind.LiftOff ? !LiftOff(universe, vehicle, in asked, time) : !Activate(universe, vehicle, time))
                     {
                         commands.LastStageRequestCount--;
                     }
@@ -103,7 +126,7 @@ namespace Spatium.Core.Flight
             }
 
             StagingNext next = Describe(vehicle, input.Throttle, time);
-            if (next.Locked || state.PairActivation >= 0 || next.NeedsThrust)
+            if (next.Locked || state.PairActivation >= 0 || next.ReleasePending)
             {
                 state.IgnoredAt = time;
                 return;
@@ -118,19 +141,72 @@ namespace Spatium.Core.Flight
 
             state.ConfirmActivation = -1;
             state.ConfirmUntil = StagingState.Never;
-            if (!Activate(universe, vehicle, time) || next.IgniteStage <= next.Activation)
+            if (next.Kind == StagingKind.LiftOff)
             {
+                LiftOff(universe, vehicle, in next, time);
                 return;
             }
 
-            if (next.Kind == StagingKind.LiftOff)
-            {
-                Activate(universe, vehicle, time);
-            }
-            else if (next.Kind == StagingKind.Pair)
+            if (Activate(universe, vehicle, time) && next.Kind == StagingKind.Pair && next.IgniteStage > next.Activation)
             {
                 state.PairActivation = next.IgniteStage;
             }
+        }
+
+        /// <summary>Lights the lift-off's ignition ahead of its turn and waits to release the stage below; false when nothing lit.</summary>
+        bool LiftOff(UniverseState universe, VehicleState vehicle, in StagingNext next, double time)
+        {
+            StageActivation ignition = _activations.Describe(vehicle, next.IgniteStage);
+            if (!_staging.IgniteAhead(universe, vehicle, next.IgniteStage))
+            {
+                return false;
+            }
+
+            StagingState state = vehicle.Staging;
+            state.ReleaseActivation = next.Activation;
+            state.LockoutUntil = time + _settings.LockoutFor(ignition.IgnitionSpoolTime);
+            state.LockoutStage = next.IgniteStage;
+            return true;
+        }
+
+        /// <summary>
+        /// Does the thrust of the engines that stay on the departing stage (everything <paramref name="release"/> does not drop) reach
+        /// the release thrust-to-weight on that stage's mass in the local gravity of the last step?
+        /// </summary>
+        bool ReleaseReached(VehicleState vehicle, int release)
+        {
+            int n = vehicle.Parts.Count;
+            if (_drops.Length < n)
+            {
+                _drops = new int[System.Math.Max(n, 2 * _drops.Length)];
+            }
+
+            _stack.DropActivations(vehicle, _drops);
+            double mass = 0, thrust = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if (_drops[i] == release)
+                {
+                    continue;
+                }
+
+                PartState part = vehicle.Parts[i];
+                mass += _parts.Get(part.DefinitionId).DryMass;
+                for (int m = 0; m < part.Modules.Count; m++)
+                {
+                    if (part.Modules[m] is TankModuleState tank)
+                    {
+                        mass += tank.Amount;
+                    }
+                    else if (part.Modules[m] is EngineModuleState engine)
+                    {
+                        thrust += engine.CurrentThrust;
+                    }
+                }
+            }
+
+            double gravity = vehicle.Forces.GravityAcceleration.Magnitude;
+            return thrust > 0 && thrust >= _settings.ReleaseThrustToWeight * mass * gravity;
         }
 
         /// <summary>Fires the next activation and starts the lock-out after it; false when nothing fired.</summary>
@@ -143,8 +219,8 @@ namespace Spatium.Core.Flight
             }
 
             StagingState state = vehicle.Staging;
-            state.LockoutUntil = time + _settings.LockoutFor(activation.Ignites ? activation.IgnitionSpoolTime : 0.0);
-            state.LockoutStage = activation.Ignites ? activation.Index : -1;
+            state.LockoutUntil = System.Math.Max(state.LockoutUntil, time + _settings.LockoutFor(activation.Ignites ? activation.IgnitionSpoolTime : 0.0));
+            state.LockoutStage = activation.Ignites ? activation.Index : state.LockoutStage;
             return true;
         }
 
@@ -165,7 +241,6 @@ namespace Spatium.Core.Flight
 
             StagingKind kind;
             int ignite = next.Ignites ? index : -1;
-            bool needsThrust = false;
             if (!next.Separates)
             {
                 kind = next.Releases ? StagingKind.Release : next.Ignites ? StagingKind.Ignite : StagingKind.Activate;
@@ -178,11 +253,10 @@ namespace Spatium.Core.Flight
             {
                 StageActivation after = _activations.Describe(vehicle, index + 1);
                 bool lightsNext = after.Index >= 0 && after.Ignites;
-                if (lightsNext && vehicle.Situation == Situation.Landed)
+                if (lightsNext && (vehicle.Situation == Situation.Landed || state.ReleaseActivation == index))
                 {
                     kind = StagingKind.LiftOff;
                     ignite = after.Index;
-                    needsThrust = !(throttle > 0);
                 }
                 else if (lightsNext && throttle > 0)
                 {
@@ -212,7 +286,7 @@ namespace Spatium.Core.Flight
 
             bool confirmNeeded = next.Separates && next.DropsRunningEngine && fraction > _settings.FiringPropellantFraction && kind != StagingKind.LiftOff;
             return new StagingNext(kind, index, ignite, next.DroppedStage, next.DropsRunningEngine, double.IsInfinity(deltaV) ? 0.0 : deltaV, fraction,
-                confirmNeeded, confirm, lockout, lockout > 0 ? state.LockoutStage : -1, needsThrust, next.Releases, since);
+                confirmNeeded, confirm, lockout, lockout > 0 ? state.LockoutStage : -1, state.ReleaseActivation == index, next.Releases, since);
         }
 
         /// <summary>Does any activation from <paramref name="from"/> on light an engine?</summary>

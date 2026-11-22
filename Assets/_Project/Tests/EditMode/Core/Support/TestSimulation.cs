@@ -79,7 +79,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             CutOff = new CutOffForecaster(Universe, Parts, Mass, ambient);
             Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog, CutOff, Frames);
             Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Modules, Stages, Insertion);
-            StagingRules = new StagingRules(Universe, Staging, Stages, Stages, Modules, StagingSettings.Default);
+            StagingRules = new StagingRules(Universe, Staging, Stages, Stages, Modules, Parts, StagingSettings.Default);
             Roles = new StageRoles(Universe, Parts, Topology);
             Clock = new SimulationClock(Universe, Settings);
 

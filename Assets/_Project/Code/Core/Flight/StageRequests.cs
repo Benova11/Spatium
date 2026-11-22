@@ -12,10 +12,10 @@ namespace Spatium.Core.Flight
     {
         /// <summary>
         /// True when <paramref name="input"/> asks for a stage the vehicle has not consumed and a stage is left, or a staging pair still
-        /// owes its ignition.
+        /// owes its ignition, or a lift-off waits to release the stage below.
         /// </summary>
         public static bool IsPending(in ControlInput input, VehicleState vehicle) =>
-            (input.StageRequestCount > vehicle.Commands.LastStageRequestCount || vehicle.Staging.PairActivation >= 0)
+            (input.StageRequestCount > vehicle.Commands.LastStageRequestCount || vehicle.Staging.PairActivation >= 0 || vehicle.Staging.ReleaseActivation >= 0)
             && vehicle.CurrentStage < vehicle.Stages.Count;
     }
 }

@@ -60,13 +60,13 @@ namespace Spatium.Tests.EditMode.Core.Flight
             Assert.That(Engine(vehicle, TestParts.EngineS2).Ignited, Is.True, "lit by the same press");
             Assert.That(vehicle.CurrentStage, Is.EqualTo(3));
 
-            // Inside the lock-out: max(1 s, spool 2 s + 0.5 s) after the ignition.
+            // Inside the lock-out: max(1 s, spool 2 s + 0.5 s) after the ignition (a stage added to have something to fire).
+            vehicle.Stages.Add(new[] { TestParts.Pod });
             next = sim.StagingRules.Next(vehicle.Id);
             Assert.That(next.Locked, Is.True);
             Assert.That(next.LockoutLeft, Is.EqualTo(TestParts.SpoolTime + 0.5).Within(2 * sim.Settings.FixedStep));
             Assert.That(next.LockoutStage, Is.EqualTo(2));
             int consumed = vehicle.Commands.LastStageRequestCount;
-            vehicle.Stages.Add(new[] { TestParts.Pod });
             sim.Input(vehicle, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, consumed + 1);
             sim.Steps(1);
             Assert.That(vehicle.CurrentStage, Is.EqualTo(3), "the press inside the lock-out did nothing");
@@ -132,6 +132,60 @@ namespace Spatium.Tests.EditMode.Core.Flight
             sim.Steps(1);
             Assert.That(vehicle.CurrentStage, Is.EqualTo(2), "one activation per step, no lock-out, no confirm");
             Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void A_landed_two_stage_stack_lifts_off_with_one_request_ignite_then_release()
+        {
+            // LV-9's lander stack standing on the Moon, the descent engine shut down after landing (as DESCENT leaves it).
+            TestSimulation sim = TestSimulation.OverTerrain(TestSimulation.FlatGround(), TestLv9.Catalog());
+            var site = new Spatium.Core.Bodies.GeodeticCoordinate(0.0, 0.4, 0.0);
+            VehicleState stack = TestLander.Place(sim, TestLv9.LanderStack(TestLv9.Catalog()), TestBodies.Moon, site, QuaternionD.Identity, 20.0, Vector3d.Zero);
+            stack.CurrentStage = 1;
+            Engine(stack, TestLv9.DescentEngine).Ignitions = 1;
+            Vector3d up = sim.Frames.SurfacePosition(TestBodies.Moon, site, sim.Universe.Time).Normalized;
+            for (int i = 0; i < 20000 && stack.Situation != Situation.Landed; i++)
+            {
+                // Lowered gently: at most 1 m/s down relative to the ground until it stands on its legs.
+                Vector3d ground = sim.Frames.RotationVelocityAt(TestBodies.Moon, stack.Position);
+                double sink = Vector3d.Dot(stack.Velocity - ground, up);
+                if (sink < -1.0)
+                {
+                    stack.Velocity -= up * (sink + 1.0);
+                }
+
+                sim.Input(stack, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, stack.Commands.LastStageRequestCount);
+                sim.Steps(1);
+            }
+
+            Assert.That(stack.Situation, Is.EqualTo(Situation.Landed));
+            sim.Input(stack, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, stack.Commands.LastStageRequestCount);
+            sim.Steps(1);
+            StagingNext next = sim.StagingRules.Next(stack.Id);
+            Assert.That(next.Kind, Is.EqualTo(StagingKind.LiftOff));
+            Assert.That(next.IgniteStage, Is.EqualTo(2));
+            Assert.That(next.DroppedStage, Is.EqualTo(0));
+
+            double start = Vector3d.Dot(stack.Position, up);
+            sim.Press(stack, 1);
+            Assert.That(Engine(stack, TestLv9.ReturnEngine).Ignited, Is.True, "the return engine lit first, the descent stage still attached");
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(1));
+            double lowest = start;
+            for (int i = 0; i < (int)(5.0 / sim.Settings.FixedStep); i++)
+            {
+                sim.Input(stack, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, stack.Commands.LastStageRequestCount);
+                sim.Steps(1);
+                lowest = System.Math.Min(lowest, Vector3d.Dot(stack.Position, up));
+            }
+
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(2), "the descent stage released by itself");
+            VehicleState descent = sim.Universe.Vehicles[1];
+            Assert.That(descent.IndexOfPart(TestLv9.Lander), Is.GreaterThanOrEqualTo(0));
+            Assert.That(descent.Situation, Is.EqualTo(Situation.Landed), "the lower stage stays landed");
+            Assert.That(lowest, Is.GreaterThan(start - 0.05), "the upper stage never falls back");
+            Assert.That(Vector3d.Dot(stack.Position, up) - start, Is.GreaterThan(5.0), "and climbs");
+            Assert.That(stack.StructuralBreaks + descent.StructuralBreaks, Is.Zero, "no structural break");
+            Assert.That(stack.CurrentStage, Is.EqualTo(3), "release and the (already lit) ignition both taken");
         }
 
         static EngineModuleState Engine(VehicleState vehicle, int part)
