@@ -16,7 +16,8 @@ namespace Spatium.Core.Flight
     /// there). A roll about v_rel keeps α. The command holds only the rotation about v̂_rel (<see cref="AttitudeCommand.AboutAxis"/>): the
     /// controller tracks the bank, damps rates and counters disturbances about that axis alone, so it never pulls the capsule off its
     /// trim nor cancels the air's restoring moment that holds it there. With no angle of attack (a ballistic body) there is no lift
-    /// direction: the target is the current attitude (rates damped only).</item>
+    /// direction: below <see cref="MinimumLiftAngle"/> of angle of attack, or within <see cref="VerticalFlight"/> of the vertical (under
+    /// the parachutes), the target is the current attitude (rates damped only).</item>
     /// <item><b>Before the air</b> (q below it, in vacuum too): the heat shield (−Z) is pointed into v_rel — the nose along −v̂_rel —
     /// and the vehicle rolled about v̂_rel so its lateral centre-of-mass offset points along the commanded lift direction, the side
     /// the lift will point to at trim. The trim angle of attack is reached by the air itself as q builds.</item>
@@ -31,8 +32,16 @@ namespace Spatium.Core.Flight
         /// </summary>
         public const double CaptureDynamicPressure = 50.0;
 
-        /// <summary>Below this sine of the angle of attack the lift direction is undefined (a body flying with no α), ≈ 0.06°.</summary>
-        const double NoLift = 1e-3;
+        /// <summary>
+        /// Below this angle of attack the lift is too small to steer and its direction is noise, rad (3°; the trim is ≈ 20°): the mode only
+        /// damps rates. Chasing a bank on a near-zero lift — under the parachutes, a ballistic body — would spin the vehicle up.
+        /// </summary>
+        public const double MinimumLiftAngle = 3.0 * System.Math.PI / 180.0;
+
+        /// <summary>
+        /// Within this angle of the vertical the flight has no lift-up to measure a bank from, rad (5°): the mode only damps rates.
+        /// </summary>
+        public const double VerticalFlight = 5.0 * System.Math.PI / 180.0;
 
         readonly IFlightConditions _conditions;
         readonly IMassProperties _mass;
@@ -58,7 +67,9 @@ namespace Spatium.Core.Flight
             if (flight.DynamicPressure >= CaptureDynamicPressure)
             {
                 Vector3d lift = Across(attitude.Rotate(Vector3d.UnitZ), velocity);
-                QuaternionD rolled = lift.Magnitude > NoLift
+                bool steerable = lift.Magnitude > System.Math.Sin(MinimumLiftAngle)
+                                 && Across(vehicle.Position.Normalized, velocity).Magnitude > System.Math.Sin(VerticalFlight);
+                QuaternionD rolled = steerable
                     ? (QuaternionD.AxisAngle(velocity, BankGeometry.SignedAngle(lift, commanded, velocity)) * attitude).Normalized
                     : attitude;
                 command = AttitudeCommand.AboutAxis(rolled, velocity);

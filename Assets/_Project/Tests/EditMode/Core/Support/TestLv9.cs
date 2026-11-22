@@ -49,12 +49,13 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         public const double AblatorMass = 170;
 
-        /// <summary>The capsule's command module and its two parachute sets (<c>LunarCatalogueBuilder.Capsule.Drogues/Mains</c>).</summary>
+        /// <summary>The capsule's command module, its two parachute sets and its hull limits (<c>LunarCatalogueBuilder.Capsule.Drogues/Mains/Hull</c>).</summary>
         public static IPartModuleDefinition[] CapsuleModules() => new IPartModuleDefinition[]
         {
             new CommandModuleDefinition(new Vector3d(1000, 1000, 500), 2, 20),
             Drogues(2),
             Mains(3),
+            new HullImpactModuleDefinition(4, 9, 11, 15),
         };
 
         /// <summary>Drogues: D₀ 4.0 m, C_D 0.55; q ≤ 10 kPa, Mach ≤ 0.9, below 10 km; reefed 40 % for 6 s; auto at 7 km; risers at the apex.</summary>
@@ -116,7 +117,10 @@ namespace Spatium.Tests.EditMode.Core.Support
             return new PartCatalog(all);
         }
 
-        /// <summary>LV-9 with the lunar stack, placed node to node, with its twelve stages (Lv9ContentBuilder).</summary>
+        /// <summary>
+        /// LV-9 with the lunar stack, placed node to node, with its thirteen stages (Lv9ContentBuilder): the last the capsule's parachutes
+        /// (its "deploy" stage action; the barometric rule deploys them anyway).
+        /// </summary>
         public static VehicleBlueprint Lv9(PartCatalog catalog)
         {
             var parts = new List<PartPlacement> { new PartPlacement(Capsule1, "capsule_2m5", -1, "", "", Vector3d.Zero, QuaternionD.Identity) };
@@ -180,7 +184,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new BlueprintStage(s1), new BlueprintStage(new[] { S1Mount }), new BlueprintStage(new[] { Interstage }), new BlueprintStage(s2),
                 new BlueprintStage(new[] { ShroudId }), new BlueprintStage(new[] { Adapter }), new BlueprintStage(new[] { S3Engine }),
                 new BlueprintStage(new[] { Decoupler }), new BlueprintStage(new[] { DescentEngine }), new BlueprintStage(new[] { Lander }),
-                new BlueprintStage(new[] { ReturnEngine }), new BlueprintStage(new[] { HeatShield }),
+                new BlueprintStage(new[] { ReturnEngine }), new BlueprintStage(new[] { HeatShield }), new BlueprintStage(new[] { Capsule1 }),
             }, ascentStageLimit: AscentStageLimit);
         }
 

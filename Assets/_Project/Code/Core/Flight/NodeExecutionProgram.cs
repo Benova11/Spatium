@@ -201,6 +201,8 @@ namespace Spatium.Core.Flight
 
             if (!BurnRemaining.IsIgnited(in memory))
             {
+                memory.Steering = Vector3d.Zero;
+                memory.SteeringFrozen = false;
                 memory.Remaining = BurnRemaining.Along(in memory, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
                 ControlInput hold = Keep(program, input.Commanded(0, AttitudeMode.Manoeuvre, unit), in memory);
                 // ORIENT flies the hold off rails; WAIT too until the vehicle has settled, then it may coast on rails (torque-free) —
@@ -214,9 +216,38 @@ namespace Spatium.Core.Flight
             }
 
             memory.Remaining = BurnRemaining.Along(in memory, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
+            Vector3d steering = Steer(vehicle, ref memory, in telemetry, unit);
             return memory.Phase == ProgramPhase.ExecCutOff
-                ? CutOff(vehicle, in input, program, memory, in telemetry, unit)
-                : Burn(vehicle, in input, program, memory, in telemetry, unit, nose, error, in context);
+                ? CutOff(vehicle, in input, program, memory, in telemetry, steering)
+                : Burn(vehicle, in input, program, memory, in telemetry, steering, nose, Vector3d.Angle(nose, steering), in context);
+        }
+
+        /// <summary>
+        /// The direction to burn along (M5 brief finding 6): the remaining Δv (<see cref="BurnRemaining.Vector"/> — the cut-off measure
+        /// along the node plus whatever was burnt across it, i.e. the velocity still to be gained), so a thrust line tilted off the held
+        /// nose (gimbal trim, a staging's new thrust line) is steered out instead of left as cross-track residual. Frozen once less than
+        /// <see cref="NodeExecutionSettings.SteerFreezeTime"/> of thrust is left (or the remaining Δv no longer points along the node), and
+        /// held while nothing thrusts (a staging); before the first steer, the node's own direction.
+        /// </summary>
+        Vector3d Steer(IVehicleReader vehicle, ref NodeExecutionMemory memory, in VehicleTelemetrySnapshot telemetry, Vector3d unit)
+        {
+            Vector3d held = memory.Steering.SqrMagnitude > 0 ? memory.Steering : unit;
+            double acceleration = telemetry.Mass > 0 ? telemetry.Thrust / telemetry.Mass : 0;
+            if (memory.SteeringFrozen || !(acceleration > 0))
+            {
+                return held;
+            }
+
+            Vector3d remaining = BurnRemaining.Vector(in memory, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
+            if (!(Vector3d.Dot(remaining, unit) > 0) || remaining.Magnitude < acceleration * _settings.SteerFreezeTime)
+            {
+                memory.SteeringFrozen = true;
+                memory.Steering = held;
+                return held;
+            }
+
+            memory.Steering = remaining.Normalized;
+            return memory.Steering;
         }
 
         ControlInput Burn(IVehicleReader vehicle, in ControlInput input, FlightProgramState program, NodeExecutionMemory memory, in VehicleTelemetrySnapshot telemetry, Vector3d unit,

@@ -16,16 +16,16 @@ namespace Spatium.Core.Contact
         }
 
         /// <summary>
-        /// The design values: the hull limits by surface of <see cref="SurfaceContactTable.Default"/> (M5 brief §G: destroyed above
-        /// 9 m/s on land, 15 m/s on water — the legs' own limits govern a legged touchdown below them); the laws', settling rule's and
-        /// limits' defaults; contact looked for within 100 m.
+        /// The design values: the default hull limits by surface of <see cref="SurfaceContactTable.Default"/> (destroyed above 5 m/s on
+        /// land, 15 m/s on water; a hull may carry its own — the capsule's 9 m/s on land — and the legs' own limits govern a legged
+        /// touchdown below them); the laws', settling rule's and limits' defaults; contact looked for within 100 m.
         /// </summary>
         public static ContactSettings Default => new ContactSettings(SurfaceContactTable.Default, ContactLaws.Default, SettlingRule.Default, TouchdownLimits.Default, 100.0);
 
         /// <summary>Slack on the near-ground test (ground relief across the vehicle's footprint), m.</summary>
         public double ReachMargin { get; }
 
-        /// <summary>The hull's touchdown limits by surface kind (hard, destroyed).</summary>
+        /// <summary>The default hull touchdown limits by surface kind (hard, destroyed), for hulls without their own.</summary>
         public SurfaceContactTable Surfaces { get; }
 
         public ContactLaws Laws { get; }

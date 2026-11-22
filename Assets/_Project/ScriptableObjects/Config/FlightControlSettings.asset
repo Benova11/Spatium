@@ -46,6 +46,7 @@ MonoBehaviour:
   _execReadyAngularRate: 0.005
   _execCoastAngularRate: 0.00002
   _execCoastMargin: 0.5
+  _execSteerFreezeTime: 4
   _execReorientErrorDegrees: 1
   _execAttitudeLostDegrees: 10
   _execEnergyCutOffThreshold: 100

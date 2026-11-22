@@ -96,6 +96,9 @@ namespace Spatium.Tests.EditMode.Sim
         public double TimeTo8Km { get; private set; } = double.NaN;
         public double SpeedAt8Km { get; private set; } = double.NaN;
         public double PeakChuteAcceleration { get; private set; }
+
+        /// <summary>The fastest the capsule turned in the last 50 m above the ground, rad/s (relative to the inertial frame).</summary>
+        public double RateNearGround { get; private set; }
         public double EndTime { get; private set; }
         public GeodeticCoordinate End { get; private set; }
 
@@ -157,6 +160,11 @@ namespace Spatium.Tests.EditMode.Sim
                         MainAltitude = flight.Altitude;
                         MainSpeed = flight.AirSpeed;
                     }
+                }
+
+                if (flight.Altitude < 50)
+                {
+                    RateNearGround = System.Math.Max(RateNearGround, Vehicle.AngularVelocity.Magnitude);
                 }
 
                 if (!double.IsNaN(DrogueTime))
@@ -222,7 +230,7 @@ namespace Spatium.Tests.EditMode.Sim
             }
 
             text.AppendLine($"  at 60 km: α {AngleOfAttackAt60 * MathD.RadiansToDegrees:F2}°, bank {BankAt60 * MathD.RadiansToDegrees:F1}°; 8 km at EI + {TimeTo8Km:F0} s, {SpeedAt8Km:F0} m/s");
-            text.AppendLine($"  drogues EI + {DrogueTime:F0} s at {DrogueAltitude:F0} m, {DrogueSpeed:F1} m/s; mains EI + {MainTime:F0} s at {MainAltitude:F0} m, {MainSpeed:F1} m/s; chute peak {PeakChuteAcceleration / G0:F2} g");
+            text.AppendLine($"  drogues EI + {DrogueTime:F0} s at {DrogueAltitude:F0} m, {DrogueSpeed:F1} m/s; mains EI + {MainTime:F0} s at {MainAltitude:F0} m, {MainSpeed:F1} m/s; chute peak {PeakChuteAcceleration / G0:F2} g; ω in the last 50 m ≤ {RateNearGround:F3} rad/s");
             if (touchdown != null)
             {
                 text.AppendLine($"  touchdown {touchdown.Surface} {touchdown.Outcome}: sink {touchdown.SinkRate:F2} m/s, horizontal {touchdown.HorizontalSpeed:F2} m/s at " +

@@ -13,8 +13,8 @@ namespace Spatium.Core.Vehicles
     /// <item><b>Inflation</b>: C_D·S(t) = C_D·S_prev + (C_D·S_stage − C_D·S_prev)·min(1, (t/t_f)²) per reef stage, with
     /// t_f = n·D₀/v at the stage's start (Knacke, <i>Parachute Recovery Systems Design Manual</i>, NWC TP 6575, 1991, (U));
     /// the reefed stage (<see cref="ReefFraction"/> of the full area for <see cref="ReefDuration"/>) then the full canopy.</item>
-    /// <item><b>Drag</b> F = −½ρ|v|²·C_D·S(t)·v̂ (v air-relative) at <see cref="AttachPoint"/> (riser along the relative wind; swing and
-    /// riser elasticity not modelled).</item>
+    /// <item><b>Drag</b> F = −½ρ|v|²·C_D·S(t)·v̂ (v the air-relative velocity of <see cref="AttachPoint"/>) at that point (riser along
+    /// the relative wind there; the canopy's own swing and riser elasticity not modelled).</item>
     /// <item><b>Order</b>: sets deploy in ascending <see cref="Order"/>; deploying one cuts the earlier sets still flying (drogues
     /// are cut when the mains go). The automatic rule deploys a set at <see cref="AutoDeployAltitude"/> (barometric, above the
     /// reference radius) once the earlier ones are out, while inside its envelope.</item>

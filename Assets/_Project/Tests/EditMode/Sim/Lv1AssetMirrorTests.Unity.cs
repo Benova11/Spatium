@@ -214,6 +214,15 @@ namespace Spatium.Tests.EditMode.Sim
                 Assert.That(other.MinimumAblator, Is.EqualTo(shield.MinimumAblator), part + " minimum ablator");
                 Assert.That(other.OverLimitTolerance, Is.EqualTo(shield.OverLimitTolerance), part + " over-limit time");
             }
+            else if (expected is HullImpactModuleDefinition hull)
+            {
+                var other = (HullImpactModuleDefinition)actual;
+                foreach (Spatium.Core.Terrain.SurfaceKind kind in new[] { Spatium.Core.Terrain.SurfaceKind.Land, Spatium.Core.Terrain.SurfaceKind.Water })
+                {
+                    Assert.That(other.Limits.For(kind).HardSpeed, Is.EqualTo(hull.Limits.For(kind).HardSpeed), part + " hull hard " + kind);
+                    Assert.That(other.Limits.For(kind).DestructionSpeed, Is.EqualTo(hull.Limits.For(kind).DestructionSpeed), part + " hull destroyed " + kind);
+                }
+            }
             else if (expected is CommandModuleDefinition command)
             {
                 var other = (CommandModuleDefinition)actual;

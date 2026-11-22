@@ -114,7 +114,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
             Assert.That(pod.Position, Is.EqualTo(last), "a destroyed vehicle keeps its last state");
         }
 
-        /// <summary>Below the hull's destruction speed on land (9 m/s) a pod lands and stays: 1 m gives √(2gh) = 4.4 m/s.</summary>
+        /// <summary>Below the hull's destruction speed on land (5 m/s) a pod lands and stays: 1 m gives √(2gh) = 4.4 m/s.</summary>
         [Test]
         public void Dropped_from_1_m_it_lands_and_stays_on_the_ground()
         {

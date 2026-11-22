@@ -136,6 +136,15 @@ namespace Spatium.EditorTools.Content
                 fillConstant = 8, reefFraction = 0.10, reefDuration = 8, maxDynamicPressure = 4_000, maxMach = 0.9, minAltitude = 2_000,
                 maxAltitude = 10_000, autoDeployAltitude = 3_000, attachZ = RiserAttachZ,
             };
+
+            /// <summary>
+            /// The capsule's hull limits (M5 brief §G, (U)): on land hard above 4 m/s, destroyed above 9 m/s (Soyuz fires soft-landing
+            /// rockets to cut ~7 m/s to ~2 m/s); on water hard above 11 m/s (Apollo ≈ 9–10.5 m/s under its mains), destroyed above 15.
+            /// </summary>
+            public static HullImpactModuleData Hull() => new HullImpactModuleData
+            {
+                landHardSpeed = 4, landDestructionSpeed = 9, waterHardSpeed = 11, waterDestructionSpeed = 15,
+            };
         }
 
         /// <summary>A part's centre of mass, m, part frame — authored when the part is created or forced, like its other data.</summary>
@@ -242,7 +251,7 @@ namespace Spatium.EditorTools.Content
                         new List<PartModuleData>
                         {
                             new CommandModuleData { torquePitch = CapsulePitchYawTorque, torqueYaw = CapsulePitchYawTorque, torqueRoll = CapsuleRollTorque, crewSeats = 2, controlPriority = 20 },
-                            Capsule.Drogues(), Capsule.Mains(),
+                            Capsule.Drogues(), Capsule.Mains(), Capsule.Hull(),
                         },
                         AeroShapeTable.BluntNose, DesignCompression.Capsule), 0, Capsule.LateralCentreOfMass, Capsule.AxialCentreOfMass),
                     "Two-crew capsule, 2.5 m base: flight control, twelve RCS thrusters, drogue and main parachutes, an entry trim of L/D 0.3. Its control torque ("

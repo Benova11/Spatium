@@ -30,15 +30,15 @@ namespace Spatium.Core.Contact
         }
 
         /// <summary>
-        /// The design values (M5 brief §G; (U)): <b>land</b> (and the pad) — a hull ≤ 4 m/s lands, 4–9 m/s is hard (crew injury risk;
-        /// Soyuz cuts ~7 m/s to ~2 m/s with soft-landing rockets), above 9 m/s it is destroyed; <b>water</b> — ≤ 11 m/s splashes down
-        /// (Apollo ≈ 9–10 m/s on three mains, ≈ 10.5 on two), 11–15 m/s is a hard splashdown, above 15 m/s it is destroyed.
+        /// The defaults for any hull without its own data (<c>Vehicles.HullImpactModuleDefinition</c>): <b>land</b> (and the pad) — hard
+        /// above 3 m/s (the legs' level limit), destroyed above 5 m/s (T10 review: a crew vehicle's structure does not survive a 12 m/s hull
+        /// impact; 5 m/s (U)); <b>water</b> — hard above 11 m/s, destroyed above 15 m/s (M5 brief §G).
         /// </summary>
         public static SurfaceContactTable Default => new SurfaceContactTable(new[]
         {
-            new SurfaceContactLimits(SurfaceKind.Land, 4.0, 9.0),
+            new SurfaceContactLimits(SurfaceKind.Land, 3.0, 5.0),
             new SurfaceContactLimits(SurfaceKind.Water, 11.0, 15.0),
-            new SurfaceContactLimits(SurfaceKind.Pad, 4.0, 9.0),
+            new SurfaceContactLimits(SurfaceKind.Pad, 3.0, 5.0),
         });
 
         public SurfaceContactLimits For(SurfaceKind kind)

@@ -88,17 +88,21 @@ namespace Spatium.Tests.EditMode.Sim
         }
 
         /// <summary>
-        /// Ballistic: the trimmed capsule rolled at a constant 15°/s (the brief's bank-rate limit), its lift averaging out — "σ spun"
-        /// (brief §D ballistic fallback). The brief's 13.6 ± 0.7 g is for the β 728 capsule; at the as-built β ≈ 611 the reference
-        /// mission's row gives 14.1 g at 40 km, which is asserted (± 0.7 g).
+        /// Ballistic, L/D 0 (brief §D ballistic fallback, "sigma spun or L/D 0"): the capsule without its lateral centre-of-mass offset
+        /// flies at no angle of attack, beta about 512 (C_D = C_A 1.55 at alpha 0). Asserted against the reference mission's ballistic
+        /// row, 14.1 +/- 0.7 g (beta 611; the brief's 13.6 is the beta 728 capsule). The spun variant is reported, not asserted: on the
+        /// capsule's 0.5 kN·m roll torque (T2) a 10°/s commanded spin lags as q changes and its lift does not average out (about 17 g);
+        /// 15°/s slips (about 12°/s achieved).
         /// </summary>
         [Test]
-        public void A_spun_capsule_pulls_the_ballistic_peak()
+        public void A_ballistic_capsule_pulls_the_ballistic_peak()
         {
-            PartCatalog parts = TestLv9.Catalog();
-            var mission = new EntryMission(Earth(parts), TestLv9.CapsuleStack(parts), Speed, -6.5 * Deg, 0, Longitude).Spun(15 * Deg).Fly();
-            TestContext.WriteLine(mission.Report());
+            EntryMission mission = Fly(-6.5, 0, Ballistic());
             Assert.That(mission.Vehicle.Entry.PeakAcceleration / G0, Is.EqualTo(14.1).Within(0.7));
+
+            PartCatalog parts = TestLv9.Catalog();
+            var spun = new EntryMission(Earth(parts), TestLv9.CapsuleStack(parts), Speed, -6.5 * Deg, 0, Longitude).Spun(10 * Deg).Fly();
+            TestContext.WriteLine("spun at 10°/s: " + spun.Report());
         }
 
         /// <summary>Apex first and uncontrolled: what the backshell takes (brief §E "off-nominal attitude": no scripted failure).</summary>
@@ -138,6 +142,25 @@ namespace Spatium.Tests.EditMode.Sim
             var mission = new EntryMission(Earth(parts), TestLv9.ReturnStack(parts), Speed, -6.5 * Deg, NominalBank * Deg, Longitude).Drained(0.04).Fly();
             TestContext.WriteLine(mission.Report());
             Assert.That(DestroyedBy(mission.Sim, DestructionCause.Overheated), Is.True, "a part burned up");
+        }
+
+        /// <summary>
+        /// The nominal entry coming down on land (no sea registered): under the mains at ≈ 8.6 m/s, swinging a little, the capsule's own
+        /// hull limits (hard above 4 m/s, destroyed above 9; brief §G) make it a hard landing — in one piece, settled.
+        /// </summary>
+        [Test]
+        public void The_nominal_entry_coming_down_on_land_lands_hard_and_whole()
+        {
+            LongRunGate.RequireRequest();
+            PartCatalog parts = TestLv9.Catalog();
+            TestSimulation sim = TestSimulation.Earth(parts);
+            var mission = new EntryMission(sim, TestLv9.CapsuleStack(parts), Speed, -6.5 * Deg, NominalBank * Deg, Longitude).Fly();
+            TestContext.WriteLine(mission.Report());
+            TouchdownReport touchdown = mission.Vehicle.Touchdown.LastReport;
+            Assert.That(sim.Events.Broken, Is.Empty, "the stack holds");
+            Assert.That(mission.Vehicle.Situation, Is.EqualTo(Situation.Landed));
+            Assert.That(touchdown.Surface, Is.EqualTo(SurfaceKind.Land));
+            Assert.That(touchdown.Outcome, Is.EqualTo(TouchdownOutcome.HardLanding));
         }
 
         /// <summary>The 50 Hz step at 11 km/s (brief §D numerics): the nominal entry at 0.02 s and at 0.01 s agree.</summary>

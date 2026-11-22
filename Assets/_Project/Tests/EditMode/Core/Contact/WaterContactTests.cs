@@ -11,8 +11,8 @@ namespace Spatium.Tests.EditMode.Core.Contact
 {
     /// <summary>
     /// Water and land outcomes (M5 brief §G, acceptance): the capsule meeting the sea at 8.5 m/s splashes down and is held apex up at sea
-    /// level with no drift over a day of warp; at 12 m/s the splashdown is hard; above 15 m/s it is destroyed. A hull meeting land at
-    /// 8 m/s lands hard (4–9 m/s), at 10 m/s it is destroyed. The sea is a land/sea mask that is all water.
+    /// level with no drift over a day of warp; at 12 m/s the splashdown is hard; above 15 m/s it is destroyed. On land the capsule's own
+    /// hull limits (4 / 9 m/s) and a plain hull's defaults (3 / 5 m/s) decide. The sea is a land/sea mask that is all water.
     /// </summary>
     public sealed class WaterContactTests
     {
@@ -68,21 +68,53 @@ namespace Spatium.Tests.EditMode.Core.Contact
             Assert.That(sim.Events.Destroyed[0].Cause, Is.EqualTo(DestructionCause.Impact));
         }
 
-        /// <summary>A hull on land (the pod, no legs): 8 m/s lands hard (above 4 m/s), 10 m/s is destroyed (above 9 m/s).</summary>
+        /// <summary>
+        /// A hull with no data of its own (the test pod) takes the defaults on land: hard above 3 m/s, destroyed above 5 m/s — 4 m/s lands
+        /// hard, 6 m/s is destroyed.
+        /// </summary>
         [Test]
-        public void On_land_a_hull_lands_hard_at_8_and_is_destroyed_at_10_metres_a_second()
+        public void On_land_a_plain_hull_lands_hard_at_4_and_is_destroyed_at_6_metres_a_second()
         {
             TestSimulation hard = TestSimulation.Earth();
-            VehicleState pod = DropPod(hard, 8);
+            VehicleState pod = DropPod(hard, 4);
             hard.StepUntil(() => pod.Situation != Situation.Flying, 3000);
             TouchdownReport report = pod.Touchdown.LastReport;
-            TestContext.WriteLine($"8 m/s: {pod.Situation} {report?.Surface} {report?.Outcome} sink {report?.SinkRate:F2}");
+            TestContext.WriteLine($"pod 4 m/s: {pod.Situation} {report?.Surface} {report?.Outcome} sink {report?.SinkRate:F2}");
             Assert.That(pod.Situation, Is.EqualTo(Situation.Landed));
             Assert.That(report.Surface, Is.EqualTo(SurfaceKind.Land));
             Assert.That(report.Outcome, Is.EqualTo(TouchdownOutcome.HardLanding));
 
             TestSimulation crash = TestSimulation.Earth();
-            VehicleState lost = DropPod(crash, 10);
+            VehicleState lost = DropPod(crash, 6);
+            crash.StepUntil(() => lost.Situation != Situation.Flying, 3000);
+            Assert.That(lost.Situation, Is.EqualTo(Situation.Destroyed));
+        }
+
+        /// <summary>
+        /// The capsule's own hull limits on land (hard above 4, destroyed above 9 m/s; brief §G): at 8.5 m/s it lands hard, in one piece
+        /// (no joint breaks), and settles; at 10 m/s it is destroyed.
+        /// </summary>
+        [Test]
+        public void On_land_the_capsule_lands_hard_and_whole_at_8_5_and_is_destroyed_at_10_metres_a_second()
+        {
+            TestSimulation sim = TestSimulation.Earth(TestLv9.Catalog());
+            VehicleState capsule = Drop(sim, 8.5);
+            double peak = 0;
+            sim.StepUntil(() =>
+            {
+                peak = System.Math.Max(peak, capsule.ProperAcceleration.Magnitude);
+                return capsule.Situation != Situation.Flying;
+            }, 3000);
+            TouchdownReport report = capsule.Touchdown.LastReport;
+            TestContext.WriteLine($"capsule 8.5 m/s on land: {capsule.Situation} {report?.Outcome} sink {report?.SinkRate:F2}, peak {peak / PhysicalConstants.StandardGravity:F1} g, " +
+                                  $"breaks {sim.Events.Broken.Count}, peak joint utilisation {capsule.MaxStructuralLoad.Utilisation:P0}");
+            Assert.That(sim.Events.Broken, Is.Empty, "a survivable landing does not break the stack");
+            Assert.That(capsule.Situation, Is.EqualTo(Situation.Landed));
+            Assert.That(report.Surface, Is.EqualTo(SurfaceKind.Land));
+            Assert.That(report.Outcome, Is.EqualTo(TouchdownOutcome.HardLanding));
+
+            TestSimulation crash = TestSimulation.Earth(TestLv9.Catalog());
+            VehicleState lost = Drop(crash, 10);
             crash.StepUntil(() => lost.Situation != Situation.Flying, 3000);
             Assert.That(lost.Situation, Is.EqualTo(Situation.Destroyed));
         }
@@ -94,7 +126,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
             return sim;
         }
 
-        /// <summary>The capsule apex up, its shield 0.3 m above the sea at 150° W, sinking at <paramref name="speed"/>.</summary>
+        /// <summary>The capsule apex up, its shield 0.3 m above the surface at 150° W, sinking at <paramref name="speed"/>.</summary>
         static VehicleState Drop(TestSimulation sim, double speed)
         {
             var where = new GeodeticCoordinate(0, -150 * Deg, 1.3);

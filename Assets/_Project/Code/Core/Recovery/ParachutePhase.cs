@@ -19,8 +19,9 @@ namespace Spatium.Core.Recovery
     /// <item><b>Deploying</b> a set cuts the earlier sets still out; at line stretch over the q or Mach limit it is
     /// <see cref="ParachuteCanopyState.Torn"/>, else it opens reefed (or full), C_D·S(t) per the definition's fill law.</item>
     /// <item><b>Flying</b>: a set out tears whenever q or Mach passes its limit; a reefed set disreefs after its reef time; each set
-    /// pulls F = −q·C_D·S(t)·v̂_air at its riser attach point (BCI force, vehicle-frame torque about the centre of mass, a part force
-    /// record for the structure).</item>
+    /// pulls F = −½ρ|v_p|²·C_D·S(t)·v̂_p at its riser attach point, v_p the air the attach point meets (v_air + ω × r: the vehicle's
+    /// own turning damps its swing under the canopy) (BCI force, vehicle-frame torque about the centre of mass, a part force record
+    /// for the structure).</item>
     /// </list>
     /// A vehicle touching down or at rest (landed, splashed) cuts its sets (Apollo released its mains on splashdown). Stated: no canopy swing or riser elasticity, no random canopy failure
     /// (tearing is deterministic), no wind. Allocation-free once warm.
@@ -140,8 +141,8 @@ namespace Spatium.Core.Recovery
 
             double time = context.Time;
             Vector3d centreOfMass = _mass.Get(vehicle).CentreOfMass;
-            Vector3d along = flight.AirVelocity / flight.AirSpeed;
-            Vector3d alongVehicle = vehicle.Attitude.Inverse.Rotate(along);
+            Vector3d air = vehicle.Attitude.Inverse.Rotate(flight.AirVelocity);
+            Vector3d omega = vehicle.AngularVelocity;
             Vector3d force = Vector3d.Zero, torque = Vector3d.Zero;
             for (int k = 0; k < count; k++)
             {
@@ -167,11 +168,14 @@ namespace Spatium.Core.Recovery
                 }
 
                 state.DragArea = DragArea(definition, state, time);
-                state.Load = flight.DynamicPressure * state.DragArea;
-                state.PeakLoad = System.Math.Max(state.PeakLoad, state.Load);
                 PartState part = vehicle.Parts[set.PartIndex];
                 Vector3d point = part.Position + part.Rotation.Rotate(definition.AttachPoint);
-                Vector3d pull = alongVehicle * -state.Load;
+                // The riser streams along the air the attach point meets (the vehicle's turning included: it damps the swing).
+                Vector3d local = air + Vector3d.Cross(omega, point - centreOfMass);
+                double speed = local.Magnitude;
+                state.Load = 0.5 * flight.Air.Density * speed * speed * state.DragArea;
+                state.PeakLoad = System.Math.Max(state.PeakLoad, state.Load);
+                Vector3d pull = speed > 0 ? local * (-state.Load / speed) : Vector3d.Zero;
                 force += pull;
                 torque += Vector3d.Cross(point - centreOfMass, pull);
                 vehicle.Forces.Parts.Add(context.StepIndex, new PartForceRecord(set.PartIndex, part.InstanceId, PartForceSource.Parachute, pull, point));

@@ -134,6 +134,7 @@ namespace Spatium.EditorTools.Content
                 Stage(Lander),                    // lunar lift-off: the descent stage stays
                 Stage(ReturnEngine),              // return engine: ascent, TEI
                 Stage(HeatShield),                // return stage jettisoned before entry
+                Stage(Capsule),                   // parachutes, next set (the barometric rule deploys them anyway; M5 T3)
             };
 
             var vehicle = ContentUtil.LoadOrCreate<VehicleBlueprintAsset>(VehiclePath, out _);

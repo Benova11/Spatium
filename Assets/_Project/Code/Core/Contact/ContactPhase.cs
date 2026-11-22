@@ -20,7 +20,8 @@ namespace Spatium.Core.Contact
     /// by part into the structural model's records (<see cref="PartForceSource.Contact"/>: touchdown loads reach the leg
     /// joints and the stack). Tip-over is emergent: nothing special-cases it.</para>
     /// <para><b>Destroyed</b> when a hull point meets the ground faster than its surface's destruction speed
-    /// (<see cref="ContactSettings.Surfaces"/>: 9 m/s on land; <see cref="VehicleDestroyed"/>, cause Impact, with that speed). Legs absorb; a leg past its stroke rides its bump stop
+    /// (<see cref="IContactGeometry.HullLimits"/>: a hull's own data, else <see cref="ContactSettings.Surfaces"/> — 5 m/s on land; the
+    /// capsule 9 m/s; <see cref="VehicleDestroyed"/>, cause Impact, with that speed). Legs absorb; a leg past its stroke rides its bump stop
     /// and is reported bottomed, one loaded past its rating overloaded.</para>
     /// <para><b>Touchdown:</b> the first contact after being off the ground publishes <see cref="TouchedDown"/> (speed of the centre of mass relative to the surface) and starts the
     /// report (sink rate, drift, tilt, slope, per-leg peaks). <b>Settled</b> (<see cref="SettlingRule"/>: in contact, surface
@@ -35,7 +36,8 @@ namespace Spatium.Core.Contact
     /// about its centre of mass, its lowest hull point seated at the surface, held there by the surface hold on the rotating body;
     /// the report judges the sink rate against the row's hard speed (11 m/s). No penalty forces on water. Not modelled (stated):
     /// buoyancy dynamics, waves, flotation attitude and uprighting, sinking.</para>
-    /// <para>A legless vehicle's touchdown report judges its sink rate against its surface's hard speed (land 4 m/s); a legged one
+    /// <para>A legless vehicle's touchdown report judges its sink rate against its hull's hard speed on that surface (default land 3 m/s,
+    /// the capsule 4 m/s); a legged one
     /// against the legs' <see cref="TouchdownLimits"/>. Every report carries the surface, the place and the flight's peak g.</para>
     /// <para>A landed vehicle lifts off (<see cref="Situation.Flying"/>) once this step's forces would accelerate it upward
     /// relative to the ground by more than the hold's hysteresis: (F/m + g − ω×(ω×r))·up &gt; <see cref="SettlingRule.LiftOffMargin"/>
@@ -131,7 +133,7 @@ namespace Spatium.Core.Contact
             double lift = NetUpward(vehicle, frame.Mass, frame.Spin);
 
             Loads loads = Push(vehicle, in frame, hits, in context);
-            if (loads.Impact > _settings.Surfaces.For(loads.ImpactSurface).DestructionSpeed)
+            if (loads.Impact > _geometry.HullLimits(vehicle, loads.ImpactSurface, _settings.Surfaces).DestructionSpeed)
             {
                 Destroy(vehicle, loads.Impact, context.Time);
                 return;
@@ -317,7 +319,7 @@ namespace Spatium.Core.Contact
             StartTouchdown(vehicle, candidates, up, surfaceVelocity, here, frame.ToInertial, time);
             TouchdownState touchdown = vehicle.Touchdown;
             touchdown.Surface = SurfaceKind.Water;
-            if (touchdown.SinkRate > _settings.Surfaces.For(SurfaceKind.Water).DestructionSpeed)
+            if (touchdown.SinkRate > _geometry.HullLimits(vehicle, SurfaceKind.Water, _settings.Surfaces).DestructionSpeed)
             {
                 Destroy(vehicle, touchdown.SinkRate, time);
                 return;
@@ -397,7 +399,7 @@ namespace Spatium.Core.Contact
             // standing on three or more legs can come down "first" on fewer.
             int firstPads = legs.Count >= 3 ? touchdown.LegsLoadedWithin(limits.FirstPadsWindow) : -1;
             double sinkLimit = firstPads >= 0 ? limits.SinkRateLimit(touchdown.Slope, firstPads)
-                : legs.Count == 0 ? _settings.Surfaces.For(touchdown.Surface).HardSpeed
+                : legs.Count == 0 ? _geometry.HullLimits(vehicle, touchdown.Surface, _settings.Surfaces).HardSpeed
                 : limits.SinkRateLimit(touchdown.Slope);
             exceeded |= touchdown.SinkRate > sinkLimit ? TouchdownLimit.SinkRate : TouchdownLimit.None;
             exceeded |= touchdown.HorizontalSpeed > limits.MaxHorizontalSpeed ? TouchdownLimit.HorizontalSpeed : TouchdownLimit.None;
