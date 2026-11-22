@@ -171,6 +171,7 @@ namespace Spatium.App
             builder.Register<ControlInputBuffer>(Lifetime.Scoped).As<IControlInputBuffer>();
 
             builder.RegisterInstance(_simulation.ToAttitudeControllerSettings());
+            builder.Register<AttitudeSlewLimiter>(Lifetime.Scoped).As<IAttitudeSlewLimiter>();
             builder.Register<AttitudeController>(Lifetime.Scoped).As<IAttitudeController>();
             builder.Register<AttitudeTargetTable>(Lifetime.Scoped).As<IAttitudeTargetTable>();
             builder.Register<TorqueActuators>(Lifetime.Scoped).As<ITorqueActuators>();

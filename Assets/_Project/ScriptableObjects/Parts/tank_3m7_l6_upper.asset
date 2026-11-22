@@ -62,8 +62,9 @@ MonoBehaviour:
     directionZ: -1
     size: 1.25
   _modules:
-  - rid: 7227328996136189965
-  - rid: 7227328996136189966
+  - rid: 7227329038198243342
+  - rid: 7227329038198243343
+  - rid: 7227329038198243344
   _designCompression: 17700000
   _aero:
     shape: cylinder
@@ -75,15 +76,22 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328996136189965
+    - rid: 7227329038198243342
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lox
         capacity: 34848.63930399818
         ullagePressure: 250000
-    - rid: 7227328996136189966
+    - rid: 7227329038198243343
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: ch4
         capacity: 9680.177584443938
         ullagePressure: 250000
+    - rid: 7227329038198243344
+      type: {class: AttitudeThrusterModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        blocks: 4
+        thrustPerNozzle: 220
+        ringRadius: 1.85
+        ringHeight: -2.7

@@ -1,12 +1,11 @@
-using Spatium.Core.Math;
 using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.Flight
 {
     /// <summary>
-    /// The one home of "can this vehicle point itself, and how fast?" (UX §6.2 "Programs unavailable - no attitude control";
-    /// UX return-and-entry §4 orient time): reaction wheels, or an engine that gimbals and can still fire. The pointing programs ask it
-    /// before they engage; EXEC's engage-by is built on <see cref="Turn"/>.
+    /// The one question "can this vehicle point itself, and how fast?" (UX §6.2 "Programs unavailable - no attitude control"):
+    /// control-torque modules (wheels, attitude thrusters), or an engine that gimbals and can still fire. The pointing programs ask
+    /// it before they engage; the EXEC engage-by time asks how long a turn takes.
     /// </summary>
     public interface IAttitudeAuthority
     {
@@ -14,9 +13,10 @@ namespace Spatium.Core.Flight
         bool HasAuthority(VehicleId vehicle);
 
         /// <summary>
-        /// How long <paramref name="vehicle"/> takes from its attitude and spin now to point its nose along <paramref name="direction"/>
-        /// (BCI) and settle inside EXEC's ready gate, with the control it has now (coasting: no gimbal thrust). Deterministic, bounded cost.
+        /// The time, s, for <paramref name="vehicle"/> to turn its nose through <paramref name="angle"/> (rad) from rest and settle,
+        /// with the authority it has now (in a coast: its control-torque modules; gimbals only while engines fire) and the
+        /// engaged program's limits — the controller's own rule (<see cref="SlewProfile"/>). Infinite without authority.
         /// </summary>
-        TurnEstimate Turn(VehicleId vehicle, Vector3d direction);
+        double OrientTime(VehicleId vehicle, double angle);
     }
 }

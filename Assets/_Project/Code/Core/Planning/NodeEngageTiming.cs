@@ -10,7 +10,7 @@ namespace Spatium.Core.Planning
     /// <summary>
     /// The reference <see cref="INodeEngageTiming"/>. The node's burn vector is anchored as EXEC anchors it (<see cref="IManoeuvreAnchoring"/>,
     /// the node's Δv in its orbit basis at the node time, inertial) and kept for the plan revision, node, reference body and the
-    /// vehicle's sensed Δv (any thrust since invalidates it) in a few slots (one prediction per plan edit, burn and node, not per frame); the turn is judged from the attitude now each call (<see cref="IAttitudeAuthority.Turn"/>).
+    /// vehicle's sensed Δv (any thrust since invalidates it) in a few slots (one prediction per plan edit, burn and node, not per frame); the turn is judged from the attitude now each call (<see cref="IAttitudeAuthority.OrientTime"/>).
     /// </summary>
     public sealed class NodeEngageTiming : INodeEngageTiming
     {
@@ -80,9 +80,12 @@ namespace Spatium.Core.Planning
                 return NodeEngage.Unknown;
             }
 
-            TurnEstimate turn = _authority.Turn(vehicle, _cachedDirection[slot]);
-            double engageBy = turn.Possible ? ignition - turn.Time - _settings.EngageMargin : double.NegativeInfinity;
-            return new NodeEngage(turn.Angle, turn.Time, turn.PeakRate, ignition, engageBy);
+            // The turn from the nose now to the burn vector, timed by the attitude authority's forecast (the controller's own slew rule).
+            double angle = Vector3d.Angle(reader.Attitude.Rotate(Vector3d.UnitZ), _cachedDirection[slot]);
+            double time = _authority.OrientTime(vehicle, angle);
+            bool possible = !double.IsInfinity(time) && !double.IsNaN(time);
+            double engageBy = possible ? ignition - time - _settings.EngageMargin : double.NegativeInfinity;
+            return new NodeEngage(angle, time, possible && time > 0 ? angle / time : 0.0, ignition, engageBy);
         }
     }
 }

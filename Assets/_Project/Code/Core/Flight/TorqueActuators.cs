@@ -4,15 +4,18 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Flight
 {
     /// <summary>
-    /// Reaction wheels (every command module's <see cref="CommandModuleDefinition.ReactionTorque"/>) and engine gimbals.
+    /// The fixed torque sources — every <see cref="IControlTorqueModule"/>: reaction wheels, a capsule's or a stage's attitude
+    /// thrusters, their limits from geometry about the centre of mass now — and engine gimbals.
     /// A gimbal command g ∈ [−1, 1] about the engine part's X (or Y) axis deflects thrust by g × range; to first order its
     /// torque is b = r × (T · range · (axis × d)) with r the engine's offset from the centre of mass and d the thrust axis.
-    /// <para>Allocation. The wheels take what they can per axis; the remainder τ goes to the gimbals by the minimum-norm
-    /// least-squares solve g = Bᵀ(BBᵀ)⁺τ over the columns b_j of every firing engine, (BBᵀ)⁺ the pseudo-inverse with
+    /// <para>Allocation. The gimbals of firing engines take the demand τ first, by the minimum-norm least-squares solve g = Bᵀ(BBᵀ)⁺τ over the columns b_j of every firing engine, (BBᵀ)⁺ the pseudo-inverse with
     /// uncontrollable directions (eigenvalues below <see cref="RankTolerance"/> of the largest) removed — so a demand within
     /// reach is delivered exactly, on every axis together. Past saturation the commands are scaled down together (the
-    /// torque keeps its direction).</para>
-    /// <para><see cref="AvailableTorque"/> reports, per vehicle axis, the wheel torque plus the largest torque the
+    /// torque keeps its direction). The fixed sources take what the gimbals leave, per axis within their limits (in a coast,
+    /// everything; under thrust, roll on a single engine and any demand past the gimbals).</para>
+    /// <para>The fixed sources' torque is recorded where it acts (a couple on each source's part, <see cref="PartForceSource.AttitudeControl"/>)
+    /// for the structural model.</para>
+    /// <para><see cref="AvailableTorque"/> reports, per vehicle axis, the fixed sources' torque plus the largest torque the
     /// allocation delivers about that axis alone with no command beyond ±1: 1/‖P e_i‖∞ with P = Bᵀ(BBᵀ)⁺.</para>
     /// Allocation-free once warm.
     /// </summary>
@@ -28,6 +31,11 @@ namespace Spatium.Core.Flight
         EngineModuleState[] _owners = new EngineModuleState[32];
         int _count;
 
+        // Scratch: the fixed sources found by the last FixedTorque (part index, limits about the centre of mass).
+        int[] _sourceParts = new int[8];
+        Vector3d[] _sourceLimits = new Vector3d[8];
+        int _sourceCount;
+
         public TorqueActuators(IPartCatalog parts)
         {
             _parts = parts;
@@ -35,51 +43,54 @@ namespace Spatium.Core.Flight
 
         public Vector3d AvailableTorque(VehicleState vehicle, in MassProperties massProperties)
         {
-            Vector3d wheels = WheelTorque(vehicle);
+            Vector3d fixedTorque = FixedTorque(vehicle, massProperties.CentreOfMass);
             Collect(vehicle, massProperties.CentreOfMass);
             if (!TryPseudoInverse(out Matrix3d pseudo))
             {
-                return wheels;
+                return fixedTorque;
             }
 
             return new Vector3d(
-                wheels.X + AxisAuthority(pseudo * Vector3d.UnitX),
-                wheels.Y + AxisAuthority(pseudo * Vector3d.UnitY),
-                wheels.Z + AxisAuthority(pseudo * Vector3d.UnitZ));
+                fixedTorque.X + AxisAuthority(pseudo * Vector3d.UnitX),
+                fixedTorque.Y + AxisAuthority(pseudo * Vector3d.UnitY),
+                fixedTorque.Z + AxisAuthority(pseudo * Vector3d.UnitZ));
         }
 
-        public void Apply(VehicleState vehicle, in MassProperties massProperties, Vector3d torque)
+        public void Apply(VehicleState vehicle, in MassProperties massProperties, Vector3d torque, long stepIndex)
         {
-            Vector3d wheels = WheelTorque(vehicle);
-            var wheelTorque = new Vector3d(
-                MathD.Clamp(torque.X, -wheels.X, wheels.X),
-                MathD.Clamp(torque.Y, -wheels.Y, wheels.Y),
-                MathD.Clamp(torque.Z, -wheels.Z, wheels.Z));
-            vehicle.Forces.Torque += wheelTorque;
-            Vector3d remainder = torque - wheelTorque;
-
+            Vector3d fixedTorque = FixedTorque(vehicle, massProperties.CentreOfMass);
+            Vector3d delivered = Vector3d.Zero;
             Collect(vehicle, massProperties.CentreOfMass);
-            if (!TryPseudoInverse(out Matrix3d pseudo))
-            {
-                ZeroGimbals(vehicle);
-                return;
-            }
-
-            // g_j = b_j · (BBᵀ)⁺ τ; scale all down together if any would pass ±1.
-            Vector3d lambda = pseudo * remainder;
-            double largest = 0;
-            for (int j = 0; j < _count; j++)
-            {
-                largest = System.Math.Max(largest, System.Math.Abs(Vector3d.Dot(_columns[j], lambda)));
-            }
-
-            double scale = largest > 1 ? 1 / largest : 1;
             ZeroGimbals(vehicle);
-            for (int j = 0; j < _count; j += 2)
+            if (TryPseudoInverse(out Matrix3d pseudo))
             {
-                _owners[j].GimbalX = MathD.Clamp(Vector3d.Dot(_columns[j], lambda) * scale, -1, 1);
-                _owners[j].GimbalY = MathD.Clamp(Vector3d.Dot(_columns[j + 1], lambda) * scale, -1, 1);
+                // g_j = b_j · (BBᵀ)⁺ τ; scale all down together if any would pass ±1.
+                Vector3d lambda = pseudo * torque;
+                double largest = 0;
+                for (int j = 0; j < _count; j++)
+                {
+                    largest = System.Math.Max(largest, System.Math.Abs(Vector3d.Dot(_columns[j], lambda)));
+                }
+
+                double scale = largest > 1 ? 1 / largest : 1;
+                for (int j = 0; j < _count; j += 2)
+                {
+                    double gx = MathD.Clamp(Vector3d.Dot(_columns[j], lambda) * scale, -1, 1);
+                    double gy = MathD.Clamp(Vector3d.Dot(_columns[j + 1], lambda) * scale, -1, 1);
+                    _owners[j].GimbalX = gx;
+                    _owners[j].GimbalY = gy;
+                    delivered += _columns[j] * gx + _columns[j + 1] * gy;
+                }
             }
+
+            // The fixed sources take what the gimbals leave (per axis, within their limits).
+            Vector3d remainder = torque - delivered;
+            var fixedShare = new Vector3d(
+                MathD.Clamp(remainder.X, -fixedTorque.X, fixedTorque.X),
+                MathD.Clamp(remainder.Y, -fixedTorque.Y, fixedTorque.Y),
+                MathD.Clamp(remainder.Z, -fixedTorque.Z, fixedTorque.Z));
+            vehicle.Forces.Torque += fixedShare;
+            RecordCouples(vehicle, fixedShare, fixedTorque, stepIndex);
         }
 
         /// <summary>Gathers every firing engine's two gimbal columns about the centre of mass.</summary>
@@ -168,22 +179,72 @@ namespace Spatium.Core.Flight
             }
         }
 
-        Vector3d WheelTorque(VehicleState vehicle)
+        /// <summary>
+        /// The fixed sources' limits about <paramref name="com"/>: every control-torque module on every part (each one's limits kept
+        /// for <see cref="RecordCouples"/>).
+        /// </summary>
+        Vector3d FixedTorque(VehicleState vehicle, Vector3d com)
         {
             Vector3d sum = Vector3d.Zero;
+            _sourceCount = 0;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
-                PartDefinition definition = _parts.Get(vehicle.Parts[i].DefinitionId);
+                PartState part = vehicle.Parts[i];
+                PartDefinition definition = _parts.Get(part.DefinitionId);
                 for (int m = 0; m < definition.Modules.Count; m++)
                 {
-                    if (definition.Modules[m] is CommandModuleDefinition command)
+                    if (!(definition.Modules[m] is IControlTorqueModule source))
                     {
-                        sum += command.ReactionTorque;
+                        continue;
                     }
+
+                    Vector3d limits = source.TorqueAbout(part.Position, part.Rotation, com);
+                    sum += limits;
+                    if (_sourceCount == _sourceParts.Length)
+                    {
+                        System.Array.Resize(ref _sourceParts, _sourceParts.Length * 2);
+                        System.Array.Resize(ref _sourceLimits, _sourceLimits.Length * 2);
+                    }
+
+                    _sourceParts[_sourceCount] = i;
+                    _sourceLimits[_sourceCount] = limits;
+                    _sourceCount++;
                 }
             }
 
             return sum;
+        }
+
+        /// <summary>
+        /// Records <paramref name="applied"/> where it acts, for the structural model: each source's share (per axis, in proportion to
+        /// its limit in <paramref name="limits"/>) as a couple on its own part — two opposite forces 1 m apart. (The thrusters' push
+        /// is not modelled, so neither is its load path; with the gimbals taking a firing stage's demand first, the couples act
+        /// in a coast, where they are the only loads.)
+        /// </summary>
+        void RecordCouples(VehicleState vehicle, Vector3d applied, Vector3d limits, long stepIndex)
+        {
+            for (int k = 0; k < _sourceCount; k++)
+            {
+                Vector3d own = _sourceLimits[k];
+                var share = new Vector3d(
+                    limits.X > 0 ? applied.X * own.X / limits.X : 0,
+                    limits.Y > 0 ? applied.Y * own.Y / limits.Y : 0,
+                    limits.Z > 0 ? applied.Z * own.Z / limits.Z : 0);
+                double size = share.Magnitude;
+                if (!(size > 0))
+                {
+                    continue;
+                }
+
+                // d ⟂ τ, |d| = 1 m; F = τ × d: d × F = τ(d·d) − d(d·τ) = τ.
+                Vector3d unit = share / size;
+                Vector3d other = System.Math.Abs(unit.X) < 0.9 ? Vector3d.UnitX : Vector3d.UnitY;
+                Vector3d d = Vector3d.Cross(unit, other).Normalized;
+                Vector3d force = Vector3d.Cross(share, d);
+                PartState part = vehicle.Parts[_sourceParts[k]];
+                vehicle.Forces.Parts.Add(stepIndex, new PartForceRecord(_sourceParts[k], part.InstanceId, PartForceSource.AttitudeControl, force, part.Position + d * 0.5));
+                vehicle.Forces.Parts.Add(stepIndex, new PartForceRecord(_sourceParts[k], part.InstanceId, PartForceSource.AttitudeControl, -force, part.Position - d * 0.5));
+            }
         }
     }
 }

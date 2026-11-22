@@ -39,7 +39,7 @@ namespace Spatium.Tests.EditMode.Sim
         public static readonly double SunLow = 7.0 * Degree, SunAim = 11.0 * Degree, SunHigh = 15.0 * Degree;
 
         /// <summary>
-        /// The ascent as flown (this run, kick 3.8°): orbit insertion this long after lift-off, this far downrange (orbit angle) — the
+        /// The ascent as flown (this run, kick 3.2° since S5 T2; 3.8° flew the same 404 s): orbit insertion this long after lift-off, this far downrange (orbit angle) — the
         /// idealised parking orbit the launch planning solves TLI on (the real TLI is solved again on the orbit reached).
         /// </summary>
         const double InsertionDelay = 404.0, InsertionArc = 0.201;
@@ -187,7 +187,7 @@ namespace Spatium.Tests.EditMode.Sim
         {
             ProgramReport report = Vehicle.Program.Report;
             leg.Residual = report.Value1;
-            return $"{outcome}, remaining {report.Value1 * 1000:F1} mm/s (vector residual {report.Value2 * 1000:F0} mm/s)";
+            return $"{outcome}, remaining {report.Value1 * 1000:F1} mm/s ({report.CutOff} cut-off; vector residual {report.Value2 * 1000:F0} mm/s)";
         }
 
         /// <summary>Mission elapsed time since lift-off, words (days hh:mm:ss).</summary>
@@ -313,7 +313,7 @@ namespace Spatium.Tests.EditMode.Sim
 
         bool FlyTli()
         {
-            LunarMissionLeg leg = Begin("TLI", 3222.0);
+            LunarMissionLeg leg = Begin("TLI", 3240.0);
             Sim.Targets.SetTarget(Vehicle.Id, PlanTarget.ForBody(Moon));
             double now = Sim.Universe.Time;
             if (!SolveFreeReturn(Vehicle.State, now, now + MinimumCoast, out double nodeTime, out double deltaV, out Arrival arrival))

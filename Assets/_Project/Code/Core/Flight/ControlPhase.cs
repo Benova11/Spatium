@@ -7,7 +7,9 @@ namespace Spatium.Core.Flight
     /// <summary>
     /// First phase of a step: turns each vehicle's latest <see cref="ControlInput"/> into actuator commands — throttle,
     /// staging (the staging rules, <see cref="IStagingRules"/>: pairs, lock-out, confirm-to-drop), and a torque demand (pilot rotation input, else the attitude mode's hold)
-    /// shared over wheels and gimbals; a landing-gear command (<see cref="ControlInput.Gear"/>) moves the legs. A vehicle with no
+    /// shared over the fixed torque sources and gimbals. Every commanded attitude, whichever program or mode issued it, goes
+    /// through the one controller, which limits it in rate and acceleration (<see cref="SlewProfile"/>) with the engaged program's
+    /// <see cref="FlightProgramState.AttitudeLimits"/>; a landing-gear command (<see cref="ControlInput.Gear"/>) moves the legs. A vehicle with no
     /// input written gets <c>default</c> input (throttle 0, Free).
     /// </summary>
     public sealed class ControlPhase : ISimulationPhase
@@ -87,10 +89,10 @@ namespace Spatium.Core.Flight
                 }
                 else if (_targets.For(input.AttitudeMode).TryGetTarget(vehicle, in input, out QuaternionD target))
                 {
-                    torque = _controller.TorqueFor(vehicle.Attitude, vehicle.AngularVelocity, target, massProperties.Inertia, available);
+                    torque = _controller.TorqueFor(vehicle, target, massProperties.Inertia, available, vehicle.Program.AttitudeLimits, in context);
                 }
 
-                _actuators.Apply(vehicle, in massProperties, torque);
+                _actuators.Apply(vehicle, in massProperties, torque, context.StepIndex);
             }
         }
     }

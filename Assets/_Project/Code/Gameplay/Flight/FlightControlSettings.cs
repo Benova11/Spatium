@@ -40,6 +40,10 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _ascentOrbitTolerance = 5000;
         [Tooltip("The commanded direction is never more than this from the nose, degrees: the kick and the hand-over to powered guidance turn at a bounded rate, with a bounded gimbal side load (the stack's bending).")]
         [SerializeField] double _ascentSteeringErrorLimitDegrees = 3;
+        [Tooltip("The attitude command turns no faster than this while the ascent flies, degrees/s (flight-dynamics brief M5 finding 1: the gimbals' side force bends the stack).")]
+        [SerializeField] double _ascentMaxSlewRateDegrees = 1.0;
+        [Tooltip("... and the attitude controller asks for no more angular acceleration than this, degrees/s².")]
+        [SerializeField] double _ascentMaxAngularAccelerationDegrees = 0.5;
         [Tooltip("On the pad the clamps release once the thrust-to-weight reaches this (or the engines are fully spooled).")]
         [SerializeField] double _ascentReleaseThrustToWeight = 1.2;
         [Tooltip("The max-Q bucket starts throttling down at this fraction of the dynamic-pressure limit, 0-1.")]
@@ -90,7 +94,9 @@ namespace Spatium.Gameplay.Flight
             convergenceTolerance: _ascentConvergenceTolerance,
             convergedCycles: _ascentConvergedCycles,
             tuning: new Spatium.Core.Flight.GuidanceTuning(_guidanceUnconvergedTimeout, _guidanceMaxGrowingCycles, _guidancePostIgnitionCycles,
-                _guidanceConvergenceTimeout));
+                _guidanceConvergenceTimeout),
+            attitudeLimits: new Spatium.Core.Flight.AttitudeLimits(_ascentMaxSlewRateDegrees * Spatium.Core.Math.MathD.DegreesToRadians,
+                _ascentMaxAngularAccelerationDegrees * Spatium.Core.Math.MathD.DegreesToRadians));
 
         // The EXEC and DESCENT fields start from Core's design values (one home per number: the asset may override them; the code does
         // not repeat them).

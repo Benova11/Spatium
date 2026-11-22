@@ -19,7 +19,8 @@ namespace Spatium.Core.Flight
     /// </list>
     /// Throughout, the throttle keeps the sensed acceleration under <see cref="MaxAcceleration"/>, and a pure jettison stage
     /// (a fairing) fires above <see cref="JettisonAltitude"/> once the dynamic pressure is under <see cref="JettisonDynamicPressure"/>.
-    /// The program never fires an activation beyond the vehicle's payload marker (<c>IVehicleReader.AscentStageLimit</c>).
+    /// The program never fires an activation beyond the vehicle's payload marker (<c>IVehicleReader.AscentStageLimit</c>), and its
+    /// attitude commands are bounded by <see cref="AttitudeLimits"/>.
     /// </summary>
     public sealed class AscentParameters
     {
@@ -43,7 +44,8 @@ namespace Spatium.Core.Flight
             double freezeTime,
             double convergenceTolerance,
             int convergedCycles,
-            GuidanceTuning tuning)
+            GuidanceTuning tuning,
+            AttitudeLimits attitudeLimits)
         {
             Tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
             if (!(targetAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(targetAltitude));
@@ -83,6 +85,7 @@ namespace Spatium.Core.Flight
             FreezeTime = freezeTime;
             ConvergenceTolerance = convergenceTolerance;
             ConvergedCycles = convergedCycles;
+            AttitudeLimits = attitudeLimits;
         }
 
         /// <summary>Altitude of the circular orbit flown to, m.</summary>
@@ -148,5 +151,12 @@ namespace Spatium.Core.Flight
 
         /// <summary>The corrector's remaining tunables (Auto's triggers, re-convergence, the convergence timeout).</summary>
         public GuidanceTuning Tuning { get; }
+
+        /// <summary>
+        /// The launcher's bounds on its attitude command while the ascent flies (slew rate, angular acceleration): every command —
+        /// the kick, the turn, the hand-over to powered guidance, a staging — reaches the gimbals no faster than these
+        /// (flight-dynamics brief M5 finding 1: a hand-over step at full gimbal authority bent the upper stack to 95 % of failure).
+        /// </summary>
+        public AttitudeLimits AttitudeLimits { get; }
     }
 }

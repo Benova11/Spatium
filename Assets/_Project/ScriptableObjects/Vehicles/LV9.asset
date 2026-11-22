@@ -852,7 +852,7 @@ MonoBehaviour:
   _ascentStageLimit: 6
   _ascentProgram:
     pitchOverSpeed: 30
-    pitchKickDegrees: 3.8
+    pitchKickDegrees: 3.2
     maxAccelerationG: 4
     maxDynamicPressure: 35000
     handoverDynamicPressure: 1000

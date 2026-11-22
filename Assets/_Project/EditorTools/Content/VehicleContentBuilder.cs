@@ -100,7 +100,7 @@ namespace Spatium.EditorTools.Content
                     new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 3000, staysWithParent = false } }, AeroShapeTable.OgiveNose,
                     DesignCompression.Fairing),
                 Part("tank_3m7_l6_upper", "Upper-stage tank", "tank", 4000, 1.85, 6.0, Stack(6.0, 3.7, 3.7),
-                    Methalox(TankGeometry.Capacity(BarrelRadius, 6.0, BulkDensity)), designCompression: DesignCompression.UpperTank),
+                    WithThrusters(Methalox(TankGeometry.Capacity(BarrelRadius, 6.0, BulkDensity)), UpperStageThrusters), designCompression: DesignCompression.UpperTank),
                 Part("engine_vacuum", "Vacuum engine", "engine", 550, 1.3, 4.2, Stack(4.2, 1.25, 0),
                     new List<PartModuleData> { Engine(930000, 363, 100, 0.4, 4, 3, 2.0) }),
                 Part("interstage_3m7", "Interstage", "decoupler", 1500, 1.85, 5.0, Stack(5.0, 3.7, 3.7),
@@ -261,6 +261,23 @@ namespace Spatium.EditorTools.Content
             }
 
             return nodes;
+        }
+
+        /// <summary>
+        /// The upper stage's attitude thrusters (LV-1's second stage, LV-9's third): four 220 N blocks on the 3.7 m aft skirt
+        /// (r 1.85 m, the tank's aft node 2.7 m below its centre on the measured art). Torque from geometry: roll 4·220·1.85 =
+        /// 1.6 kN·m; pitch/yaw 2·220·(1.85 + L) with L the skirt's distance from the centre of mass (catalogue #9).
+        /// </summary>
+        internal static AttitudeThrusterModuleData UpperStageThrusters => new AttitudeThrusterModuleData
+        {
+            blocks = 4, thrustPerNozzle = 220, ringRadius = 1.85, ringHeight = -2.7,
+        };
+
+        /// <summary><paramref name="modules"/> with <paramref name="thrusters"/> added.</summary>
+        internal static List<PartModuleData> WithThrusters(List<PartModuleData> modules, AttitudeThrusterModuleData thrusters)
+        {
+            modules.Add(thrusters);
+            return modules;
         }
 
         /// <summary>A methalox tank of <paramref name="propellant"/> kg at O/F 3.6, held at the default ullage pressure.</summary>

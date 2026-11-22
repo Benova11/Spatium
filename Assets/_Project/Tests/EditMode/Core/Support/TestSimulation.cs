@@ -94,7 +94,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             PlanReader = new FlightPlanReader(Universe);
             Burns = new NodeBurnCalculator(Stages, Planning);
             BurnTiming = new NodeBurnTiming(UniverseReader, PlanReader, Burns, Planning, NodeExecutionSettings.Default.MaxAcceleration);
-            Authority = new AttitudeAuthority(Universe, Parts, new TorqueActuators(Parts), Mass, AttitudeControllerSettings.Default, NodeExecutionSettings.Default);
+            Actuators = new TorqueActuators(Parts);
+            Authority = new AttitudeAuthority(Universe, Parts, Mass, Actuators, AttitudeControllerSettings.Default);
             EngageTiming = new NodeEngageTiming(UniverseReader, PlanReader, Anchoring, BurnTiming, Authority, NodeExecutionSettings.Default);
             ExecSettings = NodeExecutionSettings.Default;
             var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority, EngageTiming);
@@ -147,7 +148,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             phases.AddRange(new ISimulationPhase[]
             {
                 new GuidancePhase(Inputs, UniverseReader, Programs, new NodeBurnRecorder(BurnTiming, Telemetry, Planning)),
-                new ControlPhase(Inputs, StagingRules, Mass, new AttitudeController(AttitudeControllerSettings.Default), targets, new TorqueActuators(Parts), Gear),
+                new ControlPhase(Inputs, StagingRules, Mass, new AttitudeController(AttitudeControllerSettings.Default, new AttitudeSlewLimiter()), targets, Actuators, Gear),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
                 Aerodynamics,
@@ -177,6 +178,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public NodeBurnTiming BurnTiming { get; }
         public CutOffForecaster CutOff { get; }
         public AttitudeAuthority Authority { get; }
+        public TorqueActuators Actuators { get; }
 
         /// <summary>A node's engage-by (EXEC's turn time and margin).</summary>
         public NodeEngageTiming EngageTiming { get; }

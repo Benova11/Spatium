@@ -2,7 +2,7 @@ namespace Spatium.Core.Planning
 {
     /// <summary>
     /// When EXEC must be engaged for a node (UX return-and-entry §4, §17 <c>burn.orient_time_s</c>, <c>burn.engage_by_s</c>,
-    /// <c>burn.max_turn_rate_rad_s</c>): the turn to the node's burn vector from the attitude now, and engage-by = ignition − turn −
+    /// <c>burn.max_turn_rate_rad_s</c> (as the mean rate)): the turn to the node's burn vector from the attitude now, and engage-by = ignition − turn −
     /// margin. Simulation times, s; angles rad. <see cref="Known"/> false when the node cannot be anchored or the vehicle cannot turn.
     /// </summary>
     public readonly struct NodeEngage
@@ -25,7 +25,7 @@ namespace Spatium.Core.Planning
         /// <summary>The turn and settle time (ORIENT), s.</summary>
         public double OrientTime { get; }
 
-        /// <summary>The fastest turn rate on the way, rad/s.</summary>
+        /// <summary>The turn's mean rate (angle over orient time), rad/s.</summary>
         public double PeakRate { get; }
 
         /// <summary>The ignition, t_n − t½.</summary>

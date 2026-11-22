@@ -308,7 +308,8 @@ namespace Spatium.Core.Flight
             // The engines have stopped: the residual (UX §4.2), in the node's basis.
             Vector3d residual = BurnRemaining.Vector(in memory, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
             var components = new Vector3d(Vector3d.Dot(residual, memory.Prograde), Vector3d.Dot(residual, memory.Normal), Vector3d.Dot(residual, memory.Radial));
-            var report = new ProgramReport(Id, memory.NodeId, memory.Remaining, residual.Magnitude, components);
+            var report = new ProgramReport(Id, memory.NodeId, memory.Remaining, residual.Magnitude, components)
+                .WithCutOff(memory.EnergyCutOff ? CutOffMeasure.Energy : CutOffMeasure.Vector);
             program.Release(ProgramOutcome.Completed, in report);
             if (residual.Magnitude <= _settings.DoneResidual)
             {
