@@ -44,6 +44,10 @@ def small_bell(m, key, base, direction, length, r_exit, r_throat, lod, mat="niob
 # ----------------------------------------------------------------------------------------------- capsule_2m5
 CAP_R = 1.25
 CAP_TOP_R = 0.625
+# Windows (two forward, one in the hatch): (centre angle from +X, centre z, frame width along the wall, frame height).
+# The interior (cockpit.py) cuts its openings on these: one home for where the windows are.
+CAPSULE_WINDOWS = ((math.radians(90 - 38), 1.38, 0.26, 0.20), (math.radians(90 + 38), 1.38, 0.26, 0.20),
+                   (math.radians(90), 1.05, 0.18, 0.18))
 
 
 def capsule_profile(lod):
@@ -124,8 +128,7 @@ def capsule_surface(s):
     s.base[cone] *= (1 + jit[tid[cone].clip(0, 28 * 21 - 1)])[:, None]
     s.rough = np.where(cone, s.rough + 0.12, s.rough)
     # windows (two forward, one in the hatch): dark glass, raised frames, fastener rings
-    for wa, wz, ww, wh in ((math.radians(90 - 38), 1.38, 0.26, 0.20), (math.radians(90 + 38), 1.38, 0.26, 0.20),
-                           (math.radians(90), 1.05, 0.18, 0.18)):
+    for wa, wz, ww, wh in CAPSULE_WINDOWS:
         u = s.arc(1.0, wa) * np.maximum(s.r, 0.3)
         v = (z - wz)
         q = np.maximum(np.abs(u) / (ww / 2), np.abs(v) / (wh / 2))

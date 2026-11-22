@@ -21,7 +21,7 @@ class Geo:
 @dataclass
 class PartSpec:
     id: str
-    category: str            # tank | engine | structure | adapter | facility
+    category: str            # tank | engine | structure | adapter | facility | interior
     budget_class: str        # key into standards.BUDGETS
     out_dir: str             # "Parts" | "Facilities"
     tex: int                 # texture size (px, square)
@@ -37,11 +37,11 @@ class PartSpec:
     seed: int = 7
     normal_gain: float = 2.5     # relief exaggeration: true-scale welds/rivets are sub-texel
     preview: dict = field(default_factory=dict)
-    stack_role: str = "stack"   # stack | engine | radial | facility (pivot rule recorded in the sidecar)
+    stack_role: str = "stack"   # stack | engine | radial | facility | interior (pivot rule recorded in the sidecar)
 
 
 REGISTRY = {}
-_MODULES = ("tanks", "engines", "structures", "facility", "lv9", "spacecraft", "facility9")
+_MODULES = ("tanks", "engines", "structures", "facility", "lv9", "spacecraft", "facility9", "cockpit")
 
 
 def register(spec):
