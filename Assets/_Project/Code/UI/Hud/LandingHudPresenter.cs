@@ -272,7 +272,7 @@ namespace Spatium.UI.Hud
 
             if (site && (_format.Distance(_landing.Site.Range, _siteRange) | _format.Degrees(_landing.Site.Slope, _siteSlope)))
             {
-                _view.SetText(LandingHudText.SiteValue, AlertText.WithUnit(_siteRange) + "  " + AlertText.WithUnit(_siteSlope));
+                _view.SetText(LandingHudText.SiteValue, LandingText.SiteRow(_landing.Site.Range, AlertText.WithUnit(_siteRange), _siteSlope.Text));
             }
 
             ReadoutLevel slope = _landing.SiteSlopeLevel;

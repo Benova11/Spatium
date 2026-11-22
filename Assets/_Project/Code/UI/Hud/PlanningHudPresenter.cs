@@ -23,6 +23,7 @@ namespace Spatium.UI.Hud
         readonly IBodyCatalog _bodies;
         readonly PlanningSettingsAsset _settings;
         readonly IFlightHudModel _hud;
+        readonly ILandingHudModel _landing;
         readonly HudSettings _hudSettings;
 
         readonly FormattedValue _nextIn = new FormattedValue();
@@ -52,9 +53,10 @@ namespace Spatium.UI.Hud
         string _lastTargetName;
 
         public PlanningHudPresenter(PlanningHudView view, IPlanningReadModel planning, IUnitFormatter format, IBodyCatalog bodies, PlanningSettingsAsset settings,
-            IFlightHudModel hud, HudSettings hudSettings)
+            PlanningHudModels models, HudSettings hudSettings)
         {
-            _hud = hud;
+            _hud = models.Hud;
+            _landing = models.Landing;
             _hudSettings = hudSettings;
             _view = view;
             _planning = planning;
@@ -91,14 +93,22 @@ namespace Spatium.UI.Hud
             }
 
             NextEvent next = _planning.NextEvent;
-            int node = next.Kind == NextEventKind.NodeIgnition && _planning.TryGetNode(next.NodeId, out PlanningNodeReadout readout) ? readout.Index + 1 : 0;
+            int node = (next.Kind == NextEventKind.NodeIgnition || next.Kind == NextEventKind.EngageBy) && _planning.TryGetNode(next.NodeId, out PlanningNodeReadout readout)
+                ? readout.Index + 1
+                : 0;
+            // Review N6: on a powered landing the ground ahead is a touchdown, not an impact — "impact" only once full thrust cannot stop
+            // above it (STOP at or past RDR).
+            bool touchdown = next.Kind == NextEventKind.Impact && _landing.StopShown && _landing.StopLevel != ReadoutLevel.Warning && _hud.Thrust > 0;
+            node = touchdown ? -1 : node;
             bool changed = _format.TimeTo(System.Math.Max(0.0, next.EventTime - _planning.Now), _nextIn);
             if (changed || next.Kind != _lastNextKind || node != _lastNextNode || next.Body != _lastNextBody)
             {
                 _lastNextKind = next.Kind;
                 _lastNextNode = node;
                 _lastNextBody = next.Body;
-                _view.SetText(PlanningHudText.WarpNext, PlanningText.NextEvent(next.Kind, BodyName(next.Body), node, _nextIn.Text));
+                _view.SetText(PlanningHudText.WarpNext, touchdown
+                    ? PlanningText.TouchdownEstimate(BodyName(next.Body), _nextIn.Text)
+                    : PlanningText.NextEvent(next.Kind, BodyName(next.Body), node, _nextIn.Text));
             }
         }
 

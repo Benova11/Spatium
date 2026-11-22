@@ -22,6 +22,13 @@ namespace Spatium.UI.Hud
             _format = format;
         }
 
+        /// <summary>
+        /// The SITE row (review N7): <c>650 km · slope 1.2°</c> — whole kilometres from 100 km (the decimals are noise there), else the
+        /// formatter's distance.
+        /// </summary>
+        public static string SiteRow(double range, string distance, string slopeDegrees) =>
+            (range >= 100e3 ? System.Math.Round(range / 1000.0).ToString("0", Invariant) + " km" : distance) + " · slope " + slopeDegrees + "°";
+
         /// <summary>The SURFACE block's position row (UX return-and-entry §5.1): <c>0.71 N  23.47 E   elev −1 938 m (datum)</c>.</summary>
         public static string SurfacePosition(double latitudeDeg, double longitudeDeg, string elevation) =>
             System.Math.Abs(latitudeDeg).ToString("0.00", Invariant) + (latitudeDeg < 0 ? " S  " : " N  ")

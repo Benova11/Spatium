@@ -85,6 +85,9 @@ namespace Spatium.UI.Hud
             _ => "marker--node",
         };
 
+        /// <summary>The ladder's line on a powered landing (review N6): <c>next: touchdown est. (Moon) in 0m 07s</c>.</summary>
+        public static string TouchdownEstimate(string body, string inTime) => Next + " touchdown est. (" + body + ") in " + inTime;
+
         /// <summary>The node panel's engage-by row (UX return-and-entry §4): <c>engage EXEC in 6m 10s - turning takes 18m at 0.17 deg/s</c>.</summary>
         public static string EngageBy(string inTime, string turn, string degreesPerSecond) =>
             "engage EXEC in " + inTime + " - turning takes " + turn + " at " + degreesPerSecond + " deg/s";
