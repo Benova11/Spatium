@@ -248,6 +248,7 @@ namespace Spatium.App
             builder.Register<ContactGeometry>(Lifetime.Scoped).As<IContactGeometry>();
             builder.Register<StaticStability>(Lifetime.Scoped).As<IStaticStability>();
             builder.Register<SurfaceReadouts>(Lifetime.Scoped).As<ISurfaceReadouts>();
+            builder.Register<SurfaceStay>(Lifetime.Scoped).As<ISurfaceStay>();
             builder.Register<TouchdownReader>(Lifetime.Scoped).As<ITouchdownReader>();
             builder.Register<RailsFloor>(Lifetime.Scoped).As<IRailsFloor>();
             builder.Register<RailsHandoff>(Lifetime.Scoped).As<IRailsHandoff>();

@@ -447,6 +447,21 @@
     display: none;
 }
 
+/* UX return-and-entry §5.1: SURFACE replaces ORBIT while landed. */
+.surface-block--none,
+.orbit-block--landed {
+    display: none;
+}
+
+.surface-line {
+    margin-top: 3px;
+    white-space: nowrap;
+}
+
+.surface-line--caution {
+    color: #E3A63B;
+}
+
 /* UX return-and-entry §3: confirm-to-drop reads as a caution, the lock-out in the tertiary tone. */
 .stage-action--caution #stage-action-text {
     color: #E3A63B;

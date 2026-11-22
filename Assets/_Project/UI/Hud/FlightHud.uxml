@@ -36,6 +36,18 @@
 
             <!-- Top right: the right column (orbit block; planning UX §2.2 TARGET and §4.2 BURN blocks under it) -->
             <ui:VisualElement name="right-column" class="hud-group right-column" picking-mode="Ignore">
+            <!-- UX return-and-entry §5.1: the SURFACE block replaces the ORBIT block while landed. -->
+            <ui:VisualElement name="surface-block" class="panel orbit-block surface-block surface-block--none fade">
+                <ui:VisualElement class="row block-title">
+                    <ui:Label class="t-label" text="SURFACE" />
+                    <ui:Label name="surface-body" class="t-label c-accent orbit-body" text="—" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Label name="surface-landed" class="t-mono-caption" text="" />
+                </ui:VisualElement>
+                <ui:Label name="surface-position" class="t-mono-caption surface-line" text="" />
+                <ui:Label name="surface-sun" class="t-mono-caption surface-line" text="" />
+                <ui:Label name="surface-parent" class="t-mono-caption surface-line" text="" tooltip="The Moon keeps one face to Earth; Earth hangs still in its sky." />
+            </ui:VisualElement>
             <ui:VisualElement name="orbit-block" class="panel orbit-block fade">
                 <ui:VisualElement class="row block-title">
                     <ui:Label class="t-label" text="ORBIT" />

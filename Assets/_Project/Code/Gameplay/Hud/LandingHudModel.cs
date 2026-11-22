@@ -98,11 +98,32 @@ namespace Spatium.Gameplay.Hud
             ReadSite(vehicle, frameSeconds);
         }
 
+        public bool HasStay { get; private set; }
+        public Spatium.Core.Contact.SurfaceStayReadout Stay { get; private set; }
+        public string StayBodyName { get; private set; } = string.Empty;
+        public string StayParentName { get; private set; } = string.Empty;
+
+        /// <summary>The SURFACE block's read-out while landed (Core's surface stay); body names from the presentation catalog.</summary>
+        void ReadStay(IVehicleReader vehicle)
+        {
+            Spatium.Core.Contact.SurfaceStayReadout readout = default;
+            HasStay = Landed && _sources.Stay.TryGet(vehicle.Id, out readout);
+            if (!HasStay)
+            {
+                return;
+            }
+
+            Stay = readout;
+            StayBodyName = _sources.Bodies.Get(vehicle.ReferenceBody).DisplayName;
+            StayParentName = readout.Parent.IsNone ? string.Empty : _sources.Bodies.Get(readout.Parent).DisplayName;
+        }
+
         void ReadSurface(IVehicleReader vehicle)
         {
             double ceiling = _sources.Bodies.Get(vehicle.ReferenceBody).SurfaceFrameCeiling;
             SurfaceColumn = SurfaceColumnRules.ShowsColumn(_hud.AtmosphereHeight, _hud.Altitude, ceiling, DescentPhase != ProgramPhase.None);
             Landed = vehicle.Situation == Situation.Landed;
+            ReadStay(vehicle);
             if (!_sources.Surface.TryGet(vehicle.Id, 0.0, out SurfaceReadout surface))
             {
                 ClearSurface();
@@ -230,7 +251,7 @@ namespace Spatium.Gameplay.Hud
 
         void Clear()
         {
-            SurfaceColumn = Landed = Contact = HasSite = false;
+            SurfaceColumn = Landed = Contact = HasSite = HasStay = false;
             DescentPhase = ProgramPhase.None;
             ClearSurface();
             _legs.Clear();

@@ -7,14 +7,15 @@ namespace Spatium.Gameplay.Hud
 {
     /// <summary>
     /// Core's landing read-outs the landing read model reads (rules §1: one facade for related dependencies): surface read-outs,
-    /// touchdowns, the gear model, the site read-outs, the contact model's limits and the bodies' presentation
-    /// data. Immutable.
+    /// touchdowns, the gear model, the site read-outs, the contact model's limits, the bodies' presentation
+    /// data and the surface stay. Immutable.
     /// </summary>
     public sealed class LandingSources
     {
         public LandingSources(ISurfaceReadouts surface, ITouchdownReader touchdowns, ILandingGearReader gear, ILandingSiteReadouts sites,
-            ContactSettings contact, IBodyPresentationCatalog bodies)
+            ContactSettings contact, IBodyPresentationCatalog bodies, ISurfaceStay stay)
         {
+            Stay = stay;
             Surface = surface;
             Touchdowns = touchdowns;
             Gear = gear;
@@ -32,5 +33,8 @@ namespace Spatium.Gameplay.Hud
         public TouchdownLimits Limits { get; }
 
         public IBodyPresentationCatalog Bodies { get; }
+
+        /// <summary>A landed vehicle's stay (the SURFACE block, UX return-and-entry §5.1).</summary>
+        public ISurfaceStay Stay { get; }
     }
 }

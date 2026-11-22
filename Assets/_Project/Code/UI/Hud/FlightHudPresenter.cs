@@ -47,7 +47,7 @@ namespace Spatium.UI.Hud
         string _lastChip = string.Empty;
         bool _lastAlertAction;
         float _lastSafeInset = -1f;
-        bool _lastHidden, _lastMap, _lastPeCaution, _lastPeWarning, _lastFlash;
+        bool _lastHidden, _lastMap, _lastPeCaution, _lastPeWarning, _lastFlash, _lastSuborbital;
         float _flash;
 
         public FlightHudPresenter(FlightHudView view, IFlightHudModel model, IAlertFeed alerts, IUnitFormatter format,
@@ -272,10 +272,20 @@ namespace Spatium.UI.Hud
         void PresentOrbit()
         {
             SetIfChanged(ref _lastBody, _model.ReferenceBodyName, HudText.OrbitBody);
-            Show(HudText.ApValue, _format.Distance(_model.ApoapsisAltitude, Field(HudText.ApValue)), HudText.ApUnit);
-            Show(HudText.ApTime, _format.TimeTo(_model.TimeToApoapsis, Field(HudText.ApTime)));
-            Show(HudText.PeValue, _format.Distance(_model.PeriapsisAltitude, Field(HudText.PeValue)), HudText.PeUnit);
-            Show(HudText.PeTime, _format.TimeTo(_model.TimeToPeriapsis, Field(HudText.PeTime)));
+            // Review N5 (UX return-and-entry §6.1): never a negative apsis — an orbit dipping under the datum reads `Pe — (suborbital)`,
+            // one wholly under it `Ap —` too.
+            bool suborbital = _model.InFlight && _model.PeriapsisAltitude < 0;
+            bool buried = _model.InFlight && _model.ApoapsisAltitude < 0;
+            bool flipped = suborbital != _lastSuborbital;
+            _lastSuborbital = suborbital;
+            Show(HudText.ApValue, _format.Distance(buried ? double.NaN : _model.ApoapsisAltitude, Field(HudText.ApValue)) | flipped, HudText.ApUnit);
+            Show(HudText.ApTime, _format.TimeTo(buried ? double.NaN : _model.TimeToApoapsis, Field(HudText.ApTime)));
+            Show(HudText.PeValue, _format.Distance(suborbital ? double.NaN : _model.PeriapsisAltitude, Field(HudText.PeValue)) | flipped, HudText.PeUnit);
+            Show(HudText.PeTime, _format.TimeTo(suborbital ? double.NaN : _model.TimeToPeriapsis, Field(HudText.PeTime)));
+            if (flipped && suborbital)
+            {
+                _view.SetText(HudText.PeUnit, "(suborbital)");
+            }
             Show(HudText.IncValue, _format.Inclination(_model.Inclination, Field(HudText.IncValue)), HudText.IncUnit);
             Show(HudText.PerValue, _format.TimeTo(_model.Period, Field(HudText.PerValue)));
 
