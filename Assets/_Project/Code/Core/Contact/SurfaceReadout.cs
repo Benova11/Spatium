@@ -33,8 +33,10 @@ namespace Spatium.Core.Contact
             Vector3d surfaceHeading,
             double stopDownrange = double.NaN,
             double stopLatitude = double.NaN,
-            double stopLongitude = double.NaN)
+            double stopLongitude = double.NaN,
+            double stopDeltaVMargin = double.NaN)
         {
+            StopDeltaVMargin = stopDeltaVMargin;
             StopDownrange = stopDownrange;
             StopLatitude = stopLatitude;
             StopLongitude = stopLongitude;
@@ -64,6 +66,12 @@ namespace Spatium.Core.Contact
 
         /// <summary>The stop point's longitude, rad; NaN when it cannot stop.</summary>
         public double StopLongitude { get; }
+
+        /// <summary>
+        /// The current stage's Δv left over the Δv the full-thrust stop expends, m/s (UX return-and-entry §16: BRAKING's
+        /// <c>dv margin</c>); −∞ when it cannot stop.
+        /// </summary>
+        public double StopDeltaVMargin { get; }
 
         /// <summary>The lowest contact point (a deployed pad, else the hull) above the ground directly below it, m.</summary>
         public double RadarAltitude { get; }

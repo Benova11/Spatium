@@ -112,6 +112,17 @@ namespace Spatium.UI.Hud
                     changed |= _format.DeltaV(status.Value1, _first);
                     if (changed) StatusText = Compose().Append("Press SPACE once - drop and ignite (the stage prompt names them); EXEC continues · rem ").Append(AlertText.WithUnit(_first)).ToString();
                     break;
+                case ProgramStatusKind.BrakingMargin:
+                    // UX return-and-entry §16: the guidance margin in BRAKING (HVR shows from APPROACH on).
+                    changed |= _format.DeltaV(status.Value1, _first) | _format.Percent(status.Value2, _second);
+                    if (changed)
+                    {
+                        string sign = status.Value1 >= 0 ? "+" : string.Empty;
+                        StatusText = Compose().Append("dv margin ").Append(sign).Append(AlertText.WithUnit(_first)).Append(" · throttle ")
+                            .Append(AlertText.WithUnit(_second)).ToString();
+                    }
+
+                    break;
                 case ProgramStatusKind.PdiIn:
                     changed |= _format.TimeTo(status.Value1, _first) | _format.Distance(status.Value2, _second);
                     if (changed) StatusText = Compose().Append("PDI in ").Append(_first.Text).Append(" · site ").Append(AlertText.WithUnit(_second)).ToString();

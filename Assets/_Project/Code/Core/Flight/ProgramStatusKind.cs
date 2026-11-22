@@ -25,6 +25,11 @@ namespace Spatium.Core.Flight
 
         /// <summary>DESCENT BRAKING/APPROACH: Value1 range to the site (m), Value2 time to go to the gate (s), Value3 hover time left (s).</summary>
         SiteAhead = 11,
+        /// <summary>
+        /// DESCENT BRAKING (UX return-and-entry §16): Value1 the Δv margin — the stage's Δv over what a full-thrust stop from now
+        /// spends (m/s), Value2 the braking throttle (0..1), Value3 range to the site (m).
+        /// </summary>
+        BrakingMargin = 14,
 
         /// <summary>DESCENT TERMINAL: Value1 the commanded descent rate (m/s, negative down), Value2 radar altitude (m).</summary>
         RateOfDescent = 12,

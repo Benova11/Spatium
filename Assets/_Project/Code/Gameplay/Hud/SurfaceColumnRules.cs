@@ -21,8 +21,8 @@ namespace Spatium.Gameplay.Hud
         public static bool RadarPrimary(double radarAltitude, double primaryBelow) => radarAltitude < primaryBelow;
 
         /// <summary>
-        /// The STOP gauge shows while Core's stop height applies: it reports NaN while the horizontal speed exceeds the vertical one
-        /// (braking), and the gauge hides then.
+        /// The STOP gauge shows while Core's stop height is known — in any regime, braking included (UX return-and-entry §16: Core
+        /// integrates the full-thrust surface-retrograde stop).
         /// </summary>
         public static bool StopShown(double stopHeight) => !double.IsNaN(stopHeight);
 

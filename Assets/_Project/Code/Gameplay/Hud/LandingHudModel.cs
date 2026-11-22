@@ -132,7 +132,9 @@ namespace Spatium.Gameplay.Hud
             LateralSpeed = surface.LateralSpeed;
             // Hover applies in flight; landed with the engine off it is not news.
             CannotHover = !Landed && surface.HoverThrottle > 1;
-            HoverTime = CannotHover || Landed ? double.NaN : surface.HoverTime;
+            // UX return-and-entry §16 (N8): HVR from APPROACH on — in ARMED and BRAKING the status line carries the Δv margin.
+            bool beforeApproach = DescentPhase == ProgramPhase.DescentArmed || DescentPhase == ProgramPhase.DescentBraking;
+            HoverTime = CannotHover || Landed || beforeApproach ? double.NaN : surface.HoverTime;
 
             // The live tip check (brief §D read-out): TipAngle is how much further it may lean; negative = past the edge.
             Tilt = surface.Tilt;

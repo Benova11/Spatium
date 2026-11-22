@@ -141,7 +141,8 @@ namespace Spatium.Core.Contact
 
             readout = new SurfaceReadout(radar, vertical, horizontalSpeed, forwardSpeed, lateralSpeed, timeToImpact, stopHeight, ignition,
                 hoverThrottle, hoverTime, margin, tipAngle, impactSpeed, tilt, rigidTipLimit, heading,
-                stop.CanStop ? stop.Downrange : double.NaN, stopLatitude, stopLongitude);
+                stop.CanStop ? stop.Downrange : double.NaN, stopLatitude, stopLongitude,
+                stop.CanStop ? telemetry.StageDeltaV - stop.DeltaV : double.NegativeInfinity);
             return true;
         }
     }

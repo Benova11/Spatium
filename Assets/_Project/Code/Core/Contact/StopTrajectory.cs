@@ -18,8 +18,9 @@ namespace Spatium.Core.Contact
         /// <summary>The surface speed that counts as stopped, m/s.</summary>
         const double Stopped = 0.01;
 
-        StopTrajectory(bool canStop, double heightLost, double downrange, double time)
+        StopTrajectory(bool canStop, double heightLost, double downrange, double time, double deltaV = 0.0)
         {
+            DeltaV = deltaV;
             CanStop = canStop;
             HeightLost = heightLost;
             Downrange = downrange;
@@ -37,6 +38,9 @@ namespace Spatium.Core.Contact
 
         /// <summary>Seconds from now to the stop.</summary>
         public double Time { get; }
+
+        /// <summary>The Δv the stop expends, ∫F/m dt (gravity loss included in what it takes), m/s.</summary>
+        public double DeltaV { get; }
 
         /// <summary>
         /// The stop from vertical speed <paramref name="vertical"/> (m/s, + up) and horizontal speed <paramref name="horizontal"/> (m/s ≥ 0)
@@ -64,13 +68,13 @@ namespace Spatium.Core.Contact
 
             double estimate = spoolTime + speed / System.Math.Max(thrust / mass - gravity * System.Math.Max(0.0, -vertical / speed), 1e-3);
             double dt = estimate / Steps;
-            double z = 0, x = 0, vz = vertical, vx = horizontal, t = 0;
+            double z = 0, x = 0, vz = vertical, vx = horizontal, t = 0, spent = 0;
             for (int i = 0; i < MaxSteps; i++)
             {
                 double s = System.Math.Sqrt(vz * vz + vx * vx);
                 if (s <= Stopped)
                 {
-                    return new StopTrajectory(true, -z, x, t);
+                    return new StopTrajectory(true, -z, x, t, spent);
                 }
 
                 // Midpoint: the acceleration at the start, then at the half step.
@@ -86,9 +90,10 @@ namespace Spatium.Core.Contact
                     double f = System.Math.Min(1.0, System.Math.Max(0.0, -(vz * dz + vx * dx) / System.Math.Max(dz * dz + dx * dx, 1e-24)));
                     z += f * dt * (vz + 0.5 * f * dz);
                     x += f * dt * (vx + 0.5 * f * dx);
-                    return new StopTrajectory(true, -z, x, t + f * dt);
+                    return new StopTrajectory(true, -z, x, t + f * dt, spent + f * dt * Thrust(t + 0.5 * f * dt, thrust, massFlow, mass, spoolTime));
                 }
 
+                spent += dt * Thrust(t + 0.5 * dt, thrust, massFlow, mass, spoolTime);
                 z += dt * hz;
                 x += dt * hx;
                 vz = nz;
@@ -99,14 +104,19 @@ namespace Spatium.Core.Contact
             return new StopTrajectory(false, double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity);
         }
 
-        /// <summary>Full thrust (ramping over the spool) against the velocity, the mass at <paramref name="t"/>, gravity down.</summary>
-        static void Accelerate(double vz, double vx, double t, double thrust, double massFlow, double mass, double gravity, double spool, out double az, out double ax)
+        /// <summary>The thrust acceleration at <paramref name="t"/> (ramping over the spool, the mass falling), m/s².</summary>
+        static double Thrust(double t, double thrust, double massFlow, double mass, double spool)
         {
             double ramp = spool > 0 ? System.Math.Min(1.0, t / spool) : 1.0;
             double burnt = spool > 0 && t < spool ? massFlow * t * t / (2.0 * spool) : massFlow * (t - 0.5 * System.Math.Max(0.0, spool));
-            double m = System.Math.Max(1e-6 * mass, mass - burnt);
+            return ramp * thrust / System.Math.Max(1e-6 * mass, mass - burnt);
+        }
+
+        /// <summary>Full thrust (ramping over the spool) against the velocity, the mass at <paramref name="t"/>, gravity down.</summary>
+        static void Accelerate(double vz, double vx, double t, double thrust, double massFlow, double mass, double gravity, double spool, out double az, out double ax)
+        {
             double s = System.Math.Sqrt(vz * vz + vx * vx);
-            double a = s > 0 ? ramp * thrust / m / s : 0.0;
+            double a = s > 0 ? Thrust(t, thrust, massFlow, mass, spool) / s : 0.0;
             az = -vz * a - gravity;
             ax = -vx * a;
         }

@@ -107,6 +107,6 @@ namespace Spatium.Core.Flight
             return steers && guidance.TimeToGo <= _settings.GateArrivalTime;
         }
 
-        public ProgramStatus Status(IVehicleReader vehicle, in DescentMemory memory, double now) => DescentStatus.SiteAhead(vehicle, in memory, now, _geometry, _surface);
+        public ProgramStatus Status(IVehicleReader vehicle, in DescentMemory memory, double now) => DescentStatus.Braking(vehicle, in memory, now, _geometry, _surface);
     }
 }
