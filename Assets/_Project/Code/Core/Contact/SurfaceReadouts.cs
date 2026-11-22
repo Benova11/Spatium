@@ -93,7 +93,8 @@ namespace Spatium.Core.Contact
             double cosine = Vector3d.Dot(vehicle.Attitude.Rotate(Vector3d.UnitZ), up);
             var burn = new StopBurn(telemetry.MaxThrust * cosine, telemetry.MaxMassFlow, telemetry.Mass, g, spoolTime);
             // STOP in any regime (UX return-and-entry §16): full thrust surface-retrograde from now, integrated forward.
-            StopTrajectory stop = StopTrajectory.Integrate(vertical, horizontal.Magnitude, telemetry.MaxThrust, telemetry.MaxMassFlow, telemetry.Mass, g, spoolTime);
+            StopTrajectory stop = StopTrajectory.Integrate(vertical, horizontal.Magnitude, telemetry.MaxThrust, telemetry.MaxMassFlow, telemetry.Mass, g, spoolTime,
+                r.Magnitude, telemetry.BurnTimeRemaining);
             stopHeight = stop.CanStop ? System.Math.Max(0.0, stop.HeightLost) : double.PositiveInfinity;
             if (horizontal.Magnitude > System.Math.Abs(vertical))
             {
@@ -110,7 +111,10 @@ namespace Spatium.Core.Contact
             {
                 // The stop point: the ground below where the stop ends, along the surface heading.
                 Vector3d along = horizontal.SqrMagnitude > 0 ? horizontal.Normalized : Vector3d.Zero;
-                GeodeticCoordinate end = _frames.ToGeodetic(body, r + along * stop.Downrange - up * stop.HeightLost, time);
+                // Along the surface: the downrange as an arc at the vehicle's radius.
+                double arc = stop.Downrange / r.Magnitude;
+                Vector3d over = (up * System.Math.Cos(arc) + along * System.Math.Sin(arc)) * r.Magnitude;
+                GeodeticCoordinate end = _frames.ToGeodetic(body, over, time);
                 stopLatitude = end.Latitude;
                 stopLongitude = end.Longitude;
             }

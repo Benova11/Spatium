@@ -110,18 +110,19 @@ namespace Spatium.Tests.EditMode.Core.Contact
             Assert.That(above.SurfaceHeading.Magnitude, Is.EqualTo(1.0).Within(1e-12));
         }
 
-        [Test]
-        public void STOP_while_braking_matches_a_simulated_full_thrust_surface_retrograde_stop()
+        [TestCase(60.0, 12.0, 3000.0, 0.01)]
+        public void STOP_while_braking_matches_a_simulated_full_thrust_surface_retrograde_stop(double across, double sink, double clearance, double tolerance)
         {
-            // UX return-and-entry §16 (review N12): braking at 60 m/s across and 12 m/s down, 3 km up, the engine already at full
-            // thrust and the nose held surface-retrograde. The read-out is taken, then the same burn is flown to the stop.
+            // UX return-and-entry §16 (review N12): braking across and sinking, the engine already at full thrust and the nose held
+            // surface-retrograde. The read-out is taken, then the same
+            // burn is flown to the stop.
             TestSimulation sim = TestSimulation.OverTerrain(TestSimulation.FlatGround(), TestLander.Catalog(0));
             Vector3d up = Up(sim);
-            Vector3d across = Vector3d.Cross(up, Vector3d.UnitZ).Normalized;
-            Vector3d velocity = across * 60.0 - up * 12.0;
+            Vector3d acrossDirection = Vector3d.Cross(up, Vector3d.UnitZ).Normalized;
+            Vector3d velocity = acrossDirection * across - up * sink;
             QuaternionD local = sim.Frames.LocalFrameToInertial(Moon, Site, 0);
             QuaternionD nose = QuaternionD.FromTo(Vector3d.UnitZ, local.Inverse.Rotate(-velocity.Normalized));
-            VehicleState lander = TestLander.Place(sim, TestLander.Powered(0), Moon, Site, nose, 3000.0, velocity);
+            VehicleState lander = TestLander.Place(sim, TestLander.Powered(0), Moon, Site, nose, clearance, velocity);
             for (int i = 0; i < 150; i++)
             {
                 Burn(sim, lander, i == 0 ? 1 : lander.Commands.LastStageRequestCount);
@@ -133,7 +134,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
             double height = start.RadarAltitude, last = double.PositiveInfinity, lowest = height;
             int steps = 0;
             // Flown until the surface speed is least (it passes through ~0 and the thrust then pushes it up again).
-            while (steps++ < 20000 && sim.Readouts.TryGet(lander.Id, 0, out SurfaceReadout now))
+            while (steps++ < 200000 && sim.Readouts.TryGet(lander.Id, 0, out SurfaceReadout now))
             {
                 double speed = System.Math.Sqrt(now.HorizontalSpeed * now.HorizontalSpeed + now.VerticalSpeed * now.VerticalSpeed);
                 if (speed > last)
@@ -148,7 +149,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
 
             double lost = height - lowest;
             TestContext.WriteLine($"STOP {start.StopHeight:F1} m, {start.StopDownrange:F0} m downrange; flown {lost:F1} m in {steps * sim.Settings.FixedStep:F1} s");
-            Assert.That(start.StopHeight, Is.EqualTo(lost).Within(System.Math.Max(1.0, 0.01 * lost)), "the read-out's height lost is the flown one");
+            Assert.That(start.StopHeight, Is.EqualTo(lost).Within(System.Math.Max(1.0, tolerance * System.Math.Abs(lost))), "the read-out's height lost is the flown one");
             Assert.That(double.IsNaN(start.StopLatitude), Is.False, "a stop point on the terrain");
         }
 
