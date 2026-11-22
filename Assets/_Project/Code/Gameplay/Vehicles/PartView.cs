@@ -10,6 +10,7 @@ namespace Spatium.Gameplay.Vehicles
     public sealed class PartView : MonoBehaviour
     {
         EnginePlumeView[] _plumes = System.Array.Empty<EnginePlumeView>();
+        Renderer[] _exterior = System.Array.Empty<Renderer>();
         PartMechanismView _mechanism;
 
         public string PartId { get; private set; }
@@ -25,6 +26,28 @@ namespace Spatium.Gameplay.Vehicles
         public void SetPlumes(EnginePlumeView[] plumes)
         {
             _plumes = plumes;
+        }
+
+        /// <summary>
+        /// The part's art: the visual's root (where the part's art frame is, so an interior made in the same frame parents to it at
+        /// identity) and its shell renderers (the exterior a cockpit view hides). Set once when the view is built.
+        /// </summary>
+        public void SetVisual(Transform visual, Renderer[] exterior)
+        {
+            Visual = visual;
+            _exterior = exterior;
+        }
+
+        /// <summary>The part's art root; null for a placeholder.</summary>
+        public Transform Visual { get; private set; }
+
+        /// <summary>Shows or hides the part's exterior shell (hidden while the camera is inside it).</summary>
+        public void SetExteriorVisible(bool visible)
+        {
+            for (int i = 0; i < _exterior.Length; i++)
+            {
+                _exterior[i].enabled = visible;
+            }
         }
 
         /// <summary>The part's moving pieces (legs), if its art has any; set once when the view is built.</summary>

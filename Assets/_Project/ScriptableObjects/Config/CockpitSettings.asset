@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 06d03ee9a8f84f8caf79386c4ac2f937, type: 3}
+  m_Name: CockpitSettings
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Cockpit.CockpitSettings
+  _interiors:
+  - partId: capsule_2m5
+    address: Interiors/cockpit_2m5
+  _yawLimitDegrees: 120
+  _pitchDownDegrees: 60
+  _pitchUpDegrees: 70
+  _defaultFieldOfView: 70
+  _minFieldOfView: 40
+  _maxFieldOfView: 90
+  _fieldOfViewPerNotch: 5
+  _nearClip: 0.03
+  _shakeMaxDegrees: 0.3
+  _shakeFrequency: 9
+  _shakeFullG: 4
+  _shakeFullDynamicPressure: 35000
+  _reduceMotion: 0
+  _overlay: 0
+  _day:
+    displayNits: 220
+    lampNits: 300
+    floodLumens: 60
+  _dim:
+    displayNits: 120
+    lampNits: 160
+    floodLumens: 20
+  _night:
+    displayNits: 55
+    lampNits: 60
+    floodLumens: 0
+  _readabilityFloor: 0.6
+  _gNeedleSeconds: 0.15

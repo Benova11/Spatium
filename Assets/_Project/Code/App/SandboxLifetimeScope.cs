@@ -16,6 +16,7 @@ using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Audio;
 using Spatium.Gameplay.Bodies;
 using Spatium.Gameplay.Cameras;
+using Spatium.Gameplay.Cockpit;
 using Spatium.App.Installers;
 using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Hud;
@@ -34,6 +35,7 @@ using Spatium.Services.Commands;
 using Spatium.Services.Input;
 using Spatium.Services.Rendering;
 using Spatium.Services.Time;
+using Spatium.UI.Cockpit;
 using Spatium.UI.Hud;
 using Spatium.UI.Map;
 using UnityEngine;
@@ -64,6 +66,7 @@ namespace Spatium.App
         [SerializeField] LaunchFacilityLibraryAsset _launchFacilities;
         [SerializeField] VehicleEffectsAsset _vehicleEffects;
         [SerializeField] TerrainSettings _terrain;
+        [SerializeField] CockpitSettings _cockpit;
 
         [Header("Scene")]
         [SerializeField] HdrpSkyRenderer _sky;
@@ -82,6 +85,7 @@ namespace Spatium.App
         [SerializeField] MapPlanningView _mapPlanning;
         [SerializeField] ProgramHudView _programHud;
         [SerializeField] LandingHudView _landingHud;
+        [SerializeField] CockpitPanelView _cockpitPanel;
 
         [Header("Audio")]
         [SerializeField] FlightAudioSettings _flightAudioSettings;
@@ -105,7 +109,8 @@ namespace Spatium.App
             if (_universe == null || _partLibrary == null || _simulation == null || _cameraRig == null || _flightControl == null
                 || _mapSettings == null || _planningSettings == null || _planningHud == null || _mapPlanning == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacilities == null
                 || _vehicleEffects == null || _terrain == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
-                || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _programHud == null || _landingHud == null || _flightAudioSettings == null || _audio == null)
+                || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _programHud == null || _landingHud == null || _flightAudioSettings == null || _audio == null
+                || _cockpit == null || _cockpitPanel == null)
             {
                 throw new InvalidOperationException(
                     $"{nameof(SandboxLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
@@ -348,9 +353,11 @@ namespace Spatium.App
             builder.Register<LaunchSiteFrame>(Lifetime.Scoped).As<ILaunchSiteFrame>();
             builder.Register<LaunchSitePresenter>(Lifetime.Scoped);
             builder.Register<SkyPresenter>(Lifetime.Scoped);
-            builder.Register<VehiclesPresenter>(Lifetime.Scoped);
+            builder.Register<VehiclesPresenter>(Lifetime.Scoped).AsSelf().As<IVehicleViewReader>();
             builder.Register<TerrainStreamingPresenter>(Lifetime.Scoped);
-            builder.Register<OrbitCameraPresenter>(Lifetime.Scoped).AsSelf().As(typeof(ICameraCommands), typeof(ICameraPose), typeof(ICameraModeReader), typeof(ICameraModeCommands), typeof(ICameraProjection));
+            // The flight camera's views (CHASE → COCKPIT → DOWN) and the cockpit (Sprint 5 T6).
+            CockpitInstaller.RegisterCamera(builder);
+            CockpitInstaller.Register(builder, _cockpit, _cockpitPanel);
             PlanningInstaller.RegisterPresentation(builder, _planningHud, _mapPlanning);
             HudInstaller.Register(builder, _hudSettings, _hud, _mapOverlay);
             FlightComputerInstaller.Register(builder, _programHud, _landingHud);
@@ -361,9 +368,9 @@ namespace Spatium.App
             TerrainInstaller.Register(builder, _terrain);
 
             // The presentation order, written out: session keys → warp (and warp to next event) → input (and redesignation) → focus (moves
-            // the origin) → sky → vehicles → planning read model → terrain streaming (reads its paths) → map (camera and bodies, then the
-            // plan layer: drawing and the site, then the pointer and keys) → camera → terrain patches and rocks (read the camera's place) →
-            // HUD read models (model, landing model, the site in view, landing alerts, then the alert feed, which ranks them) → UI → audio
+            // the origin) → sky → vehicles → the cockpit seat (the eye on the posed capsule) → planning read model → terrain streaming (reads its paths) → map (camera and bodies, then the
+            // plan layer: drawing and the site, then the pointer and keys) → camera → the cockpit interior (shown with the view) → terrain patches and rocks (read the camera's place) →
+            // HUD read models (model, landing model, the site in view, landing alerts, then the alert feed, which ranks them) → the cockpit's instruments → UI (the cockpit's displays and overlay after the HUD's) → audio
             // (last: it reads the alert feed and the camera pose). The camera and the map's site read the landing model a frame old (its
             // heading, radar altitude and site move little in a frame). Input is written this frame and read by
             // the next simulation step.
@@ -378,6 +385,7 @@ namespace Spatium.App
                     resolver.Resolve<SkyPresenter>(),
                     resolver.Resolve<LaunchSitePresenter>(),
                     resolver.Resolve<VehiclesPresenter>(),
+                    resolver.Resolve<CockpitSeat>(),
                     resolver.Resolve<PlanningReadModel>(),
                     resolver.Resolve<TerrainStreamingPresenter>(),
                     resolver.Resolve<MapPresenter>(),
@@ -385,6 +393,7 @@ namespace Spatium.App
                     resolver.Resolve<MapSiteMarker>(),
                     resolver.Resolve<MapPlanInteraction>(),
                     resolver.Resolve<OrbitCameraPresenter>(),
+                    resolver.Resolve<CockpitInteriorPresenter>(),
                     resolver.Resolve<TerrainPresenter>(),
                     resolver.Resolve<RockPresenter>(),
                     resolver.Resolve<FlightHudModel>(),
@@ -392,10 +401,13 @@ namespace Spatium.App
                     resolver.Resolve<WorldSiteMarker>(),
                     resolver.Resolve<LandingAlerts>(),
                     resolver.Resolve<AlertFeed>(),
+                    resolver.Resolve<CockpitInstrumentsPresenter>(),
                     resolver.Resolve<FlightHudPresenter>(),
                     resolver.Resolve<PlanningHudPresenter>(),
                     resolver.Resolve<ProgramHudPresenter>(),
                     resolver.Resolve<LandingHudPresenter>(),
+                    resolver.Resolve<CockpitDisplaysPresenter>(),
+                    resolver.Resolve<CockpitOverlayPresenter>(),
                     resolver.Resolve<MapOverlayPresenter>(),
                     resolver.Resolve<MapHoverCardPresenter>(),
                     resolver.Resolve<MapNodeCardPresenter>(),
@@ -408,7 +420,7 @@ namespace Spatium.App
         }
 
         /// <summary>
-        /// The session's startup sequence, written out (rules §3): sky → graphics quality → part and effect art → terrain (the
+        /// The session's startup sequence, written out (rules §3): sky → graphics quality → part art, cockpit interiors and effect art → terrain (the
         /// launch body's height data, before anything stands on it; other bodies stream in when first reached) → launch pad →
         /// vehicle → the active vehicle's reference and target bodies' terrain, awaited and applied before the first step → warm
         /// view pools (vehicles; terrain patches and rocks when the session starts at a body they draw).
@@ -427,6 +439,7 @@ namespace Spatium.App
                     resolver.Resolve<InitializeSkyCommand>(),
                     resolver.Resolve<ApplyGraphicsQualityCommand>(),
                     resolver.Resolve<PartVisualLibrary>(),
+                    resolver.Resolve<CockpitInteriorLibrary>(),
                     resolver.Resolve<EffectVisualLibrary>(),
                     resolver.Resolve<LoadTerrainCommand>(),
                     resolver.Resolve<LaunchSiteViewFactory>(),

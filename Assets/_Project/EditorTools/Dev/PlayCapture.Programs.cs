@@ -239,9 +239,14 @@ namespace Spatium.EditorTools.Dev
                         Capture(d, "05_terminal");
                         LogHud(d, "descent TERMINAL");
                         var camera = d.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeReader>();
-                        d.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeCommands>().CycleMode();
+                        // DOWN directly: the lander stack carries the capsule, so V would offer COCKPIT first (return UX §11.1).
+                        d.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeCommands>().Select(Spatium.Gameplay.Cameras.CameraMode.Down);
                         Debug.Log($"PlayCapture: {scenario} V -> {camera.Mode} (near ground {camera.NearGround})");
-                        Defer(e => { Capture(e, "05b_terminal_down"); e.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeCommands>().CycleMode(); });
+                        Defer(e =>
+                        {
+                            Capture(e, "05b_terminal_down");
+                            e.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeCommands>().Select(Spatium.Gameplay.Cameras.CameraMode.Chase);
+                        });
                     });
                     break;
                 case ProgramPhase.DescentContact:

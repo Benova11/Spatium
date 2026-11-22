@@ -210,6 +210,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ff4b879e4f5dd4db2a22ebc95c3647c8
+    m_Address: Interiors/cockpit_2m5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: 196aa575aab344eb4a8eb0110a540516, type: 2}
   m_SchemaSet:

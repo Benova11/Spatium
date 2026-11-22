@@ -261,7 +261,7 @@ namespace Spatium.EditorTools.Content
             }
         }
 
-        static void ConfigureModel(string path)
+        internal static void ConfigureModel(string path)
         {
             var importer = (ModelImporter)AssetImporter.GetAtPath(path);
             bool changed = importer.bakeAxisConversion || importer.materialImportMode != ModelImporterMaterialImportMode.ImportStandard
@@ -343,7 +343,7 @@ namespace Spatium.EditorTools.Content
             return materials[0];
         }
 
-        static Texture ImportPartTexture(string path, TextureImporterType type, bool srgb)
+        internal static Texture ImportPartTexture(string path, TextureImporterType type, bool srgb)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path)
                 ?? throw new InvalidOperationException($"Texture not found: {path}");
@@ -786,7 +786,7 @@ namespace Spatium.EditorTools.Content
             }
         }
 
-        static void MakeAddressable(GameObject prefab, string address)
+        internal static void MakeAddressable(GameObject prefab, string address)
         {
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
             string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(prefab));
