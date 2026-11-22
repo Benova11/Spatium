@@ -223,6 +223,11 @@ namespace Spatium.UI.Hud
                 case ProgramRefusalKind.ManoeuvreInPast: return head + "manoeuvre " + (index + 1) + " is in the past";
                 case ProgramRefusalKind.NoIgnitionsLeft: return head + "the burn's engine has no ignitions left";
                 case ProgramRefusalKind.ManoeuvreUnreachable: return head + "the path ends before manoeuvre " + (index + 1);
+                case ProgramRefusalKind.TooLateToTurn:
+                    // UX return-and-entry §4: past engage-by.
+                    _format.TimeTo(value1, _first);
+                    _format.TimeTo(value2, _second);
+                    return head + "turning takes " + _first.Text + ", ignition in " + _second.Text + "; move the node later (=) or burn by hand";
                 case ProgramRefusalKind.NotAirless: return head + "an atmosphere (" + body + ")";
                 case ProgramRefusalKind.PeriapsisTooHigh:
                     _format.Kilometres(value1, _first);

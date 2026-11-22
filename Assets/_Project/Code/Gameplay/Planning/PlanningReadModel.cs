@@ -380,6 +380,7 @@ namespace Spatium.Gameplay.Planning
             {
                 PlanningNodeReadout node = _nodes[i];
                 node.State = _burns.States.Classify(Vehicle, _planState, i, _plan, Now, double.IsNaN(node.Burn.IgnitionLead) ? 0.0 : node.Burn.IgnitionLead);
+                node.Engage = node.Time >= Now ? _burns.Engage.Engage(Vehicle, i) : NodeEngage.Unknown;
                 if (node.Id == _selection.SelectedNodeId)
                 {
                     SelectedIndex = i;
@@ -405,6 +406,8 @@ namespace Spatium.Gameplay.Planning
                 _burn.TimeToIgnition = node.IgnitionTime - Now;
                 _burn.DeltaVPlanned = node.DeltaV;
                 _burn.BurnTime = node.Burn.BurnTime;
+                _burn.TimeToEngageBy = node.Engage.Known ? node.Engage.EngageBy - Now : double.NaN;
+                _burn.OrientTime = node.Engage.OrientTime;
                 _burn.IsFiring = _burns.Execution.PhaseOf(vehicle.Id, node.Id) == NodeExecutionPhase.Burning;
 
                 if (_burns.Execution.TryGetBurn(vehicle.Id, out BurnProgress program) && program.NodeId == node.Id)

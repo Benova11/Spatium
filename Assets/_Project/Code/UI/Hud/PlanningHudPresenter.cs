@@ -37,6 +37,7 @@ namespace Spatium.UI.Hud
         readonly FormattedValue _burnIn = new FormattedValue(), _burnDv = new FormattedValue(), _burnTime = new FormattedValue();
         readonly FormattedValue _ignition = new FormattedValue(), _error = new FormattedValue();
         readonly FormattedValue _residual = new FormattedValue();
+        bool _lastEngageSoon;
         bool _lastFiringRows, _lastStage, _lastErrorRow, _lastResidualShown;
         float _residualLeft;
         ProgramState _lastProgramState;
@@ -261,19 +262,25 @@ namespace Spatium.UI.Hud
                     : "dv " + _burnDv.Text + " " + _burnDv.Unit + PlanningText.Separator + _burnTime.Text);
             }
 
-            bool countdown = !far && !begun;
+            // UX return-and-entry §4: in the last minutes before engage-by, with EXEC not engaged, the countdown is to engage-by.
+            ProgramStatus program = _hud.Program;
+            bool exec = program.Program == FlightProgramId.Execute && program.State != ProgramState.Off && program.State != ProgramState.Done
+                        && program.State != ProgramState.Refused;
+            bool engageSoon = !exec && !begun && burn.TimeToEngageBy >= 0 && burn.TimeToEngageBy <= _settings.BurnCountdownSeconds;
+            bool countdown = (!far && !begun) || engageSoon;
             if (countdown != _lastCountdown)
             {
                 _lastCountdown = countdown;
                 _view.SetRegionClass(PlanningHudRegion.BurnCountdown, "burn-countdown--none", !countdown);
             }
 
-            if (countdown && _format.TimeTo(System.Math.Max(0.0, burn.TimeToIgnition), _ignition))
+            bool flipped = engageSoon != _lastEngageSoon;
+            _lastEngageSoon = engageSoon;
+            if (countdown && (_format.TimeTo(System.Math.Max(0.0, engageSoon ? burn.TimeToEngageBy : burn.TimeToIgnition), _ignition) | flipped))
             {
-                _view.SetText(PlanningHudText.BurnCountdown, PlanningText.IgnitionIn + " " + _ignition.Text);
+                _view.SetText(PlanningHudText.BurnCountdown, engageSoon ? PlanningText.EngageIn(_ignition.Text) : PlanningText.IgnitionIn + " " + _ignition.Text);
             }
 
-            ProgramStatus program = _hud.Program;
             bool stage = program.Program == FlightProgramId.Execute && program.Phase == ProgramPhase.ExecStage;
             ShowRows(begun, begun || countdown, stage);
             if (begun)

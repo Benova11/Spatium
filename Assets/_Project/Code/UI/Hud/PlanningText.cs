@@ -85,6 +85,16 @@ namespace Spatium.UI.Hud
             _ => "marker--node",
         };
 
+        /// <summary>The node panel's engage-by row (UX return-and-entry §4): <c>engage EXEC in 6m 10s - turning takes 18m at 0.17 deg/s</c>.</summary>
+        public static string EngageBy(string inTime, string turn, string degreesPerSecond) =>
+            "engage EXEC in " + inTime + " - turning takes " + turn + " at " + degreesPerSecond + " deg/s";
+
+        /// <summary>Past engage-by: <c>too late for EXEC - turning takes 18m; move the node later (=) or burn by hand</c>.</summary>
+        public static string EngageLate(string turn) => "too late for EXEC - turning takes " + turn + "; move the node later (=) or burn by hand";
+
+        /// <summary>The burn block's countdown to engage-by (UX return-and-entry §4): <c>ENGAGE EXEC in 4m 00s</c>.</summary>
+        public static string EngageIn(string inTime) => "ENGAGE EXEC in " + inTime;
+
         /// <summary><c>MISSED 42s ago - drag to a later time or delete</c>.</summary>
         public static string Missed(string ago) => "MISSED " + ago + " ago - drag to a later time or delete";
 

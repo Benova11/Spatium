@@ -59,7 +59,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Planning
                     new NodeBurnTiming(universe, rig.Reader, new FlatBurns(), rig.Planning, double.PositiveInfinity), NullNodeEngageTiming.Instance, rig.Planning, rig.Settings),
                     rig.Catalog, rig.Ephemeris);
                 var execution = new NullNodeExecutionStatus();
-                var burns = new PlanningBurnServices(new FlatBurns(), new NodeStateClassifier(execution, rig.Planning), rig.TargetReadouts, execution);
+                var burns = new PlanningBurnServices(new FlatBurns(), new NodeStateClassifier(execution, rig.Planning), rig.TargetReadouts, execution, NullNodeEngageTiming.Instance);
                 var model = new PlanningReadModel(universe, prediction, burns, selection, settings, rig.Settings);
                 model.Present(1f / 60f);
                 Assert.That(model.PlanEncounter.Kind, Is.Not.EqualTo(EncounterKind.None), "the plan reaches the Moon");

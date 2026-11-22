@@ -9,8 +9,8 @@ namespace Spatium.Core.Planning
 {
     /// <summary>
     /// The reference <see cref="INodeEngageTiming"/>. The node's burn vector is anchored as EXEC anchors it (<see cref="IManoeuvreAnchoring"/>,
-    /// the node's Δv in its orbit basis at the node time, inertial) and kept for the plan revision, node and reference body (one
-    /// prediction per plan edit, not per frame); the turn is judged from the attitude now each call (<see cref="IAttitudeAuthority.Turn"/>).
+    /// the node's Δv in its orbit basis at the node time, inertial) and kept for the plan revision, node and reference body in a few
+    /// slots (one prediction per plan edit and node, not per frame); the turn is judged from the attitude now each call (<see cref="IAttitudeAuthority.Turn"/>).
     /// </summary>
     public sealed class NodeEngageTiming : INodeEngageTiming
     {
@@ -21,11 +21,13 @@ namespace Spatium.Core.Planning
         readonly IAttitudeAuthority _authority;
         readonly NodeExecutionSettings _settings;
 
-        VehicleId _cachedVehicle;
-        int _cachedRevision = -1, _cachedNode = -1;
-        BodyId _cachedBody;
-        Vector3d _cachedDirection;
-        bool _cachedValid;
+        const int Slots = 4;
+        readonly VehicleId[] _cachedVehicle = new VehicleId[Slots];
+        readonly int[] _cachedRevision = { -1, -1, -1, -1 }, _cachedNode = { -1, -1, -1, -1 };
+        readonly BodyId[] _cachedBody = new BodyId[Slots];
+        readonly Vector3d[] _cachedDirection = new Vector3d[Slots];
+        readonly bool[] _cachedValid = new bool[Slots];
+        int _nextSlot;
 
         public NodeEngageTiming(IUniverseReader universe, IFlightPlanReader plans, IManoeuvreAnchoring anchoring, INodeBurnTiming timing, IAttitudeAuthority authority,
             NodeExecutionSettings settings)
@@ -47,24 +49,35 @@ namespace Spatium.Core.Planning
             }
 
             ManoeuvreNode node = plan.Nodes[nodeIndex];
-            if (vehicle != _cachedVehicle || plan.Revision != _cachedRevision || node.Id != _cachedNode || reader.ReferenceBody != _cachedBody)
+            int slot = -1;
+            for (int k = 0; k < Slots && slot < 0; k++)
             {
-                _cachedVehicle = vehicle;
-                _cachedRevision = plan.Revision;
-                _cachedNode = node.Id;
-                _cachedBody = reader.ReferenceBody;
-                _cachedValid = _anchoring.TryAnchor(vehicle, plan, node.Time, PredictionPrecision.Fine, out ManoeuvreAnchor anchor);
-                _cachedDirection = _cachedValid ? node.DeltaVIn(anchor.Basis) : Vector3d.Zero;
-                _cachedValid &= _cachedDirection.SqrMagnitude > 0;
+                if (_cachedVehicle[k] == vehicle && _cachedRevision[k] == plan.Revision && _cachedNode[k] == node.Id && _cachedBody[k] == reader.ReferenceBody)
+                {
+                    slot = k;
+                }
+            }
+
+            if (slot < 0)
+            {
+                slot = _nextSlot;
+                _nextSlot = (_nextSlot + 1) % Slots;
+                _cachedVehicle[slot] = vehicle;
+                _cachedRevision[slot] = plan.Revision;
+                _cachedNode[slot] = node.Id;
+                _cachedBody[slot] = reader.ReferenceBody;
+                bool anchored = _anchoring.TryAnchor(vehicle, plan, node.Time, PredictionPrecision.Fine, out ManoeuvreAnchor anchor);
+                _cachedDirection[slot] = anchored ? node.DeltaVIn(anchor.Basis) : Vector3d.Zero;
+                _cachedValid[slot] = anchored && _cachedDirection[slot].SqrMagnitude > 0;
             }
 
             double ignition = _timing.IgnitionTime(vehicle, nodeIndex);
-            if (!_cachedValid || double.IsNaN(ignition))
+            if (!_cachedValid[slot] || double.IsNaN(ignition))
             {
                 return NodeEngage.Unknown;
             }
 
-            TurnEstimate turn = _authority.Turn(vehicle, _cachedDirection);
+            TurnEstimate turn = _authority.Turn(vehicle, _cachedDirection[slot]);
             double engageBy = turn.Possible ? ignition - turn.Time - _settings.EngageMargin : double.NegativeInfinity;
             return new NodeEngage(turn.Angle, turn.Time, turn.PeakRate, ignition, engageBy);
         }

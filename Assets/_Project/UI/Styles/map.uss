@@ -442,6 +442,11 @@
     color: var(--text-primary);
 }
 
+/* UX return-and-entry §4: the engage-by row turns caution once it has passed. */
+.node-engage--late {
+    color: var(--caution);
+}
+
 .node-alert {
     margin-top: 4px;
     color: var(--caution);

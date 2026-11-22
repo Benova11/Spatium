@@ -395,6 +395,7 @@ namespace Spatium.App
                     resolver.Resolve<LandingHudModel>(),
                     resolver.Resolve<WorldSiteMarker>(),
                     resolver.Resolve<LandingAlerts>(),
+                    resolver.Resolve<EngageAlerts>(),
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<FlightHudPresenter>(),
                     resolver.Resolve<PlanningHudPresenter>(),

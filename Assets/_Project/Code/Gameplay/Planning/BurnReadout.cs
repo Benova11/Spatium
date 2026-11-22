@@ -36,6 +36,12 @@ namespace Spatium.Gameplay.Planning
         /// <summary>The same in the vehicle's axes (nose +Z, top +Y), for the ADI.</summary>
         public Vector3d RemainingInVehicle { get; internal set; }
 
+        /// <summary>Seconds to the node's engage-by (UX return-and-entry §4: <c>burn.engage_by_s</c> − now; negative once past); NaN when unknown.</summary>
+        public double TimeToEngageBy { get; internal set; } = double.NaN;
+
+        /// <summary><c>burn.orient_time_s</c>: the turn to the burn vector from the attitude now, s.</summary>
+        public double OrientTime { get; internal set; } = double.NaN;
+
         /// <summary>Burn time at full throttle, s.</summary>
         public double BurnTime { get; internal set; } = double.NaN;
 
@@ -65,7 +71,7 @@ namespace Spatium.Gameplay.Planning
         {
             HasNode = false;
             NodeId = NodeNumber = 0;
-            TimeToIgnition = TimeToNode = DeltaVPlanned = DeltaVRemaining = DeltaVShown = BurnTime = TimeLeft = AttitudeError = Residual = double.NaN;
+            TimeToIgnition = TimeToEngageBy = OrientTime = TimeToNode = DeltaVPlanned = DeltaVRemaining = DeltaVShown = BurnTime = TimeLeft = AttitudeError = Residual = double.NaN;
             RemainingDirection = RemainingInVehicle = Vector3d.Zero;
             IsFiring = IsSensed = IsExecuted = false;
         }
