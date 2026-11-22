@@ -1113,3 +1113,20 @@
 .hud--map #site-mark {
     display: none;
 }
+
+/* Reviews N18/N19: the glossary line under the alert line, shown while a labelled element is hovered. */
+.glossary-line {
+    position: absolute;
+    top: 64px;
+    left: 30%;
+    right: 30%;
+    -unity-text-align: middle-center;
+    color: var(--text-secondary);
+    background-color: rgba(11, 15, 20, 0.78);
+    padding: 2px 8px;
+    white-space: normal;
+}
+
+.glossary-line--none {
+    display: none;
+}

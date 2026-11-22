@@ -118,6 +118,7 @@ namespace Spatium.UI.Hud
             _regions[(int)HudRegion.SpeedFrameTag].RegisterCallback<ClickEvent>(_ => FrameToggleClicked?.Invoke());
             _regions[(int)HudRegion.AlertAction].RegisterCallback<ClickEvent>(_ => AlertActionClicked?.Invoke());
             _root = root.Q("hud-root");
+            new GlossaryLine(root.Q<Label>("glossary-line")).Attach(root);
 
             _ball = new AttitudeBallElement { name = "adi" };
             _ball.style.flexGrow = 1;

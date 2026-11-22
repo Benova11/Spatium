@@ -34,6 +34,9 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
+            <!-- Reviews N18/N19: the hovered label's glossary line (runtime UI shows no tooltips). -->
+            <ui:Label name="glossary-line" class="t-caption glossary-line" text="" picking-mode="Ignore" />
+
             <!-- Top right: the right column (orbit block; planning UX §2.2 TARGET and §4.2 BURN blocks under it) -->
             <ui:VisualElement name="right-column" class="hud-group right-column" picking-mode="Ignore">
             <!-- UX return-and-entry §5.1: the SURFACE block replaces the ORBIT block while landed. -->
@@ -112,7 +115,7 @@
                         <ui:Label name="target-inc" class="t-value num" text="—" />
                         <ui:Label class="t-caption unit" text="deg" />
                     </ui:VisualElement>
-                    <ui:VisualElement name="target-phase-row" class="orbit-row" tooltip="Phase angle: how far the target leads you about the reference body">
+                    <ui:VisualElement name="target-phase-row" class="orbit-row" tooltip="PHASE: the angle the target leads you by about the reference body (where to start the transfer)">
                         <ui:Label class="t-caption key" text="PHASE" />
                         <ui:Label name="target-phase" class="t-value num" text="—" />
                         <ui:Label class="t-caption unit" text="deg" />
@@ -284,7 +287,7 @@
                                 <ui:Label class="t-caption unit" text="g" />
                             </ui:VisualElement>
                             <!-- Load margin (spec §2.7, M2): the worst connection's load over its limit. -->
-                            <ui:VisualElement class="row prop-row" tooltip="Structural load: the most loaded connection, % of its limit">
+                            <ui:VisualElement class="row prop-row" tooltip="LOAD: % of the design limit of the most loaded joint">
                                 <ui:Label class="t-caption key" text="LOAD" />
                                 <ui:Label name="load-value" class="t-value prop-num" text="—" />
                                 <ui:Label name="load-unit" class="t-caption unit load-unit" text="" />
