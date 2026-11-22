@@ -7,8 +7,11 @@ namespace Spatium.Core.Assembly
     /// The reference mission targets (immutable; the one home of these numbers, built at composition from the launch site,
     /// the launch body and the ascent program's target orbit and azimuth). The in-space legs: reference mission spec
     /// 2026-11-21 §1.2 (architecture A), vacuum-equivalent including typical losses, aligned with the flight-dynamics brief's
-    /// as-built values: TLI 3,222 m/s (free return 3,160 ideal + 62 finite-burn loss of the fixed-vector burn, brief §B/§C),
-    /// LOI 929 m/s (912 at the free return's v∞ 1.07 km/s + 5° of plane change, brief §D). The ascent leg is
+    /// as-built values: TLI 3,240 m/s (the non-planar free return's 3,160–3,170 planned + the fixed-vector finite-burn loss
+    /// predicted by <c>INodeBurnCalculator</c>, 66 with the second stage's last 106 m/s at 4 g, + 10; M5 brief finding 7),
+    /// LOI 929 m/s (912 at the free return's v∞ 1.07 km/s + 5° of plane change, brief §D), deorbit 22 m/s from the 112 km orbit
+    /// (M5 brief finding 7), lunar ascent 1,850 m/s including circularisation, TEI 950 m/s for the 2.7 d planning default and
+    /// 30 m/s of corrections each way (M5 brief §J). The ascent leg is
     /// <see cref="AscentRequirement.ToCircularOrbit"/> without losses plus <see cref="AscentLoss"/> for the design's lift-off
     /// T/W (resolved by the budget); the stages fired on the pad carry their back-pressure loss themselves
     /// (<see cref="StageConditionKind.Ascent"/>).
@@ -33,14 +36,14 @@ namespace Spatium.Core.Assembly
             LunarLandingAndReturn = new MissionTargetDefinition("lunar_landing_return", "Lunar landing and return", new[]
             {
                 new MissionLegDefinition(AscentLegId, "Ascent to " + name, ascentToOrbit, AscentLoss),
-                new MissionLegDefinition("tli", "Trans-lunar injection", 3222),
+                new MissionLegDefinition("tli", "Trans-lunar injection", 3240),
                 new MissionLegDefinition("mcc_out", "Outbound corrections", 30),
                 new MissionLegDefinition("loi", "Lunar orbit insertion", 929),
-                new MissionLegDefinition("deorbit", "Deorbit", 20),
+                new MissionLegDefinition("deorbit", "Deorbit", 22),
                 new MissionLegDefinition("descent", "Powered descent", 1860),
                 new MissionLegDefinition("hover", "Terminal descent and hover", 120),
-                new MissionLegDefinition("lunar_ascent", "Lunar ascent", 1900),
-                new MissionLegDefinition("tei", "Trans-Earth injection", 1000),
+                new MissionLegDefinition("lunar_ascent", "Lunar ascent", 1850),
+                new MissionLegDefinition("tei", "Trans-Earth injection", 950),
                 new MissionLegDefinition("mcc_return", "Return corrections", 30),
                 new MissionLegDefinition("entry", "Entry and splashdown", 0),
             }, true);

@@ -101,7 +101,7 @@ namespace Spatium.Core.Flight
                     torque = _controller.TorqueFor(vehicle, target, massProperties.Inertia, available, vehicle.Program.AttitudeLimits, in context);
                 }
 
-                _actuators.Apply(vehicle, in massProperties, torque);
+                _actuators.Apply(vehicle, in massProperties, torque, context.StepIndex);
             }
         }
     }

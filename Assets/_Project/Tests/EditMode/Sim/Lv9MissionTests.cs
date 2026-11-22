@@ -22,7 +22,7 @@ namespace Spatium.Tests.EditMode.Sim
     /// propellant); i = latitude ± 0.05°; never a stage past the marker (the spacecraft's stages stay unfired); the flown program's
     /// Δv expended 8.95–9.10 km/s with ≥ 90 m/s left on the second stage (its kick 3.8°; 4.1–4.3° break up at the hand-over).</para>
     /// <para>TLI check (brief finding 6): the third stage must keep the propellant for 3,200 m/s from the mass it has in LEO
-    /// plus a 10 % reserve, m_p ≥ 1.1·m₀(1 − e^(−3222/v_e)) — 168.7 t at the 257.5 t of a full third stage with the
+    /// plus a 10 % reserve, m_p ≥ 1.1·m₀(1 − e^(−3240/v_e)) — ≈ 169.5 t at the 257.5 t of a full third stage with the
     /// spacecraft.</para>
     /// </summary>
     [Category("LongRun")]
@@ -30,8 +30,8 @@ namespace Spatium.Tests.EditMode.Sim
     {
         const double Degree = MathD.DegreesToRadians;
 
-        /// <summary>TLI's Δv budget (reference mission §1.2 row 2), m/s.</summary>
-        const double TliDeltaV = 3222;
+        /// <summary>TLI's Δv budget line (MissionTargetCatalog; M5 brief finding 7), m/s.</summary>
+        const double TliDeltaV = 3240;
 
         /// <summary>The propellant reserve kept on top of TLI's, as a share of it.</summary>
         const double Reserve = 0.10;
@@ -173,7 +173,7 @@ namespace Spatium.Tests.EditMode.Sim
             public double ExhaustVelocity { get; }
             public double DeltaV { get; }
 
-            /// <summary>1.1·m₀(1 − e^(−3222/v_e)), kg (TLI 3,160 + the fixed-vector loss 62, astrodynamics review).</summary>
+            /// <summary>1.1·m₀(1 − e^(−3240/v_e)), kg (the TLI budget line: planned + predicted finite-burn loss + 10).</summary>
             public double TliPropellantWithReserve { get; }
         }
 

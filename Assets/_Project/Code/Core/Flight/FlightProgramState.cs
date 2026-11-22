@@ -90,7 +90,7 @@ namespace Spatium.Core.Flight
         /// <summary>The engaged program lets go for <paramref name="outcome"/>, with <paramref name="report"/>'s numbers.</summary>
         public void Release(ProgramOutcome outcome, in ProgramReport report)
         {
-            Report = new ProgramReport(Active, report.NodeId, report.Value1, report.Value2, report.Residual);
+            Report = new ProgramReport(Active, report.NodeId, report.Value1, report.Value2, report.Residual).WithCutOff(report.CutOff);
             Active = FlightProgramId.None;
             Ascent = null;
             BreakStamp = NotStamped;

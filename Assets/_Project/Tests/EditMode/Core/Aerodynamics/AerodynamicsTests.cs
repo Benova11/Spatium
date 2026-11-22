@@ -159,7 +159,11 @@ namespace Spatium.Tests.EditMode.Core.Aerodynamics
             Assert.That(above.Situation, Is.EqualTo(Situation.Flying));
             StepAero(sim);
             Assert.That(above.Forces.Force, Is.EqualTo(Vector3d.Zero));
-            Assert.That(above.Forces.Parts.StepIndex, Is.EqualTo(-1), "no aerodynamic record ever");
+            // (The keep-off-rails roll's couple is recorded on the pod since S5 T2; no record is the air's.)
+            for (int k = 0; k < above.Forces.Parts.Count; k++)
+            {
+                Assert.That(above.Forces.Parts[k].Source, Is.Not.EqualTo(PartForceSource.Aerodynamic), "no aerodynamic record ever");
+            }
             TestContext.WriteLine($"130 km: specific orbital energy fell {start - previous:F1} J/kg in 400 s");
         }
 

@@ -13,6 +13,6 @@ namespace Spatium.Core.Flight
         /// Commands the actuators to produce <paramref name="torque"/> (N·m, vehicle frame): the fixed sources first (their
         /// torque goes straight into the force accumulator), the remainder as engine gimbal commands (applied by propulsion).
         /// </summary>
-        void Apply(VehicleState vehicle, in MassProperties massProperties, Vector3d torque);
+        void Apply(VehicleState vehicle, in MassProperties massProperties, Vector3d torque, long stepIndex);
     }
 }
