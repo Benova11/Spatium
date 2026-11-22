@@ -56,7 +56,8 @@ namespace Spatium.Gameplay.Flight
                 freezeTime: defaults.FreezeTime,
                 convergenceTolerance: defaults.ConvergenceTolerance,
                 convergedCycles: defaults.ConvergedCycles,
-                tuning: defaults.Tuning);
+                tuning: defaults.Tuning,
+                attitudeLimits: defaults.AttitudeLimits);
         }
 
         static double Or(double value, double fallback) => double.IsNaN(value) ? fallback : value;

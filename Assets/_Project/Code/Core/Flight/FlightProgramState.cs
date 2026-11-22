@@ -64,6 +64,12 @@ namespace Spatium.Core.Flight
         /// <summary>Why the last engage was refused.</summary>
         public ProgramRefusal Refusal { get; set; }
 
+        /// <summary>
+        /// The attitude limits the engaged program flies with: the ascent's (<see cref="AscentParameters.AttitudeLimits"/>, a
+        /// launcher's) while it is engaged; otherwise <see cref="Flight.AttitudeLimits.None"/> (the vehicle's authority only).
+        /// </summary>
+        public AttitudeLimits AttitudeLimits => Ascent?.AttitudeLimits ?? AttitudeLimits.None;
+
         /// <summary>True while a program flies the vehicle.</summary>
         public bool Engaged => Active != FlightProgramId.None;
 
@@ -84,7 +90,7 @@ namespace Spatium.Core.Flight
         /// <summary>The engaged program lets go for <paramref name="outcome"/>, with <paramref name="report"/>'s numbers.</summary>
         public void Release(ProgramOutcome outcome, in ProgramReport report)
         {
-            Report = new ProgramReport(Active, report.NodeId, report.Value1, report.Value2, report.Residual);
+            Report = new ProgramReport(Active, report.NodeId, report.Value1, report.Value2, report.Residual).WithCutOff(report.CutOff);
             Active = FlightProgramId.None;
             Ascent = null;
             BreakStamp = NotStamped;

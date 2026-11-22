@@ -5,6 +5,7 @@ using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Propulsion;
 using Spatium.Core.Simulation;
+using Spatium.Core.Structure;
 using Spatium.Core.Vehicles;
 using Spatium.Tests.EditMode.Core.Support;
 
@@ -67,6 +68,12 @@ namespace Spatium.Tests.EditMode.Sim
 
         const int ConvergedCycles = 3;
 
+        /// <summary>
+        /// The launchers' attitude limits as the shipping settings carry them (<c>FlightControlSettings</c>; flight-dynamics brief M5
+        /// finding 1): the command slews at ≤ 1°/s, the controller asks for ≤ 0.5°/s².
+        /// </summary>
+        public static readonly AttitudeLimits LauncherAttitudeLimits = new AttitudeLimits(1.0 * MathD.DegreesToRadians, 0.5 * MathD.DegreesToRadians);
+
         /// <summary>The insertion mode the missions fly (the shipping default).</summary>
         public const InsertionMode Insertion = InsertionMode.Direct;
 
@@ -76,7 +83,8 @@ namespace Spatium.Tests.EditMode.Sim
             maxAcceleration: 4.0 * 9.80665, maxDynamicPressure: 33000.0, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
             orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
             bucketStart: BucketStart, insertionMode: Insertion, safeAltitude: SafeAltitude, freezeTime: FreezeTime,
-            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles, tuning: GuidanceTuning.Default);
+            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles, tuning: GuidanceTuning.Default,
+            attitudeLimits: LauncherAttitudeLimits);
 
         /// <summary>
         /// LV-1's program (three 16 m tanks: lift-off thrust-to-weight 1.44 on methalox): vertical to 35 m/s air speed, a 7°
@@ -92,13 +100,16 @@ namespace Spatium.Tests.EditMode.Sim
             maxAcceleration: 4.0 * 9.80665, maxDynamicPressure: 40000.0, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
             orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
             bucketStart: BucketStart, insertionMode: Insertion, safeAltitude: SafeAltitude, freezeTime: FreezeTime,
-            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles, tuning: GuidanceTuning.Default);
+            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles, tuning: GuidanceTuning.Default,
+            attitudeLimits: LauncherAttitudeLimits);
 
         /// <summary>
         /// LV-9's program (lift-off thrust-to-weight 1.32; the shipping vehicle asset's <c>AscentProgramData</c>, built by
-        /// <c>Lv9ContentBuilder.Program</c>: change both together), the mission values as <see cref="Lv1Parameters"/>.
+        /// <c>Lv9ContentBuilder.Program</c>: change both together), the mission values as <see cref="Lv1Parameters"/>. Kick 3.2°
+        /// since S5 T2: under the launchers' attitude limits the kick is flown crisply (the command shaped, its motion fed forward)
+        /// and the window moved ≈ 0.5° down; 3.2° keeps the most on the second stage (91 m/s; the old 3.8° now needs the third).
         /// </summary>
-        public static AscentParameters Lv9Parameters => Lv9(30.0, 3.8, 35000.0, 1000.0, 100000.0);
+        public static AscentParameters Lv9Parameters => Lv9(30.0, 3.2, 35000.0, 1000.0, 100000.0);
 
         /// <summary>LV-9's program with the vehicle values given (for sweeps): pitch-over m/s, kick °, q limit Pa, hand-over Pa and m.</summary>
         public static AscentParameters Lv9(double pitchOverSpeed, double kickDegrees, double maxQ, double handoverQ, double handoverAltitude, double maxG = 4.0) =>
@@ -108,7 +119,8 @@ namespace Spatium.Tests.EditMode.Sim
                 maxAcceleration: maxG * 9.80665, maxDynamicPressure: maxQ, jettisonAltitude: 110000.0, jettisonDynamicPressure: 10.0,
                 orbitTolerance: 5000.0, steeringErrorLimit: 3.0 * MathD.DegreesToRadians, releaseThrustToWeight: ReleaseThrustToWeight,
                 bucketStart: BucketStart, insertionMode: Insertion, safeAltitude: SafeAltitude, freezeTime: FreezeTime,
-            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles, tuning: GuidanceTuning.Default);
+            convergenceTolerance: ConvergenceTolerance, convergedCycles: ConvergedCycles, tuning: GuidanceTuning.Default,
+            attitudeLimits: LauncherAttitudeLimits);
 
         public AscentParameters Program { get; }
         public TestSimulation Sim { get; }
@@ -273,10 +285,93 @@ namespace Spatium.Tests.EditMode.Sim
             return true;
         }
 
+        /// <summary>
+        /// One whole second of flight in the load trace: the worst joint utilisation over the second (and its joint and
+        /// component), the dynamic pressure, angle of attack, body rate and the largest gimbal at its end.
+        /// </summary>
+        public readonly struct LoadSecond
+        {
+            public LoadSecond(double time, double utilisation, string joint, LoadComponent governing, double dynamicPressure, double angleOfAttack,
+                double rate, double gimbal, double angularAcceleration)
+            {
+                Time = time;
+                Utilisation = utilisation;
+                Joint = joint;
+                Governing = governing;
+                DynamicPressure = dynamicPressure;
+                AngleOfAttack = angleOfAttack;
+                Rate = rate;
+                Gimbal = gimbal;
+                AngularAcceleration = angularAcceleration;
+            }
+
+            public double Time { get; }
+            public double Utilisation { get; }
+            public string Joint { get; }
+            public LoadComponent Governing { get; }
+            public double DynamicPressure { get; }
+            public double AngleOfAttack { get; }
+            public double Rate { get; }
+            public double Gimbal { get; }
+
+            /// <summary>The largest body angular acceleration over the second, rad/s².</summary>
+            public double AngularAcceleration { get; }
+
+            public override string ToString() =>
+                $"T+{Time,5:F0} s | {Utilisation * 100,5:F1} % {Governing,-11} {Joint,-56} | q {DynamicPressure / 1000,6:F2} kPa | AoA {AngleOfAttack * MathD.RadiansToDegrees,5:F2}° | " +
+                $"ω {Rate * MathD.RadiansToDegrees,5:F2}°/s | ω̇ {AngularAcceleration * MathD.RadiansToDegrees,6:F3}°/s² | gimbal {Gimbal,4:P0}";
+        }
+
+        /// <summary>The flight second by second (<see cref="LoadSecond"/>), from lift-off.</summary>
+        public List<LoadSecond> LoadTrace { get; } = new List<LoadSecond>();
+
+        double _traceUtilisation, _traceAcceleration;
+        string _traceJoint = "";
+        LoadComponent _traceGoverning;
+        Vector3d _lastRate;
+
+        void TraceLoads(VehicleState vehicle, double t, in StepContext context)
+        {
+            StructuralLoads loads = vehicle.Structure;
+            if (loads.IsLoaded)
+            {
+                for (int i = 0; i < loads.Count; i++)
+                {
+                    ConnectionLoad load = loads[i];
+                    if (load.Utilisation > _traceUtilisation)
+                    {
+                        _traceUtilisation = load.Utilisation;
+                        _traceJoint = load.ParentName + " → " + load.ChildName;
+                        _traceGoverning = load.Governing;
+                    }
+                }
+            }
+
+            if (context.DeltaTime > 0)
+            {
+                _traceAcceleration = System.Math.Max(_traceAcceleration, (vehicle.AngularVelocity - _lastRate).Magnitude / context.DeltaTime);
+            }
+
+            _lastRate = vehicle.AngularVelocity;
+            if (t >= LoadTrace.Count + 1)
+            {
+                FlightConditions air = Sim.Conditions.For(vehicle.ReferenceBody, vehicle.Position, vehicle.Velocity, vehicle.Attitude);
+                LoadTrace.Add(new LoadSecond(LoadTrace.Count + 1, _traceUtilisation, _traceJoint, _traceGoverning, air.DynamicPressure, air.AngleOfAttack,
+                    vehicle.AngularVelocity.Magnitude, Gimbal(vehicle), _traceAcceleration));
+                _traceUtilisation = 0;
+                _traceAcceleration = 0;
+            }
+        }
+
         void Observe(UniverseState universe, StepContext context)
         {
             VehicleState vehicle = Vehicle;
             Structure.Record(vehicle.Structure, double.IsNaN(_launchTime) ? 0 : context.Time - _launchTime);
+            if (!double.IsNaN(_launchTime) && vehicle.Situation != Situation.Destroyed)
+            {
+                TraceLoads(vehicle, context.Time - _launchTime, in context);
+            }
+
             if (vehicle.Situation == Situation.Prelaunch || vehicle.Situation == Situation.Destroyed || vehicle.Situation == Situation.Coasting)
             {
                 return;

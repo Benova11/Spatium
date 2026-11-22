@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: capsule_2m5
   _displayName: Crew capsule
   _category: command
-  _description: 'Two-crew capsule, 2.5 m base: flight control, twelve RCS thrusters, drogue and main parachutes, an entry trim of L/D 0.3. Its control torque stands in for the thrusters until the RCS model lands.'
+  _description: "Two-crew capsule, 2.5 m base: flight control, twelve RCS thrusters, drogue and main parachutes, an entry trim of L/D 0.3. Its control torque (1.0 kN\xB7m pitch and yaw, 0.5 kN\xB7m roll: 220 N pairs at about 1 m) stands in for the thrusters until the RCS model lands; it burns no propellant yet."
   _dryMass: 3325
   _radius: 1.2761000394821167
   _length: 2.4000000953674316
@@ -38,7 +38,7 @@ MonoBehaviour:
     directionZ: 1
     size: 1.25
   _modules:
-  - rid: 7227328996136189963
+  - rid: 7227329038198243338
   _designCompression: 860533.5375000001
   _aero:
     shape: blunt-nose
@@ -50,11 +50,11 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328996136189963
+    - rid: 7227329038198243338
       type: {class: CommandModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
-        torquePitch: 3000
-        torqueYaw: 3000
-        torqueRoll: 1500
+        torquePitch: 1000
+        torqueYaw: 1000
+        torqueRoll: 500
         crewSeats: 2
         controlPriority: 20

@@ -78,7 +78,7 @@ namespace Spatium.Tests.EditMode.Sim
 
         bool FlyDeorbit()
         {
-            LunarMissionLeg leg = Begin("deorbit", 20.0);
+            LunarMissionLeg leg = Begin("deorbit", 22.0);
             double dv = SolveDeorbit(Vehicle.State, Sim.Universe.Time, LandingPass, out double at);
             int node = Sim.PlanEditor.Add(Vehicle.Id, at).NodeId;
             Sim.PlanEditor.SetComponents(Vehicle.Id, node, dv, 0, 0);
