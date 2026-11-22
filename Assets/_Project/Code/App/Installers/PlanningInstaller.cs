@@ -68,7 +68,7 @@ namespace Spatium.App.Installers
             builder.Register<MapPlanSources>(Lifetime.Scoped);
             builder.Register<MapPointerInputs>(Lifetime.Scoped);
             builder.Register<MapPlanDrawing>(Lifetime.Scoped).AsSelf().As<IMapPathPicking>();
-            builder.Register<MapPlanInteraction>(Lifetime.Scoped).AsSelf().As<IMapInteraction>();
+            builder.Register<MapPlanInteraction>(Lifetime.Scoped).AsSelf().As<IMapInteraction, IEscapeStep>();
 
             // Views and presenters (Spatium.UI).
             builder.RegisterComponent(hud);
