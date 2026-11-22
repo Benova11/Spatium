@@ -30,8 +30,14 @@ namespace Spatium.Core.Contact
             double impactSpeed,
             double tilt,
             double rigidTipLimit,
-            Vector3d surfaceHeading)
+            Vector3d surfaceHeading,
+            double stopDownrange = double.NaN,
+            double stopLatitude = double.NaN,
+            double stopLongitude = double.NaN)
         {
+            StopDownrange = stopDownrange;
+            StopLatitude = stopLatitude;
+            StopLongitude = stopLongitude;
             RadarAltitude = radarAltitude;
             VerticalSpeed = verticalSpeed;
             HorizontalSpeed = horizontalSpeed;
@@ -49,6 +55,15 @@ namespace Spatium.Core.Contact
             RigidTipLimit = rigidTipLimit;
             SurfaceHeading = surfaceHeading;
         }
+
+        /// <summary>The full-thrust stop's distance over the ground, m (UX return-and-entry §16); NaN when it cannot stop.</summary>
+        public double StopDownrange { get; }
+
+        /// <summary>The stop point: latitude of the ground below where the stop ends, rad (body-fixed); NaN when it cannot stop.</summary>
+        public double StopLatitude { get; }
+
+        /// <summary>The stop point's longitude, rad; NaN when it cannot stop.</summary>
+        public double StopLongitude { get; }
 
         /// <summary>The lowest contact point (a deployed pad, else the hull) above the ground directly below it, m.</summary>
         public double RadarAltitude { get; }
@@ -69,15 +84,15 @@ namespace Spatium.Core.Contact
         public double TimeToImpact { get; }
 
         /// <summary>
-        /// Height lost stopping the descent at full thrust from now (brief §D "suicide burn"), with the mass falling as it burns and
-        /// the thrust's vertical share F·cos(tilt) (<see cref="StopBurn"/>: the rocket equation's closed form); +∞ when full thrust
-        /// cannot beat gravity; 0 when not descending; NaN while the horizontal speed exceeds the vertical one (braking), m.
+        /// Height lost nulling the surface velocity at full thrust from now, held surface-retrograde, with the mass falling as it burns
+        /// (<see cref="StopTrajectory"/>, UX return-and-entry §16: any regime, braking included); +∞ when full thrust cannot stop it;
+        /// 0 when the stop ends no lower than now, m.
         /// </summary>
         public double StopHeight { get; }
 
         /// <summary>
-        /// Seconds of coasting left before a full-thrust stop (<see cref="StopHeight"/>'s burn) would end at the ground; 0 when
-        /// already late; +∞ when full thrust cannot stop it; NaN while braking (as <see cref="StopHeight"/>).
+        /// Seconds of coasting left before a vertical full-thrust stop would end at the ground; 0 when
+        /// already late; +∞ when full thrust cannot stop it; NaN while braking (a vertical coast-then-stop question; <see cref="StopBurn"/>).
         /// </summary>
         public double IgnitionLatest { get; }
 

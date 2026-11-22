@@ -1,0 +1,114 @@
+namespace Spatium.Core.Contact
+{
+    /// <summary>
+    /// The full-thrust stop in any regime (UX return-and-entry §16, review N12): from now, full thrust held surface-retrograde (against
+    /// the velocity relative to the ground), the mass falling as it burns, the thrust ramping up linearly over the spool time, in uniform
+    /// local gravity over a flat ground (the Coriolis and curvature terms of a stop lasting minutes over a few km are left out) —
+    /// integrated forward (midpoint, a fixed <see cref="Steps"/> steps over the first-order stop time, at most <see cref="MaxSteps"/>:
+    /// bounded cost, ~10 µs) until the surface speed is gone. In vertical flight it reduces to <see cref="StopBurn"/>'s closed form. A pure value.
+    /// </summary>
+    public readonly struct StopTrajectory
+    {
+        /// <summary>Steps per first-order stop time.</summary>
+        public const int Steps = 200;
+
+        /// <summary>The integration's hard cap (a stop whose estimate was far too short).</summary>
+        public const int MaxSteps = 1000;
+
+        /// <summary>The surface speed that counts as stopped, m/s.</summary>
+        const double Stopped = 0.01;
+
+        StopTrajectory(bool canStop, double heightLost, double downrange, double time)
+        {
+            CanStop = canStop;
+            HeightLost = heightLost;
+            Downrange = downrange;
+            Time = time;
+        }
+
+        /// <summary>Full thrust brings the surface speed to zero.</summary>
+        public bool CanStop { get; }
+
+        /// <summary>Height lost from now to the stop, m (negative when the stop ends higher).</summary>
+        public double HeightLost { get; }
+
+        /// <summary>Distance travelled over the ground to the stop along the current heading, m.</summary>
+        public double Downrange { get; }
+
+        /// <summary>Seconds from now to the stop.</summary>
+        public double Time { get; }
+
+        /// <summary>
+        /// The stop from vertical speed <paramref name="vertical"/> (m/s, + up) and horizontal speed <paramref name="horizontal"/> (m/s ≥ 0)
+        /// with full thrust <paramref name="thrust"/> (N), mass flow <paramref name="massFlow"/> (kg/s), mass <paramref name="mass"/> (kg),
+        /// gravity <paramref name="gravity"/> (m/s²) and spool-up <paramref name="spoolTime"/> (s).
+        /// </summary>
+        public static StopTrajectory Integrate(double vertical, double horizontal, double thrust, double massFlow, double mass, double gravity, double spoolTime)
+        {
+            double speed = System.Math.Sqrt(vertical * vertical + horizontal * horizontal);
+            if (!(thrust > 0) || !(mass > 0) || !(massFlow >= 0))
+            {
+                return new StopTrajectory(false, double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity);
+            }
+
+            if (speed <= Stopped)
+            {
+                return new StopTrajectory(true, 0.0, 0.0, 0.0);
+            }
+
+            double net = thrust / mass - gravity;
+            if (!(net > 0) && vertical <= 0)
+            {
+                return new StopTrajectory(false, double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity);
+            }
+
+            double estimate = spoolTime + speed / System.Math.Max(thrust / mass - gravity * System.Math.Max(0.0, -vertical / speed), 1e-3);
+            double dt = estimate / Steps;
+            double z = 0, x = 0, vz = vertical, vx = horizontal, t = 0;
+            for (int i = 0; i < MaxSteps; i++)
+            {
+                double s = System.Math.Sqrt(vz * vz + vx * vx);
+                if (s <= Stopped)
+                {
+                    return new StopTrajectory(true, -z, x, t);
+                }
+
+                // Midpoint: the acceleration at the start, then at the half step.
+                Accelerate(vz, vx, t, thrust, massFlow, mass, gravity, spoolTime, out double az, out double ax);
+                double hz = vz + 0.5 * dt * az, hx = vx + 0.5 * dt * ax;
+                Accelerate(hz, hx, t + 0.5 * dt, thrust, massFlow, mass, gravity, spoolTime, out az, out ax);
+                double nz = vz + dt * az, nx = vx + dt * ax;
+                if (nz * vz + nx * vx <= 0)
+                {
+                    // The thrust would reverse the velocity inside the step: the stop is in it — at the fraction f of the step where the
+                    // (linearly changing) velocity is least, f = −v·Δv / |Δv|², the distance covered f·dt·(v + f·Δv/2).
+                    double dz = nz - vz, dx = nx - vx;
+                    double f = System.Math.Min(1.0, System.Math.Max(0.0, -(vz * dz + vx * dx) / System.Math.Max(dz * dz + dx * dx, 1e-24)));
+                    z += f * dt * (vz + 0.5 * f * dz);
+                    x += f * dt * (vx + 0.5 * f * dx);
+                    return new StopTrajectory(true, -z, x, t + f * dt);
+                }
+
+                z += dt * hz;
+                x += dt * hx;
+                vz = nz;
+                vx = nx;
+                t += dt;
+            }
+
+            return new StopTrajectory(false, double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity);
+        }
+
+        /// <summary>Full thrust (ramping over the spool) against the velocity, the mass at <paramref name="t"/>, gravity down.</summary>
+        static void Accelerate(double vz, double vx, double t, double thrust, double massFlow, double mass, double gravity, double spool, out double az, out double ax)
+        {
+            double ramp = spool > 0 ? System.Math.Min(1.0, t / spool) : 1.0;
+            double burnt = spool > 0 && t < spool ? massFlow * t * t / (2.0 * spool) : massFlow * (t - 0.5 * System.Math.Max(0.0, spool));
+            double m = System.Math.Max(1e-6 * mass, mass - burnt);
+            double s = System.Math.Sqrt(vz * vz + vx * vx);
+            double a = s > 0 ? ramp * thrust / m / s : 0.0;
+            az = -vz * a - gravity;
+            ax = -vx * a;
+        }
+    }
+}
