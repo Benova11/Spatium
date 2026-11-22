@@ -618,8 +618,9 @@ Quicksave: checkpoints become saves on `F5`/`F9`. Polish: clickable-switch revie
   `again to drop S9 DESCENT - firing, 2 949 m/s left`. Programs (ASCENT) are exempt and still stop at the payload marker; a program's
   request on the surface does the same lift-off. No `Alt+L` staging lock, no refusal tick, no ignored-press flash yet (Core exposes
   `SinceIgnored`). EXEC STAGE status: `Press SPACE once - drop and ignite (the stage prompt names them); EXEC continues`.
-- **Engage-by (§4):** orient time from `IAttitudeAuthority.Turn` (the controller's law flown 1-D, within 3 % of the flown turn);
-  engage-by = ignition − turn − 60 s. Node panel: `engage EXEC in 6m 10s - turning takes 18m at 0.17 deg/s` (no `T+` clock time);
+- **Engage-by (§4):** orient time is S5 T2's `IAttitudeAuthority.OrientTime` for the angle from the nose now to the node's burn vector
+  (TLI ~2 min since T2); engage-by = ignition − turn − 60 s. Node panel: `engage EXEC in 6m 10s - turning takes 2m 03s at 0.9 deg/s` (mean
+  rate; no `T+` clock time);
   past it the row is a caution, `G` is refused with the numbers and the alert line holds the caution. `;` arrives at engage-by while EXEC
   is off (`next: engage EXEC (node 1) in …`).
 - **SURFACE block (§5.1):** position, Sun (rate per hour; `- Sun set` caution below the horizon), the parent body with its phase, time
