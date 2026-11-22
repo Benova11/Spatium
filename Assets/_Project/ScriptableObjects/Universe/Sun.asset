@@ -30,6 +30,11 @@ MonoBehaviour:
     _entryInterfaceAltitude: 121900
     _corridorSteepDegrees: -7.4
     _corridorShallowDegrees: -5.2
+    _entryNominalRange: 2500000
+    _entryShortRange: 1400000
+    _entryLongRange: 3500000
+    _entryDuration: 850
+    _stagnationHeatingConstant: 0.00017415
   _siderealRotationPeriod: 2192832
   _rotationAngleAtEpochDegrees: 0
   _poleX: 0.12232136153829132

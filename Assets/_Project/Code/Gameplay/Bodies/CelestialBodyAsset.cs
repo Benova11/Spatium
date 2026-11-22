@@ -62,6 +62,8 @@ namespace Spatium.Gameplay.Bodies
         [Tooltip("The lowest ground of the height data relative to the reference radius, m (negative below it; LOLA: −9,130 m). " +
             "A bound for the terrain's culling and the sky's sphere under it.")]
         [SerializeField] double _lowestGround;
+        [Tooltip("Address of the body's land/sea mask (SLM1 bytes, tools/art/fetch-landsea.sh). None: all land.")]
+        [SerializeField] string _landSeaMaskAddress = "";
 
         public string Id => _id;
         public string DisplayName => _displayName;
@@ -97,12 +99,18 @@ namespace Spatium.Gameplay.Bodies
         /// <summary>The lowest ground of the height data relative to the reference radius, m.</summary>
         public double LowestGround => _lowestGround;
 
+        /// <summary>The land/sea mask's address (empty: none, the body is all land).</summary>
+        public string LandSeaMaskAddress => _landSeaMaskAddress ?? "";
+
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the content builders; not available in a player.</summary>
         public void EditorAuthorAtmosphere(AtmosphereProfile atmosphere) => _atmosphere = atmosphere ?? new AtmosphereProfile();
 
         /// <summary>Editor authoring entry point: the body's height grids, global first.</summary>
         public void EditorAuthorHeightGrids(string[] addresses) => _heightGridAddresses = addresses ?? Array.Empty<string>();
+
+        /// <summary>Editor authoring entry point: the body's land/sea mask address (empty for none).</summary>
+        public void EditorAuthorLandSeaMask(string address) => _landSeaMaskAddress = address ?? "";
 #endif
 
         /// <summary>
@@ -127,6 +135,15 @@ namespace Spatium.Gameplay.Bodies
             [Tooltip("Entry corridor at the interface, deg (Graves & Harpold, NASA TN D-6725: −7.4 steep … −5.2 shallow at 10.98 km/s, L/D 0.3; (U) ±0.2).")]
             [SerializeField] double _corridorSteepDegrees = -7.4;
             [SerializeField] double _corridorShallowDegrees = -5.2;
+            [Tooltip("The entry program's default downrange from the interface to landing, m, and the footprint from full lift-down to full " +
+                     "lift-up (M5 brief §B/§D: 2,500 km, 1,400–3,500 km); 0: no landing point is predicted.")]
+            [SerializeField] double _entryNominalRange = 2_500_000.0;
+            [SerializeField] double _entryShortRange = 1_400_000.0;
+            [SerializeField] double _entryLongRange = 3_500_000.0;
+            [Tooltip("Time from the interface to landing at the nominal range, s (EI → 8 km 465 s, then ≈ 6 min under the chutes; (U)).")]
+            [SerializeField] double _entryDuration = 850.0;
+            [Tooltip("The Sutton–Graves stagnation-heating constant of this air, kg^½/m (Earth air 1.7415e-4, NASA TR R-376); 0: no heating.")]
+            [SerializeField] double _stagnationHeatingConstant = Spatium.Core.Thermal.SuttonGraves.EarthAir;
 
             public AtmosphereProfile()
             {
@@ -156,6 +173,11 @@ namespace Spatium.Gameplay.Bodies
             public double EntryInterfaceAltitude => _entryInterfaceAltitude;
             public double CorridorSteepDegrees => _corridorSteepDegrees;
             public double CorridorShallowDegrees => _corridorShallowDegrees;
+            public double EntryNominalRange => _entryNominalRange;
+            public double EntryShortRange => _entryShortRange;
+            public double EntryLongRange => _entryLongRange;
+            public double EntryDuration => _entryDuration;
+            public double StagnationHeatingConstant => _stagnationHeatingConstant;
         }
 
         /// <summary>One layer: base geopotential altitude (m′), base temperature (K), lapse rate (K/m′).</summary>

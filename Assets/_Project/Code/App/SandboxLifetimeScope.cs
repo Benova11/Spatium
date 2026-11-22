@@ -13,6 +13,8 @@ using Spatium.Core.Propulsion;
 using Spatium.Core.Simulation;
 using Spatium.Core.Structure;
 using Spatium.Core.Vehicles;
+using Spatium.Core.Recovery;
+using Spatium.Core.Thermal;
 using Spatium.Gameplay.Audio;
 using Spatium.Gameplay.Bodies;
 using Spatium.Gameplay.Cameras;
@@ -175,17 +177,25 @@ namespace Spatium.App
             builder.Register<FlightConditionsCalculator>(Lifetime.Scoped).As<IFlightConditions>();
             builder.Register<StackShadowing>(Lifetime.Scoped).As<IStackShadowing>();
             builder.Register<HeatShieldWake>(Lifetime.Scoped).As<IHeatShieldWake>();
+            builder.Register<EntryPredictor>(Lifetime.Scoped).As<IEntryPredictor>();
+            builder.Register<ParachuteReadouts>(Lifetime.Scoped).As<IParachuteReadouts>();
+            builder.Register<EntryReadouts>(Lifetime.Scoped).As<IEntryReadouts>();
 
             builder.Register<ILaunchSite>(_ => BodyDefinitionMapper.ToLaunchSite(_universe), Lifetime.Scoped);
             // The ground: each body's DEM where it has one and it has loaded (TerrainLoader: the launch body at start, the rest when
             // first reached), else the analytic sphere with the launch pad (the Earth).
             builder.Register<HeightFieldRegistry>(Lifetime.Scoped).As<IHeightFieldSource, IHeightFieldRegistry>();
             builder.Register<HeightGridDecoder>(Lifetime.Scoped).As<IHeightGridDecoder>();
+            // The sea: each body's land/sea mask where it has one (the Earth's, M5 brief §G), loaded with its terrain.
+            builder.Register<LandSeaMaskRegistry>(Lifetime.Scoped).As<ILandSeaMaskSource, ILandSeaMaskRegistry>();
+            builder.Register<LandSeaMaskDecoder>(Lifetime.Scoped).As<ILandSeaMaskDecoder>();
             builder.Register<TerrainLoader>(Lifetime.Scoped).As<ITerrainLoader>();
             builder.Register<ITerrainModel>(
-                resolver => new HeightFieldTerrain(resolver.Resolve<IBodyCatalog>(), resolver.Resolve<IHeightFieldSource>(),
-                    new SphericalTerrain(resolver.Resolve<IBodyCatalog>(), Array.Empty<BodySurfaceHeight>(),
-                        new[] { resolver.Resolve<ILaunchSite>() }, _simulation.PadRadius)),
+                resolver => new LandSeaTerrain(
+                    new HeightFieldTerrain(resolver.Resolve<IBodyCatalog>(), resolver.Resolve<IHeightFieldSource>(),
+                        new SphericalTerrain(resolver.Resolve<IBodyCatalog>(), Array.Empty<BodySurfaceHeight>(),
+                            new[] { resolver.Resolve<ILaunchSite>() }, _simulation.PadRadius)),
+                    resolver.Resolve<ILandSeaMaskSource>()),
                 Lifetime.Scoped);
             builder.Register<SurfaceQuery>(Lifetime.Scoped).As<ISurfaceQuery>();
             builder.Register<VehicleExtents>(Lifetime.Scoped).As<IVehicleExtents>();
@@ -271,6 +281,10 @@ namespace Spatium.App
             builder.Register<RailsHandoffPhase>(Lifetime.Scoped);
             builder.Register<PropulsionPhase>(Lifetime.Scoped);
             builder.Register<AerodynamicsPhase>(Lifetime.Scoped);
+            builder.Register<ParachutePhase>(Lifetime.Scoped);
+            builder.Register<PartLoss>(Lifetime.Scoped).As<IPartLoss>();
+            builder.RegisterInstance(ThermalSettings.Default);
+            builder.Register<ThermalPhase>(Lifetime.Scoped);
             builder.Register<GravityPhase>(Lifetime.Scoped);
             builder.Register<ContactPhase>(Lifetime.Scoped);
             builder.Register<StructurePhase>(Lifetime.Scoped);
@@ -287,10 +301,12 @@ namespace Spatium.App
                     resolver.Resolve<RailsHandoffPhase>(),
                     resolver.Resolve<PropulsionPhase>(),
                     resolver.Resolve<AerodynamicsPhase>(),
+                    resolver.Resolve<ParachutePhase>(),
                     resolver.Resolve<GravityPhase>(),
                     resolver.Resolve<ContactPhase>(),
                     resolver.Resolve<StructurePhase>(),
                     resolver.Resolve<IntegrationPhase>(),
+                    resolver.Resolve<ThermalPhase>(),
                     resolver.Resolve<CoastPhase>(),
                     resolver.Resolve<ReferenceFramePhase>()),
                 Lifetime.Scoped);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Spatium.Core.Contact;
+using Spatium.Core.Terrain;
 using Spatium.Core.Flight;
 using Spatium.Core.Simulation;
 using UnityEngine;
@@ -35,8 +36,14 @@ namespace Spatium.Gameplay.Session
         [SerializeField] double _railsBoundaryTolerance = RailsSettings.Default.BoundaryTolerance;
 
         [Header("Contact")]
-        [Tooltip("Impact speed relative to the surface above which a vehicle is destroyed, m/s.")]
-        [SerializeField] double _destructionSpeed = ContactSettings.Default.DestructionSpeed;
+        [Tooltip("Hull touchdown on land (and the pad): hard above this sink rate, m/s (M5 brief §G).")]
+        [SerializeField] double _landHardSpeed = SurfaceContactTable.Default.For(SurfaceKind.Land).HardSpeed;
+        [Tooltip("Hull touchdown on land: destroyed above this impact speed, m/s (M5 brief §G).")]
+        [SerializeField] double _destructionSpeed = SurfaceContactTable.Default.For(SurfaceKind.Land).DestructionSpeed;
+        [Tooltip("Splashdown: hard above this sink rate, m/s (M5 brief §G: Apollo 9–10.5 m/s under its mains).")]
+        [SerializeField] double _waterHardSpeed = SurfaceContactTable.Default.For(SurfaceKind.Water).HardSpeed;
+        [Tooltip("Splashdown: destroyed above this sink rate, m/s (M5 brief §G).")]
+        [SerializeField] double _waterDestructionSpeed = SurfaceContactTable.Default.For(SurfaceKind.Water).DestructionSpeed;
         [Tooltip("Penalty stiffness of a hull rim point, N/m.")]
         [SerializeField] double _hullStiffness = ContactLaws.Default.HullStiffness;
         [Tooltip("Damping ratio of a hull rim point.")]
@@ -103,7 +110,12 @@ namespace Spatium.Gameplay.Session
             new RailsSettings(_railsAttitudeTolerance, _railsAngularRateTolerance, _railsSurfaceMargin, _railsBoundaryTolerance);
 
         public ContactSettings ToContactSettings() => new ContactSettings(
-            _destructionSpeed,
+            new SurfaceContactTable(new[]
+            {
+                new SurfaceContactLimits(SurfaceKind.Land, _landHardSpeed, _destructionSpeed),
+                new SurfaceContactLimits(SurfaceKind.Water, _waterHardSpeed, _waterDestructionSpeed),
+                new SurfaceContactLimits(SurfaceKind.Pad, _landHardSpeed, _destructionSpeed),
+            }),
             new ContactLaws(_hullStiffness, _hullDampingRatio, _bumpStopStiffness, _bumpStopDampingRatio, _friction, _maxContactFrequency,
                 _stickFrequency, _stickDampingRatio),
             new SettlingRule(_settleSpeed, _settleRate, _settleDwell, _bounceWindow, _liftOffMargin),

@@ -57,6 +57,7 @@ namespace Spatium.Core.Flight
                 VehicleCommands commands = vehicle.Commands;
                 commands.Throttle = MathD.Clamp01(input.Throttle);
                 commands.ShutdownTime = input.HasShutdownTime ? input.ShutdownTime : double.NaN;
+                commands.BankAngle = input.BankAngle;
 
                 if (StageRequests.IsPending(in input, vehicle))
                 {

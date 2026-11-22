@@ -19,8 +19,8 @@ namespace Spatium.Core.Contact
     /// (its share M/n of the vehicle and its apparent mass, <see cref="ContactMass"/>). The sum goes into the step's force and torque about the centre of mass, and part
     /// by part into the structural model's records (<see cref="PartForceSource.Contact"/>: touchdown loads reach the leg
     /// joints and the stack). Tip-over is emergent: nothing special-cases it.</para>
-    /// <para><b>Destroyed</b> when a hull point meets the ground faster than <see cref="ContactSettings.DestructionSpeed"/>
-    /// (<see cref="VehicleDestroyed"/>, cause Impact, with that speed). Legs absorb; a leg past its stroke rides its bump stop
+    /// <para><b>Destroyed</b> when a hull point meets the ground faster than its surface's destruction speed
+    /// (<see cref="ContactSettings.Surfaces"/>: 9 m/s on land; <see cref="VehicleDestroyed"/>, cause Impact, with that speed). Legs absorb; a leg past its stroke rides its bump stop
     /// and is reported bottomed, one loaded past its rating overloaded.</para>
     /// <para><b>Touchdown:</b> the first contact after being off the ground publishes <see cref="TouchedDown"/> (speed of the centre of mass relative to the surface) and starts the
     /// report (sink rate, drift, tilt, slope, per-leg peaks). <b>Settled</b> (<see cref="SettlingRule"/>: in contact, surface
@@ -29,6 +29,14 @@ namespace Spatium.Core.Contact
     /// held by the surface hold from this step's integration with its attitude kept (the hull rim's penalty sink, an artefact
     /// of the method, is lifted out; the legs keep their compression), and <see cref="TouchdownAssessed"/> carries the report.
     /// </para>
+    /// <para><b>Water</b> (M5 brief §G, the minimal model): the first step a hull point is below the surface over
+    /// <see cref="SurfaceKind.Water"/> decides the outcome by the sink rate v_z of the centre of mass relative to the turning surface —
+    /// above the water row's destruction speed (15 m/s) destroyed, else <see cref="Situation.Splashed"/> at once: turned apex (+Z) up
+    /// about its centre of mass, its lowest hull point seated at the surface, held there by the surface hold on the rotating body;
+    /// the report judges the sink rate against the row's hard speed (11 m/s). No penalty forces on water. Not modelled (stated):
+    /// buoyancy dynamics, waves, flotation attitude and uprighting, sinking.</para>
+    /// <para>A legless vehicle's touchdown report judges its sink rate against its surface's hard speed (land 4 m/s); a legged one
+    /// against the legs' <see cref="TouchdownLimits"/>. Every report carries the surface, the place and the flight's peak g.</para>
     /// <para>A landed vehicle lifts off (<see cref="Situation.Flying"/>) once this step's forces would accelerate it upward
     /// relative to the ground by more than the hold's hysteresis: (F/m + g − ω×(ω×r))·up &gt; <see cref="SettlingRule.LiftOffMargin"/>
     /// (and settling needs it below −LiftOffMargin), so a vehicle hovering on its legs at T/W ≈ 1 does not cycle; the legs then
@@ -105,10 +113,15 @@ namespace Spatium.Core.Contact
                 return;
             }
 
-            GroundContact contact = vehicle.GroundContact;
             TouchdownState touchdown = vehicle.Touchdown;
             Vector3d up = frame.Position.Normalized;
             Vector3d surfaceVelocity = frame.Velocity - Vector3d.Cross(frame.Spin, frame.Position);
+            if (OverWater(hits))
+            {
+                Splash(vehicle, in frame, candidates, up, surfaceVelocity, here, context.Time);
+                return;
+            }
+
             if (!touchdown.Touching && !touchdown.LiftingOff)
             {
                 StartTouchdown(vehicle, candidates, up, surfaceVelocity, here, frame.ToInertial, context.Time);
@@ -118,7 +131,7 @@ namespace Spatium.Core.Contact
             double lift = NetUpward(vehicle, frame.Mass, frame.Spin);
 
             Loads loads = Push(vehicle, in frame, hits, in context);
-            if (loads.Impact > _settings.DestructionSpeed)
+            if (loads.Impact > _settings.Surfaces.For(loads.ImpactSurface).DestructionSpeed)
             {
                 Destroy(vehicle, loads.Impact, context.Time);
                 return;
@@ -169,7 +182,7 @@ namespace Spatium.Core.Contact
                 }
 
                 Vector3d velocity = frame.Velocity + frame.Attitude.Rotate(Vector3d.Cross(frame.AngularVelocity, arm)) - Vector3d.Cross(frame.Spin, point);
-                _hits[hits++] = new Hit(i, depth, gap, point, normal, velocity);
+                _hits[hits++] = new Hit(i, depth, gap, point, normal, velocity, _terrain.KindAt(body, where));
             }
 
             return hits;
@@ -218,7 +231,12 @@ namespace Spatium.Core.Contact
                 {
                     load = ContactForces.Hull(hit.Depth, -normalSpeed, in normalMass, dt, laws);
                     compression = hit.Depth;
-                    loads.Impact = System.Math.Max(loads.Impact, hit.Velocity.Magnitude);
+                    if (hit.Velocity.Magnitude > loads.Impact)
+                    {
+                        loads.Impact = hit.Velocity.Magnitude;
+                        loads.ImpactSurface = hit.Surface;
+                    }
+
                     loads.Seat = System.Math.Max(loads.Seat, hit.Gap);
                     loads.HullLoaded |= load > 0;
                 }
@@ -265,6 +283,8 @@ namespace Spatium.Core.Contact
             GroundContact contact = vehicle.GroundContact;
             TouchdownState touchdown = vehicle.Touchdown;
             touchdown.StartTouchdown(time, -vertical, horizontal, tilt, Vector3d.Angle(normal, up));
+            touchdown.Surface = _terrain.KindAt(vehicle.ReferenceBody, here);
+            touchdown.Location = here;
 
             // Every deployed leg (this step's leg candidates, in part order) gets a line in the report.
             for (int i = 0; i < candidates; i++)
@@ -276,6 +296,51 @@ namespace Spatium.Core.Contact
             }
 
             _events.Publish(new TouchedDown(time, vehicle.Id, surfaceVelocity.Magnitude));
+        }
+
+        bool OverWater(int hits)
+        {
+            for (int h = 0; h < hits; h++)
+            {
+                if (_hits[h].Surface == SurfaceKind.Water)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>A hull meets water: destroyed above the water row's destruction speed, else splashed and held apex-up at the surface.</summary>
+        void Splash(VehicleState vehicle, in Frame frame, int candidates, Vector3d up, Vector3d surfaceVelocity, GeodeticCoordinate here, double time)
+        {
+            StartTouchdown(vehicle, candidates, up, surfaceVelocity, here, frame.ToInertial, time);
+            TouchdownState touchdown = vehicle.Touchdown;
+            touchdown.Surface = SurfaceKind.Water;
+            if (touchdown.SinkRate > _settings.Surfaces.For(SurfaceKind.Water).DestructionSpeed)
+            {
+                Destroy(vehicle, touchdown.SinkRate, time);
+                return;
+            }
+
+            // Apex up about the centre of mass, then the lowest hull point to the surface.
+            vehicle.Attitude = (QuaternionD.FromTo(vehicle.Attitude.Rotate(Vector3d.UnitZ), up) * vehicle.Attitude).Normalized;
+            BodyId body = vehicle.ReferenceBody;
+            double lowest = double.PositiveInfinity;
+            for (int i = 0; i < candidates; i++)
+            {
+                Vector3d point = frame.Position + vehicle.Attitude.Rotate(_candidates[i].Point - frame.CentreOfMass);
+                GeodeticCoordinate where = _frames.ToGeodetic(body, point, time);
+                lowest = System.Math.Min(lowest, where.Altitude - _terrain.HeightAt(body, where));
+            }
+
+            SurfaceSeating.Raise(vehicle, double.IsInfinity(lowest) ? 0 : -lowest, frame.Spin, frame.ToInertial);
+            vehicle.SurfaceAnchor = SurfaceAnchor.None;
+            vehicle.Situation = Situation.Splashed;
+            vehicle.Forces.Clear();
+            touchdown.SettledTime = 0;
+            _events.Publish(new SituationChanged(time, vehicle.Id, Situation.Flying, Situation.Splashed));
+            Finish(vehicle, TouchdownOutcome.Landed, time);
         }
 
         void Airborne(VehicleState vehicle, in StepContext context)
@@ -331,7 +396,9 @@ namespace Spatium.Core.Contact
             // Two legs first (fewer than three pads loaded in the window after first contact) is judged like a slope; only a vehicle
             // standing on three or more legs can come down "first" on fewer.
             int firstPads = legs.Count >= 3 ? touchdown.LegsLoadedWithin(limits.FirstPadsWindow) : -1;
-            double sinkLimit = firstPads >= 0 ? limits.SinkRateLimit(touchdown.Slope, firstPads) : limits.SinkRateLimit(touchdown.Slope);
+            double sinkLimit = firstPads >= 0 ? limits.SinkRateLimit(touchdown.Slope, firstPads)
+                : legs.Count == 0 ? _settings.Surfaces.For(touchdown.Surface).HardSpeed
+                : limits.SinkRateLimit(touchdown.Slope);
             exceeded |= touchdown.SinkRate > sinkLimit ? TouchdownLimit.SinkRate : TouchdownLimit.None;
             exceeded |= touchdown.HorizontalSpeed > limits.MaxHorizontalSpeed ? TouchdownLimit.HorizontalSpeed : TouchdownLimit.None;
             exceeded |= touchdown.Slope > limits.MaxSlope ? TouchdownLimit.Slope : TouchdownLimit.None;
@@ -350,7 +417,7 @@ namespace Spatium.Core.Contact
                 : TouchdownOutcome.Landed;
 
             var report = new TouchdownReport(touchdown.FirstContactTime, touchdown.SinkRate, touchdown.HorizontalSpeed, touchdown.Tilt, touchdown.Slope,
-                legs, touchdown.PeakLoad, tilt, tipLimit, exceeded, outcome, firstPads);
+                legs, touchdown.PeakLoad, tilt, tipLimit, exceeded, outcome, firstPads, touchdown.Surface, touchdown.Location, vehicle.Entry.PeakAcceleration);
             touchdown.LastReport = report;
             _events.Publish(new TouchdownAssessed(time, vehicle.Id, report));
         }
@@ -431,13 +498,17 @@ namespace Spatium.Core.Contact
 
             public int LegsLoaded;
             public bool HullLoaded;
+
+            /// <summary>The surface under the fastest hull point.</summary>
+            public SurfaceKind ImpactSurface;
         }
 
         /// <summary>A candidate in contact this step.</summary>
         readonly struct Hit
         {
-            public Hit(int candidate, double depth, double gap, Vector3d point, Vector3d normal, Vector3d velocity)
+            public Hit(int candidate, double depth, double gap, Vector3d point, Vector3d normal, Vector3d velocity, SurfaceKind surface)
             {
+                Surface = surface;
                 Candidate = candidate;
                 Depth = depth;
                 Gap = gap;
@@ -461,6 +532,9 @@ namespace Spatium.Core.Contact
 
             /// <summary>The point's velocity relative to the ground, m/s, BCI.</summary>
             public Vector3d Velocity { get; }
+
+            /// <summary>What the point is in.</summary>
+            public SurfaceKind Surface { get; }
         }
     }
 }
