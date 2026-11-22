@@ -113,6 +113,7 @@ namespace Spatium.UI.Hud
             NextEventKind.ReferenceChange => Next + " SOI " + body + " in " + inTime,
             NextEventKind.Periapsis => Next + " Pe (" + body + ") in " + inTime,
             NextEventKind.Impact => Next + " impact (" + body + ") in " + inTime,
+            NextEventKind.EngageBy => Next + " engage EXEC (node " + node + ") in " + inTime,
             _ => string.Empty,
         };
     }

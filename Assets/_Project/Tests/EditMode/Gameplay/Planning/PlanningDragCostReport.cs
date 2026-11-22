@@ -56,7 +56,8 @@ namespace Spatium.Tests.EditMode.Gameplay.Planning
             {
                 var universe = new UniverseReader(rig.Universe, new MassPropertiesCalculator(new PartCatalog(new PartDefinition[0])));
                 var prediction = new PlanningPredictionServices(predictor, rig.Reader, anchoring, rig.Encounters, new NextEventQuery(universe, rig.Reader, predictor,
-                    new NodeBurnTiming(universe, rig.Reader, new FlatBurns(), rig.Planning, double.PositiveInfinity), rig.Planning, rig.Settings), rig.Catalog, rig.Ephemeris);
+                    new NodeBurnTiming(universe, rig.Reader, new FlatBurns(), rig.Planning, double.PositiveInfinity), NullNodeEngageTiming.Instance, rig.Planning, rig.Settings),
+                    rig.Catalog, rig.Ephemeris);
                 var execution = new NullNodeExecutionStatus();
                 var burns = new PlanningBurnServices(new FlatBurns(), new NodeStateClassifier(execution, rig.Planning), rig.TargetReadouts, execution);
                 var model = new PlanningReadModel(universe, prediction, burns, selection, settings, rig.Settings);

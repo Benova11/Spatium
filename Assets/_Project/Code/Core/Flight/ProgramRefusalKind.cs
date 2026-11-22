@@ -30,6 +30,12 @@ namespace Spatium.Core.Flight
         /// <summary>EXEC: the path does not reach the next node (it ends before it). <see cref="ProgramRefusal.Index"/> = node index.</summary>
         ManoeuvreUnreachable = 13,
 
+        /// <summary>
+        /// EXEC: past the node's engage-by — the turn to the burn vector cannot finish before ignition (UX return-and-entry §4).
+        /// Value1 = the turn time (s), Value2 = the time to ignition (s), <see cref="ProgramRefusal.Index"/> = node index.
+        /// </summary>
+        TooLateToTurn = 14,
+
         /// <summary>DESCENT: the reference body has an atmosphere. <see cref="ProgramRefusal.Body"/> = the body.</summary>
         NotAirless = 20,
 

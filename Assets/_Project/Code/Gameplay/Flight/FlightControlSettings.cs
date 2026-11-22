@@ -126,6 +126,8 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _execIgnitionTimeout = CoreExec.IgnitionTimeout;
         [Tooltip("A residual at or under this is DONE and the node leaves the plan, m/s (UX §3.5).")]
         [SerializeField] double _execDoneResidual = CoreExec.DoneResidual;
+        [Tooltip("Engage-by: EXEC must be engaged the turn time plus this before ignition, s (UX return-and-entry §4).")]
+        [SerializeField] double _execEngageMargin = CoreExec.EngageMargin;
 
         [Header("DESCENT (flight-dynamics brief §D; Core's DescentSettings)")]
         [SerializeField] double _descentHighGateHeight = CoreDescent.HighGate.Height;
@@ -201,7 +203,7 @@ namespace Spatium.Gameplay.Flight
         public NodeExecutionSettings NodeExecution => new NodeExecutionSettings(
             _execReadyAttitudeErrorDegrees * Degree, _execReadyAngularRate, _execCoastAngularRate, _execReorientErrorDegrees * Degree,
             _execAttitudeLostDegrees * Degree, _execEnergyCutOffThreshold, _execEnergyCutOffAlignment, _execTrimTime, _execUllageTime,
-            _execMaxAccelerationG * G0, _execIgnitionTimeout, _execDoneResidual, _execCoastMargin);
+            _execMaxAccelerationG * G0, _execIgnitionTimeout, _execDoneResidual, _execCoastMargin, _execEngageMargin);
 
         /// <summary>
         /// DESCENT's tunables (Core's <c>DescentSettings</c>). The braking corrector's tuning (unconverged timeout, growing-cycle latch,

@@ -71,7 +71,7 @@ namespace Spatium.Tests.EditMode.Sim
             Sim = TestSimulation.EarthAndMoon(TestLv9.Catalog(), _fields);
             Sim.Universe.Restore(GameStart, 0, Sim.Settings.FixedStep);
             _windows = new LaunchWindowCalculator(Sim.Catalog, Sim.Frames, Sim.Ephemeris);
-            _nextEvent = new NextEventQuery(Sim.UniverseReader, Sim.PlanReader, Sim.Predictor, Sim.BurnTiming, Sim.Planning, Sim.PredictionSettings);
+            _nextEvent = new NextEventQuery(Sim.UniverseReader, Sim.PlanReader, Sim.Predictor, Sim.BurnTiming, Sim.EngageTiming, Sim.Planning, Sim.PredictionSettings);
             Ascent = new AscentMission(TestLv9.Lv9(Sim.Parts), AscentMission.Lv9Parameters, Sim);
             Vehicle = Ascent.Vehicle;
             Sim.Universe.ActiveVehicleId = Vehicle.Id;

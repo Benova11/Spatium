@@ -93,9 +93,10 @@ namespace Spatium.Tests.EditMode.Core.Support
             PlanReader = new FlightPlanReader(Universe);
             Burns = new NodeBurnCalculator(Stages, Planning);
             BurnTiming = new NodeBurnTiming(UniverseReader, PlanReader, Burns, Planning, NodeExecutionSettings.Default.MaxAcceleration);
-            Authority = new AttitudeAuthority(Universe, Parts);
+            Authority = new AttitudeAuthority(Universe, Parts, new TorqueActuators(Parts), Mass, AttitudeControllerSettings.Default, NodeExecutionSettings.Default);
+            EngageTiming = new NodeEngageTiming(UniverseReader, PlanReader, Anchoring, BurnTiming, Authority, NodeExecutionSettings.Default);
             ExecSettings = NodeExecutionSettings.Default;
-            var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority);
+            var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority, EngageTiming);
             Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, BurnTiming, programServices, ExecSettings);
             ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings);
             DescentSettings = DescentSettings.Default;
@@ -172,6 +173,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         public NodeBurnTiming BurnTiming { get; }
         public CutOffForecaster CutOff { get; }
         public AttitudeAuthority Authority { get; }
+
+        /// <summary>A node's engage-by (EXEC's turn time and margin).</summary>
+        public NodeEngageTiming EngageTiming { get; }
         public NodeExecutionSettings ExecSettings { get; }
         public NodeExecutionProgram Exec { get; }
         public NodeExecutionStatus ExecStatus { get; }

@@ -1,0 +1,72 @@
+using Spatium.Core.Bodies;
+using Spatium.Core.Flight;
+using Spatium.Core.Math;
+using Spatium.Core.Prediction;
+using Spatium.Core.Simulation;
+using Spatium.Core.Vehicles;
+
+namespace Spatium.Core.Planning
+{
+    /// <summary>
+    /// The reference <see cref="INodeEngageTiming"/>. The node's burn vector is anchored as EXEC anchors it (<see cref="IManoeuvreAnchoring"/>,
+    /// the node's Δv in its orbit basis at the node time, inertial) and kept for the plan revision, node and reference body (one
+    /// prediction per plan edit, not per frame); the turn is judged from the attitude now each call (<see cref="IAttitudeAuthority.Turn"/>).
+    /// </summary>
+    public sealed class NodeEngageTiming : INodeEngageTiming
+    {
+        readonly IUniverseReader _universe;
+        readonly IFlightPlanReader _plans;
+        readonly IManoeuvreAnchoring _anchoring;
+        readonly INodeBurnTiming _timing;
+        readonly IAttitudeAuthority _authority;
+        readonly NodeExecutionSettings _settings;
+
+        VehicleId _cachedVehicle;
+        int _cachedRevision = -1, _cachedNode = -1;
+        BodyId _cachedBody;
+        Vector3d _cachedDirection;
+        bool _cachedValid;
+
+        public NodeEngageTiming(IUniverseReader universe, IFlightPlanReader plans, IManoeuvreAnchoring anchoring, INodeBurnTiming timing, IAttitudeAuthority authority,
+            NodeExecutionSettings settings)
+        {
+            _universe = universe;
+            _plans = plans;
+            _anchoring = anchoring;
+            _timing = timing;
+            _authority = authority;
+            _settings = settings;
+        }
+
+        public NodeEngage Engage(VehicleId vehicle, int nodeIndex)
+        {
+            FlightPlan plan = _plans.PlanOf(vehicle);
+            if (nodeIndex < 0 || nodeIndex >= plan.Count || !_universe.TryGetVehicle(vehicle, out IVehicleReader reader))
+            {
+                return NodeEngage.Unknown;
+            }
+
+            ManoeuvreNode node = plan.Nodes[nodeIndex];
+            if (vehicle != _cachedVehicle || plan.Revision != _cachedRevision || node.Id != _cachedNode || reader.ReferenceBody != _cachedBody)
+            {
+                _cachedVehicle = vehicle;
+                _cachedRevision = plan.Revision;
+                _cachedNode = node.Id;
+                _cachedBody = reader.ReferenceBody;
+                _cachedValid = _anchoring.TryAnchor(vehicle, plan, node.Time, PredictionPrecision.Fine, out ManoeuvreAnchor anchor);
+                _cachedDirection = _cachedValid ? node.DeltaVIn(anchor.Basis) : Vector3d.Zero;
+                _cachedValid &= _cachedDirection.SqrMagnitude > 0;
+            }
+
+            double ignition = _timing.IgnitionTime(vehicle, nodeIndex);
+            if (!_cachedValid || double.IsNaN(ignition))
+            {
+                return NodeEngage.Unknown;
+            }
+
+            TurnEstimate turn = _authority.Turn(vehicle, _cachedDirection);
+            double engageBy = turn.Possible ? ignition - turn.Time - _settings.EngageMargin : double.NegativeInfinity;
+            return new NodeEngage(turn.Angle, turn.Time, turn.PeakRate, ignition, engageBy);
+        }
+    }
+}

@@ -21,7 +21,8 @@ namespace Spatium.Core.Flight
             double maxAcceleration,
             double ignitionTimeout,
             double doneResidual,
-            double coastMargin)
+            double coastMargin,
+            double engageMargin)
         {
             if (!(readyAttitudeError > 0)) throw new ArgumentOutOfRangeException(nameof(readyAttitudeError));
             if (!(readyAngularRate > 0)) throw new ArgumentOutOfRangeException(nameof(readyAngularRate));
@@ -36,6 +37,7 @@ namespace Spatium.Core.Flight
             if (!(ignitionTimeout > 0)) throw new ArgumentOutOfRangeException(nameof(ignitionTimeout));
             if (!(doneResidual > 0)) throw new ArgumentOutOfRangeException(nameof(doneResidual));
             if (!(coastMargin > 0) || coastMargin > 1) throw new ArgumentOutOfRangeException(nameof(coastMargin));
+            if (!(engageMargin >= 0)) throw new ArgumentOutOfRangeException(nameof(engageMargin));
             ReadyAttitudeError = readyAttitudeError;
             ReadyAngularRate = readyAngularRate;
             CoastAngularRate = coastAngularRate;
@@ -49,6 +51,7 @@ namespace Spatium.Core.Flight
             IgnitionTimeout = ignitionTimeout;
             DoneResidual = doneResidual;
             CoastMargin = coastMargin;
+            EngageMargin = engageMargin;
         }
 
         /// <summary>
@@ -57,11 +60,12 @@ namespace Spatium.Core.Flight
         /// past 1°; attitude lost past 10° under thrust; energy cut-off from 100 m/s when the burn is at
         /// least 60° along-track (cos 0.5); the last 2 s at minimum throttle (brief §B step 5, UX §4.3); no ullage yet (0 s:
         /// RCS lands later); the burn's g-limit 4 g (the ascent's); thrust within 5 s of opening the throttle; DONE below 0.5 m/s
-        /// (UX §3.5); WAIT coasts only while the spin carried to ignition stays within half the ready gate.
+        /// (UX §3.5); WAIT coasts only while the spin carried to ignition stays within half the ready gate; EXEC is engaged at least
+        /// 60 s more than the turn takes before ignition (UX return-and-entry §4: engage by = ignition − orient − 60 s).
         /// </summary>
         public static NodeExecutionSettings Default => new NodeExecutionSettings(
             0.1 * Math.MathD.DegreesToRadians, 0.005, 2e-5, 1.0 * Math.MathD.DegreesToRadians, 10.0 * Math.MathD.DegreesToRadians,
-            100.0, 0.5, 2.0, 0.0, 4.0 * Math.PhysicalConstants.StandardGravity, 5.0, 0.5, 0.5);
+            100.0, 0.5, 2.0, 0.0, 4.0 * Math.PhysicalConstants.StandardGravity, 5.0, 0.5, 0.5, 60.0);
 
         /// <summary>ORIENT is done when the nose is within this of the node vector …, rad.</summary>
         public double ReadyAttitudeError { get; }
@@ -110,5 +114,11 @@ namespace Spatium.Core.Flight
         /// <see cref="ReadyAttitudeError"/> (0–1): the rest of the gate is the margin for the hold to settle at ignition.
         /// </summary>
         public double CoastMargin { get; }
+
+        /// <summary>
+        /// Engage-by (UX return-and-entry §4): EXEC must be engaged at least the turn time plus this before ignition, s — later it is
+        /// refused (<see cref="ProgramRefusalKind.TooLateToTurn"/>).
+        /// </summary>
+        public double EngageMargin { get; }
     }
 }
