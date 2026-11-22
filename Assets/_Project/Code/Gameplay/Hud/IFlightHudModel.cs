@@ -117,6 +117,12 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The limiting vehicle's altitude when it is the active one, m; NaN otherwise.</summary>
         double WarpLimitAltitude { get; }
 
+        /// <summary>
+        /// The name of another vehicle that holds warp down (debris falling through the air), empty when the limit is the active
+        /// vehicle's own (review N4: the reason names whose it is).
+        /// </summary>
+        string WarpLimitVehicle { get; }
+
         /// <summary>The flight computer's ascent program is flying.</summary>
         bool AscentEngaged { get; }
 

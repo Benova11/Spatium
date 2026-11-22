@@ -231,7 +231,7 @@ namespace Spatium.UI.Hud
             }
 
             WarpLimitReason reason = _model.WarpLimitReason;
-            if (_warpReason.Update(reason, _model.WarpLimitBody, _model.WarpLimitAltitude) || reason != _lastReason)
+            if (_warpReason.Update(reason, _model.WarpLimitBody, _model.WarpLimitAltitude, _model.WarpLimitVehicle) || reason != _lastReason)
             {
                 _lastReason = reason;
                 bool none = reason == WarpLimitReason.None;

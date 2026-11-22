@@ -106,6 +106,9 @@ namespace Spatium.UI.Map
                 _view.SetText(MapText.FocusName, _focus ?? string.Empty);
             }
 
+            // Review B3: the flight strip reads the active vehicle every frame, whatever the map's layout state (it was skipped while
+            // the panel or viewport had no size yet, and stayed at its placeholders).
+            PresentStrip();
             Vector2 panel = _view.PanelSize;
             Vector2 viewport = _map.ViewportPixels;
             if (panel.x <= 0 || viewport.x <= 0)
@@ -115,7 +118,6 @@ namespace Spatium.UI.Map
 
             PresentMarkers(panel, viewport);
             PresentScale(panel, viewport);
-            PresentStrip();
         }
 
         void PresentMarkers(Vector2 panel, Vector2 viewport)

@@ -68,6 +68,7 @@ namespace Spatium.Gameplay.Hud
         public WarpLimitReason WarpLimitReason { get; private set; }
         public string WarpLimitBody { get; private set; } = string.Empty;
         public double WarpLimitAltitude { get; private set; }
+        public string WarpLimitVehicle { get; private set; } = string.Empty;
         public bool AscentEngaged { get; private set; }
         public bool AscentCompleted { get; private set; }
         public ProgramStatus Program { get; private set; }
@@ -194,6 +195,9 @@ namespace Spatium.Gameplay.Hud
             }
 
             WarpLimitAltitude = limit.Vehicle == vehicle.Id ? Altitude : double.NaN;
+            WarpLimitVehicle = limit.Vehicle != vehicle.Id && !limit.Vehicle.IsNone && _universe.TryGetVehicle(limit.Vehicle, out IVehicleReader other)
+                ? other.Name ?? string.Empty
+                : string.Empty;
         }
 
         string _warpLimitBodyId;
