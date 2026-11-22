@@ -42,6 +42,42 @@ namespace Spatium.Tests.EditMode.Sim
             sim.Inputs.Write(Vehicle.Id, new ControlInput(0, 0, 0, 0, AttitudeMode.Entry, Vector3d.Zero, 0).WithBank(bank));
         }
 
+        /// <summary>Turns the capsule apex first (its heat shield aft) and leaves it uncontrolled (<see cref="AttitudeMode.Free"/>).</summary>
+        public void Backwards()
+        {
+            Vector3d up = Vehicle.Position.Normalized;
+            Vehicle.Attitude = (QuaternionD.AxisAngle(up, System.Math.PI) * Vehicle.Attitude).Normalized;
+            Sim.Inputs.Write(Vehicle.Id, new ControlInput(0, 0, 0, 0, AttitudeMode.Free, Vector3d.Zero, 0));
+        }
+
+        /// <summary>Rolls the commanded bank at <paramref name="rate"/> (rad/s) from now on: a spun, lift-cancelling (ballistic) entry.</summary>
+        public EntryMission Spun(double rate)
+        {
+            BankRate = rate;
+            return this;
+        }
+
+        /// <summary>Empties the vehicle's propellant tanks to <paramref name="fraction"/> of what they hold (the ablator stays).</summary>
+        public EntryMission Drained(double fraction)
+        {
+            foreach (PartState part in Vehicle.Parts)
+            {
+                PartDefinition definition = Sim.Parts.Get(part.DefinitionId);
+                for (int m = 0; m < definition.Modules.Count; m++)
+                {
+                    if (definition.Modules[m] is TankModuleDefinition tank && tank.Resource != TestLv9.Ablator && part.Modules[m] is TankModuleState state)
+                    {
+                        state.Amount *= fraction;
+                    }
+                }
+            }
+
+            Vehicle.InvalidateMass();
+            return this;
+        }
+
+        public double BankRate { get; private set; }
+
         public TestSimulation Sim { get; }
         public VehicleState Vehicle { get; }
         public GeodeticCoordinate Start { get; }
@@ -74,6 +110,12 @@ namespace Spatium.Tests.EditMode.Sim
                 if (Vehicle.Situation != Situation.Flying)
                 {
                     break;
+                }
+
+                if (BankRate != 0)
+                {
+                    double bank = Bank + BankRate * (Sim.Universe.Time - StartTime);
+                    Sim.Inputs.Write(Vehicle.Id, new ControlInput(0, 0, 0, 0, AttitudeMode.Entry, Vector3d.Zero, 0).WithBank(MathD.WrapPi(bank)));
                 }
 
                 Sim.Steps(1);

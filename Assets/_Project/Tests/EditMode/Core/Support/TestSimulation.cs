@@ -42,14 +42,15 @@ namespace Spatium.Tests.EditMode.Core.Support
         /// </param>
         /// <param name="landSea">The land/sea masks behind <paramref name="terrain"/> (when it is a <see cref="LandSeaTerrain"/>); a fresh empty registry when null.</param>
         public TestSimulation(IGravityModel gravity, IAtmosphereModel atmosphere, IAmbientConditions ambient, ITerrainModel terrain, PartCatalog parts = null,
-            ContactSettings contact = null, BodyCatalog catalog = null, IHeightFieldRegistry heightFields = null, LandSeaMaskRegistry landSea = null)
+            ContactSettings contact = null, BodyCatalog catalog = null, IHeightFieldRegistry heightFields = null, LandSeaMaskRegistry landSea = null,
+            SimulationSettings settings = null)
         {
             LandSea = landSea ?? new LandSeaMaskRegistry();
             Gravity = gravity;
             Atmosphere = atmosphere;
             Terrain = terrain;
             Universe = new UniverseState { Seed = 1 };
-            Settings = SimulationSettings.Default;
+            Settings = settings ?? SimulationSettings.Default;
             Catalog = catalog ?? TestBodies.CreateCatalog();
             OrbitMath = new KeplerOrbitMath();
             Frames = new BodyFrames(Catalog);
@@ -266,10 +267,13 @@ namespace Spatium.Tests.EditMode.Core.Support
         /// <summary>The real composition flying the parts of <paramref name="parts"/> (e.g. the shipping assets, mapped).</summary>
         public static TestSimulation Earth(PartCatalog parts) => Earth(catalog => new LayeredAtmosphereModel(catalog), parts);
 
+        /// <summary>The real composition flying <paramref name="parts"/> at another fixed step (step-size checks).</summary>
+        public static TestSimulation Earth(PartCatalog parts, SimulationSettings settings) => Earth(catalog => new LayeredAtmosphereModel(catalog), parts, settings);
+
         /// <summary>The real composition with the air taken away (tests whose analytic answer is a vacuum one).</summary>
         public static TestSimulation EarthWithoutAir() => Earth(_ => new VacuumAtmosphere(), null);
 
-        static TestSimulation Earth(Func<BodyCatalog, IAtmosphereModel> air, PartCatalog parts)
+        static TestSimulation Earth(Func<BodyCatalog, IAtmosphereModel> air, PartCatalog parts, SimulationSettings settings = null)
         {
             BodyCatalog catalog = TestBodies.CreateCatalog();
             var orbitMath = new KeplerOrbitMath();
@@ -278,7 +282,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             var terrain = new LandSeaTerrain(new SphericalTerrain(catalog,
                 new[] { new BodySurfaceHeight(TestBodies.Earth, 0), new BodySurfaceHeight(TestBodies.Moon, 0) }, new ILaunchSite[] { TestVehicles.Cape }, 200.0), landSea);
             IAtmosphereModel atmosphere = air(catalog);
-            return new TestSimulation(gravity, atmosphere, new AtmosphericAmbient(catalog, atmosphere), terrain, parts, null, null, null, landSea);
+            return new TestSimulation(gravity, atmosphere, new AtmosphericAmbient(catalog, atmosphere), terrain, parts, null, null, null, landSea, settings);
         }
 
         /// <summary>
