@@ -94,6 +94,30 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(SecondStageDeltaV(mission.Sim, mission.Vehicle), Is.GreaterThanOrEqualTo(SecondStageMargin), "the second stage keeps ≥ 90 m/s");
         }
 
+        /// <summary>
+        /// The hand-over transient (flight-dynamics brief M5 finding 1), reported: the worst joint second by second across the
+        /// gravity turn's hand-over to powered guidance (q falling below 1 kPa past max-Q), at kicks around the stock 3.8°.
+        /// Reports; asserts only that the flight reached the hand-over.
+        /// </summary>
+        [TestCase(3.8), TestCase(4.0), TestCase(4.2)]
+        public void LV9_hand_over_loads_second_by_second(double kickDegrees)
+        {
+            PartCatalog catalog = TestLv9.Catalog();
+            var mission = new AscentMission(TestLv9.Lv9(catalog), AscentMission.Lv9(30.0, kickDegrees, 35000.0, 1000.0, 100000.0), TestSimulation.Earth(catalog));
+            bool reached = mission.FlyFrames(1500, 1.0 / 60.0, 4);
+            int handover = mission.LoadTrace.FindIndex(s => s.Time > 60 && s.DynamicPressure < 1000.0);
+            // A break-up in the hand-over step ends the flight before the second closes: the trace's last seconds then.
+            int centre = handover >= 0 ? handover : mission.LoadTrace.Count - 1;
+            TestContext.WriteLine($"kick {kickDegrees:F1}°: orbit {(reached ? "reached" : "not reached")}; hand-over (q < 1 kPa) at T+{mission.LoadTrace[centre].Time:F0} s; " +
+                                  $"peak joint (unbroken joints) {mission.Structure.MaxUtilisation:P1}");
+            for (int i = System.Math.Max(0, centre - 10); i < System.Math.Min(mission.LoadTrace.Count, centre + 15); i++)
+            {
+                TestContext.WriteLine(mission.LoadTrace[i].ToString());
+            }
+
+            Assert.That(mission.LoadTrace.Count, Is.GreaterThan(60), "the flight reached the hand-over");
+        }
+
         /// <summary>A vehicle's lift-off thrust-to-weight as the hall's design analysis gives it.</summary>
         internal static double AnalysedLiftOffTwr(AssemblyRig rig, VehicleBlueprint blueprint) =>
             rig.Analysis.Analyse(rig.Converter.FromBlueprint(blueprint), MissionTargetDefinition.None).Performance.LiftOffTwr;
