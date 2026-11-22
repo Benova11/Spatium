@@ -28,6 +28,8 @@ MonoBehaviour:
   _ascentJettisonDynamicPressure: 10
   _ascentOrbitTolerance: 5000
   _ascentSteeringErrorLimitDegrees: 3
+  _ascentMaxSlewRateDegrees: 1
+  _ascentMaxAngularAccelerationDegrees: 0.5
   _ascentReleaseThrustToWeight: 1.2
   _ascentBucketStart: 0.8
   _ascentInsertionMode: 0

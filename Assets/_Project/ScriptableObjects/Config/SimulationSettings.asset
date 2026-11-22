@@ -53,5 +53,7 @@ MonoBehaviour:
   _firstPadsWindow: 0.1
   _saturationAngle: 0.2
   _maxNaturalFrequency: 4
+  _slewAccelerationShare: 0.8
+  _disturbanceTimeConstant: 1
   _padRadius: 200
   _terrainCommitClearance: 5000
