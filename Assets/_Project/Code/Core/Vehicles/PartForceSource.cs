@@ -11,5 +11,8 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>A parachute set's drag at its riser attach point.</summary>
         Parachute,
+
+        /// <summary>A control-torque module's push or couple (wheels, attitude thrusters) on its part.</summary>
+        AttitudeControl,
     }
 }

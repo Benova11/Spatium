@@ -398,13 +398,16 @@ Window: lift-off game start + 7.441 d (due east, plane = site north at lift-off 
 
 | Leg | Stage | Budget m/s | Planned | Used | Left after (t) |
 |---|---|---|---|---|---|
-| Ascent | S1+S2 | 9,300–9,600 | — | 8,982 | S2 11.3, S3 175.9 |
-| TLI (free return) | S2 rest + S3 | 3,222 | 3,163.8 | 3,229.7 | S3 25.5 (dropped) |
+| Ascent (kick 3.2°, S5 T2) | S1+S2 | 9,300–9,600 | — | 8,997 | S3 175.9 |
+| TLI (free return; ORIENT 123 s) | S2 rest + S3 | 3,240 | 3,163.8 | 3,229.3 | S3 25.0 (dropped) |
 | MCC (+1 d, plane over site) | D | 30 | 13.7 | 13.7 | D 42.5 |
 | LOI | D | 929 (940) | 898.3 | 902.0 | D 27.1 |
-| Deorbit (from 112 × 108 km) | D | 20 | 21.4 | 21.4 | D 26.8 |
+| Deorbit (from 112 × 108 km) | D | 22 | 21.3 | 21.3 | D 26.8 |
 | PDI → touchdown | D | ≤ 2,100 | — | 2,046 | D 3.84 |
+| Lunar ascent + circularisation (M5) | R | 1,850 | — | — | — |
+| TEI, 2.7 d (M5) | R | 950 | — | — | — |
+| Return corrections (M5) | R | 30 | — | — | — |
 
-Landed 28 m from the site, 1.00 m/s, Sun 11°, 9 orbits in LLO, crossrange 0.5 km (no plane change), T+3 d 20 h 28 m.
-Return stage + capsule on the Moon 19.53 t, 12.23 t propellant, 3,424 m/s: M5's 2,920 m/s needs 12.20 t with the 10 %
-reserve — closes by 0.03 t (+504 m/s without the reserve). TLI 8 m/s over its line (non-planar free return +5).
+Landed 27 m from the site, 1.00 m/s, Sun 11°, 9 orbits in LLO, crossrange 0.2 km (no plane change), T+3 d 20 h 28 m.
+Return stage + capsule on the Moon 19.53 t, 12.23 t propellant, 3,424 m/s: M5's 2,830 m/s needs 11.96 t with the 10 %
+reserve — closes by 0.27 t (+594 m/s without the reserve). TLI 11 m/s inside its 3,240 line (planned + predicted loss + 10).

@@ -137,7 +137,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 Sized("fairing_3m7", "Payload fairing", Lv1FairingDry, r, 9.0, Nodes(Bottom(-4.5), Top(-4.2)), AeroCoefficients.OgiveNose, Lv1FairingCompression,
                     new DecouplerModuleDefinition(3000, DecouplerSide.Child)),
                 Tank("tank_3m7_l6_upper", "Upper-stage tank", 4000, 6.6, Lv1UpperPropellant, Lv1UpperTankCompression,
-                    Nodes(Bottom(-2.7), Top(3.3), Engine("engine_0", 0, 0, -3.3))),
+                    Nodes(Bottom(-2.7), Top(3.3), Engine("engine_0", 0, 0, -3.3)), new AttitudeThrusterModuleDefinition(4, 220, 1.85, -2.7)),
                 new PartDefinition("engine_vacuum", "Vacuum engine", 550, 1.32, 4.226, Vector3d.Zero, Nodes(Top(2.087)),
                     new IPartModuleDefinition[] { Lv1Engine(Lv1VacuumThrust, Lv1VacuumIsp, 100, 4, 2.0) }),
                 Sized("interstage_3m7", "Interstage", 1500, tank, 5.0, Nodes(Bottom(-2.5), Top(2.5)), null, Lv1InterstageCompression,
@@ -150,9 +150,16 @@ namespace Spatium.Tests.EditMode.Core.Support
             };
 
             // A methalox tank of the 3.7 m family (bounding radius as measured, 3.93 m across the flanges), sized to its design compression.
-            PartDefinition Tank(string id, string name, double dry, double length, double propellant, double designCompression, AttachNodeDefinition[] nodes) =>
-                Sized(id, name, dry, tank, length, nodes, null, designCompression,
-                    new TankModuleDefinition(TestParts.Lox, propellant * Lv1Lox), new TankModuleDefinition(Ch4, propellant * Lv1Ch4));
+            PartDefinition Tank(string id, string name, double dry, double length, double propellant, double designCompression, AttachNodeDefinition[] nodes,
+                params IPartModuleDefinition[] more)
+            {
+                var modules = new List<IPartModuleDefinition>
+                {
+                    new TankModuleDefinition(TestParts.Lox, propellant * Lv1Lox), new TankModuleDefinition(Ch4, propellant * Lv1Ch4),
+                };
+                modules.AddRange(more);
+                return Sized(id, name, dry, tank, length, nodes, null, designCompression, modules.ToArray());
+            }
         }
 
         /// <summary>A part whose joints are sized to <paramref name="designCompression"/> (<see cref="StructuralLimitRules.ForDesignCompression"/>).</summary>

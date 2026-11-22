@@ -100,7 +100,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             PlanReader = new FlightPlanReader(Universe);
             Burns = new NodeBurnCalculator(Stages, Planning);
             BurnTiming = new NodeBurnTiming(UniverseReader, PlanReader, Burns, Planning, NodeExecutionSettings.Default.MaxAcceleration);
-            Authority = new AttitudeAuthority(Universe, Parts);
+            Actuators = new TorqueActuators(Parts);
+            Authority = new AttitudeAuthority(Universe, Parts, Mass, Actuators, AttitudeControllerSettings.Default);
             ExecSettings = NodeExecutionSettings.Default;
             var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority);
             Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, BurnTiming, programServices, ExecSettings);
@@ -153,7 +154,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             phases.AddRange(new ISimulationPhase[]
             {
                 new GuidancePhase(Inputs, UniverseReader, Programs, new NodeBurnRecorder(BurnTiming, Telemetry, Planning)),
-                new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default), targets, new TorqueActuators(Parts), Gear),
+                new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default, new AttitudeSlewLimiter()), targets, Actuators, Gear),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
                 Aerodynamics,
@@ -182,6 +183,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public NodeBurnTiming BurnTiming { get; }
         public CutOffForecaster CutOff { get; }
         public AttitudeAuthority Authority { get; }
+        public TorqueActuators Actuators { get; }
         public NodeExecutionSettings ExecSettings { get; }
         public NodeExecutionProgram Exec { get; }
         public NodeExecutionStatus ExecStatus { get; }

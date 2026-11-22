@@ -19,8 +19,9 @@ namespace Spatium.EditorTools.Content
     /// shield's 170 kg of ablator is a tank the shield burns (M5 T3).</item>
     /// <item><b>Legs</b> carry their shock strut and pad from the art sidecar (<see cref="LegMechanismSidecar"/>).</item>
     /// <item><b>Behaviour still to come</b> (mass, nodes, aero and structure only): solar wings and the
-    /// antenna (power, comms, deploy), RCS quads and the capsule's thrusters (RCS) and life support. The folded appendages fly as
-    /// <see cref="AeroShapeTable.Stowed"/>. The heat shield ablates and the capsule's parachutes fly (M5 T3: <see cref="Capsule"/>).</item>
+    /// antenna (power, comms, deploy), the RCS quads' and the capsule's propellant use and translation (their attitude torque is modelled)
+    /// and life support. The folded appendages fly as <see cref="AeroShapeTable.Stowed"/>. The heat shield ablates and the capsule's
+    /// parachutes fly (M5 T3: <see cref="Capsule"/>).</item>
     /// <item><b>Joints.</b> Every load-carrying part is sized to a design compression, the builders' one
     /// <see cref="VehicleContentBuilder.SizingMargin"/> × the load it carries in its sizing case (<see cref="SizingLoad"/>).</item>
     /// </list>
@@ -157,6 +158,29 @@ namespace Spatium.EditorTools.Content
                 Shroud = SizingMargin * SizingLoad.Shroud, Service = SizingMargin * SizingLoad.Service, Capsule = SizingMargin * SizingLoad.Capsule;
         }
 
+        /// <summary>
+        /// The second stage's attitude thrusters (M5 brief finding 8): four blocks of 2 kN nozzles on the 9 m aft skirt (r 4.5 m,
+        /// the thrust structure's aft face). Torque from geometry: roll 4·2·4.5 = 36 kN·m; pitch/yaw 2·2·(4.5 + L) with L the skirt's
+        /// distance from the centre of mass — ≈ 40 m on the post-ascent stack, ≈ 180 kN·m: a 90° turn of the 373 t stack in
+        /// ≈ 2.5 min.
+        /// </summary>
+        internal static AttitudeThrusterModuleData SecondStageThrusters => new AttitudeThrusterModuleData
+        {
+            blocks = 4, thrustPerNozzle = 2000, ringRadius = NineMetreRadius, ringHeight = -2.25,
+        };
+
+        /// <summary>One RCS quad: a single block of 220 N nozzles at the quad's own position (radius 0 on its part).</summary>
+        internal static AttitudeThrusterModuleData QuadThrusters => new AttitudeThrusterModuleData
+        {
+            blocks = 1, thrustPerNozzle = 220, ringRadius = 0, ringHeight = 0,
+        };
+
+        /// <summary>
+        /// The capsule's control torque, N·m: what its twelve 220 N thrusters give in pairs at ≈ 1 m (pitch and yaw) and ≈ 0.5 m
+        /// (roll) — M5 brief §C; the earlier 3 kN·m was ≈ 3× that.
+        /// </summary>
+        internal const double CapsulePitchYawTorque = 1000, CapsuleRollTorque = 500;
+
         /// <summary>Methalox in one 9 m tank section, kg.</summary>
         public static double NineMetreSectionPropellant => System.Math.PI * NineMetreRadius * NineMetreRadius * 8.0 * SectionFill * BulkDensity;
 
@@ -177,9 +201,10 @@ namespace Spatium.EditorTools.Content
                         new List<PartModuleData> { new LaunchClampModuleData() }),
                     "First-stage aft section of the 9 m family: " + FirstStageEngines
                     + " engine positions in rings of 4, 12 and 18, an aft heat shield and eight hold-down lugs that clamp the vehicle to the pad until release."),
-                Described(Part("mount_9m_7", "Thrust structure, 7 engines", "structure", 8000, 4.5, 4.5, Stack(4.5, 9.0, 9.0), new List<PartModuleData>(),
-                        designCompression: DesignCompression.StageJoint),
-                    "Second-stage thrust structure of the 9 m family: the first stage's aft section without its hold-downs, carrying seven engines on its inner positions (the four centre engines and three of the middle ring)."),
+                Described(Part("mount_9m_7", "Thrust structure, 7 engines", "structure", 8000, 4.5, 4.5, Stack(4.5, 9.0, 9.0),
+                        new List<PartModuleData> { SecondStageThrusters }, designCompression: DesignCompression.StageJoint),
+                    "Second-stage thrust structure of the 9 m family: the first stage's aft section without its hold-downs, carrying seven engines on its inner positions (the four centre engines and three of the middle ring), and the stage's attitude control: four blocks of "
+                    + Number(SecondStageThrusters.thrustPerNozzle / 1000, "0") + " kN thrusters on the aft skirt."),
                 Described(Part("engine_heavy", "Heavy methalox engine", "engine", 1700, h, 3.1, Stack(3.1, 1.25, 0),
                         new List<PartModuleData> { Engine(HeavyEngineThrust, HeavyEngineVacuumIsp, HeavyEngineSeaLevelIsp, 0.40, 6, 1, 3.0) }),
                     "Full-flow staged-combustion methalox engine: " + Number(HeavyEngineThrust / 1e6, "0.00") + " MN in vacuum ("
@@ -216,11 +241,13 @@ namespace Spatium.EditorTools.Content
                 Described(Centred(Part("capsule_2m5", "Crew capsule", "command", 3250 + 60 + 15, 1.25, 2.4, Stack(2.4, 1.25, 2.5),
                         new List<PartModuleData>
                         {
-                            new CommandModuleData { torquePitch = 3000, torqueYaw = 3000, torqueRoll = 1500, crewSeats = 2, controlPriority = 20 },
+                            new CommandModuleData { torquePitch = CapsulePitchYawTorque, torqueYaw = CapsulePitchYawTorque, torqueRoll = CapsuleRollTorque, crewSeats = 2, controlPriority = 20 },
                             Capsule.Drogues(), Capsule.Mains(),
                         },
                         AeroShapeTable.BluntNose, DesignCompression.Capsule), 0, Capsule.LateralCentreOfMass, Capsule.AxialCentreOfMass),
-                    "Two-crew capsule, 2.5 m base: flight control, twelve RCS thrusters, drogue and main parachutes, an entry trim of L/D 0.3. Its control torque stands in for the thrusters until the RCS model lands."),
+                    "Two-crew capsule, 2.5 m base: flight control, twelve RCS thrusters, drogue and main parachutes, an entry trim of L/D 0.3. Its control torque ("
+                    + Number(CapsulePitchYawTorque / 1000, "0.0") + " kN·m pitch and yaw, " + Number(CapsuleRollTorque / 1000, "0.0")
+                    + " kN·m roll: 220 N pairs at about 1 m) stands in for the thrusters until the RCS model lands; it burns no propellant yet."),
                 Described(Part("heatshield_2m5", "Heat shield 2.5 m", "heatshield", 400, 1.25, 0.3, Stack(0.3, 2.5, 2.5),
                         new List<PartModuleData>
                         {
@@ -234,8 +261,8 @@ namespace Spatium.EditorTools.Content
                     "Deployable 6 m² solar wing on a tracking boom, 2.1 kW at 1 AU. Folded for launch and for main-engine burns. (Power and deployment: later milestone.)"),
                 Described(Part("antenna_hga", "High-gain antenna", "comms", 25, h, h, new List<AttachNodeData>(), new List<PartModuleData>(), AeroShapeTable.Stowed),
                     "0.9 m S-band dish on a two-axis gimbal, 23.7 dBi. Folded against its boom for launch. (Communications: later milestone.)"),
-                Described(Part("rcs_quad", "RCS quad", "rcs", 20, h, h, new List<AttachNodeData>(), new List<PartModuleData>()),
-                    "Block of four 220 N thrusters fed from the host's MMH/NTO. (Reaction control: later milestone.)"),
+                Described(Part("rcs_quad", "RCS quad", "rcs", 20, h, h, new List<AttachNodeData>(), new List<PartModuleData> { QuadThrusters }),
+                    "Block of four 220 N thrusters fed from the host's MMH/NTO: two fire along the stage's axis, two across it. Four turn the spacecraft. (Attitude torque now; propellant use and translation: later milestone.)"),
             };
         }
 

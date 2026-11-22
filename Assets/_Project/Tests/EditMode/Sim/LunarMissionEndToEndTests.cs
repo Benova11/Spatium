@@ -17,7 +17,7 @@ namespace Spatium.Tests.EditMode.Sim
     /// <para>Acceptance at each seam, against the spec's numbers: the launch window's plane holds the Moon at the arrival
     /// (<see cref="Spatium.Core.Planning.ILaunchWindowCalculator"/>'s rule); ascent to 200 ± 5 km at i = 28.5 ± 0.05° on the second stage
     /// with Δv expended 8.95–9.10 km/s (brief §A) and the third stage full; TLI on the free return 3,159 ± 15 m/s (brief §C, non-planar),
-    /// flown with the fixed-vector loss of the brief (≤ the 3,222 budget line + the planning tolerance), EXEC's remaining ≤ 0.02 m/s, the
+    /// flown with the fixed-vector loss of the brief (≤ the 3,240 budget line: planned + predicted loss + 10), EXEC's remaining ≤ 0.02 m/s, the
     /// pilot staging only where EXEC waits; MCC ≤ 30 m/s (RM row 3) leaving periselene 100–120 km on a free return; the SOI change at
     /// the predicted instant; LOI ≤ 940 m/s (RM row 4) into 100–130 km; the deorbit within 1 m/s of the Hohmann value for the orbit
     /// flown; DESCENT lands inside <see cref="TouchdownLimits"/> within 100 m of the site with ≤ 2,100 m/s from PDI and the Sun
@@ -29,8 +29,8 @@ namespace Spatium.Tests.EditMode.Sim
     {
         const double Degree = MathD.DegreesToRadians;
 
-        /// <summary>M5's legs on the return stage (RM §1.2 rows 8–10): lunar ascent 1,890, TEI 1,000, return corrections 30 m/s.</summary>
-        const double LunarAscent = 1890.0, Tei = 1000.0, ReturnCorrections = 30.0;
+        /// <summary>M5's legs on the return stage (the budget lines, <c>MissionTargetCatalog</c>; M5 brief §J): lunar ascent 1,850, TEI 950, return corrections 30 m/s.</summary>
+        const double LunarAscent = 1850.0, Tei = 950.0, ReturnCorrections = 30.0;
 
         /// <summary>The 10 % propellant reserve every in-space stage carries over its listed Δv (RM §2.2).</summary>
         const double Reserve = 0.10;
@@ -82,7 +82,7 @@ namespace Spatium.Tests.EditMode.Sim
 
             // TLI (brief §B/§C).
             Assert.That(tli.Planned, Is.EqualTo(3158.7).Within(15.0), "the free return's Δv (brief §C: 3,159 ± 15 non-planar)");
-            Assert.That(tli.Used, Is.LessThanOrEqualTo(3222.0 + 15.0), "TLI within its budget line (3,222 = free return + fixed-vector loss) + the non-planar tolerance");
+            Assert.That(tli.Used, Is.LessThanOrEqualTo(3240.0), "TLI within its budget line (3,240 = planned + the predicted finite-burn loss + 10)");
             Assert.That(System.Math.Abs(tli.Residual), Is.LessThanOrEqualTo(0.02), "EXEC's remaining at cut-off (energy measure)");
             Assert.That(m.PlannedArrival.Periselene, Is.EqualTo(110e3).Within(10e3));
             Assert.That(System.Math.Abs(m.TliIgnitionLate), Is.LessThanOrEqualTo(0.02 + 1e-9), "ignition at t_n − t½ to one step");

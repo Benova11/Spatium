@@ -22,6 +22,15 @@ namespace Spatium.Core.Vehicles
         public double BankAngle { get; set; }
 
         /// <summary>
+        /// The shaped attitude command (<see cref="IAttitudeSlewLimiter"/>): direction, rate, acceleration and time, saved — a load
+        /// continues the slew where it was; a step without a commanded attitude lets it lapse and the next starts from the nose.
+        /// </summary>
+        public SlewCommand Slew { get; set; }
+
+        /// <summary>The attitude loop's disturbance estimate (<see cref="DisturbanceEstimate"/>), saved with the slew.</summary>
+        public DisturbanceEstimate Disturbance { get; set; }
+
+        /// <summary>
         /// The commanded engine cut-off instant for this step (<see cref="ControlInput.ShutdownTime"/>), s; NaN for none. Set by
         /// the Control phase every step from the input (a one-step command: not saved).
         /// </summary>

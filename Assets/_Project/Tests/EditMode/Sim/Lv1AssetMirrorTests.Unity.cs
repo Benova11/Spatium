@@ -85,6 +85,9 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(actual.FreezeTime, Is.EqualTo(expected.FreezeTime).Within(Exact).Percent, "freeze time");
             Assert.That(actual.ConvergenceTolerance, Is.EqualTo(expected.ConvergenceTolerance).Within(Exact).Percent, "convergence tolerance");
             Assert.That(actual.ConvergedCycles, Is.EqualTo(expected.ConvergedCycles), "converged cycles");
+            Assert.That(actual.AttitudeLimits.MaxSlewRate, Is.EqualTo(expected.AttitudeLimits.MaxSlewRate).Within(Exact).Percent, "slew-rate limit");
+            Assert.That(actual.AttitudeLimits.MaxAngularAcceleration, Is.EqualTo(expected.AttitudeLimits.MaxAngularAcceleration).Within(Exact).Percent,
+                "angular-acceleration limit");
         }
 
         /// <summary>
@@ -210,6 +213,21 @@ namespace Spatium.Tests.EditMode.Sim
                 Assert.That(other.WettedAreaFactor, Is.EqualTo(shield.WettedAreaFactor), part + " wetted area");
                 Assert.That(other.MinimumAblator, Is.EqualTo(shield.MinimumAblator), part + " minimum ablator");
                 Assert.That(other.OverLimitTolerance, Is.EqualTo(shield.OverLimitTolerance), part + " over-limit time");
+            }
+            else if (expected is CommandModuleDefinition command)
+            {
+                var other = (CommandModuleDefinition)actual;
+                Assert.That(Vector3d.Distance(other.ReactionTorque, command.ReactionTorque), Is.LessThan(1e-9), part + " control torque");
+                Assert.That(other.CrewSeats, Is.EqualTo(command.CrewSeats), part + " crew seats");
+                Assert.That(other.ControlPriority, Is.EqualTo(command.ControlPriority), part + " control priority");
+            }
+            else if (expected is AttitudeThrusterModuleDefinition thrusters)
+            {
+                var other = (AttitudeThrusterModuleDefinition)actual;
+                Assert.That(other.Blocks, Is.EqualTo(thrusters.Blocks), part + " thruster blocks");
+                Assert.That(other.Thrust, Is.EqualTo(thrusters.Thrust), part + " thruster thrust");
+                Assert.That(other.Radius, Is.EqualTo(thrusters.Radius).Within(1e-9), part + " thruster ring radius");
+                Assert.That(other.Height, Is.EqualTo(thrusters.Height).Within(1e-9), part + " thruster ring height");
             }
             else
             {

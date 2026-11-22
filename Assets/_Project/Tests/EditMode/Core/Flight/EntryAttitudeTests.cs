@@ -53,6 +53,26 @@ namespace Spatium.Tests.EditMode.Core.Flight
             Assert.That(banked.Bank, Is.EqualTo(60 * Deg).Within(2 * Deg), "bank");
             Assert.That(banked.AngleOfAttack, Is.EqualTo(trim).Within(0.5 * Deg), "still at trim");
             Assert.That(worst, Is.LessThan(2 * Deg), "never pulled far off trim");
+
+            // A bank reversal, 60° right → 70° left through lift-up (130°): the ENTRY program's planning number.
+            sim.Inputs.Write(capsule.Id, command.WithBank(-70 * Deg));
+            double reversal = double.NaN, excursion = 0;
+            for (int i = 0; i < 3000; i++)
+            {
+                sim.Steps(1);
+                sim.EntryReadouts.TryGet(capsule.Id, out EntryReadout rolling);
+                excursion = System.Math.Max(excursion, System.Math.Abs(rolling.AngleOfAttack - trim));
+                if (double.IsNaN(reversal) && System.Math.Abs(rolling.Bank + 70 * Deg) < 2 * Deg)
+                {
+                    reversal = (i + 1) * sim.Settings.FixedStep;
+                }
+            }
+
+            sim.EntryReadouts.TryGet(capsule.Id, out EntryReadout reversed);
+            TestContext.WriteLine($"reversal 60° R → 70° L: within 2° after {reversal:F2} s, settled bank {reversed.Bank / Deg:F2}°, worst α excursion {excursion / Deg:F2}° " +
+                                  $"(capsule control torque 1 / 1 / 0.5 kN·m)");
+            Assert.That(reversed.Bank, Is.EqualTo(-70 * Deg).Within(2 * Deg), "reversed");
+            Assert.That(excursion, Is.LessThan(2 * Deg), "trim kept through the reversal");
         }
     }
 }

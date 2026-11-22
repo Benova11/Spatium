@@ -90,6 +90,10 @@ namespace Spatium.Gameplay.Session
         [SerializeField] double _saturationAngle = AttitudeControllerSettings.Default.SaturationAngle;
         [Tooltip("Upper bound on the loop's natural frequency, rad/s.")]
         [SerializeField] double _maxNaturalFrequency = AttitudeControllerSettings.Default.MaxNaturalFrequency;
+        [Tooltip("The share of the weaker pitch/yaw angular acceleration the shaped attitude command accelerates at, 0-1 (Core's SlewProfile).")]
+        [SerializeField] double _slewAccelerationShare = AttitudeControllerSettings.Default.SlewAccelerationShare;
+        [Tooltip("Time constant of the attitude loop's disturbance estimate (air, thrust off the centre of mass), s.")]
+        [SerializeField] double _disturbanceTimeConstant = AttitudeControllerSettings.Default.DisturbanceTimeConstant;
 
         [Header("Terrain")]
         [Tooltip("Radius of the pad's flat ground around each launch site, m.")]
@@ -123,7 +127,7 @@ namespace Spatium.Gameplay.Session
             _reachMargin);
 
         public AttitudeControllerSettings ToAttitudeControllerSettings() =>
-            new AttitudeControllerSettings(_saturationAngle, _maxNaturalFrequency);
+            new AttitudeControllerSettings(_saturationAngle, _maxNaturalFrequency, _slewAccelerationShare, _disturbanceTimeConstant);
 
         static double[] ToArray(IReadOnlyList<double> values)
         {

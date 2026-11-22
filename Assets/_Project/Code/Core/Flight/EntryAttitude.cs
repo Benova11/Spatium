@@ -13,8 +13,9 @@ namespace Spatium.Core.Flight
     /// <item><b>In the air</b> (q ≥ <see cref="CaptureDynamicPressure"/>): the target is the current attitude rolled about v̂_rel by
     /// the angle from the current lift direction to the commanded one. The current lift direction of a shield-first blunt body is
     /// the vehicle axis's component across v_rel (the axial force dominates; L/D = tan(α − atan(k·tan α)) &gt; 0 puts the lift
-    /// there). A roll about v_rel keeps α: so the controller's error has no pitch/yaw part, its proportional term never pulls the
-    /// capsule off its trim, and its damping term only damps rates. With no angle of attack (a ballistic body) there is no lift
+    /// there). A roll about v_rel keeps α. The command holds only the rotation about v̂_rel (<see cref="AttitudeCommand.AboutAxis"/>): the
+    /// controller tracks the bank, damps rates and counters disturbances about that axis alone, so it never pulls the capsule off its
+    /// trim nor cancels the air's restoring moment that holds it there. With no angle of attack (a ballistic body) there is no lift
     /// direction: the target is the current attitude (rates damped only).</item>
     /// <item><b>Before the air</b> (q below it, in vacuum too): the heat shield (−Z) is pointed into v_rel — the nose along −v̂_rel —
     /// and the vehicle rolled about v̂_rel so its lateral centre-of-mass offset points along the commanded lift direction, the side
@@ -42,10 +43,10 @@ namespace Spatium.Core.Flight
             _mass = mass;
         }
 
-        public bool TryGetTarget(VehicleState vehicle, in ControlInput input, out QuaternionD target)
+        public bool TryGetTarget(VehicleState vehicle, in ControlInput input, out AttitudeCommand command)
         {
             QuaternionD attitude = vehicle.Attitude;
-            target = attitude;
+            command = AttitudeCommand.Hold(attitude);
             FlightConditions flight = _conditions.For(vehicle.ReferenceBody, vehicle.Position, vehicle.Velocity, attitude);
             if (!(flight.AirSpeed > 0))
             {
@@ -57,20 +58,19 @@ namespace Spatium.Core.Flight
             if (flight.DynamicPressure >= CaptureDynamicPressure)
             {
                 Vector3d lift = Across(attitude.Rotate(Vector3d.UnitZ), velocity);
-                if (lift.Magnitude > NoLift)
-                {
-                    target = (QuaternionD.AxisAngle(velocity, BankGeometry.SignedAngle(lift, commanded, velocity)) * attitude).Normalized;
-                }
-
+                QuaternionD rolled = lift.Magnitude > NoLift
+                    ? (QuaternionD.AxisAngle(velocity, BankGeometry.SignedAngle(lift, commanded, velocity)) * attitude).Normalized
+                    : attitude;
+                command = AttitudeCommand.AboutAxis(rolled, velocity);
                 return true;
             }
 
             QuaternionD pointed = (QuaternionD.FromTo(attitude.Rotate(Vector3d.UnitZ), -velocity) * attitude).Normalized;
             Vector3d centre = _mass.Get(vehicle).CentreOfMass;
             Vector3d offset = Across(pointed.Rotate(new Vector3d(centre.X, centre.Y, 0)), velocity);
-            target = offset.Magnitude > 0
+            command = AttitudeCommand.Hold(offset.Magnitude > 0
                 ? (QuaternionD.AxisAngle(velocity, BankGeometry.SignedAngle(offset, commanded, velocity)) * pointed).Normalized
-                : pointed;
+                : pointed);
             return true;
         }
 

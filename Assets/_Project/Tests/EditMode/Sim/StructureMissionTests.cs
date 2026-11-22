@@ -62,13 +62,13 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>
         /// A sustained angle of attack at max-Q: from q = 25 kPa the nose is held <paramref name="degrees"/> to the side of
         /// the air-relative prograde (sideways, so the hold stays defined as the path turns), throttle and staging by the
-        /// program. The angle of attack settles a degree or two above the command (the stack is aerodynamically unstable
-        /// and the controller holds it with a standing error). A held 6° (about 8° flown, qα ≈ 5,000 Pa·rad) loads the
-        /// fairing's joint to about 85 % and holds; 10° (about 11° flown, qα ≈ 6,300 Pa·rad) breaks it there. The
+        /// program. Since S5 T2 the controller counters the air's moment (its disturbance estimate) and the angle of attack
+        /// flies at the command, no longer a degree or two above it. A held 6° (5.8° flown) loads the fairing's joint to
+        /// about 88 % and holds; 12° (about 11° flown, qα ≈ 6,300 Pa·rad) breaks it there. The
         /// interstage, sized by its 4 g compression at the end of the first-stage burn, would need qα ≈ 13,000.
         /// </summary>
         [TestCase(6.0, false)]
-        [TestCase(10.0, true)]
+        [TestCase(12.0, true)]
         public void LV1_held_at_a_sustained_angle_of_attack_near_max_Q(double degrees, bool breaks)
         {
             Offnominal run = Fly(degrees, Sideways, breaks ? Horizon : SustainedHold);

@@ -15,13 +15,11 @@ MonoBehaviour:
   _id: capsule_2m5
   _displayName: Crew capsule
   _category: command
-  _description: 'Two-crew capsule, 2.5 m base: flight control, twelve RCS thrusters, drogue and main parachutes, an entry trim of L/D 0.3. Its control torque stands in for the thrusters until the RCS model lands.'
+  _description: "Two-crew capsule, 2.5 m base: flight control, twelve RCS thrusters, drogue and main parachutes, an entry trim of L/D 0.3. Its control torque (1.0 kN\xB7m pitch and yaw, 0.5 kN\xB7m roll: 220 N pairs at about 1 m) stands in for the thrusters until the RCS model lands; it burns no propellant yet."
   _dryMass: 3325
   _radius: 1.2761000394821167
   _length: 2.4000000953674316
-  _centreOfMassZ: -0.7
-  _centreOfMassX: 0
-  _centreOfMassY: 0.0914
+  _centreOfMassZ: 0
   _attachNodes:
   - id: stack_bottom
     x: 0
@@ -40,9 +38,7 @@ MonoBehaviour:
     directionZ: 1
     size: 1.25
   _modules:
-  - rid: 7227329038201126921
-  - rid: 7227329038201126922
-  - rid: 7227329038201126923
+  - rid: 7227329038198243338
   _designCompression: 860533.5375000001
   _aero:
     shape: blunt-nose
@@ -54,49 +50,11 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227329038201126921
+    - rid: 7227329038198243338
       type: {class: CommandModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
-        torquePitch: 3000
-        torqueYaw: 3000
-        torqueRoll: 1500
+        torquePitch: 1000
+        torqueYaw: 1000
+        torqueRoll: 500
         crewSeats: 2
         controlPriority: 20
-    - rid: 7227329038201126922
-      type: {class: ParachuteModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
-      data:
-        setName: Drogue
-        order: 0
-        canopies: 2
-        dragAreaPerCanopy: 6.911503837897546
-        nominalDiameter: 4
-        fillConstant: 8
-        reefFraction: 0.4
-        reefDuration: 6
-        maxDynamicPressure: 10000
-        maxMach: 0.9
-        minAltitude: 0
-        maxAltitude: 10000
-        autoDeployAltitude: 7000
-        attachX: 0
-        attachY: 0
-        attachZ: 1.2
-    - rid: 7227329038201126923
-      type: {class: ParachuteModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
-      data:
-        setName: Main
-        order: 1
-        canopies: 3
-        dragAreaPerCanopy: 277.9352883463949
-        nominalDiameter: 21.3
-        fillConstant: 8
-        reefFraction: 0.1
-        reefDuration: 8
-        maxDynamicPressure: 4000
-        maxMach: 0.9
-        minAltitude: 2000
-        maxAltitude: 10000
-        autoDeployAltitude: 3000
-        attachX: 0
-        attachY: 0
-        attachZ: 1.2

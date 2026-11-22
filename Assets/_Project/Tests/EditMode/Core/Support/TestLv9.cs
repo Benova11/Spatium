@@ -52,7 +52,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         /// <summary>The capsule's command module and its two parachute sets (<c>LunarCatalogueBuilder.Capsule.Drogues/Mains</c>).</summary>
         public static IPartModuleDefinition[] CapsuleModules() => new IPartModuleDefinition[]
         {
-            new CommandModuleDefinition(new Vector3d(3000, 3000, 1500), 2, 20),
+            new CommandModuleDefinition(new Vector3d(1000, 1000, 500), 2, 20),
             Drogues(2),
             Mains(3),
         };
@@ -82,7 +82,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                     Engine(LanderThrust, LanderIspVac, LanderIspSl, 0.20, 6, 9, 1.0)),
                 Plain("solar_wing", 40, 6.72, 1.0, Nodes(Attach(0)), AeroCoefficients.Stowed),
                 Plain("antenna_hga", 25, 1.5003, 0.92, Nodes(Attach(0)), AeroCoefficients.Stowed),
-                Plain("rcs_quad", 20, 0.3511, 0.52, Nodes(Attach(0)), null),
+                Plain("rcs_quad", 20, 0.3511, 0.52, Nodes(Attach(0)), null, new AttitudeThrusterModuleDefinition(1, 220, 0, 0)),
                 Sized("lander_descent_3m7", 4722, 2.523, 4.9, LanderNodes(), null, Spacecraft,
                     Methalox(LanderPropellant, 0, new DecouplerModuleDefinition(5000, DecouplerSide.Child))),
                 Plain("leg_lander", 110, 3.72, 3.4815, Nodes(Attach(1.60075)), AeroCoefficients.Stowed,
@@ -97,7 +97,8 @@ namespace Spatium.Tests.EditMode.Core.Support
                     AeroCoefficients.ConicalTransition(1.85, 4.5, 7.0), ThirdStage, new DecouplerModuleDefinition(1.5e5, DecouplerSide.Child)),
                 Sized("tank_9m_l8", 26500, tank9, 8.0, Nodes(Stack("stack_bottom", -4.0, -1, 9.0), Stack("stack_top", 4.0, 1, 9.0)), null, NineMetreTank,
                     Methalox(NineMetreSectionPropellant, TankModuleDefinition.DefaultUllagePressure)),
-                Sized("mount_9m_7", 8000, mount9, 4.5, MountNodes(SecondStageEngineNodes), null, StageJoint),
+                Sized("mount_9m_7", 8000, mount9, 4.5, MountNodes(SecondStageEngineNodes), null, StageJoint,
+                    new AttitudeThrusterModuleDefinition(4, 2000, 4.5, -2.25)),
                 new PartDefinition("mount_9m_34", "Thrust structure, 34 engines", 14000, mount9, 4.5, Vector3d.Zero, MountNodes(AllEngines()),
                     new IPartModuleDefinition[] { new LaunchClampModuleDefinition() }),
                 Sized("interstage_9m", 8000, tank9, 7.0, Nodes(Stack("stack_bottom", -3.5, -1, 9.0), Stack("stack_top", 3.5, 1, 9.0)), null, StageJoint,
