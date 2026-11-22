@@ -21,6 +21,9 @@ namespace Spatium.Gameplay.Vehicles.Data
         [SerializeField] double _radius;
         [SerializeField] double _length;
         [SerializeField] double _centreOfMassZ;
+        [Tooltip("Lateral centre-of-mass offset from the part's axis, m, part frame (a capsule's trim offset, M5 brief §D).")]
+        [SerializeField] double _centreOfMassX;
+        [SerializeField] double _centreOfMassY;
 
         [Header("Structure")]
         [SerializeField] List<AttachNodeData> _attachNodes = new List<AttachNodeData>();
@@ -55,6 +58,14 @@ namespace Spatium.Gameplay.Vehicles.Data
             _visualAddress = visualAddress;
         }
 
+        /// <summary>Editor: the content builder sets the centre of mass, m, part frame (a capsule's offset toward its shield and lateral trim offset).</summary>
+        public void EditorSetCentreOfMass(double x, double y, double z)
+        {
+            _centreOfMassX = x;
+            _centreOfMassY = y;
+            _centreOfMassZ = z;
+        }
+
         /// <summary>Editor: the content builder sets the catalogue description.</summary>
         public void EditorSetDescription(string description) => _description = description;
 
@@ -85,6 +96,12 @@ namespace Spatium.Gameplay.Vehicles.Data
         public double Radius => _radius;
         public double Length => _length;
         public double CentreOfMassZ => _centreOfMassZ;
+
+        /// <summary>Lateral centre-of-mass offset along the part's X, m.</summary>
+        public double CentreOfMassX => _centreOfMassX;
+
+        /// <summary>Lateral centre-of-mass offset along the part's Y, m.</summary>
+        public double CentreOfMassY => _centreOfMassY;
         public IReadOnlyList<AttachNodeData> AttachNodes => _attachNodes;
         public IReadOnlyList<PartModuleData> Modules => _modules;
 

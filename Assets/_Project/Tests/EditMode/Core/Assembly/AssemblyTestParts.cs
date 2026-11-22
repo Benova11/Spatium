@@ -60,7 +60,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             new PartDefinition(Hub, "Hub, one radial node", 200, 1.0, 1.0, Vector3d.Zero, With(Stack(0.5, 2.5, 2.5), Radial("radial_0", 1.0, 0, 0)), null),
             new PartDefinition(Leg, "Leg", 50, 0.1, 2.0, Vector3d.Zero, new[] { Radial("radial_0", -0.1, 0, 0, -1) }, null),
             new PartDefinition(Chute, "Parachute", 50, 0.5, 0.5, Vector3d.Zero, new[] { Bottom(-0.25, 2.5) },
-                new IPartModuleDefinition[] { new ParachuteModuleDefinition(500, 250, 5000) }),
+                new IPartModuleDefinition[] { new ParachuteModuleDefinition("Main", 0, 1, 500, 25, 8, 1, 0, new ParachuteDeployLimits(4000, 0.9, 2000, 10000), 3000, Vector3d.Zero) }),
             new PartDefinition(HeatShield, "Heat shield", 200, 1.25, 0.3, Vector3d.Zero, Stack(0.15, 2.5, 2.5),
                 new IPartModuleDefinition[] { new HeatShieldModuleDefinition(new ResourceId("ablator"), 3300, 3e7), new DecouplerModuleDefinition(1000, DecouplerSide.Child) }),
             new PartDefinition(Clamp, "Clamp", 50, 1.25, 0.5, Vector3d.Zero, new[] { Top(0.25, 2.5) },

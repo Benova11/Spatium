@@ -73,7 +73,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             Touchdowns = new TouchdownReader(Universe);
             Conditions = new FlightConditionsCalculator(Catalog, Frames, atmosphere);
             Shadowing = new StackShadowing(Parts);
-            Aerodynamics = new AerodynamicsPhase(Parts, Mass, Shadowing, Conditions);
+            Wake = new HeatShieldWake(Parts);
+            Aerodynamics = new AerodynamicsPhase(Parts, Mass, Shadowing, Conditions, Wake);
             Orbits = new OrbitReader(UniverseReader, Catalog, Frames, OrbitMath, Conditions);
             Stages = new StageStack(Universe, Parts, Topology);
             CutOff = new CutOffForecaster(Universe, Parts, Mass, ambient);
@@ -192,6 +193,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public IAtmosphereModel Atmosphere { get; }
         public FlightConditionsCalculator Conditions { get; }
         public StackShadowing Shadowing { get; }
+        public HeatShieldWake Wake { get; }
         public AerodynamicsPhase Aerodynamics { get; }
         public ITerrainModel Terrain { get; }
         public UniverseState Universe { get; }

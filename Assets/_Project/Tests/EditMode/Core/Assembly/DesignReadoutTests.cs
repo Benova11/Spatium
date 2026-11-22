@@ -158,7 +158,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
                 new Vector3d(speed * System.Math.Sin(flow.AngleOfAttack), 0, speed * System.Math.Cos(flow.AngleOfAttack)), speed, flow.Mach, flow.DynamicPressure, flow.AngleOfAttack));
             var step = new StepContext(0, 1e-12, sim.Universe.StepCount);
             new PropulsionPhase(sim.Parts, sim.Mass, sim.Topology, sim.Propellant, new ConstantAmbient(cases.PressureOf(flow)), sim.Events, sim.Recentring).Step(sim.Universe, step);
-            new AerodynamicsPhase(sim.Parts, sim.Mass, sim.Shadowing, conditions).Step(sim.Universe, step);
+            new AerodynamicsPhase(sim.Parts, sim.Mass, sim.Shadowing, conditions, new HeatShieldWake(sim.Parts)).Step(sim.Universe, step);
             var loads = new StructuralLoads();
             sim.StructuralModel.Evaluate(flown, step, loads);
 

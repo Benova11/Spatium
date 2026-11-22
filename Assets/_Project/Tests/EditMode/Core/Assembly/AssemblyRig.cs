@@ -42,7 +42,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Hold = new SurfaceHold(new BodyFrames(Bodies), Mass);
             Structure = new RigidStructuralModel(Catalog, Mass, Mass, Topology, Hold, new VehicleSupport(Modules, Extents));
             FlightConditions = new ReferenceFlightConditions();
-            AerodynamicsPhase = new AerodynamicsPhase(Catalog, Mass, new StackShadowing(Catalog), FlightConditions);
+            AerodynamicsPhase = new AerodynamicsPhase(Catalog, Mass, new StackShadowing(Catalog), FlightConditions, new HeatShieldWake(Catalog));
 
             Rules = new AttachmentRules(Catalog, Kinds, NodePairingTable.Default, Settings);
             Adapters = new AdapterQuery(Catalog, Kinds, Settings);

@@ -208,11 +208,10 @@ namespace Spatium.Core.Planning
             StateVector start = back.StartState;
             double energy = 0.5 * start.Velocity.SqrMagnitude - mu / start.Position.Magnitude;
             double momentum = Vector3d.Cross(start.Position, start.Velocity).Magnitude;
-            double gamma = EntryCorridor.FlightPathAngle(mu, energy, momentum, origin.Radius + corridor.InterfaceAltitude);
+            double radius = origin.Radius + corridor.InterfaceAltitude;
+            double gamma = EntryCorridor.FlightPathAngle(mu, energy, momentum, radius);
             into.ReturnEntryFlightPathAngle = gamma;
-            into.ReturnEntryCorridor = double.IsNaN(gamma) || gamma > corridor.ShallowLimit ? EntryCorridorFit.TooShallow
-                : gamma < corridor.SteepLimit ? EntryCorridorFit.TooSteep
-                : EntryCorridorFit.InCorridor;
+            into.ReturnEntryCorridor = EntryFitRule.Fit(corridor, mu, radius, gamma, System.Math.Sqrt(System.Math.Max(0, 2.0 * (energy + mu / radius))));
         }
 
         /// <summary>∠(ĥ, <paramref name="pole"/>) for the conic through <paramref name="state"/>, rad in [0, π].</summary>

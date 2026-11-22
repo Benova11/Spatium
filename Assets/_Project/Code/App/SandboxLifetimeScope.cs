@@ -174,6 +174,7 @@ namespace Spatium.App
             builder.Register<AtmosphericAmbient>(Lifetime.Scoped).As<IAmbientConditions>();
             builder.Register<FlightConditionsCalculator>(Lifetime.Scoped).As<IFlightConditions>();
             builder.Register<StackShadowing>(Lifetime.Scoped).As<IStackShadowing>();
+            builder.Register<HeatShieldWake>(Lifetime.Scoped).As<IHeatShieldWake>();
 
             builder.Register<ILaunchSite>(_ => BodyDefinitionMapper.ToLaunchSite(_universe), Lifetime.Scoped);
             // The ground: each body's DEM where it has one and it has loaded (TerrainLoader: the launch body at start, the rest when

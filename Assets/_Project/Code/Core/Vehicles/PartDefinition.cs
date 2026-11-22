@@ -8,7 +8,7 @@ namespace Spatium.Core.Vehicles
 {
     /// <summary>
     /// An immutable part definition (spec §5): data, not code. The part frame has its origin at the centre of the
-    /// bounding cylinder, whose axis is the part's +Z. Thermal data joins with the milestone that reads it.
+    /// bounding cylinder, whose axis is the part's +Z.
     /// </summary>
     public sealed class PartDefinition
     {
@@ -22,7 +22,8 @@ namespace Spatium.Core.Vehicles
             IReadOnlyList<AttachNodeDefinition> attachNodes,
             IReadOnlyList<IPartModuleDefinition> modules,
             AeroCoefficients aero = null,
-            StructuralLimits structure = null)
+            StructuralLimits structure = null,
+            PartThermal thermal = null)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A part needs an id.", nameof(id));
             if (!(dryMass > 0)) throw new ArgumentOutOfRangeException(nameof(dryMass), "A part has positive dry mass.");
@@ -36,6 +37,7 @@ namespace Spatium.Core.Vehicles
             Modules = modules ?? Array.Empty<IPartModuleDefinition>();
             Aero = aero ?? AeroCoefficients.Cylinder;
             Structure = structure ?? StructuralLimitRules.For(radius, length, Modules);
+            Thermal = thermal ?? PartThermal.For(Modules);
         }
 
         public string Id { get; }
@@ -70,6 +72,9 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>Joint limits (derived from the part by <see cref="StructuralLimitRules.For"/> when none are authored).</summary>
         public StructuralLimits Structure { get; }
+
+        /// <summary>Lumped thermal data (<see cref="PartThermal.For"/> when none are authored).</summary>
+        public PartThermal Thermal { get; }
 
         /// <summary>The attach node with this id, if the part has one.</summary>
         public bool TryGetAttachNode(string nodeId, out AttachNodeDefinition node)

@@ -8,6 +8,8 @@ namespace Spatium.Core.Bodies
     /// interface that a capsule can fly: steeper overloads it (undershoot), shallower skips out (overshoot). Earth: interface
     /// 121.9 km, corridor −7.4° … −5.2° at 10.98 km/s, L/D 0.3 (Graves &amp; Harpold, "Apollo Experience Report — Mission Planning
     /// for Apollo Entry", NASA TN D-6725, 1972; flight-dynamics brief §F; (U) ±0.2°) ≈ vacuum perigee 12–68 km.
+    /// <para>The shallow (skip-out) limit applies only to a super-circular entry: below the local circular speed √(μ/r_EI) a conic
+    /// whose perigee lies under the interface cannot leave again (M5 brief finding 3; <c>Planning.EntryFitRule</c>).</para>
     /// <para>The angle at the interface from conservation of energy ε and angular momentum h (no propagation):
     /// v_EI = √(2(ε + μ/r_EI)), cos γ_EI = h/(r_EI·v_EI), γ_EI ≤ 0 inbound; undefined (NaN) when the conic's periapsis lies
     /// above the interface (h &gt; r_EI·v_EI).</para>
@@ -27,8 +29,10 @@ namespace Spatium.Core.Bodies
         /// <param name="interfaceAltitude">Entry interface above the reference radius, m (&gt; 0).</param>
         /// <param name="steepLimit">The steepest flyable flight-path angle at the interface, rad (&lt; 0).</param>
         /// <param name="shallowLimit">The shallowest, rad (steepLimit &lt; shallowLimit &lt; 0).</param>
-        public EntryCorridor(double interfaceAltitude, double steepLimit, double shallowLimit)
+        /// <param name="footprint">The entry's reference ranges (the predicted landing point); none when omitted.</param>
+        public EntryCorridor(double interfaceAltitude, double steepLimit, double shallowLimit, EntryFootprint footprint = null)
         {
+            Footprint = footprint;
             if (!(interfaceAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(interfaceAltitude));
             if (!(steepLimit < shallowLimit) || !(shallowLimit < 0)) throw new ArgumentException("The corridor needs steep < shallow < 0.");
             InterfaceAltitude = interfaceAltitude;
@@ -36,6 +40,9 @@ namespace Spatium.Core.Bodies
             ShallowLimit = shallowLimit;
             Exists = true;
         }
+
+        /// <summary>The entry's reference ranges and duration; null when the body has none (no landing point is predicted).</summary>
+        public EntryFootprint Footprint { get; }
 
         /// <summary>False for <see cref="None"/>.</summary>
         public bool Exists { get; }
