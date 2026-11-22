@@ -23,7 +23,7 @@ the cockpit. **GM approval:** standing (2026-11-20). Specs: `docs/specs/2026-11-
 | T3 | Core entry physics: entry read-out for any segment, capsule aero data (trim from a lateral CoM offset), entry attitude mode, Sutton–Graves heating + ablation + shield failure + part heating, parachutes (q and Mach limits, reefing), land/sea mask and water contact | engineer (opus) | in progress | | `sprint5/t3-entry-physics` |
 | T4 | Core programs: lunar ASCENT (ignite attached, release at T/W 1.2, plane rule, 15 × 100 km), ENTRY (predictor–corrector on bank, g limiter, reversals, manual and ballistic modes, chute sequence), return planning read-outs (landing point on the rotating Earth), mission record, in-memory checkpoints | engineer (opus) | todo | | after T1–T3 |
 | T5 | Engine + UI: SURFACE block and windows, TEI corridor gauge and splash marker, entry column and bank indicator, chutes row, splashdown report and mission summary, hints, surface point picking | engineer (opus) | todo | | after T3/T4 interfaces |
-| T6 | Cockpit view: interior art (Blender), working displays, head look, lighting modes, entry plasma | art + engineer | todo | | UX §cockpit |
+| T6 | Cockpit view: interior art (Blender), working displays, head look, lighting modes, entry plasma | art + engineer | in progress | | `sprint5/t6-cockpit` |
 | T7 | Look: Earth entry (plasma, heating glow), parachutes, the sea and splashdown, capsule afloat | engineer (opus) | todo | | |
 | T8 | Reviews, end-to-end mission Earth → Moon → Earth, gauntlet, status | producer + engineer | todo | | includes the unreviewed final diffs of S4-T11 and S4-T7c |
 
