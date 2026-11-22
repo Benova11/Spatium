@@ -10,7 +10,8 @@ namespace Spatium.Core.Flight
     /// each counted only up to what the loop's bandwidth uses, ω_max²·θ_sat.</item>
     /// <item>Controller: natural frequency ω_n = min(√(α_w / θ_sat), ω_max) — the stiffness the authority gives, so an
     /// aerodynamically unstable launcher stays held — and the demand capped at α_c = min(α_w, limit).</item>
-    /// <item>Command shaping: the commanded direction accelerates at α_s = share · min(α_py, limit) and turns at no more than
+    /// <item>Command shaping: the commanded direction accelerates at α_s = share · α_c (inside what the loop may ask for, roll's
+    /// share of a turn included; none without pitch/yaw authority) and turns at no more than
     /// ω_s = min(limit, √(2 α_s θ_sat)) — the rate the vehicle can stop from within the saturation angle, the default for
     /// vehicles without a limit of their own.</item>
     /// </list>
@@ -43,7 +44,7 @@ namespace Spatium.Core.Flight
             pitchYaw = System.Math.Min(pitchYaw, usable);
             double omegaN = System.Math.Sqrt(weakest / settings.SaturationAngle);
             double control = System.Math.Min(weakest, limits.MaxAngularAcceleration);
-            double slewAcceleration = double.IsPositiveInfinity(pitchYaw) ? 0 : settings.SlewAccelerationShare * System.Math.Min(pitchYaw, limits.MaxAngularAcceleration);
+            double slewAcceleration = double.IsPositiveInfinity(pitchYaw) ? 0 : settings.SlewAccelerationShare * control;
             double slewRate = System.Math.Min(limits.MaxSlewRate, System.Math.Sqrt(2 * slewAcceleration * settings.SaturationAngle));
             return new SlewProfile(omegaN, control, slewAcceleration, slewRate);
         }

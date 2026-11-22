@@ -4,15 +4,16 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Flight
 {
     /// <summary>
-    /// Reaction wheels (every command module's <see cref="CommandModuleDefinition.ReactionTorque"/>) and engine gimbals.
+    /// The fixed torque sources — every <see cref="IControlTorqueModule"/>: reaction wheels, a capsule's or a stage's attitude
+    /// thrusters, their limits from geometry about the centre of mass now — and engine gimbals.
     /// A gimbal command g ∈ [−1, 1] about the engine part's X (or Y) axis deflects thrust by g × range; to first order its
     /// torque is b = r × (T · range · (axis × d)) with r the engine's offset from the centre of mass and d the thrust axis.
-    /// <para>Allocation. The wheels take what they can per axis; the remainder τ goes to the gimbals by the minimum-norm
+    /// <para>Allocation. The fixed sources take what they can per axis; the remainder τ goes to the gimbals by the minimum-norm
     /// least-squares solve g = Bᵀ(BBᵀ)⁺τ over the columns b_j of every firing engine, (BBᵀ)⁺ the pseudo-inverse with
     /// uncontrollable directions (eigenvalues below <see cref="RankTolerance"/> of the largest) removed — so a demand within
     /// reach is delivered exactly, on every axis together. Past saturation the commands are scaled down together (the
     /// torque keeps its direction).</para>
-    /// <para><see cref="AvailableTorque"/> reports, per vehicle axis, the wheel torque plus the largest torque the
+    /// <para><see cref="AvailableTorque"/> reports, per vehicle axis, the fixed sources' torque plus the largest torque the
     /// allocation delivers about that axis alone with no command beyond ±1: 1/‖P e_i‖∞ with P = Bᵀ(BBᵀ)⁺.</para>
     /// Allocation-free once warm.
     /// </summary>
@@ -35,26 +36,26 @@ namespace Spatium.Core.Flight
 
         public Vector3d AvailableTorque(VehicleState vehicle, in MassProperties massProperties)
         {
-            Vector3d wheels = WheelTorque(vehicle);
+            Vector3d fixedTorque = FixedTorque(vehicle, massProperties.CentreOfMass);
             Collect(vehicle, massProperties.CentreOfMass);
             if (!TryPseudoInverse(out Matrix3d pseudo))
             {
-                return wheels;
+                return fixedTorque;
             }
 
             return new Vector3d(
-                wheels.X + AxisAuthority(pseudo * Vector3d.UnitX),
-                wheels.Y + AxisAuthority(pseudo * Vector3d.UnitY),
-                wheels.Z + AxisAuthority(pseudo * Vector3d.UnitZ));
+                fixedTorque.X + AxisAuthority(pseudo * Vector3d.UnitX),
+                fixedTorque.Y + AxisAuthority(pseudo * Vector3d.UnitY),
+                fixedTorque.Z + AxisAuthority(pseudo * Vector3d.UnitZ));
         }
 
         public void Apply(VehicleState vehicle, in MassProperties massProperties, Vector3d torque)
         {
-            Vector3d wheels = WheelTorque(vehicle);
+            Vector3d fixedTorque = FixedTorque(vehicle, massProperties.CentreOfMass);
             var wheelTorque = new Vector3d(
-                MathD.Clamp(torque.X, -wheels.X, wheels.X),
-                MathD.Clamp(torque.Y, -wheels.Y, wheels.Y),
-                MathD.Clamp(torque.Z, -wheels.Z, wheels.Z));
+                MathD.Clamp(torque.X, -fixedTorque.X, fixedTorque.X),
+                MathD.Clamp(torque.Y, -fixedTorque.Y, fixedTorque.Y),
+                MathD.Clamp(torque.Z, -fixedTorque.Z, fixedTorque.Z));
             vehicle.Forces.Torque += wheelTorque;
             Vector3d remainder = torque - wheelTorque;
 
@@ -168,17 +169,19 @@ namespace Spatium.Core.Flight
             }
         }
 
-        Vector3d WheelTorque(VehicleState vehicle)
+        /// <summary>The fixed sources' limits about <paramref name="com"/>: every control-torque module on every part.</summary>
+        Vector3d FixedTorque(VehicleState vehicle, Vector3d com)
         {
             Vector3d sum = Vector3d.Zero;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
-                PartDefinition definition = _parts.Get(vehicle.Parts[i].DefinitionId);
+                PartState part = vehicle.Parts[i];
+                PartDefinition definition = _parts.Get(part.DefinitionId);
                 for (int m = 0; m < definition.Modules.Count; m++)
                 {
-                    if (definition.Modules[m] is CommandModuleDefinition command)
+                    if (definition.Modules[m] is IControlTorqueModule source)
                     {
-                        sum += command.ReactionTorque;
+                        sum += source.TorqueAbout(part.Position, part.Rotation, com);
                     }
                 }
             }
