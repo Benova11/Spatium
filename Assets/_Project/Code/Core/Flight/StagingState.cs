@@ -25,15 +25,22 @@ namespace Spatium.Core.Flight
         /// <summary>The ignition a staging pair still owes (the activation to fire once the rule allows); −1 when none.</summary>
         public int PairActivation { get; set; } = -1;
 
+        /// <summary>
+        /// A lift-off in progress: the separation that releases the stage left on the ground, fired once the lit upper stage's thrust
+        /// reaches the release thrust-to-weight; −1 when none.
+        /// </summary>
+        public int ReleaseActivation { get; set; } = -1;
+
         /// <summary>When a pilot request was last ignored inside the lock-out (the prompt flashes).</summary>
         public double IgnoredAt { get; set; } = Never;
 
-        /// <summary>Forgets an armed confirm and an owed ignition (the stage list changed under them).</summary>
+        /// <summary>Forgets an armed confirm, an owed ignition and a pending release (the stage list changed under them).</summary>
         public void ClearPending()
         {
             ConfirmActivation = -1;
             ConfirmUntil = Never;
             PairActivation = -1;
+            ReleaseActivation = -1;
         }
     }
 }

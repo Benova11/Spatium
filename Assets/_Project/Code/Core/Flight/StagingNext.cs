@@ -19,7 +19,7 @@ namespace Spatium.Core.Flight
             double confirmLeft,
             double lockoutLeft,
             int lockoutStage,
-            bool needsThrust,
+            bool releasePending,
             bool releases,
             double sinceIgnored)
         {
@@ -34,7 +34,7 @@ namespace Spatium.Core.Flight
             ConfirmLeft = confirmLeft;
             LockoutLeft = lockoutLeft;
             LockoutStage = lockoutStage;
-            NeedsThrust = needsThrust;
+            ReleasePending = releasePending;
             Releases = releases;
             SinceIgnored = sinceIgnored;
         }
@@ -83,8 +83,8 @@ namespace Spatium.Core.Flight
         /// <summary>The activation whose engines the lock-out waits on to spool; −1 for a lock-out after a separation.</summary>
         public int LockoutStage { get; }
 
-        /// <summary>A lift-off on the surface with the throttle at 0: nothing would hold the upper stack up, so the request waits for thrust.</summary>
-        public bool NeedsThrust { get; }
+        /// <summary>A lift-off is lit and the stage below is released once the thrust reaches the release thrust-to-weight (no request needed).</summary>
+        public bool ReleasePending { get; }
 
         /// <summary>The activation also releases launch clamps.</summary>
         public bool Releases { get; }
