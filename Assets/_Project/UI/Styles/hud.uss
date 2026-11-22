@@ -447,6 +447,13 @@
     display: none;
 }
 
+/* Review N13: the relative nodes' time and plane change on two lines, right-aligned. */
+#target-an,
+#target-dn {
+    white-space: normal;
+    -unity-text-align: upper-right;
+}
+
 /* Review N9: no G chip once the program is DONE. */
 .program-key--none {
     display: none;

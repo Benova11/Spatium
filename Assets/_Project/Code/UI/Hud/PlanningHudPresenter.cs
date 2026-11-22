@@ -205,8 +205,9 @@ namespace Spatium.UI.Hud
             PresentEncounter();
         }
 
+        /// <summary>A relative node's value on two lines (review N13: one line overflowed the column): <c>in 1h 15m 47s</c> / <c>dv 2 611 m/s</c>.</summary>
         static string NodeRow(FormattedValue time, FormattedValue dv) =>
-            time.Text == FormattedValue.Unknown ? FormattedValue.Unknown : "in " + time.Text + PlanningText.Separator + dv.Text + " " + dv.Unit;
+            time.Text == FormattedValue.Unknown ? FormattedValue.Unknown : "in " + time.Text + "\ndv " + dv.Text + " " + dv.Unit;
 
         /// <summary>The encounter row (UX §2.2): <c>SOI in 2d 14h</c> or <c>CA 1 812 km in 2d 22h</c>, from the plan if one exists.</summary>
         void PresentEncounter()

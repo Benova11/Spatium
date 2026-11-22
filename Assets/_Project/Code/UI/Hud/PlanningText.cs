@@ -120,7 +120,7 @@ namespace Spatium.UI.Hud
             "staging at +" + after + ": " + first + " " + firstDv + ", then " + next + " - one SPACE press";
 
         /// <summary><c>Moon at SOI entry, 2d 14h</c> / <c>Moon at CA, 2d 22h</c>.</summary>
-        public static string Ghost(string body, bool closestApproach, string when) => body + (closestApproach ? " at CA, " : " at SOI entry, ") + when;
+        public static string Ghost(string body, bool closestApproach, string when) => body + (closestApproach ? " at CA " : " at SOI ") + when;
 
         /// <summary>The next event's words under the ladder: <c>next: SOI Moon in 2d 14h</c>, <c>next: node 1 in 42m</c>.</summary>
         public static string NextEvent(NextEventKind kind, string body, int node, string inTime) => kind switch

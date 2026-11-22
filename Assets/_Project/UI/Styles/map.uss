@@ -524,3 +524,8 @@
 .site-ground--warning {
     color: var(--warning);
 }
+
+/* Review N15: markers under an open gizmo step back. */
+.marker--faded {
+    opacity: 0.25;
+}

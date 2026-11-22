@@ -21,6 +21,7 @@ namespace Spatium.UI.Map
         const float ScaleBarTargetPixels = 140f;
         const float LabelWidth = 120f;
         const float LabelHeight = 28f;
+        const float LabelCharacterPixels = 6.5f, LabelPadding = 14f, GizmoFadeMargin = 16f;
 
         sealed class Slot
         {
@@ -39,6 +40,7 @@ namespace Spatium.UI.Map
             public int Priority;
             public int State;
             public bool TextShown = true;
+            public bool Faded;
         }
 
         readonly MapOverlayView _view;
@@ -46,6 +48,7 @@ namespace Spatium.UI.Map
         readonly IFlightHudModel _model;
         readonly IUnitFormatter _format;
         readonly HudInputs _inputs;
+        readonly IMapInteraction _interaction;
         readonly HudCommands _commands;
         readonly List<Slot> _slots = new List<Slot>();
         readonly List<string> _nodeNumbers = new List<string>();
@@ -65,9 +68,10 @@ namespace Spatium.UI.Map
         float _lastScaleWidth = -1f;
 
         public MapOverlayPresenter(MapOverlayView view, IMapReadModel map, IFlightHudModel model, IUnitFormatter format,
-            HudInputs inputs, HudCommands commands)
+            HudInputs inputs, HudCommands commands, IMapInteraction interaction)
         {
             _view = view;
+            _interaction = interaction;
             _map = map;
             _model = model;
             _format = format;
@@ -158,6 +162,7 @@ namespace Spatium.UI.Map
             }
 
             Declutter(shown);
+            FadeNearGizmo(shown, panel, viewport);
         }
 
         /// <summary>
@@ -205,8 +210,12 @@ namespace Spatium.UI.Map
                         continue;
                     }
 
+                    // Review N14: the boxes as wide as their words (a ghost's or the vehicle's name is wider than a flag's), drawn right
+                    // of the glyph: they collide when both spans overlap.
                     Vector2 d = slot.Position - other.Position;
-                    clear = d.magnitude > merge && (Mathf.Abs(d.x) > LabelWidth || Mathf.Abs(d.y) > LabelHeight);
+                    float left = Mathf.Max(slot.Position.x, other.Position.x);
+                    float right = Mathf.Min(slot.Position.x + Width(slot), other.Position.x + Width(other));
+                    clear = d.magnitude > merge && (right <= left || Mathf.Abs(d.y) > LabelHeight);
                 }
 
                 if (clear)
@@ -219,6 +228,30 @@ namespace Spatium.UI.Map
                     slot.TextShown = clear;
                     slot.TextApplied = true;
                     _view.SetMarkerTextShown(_order[n], clear);
+                }
+            }
+        }
+
+        /// <summary>A label's width on screen, estimated from its longer line (panel pixels; never under the old fixed box).</summary>
+        static float Width(Slot slot) => Mathf.Max(LabelWidth, LabelCharacterPixels * Mathf.Max(slot.Label.Length, slot.Sub.Length) + LabelPadding);
+
+        /// <summary>
+        /// Review N15: with a node's gizmo open, every marker but the node's own and the vehicle within the handles' reach fades, so the
+        /// handles stay readable.
+        /// </summary>
+        void FadeNearGizmo(int shown, Vector2 panel, Vector2 viewport)
+        {
+            bool open = _interaction.GizmoVisible;
+            Vector2 centre = new Vector2(_interaction.GizmoCentre.x * panel.x / viewport.x, (viewport.y - _interaction.GizmoCentre.y) * panel.y / viewport.y);
+            float reach = _inputs.PlanningSettings.HandleDistancePixels + GizmoFadeMargin;
+            for (int i = 0; i < shown; i++)
+            {
+                Slot slot = _slots[i];
+                bool fade = open && slot.Kind != MapMarkerKind.Node && slot.Kind != MapMarkerKind.Vehicle && (slot.Position - centre).sqrMagnitude < reach * reach;
+                if (fade != slot.Faded)
+                {
+                    slot.Faded = fade;
+                    _view.SetMarkerFaded(i, fade);
                 }
             }
         }
