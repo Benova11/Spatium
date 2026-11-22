@@ -1,17 +1,20 @@
 using System;
+using Spatium.Core.Aerodynamics;
+using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.Flight
 {
     /// <summary>
     /// The attitude-mode table. Directions come from the vehicle's BCI state vector: prograde = velocity, normal = r × v,
     /// radial out = in-plane, perpendicular to velocity, away from the body (near the surface this is the inertial
-    /// frame's prograde; a surface-relative mode joins with the atmosphere).
+    /// frame's prograde; a surface-relative mode joins with the atmosphere). The entry mode reads the air-relative flow
+    /// (<see cref="IFlightConditions"/>) and the centre of mass (<see cref="IMassProperties"/>).
     /// </summary>
     public sealed class AttitudeTargetTable : IAttitudeTargetTable
     {
         readonly IAttitudeTarget[] _targets;
 
-        public AttitudeTargetTable()
+        public AttitudeTargetTable(IFlightConditions conditions, IMassProperties mass)
         {
             var prograde = new ProgradeDirection();
             var normal = new NormalDirection();
@@ -29,6 +32,7 @@ namespace Spatium.Core.Flight
             _targets[(int)AttitudeMode.RadialIn] = new PointAlongAttitude(radialOut, -1);
             _targets[(int)AttitudeMode.Manoeuvre] = new PointAlongAttitude(hold, 1);
             _targets[(int)AttitudeMode.HoldDirection] = new PointAlongAttitude(hold, 1);
+            _targets[(int)AttitudeMode.Entry] = new EntryAttitude(conditions, mass);
 
             for (int i = 0; i < _targets.Length; i++)
             {

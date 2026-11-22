@@ -93,7 +93,7 @@ namespace Spatium.Core.Aerodynamics
             }
 
             int n = vehicle.Parts.Count;
-            PartExposure[] exposures = Exposure(vehicle);
+            PartExposure[] exposures = _shadowing.Exposure(vehicle);
 
             QuaternionD attitude = vehicle.Attitude;
             Vector3d air = attitude.Inverse.Rotate(flight.AirVelocity);
@@ -178,26 +178,6 @@ namespace Spatium.Core.Aerodynamics
             ForceAccumulator forces = vehicle.Forces;
             forces.Force += attitude.Rotate(force);
             forces.Torque += torque;
-        }
-
-        /// <summary>The vehicle's stack exposure, computed once per part set (<see cref="VehicleState.Exposure"/>).</summary>
-        PartExposure[] Exposure(VehicleState vehicle)
-        {
-            StackExposureCache cache = vehicle.Exposure;
-            int n = vehicle.Parts.Count;
-            if (cache.Valid && cache.Parts.Length >= n)
-            {
-                return cache.Parts;
-            }
-
-            if (cache.Parts.Length < n)
-            {
-                cache.Parts = new PartExposure[n];
-            }
-
-            _shadowing.Compute(vehicle, cache.Parts);
-            cache.Valid = true;
-            return cache.Parts;
         }
 
         /// <summary>3-point Gauss–Legendre nodes on [−1, 1].</summary>

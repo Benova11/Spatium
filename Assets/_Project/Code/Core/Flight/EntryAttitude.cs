@@ -1,0 +1,80 @@
+using Spatium.Core.Aerodynamics;
+using Spatium.Core.Math;
+using Spatium.Core.Vehicles;
+
+namespace Spatium.Core.Flight
+{
+    /// <summary>
+    /// <see cref="AttitudeMode.Entry"/> (M5 brief §C): a lifting capsule flies at the angle of attack its own static stability sets
+    /// (the lateral centre-of-mass offset, brief §D), and the only thing steered is the <b>bank angle</b> σ — the roll of the lift
+    /// vector about the air-relative velocity v_rel, from lift-up (the local vertical's component across v_rel), positive to the right
+    /// (v̂ × û, seen from behind), commanded in <see cref="ControlInput.BankAngle"/>.
+    /// <list type="bullet">
+    /// <item><b>In the air</b> (q ≥ <see cref="CaptureDynamicPressure"/>): the target is the current attitude rolled about v̂_rel by
+    /// the angle from the current lift direction to the commanded one. The current lift direction of a shield-first blunt body is
+    /// the vehicle axis's component across v_rel (the axial force dominates; L/D = tan(α − atan(k·tan α)) &gt; 0 puts the lift
+    /// there). A roll about v_rel keeps α: so the controller's error has no pitch/yaw part, its proportional term never pulls the
+    /// capsule off its trim, and its damping term only damps rates. With no angle of attack (a ballistic body) there is no lift
+    /// direction: the target is the current attitude (rates damped only).</item>
+    /// <item><b>Before the air</b> (q below it, in vacuum too): the heat shield (−Z) is pointed into v_rel — the nose along −v̂_rel —
+    /// and the vehicle rolled about v̂_rel so its lateral centre-of-mass offset points along the commanded lift direction, the side
+    /// the lift will point to at trim. The trim angle of attack is reached by the air itself as q builds.</item>
+    /// </list>
+    /// Allocation-free.
+    /// </summary>
+    public sealed class EntryAttitude : IAttitudeTarget
+    {
+        /// <summary>
+        /// The dynamic pressure from which the mode only rolls about v_rel and never holds an inertial pitch/yaw attitude, Pa
+        /// (50 Pa, ≈ 95 km on a lunar return: M5 brief §C).
+        /// </summary>
+        public const double CaptureDynamicPressure = 50.0;
+
+        /// <summary>Below this sine of the angle of attack the lift direction is undefined (a body flying with no α), ≈ 0.06°.</summary>
+        const double NoLift = 1e-3;
+
+        readonly IFlightConditions _conditions;
+        readonly IMassProperties _mass;
+
+        public EntryAttitude(IFlightConditions conditions, IMassProperties mass)
+        {
+            _conditions = conditions;
+            _mass = mass;
+        }
+
+        public bool TryGetTarget(VehicleState vehicle, in ControlInput input, out QuaternionD target)
+        {
+            QuaternionD attitude = vehicle.Attitude;
+            target = attitude;
+            FlightConditions flight = _conditions.For(vehicle.ReferenceBody, vehicle.Position, vehicle.Velocity, attitude);
+            if (!(flight.AirSpeed > 0))
+            {
+                return true;
+            }
+
+            Vector3d velocity = flight.AirVelocity / flight.AirSpeed;
+            Vector3d commanded = BankGeometry.LiftDirection(vehicle.Position, velocity, input.BankAngle);
+            if (flight.DynamicPressure >= CaptureDynamicPressure)
+            {
+                Vector3d lift = Across(attitude.Rotate(Vector3d.UnitZ), velocity);
+                if (lift.Magnitude > NoLift)
+                {
+                    target = (QuaternionD.AxisAngle(velocity, BankGeometry.SignedAngle(lift, commanded, velocity)) * attitude).Normalized;
+                }
+
+                return true;
+            }
+
+            QuaternionD pointed = (QuaternionD.FromTo(attitude.Rotate(Vector3d.UnitZ), -velocity) * attitude).Normalized;
+            Vector3d centre = _mass.Get(vehicle).CentreOfMass;
+            Vector3d offset = Across(pointed.Rotate(new Vector3d(centre.X, centre.Y, 0)), velocity);
+            target = offset.Magnitude > 0
+                ? (QuaternionD.AxisAngle(velocity, BankGeometry.SignedAngle(offset, commanded, velocity)) * pointed).Normalized
+                : pointed;
+            return true;
+        }
+
+        /// <summary>The component of <paramref name="v"/> across the unit <paramref name="axis"/>.</summary>
+        static Vector3d Across(Vector3d v, Vector3d axis) => v - axis * Vector3d.Dot(v, axis);
+    }
+}

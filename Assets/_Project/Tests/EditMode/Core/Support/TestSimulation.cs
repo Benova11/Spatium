@@ -123,7 +123,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
             Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain);
 
-            var targets = new AttitudeTargetTable();
+            var targets = new AttitudeTargetTable(Conditions, Mass);
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);
             Handoff = new RailsHandoff(Inputs, targets, Modules, Floor, Hold, Events, RailsSettings.Default);
             ReferenceFrames = new ReferenceFrameHandoff(gravity, Mass, Events);

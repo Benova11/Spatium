@@ -7,7 +7,8 @@ namespace Spatium.Core.Flight
     /// <summary>
     /// First phase of a step: turns each vehicle's latest <see cref="ControlInput"/> into actuator commands — throttle,
     /// staging (one stage per step while a request is pending, see <see cref="StageRequests"/>), and a torque demand (pilot rotation input, else the attitude mode's hold)
-    /// shared over wheels and gimbals; a landing-gear command (<see cref="ControlInput.Gear"/>) moves the legs. A vehicle with no
+    /// shared over wheels and gimbals; a landing-gear command (<see cref="ControlInput.Gear"/>) moves the legs; the parachutes' arm
+    /// switch and deploy requests go to the vehicle's <see cref="RecoveryState"/> (acted on by <c>Recovery.ParachutePhase</c>). A vehicle with no
     /// input written gets <c>default</c> input (throttle 0, Free).
     /// </summary>
     public sealed class ControlPhase : ISimulationPhase
@@ -76,6 +77,15 @@ namespace Spatium.Core.Flight
                 else if (input.Gear == GearCommand.Stow)
                 {
                     _gear.Stow(vehicle, context.Time);
+                }
+
+                // The parachutes' arm switch (idempotent) and counted deploy requests (one per step, as staging).
+                RecoveryState recovery = vehicle.Recovery;
+                recovery.Armed = input.ParachuteArming == ParachuteArming.Arm || (recovery.Armed && input.ParachuteArming != ParachuteArming.Disarm);
+                if (input.ParachuteDeployRequestCount > recovery.DeployRequestsConsumed)
+                {
+                    recovery.DeployRequestsConsumed++;
+                    recovery.PendingDeploys++;
                 }
 
                 if (input.AttitudeMode != commands.AttitudeMode || input.HasRotationInput)
