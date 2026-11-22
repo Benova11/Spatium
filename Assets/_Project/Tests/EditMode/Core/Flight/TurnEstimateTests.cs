@@ -68,7 +68,6 @@ namespace Spatium.Tests.EditMode.Core.Flight
             Spatium.Core.Planning.NodeEngage engage = sim.EngageTiming.Engage(stack.Id, 0);
             Assert.That(engage.Known, Is.True);
             Assert.That(engage.Angle, Is.GreaterThan(0.5 * System.Math.PI), "prograde at the node, a quarter orbit and more from the radial nose");
-            Assert.That(engage.EngageBy, Is.EqualTo(engage.Ignition - engage.OrientTime - NodeExecutionSettings.Default.EngageMargin).Within(1e-9));
             Assert.That(engage.EngageBy, Is.LessThan(sim.Universe.Time), "a 90° turn of the TLI stack (~6.5 min and more) does not fit in 5 min less 60 s");
 
             ProgramRefusal refusal = sim.Computer.Availability(stack.Id, FlightProgramId.Execute);

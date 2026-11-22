@@ -92,7 +92,8 @@ namespace Spatium.Tests.EditMode.Sim
             int mccNode = sim.PlanEditor.Add(vehicle.Id, mccTime).NodeId;
             sim.PlanEditor.SetComponents(vehicle.Id, mccNode, mcc[0], 0, mcc[1]);
             sim.Inputs.TryRead(vehicle.Id, out ControlInput coasting);
-            sim.Inputs.Write(vehicle.Id, coasting.Commanded(0, AttitudeMode.StabilityAssist, Vector3d.Zero));
+            // EXEC engaged before the coast, as the engage-by rule asks (UX return-and-entry §4): it turns, then waits on rails.
+            sim.Inputs.Write(vehicle.Id, coasting.Commanded(0, AttitudeMode.StabilityAssist, Vector3d.Zero).WithProgram(FlightProgramId.Execute));
             sim.Clock.RequestWarpRate(10000);
             for (int frame = 0; frame < 200000 && sim.Clock.WarpRate > 1 || frame < 2; frame++)
             {
@@ -101,8 +102,6 @@ namespace Spatium.Tests.EditMode.Sim
 
             double arrivedAt = sim.Universe.Time;
             sim.Clock.RequestWarpRate(1);
-            sim.Inputs.TryRead(vehicle.Id, out pilot);
-            sim.Inputs.Write(vehicle.Id, pilot.WithProgram(FlightProgramId.Execute));
             sim.StepUntil(() => vehicle.Program.Outcome != ProgramOutcome.None
                                  && (vehicle.Program.Report.NodeId == mccNode || vehicle.Program.Outcome != ProgramOutcome.Completed), 20000);
             FlightProgramState mccRun = vehicle.Program;

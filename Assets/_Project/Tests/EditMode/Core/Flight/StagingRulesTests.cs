@@ -188,6 +188,47 @@ namespace Spatium.Tests.EditMode.Core.Flight
             Assert.That(stack.CurrentStage, Is.EqualTo(3), "release and the (already lit) ignition both taken");
         }
 
+        [Test]
+        public void A_lift_off_left_at_throttle_zero_is_called_off_by_the_next_press()
+        {
+            TestSimulation sim = TestSimulation.OverTerrain(TestSimulation.FlatGround(), TestLv9.Catalog());
+            VehicleState stack = Landed(sim);
+            sim.Press(stack, 0);
+            Assert.That(Engine(stack, TestLv9.ReturnEngine).Ignited, Is.True, "lit ahead, waiting at zero throttle");
+            Assert.That(sim.StagingRules.Next(stack.Id).ReleasePending, Is.True);
+            sim.Steps((int)(3.0 / sim.Settings.FixedStep));
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(1), "nothing released without thrust");
+
+            sim.Press(stack, 0);
+            Assert.That(Engine(stack, TestLv9.ReturnEngine).Ignited, Is.False, "called off: the engine shut down");
+            Assert.That(sim.StagingRules.Next(stack.Id).Kind, Is.EqualTo(StagingKind.LiftOff), "and the lift-off is offered again");
+            Assert.That(stack.Situation, Is.EqualTo(Situation.Landed));
+        }
+
+        /// <summary>LV-9's lander stack lowered onto the flat Moon until it stands on its legs, the descent engine shut down as DESCENT leaves it.</summary>
+        static VehicleState Landed(TestSimulation sim)
+        {
+            var site = new Spatium.Core.Bodies.GeodeticCoordinate(0.0, 0.4, 0.0);
+            VehicleState stack = TestLander.Place(sim, TestLv9.LanderStack(TestLv9.Catalog()), TestBodies.Moon, site, QuaternionD.Identity, 20.0, Vector3d.Zero);
+            stack.CurrentStage = 1;
+            Engine(stack, TestLv9.DescentEngine).Ignitions = 1;
+            Vector3d up = sim.Frames.SurfacePosition(TestBodies.Moon, site, sim.Universe.Time).Normalized;
+            for (int i = 0; i < 20000 && stack.Situation != Situation.Landed; i++)
+            {
+                Vector3d ground = sim.Frames.RotationVelocityAt(TestBodies.Moon, stack.Position);
+                double sink = Vector3d.Dot(stack.Velocity - ground, up);
+                if (sink < -1.0)
+                {
+                    stack.Velocity -= up * (sink + 1.0);
+                }
+
+                sim.Input(stack, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, stack.Commands.LastStageRequestCount);
+                sim.Steps(1);
+            }
+
+            return stack;
+        }
+
         static EngineModuleState Engine(VehicleState vehicle, int part)
         {
             foreach (IPartModuleState module in vehicle.Parts[vehicle.IndexOfPart(part)].Modules)

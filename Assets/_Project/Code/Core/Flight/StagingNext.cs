@@ -42,6 +42,7 @@ namespace Spatium.Core.Flight
         /// <summary>No activation left.</summary>
         public static StagingNext None => new StagingNext(StagingKind.None, -1, -1, -1, false, 0, 0, false, 0, 0, -1, false, false, double.PositiveInfinity);
 
+        /// <summary>What the request does (ignite, separate, pair …).</summary>
         public StagingKind Kind { get; }
 
         /// <summary>The next activation's index; −1 when none is left.</summary>

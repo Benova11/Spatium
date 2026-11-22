@@ -161,9 +161,9 @@ namespace Spatium.Gameplay.Map
 
             // The wheel over a handle: one step per whole notch of wheel travel (a trackpad's small deltas add up; not one per event).
             _scrollTravel = HoveredHandle >= 0 ? _scrollTravel + pointer.ScrollNotches : 0f;
+            PlanningInputFrame modifiers = HoveredHandle >= 0 && Mathf.Abs(_scrollTravel) >= 1f ? _sources.Keys.Read() : default;
             while (HoveredHandle >= 0 && Mathf.Abs(_scrollTravel) >= 1f)
             {
-                PlanningInputFrame modifiers = _sources.Keys.Read();
                 double step = _rules.DeltaVStep(modifiers.Coarse, modifiers.Fine) * Mathf.Sign(_scrollTravel);
                 Nudge(HoveredHandle, step);
                 _scrollTravel -= Mathf.Sign(_scrollTravel);

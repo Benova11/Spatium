@@ -27,10 +27,13 @@ namespace Spatium.Core.Vehicles
         /// <summary>The activation's index; −1 when no activation is left.</summary>
         public int Index { get; }
 
+        /// <summary>The activation lights engines.</summary>
         public bool Ignites { get; }
 
+        /// <summary>The activation fires a decoupler that has not fired.</summary>
         public bool Separates { get; }
 
+        /// <summary>The activation releases launch clamps still holding.</summary>
         public bool Releases { get; }
 
         /// <summary>The activation cuts off a section with an engine that is lit now.</summary>

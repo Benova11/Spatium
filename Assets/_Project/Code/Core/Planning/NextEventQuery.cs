@@ -105,7 +105,8 @@ namespace Spatium.Core.Planning
                 NodeEngage engage = _engage.Engage(vehicle, e.NodeIndex);
                 if (engage.Known && engage.EngageBy > now && engage.EngageBy < engage.Ignition - _planning.WarpArrivalLead)
                 {
-                    return new NextEvent(NextEventKind.EngageBy, engage.EngageBy, engage.EngageBy, e.Body, node.Id);
+                    // Arrive a lead before the deadline, as at an ignition: landing on it would leave no time to press G.
+                    return new NextEvent(NextEventKind.EngageBy, engage.EngageBy, System.Math.Max(now, engage.EngageBy - _planning.WarpArrivalLead), e.Body, node.Id);
                 }
             }
 

@@ -11,8 +11,10 @@ namespace Spatium.UI.Hud
             Landing = landing;
         }
 
+        /// <summary>The flight HUD's read model (program, thrust).</summary>
         public IFlightHudModel Hud { get; }
 
+        /// <summary>The landing column's read model (STOP against RDR).</summary>
         public ILandingHudModel Landing { get; }
     }
 }

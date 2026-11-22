@@ -79,6 +79,16 @@ namespace Spatium.Core.Contact
 
                 // Midpoint: the acceleration at the start, then at the half step.
                 Accelerate(vz, vx, t, thrust, massFlow, mass, gravity, spoolTime, out double az, out double ax);
+                if ((vz + dt * az) * vz + (vx + dt * ax) * vx <= 0)
+                {
+                    // The stop falls inside this step (on the start's acceleration): at f = −v·a / (|a|² dt) of it. Taking it here keeps
+                    // the midpoint from sampling the thrust after the velocity has turned (it would point the other way).
+                    double f = System.Math.Min(1.0, System.Math.Max(0.0, -(vz * az + vx * ax) / System.Math.Max((az * az + ax * ax) * dt, 1e-24)));
+                    z += f * dt * (vz + 0.5 * f * dt * az);
+                    x += f * dt * (vx + 0.5 * f * dt * ax);
+                    return new StopTrajectory(true, -z, x, t + f * dt, spent + f * dt * Thrust(t + 0.5 * f * dt, thrust, massFlow, mass, spoolTime));
+                }
+
                 double hz = vz + 0.5 * dt * az, hx = vx + 0.5 * dt * ax;
                 Accelerate(hz, hx, t + 0.5 * dt, thrust, massFlow, mass, gravity, spoolTime, out az, out ax);
                 double nz = vz + dt * az, nx = vx + dt * ax;

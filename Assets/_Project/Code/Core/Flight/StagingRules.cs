@@ -11,13 +11,14 @@ namespace Spatium.Core.Flight
     /// to light after it), release, a pair, a lift-off; the stage it drops, whether that stage is firing and what it still holds.</item>
     /// <item><b>Staging pair (in flight):</b> with thrust commanded (the throttle command in effect &gt; 0 — the pilot's, or a program
     /// holding a burn such as EXEC's STAGE) a separation followed by an ignition is one request: the separation now, the ignition at the
-    /// first step after it with no engine lit on what is left (the ascent's "stage when no engine is lit" rule; the dropped engines'
-    /// spool-down leaves with them). With the throttle at 0 one request does one thing.</item>
+    /// next step (the dropped engines' spool-down leaves with them; an engine still lit on what is left does not hold it back).
+    /// With the throttle at 0 one request does one thing.</item>
     /// <item><b>Lift-off (the vehicle landed):</b> ignite-then-release, the pad's rule (brief §A finding 2 — separating first would drop
     /// the upper stage onto the lower one while its engine spools, and vehicles do not touch each other): one request lights the next
     /// ignition ahead of its turn with the stage below still attached; once the departing stage's thrust reaches
     /// <see cref="StagingSettings.ReleaseThrustToWeight"/> × its local weight the separation fires by itself (then the ignition's own turn,
-    /// a no-op). At throttle 0 the engine waits lit and nothing moves. A program's request (a lunar ASCENT) does the same.</item>
+    /// a no-op). At throttle 0 the engine waits lit and nothing moves; SPACE then calls the lift-off off (the engine shuts down). A
+    /// program's request (a lunar ASCENT) does the same.</item>
     /// <item><b>Lock-out:</b> after any activation pilot requests are consumed and ignored for
     /// <see cref="StagingSettings.LockoutFor"/>(spool time of the engines it lit) — max(1 s, spool + 0.5 s).</item>
     /// <item><b>Confirm to drop a firing stage:</b> a request that would separate a stage with a lit engine holding more than
@@ -84,14 +85,12 @@ namespace Spatium.Core.Flight
 
             if (state.PairActivation >= 0)
             {
-                // The pair's ignition, owed since its separation: as soon as nothing is lit on what is left.
-                if (state.PairActivation != vehicle.CurrentStage)
+                // The pair's ignition, owed since its separation: the step after it (the dropped engines left with it; an engine still
+                // lit on what is left — a sustainer — does not hold it back).
+                int owed = state.PairActivation;
+                state.PairActivation = -1;
+                if (owed == vehicle.CurrentStage)
                 {
-                    state.PairActivation = -1;
-                }
-                else if (!_modules.AnyEngineIgnited(vehicle.Parts))
-                {
-                    state.PairActivation = -1;
                     Activate(universe, vehicle, time);
                 }
             }
@@ -126,6 +125,13 @@ namespace Spatium.Core.Flight
             }
 
             StagingNext next = Describe(vehicle, input.Throttle, time);
+            if (next.ReleasePending && !(input.Throttle > 0))
+            {
+                // A lift-off waiting for thrust with the throttle closed: SPACE calls it off (the engines lit ahead shut down).
+                CancelLiftOff(vehicle);
+                return;
+            }
+
             if (next.Locked || state.PairActivation >= 0 || next.ReleasePending)
             {
                 state.IgnoredAt = time;
@@ -167,6 +173,35 @@ namespace Spatium.Core.Flight
             state.LockoutUntil = time + _settings.LockoutFor(ignition.IgnitionSpoolTime);
             state.LockoutStage = next.IgniteStage;
             return true;
+        }
+
+        /// <summary>Calls off a pending lift-off: the engines lit ahead of their turn shut down; the stack stays landed and whole.</summary>
+        void CancelLiftOff(VehicleState vehicle)
+        {
+            StagingState state = vehicle.Staging;
+            int ignite = state.ReleaseActivation + 1;
+            state.ReleaseActivation = -1;
+            if (ignite >= vehicle.Stages.Count)
+            {
+                return;
+            }
+
+            int[] group = vehicle.Stages[ignite];
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                if (System.Array.IndexOf(group, vehicle.Parts[i].InstanceId) < 0)
+                {
+                    continue;
+                }
+
+                for (int m = 0; m < vehicle.Parts[i].Modules.Count; m++)
+                {
+                    if (vehicle.Parts[i].Modules[m] is EngineModuleState engine)
+                    {
+                        engine.Ignited = false;
+                    }
+                }
+            }
         }
 
         /// <summary>
