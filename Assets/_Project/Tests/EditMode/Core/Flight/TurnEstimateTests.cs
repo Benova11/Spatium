@@ -53,6 +53,34 @@ namespace Spatium.Tests.EditMode.Core.Flight
         }
 
         [Test]
+        public void EXEC_is_refused_after_engage_by_with_the_numbers_and_accepted_before_it()
+        {
+            TestSimulation sim = TestSimulation.Earth(TestLv9.Catalog());
+            // Nose along +X (radial out), prograde along +Y: the burn vector is more than a 90° turn away.
+            QuaternionD radial = QuaternionD.LookRotation(Vector3d.UnitX, Vector3d.UnitZ);
+            VehicleState stack = sim.Factory.Create(TestLv9.UpperStack(TestLv9.Catalog()), new VehiclePlacement(TestBodies.Earth,
+                new Spatium.Core.Orbits.StateVector(new Vector3d(TestBodies.EarthRadius + 400e3, 0, 0), new Vector3d(0, 7670, 0)), radial, Vector3d.Zero,
+                Situation.Flying));
+            double nodeTime = sim.Universe.Time + 300.0;
+            Spatium.Core.Planning.PlanEditResult added = sim.PlanEditor.Add(stack.Id, nodeTime);
+            sim.PlanEditor.SetComponents(stack.Id, added.NodeId, 50.0, 0, 0);
+
+            Spatium.Core.Planning.NodeEngage engage = sim.EngageTiming.Engage(stack.Id, 0);
+            Assert.That(engage.Known, Is.True);
+            Assert.That(engage.Angle, Is.GreaterThan(0.5 * System.Math.PI), "prograde at the node, a quarter orbit and more from the radial nose");
+            Assert.That(engage.EngageBy, Is.EqualTo(engage.Ignition - engage.OrientTime - NodeExecutionSettings.Default.EngageMargin).Within(1e-9));
+            Assert.That(engage.EngageBy, Is.LessThan(sim.Universe.Time), "a 90° turn of the TLI stack (~6.5 min and more) does not fit in 5 min less 60 s");
+
+            ProgramRefusal refusal = sim.Computer.Availability(stack.Id, FlightProgramId.Execute);
+            Assert.That(refusal.Kind, Is.EqualTo(ProgramRefusalKind.TooLateToTurn));
+            Assert.That(refusal.Value1, Is.EqualTo(engage.OrientTime).Within(1e-6));
+            Assert.That(refusal.Value2, Is.EqualTo(engage.Ignition - sim.Universe.Time).Within(1e-6));
+
+            sim.PlanEditor.Move(stack.Id, added.NodeId, sim.Universe.Time + 3600.0);
+            Assert.That(sim.Computer.Availability(stack.Id, FlightProgramId.Execute).IsAvailable, Is.True, "an hour ahead it fits");
+        }
+
+        [Test]
         public void A_vehicle_without_attitude_control_cannot_turn()
         {
             TestSimulation sim = TestSimulation.FreeSpace();
