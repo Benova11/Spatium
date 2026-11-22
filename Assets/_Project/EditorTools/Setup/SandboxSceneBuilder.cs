@@ -8,6 +8,7 @@ using Spatium.Gameplay.Vehicles;
 using Spatium.Gameplay.Vehicles.Data;
 using Spatium.Gameplay.Hud;
 using Spatium.Services.Rendering;
+using Spatium.UI.Cockpit;
 using Spatium.UI.Hud;
 using Spatium.UI.Map;
 using UnityEditor;
@@ -71,6 +72,7 @@ namespace Spatium.EditorTools.Setup
             LandingHudView landingHud = hud.gameObject.AddComponent<LandingHudView>();
             ContentUtil.Write(landingHud, ("_document", hud.GetComponent<UIDocument>()));
             FlightMenuView flightMenu = CreateFlightMenu();
+            CockpitPanelView cockpitPanel = CreateCockpitPanel();
 
             var audio = new GameObject("Audio").AddComponent<Spatium.Services.Audio.UnityAudioService>();
 
@@ -94,6 +96,8 @@ namespace Spatium.EditorTools.Setup
                 ("_sky", sky), ("_camera", cameraView), ("_vehicleRoot", vehicleRoot), ("_map", map), ("_launchSite", launchSite),
                 ("_hudSettings", AssetDatabase.LoadAssetAtPath<HudSettings>(UiContentBuilder.HudSettingsPath)),
                 ("_hud", hud), ("_mapOverlay", mapOverlay), ("_flightMenu", flightMenu),
+                ("_cockpit", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Cockpit.CockpitSettings>(CockpitContentBuilder.SettingsPath)),
+                ("_cockpitPanel", cockpitPanel),
                 ("_flightAudioSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Audio.FlightAudioSettings>(AudioContentBuilder.FlightAudioSettingsPath)),
                 ("_audio", audio));
 
@@ -136,6 +140,29 @@ namespace Spatium.EditorTools.Setup
             var menu = menuObject.AddComponent<FlightMenuView>();
             ContentUtil.Write(menu, ("_document", document));
             return menu;
+        }
+
+        /// <summary>
+        /// The cockpit's display panels (return UX §11.2): one document per display, each on its own panel settings rendering into the
+        /// RenderTexture the interior's display quad shows (CockpitContentBuilder), so they never draw on the screen.
+        /// </summary>
+        static CockpitPanelView CreateCockpitPanel()
+        {
+            var panelObject = new GameObject("Cockpit Displays");
+            var documents = new UIDocument[CockpitContentBuilder.Displays.Length];
+            for (int i = 0; i < documents.Length; i++)
+            {
+                var child = new GameObject(CockpitContentBuilder.Displays[i].Marker);
+                child.transform.SetParent(panelObject.transform, false);
+                UIDocument document = child.AddComponent<UIDocument>();
+                document.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(CockpitContentBuilder.PanelSettingsPath(i));
+                document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(CockpitContentBuilder.Displays[i].Uxml);
+                documents[i] = document;
+            }
+
+            var view = panelObject.AddComponent<CockpitPanelView>();
+            ContentUtil.Write(view, ("_left", documents[0]), ("_centre", documents[1]), ("_right", documents[2]), ("_timer", documents[3]));
+            return view;
         }
 
         static MapView CreateMap(int layer)

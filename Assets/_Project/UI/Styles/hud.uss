@@ -828,6 +828,25 @@
     display: flex;
 }
 
+/* ---------- Cockpit overlay (return UX §11.3): minimal = clock and warp, alert, hint, PROGRAM block, stage prompt ---------- */
+
+.hud--cockpit-minimal .flight-cluster,
+.hud--cockpit-minimal .orbit-block,
+.hud--cockpit-minimal #target-block,
+.hud--cockpit-minimal #burn-block,
+.hud--cockpit-minimal .stage-header,
+.hud--cockpit-minimal #stage-rows {
+    display: none;
+}
+
+.hud--cockpit-none .hud-group {
+    display: none;
+}
+
+.hud--cockpit-none .alert-line--warning {
+    display: flex;
+}
+
 /* ---------- Flight computer (planning UX §6) ---------- */
 
 .program-block {

@@ -1,0 +1,18 @@
+using Spatium.Gameplay.Hud;
+
+namespace Spatium.Gameplay.Cockpit
+{
+    /// <summary>
+    /// When each panel lamp is lit (return UX §11.2), decided once here from the HUD's read models: MASTER ALARM with a warning,
+    /// MASTER CAUTION with a caution (the highest active level, the word on the lamp), CONTACT with the landing contact light, STAGE
+    /// while a spent stage waits for the next activation. DROGUE and MAIN wait for the chute read model (a later task).
+    /// </summary>
+    public static class CockpitLampRules
+    {
+        public static bool MasterAlarm(bool hasAlert, AlertLevel highest) => hasAlert && highest == AlertLevel.Warning;
+
+        public static bool MasterCaution(bool hasAlert, AlertLevel highest) => hasAlert && highest == AlertLevel.Caution;
+
+        public static bool Stage(bool propellantDepleted, int nextActivation) => propellantDepleted && nextActivation >= 0;
+    }
+}

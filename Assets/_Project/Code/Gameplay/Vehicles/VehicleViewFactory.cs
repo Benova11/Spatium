@@ -53,6 +53,7 @@ namespace Spatium.Gameplay.Vehicles
             view.Bind(partId, instanceId);
             view.SetEngineOutput(0f, 0f);
             view.SetDeployment(0f, 0f);
+            view.SetExteriorVisible(true);
             view.gameObject.SetActive(true);
             return view;
         }
@@ -113,6 +114,21 @@ namespace Spatium.Gameplay.Vehicles
             return _placeholder;
         }
 
+        /// <summary>The art's shell renderers, without the plumes (their views drive their own renderers).</summary>
+        static Renderer[] ExteriorRenderers(GameObject instance)
+        {
+            var shell = new List<Renderer>();
+            foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!renderer.TryGetComponent(out EnginePlumeView _))
+                {
+                    shell.Add(renderer);
+                }
+            }
+
+            return shell.ToArray();
+        }
+
         PartView Build(string partId)
         {
             PartDefinition definition = _parts.Get(partId);
@@ -132,6 +148,7 @@ namespace Spatium.Gameplay.Vehicles
                 }
 
                 view.SetMechanism(instance.GetComponentInChildren<PartMechanismView>(true));
+                view.SetVisual(visual, ExteriorRenderers(instance));
             }
             else
             {

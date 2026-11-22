@@ -1,183 +1,122 @@
-using Spatium.Core.Math;
 using Spatium.Gameplay.Session;
-using Spatium.Gameplay.Space;
 using Spatium.Services.Input;
 using UnityEngine;
 
 namespace Spatium.Gameplay.Cameras
 {
     /// <summary>
-    /// The external flight camera: orbits the focus at a logarithmically zoomed distance, with the local
-    /// vertical as its up reference so the horizon stays level from the pad to orbit. Near the ground of an airless body (planning
-    /// UX §7.7) the chase measures its bearing from the surface velocity's heading instead of north (eased), <c>V</c> cycles to the
-    /// <c>DOWN</c> look beside the descent stage, and the camera is kept above the terrain under it.
+    /// The flight camera: runs the active view of the <c>V</c> cycle (<see cref="CameraModeTable"/>: CHASE, COCKPIT, DOWN — registered
+    /// strategies, no per-view branching here), falls back to the first view when the active one is no longer offered, applies the
+    /// view's lens and shot to the scene camera, and publishes the pose for audio and terrain. The external views share the orbit
+    /// (<see cref="ChaseOrbit"/>) and the ground frame (<see cref="GroundFrame"/>), ticked here once a frame.
     /// </summary>
     public sealed class OrbitCameraPresenter : IFramePresenter, ICameraCommands, ICameraPose, ICameraModeReader, ICameraModeCommands, ICameraProjection
     {
         readonly CameraView _view;
         readonly ICameraInput _input;
-        readonly ICameraFocus _focus;
-        readonly CameraRigSettings _settings;
+        readonly ISessionInput _session;
         readonly Map.IViewMode _viewMode;
-        readonly GroundCameraSources _ground;
-        Vector3 _reference;
+        readonly CameraModeTable _modes;
+        readonly ChaseOrbit _orbit;
+        readonly GroundFrame _ground;
 
-        float _azimuth;
-        float _elevation;
-        float _targetDistance;
-        float _distance;
-        bool _framed;
-        bool _clipPlanesSet;
+        ICameraModeStrategy _current;
+        CameraLens _lens;
+        bool _lensSet;
 
-        public OrbitCameraPresenter(CameraView view, ICameraInput input, ICameraFocus focus, CameraRigSettings settings, Map.IViewMode viewMode,
-            GroundCameraSources ground)
+        public OrbitCameraPresenter(CameraView view, ICameraInput input, ISessionInput session, Map.IViewMode viewMode, CameraModeTable modes,
+            ChaseOrbit orbit, GroundFrame ground)
         {
-            _ground = ground;
             _view = view;
             _input = input;
-            _focus = focus;
-            _settings = settings;
+            _session = session;
             _viewMode = viewMode;
-            _azimuth = settings.DefaultAzimuthDegrees;
-            _elevation = settings.DefaultElevationDegrees;
+            _modes = modes;
+            _orbit = orbit;
+            _ground = ground;
+            _current = modes.First;
         }
 
         public Vector3 Position { get; private set; }
 
         public Vector3 Forward { get; private set; } = Vector3.forward;
 
-        public CameraMode Mode { get; private set; } = CameraMode.Chase;
+        public CameraMode Mode => _current.Mode;
 
-        /// <summary>Below the ground height on an airless body (the ground-relative chase and the DOWN look apply).</summary>
-        public bool NearGround => _ground.Landing.SurfaceColumn && _ground.Landing.RadarAltitude < _settings.GroundRelativeBelow;
+        public bool NearGround => _ground.NearGround;
 
-        public void CycleMode()
+        public void CycleMode() => Switch(_modes.Next(_current));
+
+        public bool Select(CameraMode mode)
         {
-            Mode = Mode == CameraMode.Chase && NearGround ? CameraMode.Down : CameraMode.Chase;
+            if (!_modes.TryGet(mode, out ICameraModeStrategy strategy) || !(strategy.Available || strategy == _modes.First))
+            {
+                return false;
+            }
+
+            Switch(strategy);
+            return true;
         }
 
         public Vector2 PixelSize => _view.PixelSize;
 
         public bool TryProject(Vector3 scene, out Vector2 pixels, out float pixelsPerMetre) => _view.TryProject(scene, out pixels, out pixelsPerMetre);
 
-        public void SetOrbit(float azimuthDegrees, float elevationDegrees, float distance)
-        {
-            _azimuth = azimuthDegrees;
-            _elevation = Mathf.Clamp(elevationDegrees, -89f, 89f);
-            _targetDistance = _distance = Mathf.Clamp(distance, _settings.MinDistance, _settings.MaxDistance);
-            _framed = true;
-        }
+        public void SetOrbit(float azimuthDegrees, float elevationDegrees, float distance) => _orbit.Set(azimuthDegrees, elevationDegrees, distance);
 
         public void Present(float frameSeconds)
         {
-            if (!_clipPlanesSet)
-            {
-                // The view is driven only from the frame loop, never from construction (rules §3).
-                _clipPlanesSet = true;
-                _view.SetClipPlanes(_settings.NearClip, _settings.FarClip);
-            }
+            _orbit.EnsureFramed();
 
-            if (!_framed)
-            {
-                _targetDistance = _distance = Mathf.Clamp(_focus.FramingDistance, _settings.MinDistance, _settings.MaxDistance);
-                _framed = true;
-            }
-
-            // The map has the screen: the flight camera rests and leaves the pointer to the map.
+            // The map has the screen: the flight camera rests and leaves the pointer to the map (the view is kept: M returns to it).
             _view.SetActive(!_viewMode.MapOpen);
             if (_viewMode.MapOpen)
             {
                 return;
             }
 
-            if (_ground.Session.Read().CameraMode)
+            SessionInputFrame session = _session.Read();
+            if (session.CameraMode)
             {
                 CycleMode();
             }
 
-            bool near = NearGround;
-            if (!near)
+            if (!_current.Available)
             {
-                Mode = CameraMode.Chase;
+                Switch(_modes.First);
             }
 
-            CameraInputFrame input = _input.Read();
-            _azimuth += input.OrbitDelta.x * _settings.DegreesPerPixel;
-            _elevation = Mathf.Clamp(_elevation - input.OrbitDelta.y * _settings.DegreesPerPixel, -89f, 89f);
-
-            if (input.ZoomNotches != 0f)
-            {
-                float factor = input.FastZoom ? _settings.FastZoomPerNotch : _settings.ZoomPerNotch;
-                _targetDistance = Mathf.Clamp(_targetDistance * Mathf.Pow(factor, -input.ZoomNotches), _settings.MinDistance, _settings.MaxDistance);
-            }
-
-            float blend = 1f - Mathf.Exp(-frameSeconds / Mathf.Max(1e-4f, _settings.ZoomDampingSeconds));
-            _distance = Mathf.Exp(Mathf.Lerp(Mathf.Log(_distance), Mathf.Log(_targetDistance), blend));
-
-            // The camera's bearing is measured from local north, so "azimuth 135" is always the south-east side.
-            Vector3 up = _focus.LocalUp;
-            Vector3 reference = Reference(near, up, frameSeconds);
-            Vector3 focusPoint = _focus.FocusPoint;
-            Vector3 position, look;
-            if (Mode == CameraMode.Down)
-            {
-                // Beside the descent stage, looking down past a leg, leaning toward where it is going (UX §7.7).
-                Vector3 side = Vector3.Cross(up, reference).normalized;
-                position = focusPoint + side * _settings.DownLookSide - up * _settings.DownLookDrop;
-                look = Quaternion.AngleAxis(_settings.DownLookLeanDegrees, side) * -up;
-            }
-            else
-            {
-                Quaternion frame = Quaternion.LookRotation(-reference, up);
-                Quaternion orbit = frame * Quaternion.Euler(_elevation, _azimuth, 0f);
-                position = focusPoint - orbit * Vector3.forward * _distance;
-                look = focusPoint - position;
-            }
-
-            if (near)
-            {
-                position = AboveTerrain(position, up);
-                look = Mode == CameraMode.Down ? look : focusPoint - position;
-            }
-
-            Position = position;
-            Forward = look.normalized;
-            _view.SetPose(position, Quaternion.LookRotation(look, Mode == CameraMode.Down ? reference : up));
+            _ground.Tick(frameSeconds);
+            CameraShot shot = _current.Frame(new CameraFrameInput(frameSeconds, _input.Read(), session.CameraReset));
+            ApplyLens(_current.Lens);
+            Position = shot.Position;
+            Forward = shot.Rotation * Vector3.forward;
+            _view.SetPose(shot.Position, shot.Rotation);
         }
 
-        /// <summary>
-        /// The bearing's reference: local north, or near the ground the surface velocity's horizontal heading, eased over the rig's ease
-        /// time so the chase swings round smoothly.
-        /// </summary>
-        Vector3 Reference(bool near, Vector3 up, float frameSeconds)
+        void Switch(ICameraModeStrategy next)
         {
-            Vector3 target = _focus.LocalNorth;
-            Vector3d heading = _ground.Landing.SurfaceHeading;
-            if (near && heading.SqrMagnitude > 0)
+            if (next == _current)
             {
-                Vector3 scene = SceneSpace.ToScene(heading);
-                target = (scene - up * Vector3.Dot(scene, up)).normalized;
+                return;
             }
 
-            if (_reference.sqrMagnitude < 0.5f)
-            {
-                _reference = target;
-            }
-
-            float blend = 1f - Mathf.Exp(-frameSeconds / Mathf.Max(1e-3f, _settings.GroundRelativeEaseSeconds));
-            Vector3 eased = Vector3.Slerp(_reference, target, blend);
-            eased -= up * Vector3.Dot(eased, up);
-            _reference = eased.sqrMagnitude > 1e-6f ? eased.normalized : target;
-            return _reference;
+            _current = next;
+            _current.Enter();
         }
 
-        /// <summary>Lifts a scene point to the rig's clearance above the terrain under it (Core's surface query at the origin's time).</summary>
-        Vector3 AboveTerrain(Vector3 scene, Vector3 up)
+        /// <summary>The view is driven only from the frame loop, never from construction (rules §3); a lens is applied when it changes.</summary>
+        void ApplyLens(in CameraLens lens)
         {
-            IFloatingOrigin origin = _ground.Origin;
-            Vector3d bci = origin.Position + SceneSpace.ToCore(scene);
-            double height = _ground.Surface.AltitudeAboveGround(origin.Body, bci, origin.Time);
-            return double.IsNaN(height) || height >= _settings.TerrainClearance ? scene : scene + up * (float)(_settings.TerrainClearance - height);
+            if (_lensSet && lens.Same(_lens))
+            {
+                return;
+            }
+
+            _lensSet = true;
+            _lens = lens;
+            _view.SetClipPlanes(lens.Near, lens.Far);
+            _view.SetFieldOfView(lens.FieldOfView);
         }
     }
 }
