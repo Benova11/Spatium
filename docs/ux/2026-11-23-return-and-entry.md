@@ -606,3 +606,35 @@ Quicksave: checkpoints become saves on `F5`/`F9`. Polish: clickable-switch revie
 13. Every new label has a glossary line; colour-blind pass (gauge, chutes, bank) reads by shape and word.
 14. Reduce-motion: no vibration, flicker, shake or camera ease.
 15. Revert to checkpoint from a burn-through returns to EI − 30 min with the plan intact.
+
+## 23. As built (Sprint 5 T1: §3, §4, §5.1, §6.3, §16; review B2–B3, N4–N19)
+
+- **Staging (§3), Core `StagingRules` (state `VehicleState.Staging`, saved):** the prompt is Core's `StagingNext` worded by `StagingText`;
+  stages are numbered by activation (`S4 CORE`, `S7 TLI`, `S9 DESCENT`, `S11 RETURN`), not the propulsive order the examples use. A
+  pilot's SPACE is consumed at once (ignored in the lock-out, never replayed). Pair = separation now, ignition at the first step with no
+  engine lit on what is left. **Lift-off** follows the M5 brief §A, not §6.2's order: one request lights the return engine with the
+  descent stage attached and the separation fires itself at thrust ≥ 1.2 × the departing stage's weight (the clamp-release T/W, one
+  field); prompt `lift-off: ignite S11 RETURN, release S9 DESCENT`. Confirm-to-drop: `separate S9 DESCENT (firing - press twice)`, then
+  `again to drop S9 DESCENT - firing, 2 949 m/s left`. Programs (ASCENT) are exempt and still stop at the payload marker; a program's
+  request on the surface does the same lift-off. No `Alt+L` staging lock, no refusal tick, no ignored-press flash yet (Core exposes
+  `SinceIgnored`). EXEC STAGE status: `Press SPACE once - drop and ignite (the stage prompt names them); EXEC continues`.
+- **Engage-by (§4):** orient time from `IAttitudeAuthority.Turn` (the controller's law flown 1-D, within 3 % of the flown turn);
+  engage-by = ignition − turn − 60 s. Node panel: `engage EXEC in 6m 10s - turning takes 18m at 0.17 deg/s` (no `T+` clock time);
+  past it the row is a caution, `G` is refused with the numbers and the alert line holds the caution. `;` arrives at engage-by while EXEC
+  is off (`next: engage EXEC (node 1) in …`).
+- **SURFACE block (§5.1):** position, Sun (rate per hour; `- Sun set` caution below the horizon), the parent body with its phase, time
+  since touchdown; RETURN and LIFT-OFF rows not built. Earth's hover line is in the parent row's tooltip.
+- **Roles (§6.3):** authored on the stock blueprints (asset, design, craft file `role`); a design's default from its parts by one table
+  (command module → CAPSULE, legs → DESCENT, clamps → BOOST, else the engine's first word). No engine/mass/Isp hover yet. `ign 9`.
+- **STOP (§16):** Core integrates the full-thrust surface-retrograde stop in any regime (≤ 1 000 midpoint steps, ~200 typical; stop
+  point lat/lon); BRAKING shows the gauge and `dv margin +412 m/s · throttle 92%` (margin = stage Δv over what that stop spends); HVR
+  from APPROACH on. Stop point not drawn on the terrain yet. Site marker: halo, label plate, 24 px, drop line below 2 km from 30 m up.
+- **Review fixes:** strip presented every frame (B3); the warp reason names the vehicle that holds it (`LV-9 debris in the atmosphere
+  (Earth)`, N4: it was debris, not stale); `Pe — (suborbital)` (N5); `touchdown est.` (N6); `SITE 650 km · slope 1.2°` (N7);
+  `G engage`/`G disengage`, hidden when DONE (N9); phase row current ± 1 with `...` (N10); REL AN/DN on two lines (N13); labels collide
+  by their width, ghost `Moon at SOI 2d 10h` (N14); handles 40 px, markers under an open gizmo fade (N15); a hover glossary line shows
+  any tooltip on the HUD (N18, N19 — runtime UI Toolkit shows no tooltips).
+- **Keys (first-session checklist):** buttons never keep focus; UI Toolkit Tab navigation off in flight/map; `Backspace` deletes the
+  selected node; `Esc` steps back map selection before the menu; wheel by delta, ≤ 3 notches a frame. Revert without `F10`: the flight
+  menu's REVERT TO LAUNCH. **Left for the GM's session:** layout-aware key names in prompts (bindings are physical positions; prompts
+  print US names), `Cmd+Q` confirm (`Application.wantsToQuit` not hooked), the wheel's feel on a Mac mouse/trackpad.

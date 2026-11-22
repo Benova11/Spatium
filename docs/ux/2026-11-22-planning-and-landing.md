@@ -421,7 +421,7 @@ no planning chord uses them; `Alt` is a step modifier only with non-flight keys.
 |---|---|---|---|
 | Set / clear target (selected or hovered object) | `Y` | map | free in flight (assembly's `Y` is another map) |
 | Add manoeuvre at the hovered/pinned point | `B`, double-click path | map | replaces HUD-§3.4 `N` (reserved: translation) |
-| Delete selected node | `Del` (Mac: fn+delete) | map | `Backspace` stays camera reset |
+| Delete selected node | `Del`, `Backspace` (Mac delete) | map | no camera reset in flight (as built S5) |
 | Node pro / retro · radial out / in | `↑`/`↓` · `→`/`←` | map | free |
 | Node normal / anti-normal | `PgUp` / `PgDn` | map | free in flight |
 | Node earlier / later (10 s) · −/+ 1 orbit | `[` / `]` · `-` / `=` | map | free |
@@ -562,7 +562,7 @@ All values SI, `double` in the model, formatted by the one formatter. Frames nam
   BURNING accent filled, DONE nominal; node panel `[Execute G]`.
 - **Landing (T6):** surface column (HS, TTI) replaces air rows on an airless body below its ceiling or under DESCENT; `TER`
   is now `RDR`, primary below 3 km (`HudSettings`, one value for all airless bodies, not per body). Landing block: STOP +
-  gauge (hidden while Core says not applicable: all powered descent; no braking stop cue, by design), `IGN in`, HVR, SITE (slope caution 8°, warning at the contact model's
+  gauge (in any regime since S5 T1: return-and-entry §23), `IGN in`, HVR (from APPROACH on), SITE (slope caution 8°, warning at the contact model's
   limit), LEGS plan-view glyphs + word, CONTACT chip; cross-pointer below 500 m; `U` toggles legs (one step's gear command).
   Alerts: STOP warning replaces impact below the ceiling; legs stowed < 1 km; tipping (live tip angle); touchdown advisory /
   hard landing (first cause + limit, bottomed leg) / tipped. **Not:** tilt in the landing advisory (LANDED line has it),
