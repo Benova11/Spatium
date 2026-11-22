@@ -614,7 +614,7 @@ Quicksave: checkpoints become saves on `F5`/`F9`. Polish: clickable-switch revie
   pilot's SPACE is consumed at once (ignored in the lock-out, never replayed). Pair = separation now, ignition at the first step with no
   engine lit on what is left. **Lift-off** follows the M5 brief §A, not §6.2's order: one request lights the return engine with the
   descent stage attached and the separation fires itself at thrust ≥ 1.2 × the departing stage's weight (the clamp-release T/W, one
-  field); prompt `lift-off: ignite S11 RETURN, release S9 DESCENT`. Confirm-to-drop: `separate S9 DESCENT (firing - press twice)`, then
+  field); prompt `lift-off: ignite S11 RETURN, release S9 DESCENT`; at throttle 0 the next SPACE calls it off. Confirm-to-drop: `separate S9 DESCENT (firing - press twice)`, then
   `again to drop S9 DESCENT - firing, 2 949 m/s left`. Programs (ASCENT) are exempt and still stop at the payload marker; a program's
   request on the surface does the same lift-off. No `Alt+L` staging lock, no refusal tick, no ignored-press flash yet (Core exposes
   `SinceIgnored`). EXEC STAGE status: `Press SPACE once - drop and ignite (the stage prompt names them); EXEC continues`.
@@ -626,7 +626,8 @@ Quicksave: checkpoints become saves on `F5`/`F9`. Polish: clickable-switch revie
   since touchdown; RETURN and LIFT-OFF rows not built. Earth's hover line is in the parent row's tooltip.
 - **Roles (§6.3):** authored on the stock blueprints (asset, design, craft file `role`); a design's default from its parts by one table
   (command module → CAPSULE, legs → DESCENT, clamps → BOOST, else the engine's first word). No engine/mass/Isp hover yet. `ign 9`.
-- **STOP (§16):** Core integrates the full-thrust surface-retrograde stop in any regime (≤ 1 000 midpoint steps, ~200 typical; stop
+- **STOP (§16):** Core integrates the full-thrust surface-retrograde stop in any regime (≤ 1 000 midpoint steps, ~200 typical;
+  centrifugal relief and the curved ground, so a stop from orbital speed is judged honestly; limited by the stage's burn time; stop
   point lat/lon); BRAKING shows the gauge and `dv margin +412 m/s · throttle 92%` (margin = stage Δv over what that stop spends); HVR
   from APPROACH on. Stop point not drawn on the terrain yet. Site marker: halo, label plate, 24 px, drop line below 2 km from 30 m up.
 - **Review fixes:** strip presented every frame (B3); the warp reason names the vehicle that holds it (`LV-9 debris in the atmosphere
