@@ -142,6 +142,8 @@ namespace Spatium.UI.Hud
                 panel.RegisterCallback<PointerLeaveEvent>(_ => _pointerOver = Math.Max(0, _pointerOver - 1));
             });
 
+            KeyboardSafety.ButtonsNonFocusable(root);
+            KeyboardSafety.NoTabNavigation(root);
             _bound = true;
             return true;
         }

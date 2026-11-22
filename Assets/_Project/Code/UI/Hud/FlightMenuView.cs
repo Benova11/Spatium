@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using Spatium.UI.Elements;
 using UnityEngine.UIElements;
 
 namespace Spatium.UI.Hud
@@ -48,6 +49,7 @@ namespace Spatium.UI.Hud
             _confirm = root.Q("menu-confirm");
             _confirmText = root.Q<Label>("menu-confirm-text");
             _root = root;
+            KeyboardSafety.ButtonsNonFocusable(root);
             return true;
         }
 

@@ -66,6 +66,8 @@ namespace Spatium.UI.Map
             _ball = new AttitudeBallElement { name = "mini-adi" };
             _ball.style.flexGrow = 1;
             root.Q("mini-adi-host").Add(_ball);
+            KeyboardSafety.ButtonsNonFocusable(root);
+            KeyboardSafety.NoTabNavigation(root);
             _bound = true;
             return true;
         }
