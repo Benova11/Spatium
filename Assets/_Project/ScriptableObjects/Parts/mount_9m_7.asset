@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: mount_9m_7
   _displayName: Thrust structure, 7 engines
   _category: structure
-  _description: 'Second-stage thrust structure of the 9 m family: the first stage''s aft section without its hold-downs, carrying seven engines on its inner positions (the four centre engines and three of the middle ring).'
+  _description: 'Second-stage thrust structure of the 9 m family: the first stage''s aft section without its hold-downs, carrying seven engines on its inner positions (the four centre engines and three of the middle ring), and the stage''s attitude control: four blocks of 2 kN thrusters on the aft skirt.'
   _dryMass: 8000
   _radius: 4.973800182342529
   _length: 4.5
@@ -93,7 +93,8 @@ MonoBehaviour:
     directionY: 0
     directionZ: -1
     size: 1.25
-  _modules: []
+  _modules:
+  - rid: 7227329038198243331
   _designCompression: 94143840
   _aero:
     shape: cylinder
@@ -104,4 +105,11 @@ MonoBehaviour:
   _visualCentreAbovePivot: 2.25
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 7227329038198243331
+      type: {class: AttitudeThrusterModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        blocks: 4
+        thrustPerNozzle: 2000
+        ringRadius: 4.5
+        ringHeight: -2.25
