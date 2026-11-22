@@ -176,11 +176,11 @@ namespace Spatium.EditorTools.Content
 
             var stages = new List<VehicleBlueprintAsset.Stage>
             {
-                new VehicleBlueprintAsset.Stage { partInstanceIds = boosters },               // ignition
+                new VehicleBlueprintAsset.Stage { partInstanceIds = boosters, role = "BOOST" },  // ignition
                 new VehicleBlueprintAsset.Stage { partInstanceIds = new List<int> { 8 } },    // clamp release
                 new VehicleBlueprintAsset.Stage { partInstanceIds = new List<int> { 5 } },    // separation
-                new VehicleBlueprintAsset.Stage { partInstanceIds = new List<int> { 4 } },    // upper-stage ignition
-                new VehicleBlueprintAsset.Stage { partInstanceIds = new List<int> { 2 } },    // fairing jettison
+                new VehicleBlueprintAsset.Stage { partInstanceIds = new List<int> { 4 }, role = "UPPER" },  // upper-stage ignition
+                new VehicleBlueprintAsset.Stage { partInstanceIds = new List<int> { 2 }, role = "FAIRING" },  // fairing jettison
             };
 
             // LV-1's program (Tests/EditMode/Sim/AscentMission.Lv1Parameters): the defaults in FlightControlSettings were tuned on it.

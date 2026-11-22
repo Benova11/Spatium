@@ -36,7 +36,7 @@ namespace Spatium.Gameplay.Vehicles.Data
             var stages = new List<BlueprintStage>(asset.Stages.Count);
             for (int i = 0; i < asset.Stages.Count; i++)
             {
-                stages.Add(new BlueprintStage(new List<int>(asset.Stages[i].partInstanceIds)));
+                stages.Add(new BlueprintStage(new List<int>(asset.Stages[i].partInstanceIds), asset.Stages[i].role));
             }
 
             return new VehicleBlueprint(asset.VehicleName, parts, stages, ascentStageLimit: asset.AscentStageLimit < 0 ? VehicleBlueprint.AllStages : asset.AscentStageLimit);
