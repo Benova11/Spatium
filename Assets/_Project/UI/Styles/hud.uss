@@ -899,6 +899,11 @@
     margin-left: 2px;
 }
 
+/* Review N9: "G disengage" is wider than "G off": the title row wraps the chip rather than overflow the column. */
+.program-block > .block-title {
+    flex-wrap: wrap;
+}
+
 .program-state--refused {
     color: var(--caution);
 }

@@ -50,7 +50,7 @@ namespace Spatium.UI.Hud
 
             _key = key;
             Locked = next.Locked && next.Kind != StagingKind.None;
-            Caution = next.NeedsConfirm;
+            Caution = next.NeedsConfirm && !Locked;
             Text = Build(in next, model);
             return true;
         }
