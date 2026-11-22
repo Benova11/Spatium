@@ -1080,11 +1080,16 @@
     font-size: var(--t-label);
     color: #5BC2CF;
     -unity-font-style: bold;
+    /* Review N11: on a panel plate so it reads on bright regolith. */
+    background-color: rgba(11, 15, 20, 0.78);
+    padding: 1px 5px;
+    border-radius: 2px;
 }
 
 #site-mark {
     --site-colour: #5BC2CF;
     --site-footprint: rgba(230, 234, 238, 0.7);
+    --site-halo: rgba(11, 15, 20, 0.7);
 }
 
 #cross-pointer {

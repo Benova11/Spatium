@@ -349,6 +349,9 @@ namespace Spatium.UI.Hud
 
         static float Root(double fraction) => (float)(Math.Sign(fraction) * Math.Sqrt(Math.Min(1.0, Math.Abs(fraction))));
 
+        /// <summary>The site label stays left of the right column and above the flight cluster (fractions of the panel).</summary>
+        const float SiteLabelRight = 0.82f, SiteLabelBottom = 0.78f;
+
         void PresentSiteMark()
         {
             bool shown = _site.Visible && !_viewMode.MapOpen && _hud.HasVehicle && !_hud.VehicleLost;
@@ -372,6 +375,9 @@ namespace Spatium.UI.Hud
             float k = panel.y / screen.y;
             var at = new Vector2(_site.ScreenPosition.x * panel.x / screen.x, panel.y - _site.ScreenPosition.y * k);
             _view.SetSiteMark(at, _site.FootprintPixels * k, _site.ReachPixels * k);
+            _view.SetSiteDropLine(_site.DropLine, new Vector2(_site.DropTop.x * panel.x / screen.x, panel.y - _site.DropTop.y * k));
+            // Review N11: the label kept clear of the HUD's blocks (the right column and the bottom cluster).
+            _view.SetSiteLabelBounds(panel.x * SiteLabelRight, panel.y * SiteLabelBottom);
             if (_format.Distance(_site.Range, _markRange))
             {
                 _view.SetSiteLabel("SITE " + AlertText.WithUnit(_markRange));

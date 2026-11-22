@@ -128,5 +128,9 @@ namespace Spatium.UI.Hud
         public void SetSiteMark(Vector2 panel, float ringRadius, float reachRadius) => _site.SetMark(panel, ringRadius, reachRadius);
 
         public void SetSiteLabel(string text) => _site.SetLabel(text);
+
+        public void SetSiteDropLine(bool shown, Vector2 top) => _site.SetDropLine(shown, top);
+
+        public void SetSiteLabelBounds(float right, float bottom) => _site.SetLabelBounds(right, bottom);
     }
 }

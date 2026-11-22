@@ -45,10 +45,19 @@ namespace Spatium.Gameplay.Hud
         public float FootprintPixels { get; private set; }
         public float ReachPixels { get; private set; }
         public double Range { get; private set; }
+        public bool DropLine { get; private set; }
+        public Vector2 DropTop { get; private set; }
+
+        /// <summary>UX return-and-entry §16 (review N11): the drop line from this far above the site, m …</summary>
+        const double DropLineHeight = 30.0;
+
+        /// <summary>… shown below this radar altitude, m.</summary>
+        const double DropLineBelow = 2000.0;
 
         public void Present(float frameSeconds)
         {
             Visible = false;
+            DropLine = false;
             PlanTarget target = _planning.Target;
             if (!_landing.HasSite || !target.IsSite || !_universe.TryGetActiveVehicle(out IVehicleReader vehicle) || target.Body != vehicle.ReferenceBody)
             {
@@ -70,6 +79,13 @@ namespace Spatium.Gameplay.Hud
             FootprintPixels = (float)(FootprintRadius(vehicle) * perMetre);
             double reach = _landing.DescentPhase == ProgramPhase.DescentApproach ? _descent.ReachableRange(vehicle.Id) : 0.0;
             ReachPixels = (float)(reach * perMetre);
+
+            if (_landing.RadarAltitude < DropLineBelow)
+            {
+                Vector3d above = _frames.SurfacePosition(target.Body, new GeodeticCoordinate(target.Latitude, target.Longitude, elevation + DropLineHeight), _origin.Time);
+                DropLine = _camera.TryProject(_origin.ToScene(target.Body, above), out Vector2 top, out _);
+                DropTop = top;
+            }
         }
 
         /// <summary>The widest part's distance from the vehicle's axis, m: on a lander, its deployed legs' pad ring.</summary>

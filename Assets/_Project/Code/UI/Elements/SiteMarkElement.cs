@@ -4,24 +4,28 @@ using UnityEngine.UIElements;
 namespace Spatium.UI.Elements
 {
     /// <summary>
-    /// The designated landing site in the flight view (planning UX §7.3): a ring at the leg footprint's projected size (never under its
-    /// minimum pixel radius) with a cross, and DESCENT's reachable footprint as a dashed ring, drawn at the site's projected panel point.
-    /// The label is a child <see cref="Label"/> positioned beside it. Repaints only when the mark moves by half a pixel or a radius changes.
-    /// Colours from USS (<c>--site-colour</c>, <c>--site-footprint</c>).
+    /// The designated landing site in the flight view (planning UX §7.3; UX return-and-entry §16, review N11): a 2 px ring at the leg
+    /// footprint's projected size (never under 24 px across) with a cross, each over a 2 px dark halo either side so it reads on bright
+    /// regolith; DESCENT's reachable footprint as a dashed ring; low over the ground a drop line from a point above the site down to it.
+    /// The label is a child <see cref="Label"/> on a panel plate (USS), placed beside the mark and kept inside the bounds the presenter gives
+    /// (clear of the HUD's blocks). Repaints only when something moves by half a pixel. Colours from USS (<c>--site-colour</c>,
+    /// <c>--site-footprint</c>, <c>--site-halo</c>).
     /// </summary>
     public sealed class SiteMarkElement : VisualElement
     {
-        const float MinimumRadius = 7f;
+        const float MinimumRadius = 12f, RingWidth = 2f, HaloWidth = 6f, LabelGap = 6f, LabelHeight = 18f, LabelWidthGuess = 140f;
 
         static readonly CustomStyleProperty<Color> ColourProperty = new CustomStyleProperty<Color>("--site-colour");
         static readonly CustomStyleProperty<Color> FootprintProperty = new CustomStyleProperty<Color>("--site-footprint");
+        static readonly CustomStyleProperty<Color> HaloProperty = new CustomStyleProperty<Color>("--site-halo");
 
         readonly Label _label = new Label();
         Color _colour = new Color(0.357f, 0.761f, 0.812f);
         Color _footprint = new Color(0.6f, 0.65f, 0.7f, 0.8f);
-        Vector2 _at;
-        float _ring, _reach;
-        bool _shown;
+        Color _halo = new Color(0.043f, 0.059f, 0.078f, 0.7f);
+        Vector2 _at, _dropTop;
+        float _ring, _reach, _right = float.PositiveInfinity, _bottom = float.PositiveInfinity;
+        bool _shown, _drop;
 
         public SiteMarkElement()
         {
@@ -59,18 +63,59 @@ namespace Spatium.UI.Elements
             _at = panel;
             _ring = Mathf.Max(MinimumRadius, ringRadius);
             _reach = reachRadius;
-            _label.style.left = panel.x + _ring + 6f;
-            _label.style.top = panel.y - 8f;
+            PlaceLabel();
             MarkDirtyRepaint();
+        }
+
+        /// <summary>The drop line from <paramref name="top"/> (panel pixels) down to the mark, or none.</summary>
+        public void SetDropLine(bool shown, Vector2 top)
+        {
+            if (shown == _drop && (top - _dropTop).sqrMagnitude < 0.25f)
+            {
+                return;
+            }
+
+            _drop = shown;
+            _dropTop = top;
+            MarkDirtyRepaint();
+        }
+
+        /// <summary>The label stays left of <paramref name="right"/> and above <paramref name="bottom"/> (panel pixels).</summary>
+        public void SetLabelBounds(float right, float bottom)
+        {
+            if (Mathf.Abs(right - _right) < 0.5f && Mathf.Abs(bottom - _bottom) < 0.5f)
+            {
+                return;
+            }
+
+            _right = right;
+            _bottom = bottom;
+            PlaceLabel();
         }
 
         /// <summary>The label beside the mark (<c>SITE 0.42 km</c>).</summary>
         public void SetLabel(string text) => _label.text = text;
 
+        /// <summary>Right of the mark, flipped to its left past the right bound, and lifted above the bottom bound.</summary>
+        void PlaceLabel()
+        {
+            float width = _label.resolvedStyle.width > 0 ? _label.resolvedStyle.width : LabelWidthGuess;
+            float x = _at.x + _ring + LabelGap;
+            if (x + width > _right)
+            {
+                x = _at.x - _ring - LabelGap - width;
+            }
+
+            float y = Mathf.Min(_at.y - 0.5f * LabelHeight, _bottom - LabelHeight);
+            _label.style.left = x;
+            _label.style.top = y;
+        }
+
         void OnStyle(CustomStyleResolvedEvent e)
         {
             e.customStyle.TryGetValue(ColourProperty, out _colour);
             e.customStyle.TryGetValue(FootprintProperty, out _footprint);
+            e.customStyle.TryGetValue(HaloProperty, out _halo);
             MarkDirtyRepaint();
         }
 
@@ -82,19 +127,10 @@ namespace Spatium.UI.Elements
             }
 
             Painter2D p = context.painter2D;
-            p.strokeColor = _colour;
-            p.lineWidth = 1.5f;
-            p.BeginPath();
-            p.Arc(_at, _ring, Angle.Degrees(0f), Angle.Degrees(360f));
-            p.ClosePath();
-            p.Stroke();
             float arm = _ring + 5f;
-            p.BeginPath();
-            p.MoveTo(_at + new Vector2(-arm, 0));
-            p.LineTo(_at + new Vector2(arm, 0));
-            p.MoveTo(_at + new Vector2(0, -arm));
-            p.LineTo(_at + new Vector2(0, arm));
-            p.Stroke();
+            // The halo first, then the mark over it.
+            Mark(p, _halo, HaloWidth, arm);
+            Mark(p, _colour, RingWidth, arm);
 
             if (_reach > _ring + 4f)
             {
@@ -109,6 +145,29 @@ namespace Spatium.UI.Elements
                     p.Stroke();
                 }
             }
+        }
+
+        void Mark(Painter2D p, Color colour, float width, float arm)
+        {
+            p.strokeColor = colour;
+            p.lineWidth = width;
+            p.BeginPath();
+            p.Arc(_at, _ring, Angle.Degrees(0f), Angle.Degrees(360f));
+            p.ClosePath();
+            p.Stroke();
+            p.BeginPath();
+            p.MoveTo(_at + new Vector2(-arm, 0));
+            p.LineTo(_at + new Vector2(arm, 0));
+            p.MoveTo(_at + new Vector2(0, -arm));
+            p.LineTo(_at + new Vector2(0, arm));
+            if (_drop && (_dropTop - _at).sqrMagnitude > _ring * _ring)
+            {
+                Vector2 down = (_at - _dropTop).normalized;
+                p.MoveTo(_dropTop);
+                p.LineTo(_at - down * _ring);
+            }
+
+            p.Stroke();
         }
     }
 }
