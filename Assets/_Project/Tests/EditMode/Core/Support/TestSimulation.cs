@@ -84,6 +84,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             Clock = new SimulationClock(Universe, Settings);
 
             Ephemeris = new KeplerEphemeris(Catalog, OrbitMath);
+            Stay = new SurfaceStay(Universe, Frames, Ephemeris, Catalog, terrain);
             PredictionSettings = PredictionSettings.Default;
             Planning = PlanningSettings.Default;
             Predictor = new TrajectoryPredictor(gravity, OrbitMath, Catalog, Ephemeris, new ImpactSearch(Catalog, Frames, terrain, OrbitMath, PredictionSettings),
@@ -163,6 +164,9 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         public IGravityModel Gravity { get; }
         public KeplerEphemeris Ephemeris { get; }
+
+        /// <summary>A landed vehicle's stay read-out (the SURFACE block).</summary>
+        public SurfaceStay Stay { get; }
         public PredictionSettings PredictionSettings { get; }
         public PlanningSettings Planning { get; }
         public TrajectoryPredictor Predictor { get; }
