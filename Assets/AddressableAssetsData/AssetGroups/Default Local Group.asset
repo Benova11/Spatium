@@ -50,6 +50,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2887787585674d17bb3aee696f644ea7
+    m_Address: Terrain/Earth/LandSea
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2ca3500badaa54defb41c2fbeb49c957
     m_Address: Parts/engine_vacuum
     m_ReadOnly: 0

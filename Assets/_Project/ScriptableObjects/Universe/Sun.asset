@@ -55,3 +55,4 @@ MonoBehaviour:
   _heightGridAddresses: []
   _heightGridBlendCells: 32
   _lowestGround: 0
+  _landSeaMaskAddress: 

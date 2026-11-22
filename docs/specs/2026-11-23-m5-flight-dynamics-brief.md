@@ -415,3 +415,14 @@ The shield is sized by insulation, not recession (RM §4.1): even +50 % radiativ
 3. Prograde or retrograde default for lunar ascent (near-side TEI in contact vs Apollo heritage)?
 4. Land/sea mask source (MOD44W vs ETOPO 2022; licence check), and should landing on land be allowed as "mission complete"?
 5. Stage-level RCS data for S2/S3 (Finding 8): add now (fixes the 18 min ORIENT) or defer?
+
+## As built — Sprint 5 T3 (entry physics, Core + data)
+
+- **Aero/trim:** `HeatShieldFace` hypersonic C_A 1.55; capsule CoM (0, +0.0914, −0.70) m → stack z_cg 0.0780 m, x_cg 0.741 m (0.30 D). Trim 20.09° (closed form 19.97°), L/D 0.327, β ≈ 611. A windward shield's **wake** (`IHeatShieldWake`, ≤ 40°) removes the backshell's face, side and friction terms — without it the capsule's cylinder side force swamps the Newtonian trim.
+- **Entry mode** `AttitudeMode.Entry` + `ControlInput.BankAngle`: roll about v_rel only (target = attitude rolled about v̂_rel), rates damped; `AttitudeController` untouched. Bank 60° reached ± 0.01°, α within 0.17° of trim while rolling.
+- **Heating** `ThermalPhase` **after Integration** (heats from the end-of-step state; a failed part breaks off via `IPartLoss` when no force is left to share). Sutton–Graves k on the body's atmosphere; references met: 63.98 g at 24.32 km (63.8 / 24.34), 4.277 MW/m² at 32.24 km (4.27 / 32.25). Ablator is a 170 kg tank on the shield (dry 400 kg).
+- **Chutes:** `ParachuteModuleDefinition` replaced (q/Mach tear, altitude band, reef stage, fill n·D₀/v, order, auto altitude, riser point); integral on the capsule (drogues ×2, mains ×3). Opening 2.29 g / 2.89 g; 3 mains 8.62 m/s at 100 m (formula 8.64; 3.895 t, not 3.75).
+- **Sea:** NASA GPM IMERG 0.1° mask (MOD44W needs a login); `LandSeaTerrain`; hull limits by surface in one table (land 4/9, water 11/15 m/s — land destruction was 5 m/s for every hull).
+- **Entry read-out** `IEntryPredictor` on any patch with a corridor; skip-out test only above circular speed (`EntryCorridorFit.Captures`). No closed-form peak g: Allen–Eggers reads 31.6 g at a −6.4° lunar return.
+- **Unguided LongRun** (10.98 km/s, 65° bank, `EntryMissionTests`): −6.5° → 8.04 g at 49 km, 2.77 MW/m², 27.1 kJ/cm², 23.0 kg ablator, chutes at 6,995 / 2,998 m, splash 8.58 m/s, 2,529 km; −6.0° skips; −7.0° 12.0 g; spun 14.5 g. The flux/load match the RM row (β 611: 2.75, 27.5), not the β 728 acceptance (2.96, 30). 0.01 s vs 0.02 s: < 0.02 % apart.
+- **Off-nominal:** backwards and free — flips shield-first, 21 g lift-down, survives (capsule 531 K); −12° lift-down — capsule–shield joint breaks at ≈ 90 g, loose shield fails by over-flux; return stage attached — the stack flies broadside (α 95°), RCS quads burn, service stage peaks 639 K (< 700), no chutes (shield covered), sea impact 83 m/s.

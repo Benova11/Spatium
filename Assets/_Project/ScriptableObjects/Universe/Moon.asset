@@ -58,3 +58,4 @@ MonoBehaviour:
   - Terrain/Moon/Tranquillitatis256
   _heightGridBlendCells: 32
   _lowestGround: -9200
+  _landSeaMaskAddress: 

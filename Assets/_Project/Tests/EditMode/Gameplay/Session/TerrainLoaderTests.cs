@@ -44,7 +44,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Session
             _assets = new FakeAssets();
             _registry = new FakeRegistry();
             _log = new FakeLog();
-            _loader = new TerrainLoader(_assets, new OneBody(_moon), new NoDecoder(), _registry, _log);
+            _loader = new TerrainLoader(_assets, new OneBody(_moon), new NoDecoder(), _registry, new LandSeaMaskDecoder(), new LandSeaMaskRegistry(), _log);
         }
 
         [TearDown]
