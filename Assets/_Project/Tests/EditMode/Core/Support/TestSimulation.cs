@@ -130,7 +130,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             DescentCommands = new DescentCommands(UniverseReader, Targets, PlanReader, Readouts, Telemetry, DescentGeometry, DescentSettings);
             Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
             Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain);
-            EntryPredictor = new EntryPredictor(Catalog, OrbitMath, Frames, terrain, atmosphere);
+            EntryPredictor = new EntryPredictor(Catalog, OrbitMath, Frames, terrain);
 
             var targets = new AttitudeTargetTable(Conditions, Mass);
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);

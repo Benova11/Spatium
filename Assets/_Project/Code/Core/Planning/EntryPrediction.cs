@@ -49,13 +49,6 @@ namespace Spatium.Core.Planning
         /// <summary>The conic's periapsis altitude in vacuum, m.</summary>
         public double PeriapsisAltitude { get; set; } = double.NaN;
 
-        /// <summary>
-        /// The ballistic (no lift) peak sensed deceleration, m/s², by Allen–Eggers n = V²·sin|γ|/(2e·H) (NASA TR 1381, 1958) with the
-        /// air-relative entry state and the atmosphere's scale height: an upper bound for a lifting capsule (brief §D: 13.6 g ballistic
-        /// against 7.6 g guided at −6.5°).
-        /// </summary>
-        public double BallisticPeakDeceleration { get; set; } = double.NaN;
-
         /// <summary>The interface point on the body (body-fixed).</summary>
         public GeodeticCoordinate InterfacePoint { get; set; }
 
@@ -96,7 +89,6 @@ namespace Spatium.Core.Planning
             SuperCircular = false;
             Fit = EntryCorridorFit.None;
             PeriapsisAltitude = double.NaN;
-            BallisticPeakDeceleration = double.NaN;
             InterfacePoint = default;
             Heading = double.NaN;
             HasLandingPoint = false;
