@@ -18,9 +18,9 @@ the cockpit. **GM approval:** standing (2026-11-20). Specs: `docs/specs/2026-11-
 
 | # | Task | Owner | State | Gates | Notes |
 |---|------|-------|-------|-------|-------|
-| T1 | Staging rules in Core (next-action prompt, staging pair, lock-out, confirm to drop a firing stage), stage labels by role, EXEC engage-by, STOP in any regime, the UX review's M4 findings, input hardening | engineer (opus) | in progress | | `sprint5/t1-staging-and-ux-fixes` |
-| T2 | Core control: attitude-command rate and acceleration limits (LV-9 breaks at kicks 4.1–4.3° from a steering transient at hand-over; the stock 3.8° peaks at 87 % of failure), stage-level attitude thrusters (ORIENT 18 min → ≤ 3.5 min), budget lines | engineer (opus) | in progress | | `sprint5/t2-attitude-control` |
-| T3 | Core entry physics: entry read-out for any segment, capsule aero data (trim from a lateral CoM offset), entry attitude mode, Sutton–Graves heating + ablation + shield failure + part heating, parachutes (q and Mach limits, reefing), land/sea mask and water contact | engineer (opus) | in progress | | `sprint5/t3-entry-physics` |
+| T1 | Staging rules in Core (next-action prompt, staging pair, lock-out, confirm to drop a firing stage), stage labels by role, EXEC engage-by, STOP in any regime, the UX review's M4 findings, input hardening | engineer (opus) | interrupted | | `sprint5/t1-staging-and-ux-fixes` |
+| T2 | Core control: attitude-command rate and acceleration limits (LV-9 breaks at kicks 4.1–4.3° from a steering transient at hand-over; the stock 3.8° peaks at 87 % of failure), stage-level attitude thrusters (ORIENT 18 min → ≤ 3.5 min), budget lines | engineer (opus) | interrupted | | `sprint5/t2-attitude-control` |
+| T3 | Core entry physics: entry read-out for any segment, capsule aero data (trim from a lateral CoM offset), entry attitude mode, Sutton–Graves heating + ablation + shield failure + part heating, parachutes (q and Mach limits, reefing), land/sea mask and water contact | engineer (opus) | interrupted | | `sprint5/t3-entry-physics` |
 | T4 | Core programs: lunar ASCENT (ignite attached, release at T/W 1.2, plane rule, 15 × 100 km), ENTRY (predictor–corrector on bank, g limiter, reversals, manual and ballistic modes, chute sequence), return planning read-outs (landing point on the rotating Earth), mission record, in-memory checkpoints | engineer (opus) | todo | | after T1–T3 |
 | T5 | Engine + UI: SURFACE block and windows, TEI corridor gauge and splash marker, entry column and bank indicator, chutes row, splashdown report and mission summary, hints, surface point picking | engineer (opus) | todo | | after T3/T4 interfaces |
 | T6 | Cockpit view: interior art (Blender), working displays, head look, lighting modes, entry plasma | art + engineer | todo | | UX §cockpit |
@@ -46,3 +46,4 @@ read-out, parachute limits, the ocean/land outcome, the attitude-command rate li
 ## Log
 
 - 2026-11-21 — Planned from the M5 brief and UX spec (both also reviewed M4). T1–T3 dispatched.
+- 2026-11-22 — All three engineers stopped on the account's weekly usage limit (resets 2026-11-22 17:00 Asia/Jerusalem). T1 has two commits plus a WIP commit on `sprint5/t1-staging-and-ux-fixes` (staging rules partly written, not compiled); T2 and T3 had written nothing yet. Resume each agent with its brief once the limit resets; nothing from Sprint 5 is on `development`.
