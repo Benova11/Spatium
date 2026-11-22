@@ -184,6 +184,18 @@ namespace Spatium.Tests.EditMode.Sim
                 sensed = Vehicle.SensedDeltaV - atIgnition;
             }
 
+            // A residual over EXEC's DONE limit (0.5 m/s) keeps the node (UX §3.5): the pilot deletes it, and the next correction fixes the
+            // rest. Since the capsule's lateral centre-of-mass offset (M5 T3) a fixed-vector burn leaves up to ≈ 0.75 m/s cross-track: the
+            // gimbals' trim tilts the thrust off the held nose (brief finding 6).
+            if (program == FlightProgramId.Execute && Vehicle.Program.Outcome == ProgramOutcome.Completed)
+            {
+                if (Vehicle.FlightPlan.IndexOf(nodeId) >= 0)
+                {
+                    Log.AppendLine($"    node {nodeId} kept by EXEC (residual {Vehicle.Program.Report.Residual.Magnitude * 1000:F0} mm/s): deleted by the pilot");
+                    Sim.PlanEditor.Delete(Vehicle.Id, nodeId);
+                }
+            }
+
             Sim.Clock.RequestWarpRate(1);
             return Vehicle.Program.Outcome;
         }

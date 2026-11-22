@@ -71,7 +71,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             const double tank9 = 4.7178, mount9 = 4.9738;
             return new[]
             {
-                new PartDefinition("capsule_2m5", "capsule_2m5", 3325, 1.2761, 2.4, new Vector3d(0, 0, 0),
+                new PartDefinition("capsule_2m5", "capsule_2m5", 3325, 1.2761, 2.4, new Vector3d(0, CapsuleLateralCentreOfMass, CapsuleAxialCentreOfMass),
                     Nodes(Stack("stack_bottom", -1.2, -1, 2.5), Stack("stack_top", 1.2, 1, 1.25)), CapsuleModules(), AeroCoefficients.BluntNose,
                     StructuralLimitRules.ForDesignCompression(1.2761, 2.4, CapsuleModules(), Capsule)),
                 Sized("heatshield_2m5", 400, 1.25, 0.3387, Nodes(Stack("stack_bottom", 0.10935, -1, 2.5), Stack("stack_top", 0.16935, 1, 2.5)), AeroCoefficients.HeatShield, Capsule,
