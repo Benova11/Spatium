@@ -42,6 +42,8 @@ Shader "Spatium/FX/Spray"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
             float4 _SpatiumSunDirection;
+            // The sky's diffuse light at the focus, rgb lux (AirLightPresenter): spray in twilight is lit by the sky, not black.
+            float4 _SpatiumAirSky;
 
             CBUFFER_START(UnityPerMaterial)
             float _Radiance;
@@ -98,8 +100,11 @@ Shader "Spatium/FX/Spray"
                 // the radiance from the sea's sunlight, which already follows it).
                 // The sheet's red channel is its shading (grey puffs and droplets are equal in all three; the billow sheet carries its
                 // top-lit shading there and its thickness in green).
-                float3 colour = input.color.rgb * sheet.rrr * (_Ambient * float3(0.82, 0.9, 1.0) + (1.0 - _Ambient) * lit);
-                return float4(colour * coverage * _Radiance * GetCurrentExposureMultiplier(), coverage);
+                float3 colour = input.color.rgb * sheet.rrr * (_Ambient * float3(0.82, 0.9, 1.0) + (1.0 - _Ambient) * lit) * _Radiance;
+                // Never darker than the sky makes white water (S6 T2: at dawn and dusk the sunlight term goes to nothing and the splash
+                // and its foam drew as black blots over the bright, sky-mirroring sea): albedo ~0.75 lit by the sky's diffuse light.
+                colour = max(colour, input.color.rgb * sheet.rrr * 0.75 * INV_PI * _SpatiumAirSky.rgb);
+                return float4(colour * coverage * GetCurrentExposureMultiplier(), coverage);
             }
             ENDHLSL
         }
