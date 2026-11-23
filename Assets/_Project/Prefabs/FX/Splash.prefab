@@ -606,8 +606,8 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 1, g: 1, b: 1, a: 0.6}
-        key1: {r: 1, g: 1, b: 1, a: 0.48000002}
+        key0: {r: 1, g: 1, b: 1, a: 0.9}
+        key1: {r: 1, g: 1, b: 1, a: 0.71999997}
         key2: {r: 0, g: 0, b: 0, a: 0}
         key3: {r: 0, g: 0, b: 0, a: 0}
         key4: {r: 0, g: 0, b: 0, a: 0}
@@ -2354,7 +2354,7 @@ MonoBehaviour:
   - {fileID: 7886825766778075965}
   _columnCount: 900
   _sprayCount: 140
-  _foamCount: 220
+  _foamCount: 40
   _columnSpeed: 11
 --- !u!1 &7585287101003201724
 GameObject:
@@ -2962,8 +2962,8 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 1, g: 1, b: 1, a: 0.16}
-        key1: {r: 1, g: 1, b: 1, a: 0.096}
+        key0: {r: 1, g: 1, b: 1, a: 0.5}
+        key1: {r: 1, g: 1, b: 1, a: 0.3}
         key2: {r: 0, g: 0, b: 0, a: 0}
         key3: {r: 0, g: 0, b: 0, a: 0}
         key4: {r: 0, g: 0, b: 0, a: 0}
@@ -5260,8 +5260,8 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 1, g: 1, b: 1, a: 0.1}
-        key1: {r: 1, g: 1, b: 1, a: 0.030000001}
+        key0: {r: 1, g: 1, b: 1, a: 0.4}
+        key1: {r: 1, g: 1, b: 1, a: 0.16000001}
         key2: {r: 0, g: 0, b: 0, a: 0}
         key3: {r: 0, g: 0, b: 0, a: 0}
         key4: {r: 0, g: 0, b: 0, a: 0}

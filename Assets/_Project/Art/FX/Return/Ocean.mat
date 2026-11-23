@@ -285,9 +285,9 @@ Material:
     - _EmissiveColorLDR: {r: 0, g: 0, b: 0, a: 1}
     - _InvPrimScale: {r: 1, g: 1, b: 0, a: 0}
     - _IridescenceThicknessRemap: {r: 0, g: 1, b: 0, a: 0}
-    - _OceanDeepColor: {r: 0.01, g: 0.03, b: 0.044999972, a: 1}
+    - _OceanDeepColor: {r: 0.018, g: 0.058, b: 0.088, a: 1}
     - _OceanFoamColor: {r: 0.8, g: 0.82, b: 0.82, a: 1}
-    - _OceanShallowColor: {r: 0.02, g: 0.07499998, b: 0.07499998, a: 1}
+    - _OceanShallowColor: {r: 0.03, g: 0.13, b: 0.12, a: 1}
     - _SpecularColor: {r: 1, g: 1, b: 1, a: 1}
     - _ThicknessRemap: {r: 0, g: 1, b: 0, a: 0}
     - _TransmittanceColor: {r: 1, g: 1, b: 1, a: 1}
