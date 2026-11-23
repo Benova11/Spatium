@@ -144,6 +144,20 @@ namespace Spatium.EditorTools.Dev
                       $"'{text.StatusText}' | alt {(hud.Altitude / 1000).ToString("F2", Inv)} km Ap {(hud.ApoapsisAltitude / 1000).ToString("F1", Inv)} km " +
                       $"Pe {(hud.PeriapsisAltitude / 1000).ToString("F1", Inv)} km Inc {(hud.Inclination * 180 / Math.PI).ToString("F2", Inv)} deg | " +
                       $"alert {(alerts.HasAlert ? alerts.Current.Kind.ToString() : "none")}");
+            // Gate B5 / S10 proof: the stage rows as the HUD lists them (the left stage below with no Δv until the release) and the RETURN row.
+            var rows = new System.Text.StringBuilder();
+            foreach (HudStage row in hud.Stages)
+            {
+                rows.Append(row.Label).Append(' ').Append((row.PropellantFraction * 100).ToString("F0", Inv)).Append("% ")
+                    .Append(row.DeltaV.ToString("F0", Inv)).Append(" m/s").Append(row.Current ? "* | " : " | ");
+            }
+
+            var window = c.Container.Resolve<ISurfaceWindowModel>();
+            Debug.Log($"PlayCapture: lunar_liftoff {tag} stages {rows}staging {hud.Staging.Kind} release pending {hud.Staging.ReleasePending} | RETURN " +
+                      (window.ReturnShown
+                          ? $"TEI {window.ReturnTei.ToString("F0", Inv)} ascent {window.ReturnAscent.ToString("F0", Inv)} have {window.ReturnHave.ToString("F0", Inv)} short {window.ReturnShortfall.ToString("F0", Inv)}"
+                          : "not shown") +
+                      $" | next line {c.Container.Resolve<INextEventLine>().Line.Kind}");
         }
 
         static int s_revertStage, s_partsBefore, s_stageBefore, s_requestsBefore;
