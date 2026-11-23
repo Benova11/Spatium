@@ -114,6 +114,7 @@ namespace Spatium.EditorTools.Dev
             }
 
             if (scenario.StartsWith("descent", StringComparison.Ordinal) || scenario == "hard_landing" || scenario == "site_target" || scenario == "plan_return"
+                || scenario == "map_systems"
                 || scenario == "checkpoint_revert")
             {
                 // The descent capture starts the LV-9 lander stack in lunar orbit (dev only): placed before the session opens.
@@ -765,6 +766,9 @@ namespace Spatium.EditorTools.Dev
                         break;
                     case "plan_return":
                         PlanReturn(steps);
+                        break;
+                    case "map_systems":
+                        MapSystems(steps);
                         break;
                     case "entry":
                     case "entry_steep":
