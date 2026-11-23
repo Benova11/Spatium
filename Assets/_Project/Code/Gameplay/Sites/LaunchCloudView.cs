@@ -135,8 +135,8 @@ namespace Spatium.Gameplay.Sites
             for (int i = 0; i < _systems.Length; i++)
             {
                 ParticleSystem.VelocityOverLifetimeModule velocity = _systems[i].velocityOverLifetime;
-                velocity.x = wind.x;
-                velocity.z = wind.z;
+                velocity.xMultiplier = wind.x;
+                velocity.zMultiplier = wind.z;
             }
         }
 
@@ -174,6 +174,7 @@ namespace Spatium.Gameplay.Sites
                 }
             }
 
+            LobeCount = count;
             bool visible = count > 0;
             if (_volume.enabled != visible)
             {
@@ -206,6 +207,9 @@ namespace Spatium.Gameplay.Sites
             cs.SetTexture(_lightKernel, LightOutId, _light);
             cs.Dispatch(_lightKernel, gx, gy, gz);
         }
+
+        /// <summary>The live lobes last rebuilt (diagnostics).</summary>
+        public int LobeCount { get; private set; }
 
         public void Clear()
         {

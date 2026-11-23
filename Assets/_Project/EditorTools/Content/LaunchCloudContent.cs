@@ -130,9 +130,11 @@ namespace Spatium.EditorTools.Content
             ParticleSystem.VelocityOverLifetimeModule velocity = particles.velocityOverLifetime;
             velocity.enabled = true;
             velocity.space = ParticleSystemSimulationSpace.Local;
-            velocity.x = new ParticleSystem.MinMaxCurve(0f);
+            // All three in curve mode (a module whose axes mix modes is switched off): x and z flat, scaled by the wind.
+            var flat = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 1f));
+            velocity.x = new ParticleSystem.MinMaxCurve(0f, flat);
             velocity.y = new ParticleSystem.MinMaxCurve(rise, new AnimationCurve(new Keyframe(0f, 0.1f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0.7f)));
-            velocity.z = new ParticleSystem.MinMaxCurve(0f);
+            velocity.z = new ParticleSystem.MinMaxCurve(0f, flat);
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.enabled = false;

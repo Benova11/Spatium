@@ -43,7 +43,7 @@ namespace Spatium.EditorTools.Dev
         static void DuskLook(List<Step> steps)
         {
             void At(double t, Action<Context> action) => steps.Add(new Step { At = t, Do = action });
-            void Shot(double t, string shot) => At(t, c => { LogExposure("dusk " + shot); Capture(c, shot); });
+            void Shot(double t, string shot) => At(t, c => { LogExposure("dusk " + shot); LogCloud(shot); Capture(c, shot); });
             void Beach(double t, float fieldOfView, float lookHeight) => At(t, c => SiteCamera(c, new Vector3(822f, -3.0f, -620f), new Vector3(0f, lookHeight, 0f), fieldOfView));
             // The mood frame's view: across the lagoon some 3.5 km south-east of the pad, low over the water.
             void Afar(double t, float fieldOfView, float lookHeight) => At(t, c => SiteCamera(c, new Vector3(2400f, -1.0f, -2600f), new Vector3(0f, lookHeight, 0f), fieldOfView));
@@ -185,6 +185,26 @@ namespace Spatium.EditorTools.Dev
                 {
                     renderer.forceRenderingOff = !on;
                 }
+            }
+        }
+
+        static void LogCloud(string what)
+        {
+            foreach (Spatium.Gameplay.Sites.LaunchCloudView cloud in UnityEngine.Object.FindObjectsByType<Spatium.Gameplay.Sites.LaunchCloudView>(FindObjectsSortMode.None))
+            {
+                var text = new System.Text.StringBuilder($"PlayCapture: cloud ({what}) lobes {cloud.LobeCount}");
+                foreach (ParticleSystem system in cloud.GetComponentsInChildren<ParticleSystem>())
+                {
+                    var one = new ParticleSystem.Particle[1];
+                    int n = system.GetParticles(one);
+                    text.Append($"; {system.name} {system.particleCount} rate {system.emission.rateOverTime.constant:F1}");
+                    if (n > 0)
+                    {
+                        text.Append($" first at {one[0].position} size {one[0].GetCurrentSize(system):F0}");
+                    }
+                }
+
+                Debug.Log(text.ToString());
             }
         }
 
