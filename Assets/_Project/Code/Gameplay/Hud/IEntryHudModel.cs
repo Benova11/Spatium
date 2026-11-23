@@ -116,6 +116,9 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The heat shield's angle off the airflow, rad (Core's total angle of attack; trim ≈ 20°).</summary>
         double ShieldAngle { get; }
 
+        /// <summary>The heat shield is off the airflow by more than the §8.2 attitude warning's angle (HudSettings, the one home).</summary>
+        bool ShieldOffAirflow { get; }
+
         /// <summary>Air-relative flight-path angle now, rad.</summary>
         double FlightPathAngle { get; }
 

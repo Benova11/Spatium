@@ -1545,3 +1545,18 @@
 .orbit-block--collapsed > .orbit-row {
     display: none;
 }
+
+/* Gate S7: the no-engine row is one line across the block; the stage cells it does not use take no room. */
+.stage-row--craft .stage-label {
+    width: auto;
+    flex-grow: 1;
+}
+
+.stage-row--craft .stage-bar,
+.stage-row--craft .stage-pct,
+.stage-row--craft .stage-dv,
+.stage-row--craft .unit,
+.stage-row--craft .stage-burn,
+.stage-row--craft .stage-engines {
+    display: none;
+}

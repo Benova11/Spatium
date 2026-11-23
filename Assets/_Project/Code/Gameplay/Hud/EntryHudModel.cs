@@ -79,6 +79,8 @@ namespace Spatium.Gameplay.Hud
         public bool BankIndicatorShown { get; private set; }
         public double FlightPathAngle { get; private set; }
         public double ShieldAngle { get; private set; }
+
+        public bool ShieldOffAirflow => ShieldAngle > _settings.ShieldAttitudeAngle;
         public bool CorridorShown { get; private set; }
         public EntryPrediction Prediction => _prediction;
         public EntryCorridor Corridor { get; private set; } = EntryCorridor.None;

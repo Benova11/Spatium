@@ -95,6 +95,7 @@ namespace Spatium.UI.Hud
                     _stageLabels[row] = stage.Label;
                     _stageCurrent[row] = stage.Current;
                     _view.SetStageRowClass(row, "stage-row--current", stage.Current);
+                    _view.SetStageRowClass(row, "stage-row--craft", false);
                     _view.SetStageRowClass(row, "stage-row--other", !stage.Current);
                 }
             }
@@ -126,6 +127,7 @@ namespace Spatium.UI.Hud
             _view.SetStageEngines(0, string.Empty);
             _view.SetStageRowClass(0, "stage-row--current", true);
             _view.SetStageRowClass(0, "stage-row--other", false);
+            _view.SetStageRowClass(0, "stage-row--craft", true);
         }
 
         readonly bool[] _stageCurrent = new bool[MaxStageRows];

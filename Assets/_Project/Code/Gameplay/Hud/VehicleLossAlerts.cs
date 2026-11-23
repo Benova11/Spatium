@@ -59,8 +59,8 @@ namespace Spatium.Gameplay.Hud
     /// </summary>
     public sealed class VehicleLossAlerts : IFramePresenter, IDisposable, IVehicleLossReadout
     {
-        /// <summary>A shield more than this off the airflow is not leading: the capsule flies apex-first (geometry, not a tunable), rad.</summary>
-        const double ApexFirst = System.Math.PI / 2;
+        /// <summary>The shield was off the airflow (beyond the §8.2 warning's angle) when the vehicle overheated: it burned up apex-first.</summary>
+        bool _shieldOff;
 
         readonly IFlightHudModel _hud;
         readonly IEntryHudModel _entry;
@@ -117,6 +117,7 @@ namespace Spatium.Gameplay.Hud
             _body = _hud.ReferenceBodyName;
             _bondLimit = double.IsNaN(_entry.BondLimit) ? _bondLimit : _entry.BondLimit;
             _shieldAngle = double.IsNaN(_entry.ShieldAngle) ? _shieldAngle : _entry.ShieldAngle;
+            _shieldOff = double.IsNaN(_entry.ShieldAngle) ? _shieldOff : _entry.ShieldOffAirflow;
             _peakFlux = Max(_peakFlux, _entry.HeatFlux);
             _peakBond = Max(_peakBond, _entry.BondTemperature);
             if (_hud.InAir == false && _entry.Column != HudColumn.Entry)
@@ -145,7 +146,7 @@ namespace Spatium.Gameplay.Hud
             {
                 Raise(VehicleLoss.BurnThrough, _bondLimit, _altitude);
             }
-            else if (e.Cause == DestructionCause.Overheated && _shieldAngle > ApexFirst)
+            else if (e.Cause == DestructionCause.Overheated && _shieldOff)
             {
                 Raise(VehicleLoss.BurnedUpApexFirst, _altitude, _shieldAngle);
             }
