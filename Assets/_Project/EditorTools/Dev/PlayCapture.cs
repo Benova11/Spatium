@@ -811,7 +811,8 @@ namespace Spatium.EditorTools.Dev
                         break;
                     default:
                         // The Moon's look captures (Sprint 4 T7) live in PlayCapture.Moon.cs, the cockpit's (Sprint 5 T6) in PlayCapture.Cockpit.cs.
-                        if (!BuildCockpit(name, steps) && !BuildMoon(name, steps) && !BuildReturn(name, steps) && !BuildLaunch(name, steps))
+                        if (!BuildCockpit(name, steps) && !BuildMoon(name, steps) && !BuildReturn(name, steps) && !BuildLaunch(name, steps)
+                            && !BuildLookPass(name, steps))
                         {
                             throw new ArgumentException("Unknown scenario: " + name);
                         }

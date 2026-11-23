@@ -248,6 +248,7 @@ Shader "Spatium/Sky/PlanetSky"
         return float2(atan2(d.z, d.x) * (0.5 * INV_PI) + 0.5, asin(clamp(d.y, -1.0, 1.0)) * INV_PI + 0.5);
     }
 
+    float _SpatiumLookDiag;   // LOOKDIAG
     float3 ShadeGround(float3 gN, float3 V, float tGround)
     {
         // All texture work happens before the light loop: gradients are not allowed inside it.
@@ -379,6 +380,7 @@ Shader "Spatium/Sky/PlanetSky"
         float night = smoothstep(0.08, -0.12, NdotL0);
         radiance += emission * emission * (_NightIntensity * night * (1.0 - cloud));
 
+        if (((uint)_SpatiumLookDiag & 4u) != 0u) radiance = 0;   // LOOKDIAG
         return radiance;
     }
 
