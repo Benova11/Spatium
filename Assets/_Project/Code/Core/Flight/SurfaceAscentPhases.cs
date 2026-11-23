@@ -16,14 +16,14 @@ namespace Spatium.Core.Flight
     {
         readonly ILiftOffStage _stage;
         readonly IAscentPlaneRule _plane;
-        readonly IBodyCatalog _bodies;
+        readonly IDepartingStage _departing;
         readonly StagingSettings _staging;
 
-        public SurfaceLiftOffPhase(ILiftOffStage stage, IAscentPlaneRule plane, IBodyCatalog bodies, StagingSettings staging)
+        public SurfaceLiftOffPhase(ILiftOffStage stage, IAscentPlaneRule plane, IDepartingStage departing, StagingSettings staging)
         {
             _stage = stage;
             _plane = plane;
-            _bodies = bodies;
+            _departing = departing;
             _staging = staging;
         }
 
@@ -49,9 +49,7 @@ namespace Spatium.Core.Flight
             IVehicleReader vehicle = step.Vehicle;
             LiftOffStage stage = _stage.Read(vehicle, memory.ReleaseActivation, memory.IgnitionActivation);
             bool attached = memory.ReleaseActivation >= 0 && vehicle.CurrentStage <= memory.ReleaseActivation;
-            double mass = attached ? memory.DepartingMass : vehicle.Mass;
-            double gravity = _bodies.Get(vehicle.ReferenceBody).GravitationalParameter / vehicle.Position.SqrMagnitude;
-            memory.ThrustToWeight = stage.Thrust / (mass * gravity);
+            memory.ThrustToWeight = _departing.ThrustToWeight(vehicle.Id, attached ? memory.ReleaseActivation : -1, stage.Thrust);
             memory.WantsIgnition = !stage.Lit && vehicle.CurrentStage <= memory.IgnitionActivation;
             memory.WantsRelease = attached && stage.Lit && memory.ThrustToWeight >= _staging.ReleaseThrustToWeight;
             if (stage.Lit && double.IsNaN(memory.IgnitionTime))
@@ -59,7 +57,8 @@ namespace Spatium.Core.Flight
                 memory.IgnitionTime = step.Now;
             }
 
-            command = step.Input.Commanded(1.0, AttitudeMode.HoldDirection, vehicle.Position.Normalized).HoldingActively().StagedByProgram();
+            // The pilot's own stage presses pass as the pilot's (C11): only the program's one request below is its own.
+            command = step.Input.Commanded(1.0, AttitudeMode.HoldDirection, vehicle.Position.Normalized).HoldingActively();
             if (memory.WantsIgnition)
             {
                 // The one request: the staging rules light the departing engines (ahead of their turn when a release comes first).

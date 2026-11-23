@@ -170,6 +170,7 @@ namespace Spatium.App
             builder.Register<StagingService>(Lifetime.Scoped).As<IStagingService>();
             // The staging rules (UX return-and-entry §3): the Control phase applies them, the HUD reads the next request from them.
             builder.RegisterInstance(_flightControl.Staging);
+            builder.Register<DepartingStage>(Lifetime.Scoped).As<IDepartingStage>();
             builder.Register<StagingRules>(Lifetime.Scoped).As<IStagingRules, IStagingReadout>();
             builder.Register<StageRoles>(Lifetime.Scoped).As<IStageRoles>();
             builder.Register<VehicleFactory>(Lifetime.Scoped).As<IVehicleFactory>();
@@ -187,6 +188,7 @@ namespace Spatium.App
             builder.Register<FlightConditionsCalculator>(Lifetime.Scoped).As<IFlightConditions>();
             builder.Register<StackShadowing>(Lifetime.Scoped).As<IStackShadowing>();
             builder.Register<HeatShieldWake>(Lifetime.Scoped).As<IHeatShieldWake>();
+            builder.Register<EntryFitRule>(Lifetime.Scoped).As<IEntryCorridorRule>();
             builder.Register<EntryPredictor>(Lifetime.Scoped).As<IEntryPredictor>();
             builder.Register<ParachuteReadouts>(Lifetime.Scoped).As<IParachuteReadouts>();
             builder.Register<EntryReadouts>(Lifetime.Scoped).As<IEntryReadouts>();
@@ -289,7 +291,7 @@ namespace Spatium.App
                 resolver => new HeightFieldCommitPhase(resolver.Resolve<IHeightFieldRegistry>(), resolver.Resolve<ITerrainModel>(), resolver.Resolve<IBodyFrames>(),
                     resolver.Resolve<IBodyCatalog>(), _simulation.TerrainCommitClearance),
                 Lifetime.Scoped);
-            builder.Register<NodeBurnRecorder>(Lifetime.Scoped).As<INodeBurnRecorder>();
+            builder.Register<NodeBurnRecorder>(Lifetime.Scoped).As<INodeBurnRecorder, ICheckpointRestoreListener>();
             builder.Register<GuidancePhase>(Lifetime.Scoped);
             builder.Register<ControlPhase>(Lifetime.Scoped);
             builder.Register<RailsHandoffPhase>(Lifetime.Scoped);
@@ -298,6 +300,7 @@ namespace Spatium.App
             builder.Register<ParachutePhase>(Lifetime.Scoped);
             builder.Register<PartLoss>(Lifetime.Scoped).As<IPartLoss>();
             builder.RegisterInstance(ThermalSettings.Default);
+            builder.Register<StagnationHeating>(Lifetime.Scoped).As<IStagnationHeating>();
             builder.Register<ThermalPhase>(Lifetime.Scoped);
             builder.Register<GravityPhase>(Lifetime.Scoped);
             builder.Register<ContactPhase>(Lifetime.Scoped);

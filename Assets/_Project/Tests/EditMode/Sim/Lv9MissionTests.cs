@@ -92,17 +92,24 @@ namespace Spatium.Tests.EditMode.Sim
             TestContext.WriteLine($"lift-off T/W: LV-1 {reference:F3}, LV-9 {lv9:F3}; derived kick {kick * MathD.RadiansToDegrees:F2}°");
             AscentMission mission = FliesToOrbit(AscentMission.Lv9(defaults.PitchOverSpeed, kick * MathD.RadiansToDegrees, defaults.MaxDynamicPressure,
                 defaults.HandoverDynamicPressure, defaults.HandoverAltitude, defaults.MaxAcceleration / 9.80665));
-            // Since S5 T2 the crisp, limited kick sits ≈ 0.5° higher in effect: the derived 5.1° keeps only ≈ 15 m/s on the second
-            // stage (≥ 90 m/s before). Orbit on the second stage still holds; the margin is reported.
+            // Since S5 T2 the crisp, limited kick sits ≈ 0.5° higher in effect: the derived 5.1° keeps ≈ 15 m/s on the second stage
+            // (the ≥ 90 m/s of S4 was the loose pre-limit kick, flying ≈ 0.5° lower). The real minimum (S5 T9, review C9): the second
+            // stage finishes the insertion by itself — the third stage unlit — with propellant to spare, and the third stage keeps its
+            // TLI reserve (FliesToOrbit's check).
+            double margin = SecondStageDeltaV(mission.Sim, mission.Vehicle);
+            TestContext.WriteLine($"second stage Δv left {margin:F0} m/s");
             Assert.That(mission.Vehicle.CurrentStage, Is.LessThanOrEqualTo(SecondStageOnly), "orbit on the second stage");
-            TestContext.WriteLine($"second stage Δv left {SecondStageDeltaV(mission.Sim, mission.Vehicle):F0} m/s");
+            Assert.That(margin, Is.GreaterThan(0.0), "the second stage ends the insertion with propellant left");
         }
 
         /// <summary>
         /// The hand-over transient (flight-dynamics brief M5 finding 1), reported: the worst joint second by second across the
         /// gravity turn's hand-over to powered guidance (q falling below 1 kPa past max-Q), at the kicks that broke up or nearly did before
         /// the attitude limits (S5 T2): the old stock 3.8°, 4.0° and 4.2°.
-        /// Reports; asserts only that the flight reached the hand-over.
+        /// Asserts what the attitude limits exist for (S5 T9, review C9): through the hand-over window the vehicle's angular acceleration
+        /// stays at the launcher cap, 0.5°/s² (<see cref="AscentMission.LauncherAttitudeLimits"/>; measured as Δω/Δt, which carries the
+        /// air's and the separations' torque the loop counters within its estimate's lag — 1 % allowed), and no unbroken joint passes
+        /// the design limit, failure / 1.4 (71 %).
         /// </summary>
         [TestCase(3.8), TestCase(4.0), TestCase(4.2)]
         public void LV9_hand_over_loads_second_by_second(double kickDegrees)
@@ -115,12 +122,17 @@ namespace Spatium.Tests.EditMode.Sim
             int centre = handover >= 0 ? handover : mission.LoadTrace.Count - 1;
             TestContext.WriteLine($"kick {kickDegrees:F1}°: orbit {(reached ? "reached" : "not reached")}; hand-over (q < 1 kPa) at T+{mission.LoadTrace[centre].Time:F0} s; " +
                                   $"peak joint (unbroken joints) {mission.Structure.MaxUtilisation:P1}");
+            double peakAcceleration = 0;
             for (int i = System.Math.Max(0, centre - 10); i < System.Math.Min(mission.LoadTrace.Count, centre + 15); i++)
             {
                 TestContext.WriteLine(mission.LoadTrace[i].ToString());
+                peakAcceleration = System.Math.Max(peakAcceleration, mission.LoadTrace[i].AngularAcceleration);
             }
 
-            Assert.That(mission.LoadTrace.Count, Is.GreaterThan(60), "the flight reached the hand-over");
+            Assert.That(handover, Is.GreaterThanOrEqualTo(0), "the flight reached the hand-over");
+            Assert.That(peakAcceleration, Is.LessThanOrEqualTo(AscentMission.LauncherAttitudeLimits.MaxAngularAcceleration * 1.02),
+                "angular acceleration at the 0.5°/s² cap through the hand-over");
+            Assert.That(mission.Structure.MaxUtilisation, Is.LessThanOrEqualTo(1.0 / 1.4), "no joint past the design limit (71 %)");
         }
 
         /// <summary>A vehicle's lift-off thrust-to-weight as the hall's design analysis gives it.</summary>

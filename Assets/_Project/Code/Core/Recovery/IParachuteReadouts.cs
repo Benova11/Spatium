@@ -13,5 +13,8 @@ namespace Spatium.Core.Recovery
         /// many it has; <paramref name="armed"/> is its barometric switch. 0 when it has none or does not exist.
         /// </summary>
         int Read(VehicleId vehicle, ParachuteSetReadout[] into, out bool armed);
+
+        /// <summary>True when any of <paramref name="vehicle"/>'s sets is out of its pack (deploying, open or torn); the one home of that check (S5 T9).</summary>
+        bool AnyOut(VehicleId vehicle);
     }
 }

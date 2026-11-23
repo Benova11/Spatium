@@ -45,10 +45,11 @@ namespace Spatium.Tests.EditMode.Sim
         static LandSeaMask Ocean() => new LandSeaMask(8, 4, 67.5 * Deg, -157.5 * Deg, -45 * Deg, 45 * Deg, new byte[] { 0xFF, 0xFF, 0xFF, 0xFF });
 
         /// <summary>
-        /// Nominal: γ −6.5°, 65° bank. Acceptance (brief §D–§F): peak 7.6 ± 0.5 g; heat load 30 kJ/cm² ± 10 %; ablator 20–35 kg of 170;
-        /// no shield failure; chutes by the barometric rule at 7 and 3 km; splashdown 8.5 ± 0.3 m/s in water. The peak flux is held
-        /// against the brief's reference-mission row (2.75 MW/m² ± 5 %, β 611, L/D 0.30), the vehicle the as-built data now is: the
-        /// acceptance's 2.96 MW/m² is the β 728 capsule of finding 4, before the axial coefficient became 1.55.
+        /// Nominal: γ −6.5°, 65° bank, against the astrodynamicist's independent reference (S5 T9, review A4/A7: planar 3-DOF, US76, β 611,
+        /// L/D 0.327, R_n 3 m): peak 8.0 ± 0.3 g (7.99 g at 49.4 km); convective peak 2.78 MW/m² ± 5 % and load 27.1 kJ/cm² ± 5 %
+        /// (Sutton–Graves); radiative ½ × Tauber–Sutton, peak 2.5 MW/m² and load 7.4 kJ/cm² ± 10 % (half the 5.0 / 14.8 of the full
+        /// correlation on this north-heading entry); ablator 20–35 kg of 170; no shield failure; chutes by the barometric rule at 7 and
+        /// 3 km; splashdown 8.5 ± 0.3 m/s in water.
         /// </summary>
         [Test]
         public void A_lunar_return_at_minus_6_5_degrees_splashes_down_within_the_acceptance()
@@ -59,9 +60,11 @@ namespace Spatium.Tests.EditMode.Sim
             TouchdownReport splash = mission.Vehicle.Touchdown.LastReport;
 
             Assert.That(mission.Vehicle.Situation, Is.EqualTo(Situation.Splashed));
-            Assert.That(record.PeakAcceleration / G0, Is.EqualTo(7.6).Within(0.5), "peak g");
-            Assert.That(record.PeakFlux / 1e6, Is.EqualTo(2.75).Within(5).Percent, "peak flux (reference mission's β 611)");
-            Assert.That(record.HeatLoad / 1e7, Is.EqualTo(30).Within(10).Percent, "heat load, kJ/cm²");
+            Assert.That(record.PeakAcceleration / G0, Is.EqualTo(8.0).Within(0.3), "peak g");
+            Assert.That(record.PeakConvectiveFlux / 1e6, Is.EqualTo(2.78).Within(5).Percent, "peak convective flux, MW/m²");
+            Assert.That((record.HeatLoad - record.RadiativeHeatLoad) / 1e7, Is.EqualTo(27.1).Within(5).Percent, "convective heat load, kJ/cm²");
+            Assert.That(record.PeakRadiativeFlux / 1e6, Is.EqualTo(2.5).Within(10).Percent, "peak radiative flux, MW/m²");
+            Assert.That(record.RadiativeHeatLoad / 1e7, Is.EqualTo(7.4).Within(10).Percent, "radiative heat load, kJ/cm²");
             Assert.That(shield, Is.Not.Null, "the shield stays on");
             Assert.That(shield.AblatorUsed, Is.InRange(20.0, 35.0), "ablator used, kg");
             Assert.That(mission.DrogueAltitude, Is.EqualTo(7000).Within(50), "drogues by the barometric rule");
@@ -89,20 +92,14 @@ namespace Spatium.Tests.EditMode.Sim
 
         /// <summary>
         /// Ballistic, L/D 0 (brief §D ballistic fallback, "sigma spun or L/D 0"): the capsule without its lateral centre-of-mass offset
-        /// flies at no angle of attack, beta about 512 (C_D = C_A 1.55 at alpha 0). Asserted against the reference mission's ballistic
-        /// row, 14.1 +/- 0.7 g (beta 611; the brief's 13.6 is the beta 728 capsule). The spun variant is reported, not asserted: on the
-        /// capsule's 0.5 kN·m roll torque (T2) a 10°/s commanded spin lags as q changes and its lift does not average out (about 17 g);
-        /// 15°/s slips (about 12°/s achieved).
+        /// flies at no angle of attack, β about 512 (C_D = C_A 1.55 at α 0). Asserted against the astrodynamicist's L/D-0 reference at
+        /// α 0, 14.6 ± 0.5 g (S5 T9, review A7: the 14.1 g row is β 611, which this capsule at α 0 is not).
         /// </summary>
         [Test]
         public void A_ballistic_capsule_pulls_the_ballistic_peak()
         {
             EntryMission mission = Fly(-6.5, 0, Ballistic());
-            Assert.That(mission.Vehicle.Entry.PeakAcceleration / G0, Is.EqualTo(14.1).Within(0.7));
-
-            PartCatalog parts = TestLv9.Catalog();
-            var spun = new EntryMission(Earth(parts), TestLv9.CapsuleStack(parts), Speed, -6.5 * Deg, 0, Longitude).Spun(10 * Deg).Fly();
-            TestContext.WriteLine("spun at 10°/s: " + spun.Report());
+            Assert.That(mission.Vehicle.Entry.PeakAcceleration / G0, Is.EqualTo(14.6).Within(0.5));
         }
 
         /// <summary>Apex first and uncontrolled: what the backshell takes (brief §E "off-nominal attitude": no scripted failure).</summary>
@@ -117,9 +114,9 @@ namespace Spatium.Tests.EditMode.Sim
         }
 
         /// <summary>
-        /// Steep and lift down (−12°, bank 180°): far past the 10 g crew limit. What fails first is reported: in the as-built model the
-        /// capsule–shield joint, sized for a 15 g splashdown (× 1.5), breaks in compression near 90 g, and the loose shield then fails by
-        /// over-flux (rule ii) — before the attached shield reaches its 5.7 MW/m² limit.
+        /// Steep and lift down (−12°, bank 180°): far past the 10 g crew limit. The total stagnation flux (convective + radiative) passes
+        /// the stock shield's qualified 10 MW/m² (Avcoat-class, S5 T9 review A5) for longer than its 1 s tolerance, and the shield fails
+        /// by over-flux.
         /// </summary>
         [Test]
         public void A_too_steep_entry_loses_the_shield()

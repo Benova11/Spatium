@@ -55,6 +55,18 @@ namespace Spatium.Core.Flight
             ProgramPhase.ExecTrim, ProgramPhase.ExecCutOff,
         };
 
+        /// <summary>
+        /// A sensed acceleration further than this off the nose is not the engines' trimmed thrust line (a staging's jolt, a contact): the
+        /// nose stands in for it, rad. A numerical guard well past any gimbal's trim (5°), not a tunable.
+        /// </summary>
+        const double MaxThrustLineOffset = 10.0 * MathD.DegreesToRadians;
+
+        /// <summary>
+        /// A filtered thrust line closer than this to the nose is taken as the nose, rad (0.1°: below it the filter's own noise — the
+        /// gimbals still settling from the turn — is the larger error). A numerical guard, not a tunable.
+        /// </summary>
+        const double MinThrustLineOffset = 0.1 * MathD.DegreesToRadians;
+
         readonly IUniverseReader _universe;
         readonly IFlightPlanReader _plans;
         readonly IFlightPlanEditor _editor;
@@ -213,6 +225,7 @@ namespace Spatium.Core.Flight
             {
                 memory.Steering = Vector3d.Zero;
                 memory.SteeringFrozen = false;
+                memory.ThrustAxis = Vector3d.Zero;
                 memory.Remaining = BurnRemaining.Along(in memory, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
                 ControlInput hold = Keep(program, input.Commanded(0, AttitudeMode.Manoeuvre, unit), in memory);
                 // ORIENT flies the hold off rails; WAIT too until the vehicle has settled, then it may coast on rails (torque-free) —
@@ -226,10 +239,27 @@ namespace Spatium.Core.Flight
             }
 
             memory.Remaining = BurnRemaining.Along(in memory, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
-            Vector3d steering = Steer(vehicle, ref memory, in telemetry, unit);
+            Vector3d steering = Steer(vehicle, ref memory, in telemetry, unit, nose, context.DeltaTime);
             return memory.Phase == ProgramPhase.ExecCutOff
                 ? CutOff(vehicle, in input, program, memory, in telemetry, steering)
                 : Burn(vehicle, in input, program, memory, in telemetry, steering, nose, Vector3d.Angle(nose, steering), in context);
+        }
+
+        /// <summary>
+        /// The trimmed thrust line (S5 T9, astrodynamics review A8), inertial: the sensed acceleration's direction in the vehicle frame (in
+        /// vacuum it is thrust / m), filtered over the freeze window so the gimbals' dither averages out, turned by the attitude now; the nose
+        /// when nothing was filtered or the line lies implausibly far off it.
+        /// </summary>
+        static Vector3d ThrustLine(IVehicleReader vehicle, in NodeExecutionMemory memory, Vector3d nose)
+        {
+            if (!(memory.ThrustAxis.SqrMagnitude > 0))
+            {
+                return nose;
+            }
+
+            Vector3d line = vehicle.Attitude.Rotate(memory.ThrustAxis.Normalized);
+            double offset = Vector3d.Angle(line, nose);
+            return offset > MaxThrustLineOffset || offset < MinThrustLineOffset ? nose : line;
         }
 
         /// <summary>
@@ -239,7 +269,7 @@ namespace Spatium.Core.Flight
         /// <see cref="NodeExecutionSettings.SteerFreezeTime"/> of thrust is left (or the remaining Δv no longer points along the node), and
         /// held while nothing thrusts (a staging); before the first steer, the node's own direction.
         /// </summary>
-        Vector3d Steer(IVehicleReader vehicle, ref NodeExecutionMemory memory, in VehicleTelemetrySnapshot telemetry, Vector3d unit)
+        Vector3d Steer(IVehicleReader vehicle, ref NodeExecutionMemory memory, in VehicleTelemetrySnapshot telemetry, Vector3d unit, Vector3d nose, double dt)
         {
             Vector3d held = memory.Steering.SqrMagnitude > 0 ? memory.Steering : unit;
             double acceleration = telemetry.Mass > 0 ? telemetry.Thrust / telemetry.Mass : 0;
@@ -251,11 +281,25 @@ namespace Spatium.Core.Flight
             Vector3d remaining = BurnRemaining.Vector(in memory, vehicle.Position, vehicle.Velocity, vehicle.SensedDeltaV);
             if (!(Vector3d.Dot(remaining, unit) > 0) || remaining.Magnitude < acceleration * _settings.SteerFreezeTime)
             {
+                // Frozen, the loop no longer steers the thrust line's offset from the nose out (gimbal trim against a centre of mass off
+                // the axis — the return stage with the capsule's entry offset): the nose is frozen where it puts the THRUST along the held
+                // direction, the offset measured once, here (S5 T9, astrodynamics review A8: freezing the nose left the trim angle times
+                // the last seconds' Δv as cross-track residual — TEI 0.9 m/s against 5–25 mm/s on the symmetric stages).
                 memory.SteeringFrozen = true;
-                memory.Steering = held;
-                return held;
+                memory.Steering = QuaternionD.FromTo(ThrustLine(vehicle, in memory, nose), nose).Rotate(held).Normalized;
+                return memory.Steering;
             }
 
+            // The thrust line's recent mean in the vehicle frame (a first-order filter over the freeze window): the steady trim, not the
+            // gimbals' turning transients earlier in the burn.
+            Vector3d sensed = vehicle.Attitude.Inverse.Rotate(vehicle.ProperAcceleration);
+            if (sensed.SqrMagnitude > 0)
+            {
+                Vector3d axis = sensed.Normalized;
+                memory.ThrustAxis = memory.ThrustAxis.SqrMagnitude > 0
+                    ? memory.ThrustAxis + (axis - memory.ThrustAxis) * System.Math.Min(1.0, dt / _settings.SteerFreezeTime)
+                    : axis;
+            }
             memory.Steering = remaining.Normalized;
             return memory.Steering;
         }

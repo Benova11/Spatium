@@ -76,3 +76,4 @@ MonoBehaviour:
         wettedAreaFactor: 1.04
         minimumAblator: 0
         overLimitTolerance: 1
+        qualifiedFlux: 10000000

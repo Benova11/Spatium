@@ -174,7 +174,7 @@ namespace Spatium.Core.Propulsion
                 return;
             }
 
-            if (state.Ignited || state.FlamedOut || state.Ignitions == 0 || state.Throttle > 0 || state.RestartRefused)
+            if (state.Ignited || state.FlamedOut || state.Ignitions == 0 || state.Throttle > 0 || state.RestartRefused || state.HeldOff)
             {
                 return;
             }

@@ -88,7 +88,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             CutOff = new CutOffForecaster(Universe, Parts, Mass, ambient);
             Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog, CutOff, Frames);
             Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Modules, Stages, Insertion);
-            StagingRules = new StagingRules(Universe, Staging, Stages, Stages, Modules, Parts, StagingSettings.Default);
+            Departing = new DepartingStage(Universe, Stages, Parts, Catalog);
+            StagingRules = new StagingRules(Universe, Staging, Stages, Stages, Modules, Departing, StagingSettings.Default);
             Roles = new StageRoles(Universe, Parts, Topology);
             Clock = new SimulationClock(Universe, Settings);
 
@@ -129,7 +130,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             Descent = new DescentProgram(UniverseReader,
                 new DescentAvailability(PlanReader, descentWorld, programServices, DescentThrust, DescentGeometry, engagement, DescentSettings),
                 engagement, DescentPhases, DescentThrust, DescentSettings);
-            EntryPredictor = new EntryPredictor(Catalog, OrbitMath, Frames, terrain);
+            EntryPredictor = new EntryPredictor(Catalog, OrbitMath, Frames, terrain, Corridor);
             ReturnSettings = ReturnPlanningSettings.Default;
             Asymptote = new ReturnAsymptote(Catalog, Ephemeris, ReturnSettings);
             ReturnPlanner = new ReturnPlanner(Predictor, Catalog, OrbitMath, Asymptote, ReturnSettings);
@@ -137,9 +138,9 @@ namespace Spatium.Tests.EditMode.Core.Support
             LiftOff = new LiftOffStageReader(Stages);
             PlaneRule = new AscentPlaneRule(Asymptote, Frames, ReturnSettings, SurfaceAscentSettings);
             var surfaceGuidance = new SurfaceAscentGuidance(new PoweredExplicitGuidance(gravity), Catalog, LiftOff, CutOff, SurfaceAscentSettings);
-            SurfaceAscent = new SurfaceAscentProgram(LiftOff, Catalog, Authority, new ISurfaceAscentPhase[]
+            SurfaceAscent = new SurfaceAscentProgram(LiftOff, Catalog, Authority, Departing, new ISurfaceAscentPhase[]
             {
-                new SurfaceLiftOffPhase(LiftOff, PlaneRule, Catalog, StagingSettings.Default), new SurfaceRisePhase(surfaceGuidance, SurfaceAscentSettings),
+                new SurfaceLiftOffPhase(LiftOff, PlaneRule, Departing, StagingSettings.Default), new SurfaceRisePhase(surfaceGuidance, SurfaceAscentSettings),
                 new SurfacePitchPhase(surfaceGuidance, SurfaceAscentSettings), new SurfaceGuidedPhase(surfaceGuidance),
                 new SurfaceCutOffPhase(LiftOff, PlanEditor, OrbitMath, Catalog),
             }, StagingSettings.Default);
@@ -150,19 +151,23 @@ namespace Spatium.Tests.EditMode.Core.Support
             EntryModel = new EntryTrajectoryModel(Catalog, atmosphere, EntrySettings);
             EntryGuidance = new EntryGuidance(EntryModel, EntrySettings);
             EntryProgramReadouts = new EntryProgramReadouts(UniverseReader);
-            Entry = new EntryProgram(new EntryEngagement(Predictor, EntryPredictor, PlanReader, Catalog, Frames, EntryReadouts, Authority),
+            var estimator = new EntryEstimator(EntrySettings);
+            Entry = new EntryProgram(new EntryEngagement(Predictor, EntryPredictor, PlanReader, Catalog, OrbitMath, EntryReadouts, Authority),
                 new EntryNavigation(Conditions, Frames, Catalog), Catalog, new IEntryPhase[]
                 {
-                    new EntryPrepPhase(ParachuteReadouts, EntrySettings), new EntryArmedPhase(EntrySettings), new EntryCapturePhase(EntrySettings),
-                    new EntryGuidedPhase(EntryGuidance, EntrySettings), new EntryFinalPhase(ParachuteReadouts), new EntryChutesPhase(),
+                    new EntryPrepPhase(ParachuteReadouts, EntrySettings), new EntryArmedPhase(EntrySettings), new EntryCapturePhase(estimator, EntryModel, EntrySettings),
+                    new EntryGuidedPhase(EntryGuidance, estimator, EntrySettings), new EntryFinalPhase(ParachuteReadouts), new EntryChutesPhase(),
                     new EntrySplashdownPhase(EntryReadouts),
-                }, EntrySettings);
+                }, new EntryModeTable(new IEntryMode[]
+                {
+                    new EntryGuidedMode(EntrySettings), new EntryManualMode(EntrySettings), new EntrySpinMode(EntrySettings), new EntryBackupMode(EntrySettings),
+                }), Corridor, EntrySettings);
             Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec, Descent, SurfaceAscent, Entry });
             Targets = new TargetEditor(Universe, Catalog);
             SiteReadouts = new LandingSiteReadouts(Catalog, Ephemeris, Frames, terrain, UniverseReader, PlanReader, 5.5);
             DescentCommands = new DescentCommands(UniverseReader, Targets, PlanReader, Readouts, Telemetry, DescentGeometry, DescentSettings);
             Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
-            Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain);
+            Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain, Corridor);
 
             var targets = new AttitudeTargetTable(Conditions, Mass);
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);
@@ -176,7 +181,9 @@ namespace Spatium.Tests.EditMode.Core.Support
             StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Support);
             StructureReader = new StructureReader(Universe);
 
-            Checkpoints = new SimulationCheckpoints(new object[] { Universe, Inputs }, new StateCopier(), Clock);
+            BurnRecorder = new NodeBurnRecorder(BurnTiming, Telemetry, Planning);
+            Checkpoints = new SimulationCheckpoints(new object[] { Universe, Inputs }, new StateCopier(), Clock,
+                new ICheckpointRestoreListener[] { BurnRecorder, EngageTiming });
             var phases = new List<ISimulationPhase> { new CheckpointPhase(Checkpoints, Catalog) };
             if (heightFields != null)
             {
@@ -185,7 +192,7 @@ namespace Spatium.Tests.EditMode.Core.Support
 
             phases.AddRange(new ISimulationPhase[]
             {
-                new GuidancePhase(Inputs, UniverseReader, Programs, new NodeBurnRecorder(BurnTiming, Telemetry, Planning)),
+                new GuidancePhase(Inputs, UniverseReader, Programs, BurnRecorder),
                 new ControlPhase(Inputs, StagingRules, Mass, new AttitudeController(AttitudeControllerSettings.Default, new AttitudeSlewLimiter()), targets, Actuators, Gear),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
@@ -196,10 +203,11 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new StructurePhase(StructuralModel, Separation, Mass, Events),
                 Observer,
                 new IntegrationPhase(gravity, Mass, Hold),
-                Thermal = new ThermalPhase(Parts, Shadowing, Wake, Conditions, Catalog, new PartLoss(Separation, Events), ThermalSettings.Default),
+                Thermal = new ThermalPhase(Parts, Shadowing, Wake, Conditions, Heating = new StagnationHeating(Catalog, ThermalSettings.Default), new PartLoss(Separation, Events),
+                    ThermalSettings.Default),
                 new CoastPhase(ReferenceFrames),
                 new ReferenceFramePhase(ReferenceFrames),
-                new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules()),
+                new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules(), OrbitMath),
             });
             Coordinator = new SimulationCoordinator(Universe, phases.ToArray(), Settings, Clock, Rails, WarpLimits, Events);
         }
@@ -240,6 +248,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         public DescentCommands DescentCommands { get; }
         public EncounterAnalysis Encounters { get; }
         public EntryPredictor EntryPredictor { get; }
+
+        /// <summary>The entry-corridor rule.</summary>
+        public EntryFitRule Corridor { get; } = new EntryFitRule();
         public ReturnPlanningSettings ReturnSettings { get; }
         public ReturnAsymptote Asymptote { get; }
         public ReturnPlanner ReturnPlanner { get; }
@@ -253,6 +264,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         public EntryProgram Entry { get; }
         public EntryProgramReadouts EntryProgramReadouts { get; }
         public SimulationCheckpoints Checkpoints { get; }
+
+        /// <summary>The node burn recorder (a checkpoint-restore listener).</summary>
+        public NodeBurnRecorder BurnRecorder { get; }
         public SurfaceLaunchWindow SurfaceWindow { get; }
 
         /// <summary>The return read-outs, with the catalogue's TEI and return-correction lines (<c>MissionTargetCatalog</c>'s).</summary>
@@ -261,6 +275,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         public ParachuteReadouts ParachuteReadouts { get; }
         public EntryReadouts EntryReadouts { get; }
         public ThermalPhase Thermal { get; private set; }
+
+        /// <summary>The stagnation heating (convective + radiative).</summary>
+        public StagnationHeating Heating { get; private set; }
         public LandSeaMaskRegistry LandSea { get; }
 
         /// <summary>Runs right before Integration each step (test instrumentation; no-op unless set).</summary>
@@ -298,6 +315,9 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         /// <summary>The staging rules (pair, lock-out, confirm-to-drop) and the next-request read model.</summary>
         public StagingRules StagingRules { get; }
+
+        /// <summary>The departing stage of a surface lift-off (release T/W, engines held).</summary>
+        public DepartingStage Departing { get; }
 
         public StageRoles Roles { get; }
         public ControlInputBuffer Inputs { get; }

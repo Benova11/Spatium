@@ -11,8 +11,11 @@ namespace Spatium.Core.Flight
     {
         public EntryReadout(double sensedAcceleration, double peakAcceleration, double stagnationFlux, double heatLoad, double peakFlux, bool hasShield,
             double ablator, double ablatorInitial, double shieldSurfaceTemperature, double shieldTemperatureLimit, double hottestTemperature,
-            double hottestLimit, double bank, double bankCommand, double angleOfAttack, double flightPathAngle, Vector3d liftDirection)
+            double hottestLimit, double bank, double bankCommand, double angleOfAttack, double flightPathAngle, Vector3d liftDirection,
+            double radiativeFlux = 0, double radiativeHeatLoad = 0)
         {
+            RadiativeFlux = radiativeFlux;
+            RadiativeHeatLoad = radiativeHeatLoad;
             SensedAcceleration = sensedAcceleration;
             PeakAcceleration = peakAcceleration;
             StagnationFlux = stagnationFlux;
@@ -38,13 +41,22 @@ namespace Spatium.Core.Flight
         /// <summary>Its peak in the air so far, m/s².</summary>
         public double PeakAcceleration { get; }
 
-        /// <summary>Stagnation convective flux (cold wall, Sutton–Graves), W/m².</summary>
+        /// <summary>Total stagnation flux (convective cold wall, Sutton–Graves, + radiative, ½ Tauber–Sutton; S5 T9), W/m².</summary>
         public double StagnationFlux { get; }
 
-        /// <summary>∫ stagnation flux dt, J/m².</summary>
+        /// <summary>Its radiative part, W/m².</summary>
+        public double RadiativeFlux { get; }
+
+        /// <summary>Its convective part, W/m².</summary>
+        public double ConvectiveFlux => StagnationFlux - RadiativeFlux;
+
+        /// <summary>∫ total stagnation flux dt, J/m².</summary>
         public double HeatLoad { get; }
 
-        /// <summary>Peak stagnation flux so far, W/m².</summary>
+        /// <summary>∫ radiative stagnation flux dt, J/m².</summary>
+        public double RadiativeHeatLoad { get; }
+
+        /// <summary>Peak total stagnation flux so far, W/m².</summary>
         public double PeakFlux { get; }
 
         /// <summary>True when the vehicle carries a heat shield (the shield figures below mean something).</summary>

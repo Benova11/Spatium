@@ -65,7 +65,7 @@ namespace Spatium.Tests.EditMode.Core.Flight
                 new CelestialBodyDefinition(earth, "Earth", BodyId.None, 1.0, FlatRadius, 1e15, 0.0, Vector3d.UnitZ, default, TestBodies.EarthAtmosphere()),
             });
             var model = new EntryTrajectoryModel(catalog, new Exponential(), new EntryGuidanceSettings(0.05 * G0, 5, 5, 1, 0.05, 20000, 4, 0, 1.0, 1000.0,
-                170 * Deg, 8 * G0, 15 * Deg, Deg, 4 * Deg, 5e6, 10 * Deg, 10 * Deg));
+                170 * Deg, 8 * G0, 15 * Deg, 2 * Deg, 6 * Deg, 5e6, 20 * Deg, 10 * Deg, 65 * Deg, 7800));
             EntryModelResult result = model.Predict(new EntryModelState(earth, FlatRadius + 120e3, 7000, -30 * Deg, 0, 0),
                 new EntryModelVehicle(600, 0, 0, 0, 0));
             double expected = 7000.0 * 7000.0 * System.Math.Sin(30 * Deg) / (2 * System.Math.E * 7200.0) / G0;

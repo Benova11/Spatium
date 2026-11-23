@@ -21,14 +21,16 @@ namespace Spatium.Core.Planning
         readonly IOrbitMath _orbitMath;
         readonly IBodyFrames _frames;
         readonly ITerrainModel _terrain;
+        readonly IEntryCorridorRule _corridor;
 
-        public EncounterAnalysis(IBodyCatalog catalog, IEphemeris ephemeris, IOrbitMath orbitMath, IBodyFrames frames, ITerrainModel terrain)
+        public EncounterAnalysis(IBodyCatalog catalog, IEphemeris ephemeris, IOrbitMath orbitMath, IBodyFrames frames, ITerrainModel terrain, IEntryCorridorRule corridor)
         {
             _catalog = catalog;
             _ephemeris = ephemeris;
             _orbitMath = orbitMath;
             _frames = frames;
             _terrain = terrain;
+            _corridor = corridor;
         }
 
         public void Analyse(TrajectoryPrediction prediction, PlanTarget target, EncounterReadout into) =>
@@ -211,7 +213,7 @@ namespace Spatium.Core.Planning
             double radius = origin.Radius + corridor.InterfaceAltitude;
             double gamma = EntryCorridor.FlightPathAngle(mu, energy, momentum, radius);
             into.ReturnEntryFlightPathAngle = gamma;
-            into.ReturnEntryCorridor = EntryFitRule.Fit(corridor, mu, radius, gamma, System.Math.Sqrt(System.Math.Max(0, 2.0 * (energy + mu / radius))));
+            into.ReturnEntryCorridor = _corridor.Fit(corridor, mu, radius, gamma, System.Math.Sqrt(System.Math.Max(0, 2.0 * (energy + mu / radius))));
         }
 
         /// <summary>∠(ĥ, <paramref name="pole"/>) for the conic through <paramref name="state"/>, rad in [0, π].</summary>
