@@ -150,7 +150,7 @@
                 <!-- Planning UX §4.2 burning: fill = Δv to go over the plan; the attitude error; EXEC's STAGE prompt. -->
                 <ui:VisualElement name="burn-bar-host" class="burn-bar-host burn-countdown--none" />
                 <ui:Label name="burn-error" class="t-mono-caption burn-line burn-countdown--none" text="" tooltip="Attitude error: the nose's angle off the manoeuvre vector" />
-                <ui:Label name="burn-stage" class="t-label burn-stage burn-countdown--none" text="STAGE - press SPACE" />
+                <ui:Label name="burn-stage" class="t-label burn-stage burn-countdown--none" text="STAGE - EXEC waits for the stage" />
             </ui:VisualElement>
 
             <!-- Planning UX §6.1: the PROGRAM block (right column, last) while a program is armed/active/hold, or a few seconds after it ends. -->

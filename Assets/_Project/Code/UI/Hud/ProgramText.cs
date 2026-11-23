@@ -132,7 +132,8 @@ namespace Spatium.UI.Hud
                     break;
                 case ProgramStatusKind.StageToContinue:
                     changed |= _format.DeltaV(status.Value1, _first);
-                    if (changed) StatusText = Compose().Append("Press SPACE once - drop and ignite (the stage prompt names them); EXEC continues · rem ").Append(AlertText.WithUnit(_first)).ToString();
+                    // Gate S11: the stage prompt alone says what SPACE does; the program block only says why it waits.
+                    if (changed) StatusText = Compose().Append("waiting for the stage - EXEC continues after it · rem ").Append(AlertText.WithUnit(_first)).ToString();
                     break;
                 case ProgramStatusKind.BrakingMargin:
                     // UX return-and-entry §16: the guidance margin in BRAKING (HVR shows from APPROACH on).

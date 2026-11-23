@@ -1,7 +1,9 @@
 using System;
 using Spatium.Core.Bodies;
 using Spatium.Core.Simulation;
+using Spatium.Gameplay.Hud;
 using Spatium.Gameplay.Session;
+using Spatium.UI.Formatting;
 
 namespace Spatium.UI.Hud
 {
@@ -16,14 +18,20 @@ namespace Spatium.UI.Hud
         readonly IFlightMenu _menu;
         readonly IRevertCommands _reverts;
         readonly IBodyCatalog _bodies;
+        readonly IUnitFormatter _format;
+        readonly IMissionClock _mission;
+        readonly FormattedValue _met = new FormattedValue();
         bool _lastOpen;
 
-        public CheckpointMenuPresenter(FlightMenuView view, IFlightMenu menu, IRevertCommands reverts, IBodyCatalog bodies)
+        public CheckpointMenuPresenter(FlightMenuView view, IFlightMenu menu, IRevertCommands reverts, IBodyCatalog bodies, IUnitFormatter format,
+            IMissionClock mission)
         {
             _view = view;
             _menu = menu;
             _reverts = reverts;
             _bodies = bodies;
+            _format = format;
+            _mission = mission;
         }
 
         public void Present(float frameSeconds)
@@ -36,7 +44,15 @@ namespace Spatium.UI.Hud
             bool open = _menu.IsOpen;
             if (open && !_lastOpen)
             {
-                _view.SetCheckpoint(_reverts.TryGetCheckpoint(out Checkpoint checkpoint) ? CheckpointText.Button(checkpoint, Name) : null);
+                if (_reverts.TryGetCheckpoint(out Checkpoint checkpoint))
+                {
+                    _format.MissionClock(checkpoint.Time - _mission.LaunchTime, _met);
+                    _view.SetCheckpoint(CheckpointText.Button(checkpoint, Name(checkpoint.Body), double.IsNaN(_mission.LaunchTime) ? string.Empty : _met.Text));
+                }
+                else
+                {
+                    _view.SetCheckpoint(null);
+                }
             }
 
             _lastOpen = open;
@@ -51,7 +67,7 @@ namespace Spatium.UI.Hud
         public static string Moment(CheckpointKind kind) => kind switch
         {
             CheckpointKind.Launch => "launch",
-            CheckpointKind.BeforeBurn => "burn − 10 min",
+            CheckpointKind.BeforeBurn => "10 min before the burn",
             CheckpointKind.Touchdown => "touchdown",
             CheckpointKind.OrbitAfterAscent => "orbit after ascent",
             CheckpointKind.EntryPrep => "entry prep",
@@ -65,10 +81,15 @@ namespace Spatium.UI.Hud
         /// <summary>The flight menu's question before a revert to the launch.</summary>
         public const string LaunchPrompt = "Revert to the launch? This flight since lift-off is discarded.";
 
-        public static string Button(in Checkpoint checkpoint, Func<BodyId, string> bodyName)
-        {
-            string body = bodyName(checkpoint.Body);
-            return ("Revert to checkpoint: " + Moment(checkpoint.Kind) + (body.Length > 0 ? " (" + body + ")" : string.Empty)).ToUpperInvariant();
-        }
+        /// <summary>
+        /// The moment with its burn and body (gate S11): <c>10 min before burn 1 (Moon)</c>, <c>entry prep (Earth)</c>; the burn is numbered by
+        /// its node's id.
+        /// </summary>
+        public static string Moment(CheckpointKind kind, int index, string body) =>
+            (kind == CheckpointKind.BeforeBurn && index > 0 ? "10 min before burn " + index : Moment(kind)) + (body.Length > 0 ? " (" + body + ")" : string.Empty);
+
+        /// <summary>The flight menu's row (gate S11): <c>Revert to checkpoint - 10 min before burn 1 (Moon) · T+ 3d 23:38</c>.</summary>
+        public static string Button(in Checkpoint checkpoint, string body, string met) =>
+            "Revert to checkpoint - " + Moment(checkpoint.Kind, checkpoint.Index, body) + (met.Length > 0 ? " · " + met : string.Empty);
     }
 }

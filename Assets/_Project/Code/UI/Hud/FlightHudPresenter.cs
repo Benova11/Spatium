@@ -329,7 +329,7 @@ namespace Spatium.UI.Hud
             _lastWarpRequested = _model.WarpRequested;
             bool input = flight.Pitch != 0 || flight.Yaw != 0 || flight.Roll != 0 || flight.ThrottleRate != 0 || flight.ThrottleFull
                          || flight.ThrottleCut || flight.Stage || flight.StabilityToggle || flight.HoldSelection >= 0;
-            bool activity = input || warpChanged || _view.PointerOverHud || _model.ThrottleCommand > 0 || _model.Thrust > 0 || _inputs.Entry.HoldsPresence;
+            bool activity = input || warpChanged || _model.Restored || _view.PointerOverHud || _model.ThrottleCommand > 0 || _model.Thrust > 0 || _inputs.Entry.HoldsPresence;
             bool alert = _alerts.HasAlert && _alerts.HighestLevel >= AlertLevel.Caution;
             HudPresence presence = _recede.Update(frameSeconds, activity, alert, _inputs.Settings.QuietAfterSeconds);
             if (presence != _lastPresence)

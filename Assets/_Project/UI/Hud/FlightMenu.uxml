@@ -15,8 +15,10 @@
                 <ui:Button name="menu-revert-checkpoint" class="menu-button menu-button--hidden" text="REVERT TO CHECKPOINT" tooltip="Checkpoints are kept in memory and lost on quit" />
                 <ui:Button name="menu-revert-launch" class="menu-button" text="REVERT TO LAUNCH" tooltip="Restart from the pad (F10)" />
                 <ui:Button name="menu-revert-assembly" class="menu-button" text="REVERT TO ASSEMBLY" tooltip="Back to the hall with the vehicle as launched" />
-                <ui:Button name="menu-exit" class="menu-button menu-button--quiet" text="EXIT TO ENTRY" />
+                <ui:Button name="menu-exit" class="menu-button menu-button--quiet" text="EXIT TO MAIN MENU" />
             </ui:VisualElement>
+            <!-- Gate S11: what the checkpoints are, said once. -->
+            <ui:Label name="menu-footer" class="t-caption menu-footer" text="Checkpoints are kept until you quit." />
             <ui:VisualElement name="menu-confirm" class="menu-confirm menu-confirm--closed">
                 <ui:Label name="menu-confirm-text" class="menu-confirm-text" text="" />
                 <ui:VisualElement class="menu-confirm-buttons">

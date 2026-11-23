@@ -282,6 +282,9 @@ namespace Spatium.Gameplay.Hud
 
         AttitudeMode HoldMode { get; }
 
+        /// <summary>A checkpoint was restored this frame: the HUD comes back in full, nothing receded (gate S11).</summary>
+        bool Restored { get; }
+
         /// <summary>Remaining propulsive stages, in firing order.</summary>
         IReadOnlyList<HudStage> Stages { get; }
 

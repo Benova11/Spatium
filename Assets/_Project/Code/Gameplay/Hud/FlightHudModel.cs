@@ -130,6 +130,8 @@ namespace Spatium.Gameplay.Hud
         public IReadOnlyList<HudStage> Stages => _stages;
         public double TotalDeltaV { get; private set; }
         public string CraftLabel { get; private set; } = string.Empty;
+        public bool Restored { get; private set; }
+        int _restores;
         public double OnboardPropellant { get; private set; } = double.NaN;
         public StagingNext Staging { get; private set; }
 
@@ -169,6 +171,8 @@ namespace Spatium.Gameplay.Hud
             }
 
             ReadBody(vehicle);
+            Restored = _sources.Restores.RestoreCount != _restores;
+            _restores = _sources.Restores.RestoreCount;
             VehicleLost = vehicle.Situation == Situation.Destroyed;
             if (VehicleLost)
             {
