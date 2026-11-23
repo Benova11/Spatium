@@ -10,7 +10,7 @@ namespace Spatium.Core.Assembly
     /// as-built values: TLI 3,240 m/s (the non-planar free return's 3,160–3,170 planned + the fixed-vector finite-burn loss
     /// predicted by <c>INodeBurnCalculator</c>, 66 with the second stage's last 106 m/s at 4 g, + 10; M5 brief finding 7),
     /// LOI 929 m/s (912 at the free return's v∞ 1.07 km/s + 5° of plane change, brief §D), deorbit 22 m/s from the 112 km orbit
-    /// (M5 brief finding 7), lunar ascent 1,850 m/s including circularisation, TEI 950 m/s for the 2.7 d planning default and
+    /// (M5 brief finding 7), lunar ascent 1,850 m/s including circularisation, TEI 950 m/s (a Δv budget, the flight time free: 2.5–2.9 d) and
     /// 30 m/s of corrections each way (M5 brief §J). The ascent leg is
     /// <see cref="AscentRequirement.ToCircularOrbit"/> without losses plus <see cref="AscentLoss"/> for the design's lift-off
     /// T/W (resolved by the budget); the stages fired on the pad carry their back-pressure loss themselves

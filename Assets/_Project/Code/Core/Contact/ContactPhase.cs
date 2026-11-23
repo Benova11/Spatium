@@ -30,8 +30,9 @@ namespace Spatium.Core.Contact
     /// held by the surface hold from this step's integration with its attitude kept (the hull rim's penalty sink, an artefact
     /// of the method, is lifted out; the legs keep their compression), and <see cref="TouchdownAssessed"/> carries the report.
     /// </para>
-    /// <para><b>Water</b> (M5 brief §G, the minimal model): the first step a hull point is below the surface over
-    /// <see cref="SurfaceKind.Water"/> decides the outcome by the sink rate v_z of the centre of mass relative to the turning surface —
+    /// <para><b>Water</b> (M5 brief §G, the minimal model): the first step every point in contact is below the surface over
+    /// <see cref="SurfaceKind.Water"/> (one on land makes it a landing, the points over water carried as ground: the shoreline rule, S5 T9)
+    /// decides the outcome by the sink rate v_z of the centre of mass relative to the turning surface —
     /// above the water row's destruction speed (15 m/s) destroyed, else <see cref="Situation.Splashed"/> at once: turned apex (+Z) up
     /// about its centre of mass, its lowest hull point seated at the surface, held there by the surface hold on the rotating body;
     /// the report judges the sink rate against the row's hard speed (11 m/s). No penalty forces on water. Not modelled (stated):

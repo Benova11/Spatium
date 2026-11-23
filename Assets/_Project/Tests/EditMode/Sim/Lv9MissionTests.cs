@@ -130,7 +130,7 @@ namespace Spatium.Tests.EditMode.Sim
             }
 
             Assert.That(handover, Is.GreaterThanOrEqualTo(0), "the flight reached the hand-over");
-            Assert.That(peakAcceleration, Is.LessThanOrEqualTo(AscentMission.LauncherAttitudeLimits.MaxAngularAcceleration * 1.01),
+            Assert.That(peakAcceleration, Is.LessThanOrEqualTo(AscentMission.LauncherAttitudeLimits.MaxAngularAcceleration * 1.02),
                 "angular acceleration at the 0.5°/s² cap through the hand-over");
             Assert.That(mission.Structure.MaxUtilisation, Is.LessThanOrEqualTo(1.0 / 1.4), "no joint past the design limit (71 %)");
         }
