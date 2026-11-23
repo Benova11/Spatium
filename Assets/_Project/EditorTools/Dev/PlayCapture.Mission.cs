@@ -378,7 +378,9 @@ namespace Spatium.EditorTools.Dev
                 s_pilotPresses++;
                 if (next.ConfirmArmed)
                 {
+                    // The second press completes the drop the first one armed: one step of the disposal done.
                     s_confirmPresses++;
+                    s_disposalPresses++;
                     Mission(c, "disposal: SPACE again (confirm-to-drop)");
                 }
                 else

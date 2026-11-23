@@ -48,21 +48,9 @@ namespace Spatium.EditorTools.Dev
                 Capture(c, "30_separation_prompt");
                 c.Flight.RequestStage();
                 s_pilotPresses++;
-                // Gate B1: the return stage holds its reserve — the first press arms (`again to drop S11 RETURN - … unused`), the second drops it.
-                Defer(d =>
-                {
-                    Capture(d, "30b_separation_armed");
-                    LogPrompt(d, "mission_round_trip jettison armed");
-                    if (d.Container.Resolve<IFlightHudModel>().Staging.ConfirmArmed)
-                    {
-                        d.Flight.RequestStage();
-                        s_pilotPresses++;
-                        s_confirmPresses++;
-                    }
-
-                    // The jettison is the mission's last SPACE: the count a pilot makes end to end (the ascent and lift-off are programs').
-                    RoundTrip(d, $"pilot SPACE presses: {s_pilotPresses} ({s_confirmPresses} of them confirm-to-drop second presses)");
-                });
+                // Gate B1: the return stage holds its reserve — the first press arms (`again to drop S11 RETURN - … unused`), the second drops it
+                // once the prompt reads armed (the first press is taken at the next step).
+                ConfirmJettison(c.Universe.Time + StagingSettings.Default.ConfirmWindow);
                 s_jettisoned = true;
                 RoundTrip(c, $"SPACE at the prompt, EI {c.Universe.Time - s_interface:F0} s: return stage {s_returnAtJettison / 1000:F3} t left");
                 return;
@@ -80,6 +68,30 @@ namespace Spatium.EditorTools.Dev
                 s_return = ReturnStage.Entry;
             }
         }
+
+        /// <summary>The pilot's second SPACE once the prompt reads armed, before <paramref name="until"/> (gate B1); logs the mission's press count.</summary>
+        static void ConfirmJettison(double until) =>
+            Defer(d =>
+            {
+                if (d.Container.Resolve<IFlightHudModel>().Staging.ConfirmArmed)
+                {
+                    Capture(d, "30b_separation_armed");
+                    LogPrompt(d, "mission_round_trip jettison armed");
+                    d.Flight.RequestStage();
+                    s_pilotPresses++;
+                    s_confirmPresses++;
+                    // The jettison is the mission's last SPACE: the count a pilot makes end to end (the ascent and lift-off are programs').
+                    RoundTrip(d, $"pilot SPACE presses: {s_pilotPresses} ({s_confirmPresses} of them confirm-to-drop second presses)");
+                }
+                else if (d.Universe.Time < until)
+                {
+                    ConfirmJettison(until);
+                }
+                else
+                {
+                    RoundTrip(d, "jettison: the prompt never read armed");
+                }
+            });
 
         static void ReturnEntry(Context c, IVehicleReader vehicle)
         {
