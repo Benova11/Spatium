@@ -27,7 +27,7 @@ the cockpit. **GM approval:** standing (2026-11-20). Specs: `docs/specs/2026-11-
 | T7 | Look: Earth entry (plasma, heating glow), parachutes, the sea and splashdown, capsule afloat | engineer (opus) | merged | 1✅2✅(9)3✅(657)5✅(16) | `sprint5/t7-entry-look` |
 | T8 | Reviews, end-to-end mission Earth → Moon → Earth, gauntlet, status | producer + engineer | in progress | | includes the unreviewed final diffs of S4-T11 and S4-T7c |
 | T9 | Core fixes from the Sprint 5 gate-4 review and the astrodynamics review (checkpoint restore caches, estimator wind-up, ENTRY re-engage, radiative heating, SPIN/BACKUP modes, loosened tests) | engineer (opus) | merged | 1✅2✅(9)3✅(651)5✅(16) | `sprint5/t9-core-review-fixes` |
-| T10 | Look pass 4: entry plasma close-up (shock shell, wake, shield), the sea by day, splash and foam, canopy lines, cockpit daylight, lunar terminator | engineer (opus) | todo | | after T7; producer judges against the mood board |
+| T10 | Look pass 4: entry plasma close-up (shock shell, wake, shield), the sea by day, splash and foam, canopy lines, cockpit daylight, lunar terminator | engineer (opus) | in progress | | `sprint5/t10-look-pass-4` |
 
 ## Decisions taken by the producer under the standing approval (GM may overturn)
 
