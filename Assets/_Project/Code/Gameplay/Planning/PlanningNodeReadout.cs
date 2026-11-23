@@ -59,6 +59,12 @@ namespace Spatium.Gameplay.Planning
         /// <summary>Ignition: node time less the half-Δv lead, s since J2000.</summary>
         public double IgnitionTime => Time - (double.IsNaN(Burn.IgnitionLead) ? 0.0 : Burn.IgnitionLead);
 
+        /// <summary>
+        /// <c>burn.orient_time_s</c>, <c>burn.engage_by_s</c>, <c>burn.max_turn_rate_rad_s</c> (UX return-and-entry §4): Core's engage-by
+        /// for the node from the attitude now.
+        /// </summary>
+        public NodeEngage Engage { get; internal set; } = NodeEngage.Unknown;
+
         /// <summary>The node's state (UX §3.5), from Core's classifier.</summary>
         public ManoeuvreNodeState State { get; internal set; }
 

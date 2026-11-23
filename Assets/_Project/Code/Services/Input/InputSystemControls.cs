@@ -73,6 +73,9 @@ namespace Spatium.Services.Input
             _addNode = Button("AddNode", "<Keyboard>/b");
             _target = Button("Target", "<Keyboard>/y");
             _deleteNode = Button("DeleteNode", "<Keyboard>/delete");
+            // A Mac keyboard's "delete" is Backspace (first-session checklist): it deletes the selected node too. The sandbox has no camera
+            // reset to clash with (CameraReset is read by the assembly hall only).
+            _deleteNode.AddBinding("<Keyboard>/backspace");
             _nudges[(int)PlanningNudge.Prograde] = Button("NudgePrograde", "<Keyboard>/upArrow");
             _nudges[(int)PlanningNudge.Retrograde] = Button("NudgeRetrograde", "<Keyboard>/downArrow");
             _nudges[(int)PlanningNudge.RadialOut] = Button("NudgeRadialOut", "<Keyboard>/rightArrow");
@@ -131,12 +134,21 @@ namespace Spatium.Services.Input
                 _focusNext.WasPressedThisFrame(), _focusPrevious.WasPressedThisFrame(), _revert.WasPressedThisFrame(), _menu.WasPressedThisFrame());
         }
 
+        /// <summary>
+        /// The wheel as notches, by its delta not its event count (first-session checklist): ±120 per notch on Windows, ~±1 on a mac
+        /// mouse, small fractions on a trackpad — clamped per frame so a trackpad fling cannot jump the zoom or a node.
+        /// </summary>
+        static float Notches(float scroll) => Mathf.Clamp(Mathf.Abs(scroll) > 10f ? scroll / 120f : scroll, -MaxNotchesPerFrame, MaxNotchesPerFrame);
+
+        /// <summary>The most wheel notches one frame passes on.</summary>
+        const float MaxNotchesPerFrame = 3f;
+
         CameraInputFrame ICameraInput.Read()
         {
             Vector2 delta = _orbitButton.IsPressed() ? _pointerDelta.ReadValue<Vector2>() : Vector2.zero;
             // One wheel notch reports ±120 on Windows and ±1-ish on macOS trackpads: normalise by sign and magnitude.
             float scroll = _scroll.ReadValue<float>();
-            float notches = Mathf.Abs(scroll) > 10f ? scroll / 120f : scroll;
+            float notches = Notches(scroll);
             return new CameraInputFrame(delta, notches, _fastZoom.IsPressed());
         }
 
@@ -165,7 +177,7 @@ namespace Spatium.Services.Input
         PointerFrame IPointerInput.Read()
         {
             float scroll = _scroll.ReadValue<float>();
-            float notches = Mathf.Abs(scroll) > 10f ? scroll / 120f : scroll;
+            float notches = Notches(scroll);
             return new PointerFrame(_pointerPosition.ReadValue<Vector2>(), _primary.WasPressedThisFrame(), _primary.WasReleasedThisFrame(),
                 _primary.IsPressed(), _doubleClick.WasPerformedThisFrame(), notches);
         }

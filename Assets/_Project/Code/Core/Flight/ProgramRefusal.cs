@@ -30,6 +30,10 @@ namespace Spatium.Core.Flight
         public static ProgramRefusal Of(ProgramRefusalKind kind, double value1, double value2, BodyId body) =>
             new ProgramRefusal(kind, value1, value2, -1, body);
 
+        /// <summary>A refusal with two numbers about a node or stage.</summary>
+        public static ProgramRefusal Of(ProgramRefusalKind kind, double value1, double value2, int index) =>
+            new ProgramRefusal(kind, value1, value2, index, BodyId.None);
+
         public ProgramRefusalKind Kind { get; }
 
         public double Value1 { get; }

@@ -14,9 +14,6 @@ namespace Spatium.Tests.EditMode.Sim
     /// </summary>
     public sealed partial class LunarMission
     {
-        /// <summary>A pilot's reaction time at the STAGE prompt, s.</summary>
-        const double Reaction = 0.5;
-
         /// <summary>The warp ladder a player steps through (physics then rails), as the HUD's.</summary>
         IReadOnlyList<double> _rungs;
 
@@ -130,7 +127,6 @@ namespace Spatium.Tests.EditMode.Sim
             opened = double.NaN;
             sensed = Vector3d.Zero;
             int pendingStages = Vehicle.Commands.LastStageRequestCount;
-            double pressed = double.NegativeInfinity;
             ProgramPhase lastPhase = (ProgramPhase)(-1);
             while (Sim.Universe.Time < start + maxSeconds)
             {
@@ -167,12 +163,11 @@ namespace Spatium.Tests.EditMode.Sim
                     atIgnition = state.Execution.SensedAtIgnition;
                 }
 
-                if (phase == ProgramPhase.ExecStage && Vehicle.Commands.LastStageRequestCount >= pendingStages && Sim.Universe.Time - pressed >= Reaction)
+                if (phase == ProgramPhase.ExecStage && Vehicle.Commands.LastStageRequestCount >= pendingStages && !Sim.StagingRules.Next(Vehicle.Id).Locked)
                 {
-                    // The STAGE prompt: the pilot presses SPACE once, and again only if the prompt is still up after a reaction time
-                    // (pressed at once, the prompt of the step that fired the stage would fire the next one too: the decoupler).
+                    // The STAGE prompt (`stage: drop …, ignite …`): the pilot presses SPACE once — the staging pair drops the spent
+                    // stage and lights the next (UX return-and-entry §3); the lock-out shows on the prompt until the engine has spooled.
                     PressStage();
-                    pressed = Sim.Universe.Time;
                     pendingStages = Vehicle.Commands.LastStageRequestCount + 1;
                 }
 

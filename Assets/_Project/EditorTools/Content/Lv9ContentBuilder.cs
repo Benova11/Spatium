@@ -122,19 +122,19 @@ namespace Spatium.EditorTools.Content
 
             var stages = new List<VehicleBlueprintAsset.Stage>
             {
-                Stage(s1Engines),                 // first-stage ignition
+                Stage("BOOST", s1Engines),        // first-stage ignition
                 Stage(S1Mount),                   // release
                 Stage(Interstage),                // first-stage separation (the interstage goes with it)
-                Stage(s2Engines),                 // second-stage ignition
-                Stage(Shroud),                    // shroud jettison (above 110 km, q < 10 Pa)
+                Stage("CORE", s2Engines),         // second-stage ignition
+                Stage("SHROUD", Shroud),          // shroud jettison (above 110 km, q < 10 Pa)
                 Stage(Adapter),                   // second-stage separation (the adapter goes with it)
-                Stage(S3Engine),                  // third-stage ignition: insertion, then TLI
+                Stage("TLI", S3Engine),           // third-stage ignition: insertion, then TLI
                 Stage(Decoupler),                 // spacecraft separation (the ring stays on the third stage)
-                Stage(DescentEngine),             // descent engine: MCC, LOI, descent
+                Stage("DESCENT", DescentEngine),  // descent engine: MCC, LOI, descent
                 Stage(Lander),                    // lunar lift-off: the descent stage stays
-                Stage(ReturnEngine),              // return engine: ascent, TEI
-                Stage(HeatShield),                // return stage jettisoned before entry
-                Stage(Capsule),                   // parachutes, next set (the barometric rule deploys them anyway; M5 T3)
+                Stage("RETURN", ReturnEngine),    // return engine: ascent, TEI
+                Stage("CAPSULE", HeatShield),     // return stage jettisoned before entry: the capsule goes on alone
+                Stage("CHUTES", Capsule),         // parachutes, next set (the barometric rule deploys them anyway; M5 T3)
             };
 
             var vehicle = ContentUtil.LoadOrCreate<VehicleBlueprintAsset>(VehiclePath, out _);
@@ -146,6 +146,11 @@ namespace Spatium.EditorTools.Content
         static VehicleBlueprintAsset.Stage Stage(params int[] ids) => new VehicleBlueprintAsset.Stage { partInstanceIds = new List<int>(ids) };
 
         static VehicleBlueprintAsset.Stage Stage(List<int> ids) => new VehicleBlueprintAsset.Stage { partInstanceIds = ids };
+
+        /// <summary>A stage with its role label (UX return-and-entry §6.3).</summary>
+        static VehicleBlueprintAsset.Stage Stage(string role, params int[] ids) => new VehicleBlueprintAsset.Stage { partInstanceIds = new List<int>(ids), role = role };
+
+        static VehicleBlueprintAsset.Stage Stage(string role, List<int> ids) => new VehicleBlueprintAsset.Stage { partInstanceIds = ids, role = role };
 
         static Placement Root(List<Placement> parts, int id, string partId)
         {

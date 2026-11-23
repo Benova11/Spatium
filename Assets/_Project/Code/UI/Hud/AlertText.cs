@@ -185,6 +185,12 @@ namespace Spatium.UI.Hud
                 case AlertKind.Touchdown:
                     if (changed) Text = _landing.Touchdown(alert.Code, alert.Value, alert.Value2, alert.Subject2, alert.Subject);
                     break;
+                case AlertKind.EngageTooLate:
+                    // UX return-and-entry §4.
+                    changed |= _format.TimeTo(alert.Value, _first);
+                    changed |= _format.TimeTo(alert.Value2, _second);
+                    if (changed) Text = "Too late for EXEC to turn in time - " + _first.Text + " needed, " + _second.Text + " to ignition; move the node one orbit later (=)";
+                    break;
                 case AlertKind.Redesignation:
                     if (changed) Text = _landing.Redesignation(alert.Code, alert.Value, alert.Value2);
                     break;

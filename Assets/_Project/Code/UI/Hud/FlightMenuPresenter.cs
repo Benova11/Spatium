@@ -26,11 +26,14 @@ namespace Spatium.UI.Hud
         readonly ISessionCommands _session;
         readonly IWarpCommands _warp;
         readonly IFlightHudModel _hud;
+        readonly Spatium.Gameplay.Map.IEscapeStep _escape;
         bool _bound, _pausedByMenu;
         Pending _pending;
 
-        public FlightMenuPresenter(FlightMenuView view, ISessionInput input, ISessionCommands session, IWarpCommands warp, IFlightHudModel hud)
+        public FlightMenuPresenter(FlightMenuView view, ISessionInput input, ISessionCommands session, IWarpCommands warp, IFlightHudModel hud,
+            Spatium.Gameplay.Map.IEscapeStep escape)
         {
+            _escape = escape;
             _view = view;
             _input = input;
             _session = session;
@@ -65,8 +68,9 @@ namespace Spatium.UI.Hud
                 {
                     Close();
                 }
-                else
+                else if (!_escape.TryStepBack())
                 {
+                    // Esc steps back a layer at a time (planning UX §9): a map selection first, then the menu.
                     Open();
                 }
             }

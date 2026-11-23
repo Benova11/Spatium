@@ -43,6 +43,8 @@ namespace Spatium.App.Installers
             builder.Register<NodeStateClassifier>(Lifetime.Scoped).As<INodeStateClassifier>();
             builder.Register<TargetReadoutCalculator>(Lifetime.Scoped).As<ITargetReadoutCalculator>();
             builder.Register<EncounterAnalysis>(Lifetime.Scoped).As<IEncounterAnalysis>();
+            // A node's engage-by (UX return-and-entry §4): the turn time from the attitude authority, the margin from EXEC's settings.
+            builder.Register<NodeEngageTiming>(Lifetime.Scoped).As<INodeEngageTiming>();
             builder.Register<NextEventQuery>(Lifetime.Scoped).As<INextEventQuery>();
             // Launch windows toward a body (Sprint 4 T8): the home of the launch-window read-out (no UI consumer yet).
             builder.Register<LaunchWindowCalculator>(Lifetime.Scoped).As<ILaunchWindowCalculator>();
@@ -66,12 +68,13 @@ namespace Spatium.App.Installers
             builder.Register<MapPlanSources>(Lifetime.Scoped);
             builder.Register<MapPointerInputs>(Lifetime.Scoped);
             builder.Register<MapPlanDrawing>(Lifetime.Scoped).AsSelf().As<IMapPathPicking>();
-            builder.Register<MapPlanInteraction>(Lifetime.Scoped).AsSelf().As<IMapInteraction>();
+            builder.Register<MapPlanInteraction>(Lifetime.Scoped).AsSelf().As<IMapInteraction, IEscapeStep>();
 
             // Views and presenters (Spatium.UI).
             builder.RegisterComponent(hud);
             builder.RegisterComponent(map);
             builder.Register<SandboxUiGate>(Lifetime.Scoped).As<Spatium.Gameplay.Ui.IUiGate, Spatium.Gameplay.Ui.IUiKeyboardRelease>();
+            builder.Register<PlanningHudModels>(Lifetime.Scoped);
             builder.Register<PlanningHudPresenter>(Lifetime.Scoped);
             builder.Register<MapPlanningCommands>(Lifetime.Scoped);
             builder.Register<MapHoverCardPresenter>(Lifetime.Scoped);

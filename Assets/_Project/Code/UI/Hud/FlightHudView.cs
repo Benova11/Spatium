@@ -118,6 +118,7 @@ namespace Spatium.UI.Hud
             _regions[(int)HudRegion.SpeedFrameTag].RegisterCallback<ClickEvent>(_ => FrameToggleClicked?.Invoke());
             _regions[(int)HudRegion.AlertAction].RegisterCallback<ClickEvent>(_ => AlertActionClicked?.Invoke());
             _root = root.Q("hud-root");
+            new GlossaryLine(root.Q<Label>("glossary-line")).Attach(root);
 
             _ball = new AttitudeBallElement { name = "adi" };
             _ball.style.flexGrow = 1;
@@ -141,6 +142,8 @@ namespace Spatium.UI.Hud
                 panel.RegisterCallback<PointerLeaveEvent>(_ => _pointerOver = Math.Max(0, _pointerOver - 1));
             });
 
+            KeyboardSafety.ButtonsNonFocusable(root);
+            KeyboardSafety.NoTabNavigation(root);
             _bound = true;
             return true;
         }

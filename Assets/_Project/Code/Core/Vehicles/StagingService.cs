@@ -86,6 +86,37 @@ namespace Spatium.Core.Vehicles
             return true;
         }
 
+        public bool IgniteAhead(UniverseState universe, VehicleState vehicle, int activation)
+        {
+            if (activation < vehicle.CurrentStage || activation >= vehicle.Stages.Count)
+            {
+                return false;
+            }
+
+            int[] group = vehicle.Stages[activation];
+            bool lit = false;
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                PartState part = vehicle.Parts[i];
+                if (!Contains(group, part.InstanceId))
+                {
+                    continue;
+                }
+
+                PartDefinition definition = _parts.Get(part.DefinitionId);
+                for (int m = 0; m < definition.Modules.Count; m++)
+                {
+                    if (definition.Modules[m] is EngineModuleDefinition engineDefinition && part.Modules[m] is EngineModuleState engine)
+                    {
+                        Ignite(universe, vehicle, part, engineDefinition, engine);
+                        lit |= engine.Ignited;
+                    }
+                }
+            }
+
+            return lit;
+        }
+
         void Ignite(UniverseState universe, VehicleState vehicle, PartState part, EngineModuleDefinition definition, EngineModuleState engine)
         {
             if (engine.Ignited)

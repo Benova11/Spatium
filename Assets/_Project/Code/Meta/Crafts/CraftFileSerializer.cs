@@ -113,6 +113,7 @@ namespace Spatium.Meta.Crafts
                 {
                     PartIndices = new List<int>(stage.PartInstanceIds),
                     Conditions = new CraftConditionRecord { Kind = NameOf(stage.Condition.Kind), Body = stage.Condition.Body.IsNone ? string.Empty : stage.Condition.Body.Value },
+                    Role = stage.Role,
                 });
             }
 
@@ -229,7 +230,7 @@ namespace Spatium.Meta.Crafts
             {
                 CraftConditionRecord condition = stage?.Conditions ?? new CraftConditionRecord();
                 stages.Add(new DesignStage(new List<int>(stage?.PartIndices ?? new List<int>()),
-                    new StageCondition(KindOf(condition.Kind), string.IsNullOrEmpty(condition.Body) ? BodyId.None : new BodyId(condition.Body))));
+                    new StageCondition(KindOf(condition.Kind), string.IsNullOrEmpty(condition.Body) ? BodyId.None : new BodyId(condition.Body)), stage?.Role));
             }
 
             var design = new VehicleDesign(record.Name, parts, record.RootIndex, stages, staging.Auto, record.NextIndex, record.NextSymmetryGroup,

@@ -13,6 +13,7 @@ namespace Spatium.UI.Hud
         readonly FormattedValue _altitude = new FormattedValue();
         WarpLimitReason _reason = (WarpLimitReason)(-1);
         string _body;
+        string _vehicle = string.Empty;
 
         public WarpLimitText(IUnitFormatter format)
         {
@@ -23,9 +24,16 @@ namespace Spatium.UI.Hud
         public string Text { get; private set; } = string.Empty;
 
         /// <summary>Updates <see cref="Text"/>; true when it changed.</summary>
-        public bool Update(WarpLimitReason reason, string body, double altitude)
+        public bool Update(WarpLimitReason reason, string body, double altitude) => Update(reason, body, altitude, string.Empty);
+
+        /// <summary>
+        /// As <see cref="Update(WarpLimitReason, string, double)"/>, the reason belonging to another vehicle named
+        /// <paramref name="vehicle"/> (empty: the active one): <c>LV-9 debris in the atmosphere (Earth)</c> (review N4).
+        /// </summary>
+        public bool Update(WarpLimitReason reason, string body, double altitude, string vehicle)
         {
-            bool changed = reason != _reason || !ReferenceEquals(body, _body);
+            bool changed = reason != _reason || !ReferenceEquals(body, _body) || !ReferenceEquals(vehicle, _vehicle);
+            _vehicle = vehicle;
             if (reason == WarpLimitReason.NearSurface)
             {
                 changed |= _format.Kilometres(altitude, _altitude);
@@ -61,6 +69,11 @@ namespace Spatium.UI.Hud
                 default:
                     Text = string.Empty;
                     break;
+            }
+
+            if (Text.Length > 0 && !string.IsNullOrEmpty(vehicle))
+            {
+                Text = vehicle + " " + Text;
             }
 
             return true;

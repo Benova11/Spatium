@@ -28,7 +28,7 @@ MonoBehaviour:
   _minimumNodeSeparation: 1
   _patchesShown: 3
   _repredictIntervalSeconds: 0.25
-  _handleDistancePixels: 56
+  _handleDistancePixels: 40
   _handlePickPixels: 13
   _rateUnit: 1
   _rateDisplacementPixels: 24

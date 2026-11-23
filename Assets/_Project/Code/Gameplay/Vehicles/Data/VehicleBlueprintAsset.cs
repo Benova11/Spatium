@@ -33,6 +33,8 @@ namespace Spatium.Gameplay.Vehicles.Data
         public sealed class Stage
         {
             public List<int> partInstanceIds = new List<int>();
+            [Tooltip("The stage's role label on the HUD (BOOST, DESCENT …, UX return-and-entry §6.3); empty for the default from its parts.")]
+            public string role;
         }
 
         [SerializeField] string _vehicleName = "Vehicle";

@@ -129,7 +129,9 @@ namespace Spatium.UI.Hud
                 _lastPhase = (ProgramPhase)(-1);
                 _view.SetText(ProgramHudText.Name, ProgramText.Word(status.Program));
                 _view.SetText(ProgramHudText.State, ProgramText.StateWord(status.State));
-                _view.SetText(ProgramHudText.Key, running ? "G off" : "G on");
+                // Review N9: the key says what it does; nothing to engage once the program is DONE.
+                _view.SetText(ProgramHudText.Key, running ? "G disengage" : "G engage");
+                _view.SetTextClass(ProgramHudText.Key, "program-key--none", status.State == ProgramState.Done);
                 bool refused = status.State == ProgramState.Refused;
                 if (refused != _lastRefused)
                 {
@@ -193,7 +195,6 @@ namespace Spatium.UI.Hud
         void PresentPhases(FlightProgramId program, ProgramPhase current, bool done)
         {
             IReadOnlyList<ProgramPhase> phases = _computer.PhasesOf(program);
-            _view.SetPhaseCount(phases.Count);
             int at = -1;
             for (int i = 0; i < phases.Count; i++)
             {
@@ -203,12 +204,32 @@ namespace Spatium.UI.Hud
                 }
             }
 
-            for (int i = 0; i < phases.Count; i++)
+            // Review N10: one line — the current phase with one either side; earlier and later ones collapse to "...".
+            int n = phases.Count;
+            int first = at >= 0 ? Math.Max(0, at - 1) : done ? Math.Max(0, n - 2) : 0;
+            int last = at >= 0 ? Math.Min(n - 1, at + 1) : done ? n - 1 : Math.Min(n - 1, 2);
+            bool before = first > 0, after = last < n - 1;
+            int count = (before ? 1 : 0) + (last - first + 1) + (after ? 1 : 0);
+            _view.SetPhaseCount(count);
+            int slot = 0;
+            if (before)
+            {
+                _view.SetPhase(slot++, Ellipsis, false, true);
+            }
+
+            for (int i = first; i <= last; i++)
             {
                 string word = ProgramText.PhaseWord(phases[i]);
-                _view.SetPhase(i, i == at ? "[" + word + "]" : word, i == at, done || (at >= 0 && i < at));
+                _view.SetPhase(slot++, i == at ? "[" + word + "]" : word, i == at, done || (at >= 0 && i < at));
+            }
+
+            if (after)
+            {
+                _view.SetPhase(slot, Ellipsis, false, false);
             }
         }
+
+        const string Ellipsis = "...";
 
         /// <summary>The refusal without its "EXEC unavailable - " head (the list names the program already).</summary>
         static string Reason(string sentence)

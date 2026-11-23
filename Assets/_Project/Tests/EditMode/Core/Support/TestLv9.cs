@@ -181,10 +181,10 @@ namespace Spatium.Tests.EditMode.Core.Support
 
             return new VehicleBlueprint("LV-9", parts, new[]
             {
-                new BlueprintStage(s1), new BlueprintStage(new[] { S1Mount }), new BlueprintStage(new[] { Interstage }), new BlueprintStage(s2),
-                new BlueprintStage(new[] { ShroudId }), new BlueprintStage(new[] { Adapter }), new BlueprintStage(new[] { S3Engine }),
-                new BlueprintStage(new[] { Decoupler }), new BlueprintStage(new[] { DescentEngine }), new BlueprintStage(new[] { Lander }),
-                new BlueprintStage(new[] { ReturnEngine }), new BlueprintStage(new[] { HeatShield }), new BlueprintStage(new[] { Capsule1 }),
+                new BlueprintStage(s1, "BOOST"), new BlueprintStage(new[] { S1Mount }), new BlueprintStage(new[] { Interstage }), new BlueprintStage(s2, "CORE"),
+                new BlueprintStage(new[] { ShroudId }, "SHROUD"), new BlueprintStage(new[] { Adapter }), new BlueprintStage(new[] { S3Engine }, "TLI"),
+                new BlueprintStage(new[] { Decoupler }), new BlueprintStage(new[] { DescentEngine }, "DESCENT"), new BlueprintStage(new[] { Lander }),
+                new BlueprintStage(new[] { ReturnEngine }, "RETURN"), new BlueprintStage(new[] { HeatShield }, "CAPSULE"), new BlueprintStage(new[] { Capsule1 }, "CHUTES"),
             }, ascentStageLimit: AscentStageLimit);
         }
 

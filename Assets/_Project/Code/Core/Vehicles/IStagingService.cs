@@ -10,5 +10,11 @@ namespace Spatium.Core.Vehicles
         /// engines, then fires its decouplers (separations). Returns false when no stage is left.
         /// </summary>
         bool ActivateNextStage(UniverseState universe, VehicleState vehicle);
+
+        /// <summary>
+        /// Ignites the engines of a later activation <paramref name="activation"/> now, ahead of its turn (a lift-off: the upper stage
+        /// lit with the stage below still attached); its turn later re-ignites nothing that is still lit. False when nothing lit.
+        /// </summary>
+        bool IgniteAhead(UniverseState universe, VehicleState vehicle, int activation);
     }
 }

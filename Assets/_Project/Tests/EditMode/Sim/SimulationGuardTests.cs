@@ -102,7 +102,7 @@ namespace Spatium.Tests.EditMode.Sim
                 long n = sim.Universe.StepCount;
                 int stages = n >= 300 ? 2 : n >= 10 ? 1 : 0;
                 AttitudeMode mode = n >= 400 ? AttitudeMode.Prograde : AttitudeMode.StabilityAssist;
-                sim.Input(vehicle, n >= 500 ? 0.6 : 1.0, mode, Vector3d.Zero, stages);
+                sim.ProgramInput(vehicle, n >= 500 ? 0.6 : 1.0, mode, Vector3d.Zero, stages);
                 sim.Coordinator.Advance(framePattern[frame++ % framePattern.Length]);
             }
 

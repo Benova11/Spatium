@@ -163,6 +163,10 @@ namespace Spatium.App
             builder.Register<StatePointRecentring>(Lifetime.Scoped).As<IStatePointRecentring>();
             builder.Register<SeparationService>(Lifetime.Scoped).As<ISeparationService>();
             builder.Register<StagingService>(Lifetime.Scoped).As<IStagingService>();
+            // The staging rules (UX return-and-entry §3): the Control phase applies them, the HUD reads the next request from them.
+            builder.RegisterInstance(_flightControl.Staging);
+            builder.Register<StagingRules>(Lifetime.Scoped).As<IStagingRules, IStagingReadout>();
+            builder.Register<StageRoles>(Lifetime.Scoped).As<IStageRoles>();
             builder.Register<VehicleFactory>(Lifetime.Scoped).As<IVehicleFactory>();
             builder.Register<VehicleTelemetry>(Lifetime.Scoped).As<IVehicleTelemetry>();
             builder.Register<VehicleModuleQuery>(Lifetime.Scoped).As<IVehicleModuleQuery>();
@@ -256,6 +260,7 @@ namespace Spatium.App
             builder.Register<ContactGeometry>(Lifetime.Scoped).As<IContactGeometry>();
             builder.Register<StaticStability>(Lifetime.Scoped).As<IStaticStability>();
             builder.Register<SurfaceReadouts>(Lifetime.Scoped).As<ISurfaceReadouts>();
+            builder.Register<SurfaceStay>(Lifetime.Scoped).As<ISurfaceStay>();
             builder.Register<TouchdownReader>(Lifetime.Scoped).As<ITouchdownReader>();
             builder.Register<RailsFloor>(Lifetime.Scoped).As<IRailsFloor>();
             builder.Register<RailsHandoff>(Lifetime.Scoped).As<IRailsHandoff>();
@@ -409,6 +414,7 @@ namespace Spatium.App
                     resolver.Resolve<LandingHudModel>(),
                     resolver.Resolve<WorldSiteMarker>(),
                     resolver.Resolve<LandingAlerts>(),
+                    resolver.Resolve<EngageAlerts>(),
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<FlightHudPresenter>(),
                     resolver.Resolve<PlanningHudPresenter>(),

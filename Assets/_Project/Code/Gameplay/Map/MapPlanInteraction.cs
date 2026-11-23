@@ -18,7 +18,7 @@ namespace Spatium.Gameplay.Map
     /// ±10 s, <c>-</c> <c>=</c> ±1 orbit, <c>Del</c>; click a body to select it, <c>Y</c> sets or clears the target. A pointer over
     /// the UI or under a modal layer never reaches the map; the keys come gated by the UI (<c>UiGatedInput</c>).
     /// </summary>
-    public sealed class MapPlanInteraction : IFramePresenter, IMapInteraction
+    public sealed class MapPlanInteraction : IFramePresenter, IMapInteraction, IEscapeStep
     {
         const int HandleCount = 6;
         const float ProbePixels = 40f;
@@ -39,6 +39,7 @@ namespace Spatium.Gameplay.Map
         readonly IMapReadModel _map;
         readonly IMapPathPicking _picking;
         readonly IPlanningCommands _commands;
+        float _scrollTravel;
         readonly MapPlanSources _sources;
         readonly MapPointerInputs _inputs;
         readonly IMapPlanLayerState _layer;
@@ -97,6 +98,29 @@ namespace Spatium.Gameplay.Map
 
         public void ClearBodySelection() => SelectBody(BodyId.None);
 
+        public bool TryStepBack()
+        {
+            // Esc on the map: a selected node first, then a selected body; only then the menu.
+            if (!_projection.MapOpen)
+            {
+                return false;
+            }
+
+            if (Planning.SelectedIndex >= 0)
+            {
+                _commands.SelectNode(0);
+                return true;
+            }
+
+            if (HasSelectedBody)
+            {
+                ClearBodySelection();
+                return true;
+            }
+
+            return false;
+        }
+
         public void Present(float frameSeconds)
         {
             if (!_projection.MapOpen)
@@ -135,11 +159,14 @@ namespace Spatium.Gameplay.Map
                 _commands.AddNode(HoverTime);
             }
 
-            if (HoveredHandle >= 0 && pointer.ScrollNotches != 0f)
+            // The wheel over a handle: one step per whole notch of wheel travel (a trackpad's small deltas add up; not one per event).
+            _scrollTravel = HoveredHandle >= 0 ? _scrollTravel + pointer.ScrollNotches : 0f;
+            PlanningInputFrame modifiers = HoveredHandle >= 0 && Mathf.Abs(_scrollTravel) >= 1f ? _sources.Keys.Read() : default;
+            while (HoveredHandle >= 0 && Mathf.Abs(_scrollTravel) >= 1f)
             {
-                PlanningInputFrame modifiers = _sources.Keys.Read();
-                double step = _rules.DeltaVStep(modifiers.Coarse, modifiers.Fine) * Mathf.Sign(pointer.ScrollNotches);
+                double step = _rules.DeltaVStep(modifiers.Coarse, modifiers.Fine) * Mathf.Sign(_scrollTravel);
                 Nudge(HoveredHandle, step);
+                _scrollTravel -= Mathf.Sign(_scrollTravel);
             }
 
             _layer.SetConsumesWheel(overUi || HoveredHandle >= 0);

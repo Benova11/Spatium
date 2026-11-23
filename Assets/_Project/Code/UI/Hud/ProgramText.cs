@@ -110,7 +110,18 @@ namespace Spatium.UI.Hud
                     break;
                 case ProgramStatusKind.StageToContinue:
                     changed |= _format.DeltaV(status.Value1, _first);
-                    if (changed) StatusText = Compose().Append("Press SPACE to stage - program continues · rem ").Append(AlertText.WithUnit(_first)).ToString();
+                    if (changed) StatusText = Compose().Append("Press SPACE once - drop and ignite (the stage prompt names them); EXEC continues · rem ").Append(AlertText.WithUnit(_first)).ToString();
+                    break;
+                case ProgramStatusKind.BrakingMargin:
+                    // UX return-and-entry §16: the guidance margin in BRAKING (HVR shows from APPROACH on).
+                    changed |= _format.DeltaV(status.Value1, _first) | _format.Percent(status.Value2, _second);
+                    if (changed)
+                    {
+                        string sign = status.Value1 >= 0 ? "+" : string.Empty;
+                        StatusText = Compose().Append("dv margin ").Append(sign).Append(AlertText.WithUnit(_first)).Append(" · throttle ")
+                            .Append(AlertText.WithUnit(_second)).ToString();
+                    }
+
                     break;
                 case ProgramStatusKind.PdiIn:
                     changed |= _format.TimeTo(status.Value1, _first) | _format.Distance(status.Value2, _second);
@@ -223,6 +234,11 @@ namespace Spatium.UI.Hud
                 case ProgramRefusalKind.ManoeuvreInPast: return head + "manoeuvre " + (index + 1) + " is in the past";
                 case ProgramRefusalKind.NoIgnitionsLeft: return head + "the burn's engine has no ignitions left";
                 case ProgramRefusalKind.ManoeuvreUnreachable: return head + "the path ends before manoeuvre " + (index + 1);
+                case ProgramRefusalKind.TooLateToTurn:
+                    // UX return-and-entry §4: past engage-by.
+                    _format.TimeTo(value1, _first);
+                    _format.TimeTo(value2, _second);
+                    return head + "turning takes " + _first.Text + ", ignition in " + _second.Text + "; move the node later (=) or burn by hand";
                 case ProgramRefusalKind.NotAirless: return head + "an atmosphere (" + body + ")";
                 case ProgramRefusalKind.PeriapsisTooHigh:
                     _format.Kilometres(value1, _first);

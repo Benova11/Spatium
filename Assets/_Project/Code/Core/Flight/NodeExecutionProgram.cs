@@ -41,6 +41,8 @@ namespace Spatium.Core.Flight
     /// the step). Once the thrust has stopped it reads the residual (UX §4.2), and completes: a residual within
     /// <see cref="NodeExecutionSettings.DoneResidual"/> is DONE and the node leaves the plan (UX §3.5); a larger one keeps it.</item>
     /// </list>
+    /// Engage refusals beyond the obvious: past the node's engage-by (<see cref="INodeEngageTiming"/>: ignition − turn time − margin) it
+    /// refuses with <see cref="ProgramRefusalKind.TooLateToTurn"/> and the numbers (UX return-and-entry §4).
     /// Outcomes: Completed (residual), InterruptedByPilot (the engine side), PropellantExhausted, AttitudeLost (error past
     /// <see cref="NodeExecutionSettings.AttitudeLostError"/> under thrust: the engine is cut), IgnitionFailed, NodeRemoved, FrameChanged (an SOI
     /// crossing under thrust: the engine is cut; before ignition the node is anchored afresh in the new frame instead).
@@ -108,8 +110,16 @@ namespace Spatium.Core.Flight
             }
 
             BurnEstimate estimate = _timing.Estimate(vehicle.Id, index);
-            return !(estimate.DeltaVAvailable > 0) || (estimate.NeedsIgnition && estimate.IgnitionsLeft == 0)
-                ? ProgramRefusal.Of(ProgramRefusalKind.NoIgnitionsLeft, vehicle.CurrentStage)
+            if (!(estimate.DeltaVAvailable > 0) || (estimate.NeedsIgnition && estimate.IgnitionsLeft == 0))
+            {
+                return ProgramRefusal.Of(ProgramRefusalKind.NoIgnitionsLeft, vehicle.CurrentStage);
+            }
+
+            // Engage-by (UX return-and-entry §4): too late to turn onto the burn vector before ignition.
+            NodeEngage engage = _vehicles.Engage.Engage(vehicle.Id, index);
+            double now = _universe.Time;
+            return engage.Known && now > engage.EngageBy
+                ? ProgramRefusal.Of(ProgramRefusalKind.TooLateToTurn, engage.OrientTime, engage.Ignition - now, index)
                 : ProgramRefusal.None;
         }
 

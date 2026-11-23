@@ -83,6 +83,18 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The vehicle is landed (settled, held on the surface).</summary>
         bool Landed { get; }
 
+        /// <summary>The SURFACE block shows (landed; UX return-and-entry §5.1): it replaces the ORBIT block.</summary>
+        bool HasStay { get; }
+
+        /// <summary>The stay read-out (Core's); meaningful with <see cref="HasStay"/>.</summary>
+        Spatium.Core.Contact.SurfaceStayReadout Stay { get; }
+
+        /// <summary>The body the SURFACE block names (the reference body's display name).</summary>
+        string StayBodyName { get; }
+
+        /// <summary>The parent body's display name for the second sky row (<c>EARTH</c>); empty when none.</summary>
+        string StayParentName { get; }
+
         /// <summary>The live tip check: the centre of mass leans past the support polygon's edge now.</summary>
         bool Tipping { get; }
 

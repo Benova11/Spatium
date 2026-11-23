@@ -88,9 +88,12 @@ namespace Spatium.Tests.EditMode.Core.Support
             CutOff = new CutOffForecaster(Universe, Parts, Mass, ambient);
             Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog, CutOff, Frames);
             Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Modules, Stages, Insertion);
+            StagingRules = new StagingRules(Universe, Staging, Stages, Stages, Modules, Parts, StagingSettings.Default);
+            Roles = new StageRoles(Universe, Parts, Topology);
             Clock = new SimulationClock(Universe, Settings);
 
             Ephemeris = new KeplerEphemeris(Catalog, OrbitMath);
+            Stay = new SurfaceStay(Universe, Frames, Ephemeris, Catalog, terrain);
             PredictionSettings = PredictionSettings.Default;
             Planning = PlanningSettings.Default;
             Predictor = new TrajectoryPredictor(gravity, OrbitMath, Catalog, Ephemeris, new ImpactSearch(Catalog, Frames, terrain, OrbitMath, PredictionSettings),
@@ -102,8 +105,9 @@ namespace Spatium.Tests.EditMode.Core.Support
             BurnTiming = new NodeBurnTiming(UniverseReader, PlanReader, Burns, Planning, NodeExecutionSettings.Default.MaxAcceleration);
             Actuators = new TorqueActuators(Parts);
             Authority = new AttitudeAuthority(Universe, Parts, Mass, Actuators, AttitudeControllerSettings.Default);
+            EngageTiming = new NodeEngageTiming(UniverseReader, PlanReader, Anchoring, BurnTiming, Authority, NodeExecutionSettings.Default);
             ExecSettings = NodeExecutionSettings.Default;
-            var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority);
+            var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority, EngageTiming);
             Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, BurnTiming, programServices, ExecSettings);
             ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings);
             DescentSettings = DescentSettings.Default;
@@ -154,7 +158,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             phases.AddRange(new ISimulationPhase[]
             {
                 new GuidancePhase(Inputs, UniverseReader, Programs, new NodeBurnRecorder(BurnTiming, Telemetry, Planning)),
-                new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default, new AttitudeSlewLimiter()), targets, Actuators, Gear),
+                new ControlPhase(Inputs, StagingRules, Mass, new AttitudeController(AttitudeControllerSettings.Default, new AttitudeSlewLimiter()), targets, Actuators, Gear),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
                 Aerodynamics,
@@ -173,6 +177,9 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         public IGravityModel Gravity { get; }
         public KeplerEphemeris Ephemeris { get; }
+
+        /// <summary>A landed vehicle's stay read-out (the SURFACE block).</summary>
+        public SurfaceStay Stay { get; }
         public PredictionSettings PredictionSettings { get; }
         public PlanningSettings Planning { get; }
         public TrajectoryPredictor Predictor { get; }
@@ -184,6 +191,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         public CutOffForecaster CutOff { get; }
         public AttitudeAuthority Authority { get; }
         public TorqueActuators Actuators { get; }
+
+        /// <summary>A node's engage-by (EXEC's turn time and margin).</summary>
+        public NodeEngageTiming EngageTiming { get; }
         public NodeExecutionSettings ExecSettings { get; }
         public NodeExecutionProgram Exec { get; }
         public NodeExecutionStatus ExecStatus { get; }
@@ -239,6 +249,11 @@ namespace Spatium.Tests.EditMode.Core.Support
         public StatePointRecentring Recentring { get; }
         public SeparationService Separation { get; }
         public StagingService Staging { get; }
+
+        /// <summary>The staging rules (pair, lock-out, confirm-to-drop) and the next-request read model.</summary>
+        public StagingRules StagingRules { get; }
+
+        public StageRoles Roles { get; }
         public ControlInputBuffer Inputs { get; }
         public VehicleFactory Factory { get; }
         public PadPlacement Pads { get; }
@@ -378,6 +393,29 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         public void Input(VehicleState vehicle, double throttle, AttitudeMode mode, Vector3d holdDirection, int stageRequests) =>
             Inputs.Write(vehicle.Id, new ControlInput(throttle, 0, 0, 0, mode, holdDirection, stageRequests));
+
+        /// <summary>
+        /// As <see cref="Input"/>, with the stage requests a program's (exempt from the pilot's staging rules: one activation per step) —
+        /// for scenarios about what staging does, not about the pilot's rules.
+        /// </summary>
+        public void ProgramInput(VehicleState vehicle, double throttle, AttitudeMode mode, Vector3d holdDirection, int stageRequests) =>
+            Inputs.Write(vehicle.Id, new ControlInput(throttle, 0, 0, 0, mode, holdDirection, stageRequests).StagedByProgram());
+
+        /// <summary>
+        /// The pilot presses SPACE once with <paramref name="throttle"/> commanded: waits out any lock-out first (at most 10 s), then
+        /// one more stage request and one step.
+        /// </summary>
+        public void Press(VehicleState vehicle, double throttle, AttitudeMode mode = AttitudeMode.StabilityAssist)
+        {
+            for (int i = 0; i < 500 && StagingRules.Next(vehicle.Id).Locked; i++)
+            {
+                Input(vehicle, throttle, mode, Vector3d.Zero, vehicle.Commands.LastStageRequestCount);
+                Steps(1);
+            }
+
+            Input(vehicle, throttle, mode, Vector3d.Zero, vehicle.Commands.LastStageRequestCount + 1);
+            Steps(1);
+        }
 
         /// <summary>A barely-there roll command: keeps a vehicle off rails (integrated) without disturbing its path.</summary>
         public void KeepOffRails(VehicleState vehicle) =>

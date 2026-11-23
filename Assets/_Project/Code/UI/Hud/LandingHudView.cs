@@ -9,13 +9,14 @@ namespace Spatium.UI.Hud
     public enum LandingHudText
     {
         HsValue, HsUnit, TtiValue, Landed, RdrBody, RdrBig, RdrBigUnit, RdrKey, RdrValue, RdrUnit, StopValue, StopUnit, StopIgnition,
-        HvrValue, SiteValue, LegsWord,
+        HvrValue, SiteValue, LegsWord, SurfaceBody, SurfaceLanded, SurfacePosition, SurfaceSun, SurfaceParent,
     }
 
     /// <summary>The landing instruments' styled regions (for state classes).</summary>
     public enum LandingHudRegion
     {
-        SurfaceRows, Landed, AltitudeBlock, LandingBlock, StopRow, StopIgnition, SiteRow, ContactChip, VsValue, StopGauge,
+        SurfaceRows, Landed, AltitudeBlock, LandingBlock, StopRow, StopIgnition, SiteRow, ContactChip, VsValue, StopGauge, SurfaceBlock, OrbitBlock,
+        SurfaceSun,
     }
 
     /// <summary>
@@ -29,13 +30,14 @@ namespace Spatium.UI.Hud
         static readonly string[] TextNames =
         {
             "hs-value", "hs-unit", "tti-value", "landed-line", "rdr-body", "rdr-big", "rdr-big-unit", "rdr-key", "rdr-value", "rdr-unit",
-            "stop-value", "stop-unit", "stop-ign", "hvr-value", "site-value", "legs-word",
+            "stop-value", "stop-unit", "stop-ign", "hvr-value", "site-value", "legs-word", "surface-body", "surface-landed", "surface-position",
+            "surface-sun", "surface-parent",
         };
 
         static readonly string[] RegionNames =
         {
             "surface-rows", "landed-line", "altitude-block", "landing-block", "stop-row", "stop-ign", "site-row", "contact-chip", "vs-value",
-            "stop-gauge-host",
+            "stop-gauge-host", "surface-block", "orbit-block", "surface-sun",
         };
 
         [SerializeField] UIDocument _document;
@@ -126,5 +128,9 @@ namespace Spatium.UI.Hud
         public void SetSiteMark(Vector2 panel, float ringRadius, float reachRadius) => _site.SetMark(panel, ringRadius, reachRadius);
 
         public void SetSiteLabel(string text) => _site.SetLabel(text);
+
+        public void SetSiteDropLine(bool shown, Vector2 top) => _site.SetDropLine(shown, top);
+
+        public void SetSiteLabelBounds(float right, float bottom) => _site.SetLabelBounds(right, bottom);
     }
 }

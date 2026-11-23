@@ -1,4 +1,5 @@
 using UnityEngine;
+using Spatium.UI.Elements;
 using UnityEngine.UIElements;
 
 namespace Spatium.UI.Assembly
@@ -56,6 +57,7 @@ namespace Spatium.UI.Assembly
             Sheet = new SheetView(screen);
             Browser = new CraftBrowserView(screen);
             _root = screen;
+            KeyboardSafety.ButtonsNonFocusable(root);
             return true;
         }
 

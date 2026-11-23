@@ -134,6 +134,8 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _execIgnitionTimeout = CoreExec.IgnitionTimeout;
         [Tooltip("A residual at or under this is DONE and the node leaves the plan, m/s (UX §3.5).")]
         [SerializeField] double _execDoneResidual = CoreExec.DoneResidual;
+        [Tooltip("Engage-by: EXEC must be engaged the turn time plus this before ignition, s (UX return-and-entry §4).")]
+        [SerializeField] double _execEngageMargin = CoreExec.EngageMargin;
 
         [Header("DESCENT (flight-dynamics brief §D; Core's DescentSettings)")]
         [SerializeField] double _descentHighGateHeight = CoreDescent.HighGate.Height;
@@ -209,7 +211,7 @@ namespace Spatium.Gameplay.Flight
         public NodeExecutionSettings NodeExecution => new NodeExecutionSettings(
             _execReadyAttitudeErrorDegrees * Degree, _execReadyAngularRate, _execCoastAngularRate, _execReorientErrorDegrees * Degree,
             _execAttitudeLostDegrees * Degree, _execEnergyCutOffThreshold, _execEnergyCutOffAlignment, _execTrimTime, _execUllageTime,
-            _execMaxAccelerationG * G0, _execIgnitionTimeout, _execDoneResidual, _execCoastMargin, _execSteerFreezeTime);
+            _execMaxAccelerationG * G0, _execIgnitionTimeout, _execDoneResidual, _execCoastMargin, _execSteerFreezeTime, _execEngageMargin);
 
         /// <summary>
         /// DESCENT's tunables (Core's <c>DescentSettings</c>). The braking corrector's tuning (unconverged timeout, growing-cycle latch,
@@ -230,6 +232,25 @@ namespace Spatium.Gameplay.Flight
             new BrakingGuidanceSettings(_descentBrakingConvergenceTolerance, _descentBrakingConvergedCycles, _descentBrakingSolveCycles,
                 _descentBrakingFreezeTime, _descentBrakingTrimUntil, _descentBrakingTrimRate, _descentBrakingDivergedCycles, CoreDescent.Braking.Tuning),
             _descentRedesignationRange, _descentRedesignationFloor, _descentRealTimeBelow, _descentMinimumTimeToGo, _descentPdiBracketArcDegrees * Degree);
+
+        static readonly StagingSettings CoreStaging = StagingSettings.Default;
+
+        [Header("Staging rules (UX return-and-entry §3; Core's StagingSettings)")]
+        [Tooltip("After an ignition or separation, SPACE is ignored at least this long, s ...")]
+        [SerializeField] double _stagingMinimumLockout = CoreStaging.MinimumLockout;
+        [Tooltip("... or the spool time of the engines just lit plus this, s.")]
+        [SerializeField] double _stagingSpoolMargin = CoreStaging.SpoolMargin;
+        [Tooltip("Dropping a firing stage needs a second SPACE within this, s ...")]
+        [SerializeField] double _stagingConfirmWindow = CoreStaging.ConfirmWindow;
+        [Tooltip("... when it holds more than this fraction of its propellant (0-1).")]
+        [SerializeField] double _stagingFiringPropellantFraction = CoreStaging.FiringPropellantFraction;
+
+        /// <summary>
+        /// The staging rules' tunables (Core's <c>StagingSettings</c>); the lift-off release thrust-to-weight is the ascent's clamp-release
+        /// field above — one home for the number (M5 brief §A).
+        /// </summary>
+        public StagingSettings Staging => new StagingSettings(_stagingMinimumLockout, _stagingSpoolMargin, _stagingConfirmWindow,
+            _stagingFiringPropellantFraction, _ascentReleaseThrustToWeight);
 
         /// <summary>The landing site's footprint radius for its slope read-out, m.</summary>
         public double SiteFootprintRadius => _siteFootprintRadius;

@@ -28,7 +28,7 @@ namespace Spatium.Tests.EditMode.Core.Planning
             var s3 = new StageSummary(4, "s3", false, 1.0, 4_061.0, 0.0, Ve, StageEngineCondition.Ready, 2, 930_000.0, 930_000.0 / Ve, 258_500.0, 0.0, 0.0);
             _burns = new NodeBurnCalculator(new FixedStageStack(s3), _rig.Planning);
             _timing = new NodeBurnTiming(_rig.UniverseReader, _rig.Reader, _burns, _rig.Planning, double.PositiveInfinity);
-            _query = new NextEventQuery(_rig.UniverseReader, _rig.Reader, _rig.Predictor, _timing, _rig.Planning, _rig.Settings);
+            _query = new NextEventQuery(_rig.UniverseReader, _rig.Reader, _rig.Predictor, _timing, NullNodeEngageTiming.Instance, _rig.Planning, _rig.Settings);
 
             // At apogee of a 200 × 1,000 km orbit: periapsis is half a period away.
             double rp = TestTrajectories.ParkingRadius, ra = TestBodies.EarthRadius + 1_000_000.0;

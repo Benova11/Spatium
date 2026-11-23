@@ -24,7 +24,7 @@ namespace Spatium.Core.Vehicles
     /// Once the burn is lit, a shell still attached is carried until it actually goes. A separation that drops an
     /// engine, or a stack separation of anything else (a payload), ends the scan: it happens after the burn.</para>
     /// </summary>
-    public sealed class StageStack : IStageStack
+    public sealed class StageStack : IStageStack, IStageActivations
     {
         const int NotDropped = int.MaxValue;
         const int Never = int.MinValue;
@@ -160,13 +160,19 @@ namespace Spatium.Core.Vehicles
 
         public StageActivation Next(VehicleId id)
         {
-            if (!_universe.TryGetVehicle(id, out VehicleState vehicle) || vehicle.CurrentStage >= vehicle.Stages.Count)
+            return _universe.TryGetVehicle(id, out VehicleState vehicle) ? Describe(vehicle, vehicle.CurrentStage) : new StageActivation(-1, false, false, false);
+        }
+
+        public StageActivation Describe(VehicleState vehicle, int activation)
+        {
+            if (vehicle == null || activation < vehicle.CurrentStage || activation >= vehicle.Stages.Count)
             {
                 return new StageActivation(-1, false, false, false);
             }
 
-            int[] group = vehicle.Stages[vehicle.CurrentStage];
-            bool ignites = false, separates = false, releases = false;
+            int[] group = vehicle.Stages[activation];
+            bool ignites = false, separates = false, releases = false, chutes = false;
+            double spool = 0;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
                 PartState part = vehicle.Parts[i];
@@ -179,38 +185,55 @@ namespace Spatium.Core.Vehicles
                 for (int m = 0; m < definition.Modules.Count; m++)
                 {
                     IPartModuleDefinition module = definition.Modules[m];
-                    ignites |= module is EngineModuleDefinition;
+                    if (module is EngineModuleDefinition engine)
+                    {
+                        ignites = true;
+                        spool = System.Math.Max(spool, engine.SpoolTime);
+                    }
+
                     separates |= module is DecouplerModuleDefinition && part.Modules[m] is DecouplerModuleState d && !d.Fired;
                     releases |= module is LaunchClampModuleDefinition && part.Modules[m] is LaunchClampModuleState c && !c.Released;
+                    chutes |= module is ParachuteModuleDefinition;
                 }
             }
 
-            return new StageActivation(vehicle.CurrentStage, ignites, separates, releases, separates && DropsRunningEngine(vehicle));
+            int dropped = -1;
+            bool running = separates && Dropped(vehicle, activation, out dropped);
+            return new StageActivation(activation, ignites, separates, releases, running, dropped, spool, chutes);
         }
 
-        /// <summary>Does the next activation drop a section holding a lit engine?</summary>
-        bool DropsRunningEngine(VehicleState vehicle)
+        /// <summary>
+        /// The propulsive stage <paramref name="activation"/> drops (<paramref name="stage"/>: the activation of an engine in a
+        /// section it cuts off; −1 for none) and whether an engine it drops is lit now.
+        /// </summary>
+        bool Dropped(VehicleState vehicle, int activation, out int stage)
         {
             VehicleTopologyCache topology = _topology.Get(vehicle);
             Ensure(ref _dropAt, vehicle.Parts.Count);
             ComputeDrops(vehicle, topology);
+            stage = -1;
+            bool lit = false;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
-                if (_dropAt[topology.Section[i]] != vehicle.CurrentStage)
+                if (_dropAt[topology.Section[i]] != activation)
                 {
                     continue;
                 }
 
                 for (int m = 0; m < vehicle.Parts[i].Modules.Count; m++)
                 {
-                    if (vehicle.Parts[i].Modules[m] is EngineModuleState engine && engine.Ignited)
+                    if (vehicle.Parts[i].Modules[m] is EngineModuleState engine)
                     {
-                        return true;
+                        lit |= engine.Ignited;
+                        if (stage < 0)
+                        {
+                            stage = ActivationOf(vehicle, vehicle.Parts[i].InstanceId);
+                        }
                     }
                 }
             }
 
-            return false;
+            return lit;
         }
 
         static int ActivationOf(VehicleState vehicle, int partInstanceId)

@@ -39,7 +39,8 @@ namespace Spatium.Gameplay.Planning
         [SerializeField] float _repredictIntervalSeconds = 0.25f;
 
         [Header("Gizmo (UX §3.2)")]
-        [SerializeField] float _handleDistancePixels = 56f;
+        [Tooltip("Gizmo handles sit this far from the node on screen, px (review N15: 56 px covered a low orbit at Earth–Moon zoom).")]
+        [SerializeField] float _handleDistancePixels = 40f;
         [SerializeField] float _handlePickPixels = 13f;
         [SerializeField] double _rateUnit = 1.0;
         [SerializeField] double _rateDisplacementPixels = 24.0;

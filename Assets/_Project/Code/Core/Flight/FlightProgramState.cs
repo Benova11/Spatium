@@ -22,7 +22,9 @@ namespace Spatium.Core.Flight
     /// <see cref="Outcome"/>, <see cref="Report"/>, <see cref="Refusal"/>.</item>
     /// </list>
     /// <para>Alongside, on <c>VehicleState</c>: <c>SensedDeltaV</c>, <c>TouchdownState</c> (in progress and the last report),
-    /// <c>LastStageRequestCount</c>, the <c>Target</c> (with a redesignated site), the flight plan with its node ids (and the next id),
+    /// <c>LastStageRequestCount</c>, the staging rules' <c>Staging</c> (<see cref="StagingState"/>: <c>LockoutUntil</c>, <c>LockoutStage</c>,
+    /// <c>ConfirmActivation</c>, <c>ConfirmUntil</c>, <c>PairActivation</c>, <c>ReleaseActivation</c>, <c>IgnoredAt</c>), the stage list's
+    /// authored <c>StageRoles</c>, the <c>Target</c> (with a redesignated site), the flight plan with its node ids (and the next id),
     /// and the node burn record (<c>BurnRecord</c>). Derived, not saved: <c>CoastAnchor</c> (re-anchored on the first coast) and
     /// <c>GroundContact</c> (the Contact phase rebuilds it), and the command in the input buffer.</para>
     /// </summary>

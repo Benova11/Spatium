@@ -23,6 +23,7 @@ namespace Spatium.UI.Hud
         readonly IBodyCatalog _bodies;
         readonly PlanningSettingsAsset _settings;
         readonly IFlightHudModel _hud;
+        readonly ILandingHudModel _landing;
         readonly HudSettings _hudSettings;
 
         readonly FormattedValue _nextIn = new FormattedValue();
@@ -37,6 +38,7 @@ namespace Spatium.UI.Hud
         readonly FormattedValue _burnIn = new FormattedValue(), _burnDv = new FormattedValue(), _burnTime = new FormattedValue();
         readonly FormattedValue _ignition = new FormattedValue(), _error = new FormattedValue();
         readonly FormattedValue _residual = new FormattedValue();
+        bool _lastEngageSoon;
         bool _lastFiringRows, _lastStage, _lastErrorRow, _lastResidualShown;
         float _residualLeft;
         ProgramState _lastProgramState;
@@ -51,9 +53,10 @@ namespace Spatium.UI.Hud
         string _lastTargetName;
 
         public PlanningHudPresenter(PlanningHudView view, IPlanningReadModel planning, IUnitFormatter format, IBodyCatalog bodies, PlanningSettingsAsset settings,
-            IFlightHudModel hud, HudSettings hudSettings)
+            PlanningHudModels models, HudSettings hudSettings)
         {
-            _hud = hud;
+            _hud = models.Hud;
+            _landing = models.Landing;
             _hudSettings = hudSettings;
             _view = view;
             _planning = planning;
@@ -90,14 +93,22 @@ namespace Spatium.UI.Hud
             }
 
             NextEvent next = _planning.NextEvent;
-            int node = next.Kind == NextEventKind.NodeIgnition && _planning.TryGetNode(next.NodeId, out PlanningNodeReadout readout) ? readout.Index + 1 : 0;
+            int node = (next.Kind == NextEventKind.NodeIgnition || next.Kind == NextEventKind.EngageBy) && _planning.TryGetNode(next.NodeId, out PlanningNodeReadout readout)
+                ? readout.Index + 1
+                : 0;
+            // Review N6: on a powered landing the ground ahead is a touchdown, not an impact — "impact" only once full thrust cannot stop
+            // above it (STOP at or past RDR).
+            bool touchdown = next.Kind == NextEventKind.Impact && _landing.StopShown && _landing.StopLevel != ReadoutLevel.Warning && _hud.Thrust > 0;
+            node = touchdown ? -1 : node;
             bool changed = _format.TimeTo(System.Math.Max(0.0, next.EventTime - _planning.Now), _nextIn);
             if (changed || next.Kind != _lastNextKind || node != _lastNextNode || next.Body != _lastNextBody)
             {
                 _lastNextKind = next.Kind;
                 _lastNextNode = node;
                 _lastNextBody = next.Body;
-                _view.SetText(PlanningHudText.WarpNext, PlanningText.NextEvent(next.Kind, BodyName(next.Body), node, _nextIn.Text));
+                _view.SetText(PlanningHudText.WarpNext, touchdown
+                    ? PlanningText.TouchdownEstimate(BodyName(next.Body), _nextIn.Text)
+                    : PlanningText.NextEvent(next.Kind, BodyName(next.Body), node, _nextIn.Text));
             }
         }
 
@@ -194,8 +205,9 @@ namespace Spatium.UI.Hud
             PresentEncounter();
         }
 
+        /// <summary>A relative node's value on two lines (review N13: one line overflowed the column): <c>in 1h 15m 47s</c> / <c>dv 2 611 m/s</c>.</summary>
         static string NodeRow(FormattedValue time, FormattedValue dv) =>
-            time.Text == FormattedValue.Unknown ? FormattedValue.Unknown : "in " + time.Text + PlanningText.Separator + dv.Text + " " + dv.Unit;
+            time.Text == FormattedValue.Unknown ? FormattedValue.Unknown : "in " + time.Text + "\ndv " + dv.Text + " " + dv.Unit;
 
         /// <summary>The encounter row (UX §2.2): <c>SOI in 2d 14h</c> or <c>CA 1 812 km in 2d 22h</c>, from the plan if one exists.</summary>
         void PresentEncounter()
@@ -261,19 +273,25 @@ namespace Spatium.UI.Hud
                     : "dv " + _burnDv.Text + " " + _burnDv.Unit + PlanningText.Separator + _burnTime.Text);
             }
 
-            bool countdown = !far && !begun;
+            // UX return-and-entry §4: in the last minutes before engage-by, with EXEC not engaged, the countdown is to engage-by.
+            ProgramStatus program = _hud.Program;
+            bool exec = program.Program == FlightProgramId.Execute && program.State != ProgramState.Off && program.State != ProgramState.Done
+                        && program.State != ProgramState.Refused;
+            bool engageSoon = !exec && !begun && burn.TimeToEngageBy >= 0 && burn.TimeToEngageBy <= _settings.BurnCountdownSeconds;
+            bool countdown = (!far && !begun) || engageSoon;
             if (countdown != _lastCountdown)
             {
                 _lastCountdown = countdown;
                 _view.SetRegionClass(PlanningHudRegion.BurnCountdown, "burn-countdown--none", !countdown);
             }
 
-            if (countdown && _format.TimeTo(System.Math.Max(0.0, burn.TimeToIgnition), _ignition))
+            bool flipped = engageSoon != _lastEngageSoon;
+            _lastEngageSoon = engageSoon;
+            if (countdown && (_format.TimeTo(System.Math.Max(0.0, engageSoon ? burn.TimeToEngageBy : burn.TimeToIgnition), _ignition) | flipped))
             {
-                _view.SetText(PlanningHudText.BurnCountdown, PlanningText.IgnitionIn + " " + _ignition.Text);
+                _view.SetText(PlanningHudText.BurnCountdown, engageSoon ? PlanningText.EngageIn(_ignition.Text) : PlanningText.IgnitionIn + " " + _ignition.Text);
             }
 
-            ProgramStatus program = _hud.Program;
             bool stage = program.Program == FlightProgramId.Execute && program.Phase == ProgramPhase.ExecStage;
             ShowRows(begun, begun || countdown, stage);
             if (begun)
