@@ -32,20 +32,23 @@ namespace Spatium.EditorTools.Dev
                 IPlanningCommands commands = Commands(c);
                 commands.DeleteNode(LunarOrbitStart.DeorbitNode);
                 commands.ClearTarget();
-                c.Universe.TryGetActiveVehicle(out IVehicleReader vehicle);
-                double now = c.Universe.Time;
-                ReturnProposal p = c.Container.Resolve<ITransEarthPlanner>().Propose(vehicle.ReferenceBody, vehicle.State, now, now + 1800.0, 2.7 * 86400.0);
-                Debug.Log($"PlayCapture: plan_return TEI proposal {p}");
-                PlanEditResult added = commands.AddNode(p.NodeTime);
-                s_teiNode = added.NodeId;
-                commands.SetComponents(s_teiNode, p.Prograde, p.Normal, p.Radial);
-                commands.SelectNode(s_teiNode);
                 c.View.SetMapOpen(true);
                 c.Container.Resolve<IMapFocus>().FocusVehicle();
                 c.View.SetMapViewDistance(9e6);
             });
-            At(2.0, c => { Capture(c, "01_tei_node_panel"); LogReturn(c, "node panel"); });
-            At(2.1, c =>
+            At(1.0, c => c.Container.Resolve<IMapInteraction>().SelectBody(EarthBody));
+            At(1.5, c =>
+            {
+                // The object card's way-home row (UX §7.5), then its proposal: the shortest return within the TEI budget.
+                Capture(c, "00_object_card_return");
+                bool planned = c.Container.Resolve<IReturnPlanningCommands>().PlanReturn();
+                c.Container.Resolve<IMapInteraction>().ClearBodySelection();
+                IPlanningReadModel planning = Planning(c);
+                s_teiNode = planning.Nodes.Count > 0 ? planning.Nodes[planning.Nodes.Count - 1].Id : 0;
+                Debug.Log($"PlayCapture: plan_return TEI planned={planned} node {s_teiNode} dv {(planning.Nodes.Count > 0 ? planning.Nodes[0].DeltaV : double.NaN):F1} m/s");
+            });
+            At(2.4, c => { Capture(c, "01_tei_node_panel"); LogReturn(c, "node panel"); });
+            At(2.5, c =>
             {
                 c.Container.Resolve<IMapFocus>().FocusBody(EarthBody);
                 c.View.SetMapViewDistance(2.6e7);

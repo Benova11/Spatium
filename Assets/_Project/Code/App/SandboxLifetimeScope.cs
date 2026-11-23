@@ -456,6 +456,7 @@ namespace Spatium.App
                     resolver.Resolve<MapHoverCardPresenter>(),
                     resolver.Resolve<MapNodeCardPresenter>(),
                     resolver.Resolve<MapNodeEntryPresenter>(),
+                    resolver.Resolve<MapReturnPresenter>(),
                     resolver.Resolve<MapBurnStripPresenter>(),
                     resolver.Resolve<MapSiteCardPresenter>(),
                     resolver.Resolve<FlightMenuPresenter>(),

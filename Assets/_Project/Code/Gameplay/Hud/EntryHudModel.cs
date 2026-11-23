@@ -204,6 +204,11 @@ namespace Spatium.Gameplay.Hud
             FlightPathAngle = _hud.InAir ? entry.FlightPathAngle : double.NaN;
             ShieldAngle = _hud.InAir ? entry.AngleOfAttack : double.NaN;
             Guidance = _guidance.Read(vehicle.Id);
+            if (Guidance.RangeToGo > 0)
+            {
+                // ENTRY flying: RNG is guidance's range to its target (UX §9.2).
+                RangeToGo = Guidance.RangeToGo;
+            }
             StageAttached = _sources.Cover.Read(vehicle.Id) == ShieldCoverState.Covered;
 
             bool inside = InsideInterface(vehicle);

@@ -144,6 +144,9 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>An in-memory checkpoint was taken (UX return-and-entry §12.1: <c>Checkpoint - entry prep</c>). Code: <c>CheckpointKind</c>.</summary>
         CheckpointTaken,
+
+        /// <summary>A TEI node was proposed (UX §7.5). Values: the return time (s), its Δv (m/s), value3 the TEI budget (m/s); caution over budget.</summary>
+        ReturnPlanned,
     }
 
     /// <summary>

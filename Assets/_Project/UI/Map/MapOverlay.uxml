@@ -33,6 +33,10 @@
             <ui:VisualElement name="object-site-row" class="row card-buttons object-site-row--none">
                 <ui:Label name="object-site" class="chip card-button" text="Set landing site" tooltip="Target the named landing site on this body" />
             </ui:VisualElement>
+            <!-- UX return-and-entry §7.5: the way home - a TEI proposal (cheapest return time within the budget) or a mid-course correction. -->
+            <ui:VisualElement name="object-return-row" class="row card-buttons object-site-row--none">
+                <ui:Label name="object-return" class="chip card-button" text="Plan the return (TEI)" tooltip="Core's planner puts a node on the corridor's target, the shortest return within the budget" />
+            </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="map-safe" class="map-safe" picking-mode="Ignore">
 

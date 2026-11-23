@@ -207,6 +207,7 @@ namespace Spatium.UI.Hud
                 case AlertKind.SkippedOut:
                 case AlertKind.Splashdown:
                 case AlertKind.EntryOutsideCorridor:
+                case AlertKind.ReturnPlanned:
                     // UX return-and-entry §7.4, §8.2, §10.2, §10.3, §12: the entry family's words.
                     changed |= _entry.Changed(in alert);
                     if (changed) Text = _entry.Text(in alert);

@@ -42,6 +42,8 @@ namespace Spatium.UI.Hud
                     return _format.Degrees(alert.Value, _a);
                 case AlertKind.EntryOutsideCorridor:
                     return _format.Degrees(alert.Value, _a) | _format.Degrees(alert.Value2, _b);
+                case AlertKind.ReturnPlanned:
+                    return _format.TimeTo(alert.Value, _a) | _format.DeltaV(alert.Value2, _b);
                 default:
                     return false;
             }
@@ -76,6 +78,11 @@ namespace Spatium.UI.Hud
                     return "Skipped out - Ap " + AlertText.WithUnit(_b) + (double.IsNaN(alert.Value2) ? ", no entry on this path" : ", next entry in " + _a.Text) + body;
                 case AlertKind.Splashdown:
                     return Splashdown(in alert, body);
+                case AlertKind.ReturnPlanned:
+                    _format.DeltaV(alert.Value3, _c);
+                    return alert.Level == AlertLevel.Advisory
+                        ? "TEI planned - return " + _a.Text + " for " + AlertText.WithUnit(_b) + " (budget " + AlertText.WithUnit(_c) + ")"
+                        : "TEI over budget - the cheapest return, " + _a.Text + ", needs " + AlertText.WithUnit(_b) + " (budget " + AlertText.WithUnit(_c) + ")";
                 case AlertKind.EntryOutsideCorridor:
                     bool steep = alert.Code == (int)EntryCorridorFit.TooSteep;
                     return "Entry " + _a.Text + " deg - " + (steep ? "too steep" : "too shallow, skips out") + "; the corridor ends at " + _b.Text

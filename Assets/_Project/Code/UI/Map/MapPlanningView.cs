@@ -15,7 +15,7 @@ namespace Spatium.UI.Map
         StripBurn,
         SiteName, SiteCoords, SiteGround, SiteSun, SiteRange, SitePass, SiteFootprint,
         NodeEngage,
-        NodeEntry1, NodeEntry2, NodeEntry3, NodeEntry4,
+        NodeEntry1, NodeEntry2, NodeEntry3, NodeEntry4, ObjectReturn,
     }
 
     /// <summary>The planning tools' styled regions (for state classes).</summary>
@@ -23,13 +23,13 @@ namespace Spatium.UI.Map
     {
         HoverCard, ObjectCard, ObjectSiteRow, NodePanel, NodeTag, NodeKeys, NodeAlert, NodeAdvisory, NodeOrbitEarlier, NodeOrbitLater,
         NodeResult1, NodeResult2, NodeResult3, NodeResult4, StripBurn, StripBurnDivider, NodeLoss, SiteCard, SiteFootprint, NodeEngage,
-        NodeEntry,
+        NodeEntry, ObjectReturnRow,
     }
 
     /// <summary>The planning tools' buttons (the view raises them; the presenter decides).</summary>
     public enum MapPlanningButton
     {
-        ObjectFocus, ObjectTarget, NodePrevious, NodeNext, NodeClose, OrbitEarlier, OrbitLater, Warp, Reset, Delete, Execute, ObjectSite,
+        ObjectFocus, ObjectTarget, NodePrevious, NodeNext, NodeClose, OrbitEarlier, OrbitLater, Warp, Reset, Delete, Execute, ObjectSite, ObjectReturn,
     }
 
     /// <summary>
@@ -48,19 +48,19 @@ namespace Spatium.UI.Map
             "strip-burn-text",
             "site-name", "site-coords", "site-ground", "site-sun", "site-range", "site-pass", "site-footprint",
             "node-engage",
-            "node-entry-1", "node-entry-2", "node-entry-3", "node-entry-4",
+            "node-entry-1", "node-entry-2", "node-entry-3", "node-entry-4", "object-return",
         };
 
         static readonly string[] RegionNames =
         {
             "hover-card", "object-card", "object-site-row", "node-panel", "node-tag", "node-keys", "node-alert", "node-advisory", "node-orbit-earlier", "node-orbit-later",
             "node-result-1", "node-result-2", "node-result-3", "node-result-4", "strip-burn", "strip-burn-divider", "node-loss", "site-card", "site-footprint", "node-engage",
-            "node-entry",
+            "node-entry", "object-return-row",
         };
 
         static readonly string[] ButtonNames =
         {
-            "object-focus", "object-target", "node-prev", "node-next", "node-close", "node-orbit-earlier", "node-orbit-later", "node-warp", "node-reset", "node-delete", "node-execute", "object-site",
+            "object-focus", "object-target", "node-prev", "node-next", "node-close", "node-orbit-earlier", "node-orbit-later", "node-warp", "node-reset", "node-delete", "node-execute", "object-site", "object-return",
         };
 
         static readonly string[] FieldNames = { "node-pro", "node-nrm", "node-rad" };
