@@ -688,7 +688,7 @@ ParticleSystem:
         m_Curve:
         - serializedVersion: 3
           time: 0
-          value: 0.4
+          value: 0.9
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -697,7 +697,7 @@ ParticleSystem:
           outWeight: 0
         - serializedVersion: 3
           time: 0.2
-          value: 1.5
+          value: 1.8
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -2561,6 +2561,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.ExhaustTrailView
   _particles: {fileID: 7309086261376401207}
-  _fullRate: 95
+  _fullRate: 160
   _emissionOffset: 22
   _glow: {fileID: 8227479092009926192}
