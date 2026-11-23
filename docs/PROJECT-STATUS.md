@@ -11,9 +11,10 @@
   built, kept until their verdicts: [Sprint 5](plans/2026-11-24-sprint-5-and-back.md), [Sprint 4](plans/2026-11-23-sprint-4-to-the-moon.md),
   [Sprint 3](plans/2026-11-22-sprint-3-assembly.md), [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md),
   [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 6 — T1–T5 and T9 merged (UX gate fixes, launch site and look, living-vehicle systems in
-  Core, save/load); T6 (systems UI and the in-game procedure) and T10 (look pass 3) in flight; then save/settings
-  screens, the afternoon-landing mission (T11), a player build, reviews. **In-game `mission_round_trip` fails until T6.**
+- **Current focus:** Sprint 6 — T1–T6 and T9 merged (UX gate fixes, launch site and look, living-vehicle systems and
+  their UI, save/load services; the in-game round trip flies the systems procedure). In flight: T10 (look pass 3), T6b
+  (save/load and settings screens), T11 (Sun-behind rule, dev scenarios, in-game repeatability). Then a player build
+  and the reviews (see the plan's last Log line).
 - **Overall health:** 🟢 The whole first-slice mission runs in the game in one continuous scripted flight: pick or
   assemble LV-9 → launch window → orbit → TLI → lunar orbit → landing → lunar lift-off → return burn → guided entry →
   parachutes → splashdown → mission summary, matching the Core mission (peak 7.4 g, splash 8.6 m/s, T+6 d 21 h 38 m).
