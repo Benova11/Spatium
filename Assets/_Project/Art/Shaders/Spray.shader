@@ -103,8 +103,13 @@ Shader "Spatium/FX/Spray"
                 float3 colour = input.color.rgb * sheet.rrr * (_Ambient * float3(0.82, 0.9, 1.0) + (1.0 - _Ambient) * lit) * _Radiance;
                 // Never darker than the sky makes white water (S6 T2: at dawn and dusk the sunlight term goes to nothing and the splash
                 // and its foam drew as black blots over the bright, sky-mirroring sea): albedo ~0.75 lit by the sky's diffuse light.
-                colour = max(colour, input.color.rgb * sheet.rrr * 0.75 * INV_PI * _SpatiumAirSky.rgb);
-                return float4(colour * coverage * GetCurrentExposureMultiplier(), coverage);
+                // (The diffuse model understates a low Sun's bright horizon sky the spray faces: a factor of three.)
+                colour = max(colour, input.color.rgb * sheet.rrr * 0.75 * 3.0 * INV_PI * _SpatiumAirSky.rgb);
+                float3 exposed = colour * GetCurrentExposureMultiplier();
+                // Spray dimmer than about a twentieth of white scatters too little to hide the bright, sky-mirroring sea behind it: it
+                // thins out rather than blotting it (fine drops forward-scatter the background's light through).
+                coverage *= saturate(dot(exposed, float3(0.2126, 0.7152, 0.0722)) / 0.05 + 0.1);
+                return float4(exposed * coverage, coverage);
             }
             ENDHLSL
         }
