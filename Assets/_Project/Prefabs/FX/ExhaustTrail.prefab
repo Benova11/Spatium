@@ -45,7 +45,7 @@ Light:
   m_Type: 2
   m_Color: {r: 1, g: 0.62, b: 0.32, a: 1}
   m_Intensity: 0
-  m_Range: 2500
+  m_Range: 9000
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -420,8 +420,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 24
-      minScalar: 14
+      scalar: 30
+      minScalar: 18
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -521,7 +521,7 @@ ParticleSystem:
         m_RotationOrder: 4
     randomizeRotationDirection: 0
     gravitySource: 0
-    maxNumParticles: 3000
+    maxNumParticles: 4500
     customEmitterVelocity: {x: 0, y: 0, z: 0}
     size3D: 0
     rotation3D: 0
@@ -2561,6 +2561,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.ExhaustTrailView
   _particles: {fileID: 7309086261376401207}
-  _fullRate: 160
+  _fullRate: 240
   _emissionOffset: 22
   _glow: {fileID: 8227479092009926192}

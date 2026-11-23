@@ -196,8 +196,8 @@ Shader "Spatium/FX/LaunchCloud"
                 for (int i = 0; i < 3; i++)
                 {
                     float phase = 0.55 * HenyeyGreenstein(0.6 * g, cosine) + 0.45 * HenyeyGreenstein(-0.3 * g, cosine);
-                    sum += b * pow(max(transmittance, 1e-5), exp2(-1.5 * i)) * phase;
-                    b *= 0.55;
+                    sum += b * pow(max(transmittance, 1e-5), exp2(-1.2 * i)) * phase;
+                    b *= 0.42;
                     g *= 0.5;
                 }
 
@@ -248,10 +248,10 @@ Shader "Spatium/FX/LaunchCloud"
                     float3 u = local * detail.w - detail.xyz;
                     float big = SAMPLE_TEXTURE3D_LOD(_Noise, sampler_Noise, u * _BillowScale + float3(0.0, churn, 0.0), 0).r;
                     float fine = SAMPLE_TEXTURE3D_LOD(_Noise, sampler_Noise, u * _FineScale - float3(churn, 0.0, 0.0), 0).g;
-                    float billow = saturate(0.72 * big + 0.28 * fine);
-                    // Ragged where the field is thin, solid in the core.
-                    float erosion = _Erosion * (1.0 - billow) * (1.0 - 0.6 * base);
-                    float rho = saturate((base - erosion) / max(1.0 - erosion, 0.05));
+                    float billow = smoothstep(0.2, 0.85, 0.72 * big + 0.28 * fine);
+                    // Ragged where the field is thin, solid in the core; the eroded edge is crisp (a billow's sunlit top is a hard line).
+                    float erosion = _Erosion * (1.0 - billow) * (1.0 - 0.5 * base);
+                    float rho = smoothstep(0.0, 0.3, (base - erosion) / max(1.0 - erosion, 0.05));
                     [branch]
                     if (rho <= 0.0)
                     {

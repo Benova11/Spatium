@@ -44,7 +44,7 @@ namespace Spatium.Gameplay.Sites
         [Tooltip("Voxels along x, y, z.")]
         [SerializeField] Vector3Int _resolution = new Vector3Int(96, 36, 72);
         [Tooltip("Light march extinction at coarse density 1, per m (the volume's own, a little below the shader's: the fine erosion thins it).")]
-        [SerializeField] float _lightExtinction = 0.035f;
+        [SerializeField] float _lightExtinction = 0.05f;
 
         readonly ParticleSystem[] _systems = new ParticleSystem[4];
         ParticleSystem.Particle[] _particles;

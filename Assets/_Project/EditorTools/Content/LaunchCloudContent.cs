@@ -31,25 +31,25 @@ namespace Spatium.EditorTools.Content
                 // The trench's mouth: the exhaust and steam driven east along the ground at tens of metres a second, slowing fast,
                 // swelling and rising as it cools.
                 ParticleSystem trench = Lobes(root.transform, "Trench", 520, lifetime: new ParticleSystem.MinMaxCurve(40f, 58f),
-                    speed: new ParticleSystem.MinMaxCurve(45f, 85f), diameter: new ParticleSystem.MinMaxCurve(40f, 60f), grow: 4.2f, rise: 4.5f);
+                    speed: new ParticleSystem.MinMaxCurve(40f, 70f), diameter: new ParticleSystem.MinMaxCurve(60f, 90f), grow: 3.6f, rise: 4.5f);
                 ParticleSystem.ShapeModule trenchShape = trench.shape;
                 trenchShape.shapeType = ParticleSystemShapeType.Box;
                 trenchShape.scale = new Vector3(18f, 6f, 2f);
                 trenchShape.rotation = new Vector3(0f, 90f, 0f);
-                trenchShape.randomDirectionAmount = 0.3f;
+                trenchShape.randomDirectionAmount = 0.08f;
 
                 // The deflector's other face: a lower, slower bank spilling west over the apron.
                 ParticleSystem spill = Lobes(root.transform, "Spill", 180, lifetime: new ParticleSystem.MinMaxCurve(34f, 48f),
-                    speed: new ParticleSystem.MinMaxCurve(22f, 42f), diameter: new ParticleSystem.MinMaxCurve(34f, 50f), grow: 3.6f, rise: 4f);
+                    speed: new ParticleSystem.MinMaxCurve(22f, 40f), diameter: new ParticleSystem.MinMaxCurve(50f, 75f), grow: 3.2f, rise: 4f);
                 ParticleSystem.ShapeModule spillShape = spill.shape;
                 spillShape.shapeType = ParticleSystemShapeType.Box;
                 spillShape.scale = new Vector3(24f, 4f, 2f);
                 spillShape.rotation = new Vector3(0f, -90f, 0f);
-                spillShape.randomDirectionAmount = 0.45f;
+                spillShape.randomDirectionAmount = 0.2f;
 
                 // The mount: steam bursting up and out round the table as the deluge meets the exhaust.
                 ParticleSystem mount = Lobes(root.transform, "Mount", 160, lifetime: new ParticleSystem.MinMaxCurve(28f, 40f),
-                    speed: new ParticleSystem.MinMaxCurve(10f, 26f), diameter: new ParticleSystem.MinMaxCurve(30f, 44f), grow: 3.6f, rise: 7f);
+                    speed: new ParticleSystem.MinMaxCurve(8f, 20f), diameter: new ParticleSystem.MinMaxCurve(45f, 65f), grow: 3.2f, rise: 7f);
                 ParticleSystem.ShapeModule ring = mount.shape;
                 ring.shapeType = ParticleSystemShapeType.Circle;
                 ring.radius = 12f;
@@ -59,7 +59,7 @@ namespace Spatium.EditorTools.Content
 
                 // The column: the cooled exhaust left hanging under the climbing vehicle, slowly spreading.
                 ParticleSystem column = Lobes(root.transform, "Column", 180, lifetime: new ParticleSystem.MinMaxCurve(55f, 75f),
-                    speed: new ParticleSystem.MinMaxCurve(0f, 4f), diameter: new ParticleSystem.MinMaxCurve(28f, 40f), grow: 2.8f, rise: 0.6f);
+                    speed: new ParticleSystem.MinMaxCurve(0f, 3f), diameter: new ParticleSystem.MinMaxCurve(40f, 55f), grow: 2.6f, rise: 0.6f);
                 ParticleSystem.ShapeModule columnShape = column.shape;
                 columnShape.shapeType = ParticleSystemShapeType.Sphere;
                 columnShape.radius = 8f;
@@ -133,7 +133,7 @@ namespace Spatium.EditorTools.Content
             // All three in curve mode (a module whose axes mix modes is switched off): x and z flat, scaled by the wind.
             var flat = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 1f));
             velocity.x = new ParticleSystem.MinMaxCurve(0f, flat);
-            velocity.y = new ParticleSystem.MinMaxCurve(rise, new AnimationCurve(new Keyframe(0f, 0.1f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0.7f)));
+            velocity.y = new ParticleSystem.MinMaxCurve(rise, new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.12f, 0.15f), new Keyframe(0.4f, 1f), new Keyframe(1f, 0.7f)));
             velocity.z = new ParticleSystem.MinMaxCurve(0f, flat);
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
@@ -159,15 +159,15 @@ namespace Spatium.EditorTools.Content
             material.SetTexture("_Noise", BillowNoise());
             material.SetFloat("_Steps", 56f);
             material.SetFloat("_Extinction", 0.06f);
-            material.SetFloat("_DensityGain", 2.2f);
-            material.SetFloat("_Erosion", 0.55f);
+            material.SetFloat("_DensityGain", 3.0f);
+            material.SetFloat("_Erosion", 0.5f);
             material.SetFloat("_BillowScale", 0.6f);
             material.SetFloat("_FineScale", 1.9f);
             // Linear albedos as vectors (no colour-space conversion): white steam, the young exhaust a warm grey.
             material.SetVector("_Albedo", new Vector4(0.96f, 0.955f, 0.95f, 1f));
-            material.SetVector("_ExhaustAlbedo", new Vector4(0.62f, 0.58f, 0.54f, 1f));
-            material.SetFloat("_MultiScatter", 2.6f);
-            material.SetFloat("_FoldShade", 0.45f);
+            material.SetVector("_ExhaustAlbedo", new Vector4(0.74f, 0.71f, 0.67f, 1f));
+            material.SetFloat("_MultiScatter", 3.2f);
+            material.SetFloat("_FoldShade", 0.6f);
             material.SetFloat("_PlumeSoftening", 18f);
             material.SetFloat("_Turbulence", 0.03f);
             EditorUtility.SetDirty(material);

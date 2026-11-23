@@ -27,6 +27,7 @@ MonoBehaviour:
   _cloudAddress: FX/LaunchCloud
   _cloudOnsetHeight: 220
   _cloudOnsetFalloff: 1.5
+  _cloudLinger: 5
   _mountBoilHeight: 60
   _cloudSiteRadius: 400
   _columnTop: 480

@@ -27,11 +27,17 @@ Material:
         m_Texture: {fileID: 2800000, guid: f4462eb6ce7b3405e919a5ac5794a334, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Noise:
+        m_Texture: {fileID: 11700000, guid: 3aaa285d0caf9497989e97de0bb54a59, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Albedo: 0.88
     - _Dense: 0.65
+    - _Erosion: 0.6
     - _Forward: 0.45
+    - _NoiseScale: 40
     - _PlumeSoftening: 14
     - _Soft: 6
     - _Thick: 1.6

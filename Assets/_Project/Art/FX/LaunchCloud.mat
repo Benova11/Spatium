@@ -30,8 +30,8 @@ Material:
     m_Ints: []
     m_Floats:
     - _BillowScale: 0.6
-    - _DensityGain: 1.6
-    - _Erosion: 0.75
+    - _DensityGain: 2.2
+    - _Erosion: 0.55
     - _Extinction: 0.06
     - _FineScale: 1.9
     - _FoldShade: 0.45
