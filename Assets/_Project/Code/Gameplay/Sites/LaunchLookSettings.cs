@@ -36,7 +36,7 @@ namespace Spatium.Gameplay.Sites
         [Tooltip("The core luminance of a sea-level plume side on, nits (the plume material's own): the camera's stop-down is metered on it.")]
         [SerializeField] double _plumeCoreLuminance = 2.2e5;
         [Tooltip("Where the metered plume core lands, times the tonemapper's white: well clipped, so the lit vehicle beside it still reads.")]
-        [SerializeField] double _plumeExposureTarget = 400.0;
+        [SerializeField] double _plumeExposureTarget = 1500.0;
         [Tooltip("A plume farther than this from the focus has no say in the exposure, m.")]
         [SerializeField] double _plumeExposureRange = 4000.0;
 
@@ -45,11 +45,29 @@ namespace Spatium.Gameplay.Sites
         [SerializeField] string _cloudAddress;
         [Tooltip("The trench cloud is fed while the nozzles are below this height above the pad, m.")]
         [SerializeField] float _cloudOnsetHeight = 220f;
+        [Tooltip("How sharply the trench's feed falls off as the nozzles climb toward the onset height (exponent).")]
+        [SerializeField] float _cloudOnsetFalloff = 1.5f;
+        [Tooltip("After the engines have climbed away the trench and the mount go on steaming, fading over this time constant, s.")]
+        [SerializeField] float _cloudLinger = 5f;
+        [Tooltip("The mount's boil is fed while the nozzles are below this height, m.")]
+        [SerializeField] float _mountBoilHeight = 60f;
+        [Tooltip("A firing vehicle farther than this from the site's point (horizontally) feeds no cloud, m.")]
+        [SerializeField] float _cloudSiteRadius = 400f;
+        [Tooltip("The column below a climbing vehicle is fed up to this height, m (the cloud's box; the trail carries on above).")]
+        [SerializeField] float _columnTop = 480f;
+        [Tooltip("The column starts once the nozzles are this high, m (and never forms lower).")]
+        [SerializeField] float _columnStart = 6f;
+        [Tooltip("Over how many metres of climb the column's feed eases in at the start and out at the top, m.")]
+        [SerializeField] float _columnRamp = 40f;
+        [Tooltip("Where the column's billows form below the nozzles, m (the hot plume above them is clear).")]
+        [SerializeField] float _columnBelowNozzles = 70f;
         [Tooltip("Wind over the pad (east, north), m/s: the cloud drifts with it.")]
         [SerializeField] Vector2 _wind = new Vector2(-2.2f, 1.4f);
         [Tooltip("The deluge's water on the ground: seconds to soak in, and to dry off afterwards.")]
         [SerializeField] float _wetnessRise = 4f;
         [SerializeField] float _wetnessDecay = 600f;
+        [Tooltip("The trench's feed above which the deluge wets the ground (0–1).")]
+        [SerializeField] float _wettingFeed = 0.15f;
 
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the content builder; not available in a player.</summary>
@@ -74,8 +92,17 @@ namespace Spatium.Gameplay.Sites
         public double PlumeExposureRange => _plumeExposureRange;
         public string CloudAddress => _cloudAddress;
         public float CloudOnsetHeight => _cloudOnsetHeight;
+        public float CloudOnsetFalloff => _cloudOnsetFalloff;
+        public float CloudLinger => _cloudLinger;
+        public float MountBoilHeight => _mountBoilHeight;
+        public float CloudSiteRadius => _cloudSiteRadius;
+        public float ColumnTop => _columnTop;
+        public float ColumnBelowNozzles => _columnBelowNozzles;
+        public float ColumnStart => _columnStart;
+        public float ColumnRamp => _columnRamp;
         public Vector2 Wind => _wind;
         public float WetnessRise => _wetnessRise;
         public float WetnessDecay => _wetnessDecay;
+        public float WettingFeed => _wettingFeed;
     }
 }

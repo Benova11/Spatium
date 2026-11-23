@@ -11,6 +11,9 @@ Shader "Spatium/FX/Smoke"
     Properties
     {
         [NoScaleOffset] _MainTex("Puff", 2D) = "white" {}
+        [NoScaleOffset] _Noise("Billow noise (3-D, tileable)", 3D) = "white" {}
+        _NoiseScale("Billow size (m per noise tile)", Float) = 40
+        _Erosion("Edge erosion by the billows", Range(0, 1)) = 0.6
         _Albedo("Single-scattering albedo", Range(0, 1)) = 0.9
         _Forward("Forward-scatter asymmetry g", Range(0, 0.95)) = 0.45
         _Dense("Dense (0 thin haze, 1 thick billow)", Range(0, 1)) = 0.6
@@ -44,6 +47,8 @@ Shader "Spatium/FX/Smoke"
 
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
+            TEXTURE3D(_Noise);
+            SAMPLER(sampler_Noise);
             float4 _SpatiumSunDirection;
             float4 _SpatiumAirSun;
             float4 _SpatiumAirSky;
@@ -58,6 +63,8 @@ Shader "Spatium/FX/Smoke"
             float _Soft;
             float _PlumeSoftening;
             float _Thick;
+            float _NoiseScale;
+            float _Erosion;
             CBUFFER_END
 
             struct Attributes
@@ -100,7 +107,15 @@ Shader "Spatium/FX/Smoke"
                 // Soft where the sheet meets opaque ground.
                 float sceneDepth = LinearEyeDepth(LoadCameraDepth(uint2(input.positionCS.xy)), _ZBufferParams);
                 float soft = saturate((sceneDepth - input.eyeDepth) / _Soft);
-                float coverage = input.color.a * soft * (1.0 - pow(saturate(1.0 - sheet.a), _Thick));
+                // One billow field through the air, not one per sheet (S6 T9): every sheet is eroded by the same 3-D cauliflower noise
+                // at its place in the world, so overlapping sheets read as one continuous, lumpy column instead of a string of round puffs.
+                float3 world = GetAbsolutePositionWS(input.positionRWS);
+                float big = SAMPLE_TEXTURE3D(_Noise, sampler_Noise, world / _NoiseScale + float3(0.0, _Time.y * 0.004, 0.0)).r;
+                float fine = SAMPLE_TEXTURE3D(_Noise, sampler_Noise, world / (_NoiseScale * 0.31)).g;
+                float billow = saturate(0.7 * big + 0.3 * fine);
+                float erosion = _Erosion * (1.0 - billow);
+                float body = saturate((sheet.a - erosion) / max(1.0 - erosion, 0.05));
+                float coverage = input.color.a * soft * (1.0 - pow(saturate(1.0 - body), _Thick));
                 if (coverage <= 1e-4)
                 {
                     discard;
@@ -109,7 +124,7 @@ Shader "Spatium/FX/Smoke"
                 float3 toEye = normalize(-input.positionRWS);
                 float3 positionScene = GetAbsolutePositionWS(input.positionRWS);
                 // The puff's own shading (its texture is lit from above) stands in for the billow's sunlit side.
-                float shade = lerp(1.0, 0.55 + 0.9 * sheet.r, _Dense);
+                float shade = lerp(1.0, 0.55 + 0.9 * sheet.r, _Dense) * lerp(0.62, 1.08, billow);
 
                 // The Sun: forward scatter through thin edges, the sunlit face of a dense billow.
                 float3 toSun = normalize(_SpatiumSunDirection.xyz);

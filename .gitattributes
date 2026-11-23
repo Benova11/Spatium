@@ -95,3 +95,7 @@
 
 # Debug assemblies shipped as *.dll.debug / *.pdb.debug, which the *.dll and *.pdb patterns above do not match.
 *.debug   filter=lfs diff=lfs merge=lfs -text
+
+# Large generated assets Unity serializes as YAML (S6 T9): kept out of the text history.
+Assets/_Project/Art/Terrain/Site/SiteGround_Ring*.asset filter=lfs diff=lfs merge=lfs -text
+Assets/_Project/Art/FX/Generated/*.asset filter=lfs diff=lfs merge=lfs -text

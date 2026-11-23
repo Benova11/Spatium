@@ -27,8 +27,11 @@ float3 PlanetLocalGround(float3 albedo, inout float water, float tGround, float 
     float groundWeight = localWeight * localWeight;
 
     // The site's coast: near the site (not near the camera: anywhere else on the body the map's coastline holds).
+    // The site's coast and its land colour hold at every height over the site (they must meet the site's ground patch at its rim
+    // whether the camera is on the pad or 20 km up); elsewhere the local colour follows the camera's distance as before.
     float siteWeight = saturate(1.0 - length(siteMetres) / coastRange);
-    float coastWeight = groundWeight * siteWeight;
+    float coastWeight = siteWeight;
+    groundWeight = max(groundWeight, smoothstep(0.0, 0.35, siteWeight));
     float surfLevel = 0.0;
     [branch] if (coastWeight > 0.0)
     {

@@ -1,0 +1,116 @@
+// The launch cloud's volumes (S6 T9), rebuilt every frame by LaunchCloudView from its lobes (the billows the trench, the apron spill,
+// the mount and the column throw out; simulated as particles, never drawn as such). Spatium/FX/LaunchCloud ray-marches the result.
+//
+// Splat: each voxel of the cloud's box sums the lobes that reach it — a smooth kernel (1 − q²)² of the lobe's radius times its
+// opacity — into the coarse density (A.x) and the density-weighted age and heat (A.y, A.z). Light: from each voxel the optical depth toward the Sun, toward the plume
+// (its point light, the cloud's internal glow) and straight up (the sky's share), marched through the coarse density, stored as
+// transmittances (C.x Sun, C.y plume, C.z sky).
+#pragma kernel Splat
+#pragma kernel Light
+
+struct Lobe
+{
+    float4 sphere;   // centre (cloud-local m), radius (m)
+    float4 data;     // opacity, age 0..1, seed 0..1, heat 0..1
+};
+
+StructuredBuffer<Lobe> _Lobes;
+int _LobeCount;
+float3 _BoxMin;      // cloud-local m
+float3 _BoxSize;     // m
+uint3 _Resolution;
+
+RWTexture3D<float4> _DensityOut;   // x density, y age, z heat, w 1/r weight
+RWTexture3D<float4> _LightOut;     // x T sun, y T plume, z T sky
+
+Texture3D<float4> _Density;
+SamplerState sampler_linear_clamp;
+
+float3 _SunLocal;        // unit, toward the Sun, cloud-local
+float4 _PlumeLocal;      // xyz cloud-local m, w > 0 when a plume burns
+float _Extinction;       // per metre at coarse density 1
+
+float3 VoxelCentre(uint3 id)
+{
+    return _BoxMin + (float3(id) + 0.5) / float3(_Resolution) * _BoxSize;
+}
+
+[numthreads(4, 4, 4)]
+void Splat(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id >= _Resolution))
+    {
+        return;
+    }
+
+    float3 p = VoxelCentre(id);
+    float density = 0.0, age = 0.0, heat = 0.0;
+    for (int i = 0; i < _LobeCount; i++)
+    {
+        Lobe lobe = _Lobes[i];
+        float3 d = p - lobe.sphere.xyz;
+        float r = lobe.sphere.w;
+        float q = dot(d, d) / (r * r);
+        if (q >= 1.0)
+        {
+            continue;
+        }
+
+        float w = (1.0 - q) * (1.0 - q) * lobe.data.x;
+        density += w;
+        age += w * lobe.data.y;
+        heat += w * lobe.data.w;
+    }
+
+    float inv = density > 1e-5 ? 1.0 / density : 0.0;
+    _DensityOut[id] = float4(density, age * inv, heat * inv, 0.0);
+}
+
+float Coarse(float3 local)
+{
+    float3 uvw = (local - _BoxMin) / _BoxSize;
+    if (any(uvw < 0.0) || any(uvw > 1.0))
+    {
+        return 0.0;
+    }
+
+    return _Density.SampleLevel(sampler_linear_clamp, uvw, 0).x;
+}
+
+// Optical depth from p along dir out to `reach` metres: six steps, each longer than the last.
+float OpticalDepth(float3 p, float3 dir, float reach)
+{
+    float tau = 0.0, t = 0.0, step = reach / 63.0;   // 1 + 2 + 4 + 8 + 16 + 32 = 63 steps' worth
+    [unroll]
+    for (int i = 0; i < 6; i++)
+    {
+        float mid = t + 0.5 * step;
+        tau += saturate(Coarse(p + dir * mid)) * step;
+        t += step;
+        step *= 2.0;
+    }
+
+    return tau * _Extinction;
+}
+
+[numthreads(4, 4, 4)]
+void Light(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id >= _Resolution))
+    {
+        return;
+    }
+
+    float3 p = VoxelCentre(id);
+    float sun = exp(-OpticalDepth(p, _SunLocal, 600.0));
+    float sky = exp(-OpticalDepth(p, float3(0.0, 1.0, 0.0), 400.0));
+    float plume = 0.0;
+    if (_PlumeLocal.w > 0.0)
+    {
+        float3 toPlume = _PlumeLocal.xyz - p;
+        float distance = length(toPlume);
+        plume = exp(-OpticalDepth(p, toPlume / max(distance, 1e-3), min(distance, 700.0)));
+    }
+
+    _LightOut[id] = float4(sun, plume, sky, 0.0);
+}

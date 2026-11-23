@@ -22,10 +22,19 @@ MonoBehaviour:
   _plumeLightOffset: 9
   _plumeLightColour: {r: 1, g: 0.78, b: 0.55, a: 1}
   _plumeCoreLuminance: 220000
-  _plumeExposureTarget: 400
+  _plumeExposureTarget: 1500
   _plumeExposureRange: 4000
   _cloudAddress: FX/LaunchCloud
   _cloudOnsetHeight: 220
+  _cloudOnsetFalloff: 1.5
+  _cloudLinger: 5
+  _mountBoilHeight: 60
+  _cloudSiteRadius: 400
+  _columnTop: 480
+  _columnStart: 6
+  _columnRamp: 40
+  _columnBelowNozzles: 70
   _wind: {x: -2.2, y: 1.4}
   _wetnessRise: 4
   _wetnessDecay: 600
+  _wettingFeed: 0.15

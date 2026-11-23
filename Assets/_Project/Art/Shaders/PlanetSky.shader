@@ -294,7 +294,10 @@ Shader "Spatium/Sky/PlanetSky"
 
         // The close-up ground work runs only where it shows (within tens of kilometres of the camera, over an anchored
         // site's body); from orbit every ground pixel skips it.
-        [branch] if (detailFade > 0.0 || localWeight > 0.0)
+        // ...and wherever the anchored site's own coast is drawn, from any height (S6 T9: climbing past 15 km the map's half-kilometre
+        // water mask took over round the site and the land beside the site's ground patch turned to sea — a square seam).
+        bool nearSite = _DetailStrength > 0.0 && length(_DetailOriginAbsolute + planeMetres) < _CoastRange;
+        [branch] if (detailFade > 0.0 || localWeight > 0.0 || nearSite)
         {
             float3 nearTexel = SAMPLE_TEXTURE2D_GRAD(_DetailNear, sampler_DetailNear, localMetres / 16.0, localDx / 16.0, localDy / 16.0).rgb;
             float3 farTexel = SAMPLE_TEXTURE2D_GRAD(_DetailFar, sampler_DetailFar, localMetres / 1024.0, localDx / 1024.0, localDy / 1024.0).rgb;
@@ -339,14 +342,15 @@ Shader "Spatium/Sky/PlanetSky"
         #ifdef LOCAL_SKY
             // An airless ground takes the Sun's light directly (HDRP's ground-irradiance table is built for an atmosphere and
             // comes out near black for zero air).
-            float3 irradiance = light.color.rgb * (_Airless > 0.5 ? saturate(NdotL).xxx : SampleGroundIrradianceTexture(NdotL));
+            // (with the unresolved relief's roll-off at the terminator: LunarPhotometry.hlsl, shared with the near patches)
+            float3 irradiance = light.color.rgb * (_Airless > 0.5 ? LunarRoughIncidence(NdotL).xxx : SampleGroundIrradianceTexture(NdotL));
         #else
             float3 irradiance = light.color.rgb * saturate(NdotL);
         #endif
 
             float3 surface = INV_PI * albedo * irradiance * (1.0 - cloudShadow);
             // Airless regolith: lunar-Lambert with the opposition surge (LunarPhotometry.hlsl), as on the terrain patches.
-            surface *= LunarReflectanceFactor(saturate(NdotL), saturate(dot(sN, V)), acos(clamp(dot(L, V), -1.0, 1.0)),
+            surface *= LunarReflectanceFactor(_Airless > 0.5 ? LunarRoughIncidence(NdotL) : saturate(NdotL), saturate(dot(sN, V)), acos(clamp(dot(L, V), -1.0, 1.0)),
                 _LunarPhotometry, _LunarPhotometry * _OppositionAmplitude, _OppositionWidth);
 
             // Sun glint on water (GGX lobe with Schlick Fresnel; the sea is rough at this scale).

@@ -121,6 +121,20 @@ void OceanSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, ino
     float lumps = saturate(0.55 + 0.6 * dot(shortSlope, float2(0.7, 1.0)) / max(_OceanDetailRms.x, 1e-3));
     float foam = _OceanFoamAmount * saturate(max(fold, cap * lumps) + streak * lumps);
     foam = max(foam, OceanSplashFoam(positionScene, p));
+    // The surf along the site's beach (S6 T9): lines of breakers parallel to the shore rolling in, white water spreading behind each,
+    // the swash's lace at the water's edge; torn by the short waves' foam field.
+    float2 site = SpatiumSiteMetres(positionScene);
+    float coast = SpatiumCoastWeight(site);
+    [branch] if (coast > 0.0)
+    {
+        float seaward = SpatiumSeaward(site);
+        float zone = saturate(1.0 - seaward / 140.0) * smoothstep(-25.0, -5.0, seaward);
+        float phase = seaward / 28.0 + _Time.y * 0.11 + 0.15 * sin(site.y / 90.0);
+        float breaker = pow(saturate(1.0 - abs(frac(phase) - 0.2) / 0.2), 3.0) * saturate(1.0 - seaward / 110.0);
+        float swash = smoothstep(14.0, 2.0, seaward);
+        float lace = smoothstep(0.25, 0.75, patches * 1.4 + 0.35 * dot(shortSlope, shortSlope) / max(_OceanDetailRms.x * _OceanDetailRms.x, 1e-4));
+        foam = max(foam, coast * zone * saturate(max(breaker, swash * 0.85) * (0.35 + 0.9 * lace)));
+    }
     // The water's volume colour (upwelling light): stronger looking down into it than along it, brighter through the crests where
     // the Sun shines through them toward the viewer (forward scatter), never black.
     float ndv = saturate(dot(n, V));
@@ -128,6 +142,10 @@ void OceanSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, ino
     float forward = pow(saturate(dot(-V, L) * 0.5 + 0.5), 4.0) * saturate(dot(L, up) * 4.0 + 0.2);
     float3 albedo = _OceanDeepColor.rgb * lerp(_OceanScatter.y, _OceanScatter.x, ndv);
     albedo = lerp(albedo, _OceanShallowColor.rgb, saturate(s.crest * s.crest * (0.35 + 2.0 * forward) * _OceanScatter.z));
+    // The swell's faces turned to the viewer are thinner water lit from behind and above: a deep blue-green glow through them
+    // (S6 T9: the near sea had one grey body colour).
+    float face = saturate(dot(n - up, V) * 6.0);
+    albedo += float3(0.0, 0.018, 0.016) * face * (0.4 + 1.6 * forward) * saturate(dot(L, up) * 3.0 + 0.1);
     albedo = lerp(albedo, _OceanFoamColor.rgb, foam);
 
     float a0 = (1.0 - _OceanSmoothness) * (1.0 - _OceanSmoothness);
@@ -163,11 +181,13 @@ void OceanBuiltin(FragInputs input, float3 V, SurfaceData surfaceData, inout Bui
     float3 r = reflect(-V, n);
     float elevation = dot(r, up);
     float3 skyLux = _SpatiumAirSky.rgb;
-    float3 horizon = skyLux * INV_PI * float3(1.35, 1.35, 1.3);
+    // The horizon sky over open sea is about twice the mean the diffuse illuminance implies (S6 T9: the grazing sea read grey and flat
+    // where real water at a low angle is a bright mirror of the pale horizon).
+    float3 horizon = skyLux * INV_PI * float3(1.9, 1.95, 2.0);
     float3 zenith = skyLux * INV_PI * float3(0.55, 0.75, 1.15);
     float3 sky = elevation > 0.0 ? lerp(horizon, zenith, sqrt(saturate(elevation))) : horizon * 0.15;
     float foam = saturate(dot(surfaceData.baseColor, float3(0.3, 0.5, 0.2)) * 3.0 - 0.15);
-    builtinData.emissiveColor += fresnel * sky * (1.0 - foam) * 0.8;
+    builtinData.emissiveColor += fresnel * sky * (1.0 - foam) * 0.9;
 }
 
 #endif

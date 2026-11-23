@@ -19,7 +19,7 @@ namespace Spatium.EditorTools.Content
     /// shallow swales, the foredune ridge, the beach shelving under the sea at the site's coast; the crawlerway on its raised bed), each
     /// ring's border stitched to the coarser ring's edge; Spatium/Terrain/Ground with the site map (asphalt and crawlerway distances, scrub
     /// density, mown clearings) from <c>tools/blender/parts/site_layout.json</c>, the one home of the site's layout;</item>
-    /// <item>the deluge's steam cloud (<c>FX/LaunchCloud</c>, a <see cref="LaunchCloudView"/>): the trench's billows and the mount's boil;</item>
+    /// <item>the launch cloud (<c>FX/LaunchCloud</c>: <see cref="LaunchCloudContent"/>);</item>
     /// <item>the floodlights' beam cone and material (Spatium/FX/Beam);</item>
     /// <item>the launch look's tunables (<see cref="LaunchLookSettings"/>).</item>
     /// </list>
@@ -32,7 +32,6 @@ namespace Spatium.EditorTools.Content
         public const string SettingsPath = "Assets/_Project/ScriptableObjects/Config/LaunchLookSettings.asset";
         const string Folder = "Assets/_Project/Art/Terrain/Site";
         const string GroundPrefabPath = "Assets/_Project/Prefabs/Facilities/site_ground.prefab";
-        const string CloudPrefabPath = "Assets/_Project/Prefabs/FX/LaunchCloud.prefab";
         const string LayoutPath = "tools/blender/parts/site_layout.json";
         const string BeamMaterialPath = "Assets/_Project/Art/FX/FloodBeam.mat";
 
@@ -72,7 +71,7 @@ namespace Spatium.EditorTools.Content
             Texture2D map = BuildMap(layout, coastOffset);
             Material ground = GroundMaterial(map, planetRadius);
             BuildGroundPrefab(layout, coastOffset, ground);
-            BuildCloudPrefab();
+            LaunchCloudContent.Build(CloudAddress);
             BeamMaterial();
 
             var settings = ContentUtil.LoadOrCreateSettings<LaunchLookSettings>(SettingsPath);
@@ -461,125 +460,6 @@ namespace Spatium.EditorTools.Content
             float ha = onX ? NaturalHeight(x, a, coastOffset, layout) : NaturalHeight(a, y, coastOffset, layout);
             float hb = onX ? NaturalHeight(x, b, coastOffset, layout) : NaturalHeight(b, y, coastOffset, layout);
             return Mathf.Lerp(ha, hb, t);
-        }
-
-        // ---- the deluge cloud --------------------------------------------------------------------------------------------------------
-
-        static void BuildCloudPrefab()
-        {
-            Material material = ArtImportBuilder.SmokeMaterial(ArtImportBuilder.SmokeMaterialPath, 0.65f, 0.45f);
-            var root = new GameObject("LaunchCloud");
-            try
-            {
-                // The trench's mouth: billows driven east along the ground, rolling, swelling, rising slowly as they cool.
-                ParticleSystem trench = Emitter(root.transform, "Trench", material, 10000,
-                    lifetime: new ParticleSystem.MinMaxCurve(26f, 46f), speed: new ParticleSystem.MinMaxCurve(18f, 42f),
-                    size: new ParticleSystem.MinMaxCurve(22f, 36f), buoyancy: -0.02f, grow: 7f);
-                ParticleSystem.ShapeModule trenchShape = trench.shape;
-                trenchShape.shapeType = ParticleSystemShapeType.Box;
-                trenchShape.scale = new Vector3(18f, 6f, 2f);
-                // Out along +x (the trench runs east), fanning a little and lifting off the ground.
-                trenchShape.rotation = new Vector3(0f, 90f, 0f);
-                trenchShape.randomDirectionAmount = 0.35f;
-
-                // The mount: steam bursting up and out round the table as the deluge meets the exhaust.
-                ParticleSystem mount = Emitter(root.transform, "Mount", material, 4000,
-                    lifetime: new ParticleSystem.MinMaxCurve(18f, 34f), speed: new ParticleSystem.MinMaxCurve(10f, 26f),
-                    size: new ParticleSystem.MinMaxCurve(18f, 30f), buoyancy: -0.03f, grow: 6f);
-                ParticleSystem.ShapeModule ring = mount.shape;
-                ring.shapeType = ParticleSystemShapeType.Circle;
-                ring.radius = 12f;
-                ring.radiusThickness = 0.2f;
-                // The circle lies in the XY plane of the emitter: turned to lie flat, its particles leave outward and upward.
-                ring.rotation = new Vector3(-90f, 0f, 0f);
-                ring.randomDirectionAmount = 0.25f;
-                ParticleSystem.VelocityOverLifetimeModule up = mount.velocityOverLifetime;
-                up.y = new ParticleSystem.MinMaxCurve(4f);
-
-                var view = root.AddComponent<LaunchCloudView>();
-                ContentUtil.Write(view, ("_trench", trench), ("_mount", mount));
-                var serialized = new SerializedObject(view);
-                serialized.FindProperty("_fullRates").vector2Value = new Vector2(260f, 110f);
-                serialized.ApplyModifiedPropertiesWithoutUndo();
-
-                Directory.CreateDirectory(Path.GetDirectoryName(CloudPrefabPath)!);
-                ArtImportBuilder.MakeAddressable(PrefabUtility.SaveAsPrefabAsset(root, CloudPrefabPath), CloudAddress);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(root);
-            }
-        }
-
-        static ParticleSystem Emitter(Transform parent, string name, Material material, int max, ParticleSystem.MinMaxCurve lifetime,
-            ParticleSystem.MinMaxCurve speed, ParticleSystem.MinMaxCurve size, float buoyancy, float grow)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var particles = go.AddComponent<ParticleSystem>();
-            ParticleSystem.MainModule main = particles.main;
-            main.loop = true;
-            main.playOnAwake = true;
-            // In the site's own space: the cloud stays on the ground through the floating origin's moves.
-            main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            main.maxParticles = max;
-            main.startLifetime = lifetime;
-            main.startSpeed = speed;
-            main.startSize = size;
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.gravityModifier = buoyancy;
-            // rgb: steam's albedo tint (near white, a little exhaust grey), a: its opacity.
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.96f, 0.95f, 0.93f, 0.6f), new Color(0.86f, 0.85f, 0.83f, 0.45f));
-
-            ParticleSystem.EmissionModule emission = particles.emission;
-            emission.rateOverTime = 0f;
-
-            ParticleSystem.SizeOverLifetimeModule sizeOverLife = particles.sizeOverLifetime;
-            sizeOverLife.enabled = true;
-            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.35f), new Keyframe(0.15f, 1.4f),
-                new Keyframe(1f, grow)));
-
-            // Drag: the jet slows quickly in the air, the billows then roll on slowly.
-            ParticleSystem.LimitVelocityOverLifetimeModule drag = particles.limitVelocityOverLifetime;
-            drag.enabled = true;
-            drag.dampen = 0.12f;
-            drag.limit = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 40f), new Keyframe(0.25f, 6f), new Keyframe(1f, 2f)));
-
-            // The wind (LaunchCloudView.SetWind), in the site's axes.
-            ParticleSystem.VelocityOverLifetimeModule wind = particles.velocityOverLifetime;
-            wind.enabled = true;
-            wind.space = ParticleSystemSimulationSpace.Local;
-            wind.x = new ParticleSystem.MinMaxCurve(0f);
-            wind.y = new ParticleSystem.MinMaxCurve(0f);
-            wind.z = new ParticleSystem.MinMaxCurve(0f);
-
-            ParticleSystem.ColorOverLifetimeModule colour = particles.colorOverLifetime;
-            colour.enabled = true;
-            var gradient = new Gradient();
-            gradient.SetKeys(
-                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.03f), new GradientAlphaKey(0.85f, 0.6f), new GradientAlphaKey(0f, 1f) });
-            colour.color = gradient;
-
-            ParticleSystem.RotationOverLifetimeModule rotation = particles.rotationOverLifetime;
-            rotation.enabled = true;
-            rotation.z = new ParticleSystem.MinMaxCurve(-0.1f, 0.1f);
-
-            ParticleSystem.TextureSheetAnimationModule sheet = particles.textureSheetAnimation;
-            sheet.enabled = true;
-            sheet.numTilesX = 2;
-            sheet.numTilesY = 2;
-            sheet.animation = ParticleSystemAnimationType.WholeSheet;
-            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
-            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 3.999f);
-            sheet.cycleCount = 1;
-
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.sortMode = ParticleSystemSortMode.Distance;
-            return particles;
         }
 
         // ---- the floodlights' beams --------------------------------------------------------------------------------------------------

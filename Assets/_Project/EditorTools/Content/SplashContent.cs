@@ -157,6 +157,9 @@ namespace Spatium.EditorTools.Content
             material.SetFloat("_Thick", thick);
             material.SetFloat("_Ambient", 0.28f);
             material.SetFloat("_Radiance", 10000f);
+            material.SetTexture("_Noise", LaunchCloudContent.BillowNoise());
+            // Thin sheets (the crown, the jets) tear into drops; white water and mist break into lumps.
+            material.SetFloat("_Tear", dense < 0.3f ? 0.75f : 0.35f);
             EditorUtility.SetDirty(material);
             return material;
         }

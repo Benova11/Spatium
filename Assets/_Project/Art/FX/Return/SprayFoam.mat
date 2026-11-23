@@ -27,12 +27,17 @@ Material:
         m_Texture: {fileID: 2800000, guid: ed7bab27f61de46678308a727b2b5ae9, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Noise:
+        m_Texture: {fileID: 11700000, guid: 3aaa285d0caf9497989e97de0bb54a59, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Ambient: 0.28
     - _Dense: 1
     - _Forward: 0.3
     - _Radiance: 10000
+    - _Tear: 0.35
     - _Thick: 2
     m_Colors: []
   m_BuildTextureStacks: []

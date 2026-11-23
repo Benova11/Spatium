@@ -258,6 +258,11 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
     RegolithClasts(p, 0.023, RegolithOctaveFade(0.023, footprint, dataSpacing), 223u, detail);
 
     float3 n = normalize(N - detail.slope.x * T - detail.slope.y * B);
+    // The unresolved relief's incidence (LunarPhotometry.hlsl): the normal turned about the Sun so n·L is the rough surface's.
+    float roughMu0 = LunarRoughIncidence(dot(n, L));
+    float3 across = n - L * dot(n, L);
+    float acrossLength = length(across);
+    n = acrossLength > 1e-4 ? normalize(across / acrossLength * sqrt(saturate(1.0 - roughMu0 * roughMu0)) + L * roughMu0) : n;
     // The terrain's own shadow (the height data's): the patch bakes, per vertex, the sine of the horizon's elevation toward the
     // Sun's azimuth (vertex colour a; −1 for none); the Sun's own elevation is followed here, so a shadow grows and shrinks
     // as the Sun moves. Soft over about a degree: the Sun's disc and the horizon's interpolation between vertices (a sharper step

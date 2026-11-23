@@ -14,6 +14,8 @@ Shader "Spatium/FX/Spray"
         _Ambient("Sky's share of the light", Range(0, 1)) = 0.28
         _Forward("Forward-scatter asymmetry g", Range(0, 0.95)) = 0.6
         _Thick("Optical thickness of a sheet (1 as drawn, more: opaque further out)", Float) = 1
+        [NoScaleOffset] _Noise("Breakup noise (3-D, tileable)", 3D) = "white" {}
+        _Tear("How far the noise tears a sheet into drops and lumps", Range(0, 1)) = 0.5
     }
 
     SubShader
@@ -41,6 +43,8 @@ Shader "Spatium/FX/Spray"
 
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
+            TEXTURE3D(_Noise);
+            SAMPLER(sampler_Noise);
             float4 _SpatiumSunDirection;
             // The sky's diffuse light at the focus, rgb lux (AirLightPresenter): spray in twilight is lit by the sky, not black.
             float4 _SpatiumAirSky;
@@ -51,6 +55,7 @@ Shader "Spatium/FX/Spray"
             float _Ambient;
             float _Forward;
             float _Thick;
+            float _Tear;
             CBUFFER_END
 
             struct Attributes
@@ -84,6 +89,13 @@ Shader "Spatium/FX/Spray"
                 float4 sheet = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 // Optically thick sheets (crown, white water) hide the sea behind them well inside their soft edge.
                 float coverage = input.color.a * (1.0 - pow(saturate(1.0 - sheet.a), _Thick));
+                // Water is not a smooth sheet (S6 T9: the crown drew as grey brush strokes): one field of breakup through the air —
+                // fine and sharp for the thin sheets (they tear into drops and ligaments), coarser and lumpy for white water and mist.
+                float3 world = GetAbsolutePositionWS(input.positionRWS);
+                float tear = SAMPLE_TEXTURE3D(_Noise, sampler_Noise, world / lerp(0.9, 6.0, _Dense)).g;
+                float tearFine = SAMPLE_TEXTURE3D(_Noise, sampler_Noise, world / lerp(0.31, 2.2, _Dense)).r;
+                float breakup = saturate(0.6 * tear + 0.4 * tearFine);
+                coverage *= saturate((breakup - _Tear * 0.6) / max(1.0 - _Tear * 0.6, 0.05) * 1.6);
                 float3 toEye = normalize(-input.positionRWS);
                 float3 toSun = normalize(_SpatiumSunDirection.xyz);
                 // Henyey–Greenstein relative to isotropic, for light from the Sun scattered toward the eye.
@@ -104,7 +116,7 @@ Shader "Spatium/FX/Spray"
                 // Never darker than the sky makes white water (S6 T2: at dawn and dusk the sunlight term goes to nothing and the splash
                 // and its foam drew as black blots over the bright, sky-mirroring sea): albedo ~0.75 lit by the sky's diffuse light.
                 // (The diffuse model understates a low Sun's bright horizon sky the spray faces: a factor of three.)
-                colour = max(colour, input.color.rgb * sheet.rrr * 0.75 * 3.0 * INV_PI * _SpatiumAirSky.rgb);
+                colour = max(colour, input.color.rgb * sheet.rrr * 0.85 * 3.5 * INV_PI * _SpatiumAirSky.rgb);
                 float3 exposed = colour * GetCurrentExposureMultiplier();
                 // Spray dimmer than about a twentieth of white scatters too little to hide the bright, sky-mirroring sea behind it: it
                 // thins out rather than blotting it (fine drops forward-scatter the background's light through).
