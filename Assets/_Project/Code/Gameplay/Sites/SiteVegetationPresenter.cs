@@ -174,7 +174,7 @@ namespace Spatium.Gameplay.Sites
 
             float tileSize = _settings.VegetationTile;
             float thin = lod == 0 ? 1f : lod == 1 ? _settings.VegetationMidShare : _settings.VegetationFarShare;
-            float grow = lod == 0 ? 1f : lod == 1 ? 1.15f : 1.35f;
+            float grow = lod == 0 ? 1f : lod == 1 ? _settings.VegetationGrowth.x : _settings.VegetationGrowth.y;
             int cells = Mathf.RoundToInt(tileSize / Cell);
             float minY = float.MaxValue, maxY = float.MinValue;
             for (int j = 0; j < cells; j++)
@@ -191,7 +191,7 @@ namespace Spatium.Gameplay.Sites
                     int kind;
                     if (r0 < shrubs)
                     {
-                        kind = r3 < 0.55f ? 1 : 2;
+                        kind = r3 < _settings.PalmettoShare ? 1 : 2;
                     }
                     else if (r0 < shrubs + grass)
                     {

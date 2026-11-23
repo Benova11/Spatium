@@ -85,6 +85,10 @@ namespace Spatium.Gameplay.Sites
         [SerializeField] float _vegetationMid = 260f;
         [SerializeField] float _vegetationMidShare = 0.4f;
         [SerializeField] float _vegetationFarShare = 0.15f;
+        [Tooltip("The mid and far plants' size over the near ones' (fewer but larger: the same cover from afar).")]
+        [SerializeField] Vector2 _vegetationGrowth = new Vector2(1.15f, 1.35f);
+        [Tooltip("The share of shrubs that are saw palmettos (the rest scrub bushes).")]
+        [SerializeField] float _palmettoShare = 0.55f;
         [Tooltip("Tiles built a frame at most (the nearest missing first).")]
         [SerializeField] int _vegetationBuildsPerFrame = 6;
 
@@ -137,6 +141,8 @@ namespace Spatium.Gameplay.Sites
         public float VegetationMid => _vegetationMid;
         public float VegetationMidShare => _vegetationMidShare;
         public float VegetationFarShare => _vegetationFarShare;
+        public Vector2 VegetationGrowth => _vegetationGrowth;
+        public float PalmettoShare => _palmettoShare;
         public int VegetationBuildsPerFrame => _vegetationBuildsPerFrame;
         public Spatium.Gameplay.Vehicles.ExhaustColumnSettings ExhaustColumn => _exhaustColumn;
     }
