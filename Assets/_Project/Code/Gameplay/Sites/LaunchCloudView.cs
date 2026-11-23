@@ -26,7 +26,7 @@ namespace Spatium.Gameplay.Sites
         static readonly int PlumeLocalId = Shader.PropertyToID("_PlumeLocal");
         static readonly int ExtinctionId = Shader.PropertyToID("_Extinction");
 
-        const int MaxLobes = 1024;
+        const int MaxLobes = 1040;
 
         [SerializeField] ParticleSystem _trench;
         [SerializeField] ParticleSystem _spill;
@@ -41,8 +41,14 @@ namespace Spatium.Gameplay.Sites
         [SerializeField] Vector3 _boxSize = new Vector3(1800f, 560f, 1300f);
         [Tooltip("Voxels along x, y, z.")]
         [SerializeField] Vector3Int _resolution = new Vector3Int(96, 36, 72);
-        [Tooltip("Light march extinction at coarse density 1, per m (the volume's own, a little below the shader's: the fine erosion thins it).")]
-        [SerializeField] float _lightExtinction = 0.05f;
+        [Tooltip("The light march's extinction as a share of the material's (_Extinction): the coarse field it marches is denser than the eroded one drawn.")]
+        [SerializeField] float _lightExtinctionShare = 0.85f;
+        [Tooltip("Heat of each source's billows (0 cooled steam … 1 young exhaust): trench, apron spill, mount, column.")]
+        [SerializeField] Vector4 _heat = new Vector4(1f, 1f, 1f, 0f);
+        [Tooltip("A billow's opacity over its life: fully formed by this fraction of it, fading from this fraction to the end.")]
+        [SerializeField] Vector2 _envelope = new Vector2(0.04f, 0.72f);
+        [Tooltip("A billow rests on the ground no lower than this share of its radius above it.")]
+        [SerializeField] float _groundRest = 0.3f;
 
         readonly ParticleSystem[] _systems = new ParticleSystem[4];
         ParticleSystem.Particle[] _particles;
@@ -50,6 +56,9 @@ namespace Spatium.Gameplay.Sites
         ComputeBuffer _lobeBuffer;
         RenderTexture _density, _light;
         int _splat, _lightKernel;
+        MaterialPropertyBlock _block;
+        int[] _resolutionInts;
+        float _lightExtinction;
         Vector3 _sunScene = Vector3.up;
         Vector3 _plumeScene;
         bool _plume;
@@ -79,11 +88,15 @@ namespace Spatium.Gameplay.Sites
             box.localPosition = _boxMin + 0.5f * _boxSize;
             box.localRotation = Quaternion.identity;
             box.localScale = _boxSize;
-            Material material = _volume.sharedMaterial;
-            material.SetTexture(DensityId, _density);
-            material.SetTexture(LightId, _light);
-            material.SetVector(BoxMinId, _boxMin);
-            material.SetVector(BoxSizeId, _boxSize);
+            // The runtime volumes go on the renderer, never into the shared material asset.
+            _block = new MaterialPropertyBlock();
+            _block.SetTexture(DensityId, _density);
+            _block.SetTexture(LightId, _light);
+            _block.SetVector(BoxMinId, _boxMin);
+            _block.SetVector(BoxSizeId, _boxSize);
+            _volume.SetPropertyBlock(_block);
+            _resolutionInts = new[] { _resolution.x, _resolution.y, _resolution.z };
+            _lightExtinction = _volume.sharedMaterial.GetFloat(ExtinctionId) * _lightExtinctionShare;
             _volume.enabled = false;
             _ready = true;
         }
@@ -161,13 +174,13 @@ namespace Spatium.Gameplay.Sites
                     ParticleSystem.Particle p = _particles[i];
                     float life = Mathf.Max(p.startLifetime, 1e-3f);
                     float age = 1f - p.remainingLifetime / life;
-                    float opacity = Mathf.SmoothStep(0f, 1f, age / 0.04f) * (1f - Mathf.SmoothStep(0f, 1f, (age - 0.72f) / 0.28f));
+                    float opacity = Mathf.SmoothStep(0f, 1f, age / _envelope.x) * (1f - Mathf.SmoothStep(0f, 1f, (age - _envelope.y) / (1f - _envelope.y)));
                     Vector3 c = p.position;
                     float radius = 0.5f * p.GetCurrentSize(system);
                     // A billow rolls along the ground, it does not sink into it.
-                    c.y = Mathf.Max(c.y, 0.3f * radius);
+                    c.y = Mathf.Max(c.y, _groundRest * radius);
                     _lobes[2 * count] = new Vector4(c.x, c.y, c.z, radius);
-                    _lobes[2 * count + 1] = new Vector4(opacity * p.GetCurrentColor(system).a / 255f, age, (p.randomSeed & 0xffff) / 65536f, s == 3 ? 0f : 1f);
+                    _lobes[2 * count + 1] = new Vector4(opacity * p.GetCurrentColor(system).a / 255f, age, (p.randomSeed & 0xffff) / 65536f, _heat[s]);
                     count++;
                 }
             }
@@ -189,7 +202,7 @@ namespace Spatium.Gameplay.Sites
             cs.SetInt(LobeCountId, count);
             cs.SetVector(BoxMinId, _boxMin);
             cs.SetVector(BoxSizeId, _boxSize);
-            cs.SetInts(ResolutionId, _resolution.x, _resolution.y, _resolution.z);
+            cs.SetInts(ResolutionId, _resolutionInts);
             cs.SetBuffer(_splat, LobesId, _lobeBuffer);
             cs.SetTexture(_splat, DensityOutId, _density);
             int gx = (_resolution.x + 3) / 4, gy = (_resolution.y + 3) / 4, gz = (_resolution.z + 3) / 4;

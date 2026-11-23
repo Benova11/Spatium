@@ -149,7 +149,11 @@ namespace Spatium.EditorTools.Dev
             At(e + 3.5, c => { LogExposure("m1_e_fixed_ev13"); Capture(c, "m1_e_fixed_ev13"); });
             At(e + 3.6, c => FixExposure(c, 11.0));
             At(e + 4.5, c => { LogExposure("m1_e_fixed_ev11"); Capture(c, "m1_e_fixed_ev11"); });
-            At(e + 4.6, c => s_hold = null);
+            At(e + 4.6, c =>
+            {
+                UnityEngine.Rendering.RenderPipelineManager.beginContextRendering -= HoldExposure;
+                s_fixedSky = null;
+            });
         }
 
         /// <summary>Dev diagnosis only: holds the camera's exposure at <paramref name="ev"/> each frame (overrides the operator after it ran).</summary>

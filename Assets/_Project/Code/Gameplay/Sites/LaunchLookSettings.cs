@@ -55,6 +55,10 @@ namespace Spatium.Gameplay.Sites
         [SerializeField] float _cloudSiteRadius = 400f;
         [Tooltip("The column below a climbing vehicle is fed up to this height, m (the cloud's box; the trail carries on above).")]
         [SerializeField] float _columnTop = 480f;
+        [Tooltip("The column starts once the nozzles are this high, m (and never forms lower).")]
+        [SerializeField] float _columnStart = 6f;
+        [Tooltip("Over how many metres of climb the column's feed eases in at the start and out at the top, m.")]
+        [SerializeField] float _columnRamp = 40f;
         [Tooltip("Where the column's billows form below the nozzles, m (the hot plume above them is clear).")]
         [SerializeField] float _columnBelowNozzles = 70f;
         [Tooltip("Wind over the pad (east, north), m/s: the cloud drifts with it.")]
@@ -94,6 +98,8 @@ namespace Spatium.Gameplay.Sites
         public float CloudSiteRadius => _cloudSiteRadius;
         public float ColumnTop => _columnTop;
         public float ColumnBelowNozzles => _columnBelowNozzles;
+        public float ColumnStart => _columnStart;
+        public float ColumnRamp => _columnRamp;
         public Vector2 Wind => _wind;
         public float WetnessRise => _wetnessRise;
         public float WetnessDecay => _wetnessDecay;

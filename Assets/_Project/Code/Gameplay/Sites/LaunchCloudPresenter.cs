@@ -18,6 +18,9 @@ namespace Spatium.Gameplay.Sites
     /// of it while it is low; the whole drifts with the wind and is lit by the Sun and the brightest plume (<see cref="IPlumeGlow"/>,
     /// after <see cref="PlumeLightPresenter"/>). The water left on the ground darkens it for minutes afterwards. Presentation only: the
     /// simulation knows nothing of it.
+    /// Eight collaborators (rules §1, justified): the Core read-outs it feeds from (universe, engines, site), the view it drives, its
+    /// tunables, and the three lights the cloud is marched for and leaves its water on (effects, the plume's glow, the Sun) — splitting
+    /// the light feed into its own presenter would only move the same reads one frame-order slot earlier.
     /// </summary>
     public sealed class LaunchCloudPresenter : IFramePresenter
     {
@@ -98,11 +101,12 @@ namespace Spatium.Gameplay.Sites
                 trench = Mathf.Max(trench, fed);
                 mount = Mathf.Max(mount, fed * Mathf.Clamp01(1f - height / _settings.MountBoilHeight));
                 // The column: the cooled exhaust below the climbing vehicle, inside the cloud's box (the trail carries on above it).
-                float climbing = mean * Mathf.Clamp01((height - 4f) / 20f) * Mathf.Clamp01((_settings.ColumnTop - height) / 60f);
+                float climbing = mean * Mathf.Clamp01((height - _settings.ColumnStart) / _settings.ColumnRamp)
+                                 * Mathf.Clamp01((_settings.ColumnTop - height) / _settings.ColumnRamp);
                 if (climbing > column)
                 {
                     column = climbing;
-                    columnSource = new Vector3((float)east, Mathf.Max(6f, height - _settings.ColumnBelowNozzles), (float)north);
+                    columnSource = new Vector3((float)east, Mathf.Max(_settings.ColumnStart, height - _settings.ColumnBelowNozzles), (float)north);
                 }
             }
 
@@ -117,6 +121,7 @@ namespace Spatium.Gameplay.Sites
             cloud.SetLight(SceneSpace.ToScene(_sun.ToSun), _glow.BrightestPosition, _glow.BrightestCandela > 1f);
             cloud.Refresh();
 
+            // Wetting follows the engines' own feed, not the lingering steam.
             _wetness = trench > _settings.WettingFeed
                 ? _wetness + (1f - _wetness) * (1f - Mathf.Exp(-dt / Mathf.Max(0.1f, _settings.WetnessRise)))
                 : _wetness * Mathf.Exp(-dt / Mathf.Max(1f, _settings.WetnessDecay));

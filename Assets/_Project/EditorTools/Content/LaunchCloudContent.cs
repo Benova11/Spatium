@@ -170,6 +170,9 @@ namespace Spatium.EditorTools.Content
             material.SetFloat("_FoldShade", 0.6f);
             material.SetFloat("_PlumeSoftening", 18f);
             material.SetFloat("_Turbulence", 0.004f);
+            // The box and the volumes are the view's, per renderer (a property block): nothing of a session's lives in the asset.
+            material.SetVector("_BoxMin", Vector4.zero);
+            material.SetVector("_BoxSize", Vector4.one);
             EditorUtility.SetDirty(material);
             return material;
         }

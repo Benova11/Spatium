@@ -45,7 +45,9 @@ namespace Spatium.Gameplay.Sky
         public void Present(float frameSeconds)
         {
             BodyId body = _origin.Body;
-            Vector3d toSun = _origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized;
+            Vector3d sunOffset = _origin.OffsetTo(_bodies.Root, Vector3d.Zero);
+            double sunDistance = sunOffset.Magnitude;
+            Vector3d toSun = sunOffset.Normalized;
             Vector3d position = _origin.Position;
             double along = Vector3d.Dot(position, toSun);
             // The light source never shadows itself: only a body between the focus and the Sun does.
@@ -60,7 +62,7 @@ namespace Spatium.Gameplay.Sky
             {
                 double radius = _bodies.Get(body).Radius;
                 double altitude = System.Math.Max(1.0, position.Magnitude - radius);
-                double sunAngularRadius = _bodies.Get(_bodies.Root).Radius / System.Math.Max(1.0, _origin.OffsetTo(_bodies.Root, Vector3d.Zero).Magnitude);
+                double sunAngularRadius = _bodies.Get(_bodies.Root).Radius / System.Math.Max(1.0, sunDistance);
                 depth = System.Math.Max(1.0, sunAngularRadius * System.Math.Sqrt(2.0 * radius * altitude));
             }
 
