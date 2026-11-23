@@ -17,6 +17,8 @@ MonoBehaviour:
   _radiativeReference: 2000000
   _onsetSoftness: 3
   _shockLuminance: 250000
+  _shockOnShieldFrom: 0.55
+  _shockOnShieldFull: 0.85
   _shockConvectiveLuminance: 20000
   _shockRadiative: {r: 0.82, g: 0.88, b: 1, a: 1}
   _shockDense: {r: 1, g: 0.62, b: 0.3, a: 1}
