@@ -232,6 +232,10 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
         N = normalize(lerp(N, reliefN, byMap));
         T = normalize(T - N * dot(T, N));
         B = normalize(cross(N, T) * sign(dot(cross(N, T), B)));
+        // The drawn craters start below the far sphere's own resolution everywhere, also over finer height data (the landing region's
+        // 118 m tile): there they used to switch off down to 118 m, and the tile drew a straight edge across the ground beyond which
+        // the near patches looked smoother than the far sphere next to them. The near field now carries at least the far field's detail.
+        dataSpacing = max(dataSpacing, mapMetres);
     }
     _DetailPeriod = max(input.color.g, 1.0);
     float footprint = max(length(ddx(p)), length(ddy(p)));
