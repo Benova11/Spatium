@@ -43,3 +43,7 @@ MonoBehaviour:
   _stageAttachedWarningSeconds: 600
   _shieldAttitudeDynamicPressure: 100
   _shieldAttitudeDegrees: 45
+  _liftOffFlatSpread: 20
+  _skipWordingMargin: 50000
+  _hintSeconds: 12
+  _returnCoastHintAhead: 21600
