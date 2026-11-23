@@ -278,6 +278,7 @@ namespace Spatium.App
                     resolver.Resolve<LandingHudModel>(),
                     resolver.Resolve<ClearanceModel>(),
                     resolver.Resolve<EntryHudModel>(),
+                    resolver.Resolve<NextEventLineModel>(),
                     resolver.Resolve<MissionSummaryModel>(),
                     resolver.Resolve<SurfaceWindowModel>(),
                     resolver.Resolve<HintFeed>(),
