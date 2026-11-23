@@ -120,7 +120,13 @@ namespace Spatium.Tests.EditMode.Sim
         void PressToDrop()
         {
             PressStage();
-            Frames(1, 1);
+            int asked = Vehicle.Commands.LastStageRequestCount + 1;
+            for (int i = 0; i < 10 && Vehicle.Commands.LastStageRequestCount < asked; i++)
+            {
+                // A frame of 1/60 s may hold no fixed step: fly until the request has been taken.
+                Frames(1, 1);
+            }
+
             if (Sim.StagingRules.Next(Vehicle.Id).ConfirmArmed)
             {
                 ConfirmPresses++;
