@@ -106,6 +106,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _OceanDetail:
+        m_Texture: {fileID: 2800000, guid: 080b42713342a4f6caa47c1bf841e43c, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _OceanLandMap:
         m_Texture: {fileID: 2800000, guid: e050a7e0a12784acd99bb08cfec4bbb2, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -218,7 +222,7 @@ Material:
     - _ObjectSpaceUVMappingEmissive: 0
     - _OceanArcPerRadius: 0.049087387
     - _OceanDetailSlope: 0.06
-    - _OceanFoamAmount: 0.6
+    - _OceanFoamAmount: 0.9
     - _OceanFoamThreshold: 0.45
     - _OceanInnerSpacing: 0.35
     - _OceanMeshRadius: 600000
@@ -285,9 +289,14 @@ Material:
     - _EmissiveColorLDR: {r: 0, g: 0, b: 0, a: 1}
     - _InvPrimScale: {r: 1, g: 1, b: 0, a: 0}
     - _IridescenceThicknessRemap: {r: 0, g: 1, b: 0, a: 0}
-    - _OceanDeepColor: {r: 0.014, g: 0.07, b: 0.14, a: 1}
-    - _OceanFoamColor: {r: 0.8, g: 0.82, b: 0.82, a: 1}
-    - _OceanShallowColor: {r: 0.03, g: 0.13, b: 0.12, a: 1}
+    - _OceanDeepColor: {r: 0.056025892, g: 0.16801828, b: 0.32272607, a: 1}
+    - _OceanDetailDrift: {r: 1.1, g: 0.5, b: 0, a: 0}
+    - _OceanDetailRms: {r: 0.13, g: 0.09, b: 0, a: 0}
+    - _OceanDetailTiles: {r: 8, g: 2, b: 64, a: 0}
+    - _OceanFoamColor: {r: 0.865042, g: 0.880825, b: 0.8860039, a: 1}
+    - _OceanScatter: {r: 1.25, g: 0.5, b: 1, a: 0}
+    - _OceanShallowColor: {r: 0.11207492, g: 0.303532, b: 0.32272607, a: 1}
+    - _OceanWhitecaps: {r: 0.9, g: 0.06, b: 0.12, a: 0}
     - _SpecularColor: {r: 1, g: 1, b: 1, a: 1}
     - _ThicknessRemap: {r: 0, g: 1, b: 0, a: 0}
     - _TransmittanceColor: {r: 1, g: 1, b: 1, a: 1}

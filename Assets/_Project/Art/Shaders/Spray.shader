@@ -1,0 +1,104 @@
+// Water thrown into the air (Sprint 5 T10): splash crown, jets, the white water at its foot and the mist — particle sheets lit like the
+// scene, not glowing. Each sheet scatters the light it is given: the Sun (from _SpatiumSunDirection, the sky adapter's global) through
+// a water-droplet phase function (strongly forward: spray backlit by a low Sun blazes, side-lit it is white, with the Sun behind the
+// viewer it is dimmer) plus the sky's diffuse share. _Radiance is a white sheet's radiance in full sunlight, nits (the splash view
+// sets it from the sea's sunlight: dark at night); _Dense (0 thin mist … 1 a sheet of solid water) moves the look from the phase
+// function to a diffuse, self-shadowed body. Pre-exposed, premultiplied "over".
+Shader "Spatium/FX/Spray"
+{
+    Properties
+    {
+        [NoScaleOffset] _MainTex("Sheet (droplet or puff)", 2D) = "white" {}
+        _Radiance("White sheet in full sunlight (nits)", Float) = 10000
+        _Dense("Dense (0 mist, 1 solid water)", Range(0, 1)) = 0.5
+        _Ambient("Sky's share of the light", Range(0, 1)) = 0.28
+        _Forward("Forward-scatter asymmetry g", Range(0, 0.95)) = 0.6
+        _Thick("Optical thickness of a sheet (1 as drawn, more: opaque further out)", Float) = 1
+    }
+
+    SubShader
+    {
+        Tags { "RenderPipeline" = "HDRenderPipeline" "RenderType" = "Transparent" "Queue" = "Transparent+40" }
+
+        Pass
+        {
+            Name "ForwardOnly"
+            Tags { "LightMode" = "ForwardOnly" }
+
+            Blend One OneMinusSrcAlpha
+            ZWrite Off
+            ZTest LEqual
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma only_renderers d3d11 vulkan metal
+            #pragma vertex Vert
+            #pragma fragment Frag
+
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+            #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
+
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+            float4 _SpatiumSunDirection;
+
+            CBUFFER_START(UnityPerMaterial)
+            float _Radiance;
+            float _Dense;
+            float _Ambient;
+            float _Forward;
+            float _Thick;
+            CBUFFER_END
+
+            struct Attributes
+            {
+                float3 positionOS : POSITION;
+                float4 color : COLOR;
+                float2 uv : TEXCOORD0;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float4 color : COLOR;
+                float2 uv : TEXCOORD0;
+                float3 positionRWS : TEXCOORD1;
+            };
+
+            Varyings Vert(Attributes input)
+            {
+                Varyings output;
+                float3 positionRWS = TransformObjectToWorld(input.positionOS);
+                output.positionCS = TransformWorldToHClip(positionRWS);
+                output.positionRWS = positionRWS;
+                output.color = input.color;
+                output.uv = input.uv;
+                return output;
+            }
+
+            float4 Frag(Varyings input) : SV_Target
+            {
+                float4 sheet = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+                // Optically thick sheets (crown, white water) hide the sea behind them well inside their soft edge.
+                float coverage = input.color.a * (1.0 - pow(saturate(1.0 - sheet.a), _Thick));
+                float3 toEye = normalize(-input.positionRWS);
+                float3 toSun = normalize(_SpatiumSunDirection.xyz);
+                // Henyey–Greenstein relative to isotropic, for light from the Sun scattered toward the eye.
+                float g = _Forward;
+                float cosine = dot(-toSun, toEye);
+                float phase = (1.0 - g * g) / pow(max(1e-3, 1.0 + g * g - 2.0 * g * cosine), 1.5);
+                // A dense sheet: its sunlit side faces the Sun (a billboard's "normal" is toward the eye; its texture's shading stands in).
+                // Whichever carries more: the forward scatter of the drops (backlit: it blazes) or the sunlit face of the cloud (front-lit:
+                // white); a dense sheet leans on the latter, a thin mist on the former.
+                float frontLit = 0.35 + 0.65 * saturate(dot(toSun, toEye) * 0.5 + 0.5);
+                float lit = max(0.25 + 0.6 * min(phase, 6.0), frontLit * lerp(0.7, 1.0, _Dense));
+                // The Sun reddens and dims toward the horizon (its elevation from the global's own frame is not known here: the view sets
+                // the radiance from the sea's sunlight, which already follows it).
+                float3 colour = input.color.rgb * sheet.rgb * (_Ambient * float3(0.82, 0.9, 1.0) + (1.0 - _Ambient) * lit);
+                return float4(colour * coverage * _Radiance * GetCurrentExposureMultiplier(), coverage);
+            }
+            ENDHLSL
+        }
+    }
+}

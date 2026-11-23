@@ -304,6 +304,11 @@ UNITY_TEXTURE_STREAMING_DEBUG_VARS;
     float _OceanMeshRadius;
     float _OceanArcPerRadius;
     float _OceanInnerSpacing;
+    float4 _OceanDetailTiles;
+    float4 _OceanDetailRms;
+    float4 _OceanDetailDrift;
+    float4 _OceanWhitecaps;
+    float4 _OceanScatter;
     float4x4 _OceanBodyFromScene;   // scene direction -> body-fixed (the land map's frame); set by the view every frame
 CBUFFER_END
 

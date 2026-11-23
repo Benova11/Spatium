@@ -3,25 +3,31 @@ using UnityEngine;
 namespace Spatium.Gameplay.Sea
 {
     /// <summary>
-    /// A vehicle's splash on water (passive, rules §6): a burst of droplets thrown up in a column and a sheet round the hull, a mist of
-    /// spray drifting off, and a ring of foam that spreads and fades on the water — world-space particle systems (each a stretched or
-    /// flat sheet in the glow shader, its radiance the sunlight it scatters). Where, which way is up, how big (1 = the reference splash)
-    /// and how sunlit come from <see cref="SplashPresenter"/>; origin re-anchors move what is in flight.
+    /// A vehicle's splash on water (passive, rules §6; T7, rebuilt T10): a white crown of water thrown up and out from the hull's rim,
+    /// jets squeezed straight up beside it, the white water churned at its foot, a mist that drifts and falls, and foam flecks thrown
+    /// on the surface — world-space particle systems in the spray shader (lit by the Sun and the sky like the scene, never glowing; the
+    /// lasting foam ring on the water is the ocean shader's). Where, which way is up, how big (1 = the reference splash) and how sunlit
+    /// come from <see cref="SplashPresenter"/>; origin re-anchors move what is in flight.
     /// </summary>
     public sealed class SplashView : MonoBehaviour
     {
         static readonly int RadianceId = Shader.PropertyToID("_Radiance");
 
+        [SerializeField] ParticleSystem _crown;
         [SerializeField] ParticleSystem _column;
+        [SerializeField] ParticleSystem _skirt;
         [SerializeField] ParticleSystem _spray;
         [SerializeField] ParticleSystem _foam;
         [SerializeField] Renderer[] _renderers = System.Array.Empty<Renderer>();
-        [Tooltip("Droplets, mist puffs and foam patches in the reference splash.")]
-        [SerializeField] int _columnCount = 900;
-        [SerializeField] int _sprayCount = 140;
-        [SerializeField] int _foamCount = 220;
-        [Tooltip("The column's launch speed in the reference splash, m/s.")]
-        [SerializeField] float _columnSpeed = 11f;
+        [Tooltip("Crown droplets, jet droplets, white-water puffs, mist puffs and foam flecks in the reference splash.")]
+        [SerializeField] int _crownCount = 1800;
+        [SerializeField] int _columnCount = 500;
+        [SerializeField] int _skirtCount = 60;
+        [SerializeField] int _sprayCount = 120;
+        [SerializeField] int _foamCount = 160;
+        [Tooltip("The crown's and the jets' launch speeds in the reference splash, m/s.")]
+        [SerializeField] float _crownSpeed = 9f;
+        [SerializeField] float _columnSpeed = 13f;
 
         ParticleSystem.Particle[] _buffer;
         MaterialPropertyBlock _block;
@@ -32,16 +38,21 @@ namespace Spatium.Gameplay.Sea
         {
             transform.SetPositionAndRotation(point, Quaternion.FromToRotation(Vector3.up, up));
             float s = Mathf.Max(0.05f, size);
+            float speed = Mathf.Sqrt(s);
+            ParticleSystem.MainModule crown = _crown.main;
+            crown.startSpeed = new ParticleSystem.MinMaxCurve(0.45f * _crownSpeed * speed, _crownSpeed * speed);
             ParticleSystem.MainModule column = _column.main;
-            column.startSpeed = new ParticleSystem.MinMaxCurve(0.35f * _columnSpeed * Mathf.Sqrt(s), _columnSpeed * Mathf.Sqrt(s));
+            column.startSpeed = new ParticleSystem.MinMaxCurve(0.4f * _columnSpeed * speed, _columnSpeed * speed);
             ParticleSystem.MainModule foam = _foam.main;
             foam.startLifetime = new ParticleSystem.MinMaxCurve(0.6f * foamLife, foamLife);
+            _crown.Emit(Mathf.RoundToInt(_crownCount * s));
             _column.Emit(Mathf.RoundToInt(_columnCount * s));
+            _skirt.Emit(Mathf.RoundToInt(_skirtCount * s));
             _spray.Emit(Mathf.RoundToInt(_sprayCount * s));
             _foam.Emit(Mathf.RoundToInt(_foamCount * Mathf.Sqrt(s)));
         }
 
-        /// <summary>The sunlit radiance of foam and spray, nits (albedo × sunlight / π: dark at night).</summary>
+        /// <summary>A white sheet's radiance in the sea's sunlight, nits (albedo × sunlight / π: dark at night).</summary>
         public void SetRadiance(float nits)
         {
             if (nits == _radiance)
@@ -62,14 +73,18 @@ namespace Spatium.Gameplay.Sea
         /// <summary>Moves everything in flight or afloat by <paramref name="sceneDelta"/> when the floating origin re-anchors.</summary>
         public void Shift(Vector3 sceneDelta)
         {
+            Shift(_crown, sceneDelta);
             Shift(_column, sceneDelta);
+            Shift(_skirt, sceneDelta);
             Shift(_spray, sceneDelta);
             Shift(_foam, sceneDelta);
         }
 
         public void Clear()
         {
+            _crown.Clear();
             _column.Clear();
+            _skirt.Clear();
             _spray.Clear();
             _foam.Clear();
         }

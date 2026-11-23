@@ -193,6 +193,17 @@ namespace Spatium.EditorTools.Dev
                     At(13.5, c => SunlitEarthView(c, 160.0, 38.0));
                     Shot(16.0, "05_night_side_panel");
                     LightingTriptych(steps, 16.5, "06_day_dim_night_in_shadow");
+                    // The Sun through the windows (T10 look pass): three attitudes along the orbit, the head turned to the panel.
+                    (double fromNoon, double dip, float yaw, float pitch)[] sunIn = { (-50.0, 25.0, -20f, 5f), (-95.0, 12.0, 20f, 10f), (75.0, 15.0, -35f, 0f) };
+                    for (int i = 0; i < sunIn.Length; i++)
+                    {
+                        (double fromNoon, double dip, float yaw, float pitch) = sunIn[i];
+                        double t = 26.0 + 2.6 * i;
+                        At(t, c => SunlitEarthView(c, fromNoon, dip));
+                        At(t + 0.05, c => Head(c, yaw, pitch));
+                        Shot(t + 2.4, $"0{7 + i}_sun_in_{(char)('a' + i)}");
+                    }
+
                     return true;
                 case "cockpit_moon":
                     CockpitMoon(steps);

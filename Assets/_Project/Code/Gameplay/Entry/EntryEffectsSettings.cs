@@ -24,6 +24,11 @@ namespace Spatium.Gameplay.Entry
         [Header("Shock layer (the bow glow on the shield side)")]
         [Tooltip("The shock layer's luminance at the reference radiative flux, nits (it radiates what the radiative read-out says).")]
         [SerializeField] float _shockLuminance = 2.5e5f;
+        [Tooltip("The shock cap stands off the heat shield (not the flow's front-most point) once the cosine between the shield's face and the " +
+                 "flow exceeds this …")]
+        [SerializeField] float _shockOnShieldFrom = 0.55f;
+        [Tooltip("… fully from this cosine on.")]
+        [SerializeField] float _shockOnShieldFull = 0.85f;
         [Tooltip("The shock layer's faint convective glow at the reference convective flux, nits (the first heating, before the gas radiates).")]
         [SerializeField] float _shockConvectiveLuminance = 2.0e4f;
         [Tooltip("The colour the radiating gas runs to with its share of the glow (N, O lines and the continuum: blue-white), linear.")]
@@ -55,13 +60,13 @@ namespace Spatium.Gameplay.Entry
 
         [Header("Ablation sparks")]
         [Tooltip("Sparks emitted per second per kilogram per second of ablator burned.")]
-        [SerializeField] float _sparksPerKilogram = 220f;
+        [SerializeField] float _sparksPerKilogram = 1500f;
         [Tooltip("The most sparks per second.")]
-        [SerializeField] float _maxSparkRate = 600f;
+        [SerializeField] float _maxSparkRate = 1400f;
         [Tooltip("A spark's luminance, nits (an incandescent char fleck near 2,500 K).")]
-        [SerializeField] float _sparkLuminance = 6.0e4f;
+        [SerializeField] float _sparkLuminance = 2.5e5f;
         [Tooltip("A spark's temperature, K (its colour is the blackbody's).")]
-        [SerializeField] float _sparkTemperature = 2500f;
+        [SerializeField] float _sparkTemperature = 3300f;
         [Tooltip("How fast the sparks stream away downstream (relative to the capsule), m/s.")]
         [SerializeField] float _sparkSpeed = 260f;
         [Tooltip("Smoothing of the ablation rate between simulation steps, s.")]
@@ -75,7 +80,7 @@ namespace Spatium.Gameplay.Entry
         [Tooltip("The heat shield's incandescence as seen from outside: the share of its surface radiance that comes through the shock " +
                  "layer's hot, ablation-laden gas (which absorbs and scatters it). A look choice: the shield reads as a white-hot core inside " +
                  "the orange shock layer instead of a disc a thousand times brighter than it.")]
-        [SerializeField] float _shieldVisibility = 0.025f;
+        [SerializeField] float _shieldVisibility = 0.015f;
         [Tooltip("A structural part's skin runs far hotter than its lumped (mass-averaged) temperature on its windward face: from this share " +
                  "of its thermal limit it glows as a skin at the onset temperature …")]
         [SerializeField] float _skinGlowStart = 0.55f;
@@ -100,6 +105,8 @@ namespace Spatium.Gameplay.Entry
         public float FluxReference => _fluxReference;
         public float RadiativeReference => _radiativeReference;
         public float ShockConvectiveLuminance => _shockConvectiveLuminance;
+        public float ShockOnShieldFrom => _shockOnShieldFrom;
+        public float ShockOnShieldFull => _shockOnShieldFull;
         public Color ShockRadiative => _shockRadiative;
         public float WakeLuminance => _wakeLuminance;
         public float OnsetSoftness => _onsetSoftness;

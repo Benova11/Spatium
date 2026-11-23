@@ -17,6 +17,12 @@ Shader "Spatium/Water/Ocean"
         _OceanMeshRadius("Mesh radius (m)", Float) = 400000
         _OceanArcPerRadius("Grid spacing per metre of radius (2 pi / segments)", Float) = 0.049
         _OceanInnerSpacing("Innermost grid spacing (m)", Float) = 0.35
+        [NoScaleOffset] _OceanDetail("Short waves (LEAN: slope, slope², patches), generated", 2D) = "black" {}
+        _OceanDetailTiles("Short-wave tiles, m (near, fine, patches)", Vector) = (8, 2, 64, 0)
+        _OceanDetailRms("Short-wave RMS slope (near, fine)", Vector) = (0.12, 0.08, 0, 0)
+        _OceanDetailDrift("Short-wave drift, m/s (near, fine)", Vector) = (0.9, 0.45, 0, 0)
+        _OceanWhitecaps("Whitecaps: coverage threshold, softness, streak amount", Vector) = (0.8, 0.08, 0.25, 0)
+        _OceanScatter("Upwelling: strength looking down, along, crest boost", Vector) = (1.0, 0.45, 1.0, 0)
 
         // Following set of parameters represent the parameters node inside the MaterialGraph.
         // They are use to fill a SurfaceData. With a MaterialGraph this should not exist.

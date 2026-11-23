@@ -81,6 +81,7 @@ namespace Spatium.Services.Rendering
         float _planetRadiusKm = -1f;
         float _shadowFloor;
         float _shadowRange = -1f;
+        float _firstCascade = -1f, _secondCascade = -1f;
 
         public void Initialize()
         {
@@ -353,18 +354,23 @@ namespace Spatium.Services.Rendering
         public void SetShadowRange(float maxDistance, float firstCascade, float secondCascade)
         {
             float range = Mathf.Max(maxDistance, _shadowFloor);
-            if (Mathf.Abs(range - _shadowRange) <= 0.02f * range || !_profile.TryGet(out HDShadowSettings shadows))
+            if ((Mathf.Abs(range - _shadowRange) <= 0.02f * range && firstCascade == _firstCascade && secondCascade == _secondCascade)
+                || !_profile.TryGet(out HDShadowSettings shadows))
             {
                 return;
             }
 
             _shadowRange = range;
+            _firstCascade = firstCascade;
+            _secondCascade = secondCascade;
             shadows.maxShadowDistance.Override(range);
-            // Four cascades: the first two always hold the vehicle (its first ~60 m and ~400 m), the last two the ground beyond.
+            // Four cascades: the first two always hold the vehicle (its first ~60 m and ~400 m; the cabin's few metres from the
+            // cockpit), the last two the ground beyond.
             shadows.cascadeShadowSplitCount.Override(4);
-            // As fractions of the range; bounded so each cascade keeps a share when the range is short.
-            shadows.cascadeShadowSplit0.Override(Mathf.Clamp(firstCascade / range, 0.0005f, 0.05f));
-            shadows.cascadeShadowSplit1.Override(Mathf.Clamp(secondCascade / range, 0.002f, 0.15f));
+            // As fractions of the range; bounded so each cascade keeps a share when the range is short (and never so small at a long
+            // range that the vehicle falls into a cascade hundreds of metres wide).
+            shadows.cascadeShadowSplit0.Override(Mathf.Clamp(firstCascade / range, 1e-6f, 0.05f));
+            shadows.cascadeShadowSplit1.Override(Mathf.Clamp(secondCascade / range, 1e-5f, 0.15f));
             shadows.cascadeShadowSplit2.Override(Mathf.Clamp(Mathf.Sqrt(secondCascade / range), 0.15f, 0.3f));
         }
 

@@ -30,10 +30,10 @@ MonoBehaviour:
   _day:
     displayBrightness: 1
     lampBrightness: 1.6
-    floodLumens: 900
+    floodLumens: 380
     panelFloodLumens: 250
     minExposure: 11
-    maxExposure: 13.5
+    maxExposure: 15
   _dim:
     displayBrightness: 0.55
     lampBrightness: 0.9
@@ -52,4 +52,6 @@ MonoBehaviour:
   _windowTransmittance: 0.88
   _skyDomeFraction: 0.1
   _skyDomeTop: 40000
+  _shadowFirstCascade: 2.5
+  _shadowSecondCascade: 30
   _gNeedleSeconds: 0.15

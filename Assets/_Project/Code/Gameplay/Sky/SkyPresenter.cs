@@ -12,7 +12,8 @@ namespace Spatium.Gameplay.Sky
     /// <summary>
     /// Keeps the sky in step with the floating origin: the planet and companion the selection rule names
     /// (<see cref="ISkyBodySelection"/>: the origin's body is the planet), the planet's pose and ground-sphere radius, the
-    /// companion's place, size, rotation and the light it reflects, the Sun from the ephemeris and how far the Sun's shadows reach.
+    /// companion's place, size, rotation and the light it reflects, the Sun from the ephemeris (its shadows' reach is
+    /// <see cref="SunShadowPresenter"/>'s).
     /// The exposure is the camera operator's (<see cref="ExposureOperator"/>, after this).
     /// </summary>
     public sealed class SkyPresenter : IFramePresenter, ISkyPlanet
@@ -89,8 +90,6 @@ namespace Spatium.Gameplay.Sky
             Vector3d toSun = _origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized;
             // The Sun's illuminance (SkySettings, its one home) is set once at session start (InitializeSkyCommand).
             _sky.SetSun(SceneSpace.ToScene(toSun));
-            _sky.SetShadowRange((float)System.Math.Min(_settings.MaxShadowRange, System.Math.Max(0.0, altitude) * _settings.ShadowRangePerAltitude),
-                (float)_settings.FirstShadowCascade, (float)_settings.SecondShadowCascade);
 
             if (!_companion.IsNone)
             {

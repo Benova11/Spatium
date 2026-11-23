@@ -56,6 +56,16 @@ namespace Spatium.Gameplay.Entry
             transform.localScale = new Vector3(scale, scale, scale);
         }
 
+        /// <summary>
+        /// Where the shock layer stands (after <see cref="SetPose"/>): the centre of the face it stands off (scene) and that face's
+        /// downstream axis (scene unit) — the heat shield's when it faces the flow, so the cap hugs it at the trim angle of attack.
+        /// </summary>
+        public void SetShockPose(Vector3 faceCentre, Vector3 axisDownstream)
+        {
+            Vector3 across = Mathf.Abs(axisDownstream.y) < 0.95f ? Vector3.up : Vector3.right;
+            _shock.transform.SetPositionAndRotation(faceCentre, Quaternion.LookRotation(Vector3.Cross(across, axisDownstream), axisDownstream));
+        }
+
         /// <summary>The shock layer: luminance (nits), colour (linear), how far toward white the core runs, and the air's density place (0 thin … 1 dense).</summary>
         public void SetShock(float luminance, Color colour, float coreWhite, float dense)
         {

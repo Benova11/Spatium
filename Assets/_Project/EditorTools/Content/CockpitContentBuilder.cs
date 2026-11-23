@@ -233,7 +233,9 @@ namespace Spatium.EditorTools.Content
             main.SetFloat("_SmoothnessRemapMin", 0f);
             main.SetFloat("_SmoothnessRemapMax", 1f);
             main.SetFloat("_AORemapMin", 0f);
-            main.SetFloat("_AORemapMax", 1f);
+            // An enclosed cabin takes the sky's light only through two small windows: HDRP's ambient (an open-sky probe) is mostly
+            // occluded here; the windows' bounce and the Sun's patches carry the room (CockpitDaylightPresenter).
+            main.SetFloat("_AORemapMax", 0.38f);
             if (emissive != null)
             {
                 // The lamps' legends and lenses: where they glow; how bright is the view's (per lamp, through a property block).
@@ -356,7 +358,13 @@ namespace Spatium.EditorTools.Content
                 if (k >= 3)
                 {
                     // The cabin floods light the room: the couches and the crew's shadows fall on the panel.
-                    go.GetComponent<HDAdditionalLightData>().EnableShadows(true);
+                    HDAdditionalLightData data = go.GetComponent<HDAdditionalLightData>();
+                    data.EnableShadows(true);
+                    // Sharp enough for the puffed soft goods not to self-shadow in blocks (camouflage), biased off their curves.
+                    data.SetShadowResolutionOverride(true);
+                    data.SetShadowResolution(1024);
+                    data.normalBias = 1.2f;
+                    data.slopeBias = 0.7f;
                 }
                 floods.Add(light);
             }

@@ -17,6 +17,8 @@
 
 TEXTURE2D(_OceanLandMap);
 SAMPLER(sampler_OceanLandMap);
+TEXTURE2D(_OceanDetail);
+SAMPLER(sampler_OceanDetail);
 
 // Globals (set by the sky adapter every frame): the centre of the sky's planet, scene position (m); the direction to the Sun.
 float4 _SpatiumPlanetCentre;
@@ -39,15 +41,17 @@ float OceanSplashFoam(float3 positionScene, float2 p)
     float d = length(offset - dot(offset, normalize(positionScene - _SpatiumPlanetCentre.xyz)) * normalize(positionScene - _SpatiumPlanetCentre.xyz));
     float radius = _SpatiumFoamRing.w, width = max(_SpatiumFoamParams.y, 0.2);
     float ring = exp(-(d - radius) * (d - radius) / (width * width));
-    float inside = saturate(1.0 - d / max(radius, 0.5)) * 0.7;
-    // Break it into streaks and patches: two value-noise octaves stretched along the swell's pattern.
-    float2 q = p * float2(0.9, 2.3);
-    float2 i = floor(q), f = frac(q);
-    float2 u = f * f * (3.0 - 2.0 * f);
-    float h = lerp(lerp(frac(sin(dot(i, float2(127.1, 311.7))) * 43758.5453), frac(sin(dot(i + float2(1, 0), float2(127.1, 311.7))) * 43758.5453), u.x),
-                   lerp(frac(sin(dot(i + float2(0, 1), float2(127.1, 311.7))) * 43758.5453), frac(sin(dot(i + float2(1, 1), float2(127.1, 311.7))) * 43758.5453), u.x), u.y);
-    float patches = smoothstep(0.35, 0.75, h);
-    return strength * saturate(max(ring, inside) * patches * 1.6);
+    float inside = saturate(1.0 - d / max(radius, 0.5)) * 0.75;
+    // Foam is lace, not blotches: the short waves' slope field at two odd scales (their convergence zones gather it into veins and
+    // streaks), torn into patches by the whitecap field; densest at the ring, thinning inside.
+    float2 v1 = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, p / 5.3 + float2(0.21, 0.63)).rg;
+    float2 v2 = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, p.yx / 1.7 + float2(0.55, 0.08)).rg;
+    float lace = smoothstep(0.55, 1.35, length(v1) + 0.6 * length(v2));
+    float patches = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, p / 23.0).a;
+    float body = max(ring, inside);
+    // Torn round the ring too: the patch field at a smaller scale breaks it into arcs and islands.
+    float torn = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, p / 9.0 + float2(0.4, 0.8)).a;
+    return strength * saturate(body * (0.15 + 1.6 * lace) * smoothstep(0.3, 0.6, patches * 0.6 + torn * 0.6));
 }
 
 float OceanWaterFraction(float3 positionScene)
@@ -56,7 +60,30 @@ float OceanWaterFraction(float3 positionScene)
     float2 uv = float2(atan2(bodyN.z, bodyN.x) * (0.5 * INV_PI) + 0.5, asin(clamp(bodyN.y, -1.0, 1.0)) * INV_PI + 0.5);
     float3 albedo = SAMPLE_TEXTURE2D_LOD(_OceanLandMap, sampler_OceanLandMap, uv, 0).rgb;
     float lum = dot(albedo, float3(0.3, 0.5, 0.2));
-    return saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.0 - lum * 4.0);
+    // Open water is fully opaque (a partly transparent sea let the sky planet's dark ground grey it); only bright, unblue ground is land.
+    return saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.6 - lum * 4.0);
+}
+
+// The short waves the Gerstner sum leaves out (OceanDetailContent: a generated LEAN slope field) at two scales drifting with the wind:
+// their slope, the slope variance their mips filtered away (it becomes roughness: ripples turn into sheen with distance, never
+// shimmer), and the whitecap patch field (crest-aligned, across the wind).
+void OceanShortWaves(float2 p, out float2 slope, out float variance, out float patches)
+{
+    float2 wind = normalize(float2(_SpatiumOceanWaveA[1].x, _SpatiumOceanWaveA[1].y) + float2(1e-4, 0.0));
+    float t = _Time.y;
+    float2 uv1 = p / _OceanDetailTiles.x + wind * frac(t * _OceanDetailDrift.x / _OceanDetailTiles.x);
+    float2 uv2 = p.yx / _OceanDetailTiles.y + wind.yx * frac(t * _OceanDetailDrift.y / _OceanDetailTiles.y) + float2(0.37, 0.71);
+    float4 d1 = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, uv1);
+    float4 d2 = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, uv2);
+    slope = d1.rg * _OceanDetailRms.x + d2.gr * _OceanDetailRms.y;
+    variance = max(0.0, d1.b - dot(d1.rg, d1.rg)) * _OceanDetailRms.x * _OceanDetailRms.x
+             + max(0.0, d2.b - dot(d2.rg, d2.rg)) * _OceanDetailRms.y * _OceanDetailRms.y;
+    float2 across = float2(-wind.y, wind.x);
+    // Two incommensurate scales multiplied: a cap needs both (rare, and no visible tile of rows).
+    float2 pw = float2(dot(p, wind), dot(p, across));
+    float a1 = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, pw / _OceanDetailTiles.z + float2(0.13, 0.29)).a;
+    float a2 = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, float2(pw.y, -pw.x) / (_OceanDetailTiles.z * 2.37) + float2(0.61, 0.07)).a;
+    patches = a1 * a2;
 }
 
 void OceanSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, inout float alpha)
@@ -69,20 +96,31 @@ void OceanSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, ino
     float footprint = max(length(ddx(p)), length(ddy(p)));
 
     OceanSample s = OceanEvaluate(p, footprint);
-    float2 slope = s.slope + OceanCapillary(p, footprint, _SpatiumOceanParams.w);
+    float2 shortSlope;
+    float shortVariance, patches;
+    OceanShortWaves(p, shortSlope, shortVariance, patches);
+    float2 slope = s.slope + shortSlope + OceanCapillary(p, footprint, _SpatiumOceanParams.w);
+    s.variance += shortVariance;
     float3 n = normalize(up - slope.x * east - slope.y * north);
     // Never let a filtered normal face away from the viewer (it would light the back of a wave from below the horizon).
     n = normalize(n + up * saturate(-dot(n, V)) * 1.05);
 
-    float foam = _OceanFoamAmount * saturate((_OceanFoamThreshold - s.jacobian) / 0.25);
+    // Whitecaps: where crests fold (the Jacobian), and where the patch field meets a crest — a sea-state-4 sea breaks on a few per
+    // cent of its surface, each cap trailing a fading streak of foam downwind; lumpy, broken up by the short waves.
+    float fold = saturate((_OceanFoamThreshold - s.jacobian) / 0.25);
+    float breaking = patches * 1.0 + s.crest * 0.45;
+    float cap = smoothstep(_OceanWhitecaps.x, _OceanWhitecaps.x + _OceanWhitecaps.y, breaking);
+    float streak = _OceanWhitecaps.z * smoothstep(_OceanWhitecaps.x - 0.14, _OceanWhitecaps.x, breaking) * saturate(patches * 2.0 - 0.6);
+    float lumps = saturate(0.55 + 0.6 * dot(shortSlope, float2(0.7, 1.0)) / max(_OceanDetailRms.x, 1e-3));
+    float foam = _OceanFoamAmount * saturate(max(fold, cap * lumps) + streak * lumps);
     foam = max(foam, OceanSplashFoam(positionScene, p));
     // The water's volume colour (upwelling light): stronger looking down into it than along it, brighter through the crests where
     // the Sun shines through them toward the viewer (forward scatter), never black.
     float ndv = saturate(dot(n, V));
     float3 L = normalize(_SpatiumSunDirection.xyz);
     float forward = pow(saturate(dot(-V, L) * 0.5 + 0.5), 4.0) * saturate(dot(L, up) * 4.0 + 0.2);
-    float3 albedo = _OceanDeepColor.rgb * lerp(0.55, 1.35, ndv);
-    albedo = lerp(albedo, _OceanShallowColor.rgb, saturate(s.crest * s.crest * (0.5 + 2.0 * forward)));
+    float3 albedo = _OceanDeepColor.rgb * lerp(_OceanScatter.y, _OceanScatter.x, ndv);
+    albedo = lerp(albedo, _OceanShallowColor.rgb, saturate(s.crest * s.crest * (0.35 + 2.0 * forward) * _OceanScatter.z));
     albedo = lerp(albedo, _OceanFoamColor.rgb, foam);
 
     float a0 = (1.0 - _OceanSmoothness) * (1.0 - _OceanSmoothness);

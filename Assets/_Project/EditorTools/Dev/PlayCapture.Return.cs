@@ -152,6 +152,74 @@ namespace Spatium.EditorTools.Dev
                     return true;
                 }
 
+                case "plasma_look":
+                {
+                    // Dev look pass (T10): the plasma at peak heating from several sides, the clock paused (the shader still flows), day and
+                    // night; with the frame cost of the close view.
+                    (string label, float azimuth, float elevation, float distance)[] views =
+                    {
+                        ("quarter", 40f, -6f, 26f), ("side", 90f, 4f, 18f), ("front", 165f, 8f, 16f), ("rear", -20f, 10f, 30f),
+                        ("shoulder", 70f, 2f, 9f), ("wide", 100f, 10f, 230f),
+                    };
+                    double t = 0.1;
+                    foreach ((string sun, double hour) in new[] { ("day", -55.0), ("night", 175.0) })
+                    {
+                        double h = hour;
+                        At(t, c => FlyRequest(c, CapsuleRequest(c.Container, false)));
+                        At(t + 0.4, HideHud);
+                        At(t + 0.5, c => PlaceAtInterface(c, h, west: true));
+                        At(t + 0.6, c => c.Autopilot.Engage(FlightProgramId.Entry));
+                        At(t + 0.7, c => FastForwardToPeak(c));
+                        At(t + 0.75, c => c.Warp.TogglePause());
+                        t += 0.8;
+                        foreach ((string label, float azimuth, float elevation, float distance) in views)
+                        {
+                            float az = azimuth, el = elevation, di = distance;
+                            At(t, c => c.Camera.SetOrbit(Heading(c) + az, el, di));
+                            if (sun == "day" && label == "quarter")
+                            {
+                                Frames(t + 0.3, t + 1.8, "plasma volume, close quarter view, paused at peak");
+                            }
+
+                            Shot(t + 2.0, $"{sun}_{label}");
+                            t += 2.2;
+                        }
+                    }
+
+                    return true;
+                }
+
+                case "splash_look":
+                {
+                    // Dev look pass (T10): the splash alone — the capsule let go a metre over open sea sinking at the mains' 8.5 m/s, flown
+                    // in real time, shot through its first seconds and its foam afterwards; the Sun low (backlit) and at noon.
+                    At(0.1, c => FlyRequest(c, CapsuleRequest(c.Container, false)));
+                    At(0.5, HideHud);
+                    double t = 0.6;
+                    foreach ((string sun, double hour, float side) in new[] { ("low_sun", -72.0, 150f), ("noon", -8.0, 150f) })
+                    {
+                        double h = hour;
+                        float az = side;
+                        At(t, c => DropOntoSea(c, h, 1.2, 8.5));
+                        At(t + 0.02, c => c.Camera.SetOrbit(SunBearing(c) + az, 4f, 30f));
+                        (double after, string label)[] shots =
+                        {
+                            (0.25, "a_impact"), (0.5, "b_crown"), (0.9, "c_column"), (1.5, "d_falling"), (2.6, "e_mist"), (5.0, "f_settling"),
+                        };
+                        foreach ((double after, string label) in shots)
+                        {
+                            Shot(t + after, $"{sun}_{label}");
+                        }
+
+                        At(t + 5.1, c => c.Camera.SetOrbit(SunBearing(c) + az - 30f, 14f, 45f));
+                        Shot(t + 12.0, $"{sun}_g_foam_12s");
+                        Shot(t + 30.0, $"{sun}_h_foam_30s");
+                        t += 30.5;
+                    }
+
+                    return true;
+                }
+
                 case "sea_night_diag":
                 {
                     // Dev diagnosis: why the night sea renders black — with and without the ocean surface, and high above the clouds.
@@ -362,6 +430,17 @@ namespace Spatium.EditorTools.Dev
             }
 
             Debug.Log($"PlayCapture: held {altitude:F0} m over the sea at longitude {where.Longitude * MathD.RadiansToDegrees:F1}° ({hourAngle:F0}° from noon).");
+        }
+
+        /// <summary>The active vehicle <paramref name="altitude"/> m over open sea (as <see cref="HoldOverSea"/>), sinking at <paramref name="sink"/> m/s, the clock running.</summary>
+        static void DropOntoSea(Context c, double hourAngle, double altitude, double sink)
+        {
+            HoldOverSea(c, hourAngle, altitude);
+            var universe = c.Container.Resolve<UniverseState>();
+            universe.TryGetVehicle(universe.ActiveVehicleId, out VehicleState vehicle);
+            Vector3d up = vehicle.Position.Normalized;
+            ParkingOrbitStart.SetState(c.Container, vehicle, EarthBody, vehicle.Position, vehicle.Velocity - up * sink);
+            ResumeClock(c);
         }
 
         static void HoverPaused(Context c, double lat, double lon, double radarAltitude)

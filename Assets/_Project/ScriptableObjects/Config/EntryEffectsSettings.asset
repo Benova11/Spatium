@@ -30,15 +30,15 @@ MonoBehaviour:
   _wakeThinTint: 0.35
   _wakeMinRadii: 6
   _wakeThinStretch: 1.2
-  _sparksPerKilogram: 220
-  _maxSparkRate: 600
-  _sparkLuminance: 60000
-  _sparkTemperature: 2500
+  _sparksPerKilogram: 1500
+  _maxSparkRate: 1400
+  _sparkLuminance: 250000
+  _sparkTemperature: 3300
   _sparkSpeed: 260
   _ablationSmoothing: 0.5
   _emissivity: 0.85
   _glowOnset: 760
-  _shieldVisibility: 0.025
+  _shieldVisibility: 0.015
   _skinGlowStart: 0.55
   _skinGlowAtLimit: 1700
   _lightLumensPerNit: 25

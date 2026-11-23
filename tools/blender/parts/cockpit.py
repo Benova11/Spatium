@@ -863,13 +863,13 @@ def stitched(s, sel, d, along, seed, puff_h=None, gather=1.0):
     s.base[sel] *= (0.97 + 0.05 * weave[sel])[:, None]
 
 
-def soil(s, sel, amount, seed):
+def soil(s, sel, amount, seed, blotch=0.16, specks=0.10):
     """Seeded, subtle grime: blotches plus whatever `amount` (per texel) adds (handled edges, low areas)."""
     if not sel.any():
         return
     n = s.noise(2.4, 4, seed)
-    sm = np.clip((s.noise(9.0, 3, seed + 1) - 0.62) * 5.0, 0, 1) * 0.10
-    a = np.clip(0.16 * np.clip((n - 0.42) * 2.5, 0, 1) + sm + amount, 0, 0.45)
+    sm = np.clip((s.noise(9.0, 3, seed + 1) - 0.62) * 5.0, 0, 1) * specks
+    a = np.clip(blotch * np.clip((n - 0.42) * 2.5, 0, 1) + sm + amount, 0, 0.45)
     s.tint(a, sel, np.array(SOIL) / np.array(FABRIC))
     s.rough = np.where(sel, s.rough - 0.05 * a, s.rough)
 
@@ -913,7 +913,11 @@ def bag_surface(s):
         s.base[fab] = FABRIC
         s.rough[fab] = 0.88
         s.metal[fab] = 0.0
-        s.base[fab] *= (0.93 + 0.08 * s.noise(3.0, 2, 50 + k)[fab])[:, None]
+        # Beta cloth: an even off-white with a soft, broad variation and a fine weave (no blotches: up close they read as camouflage).
+        s.base[fab] *= (0.96 + 0.05 * s.noise(1.6, 2, 50 + k)[fab])[:, None]
+        weave = 0.5 + 0.5 * np.sin(2 * math.pi * (u + v) / 0.006) * np.sin(2 * math.pi * (u - v) / 0.006)
+        s.base[fab] *= (0.985 + 0.03 * weave[fab])[:, None]
+        s.rough[fab] = 0.86 + 0.04 * weave[fab]
         front = fab & (dz > depth * BAG_EDGE * 0.7)
         ds = periodic(st + 1, 2.0 / cu) * w / 2
         dt = periodic(tt + 1, 2.0 / cv) * h / 2
@@ -924,7 +928,7 @@ def bag_surface(s):
         hands = sum(np.exp(-(((st - sk) * w / 2) / 0.05) ** 2) * np.exp(-(((tt - tb) * h / 2) / 0.07) ** 2) for sk in straps)
         low = np.clip((-tt - 0.45) / 0.55, 0, 1)
         rim = np.clip((np.maximum(np.abs(st), np.abs(tt)) - 0.88) / 0.12, 0, 1)
-        soil(s, fab, 0.10 * low + 0.14 * hands + 0.06 * rim, 70 + k)
+        soil(s, fab, 0.07 * low + 0.10 * hands + 0.05 * rim, 70 + k, blotch=0.05, specks=0.03)
         # stowage stencil, top-left cell
         uc, vc = bag_uv(bag, np.array([-1 + 1.0 / cu]), np.array([1 - 1.0 / cv]))
         s.text(u - uc[0], v - vc[0] + 0.006, f"B{k + 1}", 0.016, front, s2l((0.30, 0.30, 0.30)))
@@ -1016,7 +1020,7 @@ def cockpit_surface(s):
         name = fc["name"]
         s.text(a, b - (FACET_BOT + 0.016), {"left": "CAUTION - WARNING - RECOVERY", "centre": "EVENTS - TIMING",
                                              "right": "ACCELERATION - LIGHTING"}[name], 0.0085, front, DIM_INK)
-        s.text(a, b - (DISPLAY_H / 2 + 0.026), {"left": "DISPLAY 1", "centre": "DISPLAY 2", "right": "DISPLAY 3"}[name],
+        s.text(a, b - (DISPLAY_H / 2 + 0.026), {"left": "ORBIT", "centre": "ATTITUDE", "right": "SYSTEMS"}[name],
                0.0085, front, LIGHT_INK)
         if name == "left":
             for (sa, sb), lab in zip(SWITCHES, SWITCH_LABELS):

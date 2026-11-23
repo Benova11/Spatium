@@ -4,8 +4,10 @@ namespace Spatium.Gameplay.Recovery
 {
     /// <summary>
     /// One parachute canopy's look (passive, rules §6; Sprint 5 T7): the parachute set view (Vehicles/ParachuteCanopyView, posed by T5's ParachutesPresenter) holds one per canopy: a generated
-    /// ringsail mesh (drogue: conical ribbon proportions, main: ringsail) with its suspension lines, drawn by Spatium/FX/Canopy (a fork
-    /// of HDRP Lit; tools/art/fork-lit-shader.py) whose vertex stage shapes it from the setters below — no cloth simulation:
+    /// ringsail mesh (drogue: conical ribbon proportions, main: ringsail) drawn by Spatium/FX/Canopy (a fork of HDRP Lit;
+    /// tools/art/fork-lit-shader.py), and its suspension lines and riser drawn by Spatium/FX/Cord (T10: never narrower than about a pixel,
+    /// faded by their true coverage, so they never shimmer); both vertex stages shape them from the setters below — no cloth
+    /// simulation:
     /// <list type="bullet">
     /// <item><see cref="SetInflation"/> 0 (a streamer just out of the bag) … 1 (full dome); the crown fills before the mouth;</item>
     /// <item><see cref="SetReef"/>: the mouth held to a fraction of its full radius (reefed) … 1 (disreefed);</item>
@@ -24,6 +26,8 @@ namespace Spatium.Gameplay.Recovery
         static readonly int SunlightId = Shader.PropertyToID("_CanopySunlight");
 
         [SerializeField] Renderer _renderer;
+        [Tooltip("Its suspension lines and riser (Spatium/FX/Cord: moved with the cloth, anti-aliased).")]
+        [SerializeField] Renderer _cords;
         [Tooltip("The canopy's nominal diameter D0 the mesh is authored at, m.")]
         [SerializeField] float _nominalDiameter = 21.3f;
 
@@ -39,6 +43,7 @@ namespace Spatium.Gameplay.Recovery
             if (_renderer.enabled != visible)
             {
                 _renderer.enabled = visible;
+                _cords.enabled = visible;
             }
         }
 
@@ -116,12 +121,14 @@ namespace Spatium.Gameplay.Recovery
             _block.SetFloat(PhaseId, _phase);
             _block.SetVector(SunlightId, _sunlight);
             _renderer.SetPropertyBlock(_block);
+            _cords.SetPropertyBlock(_block);
         }
 
 #if UNITY_EDITOR
-        public void EditorAuthor(Renderer renderer, float nominalDiameter)
+        public void EditorAuthor(Renderer renderer, Renderer cords, float nominalDiameter)
         {
             _renderer = renderer;
+            _cords = cords;
             _nominalDiameter = nominalDiameter;
         }
 #endif
