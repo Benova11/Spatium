@@ -53,6 +53,8 @@
                 <ui:Label name="surface-position" class="t-mono-caption surface-line" text="" />
                 <ui:Label name="surface-sun" class="t-mono-caption surface-line" text="" />
                 <ui:Label name="surface-parent" class="t-mono-caption surface-line" text="" tooltip="The Moon keeps one face to Earth; Earth hangs still in its sky." />
+                <!-- UX return-and-entry §5.1 (gate S10): the stranded check before lift-off. -->
+                <ui:Label name="surface-return" class="t-mono-caption surface-line" text="" tooltip="The ascent's budget line and TEI from lift-off now, against what the return stage has" />
                 <!-- UX return-and-entry §5.2: the lunar ascent window. -->
                 <ui:Label name="surface-liftoff" class="t-mono-caption surface-line" text="" tooltip="The ascent's plane and the TEI it leads to: from a high latitude only some lift-off times are cheap" />
             </ui:VisualElement>

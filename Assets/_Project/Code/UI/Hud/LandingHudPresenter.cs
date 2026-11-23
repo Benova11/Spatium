@@ -105,7 +105,8 @@ namespace Spatium.UI.Hud
             }
 
             const double Deg = 180.0 / System.Math.PI;
-            bool elevationChanged = _format.Distance(s.Elevation, _elevation);
+            // Gate S10: the ALT DATUM figure (the flight model's altitude), not a second elevation 7 m from it.
+            bool elevationChanged = _format.Distance(_hud.Altitude, _elevation);
             long position = (long)System.Math.Round(s.Latitude * Deg * 100) * 100000 + (long)System.Math.Round(s.Longitude * Deg * 100);
             if (position != _lastPositionKey || elevationChanged)
             {

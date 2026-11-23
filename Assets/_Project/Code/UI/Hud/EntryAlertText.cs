@@ -88,10 +88,13 @@ namespace Spatium.UI.Hud
                 case AlertKind.Splashdown:
                     return Splashdown(in alert, body);
                 case AlertKind.ReturnPlanned:
+                    // Gate S10: no second return duration (the node panel's RESULT has it); the budget is the mission's TEI line, named.
                     _format.DeltaV(alert.Value3, _c);
+                    _format.DeltaV(alert.Value4, _a);
+                    string have = alert.Subject.Length > 0 && !double.IsNaN(alert.Value4) ? "; " + alert.Subject + " has " + AlertText.WithUnit(_a) : string.Empty;
                     return alert.Level == AlertLevel.Advisory
-                        ? "TEI planned - return " + _a.Text + " for " + AlertText.WithUnit(_b) + " (budget " + AlertText.WithUnit(_c) + ")"
-                        : "TEI over budget - the cheapest return, " + _a.Text + ", needs " + AlertText.WithUnit(_b) + " (budget " + AlertText.WithUnit(_c) + ")";
+                        ? "TEI planned - " + AlertText.WithUnit(_b) + ", TEI budget " + AlertText.WithUnit(_c) + have
+                        : "TEI over budget - the cheapest return needs " + AlertText.WithUnit(_b) + ", TEI budget " + AlertText.WithUnit(_c) + have;
                 case AlertKind.EntryOutsideCorridor:
                     bool steep = alert.Code == (int)EntryCorridorFit.TooSteep;
                     return "Entry " + _a.Text + " deg - " + (steep ? "too steep" : "too shallow, skips out") + "; the corridor ends at " + _b.Text

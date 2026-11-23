@@ -32,10 +32,13 @@ namespace Spatium.UI.Hud
         public static string SiteRow(double range, string distance, string slopeDegrees) =>
             (range >= 100e3 ? System.Math.Round(range / 1000.0).ToString("0", Invariant) + " km" : distance) + " · slope " + slopeDegrees + "°";
 
-        /// <summary>The SURFACE block's position row (UX return-and-entry §5.1): <c>0.71 N  23.47 E   elev −1 938 m (datum)</c>.</summary>
+        /// <summary>
+        /// The SURFACE block's position row (UX return-and-entry §5.1, gate S10): <c>0.71 N  23.47 E · elev −1 938 m</c> — the elevation is the
+        /// ALT DATUM figure (one source), so the datum is named once, in the altitude block; one line, no wrap.
+        /// </summary>
         public static string SurfacePosition(double latitudeDeg, double longitudeDeg, string elevation) =>
             System.Math.Abs(latitudeDeg).ToString("0.00", Invariant) + (latitudeDeg < 0 ? " S  " : " N  ")
-            + System.Math.Abs(longitudeDeg).ToString("0.00", Invariant) + (longitudeDeg < 0 ? " W" : " E") + "   elev " + elevation + " (datum)";
+            + System.Math.Abs(longitudeDeg).ToString("0.00", Invariant) + (longitudeDeg < 0 ? " W" : " E") + " · elev " + elevation;
 
         /// <summary>The Sun row: <c>SUN   12.4 deg  az 094   rising 0.51 deg/h</c>; below the horizon <c>- Sun set</c> follows.</summary>
         public static string SurfaceSun(double elevationDeg, double azimuthDeg, double rateDegPerHour)
