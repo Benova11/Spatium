@@ -7421,7 +7421,10 @@ MonoBehaviour:
   _boxMin: {x: -600, y: -12, z: -650}
   _boxSize: {x: 1800, y: 560, z: 1300}
   _resolution: {x: 96, y: 36, z: 72}
-  _lightExtinction: 0.05
+  _lightExtinctionShare: 0.85
+  _heat: {x: 1, y: 1, z: 1, w: 0}
+  _envelope: {x: 0.04, y: 0.72}
+  _groundRest: 0.3
 --- !u!1 &9029218558810637253
 GameObject:
   m_ObjectHideFlags: 0

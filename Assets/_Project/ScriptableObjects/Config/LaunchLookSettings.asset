@@ -31,6 +31,8 @@ MonoBehaviour:
   _mountBoilHeight: 60
   _cloudSiteRadius: 400
   _columnTop: 480
+  _columnStart: 6
+  _columnRamp: 40
   _columnBelowNozzles: 70
   _wind: {x: -2.2, y: 1.4}
   _wetnessRise: 4
