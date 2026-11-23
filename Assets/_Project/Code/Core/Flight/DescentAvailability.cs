@@ -9,7 +9,8 @@ namespace Spatium.Core.Flight
 {
     /// <summary>
     /// The reference <see cref="IDescentAvailability"/>, in the UX's order (§6.2): flying; attitude control; an airless reference
-    /// body; the site (when set) on it; periapsis below the engage altitude or the vehicle already below the engage altitude;
+    /// body; the site (when set) on it — entering APPROACH, inside the approach envelope and with the horizontal speed stoppable short of
+    /// it; periapsis below the engage altitude or the vehicle already below the engage altitude;
     /// legs; an engine; local T/W at full throttle; the minimum throttle under hover; Δv for the free-fall surface speed at the
     /// datum plus the margin.
     /// </summary>
@@ -78,6 +79,14 @@ namespace Spatium.Core.Flight
                 if (distance > _settings.HighGate.Uprange)
                 {
                     return ProgramRefusal.Of(ProgramRefusalKind.SiteOutOfReach, distance, _settings.HighGate.Uprange, body);
+                }
+
+                // … and only when the horizontal speed can be killed short of it (S4 review, routed to S5 T4): stopping at the approach's
+                // tilt limit takes v_h²/(2·g·tan θ_max), which must not exceed the distance to the site plus the high gate's uprange.
+                double stopping = _engagement.StoppingDistance(vehicle, now);
+                if (stopping > distance + _settings.HighGate.Uprange)
+                {
+                    return ProgramRefusal.Of(ProgramRefusalKind.SiteOutOfReach, stopping, distance + _settings.HighGate.Uprange, body);
                 }
             }
 
