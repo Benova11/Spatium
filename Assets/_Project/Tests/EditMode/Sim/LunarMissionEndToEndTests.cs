@@ -128,6 +128,10 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(m.DistanceFromSite, Is.LessThanOrEqualTo(100.0));
             Assert.That(descent.Used, Is.LessThanOrEqualTo(2100.0), "Δv from PDI (brief 2,000 ± 5 %)");
             Assert.That(m.SunAtTouchdown, Is.InRange(7 * Degree, 15 * Degree));
+            // S6 T11: the Sun behind the approach (Core's rule, 30° cone), so the braking is flown in sunlight: at PDI, ~16° of arc up-range
+            // and toward the Sun, it stands higher than at the site by about that arc (11° + 16° ≈ 27°; at least the band's floor).
+            Assert.That(m.SunOffTailAtTouchdown, Is.LessThanOrEqualTo(Spatium.Core.Planning.OutboundPlanningSettings.Default.SunBehindCone), "the Sun behind the approach");
+            Assert.That(m.SunAtPdi, Is.GreaterThan(m.SunAtTouchdown + 0.5 * m.PdiRange / TestBodies.MoonRadius), "PDI in sunlight, the Sun higher toward it");
             Assert.That(descent.Descent, Is.GreaterThan(0.0), "propellant left in the descent stage");
             Assert.That(descent.Return, Is.EqualTo(m.ReturnLoaded).Within(1.0), "the return stage untouched");
             Assert.That(m.TerrainCommitted, Is.LessThan(deorbit.Start), "the Moon's ground committed before the descent orbit");
@@ -211,6 +215,13 @@ namespace Spatium.Tests.EditMode.Sim
         /// </summary>
         static void AssertSystems(LunarMission m)
         {
+            // S6 T11, the landing azimuth: DESCENT lays the booms level and square to the Sun's azimuth before PDI and lands so (sin ψ = 1). Its
+            // floor: were they only across the track, with the Sun e up and θ off the tail they would be 90° − θ from its azimuth, so
+            // sin ψ = √(1 − cos²e·sin²θ) (M6 brief §4 with Δaz = 90° − θ); 0.02 for the settled tilt and the dead-band.
+            double e = m.SunAtTouchdown, theta = m.SunOffTailAtTouchdown;
+            double across = System.Math.Sqrt(1 - System.Math.Pow(System.Math.Cos(e) * System.Math.Sin(theta), 2));
+            Assert.That(m.SurfacePower.Wings[0].SinPsi, Is.GreaterThanOrEqualTo(across - 0.02), "the wings' booms across the track, the Sun behind: designed surface power");
+
             Assert.That(m.SystemEvents(VehicleSystemEventKind.BusDead), Is.Empty, "the bus never fails on the nominal procedure");
             Assert.That(m.SystemEvents(VehicleSystemEventKind.CrewLost), Is.Empty, "the crew nominal throughout");
             Assert.That(m.SystemEvents(VehicleSystemEventKind.AppendageLost), Is.Empty, "no wing or antenna torn off: stowed for every burn over its limit");

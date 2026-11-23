@@ -94,9 +94,6 @@ namespace Spatium.Core.Planning
         public double SunCrossing(in SurfaceSite site, double from, double elevation, Vector3d approachNormal)
         {
             SurfaceSite at = site;
-            Vector3d normal = approachNormal.Normalized;
-            CelestialBodyDefinition body = _bodies.Get(site.Body);
-            double speed = System.Math.Sqrt(body.GravitationalParameter / body.Radius);
             double Height(double t) => _sites.SunElevation(at.Body, at.Latitude, at.Longitude, t) - elevation;
             double a = from, fa = Height(a);
             for (double b = from + SunStep; b < from + 31 * Day; b += SunStep)
@@ -112,9 +109,7 @@ namespace Spatium.Core.Planning
                         if (Height(m) < 0 == rising) lo = m; else hi = m;
                     }
 
-                    // The approach along the plane through the site: the vehicle moves along n × r̂ there, at the circular speed.
-                    Vector3d track = Vector3d.Cross(normal, Direction(site, hi)) * speed;
-                    if (SunOffTail(site, track, hi) <= _settings.SunBehindCone)
+                    if (SunOffTail(site, TrackOver(site, approachNormal, hi), hi) <= _settings.SunBehindCone)
                     {
                         return hi;
                     }
@@ -125,6 +120,12 @@ namespace Spatium.Core.Planning
             }
 
             return double.NaN;
+        }
+
+        public Vector3d TrackOver(in SurfaceSite site, Vector3d planeNormal, double time)
+        {
+            CelestialBodyDefinition body = _bodies.Get(site.Body);
+            return Vector3d.Cross(planeNormal.Normalized, Direction(site, time)).Normalized * System.Math.Sqrt(body.GravitationalParameter / body.Radius);
         }
 
         public double SunOffTail(in SurfaceSite site, Vector3d velocity, double time)

@@ -134,9 +134,10 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new DescentLandedPhase(),
             });
             var engagement = new DescentEngagement(PlanReader, DescentGeometry, Pdi, descentWorld, DescentSettings);
+            Sunlight = new Sunlight(Catalog, Ephemeris, PowerSettings.Default);
             Descent = new DescentProgram(UniverseReader,
                 new DescentAvailability(PlanReader, descentWorld, programServices, DescentThrust, DescentGeometry, engagement, DescentSettings),
-                engagement, DescentPhases, DescentThrust, DescentSettings);
+                engagement, DescentPhases, DescentThrust, new LandingAzimuth(Sunlight, DescentSettings), DescentSettings);
             EntryPredictor = new EntryPredictor(Catalog, OrbitMath, Frames, terrain, Corridor);
             ReturnSettings = ReturnPlanningSettings.Default;
             Asymptote = new ReturnAsymptote(Catalog, Ephemeris, ReturnSettings);
@@ -176,7 +177,6 @@ namespace Spatium.Tests.EditMode.Core.Support
             Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
             Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain, Corridor);
 
-            Sunlight = new Sunlight(Catalog, Ephemeris, PowerSettings.Default);
             var targets = new AttitudeTargetTable(Conditions, Mass, Universe, Sunlight);
             PowerModel = new PowerModel(Parts, new LoadConditions(Parts, Catalog), PowerSettings.Default);
             LifeSupport = new LifeSupportModel(Parts, Power, LifeSupportSettings.Default);

@@ -14,7 +14,13 @@ namespace Spatium.Core.Flight
     /// <see cref="IDescentEngagement"/>'s; each phase (ARMED <see cref="DescentArmedPhase"/>, BRAKING <see cref="DescentBrakingPhase"/>,
     /// APPROACH <see cref="DescentApproachPhase"/>, TERMINAL <see cref="DescentTerminalPhase"/>, CONTACT <see cref="DescentContactPhase"/>,
     /// LANDED) is a strategy in <see cref="IDescentPhaseTable"/>, which holds the transitions. Each step, before the phase: the
-    /// pilot's trim clicks (TERMINAL), the site target followed, and the Δv used since PDI (Σ |Δ sensed|) accumulated.</para>
+    /// pilot's trim clicks (TERMINAL), the site target followed, and the Δv used since PDI (Σ |Δ sensed|) accumulated; after it, from
+    /// the actively flown hold before PDI (ARMED's last <see cref="DescentTimings.ActiveLead"/>, engine off) through BRAKING, the pointing
+    /// hold's roll is set to the landing azimuth (<see cref="ILandingAzimuth"/>, S6 T11). The thrust axis stays the guidance's and only the
+    /// free roll about it changes. The roll is made before ignition: a large roll error taken into the burn made the hold diverge into a
+    /// growing roll oscillation (30°/s, 235 kg of RCS in the LongRun). With the nose near the horizontal this lays the booms level and
+    /// across the track. The pitch-up into APPROACH and TERMINAL is the shortest turn, about that same axis, so the vehicle lands with its
+    /// booms where the setting put them. Engaged below BRAKING (a take-over), the roll stays as the pilot left it.</para>
     /// </summary>
     public sealed class DescentProgram : IFlightProgram
     {
@@ -23,11 +29,13 @@ namespace Spatium.Core.Flight
         readonly IDescentEngagement _engagement;
         readonly IDescentPhaseTable _phases;
         readonly IDescentThrust _thrust;
+        readonly ILandingAzimuth _azimuth;
         readonly DescentSettings _settings;
 
         public DescentProgram(IUniverseReader universe, IDescentAvailability availability, IDescentEngagement engagement, IDescentPhaseTable phases,
-            IDescentThrust thrust, DescentSettings settings)
+            IDescentThrust thrust, ILandingAzimuth azimuth, DescentSettings settings)
         {
+            _azimuth = azimuth;
             _universe = universe;
             _availability = availability;
             _engagement = engagement;
@@ -73,6 +81,7 @@ namespace Spatium.Core.Flight
                 memory.SensedLast = sensed;
             }
 
+            ProgramPhase flown = memory.Phase;
             if (_phases.Get(memory.Phase).Step(in step, ref memory, out ControlInput command))
             {
                 memory.Phase = _phases.Next(memory.Phase);
@@ -82,6 +91,12 @@ namespace Spatium.Core.Flight
             if (program.Engaged)
             {
                 program.Descent = memory;
+            }
+
+            bool rolls = flown == ProgramPhase.DescentBraking || flown == ProgramPhase.DescentArmed && command.RequiresActiveControl;
+            if (rolls && command.AttitudeMode == AttitudeMode.HoldDirection)
+            {
+                command = command.WithRollReference(_azimuth.BoomDirection(vehicle.ReferenceBody, vehicle.Position, context.Time));
             }
 
             return command;

@@ -53,6 +53,7 @@ namespace Spatium.App.Installers
                     resolver.Resolve<DescentTerminalPhase>(), resolver.Resolve<DescentContactPhase>(), resolver.Resolve<DescentLandedPhase>(),
                 }),
                 Lifetime.Scoped);
+            builder.Register<LandingAzimuth>(Lifetime.Scoped).As<ILandingAzimuth>();
             builder.Register<DescentProgram>(Lifetime.Scoped);
             builder.Register<DescentCommands>(Lifetime.Scoped).As<IDescentCommands>();
             builder.Register<ILandingSiteReadouts>(resolver => new LandingSiteReadouts(resolver.Resolve<IBodyCatalog>(), resolver.Resolve<IEphemeris>(),

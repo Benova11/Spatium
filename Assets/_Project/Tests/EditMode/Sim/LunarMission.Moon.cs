@@ -120,9 +120,8 @@ namespace Spatium.Tests.EditMode.Sim
             DistanceFromSite = Vehicle.Program.Report.Value2;
             leg.Stage = "D";
             SunAtTouchdown = Sim.SiteReadouts.SunElevation(Moon, SiteLatitude, SiteLongitude, Sim.Universe.Time);
-            // The approach over the site: the track of PDI's orbit plane there (the vehicle moves along n × r̂).
-            Vector3d track = Vector3d.Cross(plane, Sim.Frames.SurfacePosition(Moon, Site.Coordinate, Sim.Universe.Time).Normalized);
-            SunOffTailAtTouchdown = SitePasses.SunOffTail(Site, track, Sim.Universe.Time);
+            // The approach over the site: the track of PDI's orbit plane there.
+            SunOffTailAtTouchdown = SitePasses.SunOffTail(Site, SitePasses.TrackOver(Site, plane, Sim.Universe.Time), Sim.Universe.Time);
             ReturnBudget();
             leg.Outcome = outcome.ToString();
             leg.Notes = report == null ? "no touchdown" :

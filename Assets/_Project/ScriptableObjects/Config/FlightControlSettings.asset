@@ -82,6 +82,7 @@ MonoBehaviour:
   _descentGateArrivalTime: 2
   _descentMinimumTimeToGo: 1
   _descentPdiBracketArcDegrees: 57.29577951308232
+  _descentLandingBoomFromSunDegrees: 90
   _descentTerminalUpperRate: 1.5
   _descentTerminalLowerRate: 1
   _descentTerminalRateSwitchAltitude: 15

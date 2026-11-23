@@ -46,7 +46,7 @@ namespace Spatium.Core.Planning
         /// Brief §C (free return 3,158.7 m/s planar, periselene 110 km, return perigee 50 km), brief §D (descent orbit 100 × 15 km, deorbit 196°
         /// before the site), the LV-9 ascent as flown (insertion 404 s after lift-off, 0.201 rad downrange, 200 km), the first TLI ≥ 1,500 s
         /// after insertion, 3–24 h in lunar orbit, the Sun 7–15° up at touchdown, aimed at 11°, and behind the approach: its azimuth within 30° of
-        /// the ground track's tail (S6 T11; the reference mission's retrograde orbit and a morning Sun put it within ~8°, so 30° leaves room for an
+        /// the ground track's tail (S6 T11; the reference mission's retrograde orbit and morning Sun put it 5–6° off the tail, so 30° leaves room for an
         /// orbit up to ~20° off the equator, and a Sun abeam or ahead fails).
         /// </summary>
         public static OutboundPlanningSettings Default => new OutboundPlanningSettings(3158.7, 110e3, 50e3, 15e3, 196.0 * MathD.DegreesToRadians,

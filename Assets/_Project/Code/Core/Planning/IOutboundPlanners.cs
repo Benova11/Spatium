@@ -65,6 +65,12 @@ namespace Spatium.Core.Planning
         /// (body-centred inertial; the body's turn taken out), rad in [0, π]: 0 with the Sun dead behind, π dead ahead.
         /// </summary>
         double SunOffTail(in SurfaceSite site, Vector3d velocity, double time);
+
+        /// <summary>
+        /// The velocity over <paramref name="site"/> at <paramref name="time"/> of an orbit in the plane of unit normal <paramref name="planeNormal"/>
+        /// (BCI): n × r̂ at the body's surface circular speed — the approach's track there for <see cref="SunOffTail"/>.
+        /// </summary>
+        Vector3d TrackOver(in SurfaceSite site, Vector3d planeNormal, double time);
     }
 
     /// <summary>One launch window tried by <see cref="ILunarLaunchPlanner"/>: the window, the free return found from it (if any) and the landing it allows.</summary>

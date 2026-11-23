@@ -26,7 +26,8 @@ namespace Spatium.Core.Flight
             double redesignationFloor,
             double realTimeBelow,
             double minimumTimeToGo,
-            double pdiBracketArc)
+            double pdiBracketArc,
+            double landingBoomFromSun = 0.5 * System.Math.PI)
         {
             HighGate = highGate ?? throw new ArgumentNullException(nameof(highGate));
             LowGate = lowGate ?? throw new ArgumentNullException(nameof(lowGate));
@@ -55,6 +56,8 @@ namespace Spatium.Core.Flight
             RealTimeBelow = realTimeBelow;
             MinimumTimeToGo = minimumTimeToGo;
             PdiBracketArc = pdiBracketArc;
+            if (!(landingBoomFromSun >= 0) || landingBoomFromSun > System.Math.PI) throw new ArgumentOutOfRangeException(nameof(landingBoomFromSun));
+            LandingBoomFromSun = landingBoomFromSun;
         }
 
         /// <summary>
@@ -121,5 +124,12 @@ namespace Spatium.Core.Flight
         /// a sign change of the miss across the far side of the body is not a PDI.
         /// </summary>
         public double PdiBracketArc { get; }
+
+        /// <summary>
+        /// The landing azimuth DESCENT holds (S6 T11): the vehicle's +X (the stock wings' booms) this far in azimuth from the Sun, rad. The
+        /// default, 90°, lays the booms square to the Sun — on the ground the one-axis wings then see it face-on (sin ψ = 1, M6 brief §4), the
+        /// best surface power; 0 lays them along it (the worst, sin ψ = sin e).
+        /// </summary>
+        public double LandingBoomFromSun { get; }
     }
 }
