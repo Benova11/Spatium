@@ -96,7 +96,7 @@ namespace Spatium.EditorTools.Dev
             // Where the game starts: flight scenarios on the pad with the default stock vehicle (LV-1), hall scenarios per AssemblyCapture.
             var start = new Spatium.Services.Runtime.StartupOptions(AssemblyCapture.StartFor(scenario));
             VContainer.Unity.LifetimeScope.Enqueue(builder => builder.RegisterInstance<Spatium.Services.Runtime.IStartupOptions>(start));
-            if (scenario.StartsWith("plan_", StringComparison.Ordinal) || scenario == "exec_tli" || scenario == "cockpit_orbit")
+            if ((scenario.StartsWith("plan_", StringComparison.Ordinal) && scenario != "plan_return") || scenario == "exec_tli" || scenario == "cockpit_orbit")
             {
                 // The planning captures start the LV-9 upper stack in a parking orbit (dev only): placed before the session opens.
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
@@ -111,7 +111,7 @@ namespace Spatium.EditorTools.Dev
                     builder.Register<EntryStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>());
             }
 
-            if (scenario.StartsWith("descent", StringComparison.Ordinal) || scenario == "hard_landing" || scenario == "site_target")
+            if (scenario.StartsWith("descent", StringComparison.Ordinal) || scenario == "hard_landing" || scenario == "site_target" || scenario == "plan_return")
             {
                 // The descent capture starts the LV-9 lander stack in lunar orbit (dev only): placed before the session opens.
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
@@ -748,6 +748,9 @@ namespace Spatium.EditorTools.Dev
                         break;
                     case "descent":
                         Descent(steps);
+                        break;
+                    case "plan_return":
+                        PlanReturn(steps);
                         break;
                     case "entry":
                     case "entry_steep":
