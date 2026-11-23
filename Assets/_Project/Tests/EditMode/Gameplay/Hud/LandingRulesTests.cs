@@ -28,9 +28,10 @@ namespace Spatium.Tests.EditMode.Gameplay.Hud
         [Test]
         public void Stop_gauge_hides_while_not_applicable_and_grades_against_radar_altitude()
         {
-            Assert.That(SurfaceColumnRules.StopShown(double.NaN), Is.False, "braking: horizontal speed above vertical");
-            Assert.That(SurfaceColumnRules.StopShown(342.0), Is.True);
-            Assert.That(SurfaceColumnRules.StopShown(double.PositiveInfinity), Is.True, "cannot stop: shown, full gauge");
+            Assert.That(SurfaceColumnRules.StopShown(double.NaN, -20.0, true), Is.False, "braking: horizontal speed above vertical");
+            Assert.That(SurfaceColumnRules.StopShown(342.0, -20.0, false), Is.True, "sinking by hand");
+            Assert.That(SurfaceColumnRules.StopShown(double.PositiveInfinity, 0.5, true), Is.True, "cannot stop under DESCENT: shown, full gauge");
+            Assert.That(SurfaceColumnRules.StopShown(double.PositiveInfinity, 0.2, false), Is.False, "the ascent's cut-off: climbing, nothing to stop");
 
             Assert.That(SurfaceColumnRules.StopLevel(SurfaceColumnRules.StopFraction(342.0, 812.0), 0.7, 1.0), Is.EqualTo(ReadoutLevel.None));
             Assert.That(SurfaceColumnRules.StopLevel(SurfaceColumnRules.StopFraction(600.0, 812.0), 0.7, 1.0), Is.EqualTo(ReadoutLevel.Caution));

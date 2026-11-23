@@ -145,7 +145,7 @@ namespace Spatium.Gameplay.Hud
                 && SurfaceColumnRules.DescentRateCaution(VerticalSpeed, RadarAltitude, _settings.CrossPointerBelow, _settings.DescentRateSeconds);
 
             // On the ground (a pad or the hull touching) there is nothing left to stop.
-            StopShown = SurfaceColumn && !Landed && !Contact && SurfaceColumnRules.StopShown(surface.StopHeight);
+            StopShown = SurfaceColumn && !Landed && !Contact && SurfaceColumnRules.StopShown(surface.StopHeight, VerticalSpeed, DescentPhase != ProgramPhase.None);
             StopHeight = StopShown ? surface.StopHeight : double.NaN;
             StopFraction = StopShown ? SurfaceColumnRules.StopFraction(StopHeight, RadarAltitude) : double.NaN;
             StopLevel = StopShown ? SurfaceColumnRules.StopLevel(StopFraction, _settings.StopCaution, _settings.StopWarning) : ReadoutLevel.None;

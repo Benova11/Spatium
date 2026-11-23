@@ -13,6 +13,9 @@ namespace Spatium.UI.Hud
     {
         static readonly System.Globalization.CultureInfo Invariant = System.Globalization.CultureInfo.InvariantCulture;
 
+        /// <summary>The STOP row's figure when full thrust cannot stop the fall (Core's stop height +∞).</summary>
+        public const string CannotStop = "cannot stop";
+
         readonly IUnitFormatter _format;
         readonly FormattedValue _first = new FormattedValue();
         readonly FormattedValue _second = new FormattedValue();

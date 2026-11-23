@@ -22,9 +22,11 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>
         /// The STOP gauge shows while Core's stop height is known — in any regime, braking included (UX return-and-entry §16: Core
-        /// integrates the full-thrust surface-retrograde stop).
+        /// integrates the full-thrust surface-retrograde stop) — and there is a fall to stop: under DESCENT, or sinking. Climbing outside
+        /// DESCENT (a lift-off, the ascent's cut-off) there is none (S5 T8: the cut-off drew a full red bar).
         /// </summary>
-        public static bool StopShown(double stopHeight) => !double.IsNaN(stopHeight);
+        public static bool StopShown(double stopHeight, double verticalSpeed, bool descentEngaged) =>
+            !double.IsNaN(stopHeight) && (descentEngaged || verticalSpeed < 0);
 
         /// <summary>The gauge's fill, STOP / RDR (0 when not descending; +∞ when full thrust cannot stop).</summary>
         public static double StopFraction(double stopHeight, double radarAltitude) =>

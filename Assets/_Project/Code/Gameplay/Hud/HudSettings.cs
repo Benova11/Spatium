@@ -90,6 +90,11 @@ namespace Spatium.Gameplay.Hud
         [Tooltip("The return-coast hint waits until the interface is at least this far ahead, s (UX §14: a day out).")]
         [SerializeField] double _returnCoastHintAhead = 6 * 3600.0;
 
+        [Tooltip("A CHUTES row gives the time until a set is safe to deploy only inside this, s; before it, the row names the condition (S5 T8: "
+            + "the time extrapolates the descent rate and means nothing high in the entry).")]
+        [SerializeField] double _chuteTimeShownSeconds = 120.0;
+
+        public double ChuteTimeShownSeconds => _chuteTimeShownSeconds;
         public double SkipWordingMargin => _skipWordingMargin;
         public float HintSeconds => _hintSeconds;
         public double ReturnCoastHintAhead => _returnCoastHintAhead;

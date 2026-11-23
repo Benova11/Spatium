@@ -236,8 +236,10 @@ namespace Spatium.UI.Hud
 
             if (_format.Distance(_landing.StopHeight, _stop))
             {
-                _view.SetText(LandingHudText.StopValue, _stop.Text);
-                _view.SetText(LandingHudText.StopUnit, _stop.Unit);
+                // Full thrust cannot stop the fall: the full gauge says it with a word, not a dash (S5 T8).
+                bool beyond = double.IsPositiveInfinity(_landing.StopHeight);
+                _view.SetText(LandingHudText.StopValue, beyond ? LandingText.CannotStop : _stop.Text);
+                _view.SetText(LandingHudText.StopUnit, beyond ? string.Empty : _stop.Unit);
             }
 
             _view.SetStopGauge(stopRow ? (float)Math.Min(1.0, _landing.StopFraction) : 0f);

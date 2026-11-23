@@ -329,11 +329,13 @@ namespace Spatium.Gameplay.Hud
                 return;
             }
 
-            // The ascent's completion, stages-spent and orbit-missed have their own lines (EvaluateAscent).
+            // The ascent's completion, stages-spent and orbit-missed have their own lines (EvaluateAscent); ENTRY's completion is the splashdown or
+            // landing report (EntryAlerts, UX §10.3: the message the player sees, S5 T8 — a newer "ENTRY complete" used to outrank it).
             bool ascentWorded = program == FlightProgramId.Ascent && (status.Outcome == ProgramOutcome.Completed
                 || status.Outcome == ProgramOutcome.AscentStagesSpent || status.Outcome == ProgramOutcome.OrbitMissed
                 || status.Outcome == ProgramOutcome.InterruptedByPilot);
-            if (!ascentWorded && status.Outcome != ProgramOutcome.None)
+            bool entryWorded = program == FlightProgramId.Entry && status.Outcome == ProgramOutcome.Completed;
+            if (!ascentWorded && !entryWorded && status.Outcome != ProgramOutcome.None)
             {
                 bool caution = status.Outcome != ProgramOutcome.Completed && status.Outcome != ProgramOutcome.Landed
                                && status.Outcome != ProgramOutcome.InterruptedByPilot;
