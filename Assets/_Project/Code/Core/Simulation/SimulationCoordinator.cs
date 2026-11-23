@@ -15,7 +15,7 @@ namespace Spatium.Core.Simulation
     /// requested warp to ×1 and ends the frame, and the next frame takes fixed steps at physics warp at most whatever is asked for
     /// then (a stop at a node's ignition lets EXEC light); a jump after which something is off rails ends the frame too.</para>
     /// </summary>
-    public sealed class SimulationCoordinator : ISimulationCoordinator
+    public sealed class SimulationCoordinator : ISimulationCoordinator, ISimulationCoordinatorCarry
     {
         // Guards floor(accumulator / dt) against representation error (e.g. 0.01 + 0.01 landing a hair under 0.02).
         const double StepEpsilon = 1e-9;
@@ -61,6 +61,16 @@ namespace Spatium.Core.Simulation
         public double InterpolationAlpha { get; private set; } = 1;
 
         public int StepsLastFrame { get; private set; }
+
+        public CoordinatorCarry Carry => new CoordinatorCarry(_accumulator, _stepLength, InterpolationAlpha, _stepBeforeRails);
+
+        public void Resume(in CoordinatorCarry carry)
+        {
+            _accumulator = carry.Accumulator;
+            _stepLength = double.IsNaN(carry.StepLength) ? _settings.FixedStep : carry.StepLength;
+            InterpolationAlpha = carry.InterpolationAlpha;
+            _stepBeforeRails = carry.StepBeforeRails;
+        }
 
         public double RenderTime => _universe.Time - (1.0 - InterpolationAlpha) * _stepLength;
 

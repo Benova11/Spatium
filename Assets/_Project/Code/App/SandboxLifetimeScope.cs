@@ -177,6 +177,8 @@ namespace Spatium.App
             FlightProgramInstaller.RegisterProgramTable(builder);
             // Sprint 6 T4: the living vehicle — power, life support, attitude propellant, comms.
             VehicleSystemsInstaller.Register(builder, _simulation);
+            // Sprint 6 T5: flight saves on disk (quicksave, autosaves at the checkpoint moments, load).
+            SaveInstaller.Register(builder);
 
             // The phase order, written out (rules §11.2). This list is the simulation step.
             builder.Register(
@@ -202,7 +204,7 @@ namespace Spatium.App
                 Lifetime.Scoped);
 
             // Built here, not auto-wired: Core's coordinator takes its phases as a list, which comes from the named order.
-            builder.Register<ISimulationCoordinator>(
+            builder.Register(
                 resolver => new SimulationCoordinator(
                     resolver.Resolve<UniverseState>(),
                     resolver.Resolve<SimulationPhaseOrder>().Phases,
@@ -211,7 +213,7 @@ namespace Spatium.App
                     resolver.Resolve<IRailsPolicy>(),
                     resolver.Resolve<IWarpLimits>(),
                     resolver.Resolve<ISimulationEventSink>()),
-                Lifetime.Scoped);
+                Lifetime.Scoped).As<ISimulationCoordinator, ISimulationCoordinatorCarry>();
         }
 
         void RegisterPresentation(IContainerBuilder builder)

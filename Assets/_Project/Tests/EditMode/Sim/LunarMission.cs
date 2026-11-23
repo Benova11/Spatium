@@ -76,7 +76,6 @@ namespace Spatium.Tests.EditMode.Sim
             _windows = new LaunchWindowCalculator(Sim.Catalog, Sim.Frames, Sim.Ephemeris);
             _nextEvent = new NextEventQuery(Sim.UniverseReader, Sim.PlanReader, Sim.Predictor, Sim.BurnTiming, Sim.EngageTiming, Sim.Planning, Sim.PredictionSettings);
             Ascent = new AscentMission(TestLv9.Lv9(Sim.Parts), AscentMission.Lv9Parameters, Sim);
-            Vehicle = Ascent.Vehicle;
             Sim.Universe.ActiveVehicleId = Vehicle.Id;
             ThirdStageLoaded = StagePropellant(TestLv9.S3Tank);
             DescentLoaded = StagePropellant(TestLv9.Lander);
@@ -95,7 +94,8 @@ namespace Spatium.Tests.EditMode.Sim
 
         public TestSimulation Sim { get; }
         public AscentMission Ascent { get; }
-        public VehicleState Vehicle { get; }
+        /// <summary>The vehicle flown, looked up by id (a loaded save replaces the state objects; S6 T5).</summary>
+        public VehicleState Vehicle => Ascent.Vehicle;
 
         /// <summary>True when the Moon's ground is the LOLA field (the Git LFS grids checked out); else the analytic sphere.</summary>
         public bool Lola { get; }

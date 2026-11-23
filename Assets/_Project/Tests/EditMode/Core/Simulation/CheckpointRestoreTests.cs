@@ -99,77 +99,19 @@ namespace Spatium.Tests.EditMode.Core.Simulation
         [Test]
         public void Every_field_reachable_from_the_state_is_one_the_copier_copies()
         {
-            var copier = new StateCopier();
-            Type[] core = typeof(UniverseState).Assembly.GetTypes();
-            var seen = new HashSet<Type>();
-            var pending = new Queue<Type>(new[] { typeof(UniverseState), typeof(ControlInputBuffer) });
             var unsupported = new List<string>();
-            while (pending.Count > 0)
+            List<StateGraphWalk.Reach> reaches = StateGraphWalk.From(new StateShape(), out HashSet<Type> seen);
+            foreach (StateGraphWalk.Reach reach in reaches)
             {
-                Type type = pending.Dequeue();
-                if (!seen.Add(type))
+                if (reach.Kind == StateKind.Unsupported)
                 {
-                    continue;
-                }
-
-                foreach (FieldInfo field in copier.FieldsOf(type))
-                {
-                    foreach (Type reached in Reached(field.FieldType, core))
-                    {
-                        StateCopier.CopyKind kind = copier.KindOf(reached);
-                        if (kind == StateCopier.CopyKind.Unsupported)
-                        {
-                            unsupported.Add($"{type.Name}.{field.Name}: {reached}");
-                        }
-                        else if (kind == StateCopier.CopyKind.Object || kind == StateCopier.CopyKind.Struct)
-                        {
-                            pending.Enqueue(reached);
-                        }
-                    }
+                    unsupported.Add(reach.ToString());
                 }
             }
 
             Assert.That(unsupported, Is.Empty, "state fields the copier would alias or refuse");
             Assert.That(seen.Count, Is.GreaterThan(20), "the walk reached the vehicle state, not just the roots");
         }
-
-        /// <summary>The concrete types a field of <paramref name="declared"/> may hold: element and type arguments unwrapped, interfaces and abstract bases expanded to Core's implementations.</summary>
-        static IEnumerable<Type> Reached(Type declared, Type[] core)
-        {
-            if (declared.IsArray)
-            {
-                yield return declared;
-                foreach (Type t in Reached(declared.GetElementType(), core)) yield return t;
-                yield break;
-            }
-
-            if (declared.IsGenericType && (declared.GetGenericTypeDefinition() == typeof(List<>) || declared.GetGenericTypeDefinition() == typeof(Dictionary<,>)))
-            {
-                yield return declared;
-                foreach (Type argument in declared.GetGenericArguments())
-                foreach (Type t in Reached(argument, core))
-                    yield return t;
-                yield break;
-            }
-
-            if (declared.IsInterface || declared.IsAbstract)
-            {
-                foreach (Type t in core)
-                {
-                    if (!t.IsAbstract && !t.IsInterface && declared.IsAssignableFrom(t) && !t.IsGenericTypeDefinition && IsStateType(t))
-                    {
-                        yield return t;
-                    }
-                }
-
-                yield break;
-            }
-
-            yield return declared;
-        }
-
-        /// <summary>A Core type that state holds (module states and the like), not a service that merely implements a read interface.</summary>
-        static bool IsStateType(Type type) => !type.Name.EndsWith("Definition", StringComparison.Ordinal);
 
         static TestSimulation Prepared(out VehicleState vehicle, out int node)
         {
