@@ -170,14 +170,20 @@ namespace Spatium.Tests.EditMode.Core.Flight
             sim.Press(stack, 1);
             Assert.That(Engine(stack, TestLv9.ReturnEngine).Ignited, Is.True, "the return engine lit first, the descent stage still attached");
             Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(1));
-            double lowest = start;
+            double lowest = start, descentThrust = 0;
+            EngineModuleState descentEngine = Engine(stack, TestLv9.DescentEngine);
             for (int i = 0; i < (int)(5.0 / sim.Settings.FixedStep); i++)
             {
                 sim.Input(stack, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, stack.Commands.LastStageRequestCount);
                 sim.Steps(1);
                 lowest = System.Math.Min(lowest, Vector3d.Dot(stack.Position, up));
+                descentThrust = System.Math.Max(descentThrust, descentEngine.CurrentThrust);
             }
 
+            // Only the return engine lights (S5 T9 review A9): the descent engine, restartable and shut down after landing, is held off
+            // while its stage is being released — the full throttle the departing stage gets never relights it.
+            Assert.That(descentThrust, Is.Zero, "the descent engine never fired at lift-off");
+            Assert.That(descentEngine.Ignitions, Is.EqualTo(1), "no restart used on the descent engine");
             Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(2), "the descent stage released by itself");
             VehicleState descent = sim.Universe.Vehicles[1];
             Assert.That(descent.IndexOfPart(TestLv9.Lander), Is.GreaterThanOrEqualTo(0));

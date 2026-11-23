@@ -21,6 +21,9 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>The design limit as a share of failure: the builders' sizing margin 1.4 (design §8).</summary>
         const double DesignLimit = 1.0 / 1.4;
 
+        /// <summary>The ascent program's insertion tolerance on each apsis, m (flight-dynamics brief §A: 200 ± 5 km).</summary>
+        const double InsertionTolerance = 5e3;
+
         [SetUp]
         public void OnlyWhenRequested() => LongRunGate.RequireRequest();
 
@@ -30,6 +33,7 @@ namespace Spatium.Tests.EditMode.Sim
             var table = new StringBuilder();
             table.AppendLine("kick ° | orbit | peak joint % | governing | joint | at T+ s | stage | S2 Δv left m/s | i °");
             int missed = 0, over = 0;
+            double lower = double.NaN, upper = double.NaN, secondStageUpper = double.NaN;
             for (int k = 25; k <= 45; k++)
             {
                 double kick = 0.1 * k;
@@ -48,11 +52,23 @@ namespace Spatium.Tests.EditMode.Sim
                                  $"{orbit.Orbit.Inclination * MathD.RadiansToDegrees:F3}");
                 missed += reached || k > 42 ? 0 : 1;
                 over += reached && worst.Utilisation > DesignLimit ? 1 : 0;
+                bool inWindow = reached && worst.Utilisation <= DesignLimit && System.Math.Abs(orbit.Orbit.PeriapsisAltitude - 200e3) <= InsertionTolerance
+                                && System.Math.Abs(orbit.Orbit.ApoapsisAltitude - 200e3) <= InsertionTolerance;
+                lower = inWindow && double.IsNaN(lower) ? kick : lower;
+                upper = inWindow && !double.IsNaN(lower) && (double.IsNaN(upper) || upper >= kick - 0.1 - 1e-9) ? kick : upper;
+                secondStageUpper = inWindow && mission.Vehicle.CurrentStage <= 5 ? kick : secondStageUpper;
             }
 
             TestContext.WriteLine(table.ToString());
+            TestContext.WriteLine($"window (orbit, ≤ 71 %, 200 ± 5 km): {lower:F1}–{upper:F1}°; on the second stage alone up to {secondStageUpper:F1}°");
             Assert.That(missed, Is.EqualTo(0), "orbit at every kick 2.5–4.2°");
             Assert.That(over, Is.EqualTo(0), "no joint over the design limit at any kick that reaches orbit");
+            // The window's edges as the sweep finds them (S5 T9, review C9), against the brief's range: structurally sound and inserted
+            // within the program's tolerance from 2.5° (or lower) to 4.2° (or higher), contiguous; the stock kick (3.2°) keeps the third
+            // stage untouched.
+            Assert.That(lower, Is.LessThanOrEqualTo(2.5 + 1e-9), "the window's lower edge at or below the brief's 2.5°");
+            Assert.That(upper, Is.GreaterThanOrEqualTo(4.2 - 1e-9), "the window's upper edge at or above the brief's 4.2°");
+            Assert.That(secondStageUpper, Is.GreaterThanOrEqualTo(3.2 - 1e-9), "the stock kick on the second stage alone");
         }
     }
 }

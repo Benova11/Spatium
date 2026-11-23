@@ -57,5 +57,8 @@ namespace Spatium.Core.Flight
 
         /// <summary>True once the steering is frozen for the cut-off (less than the freeze time of thrust left).</summary>
         public bool SteeringFrozen;
+
+        /// <summary>The thrust line in the vehicle frame, filtered over the freeze window (the sensed acceleration; S5 T9 A8): the trimmed thrust axis.</summary>
+        public Vector3d ThrustAxis;
     }
 }

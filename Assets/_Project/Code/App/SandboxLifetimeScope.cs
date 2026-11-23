@@ -170,6 +170,7 @@ namespace Spatium.App
             builder.Register<StagingService>(Lifetime.Scoped).As<IStagingService>();
             // The staging rules (UX return-and-entry §3): the Control phase applies them, the HUD reads the next request from them.
             builder.RegisterInstance(_flightControl.Staging);
+            builder.Register<DepartingStage>(Lifetime.Scoped).As<IDepartingStage>();
             builder.Register<StagingRules>(Lifetime.Scoped).As<IStagingRules, IStagingReadout>();
             builder.Register<StageRoles>(Lifetime.Scoped).As<IStageRoles>();
             builder.Register<VehicleFactory>(Lifetime.Scoped).As<IVehicleFactory>();

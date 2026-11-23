@@ -89,7 +89,7 @@ namespace Spatium.Tests.EditMode.Sim
 
             // TLI (brief §B/§C).
             Assert.That(tli.Planned, Is.EqualTo(3158.7).Within(15.0), "the free return's Δv (brief §C: 3,159 ± 15 non-planar)");
-            Assert.That(tli.Used, Is.LessThanOrEqualTo(3240.0), "TLI within its budget line (3,240 = planned + the predicted finite-burn loss + 10)");
+            Assert.That(tli.Used, Is.LessThanOrEqualTo(LunarMission.BudgetOf("tli")), "TLI within its budget line (MissionTargetCatalog, one home: planned + the predicted finite-burn loss + 10)");
             Assert.That(System.Math.Abs(tli.Residual), Is.LessThanOrEqualTo(0.02), "EXEC's remaining at cut-off (energy measure)");
             Assert.That(m.PlannedArrival.Periselene, Is.EqualTo(110e3).Within(10e3));
             Assert.That(System.Math.Abs(m.TliIgnitionLate), Is.LessThanOrEqualTo(0.02 + 1e-9), "ignition at t_n − t½ to one step");

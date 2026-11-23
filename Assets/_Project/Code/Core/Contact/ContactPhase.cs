@@ -118,7 +118,7 @@ namespace Spatium.Core.Contact
             TouchdownState touchdown = vehicle.Touchdown;
             Vector3d up = frame.Position.Normalized;
             Vector3d surfaceVelocity = frame.Velocity - Vector3d.Cross(frame.Spin, frame.Position);
-            if (OverWater(hits))
+            if (SupportedByWater(hits))
             {
                 Splash(vehicle, in frame, candidates, up, surfaceVelocity, here, context.Time);
                 return;
@@ -127,6 +127,8 @@ namespace Spatium.Core.Contact
             if (!touchdown.Touching && !touchdown.LiftingOff)
             {
                 StartTouchdown(vehicle, candidates, up, surfaceVelocity, here, frame.ToInertial, context.Time);
+                // Down at a shoreline with the centre over water: still a landing (the support rule above).
+                touchdown.Surface = touchdown.Surface == SurfaceKind.Water ? SurfaceKind.Land : touchdown.Surface;
             }
 
             // The hold's hysteresis (SettlingRule.LiftOffMargin): no settling while the vehicle's own forces nearly carry it.
@@ -300,17 +302,26 @@ namespace Spatium.Core.Contact
             _events.Publish(new TouchedDown(time, vehicle.Id, surfaceVelocity.Magnitude));
         }
 
-        bool OverWater(int hits)
+        /// <summary>
+        /// The support rule at a shoreline (S5 T9, review C15): a vehicle splashes only when its whole support is water — every point in
+        /// contact over water. While any point stands on land it is a landing, and the points over water count as ground too (the water at a
+        /// shoreline is shallow: its bottom carries them). True when every hit is water.
+        /// </summary>
+        bool SupportedByWater(int hits)
         {
+            bool land = false;
             for (int h = 0; h < hits; h++)
             {
-                if (_hits[h].Surface == SurfaceKind.Water)
-                {
-                    return true;
-                }
+                land |= _hits[h].Surface != SurfaceKind.Water;
             }
 
-            return false;
+            for (int h = 0; land && h < hits; h++)
+            {
+                Hit hit = _hits[h];
+                _hits[h] = new Hit(hit.Candidate, hit.Depth, hit.Gap, hit.Point, hit.Normal, hit.Velocity, SurfaceKind.Land);
+            }
+
+            return !land && hits > 0;
         }
 
         /// <summary>A hull meets water: destroyed above the water row's destruction speed, else splashed and held apex-up at the surface.</summary>

@@ -88,7 +88,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             CutOff = new CutOffForecaster(Universe, Parts, Mass, ambient);
             Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog, CutOff, Frames);
             Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Modules, Stages, Insertion);
-            StagingRules = new StagingRules(Universe, Staging, Stages, Stages, Modules, Parts, StagingSettings.Default);
+            Departing = new DepartingStage(Universe, Stages, Parts, Catalog);
+            StagingRules = new StagingRules(Universe, Staging, Stages, Stages, Modules, Departing, StagingSettings.Default);
             Roles = new StageRoles(Universe, Parts, Topology);
             Clock = new SimulationClock(Universe, Settings);
 
@@ -137,9 +138,9 @@ namespace Spatium.Tests.EditMode.Core.Support
             LiftOff = new LiftOffStageReader(Stages);
             PlaneRule = new AscentPlaneRule(Asymptote, Frames, ReturnSettings, SurfaceAscentSettings);
             var surfaceGuidance = new SurfaceAscentGuidance(new PoweredExplicitGuidance(gravity), Catalog, LiftOff, CutOff, SurfaceAscentSettings);
-            SurfaceAscent = new SurfaceAscentProgram(LiftOff, Catalog, Authority, new ISurfaceAscentPhase[]
+            SurfaceAscent = new SurfaceAscentProgram(LiftOff, Catalog, Authority, Departing, new ISurfaceAscentPhase[]
             {
-                new SurfaceLiftOffPhase(LiftOff, PlaneRule, Catalog, StagingSettings.Default), new SurfaceRisePhase(surfaceGuidance, SurfaceAscentSettings),
+                new SurfaceLiftOffPhase(LiftOff, PlaneRule, Departing, StagingSettings.Default), new SurfaceRisePhase(surfaceGuidance, SurfaceAscentSettings),
                 new SurfacePitchPhase(surfaceGuidance, SurfaceAscentSettings), new SurfaceGuidedPhase(surfaceGuidance),
                 new SurfaceCutOffPhase(LiftOff, PlanEditor, OrbitMath, Catalog),
             }, StagingSettings.Default);
@@ -206,7 +207,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                     ThermalSettings.Default),
                 new CoastPhase(ReferenceFrames),
                 new ReferenceFramePhase(ReferenceFrames),
-                new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules()),
+                new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules(), OrbitMath),
             });
             Coordinator = new SimulationCoordinator(Universe, phases.ToArray(), Settings, Clock, Rails, WarpLimits, Events);
         }
@@ -314,6 +315,9 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         /// <summary>The staging rules (pair, lock-out, confirm-to-drop) and the next-request read model.</summary>
         public StagingRules StagingRules { get; }
+
+        /// <summary>The departing stage of a surface lift-off (release T/W, engines held).</summary>
+        public DepartingStage Departing { get; }
 
         public StageRoles Roles { get; }
         public ControlInputBuffer Inputs { get; }

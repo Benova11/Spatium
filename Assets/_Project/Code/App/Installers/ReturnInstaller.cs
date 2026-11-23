@@ -46,8 +46,8 @@ namespace Spatium.App.Installers
             builder.Register<SurfacePitchPhase>(Lifetime.Scoped);
             builder.Register<SurfaceGuidedPhase>(Lifetime.Scoped);
             builder.Register<SurfaceCutOffPhase>(Lifetime.Scoped);
-            builder.Register(resolver => new SurfaceAscentProgram(resolver.Resolve<ILiftOffStage>(), resolver.Resolve<IBodyCatalog>(),
-                resolver.Resolve<IAttitudeAuthority>(), new ISurfaceAscentPhase[]
+            builder.Register(resolver => new SurfaceAscentProgram(resolver.Resolve<ILiftOffStage>(), resolver.Resolve<IBodyCatalog>(), resolver.Resolve<IAttitudeAuthority>(),
+                resolver.Resolve<IDepartingStage>(), new ISurfaceAscentPhase[]
                 {
                     resolver.Resolve<SurfaceLiftOffPhase>(), resolver.Resolve<SurfaceRisePhase>(), resolver.Resolve<SurfacePitchPhase>(),
                     resolver.Resolve<SurfaceGuidedPhase>(), resolver.Resolve<SurfaceCutOffPhase>(),

@@ -328,7 +328,7 @@ namespace Spatium.Tests.EditMode.Sim
 
         bool FlyTli()
         {
-            LunarMissionLeg leg = Begin("TLI", 3240.0);
+            LunarMissionLeg leg = Begin("TLI", BudgetOf("tli"));
             Sim.Targets.SetTarget(Vehicle.Id, PlanTarget.ForBody(Moon));
             double now = Sim.Universe.Time;
             if (!SolveFreeReturn(Vehicle.State, now, now + MinimumCoast, out double nodeTime, out double deltaV, out Arrival arrival))

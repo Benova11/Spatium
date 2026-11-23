@@ -37,20 +37,19 @@ namespace Spatium.Core.Flight
         readonly IStageStack _stack;
         readonly IStageActivations _activations;
         readonly IVehicleModuleQuery _modules;
-        readonly IPartCatalog _parts;
+        readonly IDepartingStage _departing;
         readonly StagingSettings _settings;
         readonly StageSummary[] _summaries = new StageSummary[16];
-        int[] _drops = new int[64];
 
         public StagingRules(UniverseState universe, IStagingService staging, IStageStack stack, IStageActivations activations, IVehicleModuleQuery modules,
-            IPartCatalog parts, StagingSettings settings)
+            IDepartingStage departing, StagingSettings settings)
         {
             _universe = universe;
             _staging = staging;
             _stack = stack;
             _activations = activations;
             _modules = modules;
-            _parts = parts;
+            _departing = departing;
             _settings = settings;
         }
 
@@ -176,6 +175,8 @@ namespace Spatium.Core.Flight
 
             StagingState state = vehicle.Staging;
             state.ReleaseActivation = next.Activation;
+            // Only the departing engines light (A9): the stage below's engines are held shut until it is released.
+            _departing.HoldDropped(vehicle, next.Activation);
             state.LockoutUntil = time + _settings.LockoutFor(ignition.IgnitionSpoolTime);
             state.LockoutStage = next.IgniteStage;
             return true;
@@ -186,6 +187,7 @@ namespace Spatium.Core.Flight
         {
             StagingState state = vehicle.Staging;
             int ignite = state.ReleaseActivation + 1;
+            _departing.FreeDropped(vehicle, state.ReleaseActivation);
             state.ReleaseActivation = -1;
             if (ignite >= vehicle.Stages.Count)
             {
@@ -212,42 +214,12 @@ namespace Spatium.Core.Flight
 
         /// <summary>
         /// Does the thrust of the engines that stay on the departing stage (everything <paramref name="release"/> does not drop) reach
-        /// the release thrust-to-weight on that stage's mass in the local gravity of the last step?
+        /// the release thrust-to-weight on that stage's weight (<see cref="IDepartingStage"/>, the one home)?
         /// </summary>
         bool ReleaseReached(VehicleState vehicle, int release)
         {
-            int n = vehicle.Parts.Count;
-            if (_drops.Length < n)
-            {
-                _drops = new int[System.Math.Max(n, 2 * _drops.Length)];
-            }
-
-            _stack.DropActivations(vehicle, _drops);
-            double mass = 0, thrust = 0;
-            for (int i = 0; i < n; i++)
-            {
-                if (_drops[i] == release)
-                {
-                    continue;
-                }
-
-                PartState part = vehicle.Parts[i];
-                mass += _parts.Get(part.DefinitionId).DryMass;
-                for (int m = 0; m < part.Modules.Count; m++)
-                {
-                    if (part.Modules[m] is TankModuleState tank)
-                    {
-                        mass += tank.Amount;
-                    }
-                    else if (part.Modules[m] is EngineModuleState engine)
-                    {
-                        thrust += engine.CurrentThrust;
-                    }
-                }
-            }
-
-            double gravity = vehicle.Forces.GravityAcceleration.Magnitude;
-            return thrust > 0 && thrust >= _settings.ReleaseThrustToWeight * mass * gravity;
+            double thrust = _departing.Thrust(vehicle.Id, release);
+            return thrust > 0 && _departing.ThrustToWeight(vehicle.Id, release, thrust) >= _settings.ReleaseThrustToWeight;
         }
 
         /// <summary>Fires the next activation and starts the lock-out after it; false when nothing fired.</summary>

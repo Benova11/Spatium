@@ -15,5 +15,11 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>A relight was refused for want of restarts and the throttle has not been closed since (one event per refusal).</summary>
         public bool RestartRefused { get; set; }
+
+        /// <summary>
+        /// Held shut by the staging rules (S5 T9, review A9): the engine is on a stage a surface lift-off is releasing, so the throttle the
+        /// departing engines are given does not relight it. Cleared if the lift-off is called off.
+        /// </summary>
+        public bool HeldOff { get; set; }
     }
 }
