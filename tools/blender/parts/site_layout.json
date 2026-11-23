@@ -1,0 +1,32 @@
+{
+  "note": "The launch site's layout (Sprint 6 T2), one home: the site frame is metres east (x) and north (y) of the vehicle axis, z up from sea level. Read by tools/blender/parts/site.py (the site's pieces) and by LaunchSiteContentBuilder (the ground patch's roads, crawlerway and mown clearings). Inspired by a coastal pad of the LC-39 kind, not a copy: the pad's apron runs its flame trench east toward the sea (~950 m away), the crawlerway leaves west toward the assembly building ~5.8 km away.",
+  "roads": [
+    {"kind": "crawler", "points": [[-40, 0], [-420, -20], [-1100, -170], [-2300, -620], [-3700, -1180], [-5050, -1720], [-5380, -1860]]},
+    {"kind": "asphalt", "loop": true, "points": [[520, 0], [368, 368], [0, 520], [-368, 368], [-520, 0], [-368, -368], [0, -520], [368, -368]]},
+    {"kind": "asphalt", "points": [[-368, 368], [-900, 900], [-1900, 2050], [-3000, 3550], [-4100, 5600]]},
+    {"kind": "asphalt", "points": [[520, 0], [640, 40], [700, 200]]},
+    {"kind": "asphalt", "points": [[-368, -368], [-460, -520]]},
+    {"kind": "asphalt", "points": [[-520, 0], [-560, 290], [-470, 360]]},
+    {"kind": "asphalt", "points": [[0, 520], [120, 560], [300, 470]]},
+    {"kind": "asphalt", "points": [[-5050, -1720], [-5100, -1350], [-5350, -1300]]},
+    {"kind": "asphalt", "points": [[-2300, -620], [-2650, 300], [-2700, 1500], [-1900, 2050]]}
+  ],
+  "coast_road_inland_m": 330,
+  "clearings": [
+    {"at": [0, 0], "radius": 560, "note": "mown inside the perimeter road"},
+    {"at": [-470, 360], "radius": 70, "note": "water tower"},
+    {"at": [-470, -540], "radius": 80, "note": "LOX sphere"},
+    {"at": [300, 470], "radius": 80, "note": "methane sphere"},
+    {"at": [-5450, -1650], "radius": 520, "note": "assembly building complex"},
+    {"at": [-2650, 300], "radius": 120, "note": "camera site / switchyard"}
+  ],
+  "lightning_towers": {"height": 236.0, "points": [[168, 104], [-168, 104], [0, -198]]},
+  "water_tower": {"at": [-470, 360], "height": 88.0, "radius": 13.0},
+  "spheres": [
+    {"at": [-470, -540], "radius": 11.5, "label": "LOX"},
+    {"at": [300, 470], "radius": 12.5, "label": "CH4"}
+  ],
+  "flood_masts": {"height": 46.0, "radius": 340.0, "angles_deg": [20, 80, 140, 200, 260, 320], "aim": [0, 0, 70], "lamps": 2, "mcd": 1.6},
+  "assembly": {"at": [-5560, -1980], "size": [218, 158, 160], "yaw_deg": 22, "door_face": "east"},
+  "control_centre": {"at": [-5330, -1580], "size": [115, 52, 24], "yaw_deg": 22}
+}

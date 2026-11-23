@@ -61,6 +61,114 @@
   "nodes": [],
   "markers": [
     {
+      "name": "ground_apron",
+      "kind": "marker",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "size": [
+        150.0,
+        150.0
+      ]
+    },
+    {
+      "name": "ground_trench",
+      "kind": "marker",
+      "position": [
+        150.0,
+        0.0,
+        -12.0
+      ],
+      "direction": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "size": [
+        9.0,
+        12.0
+      ]
+    },
+    {
+      "name": "light_flood_0",
+      "kind": "marker",
+      "position": [
+        139.29289,
+        139.29289,
+        40.5
+      ],
+      "direction": [
+        -0.69651,
+        -0.69651,
+        0.17251
+      ],
+      "size": [
+        3.2,
+        1.0
+      ]
+    },
+    {
+      "name": "light_flood_1",
+      "kind": "marker",
+      "position": [
+        -139.29289,
+        139.29289,
+        40.5
+      ],
+      "direction": [
+        0.69651,
+        -0.69651,
+        0.17251
+      ],
+      "size": [
+        3.2,
+        1.0
+      ]
+    },
+    {
+      "name": "light_flood_2",
+      "kind": "marker",
+      "position": [
+        -139.29289,
+        -139.29289,
+        40.5
+      ],
+      "direction": [
+        0.69651,
+        0.69651,
+        0.17251
+      ],
+      "size": [
+        3.2,
+        1.0
+      ]
+    },
+    {
+      "name": "light_flood_3",
+      "kind": "marker",
+      "position": [
+        139.29289,
+        -139.29289,
+        40.5
+      ],
+      "direction": [
+        -0.69651,
+        0.69651,
+        0.17251
+      ],
+      "size": [
+        3.2,
+        1.0
+      ]
+    },
+    {
       "name": "com_hint",
       "kind": "marker",
       "position": [
@@ -95,8 +203,8 @@
   "mechanism": null,
   "generator": {
     "script": "tools/blender/build_part.py",
-    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
-    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "parts_sha256": "ded795b19e9ca52dda8495f7a81559ee89e6f67b66d30a976391a7a82f5d268b",
+    "library_sha256": "8c4a7ad286da773231c62ddfe33fa5c8966a494bed451c9ee2bf66cbbefaaa1d",
     "seed": 93,
     "blender": "5.2.2 LTS"
   }

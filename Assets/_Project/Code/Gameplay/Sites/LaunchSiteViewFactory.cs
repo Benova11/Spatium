@@ -2,9 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using Spatium.Core.Vehicles;
-using Spatium.Gameplay.Flow;
-using Spatium.Gameplay.Vehicles;
 using Spatium.Services.Assets;
 using Spatium.Services.Commands;
 using UnityEngine;
@@ -12,83 +9,81 @@ using UnityEngine;
 namespace Spatium.Gameplay.Sites
 {
     /// <summary>
-    /// Session start: builds the launch pad under <see cref="LaunchSiteView"/> from the facility pieces' addresses of the pad
-    /// set the vehicle launches from (<see cref="ILaunchFacilitySelection"/>), loaded through <see cref="IAssetService"/>. The launch site view sits where the
-    /// launch vehicle's lowest point rests, so the pad is lowered until the vehicle's stack bottom lands on the mount's
-    /// vehicle plane. Releases what it loaded when the session's scope disposes it; the instances go with the scene.
+    /// Session start: builds the launch site under <see cref="LaunchSiteView"/>, loaded through <see cref="IAssetService"/> — the pieces of
+    /// the pad set the vehicle launches from (<see cref="ILaunchPadPlacement"/>; the pad frame is lowered until the vehicle's stack bottom
+    /// lands on the mount's vehicle plane), the site's shared pieces (authored in the site frame, whose origin is at sea level under the
+    /// vehicle axis: the ground patch, told the pad set's apron and trench; towers, tanks, the far assembly building) and the deluge's
+    /// steam cloud at the pad. Pieces with floodlights hand them to the view. Releases what it loaded when the session's scope disposes
+    /// it; the instances go with the scene.
     /// </summary>
     public sealed class LaunchSiteViewFactory : IAsyncCommand, IDisposable
     {
         readonly IAssetService _assets;
-        readonly ILaunchFacilitySelection _facilities;
-        readonly ISessionRequestSource _request;
-        readonly IStockVehicles _stock;
-        readonly IPartCatalog _parts;
+        readonly ILaunchPadPlacement _placement;
+        readonly LaunchFacilityLibraryAsset _library;
+        readonly LaunchLookSettings _look;
         readonly LaunchSiteView _view;
         readonly List<string> _loaded = new List<string>();
 
-        public LaunchSiteViewFactory(IAssetService assets, ILaunchFacilitySelection facilities, ISessionRequestSource request, IStockVehicles stock,
-            IPartCatalog parts, LaunchSiteView view)
+        public LaunchSiteViewFactory(IAssetService assets, ILaunchPadPlacement placement, LaunchFacilityLibraryAsset library, LaunchLookSettings look,
+            LaunchSiteView view)
         {
             _assets = assets;
-            _facilities = facilities;
-            _request = request;
-            _stock = stock;
-            _parts = parts;
+            _placement = placement;
+            _library = library;
+            _look = look;
             _view = view;
         }
 
         public async UniTask ExecuteAsync(CancellationToken cancellationToken = default)
         {
-            // Exactly one pad set stands on the site: the one the vehicle's base chooses (without a request, the default
-            // stock vehicle stands on the pad, as SpawnLaunchVehicleCommand places it).
-            VehicleBlueprint vehicle = _request.CurrentSession?.Vehicle ?? _stock.Default.Blueprint;
-            LaunchFacilityAsset facility = _facilities.For(vehicle);
-            var offset = new Vector3(0f, (float)PadFrameHeight(vehicle, facility.VehiclePlaneHeight), 0f);
+            LaunchFacilityAsset facility = _placement.Facility;
+            // The launch site view stands at the vehicle's lowest point: the pad frame sits PadFrameHeight above it, the site frame (sea
+            // level) the site's altitude below it.
+            var padOffset = new Vector3(0f, (float)_placement.PadFrameHeight, 0f);
+            var siteOffset = new Vector3(0f, -(float)_placement.SiteAltitude, 0f);
             for (int i = 0; i < facility.PieceAddresses.Count; i++)
             {
-                string address = facility.PieceAddresses[i];
-                // Recorded before the await: a load cancelled half-way is released too.
-                _loaded.Add(address);
-                GameObject prefab = await _assets.LoadAsync<GameObject>(address, cancellationToken);
-                _view.Attach(UnityEngine.Object.Instantiate(prefab).transform, offset);
+                Attach(await Load(facility.PieceAddresses[i], cancellationToken), padOffset);
             }
-        }
 
-        /// <summary>
-        /// Height of the pad frame's origin below the launch site view (which stands at the vehicle's lowest point), metres:
-        /// the engines' overhang below the stack bottom, less the mount's vehicle-plane height.
-        /// </summary>
-        double PadFrameHeight(VehicleBlueprint vehicle, double vehiclePlaneHeight)
-        {
-            double lowest = double.MaxValue, stackBottom = double.MaxValue;
-            IReadOnlyList<PartPlacement> parts = vehicle.Parts;
-            for (int i = 0; i < parts.Count; i++)
+            for (int i = 0; i < _library.SitePieceAddresses.Count; i++)
             {
-                PartDefinition part = _parts.Get(parts[i].PartId);
-                double bottom = parts[i].Position.Z - part.Length * 0.5;
-                lowest = Math.Min(lowest, bottom);
-                if (!HasEngine(part))
+                GameObject piece = await Load(_library.SitePieceAddresses[i], cancellationToken);
+                Attach(piece, siteOffset);
+                if (piece.TryGetComponent(out SiteGroundView ground))
                 {
-                    stackBottom = Math.Min(stackBottom, bottom);
+                    ground.SetApron(facility.ApronHalfSize, facility.TrenchHalfWidth, facility.TrenchDepth, (float)_placement.ApronAltitude);
                 }
             }
 
-            return stackBottom - lowest - vehiclePlaneHeight;
-        }
-
-        /// <summary>Engines hang below the stack bottom (into the mount's flame opening); every other part stands on it.</summary>
-        static bool HasEngine(PartDefinition part)
-        {
-            for (int m = 0; m < part.Modules.Count; m++)
+            if (!string.IsNullOrEmpty(_look.CloudAddress))
             {
-                if (part.Modules[m] is EngineModuleDefinition)
+                GameObject cloud = await Load(_look.CloudAddress, cancellationToken);
+                Attach(cloud, padOffset);
+                if (cloud.TryGetComponent(out LaunchCloudView view))
                 {
-                    return true;
+                    view.Place(facility.ApronHalfSize, facility.TrenchHalfWidth, facility.TrenchDepth, (float)facility.VehiclePlaneHeight);
+                    _view.SetCloud(view);
                 }
             }
+        }
 
-            return false;
+        async UniTask<GameObject> Load(string address, CancellationToken cancellationToken)
+        {
+            // Recorded before the await: a load cancelled half-way is released too.
+            _loaded.Add(address);
+            GameObject prefab = await _assets.LoadAsync<GameObject>(address, cancellationToken);
+            return UnityEngine.Object.Instantiate(prefab);
+        }
+
+        void Attach(GameObject piece, Vector3 offset)
+        {
+            _view.Attach(piece.transform, offset);
+            if (piece.TryGetComponent(out FloodlightsView floodlights))
+            {
+                _view.AddFloodlights(floodlights);
+            }
         }
 
         public void Dispose()

@@ -337,6 +337,7 @@ namespace Spatium.EditorTools.Content
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(SkyVolumeProfilePath);
             if (profile != null && !ContentUtil.Force)
             {
+                EnsureCameraLook(profile);
                 return;
             }
 
@@ -383,6 +384,32 @@ namespace Spatium.EditorTools.Content
             bloom.intensity.Override(0.12f);
             bloom.threshold.Override(1.0f);
 
+            EnsureCameraLook(profile);
+            EditorUtility.SetDirty(profile);
+        }
+
+        /// <summary>
+        /// The camera's lens on the Earth (Sprint 6 T2), kept on an existing profile too: a tighter bloom (a plume or the Sun clipped
+        /// by the camera glows round its edge, it does not wash the frame), and motion blur from objects moving across the frame only —
+        /// not from the camera's own motion, which smeared the ground into streaks when the chase camera rode a fast climb off the Moon.
+        /// </summary>
+        static void EnsureCameraLook(VolumeProfile profile)
+        {
+            if (profile.TryGet(out Bloom bloom))
+            {
+                bloom.scatter.Override(0.5f);
+                EditorUtility.SetDirty(bloom);
+            }
+
+            if (!profile.TryGet(out MotionBlur blur))
+            {
+                blur = Add<MotionBlur>(profile);
+            }
+
+            blur.intensity.Override(0.35f);
+            blur.maximumVelocity.Override(96f);
+            blur.cameraMotionBlur.Override(false);
+            EditorUtility.SetDirty(blur);
             EditorUtility.SetDirty(profile);
         }
 

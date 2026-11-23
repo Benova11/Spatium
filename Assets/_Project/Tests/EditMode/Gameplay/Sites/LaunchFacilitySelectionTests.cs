@@ -78,7 +78,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Sites
             }
 
             var library = ScriptableObject.CreateInstance<LaunchFacilityLibraryAsset>();
-            library.EditorAuthor(facilities);
+            library.EditorAuthor(facilities, new List<string>());
             _created.Add(library);
             return library;
         }

@@ -14,6 +14,7 @@
 #define SPATIUM_OCEAN_SURFACE
 
 #include "Assets/_Project/Art/Shaders/Ocean/OceanWaves.hlsl"
+#include "Assets/_Project/Art/Shaders/SiteCoast.hlsl"
 
 TEXTURE2D(_OceanLandMap);
 SAMPLER(sampler_OceanLandMap);
@@ -61,7 +62,11 @@ float OceanWaterFraction(float3 positionScene)
     float3 albedo = SAMPLE_TEXTURE2D_LOD(_OceanLandMap, sampler_OceanLandMap, uv, 0).rgb;
     float lum = dot(albedo, float3(0.3, 0.5, 0.2));
     // Open water is fully opaque (a partly transparent sea let the sky planet's dark ground grey it); only bright, unblue ground is land.
-    return saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.6 - lum * 4.0);
+    float water = saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.6 - lum * 4.0);
+    // Near the launch site its own coast decides (SiteCoast.hlsl, as the sky planet's ground does): the sea starts a few metres past the
+    // line, where the site's ground patch has dipped under it, so the shore is where the two meet.
+    float2 site = SpatiumSiteMetres(positionScene);
+    return lerp(water, smoothstep(-40.0, -10.0, SpatiumSeaward(site)), SpatiumCoastWeight(site));
 }
 
 // The short waves the Gerstner sum leaves out (OceanDetailContent: a generated LEAN slope field) at two scales drifting with the wind:
@@ -124,7 +129,9 @@ void OceanSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, ino
     albedo = lerp(albedo, _OceanFoamColor.rgb, foam);
 
     float a0 = (1.0 - _OceanSmoothness) * (1.0 - _OceanSmoothness);
-    float roughness = sqrt(a0 * a0 + 2.0 * s.variance);
+    // Capped (S6 T2): a lobe wider than this samples the sky's prefiltered reflection half below the horizon (black there), and the
+    // grazing sea toward the horizon turned a dead navy instead of mirroring the pale sky above it.
+    float roughness = min(sqrt(a0 * a0 + 2.0 * s.variance), 0.18);
     float perceptual = sqrt(saturate(roughness));
     surfaceData.perceptualSmoothness = lerp(1.0 - perceptual, 0.35, foam);
     surfaceData.normalWS = n;

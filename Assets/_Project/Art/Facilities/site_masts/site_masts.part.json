@@ -1,0 +1,319 @@
+{
+  "id": "site_masts",
+  "category": "facility",
+  "budget_class": "facility",
+  "description": "Six floodlight masts on a 340 m ring round the pad, site frame: 46 m galvanised poles, a head frame with two lamp housings each; light_flood_<n> markers at the lamp faces aimed at the vehicle (size = MCd, casts shadows: no).",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "ground/apron reference point (see description)",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 341.6263,
+    "length": 62.7,
+    "z_min": -15.0,
+    "z_max": 47.7
+  },
+  "lods": [
+    {
+      "name": "site_masts_LOD0",
+      "tris": 1632,
+      "budget": 80000
+    },
+    {
+      "name": "site_masts_LOD1",
+      "tris": 1416,
+      "budget": 25000
+    },
+    {
+      "name": "site_masts_LOD2",
+      "tris": 1272,
+      "budget": 6000
+    }
+  ],
+  "objects": [],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "site_masts_main"
+    }
+  ],
+  "textures": {
+    "size": 2048,
+    "BaseColor": "site_masts_BaseColor.png",
+    "Normal": "site_masts_Normal.png",
+    "MaskMap": "site_masts_MaskMap.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": null
+  },
+  "texel_density_px_per_m": 137.69,
+  "nodes": [],
+  "markers": [
+    {
+      "name": "light_flood_0",
+      "kind": "marker",
+      "position": [
+        317.96011,
+        117.00203,
+        47.15382
+      ],
+      "direction": [
+        -0.93635,
+        -0.34456,
+        0.06728
+      ],
+      "size": [
+        1.6,
+        0.0
+      ]
+    },
+    {
+      "name": "light_flood_1",
+      "kind": "marker",
+      "position": [
+        318.77903,
+        114.75207,
+        47.15382
+      ],
+      "direction": [
+        -0.93876,
+        -0.33793,
+        0.06728
+      ],
+      "size": [
+        1.6,
+        0.0
+      ]
+    },
+    {
+      "name": "light_flood_2",
+      "kind": "marker",
+      "position": [
+        57.65333,
+        333.86254,
+        47.15382
+      ],
+      "direction": [
+        -0.16978,
+        -0.98318,
+        0.06728
+      ],
+      "size": [
+        1.6,
+        0.0
+      ]
+    },
+    {
+      "name": "light_flood_3",
+      "kind": "marker",
+      "position": [
+        60.01131,
+        333.44677,
+        47.15382
+      ],
+      "direction": [
+        -0.17673,
+        -0.98196,
+        0.06728
+      ],
+      "size": [
+        1.6,
+        0.0
+      ]
+    },
+    {
+      "name": "light_flood_4",
+      "kind": "marker",
+      "position": [
+        -260.30678,
+        216.86052,
+        47.15382
+      ],
+      "direction": [
+        0.76657,
+        -0.63863,
+        0.06728
+      ],
+      "size": [
+        1.6,
+        0.0
+      ]
+    },
+    {
+      "name": "light_flood_5",
+      "kind": "marker",
+      "position": [
+        -258.76772,
+        218.6947,
+        47.15382
+      ],
+      "direction": [
+        0.76204,
+        -0.64403,
+        0.06728
+      ],
+      "size": [
+        1.6,
+        0.0
+      ]
+    },
+    {
+      "name": "light_flood_6",
+      "kind": "marker",
+      "position": [
+        -317.96011,
+        -117.00203,
+        47.15382
+      ],
+      "direction": [
+        0.93635,
+        0.34456,
+        0.06728
+      ],
+      "size": [
+        1.6,
+        0.0
+      ]
+    },
+    {
+      "name": "light_flood_7",
+      "kind": "marker",
+      "position": [
+        -318.77903,
+        -114.75207,
+        47.15382
+      ],
+      "direction": [
+        0.93876,
+        0.33793,
+        0.06728
+      ],
+      "size": [
+        1.6,
+        0.0
+      ]
+    },
+    {
+      "name": "light_flood_8",
+      "kind": "marker",
+      "position": [
+        -57.65333,
+        -333.86254,
+        47.15382
+      ],
+      "direction": [
+        0.16978,
+        0.98318,
+        0.06728
+      ],
+      "size": [
+        1.6,
+        0.0
+      ]
+    },
+    {
+      "name": "light_flood_9",
+      "kind": "marker",
+      "position": [
+        -60.01131,
+        -333.44677,
+        47.15382
+      ],
+      "direction": [
+        0.17673,
+        0.98196,
+        0.06728
+      ],
+      "size": [
+        1.6,
+        0.0
+      ]
+    },
+    {
+      "name": "light_flood_10",
+      "kind": "marker",
+      "position": [
+        260.30678,
+        -216.86052,
+        47.15382
+      ],
+      "direction": [
+        -0.76657,
+        0.63863,
+        0.06728
+      ],
+      "size": [
+        1.6,
+        0.0
+      ]
+    },
+    {
+      "name": "light_flood_11",
+      "kind": "marker",
+      "position": [
+        258.76772,
+        -218.6947,
+        47.15382
+      ],
+      "direction": [
+        -0.76204,
+        0.64403,
+        0.06728
+      ],
+      "size": [
+        1.6,
+        0.0
+      ]
+    },
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        -0.0,
+        -0.0,
+        12.6031
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 67485.3,
+    "method": "shell estimate: LOD0 surface area per material x effective wall thickness x density",
+    "assumptions": {
+      "galvanised": {
+        "thickness_m": 0.008,
+        "density_kg_m3": 7850.0,
+        "area_m2": 1074.61
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      -0.0,
+      -0.0,
+      12.6031
+    ]
+  },
+  "mechanism": null,
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "8932cfb935c67b1ad1d8d2a61f053f021cdef146d371c1534764048547aded90",
+    "library_sha256": "8c4a7ad286da773231c62ddfe33fa5c8966a494bed451c9ee2bf66cbbefaaa1d",
+    "seed": 103,
+    "blender": "5.2.2 LTS"
+  }
+}

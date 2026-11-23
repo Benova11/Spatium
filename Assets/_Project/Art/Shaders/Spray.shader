@@ -95,7 +95,9 @@ Shader "Spatium/FX/Spray"
                 float lit = max(0.25 + 0.6 * min(phase, 6.0), frontLit * lerp(0.7, 1.0, _Dense));
                 // The Sun reddens and dims toward the horizon (its elevation from the global's own frame is not known here: the view sets
                 // the radiance from the sea's sunlight, which already follows it).
-                float3 colour = input.color.rgb * sheet.rgb * (_Ambient * float3(0.82, 0.9, 1.0) + (1.0 - _Ambient) * lit);
+                // The sheet's red channel is its shading (grey puffs and droplets are equal in all three; the billow sheet carries its
+                // top-lit shading there and its thickness in green).
+                float3 colour = input.color.rgb * sheet.rrr * (_Ambient * float3(0.82, 0.9, 1.0) + (1.0 - _Ambient) * lit);
                 return float4(colour * coverage * _Radiance * GetCurrentExposureMultiplier(), coverage);
             }
             ENDHLSL

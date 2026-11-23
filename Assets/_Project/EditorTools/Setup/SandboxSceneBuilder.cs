@@ -102,6 +102,7 @@ namespace Spatium.EditorTools.Setup
                 ("_cockpitPanel", cockpitPanel),
                 ("_entryEffects", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Entry.EntryEffectsSettings>(EntryLookContentBuilder.EntrySettingsPath)),
                 ("_ocean", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sea.OceanSettings>(EntryLookContentBuilder.OceanSettingsPath)),
+                ("_launchLook", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sites.LaunchLookSettings>(LaunchSiteContentBuilder.SettingsPath)),
                 ("_flightAudioSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Audio.FlightAudioSettings>(AudioContentBuilder.FlightAudioSettingsPath)),
                 ("_audio", audio));
 

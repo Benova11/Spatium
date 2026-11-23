@@ -264,7 +264,23 @@ def pad9_apron_geo(lod):
             box(m, (4.0, 0.8, 1.4), f"lamp{k}", "paint_grey", "pole",
                 M=geom.chain(geom.mat_t(px + d[0] * 0.6, py + d[1] * 0.6, 40.5), geom.mat_rz(math.atan2(d[1], d[0]) + math.pi / 2)),
                 chamfer=0.04, density=0.3)
-    return Geo(root=m, nodes=[])
+    return Geo(root=m, nodes=[], markers=apron_markers(S, tw, depth, 10.0, 40.5, 1.0, (0.0, 0.0, 75.0), 3.2))
+
+
+def apron_markers(S, tw, depth, inset, lamp_z, lamp_out, aim, mcd):
+    """The site's ground fits round the apron (ground_apron: its half size; ground_trench: the trench's half width and depth, at its
+    mouth on the +X edge) and the corner floodlights (light_flood_<n>, aimed at the vehicle; size = (MCd, casts shadows))."""
+    out = [{"name": "ground_apron", "pos": (0.0, 0.0, 0.0), "axis_z": (0.0, 0.0, 1.0), "size": [S, S]},
+           {"name": "ground_trench", "pos": (S, 0.0, -depth), "axis_z": (1.0, 0.0, 0.0), "size": [tw, depth]}]
+    for k, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        p = np.array([sx * (S - inset), sy * (S - inset), lamp_z])
+        d = np.array([-sx, -sy, 0.0]) / math.sqrt(2)
+        lamp = p + d * lamp_out
+        beam = np.array(aim) - lamp
+        beam /= np.linalg.norm(beam)
+        out.append({"name": f"light_flood_{k}", "pos": tuple(float(x) for x in lamp), "axis_z": tuple(float(x) for x in beam),
+                    "size": [mcd, 1.0]})
+    return out
 
 
 def pad9_apron_surface(s):

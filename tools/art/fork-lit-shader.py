@@ -114,6 +114,46 @@ FORKS = [
     },
 ]
 
+FORKS.append({
+    "name": "Ground",
+    "shader": "Spatium/Terrain/Ground",
+    "folder": "Assets/_Project/Art/Shaders/Ground",
+    "builtin": False,
+    "properties": """        // Spatium launch-site ground (GroundSurface.hlsl, GroundVertex.hlsl): a coastal patch around the pad, in the site frame
+        // (x east, y up from sea level, z north); its far ring turns into the sky planet's own ground colour (PlanetGroundAlbedo.hlsl).
+        [NoScaleOffset] _GroundSiteMap("Site map: road and crawlerway distances, scrub, clearings (generated)", 2D) = "black" {}
+        _GroundMapExtent("Site map half-extent (m)", Float) = 6000
+        _GroundPlanetRadius("Planet radius (m)", Float) = 6378100
+        _GroundApron("Apron: half size, trench half-width, trench depth (m), apron altitude (m)", Vector) = (150, 9, 12, 0)
+        _GroundPadBlend("Pad blend: start, end beyond the apron (m)", Vector) = (15, 600, 0, 0)
+        _GroundFar("Far: site distance where the planet's colour starts, ends (m)", Vector) = (5000, 18000, 0, 0)
+        _GroundSand("Dry sand albedo", Color) = (0.50, 0.46, 0.37, 1)
+        _GroundDune("Dune grass albedo", Color) = (0.24, 0.23, 0.13, 1)
+        _GroundScrub("Scrub albedo", Color) = (0.055, 0.075, 0.033, 1)
+        _GroundGrass("Mown grass albedo", Color) = (0.085, 0.12, 0.045, 1)
+        _GroundRoad("Asphalt albedo", Color) = (0.075, 0.075, 0.072, 1)
+        _GroundRock("Crawlerway river rock albedo", Color) = (0.34, 0.31, 0.26, 1)
+        _GroundBurn("Scorched ground albedo", Color) = (0.045, 0.040, 0.035, 1)
+        _GroundSea("Shallow sea albedo", Color) = (0.03, 0.08, 0.09, 1)
+
+""",
+    "cbuffer": """    // Spatium ground: inside UnityPerMaterial, so the shader stays SRP-batcher compatible.
+    float _GroundMapExtent;
+    float _GroundPlanetRadius;
+    float4 _GroundApron;
+    float4 _GroundPadBlend;
+    float4 _GroundFar;
+    float4 _GroundSand;
+    float4 _GroundDune;
+    float4 _GroundScrub;
+    float4 _GroundGrass;
+    float4 _GroundRoad;
+    float4 _GroundRock;
+    float4 _GroundBurn;
+    float4 _GroundSea;
+""",
+})
+
 HDRP_PROPS = '#include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/LitProperties.hlsl"'
 HDRP_DATA = '#include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/LitData.hlsl"'
 HDRP_MESH = '    #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/LitDataMeshModification.hlsl"'

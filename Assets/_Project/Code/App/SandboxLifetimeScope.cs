@@ -71,6 +71,7 @@ namespace Spatium.App
         [SerializeField] CockpitSettings _cockpit;
         [SerializeField] Spatium.Gameplay.Entry.EntryEffectsSettings _entryEffects;
         [SerializeField] Spatium.Gameplay.Sea.OceanSettings _ocean;
+        [SerializeField] LaunchLookSettings _launchLook;
 
         [Header("Scene")]
         [SerializeField] HdrpSkyRenderer _sky;
@@ -231,10 +232,12 @@ namespace Spatium.App
             AudioInstaller.Register(builder, _flightAudioSettings, _audio);
             TerrainInstaller.Register(builder, _terrain);
             ReturnLookInstaller.Register(builder, _entryEffects, _ocean);
+            LaunchLookInstaller.Register(builder, _launchLook);
 
             // The presentation order, written out: session keys → warp (and warp to next event) → input (and redesignation) → focus (moves
-            // the origin) → sky → the sea (waves and the ocean surface) → vehicles (then afloat on the swell, their splashes, their entry
-            // plasma) → the cockpit seat (the eye on the posed capsule) → planning read model → terrain streaming (reads its paths) → map (camera and bodies, then the
+            // the origin) → sky → the Sun at the focus and the light it gives the effects → the sea (waves and the ocean surface) → the
+            // launch site and its floodlights → vehicles (then their plumes' light and the pad's steam, afloat on the swell, their
+            // splashes, their entry plasma) → the cockpit seat (the eye on the posed capsule) → planning read model → terrain streaming (reads its paths) → map (camera and bodies, then the
             // plan layer: drawing and the site, then the pointer and keys) → camera → the cockpit interior (shown with the view) → the exposure (after every band's say) → the cabin's daylight and plasma light → terrain patches and rocks (read the camera's place) →
             // HUD read models (model, landing model, the site in view, landing alerts, then the alert feed, which ranks them) → the cockpit's instruments → UI (the cockpit's displays and overlay after the HUD's) → audio
             // (last: it reads the alert feed and the camera pose). The camera and the map's site read the landing model a frame old (its
@@ -251,9 +254,13 @@ namespace Spatium.App
                     resolver.Resolve<SkyPresenter>(),
                     resolver.Resolve<SunShadowPresenter>(),
                     resolver.Resolve<FocusSunlight>(),
+                    resolver.Resolve<AirLightPresenter>(),
                     resolver.Resolve<Spatium.Gameplay.Sea.OceanPresenter>(),
                     resolver.Resolve<LaunchSitePresenter>(),
+                    resolver.Resolve<PadLightsPresenter>(),
                     resolver.Resolve<VehiclesPresenter>(),
+                    resolver.Resolve<PlumeLightPresenter>(),
+                    resolver.Resolve<LaunchCloudPresenter>(),
                     resolver.Resolve<Spatium.Gameplay.Sea.FloatingPresenter>(),
                     resolver.Resolve<ParachutesPresenter>(),
                     resolver.Resolve<Spatium.Gameplay.Sea.SplashPresenter>(),

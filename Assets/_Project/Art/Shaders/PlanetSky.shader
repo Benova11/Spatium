@@ -32,6 +32,9 @@ Shader "Spatium/Sky/PlanetSky"
         _HasOcean("Has ocean", Float) = 1
         [NoScaleOffset] _SurfaceNormal("Relief normals (equirect; east, north, up)", 2D) = "bump" {}
         _HasSurfaceNormal("Has relief normals", Float) = 0
+        [NoScaleOffset] _SurfaceHeight("Relief heights (equirect, 16-bit)", 2D) = "black" {}
+        _SurfaceHeightRange("Relief heights: floor, span, body radius (m)", Vector) = (0, 1, 1, 0)
+        _HasSurfaceHeight("Has relief heights", Float) = 0
         _SurfaceContrast("Surface map contrast (power)", Float) = 1
         _SurfaceScale("Surface map scale (to normal albedo)", Float) = 1
         _LunarPhotometry("Lunar photometry (0 Lambert, 1 lunar-Lambert)", Range(0, 1)) = 0
@@ -124,6 +127,10 @@ Shader "Spatium/Sky/PlanetSky"
 
     TEXTURE2D(_SurfaceNormal);  SAMPLER(sampler_SurfaceNormal);
     float _HasSurfaceNormal;
+    TEXTURE2D(_SurfaceHeight);  SAMPLER(sampler_SurfaceHeight);
+    float4 _SurfaceHeight_TexelSize;
+    float4 _SurfaceHeightRange;
+    float _HasSurfaceHeight;
     float _SurfaceContrast;
     float _SurfaceScale;
     float _LunarPhotometry;
@@ -151,6 +158,7 @@ Shader "Spatium/Sky/PlanetSky"
     float4x4 _CompanionFromScene;   // scene direction -> the companion's body-fixed direction
 
     #include "Assets/_Project/Art/Shaders/LunarPhotometry.hlsl"
+    #include "Assets/_Project/Art/Shaders/PlanetGroundAlbedo.hlsl"
     // The sea's waves (shared with the near ocean surface, Ocean.shader): globals set by the ocean adapter; strength 0 off the sea.
     #include "Assets/_Project/Art/Shaders/Ocean/OceanWaves.hlsl"
 
@@ -162,6 +170,42 @@ Shader "Spatium/Sky/PlanetSky"
         float3 north = float3(-d.y * d.x / h, h, -d.y * d.z / h);
         float3 t = encoded * 2.0 - 1.0;
         return normalize(t.x * east + t.y * north + t.z * d);
+    }
+
+    // The relief's height (m) at uv, B-spline bicubic from four bilinear taps at mip `lod` (Sigg & Hadwiger): smooth slopes from 16-bit
+    // heights — a grazing Sun shows every step of a stored normal's quantisation, and every kink of a bilinear height (S6 T2).
+    float ReliefHeight(float2 uv, float lod)
+    {
+        float2 size = _SurfaceHeight_TexelSize.zw / exp2(lod);
+        float2 st = uv * size - 0.5;
+        float2 i = floor(st);
+        float2 f = st - i;
+        float2 f2 = f * f, f3 = f2 * f;
+        float2 w0 = (-f3 + 3.0 * f2 - 3.0 * f + 1.0) / 6.0;
+        float2 w1 = (3.0 * f3 - 6.0 * f2 + 4.0) / 6.0;
+        float2 w2 = (-3.0 * f3 + 3.0 * f2 + 3.0 * f + 1.0) / 6.0;
+        float2 w3 = f3 / 6.0;
+        float2 s0 = w0 + w1, s1 = w2 + w3;
+        float2 p0 = (i - 0.5 + w1 / s0) / size;
+        float2 p1 = (i + 1.5 + w3 / s1) / size;
+        float a = SAMPLE_TEXTURE2D_LOD(_SurfaceHeight, sampler_SurfaceHeight, float2(p0.x, p0.y), lod).r;
+        float b = SAMPLE_TEXTURE2D_LOD(_SurfaceHeight, sampler_SurfaceHeight, float2(p1.x, p0.y), lod).r;
+        float c = SAMPLE_TEXTURE2D_LOD(_SurfaceHeight, sampler_SurfaceHeight, float2(p0.x, p1.y), lod).r;
+        float d = SAMPLE_TEXTURE2D_LOD(_SurfaceHeight, sampler_SurfaceHeight, float2(p1.x, p1.y), lod).r;
+        float h = s0.y * (s0.x * a + s1.x * b) + s1.y * (s0.x * c + s1.x * d);
+        return _SurfaceHeightRange.x + _SurfaceHeightRange.y * h;
+    }
+
+    // The relief's tangent-space normal (east, north, up) at uv from the heights' central differences one texel apart at `lod`.
+    float3 ReliefTangentNormal(float2 uv, float latitude, float lod)
+    {
+        float2 texel = _SurfaceHeight_TexelSize.xy * exp2(lod);
+        float east = ReliefHeight(uv + float2(texel.x, 0.0), lod) - ReliefHeight(uv - float2(texel.x, 0.0), lod);
+        float north = ReliefHeight(uv + float2(0.0, texel.y), lod) - ReliefHeight(uv - float2(0.0, texel.y), lod);
+        float radius = _SurfaceHeightRange.z;
+        float metresEast = 2.0 * texel.x * TWO_PI * radius * max(cos(latitude), 1e-3);
+        float metresNorth = 2.0 * texel.y * PI * radius;
+        return normalize(float3(-east / metresEast, -north / metresNorth, 1.0));
     }
 
     struct Attributes
@@ -213,9 +257,16 @@ Shader "Spatium/Sky/PlanetSky"
 
         float3 albedo = pow(max(SAMPLE_TEXTURE2D_GRAD(_SurfaceDay, sampler_SurfaceDay, uv, dx, dy).rgb, 1e-4), _SurfaceContrast) * _SurfaceTint.rgb * _SurfaceScale;
 
-        // Relief from the height data (airless bodies): the shading normal; the sphere's normal stays the geometric one.
+        // Relief from the height data (airless bodies): the shading normal; the sphere's normal stays the geometric one. From the
+        // 16-bit heights where there are any (bicubic, at the mip the pixel's footprint asks for), else the stored normals.
         float3 sN = gN;
-        [branch] if (_HasSurfaceNormal > 0.5)
+        float reliefLod = max(0.0, log2(max(length(dx * _SurfaceHeight_TexelSize.zw), length(dy * _SurfaceHeight_TexelSize.zw))));
+        [branch] if (_HasSurfaceHeight > 0.5)
+        {
+            float3 t = ReliefTangentNormal(uv, asin(clamp(bodyN.y, -1.0, 1.0)), reliefLod);
+            sN = mul(ReliefNormal(bodyN, t * 0.5 + 0.5), (float3x3)_BodyFromScene);
+        }
+        else if (_HasSurfaceNormal > 0.5)
         {
             float3 encoded = SAMPLE_TEXTURE2D_GRAD(_SurfaceNormal, sampler_SurfaceNormal, uv, dx, dy).rgb;
             sN = mul(ReliefNormal(bodyN, encoded), (float3x3)_BodyFromScene);
@@ -248,39 +299,9 @@ Shader "Spatium/Sky/PlanetSky"
             float3 nearTexel = SAMPLE_TEXTURE2D_GRAD(_DetailNear, sampler_DetailNear, localMetres / 16.0, localDx / 16.0, localDy / 16.0).rgb;
             float3 farTexel = SAMPLE_TEXTURE2D_GRAD(_DetailFar, sampler_DetailFar, localMetres / 1024.0, localDx / 1024.0, localDy / 1024.0).rgb;
             float3 midTexel = SAMPLE_TEXTURE2D_GRAD(_DetailFar, sampler_DetailFar, localMetres / 173.0 + 0.37, localDx / 173.0, localDy / 173.0).rgb;
-            float nearWeight = saturate(1.0 - tGround / 900.0);
-            // Modulation (keeps the map's colour): far and mid tiles, plus the near tile close up.
-            float3 detail = (farTexel / max(_DetailFarMean.rgb, 0.02)) * lerp(float3(1, 1, 1), midTexel / max(_DetailFarMean.rgb, 0.02), 0.6);
-            detail = lerp(detail, detail * nearTexel / max(_DetailNearMean.rgb, 0.02), nearWeight);
-            // Local ground colour: within a few tens of kilometres the ground takes the detail textures' own
-            // colours (the map is too dark and too coarse to stand on), easing back to the map with distance.
-            float3 localGround = lerp(farTexel * (0.6 + 0.8 * midTexel), nearTexel * 1.15, nearWeight * 0.55) * _DetailGroundTint.rgb;
-            float groundWeight = localWeight * localWeight;
-
-            // The site's coast: the map's half-kilometre water mask cannot draw a shoreline, so near the site (not near
-            // the camera: anywhere else on the body the map's coastline holds) the sea begins east of a gently wandering
-            // line, with a band of sand on the land side and surf along it.
-            float2 siteMetres = _DetailOriginAbsolute + planeMetres;
-            float siteWeight = saturate(1.0 - length(siteMetres) / _CoastRange);
-            float coastWeight = groundWeight * siteWeight;
-            float surfLevel = 0.0;
-            [branch] if (coastWeight > 0.0)
-            {
-                float coastLine = _CoastOffset + 260.0 * sin(siteMetres.y / 1700.0) + 120.0 * sin(siteMetres.y / 530.0 + 1.3) + 40.0 * sin(siteMetres.y / 170.0 + 0.7);
-                float seaward = siteMetres.x - coastLine;
-                float localSea = smoothstep(-12.0, 12.0, seaward);
-                float sandBand = saturate(1.0 - abs(seaward + 90.0) / 150.0);
-                float surf = saturate(1.0 - abs(seaward - 14.0) / 22.0) * (0.55 + 0.45 * sin(siteMetres.y / 31.0 + seaward * 0.21 - _Time.y * 0.5));
-                localGround = lerp(localGround, _ShoreSand.rgb * (0.75 + 0.5 * nearTexel.g), sandBand * siteWeight);
-                // Near the site the local coast decides what is sea; far away the map does.
-                water = lerp(water, localSea, coastWeight);
-                surfLevel = surf * localSea;
-            }
-
-            albedo *= lerp(float3(1, 1, 1), detail, detailFade * (1.0 - water));
-            albedo = lerp(albedo, localGround, groundWeight * (1.0 - water));
-            albedo = lerp(albedo, _SeaColor.rgb, groundWeight * water);
-            albedo = lerp(albedo, float3(0.82, 0.84, 0.84), coastWeight * surfLevel * 0.85);
+            // PlanetGroundAlbedo.hlsl (shared with the site's ground patch, which meets this colour at its rim).
+            albedo = PlanetLocalGround(albedo, water, tGround, detailFade, localWeight, nearTexel, farTexel, midTexel,
+                _DetailOriginAbsolute + planeMetres, _CoastRange, _Time.y);
         }
 
         // The primary light (the sun) drives cloud shadows and the night side.

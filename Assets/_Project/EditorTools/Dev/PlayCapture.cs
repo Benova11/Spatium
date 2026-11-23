@@ -584,6 +584,7 @@ namespace Spatium.EditorTools.Dev
                         Shot(2.6, "01c_pad_coast");
                         At(2.65, c => c.Camera.SetOrbit(125f, 6f, 150f));
                         At(2.1, c => c.Autopilot.EngageAscent());
+                        FrameCost(steps, 4.9, "pad at ignition");
                         Shot(5.0, "02_ignition");
                         Shot(9.0, "03_liftoff");
                         Shot(20.0, "04_climb");
@@ -620,6 +621,7 @@ namespace Spatium.EditorTools.Dev
                         At(12.5, c => c.Camera.SetOrbit(160f, 6f, 260f));
                         Shot(18.0, "03_tower_clear");
                         At(20.0, c => c.Warp.SetRate(4));
+                        FrameCost(steps, 31.4, "lv9 ascent at max-Q");
                         Shot(31.5, "04_max_q");
                         At(50.0, c => c.Camera.SetOrbit(140f, 12f, 330f));
                         Shot(57.5, "05_before_staging");
@@ -804,7 +806,7 @@ namespace Spatium.EditorTools.Dev
                         break;
                     default:
                         // The Moon's look captures (Sprint 4 T7) live in PlayCapture.Moon.cs, the cockpit's (Sprint 5 T6) in PlayCapture.Cockpit.cs.
-                        if (!BuildCockpit(name, steps) && !BuildMoon(name, steps) && !BuildReturn(name, steps))
+                        if (!BuildCockpit(name, steps) && !BuildMoon(name, steps) && !BuildReturn(name, steps) && !BuildLaunch(name, steps))
                         {
                             throw new ArgumentException("Unknown scenario: " + name);
                         }

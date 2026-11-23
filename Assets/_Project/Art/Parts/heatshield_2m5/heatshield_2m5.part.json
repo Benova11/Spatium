@@ -133,8 +133,8 @@
   "mechanism": null,
   "generator": {
     "script": "tools/blender/build_part.py",
-    "parts_sha256": "5594db382f5e06b7063e703334eaabd0bc13d76334b7abb63685a5175d4ebe74",
-    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "parts_sha256": "fe9d7df5c62c1d22149be8700ba6fcbdd9db206d16aedd1e7f8d06f8073e7d9d",
+    "library_sha256": "8c4a7ad286da773231c62ddfe33fa5c8966a494bed451c9ee2bf66cbbefaaa1d",
     "seed": 102,
     "blender": "5.2.2 LTS"
   }

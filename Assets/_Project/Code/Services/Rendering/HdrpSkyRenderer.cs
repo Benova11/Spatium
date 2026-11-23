@@ -47,6 +47,16 @@ namespace Spatium.Services.Rendering
         static readonly int CompanionScaleId = Shader.PropertyToID("_CompanionScale");
         static readonly int SunDirectionGlobalId = Shader.PropertyToID("_SpatiumSunDirection");
         static readonly int PlanetCentreGlobalId = Shader.PropertyToID("_SpatiumPlanetCentre");
+        // The site's frame and coast (SiteCoast.hlsl) and the planet's ground colour (PlanetGroundAlbedo.hlsl), for the shaders outside
+        // the sky that draw the same ground and sea: the near ocean and the site's ground patch.
+        static readonly int SiteEastGlobalId = Shader.PropertyToID("_SpatiumSiteEast");
+        static readonly int SiteNorthGlobalId = Shader.PropertyToID("_SpatiumSiteNorth");
+        static readonly int SiteOriginGlobalId = Shader.PropertyToID("_SpatiumSiteOrigin");
+        static readonly int DetailOffsetGlobalId = Shader.PropertyToID("_SpatiumDetailOffset");
+        static readonly int BodyFromSceneGlobalId = Shader.PropertyToID("_SpatiumBodyFromScene");
+        static readonly string[] GroundTextures = { "_SurfaceDay", "_DetailNear", "_DetailFar" };
+        static readonly string[] GroundColours = { "_SurfaceTint", "_DetailNearMean", "_DetailFarMean", "_DetailGroundTint", "_ShoreSand", "_SeaColor" };
+        static readonly string[] GroundFloats = { "_SurfaceContrast", "_SurfaceScale", "_DetailRange", "_DetailLocalRange" };
 
         const float MetresToKilometres = 0.001f;
 
@@ -184,6 +194,40 @@ namespace Spatium.Services.Rendering
             _planetWantsVolumetricClouds = profile.VolumetricClouds;
             UpdateVolumetricClouds();
             ApplyCompanionLook();
+            PublishGroundLook(profile.PlanetMaterial);
+        }
+
+        /// <summary>
+        /// The planet's ground look as globals (the same names its sky material uses, which keeps its own values): the site's ground
+        /// patch turns into this colour toward its rim (PlanetGroundAlbedo.hlsl).
+        /// </summary>
+        static void PublishGroundLook(Material look)
+        {
+            for (int i = 0; i < GroundTextures.Length; i++)
+            {
+                if (look.HasProperty(GroundTextures[i]) && look.GetTexture(GroundTextures[i]) != null)
+                {
+                    Shader.SetGlobalTexture(GroundTextures[i], look.GetTexture(GroundTextures[i]));
+                }
+            }
+
+            // Colours as vectors, as the material's shader receives them: a material stores its colours sRGB and linearises them on upload.
+            for (int i = 0; i < GroundColours.Length; i++)
+            {
+                if (look.HasProperty(GroundColours[i]))
+                {
+                    Color c = look.GetColor(GroundColours[i]).linear;
+                    Shader.SetGlobalVector(GroundColours[i], new Vector4(c.r, c.g, c.b, c.a));
+                }
+            }
+
+            for (int i = 0; i < GroundFloats.Length; i++)
+            {
+                if (look.HasProperty(GroundFloats[i]))
+                {
+                    Shader.SetGlobalFloat(GroundFloats[i], look.GetFloat(GroundFloats[i]));
+                }
+            }
         }
 
         public void SetPlanetRadius(float radiusMetres)
@@ -286,6 +330,7 @@ namespace Spatium.Services.Rendering
             _environment.planetCenter.Override(centreScene * MetresToKilometres);
             Shader.SetGlobalVector(PlanetCentreGlobalId, centreScene);
             _material.SetMatrix(BodyFromSceneId, bodyFromScene);
+            Shader.SetGlobalMatrix(BodyFromSceneGlobalId, bodyFromScene);
         }
 
         public void SetStars(Matrix4x4 starsFromScene)
@@ -383,6 +428,12 @@ namespace Spatium.Services.Rendering
             _material.SetFloat(DetailStrengthId, anchor.Strength);
             _material.SetFloat(CoastOffsetId, anchor.CoastOffsetEastMetres);
             _material.SetFloat(CoastRangeId, Mathf.Max(anchor.CoastRangeMetres, 1f));
+            Shader.SetGlobalVector(SiteEastGlobalId, anchor.EastScene);
+            Shader.SetGlobalVector(SiteNorthGlobalId, anchor.NorthScene);
+            Shader.SetGlobalVector(DetailOffsetGlobalId, anchor.OriginOffsetMetres);
+            // No anchored site: a zero range switches the shared coast off (SiteCoast.hlsl).
+            Shader.SetGlobalVector(SiteOriginGlobalId, new Vector4(anchor.OriginFromSiteMetres.x, anchor.OriginFromSiteMetres.y,
+                anchor.CoastOffsetEastMetres, anchor.Strength > 0f ? Mathf.Max(anchor.CoastRangeMetres, 1f) : 0f));
         }
 
         public void SetExposure(float ev100)

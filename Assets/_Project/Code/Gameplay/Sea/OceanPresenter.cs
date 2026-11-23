@@ -120,7 +120,7 @@ namespace Spatium.Gameplay.Sea
             _nadir = _origin.ToScene(body, position.Normalized * radius);
             Active = true;
 
-            Sunlight = (float)SeaSunlight(Vector3d.Dot(_sun.ToSun, upInertial), _sun.Illuminance);
+            Sunlight = (float)SurfaceSunlight.OnLevelGround(Vector3d.Dot(_sun.ToSun, upInertial), _sun.Illuminance);
 
             // The far ocean in the sky planet's shader is textured within a few hundred kilometres of the ground.
             float far = (float)MathD.Clamp01((_settings.FarOceanTop - altitude) / System.Math.Max(1.0, _settings.FarOceanFade));
@@ -149,26 +149,6 @@ namespace Spatium.Gameplay.Sea
             return mask.IsWater(here.Latitude, here.Longitude) || mask.IsWater(here.Latitude + step, here.Longitude)
                    || mask.IsWater(here.Latitude - step, here.Longitude) || mask.IsWater(here.Latitude, here.Longitude + east)
                    || mask.IsWater(here.Latitude, here.Longitude - east);
-        }
-
-        /// <summary>
-        /// Sunlight on a level sea, lux, at the Sun's elevation sine <paramref name="sinElevation"/>: the direct beam through the air
-        /// (Meinel's transmittance 0.7^(m^0.678) with Kasten–Young's air mass m) and the sky's diffuse share; fading through civil
-        /// twilight to none. An approximation for the spray's brightness only — the surface itself is lit by HDRP.
-        /// </summary>
-        static double SeaSunlight(double sinElevation, double illuminance)
-        {
-            double degrees = System.Math.Asin(MathD.Clamp(sinElevation, -1.0, 1.0)) * MathD.RadiansToDegrees;
-            if (degrees < -6.0)
-            {
-                return 0.0;
-            }
-
-            double up = System.Math.Max(0.0, sinElevation);
-            double mass = 1.0 / (up + 0.50572 * System.Math.Pow(System.Math.Max(0.0, degrees) + 6.07995, -1.6364));
-            double direct = illuminance * up * System.Math.Pow(0.7, System.Math.Pow(mass, 0.678));
-            double diffuse = 0.11 * illuminance * System.Math.Sqrt(up) + 0.004 * illuminance * MathD.Clamp01((degrees + 6.0) / 6.0);
-            return direct + diffuse;
         }
 
         static double Wrap(double value, double period)

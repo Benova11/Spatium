@@ -46,6 +46,15 @@ namespace Spatium.EditorTools.Content
         /// <summary>The mount's sidecar node that marks where the vehicle's stack bottom rests.</summary>
         const string VehicleNode = "node_vehicle";
 
+        /// <summary>An apron's markers for the site's ground: its half size, and its flame trench's half width and depth (Sprint 6 T2).</summary>
+        const string ApronMarker = "ground_apron", TrenchMarker = "ground_trench";
+
+        /// <summary>The id prefix of the site's own pieces (site frame), shared by every pad set.</summary>
+        const string SiteSet = "site";
+
+        /// <summary>A facility's floodlight markers (light_flood_n, direction = the beam).</summary>
+        const string FloodlightMarker = "light_flood_";
+
         [Serializable]
         sealed class Sidecar
         {
@@ -83,6 +92,7 @@ namespace Spatium.EditorTools.Content
             public float[] position;
             public float[] direction;
             public float diameter;
+            public float[] size;
         }
 
         [Serializable]
@@ -100,6 +110,8 @@ namespace Spatium.EditorTools.Content
             int count = 0;
             count += ImportFolder(PartsRoot, "Parts", library);
             count += ImportFolder(FacilitiesRoot, "Facilities", null);
+            // The site's ground patch, its deluge cloud, the floodlights' beam material and the launch look's settings (Sprint 6 T2).
+            LaunchSiteContentBuilder.Build();
             WriteLaunchFacilities();
             BuildExhaustTrail();
             BuildSurfaceDust();
@@ -156,6 +168,10 @@ namespace Spatium.EditorTools.Content
 
             var addresses = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
             var planes = new Dictionary<string, Marker>(StringComparer.Ordinal);
+            var aprons = new Dictionary<string, Marker>(StringComparer.Ordinal);
+            var trenches = new Dictionary<string, Marker>(StringComparer.Ordinal);
+            // The ground patch is generated here (LaunchSiteContentBuilder), the rest of the site's pieces by tools/blender.
+            var sitePieces = new List<string> { LaunchSiteContentBuilder.GroundAddress };
             foreach (string folder in AssetDatabase.GetSubFolders(FacilitiesRoot))
             {
                 string id = Path.GetFileName(folder);
@@ -167,6 +183,13 @@ namespace Spatium.EditorTools.Content
                 }
 
                 string set = id.Substring(0, split);
+                if (set == SiteSet)
+                {
+                    // The site's own pieces (site frame, every pad set shares them).
+                    sitePieces.Add($"Facilities/{id}");
+                    continue;
+                }
+
                 if (!addresses.TryGetValue(set, out List<string> pieces))
                 {
                     pieces = new List<string>();
@@ -180,6 +203,18 @@ namespace Spatium.EditorTools.Content
                     if (node.name == VehicleNode)
                     {
                         planes[set] = node;
+                    }
+                }
+
+                foreach (Marker marker in sidecar.markers ?? new List<Marker>())
+                {
+                    if (marker.name == ApronMarker && marker.size != null && marker.size.Length == 2)
+                    {
+                        aprons[set] = marker;
+                    }
+                    else if (marker.name == TrenchMarker && marker.size != null && marker.size.Length == 2)
+                    {
+                        trenches[set] = marker;
                     }
                 }
             }
@@ -197,12 +232,23 @@ namespace Spatium.EditorTools.Content
                 var asset = ContentUtil.LoadOrCreate<LaunchFacilityAsset>(FacilityPath(set.Key), out _);
                 // Blender part space z is the pad frame's up; the sidecar stores floats.
                 asset.EditorAuthor(set.Key, set.Value, System.Math.Round(node.position[2], 4), System.Math.Round(node.diameter, 4));
+                if (aprons.TryGetValue(set.Key, out Marker apron) && trenches.TryGetValue(set.Key, out Marker trench))
+                {
+                    // ground_apron's size: the apron's half size (x, y); ground_trench's: the trench's half width and depth.
+                    asset.EditorAuthorApron(apron.size[0], trench.size[0], trench.size[1]);
+                }
+                else
+                {
+                    Debug.LogWarning($"[ArtImportBuilder] Pad set '{set.Key}' has no {ApronMarker}/{TrenchMarker} markers on its apron: the site's ground keeps its defaults.");
+                }
+
                 EditorUtility.SetDirty(asset);
                 facilities.Add(asset);
             }
 
             var library = ContentUtil.LoadOrCreate<LaunchFacilityLibraryAsset>(LaunchFacilitiesPath, out _);
-            library.EditorAuthor(facilities);
+            sitePieces.Sort(StringComparer.Ordinal);
+            library.EditorAuthor(facilities, sitePieces);
             EditorUtility.SetDirty(library);
         }
 
@@ -243,6 +289,11 @@ namespace Spatium.EditorTools.Content
                             plumes.Add(BuildPlume(root.transform, sidecar, marker, library));
                         }
                     }
+                }
+
+                if (group == "Facilities")
+                {
+                    BuildFloodlights(root.transform, sidecar);
                 }
 
                 // Appendages authored deployed (wings, antenna, legs) are saved stowed, with their deployed pose on the view.
@@ -371,7 +422,8 @@ namespace Spatium.EditorTools.Content
             // which is the part data's one rule (EngineModuleData.IsSeaLevelEngine), the same the flight sound uses.
             bool vacuum = !IsSeaLevelEngine(library, sidecar.id);
             float exitRadius = sidecar.bounding_cylinder.radius * (vacuum ? 0.95f : 0.7f);
-            float length = exitRadius * (vacuum ? 10f : 75f);
+            // The visible plume: a sea-level engine's afterburning tail runs some 120 exit radii; a vacuum engine's glow a few diameters.
+            float length = exitRadius * (vacuum ? 10f : 120f);
             // Ambient pressure (EnginePlumeView.SetOutput): a booster's plume widens from narrow and long at sea level to a broad,
             // fainter, shorter plume by staging altitude; a vacuum engine's is tuned for vacuum and only narrows in thick air.
             float seaLevelExpansion = vacuum ? 0.5f : 0.25f, vacuumExpansion = vacuum ? 1.6f : 5f;
@@ -387,14 +439,15 @@ namespace Spatium.EditorTools.Content
                 vacuumIntensity = (float)data.plumeVacuumIntensity;
             }
 
-            float vacuumLength = vacuum ? 1f : 0.85f;
+            // In thinning air a sea-level engine's jet under-expands: the tail stretches as it balloons (Plume.shader).
+            float vacuumLength = vacuum ? 1f : 2.2f;
 
             var plume = new GameObject("Plume " + marker.name);
             plume.transform.SetParent(root, false);
             // Sidecar positions are Blender part space = the simulation's part frame: (x, y, z) -> scene (x, z, y).
             plume.transform.localPosition = new Vector3(marker.position[0], marker.position[2], marker.position[1]);
-            plume.AddComponent<MeshFilter>().sharedMesh = PlumeMesh(exitRadius, length, vacuum ? 2.2f : 1.9f,
-                Mathf.Max(1f, vacuumLength), Mathf.Max(seaLevelExpansion, vacuumExpansion));
+            plume.AddComponent<MeshFilter>().sharedMesh = PlumeMesh(exitRadius, length, Mathf.Max(1f, vacuumLength),
+                Mathf.Max(seaLevelExpansion, vacuumExpansion), vacuum ? VacuumSpread : SeaLevelSpread);
             var renderer = plume.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = PlumeMaterial(vacuum);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -467,11 +520,16 @@ namespace Spatium.EditorTools.Content
                 AssetDatabase.CreateAsset(material, path);
             }
 
-            material.SetColor("_CoreColor", vacuum ? new Color(0.72f, 0.82f, 1f) : new Color(1f, 0.88f, 0.66f));
-            material.SetColor("_EdgeColor", vacuum ? new Color(0.35f, 0.5f, 1f) : new Color(1f, 0.45f, 0.14f));
+            material.SetColor("_CoreColor", vacuum ? new Color(0.72f, 0.82f, 1f) : new Color(1f, 0.9f, 0.72f));
+            material.SetColor("_EdgeColor", vacuum ? new Color(0.35f, 0.5f, 1f) : new Color(1f, 0.52f, 0.18f));
+            material.SetColor("_TailColor", vacuum ? new Color(0.3f, 0.35f, 0.9f) : new Color(0.95f, 0.36f, 0.11f));
             material.SetFloat("_Expansion", vacuum ? 1.6f : 0.25f);
-            material.SetFloat("_Diamonds", vacuum ? 0f : 0.55f);
-            material.SetFloat("_Softness", vacuum ? 1.4f : 2.2f);
+            material.SetFloat("_Diamonds", vacuum ? 0f : 0.7f);
+            material.SetFloat("_DiamondSpacing", 1.15f);
+            material.SetFloat("_CoreLength", vacuum ? 2f : 4.5f);
+            material.SetFloat("_Spread", vacuum ? VacuumSpread : SeaLevelSpread);
+            material.SetFloat("_TailDecay", vacuum ? 3.2f : 2.4f);
+            material.SetFloat("_MaxExposed", 14f);
             // In vacuum a methalox flame has no air to finish burning in: a faint blue-violet cone (Plume.shader's _Vacuum).
             material.SetColor("_VacuumCoreColor", new Color(0.78f, 0.8f, 1f));
             material.SetColor("_VacuumEdgeColor", new Color(0.5f, 0.42f, 1f));
@@ -480,39 +538,41 @@ namespace Spatium.EditorTools.Content
             return material;
         }
 
+        /// <summary>The plume's mixing-layer spread, σ per metre downstream (Plume.shader's _Spread): one home for the material and the bounds.</summary>
+        const float SeaLevelSpread = 0.085f, VacuumSpread = 0.14f;
+
         /// <summary>
-        /// An open cone along −Y from the nozzle exit: uv.y runs 0 (exit) to 1 (tip). Its bounds hold the shape at its largest
-        /// (<see cref="PlumeBounds"/>), so the renderer is never culled while the plume shader stretches and widens it.
+        /// The plume's bounding cone's topology: rings along −Y from the nozzle exit (uv.y 0 at the exit, 1 at the tip), uv.x around, and
+        /// uv2 = (exit radius, sea-level length) — Plume.shader's vertex stage builds the cone this frame's plume needs from them. Its bounds
+        /// hold the largest such cone (<see cref="PlumeBounds"/>), so the renderer is never culled.
         /// </summary>
-        static Mesh PlumeMesh(float exitRadius, float length, float flare, float maxLengthScale, float maxExpansion)
+        static Mesh PlumeMesh(float exitRadius, float length, float maxLengthScale, float maxExpansion, float spread)
         {
             string path = $"{FxRoot}/Plume_r{Mathf.RoundToInt(exitRadius * 100f)}_l{Mathf.RoundToInt(length * 10f)}.asset";
-            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (existing != null)
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool created = mesh == null;
+            if (created)
             {
-                existing.bounds = PlumeBounds(exitRadius, length, flare, maxLengthScale, maxExpansion);
-                EditorUtility.SetDirty(existing);
-                return existing;
+                mesh = new Mesh { name = Path.GetFileNameWithoutExtension(path) };
             }
 
             const int segments = 28;
             const int rings = PlumeRings;
             var vertices = new Vector3[(segments + 1) * (rings + 1)];
-            var normals = new Vector3[vertices.Length];
             var uvs = new Vector2[vertices.Length];
+            var shape = new Vector2[vertices.Length];
             var triangles = new int[segments * rings * 6];
             for (int r = 0; r <= rings; r++)
             {
-                float v = r / (float)rings;
-                float radius = PlumeRadius(exitRadius, flare, v);
+                // Rings crowd toward the exit, where the jet's width changes fastest.
+                float v = Mathf.Pow(r / (float)rings, 1.6f);
                 for (int s = 0; s <= segments; s++)
                 {
                     float angle = s / (float)segments * Mathf.PI * 2f;
-                    var radial = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
                     int index = r * (segments + 1) + s;
-                    vertices[index] = radial * radius + Vector3.down * (v * length);
-                    normals[index] = radial;
+                    vertices[index] = new Vector3(Mathf.Cos(angle) * exitRadius, -v * length, Mathf.Sin(angle) * exitRadius);
                     uvs[index] = new Vector2(s / (float)segments, v);
+                    shape[index] = new Vector2(exitRadius, length);
                 }
             }
 
@@ -528,74 +588,92 @@ namespace Spatium.EditorTools.Content
                 }
             }
 
-            var mesh = new Mesh { name = Path.GetFileNameWithoutExtension(path), vertices = vertices, normals = normals, uv = uvs, triangles = triangles };
-            mesh.bounds = PlumeBounds(exitRadius, length, flare, maxLengthScale, maxExpansion);
-            Directory.CreateDirectory(FxRoot);
-            AssetDatabase.CreateAsset(mesh, path);
+            mesh.Clear();
+            mesh.vertices = vertices;
+            mesh.uv = uvs;
+            mesh.uv2 = shape;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.bounds = PlumeBounds(exitRadius, length, maxLengthScale, maxExpansion, spread);
+            if (created)
+            {
+                Directory.CreateDirectory(FxRoot);
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+            else
+            {
+                EditorUtility.SetDirty(mesh);
+            }
+
             return mesh;
         }
 
         /// <summary>Rings along the plume cone (uv.y steps).</summary>
-        const int PlumeRings = 14;
-
-        /// <summary>The cone's radius at <paramref name="v"/> (0 exit, 1 tip): widens a little past the exit, then tapers to a point.</summary>
-        static float PlumeRadius(float exitRadius, float flare, float v) =>
-            exitRadius * Mathf.Lerp(1f, flare, Mathf.Sin(v * Mathf.PI * 0.5f)) * (1f - v * v * 0.85f);
+        const int PlumeRings = 18;
 
         /// <summary>
-        /// The plume's largest extent once Plume.shader's vertex stage has moved it: along −Y, length × level (≤ 1) × flicker
-        /// (≤ 1.04) × <paramref name="maxLengthScale"/>; across, each ring's radius × (1 + expansion × v × (1.5 − 0.5 level)),
-        /// largest at level 0 and <paramref name="maxExpansion"/> (the view's widest setting). Keep in step with the shader.
+        /// The plume's largest extent once Plume.shader's vertex stage has built it: along −Y, length × level (≤ 1) × the largest length
+        /// scale × 1.08; across, 2.4 σ + 5 cm with σ = r(0.62 + expansion) + spread·a·1.6 (the widest: vacuum, at the tip). Keep in step
+        /// with the shader's PlumeLength / PlumeSigma.
         /// </summary>
-        static Bounds PlumeBounds(float exitRadius, float length, float flare, float maxLengthScale, float maxExpansion)
+        static Bounds PlumeBounds(float exitRadius, float length, float maxLengthScale, float maxExpansion, float spread)
         {
-            // The shader moves vertices only; between rings the surface is linear, so the rings bound it.
-            float across = 0f;
-            for (int r = 0; r <= PlumeRings; r++)
-            {
-                float v = r / (float)PlumeRings;
-                across = Mathf.Max(across, PlumeRadius(exitRadius, flare, v) * (1f + maxExpansion * v * 1.5f));
-            }
-
-            float along = length * 1.04f * maxLengthScale;
+            float along = length * maxLengthScale * 1.08f;
+            float across = 2.4f * (exitRadius * (0.62f + maxExpansion) + spread * along * 1.6f) + 0.05f;
             return new Bounds(new Vector3(0f, -0.5f * along, 0f), new Vector3(2f * across, along, 2f * across));
         }
 
         const string ExhaustTrailPath = PrefabRoot + "/FX/ExhaustTrail.prefab";
 
-        /// <summary>The smoke a firing vehicle leaves in air: a world-space particle prefab shared by every vehicle.</summary>
-        static void BuildExhaustTrail()
+        /// <summary>The lit smoke and steam material (Spatium/FX/Smoke) on the billow sheet (tools/art/gen_billow.py), shared by the trail and the pad's cloud.</summary>
+        internal const string SmokeMaterialPath = FxRoot + "/ExhaustSmoke.mat";
+        internal const string BillowTexturePath = FxRoot + "/billow.png";
+
+        internal static Material SmokeMaterial(string path, float dense, float forward)
         {
-            const string texturePath = FxRoot + "/puff.png";
-            var importer = (TextureImporter)AssetImporter.GetAtPath(texturePath);
-            if (!importer.alphaIsTransparency || importer.wrapMode != TextureWrapMode.Clamp)
+            var importer = (TextureImporter)AssetImporter.GetAtPath(BillowTexturePath)
+                ?? throw new InvalidOperationException($"Texture not found: {BillowTexturePath} (tools/art/gen_billow.py)");
+            if (!importer.alphaIsTransparency || importer.wrapMode != TextureWrapMode.Clamp || importer.sRGBTexture)
             {
                 importer.alphaIsTransparency = true;
                 importer.wrapMode = TextureWrapMode.Clamp;
+                // Its channels are data (shading, thickness, coverage), not colour.
+                importer.sRGBTexture = false;
+                importer.mipmapEnabled = true;
                 importer.SaveAndReimport();
             }
 
-            const string materialPath = FxRoot + "/ExhaustSmoke.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
-            if (material == null)
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null || material.shader.name != "Spatium/FX/Smoke")
             {
-                material = new Material(Shader.Find("HDRP/Unlit"));
-                AssetDatabase.CreateAsset(material, materialPath);
+                if (material != null)
+                {
+                    AssetDatabase.DeleteAsset(path);
+                }
+
+                material = new Material(Shader.Find("Spatium/FX/Smoke"));
+                AssetDatabase.CreateAsset(material, path);
             }
 
-            material.SetFloat("_SurfaceType", 1f);
-            // Additive: a thin sheet of grains adds the sunlight it scatters (it hides little of the ground behind it); its colour
-            // is that contribution, nits (HDRP's unlit shader takes the particle colour's RGB, not its alpha).
-            material.SetFloat("_BlendMode", 1f);
-            material.SetFloat("_ZWrite", 0f);
-            // The sheets lie flat on the ground: seen from above or (rarely) below.
-            material.SetFloat("_DoubleSidedEnable", 1f);
-            material.SetTexture("_UnlitColorMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
-            // Sunlit smoke: unlit, so its brightness is authored for daylight exposure (nits).
-            material.SetColor("_UnlitColor", new Color(1f, 1f, 1f, 1f));
-            material.SetColor("_EmissiveColor", Color.black);
-            HDMaterial.ValidateMaterial(material);
+            material.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(BillowTexturePath));
+            material.SetFloat("_Albedo", 0.88f);
+            material.SetFloat("_Forward", forward);
+            material.SetFloat("_Dense", dense);
+            material.SetFloat("_Soft", 6f);
+            material.SetFloat("_PlumeSoftening", 14f);
+            material.SetFloat("_Thick", 1.6f);
             EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>
+        /// The smoke a firing vehicle leaves in air: a world-space particle prefab shared by every vehicle — lit billows of the cooled
+        /// exhaust (Spatium/FX/Smoke: sunlit by day, lit from within by the plume at night, dark beyond its light), formed an authored
+        /// distance down the plume, and the plumes' light (a shadowed point light the plume-light presenter places and sets).
+        /// </summary>
+        static void BuildExhaustTrail()
+        {
+            Material material = SmokeMaterial(SmokeMaterialPath, 0.65f, 0.45f);
 
             var root = new GameObject("ExhaustTrail");
             try
@@ -605,24 +683,25 @@ namespace Spatium.EditorTools.Content
                 main.loop = true;
                 main.playOnAwake = true;
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
-                main.maxParticles = 1200;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(14f, 22f);
-                main.startSpeed = new ParticleSystem.MinMaxCurve(6f, 22f);
-                main.startSize = new ParticleSystem.MinMaxCurve(7f, 12f);
+                main.maxParticles = 1500;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(16f, 26f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 16f);
+                main.startSize = new ParticleSystem.MinMaxCurve(9f, 15f);
                 main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-                main.gravityModifier = -0.012f;
-                main.startColor = new Color(12000f, 11600f, 11000f, 0.55f);
+                main.gravityModifier = -0.01f;
+                // rgb: the cooled exhaust's albedo tint (water vapour and soot: a warm white-grey), a: its opacity.
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.86f, 0.84f, 0.81f, 0.85f), new Color(0.78f, 0.76f, 0.74f, 0.7f));
 
                 ParticleSystem.EmissionModule emission = particles.emission;
                 emission.rateOverTime = 0f;
 
                 ParticleSystem.ShapeModule shape = particles.shape;
                 shape.shapeType = ParticleSystemShapeType.Sphere;
-                shape.radius = 2.2f;
+                shape.radius = 3.5f;
 
                 ParticleSystem.SizeOverLifetimeModule size = particles.sizeOverLifetime;
                 size.enabled = true;
-                size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.35f), new Keyframe(0.25f, 1.6f), new Keyframe(1f, 4.2f)));
+                size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.4f), new Keyframe(0.2f, 1.5f), new Keyframe(1f, 4.5f)));
 
                 ParticleSystem.LimitVelocityOverLifetimeModule drag = particles.limitVelocityOverLifetime;
                 drag.enabled = true;
@@ -633,13 +712,23 @@ namespace Spatium.EditorTools.Content
                 colour.enabled = true;
                 var gradient = new Gradient();
                 gradient.SetKeys(
-                    new[] { new GradientColorKey(new Color(1f, 0.82f, 0.6f), 0f), new GradientColorKey(Color.white, 0.08f), new GradientColorKey(new Color(0.85f, 0.85f, 0.87f), 1f) },
-                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.05f), new GradientAlphaKey(0.7f, 0.5f), new GradientAlphaKey(0f, 1f) });
+                    new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.04f), new GradientAlphaKey(0.75f, 0.5f), new GradientAlphaKey(0f, 1f) });
                 colour.color = gradient;
 
                 ParticleSystem.RotationOverLifetimeModule rotation = particles.rotationOverLifetime;
                 rotation.enabled = true;
-                rotation.z = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
+                rotation.z = new ParticleSystem.MinMaxCurve(-0.12f, 0.12f);
+
+                // Four puff shapes in the sheet: each particle takes one.
+                ParticleSystem.TextureSheetAnimationModule sheet = particles.textureSheetAnimation;
+                sheet.enabled = true;
+                sheet.numTilesX = 2;
+                sheet.numTilesY = 2;
+                sheet.animation = ParticleSystemAnimationType.WholeSheet;
+                sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
+                sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 3.999f);
+                sheet.cycleCount = 1;
 
                 var renderer = root.GetComponent<ParticleSystemRenderer>();
                 renderer.sharedMaterial = material;
@@ -647,8 +736,25 @@ namespace Spatium.EditorTools.Content
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.sortMode = ParticleSystemSortMode.Distance;
 
+                // The plumes' light: a shadowed point light (candela), placed and set by PlumeLightPresenter.
+                var glowObject = new GameObject("Plume Light");
+                glowObject.transform.SetParent(root.transform, false);
+                var glow = glowObject.AddComponent<Light>();
+                glow.type = LightType.Point;
+                var glowData = glowObject.AddComponent<HDAdditionalLightData>();
+                HDAdditionalLightData.InitDefaultHDAdditionalLightData(glowData);
+                glow.type = LightType.Point;
+                glow.lightUnit = UnityEngine.Rendering.LightUnit.Candela;
+                glow.intensity = 0f;
+                glow.range = 2500f;
+                glow.color = new Color(1f, 0.62f, 0.32f);
+                glowData.shapeRadius = 4f;
+                glowData.EnableShadows(true);
+                glowData.SetShadowResolution(512);
+                glow.enabled = false;
+
                 var view = root.AddComponent<ExhaustTrailView>();
-                ContentUtil.Write(view, ("_particles", particles), ("_fullRate", 55f));
+                ContentUtil.Write(view, ("_particles", particles), ("_fullRate", 55f), ("_emissionOffset", 22f), ("_glow", glow));
 
                 Directory.CreateDirectory(Path.GetDirectoryName(ExhaustTrailPath)!);
                 MakeAddressable(PrefabUtility.SaveAsPrefabAsset(root, ExhaustTrailPath), ExhaustTrailAddress);
@@ -661,6 +767,87 @@ namespace Spatium.EditorTools.Content
                 UnityEngine.Object.DestroyImmediate(root);
             }
         }
+
+        /// <summary>
+        /// A facility's floodlights (Sprint 6 T2): an HDRP spot light (candela) at each <c>light_flood_&lt;n&gt;</c> marker along its
+        /// direction, its shaft in the air (Spatium/FX/Beam on a cone), all held by a <see cref="FloodlightsView"/> on the root. The
+        /// marker's size is (its luminous intensity, MCd; 1 to cast shadows). They start off; the pad's lights presenter turns them on.
+        /// </summary>
+        static void BuildFloodlights(Transform root, Sidecar sidecar)
+        {
+            var lights = new List<Light>();
+            var intensities = new List<float>();
+            var beams = new List<Renderer>();
+            foreach (Marker marker in sidecar.markers ?? new List<Marker>())
+            {
+                if (!marker.name.StartsWith(FloodlightMarker, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                // Sidecar positions are Blender part space = the site frame: (x, y, z) -> scene (x, z, y).
+                var direction = new Vector3(marker.direction[0], marker.direction[2], marker.direction[1]).normalized;
+                var lamp = new GameObject(marker.name);
+                lamp.transform.SetParent(root, false);
+                lamp.transform.localPosition = new Vector3(marker.position[0], marker.position[2], marker.position[1]);
+                lamp.transform.localRotation = Quaternion.LookRotation(direction, Mathf.Abs(direction.y) < 0.99f ? Vector3.up : Vector3.forward);
+                var light = lamp.AddComponent<Light>();
+                light.type = LightType.Spot;
+                var data = lamp.AddComponent<HDAdditionalLightData>();
+                HDAdditionalLightData.InitDefaultHDAdditionalLightData(data);
+                light.type = LightType.Spot;
+                light.lightUnit = UnityEngine.Rendering.LightUnit.Candela;
+                light.intensity = 0f;
+                light.spotAngle = FloodBeamAngle;
+                light.innerSpotAngle = FloodBeamAngle * 0.55f;
+                light.range = FloodBeamLength;
+                // Metal-halide / LED floods: a cool white.
+                light.useColorTemperature = true;
+                light.colorTemperature = 5200f;
+                data.shapeRadius = 0.6f;
+                bool shadowed = marker.size != null && marker.size.Length > 1 && marker.size[1] > 0.5f;
+                data.EnableShadows(shadowed);
+                if (shadowed)
+                {
+                    data.SetShadowResolution(1024);
+                }
+
+                light.enabled = false;
+                lights.Add(light);
+                intensities.Add(marker.size != null && marker.size.Length > 0 ? marker.size[0] * 1e6f : 2e6f);
+
+                var beam = new GameObject("Beam");
+                beam.transform.SetParent(lamp.transform, false);
+                beam.AddComponent<MeshFilter>().sharedMesh = LaunchSiteContentBuilder.BeamMesh(FloodBeamAngle, FloodBeamLength);
+                var renderer = beam.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = LaunchSiteContentBuilder.BeamMaterial();
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                renderer.enabled = false;
+                beams.Add(renderer);
+            }
+
+            if (lights.Count == 0)
+            {
+                return;
+            }
+
+            var view = root.gameObject.AddComponent<FloodlightsView>();
+            ContentUtil.WriteList(view, "_lights", lights.ToArray());
+            ContentUtil.WriteList(view, "_beams", beams.ToArray());
+            var serialized = new SerializedObject(view);
+            SerializedProperty full = serialized.FindProperty("_fullIntensity");
+            full.arraySize = intensities.Count;
+            for (int i = 0; i < intensities.Count; i++)
+            {
+                full.GetArrayElementAtIndex(i).floatValue = intensities[i];
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>A floodlight's beam: full cone angle, degrees, and how far its light and shaft reach, m.</summary>
+        const float FloodBeamAngle = 34f, FloodBeamLength = 900f;
 
         const string SurfaceDustPath = PrefabRoot + "/FX/SurfaceDust.prefab";
 

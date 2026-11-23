@@ -11,7 +11,7 @@ import numpy as np
 
 from spatium_art import geom
 from spatium_art.geom import Mesh, lathe, prism, box, beam, tube, fillet, fillet3d, circle2d
-from spatium_art.surface import s2l, PALETTE
+from spatium_art.surface import s2l, PALETTE, vnoise
 from . import PartSpec, Geo, register, family as F
 from .common import (BLACK, periodic, restyle, rivet_ring, rivet_columns, hatch, triangle_mark, streaks, soot, mli)
 from .engines import pipe, actuator, bell_r, nozzle_heat, core_surface, engine_core
@@ -245,12 +245,31 @@ def heatshield_surface(s):
         a0 = k * math.pi / 3 + 0.2
         d = np.hypot(s.x - 1.05 * math.cos(a0), s.y - 1.05 * math.sin(a0))
         s.dots(d, 0.05, 0.004, top)
-    # entry emission mask: stagnation region offset by the trim angle (towards -Y), cooler at the shoulder
+    # entry emission mask (S6 T2): the face's glow follows its heating at trim. The stagnation point sits off-centre toward the
+    # windward side (-Y); the heat flux is ~0.85 of the stagnation value across most of the face, peaks at the windward shoulder
+    # (the toroidal corner's small radius: q ~ 1/sqrt(R)), and falls on the leeward side. In radiative equilibrium T ~ q^(1/4), and the
+    # visible radiance of a ~2,800 K surface goes as ~T^10: the shoulder blazes, the centre is a duller orange, the lee darker still.
+    # Streamwise streaks (char and ablated filler run out from the stagnation point) and the hotter gap filler break the disc up.
+    # RGB carries the colour shift (the game multiplies it by the peak temperature's incandescent colour); 1 = the hottest texel.
     cx, cy = 0.0, -0.35
     d = np.hypot(s.x - cx, s.y - cy)
-    e = np.where(face, 0.35 + 0.65 * np.exp(-(d / 1.0) ** 2), 0)
-    e = np.where(face & (s.r > 1.15), e * 0.6 + 0.3, e)
-    s.emis = (e[:, None] * np.array([1.0, 0.5, 0.18], np.float32)[None, :]).astype(np.float32)
+    rr = np.clip(s.r / CAP_R, 0.0, 1.0)
+    windward = np.clip(-s.y / CAP_R, -1.0, 1.0)
+    shoulder = np.clip((rr - 0.80) / 0.19, 0.0, 1.0) ** 2
+    q = 0.84 + 0.16 * np.exp(-(d / 0.45) ** 2) + 0.50 * shoulder * (0.55 + 0.45 * windward) - 0.30 * np.clip((rr - 0.45) / 0.55, 0, 1) * (0.5 - 0.5 * windward)
+    angle = np.arctan2(s.y - cy, s.x - cx)
+    streak = 0.82 + 0.36 * vnoise(np.stack([np.cos(angle) * 6.0, np.sin(angle) * 6.0, d * 1.2], -1), 1.0, 7) * np.clip(d / 0.5, 0, 1)
+    filler = np.where(gap < 0.006, 1.12, 1.0)
+    q = np.clip(q * (0.97 + 0.06 * streak) * filler, 0.2, 2.0)
+    t = q ** 0.25
+    lum = t ** 10
+    hot = np.clip((t - 0.86) / 0.22, 0.0, 1.0)[:, None]
+    colour = np.array([1.0, 0.36, 0.10], np.float32)[None, :] * (1 - hot) + np.array([1.0, 0.62, 0.30], np.float32)[None, :] * hot
+    e = lum * streak
+    e = e / np.max(np.where(face, e, 0.0))
+    s.emis = np.where(face[:, None], np.clip(e[:, None] * colour, 0.0, 1.0), 0.0).astype(np.float32)
+    # The same streaks in the char a finished entry leaves: darker runs out from the stagnation point.
+    s.tint(np.where(face, np.clip((1.05 - streak) * 1.5, 0, 0.35), 0), face, s2l((0.16, 0.13, 0.10)))
 
 
 register(PartSpec(
