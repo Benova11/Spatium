@@ -233,7 +233,7 @@ namespace Spatium.UI.Hud
             {
                 string mark = done ? "[x]" : next ? "[>]" : "[ ]";
                 next &= done;
-                return mark + " " + step.PadRight(24) + who;
+                return mark + " " + step.PadRight(26) + who;
             }
 
             return Line(prep.Oriented, "orient for separation", "RETRO hold") + "\n" + Line(prep.Jettisoned, "jettison the return stage", "SPACE") + "\n"
