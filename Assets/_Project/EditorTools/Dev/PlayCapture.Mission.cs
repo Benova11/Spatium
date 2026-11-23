@@ -586,6 +586,8 @@ namespace Spatium.EditorTools.Dev
                        $"; Sun {sun * 180 / Math.PI:F1} deg up, {tail * 180 / Math.PI:F1} deg off the tail; booms at azimuth {heading * 180 / Math.PI:F1} deg; " +
                        $"{vehicle.Mass / 1000:F2} t; {StagePropellants(c, vehicle)}");
             SystemsLeg(c, "descent");
+            s_touchdownAt = c.Universe.Time;
+            s_touchdownStep = c.Universe.StepCount;
             // Brief §8: deployed on the surface.
             DeployAll(c);
             Defer(d => { Capture(d, "19_landed"); LogHud(d, "mission_moon landed"); });
@@ -600,7 +602,8 @@ namespace Spatium.EditorTools.Dev
         /// <summary>Mid-braking's frame this long after PDI (BRAKING lasts ≈ 520 s), s.</summary>
         const double MidBraking = 260.0;
 
-        static double s_pdiAt;
+        static double s_pdiAt, s_touchdownAt;
+        static long s_touchdownStep;
         static Vector3d s_pdiPlane;
         static bool s_midBrakingShot;
 

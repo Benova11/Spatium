@@ -49,6 +49,9 @@ namespace Spatium.EditorTools.Dev
         static double s_correctionsTotal, s_returnLoaded;
         static ProgramPhase s_rtPhase;
 
+        /// <summary>Fixed steps after touchdown before the way home's driver acts (12 s at 0.02 s: past the hand-over from mission_moon's).</summary>
+        const long ReturnAfterSteps = 600;
+
         static void MissionRoundTrip(List<Step> steps)
         {
             MissionMoon(steps);
@@ -65,7 +68,8 @@ namespace Spatium.EditorTools.Dev
                 s_peakFluxSeen = 0;
                 s_wallReturn = Time.realtimeSinceStartupAsDouble;
                 c.Universe.TryGetActiveVehicle(out IVehicleReader vehicle);
-                s_landedAt = c.Universe.Time;
+                // S6 T11, determinism: the stay counts from the frame DESCENT's end was seen (a step), not from this scenario step.
+                s_landedAt = s_touchdownAt;
                 s_returnLoaded = Propellant(vehicle, "service_3m7");
                 RoundTrip(c, $"surface stay from {MissionMet(s_landedAt)}; return stage {s_returnLoaded / 1000:F2} t; checkpoints {CheckpointsText(c)}");
                 s_holdAt = 0.65;
@@ -159,6 +163,14 @@ namespace Spatium.EditorTools.Dev
         /// <summary>The stay (the LongRun's 2 h), then ASCENT from the surface: the program lights the return stage and releases the descent stage.</summary>
         static void ReturnStay(Context c, IVehicleReader vehicle)
         {
+            // S6 T11, determinism: the way home starts a fixed number of steps after touchdown. This driver takes over from mission_moon's
+            // at a scenario time, a varying number of frames after the landing; the frames between are ×1 on the ground with no input.
+            if (c.Universe.StepCount < s_touchdownStep + ReturnAfterSteps)
+            {
+                c.Warp.SetRate(1);
+                return;
+            }
+
             // Brief §8: the wings and antenna stowed for the lunar ascent (the LongRun: 120 s before lift-off).
             if (!s_stowedForAscent)
             {
