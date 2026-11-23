@@ -39,6 +39,7 @@ namespace Spatium.Gameplay.Flight
         readonly ILandingGearReader _gear;
         readonly IEntryControlInput _entry;
         readonly Spatium.Core.Simulation.ISimulationCheckpoints _restores;
+        readonly ISystemsControlInput _systems;
         int _restoreCount;
 
         VehicleId _vehicle;
@@ -60,6 +61,7 @@ namespace Spatium.Gameplay.Flight
             _selection = programs.Selection;
             _gear = programs.Gear;
             _restores = programs.Restores;
+            _systems = programs.Systems;
             _input = input;
             _buffer = buffer;
             _universe = universe;
@@ -160,9 +162,12 @@ namespace Spatium.Gameplay.Flight
                 _gearCommand = GearCommand.None;
                 bool buffered = _buffer.TryRead(vehicle.Id, out ControlInput current);
                 _entry.Begin(vehicle.Id, buffered, in current);
+                _systems.Begin(vehicle.Id);
             }
 
             FlightInputFrame input = _input.Read();
+            // Alt+U / Alt+H / Alt+B / F6 (UX living-vehicle §4): not flight keys — they never take over a program.
+            _systems.Update(in input);
             bool entryProgram = vehicle.Program.Engaged && vehicle.Program.Active == FlightProgramId.Entry;
             if (input.ProgramSelect)
             {
@@ -235,9 +240,10 @@ namespace Spatium.Gameplay.Flight
             // MNV (planning UX §4.2): hold the next node's remaining Δv vector, supplied fresh every frame.
             Vector3d hold = HoldMode == AttitudeMode.Manoeuvre && _manoeuvre.TryGetDirection(_vehicle, out Vector3d node) ? node : _holdDirection;
             float roll = entryHold ? 0f : input.Roll;
-            _buffer.Write(_vehicle, _entry.Apply(new ControlInput(
+            ControlInput pilot = _entry.Apply(new ControlInput(
                     ThrottleCommand, input.Pitch * scale, input.Yaw * scale, roll * scale, HoldMode, hold, _stageRequests)
-                .WithRequestCounts(_programRequests, _trimClicks).WithGear(_gearCommand)));
+                .WithRequestCounts(_programRequests, _trimClicks).WithGear(_gearCommand));
+            _buffer.Write(_vehicle, _systems.Apply(in pilot));
         }
 
         /// <summary>
@@ -307,7 +313,14 @@ namespace Spatium.Gameplay.Flight
                     effective = _entry.Apply(effective).WithBank(effective.BankAngle);
                 }
 
-                if (input.Stage || trim != 0 || _gearCommand != GearCommand.None || chuteKeys || entryKeys)
+                bool systems = _systems.Differs(in effective);
+                if (systems)
+                {
+                    // The dead-band and a wing / antenna command under a program (not flight keys).
+                    effective = _systems.Apply(in effective);
+                }
+
+                if (input.Stage || trim != 0 || _gearCommand != GearCommand.None || chuteKeys || entryKeys || systems)
                 {
                     _buffer.Write(_vehicle, effective);
                 }

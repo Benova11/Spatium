@@ -37,6 +37,16 @@ namespace Spatium.App.Installers
             builder.Register<AlertVehicleSources>(Lifetime.Scoped);
             builder.Register<AlertFeed>(Lifetime.Scoped).AsSelf().As<IAlertFeed, IAlertSink>();
 
+            // The living vehicle on the HUD (UX living-vehicle §2, §5; S6 T6): Core's read-outs read a few times a second, graded by Core's
+            // numbers, and the alerts they raise. The flight's timeline is the lunar return's (Core's target data: the only crewed return).
+            builder.RegisterInstance(Spatium.Core.Assembly.MissionTargetCatalog.LunarTimeline);
+            builder.Register<SystemsLevelRules>(Lifetime.Scoped);
+            builder.Register<SystemsReadouts>(Lifetime.Scoped);
+            builder.Register<SystemsReadModel>(Lifetime.Scoped).AsSelf().As<ISystemsReadModel>();
+            builder.Register<SystemsAlertContext>(Lifetime.Scoped);
+            builder.Register<SystemsConditionAlerts>(Lifetime.Scoped);
+            builder.Register<SystemsEventAlerts>(Lifetime.Scoped);
+
             // Presentation (Spatium.UI).
             builder.Register<UnitFormatter>(Lifetime.Scoped).As<IUnitFormatter>();
             builder.Register<HudVisibility>(Lifetime.Scoped).As<IHudVisibility>();

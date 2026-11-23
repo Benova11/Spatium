@@ -64,6 +64,7 @@ namespace Spatium.EditorTools.Dev
                 s_stagePressedAt = double.NegativeInfinity;
                 s_missionFrame = -1;
                 s_wallStart = Time.realtimeSinceStartupAsDouble;
+                s_legSocMin = s_legSocMax = double.NaN;
                 s_holdAt = 0.6;
                 s_hold = MissionFrame;
             } });
@@ -84,6 +85,8 @@ namespace Spatium.EditorTools.Dev
             {
                 return true;
             }
+
+            SystemsSample(c);
 
             if (double.IsNaN(s_terrainAt) && c.Container.Resolve<IHeightFieldSource>().TryGet(ParkingOrbitStart.Moon, out _))
             {
@@ -224,6 +227,7 @@ namespace Spatium.EditorTools.Dev
                            $"at T+{c.Universe.Time - s_liftOff:F0} s, stage {vehicle.CurrentStage}, {vehicle.Mass / 1000:F1} t; {StagePropellants(c, vehicle)}");
                 c.Camera.SetOrbit(150f, 12f, 200f);
                 Defer(d => Capture(d, "05_orbit"));
+                SystemsLeg(c, "ascent");
                 s_mission = MissionStage.PlanTli;
             }
         }
@@ -315,16 +319,21 @@ namespace Spatium.EditorTools.Dev
             switch (s_mission)
             {
                 case MissionStage.Tli:
+                    SystemsLeg(c, "TLI");
                     s_tliEnd = c.Universe.Time;
                     s_disposalPresses = 0;
                     s_mission = MissionStage.Disposal;
                     break;
                 case MissionStage.Correction:
+                    SystemsLeg(c, "MCC");
+                    DeployForCoast(c);
                     Defer(d => Capture(d, "11_coast"));
                     MissionLoi(c, vehicle);
                     s_mission = MissionStage.Coast;
                     break;
                 case MissionStage.Loi:
+                    SystemsLeg(c, "LOI");
+                    DeployForCoast(c);
                     Defer(d =>
                     {
                         Capture(d, "14_lunar_orbit");
@@ -347,6 +356,9 @@ namespace Spatium.EditorTools.Dev
                     s_mission = MissionStage.Phasing;
                     break;
                 case MissionStage.Deorbit:
+                    SystemsLeg(c, "lunar orbit and deorbit");
+                    // Brief §8: stowed for PDI → touchdown.
+                    StowAll(c);
                     c.Autopilot.Engage(FlightProgramId.Descent);
                     s_missionPhase = ProgramPhase.None;
                     s_shotStage = 0;
@@ -398,6 +410,9 @@ namespace Spatium.EditorTools.Dev
 
             Mission(c, $"leg disposal: stage {vehicle.CurrentStage}, {vehicle.Parts.Count} parts, {vehicle.Mass / 1000:F2} t; {StagePropellants(c, vehicle)}");
             Defer(d => Capture(d, "09_third_stage_dropped"));
+            // Brief §8: the wings and the antenna out after TLI (Alt+U, Alt+H), then the SUN hold for the coast.
+            SystemsLeg(c, "disposal");
+            DeployForCoast(c);
             s_mission = MissionStage.PlanCorrection;
         }
 
@@ -443,6 +458,7 @@ namespace Spatium.EditorTools.Dev
                 c.Camera.SetOrbit(160f, 10f, 120f);
                 Defer(d => Capture(d, "12_soi_change"));
                 Mission(c, $"leg coast: reference {vehicle.ReferenceBody} at {MissionMet(c.Universe.Time)}");
+                SystemsLeg(c, "translunar coast");
                 s_mission = MissionStage.WarpLoi;
             }
             else if (!warpTo.IsActive)
@@ -527,6 +543,9 @@ namespace Spatium.EditorTools.Dev
             Mission(c, $"leg descent: {program.Outcome} at {MissionMet(c.Universe.Time)}, {program.Report.Value2:F1} m from the site, used {program.Report.Value1:F1} m/s from PDI; " +
                        (touchdown == null ? "no touchdown" : $"sink {touchdown.SinkRate:F2} horizontal {touchdown.HorizontalSpeed:F2} m/s slope {touchdown.Slope * 180 / Math.PI:F1} deg {touchdown.Outcome}") +
                        $"; Sun {sun * 180 / Math.PI:F1} deg; {vehicle.Mass / 1000:F2} t; {StagePropellants(c, vehicle)}");
+            SystemsLeg(c, "descent");
+            // Brief §8: deployed on the surface.
+            DeployAll(c);
             Defer(d => { Capture(d, "19_landed"); LogHud(d, "mission_moon landed"); });
             Defer(d =>
             {

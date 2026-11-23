@@ -46,6 +46,7 @@ namespace Spatium.EditorTools.Dev
                 s_returnAtJettison = Propellant(vehicle, "service_3m7");
                 LogPrompt(c, "mission_round_trip jettison");
                 Capture(c, "30_separation_prompt");
+                SystemsLeg(c, "return coast to the jettison (EI - 15 min)");
                 c.Flight.RequestStage();
                 s_pilotPresses++;
                 // Gate B1: the return stage holds its reserve — the first press arms (`again to drop S11 RETURN - … unused`), the second drops it
@@ -179,6 +180,7 @@ namespace Spatium.EditorTools.Dev
                     Spatium.Core.Mission.MissionRecord done = Record(d);
                     RoundTrip(d, $"record: launch Δv {done.LaunchDeltaV:F0}, left {done.DeltaVLeft:F0} m/s, crew {done.CrewSeats}, Sun at landing " +
                                  $"{done.LandingSunElevation * MathD.RadiansToDegrees:F1} deg, splash limit {done.SplashLimit:F1} m/s, reversals {done.EntryReversals}");
+                    SystemsLeg(d, "entry to splashdown (the 4 h recovery wait is not flown in the game scenario)");
                     s_return = ReturnStage.Done;
                 });
             }

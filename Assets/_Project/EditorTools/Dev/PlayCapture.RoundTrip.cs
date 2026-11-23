@@ -37,7 +37,7 @@ namespace Spatium.EditorTools.Dev
         /// ENTRY is engaged this long before the interface and the return stage jettisoned this long before it (the LongRun: 20 / 15 min; here
         /// 8 / 6 min — the entry's 4× physics warp is the run's wall time, and PREP needs a few minutes of turning).
         /// </summary>
-        const double EntryEngageLead = 480.0, JettisonLead = 360.0;
+        const double EntryEngageLead = 1200.0, JettisonLead = 900.0;
 
         const string LanderPart = "lander_descent_3m7";
 
@@ -45,6 +45,7 @@ namespace Spatium.EditorTools.Dev
         static double s_landedAt, s_rtLegStart, s_releaseAt = double.NaN, s_separation3s = double.NaN, s_teiEnd, s_interface = double.NaN, s_downAt = double.NaN;
         static double s_gammaInterface = double.NaN, s_peakFluxSeen, s_correctionAt, s_wallReturn;
         static int s_rtShots, s_correctionsFlown, s_teiOrbits;
+        static bool s_stowedForAscent;
         static double s_correctionsTotal, s_returnLoaded;
         static ProgramPhase s_rtPhase;
 
@@ -54,6 +55,7 @@ namespace Spatium.EditorTools.Dev
             steps.Add(new Step { At = 0.65, Do = c =>
             {
                 s_return = ReturnStage.Stay;
+                s_stowedForAscent = false;
                 s_rtShots = 0;
                 s_correctionsFlown = 0;
                 s_correctionsTotal = 0;
@@ -87,6 +89,7 @@ namespace Spatium.EditorTools.Dev
                 return s_return != ReturnStage.Done;
             }
 
+            SystemsSample(c);
             switch (s_return)
             {
                 case ReturnStage.Stay: ReturnStay(c, vehicle); break;
@@ -96,6 +99,8 @@ namespace Spatium.EditorTools.Dev
                 case ReturnStage.WarpTei:
                     if (WarpToward(c, c.Container.Resolve<INodeBurnTiming>().IgnitionTime(vehicle.Id, 0) - MissionOrientLead))
                     {
+                        // Brief §8: the return stage's burns peak over the wings' 0.5 g — stowed for each, out again after.
+                        StowAll(c);
                         MissionEngageExec(c, vehicle);
                         s_rtLegStart = c.Universe.Time;
                         s_return = s_return + 1;
@@ -105,6 +110,8 @@ namespace Spatium.EditorTools.Dev
                 case ReturnStage.Circularise:
                     if (ReturnExec(c, vehicle, "circularise", "lunar_ascent"))
                     {
+                        SystemsLeg(c, "circularise");
+                        DeployForCoast(c);
                         s_return = ReturnStage.PlanTei;
                     }
 
@@ -114,6 +121,8 @@ namespace Spatium.EditorTools.Dev
                 case ReturnStage.Tei:
                     if (ReturnExec(c, vehicle, "TEI", "tei"))
                     {
+                        SystemsLeg(c, "TEI");
+                        DeployForCoast(c);
                         s_teiEnd = c.Universe.Time;
                         s_correctionAt = s_teiEnd + 15 * 3600.0;
                         s_rtShots = 0;
@@ -142,6 +151,19 @@ namespace Spatium.EditorTools.Dev
         /// <summary>The stay (the LongRun's 2 h), then ASCENT from the surface: the program lights the return stage and releases the descent stage.</summary>
         static void ReturnStay(Context c, IVehicleReader vehicle)
         {
+            // Brief §8: the wings and antenna stowed for the lunar ascent (the LongRun: 120 s before lift-off).
+            if (!s_stowedForAscent)
+            {
+                if (WarpToward(c, s_landedAt + SurfaceStay - 120.0))
+                {
+                    SystemsLeg(c, "surface stay");
+                    StowAll(c);
+                    s_stowedForAscent = true;
+                }
+
+                return;
+            }
+
             if (!WarpToward(c, s_landedAt + SurfaceStay))
             {
                 return;
@@ -209,6 +231,8 @@ namespace Spatium.EditorTools.Dev
                          $"at T+3 s; {vehicle.Mass / 1000:F3} t; {StagePropellants(c, vehicle)}");
             c.Camera.SetOrbit(150f, 12f, 60f);
             Defer(d => { Capture(d, "25_ascent_cutoff"); LogHud(d, "mission_round_trip cut-off"); });
+            SystemsLeg(c, "lunar ascent");
+            DeployForCoast(c);
             s_return = ReturnStage.PlanCircularise;
         }
 
@@ -393,6 +417,7 @@ namespace Spatium.EditorTools.Dev
             {
                 if (WarpToward(c, c.Container.Resolve<INodeBurnTiming>().IgnitionTime(vehicle.Id, 0) - MissionOrientLead))
                 {
+                    StowAll(c);
                     MissionEngageExec(c, vehicle);
                     s_rtShots = 2;
                 }
@@ -410,6 +435,8 @@ namespace Spatium.EditorTools.Dev
 
             if (ReturnExec(c, vehicle, "MCC-" + (1 + (int)(s_return - ReturnStage.Mcc1)), "mcc_return"))
             {
+                SystemsLeg(c, "MCC-" + (1 + (int)(s_return - ReturnStage.Mcc1)));
+                DeployForCoast(c);
                 s_correctionsFlown++;
                 NextCorrection(c);
             }
