@@ -23,4 +23,20 @@ float LunarReflectanceFactor(float mu0, float mu, float phase, float weight, flo
     return min(limb, 4.0) * surge;
 }
 
+// The relief no grid resolves (S6 T9): the incidence cosine a pixel's surface takes, averaged over sub-grid slopes of RMS
+// SPATIUM_LUNAR_UNRESOLVED_SLOPE about its shading normal — the expected positive part of a Gaussian, σ φ(μ/σ) + μ Φ(μ/σ). Near
+// the terminator the sign of a coarse normal's n·L no longer flips a whole facet from black to lit: the light rolls off over a few
+// degrees, as real ground's does (without it the zero contour of n·L, interpolated linearly across the terrain's triangles, drew the
+// triangle grid's diamonds and hexagons at a low Sun). Far from grazing it changes nothing.
+#define SPATIUM_LUNAR_UNRESOLVED_SLOPE 0.07
+
+float LunarRoughIncidence(float mu0)
+{
+    float s = SPATIUM_LUNAR_UNRESOLVED_SLOPE;
+    float x = mu0 / s;
+    float pdf = 0.3989423 * exp(-0.5 * x * x);
+    float cdf = 0.5 * (1.0 + tanh(0.7978846 * (x + 0.044715 * x * x * x)));
+    return max(0.0, s * pdf + mu0 * cdf);
+}
+
 #endif

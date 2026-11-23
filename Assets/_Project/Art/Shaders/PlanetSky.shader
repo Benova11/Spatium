@@ -340,14 +340,15 @@ Shader "Spatium/Sky/PlanetSky"
         #ifdef LOCAL_SKY
             // An airless ground takes the Sun's light directly (HDRP's ground-irradiance table is built for an atmosphere and
             // comes out near black for zero air).
-            float3 irradiance = light.color.rgb * (_Airless > 0.5 ? saturate(NdotL).xxx : SampleGroundIrradianceTexture(NdotL));
+            // (with the unresolved relief's roll-off at the terminator: LunarPhotometry.hlsl, shared with the near patches)
+            float3 irradiance = light.color.rgb * (_Airless > 0.5 ? LunarRoughIncidence(NdotL).xxx : SampleGroundIrradianceTexture(NdotL));
         #else
             float3 irradiance = light.color.rgb * saturate(NdotL);
         #endif
 
             float3 surface = INV_PI * albedo * irradiance * (1.0 - cloudShadow);
             // Airless regolith: lunar-Lambert with the opposition surge (LunarPhotometry.hlsl), as on the terrain patches.
-            surface *= LunarReflectanceFactor(saturate(NdotL), saturate(dot(sN, V)), acos(clamp(dot(L, V), -1.0, 1.0)),
+            surface *= LunarReflectanceFactor(_Airless > 0.5 ? LunarRoughIncidence(NdotL) : saturate(NdotL), saturate(dot(sN, V)), acos(clamp(dot(L, V), -1.0, 1.0)),
                 _LunarPhotometry, _LunarPhotometry * _OppositionAmplitude, _OppositionWidth);
 
             // Sun glint on water (GGX lobe with Schlick Fresnel; the sea is rough at this scale).

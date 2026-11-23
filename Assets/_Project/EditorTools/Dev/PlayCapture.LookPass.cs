@@ -134,6 +134,7 @@ namespace Spatium.EditorTools.Dev
                     ("d_no_detail", 2, false),
                     ("f_no_photometry", 8, false),
                     ("g_no_shadow_fill", 16, false),
+                    ("h_no_roughness", 32, false),
                 };
                 foreach ((string label, int mask, bool patchesOff) in cases)
                 {

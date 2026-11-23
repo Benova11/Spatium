@@ -38,6 +38,10 @@ namespace Spatium.Gameplay.Vehicles
 
         public double CoreLuminance { get; private set; }
 
+        public float BrightestCandela { get; private set; }
+
+        public Vector3 BrightestPosition { get; private set; }
+
         public void Present(float frameSeconds)
         {
             float brightest = 0f;
@@ -95,6 +99,8 @@ namespace Spatium.Gameplay.Vehicles
                 }
             }
 
+            BrightestCandela = brightest;
+            BrightestPosition = brightestAt;
             _effects.SetPlumeLight(brightestAt, brightest, _settings.PlumeLightColour);
         }
     }
