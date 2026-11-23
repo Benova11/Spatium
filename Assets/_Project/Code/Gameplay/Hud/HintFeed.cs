@@ -28,8 +28,9 @@ namespace Spatium.Gameplay.Hud
     public sealed class HintSources
     {
         public HintSources(IPadWindowModel pad, IFlightInput input, HudSettings settings, ISimulationClock clock, HintSystemsFacts systems,
-            Spatium.Services.Storage.IFlightSaveSections saves)
+            Spatium.Services.Storage.IFlightSaveSections saves, HintPlayerFacts player)
         {
+            Player = player;
             Saves = saves;
             Pad = pad;
             Input = input;
@@ -46,6 +47,40 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The flight save's sections: the hint flags ride in the save (<see cref="HintSaveSection"/>).</summary>
         public Spatium.Services.Storage.IFlightSaveSections Saves { get; }
+
+        /// <summary>The player's hint settings and the flight's autosaves (S6 T6b).</summary>
+        public HintPlayerFacts Player { get; }
+    }
+
+    /// <summary>The hint facts from outside the flight (S6 T6b): the player's settings (hints on, shown again) and the autosaves taken.</summary>
+    public sealed class HintPlayerFacts
+    {
+        public HintPlayerFacts(Spatium.Services.Settings.IUserSettings settings, ISimulationCheckpoints checkpoints)
+        {
+            Settings = settings;
+            Checkpoints = checkpoints;
+        }
+
+        public Spatium.Services.Settings.IUserSettings Settings { get; }
+        public ISimulationCheckpoints Checkpoints { get; }
+
+        /// <summary>An autosave of this flight other than the launch's exists (§13 #7).</summary>
+        public bool Autosaved
+        {
+            get
+            {
+                var list = Checkpoints.Checkpoints;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i].Kind != CheckpointKind.Launch)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
     }
 
     /// <summary>
@@ -66,6 +101,7 @@ namespace Spatium.Gameplay.Hud
         readonly HintScheduler _scheduler = new HintScheduler();
         string _orbited = string.Empty;
         double _lastTime = double.NaN;
+        int _hintResets;
 
         public HintFeed(IEntryHudModel entry, ILandingHudModel landing, IReturnPlanModel returnPlan, IFlightHudModel hud, HintSources sources)
         {
@@ -75,6 +111,8 @@ namespace Spatium.Gameplay.Hud
             _hud = hud;
             _sources = sources;
             sources.Saves.Register(new HintSaveSection(_scheduler));
+            // "Show hints again" counts over the run: only a click during this flight clears its flags (not one from an earlier screen).
+            _hintResets = sources.Player.Settings.HintResets;
         }
 
         public HintKind Current => _scheduler.Current;
@@ -91,6 +129,13 @@ namespace Spatium.Gameplay.Hud
             _lastTime = now;
             bool launched = !double.IsNaN(_hud.MissionElapsed) && !_sources.Pad.OnPad;
             _sources.Systems.Refresh(launched);
+            if (_sources.Player.Settings.HintResets != _hintResets)
+            {
+                // Settings: "Show hints again" (UX §12).
+                _hintResets = _sources.Player.Settings.HintResets;
+                _scheduler.ClearGiven();
+            }
+
             HintConditions conditions = Gather(launched);
             _scheduler.Update(in conditions, frameSeconds, simSeconds, _sources.Input.Read().Hint, settings.HintSeconds, settings.HintWarpLimit);
         }
@@ -131,6 +176,8 @@ namespace Spatium.Gameplay.Hud
                 DrogueMaxMach = hasDrogue ? drogue.Limits.MaxMach : double.NaN,
                 DrogueMaxDynamicPressure = hasDrogue ? drogue.Limits.MaxDynamicPressure : double.NaN,
                 Systems = _sources.Systems.State,
+                Autosaved = launched && _sources.Player.Autosaved,
+                Muted = !_sources.Player.Settings.Hints,
             };
         }
 

@@ -14,8 +14,8 @@ using VContainer.Diagnostics;
 namespace Spatium.Tests.EditMode.Guards
 {
     /// <summary>
-    /// The guard against DI mistakes (S5 T8, review E8): the root scope (from its prefab) and the sandbox scope (from the Sandbox scene, as
-    /// the setup wrote it) are configured into containers exactly as at run time — with their build callbacks held back, so no entry point
+    /// The guard against DI mistakes (S5 T8, review E8): the root scope (from its prefab) and the sandbox and entry scopes (from their scenes, as
+    /// the setup wrote them) are configured into containers exactly as at run time — with their build callbacks held back, so no entry point
     /// starts — and every type either scope registers is resolved. A missing registration, a constructor asking for something nobody
     /// provides, or a collection nobody fills (the checkpoints' <c>IReadOnlyList&lt;ICheckpointRestoreListener&gt;</c>) fails here, not
     /// at the first frame of a session.
@@ -23,6 +23,7 @@ namespace Spatium.Tests.EditMode.Guards
     public sealed class SandboxScopeResolveTests
     {
         const string SandboxScene = "Assets/_Project/Scenes/Sandbox.unity";
+        const string EntryScene = "Assets/_Project/Scenes/Entry.unity";
         const string RootPrefab = "Assets/_Project/Prefabs/RootLifetimeScope.prefab";
 
         /// <summary>A builder that passes every registration through and holds back the build callbacks (entry points, auto-injection).</summary>
@@ -42,15 +43,25 @@ namespace Spatium.Tests.EditMode.Guards
         }
 
         [Test]
-        public void Every_type_the_sandbox_scope_registers_resolves()
+        public void Every_type_the_sandbox_scope_registers_resolves() => ResolveAll<SandboxLifetimeScope>(SandboxScene, scope =>
         {
-            Scene scene = EditorSceneManager.OpenScene(SandboxScene, OpenSceneMode.Additive);
+            IReadOnlyList<ICheckpointRestoreListener> listeners = scope.Resolve<IReadOnlyList<ICheckpointRestoreListener>>();
+            Assert.That(listeners.Count, Is.GreaterThanOrEqualTo(2), "the checkpoints reach every restore listener (the burn recorder and the engage timing)");
+        });
+
+        /// <summary>The entry screen's scope (S6 T6b: its saves, CONTINUE and the pages) resolves the same way.</summary>
+        [Test]
+        public void Every_type_the_entry_scope_registers_resolves() => ResolveAll<EntryLifetimeScope>(EntryScene, _ => { });
+
+        static void ResolveAll<TScope>(string scenePath, Action<IObjectResolver> more) where TScope : VContainer.Unity.LifetimeScope
+        {
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
             var before = new HashSet<GameObject>(SceneManager.GetActiveScene().GetRootGameObjects());
             try
             {
-                SandboxLifetimeScope sandbox = Find<SandboxLifetimeScope>(scene);
+                TScope sandbox = Find<TScope>(scene);
                 var root = AssetDatabase.LoadAssetAtPath<GameObject>(RootPrefab).GetComponent<RootLifetimeScope>();
-                Assert.That(sandbox, Is.Not.Null, "the Sandbox scene holds its lifetime scope");
+                Assert.That(sandbox, Is.Not.Null, "the scene holds its lifetime scope");
                 Assert.That(root, Is.Not.Null, "the root scope prefab");
 
                 var rootBuilder = new ContainerBuilder();
@@ -81,8 +92,7 @@ namespace Spatium.Tests.EditMode.Guards
                     }
 
                     Assert.That(failures, Is.Empty, $"{failures.Count} of {types.Count} registrations do not resolve:\n" + string.Join("\n", failures));
-                    IReadOnlyList<ICheckpointRestoreListener> listeners = scope.Resolve<IReadOnlyList<ICheckpointRestoreListener>>();
-                    Assert.That(listeners.Count, Is.GreaterThanOrEqualTo(2), "the checkpoints reach every restore listener (the burn recorder and the engage timing)");
+                    more(scope);
                 }
             }
             finally

@@ -13,17 +13,19 @@ namespace Spatium.Gameplay.Hud
     }
 
     /// <summary>
-    /// Listens for the launch events (rules §5). Session-scoped: a loaded save will carry the launch time once saves
-    /// exist (M6); until then a session starts unlaunched.
+    /// Listens for the launch events (rules §5); after a load or revert takes the restored mission record's launch time (S6 T6b).
     /// </summary>
-    public sealed class MissionClock : IMissionClock, IDisposable
+    public sealed class MissionClock : IMissionClock, ICheckpointRestoreListener, IDisposable
     {
         readonly IUniverseReader _universe;
+        readonly Spatium.Core.Mission.IMissionRecordReader _mission;
         readonly IDisposable _subscriptions;
 
-        public MissionClock(IUniverseReader universe, ISubscriber<EngineStateChanged> engines, ISubscriber<SituationChanged> situations)
+        public MissionClock(IUniverseReader universe, Spatium.Core.Mission.IMissionRecordReader mission, ISubscriber<EngineStateChanged> engines,
+            ISubscriber<SituationChanged> situations)
         {
             _universe = universe;
+            _mission = mission;
             DisposableBagBuilder bag = DisposableBag.CreateBuilder();
             engines.Subscribe(OnEngine).AddTo(bag);
             situations.Subscribe(OnSituation).AddTo(bag);
@@ -33,6 +35,19 @@ namespace Spatium.Gameplay.Hud
         public double LaunchTime { get; private set; } = double.NaN;
 
         public void Dispose() => _subscriptions.Dispose();
+
+        /// <summary>
+        /// A load or revert (S6 T6b): the launch time is the restored mission record's — the saved flight's lift-off, or none back on the pad —
+        /// when the record follows the active vehicle; the events only latch a launch seen in this session.
+        /// </summary>
+        public void OnCheckpointRestored()
+        {
+            Spatium.Core.Mission.MissionRecord record = _mission.Record;
+            if (record != null && record.Vehicle == _universe.ActiveVehicleId)
+            {
+                LaunchTime = record.LaunchTime;
+            }
+        }
 
         void OnEngine(EngineStateChanged e)
         {

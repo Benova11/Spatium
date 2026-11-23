@@ -42,7 +42,6 @@ namespace Spatium.App.Installers
             builder.RegisterComponent(entryHud);
             builder.Register<EntryHudPresenter>(Lifetime.Scoped);
             builder.Register<MapNodeEntryPresenter>(Lifetime.Scoped);
-            builder.Register<CheckpointAlerts>(Lifetime.Scoped);
             builder.Register<ReturnProposalSources>(Lifetime.Scoped);
             builder.Register<ReturnPlanningCommands>(Lifetime.Scoped).As<IReturnPlanningCommands>();
             builder.Register<OutboundPlanningCommands>(Lifetime.Scoped).As<IOutboundPlanningCommands>();
@@ -50,6 +49,7 @@ namespace Spatium.App.Installers
             builder.Register<SurfaceWindowModel>(Lifetime.Scoped).AsSelf().As<ISurfaceWindowModel>();
             builder.Register<SurfaceWindowPresenter>(Lifetime.Scoped);
             builder.Register<HintSystemsFacts>(Lifetime.Scoped);
+            builder.Register<HintPlayerFacts>(Lifetime.Scoped);
             builder.Register<HintSources>(Lifetime.Scoped);
             builder.Register<HintFeed>(Lifetime.Scoped).AsSelf().As<IHintFeed>();
             builder.Register<HintPresenter>(Lifetime.Scoped);

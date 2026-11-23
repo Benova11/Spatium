@@ -32,6 +32,12 @@ namespace Spatium.Gameplay.Flight
         public static VehicleAscentProgram Derived(double liftOffThrustToWeight) =>
             new VehicleAscentProgram(double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, liftOffThrustToWeight);
 
+        /// <summary>A program as a save's launch section recorded it (S6 T6b): every value as it was, NaN where it was not given.</summary>
+        public static VehicleAscentProgram Recorded(double pitchOverSpeed, double pitchKick, double maxAcceleration, double maxDynamicPressure,
+            double handoverDynamicPressure, double handoverAltitude, double liftOffThrustToWeight) =>
+            new VehicleAscentProgram(pitchOverSpeed, pitchKick, maxAcceleration, maxDynamicPressure, handoverDynamicPressure, handoverAltitude,
+                liftOffThrustToWeight);
+
         public double PitchOverSpeed { get; }
         public double PitchKick { get; }
         public double MaxAcceleration { get; }

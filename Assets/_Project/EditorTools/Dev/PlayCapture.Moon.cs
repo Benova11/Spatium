@@ -306,6 +306,8 @@ namespace Spatium.EditorTools.Dev
                 int first = steps.Count;
                 if (!BuildMoonSteps(name, steps))
                 {
+                    // Not a Moon scenario: drop what BuildMoonSteps added before matching the name (its HideHud hid later builders' HUD).
+                    steps.RemoveRange(first, steps.Count - first);
                     return false;
                 }
 

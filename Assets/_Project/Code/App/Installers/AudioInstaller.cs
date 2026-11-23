@@ -15,7 +15,7 @@ namespace Spatium.App.Installers
         public static void Register(IContainerBuilder builder, FlightAudioSettings settings, UnityAudioService audio)
         {
             builder.RegisterInstance(settings);
-            builder.RegisterComponent(audio).As<IAudioService, IAudioDiagnostics>();
+            builder.RegisterComponent(audio).As<IAudioService, IAudioDiagnostics, IAudioVolumes>();
 
             builder.Register<FlightMixer>(Lifetime.Scoped).As<IFlightMixer>();
             builder.Register<EngineReadout>(Lifetime.Scoped).As<IEngineReadout>();

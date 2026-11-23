@@ -103,6 +103,14 @@
     color: var(--text-secondary);
 }
 
+/* Living-vehicle UX §11.3: CONTINUE above the primary button — the flight in progress, one line. */
+.entry-root .entry-button--continue {
+    height: 40px;
+    border-color: var(--line-strong);
+    color: var(--text-primary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Medium.ttf");
+}
+
 .entry-version {
     position: absolute;
     right: 24px;

@@ -16,16 +16,6 @@ namespace Spatium.Meta.Saves
     /// </summary>
     public sealed class AutosaveCheckpoints : ISimulationCheckpoints
     {
-        /// <summary>Checkpoint kind ↔ autosave moment, the one table.</summary>
-        static readonly KeyValuePair<CheckpointKind, AutosaveMoment>[] Moments =
-        {
-            new KeyValuePair<CheckpointKind, AutosaveMoment>(CheckpointKind.Launch, AutosaveMoment.Launch),
-            new KeyValuePair<CheckpointKind, AutosaveMoment>(CheckpointKind.BeforeBurn, AutosaveMoment.BeforeBurn),
-            new KeyValuePair<CheckpointKind, AutosaveMoment>(CheckpointKind.Touchdown, AutosaveMoment.Touchdown),
-            new KeyValuePair<CheckpointKind, AutosaveMoment>(CheckpointKind.OrbitAfterAscent, AutosaveMoment.OrbitAfterAscent),
-            new KeyValuePair<CheckpointKind, AutosaveMoment>(CheckpointKind.EntryPrep, AutosaveMoment.EntryPrep),
-        };
-
         readonly IAutosaveTaker _taker;
         readonly IFlightLoadNow _loader;
         readonly ISaveCatalogue _catalogue;
@@ -101,10 +91,11 @@ namespace Spatium.Meta.Saves
 
             foreach (SaveEntry entry in _catalogue.Entries)
             {
-                if (entry.FlightId == _flight.FlightId && entry.Kind == SaveSlotKind.Auto && entry.Loadable && TryKindOf(entry.Moment, out CheckpointKind kind)
-                    && !slots.Contains(entry.SlotId))
+                if (entry.FlightId == _flight.FlightId && entry.Kind == SaveSlotKind.Auto && entry.Loadable
+                    && AutosaveMoments.TryKindOf(entry.Moment, out CheckpointKind kind) && !slots.Contains(entry.SlotId))
                 {
-                    _listed.Add(new HeldAutosave(entry.SlotId, new Checkpoint(kind, entry.Summary.SimulationTime, entry.Body, -1), entry, null));
+                    var checkpoint = new Checkpoint(kind, entry.Summary.SimulationTime, entry.Body, AutosaveMoments.IndexOf(entry.Name));
+                    _listed.Add(new HeldAutosave(entry.SlotId, checkpoint, entry, null));
                 }
             }
 
@@ -119,34 +110,6 @@ namespace Spatium.Meta.Saves
             {
                 _checkpoints.Add(held.Checkpoint);
             }
-        }
-
-        internal static AutosaveMoment MomentOf(CheckpointKind kind)
-        {
-            foreach (KeyValuePair<CheckpointKind, AutosaveMoment> pair in Moments)
-            {
-                if (pair.Key == kind)
-                {
-                    return pair.Value;
-                }
-            }
-
-            return AutosaveMoment.None;
-        }
-
-        static bool TryKindOf(AutosaveMoment moment, out CheckpointKind kind)
-        {
-            foreach (KeyValuePair<CheckpointKind, AutosaveMoment> pair in Moments)
-            {
-                if (pair.Value == moment)
-                {
-                    kind = pair.Key;
-                    return true;
-                }
-            }
-
-            kind = default;
-            return false;
         }
     }
 
@@ -204,8 +167,8 @@ namespace Spatium.Meta.Saves
 
         public void Take(CheckpointKind kind, BodyId body, int index)
         {
-            AutosaveMoment moment = AutosaveCheckpoints.MomentOf(kind);
-            FlightSaveDocument document = _snapshots.Capture(SaveSlotKind.Auto, moment.ToString(), moment, CoordinatorCarry.None);
+            AutosaveMoment moment = AutosaveMoments.MomentOf(kind);
+            FlightSaveDocument document = _snapshots.Capture(SaveSlotKind.Auto, AutosaveMoments.Name(moment, index), moment, CoordinatorCarry.None);
             string slot = _writer.SlotFor(document.Header);
             var held = new HeldAutosave(slot, new Checkpoint(kind, SimulationCheckpoints.Time(document.Roots), body, index),
                 new SaveEntry(slot, document.Header, document.Summary, SaveCompatibility.Identical), document);

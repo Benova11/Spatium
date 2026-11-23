@@ -15,6 +15,11 @@
     display: none;
 }
 
+/* A page (save, settings) is over the menu: its panel steps aside, the dimmed field stays. */
+.menu-root--covered .menu-panel {
+    display: none;
+}
+
 .menu-panel {
     /* Gate S11: wide enough for `Revert to checkpoint - 10 min before burn 1 (Moon) · T+ 3d 23:38` on one line. */
     width: 480px;

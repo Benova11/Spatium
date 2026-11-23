@@ -77,6 +77,12 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The vehicle's systems (<see cref="HintSystemsFacts"/>, Core's read-outs).</summary>
         public HintSystemsState Systems;
+
+        /// <summary>The flight has an autosave other than the launch's (§13 #7: the first, at the orbit reached).</summary>
+        public bool Autosaved;
+
+        /// <summary>The player turned the hints off (settings, UX §12): every hint clears, none starts — none is spent meanwhile.</summary>
+        public bool Muted;
     }
 
     /// <summary>The living vehicle's facts the §13 hints read (Core's read-outs, gathered by <see cref="HintSystemsFacts"/>).</summary>
@@ -175,7 +181,7 @@ namespace Spatium.Gameplay.Hud
             new HintRule(HintKind.SkipCue, c => c.EntryRegime && c.SkipPredicted && !c.Down, c => c.EntryRegime && !c.Down),
             new HintRule(HintKind.DrogueSafe, c => c.EntryRegime && c.Captured && c.DrogueInEnvelope && !c.Down, c => c.DrogueInEnvelope && !c.Down,
                 c => new HintQuote(c.DrogueMaxMach, c.DrogueMaxDynamicPressure)),
-            // Living vehicle §13 (#7 the autosave hint lands with the save screens).
+            // Living vehicle §13 (#7, the first autosave, S6 T6b).
             new HintRule(HintKind.WingsStowed, c => c.Systems.WingsStowedCoast, c => c.Systems.WingsStowedCoast),
             new HintRule(HintKind.FirstShadow, c => Has(c.Systems.ShadowBody), c => Has(c.Systems.ShadowBody), c => new HintQuote(double.NaN, double.NaN, c.Systems.ShadowBody)),
             new HintRule(HintKind.FirstLosBehindBody, c => Has(c.Systems.LosBehindBody), c => Has(c.Systems.LosBehindBody),
@@ -185,6 +191,7 @@ namespace Spatium.Gameplay.Hud
             new HintRule(HintKind.LandedWingsLow, c => c.LandedAirless && c.Systems.WingsUnderHalf, c => c.LandedAirless),
             new HintRule(HintKind.CarbonDioxideRemovalStopped, c => c.Systems.RemovalStopped, c => c.Systems.RemovalStopped,
                 c => new HintQuote(c.Systems.CarbonDioxideRise)),
+            new HintRule(HintKind.FirstAutosave, c => c.Autosaved && !c.OnPad, c => !c.OnPad),
             new HintRule(HintKind.EarlyJettison, c => c.Systems.EarlyJettisonArmed, c => !c.Down, c => new HintQuote(c.Systems.RecoveryWait)),
         };
 

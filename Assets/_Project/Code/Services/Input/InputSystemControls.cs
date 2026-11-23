@@ -9,14 +9,14 @@ namespace Spatium.Services.Input
     /// pointer. Default bindings are the UX specs' tables (HUD §5, planning §9), built in code; remapping will override them
     /// from saved settings. Keyboard and mouse only for now. The map is disabled and disposed with the session's scope.
     /// </summary>
-    public sealed class InputSystemControls : IFlightInput, ISessionInput, ICameraInput, IPlanningInput, IPointerInput, IDisposable
+    public sealed class InputSystemControls : IFlightInput, ISessionInput, ICameraInput, IPlanningInput, IPointerInput, IKeyReferenceSource, IDisposable
     {
         readonly InputActionMap _map = new InputActionMap("Sandbox");
 
         readonly InputAction _pitch, _yaw, _roll, _throttle, _throttleFull, _throttleCut, _stage, _stability, _fine, _ascent, _programSelect, _gear, _hint, _chutes, _antenna, _systems;
         readonly InputAction[] _holds = new InputAction[9];
         readonly InputAction _warpUp, _warpDown, _warpReset, _map2, _pause, _hideHud, _frame, _cameraMode, _cameraReset;
-        readonly InputAction _focusNext, _focusPrevious, _revert, _menu, _panelLighting, _confirm;
+        readonly InputAction _focusNext, _focusPrevious, _revert, _menu, _panelLighting, _confirm, _quicksave, _quickload;
         readonly InputAction _orbitButton, _pointerDelta, _scroll, _fastZoom;
         readonly InputAction _addNode, _target, _deleteNode, _earlier, _later, _orbitEarlier, _orbitLater, _warpToEvent, _grid, _frameMap;
         readonly InputAction[] _nudges = new InputAction[6];
@@ -71,6 +71,9 @@ namespace Spatium.Services.Input
             _panelLighting = Button("PanelLighting", "<Keyboard>/f4");
             _confirm = Button("Confirm", "<Keyboard>/enter");
             _confirm.AddBinding("<Keyboard>/numpadEnter");
+            // Living-vehicle UX §11.2: F5 quicksaves, F9 loads the newest save of the flight (two presses).
+            _quicksave = Button("Quicksave", "<Keyboard>/f5");
+            _quickload = Button("Quickload", "<Keyboard>/f9");
 
             _orbitButton = Button("Orbit", "<Mouse>/rightButton");
             _pointerDelta = _map.AddAction("PointerDelta", InputActionType.Value, "<Mouse>/delta");
@@ -145,8 +148,14 @@ namespace Spatium.Services.Input
                 _map2.WasPressedThisFrame(), _pause.WasPressedThisFrame(), _hideHud.WasPressedThisFrame(),
                 _frame.WasPressedThisFrame(), _cameraMode.WasPressedThisFrame(), _cameraReset.WasPressedThisFrame(),
                 _focusNext.WasPressedThisFrame(), _focusPrevious.WasPressedThisFrame(), _revert.WasPressedThisFrame(), _menu.WasPressedThisFrame(),
-                _panelLighting.WasPressedThisFrame(), _confirm.WasPressedThisFrame());
+                _panelLighting.WasPressedThisFrame(), _confirm.WasPressedThisFrame(), _quicksave.WasPressedThisFrame(), _quickload.WasPressedThisFrame());
         }
+
+        /// <summary>
+        /// The key reference's flight, map and cockpit rows (living-vehicle UX §12): each action's label from <see cref="KeyReferenceLabels"/>
+        /// and its keys as the Input System names them on the current keyboard layout.
+        /// </summary>
+        public void DescribeKeys(System.Collections.Generic.List<KeyReferenceRow> rows) => KeyReferenceLabels.DescribeFlight(_map, rows);
 
         /// <summary>
         /// The wheel as notches, by its delta not its event count (first-session checklist): ±120 per notch on Windows, ~±1 on a mac

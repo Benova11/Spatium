@@ -5,8 +5,10 @@ namespace Spatium.Services.Input
     {
         public SessionInputFrame(bool warpUp, bool warpDown, bool warpReset, bool mapToggle, bool pause, bool hideHud,
             bool frameToggle, bool cameraMode, bool cameraReset, bool focusNext, bool focusPrevious, bool revertToLaunch, bool menu = false,
-            bool panelLighting = false, bool confirm = false)
+            bool panelLighting = false, bool confirm = false, bool quicksave = false, bool quickload = false)
         {
+            Quicksave = quicksave;
+            Quickload = quickload;
             Confirm = confirm;
             PanelLighting = panelLighting;
             Menu = menu;
@@ -47,5 +49,11 @@ namespace Spatium.Services.Input
 
         /// <summary><c>Enter</c> pressed this frame (UX return-and-entry §10.4: the mission summary's "Return to the hall").</summary>
         public bool Confirm { get; }
+
+        /// <summary><c>F5</c> pressed this frame (living-vehicle UX §11.2): quicksave.</summary>
+        public bool Quicksave { get; }
+
+        /// <summary><c>F9</c> pressed this frame (UX §11.2): load the newest save of this flight — the first press arms, the second loads.</summary>
+        public bool Quickload { get; }
     }
 }

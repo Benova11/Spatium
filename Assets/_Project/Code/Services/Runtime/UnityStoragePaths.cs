@@ -11,10 +11,13 @@ namespace Spatium.Services.Runtime
             string saveRoot = Environment.GetEnvironmentVariable(StoragePathPolicy.SaveRootVariable);
             CraftDirectory = StoragePathPolicy.CraftDirectory(saveRoot, UnityEngine.Application.persistentDataPath);
             SaveDirectory = StoragePathPolicy.SaveDirectory(saveRoot, UnityEngine.Application.persistentDataPath);
+            SettingsDirectory = StoragePathPolicy.SettingsDirectory(saveRoot, UnityEngine.Application.persistentDataPath);
         }
 
         public string CraftDirectory { get; }
 
         public string SaveDirectory { get; }
+
+        public string SettingsDirectory { get; }
     }
 }

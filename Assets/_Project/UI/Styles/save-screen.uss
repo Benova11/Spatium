@@ -1,0 +1,278 @@
+/* The save / load screen (living-vehicle UX §11.3) and the settings screen (§12): the flight menu's panel, wider, a list of rows. Tokens from
+   tokens.uss; buttons from flight-menu.uss. Type ≥ 12 px (UX gate S14). */
+
+.save-root .save-panel {
+    width: 1040px;
+    max-height: 860px;
+}
+
+.save-filter {
+    flex-direction: row;
+}
+
+.save-segment {
+    height: 26px;
+    margin: 0 0 0 4px;
+    padding: 0 10px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 1px;
+    border-color: var(--line-subtle);
+    border-radius: 2px;
+    color: var(--text-secondary);
+    font-size: var(--t-label);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+}
+
+.save-segment:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.save-segment--on {
+    border-color: var(--accent);
+    background-color: var(--accent-wash);
+    color: var(--text-primary);
+}
+
+.save-segment--hidden {
+    display: none;
+}
+
+.save-name-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.save-name-row--hidden {
+    display: none;
+}
+
+.save-name-label {
+    width: 56px;
+}
+
+.save-name {
+    flex-grow: 1;
+    height: 32px;
+    margin: 0 8px 0 0;
+    font-size: var(--t-value);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.save-name > .unity-text-field__input {
+    padding: 2px 6px;
+    -unity-text-align: middle-left;
+    background-color: rgba(0, 0, 0, 0.35);
+    border-color: var(--line-strong);
+    color: var(--text-primary);
+}
+
+.save-root .save-commit {
+    width: 140px;
+    margin: 0;
+    -unity-text-align: middle-center;
+}
+
+.save-list {
+    height: 440px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-color: var(--line-subtle);
+}
+
+.save-row {
+    flex-direction: row;
+    align-items: center;
+    height: 28px;
+    padding: 0 6px;
+    border-left-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+}
+
+.save-row--header {
+    height: 24px;
+}
+
+.save-row:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.save-row--selected {
+    border-left-color: var(--accent);
+    background-color: var(--accent-wash);
+}
+
+.save-row--unloadable .save-cell {
+    color: var(--text-tertiary);
+}
+
+.save-cell {
+    font-size: var(--t-value);
+    color: var(--text-primary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    margin-right: 10px;
+}
+
+.save-row--header .save-cell {
+    font-size: var(--t-label);
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+}
+
+.save-cell--kind { width: 62px; }
+.save-cell--name { width: 200px; }
+.save-cell--vehicle { width: 90px; }
+.save-cell--met { width: 110px; }
+.save-cell--situation { flex-grow: 1; flex-shrink: 1; }
+.save-cell--saved { width: 130px; }
+
+.save-cell--tag {
+    width: 90px;
+    margin-right: 0;
+    color: var(--caution);
+    font-size: var(--t-caption);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Regular.ttf");
+}
+
+.save-row--header .save-cell--tag {
+    color: var(--text-secondary);
+}
+
+.save-empty {
+    margin-top: 10px;
+    white-space: normal;
+}
+
+.save-empty--hidden {
+    display: none;
+}
+
+.save-detail {
+    margin-top: 8px;
+    min-height: 16px;
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.save-message-detail {
+    margin-bottom: 8px;
+    white-space: normal;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.save-message-detail--none {
+    display: none;
+}
+
+.save-footer {
+    flex-direction: row;
+    margin-top: 10px;
+}
+
+.save-root .save-footer .menu-button {
+    width: 150px;
+    flex-grow: 0;
+}
+
+.menu-root .menu-button--disabled {
+    color: var(--text-tertiary);
+    border-color: var(--line-subtle);
+}
+
+/* --------------------------------------------------------------------------- settings (UX §12) */
+
+.settings-panel {
+    width: 900px;
+    max-height: 920px;
+}
+
+.settings-section {
+    flex-direction: row;
+    padding: 8px 0;
+    border-top-width: 1px;
+    border-color: var(--line-subtle);
+}
+
+.settings-section-title {
+    width: 110px;
+    padding-top: 6px;
+}
+
+.settings-section-body {
+    flex-grow: 1;
+}
+
+.settings-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 30px;
+}
+
+.settings-row-label {
+    width: 190px;
+    color: var(--text-primary);
+    font-size: var(--t-value);
+}
+
+.settings-choice {
+    flex-direction: row;
+}
+
+.settings-slider {
+    width: 300px;
+    margin: 0 10px 0 0;
+}
+
+.settings-value {
+    width: 60px;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.settings-reset {
+    align-self: flex-start;
+    margin-top: 4px;
+}
+
+.settings-root .settings-reset.menu-button,
+.settings-root .settings-again.menu-button {
+    height: 26px;
+    margin: 0 0 0 8px;
+    -unity-text-align: middle-center;
+}
+
+.settings-keys {
+    height: 260px;
+}
+
+.settings-key-row {
+    flex-direction: row;
+    height: 20px;
+}
+
+.settings-key-group {
+    width: 80px;
+    color: var(--text-tertiary);
+    font-size: var(--t-caption);
+}
+
+.settings-key-action {
+    width: 250px;
+    font-size: var(--t-caption);
+    color: var(--text-secondary);
+}
+
+.settings-key-keys {
+    font-size: var(--t-caption);
+    color: var(--text-primary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.settings-note {
+    margin-top: 4px;
+    color: var(--text-secondary);
+    white-space: normal;
+}

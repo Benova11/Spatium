@@ -31,7 +31,7 @@ namespace Spatium.App.Installers
             builder.Register<CockpitInstrumentSources>(Lifetime.Scoped);
             builder.Register<CockpitInstrumentsPresenter>(Lifetime.Scoped);
             // The player's viewing options (reduce motion, the overlay): defaults until a settings screen carries the player's choice.
-            builder.Register<DefaultViewPreferences>(Lifetime.Scoped).As<IViewPreferences>();
+            builder.Register<UserViewPreferences>(Lifetime.Scoped).As<IViewPreferences>();
             // The cabin's light: the daylight bounce through the windows, the entry plasma through them (Sprint 5 T7).
             builder.Register<CockpitDaylightPresenter>(Lifetime.Scoped);
             builder.Register<CockpitPlasmaLightPresenter>(Lifetime.Scoped);

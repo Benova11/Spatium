@@ -13,6 +13,8 @@
                     <ui:VisualElement class="row">
                         <ui:Label name="utc" class="t-value c-secondary utc" text="—" />
                         <ui:Label name="utc-unit" class="t-caption unit" text="UTC" />
+                        <!-- Living-vehicle UX §11.2: the save indicator (SAVING, SAVED  quicksave), text.tertiary, 4 s. -->
+                        <ui:Label name="save-status" class="t-caption save-status" text="" />
                     </ui:VisualElement>
                     <ui:VisualElement class="row warp-row">
                         <ui:Label class="t-label key" text="WARP" />

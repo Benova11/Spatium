@@ -14,10 +14,12 @@ namespace Spatium.Gameplay.Cameras
         readonly ICameraFocus _focus;
         readonly CameraRigSettings _settings;
         readonly GroundCameraSources _ground;
+        readonly Spatium.Gameplay.Cockpit.IViewPreferences _preferences;
         Vector3 _reference;
 
-        public GroundFrame(ICameraFocus focus, CameraRigSettings settings, GroundCameraSources ground)
+        public GroundFrame(ICameraFocus focus, CameraRigSettings settings, GroundCameraSources ground, Spatium.Gameplay.Cockpit.IViewPreferences preferences)
         {
+            _preferences = preferences;
             _focus = focus;
             _settings = settings;
             _ground = ground;
@@ -52,7 +54,8 @@ namespace Spatium.Gameplay.Cameras
                 _reference = target;
             }
 
-            float blend = 1f - Mathf.Exp(-frameSeconds / Mathf.Max(1e-3f, _settings.GroundRelativeEaseSeconds));
+            // Reduce motion (UX §12): the swing is a cut.
+            float blend = _preferences.ReduceMotion ? 1f : 1f - Mathf.Exp(-frameSeconds / Mathf.Max(1e-3f, _settings.GroundRelativeEaseSeconds));
             Vector3 eased = Vector3.Slerp(_reference, target, blend);
             eased -= Up * Vector3.Dot(eased, Up);
             _reference = eased.sqrMagnitude > 1e-6f ? eased.normalized : target;

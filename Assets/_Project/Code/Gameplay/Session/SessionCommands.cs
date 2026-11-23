@@ -28,7 +28,7 @@ namespace Spatium.Gameplay.Session
             _request = request;
         }
 
-        public bool CameFromAssembly => _request.CurrentSession?.ReturnToAssembly.Kind == AssemblyOpenKind.Design;
+        public bool CameFromAssembly => _request.CurrentSession?.Origin == LaunchOrigin.Hall;
 
         /// <summary>F10 is <see cref="RevertKeyPresenter"/>'s (it loads the launch autosave first, S6 T6); the scene restart stays here.</summary>
         public void Present(float frameSeconds)

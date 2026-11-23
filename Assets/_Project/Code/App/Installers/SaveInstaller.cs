@@ -21,7 +21,7 @@ namespace Spatium.App.Installers
 {
     /// <summary>
     /// Flight saves (S6 T5; living-vehicle UX §11): the format, the saves folder, the catalogue, the saver and loader, and the checkpoints as
-    /// autosaves on disk (replacing the in-memory ones). The content a save is checked against is the session's part catalogue, bodies and
+    /// autosaves on disk (replacing the in-memory ones); S6 T6b: the start-up listing, the session from a save and the launch section. The content a save is checked against is the session's part catalogue, bodies and
     /// the simulation's settings records, listed here by name (one list).
     /// </summary>
     static class SaveInstaller
@@ -43,13 +43,21 @@ namespace Spatium.App.Installers
             builder.Register<FlightSaveSections>(Lifetime.Scoped).As<IFlightSaveSections>();
             builder.Register<FlightSnapshots>(Lifetime.Scoped).As<IFlightSnapshots>();
             builder.Register<SaveCatalogue>(Lifetime.Scoped).As<ISaveCatalogue, ISaveCatalogueIndex>();
-            builder.Register<SaveWriter>(Lifetime.Scoped).As<IFlightSaveWriter>();
+            builder.Register<SaveWriter>(Lifetime.Scoped).As<IFlightSaveWriter, ISaveActivity>();
             builder.Register<FlightSaver>(Lifetime.Scoped).As<IFlightSaver>();
             builder.Register<FlightSwap>(Lifetime.Scoped).As<IFlightSwap>();
             builder.Register<FlightLoader>(Lifetime.Scoped).As<IFlightLoader, IFlightLoadNow>();
             // The checkpoint phase takes through the taker alone (no path from a step's phase to the loader and the coordinator).
             builder.Register<AutosaveTaker>(Lifetime.Scoped).As<IAutosaveTaker, ICheckpointTaker>();
             builder.Register<AutosaveCheckpoints>(Lifetime.Scoped).As<ISimulationCheckpoints>();
+
+            // S6 T6b: the saves on disk listed before the first frame; a session from a save (CONTINUE) loads it at start, through Gameplay's
+            // contract on the Meta loader; the launch rides in every save (its own section, registered as the scope is built).
+            builder.Register<RefreshSaveCatalogueCommand>(Lifetime.Scoped);
+            builder.Register<Spatium.App.Saves.FlightResume>(Lifetime.Scoped).As<Spatium.Gameplay.Session.IFlightResume, Spatium.UI.Saves.IResumeOutcome>();
+            builder.Register<Spatium.Gameplay.Session.ResumeFlightCommand>(Lifetime.Scoped);
+            builder.Register<Spatium.Gameplay.Session.LaunchSaveSection>(Lifetime.Scoped);
+            builder.RegisterBuildCallback(container => container.Resolve<Spatium.Gameplay.Session.LaunchSaveSection>());
         }
 
         /// <summary>The settings records a flight depends on, by name (a save made under other values is ContentChanged).</summary>

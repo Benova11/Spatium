@@ -11,7 +11,7 @@ namespace Spatium.Services.Input
     /// <c>Home</c>, <c>Backspace</c>); flight-only keys are not bound. Chords are matched exactly on <c>Ctrl</c>/<c>Cmd</c> and
     /// <c>Shift</c>, so <c>D</c> yaws and <c>Ctrl+D</c> duplicates. The map is disabled and disposed with the hall's scope.
     /// </summary>
-    public sealed class InputSystemAssemblyControls : IAssemblyInput, ICameraInput, IDisposable
+    public sealed class InputSystemAssemblyControls : IAssemblyInput, ICameraInput, IKeyReferenceSource, IDisposable
     {
         /// <summary>A right button released after moving less than this (pixels) is a click, not an orbit.</summary>
         const float ClickSlopPixels = 4f;
@@ -111,6 +111,26 @@ namespace Spatium.Services.Input
             };
 
             _map.Enable();
+        }
+
+        /// <summary>The key reference's Assembly rows (living-vehicle UX §12): one per action, its chords joined (<c>Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y</c>).</summary>
+        public void DescribeKeys(System.Collections.Generic.List<KeyReferenceRow> rows)
+        {
+            int first = rows.Count;
+            foreach (Chord chord in _chords)
+            {
+                string label = KeyReferenceLabels.AssemblyLabel(chord.Action);
+                string keys = KeyReferenceLabels.Chord(chord.Key, chord.Control, chord.Shift);
+                int same = rows.FindIndex(first, r => r.Action == label);
+                if (same >= 0)
+                {
+                    rows[same] = new KeyReferenceRow(KeyReferenceLabels.Assembly, label, rows[same].Keys + " or " + keys);
+                }
+                else
+                {
+                    rows.Add(new KeyReferenceRow(KeyReferenceLabels.Assembly, label, keys));
+                }
+            }
         }
 
         /// <summary>Read once per frame; a second read in the same frame returns the same values (the click detection keeps state).</summary>

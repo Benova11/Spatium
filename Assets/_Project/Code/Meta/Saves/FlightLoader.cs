@@ -40,6 +40,8 @@ namespace Spatium.Meta.Saves
 
         public int LoadCount { get; private set; }
 
+        public LoadRoute LastRoute { get; private set; }
+
         public async UniTask<FlightLoadResult> LoadAsync(string slotId, ContentPolicy policy, CancellationToken cancellationToken)
         {
             if (_loading)
@@ -58,7 +60,7 @@ namespace Spatium.Meta.Saves
 
                 SaveDecodeResult decoded = await UniTask.RunOnThreadPool(() => _codec.Decode(text, _swap.RootTypes), cancellationToken: cancellationToken);
                 // Back on the main thread: check, then swap between frames.
-                return Finish(slotId, decoded, policy);
+                return Finish(slotId, decoded, policy, LoadRoute.Player);
             }
             finally
             {
@@ -78,16 +80,16 @@ namespace Spatium.Meta.Saves
                 return FlightLoadResult.Failed(LoadFailure.NotFound);
             }
 
-            return Finish(slotId, _codec.Decode(text, _swap.RootTypes), policy);
+            return Finish(slotId, _codec.Decode(text, _swap.RootTypes), policy, LoadRoute.Revert);
         }
 
         public FlightLoadResult Load(SaveEntry entry, FlightSaveDocument document)
         {
             _swap.Apply(document);
-            return Loaded(FlightLoadResult.Loaded(entry, false, 0, null));
+            return Loaded(FlightLoadResult.Loaded(entry, false, 0, null), LoadRoute.Revert);
         }
 
-        FlightLoadResult Finish(string slotId, SaveDecodeResult decoded, ContentPolicy policy)
+        FlightLoadResult Finish(string slotId, SaveDecodeResult decoded, ContentPolicy policy, LoadRoute route)
         {
             if (!decoded.Succeeded)
             {
@@ -110,12 +112,13 @@ namespace Spatium.Meta.Saves
             }
 
             _swap.Apply(decoded.Document);
-            return Loaded(FlightLoadResult.Loaded(entry, decoded.Migrated, content.Count, content.First));
+            return Loaded(FlightLoadResult.Loaded(entry, decoded.Migrated, content.Count, content.First), route);
         }
 
-        FlightLoadResult Loaded(FlightLoadResult result)
+        FlightLoadResult Loaded(FlightLoadResult result, LoadRoute route)
         {
             LastLoaded = result;
+            LastRoute = route;
             LoadCount++;
             return result;
         }

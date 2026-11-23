@@ -24,6 +24,19 @@ namespace Spatium.Services.Runtime
             return Path.Combine(root, SaveFolder);
         }
 
+        /// <summary>The player's settings folder's name under the save root.</summary>
+        public const string SettingsFolder = "Settings";
+
+        /// <summary>
+        /// The settings folder for this save-root override and persistent data path (S6 T6b): the save root's, so <c>SPATIUM_SAVE_ROOT</c>
+        /// isolates a headless run's settings as it isolates its saves — a scenario never reads or writes the player's own.
+        /// </summary>
+        public static string SettingsDirectory(string saveRootOverride, string persistentDataPath)
+        {
+            string root = string.IsNullOrWhiteSpace(saveRootOverride) ? persistentDataPath : saveRootOverride.Trim();
+            return Path.Combine(root, SettingsFolder);
+        }
+
         /// <summary>The craft folder for this save-root override (null or blank when unset) and persistent data path.</summary>
         public static string CraftDirectory(string saveRootOverride, string persistentDataPath)
         {

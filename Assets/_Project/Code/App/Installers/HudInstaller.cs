@@ -25,7 +25,7 @@ namespace Spatium.App.Installers
             builder.Register<StageStack>(Lifetime.Scoped).As<IStageStack, IStageActivations>();
             builder.Register<StageDeltaVBudget>(Lifetime.Scoped).As<IDeltaVBudget>();
             builder.Register<FlightGeometry>(Lifetime.Scoped).As<IFlightGeometry>();
-            builder.Register<MissionClock>(Lifetime.Scoped).As<IMissionClock>();
+            builder.Register<MissionClock>(Lifetime.Scoped).As<IMissionClock, Spatium.Core.Simulation.ICheckpointRestoreListener>();
             builder.Register<PadWindowModel>(Lifetime.Scoped).As<IPadWindowModel>();
             builder.Register<HudPartQuery>(Lifetime.Scoped).As<IHudPartQuery>();
             // The structural read-out: Core's structure reader, named by the HUD's part labels.

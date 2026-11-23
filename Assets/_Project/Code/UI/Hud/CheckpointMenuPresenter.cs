@@ -71,6 +71,8 @@ namespace Spatium.UI.Hud
             CheckpointKind.Touchdown => "touchdown",
             CheckpointKind.OrbitAfterAscent => "orbit after ascent",
             CheckpointKind.EntryPrep => "entry prep",
+            CheckpointKind.OrbitReached => "orbit reached",
+            CheckpointKind.BurnDone => "after the burn",
             _ => "checkpoint",
         };
 
@@ -86,7 +88,9 @@ namespace Spatium.UI.Hud
         /// its node's id.
         /// </summary>
         public static string Moment(CheckpointKind kind, int index, string body) =>
-            (kind == CheckpointKind.BeforeBurn && index > 0 ? "10 min before burn " + index : Moment(kind)) + (body.Length > 0 ? " (" + body + ")" : string.Empty);
+            (kind == CheckpointKind.BeforeBurn && index > 0 ? "10 min before burn " + index
+                : kind == CheckpointKind.BurnDone && index > 0 ? "burn " + index + " done" : Moment(kind))
+            + (body.Length > 0 ? " (" + body + ")" : string.Empty);
 
         /// <summary>The flight menu's row (gate S11): <c>Revert to checkpoint - 10 min before burn 1 (Moon) · T+ 3d 23:38</c>.</summary>
         public static string Button(in Checkpoint checkpoint, string body, string met) =>

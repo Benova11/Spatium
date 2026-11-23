@@ -1,3 +1,4 @@
+using Spatium.Core.Bodies;
 using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.Simulation
@@ -23,5 +24,14 @@ namespace Spatium.Core.Simulation
 
         /// <summary>ENTRY's PREP was engaged at the last step.</summary>
         public bool Prep { get; set; }
+
+        /// <summary>The body the checkpointed launch left (its reference body on the pad); <see cref="BodyId.None"/> before any (S6 T6b).</summary>
+        public BodyId LaunchBody { get; set; }
+
+        /// <summary>The vehicle whose ascent's orbit was checkpointed; <see cref="VehicleId.None"/> before any.</summary>
+        public VehicleId OrbitReached { get; set; }
+
+        /// <summary>The node id whose flown burn was checkpointed; −1 for none.</summary>
+        public int BurnDoneNode { get; set; } = -1;
     }
 }

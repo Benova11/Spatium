@@ -3,12 +3,15 @@ using Spatium.Core.Simulation;
 using Spatium.Gameplay.Bootstrap;
 using Spatium.Gameplay.Flow;
 using Spatium.Gameplay.Vehicles;
+using Spatium.Meta.Settings;
 using Spatium.Services.Assets;
 using Spatium.Services.Audio;
 using Spatium.Services.Commands;
 using Spatium.Services.Diagnostics;
 using Spatium.Services.Flow;
 using Spatium.Services.Runtime;
+using Spatium.Services.Settings;
+using Spatium.Services.Storage;
 using Spatium.Services.Time;
 using MessagePipe;
 using UnityEngine;
@@ -87,6 +90,11 @@ namespace Spatium.App
             builder.Register<IStartupOptions>(_ => new StartupOptions(StartupOptionsParser.Parse(Environment.GetCommandLineArgs())), Lifetime.Singleton);
             builder.Register<UnityStoragePaths>(Lifetime.Singleton).As<IStoragePaths>();
             builder.Register<UnityApplicationLifetime>(Lifetime.Singleton).As<IApplicationLifetime>();
+            // The player's settings (living-vehicle UX §12, S6 T6b): one file under the save root (SPATIUM_SAVE_ROOT isolates a headless run's).
+            builder.Register(
+                    resolver => new UserSettingsStore(new FileTextStore(resolver.Resolve<IStoragePaths>().SettingsDirectory, ".json"),
+                        resolver.Resolve<ILogService>()), Lifetime.Singleton)
+                .AsSelf().As<IUserSettings, IUserSettingsWriter>();
             builder.Register<AssetService>(Lifetime.Singleton).As<IAssetService, IAssetServiceInitializer>();
             builder.Register<StateMachineManager>(Lifetime.Singleton).As<IStateMachineManager, ITickable>();
         }
@@ -101,7 +109,7 @@ namespace Spatium.App
             builder.Register<IStockVehicles>(resolver => new StockVehicles(resolver.Resolve<GameFlowConfig>().StockVehicles), Lifetime.Singleton);
             builder.Register<DesignWorkspace>(Lifetime.Singleton).As<IDesignWorkspace>();
             builder.Register<FlowRequests>(Lifetime.Singleton).As<IFlowRequests>();
-            builder.Register<GameFlowService>(Lifetime.Singleton).As<IGameFlowService, ISessionRequestSource, IAssemblyRequestSource>();
+            builder.Register<GameFlowService>(Lifetime.Singleton).As<IGameFlowService, ISessionRequestSource, IAssemblyRequestSource, ISessionRequestUpdate>();
         }
 
         /// <summary>The boot sequence, written out. This list <i>is</i> the startup order.</summary>
@@ -115,6 +123,8 @@ namespace Spatium.App
                 resolver => new InitializeCommand(new IAsyncCommand[]
                 {
                     resolver.Resolve<ApplyEnvironmentMuteCommand>(),
+                    // The player's settings before any scene reads them (S6 T6b).
+                    resolver.Resolve<UserSettingsStore>(),
                     resolver.Resolve<InitAssetServiceCommand>(),
                     resolver.Resolve<BuildGameFlowCommand>(),
                 }),

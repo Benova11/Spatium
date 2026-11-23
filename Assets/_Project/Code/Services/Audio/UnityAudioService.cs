@@ -11,7 +11,7 @@ namespace Spatium.Services.Audio
     /// runtime environment demands silence (headless runs, <c>-spatium-mute</c>, <c>SPATIUM_MUTE</c>) — the environment always
     /// wins; muting zeroes <see cref="AudioListener.volume"/> while voices keep running, so diagnostics still see the mix.
     /// </summary>
-    public sealed class UnityAudioService : MonoBehaviour, IAudioService, IAudioDiagnostics
+    public sealed class UnityAudioService : MonoBehaviour, IAudioService, IAudioDiagnostics, IAudioVolumes
     {
         [SerializeField, Min(1)] int _oneShotVoices = 16;
         [SerializeField, Min(1)] int _loopVoices = 8;
@@ -21,6 +21,11 @@ namespace Spatium.Services.Audio
         AudioCue[] _oneShotCues;
         LoopVoice[] _loops;
         readonly float[] _busGains = { 1f, 1f, 1f };
+
+        /// <summary>The player's volume per bus (effects: world and interface; ambience: cabin), on top of the game's bus gains.</summary>
+        readonly float[] _playerGains = { 1f, 1f, 1f };
+
+        float _master = 1f;
         int _activeLoops;
         bool _built;
         bool _userMuted;
@@ -48,7 +53,16 @@ namespace Spatium.Services.Audio
 
         void ApplyMute()
         {
-            AudioListener.volume = Muted ? 0f : 1f;
+            AudioListener.volume = Muted ? 0f : _master;
+        }
+
+        public void SetVolumes(float master, float effects, float ambience)
+        {
+            _master = Mathf.Clamp01(master);
+            _playerGains[(int)AudioBus.World] = _playerGains[(int)AudioBus.Interface] = Mathf.Clamp01(effects);
+            _playerGains[(int)AudioBus.Cabin] = Mathf.Clamp01(ambience);
+            ApplyMute();
+            ReapplyLoops();
         }
 
         public void SetBusGain(AudioBus bus, float gain)
@@ -57,6 +71,17 @@ namespace Spatium.Services.Audio
             for (int i = 0; i < _loops.Length; i++)
             {
                 if (_loops[i].InUse && _loops[i].Cue.Bus == bus)
+                {
+                    _loops[i].Apply();
+                }
+            }
+        }
+
+        void ReapplyLoops()
+        {
+            for (int i = 0; i < _loops.Length; i++)
+            {
+                if (_loops[i].InUse)
                 {
                     _loops[i].Apply();
                 }
@@ -122,7 +147,7 @@ namespace Spatium.Services.Audio
             source.clip = cue.Clip;
             source.loop = false;
             source.pitch = Mathf.Clamp(variation * pitch, 0.1f, 3f);
-            source.volume = Mathf.Clamp01(gain * cue.BaseGain * _busGains[(int)cue.Bus]);
+            source.volume = Mathf.Clamp01(gain * cue.BaseGain * BusGain(cue.Bus));
             source.Play();
         }
 
@@ -160,7 +185,8 @@ namespace Spatium.Services.Audio
             return free;
         }
 
-        internal float BusGain(AudioBus bus) => _busGains[(int)bus];
+        /// <summary>The game's bus gain times the player's volume for it.</summary>
+        internal float BusGain(AudioBus bus) => _busGains[(int)bus] * _playerGains[(int)bus];
 
         internal void OnLoopReleased() => _activeLoops--;
 
