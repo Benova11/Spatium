@@ -112,17 +112,17 @@ MonoBehaviour:
     directionZ: 0
     size: 0.5
   _modules:
-  - rid: 7227328996136189957
-  - rid: 7227328996136189958
-  - rid: 7227329100000000015
-  - rid: 7227329100000000016
-  - rid: 7227329100000000017
-  - rid: 7227329100000000018
-  - rid: 7227329100000000019
-  - rid: 7227329100000000020
-  - rid: 7227329100000000021
-  - rid: 7227329100000000022
-  - rid: 7227329100000000023
+  - rid: 7227329056039501831
+  - rid: 7227329056039501832
+  - rid: 7227329056039501833
+  - rid: 7227329056039501834
+  - rid: 7227329056039501835
+  - rid: 7227329056039501836
+  - rid: 7227329056039501837
+  - rid: 7227329056039501838
+  - rid: 7227329056039501839
+  - rid: 7227329056039501840
+  - rid: 7227329056039501841
   _designCompression: 1275000
   _aero:
     shape: cylinder
@@ -134,60 +134,60 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328996136189957
+    - rid: 7227329056039501831
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lox
         capacity: 9569.739130434784
         ullagePressure: 0
-    - rid: 7227328996136189958
+    - rid: 7227329056039501832
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: ch4
         capacity: 2658.2608695652175
         ullagePressure: 0
-    - rid: 7227329100000000015
+    - rid: 7227329056039501833
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: mmh
         capacity: 150.9433962264151
         ullagePressure: 0
-    - rid: 7227329100000000016
+    - rid: 7227329056039501834
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: nto
         capacity: 249.0566037735849
         ullagePressure: 0
-    - rid: 7227329100000000017
+    - rid: 7227329056039501835
       type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: oxygen
         capacity: 22
         supply: 0
-    - rid: 7227329100000000018
+    - rid: 7227329056039501836
       type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: water
         capacity: 72
         supply: 0
-    - rid: 7227329100000000019
+    - rid: 7227329056039501837
       type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: food
         capacity: 44
         supply: 0
-    - rid: 7227329100000000020
+    - rid: 7227329056039501838
       type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lioh
         capacity: 42
         supply: 0
-    - rid: 7227329100000000021
+    - rid: 7227329056039501839
       type: {class: BatteryModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         capacityKilowattHours: 6
         maxPower: 5000
-    - rid: 7227329100000000022
+    - rid: 7227329056039501840
       type: {class: ElectricalLoadModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         loads:
@@ -197,7 +197,7 @@ MonoBehaviour:
         - watts: 290
           condition: 0
           phase: 0
-    - rid: 7227329100000000023
+    - rid: 7227329056039501841
       type: {class: AntennaModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         frequency: 2200000000
