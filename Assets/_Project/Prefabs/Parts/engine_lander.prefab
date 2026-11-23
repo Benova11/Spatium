@@ -109,7 +109,7 @@ MonoBehaviour:
   _fullLightIntensity: 0
   _seaLevelExpansion: 0.25
   _vacuumExpansion: 7
-  _vacuumIntensity: 0.02
+  _vacuumIntensity: 0.06
   _vacuumLength: 2.2
 --- !u!1 &8765008491823037444
 GameObject:
