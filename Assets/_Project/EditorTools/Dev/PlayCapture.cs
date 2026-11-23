@@ -436,6 +436,7 @@ namespace Spatium.EditorTools.Dev
                          + $" alert={(alerts.HasAlert ? alerts.Current.Level + ":" + alerts.Current.Kind : "none")}";
 
             telemetry += " | " + AirTelemetry(context, model, alerts);
+            telemetry += " | " + FramingTelemetry(context);
             telemetry += " | " + AudioTelemetry(context.Container.Resolve<Spatium.Services.Audio.IAudioDiagnostics>());
 
             Debug.Log($"PlayCapture: captured {name} — {telemetry}");
