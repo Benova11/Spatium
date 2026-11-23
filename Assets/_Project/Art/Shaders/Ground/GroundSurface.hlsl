@@ -48,12 +48,13 @@ float _SpatiumGroundAerial;
 // The air between the camera and the ground (S6 T10): the physically based sky's own in-scatter and transmittance along the view ray —
 // the same evaluation the sky planet's ground gets. HDRP applies it to geometry only through its opaque fog pass, which did not reach
 // this patch (from altitude it stood out as an unhazed square in the hazy sky-planet land round it: the seam's measured cause); here the
-// patch takes it itself, unless HDRP's pass is on (no double haze). Transmittance darkens the albedo, the in-scatter is emitted.
+// patch takes it itself (measured: with HDRP's PBR fog flags on, the patch's colour did not change at all). Transmittance darkens the
+// albedo, the in-scatter is emitted.
 void GroundAerial(float3 positionRWS, float3 V, out float3 inscatter, out float3 opacity)
 {
     inscatter = 0.0;
     opacity = 0.0;
-    [branch] if (_PBRFogEnabled == 0 && _SpatiumGroundAerial > 0.5)
+    [branch] if (_SpatiumGroundAerial > 0.5)
     {
         float3 origin = GetCameraPositionWS() - _PlanetCenterPosition;
         EvaluatePbrAtmosphere(origin, V, length(positionRWS), false, inscatter, opacity);
