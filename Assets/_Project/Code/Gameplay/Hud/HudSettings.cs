@@ -149,5 +149,20 @@ namespace Spatium.Gameplay.Hud
         public double QAlphaCaution => _qAlphaCaution;
         public double QAlphaClearFraction => _qAlphaClearFraction;
         public double LoadWarning => _loadWarning;
+
+        // The living vehicle on screen (S6 T6; UX living-vehicle §2.4, §5.1, §5.5, §7).
+        [Tooltip("A shadow / signal change pins its SYSTEMS row this long, s, at warp up to the pin ceiling (§2.4).")]
+        [SerializeField] float _systemsPinSeconds = 10f;
+        [Tooltip("Shadow, LOS and AOS pin rows and post the first LOS/AOS only at or below this warp (§2.4, §5.5).")]
+        [SerializeField] double _systemsPinMaxWarp = 100.0;
+        [Tooltip("At or above this warp the PWR row reads the per-orbit minimum instead of the strobing rate (§2.3).")]
+        [SerializeField] double _systemsOrbitMinimumWarp = 1000.0;
+        [Tooltip("The warp stop's reason stays under the ladder this long, s (§7).")]
+        [SerializeField] float _warpStopReasonSeconds = 5f;
+
+        public float SystemsPinSeconds => _systemsPinSeconds;
+        public double SystemsPinMaxWarp => _systemsPinMaxWarp;
+        public double SystemsOrbitMinimumWarp => _systemsOrbitMinimumWarp;
+        public float WarpStopReasonSeconds => _warpStopReasonSeconds;
     }
 }
