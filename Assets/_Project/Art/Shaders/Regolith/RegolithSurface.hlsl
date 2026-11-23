@@ -228,8 +228,10 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
             _SpatiumReliefRange.xy, _SpatiumReliefRange.z, reliefUv, asin(clamp(bodyUp.y, -1.0, 1.0)), reliefLod);
         float3 reliefN = mul(SpatiumReliefToBody(bodyUp, t), (float3x3)_SpatiumBodyFromScene);
         float mapMetres = TWO_PI * _SpatiumReliefRange.z * _SpatiumReliefSize.z;
-        float byMap = smoothstep(0.45, 0.9, dataSpacing / max(mapMetres, 1.0));
-        N = normalize(lerp(N, reliefN, byMap));
+        // The map's relief everywhere, the landing region's fine tile included (S6 T10): measured there, the tile's 118 m heights
+        // shade smoother than the map's own relief beside them, and the tile's border drew a straight edge across the ground. The fine
+        // heights still place every vertex (the legs stand on them); only the shading normal is the map's, as the far sphere's is.
+        N = reliefN;
         T = normalize(T - N * dot(T, N));
         B = normalize(cross(N, T) * sign(dot(cross(N, T), B)));
         // The drawn craters start below the far sphere's own resolution everywhere, also over finer height data (the landing region's
