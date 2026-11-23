@@ -22,7 +22,7 @@ MonoBehaviour:
   _plumeLightOffset: 9
   _plumeLightColour: {r: 1, g: 0.78, b: 0.55, a: 1}
   _plumeCoreLuminance: 220000
-  _plumeExposureTarget: 400
+  _plumeExposureTarget: 1500
   _plumeExposureRange: 4000
   _cloudAddress: FX/LaunchCloud
   _cloudOnsetHeight: 220

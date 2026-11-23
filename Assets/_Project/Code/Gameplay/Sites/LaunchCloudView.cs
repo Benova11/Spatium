@@ -28,21 +28,21 @@ namespace Spatium.Gameplay.Sites
         static readonly int PlumeLocalId = Shader.PropertyToID("_PlumeLocal");
         static readonly int ExtinctionId = Shader.PropertyToID("_Extinction");
 
-        const int MaxLobes = 640;
+        const int MaxLobes = 1024;
 
         [SerializeField] ParticleSystem _trench;
         [SerializeField] ParticleSystem _spill;
         [SerializeField] ParticleSystem _mount;
         [SerializeField] ParticleSystem _column;
         [Tooltip("Full emission rates, lobes per second: trench, apron spill, mount, column.")]
-        [SerializeField] Vector4 _fullRates = new Vector4(7f, 3f, 3f, 5f);
+        [SerializeField] Vector4 _fullRates = new Vector4(40f, 14f, 14f, 10f);
         [SerializeField] MeshRenderer _volume;
         [SerializeField] ComputeShader _compute;
         [Tooltip("The volume's box in the cloud's space: minimum corner and size, m.")]
         [SerializeField] Vector3 _boxMin = new Vector3(-600f, -12f, -650f);
         [SerializeField] Vector3 _boxSize = new Vector3(1800f, 560f, 1300f);
         [Tooltip("Voxels along x, y, z.")]
-        [SerializeField] Vector3Int _resolution = new Vector3Int(112, 40, 80);
+        [SerializeField] Vector3Int _resolution = new Vector3Int(96, 36, 72);
         [Tooltip("Light march extinction at coarse density 1, per m (the volume's own, a little below the shader's: the fine erosion thins it).")]
         [SerializeField] float _lightExtinction = 0.035f;
 
@@ -168,7 +168,10 @@ namespace Spatium.Gameplay.Sites
                     float age = 1f - p.remainingLifetime / life;
                     float opacity = Mathf.SmoothStep(0f, 1f, age / 0.04f) * (1f - Mathf.SmoothStep(0f, 1f, (age - 0.72f) / 0.28f));
                     Vector3 c = p.position;
-                    _lobes[2 * count] = new Vector4(c.x, c.y, c.z, 0.5f * p.GetCurrentSize(system));
+                    float radius = 0.5f * p.GetCurrentSize(system);
+                    // A billow rolls along the ground, it does not sink into it.
+                    c.y = Mathf.Max(c.y, 0.3f * radius);
+                    _lobes[2 * count] = new Vector4(c.x, c.y, c.z, radius);
                     _lobes[2 * count + 1] = new Vector4(opacity * p.GetCurrentColor(system).a / 255f, age, (p.randomSeed & 0xffff) / 65536f, s == 3 ? 0f : 1f);
                     count++;
                 }

@@ -70,7 +70,13 @@ namespace Spatium.Gameplay.Sky
                 // The highlight floor: the brightest ground squarely facing the Sun (μ0 = 1) stays below the tonemapper's white.
                 // The worst case: lunar-Lambert's gain 2μ0/(μ0 + μ) tends to 2 for a sun-facing slope seen at grazing view (μ → 0).
                 double highlightGain = 2.0;
-                double highlight = _settings.AirlessHighlightReflectance * _settings.SunIlluminance * highlightGain / System.Math.PI;
+                // With the Sun low no ground faces it squarely: the brightest is the steepest slope turned to it, μ0 = sin(e + slope)
+                // (S6 T9: metering a terminator for μ0 = 1 left every lit slope near black). From 10° up the floor is as before.
+                double elevation = System.Math.Asin(MathD.Clamp(Vector3d.Dot(up, toSun), -1.0, 1.0));
+                double steepest = System.Math.Min(1.0, System.Math.Sin(System.Math.Max(0.0, elevation + _settings.AirlessSteepestSlope * MathD.DegreesToRadians)));
+                double high = MathD.Clamp01((elevation * MathD.RadiansToDegrees - 5.0) / 5.0);
+                double brightest = MathD.Lerp(System.Math.Max(steepest, 0.05), 1.0, high * high * (3.0 - 2.0 * high));
+                double highlight = _settings.AirlessHighlightReflectance * _settings.SunIlluminance * highlightGain * brightest / System.Math.PI;
                 metered = System.Math.Max(metered, System.Math.Log(highlight / (1.2 * _settings.AirlessHighlightTarget), 2.0));
                 // The meter stays on the ground under the focus at every altitude while the Sun is up there (the same sunlit
                 // ground reads the same grey from orbit to the pads); only once the Sun has set under the focus — the ground

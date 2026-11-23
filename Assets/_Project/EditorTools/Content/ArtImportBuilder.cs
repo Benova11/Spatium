@@ -662,6 +662,9 @@ namespace Spatium.EditorTools.Content
             material.SetFloat("_Soft", 6f);
             material.SetFloat("_PlumeSoftening", 14f);
             material.SetFloat("_Thick", 1.6f);
+            material.SetTexture("_Noise", LaunchCloudContent.BillowNoise());
+            material.SetFloat("_NoiseScale", 40f);
+            material.SetFloat("_Erosion", 0.6f);
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -683,10 +686,10 @@ namespace Spatium.EditorTools.Content
                 main.loop = true;
                 main.playOnAwake = true;
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
-                main.maxParticles = 3000;
+                main.maxParticles = 4500;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(16f, 26f);
                 main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 16f);
-                main.startSize = new ParticleSystem.MinMaxCurve(14f, 24f);
+                main.startSize = new ParticleSystem.MinMaxCurve(18f, 30f);
                 main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
                 main.gravityModifier = -0.01f;
                 // rgb: the cooled exhaust's albedo tint (water vapour and soot: a warm white-grey), a: its opacity.
@@ -746,7 +749,8 @@ namespace Spatium.EditorTools.Content
                 glow.type = LightType.Point;
                 glow.lightUnit = UnityEngine.Rendering.LightUnit.Candela;
                 glow.intensity = 0f;
-                glow.range = 2500f;
+                // Far-reaching (S6 T9): the plume lights the site for kilometres; beyond the shadow distance it is an unshadowed fill.
+                glow.range = 9000f;
                 glow.color = new Color(1f, 0.62f, 0.32f);
                 glowData.shapeRadius = 4f;
                 glowData.EnableShadows(true);
@@ -754,7 +758,7 @@ namespace Spatium.EditorTools.Content
                 glow.enabled = false;
 
                 var view = root.AddComponent<ExhaustTrailView>();
-                ContentUtil.Write(view, ("_particles", particles), ("_fullRate", 160f), ("_emissionOffset", 22f), ("_glow", glow));
+                ContentUtil.Write(view, ("_particles", particles), ("_fullRate", 240f), ("_emissionOffset", 22f), ("_glow", glow));
 
                 Directory.CreateDirectory(Path.GetDirectoryName(ExhaustTrailPath)!);
                 MakeAddressable(PrefabUtility.SaveAsPrefabAsset(root, ExhaustTrailPath), ExhaustTrailAddress);

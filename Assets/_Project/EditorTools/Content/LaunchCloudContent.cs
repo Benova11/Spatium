@@ -30,8 +30,8 @@ namespace Spatium.EditorTools.Content
             {
                 // The trench's mouth: the exhaust and steam driven east along the ground at tens of metres a second, slowing fast,
                 // swelling and rising as it cools.
-                ParticleSystem trench = Lobes(root.transform, "Trench", 420, lifetime: new ParticleSystem.MinMaxCurve(36f, 52f),
-                    speed: new ParticleSystem.MinMaxCurve(45f, 80f), diameter: new ParticleSystem.MinMaxCurve(26f, 40f), grow: 3.4f, rise: 3.5f);
+                ParticleSystem trench = Lobes(root.transform, "Trench", 520, lifetime: new ParticleSystem.MinMaxCurve(40f, 58f),
+                    speed: new ParticleSystem.MinMaxCurve(45f, 85f), diameter: new ParticleSystem.MinMaxCurve(40f, 60f), grow: 4.2f, rise: 4.5f);
                 ParticleSystem.ShapeModule trenchShape = trench.shape;
                 trenchShape.shapeType = ParticleSystemShapeType.Box;
                 trenchShape.scale = new Vector3(18f, 6f, 2f);
@@ -39,8 +39,8 @@ namespace Spatium.EditorTools.Content
                 trenchShape.randomDirectionAmount = 0.3f;
 
                 // The deflector's other face: a lower, slower bank spilling west over the apron.
-                ParticleSystem spill = Lobes(root.transform, "Spill", 160, lifetime: new ParticleSystem.MinMaxCurve(30f, 44f),
-                    speed: new ParticleSystem.MinMaxCurve(22f, 40f), diameter: new ParticleSystem.MinMaxCurve(24f, 34f), grow: 3.0f, rise: 3.0f);
+                ParticleSystem spill = Lobes(root.transform, "Spill", 180, lifetime: new ParticleSystem.MinMaxCurve(34f, 48f),
+                    speed: new ParticleSystem.MinMaxCurve(22f, 42f), diameter: new ParticleSystem.MinMaxCurve(34f, 50f), grow: 3.6f, rise: 4f);
                 ParticleSystem.ShapeModule spillShape = spill.shape;
                 spillShape.shapeType = ParticleSystemShapeType.Box;
                 spillShape.scale = new Vector3(24f, 4f, 2f);
@@ -48,8 +48,8 @@ namespace Spatium.EditorTools.Content
                 spillShape.randomDirectionAmount = 0.45f;
 
                 // The mount: steam bursting up and out round the table as the deluge meets the exhaust.
-                ParticleSystem mount = Lobes(root.transform, "Mount", 120, lifetime: new ParticleSystem.MinMaxCurve(24f, 36f),
-                    speed: new ParticleSystem.MinMaxCurve(10f, 24f), diameter: new ParticleSystem.MinMaxCurve(20f, 30f), grow: 3.2f, rise: 6f);
+                ParticleSystem mount = Lobes(root.transform, "Mount", 160, lifetime: new ParticleSystem.MinMaxCurve(28f, 40f),
+                    speed: new ParticleSystem.MinMaxCurve(10f, 26f), diameter: new ParticleSystem.MinMaxCurve(30f, 44f), grow: 3.6f, rise: 7f);
                 ParticleSystem.ShapeModule ring = mount.shape;
                 ring.shapeType = ParticleSystemShapeType.Circle;
                 ring.radius = 12f;
@@ -58,8 +58,8 @@ namespace Spatium.EditorTools.Content
                 ring.randomDirectionAmount = 0.25f;
 
                 // The column: the cooled exhaust left hanging under the climbing vehicle, slowly spreading.
-                ParticleSystem column = Lobes(root.transform, "Column", 220, lifetime: new ParticleSystem.MinMaxCurve(55f, 75f),
-                    speed: new ParticleSystem.MinMaxCurve(0f, 4f), diameter: new ParticleSystem.MinMaxCurve(22f, 32f), grow: 2.6f, rise: 0.6f);
+                ParticleSystem column = Lobes(root.transform, "Column", 180, lifetime: new ParticleSystem.MinMaxCurve(55f, 75f),
+                    speed: new ParticleSystem.MinMaxCurve(0f, 4f), diameter: new ParticleSystem.MinMaxCurve(28f, 40f), grow: 2.8f, rise: 0.6f);
                 ParticleSystem.ShapeModule columnShape = column.shape;
                 columnShape.shapeType = ParticleSystemShapeType.Sphere;
                 columnShape.radius = 8f;
@@ -78,7 +78,7 @@ namespace Spatium.EditorTools.Content
                 ContentUtil.Write(view, ("_trench", trench), ("_spill", spill), ("_mount", mount), ("_column", column), ("_volume", volume),
                     ("_compute", AssetDatabase.LoadAssetAtPath<ComputeShader>(ComputePath)));
                 var serialized = new SerializedObject(view);
-                serialized.FindProperty("_fullRates").vector4Value = new Vector4(6f, 2.5f, 2.5f, 3f);
+                serialized.FindProperty("_fullRates").vector4Value = new Vector4(40f, 14f, 14f, 10f);
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
                 Directory.CreateDirectory(Path.GetDirectoryName(PrefabPath)!);
@@ -156,11 +156,11 @@ namespace Spatium.EditorTools.Content
                 AssetDatabase.CreateAsset(material, MaterialPath);
             }
 
-            material.SetTexture("_Noise", Noise());
+            material.SetTexture("_Noise", BillowNoise());
             material.SetFloat("_Steps", 56f);
             material.SetFloat("_Extinction", 0.06f);
-            material.SetFloat("_DensityGain", 1.6f);
-            material.SetFloat("_Erosion", 0.75f);
+            material.SetFloat("_DensityGain", 2.2f);
+            material.SetFloat("_Erosion", 0.55f);
             material.SetFloat("_BillowScale", 0.6f);
             material.SetFloat("_FineScale", 1.9f);
             // Linear albedos as vectors (no colour-space conversion): white steam, the young exhaust a warm grey.
@@ -175,7 +175,7 @@ namespace Spatium.EditorTools.Content
         }
 
         /// <summary>R: three octaves of inverted Worley from 4 cells a tile; G: from 8. Tileable.</summary>
-        static Texture3D Noise()
+        internal static Texture3D BillowNoise()
         {
             var texture = AssetDatabase.LoadAssetAtPath<Texture3D>(NoisePath);
             if (texture != null && texture.width == NoiseSize)

@@ -36,7 +36,7 @@ namespace Spatium.Gameplay.Sites
         [Tooltip("The core luminance of a sea-level plume side on, nits (the plume material's own): the camera's stop-down is metered on it.")]
         [SerializeField] double _plumeCoreLuminance = 2.2e5;
         [Tooltip("Where the metered plume core lands, times the tonemapper's white: well clipped, so the lit vehicle beside it still reads.")]
-        [SerializeField] double _plumeExposureTarget = 400.0;
+        [SerializeField] double _plumeExposureTarget = 1500.0;
         [Tooltip("A plume farther than this from the focus has no say in the exposure, m.")]
         [SerializeField] double _plumeExposureRange = 4000.0;
 
@@ -47,6 +47,8 @@ namespace Spatium.Gameplay.Sites
         [SerializeField] float _cloudOnsetHeight = 220f;
         [Tooltip("How sharply the trench's feed falls off as the nozzles climb toward the onset height (exponent).")]
         [SerializeField] float _cloudOnsetFalloff = 1.5f;
+        [Tooltip("After the engines have climbed away the trench and the mount go on steaming, fading over this time constant, s.")]
+        [SerializeField] float _cloudLinger = 5f;
         [Tooltip("The mount's boil is fed while the nozzles are below this height, m.")]
         [SerializeField] float _mountBoilHeight = 60f;
         [Tooltip("A firing vehicle farther than this from the site's point (horizontally) feeds no cloud, m.")]
@@ -87,6 +89,7 @@ namespace Spatium.Gameplay.Sites
         public string CloudAddress => _cloudAddress;
         public float CloudOnsetHeight => _cloudOnsetHeight;
         public float CloudOnsetFalloff => _cloudOnsetFalloff;
+        public float CloudLinger => _cloudLinger;
         public float MountBoilHeight => _mountBoilHeight;
         public float CloudSiteRadius => _cloudSiteRadius;
         public float ColumnTop => _columnTop;

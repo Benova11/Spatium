@@ -30,6 +30,7 @@ namespace Spatium.Gameplay.Sites
         readonly IPlumeGlow _glow;
         readonly IFocusSunlight _sun;
         float _wetness;
+        float _trench, _mount;
 
         public LaunchCloudPresenter(IUniverseReader universe, IEngineReadout engines, ILaunchSiteFrame site, LaunchSiteView view, LaunchLookSettings settings,
             IEffectLighting effects, IPlumeGlow glow, IFocusSunlight sun)
@@ -105,13 +106,17 @@ namespace Spatium.Gameplay.Sites
                 }
             }
 
-            cloud.SetEmission(trench, mount, column, columnSource);
+            // The deluge goes on boiling off the hot trench and apron for a while after the engines have climbed away.
+            float dt = Mathf.Max(0f, frameSeconds);
+            float linger = Mathf.Exp(-dt / Mathf.Max(0.1f, _settings.CloudLinger));
+            _trench = Mathf.Max(trench, _trench * linger);
+            _mount = Mathf.Max(mount, _mount * linger);
+            cloud.SetEmission(_trench, _mount, column, columnSource);
             Vector2 wind = _settings.Wind;
             cloud.SetWind(new Vector3(wind.x, 0f, wind.y));
             cloud.SetLight(SceneSpace.ToScene(_sun.ToSun), _glow.BrightestPosition, _glow.BrightestCandela > 1f);
             cloud.Refresh();
 
-            float dt = Mathf.Max(0f, frameSeconds);
             _wetness = trench > _settings.WettingFeed
                 ? _wetness + (1f - _wetness) * (1f - Mathf.Exp(-dt / Mathf.Max(0.1f, _settings.WetnessRise)))
                 : _wetness * Mathf.Exp(-dt / Mathf.Max(1f, _settings.WetnessDecay));

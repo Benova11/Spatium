@@ -46,6 +46,8 @@ namespace Spatium.Gameplay.Sky
         [Tooltip("Once the Sun has set under the focus, over this cosine of its depression the airless meter blends from the " +
                  "ground to plain sunlight exposure (a lit vehicle over the dark side).")]
         [SerializeField] double _airlessMeterTerminatorWidth = 0.05;
+        [Tooltip("The steepest slopes of the airless ground, degrees: with the Sun below 10° the highlight floor meters the brightest slope as one this steep turned to the Sun.")]
+        [SerializeField] double _airlessSteepestSlope = 30.0;
 
         [Header("Shadows")]
         [Tooltip("How far the Sun's shadows reach per metre of altitude, m (the quality tier's distance is the least).")]
@@ -83,6 +85,7 @@ namespace Spatium.Gameplay.Sky
         public double GroundBounceViewFraction => _groundBounceViewFraction;
         public double AirlessShadowExposure => _airlessShadowExposure;
         public double AirlessMeterTerminatorWidth => _airlessMeterTerminatorWidth;
+        public double AirlessSteepestSlope => _airlessSteepestSlope;
         public double AirlessHighlightReflectance => _airlessHighlightReflectance;
         public double AirlessHighlightTarget => _airlessHighlightTarget;
         public double ShadowRangePerAltitude => _shadowRangePerAltitude;
