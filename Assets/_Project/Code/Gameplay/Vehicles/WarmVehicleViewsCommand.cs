@@ -21,12 +21,14 @@ namespace Spatium.Gameplay.Vehicles
         readonly IUniverseReader _universe;
         readonly IVehicleViewFactory _factory;
         readonly ISessionRequestSource _request;
+        readonly IExhaustColumnViews _column;
 
-        public WarmVehicleViewsCommand(IUniverseReader universe, IVehicleViewFactory factory, ISessionRequestSource request)
+        public WarmVehicleViewsCommand(IUniverseReader universe, IVehicleViewFactory factory, ISessionRequestSource request, IExhaustColumnViews column)
         {
             _universe = universe;
             _factory = factory;
             _request = request;
+            _column = column;
         }
 
         public UniTask ExecuteAsync(CancellationToken cancellationToken = default)
@@ -60,6 +62,8 @@ namespace Spatium.Gameplay.Vehicles
                 _factory.Release(views[i]);
             }
 
+            // The session's one exhaust column view, made now rather than on the first frame of flight.
+            _column.Warm();
             return UniTask.CompletedTask;
         }
 
