@@ -130,7 +130,7 @@ namespace Spatium.UI.Hud
         {
             switch ((PowerShortfall)a.Code)
             {
-                case PowerShortfall.WingsEdgeOn: return _format.Degrees(System.Math.PI / 2 - a.Value2, _b);
+                case PowerShortfall.WingsEdgeOn: return _format.Degrees(a.Value2, _b);
                 case PowerShortfall.LoadAboveGeneration: return _format.Power(a.Value2, _b) | _format.Power(a.Value3, _c);
                 case PowerShortfall.BatteryAlone: return _format.TimeToShort(a.Value2, _b);
                 default: return false;

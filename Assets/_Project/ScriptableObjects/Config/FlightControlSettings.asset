@@ -20,6 +20,10 @@ MonoBehaviour:
   _bankHoldDelay: 0.4
   _bankRateDegrees: 15
   _chuteConfirmSeconds: 2
+  _deadBandStepsDegrees:
+  - 0.5
+  - 0.1
+  - 5
   _ascentTargetAltitude: 200000
   _ascentPitchOverSpeed: 35
   _ascentPitchKickDegrees: 7

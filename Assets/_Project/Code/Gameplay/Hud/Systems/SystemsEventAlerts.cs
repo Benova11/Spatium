@@ -22,14 +22,17 @@ namespace Spatium.Gameplay.Hud
         readonly IFlightHudModel _hud;
         readonly SystemsAlertContext _context;
         readonly SystemsReadouts _readouts;
+        readonly Spatium.Gameplay.Flight.ISystemsControls _controls;
+        int _refusals;
         readonly IDisposable _subscription;
         readonly List<VehicleSystemEvent> _pending = new List<VehicleSystemEvent>();
         readonly List<BodyId> _lost = new List<BodyId>(), _acquired = new List<BodyId>();
         BodyId _lastOcculter;
 
         public SystemsEventAlerts(ISystemsReadModel model, IAlertSink alerts, IFlightHudModel hud, SystemsAlertContext context, SystemsReadouts readouts,
-            ISubscriber<VehicleSystemEvent> events)
+            ISubscriber<VehicleSystemEvent> events, Spatium.Gameplay.Flight.ISystemsControls controls)
         {
+            _controls = controls;
             _model = model;
             _alerts = alerts;
             _hud = hud;
@@ -54,6 +57,13 @@ namespace Spatium.Gameplay.Hud
             }
 
             _pending.Clear();
+            if (_controls.RefusalSerial != _refusals)
+            {
+                // UX §4: a refused deploy says why (the controls keep the refusal; the words are the alert table's).
+                _refusals = _controls.RefusalSerial;
+                _alerts.Raise(AlertKind.DeployRefused, AlertLevel.Advisory, string.Empty, string.Empty, _controls.RefusalAcceleration, _controls.RefusalLimit,
+                    _controls.RefusalFamily * 10 + (int)_controls.Refusal);
+            }
         }
 
         public void Dispose() => _subscription.Dispose();

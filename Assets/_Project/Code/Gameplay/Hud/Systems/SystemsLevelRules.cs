@@ -38,10 +38,12 @@ namespace Spatium.Gameplay.Hud
         readonly IReadOnlyList<double> _carbonDioxide;
         readonly double _oxygenImpaired, _rcsCaution, _rcsWarning;
         readonly LifeSupportSettings _life;
+        readonly PowerSettings _power;
         readonly AttitudePropellantSettings _rcs;
 
-        public SystemsLevelRules(SystemsForecastSettings forecast, LifeSupportSettings life, AttitudePropellantSettings rcs)
+        public SystemsLevelRules(SystemsForecastSettings forecast, LifeSupportSettings life, AttitudePropellantSettings rcs, PowerSettings power)
         {
+            _power = power;
             IReadOnlyList<double> leads = forecast.Leads;
             _shortLead = double.PositiveInfinity;
             _longLead = 0;
@@ -118,6 +120,32 @@ namespace Spatium.Gameplay.Hud
 
             return Lead(life.FirstEmptyIn);
         }
+
+        /// <summary>
+        /// The Sun off the wings (UX §2.3 the edge-on lesson): sunlit, a wing deployed, and its |sin ψ| under Core's edge-on level — whatever the load.
+        /// </summary>
+        public bool OffSun(in PowerReadout power)
+        {
+            if (power.InShadow || power.Wings == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < power.Wings.Count; i++)
+            {
+                WingReadout wing = power.Wings[i];
+                if (wing.Extension >= 1.0 && System.Math.Abs(wing.SinPsi) < _power.EdgeOnSine)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The dead-band's class (UX §4 chip): −1 tighter than the AUTO pointing band (TIGHT, a cost), +1 wider than the coasting one (WIDE), 0 between.</summary>
+        public int DeadBandClass(in AttitudePropellantReadout rcs) =>
+            rcs.Automatic ? 0 : rcs.DeadBand < _rcs.PointingDeadBand - 1e-9 ? -1 : rcs.DeadBand > _rcs.CoastingDeadBand + 1e-9 ? 1 : 0;
 
         /// <summary>An RCS host by its fraction left: empty or at the warning fraction a warning, at the caution fraction a caution.</summary>
         public ReadoutLevel Rcs(in RcsHostReadout host)

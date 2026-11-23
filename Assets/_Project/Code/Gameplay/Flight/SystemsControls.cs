@@ -1,6 +1,5 @@
 using Spatium.Core.Flight;
 using Spatium.Core.Vehicles;
-using Spatium.Gameplay.Hud;
 using Spatium.Services.Input;
 
 namespace Spatium.Gameplay.Flight
@@ -21,6 +20,13 @@ namespace Spatium.Gameplay.Flight
         void ToggleAntenna();
         void CycleDeadBand();
         void ToggleExpanded();
+
+        /// <summary>The last deploy refused (its advisory names why, §4): family 0 wings / 1 antenna; changes <see cref="RefusalSerial"/>.</summary>
+        int RefusalSerial { get; }
+        int RefusalFamily { get; }
+        DeployRefusal Refusal { get; }
+        double RefusalAcceleration { get; }
+        double RefusalLimit { get; }
     }
 
     /// <summary>The flight-control presenter's side of <see cref="ISystemsControls"/>: the frame's keys in, the pilot's choices onto the input.</summary>
@@ -53,28 +59,31 @@ namespace Spatium.Gameplay.Flight
     /// <summary>
     /// The reference <see cref="ISystemsControls"/>: reads the keys once a frame for the flight-control presenter and puts the pilot's choices on
     /// the vehicle's <see cref="ControlInput"/> — the dead-band always, a deploy / stow command until a step has moved the family's target (like the
-    /// legs). A deploy the mechanisms would refuse is not sent: the refusal's advisory says why (<see cref="IAppendageReadouts"/>, Core's rule).
+    /// legs). A deploy the mechanisms would refuse is not sent: the refusal is kept for its advisory (the systems alerts word it) (<see cref="IAppendageReadouts"/>, Core's rule).
     /// </summary>
     public sealed class SystemsControls : ISystemsControls, ISystemsControlInput
     {
         readonly IAppendageReadouts _appendages;
         readonly IAttitudePropellantReadouts _rcs;
-        readonly IAlertSink _alerts;
         readonly FlightControlSettings _settings;
         VehicleId _vehicle;
         DeployCommand _wings, _antenna;
         int _step = -1;
 
-        public SystemsControls(IAppendageReadouts appendages, IAttitudePropellantReadouts rcs, IAlertSink alerts, FlightControlSettings settings)
+        public SystemsControls(IAppendageReadouts appendages, IAttitudePropellantReadouts rcs, FlightControlSettings settings)
         {
             _appendages = appendages;
             _rcs = rcs;
-            _alerts = alerts;
             _settings = settings;
         }
 
         public double DeadBand { get; private set; }
         public bool Expanded { get; private set; }
+        public int RefusalSerial { get; private set; }
+        public int RefusalFamily { get; private set; }
+        public DeployRefusal Refusal { get; private set; }
+        public double RefusalAcceleration { get; private set; }
+        public double RefusalLimit { get; private set; }
 
         /// <summary>A new active vehicle (or the same after a restore): its own dead-band, no command in flight.</summary>
         public void Begin(VehicleId vehicle)
@@ -139,8 +148,11 @@ namespace Spatium.Gameplay.Flight
             DeployRefusal refusal = deploy ? f.Refusal : f.Refusal == DeployRefusal.NoPower ? DeployRefusal.NoPower : DeployRefusal.None;
             if (refusal != DeployRefusal.None)
             {
-                _alerts.Raise(AlertKind.DeployRefused, AlertLevel.Advisory, string.Empty, string.Empty, readout.SensedAcceleration, f.LoadLimit,
-                    family * 10 + (int)refusal);
+                RefusalFamily = family;
+                Refusal = refusal;
+                RefusalAcceleration = readout.SensedAcceleration;
+                RefusalLimit = f.LoadLimit;
+                RefusalSerial++;
                 return DeployCommand.None;
             }
 
