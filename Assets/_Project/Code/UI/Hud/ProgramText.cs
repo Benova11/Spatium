@@ -29,6 +29,8 @@ namespace Spatium.UI.Hud
                 case FlightProgramId.Ascent: return "ASCENT";
                 case FlightProgramId.Execute: return "EXEC";
                 case FlightProgramId.Descent: return "DESCENT";
+                case FlightProgramId.SurfaceAscent: return "ASCENT";
+                case FlightProgramId.Entry: return "ENTRY";
                 default: return "PROG";
             }
         }
@@ -55,6 +57,19 @@ namespace Spatium.UI.Hud
                 case ProgramPhase.DescentTerminal: return "TERMINAL";
                 case ProgramPhase.DescentContact: return "CONTACT";
                 case ProgramPhase.DescentLanded: return "LANDED";
+                // UX return-and-entry §6.2, §9.3.
+                case ProgramPhase.SurfaceLiftOff: return "LIFT-OFF";
+                case ProgramPhase.SurfaceRise: return "RISE";
+                case ProgramPhase.SurfacePitch: return "PITCH";
+                case ProgramPhase.SurfaceGuided: return "GUIDED";
+                case ProgramPhase.SurfaceCutOff: return "CUT-OFF";
+                case ProgramPhase.EntryPrep: return "PREP";
+                case ProgramPhase.EntryArmed: return "ARMED";
+                case ProgramPhase.EntryCapture: return "CAPTURE";
+                case ProgramPhase.EntryGuided: return "GUIDED";
+                case ProgramPhase.EntryFinal: return "FINAL";
+                case ProgramPhase.EntryChutes: return "CHUTES";
+                case ProgramPhase.EntrySplashdown: return "SPLASHDOWN";
                 default: return string.Empty;
             }
         }
@@ -148,12 +163,68 @@ namespace Spatium.UI.Hud
                     changed |= _format.TimeTo(status.Value1, _first);
                     if (changed) StatusText = double.IsNaN(status.Value1) ? "open loop" : "guided · to go " + _first.Text;
                     break;
+                case ProgramStatusKind.LiftOff:
+                    // UX return-and-entry §6.2: the release waits for the departing stage's thrust to lift what it leaves.
+                    changed |= _format.Ratio(status.Value1, _first) | _format.Ratio(status.Value2, _second);
+                    if (changed)
+                    {
+                        StatusText = status.Index < 0
+                            ? "lift-off: igniting - release at T/W " + _second.Text
+                            : Compose().Append("lift-off: T/W ").Append(_first.Text).Append(" · release at ").Append(_second.Text).ToString();
+                    }
+
+                    break;
+                case ProgramStatusKind.Climbing:
+                    changed |= _format.TimeTo(status.Value1, _first) | _format.Distance(status.Value2, _second) | _format.DeltaV(status.Value3, _third);
+                    if (changed)
+                    {
+                        StatusText = Compose().Append(double.IsNaN(status.Value1) ? "open loop" : "ORBIT in " + _first.Text).Append(" · ALT ")
+                            .Append(AlertText.WithUnit(_second)).Append(" · used ").Append(AlertText.WithUnit(_third)).ToString();
+                    }
+
+                    break;
+                case ProgramStatusKind.EntryPrep:
+                    // UX §8.1: EI in, and the first checklist step not done.
+                    changed |= _format.TimeTo(status.Value1, _first) | status.Index != _lastIndex;
+                    if (changed) StatusText = "EI in " + _first.Text + " · " + PrepStep((EntryPrepStep)status.Index);
+                    break;
+                case ProgramStatusKind.EntryFlight:
+                    changed |= _format.Distance(System.Math.Abs(status.Value1), _first) | _format.Degrees(System.Math.Abs(status.Value2), _second)
+                               | _format.Distance(System.Math.Abs(status.Value3), _third) | status.Index != _lastIndex;
+                    if (changed)
+                    {
+                        StatusText = Compose().Append("BANK ").Append(EntryText.Bank(status.Value2)).Append(" · PRED ").Append(status.Value1 >= 0 ? "+" : "−")
+                            .Append(AlertText.WithUnit(_first)).Append(status.Value1 >= 0 ? " long" : " short").Append(" · XR ").Append(AlertText.WithUnit(_third))
+                            .Append(status.Index > 0 ? " · reversal " + status.Index.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)
+                            .ToString();
+                    }
+
+                    break;
+                case ProgramStatusKind.EntryDescent:
+                    changed |= _format.SignedSpeed(status.Value1, _first) | _format.Distance(status.Value2, _second);
+                    if (changed) StatusText = Compose().Append("VS ").Append(AlertText.WithUnit(_first)).Append(" · ALT ").Append(AlertText.WithUnit(_second)).ToString();
+                    break;
                 default:
                     if (changed) StatusText = string.Empty;
                     break;
             }
 
+            _lastIndex = status.Index;
             return changed;
+        }
+
+        int _lastIndex = int.MinValue;
+
+        /// <summary>The PREP checklist step's words (UX §8.1).</summary>
+        public static string PrepStep(EntryPrepStep step)
+        {
+            switch (step)
+            {
+                case EntryPrepStep.SeparateStage: return "Press SPACE to jettison the return stage";
+                case EntryPrepStep.ShieldForward: return "turning the heat shield forward";
+                case EntryPrepStep.ChutesArmed: return "chutes not armed (Alt+O)";
+                default: return "checklist done";
+            }
         }
 
         /// <summary>The last status line built by <see cref="Status"/>.</summary>
@@ -217,6 +288,9 @@ namespace Spatium.UI.Hud
                 case ProgramOutcome.FrameChanged:
                     _format.DeltaV(value1, _first);
                     return "Sphere of influence changed during the burn - engine cut, " + AlertText.WithUnit(_first) + " remaining; re-plan the manoeuvre, EXEC off";
+                case ProgramOutcome.SkippedOut:
+                    _format.Speed(value1, _first);
+                    return "Skipped out at " + AlertText.WithUnit(_first) + " - ENTRY off (" + body + ")";
                 default: return name + " program off";
             }
         }
@@ -263,6 +337,11 @@ namespace Spatium.UI.Hud
                     _format.Kilometres(value1, _first);
                     _format.Kilometres(value2, _second);
                     return head + "the site is " + AlertText.WithUnit(_first) + " away below the high gate; within " + AlertText.WithUnit(_second) + " needed";
+                case ProgramRefusalKind.NotLanded: return head + "the vehicle is not landed";
+                case ProgramRefusalKind.NoAscentStage: return head + "no stage lights after the release";
+                case ProgramRefusalKind.NoAtmosphere: return head + "no atmosphere to enter (" + body + ")";
+                case ProgramRefusalKind.NoEntry: return head + "the path does not reach the entry interface";
+                case ProgramRefusalKind.NoHeatShield: return head + "no heat shield aboard";
                 default: return head.TrimEnd(' ', '-');
             }
         }

@@ -40,9 +40,21 @@ namespace Spatium.Gameplay.Flight
     {
         void Begin(VehicleId vehicle, bool hasInput, in ControlInput current);
 
-        void Update(float frameSeconds, in FlightInputFrame input, bool entryHold);
+        void Update(float frameSeconds, in FlightInputFrame input, bool entryHold, bool entryProgram);
 
         ControlInput Apply(ControlInput input);
+
+        /// <summary>
+        /// Under the ENTRY program (UX §9.3): the bank keys switch it to BANK MAN and trim the bank from the one it flew; <c>C</c> toggles GUIDED ↔ BANK MAN.
+        /// This program command carrying the mode and the pilot's bank; <see cref="ProgramChanged"/> says whether to send it.
+        /// </summary>
+        ControlInput ApplyProgram(ControlInput effective);
+
+        /// <summary>A key this frame changed what the ENTRY program is told (mode or bank).</summary>
+        bool ProgramChanged { get; }
+
+        /// <summary><c>C</c> under ENTRY: GUIDED ↔ BANK MAN (instead of stepping the program selection).</summary>
+        void ToggleEntryMode();
     }
 
     /// <summary>
@@ -54,6 +66,9 @@ namespace Spatium.Gameplay.Flight
     public sealed class EntryControls : IEntryPilotCommands, IEntryPilotState, IEntryControlInput
     {
         readonly IParachuteReadouts _chutes;
+        readonly IEntryProgramReadouts _program;
+        EntryGuidanceMode? _mode;
+        bool _modeToggle;
         readonly FlightControlSettings _settings;
         readonly ParachuteSetReadout[] _sets = new ParachuteSetReadout[8];
         readonly SetList _list;
@@ -65,8 +80,9 @@ namespace Spatium.Gameplay.Flight
         float _confirmLeft, _heldFor;
         int _heldDirection;
 
-        public EntryControls(IParachuteReadouts chutes, FlightControlSettings settings)
+        public EntryControls(IParachuteReadouts chutes, FlightControlSettings settings, IEntryProgramReadouts program)
         {
+            _program = program;
             _chutes = chutes;
             _settings = settings;
             _list = new SetList(_sets);
@@ -86,11 +102,24 @@ namespace Spatium.Gameplay.Flight
             _deploys = hasInput ? current.ParachuteDeployRequestCount : 0;
             _arming = ParachuteArming.None;
             _confirmLeft = 0;
+            _mode = null;
         }
 
         /// <summary>One frame of keys: the confirmation's clock, the chute keys, and — in the entry hold — the bank keys (the roll axis).</summary>
-        public void Update(float frameSeconds, in FlightInputFrame input, bool entryHold)
+        public bool ProgramChanged { get; private set; }
+
+        public void ToggleEntryMode() => _modeToggle = true;
+
+        public void Update(float frameSeconds, in FlightInputFrame input, bool entryHold, bool entryProgram)
         {
+            ProgramChanged = _modeToggle;
+            if (_modeToggle && _program.TryGet(_vehicle, out EntryGuidanceReadout flying))
+            {
+                _mode = flying.Mode == EntryGuidanceMode.Manual ? EntryGuidanceMode.Guided : EntryGuidanceMode.Manual;
+                _bank = flying.Mode == EntryGuidanceMode.Manual ? _bank : flying.FlownBank;
+            }
+
+            _modeToggle = false;
             _confirmLeft = System.Math.Max(0f, _confirmLeft - frameSeconds);
             if (input.ChuteDeploy)
             {
@@ -110,10 +139,18 @@ namespace Spatium.Gameplay.Flight
                 return;
             }
 
+            ProgramChanged |= entryProgram;
             if (direction != _heldDirection)
             {
                 _heldDirection = direction;
                 _heldFor = 0;
+                if (entryProgram && _program.TryGet(_vehicle, out EntryGuidanceReadout flown) && flown.Mode != EntryGuidanceMode.Manual)
+                {
+                    // BANK MAN from the bank the program was flying (P66 rule, UX §9.3).
+                    _bank = flown.FlownBank;
+                    _mode = EntryGuidanceMode.Manual;
+                }
+
                 StepBank(direction);
                 return;
             }
@@ -128,6 +165,9 @@ namespace Spatium.Gameplay.Flight
         /// <summary>This input carrying the pilot's bank, chute switch and deploy count.</summary>
         public ControlInput Apply(ControlInput input) =>
             input.WithBank(_bank).WithParachuteArming(_arming).WithParachuteDeployRequestCount(_deploys);
+
+        public ControlInput ApplyProgram(ControlInput effective) =>
+            Apply(effective).WithEntryMode(_mode ?? effective.EntryMode);
 
         public void SetBank(double bank) => _bank = MathD.WrapPi(bank);
 

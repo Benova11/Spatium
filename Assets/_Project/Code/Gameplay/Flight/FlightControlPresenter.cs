@@ -163,15 +163,17 @@ namespace Spatium.Gameplay.Flight
             }
 
             FlightInputFrame input = _input.Read();
-            // The entry hold steers the bank: Q/E step it there instead of rolling (UX return-and-entry §9.3).
-            bool entryHold = HoldMode == AttitudeMode.Entry && !vehicle.Program.Engaged;
-            _entry.Update(frameSeconds, in input, entryHold);
-            bool chuteKeys = input.ChuteDeploy || input.ChuteArmToggle;
+            bool entryProgram = vehicle.Program.Engaged && vehicle.Program.Active == FlightProgramId.Entry;
             if (input.ProgramSelect)
             {
-                // C: the next program in the PROG list; selecting never engages or disengages (UX §6.1).
-                SelectNext();
+                // C: the next program in the PROG list; selecting never engages or disengages (UX §6.1). Under ENTRY: the next mode (§9.3).
+                if (entryProgram) _entry.ToggleEntryMode(); else SelectNext();
             }
+
+            // The entry hold steers the bank: Q/E step it there instead of rolling (UX return-and-entry §9.3); under ENTRY they go BANK MAN.
+            bool entryHold = (HoldMode == AttitudeMode.Entry && !vehicle.Program.Engaged) || entryProgram;
+            _entry.Update(frameSeconds, in input, entryHold, entryProgram);
+            bool chuteKeys = input.ChuteDeploy || input.ChuteArmToggle;
 
             if (input.GearToggle)
             {
@@ -249,7 +251,9 @@ namespace Spatium.Gameplay.Flight
             bool clicked = input.ThrottleRate != 0 && _lastThrottleRate == 0;
             int trim = clicked ? System.Math.Sign(input.ThrottleRate) : 0;
             _lastThrottleRate = input.ThrottleRate;
-            if (TakesOver(active, status.Phase, PilotInputKind.Rotation, input.Pitch != 0 || input.Yaw != 0 || input.Roll != 0)
+            // Under ENTRY the roll keys trim the bank (BANK MAN, UX §9.3): only pitch and yaw take over.
+            bool bankKeys = active == FlightProgramId.Entry;
+            if (TakesOver(active, status.Phase, PilotInputKind.Rotation, input.Pitch != 0 || input.Yaw != 0 || (input.Roll != 0 && !bankKeys))
                 || TakesOver(active, status.Phase, PilotInputKind.ThrottleRate, input.ThrottleRate != 0)
                 || TakesOver(active, status.Phase, PilotInputKind.ThrottleFull, input.ThrottleFull)
                 || TakesOver(active, status.Phase, PilotInputKind.ThrottleCut, input.ThrottleCut)
@@ -291,13 +295,19 @@ namespace Spatium.Gameplay.Flight
                     effective = effective.WithGear(_gearCommand);
                 }
 
-                if (chuteKeys)
+                bool entryKeys = bankKeys && _entry.ProgramChanged;
+                if (entryKeys)
+                {
+                    // The ENTRY mode and the pilot's bank (BANK MAN), with the chute keys.
+                    effective = _entry.ApplyProgram(effective);
+                }
+                else if (chuteKeys)
                 {
                     // O / Alt+O under a program (not flight keys: they do not take over).
                     effective = _entry.Apply(effective).WithBank(effective.BankAngle);
                 }
 
-                if (input.Stage || trim != 0 || _gearCommand != GearCommand.None || chuteKeys)
+                if (input.Stage || trim != 0 || _gearCommand != GearCommand.None || chuteKeys || entryKeys)
                 {
                     _buffer.Write(_vehicle, effective);
                 }

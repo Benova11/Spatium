@@ -326,7 +326,9 @@
 }
 
 .orbit-row > .unit {
-    width: 26px;
+    /* Wide enough for `(suborbital)` when Pe is a dash (review N5): the number gives way, the panel edge is never crossed. */
+    min-width: 26px;
+    flex-shrink: 0;
 }
 
 .orbit-time {
@@ -1066,6 +1068,14 @@
 
 .site-value {
     color: var(--text-primary);
+    /* S5 T1 debt: `650 km · slope 1.2°` stayed on one line past the block's right edge; it wraps inside the block now. */
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.site-row {
+    height: auto;
+    min-height: 19px;
 }
 
 .site-value--caution {
