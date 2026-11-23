@@ -211,7 +211,10 @@ namespace Spatium.Gameplay.Hud
         /// <summary>Mean spooled throttle of the ignited engines, 0..1.</summary>
         double ThrottleActual { get; }
 
-        /// <summary>Thrust over local weight.</summary>
+        /// <summary>
+        /// Thrust over local weight on the reference body (<see cref="ReferenceBodyName"/> labels it); NaN beyond one body radius above
+        /// its surface, where a weight there means nothing (UX gate S15: it read `TWR 4.99 local` at 205 Mm).
+        /// </summary>
         double ThrustToWeight { get; }
 
         /// <summary>Proper (felt) acceleration, m/s².</summary>

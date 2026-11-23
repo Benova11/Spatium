@@ -301,7 +301,7 @@ namespace Spatium.Gameplay.Hud
             if (_telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry))
             {
                 Thrust = telemetry.Thrust;
-                ThrustToWeight = telemetry.ThrustToWeight;
+                ThrustToWeight = Altitude <= ReferenceRadius ? telemetry.ThrustToWeight : double.NaN;
                 ProperAcceleration = telemetry.Acceleration;
             }
 

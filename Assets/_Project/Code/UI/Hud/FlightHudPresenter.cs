@@ -35,7 +35,7 @@ namespace Spatium.UI.Hud
         bool _initialised;
         double _lastWarpRequested = -1;
         int _lastHold = -1;
-        string _lastDatum, _lastSpeedBody, _lastAltBody;
+        string _lastDatum, _lastSpeedBody, _lastAltBody, _lastTwrBody;
         HudPresence _lastPresence = (HudPresence)(-1);
         SpeedFrame _lastFrame = (SpeedFrame)(-1);
         bool _lastAscent;
@@ -200,6 +200,8 @@ namespace Spatium.UI.Hud
 
             SetIfChanged(ref _lastSpeedBody, _model.ReferenceBodyName, HudText.SpeedBody);
             SetIfChanged(ref _lastAltBody, _model.ReferenceBodyName, HudText.AltBody);
+            // Gate S15: the weight TWR is over is the reference body's, named; none beyond one radius (the model's rule).
+            SetIfChanged(ref _lastTwrBody, double.IsNaN(_model.ThrustToWeight) ? string.Empty : _model.ReferenceBodyName, HudText.TwrBody);
             SetIfChanged(ref _lastDatum, _model.DatumLabel, HudText.AltDatum);
             Show(HudText.SpeedValue, _format.Speed(_model.Speed, Field(HudText.SpeedValue)), HudText.SpeedUnit);
             Show(HudText.VsValue, _format.SignedSpeed(_model.VerticalSpeed, Field(HudText.VsValue)), HudText.VsUnit);

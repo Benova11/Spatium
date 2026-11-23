@@ -295,7 +295,7 @@
                             <ui:VisualElement class="row prop-row">
                                 <ui:Label class="t-caption key" text="TWR" />
                                 <ui:Label name="twr-value" class="t-value prop-num" text="—" />
-                                <ui:Label class="t-caption unit" text="local" />
+                                <ui:Label name="twr-body" class="t-caption unit" text="" />
                             </ui:VisualElement>
                             <ui:VisualElement class="row prop-row">
                                 <ui:Label class="t-caption key" text="ACC" />
