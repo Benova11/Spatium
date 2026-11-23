@@ -18,4 +18,5 @@ MonoBehaviour:
   _splashAddress: FX/Splash
   _oceanAddress: FX/Ocean
   _parachuteAddress: FX/Parachute
-  _riserLengthPerDiameter: 1.4
+  _fillingTime: 0.05
+  _fillingInflation: 0.6
