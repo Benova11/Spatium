@@ -14,7 +14,7 @@ namespace Spatium.Core.Mission
     /// Keeps <see cref="UniverseState.Mission"/> (<see cref="MissionRecord"/>; UX §10.4): last in the step order, it watches the active vehicle
     /// from its lift-off and records the milestones (lift-off, orbit, sphere changes, landing, surface lift-off, the entry interface, the
     /// parachutes, splashdown or loss) and each burn — from the first step with thrust to <see cref="BurnGap"/> without (a staging gap
-    /// inside a burn is part of it; on rails or on the ground it has ended) — with its Δv flown (Σ |Δ sensed| per step, the programs' own
+    /// inside a burn is part of it; on the ground it has ended) — with its Δv flown (Σ |Δ sensed| per step, the programs' own
     /// measure), the program that flew it, the node's Δv when a node was flown, and its leg from
     /// <see cref="IMissionLegRules"/>. Deterministic; allocation-free once warm.
     /// </summary>
@@ -162,8 +162,9 @@ namespace Spatium.Core.Mission
                 return;
             }
 
-            // Ended: a gap without thrust (a staging gap inside a burn is shorter), or back on rails, or down on the ground.
-            if (!record.Burning || now - record.LastThrust < BurnGap && vehicle.Situation != Situation.Coasting && !landing)
+            // Ended: a gap without thrust (a staging gap inside a burn is shorter; on rails it is seen at the next physics step), or down on
+            // the ground.
+            if (!record.Burning || now - record.LastThrust < BurnGap && !landing)
             {
                 return;
             }
