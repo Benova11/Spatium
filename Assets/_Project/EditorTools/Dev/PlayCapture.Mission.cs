@@ -587,7 +587,7 @@ namespace Spatium.EditorTools.Dev
                        $"{vehicle.Mass / 1000:F2} t; {StagePropellants(c, vehicle)}");
             SystemsLeg(c, "descent");
             s_touchdownAt = c.Universe.Time;
-            s_touchdownStep = c.Universe.StepCount;
+            s_touchdownStep = c.Container.Resolve<UniverseState>().StepCount;
             // Brief §8: deployed on the surface.
             DeployAll(c);
             Defer(d => { Capture(d, "19_landed"); LogHud(d, "mission_moon landed"); });

@@ -165,7 +165,7 @@ namespace Spatium.EditorTools.Dev
         {
             // S6 T11, determinism: the way home starts a fixed number of steps after touchdown. This driver takes over from mission_moon's
             // at a scenario time, a varying number of frames after the landing; the frames between are ×1 on the ground with no input.
-            if (c.Universe.StepCount < s_touchdownStep + ReturnAfterSteps)
+            if (c.Container.Resolve<Spatium.Core.Simulation.UniverseState>().StepCount < s_touchdownStep + ReturnAfterSteps)
             {
                 c.Warp.SetRate(1);
                 return;
