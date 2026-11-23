@@ -333,6 +333,8 @@
                             <ui:Label name="entry-gamma" class="t-value entry-value" text="—" />
                             <ui:Label name="entry-gamma-tag" class="t-caption entry-tag" text="" />
                         </ui:VisualElement>
+                        <!-- UX §8.1: the PREP checklist, a passive list while EI is under 30 min. -->
+                        <ui:Label name="entry-prep" class="t-mono-caption entry-prep entry-chute--none" text="" />
                         <ui:VisualElement name="entry-corridor-host" class="entry-corridor-host entry-corridor--none" tooltip="Entry corridor: too shallow skips back to space, too steep overloads" />
                         <ui:VisualElement class="row prop-row entry-row" tooltip="G: sensed acceleration; red tick: the crew limit; white needle: the flight's peak">
                             <ui:Label class="t-caption key" text="G" />

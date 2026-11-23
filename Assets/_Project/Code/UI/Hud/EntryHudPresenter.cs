@@ -35,7 +35,7 @@ namespace Spatium.UI.Hud
         readonly string[] _shown = new string[System.Enum.GetValues(typeof(EntryHudText)).Length];
         readonly int[] _chuteRows = { (int)EntryHudText.Chute0, (int)EntryHudText.Chute1, (int)EntryHudText.Chute2 };
         float _sinceText = float.PositiveInfinity;
-        bool _lastBlock, _lastCorridor, _lastBank, _lastConfirm, _lastSplash, _lastEntryChip = true;
+        bool _lastPrep, _lastBlock, _lastCorridor, _lastBank, _lastConfirm, _lastSplash, _lastEntryChip = true;
         int _lastG = -1;
 
         public EntryHudPresenter(EntryHudView view, FlightHudView hudView, IEntryHudModel entry, IFlightHudModel hud, IEntryPilotState controls,
@@ -77,6 +77,7 @@ namespace Spatium.UI.Hud
             {
                 _sinceText = 0f;
                 PresentRows();
+                PresentPrep();
                 PresentChutes();
                 PresentSplash(true);
             }
@@ -126,6 +127,21 @@ namespace Spatium.UI.Hud
             Show(EntryHudText.Range, _text.Range(_entry.RangeToGo));
             Show(EntryHudText.Crossrange, _text.Crossrange(_entry.Guidance.Crossrange));
             Show(EntryHudText.Miss, _text.Miss(_entry.Guidance.PredictedMiss));
+        }
+
+        /// <summary>The PREP checklist while EI is under the prep window (UX §8.1).</summary>
+        void PresentPrep()
+        {
+            EntryPrepList prep = _entry.Prep;
+            if (Changed(ref _lastPrep, prep.Shown))
+            {
+                _view.SetRegionClass(EntryHudRegion.Prep, "entry-chute--none", !prep.Shown);
+            }
+
+            if (prep.Shown)
+            {
+                Show(EntryHudText.Prep, EntryText.PrepList(in prep));
+            }
         }
 
         void PresentChutes()

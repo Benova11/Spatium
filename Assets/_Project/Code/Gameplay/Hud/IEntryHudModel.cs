@@ -12,6 +12,25 @@ namespace Spatium.Gameplay.Hud
     /// here (<see cref="EntryColumnRules"/>) against Core's limits. SI and radians; NaN means not applicable (the UI shows —). Refreshed
     /// once per frame after the landing model; never formatted here.
     /// </summary>
+    /// <summary>The PREP checklist's state (UX §8.1), an immutable value.</summary>
+    public readonly struct EntryPrepList
+    {
+        public EntryPrepList(bool shown, bool oriented, bool jettisoned, bool shieldForward, bool armed)
+        {
+            Shown = shown;
+            Oriented = oriented;
+            Jettisoned = jettisoned;
+            ShieldForward = shieldForward;
+            Armed = armed;
+        }
+
+        public bool Shown { get; }
+        public bool Oriented { get; }
+        public bool Jettisoned { get; }
+        public bool ShieldForward { get; }
+        public bool Armed { get; }
+    }
+
     public interface IEntryHudModel
     {
         /// <summary>Which column the cluster's right side shows (one value; the UI's column table reads it).</summary>
@@ -101,6 +120,13 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The barometric switch.</summary>
         bool ChutesArmed { get; }
+
+        /// <summary>
+        /// The PREP checklist (UX §8.1; by hand a passive list in the entry column while EI is under the prep window): shown, and each step's
+        /// state — orient (retrograde or the entry hold, or ENTRY flying), jettison, heat shield forward (the entry hold or ENTRY past PREP),
+        /// chutes armed. Ticked from state.
+        /// </summary>
+        EntryPrepList Prep { get; }
 
         /// <summary>The vehicle carries a stage below its heat shield still (the shield covered; §8.2).</summary>
         bool StageAttached { get; }

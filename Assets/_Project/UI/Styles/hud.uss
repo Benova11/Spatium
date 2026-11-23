@@ -1260,6 +1260,11 @@
     color: var(--nominal);
 }
 
+.entry-prep {
+    color: var(--text-primary);
+    margin: 2px 0 4px 8px;
+}
+
 .entry-chute-confirm {
     color: var(--caution);
 }

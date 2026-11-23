@@ -44,5 +44,38 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
+        <!-- S5 T5: the ENTRY telemetry page (EntryTelemetryDisplayPage): G with the crew limit, HEAT, SHIELD, BOND, CHUTES. -->
+        <ui:VisualElement name="page-entry-telemetry" class="mfd-page">
+            <ui:VisualElement class="mfd-title">
+                <ui:Label text="ENTRY" />
+            </ui:VisualElement>
+            <ui:VisualElement class="mfd-rows mfd-rows--wide">
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="G" />
+                    <ui:VisualElement name="entry-g-host" class="mfd-meter-host" />
+                    <ui:Label name="entry-g" class="mfd-value" text="—" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="" />
+                    <ui:Label name="entry-g-peak" class="mfd-sub" text="" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="HEAT" />
+                    <ui:Label name="entry-heat" class="mfd-value" text="—" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="SHIELD" />
+                    <ui:Label name="entry-shield" class="mfd-value" text="—" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="BOND" />
+                    <ui:Label name="entry-bond" class="mfd-value" text="—" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="CHUTES" />
+                    <ui:Label name="entry-chutes" class="mfd-sub" text="—" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

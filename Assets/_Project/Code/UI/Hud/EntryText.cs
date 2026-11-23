@@ -186,6 +186,24 @@ namespace Spatium.UI.Hud
             return (report.Surface == Spatium.Core.Terrain.SurfaceKind.Water ? "SPLASHDOWN" : "LANDED") + "  sink " + AlertText.WithUnit(_a);
         }
 
+        /// <summary>
+        /// The PREP checklist (UX §8.1) as a passive list: <c>[x]</c> done, <c>[&gt;]</c> the next step, <c>[ ]</c> to come — orient, jettison, heat
+        /// shield forward, chutes armed, each with who does it.
+        /// </summary>
+        public static string PrepList(in Spatium.Gameplay.Hud.EntryPrepList prep)
+        {
+            bool next = true;
+            string Line(bool done, string step, string who)
+            {
+                string mark = done ? "[x]" : next ? "[>]" : "[ ]";
+                next &= done;
+                return mark + " " + step.PadRight(24) + who;
+            }
+
+            return Line(prep.Oriented, "orient for separation", "RETRO hold") + "\n" + Line(prep.Jettisoned, "jettison the return stage", "SPACE") + "\n"
+                   + Line(prep.ShieldForward, "heat shield forward", "ENTRY hold") + "\n" + Line(prep.Armed, "chutes armed", "auto (Alt+O)");
+        }
+
         /// <summary>A position <c>27.31 N 141.20 W</c> (deg).</summary>
         public static string Position(double latitudeDeg, double longitudeDeg) =>
             System.Math.Abs(latitudeDeg).ToString("0.00", Invariant) + (latitudeDeg < 0 ? " S " : " N ")

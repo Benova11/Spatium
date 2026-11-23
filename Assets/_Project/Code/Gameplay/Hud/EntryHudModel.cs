@@ -84,6 +84,7 @@ namespace Spatium.Gameplay.Hud
         public IReadOnlyList<ParachuteSetReadout> Chutes => _chutes;
         public bool ChutesArmed { get; private set; }
         public bool StageAttached { get; private set; }
+        public EntryPrepList Prep { get; private set; }
         public bool Down { get; private set; }
         public TouchdownReport Splash { get; private set; }
         public int SplashSerial { get; private set; }
@@ -123,6 +124,7 @@ namespace Spatium.Gameplay.Hud
                 TimeToInterface, _settings.EntryPrepSeconds, Down);
             Column = EntryColumnRules.Select(entry, _landing.SurfaceColumn || _landing.Landed);
             HoldsPresence = entry && (InsideInterface(vehicle) || Down);
+            ReadPrep(entry);
             BodyName = _hud.ReferenceBodyName;
         }
 
@@ -211,6 +213,18 @@ namespace Spatium.Gameplay.Hud
             BankIndicatorShown = flying && _captured && !AnyChuteOut();
         }
 
+        /// <summary>The PREP checklist from state (UX §8.1): ENTRY flying counts as oriented, and past PREP as the shield forward.</summary>
+        void ReadPrep(bool entry)
+        {
+            ProgramStatus program = _hud.Program;
+            bool flying = program.IsEngaged(FlightProgramId.Entry);
+            bool pastPrep = flying && program.Phase != ProgramPhase.EntryPrep;
+            AttitudeMode hold = _hud.HoldMode;
+            bool shown = entry && TimeToInterface > 0 && TimeToInterface < _settings.EntryPrepSeconds;
+            Prep = new EntryPrepList(shown, flying || hold == AttitudeMode.Retrograde || hold == AttitudeMode.Entry, !StageAttached,
+                pastPrep || (hold == AttitudeMode.Entry && !StageAttached), ChutesArmed);
+        }
+
         bool AnyChuteOut()
         {
             for (int i = 0; i < _chutes.Count; i++)
@@ -283,6 +297,7 @@ namespace Spatium.Gameplay.Hud
             AccelerationLevel = HeatLevel = ShieldLevel = BondLevel = ReadoutLevel.None;
             HasShield = ChutesArmed = StageAttached = Down = CorridorShown = BankIndicatorShown = false;
             Guidance = EntryGuidanceCue.None;
+            Prep = default;
             Corridor = EntryCorridor.None;
             _chutes.Clear();
             _prediction.Clear();
