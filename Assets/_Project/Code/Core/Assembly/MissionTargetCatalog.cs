@@ -46,7 +46,7 @@ namespace Spatium.Core.Assembly
                 new MissionLegDefinition("tei", "Trans-Earth injection", 950),
                 new MissionLegDefinition("mcc_return", "Return corrections", 30),
                 new MissionLegDefinition("entry", "Entry and splashdown", 0),
-            }, true);
+            }, true, LunarTimeline);
             All = new[] { MissionTargetDefinition.None, LowOrbit, LunarLandingAndReturn };
         }
 
@@ -70,6 +70,14 @@ namespace Spatium.Core.Assembly
 
         /// <summary><c>lunar_landing_return</c>: the reference mission's legs 1–11 in flight order.</summary>
         public MissionTargetDefinition LunarLandingAndReturn { get; }
+
+        /// <summary>
+        /// The lunar target's timeline (UX living-vehicle §8, §17.6; M6 brief §8): 7.0 d (the flown reference 6.9 d); the wings stowed for the first
+        /// 2 h (to TLI's cut-off, brief calc.); separation at EI − 15 min; 15 min from the interface to splashdown; the 4 h recovery wait; the
+        /// longest shadow in a 100 km lunar orbit; the Moon at its farthest, 405,500 km.
+        /// </summary>
+        public static MissionTimeline LunarTimeline { get; } =
+            new MissionTimeline(7.0 * 86400, 2 * 3600, 900, 900, 4 * 3600, new Bodies.BodyId("moon"), 100e3, 405.5e6);
 
         /// <summary>None, LEO, lunar landing and return (the top bar's list; Custom is made by <see cref="MissionTargetDefinition.Custom"/>).</summary>
         public IReadOnlyList<MissionTargetDefinition> All { get; }

@@ -80,6 +80,65 @@ namespace Spatium.Core.Power
             return net / _settings.DischargeEfficiency;
         }
 
+        public void Wings(VehicleState vehicle, double time, in SunState sun, System.Collections.Generic.List<WingReadout> into)
+        {
+            into.Clear();
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                PartState part = vehicle.Parts[i];
+                var modules = _parts.Get(part.DefinitionId).Modules;
+                for (int m = 0; m < modules.Count && m < part.Modules.Count; m++)
+                {
+                    if (modules[m] is SolarPanelModuleDefinition wing && part.Modules[m] is DeployableModuleState state)
+                    {
+                        Vector3d boom = vehicle.Attitude.Rotate(part.Rotation.Rotate(wing.TrackingAxis));
+                        double sine = Vector3d.Cross(boom, sun.Direction).Magnitude;
+                        bool working = DeployableRule.IsDeployed(wing, state, time) && sun.Sunlit;
+                        into.Add(new WingReadout(part.InstanceId, state.Target, DeployableRule.Extension(wing, state, time), DeployableRule.TimeToRest(wing, state, time),
+                            sine, working ? wing.Output(sun.Flux, sine) : 0));
+                    }
+                }
+            }
+        }
+
+        public void PartsAlone(VehicleState vehicle, System.Collections.Generic.IReadOnlyList<int> parts, out double capacity, out double flightLoad, out double recoveredLoad)
+        {
+            capacity = 0;
+            flightLoad = 0;
+            recoveredLoad = 0;
+            for (int k = 0; k < parts.Count; k++)
+            {
+                int index = vehicle.IndexOfPart(parts[k]);
+                if (index < 0)
+                {
+                    continue;
+                }
+
+                var modules = _parts.Get(vehicle.Parts[index].DefinitionId).Modules;
+                for (int m = 0; m < modules.Count; m++)
+                {
+                    if (modules[m] is BatteryModuleDefinition battery)
+                    {
+                        capacity += battery.Capacity;
+                    }
+                    else if (modules[m] is ElectricalLoadModuleDefinition loads)
+                    {
+                        for (int e = 0; e < loads.Entries.Count; e++)
+                        {
+                            LoadEntry entry = loads.Entries[e];
+                            if (entry.Condition != LoadCondition.Always && entry.Condition != LoadCondition.Crewed)
+                            {
+                                continue;
+                            }
+
+                            flightLoad += entry.Phase != LoadPhase.Recovered ? entry.Watts : 0;
+                            recoveredLoad += entry.Phase != LoadPhase.Flight ? entry.Watts : 0;
+                        }
+                    }
+                }
+            }
+        }
+
         public void Store(VehicleState vehicle, double energy)
         {
             double capacity = 0;

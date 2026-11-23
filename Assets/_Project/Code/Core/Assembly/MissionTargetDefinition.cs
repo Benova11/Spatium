@@ -10,8 +10,9 @@ namespace Spatium.Core.Assembly
     /// </summary>
     public sealed class MissionTargetDefinition
     {
-        public MissionTargetDefinition(string id, string name, IReadOnlyList<MissionLegDefinition> legs, bool isEstimate)
+        public MissionTargetDefinition(string id, string name, IReadOnlyList<MissionLegDefinition> legs, bool isEstimate, MissionTimeline timeline = null)
         {
+            Timeline = timeline ?? MissionTimeline.None;
             Id = id;
             Name = name;
             Legs = legs ?? Array.Empty<MissionLegDefinition>();
@@ -26,6 +27,9 @@ namespace Spatium.Core.Assembly
             new MissionTargetDefinition("custom", "Custom", new[] { new MissionLegDefinition("custom", "Custom", deltaV) }, false);
 
         /// <summary>Stable id (saved in craft files as the selected target).</summary>
+        /// <summary>The target's timeline for the systems' endurance analysis (M6; <see cref="MissionTimeline.None"/>: none).</summary>
+        public MissionTimeline Timeline { get; }
+
         public string Id { get; }
         public string Name { get; }
         public IReadOnlyList<MissionLegDefinition> Legs { get; }
