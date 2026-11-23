@@ -29,8 +29,8 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _EddyScale: 3
-    - _Erosion: 0.55
+    - _EddyScale: 8
+    - _Erosion: 0.35
     - _Forward: 0.55
     m_Colors: []
   m_BuildTextureStacks: []

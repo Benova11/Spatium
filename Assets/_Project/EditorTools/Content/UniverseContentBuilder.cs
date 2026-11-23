@@ -419,6 +419,24 @@ namespace Spatium.EditorTools.Content
                 blur = Add<MotionBlur>(profile);
             }
 
+            // The air's aerial perspective on everything drawn as geometry (S6 T10). There was no Fog override anywhere, so HDRP applied the
+            // physically based sky's in-scatter only to the sky's own ground: the site's ground patch, the vehicles, the towers and the
+            // near sea were drawn as if in vacuum next to a sky planet seen through the air — from altitude the patch stood out as an
+            // un-hazed square in a hazy land (the seam's measured cause). With fog on, HDRP evaluates the same atmosphere along every
+            // opaque's and the sea's view ray; the fog's own height fog is made negligible (a mean free path of 10,000 km).
+            if (!profile.TryGet(out Fog fog))
+            {
+                fog = Add<Fog>(profile);
+            }
+
+            fog.enabled.Override(true);
+            fog.enableVolumetricFog.Override(false);
+            fog.meanFreePath.Override(1e7f);
+            fog.baseHeight.Override(0f);
+            fog.maximumHeight.Override(1f);
+            fog.maxFogDistance.Override(5e6f);
+            EditorUtility.SetDirty(fog);
+
             blur.intensity.Override(0f);
             blur.maximumVelocity.Override(96f);
             blur.cameraMotionBlur.Override(false);

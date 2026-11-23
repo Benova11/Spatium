@@ -41,4 +41,14 @@ MonoBehaviour:
   _wetnessRise: 4
   _wetnessDecay: 600
   _wettingFeed: 0.15
+  _vegetationRadius: 520
+  _vegetationCeiling: 1500
+  _vegetationTile: 40
+  _vegetationNear: 110
+  _vegetationMid: 260
+  _vegetationMidShare: 0.4
+  _vegetationFarShare: 0.15
+  _vegetationGrowth: {x: 1.15, y: 1.35}
+  _palmettoShare: 0.55
+  _vegetationBuildsPerFrame: 6
   _exhaustColumn: {fileID: 11400000, guid: 267b69783ab9542b889862905e92d85e, type: 2}
