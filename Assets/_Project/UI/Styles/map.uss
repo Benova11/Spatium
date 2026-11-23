@@ -575,7 +575,8 @@
 .site-card {
     position: absolute;
     left: 0;
-    top: 150px;
+    /* Under the SYSTEMS block's room in the left column (UX living-vehicle §2.1: collapsed 30 px, expanded up to 220 px). */
+    top: 390px;
     width: 300px;
 }
 
