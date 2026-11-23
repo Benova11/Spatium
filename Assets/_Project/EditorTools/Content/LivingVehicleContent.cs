@@ -52,7 +52,8 @@ namespace Spatium.EditorTools.Content
             yield return new ConsumableStoreModuleData { resource = "water", capacity = 10, supply = SupplyOrder.Reserve };
             yield return new ConsumableStoreModuleData { resource = "lioh", capacity = CapsuleLiOH, supply = SupplyOrder.Reserve };
             yield return new BatteryModuleData { capacityKilowattHours = 4.5, maxPower = 3000 };
-            yield return new LifeSupportModuleData();
+            // Free cabin volume, m³: the capsule's whole outer frustum (2.5 m base, 1.25 m top, 2.4 m long) is 6.87 m³ (S6 astrodynamics review W2).
+            yield return new LifeSupportModuleData { cabinVolume = 3.0 };
             yield return new ElectricalLoadModuleData
             {
                 loads = new List<LoadEntryData>

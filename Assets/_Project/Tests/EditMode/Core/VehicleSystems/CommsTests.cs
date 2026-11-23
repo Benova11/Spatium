@@ -25,6 +25,52 @@ namespace Spatium.Tests.EditMode.Core.VehicleSystems
         }
 
         /// <summary>
+        /// S6 astrodynamics review W1: a vehicle landed below the lunar datum (the Apollo 11 site, 0.7° N 23.5° E, 1,900 m under the
+        /// 1,737.4 km sphere) is not occulted by the Moon it stands on — with an Earth station seeing it above the station's 10° mask and the
+        /// station 10° or more above the vehicle's horizon, it has a link; the same vehicle on the far side (203.5° E) has none, hidden by the Moon.
+        /// </summary>
+        [Test]
+        public void A_vehicle_landed_below_the_lunar_datum_keeps_its_link_on_the_near_side()
+        {
+            var rig = new SystemsRig(TestSystems.Omni(5));
+            double t = rig.Sim.Universe.Time;
+            Vector3d near = rig.Sim.Frames.SurfacePosition(TestBodies.Moon, new Spatium.Core.Bodies.GeodeticCoordinate(0.7 * MathD.DegreesToRadians,
+                23.5 * MathD.DegreesToRadians, -1900), t);
+            Vector3d far = rig.Sim.Frames.SurfacePosition(TestBodies.Moon, new Spatium.Core.Bodies.GeodeticCoordinate(0.7 * MathD.DegreesToRadians,
+                203.5 * MathD.DegreesToRadians, -1900), t);
+            Assert.That(near.Magnitude, Is.LessThan(TestBodies.MoonRadius), "below the datum");
+
+            // A time at which some Earth station sees the near-side vehicle above its 10° mask and is itself 10° above the vehicle's horizon.
+            bool found = false;
+            for (int hour = 0; hour < 48 && !found; hour++)
+            {
+                double at = t + hour * 3600.0;
+                near = rig.Sim.Frames.SurfacePosition(TestBodies.Moon, new Spatium.Core.Bodies.GeodeticCoordinate(0.7 * MathD.DegreesToRadians, 23.5 * MathD.DegreesToRadians, -1900), at);
+                Vector3d moon = rig.Sim.Ephemeris.StateRelativeTo(TestBodies.Moon, TestBodies.Earth, at).Position;
+                foreach (Spatium.Core.Bodies.GroundStationDefinition station in rig.Sim.Catalog.Get(TestBodies.Earth).GroundStations)
+                {
+                    Vector3d site = rig.Sim.Frames.SurfacePosition(TestBodies.Earth, station.Location, at), line = moon + near - site;
+                    double seenByStation = System.Math.Asin(Vector3d.Dot(line.Normalized, site.Normalized));
+                    double seenByVehicle = System.Math.Asin(Vector3d.Dot(-line.Normalized, near.Normalized));
+                    if (seenByStation > 10 * MathD.DegreesToRadians + 1e-3 && seenByVehicle > 10 * MathD.DegreesToRadians)
+                    {
+                        found = true;
+                        t = at;
+                    }
+                }
+            }
+
+            Assert.That(found, Is.True, "a station in view within two days");
+            VehicleState v = rig.Sim.Factory.Create(SystemsRig.Blueprint(), new VehiclePlacement(TestBodies.Moon,
+                new Spatium.Core.Orbits.StateVector(near, Vector3d.Zero), QuaternionD.Identity, Vector3d.Zero, Situation.Landed));
+            far = rig.Sim.Frames.SurfacePosition(TestBodies.Moon, new Spatium.Core.Bodies.GeodeticCoordinate(0.7 * MathD.DegreesToRadians, 203.5 * MathD.DegreesToRadians, -1900), t);
+            LinkState nearLink = rig.Sim.Links.Evaluate(v, TestBodies.Moon, near, t), farLink = rig.Sim.Links.Evaluate(v, TestBodies.Moon, far, t);
+            Assert.That(nearLink.Tier, Is.Not.EqualTo(LinkTier.None), "the near side below the datum has a link");
+            Assert.That(farLink.Tier, Is.EqualTo(LinkTier.None), "the far side has none");
+            Assert.That(farLink.Occulter, Is.EqualTo(TestBodies.Moon), "hidden by the Moon");
+        }
+
+        /// <summary>
         /// Brief §9: in a 100 km lunar orbit whose plane holds the Earth, the Moon hides every station for 46.47 min of each 117.8 min revolution
         /// (± 30 s: the stations sit off the Earth's centre).
         /// </summary>
