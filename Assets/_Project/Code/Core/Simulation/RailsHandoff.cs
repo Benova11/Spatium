@@ -59,8 +59,11 @@ namespace Spatium.Core.Simulation
 
             if (input.RequiresActiveControl && !_hold.IsHeld(vehicle))
             {
-                // A flight program pointing the vehicle (EXEC's ORIENT, DESCENT before PDI): the hold is flown, not coasted.
-                return WarpLimitReason.Turning;
+                // A flight program pointing the vehicle (EXEC's ORIENT, DESCENT before PDI, ENTRY): the hold is flown, not coasted. In the
+                // air or near the ground that is the reason that holds the warp down whatever the program does (UX gate S4: ENTRY read
+                // `turning to the held attitude` to splashdown) — the same rate, the truer word.
+                WarpLimitReason below = _floor.Below(vehicle);
+                return below != WarpLimitReason.None ? below : WarpLimitReason.Turning;
             }
 
             if (_hold.IsHeld(vehicle))

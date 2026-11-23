@@ -242,6 +242,13 @@ namespace Spatium.Gameplay.Hud
                 _lastRequestedWarp = _clock.RequestedWarpRate;
                 _checkWarpRefusal = true;
             }
+
+            // UX gate S4: the advisory retires as soon as the limit no longer holds the warp below what was asked (it read `Warp limited to
+            // 4x` at x100 000).
+            if (_board.IsActive(AlertKind.WarpLimited) && (_model.WarpLimitReason == WarpLimitReason.None || _clock.WarpRate >= _clock.RequestedWarpRate))
+            {
+                _board.ClearKind(AlertKind.WarpLimited);
+            }
         }
 
         /// <summary>"Warp limited to …", worded from the same limit the ladder shows (Core's <c>IWarpLimits</c>).</summary>
