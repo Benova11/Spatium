@@ -42,7 +42,7 @@ namespace Spatium.Tests.EditMode.Meta.Saves
 
             var here = new Flow { CurrentSession = launched };
             var hereSections = new FlightSaveSections();
-            new LaunchSaveSection(here, here, hereSections);
+            new LaunchSaveSection(here, here, TestParts.Catalog(), hereSections);
             var kit = new SaveTestKit(TestSimulation.EarthWithoutAir());
             kit.Sim.Spawn(TestParts.PodOnly(), new Vector3d(7e6, 0, 0), new Vector3d(0, 7546, 0), QuaternionD.Identity, Situation.Coasting);
             FlightSaveDocument plain = kit.Document();
@@ -59,7 +59,7 @@ namespace Spatium.Tests.EditMode.Meta.Saves
             // Another session, from a save: a placeholder stands on the pad until the save's launch replaces it.
             var there = new Flow { CurrentSession = new SessionRequest(TestParts.PodOnly(), null, AssemblyRequest.NewDesign("x"), string.Empty).Resuming("q-1") };
             var thereSections = new FlightSaveSections();
-            new LaunchSaveSection(there, there, thereSections);
+            new LaunchSaveSection(there, there, TestParts.Catalog(), thereSections);
             thereSections.All[0].Restore(Find(decoded.Document.Sections, "launch"));
 
             SessionRequest back = there.CurrentSession;
@@ -91,11 +91,53 @@ namespace Spatium.Tests.EditMode.Meta.Saves
             // A save without the section: the session keeps its launch, no longer "from a save".
             var older = new Flow { CurrentSession = new SessionRequest(TestParts.PodOnly(), null, AssemblyRequest.NewDesign("x"), string.Empty).Resuming("q-2") };
             var olderSections = new FlightSaveSections();
-            new LaunchSaveSection(older, older, olderSections);
+            new LaunchSaveSection(older, older, TestParts.Catalog(), olderSections);
             olderSections.All[0].ResetToDefault();
             Assert.That(older.CurrentSession.Resumes, Is.False);
             Assert.That(older.CurrentSession.Vehicle.Name, Is.EqualTo("Pod"));
         }
+
+        /// <summary>
+        /// A section that decodes but is malformed — fills unpaired or null, a null part or stage, a part this build does not have, two roots,
+        /// a detached part, a stage naming no part — never throws on restore: the session keeps its launch, no longer "from a save".
+        /// </summary>
+        [Test]
+        public void A_malformed_launch_section_restores_as_none_without_throwing()
+        {
+            var malformed = new[]
+            {
+                Record(Part(0, "pod", -1, fills: new[] { "lox", "rp1" }, fractions: new[] { 0.5 })),
+                Record(Part(0, "pod", -1, fills: new[] { "lox" }, fractions: null)),
+                Record(Part(0, "pod", -1, fills: new string[] { null }, fractions: new[] { 0.5 })),
+                Record(Part(0, "pod", -1), null),
+                Record(Part(0, "antenna_hga_mk2", -1)),
+                Record(Part(0, "pod", -1), Part(1, "tank-s2", -1)),
+                Record(Part(0, "pod", -1), Part(1, "tank-s2", 7)),
+                Record(Part(0, "pod", -1), Part(0, "tank-s2", 0)),
+                new LaunchRecord { VehicleName = "X", Parts = new LaunchPartRecord[0] },
+                new LaunchRecord { VehicleName = "X", Parts = new[] { Part(0, "pod", -1) }, Stages = new LaunchStageRecord[] { null } },
+                new LaunchRecord { VehicleName = "X", Parts = new[] { Part(0, "pod", -1) }, Stages = new[] { new LaunchStageRecord { PartInstanceIds = new[] { 9 } } } },
+            };
+
+            for (int i = 0; i < malformed.Length; i++)
+            {
+                SessionRequest placeholder = new SessionRequest(TestParts.PodOnly(), null, AssemblyRequest.NewDesign("x"), string.Empty).Resuming("q-" + i);
+                var flow = new Flow { CurrentSession = placeholder };
+                var sections = new FlightSaveSections();
+                new LaunchSaveSection(flow, flow, TestParts.Catalog(), sections);
+                Assert.DoesNotThrow(() => sections.All[0].Restore(malformed[i]), "case " + i);
+                Assert.That(flow.CurrentSession.Resumes, Is.False, "case " + i + ": reset to the session's own launch");
+                Assert.That(flow.CurrentSession.Vehicle, Is.SameAs(placeholder.Vehicle), "case " + i + ": the record was not adopted");
+            }
+        }
+
+        static LaunchRecord Record(params LaunchPartRecord[] parts) => new LaunchRecord { VehicleName = "X", Parts = parts, Stages = new LaunchStageRecord[0] };
+
+        static LaunchPartRecord Part(int id, string partId, int parent, string[] fills = null, double[] fractions = null) => new LaunchPartRecord
+        {
+            InstanceId = id, PartId = partId, ParentInstanceId = parent, Rotation = QuaternionD.Identity, FillResources = fills ?? new string[0],
+            FillFractions = fills == null ? new double[0] : fractions, ThrustLimit = 1.0,
+        };
 
         static object Find(IReadOnlyList<KeyValuePair<string, object>> sections, string key)
         {

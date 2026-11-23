@@ -1,9 +1,26 @@
-using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Spatium.Gameplay.Vehicles
 {
+    /// <summary>One vertex of the exhaust column's strip, laid out as the view's vertex stream.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ExhaustColumnVertex
+    {
+        /// <summary>The axis point, in the column's frame.</summary>
+        public Vector3 Position;
+
+        /// <summary>The axis tangent there (the shader turns the strip to the camera about it).</summary>
+        public Vector3 Tangent;
+
+        /// <summary>x which side (−1, +1), y when it formed (s after the column's first point), z σ₀, w the thickness.</summary>
+        public Vector4 Shape;
+
+        /// <summary>x the altitude it formed at, m.</summary>
+        public Vector4 Height;
+    }
+
     /// <summary>
     /// The exhaust column (S6 T10): the climbing vehicle's exhaust and condensation left in the air as one continuous, spreading column
     /// (Spatium/FX/ExhaustColumn: a camera-facing strip along its axis, each pixel integrating the column's Gaussian density across its
@@ -20,6 +37,18 @@ namespace Spatium.Gameplay.Vehicles
         static readonly int SpreadId = Shader.PropertyToID("_Spread");
         static readonly int ShapeId = Shader.PropertyToID("_ColumnShape");
         static readonly int SunTopId = Shader.PropertyToID("_SunTop");
+
+        const MeshUpdateFlags Quiet = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices;
+
+        // One interleaved stream, as ExhaustColumnVertex lays it out (the attributes the shader reads: position, normal = the axis tangent,
+        // uv0 = side, formed at, σ₀, thickness; uv1.x = altitude).
+        static readonly VertexAttributeDescriptor[] Layout =
+        {
+            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 4),
+        };
 
         [SerializeField] MeshFilter _filter;
         [SerializeField] MeshRenderer _renderer;
@@ -40,25 +69,37 @@ namespace Spatium.Gameplay.Vehicles
             }
         }
 
-        /// <summary>The strip: <paramref name="vertexCount"/> vertices (axis points, tangents, uv0 = side, formed at, σ₀, thickness; uv1.x =
-        /// altitude) and <paramref name="indexCount"/> triangle indices, in the column's own frame; <paramref name="bounds"/> holds it as it spreads.</summary>
-        public void SetStrip(List<Vector3> points, List<Vector3> tangents, List<Vector4> shape, List<Vector4> altitude, List<int> indices, int vertexCount,
-            int indexCount, Bounds bounds)
+        /// <summary>
+        /// The whole strip (when a point is added): <paramref name="vertexCount"/> vertices and <paramref name="indexCount"/> triangle indices, in
+        /// the column's own frame; <paramref name="bounds"/> holds it as it spreads. The mesh's buffers are sized once, to the arrays' lengths.
+        /// </summary>
+        public void SetStrip(ExhaustColumnVertex[] vertices, int vertexCount, int[] indices, int indexCount, Bounds bounds)
         {
             if (_mesh == null)
             {
                 _mesh = new Mesh { name = "Exhaust column" };
                 _mesh.MarkDynamic();
-                _mesh.indexFormat = IndexFormat.UInt32;
+                _mesh.SetVertexBufferParams(vertices.Length, Layout);
+                _mesh.SetIndexBufferParams(indices.Length, IndexFormat.UInt32);
+                _mesh.subMeshCount = 1;
                 _filter.sharedMesh = _mesh;
             }
 
-            _mesh.Clear(true);
-            _mesh.SetVertices(points, 0, vertexCount, MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
-            _mesh.SetNormals(tangents, 0, vertexCount, MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
-            _mesh.SetUVs(0, shape, 0, vertexCount, MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
-            _mesh.SetUVs(1, altitude, 0, vertexCount, MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
-            _mesh.SetIndices(indices, 0, indexCount, MeshTopology.Triangles, 0, false);
+            _mesh.SetVertexBufferData(vertices, 0, 0, vertexCount, 0, Quiet);
+            _mesh.SetIndexBufferData(indices, 0, 0, indexCount, Quiet);
+            _mesh.SetSubMesh(0, new SubMeshDescriptor(0, indexCount) { firstVertex = 0, vertexCount = vertexCount, bounds = bounds }, Quiet);
+            _mesh.bounds = bounds;
+        }
+
+        /// <summary>Rewrites <paramref name="count"/> vertices from <paramref name="first"/> (the live head moving with the nozzles); the triangles stay.</summary>
+        public void SetStripVertices(ExhaustColumnVertex[] vertices, int first, int count, Bounds bounds)
+        {
+            if (_mesh == null)
+            {
+                return;
+            }
+
+            _mesh.SetVertexBufferData(vertices, first, first, count, 0, Quiet);
             _mesh.bounds = bounds;
         }
 

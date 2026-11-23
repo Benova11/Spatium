@@ -13,17 +13,20 @@ namespace Spatium.Gameplay.Session
     /// the mission target, where it was launched from and the name the hall reopens it under. Loading a save puts it back as the session's
     /// request (<see cref="ISessionRequestUpdate"/>), so after a load from another session — CONTINUE from the entry screen — <c>Revert to
     /// launch</c> without a launch autosave rebuilds the same pad, and <c>Revert to assembly</c> opens the vehicle as launched. A save without
-    /// the section (older) leaves the session's request as it is.
+    /// the section (older) leaves the session's request as it is — and so does a section that decodes but does not describe a launch this build
+    /// can stand on the pad (<see cref="LaunchRecords.IsValid"/>): a restore never throws (it runs after the simulation's roots were swapped).
     /// </summary>
     public sealed class LaunchSaveSection : IFlightSaveSection
     {
         readonly ISessionRequestSource _source;
         readonly ISessionRequestUpdate _update;
+        readonly IPartCatalog _parts;
 
-        public LaunchSaveSection(ISessionRequestSource source, ISessionRequestUpdate update, IFlightSaveSections sections)
+        public LaunchSaveSection(ISessionRequestSource source, ISessionRequestUpdate update, IPartCatalog parts, IFlightSaveSections sections)
         {
             _source = source;
             _update = update;
+            _parts = parts;
             sections.Register(this);
         }
 
@@ -33,7 +36,7 @@ namespace Spatium.Gameplay.Session
 
         public void Restore(object value)
         {
-            if (value is LaunchRecord record && record.Parts != null)
+            if (value is LaunchRecord record && LaunchRecords.IsValid(record, _parts))
             {
                 _update.Adopt(LaunchRecords.ToRequest(record));
             }
@@ -147,6 +150,102 @@ namespace Spatium.Gameplay.Session
                 LaunchSiteId = request.LaunchSiteId, Target = request.Target.IsNone ? string.Empty : request.Target.Value, Origin = request.Origin,
                 HallName = HallName(request),
             };
+        }
+
+        /// <summary>
+        /// Whether a decoded record describes a launch this build can rebuild: parts present, each a part of <paramref name="catalog"/>, fills
+        /// paired (a resource and a finite fraction each), one root with every other part hanging from it by unique instance ids, and stages
+        /// naming only those parts. <see cref="ToRequest"/> is only for a record that passes.
+        /// </summary>
+        public static bool IsValid(LaunchRecord record, IPartCatalog catalog)
+        {
+            if (record?.Parts == null || record.Parts.Length == 0)
+            {
+                return false;
+            }
+
+            var ids = new HashSet<int>();
+            int root = -1;
+            foreach (LaunchPartRecord part in record.Parts)
+            {
+                if (part == null || !catalog.TryGet(part.PartId, out _) || !ids.Add(part.InstanceId) || !FillsPaired(part))
+                {
+                    return false;
+                }
+
+                if (part.ParentInstanceId < 0)
+                {
+                    if (root >= 0)
+                    {
+                        return false;
+                    }
+
+                    root = part.InstanceId;
+                }
+            }
+
+            if (root < 0 || !AllHangFromRoot(record.Parts, root))
+            {
+                return false;
+            }
+
+            foreach (LaunchStageRecord stage in record.Stages ?? new LaunchStageRecord[0])
+            {
+                if (stage == null)
+                {
+                    return false;
+                }
+
+                foreach (int id in stage.PartInstanceIds ?? new int[0])
+                {
+                    if (!ids.Contains(id))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        static bool FillsPaired(LaunchPartRecord part)
+        {
+            int count = part.FillResources?.Length ?? 0;
+            if (count != (part.FillFractions?.Length ?? 0))
+            {
+                return false;
+            }
+
+            for (int f = 0; f < count; f++)
+            {
+                if (string.IsNullOrEmpty(part.FillResources[f]) || double.IsNaN(part.FillFractions[f]) || double.IsInfinity(part.FillFractions[f]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Every part reached from the root through its parent (no detached parts, no loops).</summary>
+        static bool AllHangFromRoot(LaunchPartRecord[] parts, int root)
+        {
+            var placed = new HashSet<int> { root };
+            bool grew = true;
+            while (grew)
+            {
+                grew = false;
+                foreach (LaunchPartRecord part in parts)
+                {
+                    if (!placed.Contains(part.InstanceId) && placed.Contains(part.ParentInstanceId))
+                    {
+                        placed.Add(part.InstanceId);
+                        grew = true;
+                    }
+                }
+            }
+
+            return placed.Count == parts.Length;
         }
 
         /// <summary>

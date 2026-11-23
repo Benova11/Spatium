@@ -78,9 +78,6 @@ namespace Spatium.UI.Saves
         /// <summary>Loads <paramref name="entry"/>; a failure is the loader's typed result.</summary>
         UniTask<FlightLoadResult> LoadAsync(SaveEntry entry, ContentPolicy policy, CancellationToken cancellationToken);
 
-        /// <summary>After a load the screen closed itself (in flight the menu follows any load on its own, leaving the flight paused).</summary>
-        void Loaded();
-
         /// <summary>A session's own save failed to load and the player closed the message: back to the entry screen.</summary>
         void Abandon();
     }

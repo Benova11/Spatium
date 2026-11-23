@@ -60,16 +60,10 @@ namespace Spatium.App.Installers
         {
             RegisterPages(builder, saveScreen, settingsScreen);
             builder.Register<InputSystemControls>(Lifetime.Scoped).AsSelf();
-            builder.RegisterInstance(SaveMigrationTable.Default);
             builder.Register<Spatium.Core.Simulation.StateShape>(Lifetime.Scoped).As<Spatium.Core.Simulation.IStateShape>();
-            builder.Register<FlightSaveCodec>(Lifetime.Scoped).As<IFlightSaveCodec>();
-            builder.Register<ISaveStorage>(resolver => new Spatium.App.Storage.FileSaveStorage(
-                new Spatium.Services.Storage.FileTextStore(resolver.Resolve<Spatium.Services.Runtime.IStoragePaths>().SaveDirectory, SaveFormat.Extension)),
-                Lifetime.Scoped);
-            builder.Register<SaveCatalogue>(Lifetime.Scoped).As<ISaveCatalogue, ISaveCatalogueIndex>();
+            SaveInstaller.RegisterSaveStack(builder);
             builder.Register<NullFlightSaver>(Lifetime.Scoped).As<IFlightSaver>();
             builder.Register<NullFlightLoader>(Lifetime.Scoped).As<IFlightLoader>();
-            builder.Register<FlightIdentity>(Lifetime.Scoped).As<IFlightIdentity>();
             builder.Register<IdBodyNames>(Lifetime.Scoped).As<IBodyNames>();
             builder.Register<Spatium.UI.Formatting.UnitFormatter>(Lifetime.Scoped).As<Spatium.UI.Formatting.IUnitFormatter>();
             builder.Register<EntrySaveHost>(Lifetime.Scoped).As<ISaveScreenHost>();

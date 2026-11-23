@@ -91,14 +91,15 @@ namespace Spatium.UI.Saves
         public UniTask<FlightLoadResult> LoadAsync(SaveEntry entry, ContentPolicy policy, CancellationToken cancellationToken) =>
             _saves.Loader.LoadAsync(entry.SlotId, policy, cancellationToken);
 
-        public void Loaded()
-        {
-        }
-
         public void Abandon() => _session.ExitToEntry();
     }
 
-    /// <summary>The save screen on the entry screen (S6 T6b): a load starts a session from the save (CONTINUE's path); there is no flight to save.</summary>
+    /// <summary>
+    /// The save screen on the entry screen (S6 T6b): a load starts a session from the save (CONTINUE's path); there is no flight to save. The
+    /// load reports what the move did: entered (the entry scope is gone with the screen, so its await ends cancelled), or not — another scene
+    /// change under way, the flow's guard — as <see cref="LoadFailure.Busy"/>. Whether the save itself loads is the sandbox's to say (its
+    /// resume-failure message).
+    /// </summary>
     public sealed class EntrySaveHost : ISaveScreenHost
     {
         readonly IEntryCommands _commands;
@@ -110,14 +111,11 @@ namespace Spatium.UI.Saves
 
         public string FlightId => string.Empty;
 
-        public UniTask<FlightLoadResult> LoadAsync(SaveEntry entry, ContentPolicy policy, CancellationToken cancellationToken)
+        public async UniTask<FlightLoadResult> LoadAsync(SaveEntry entry, ContentPolicy policy, CancellationToken cancellationToken)
         {
-            _commands.Resume(entry.SlotId);
-            return UniTask.FromResult(FlightLoadResult.Loaded(entry, false, 0, null));
-        }
-
-        public void Loaded()
-        {
+            bool entered = await _commands.ResumeAsync(entry.SlotId);
+            cancellationToken.ThrowIfCancellationRequested();
+            return entered ? FlightLoadResult.Loaded(entry, false, 0, null) : FlightLoadResult.Failed(LoadFailure.Busy);
         }
 
         public void Abandon()

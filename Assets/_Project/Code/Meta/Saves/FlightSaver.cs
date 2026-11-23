@@ -15,11 +15,21 @@ namespace Spatium.Meta.Saves
         UniTask<FlightSaveResult> WriteAsync(string slotId, FlightSaveDocument document, CancellationToken cancellationToken);
     }
 
-    /// <summary>Whether a save is being written now (the HUD's small <c>SAVING</c> indicator, living-vehicle UX §11.2; S6 T6b). Main thread.</summary>
+    /// <summary>
+    /// The writer's own account of its writes (the HUD's <c>SAVING</c> / <c>SAVED</c> indicator and the periodic autosave's count, living-vehicle
+    /// UX §11.2; S6 T6b): what is being written now and what last landed on disk — never inferred from the catalogue, which also changes on a
+    /// delete or a refresh. Main thread.
+    /// </summary>
     public interface ISaveActivity
     {
         /// <summary>Saves asked for and not yet on disk (queued or writing).</summary>
         int Writing { get; }
+
+        /// <summary>Saves written to disk since start-up (any kind, the checkpoint autosaves included): it changes only when a write completes.</summary>
+        int Written { get; }
+
+        /// <summary>The save the last completed write put on disk, as listed; null before the first.</summary>
+        SaveEntry LastWritten { get; }
     }
 
     /// <inheritdoc cref="IFlightSaveWriter"/>
@@ -59,6 +69,10 @@ namespace Spatium.Meta.Saves
 
         public int Writing { get; private set; }
 
+        public int Written { get; private set; }
+
+        public SaveEntry LastWritten { get; private set; }
+
         public async UniTask<FlightSaveResult> WriteAsync(string slotId, FlightSaveDocument document, CancellationToken cancellationToken)
         {
             Writing++;
@@ -94,6 +108,8 @@ namespace Spatium.Meta.Saves
 
                 var entry = new SaveEntry(slotId, encoded.Header, document.Summary, SaveCompatibility.Identical);
                 _catalogue.Put(entry);
+                LastWritten = entry;
+                Written++;
                 foreach (string expired in _policy.Expired(entry, _catalogue.Entries))
                 {
                     if (await _storage.DeleteAsync(expired, cancellationToken))

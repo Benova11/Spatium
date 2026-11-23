@@ -2,9 +2,15 @@ using UnityEngine;
 
 namespace Spatium.Gameplay.Vehicles
 {
-    /// <summary>The session's one exhaust column view (made on first use from the loaded prefab, rules §7: one instance, reused).</summary>
+    /// <summary>
+    /// The session's one exhaust column view (rules §7: one instance, reused), made from the loaded prefab at start-up by
+    /// <see cref="WarmVehicleViewsCommand"/> so no frame of flight instantiates it.
+    /// </summary>
     public interface IExhaustColumnViews
     {
+        /// <summary>Makes the column view now (start-up); once only.</summary>
+        void Warm();
+
         ExhaustColumnView Column { get; }
     }
 
@@ -21,18 +27,22 @@ namespace Spatium.Gameplay.Vehicles
             _root = root;
         }
 
-        /// <summary>The column view; it lives under the session's vehicle root and goes with the scene.</summary>
+        public void Warm()
+        {
+            if (_column == null)
+            {
+                _column = Object.Instantiate(_effects.ExhaustColumn, _root.transform);
+                _column.name = "Exhaust column";
+                _column.SetVisible(false);
+            }
+        }
+
+        /// <summary>The column view; it lives under the session's vehicle root and goes with the scene (made at start-up: <see cref="Warm"/>).</summary>
         public ExhaustColumnView Column
         {
             get
             {
-                if (_column == null)
-                {
-                    _column = Object.Instantiate(_effects.ExhaustColumn, _root.transform);
-                    _column.name = "Exhaust column";
-                    _column.SetVisible(false);
-                }
-
+                Warm();
                 return _column;
             }
         }

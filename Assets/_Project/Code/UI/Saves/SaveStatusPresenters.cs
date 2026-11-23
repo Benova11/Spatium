@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Spatium.Core.Simulation;
@@ -11,27 +10,11 @@ using Spatium.UI.Hud;
 
 namespace Spatium.UI.Saves
 {
-    /// <summary>The newest save of a flight in the catalogue's list (newest first); null when it has none.</summary>
-    public static class SaveEntries
-    {
-        public static SaveEntry NewestOf(IReadOnlyList<SaveEntry> entries, string flightId)
-        {
-            for (int i = 0; i < entries.Count; i++)
-            {
-                if (entries[i].FlightId == flightId)
-                {
-                    return entries[i];
-                }
-            }
-
-            return null;
-        }
-    }
-
     /// <summary>
     /// The save indicator (living-vehicle UX §11.2; S6 T6b): a caption at the right of the UTC line — <c>SAVING</c> while a save is being
     /// written, then <c>SAVED  quicksave</c> / <c>SAVED  entry prep (Earth)</c> for <see cref="Shown"/> real seconds when a save of this flight
-    /// lands on disk. No alert line. Text built only when it changes.
+    /// lands on disk — the writer says so (<see cref="ISaveActivity.Written"/>), so a delete or a load never reads as a save. No alert line.
+    /// Text built only when it changes.
     /// </summary>
     public sealed class SaveIndicatorPresenter : IFramePresenter
     {
@@ -45,10 +28,9 @@ namespace Spatium.UI.Saves
         readonly ISaveActivity _activity;
         readonly IAutosaveTaker _autosaves;
         readonly SaveEntryWords _words;
-        int _revision = -1;
-        string _newest, _text = string.Empty, _saved = string.Empty;
+        int _written;
+        string _text = string.Empty, _saved = string.Empty;
         double _left;
-        bool _seeded;
 
         public SaveIndicatorPresenter(FlightHudView view, SaveServices saves, ISaveActivity activity, IAutosaveTaker autosaves, SaveEntryWords words)
         {
@@ -57,6 +39,7 @@ namespace Spatium.UI.Saves
             _activity = activity;
             _autosaves = autosaves;
             _words = words;
+            _written = activity.Written;
         }
 
         public void Present(float frameSeconds)
@@ -66,21 +49,15 @@ namespace Spatium.UI.Saves
                 return;
             }
 
-            if (_saves.Catalogue.Revision != _revision)
+            if (_activity.Written != _written)
             {
-                _revision = _saves.Catalogue.Revision;
-                SaveEntry newest = SaveEntries.NewestOf(_saves.Catalogue.Entries, _saves.Flight.FlightId);
-                if (newest != null && newest.SlotId != _newest)
+                _written = _activity.Written;
+                SaveEntry written = _activity.LastWritten;
+                if (written != null && written.FlightId == _saves.Flight.FlightId)
                 {
-                    _newest = newest.SlotId;
-                    if (_seeded)
-                    {
-                        _saved = "SAVED  " + _words.Name(newest);
-                        _left = Shown;
-                    }
+                    _saved = "SAVED  " + _words.Name(written);
+                    _left = Shown;
                 }
-
-                _seeded = true;
             }
 
             _left -= frameSeconds;
@@ -100,35 +77,36 @@ namespace Spatium.UI.Saves
 
     /// <summary>
     /// The periodic autosave (living-vehicle UX §11.2; S6 T6b): every 10 minutes of running wall time since the flight's last save, at the
-    /// first moment the vehicle coasts or rests (<see cref="AutosaveSchedule"/>: never in a burn or an entry).
+    /// first moment the vehicle coasts or rests (<see cref="AutosaveSchedule"/>: never in a burn or an entry). "A save" is a write of this
+    /// flight the writer completed (<see cref="ISaveActivity"/>) — deleting a save or loading another never restarts the count.
     /// </summary>
     public sealed class AutosavePresenter : IFramePresenter, IDisposable
     {
         readonly SaveServices _saves;
+        readonly ISaveActivity _activity;
         readonly IUniverseReader _universe;
         readonly IFlightHudModel _hud;
         readonly AutosaveSchedule _schedule = new AutosaveSchedule();
         readonly CancellationTokenSource _life = new CancellationTokenSource();
-        int _revision = -1;
-        string _newest;
+        int _written;
         bool _saving;
 
-        public AutosavePresenter(SaveServices saves, IUniverseReader universe, IFlightHudModel hud)
+        public AutosavePresenter(SaveServices saves, ISaveActivity activity, IUniverseReader universe, IFlightHudModel hud)
         {
             _saves = saves;
+            _activity = activity;
             _universe = universe;
             _hud = hud;
+            _written = activity.Written;
         }
 
         public void Present(float frameSeconds)
         {
             bool saved = false;
-            if (_saves.Catalogue.Revision != _revision)
+            if (_activity.Written != _written)
             {
-                _revision = _saves.Catalogue.Revision;
-                string newest = SaveEntries.NewestOf(_saves.Catalogue.Entries, _saves.Flight.FlightId)?.SlotId;
-                saved = newest != _newest;
-                _newest = newest;
+                _written = _activity.Written;
+                saved = _activity.LastWritten != null && _activity.LastWritten.FlightId == _saves.Flight.FlightId;
             }
 
             Situation situation = _universe.TryGetActiveVehicle(out IVehicleReader vehicle) ? vehicle.Situation : Situation.Destroyed;

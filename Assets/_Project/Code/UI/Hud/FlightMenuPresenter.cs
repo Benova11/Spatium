@@ -43,7 +43,9 @@ namespace Spatium.UI.Hud
     /// takes <c>Esc</c> first, one layer a press. SAVE…, LOAD…, SETTINGS open the pages; Revert to launch (<c>F10</c>), Revert to assembly —
     /// offered when the flight was launched from the hall — Revert to checkpoint, each after its question (S5 T8, <see cref="IRevertCommands"/>),
     /// and Exit. Leaving the flight (exit, revert to assembly) autosaves it first (UX §11.3: <c>Leave this flight? It is saved; CONTINUE
-    /// resumes it.</c>). After a load the menu closes and the flight stays paused (UX §11.2).
+    /// resumes it.</c> — worded from <see cref="IFlightSaver.CanSave"/>, so it never promises a save that cannot happen); the move waits for
+    /// the write, and a write that fails asks again with its reason (<c>LEAVE ANYWAY</c> / <c>STAY</c>). After a load the menu closes and the
+    /// flight stays paused (UX §11.2).
     /// </summary>
     public sealed class FlightMenuPresenter : IFlightMenu, IFramePresenter, IDisposable
     {
@@ -54,6 +56,7 @@ namespace Spatium.UI.Hud
             Exit,
             RevertToLaunch,
             RevertToCheckpoint,
+            LeaveUnsaved,
         }
 
         readonly FlightMenuView _view;
@@ -64,6 +67,7 @@ namespace Spatium.UI.Hud
         bool _bound, _pausedByMenu, _leaving;
         int _loads;
         Pending _pending;
+        Action _unsavedMove;
 
         public FlightMenuPresenter(FlightMenuView view, ISessionInput input, FlightMenuActions actions, IFlightHudModel hud)
         {
@@ -142,8 +146,7 @@ namespace Spatium.UI.Hud
                 _actions.Warp.TogglePause();
             }
 
-            _pending = Pending.None;
-            _view.SetConfirm(null, null);
+            Ask(Pending.None, null, null);
             _view.SetRevertToAssemblyOffered(_actions.Session.CameFromAssembly);
             _view.SetCovered(false);
             _view.SetOpen(true);
@@ -205,8 +208,7 @@ namespace Spatium.UI.Hud
         /// <summary>UX return-and-entry §12.1 (S5 T8): a revert discards the flight since — the menu asks first, as for the other ways out.</summary>
         void OnRevertToLaunch()
         {
-            _pending = Pending.RevertToLaunch;
-            _view.SetConfirm(CheckpointText.LaunchPrompt, AssemblyText.RevertButton);
+            Ask(Pending.RevertToLaunch, CheckpointText.LaunchPrompt, AssemblyText.RevertButton);
         }
 
         void OnRevertToCheckpoint()
@@ -216,28 +218,30 @@ namespace Spatium.UI.Hud
                 return;
             }
 
-            _pending = Pending.RevertToCheckpoint;
-            _view.SetConfirm(CheckpointText.Prompt(checkpoint), AssemblyText.RevertButton);
+            Ask(Pending.RevertToCheckpoint, CheckpointText.Prompt(checkpoint), AssemblyText.RevertButton);
         }
 
         void OnRevertToAssembly()
         {
-            _pending = Pending.RevertToAssembly;
-            _view.SetConfirm(AssemblyText.DiscardFlightPrompt, AssemblyText.RevertButton);
+            Ask(Pending.RevertToAssembly, AssemblyText.DiscardFlightPrompt, AssemblyText.RevertButton);
         }
 
         void OnExit()
         {
-            _pending = Pending.Exit;
-            _view.SetConfirm(SaveText.LeavePrompt, AssemblyText.ExitButton);
+            Ask(Pending.Exit, SaveText.LeavePrompt(_actions.Saver.CanSave), AssemblyText.ExitButton);
         }
 
         void OnConfirm()
         {
             Pending pending = _pending;
-            _pending = Pending.None;
-            _view.SetConfirm(null, null);
-            if (pending == Pending.RevertToAssembly)
+            Action unsaved = _unsavedMove;
+            Ask(Pending.None, null, null);
+            if (pending == Pending.LeaveUnsaved)
+            {
+                // The leaving autosave failed and the player leaves all the same.
+                unsaved?.Invoke();
+            }
+            else if (pending == Pending.RevertToAssembly)
             {
                 Leave(_actions.Session.RevertToAssembly).Forget();
             }
@@ -255,7 +259,10 @@ namespace Spatium.UI.Hud
             }
         }
 
-        /// <summary>Leaving the flight: the leaving autosave written first (CONTINUE resumes it), then the move — the flight menu stays meanwhile.</summary>
+        /// <summary>
+        /// Leaving the flight: the leaving autosave written first (CONTINUE resumes it), then the move — the flight menu stays meanwhile. A flight
+        /// that cannot be saved now leaves unsaved (its question said so); a write that fails stops here and asks, with the reason.
+        /// </summary>
         async UniTaskVoid Leave(Action move)
         {
             if (_leaving)
@@ -264,11 +271,12 @@ namespace Spatium.UI.Hud
             }
 
             _leaving = true;
+            FlightSaveResult result = null;
             try
             {
                 if (_actions.Saver.CanSave == SaveRefusal.None)
                 {
-                    await _actions.Saver.AutosaveAsync(AutosaveMoment.LeavingFlight, _life.Token);
+                    result = await _actions.Saver.AutosaveAsync(AutosaveMoment.LeavingFlight, _life.Token);
                 }
             }
             catch (OperationCanceledException)
@@ -280,15 +288,27 @@ namespace Spatium.UI.Hud
                 _leaving = false;
             }
 
+            if (result != null && !result.Succeeded)
+            {
+                Open();
+                Ask(Pending.LeaveUnsaved, SaveText.LeaveUnsavedPrompt(result.Refusal), SaveText.LeaveAnywayButton, SaveText.StayButton);
+                _unsavedMove = move;
+                return;
+            }
+
             move();
         }
 
         public void ExitFlight() => Leave(_actions.Session.ExitToEntry).Forget();
 
-        void OnCancel()
+        /// <summary>The confirm line: what confirming does, its question and its buttons' words; <see cref="Pending.None"/> hides it.</summary>
+        void Ask(Pending pending, string question, string confirmWord, string cancelWord = AssemblyText.CancelButton)
         {
-            _pending = Pending.None;
-            _view.SetConfirm(null, null);
+            _pending = pending;
+            _unsavedMove = null;
+            _view.SetConfirm(question, confirmWord, cancelWord);
         }
+
+        void OnCancel() => Ask(Pending.None, null, null);
     }
 }

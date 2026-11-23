@@ -5,6 +5,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Spatium.Services.Commands;
 using Spatium.Services.Diagnostics;
+using Spatium.Services.Runtime;
 using Spatium.Services.Settings;
 using Spatium.Services.Storage;
 
@@ -15,9 +16,10 @@ namespace Spatium.Meta.Settings
     /// folder through the text-store wrapper (atomic writes). Read once at boot (<see cref="LoadAsync"/>): a missing, unreadable or damaged
     /// file, or one written by a newer format, gives the defaults — every field it can read is kept, every field it cannot is its default, and
     /// a value outside its limits is clamped. Every change applies in memory at once (<see cref="Revision"/> moves) and is written off the
-    /// main thread; writes coalesce (one in flight, the latest state after it). Main thread.
+    /// main thread; writes coalesce (one in flight, the latest state after it). A quit waits for the pending write (<see cref="FinishAsync"/>,
+    /// through the application's lifetime wrapper), so a setting changed just before QUIT is on disk. Main thread.
     /// </summary>
-    public sealed class UserSettingsStore : IUserSettings, IUserSettingsWriter, IAsyncCommand
+    public sealed class UserSettingsStore : IUserSettings, IUserSettingsWriter, IAsyncCommand, IQuitFinisher
     {
         /// <summary>The settings file's format version (written as <c>format</c>).</summary>
         public const int FormatVersion = 1;
@@ -205,6 +207,20 @@ namespace Spatium.Meta.Settings
             finally
             {
                 _writing = false;
+            }
+        }
+
+        /// <summary>Completes once the latest settings are on disk (or their write failed); a change not yet written starts its write now.</summary>
+        public async UniTask FinishAsync(CancellationToken cancellationToken)
+        {
+            while (_writing || _dirty)
+            {
+                if (!_writing)
+                {
+                    Flush().Forget();
+                }
+
+                await UniTask.Yield(cancellationToken);
             }
         }
 

@@ -14,7 +14,8 @@ namespace Spatium.UI.Hud
         public const string NoSaves = "No saves yet. F5 saves the flight; the game saves at its milestones.";
         public const string NoSavesThisFlight = "No saves of this flight yet. F5 saves it.";
         public const string Footer = "Saves are kept on disk.";
-        public const string LeavePrompt = "Leave this flight? It is saved; CONTINUE resumes it.";
+        public const string LeaveAnywayButton = "LEAVE ANYWAY";
+        public const string StayButton = "STAY";
         public static readonly string NameInvalid = "Name the save: 1 to " + SaveSlotPolicy.MaxNameLength.ToString(CultureInfo.InvariantCulture) + " characters.";
         public const string MacFunctionKeys = "On a Mac laptop, hold fn for the F-keys (F5, F9, F10).";
 
@@ -140,6 +141,17 @@ namespace Spatium.UI.Hud
                                                                                       + position.ToString(CultureInfo.InvariantCulture) : string.Empty);
 
         // ------------------------------------------------------------------ questions and refusals
+
+        /// <summary>
+        /// The exit question (UX §11.3): <c>Leave this flight? It is saved; CONTINUE resumes it.</c> when the leaving autosave can be written,
+        /// else the reason it cannot (<c>Leave this flight? Nothing to save - the flight has ended.</c>).
+        /// </summary>
+        public static string LeavePrompt(SaveRefusal canSave) => canSave == SaveRefusal.None
+            ? "Leave this flight? It is saved; CONTINUE resumes it."
+            : "Leave this flight? " + Refusal(canSave) + ".";
+
+        /// <summary>The leaving autosave failed: its reason, then whether to leave all the same (<c>LEAVE ANYWAY</c> / <c>STAY</c>).</summary>
+        public static string LeaveUnsavedPrompt(SaveRefusal refusal) => Refusal(refusal) + ". Leave this flight without saving it?";
 
         public static string OverwritePrompt(string name, string met) => "Overwrite \"" + name + "\" (" + met + ")?";
 

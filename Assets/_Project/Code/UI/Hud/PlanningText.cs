@@ -87,8 +87,8 @@ namespace Spatium.UI.Hud
             _ => "marker--node",
         };
 
-        /// <summary>The ladder's line on a powered landing (review N6): <c>next: touchdown est. (Moon) in 0m 07s</c>.</summary>
-        public static string TouchdownEstimate(string body, string inTime) => Next + " touchdown est. (" + body + ") in " + inTime;
+        /// <summary>The ladder's line on a powered landing (review N6), up to its time: <c>next: touchdown est. (Moon) in </c>.</summary>
+        static string TouchdownLead(string body) => Next + " touchdown est. (" + body + ") in ";
 
         /// <summary>The node panel's engage-by row (UX return-and-entry §4): <c>engage EXEC in 6m 10s - turning takes 18m at 0.17 deg/s</c>.</summary>
         public static string EngageBy(string inTime, string turn, string degreesPerSecond) =>
@@ -125,26 +125,73 @@ namespace Spatium.UI.Hud
         public static string Ghost(string body, bool closestApproach, string when) => body + (closestApproach ? " at CA " : " at SOI ") + when;
 
         /// <summary>
-        /// The next event's words under the ladder (UX gate B3): <c>next: SOI Moon in 2d 14h</c>, <c>next: node 1 in 42m</c>,
-        /// <c>next: entry interface in 7m 59s</c>, <c>next: splashdown est. in 0m 25s</c>.
+        /// The next event's words under the ladder (UX gate B3) up to its time — <c>next: SOI Moon in </c>, <c>next: node 1 in </c>,
+        /// <c>next: entry interface in </c>, <c>next: splashdown est. in </c> — built when the event changes; the countdown is appended to it
+        /// (<see cref="AppendNextLine"/>), so a countdown ticking under warp builds one string a change, not one per clause.
         /// </summary>
-        public static string NextEvent(NextEventLineKind kind, string body, int node, string inTime) => kind switch
+        public static string NextEventLead(NextEventLineKind kind, string body, int node) => kind switch
         {
-            NextEventLineKind.Node => Next + " node " + node + " in " + inTime,
-            NextEventLineKind.ReferenceChange => Next + " SOI " + body + " in " + inTime,
-            NextEventLineKind.Periapsis => Next + " Pe (" + body + ") in " + inTime,
-            NextEventLineKind.Impact => Next + " impact (" + body + ") in " + inTime,
-            NextEventLineKind.EngageBy => Next + " engage EXEC (node " + node + ") in " + inTime,
-            NextEventLineKind.Touchdown => TouchdownEstimate(body, inTime),
-            NextEventLineKind.EntryInterface => Next + " entry interface in " + inTime,
-            NextEventLineKind.Splashdown => Next + " splashdown est. in " + inTime,
-            NextEventLineKind.LaunchWindow => Next + " launch window (" + body + ") in " + inTime,
+            NextEventLineKind.Node => Next + " node " + node + " in ",
+            NextEventLineKind.ReferenceChange => Next + " SOI " + body + " in ",
+            NextEventLineKind.Periapsis => Next + " Pe (" + body + ") in ",
+            NextEventLineKind.Impact => Next + " impact (" + body + ") in ",
+            NextEventLineKind.EngageBy => Next + " engage EXEC (node " + node + ") in ",
+            NextEventLineKind.Touchdown => TouchdownLead(body),
+            NextEventLineKind.EntryInterface => Next + " entry interface in ",
+            NextEventLineKind.Splashdown => Next + " splashdown est. in ",
+            NextEventLineKind.LaunchWindow => Next + " launch window (" + body + ") in ",
             // UX living-vehicle §3: the systems' pass-through events.
-            NextEventLineKind.Eclipse => body.Length > 0 ? Next + " eclipse (" + body + ") in " + inTime : Next + " eclipse in " + inTime,
-            NextEventLineKind.Sunrise => Next + " sunrise in " + inTime,
-            NextEventLineKind.SignalLoss => Next + " LOS in " + inTime,
-            NextEventLineKind.SignalAcquisition => Next + " AOS in " + inTime,
+            NextEventLineKind.Eclipse => body.Length > 0 ? Next + " eclipse (" + body + ") in " : Next + " eclipse in ",
+            NextEventLineKind.Sunrise => Next + " sunrise in ",
+            NextEventLineKind.SignalLoss => Next + " LOS in ",
+            NextEventLineKind.SignalAcquisition => Next + " AOS in ",
             _ => string.Empty,
         };
+
+        /// <summary>The resource stop's clause up to its time (UX living-vehicle §3): <c>stop: battery empty in </c>.</summary>
+        public static string StopLead(string phrase) => "stop: " + phrase + " in ";
+
+        /// <summary>
+        /// The <c>next:</c> line into <paramref name="text"/>: the event and its time, then <c>· stop: … in …</c> when there is a stop clause
+        /// (<paramref name="stopLead"/> non-null); over <paramref name="maxLength"/> characters the first clause drops (UX living-vehicle §3).
+        /// </summary>
+        public static void AppendNextLine(System.Text.StringBuilder text, string lead, string inTime, string stopLead, string stopIn, int maxLength)
+        {
+            int first = lead.Length + inTime.Length;
+            if (stopLead == null)
+            {
+                text.Append(lead).Append(inTime);
+                return;
+            }
+
+            if (first + Separator.Length + stopLead.Length + stopIn.Length <= maxLength)
+            {
+                text.Append(lead).Append(inTime).Append(Separator);
+            }
+
+            text.Append(stopLead).Append(stopIn);
+        }
+
+        /// <summary>The pad's WINDOW time line (UX return-and-entry §5.3): <c>in 8d 10h 35m · 2031-03-26 01:15 UTC</c>.</summary>
+        public static void AppendPadWhen(System.Text.StringBuilder text, string inTime, string utc, string utcUnit)
+        {
+            text.Append("in ").Append(inTime).Append(Separator).Append(utc);
+            if (utcUnit.Length > 0)
+            {
+                text.Append(' ').Append(utcUnit);
+            }
+        }
+
+        /// <summary>The pad's WINDOW plane line (UX return-and-entry §5.3): <c>plane 28.50 deg, due east - holds the Moon at arrival</c>.</summary>
+        public static void AppendPadPlane(System.Text.StringBuilder text, string plane, string planeUnit, string target)
+        {
+            text.Append("plane ").Append(plane);
+            if (planeUnit.Length > 0)
+            {
+                text.Append(' ').Append(planeUnit);
+            }
+
+            text.Append(", due east - holds the ").Append(target).Append(" at arrival");
+        }
     }
 }
