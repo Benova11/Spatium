@@ -198,7 +198,9 @@ void GroundSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, in
 
     // Toward the rim: the sky planet's own ground colour (PlanetGroundAlbedo.hlsl) — the map's albedo with its local detail and the
     // site's coast, computed exactly as the sky computes it, by distance from the site.
-    float far = smoothstep(_GroundFar.x, _GroundFar.y, length(p));
+    // ...and away from the camera (S6 T10): the patch's own ground colours are for close up; from a few kilometres on it is the planet's
+    // colour, so seen from altitude the patch is the same land as the sky planet round it (it stood out as an olive square in a blue land).
+    float far = max(smoothstep(_GroundFar.x, _GroundFar.y, length(p)), smoothstep(_GroundFar.z, max(_GroundFar.w, _GroundFar.z + 1.0), length(input.positionRWS)));
     // Coordinates and their derivatives outside the branch (implicit gradients are not allowed in it).
     float3 positionScene = GetAbsolutePositionWS(input.positionRWS);
     float3 bodyN = mul((float3x3)_SpatiumBodyFromScene, normalize(positionScene - _SpatiumPlanetCentre.xyz));

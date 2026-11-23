@@ -32,7 +32,7 @@ namespace Spatium.Gameplay.Vehicles
         [SerializeField] Vector3 _spread = new Vector3(1.6f, 0.06f, 12000f);
         [Tooltip("Its optical thickness side on where it forms, for one engine at full thrust and the reference speed (it thins as the vehicle " +
                  "speeds up: the same exhaust spread along more metres).")]
-        [SerializeField] float _opacity = 2.4f;
+        [SerializeField] float _opacity = 1.4f;
         [SerializeField] float _referenceSpeed = 250f;
         [Tooltip("Above this altitude the exhaust is mostly vapour that does not condense: thickness falls by e over the next scale, m.")]
         [SerializeField] Vector2 _thinAbove = new Vector2(30000f, 18000f);

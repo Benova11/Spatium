@@ -19,6 +19,8 @@ namespace Spatium.Gameplay.Vehicles
         readonly ISimulationCoordinator _coordinator;
         readonly IFloatingOrigin _origin;
         readonly IVehicleViewFactory _factory;
+        // Air density (sea level's share) below which the puffs stop: about 1.2 km up.
+        const float LowAirFraction = 0.83f;
         readonly IVehicleEnvironment _environment;
         readonly IEngineReadout _engines;
         readonly ILegPoses _legs;
@@ -189,7 +191,10 @@ namespace Spatium.Gameplay.Vehicles
                 return;
             }
 
-            view.Trail.SetEmission(centre, exhaustDirection, Mathf.Clamp01(totalLevel / firing) * air);
+            // Puffs only in the thick low air, round the launch cloud (S6 T10): above it the exhaust column (ExhaustColumnPresenter) is the
+            // trail — the puffs strung along it read as a dotted line of beads.
+            float low = Mathf.Clamp01((air - LowAirFraction) / 0.06f);
+            view.Trail.SetEmission(centre, exhaustDirection, Mathf.Clamp01(totalLevel / firing) * air * low);
         }
 
         /// <summary>Dust blown off airless ground under the firing engines (their mean nozzle), by engine level and height.</summary>

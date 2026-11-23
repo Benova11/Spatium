@@ -85,6 +85,7 @@ Shader "Spatium/FX/ExhaustColumn"
                 float3 sideWS : TEXCOORD2;
                 float3 sun : TEXCOORD3;             // the Sun's light reaching this altitude, rgb lux
                 float4 axisAbs : TEXCOORD4;         // the axis point (absolute scene), altitude
+                float age : TEXCOORD5;              // s since it formed
             };
 
             float3 WindAt(float altitude)
@@ -141,7 +142,7 @@ Shader "Spatium/FX/ExhaustColumn"
                 float3 across = cross(tangent, view);
                 float sinTheta = length(across);
                 across = sinTheta > 1e-3 ? across / sinTheta : normalize(cross(tangent, abs(tangent.y) < 0.9 ? float3(0, 1, 0) : float3(1, 0, 0)));
-                float halfWidth = 2.6 * sigma;
+                float halfWidth = 3.0 * sigma;
                 float3 positionRWS = axisRWS + across * side * halfWidth;
 
                 // Mass conservation across: the same exhaust spread wider is thinner; it fades with age and thins high up, where little of
@@ -156,6 +157,7 @@ Shader "Spatium/FX/ExhaustColumn"
                 float3 axisAbs = GetAbsolutePositionWS(axisRWS);
                 output.sun = SunAt(axisAbs, altitude);
                 output.axisAbs = float4(axisAbs, altitude);
+                output.age = age;
                 return output;
             }
 
@@ -169,18 +171,22 @@ Shader "Spatium/FX/ExhaustColumn"
             {
                 float u = input.column.x;
                 float sigma = input.column.y;
-                float d = u * 2.6;
+                float d = u * 3.0;
                 float tau = input.column.z * exp(-d * d) * input.column.w;
 
                 // Eddies the size of the column: the billow field at the axis point and across it, drifting slowly; ragged at the edges,
                 // lumpy in the core.
-                float3 p = (input.axisAbs.xyz + input.sideWS * (u * 2.6 * sigma)) / (_EddyScale * sigma);
+                float3 p = (input.axisAbs.xyz + input.sideWS * (u * 3.0 * sigma)) / (_EddyScale * sigma);
                 float big = SAMPLE_TEXTURE3D_LOD(_Noise, sampler_Noise, p + float3(0.0, _ColumnTime * 0.002, 0.0), 0).r;
                 float fine = SAMPLE_TEXTURE3D_LOD(_Noise, sampler_Noise, p * 2.7 + 0.31, 0).g;
                 float billow = saturate(0.7 * big + 0.3 * fine);
+                // Lumps along the column at a few times its width (the puffs a rising, mixing column breaks into).
+                float lumps = SAMPLE_TEXTURE3D_LOD(_Noise, sampler_Noise, input.axisAbs.xyz / (_EddyScale * 4.0 * sigma) + 0.57, 0).r;
                 float edge = saturate(abs(u));
                 float erosion = _Erosion * (1.0 - billow) * (0.35 + 0.65 * edge);
-                tau *= saturate((billow * 1.35 + 0.15) - erosion) * 1.2;
+                tau *= saturate((billow * 1.35 + 0.15) - erosion) * 1.2 * lerp(0.45, 1.5, lumps);
+                // The newest metres are still the hot plume's (transparent): the column thickens in over its first moments.
+                tau *= smoothstep(0.0, 0.6, input.age);
                 float alpha = 1.0 - exp(-min(tau, 12.0));
                 if (alpha < 1e-3)
                 {
@@ -192,10 +198,10 @@ Shader "Spatium/FX/ExhaustColumn"
                 float3 normal = normalize(input.sideWS * u + toEye * sqrt(saturate(1.0 - u * u)));
                 float3 L = normalize(_SpatiumSunDirection.xyz);
                 // Thick: the lit side bright, the far side in its own shade (wrapped: light diffuses round it); thin: forward scatter.
-                float lit = pow(saturate(dot(normal, L) * 0.55 + 0.45), 1.6) * (0.75 + 0.25 * billow);
+                float lit = pow(saturate(dot(normal, L) * 0.55 + 0.45), 1.6) * (0.7 + 0.3 * billow);
                 float thin = 0.35 + 0.65 * min(Phase(_Forward, dot(-L, toEye)), 6.0) * 0.35;
                 float thickness = saturate(tau * 0.6);
-                float sunScatter = lerp(thin, lit * 1.4, thickness);
+                float sunScatter = lerp(thin, lit, thickness);
                 float3 up = normalize(input.axisAbs.xyz - _SpatiumPlanetCentre.xyz);
                 float skyShare = exp(-input.axisAbs.w / 9000.0) * (0.55 + 0.45 * dot(normal, up));
                 float3 light = input.sun * sunScatter + _SpatiumAirSky.rgb * skyShare * (0.8 + 0.2 * billow);

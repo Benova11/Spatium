@@ -15,7 +15,7 @@ MonoBehaviour:
   _floodlightsOnElevation: 3
   _floodlightsFullElevation: -4
   _floodlightIlluminance: 90
-  _floodlitExposure: 3.5
+  _floodlitExposure: 3
   _floodlitRange: 6000
   _floodlitHeadroom: 0.5
   _floodlitDuskFloor: 6

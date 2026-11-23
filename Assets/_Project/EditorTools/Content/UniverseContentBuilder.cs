@@ -273,8 +273,8 @@ namespace Spatium.EditorTools.Content
             // it read as the same blue as the sea): the map's land is brought to a vegetated coast's reflectance, ~0.05–0.12.
             material.SetFloat("_LandGain", EarthLandGain);
             // The night sky's glow: airglow and unresolved starlight ≈ 2.5e-4 cd/m² at the zenith (21.6 mag/arcsec²), four times that at the
-            // horizon; Florida's Space Coast towns light a dome inland ≈ 0.02 cd/m² at the horizon (a Bortle 5 sky).
-            material.SetVector("_NightGlow", new Vector4(2.5e-4f, 4f, 0.02f, 0.6f));
+            // horizon; Florida's Space Coast towns light a dome inland ≈ 0.06 cd/m² at the horizon (a Bortle 5–6 sky toward Cocoa and Titusville).
+            material.SetVector("_NightGlow", new Vector4(3e-4f, 4f, 0.06f, 0.6f));
             EditorUtility.SetDirty(material);
             return Profile("Earth", material, 1f, true);
         }

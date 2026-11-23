@@ -22,7 +22,7 @@ MonoBehaviour:
   _initialSigma: 5
   _sigmaLevelPower: 0.4
   _spread: {x: 1.6, y: 0.06, z: 12000}
-  _opacity: 2.4
+  _opacity: 1.4
   _referenceSpeed: 250
   _thinAbove: {x: 30000, y: 18000}
   _life: 1500

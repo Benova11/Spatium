@@ -94,8 +94,17 @@ Shader "Spatium/FX/Beam"
                 // round the lamp with a bright rim where that point crossed it (the night frames' ring halos).
                 float sStar = dot(-camera, ray);
                 float D = max(length(camera + sStar * ray), 0.5 * _LampRadius);
-                float thetaA = atan2(-sStar, D), thetaB = atan2(tEnd - sStar, D);
                 float tanHalf = tan(radians(_HalfAngle));
+                // Only where the ray crosses the beam (S6 T10): the samples are kept to ±3σ about the ray's closest approach to the beam's
+                // axis. Spread over the whole ray, a ray crossing a narrow beam obliquely fell between fixed samples and the shafts broke
+                // into bright dashes inside the launch cloud.
+                float b = ray.z, e = camera.z;
+                float denominator = max(1.0 - b * b, 1e-4);
+                float sClosest = (b * e - dot(ray, camera)) / denominator;
+                float sigmaClosest = max(e + sClosest * b, 0.0) * tanHalf / 1.6 + 0.3;
+                float window = 3.0 * sigmaClosest / sqrt(denominator) + 2.0 * sigmaClosest;
+                float sA = clamp(sClosest - window, 0.0, tEnd), sB = clamp(sClosest + window, 0.0, tEnd);
+                float thetaA = atan2(sA - sStar, D), thetaB = atan2(max(sB, sA) - sStar, D);
                 float g = _Forward;
                 // Midpoint samples, not a per-pixel jitter (S6 T10): with no temporal accumulation a jitter is a fixed stipple in every
                 // still frame; equiangular sampling leaves the integrand smooth enough for 16 fixed samples.

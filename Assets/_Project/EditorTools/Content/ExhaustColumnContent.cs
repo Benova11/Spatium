@@ -42,8 +42,8 @@ namespace Spatium.EditorTools.Content
             }
 
             material.SetTexture("_Noise", LaunchCloudContent.BillowNoise());
-            material.SetFloat("_EddyScale", 3.0f);
-            material.SetFloat("_Erosion", 0.55f);
+            material.SetFloat("_EddyScale", 8.0f);
+            material.SetFloat("_Erosion", 0.35f);
             material.SetFloat("_Forward", 0.55f);
             material.renderQueue = -1;
             EditorUtility.SetDirty(material);
