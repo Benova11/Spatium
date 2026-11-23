@@ -140,7 +140,7 @@ namespace Spatium.UI.Hud
             NextEventLineKind.Splashdown => Next + " splashdown est. in " + inTime,
             NextEventLineKind.LaunchWindow => Next + " launch window (" + body + ") in " + inTime,
             // UX living-vehicle §3: the systems' pass-through events.
-            NextEventLineKind.Eclipse => Next + " eclipse (" + body + ") in " + inTime,
+            NextEventLineKind.Eclipse => body.Length > 0 ? Next + " eclipse (" + body + ") in " + inTime : Next + " eclipse in " + inTime,
             NextEventLineKind.Sunrise => Next + " sunrise in " + inTime,
             NextEventLineKind.SignalLoss => Next + " LOS in " + inTime,
             NextEventLineKind.SignalAcquisition => Next + " AOS in " + inTime,

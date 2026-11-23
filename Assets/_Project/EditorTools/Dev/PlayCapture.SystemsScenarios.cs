@@ -263,7 +263,7 @@ namespace Spatium.EditorTools.Dev
 
                     break;
                 case 2:
-                    if (model.HasAppendages && !model.Appendages.Wings.Moving && !model.Appendages.Antenna.Moving)
+                    if (model.HasAppendages && model.Appendages.Wings.Deployed == model.Appendages.Wings.Count && !model.Appendages.Antenna.Moving)
                     {
                         c.Warp.SetRate(1);
                         SystemsControls(c).ToggleExpanded();

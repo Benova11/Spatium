@@ -66,7 +66,7 @@ namespace Spatium.UI.Cockpit
                 _view.SetDark(dead);
             }
 
-            CockpitPhase phase = DisplayPageRule.PhaseOf(!double.IsNaN(_flight.MissionElapsed), _flight.InAir, _flight.VerticalSpeed, _flight.Thrust);
+            CockpitPhase phase = DisplayPageRule.PhaseOf(!double.IsNaN(_flight.MissionElapsed) || _flight.InFlight, _flight.InAir, _flight.VerticalSpeed, _flight.Thrust);
             for (int slot = 0; slot < Slots; slot++)
             {
                 int page = _pages.IndexOf(DisplayPageRule.Select((DisplaySlot)slot, phase, _pages));
