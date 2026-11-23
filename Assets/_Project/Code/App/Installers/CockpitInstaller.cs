@@ -26,6 +26,8 @@ namespace Spatium.App.Installers
             builder.Register<PanelLighting>(Lifetime.Scoped).As<IPanelLighting, IPanelLightingCommands>();
             // The cockpit's exposure band: first in the camera's chain (ReturnLookInstaller writes the chain out).
             builder.Register<CockpitExposureBand>(Lifetime.Scoped);
+            // The Sun's nearest shadow cascades hold the cabin while it is on screen (Sprint 5 T10).
+            builder.Register<CockpitShadowFocus>(Lifetime.Scoped).As<Spatium.Gameplay.Sky.IShadowFocus>();
             builder.Register<CockpitInstrumentSources>(Lifetime.Scoped);
             builder.Register<CockpitInstrumentsPresenter>(Lifetime.Scoped);
             // The player's viewing options (reduce motion, the overlay): defaults until a settings screen carries the player's choice.

@@ -37,6 +37,7 @@ namespace Spatium.Gameplay.Entry
         readonly Spatium.Gameplay.Cockpit.ICockpitInterior _cabin;
         readonly Dictionary<string, bool> _isShield = new Dictionary<string, bool>();
         readonly Dictionary<string, float> _radius = new Dictionary<string, float>();
+        readonly Dictionary<string, float> _length = new Dictionary<string, float>();
         readonly Dictionary<int, EntryGlow> _glows = new Dictionary<int, EntryGlow>();
         readonly Dictionary<int, Ablation> _ablation = new Dictionary<int, Ablation>();
         readonly HashSet<int> _drawn = new HashSet<int>();
@@ -139,6 +140,9 @@ namespace Spatium.Gameplay.Entry
             Vector3 centre = pose.TransformPoint(SceneSpace.ToScene(vehicle.CentreOfMass));
             float front = 0f;
             radius = 0.5f;
+            // The vehicle's axis (its body +Z, scene +Y of its view): a heat shield's face looks down it.
+            Vector3 apex = pose.up;
+            int shield = -1;
             IReadOnlyList<IPartReader> parts = vehicle.Parts;
             for (int i = 0; i < parts.Count; i++)
             {
@@ -146,9 +150,27 @@ namespace Spatium.Gameplay.Entry
                 radius = Mathf.Max(radius, r);
                 Vector3 at = pose.TransformPoint(SceneSpace.ToScene(parts[i].Position));
                 front = Mathf.Max(front, Vector3.Dot(at - centre, -downstream) + 0.5f * r);
+                if (shield < 0 && IsShield(parts[i].DefinitionId))
+                {
+                    shield = i;
+                }
             }
 
-            view.Entry.SetPose(centre - downstream * front, downstream, radius);
+            Vector3 origin = centre - downstream * front;
+            view.Entry.SetPose(origin, downstream, radius);
+
+            // The shock cap stands off the heat shield's face when the shield faces the flow (at the trim angle of attack it hugs the
+            // shield, not the flow's front-most point); turned away, it stands off whatever leads, on the flow's axis.
+            Vector3 capCentre = origin, capAxis = downstream;
+            if (shield >= 0)
+            {
+                Vector3 face = pose.TransformPoint(SceneSpace.ToScene(parts[shield].Position)) - apex * (0.5f * Length(parts[shield].DefinitionId));
+                float onShield = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 0.85f, Vector3.Dot(-apex, -downstream)));
+                capCentre = Vector3.Lerp(origin, face, onShield);
+                capAxis = Vector3.Slerp(downstream, apex, onShield).normalized;
+            }
+
+            view.Entry.SetShockPose(capCentre, capAxis);
         }
 
         void GlowParts(VehicleView view, IVehicleReader vehicle, double shieldTemperature)
@@ -232,6 +254,17 @@ namespace Spatium.Gameplay.Entry
             }
 
             return shield;
+        }
+
+        float Length(string definitionId)
+        {
+            if (!_length.TryGetValue(definitionId, out float length))
+            {
+                length = (float)_parts.Get(definitionId).Length;
+                _length[definitionId] = length;
+            }
+
+            return length;
         }
 
         float Radius(string definitionId)

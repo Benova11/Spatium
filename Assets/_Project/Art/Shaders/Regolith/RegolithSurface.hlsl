@@ -260,7 +260,8 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
     float3 n = normalize(N - detail.slope.x * T - detail.slope.y * B);
     // The terrain's own shadow (the height data's): the patch bakes, per vertex, the sine of the horizon's elevation toward the
     // Sun's azimuth (vertex colour a; −1 for none); the Sun's own elevation is followed here, so a shadow grows and shrinks
-    // as the Sun moves. Soft over the Sun's half-width.
+    // as the Sun moves. Soft over about a degree: the Sun's disc and the horizon's interpolation between vertices (a sharper step
+    // draws the triangles' outlines — hexagonal shadows — at a low Sun; long shadows from kilometres away are that soft anyway).
     float horizon = input.color.a;
     float3 up = normalize(GetAbsolutePositionWS(input.positionRWS) - _SpatiumPlanetCentre.xyz);
     float terrainLit = horizon <= -0.999 ? 1.0 : smoothstep(horizon - max(_HorizonSoftness, 1e-5), horizon + max(_HorizonSoftness, 1e-5), dot(L, up));

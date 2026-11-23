@@ -119,6 +119,10 @@ namespace Spatium.Gameplay.Cockpit
         [Tooltip("Low in an atmosphere the sky is a bright dome: its luminance as a fraction of the sunlight over π, fading out by the dome's top (m).")]
         [SerializeField] float _skyDomeFraction = 0.1f;
         [SerializeField] float _skyDomeTop = 40000f;
+        [Tooltip("While the cabin is on screen the Sun's first two shadow cascades end this far from the eye, m: the window frames' and " +
+                 "the liner's shadows on the panel and the soft goods sharp to the millimetre.")]
+        [SerializeField] float _shadowFirstCascade = 2.5f;
+        [SerializeField] float _shadowSecondCascade = 30f;
 
         [Header("Instruments")]
         [Tooltip("The G needle's lag, s (a damped mechanical movement).")]
@@ -142,6 +146,8 @@ namespace Spatium.Gameplay.Cockpit
         public float WindowTransmittance => _windowTransmittance;
         public float SkyDomeFraction => _skyDomeFraction;
         public float SkyDomeTop => _skyDomeTop;
+        public float ShadowFirstCascade => _shadowFirstCascade;
+        public float ShadowSecondCascade => _shadowSecondCascade;
 
         public PanelLightLevel Level(PanelLightMode mode) => mode == PanelLightMode.Night ? _night : mode == PanelLightMode.Dim ? _dim : _day;
 

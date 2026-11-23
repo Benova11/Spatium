@@ -56,7 +56,7 @@ namespace Spatium.EditorTools.Content
             var puff = AssetDatabase.LoadAssetAtPath<Texture2D>(FxRoot + "/puff.png");
 
             BuildEntryEffects(puff);
-            BuildSplash(puff);
+            SplashContent.Build(Folder, puff, root => SavePrefab(root, "Splash", SplashAddress));
             BuildOcean();
             BuildParachuteSet();
 
@@ -71,19 +71,21 @@ namespace Spatium.EditorTools.Content
 
         static void BuildEntryEffects(Texture2D puff)
         {
-            Material shock = Plasma("PlasmaShock", wake: false);
-            Material wake = Plasma("PlasmaWake", wake: true);
+            Texture3D noise = PlasmaVolumeContent.Noise($"{Folder}/PlasmaNoise.asset");
+            Material shock = Plasma("PlasmaShock", wake: false, noise);
+            Material wake = Plasma("PlasmaWake", wake: true, noise);
             Material spark = Glow("Spark", puff, 6.0e4f);
-            Mesh shockMesh = SaveMesh(ShockMesh(), "PlasmaShock");
-            Mesh wakeMesh = SaveMesh(WakeMesh(), "PlasmaWake");
+            Mesh shockMesh = SaveMesh(PlasmaVolumeContent.ShockProxy(AuthoredRadius), "PlasmaShock");
+            // The longest wake at the smallest vehicle the view scales the volumes to (a 0.5 m radius).
+            Mesh wakeMesh = SaveMesh(PlasmaVolumeContent.WakeProxy(AuthoredRadius, 1200f), "PlasmaWake");
 
             var root = new GameObject("EntryEffects");
             try
             {
                 var view = root.AddComponent<EntryEffectsView>();
                 MeshRenderer shockRenderer = MeshChild(root.transform, "Shock", shockMesh, shock, Vector3.zero);
-                // The wake starts at the shoulder: its authored length is one unit, stretched by the shader.
-                MeshRenderer wakeRenderer = MeshChild(root.transform, "Wake", wakeMesh, wake, new Vector3(0f, 0.3f * AuthoredRadius, 0f));
+                // The wake's volume starts just aft of the stagnation point (the shader places it from its unit frame).
+                MeshRenderer wakeRenderer = MeshChild(root.transform, "Wake", wakeMesh, wake, Vector3.zero);
 
                 var sparkObject = new GameObject("Sparks");
                 sparkObject.transform.SetParent(root.transform, false);
@@ -93,31 +95,45 @@ namespace Spatium.EditorTools.Content
                 main.playOnAwake = true;
                 main.simulationSpace = ParticleSystemSimulationSpace.Local;
                 main.maxParticles = 900;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(0.12f, 0.45f);
+                // Embers: short-lived char flecks torn off the shoulder, white-yellow when shed, cooling to orange and red as they go.
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.08f, 0.32f);
                 main.startSpeed = new ParticleSystem.MinMaxCurve(150f, 350f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.11f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.08f);
                 main.startColor = Color.white;
                 ParticleSystem.EmissionModule emission = particles.emission;
                 emission.rateOverTime = 0f;
-                // Shed off the shield's rim and face, streaming downstream (+Y) in a narrow cone.
+                // Shed off the shoulder ring, streaming downstream (+Y), spreading a little.
                 ParticleSystem.ShapeModule shape = particles.shape;
                 shape.shapeType = ParticleSystemShapeType.Cone;
-                shape.angle = 10f;
-                shape.radius = 1.05f * AuthoredRadius;
-                shape.radiusThickness = 0.6f;
+                shape.angle = 7f;
+                shape.radius = 1.02f * AuthoredRadius;
+                shape.radiusThickness = 0.12f;
                 shape.rotation = new Vector3(-90f, 0f, 0f);
-                shape.position = new Vector3(0f, 0.15f * AuthoredRadius, 0f);
+                shape.position = new Vector3(0f, 0.3f * AuthoredRadius, 0f);
+                // Tumbling in the turbulent wake.
+                ParticleSystem.NoiseModule turbulence = particles.noise;
+                turbulence.enabled = true;
+                turbulence.strength = 6f;
+                turbulence.frequency = 0.6f;
+                turbulence.scrollSpeed = 2f;
+                turbulence.quality = ParticleSystemNoiseQuality.Low;
                 ParticleSystem.ColorOverLifetimeModule fade = particles.colorOverLifetime;
                 fade.enabled = true;
                 var gradient = new Gradient();
-                gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.5f, 0.2f), 1f) },
-                    new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.6f, 0.5f), new GradientAlphaKey(0f, 1f) });
+                gradient.SetKeys(new[]
+                    {
+                        new GradientColorKey(new Color(1f, 0.95f, 0.8f), 0f), new GradientColorKey(new Color(1f, 0.62f, 0.25f), 0.35f),
+                        new GradientColorKey(new Color(0.9f, 0.28f, 0.08f), 1f),
+                    },
+                    new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.7f, 0.4f), new GradientAlphaKey(0f, 1f) });
                 fade.color = gradient;
                 var sparkRenderer = sparkObject.GetComponent<ParticleSystemRenderer>();
                 sparkRenderer.sharedMaterial = spark;
+                // Short streaks (the motion blur of a fleck at a few hundred m/s over a frame), never long lines.
                 sparkRenderer.renderMode = ParticleSystemRenderMode.Stretch;
-                sparkRenderer.velocityScale = 0.008f;
-                sparkRenderer.lengthScale = 1.5f;
+                sparkRenderer.velocityScale = 0.0016f;
+                sparkRenderer.lengthScale = 1.2f;
+                sparkRenderer.maxParticleSize = 0.02f;
                 sparkRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
                 var lightObject = new GameObject("Plasma Light");
@@ -145,86 +161,20 @@ namespace Spatium.EditorTools.Content
             }
         }
 
-        /// <summary>
-        /// The shock layer: a shell standing off the shield by ~0.16 R at the stagnation point, round the shoulder at 1.18 R, then
-        /// flaring aft past the capsule (2.8 R downstream at 2.1 R across). +Y downstream; uv.y 0 at the nose, 1 at the aft edge.
-        /// </summary>
-        static Mesh ShockMesh()
-        {
-            const int around = 48, along = 28;
-            float R = AuthoredRadius;
-            // The bow shock: a cap standing off the shield, wrapping the shoulder and opening slightly aft of it (the wake takes over).
-            return Revolve(around, along, v =>
-            {
-                if (v <= 0.6f)
-                {
-                    float t = v / 0.6f * Mathf.PI * 0.5f;
-                    return new Vector2(1.16f * R * Mathf.Sin(t), -0.16f * R + 0.42f * R * (1f - Mathf.Cos(t)));
-                }
-
-                float s = (v - 0.6f) / 0.4f;
-                return new Vector2(1.16f * R + 0.3f * R * s, 0.26f * R + 0.9f * R * s);
-            });
-        }
-
-        /// <summary>
-        /// The wake: one unit long (stretched by the shader) from the shoulder, where it leaves the shock layer at the capsule's width,
-        /// necking in behind the afterbody, then widening down the trail.
-        /// </summary>
-        static Mesh WakeMesh()
-        {
-            float R = AuthoredRadius;
-            return Revolve(32, 48, v => new Vector2(R * (1.15f - 0.4f * Mathf.SmoothStep(0f, 1f, v / 0.02f) + 1.5f * Mathf.Sqrt(v)), v));
-        }
-
-        /// <summary>A surface of revolution about +Y from a profile (radius, height) over v in 0..1; uv = (around, v).</summary>
-        static Mesh Revolve(int around, int along, System.Func<float, Vector2> profile)
-        {
-            var vertices = new List<Vector3>();
-            var uvs = new List<Vector2>();
-            var triangles = new List<int>();
-            for (int j = 0; j <= along; j++)
-            {
-                float v = j / (float)along;
-                Vector2 p = profile(v);
-                for (int i = 0; i <= around; i++)
-                {
-                    float u = i / (float)around;
-                    float a = u * 2f * Mathf.PI;
-                    vertices.Add(new Vector3(p.x * Mathf.Cos(a), p.y, p.x * Mathf.Sin(a)));
-                    uvs.Add(new Vector2(u, v));
-                }
-            }
-
-            for (int j = 0; j < along; j++)
-            {
-                for (int i = 0; i < around; i++)
-                {
-                    int a = j * (around + 1) + i, b = a + around + 1;
-                    triangles.Add(a);
-                    triangles.Add(b);
-                    triangles.Add(a + 1);
-                    triangles.Add(a + 1);
-                    triangles.Add(b);
-                    triangles.Add(b + 1);
-                }
-            }
-
-            var mesh = new Mesh();
-            mesh.SetVertices(vertices);
-            mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
-        static Material Plasma(string name, bool wake)
+        static Material Plasma(string name, bool wake, Texture3D noise)
         {
             Material material = LoadOrCreateMaterial($"{Folder}/{name}.mat", "Spatium/FX/Plasma");
             material.SetFloat("_Wake", wake ? 1f : 0f);
-            material.SetFloat("_Streaks", wake ? 0.75f : 0.5f);
-            material.SetFloat("_Softness", wake ? 1.2f : 1.8f);
+            material.SetFloat("_Radius", AuthoredRadius);
+            material.SetTexture("_Noise", noise);
+            // The wake's turbulence needs more samples along its longer chords; the shock's smooth layer fewer.
+            material.SetFloat("_Steps", wake ? 40f : 24f);
+            material.SetFloat("_SphereCentre", PlasmaVolumeContent.SphereCentre);
+            material.SetFloat("_SphereRadius", PlasmaVolumeContent.SphereRadius);
+            material.SetFloat("_ConeA", PlasmaVolumeContent.ConeA);
+            material.SetFloat("_ConeB", PlasmaVolumeContent.ConeB);
+            material.SetFloat("_Start", PlasmaVolumeContent.ConeStart);
+            material.SetFloat("_Flow", 0.6f);
             material.SetFloat("_Intensity", 0f);
             EditorUtility.SetDirty(material);
             return material;
@@ -237,123 +187,6 @@ namespace Spatium.EditorTools.Content
             material.SetFloat("_Radiance", radiance);
             EditorUtility.SetDirty(material);
             return material;
-        }
-
-        // ---- splash -------------------------------------------------------------------------------------------------------------
-
-        static void BuildSplash(Texture2D puff)
-        {
-            Material water = Glow("SplashWater", puff, 3000f);
-            // Spray scatters the light it is given and hides what is behind it: drawn over the scene, not added to it.
-            water.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            var root = new GameObject("Splash");
-            try
-            {
-                var view = root.AddComponent<SplashView>();
-                // The column and sheet: droplets thrown up and out round the hull, falling back under gravity.
-                ParticleSystem column = Particles(root.transform, "Column", water, 4000, ParticleSystemRenderMode.Stretch);
-                ParticleSystem.MainModule main = column.main;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 2.4f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.35f);
-                main.gravityModifier = 1f;
-                ParticleSystem.ShapeModule shape = column.shape;
-                shape.shapeType = ParticleSystemShapeType.Cone;
-                shape.angle = 28f;
-                shape.radius = 1.4f;
-                shape.radiusThickness = 0.3f;
-                shape.rotation = new Vector3(-90f, 0f, 0f);
-                Fade(column, 0.9f, 0.8f);
-                var columnRenderer = column.GetComponent<ParticleSystemRenderer>();
-                columnRenderer.velocityScale = 0.05f;
-                columnRenderer.lengthScale = 1.2f;
-
-                // The mist: soft puffs drifting off and spreading.
-                ParticleSystem spray = Particles(root.transform, "Spray", water, 600, ParticleSystemRenderMode.Billboard);
-                main = spray.main;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(3f, 7f);
-                main.startSize = new ParticleSystem.MinMaxCurve(1.5f, 4.5f);
-                main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 6f);
-                main.gravityModifier = 0.05f;
-                main.startRotation = new ParticleSystem.MinMaxCurve(0f, 2f * Mathf.PI);
-                shape = spray.shape;
-                shape.shapeType = ParticleSystemShapeType.Hemisphere;
-                shape.radius = 2.2f;
-                shape.rotation = new Vector3(-90f, 0f, 0f);
-                ParticleSystem.SizeOverLifetimeModule grow = spray.sizeOverLifetime;
-                grow.enabled = true;
-                grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 2.4f));
-                ParticleSystem.LimitVelocityOverLifetimeModule drag = spray.limitVelocityOverLifetime;
-                drag.enabled = true;
-                drag.dampen = 0.15f;
-                drag.limit = 0.8f;
-                Fade(spray, 0.4f, 0.4f);
-
-                // The foam: flat patches on the water spreading out from the hull in a ring and fading (their life is the settings').
-                ParticleSystem foam = Particles(root.transform, "Foam", water, 900, ParticleSystemRenderMode.HorizontalBillboard);
-                main = foam.main;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(25f, 45f);
-                main.startSize = new ParticleSystem.MinMaxCurve(1.8f, 5f);
-                main.startSpeed = new ParticleSystem.MinMaxCurve(0.6f, 2.4f);
-                main.startRotation = new ParticleSystem.MinMaxCurve(0f, 2f * Mathf.PI);
-                shape = foam.shape;
-                shape.shapeType = ParticleSystemShapeType.Circle;
-                shape.radius = 1.6f;
-                shape.radiusThickness = 0.2f;
-                shape.rotation = new Vector3(90f, 0f, 0f);
-                shape.position = new Vector3(0f, 0.05f, 0f);
-                drag = foam.limitVelocityOverLifetime;
-                drag.enabled = true;
-                drag.dampen = 0.05f;
-                drag.limit = 0.05f;
-                grow = foam.sizeOverLifetime;
-                grow.enabled = true;
-                grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.8f, 1f, 2.2f));
-                Fade(foam, 0.5f, 0.6f);
-
-                // The foam on the water is the ocean shader's (lit like the sea, on the waves); the foam particles stay for a few
-                // flecks thrown on the surface only.
-                ContentUtil.Write(view, ("_column", column), ("_spray", spray), ("_foam", foam), ("_foamCount", 40));
-                ContentUtil.WriteList(view, "_renderers", new Object[]
-                {
-                    columnRenderer, spray.GetComponent<ParticleSystemRenderer>(), foam.GetComponent<ParticleSystemRenderer>(),
-                });
-                SavePrefab(root, "Splash", SplashAddress);
-            }
-            finally
-            {
-                Object.DestroyImmediate(root);
-            }
-        }
-
-        static ParticleSystem Particles(Transform parent, string name, Material material, int max, ParticleSystemRenderMode mode)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var particles = go.AddComponent<ParticleSystem>();
-            ParticleSystem.MainModule main = particles.main;
-            main.loop = false;
-            main.playOnAwake = false;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = max;
-            main.startColor = Color.white;
-            ParticleSystem.EmissionModule emission = particles.emission;
-            emission.rateOverTime = 0f;
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.renderMode = mode;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.sortMode = ParticleSystemSortMode.Distance;
-            return particles;
-        }
-
-        static void Fade(ParticleSystem particles, float peak, float holdTo)
-        {
-            ParticleSystem.ColorOverLifetimeModule colour = particles.colorOverLifetime;
-            colour.enabled = true;
-            var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(peak, 0f), new GradientAlphaKey(peak * holdTo, 0.4f), new GradientAlphaKey(0f, 1f) });
-            colour.color = gradient;
         }
 
         // ---- ocean --------------------------------------------------------------------------------------------------------------
@@ -475,9 +308,21 @@ namespace Spatium.EditorTools.Content
             material.SetFloat("_OceanArcPerRadius", 2f * Mathf.PI / OceanSegments);
             material.SetFloat("_OceanInnerSpacing", OceanInner);
             material.SetFloat("_OceanMeshRadius", OceanReach);
-            // Open-ocean water-leaving colour (upwelling, a few per cent in the blue) and the crests' greener forward scatter.
-            material.SetColor("_OceanDeepColor", new Color(0.014f, 0.07f, 0.14f, 1f));
-            material.SetColor("_OceanShallowColor", new Color(0.03f, 0.13f, 0.12f, 1f));
+            // Open-ocean water-leaving colour (upwelling: π·Rrs of oligotrophic water, a few per cent in the blue, little green, almost no
+            // red) and the crests' greener forward scatter. Linear albedos: a material's Color is stored sRGB and linearised on upload
+            // (written as it was before, (0.014, 0.07, 0.14) reached the shader as ≈ (0.001, 0.006, 0.017): a near-black sea).
+            material.SetColor("_OceanDeepColor", new Color(0.0045f, 0.024f, 0.085f, 1f).gamma);
+            material.SetColor("_OceanShallowColor", new Color(0.012f, 0.075f, 0.085f, 1f).gamma);
+            material.SetColor("_OceanFoamColor", new Color(0.72f, 0.75f, 0.76f, 1f).gamma);
+            // The short waves (generated; LEAN-filtered): tiles 8 m and 2 m (both divide the wave pattern's 8192 m tile) and the
+            // whitecap patches' 64 m; RMS slopes making the Cox–Munk mean-square slope of a 7.5 m/s wind (≈ 0.04) with the swell's.
+            material.SetTexture("_OceanDetail", OceanDetailContent.Build($"{Folder}/OceanDetail.asset"));
+            material.SetVector("_OceanDetailTiles", new Vector4(8f, 2f, 64f, 0f));
+            material.SetVector("_OceanDetailRms", new Vector4(0.13f, 0.09f, 0f, 0f));
+            material.SetVector("_OceanDetailDrift", new Vector4(1.1f, 0.5f, 0f, 0f));
+            material.SetVector("_OceanWhitecaps", new Vector4(0.86f, 0.07f, 0.3f, 0f));
+            material.SetVector("_OceanScatter", new Vector4(1.25f, 0.5f, 1f, 0f));
+            material.SetFloat("_OceanFoamAmount", 0.9f);
             CelestialBodyAsset earth = Earth();
             if (earth != null && earth.SkyProfile != null && earth.SkyProfile.PlanetMaterial != null)
             {
@@ -557,8 +402,84 @@ namespace Spatium.EditorTools.Content
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.TwoSided;
             renderer.enabled = false;
-            view.EditorAuthor(renderer, nominalDiameter);
+
+            // The cords: a line to every gore seam (anti-aliased by their shader, so all of them), and the riser.
+            const float skirtAngle = -0.18f;
+            Mesh cordMesh = SaveMesh(CordMesh(riser, skirtY, radius * Mathf.Cos(skirtAngle), apexY, gores, 0.045f, 0.07f), name + "Cords");
+            var cords = new GameObject("Cords");
+            cords.transform.SetParent(go.transform, false);
+            cords.AddComponent<MeshFilter>().sharedMesh = cordMesh;
+            var cordRenderer = cords.AddComponent<MeshRenderer>();
+            cordRenderer.sharedMaterial = CordMaterial(name + "Cords", gores, riser, skirtY, apexY, drogue);
+            cordRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            cordRenderer.receiveShadows = false;
+            cordRenderer.enabled = false;
+            view.EditorAuthor(renderer, cordRenderer, nominalDiameter);
             return view;
+        }
+
+        /// <summary>
+        /// The cords as quads on their centre lines (uv: side −1 … 1, true width m), from the confluence to each seam's point on the skirt
+        /// (just below it: the shader moves them as the skirt moves) and the riser from the capsule to the confluence. Each line starts a
+        /// hair off the confluence so its direction is known there.
+        /// </summary>
+        static Mesh CordMesh(float riser, float skirtY, float skirtRadius, float apexY, int gores, float lineWidth, float riserWidth)
+        {
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+            var confluence = new Vector3(0f, riser, 0f);
+            void Cord(Vector3 a, Vector3 b, float width)
+            {
+                int start = vertices.Count;
+                vertices.Add(a);
+                vertices.Add(a);
+                vertices.Add(b);
+                vertices.Add(b);
+                uvs.Add(new Vector2(-1f, width));
+                uvs.Add(new Vector2(1f, width));
+                uvs.Add(new Vector2(-1f, width));
+                uvs.Add(new Vector2(1f, width));
+                triangles.Add(start);
+                triangles.Add(start + 2);
+                triangles.Add(start + 1);
+                triangles.Add(start + 1);
+                triangles.Add(start + 2);
+                triangles.Add(start + 3);
+            }
+
+            Cord(Vector3.zero, confluence, riserWidth);
+            for (int g = 0; g < gores; g++)
+            {
+                float a = g / (float)gores * 2f * Mathf.PI;
+                var skirt = new Vector3(skirtRadius * Mathf.Cos(a), skirtY - 0.03f, skirtRadius * Mathf.Sin(a));
+                Cord(Vector3.Lerp(confluence, skirt, 0.003f), skirt, lineWidth);
+            }
+
+            var mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            // The streamer stretches the lines' skirt end little; the bounds hold the canopy's whole height and width.
+            mesh.bounds = new Bounds(new Vector3(0f, 0.5f * apexY, 0f), new Vector3(2.4f * skirtRadius, apexY + 4f, 2.4f * skirtRadius));
+            return mesh;
+        }
+
+        static Material CordMaterial(string name, int gores, float riser, float skirtY, float apexY, bool drogue)
+        {
+            Material material = LoadOrCreateMaterial($"{Folder}/{name}.mat", "Spatium/FX/Cord");
+            material.SetVector("_CordColor", new Vector4(0.62f, 0.6f, 0.55f, 1f));
+            material.SetFloat("_CordConfluenceY", riser);
+            material.SetFloat("_CordPixelFloor", 1.5f);
+            material.SetFloat("_CanopyGores", gores);
+            material.SetFloat("_CanopySkirtY", skirtY);
+            material.SetFloat("_CanopyApexY", apexY);
+            // The cloth's breathing: the canopy's own (Breath, BreathRate).
+            material.SetFloat("_CanopyBreath", Breath(drogue));
+            material.SetFloat("_CanopyBreathRate", BreathRate(drogue));
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         static Mesh CanopyMesh(float riser, float skirtY, float radius, float height, int gores, int rings)
@@ -599,18 +520,7 @@ namespace Spatium.EditorTools.Content
                 }
             }
 
-            // The skirt's first ring is at y = skirtY exactly (φ = skirtAngle): its points are where the lines end.
-            float skirtRadius = radius * Mathf.Cos(skirtAngle);
-            var confluence = new Vector3(0f, riser, 0f);
-            Ribbon(vertices, triangles, Vector3.zero, confluence, drogueWidth: 0.07f);
-            // A line to every other seam (the real count is every seam, but sub-pixel cords alias into a shimmer at any distance).
-            for (int g = 0; g < gores; g += 2)
-            {
-                float a = g / (float)gores * 2f * Mathf.PI;
-                var skirt = new Vector3(skirtRadius * Mathf.Cos(a), skirtY - 0.03f, skirtRadius * Mathf.Sin(a));
-                Ribbon(vertices, triangles, confluence, skirt, drogueWidth: 0.045f);
-            }
-
+            // The suspension lines and the riser are the cords' own mesh (CordMesh, Spatium/FX/Cord).
             var mesh = new Mesh { indexFormat = vertices.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.SetVertices(vertices);
             mesh.SetTriangles(triangles, 0);
@@ -619,28 +529,6 @@ namespace Spatium.EditorTools.Content
             // A streamer is up to 1.7× as long above the skirt as the dome (CanopyShape.hlsl): the bounds hold it.
             mesh.bounds = new Bounds(new Vector3(0f, 0.5f * (skirtY + 2f * height), 0f), new Vector3(2.4f * radius, skirtY + 2f * height + 2f, 2.4f * radius));
             return mesh;
-        }
-
-        /// <summary>A cord from a to b as two crossed thin quads (visible from any side).</summary>
-        static void Ribbon(List<Vector3> vertices, List<int> triangles, Vector3 a, Vector3 b, float drogueWidth)
-        {
-            Vector3 along = (b - a).normalized;
-            Vector3 side = Vector3.Cross(along, Mathf.Abs(along.y) < 0.9f ? Vector3.up : Vector3.right).normalized * (0.5f * drogueWidth);
-            Vector3 other = Vector3.Cross(along, side).normalized * (0.5f * drogueWidth);
-            foreach (Vector3 offset in new[] { side, other })
-            {
-                int start = vertices.Count;
-                vertices.Add(a - offset);
-                vertices.Add(a + offset);
-                vertices.Add(b - offset);
-                vertices.Add(b + offset);
-                triangles.Add(start);
-                triangles.Add(start + 2);
-                triangles.Add(start + 1);
-                triangles.Add(start + 1);
-                triangles.Add(start + 2);
-                triangles.Add(start + 3);
-            }
         }
 
         static Material CanopyMaterial(string name, int gores, float skirtY, float apexY, bool drogue)
@@ -668,11 +556,16 @@ namespace Spatium.EditorTools.Content
             material.SetColor("_CanopyColorA", drogue ? new Color(0.78f, 0.22f, 0.05f) : new Color(0.82f, 0.26f, 0.05f));
             material.SetColor("_CanopyColorB", new Color(0.86f, 0.85f, 0.81f));
             material.SetFloat("_CanopyTransmission", drogue ? 0.15f : 0.22f);
-            material.SetFloat("_CanopyBreath", drogue ? 0.05f : 0.035f);
-            material.SetFloat("_CanopyBreathRate", drogue ? 0.9f : 0.35f);
+            material.SetFloat("_CanopyBreath", Breath(drogue));
+            material.SetFloat("_CanopyBreathRate", BreathRate(drogue));
             EditorUtility.SetDirty(material);
             return material;
         }
+
+        /// <summary>The skirt's breathing: its amplitude (share of the radius) and rate (Hz) — the cloth's and its cords' (one home).</summary>
+        static float Breath(bool drogue) => drogue ? 0.05f : 0.035f;
+
+        static float BreathRate(bool drogue) => drogue ? 0.9f : 0.35f;
 
         // ---- helpers ------------------------------------------------------------------------------------------------------------
 
