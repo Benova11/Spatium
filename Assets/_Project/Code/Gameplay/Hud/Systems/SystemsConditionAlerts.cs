@@ -85,7 +85,9 @@ namespace Spatium.Gameplay.Hud
             AppendageFamily wings = _model.HasAppendages ? _model.Appendages.Wings : default;
             // §5.1 rule 1: the player can act — no thrust and under the wings' load limit — or the wings are out (or there are none to deploy).
             bool actionable = wings.Count == 0 || wings.Deployed > 0 || (!(_hud.Thrust > 0) && _model.Appendages.SensedAcceleration < wings.LoadLimit);
-            bool post = level == ReadoutLevel.Warning || (level == ReadoutLevel.Caution && actionable && now + emptyIn <= relevantUntil);
+            // The read model's grade carries §2.5's exception (stowed by plan to TLI cut-off): no caution there, no post.
+            bool graded = _model.Levels.Power != ReadoutLevel.None;
+            bool post = level == ReadoutLevel.Warning || (level == ReadoutLevel.Caution && graded && actionable && now + emptyIn <= relevantUntil);
             PowerShortfall cause = power.Shortfall;
             double detail = cause == PowerShortfall.WingsEdgeOn ? EdgeAngle(power)
                 : cause == PowerShortfall.LoadAboveGeneration ? power.Load

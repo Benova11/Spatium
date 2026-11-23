@@ -189,10 +189,23 @@ namespace Spatium.Gameplay.Hud
             OcculterName = HasComms ? _readouts.BodyName(comms.Link.Occulter) : string.Empty;
             WingsSquare = HasPower ? Square(power) : 0;
             SunElevation = vehicle.Situation == Situation.Landed ? Elevation(vehicle) : double.NaN;
-            Levels = new SystemsLevels(HasPower ? _levels.Power(in power) : ReadoutLevel.None, HasLife ? _levels.Cabin(in life) : ReadoutLevel.None,
+            Levels = new SystemsLevels(HasPower ? PowerLevel(in power) : ReadoutLevel.None, HasLife ? _levels.Cabin(in life) : ReadoutLevel.None,
                 HasLife ? _levels.Pools(in life) : ReadoutLevel.None, ActiveHost >= 0 ? _levels.Rcs(rcs.Hosts[ActiveHost]) : ReadoutLevel.None);
             Revision++;
         }
+
+        /// <summary>
+        /// PWR's grade, with §2.5's one exception: from lift-off to TLI cut-off the wings are stowed by plan (their load limit), so the battery's
+        /// drain is expected — not a caution (a warning still is). The plan's TLI is the record's leg (<c>tli</c>, Core's leg id).
+        /// </summary>
+        ReadoutLevel PowerLevel(in PowerReadout power)
+        {
+            ReadoutLevel level = _levels.Power(in power);
+            bool beforeTli = !(_readouts.Mission.Record.UsedOn(TliLeg) > 0) || _hud.Thrust > 0 && Appendages.Wings.Deployed == 0;
+            return level == ReadoutLevel.Caution && power.Shortfall == PowerShortfall.WingsStowed && beforeTli ? ReadoutLevel.None : level;
+        }
+
+        const string TliLeg = "tli";
 
         void Clear()
         {
