@@ -36,6 +36,14 @@ namespace Spatium.Tests.EditMode.Sim
             double tli = m.Leg("TLI").End - m.LiftOff;
             m.CoastUntil(2 * Day, () => m.SystemEvents(VehicleSystemEventKind.CrewLost).Count > 0);
             TestContext.WriteLine(m.Log.ToString());
+            foreach (VehicleSystemEvent e in m.Sim.Events.Systems)
+            {
+                if (e.Kind != VehicleSystemEventKind.SignalLost && e.Kind != VehicleSystemEventKind.SignalAcquired && e.Kind != VehicleSystemEventKind.EclipseEntered
+                    && e.Kind != VehicleSystemEventKind.EclipseExited)
+                {
+                    TestContext.WriteLine($"  T+{(e.Time - m.LiftOff) / Hour:F3} h {e}");
+                }
+            }
 
             var dead = m.SystemEvents(VehicleSystemEventKind.BusDead);
             Assert.That(dead.Count, Is.EqualTo(1));

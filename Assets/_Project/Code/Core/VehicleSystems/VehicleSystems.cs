@@ -110,7 +110,10 @@ namespace Spatium.Core.VehicleSystems
 
             // Never a zero-length loop: a break at the start itself is crossed by a sliver.
             dt = System.Math.Min(left, System.Math.Max(dt, 1e-6));
-            for (int r = 0; r < rules.Length; r++)
+            // Every rule advances from the state at the segment's start: the readers of another rule's state (the bus: life support, the hold,
+            // comms) advance before the rule that writes it (power: first in the table, so last here). A change one makes at the segment's end
+            // (the bus dying, the crew lost) is the next segment's start.
+            for (int r = rules.Length - 1; r >= 0; r--)
             {
                 rules[r].Advance(in segment, dt, log);
             }

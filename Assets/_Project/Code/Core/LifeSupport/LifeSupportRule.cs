@@ -98,8 +98,8 @@ namespace Spatium.Core.LifeSupport
             Consume(vehicle, LifeSupportResources.Food, r.FoodDraw * dt, VehicleSystemEventKind.FoodExhausted, end, log);
             bool dry = Dry(in r, in cabin, vehicle);
 
-            double co2Before = LifeSupportModel.CarbonDioxidePressure(d, s.CarbonDioxideMass);
-            double o2Before = LifeSupportModel.OxygenPressure(d, s.OxygenMass);
+            double co2Before = Snap(LifeSupportModel.CarbonDioxidePressure(d, s.CarbonDioxideMass));
+            double o2Before = Snap(LifeSupportModel.OxygenPressure(d, s.OxygenMass));
             double dryBefore = s.DryTime;
             s.OxygenMass = System.Math.Max(0, s.OxygenMass + r.CabinOxygen * dt);
             double nominal = LifeSupportModel.CarbonDioxideMass(d, Settings.NominalCarbonDioxide);

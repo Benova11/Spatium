@@ -37,7 +37,7 @@ namespace Spatium.Core.Power
                 case LoadCondition.Always:
                     return true;
                 case LoadCondition.Crewed:
-                    return Crewed(part);
+                    return Crewed(part, time);
                 case LoadCondition.Deployed:
                     return Deployed(part, time);
                 case LoadCondition.Firing:
@@ -64,13 +64,14 @@ namespace Spatium.Core.Power
             return body.Atmosphere.HasAtmosphere && vehicle.Position.Magnitude < body.Radius + body.Atmosphere.Height;
         }
 
-        static bool Crewed(PartState part)
+        /// <summary>A living crew at <paramref name="time"/> (a crew lost at a segment's end still draws over that segment).</summary>
+        static bool Crewed(PartState part, double time)
         {
             for (int m = 0; m < part.Modules.Count; m++)
             {
                 if (part.Modules[m] is CabinModuleState cabin)
                 {
-                    return cabin.Condition != CrewCondition.Lost;
+                    return cabin.Condition != CrewCondition.Lost || cabin.LostAt > time;
                 }
             }
 
