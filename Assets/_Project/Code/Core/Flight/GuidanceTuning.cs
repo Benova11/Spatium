@@ -8,6 +8,11 @@ namespace Spatium.Core.Flight
     /// </summary>
     public sealed class GuidanceTuning
     {
+        /// <summary>For a save's reader (S6 gate-4 S4): a field the file lacks keeps this default.</summary>
+        GuidanceTuning()
+        {
+        }
+
         public GuidanceTuning(double unconvergedTimeout, int maxGrowingCycles, int postIgnitionCycles, double convergenceTimeout)
         {
             if (!(unconvergedTimeout > 0)) throw new ArgumentOutOfRangeException(nameof(unconvergedTimeout));

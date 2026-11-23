@@ -17,6 +17,12 @@ namespace Spatium.Core.Planning
 
         readonly ManoeuvreNode[] _nodes;
 
+        /// <summary>The empty plan (no nodes, first id 1, revision 0); also what a save's reader starts from (S6 gate-4 S4).</summary>
+        FlightPlan()
+            : this(NoNodes, 1, 0)
+        {
+        }
+
         /// <summary>A plan from saved fields: <paramref name="nodes"/> are copied and must be in time order with unique ids below <paramref name="nextNodeId"/>.</summary>
         public FlightPlan(IReadOnlyList<ManoeuvreNode> nodes, int nextNodeId, int revision)
         {
@@ -51,7 +57,7 @@ namespace Spatium.Core.Planning
         }
 
         /// <summary>The empty plan (no nodes, first id 1, revision 0).</summary>
-        public static FlightPlan Empty { get; } = new FlightPlan(NoNodes, 1, 0);
+        public static FlightPlan Empty { get; } = new FlightPlan();
 
         /// <summary>The nodes in time order (numbered 1.. in this order by the UI; they renumber on move).</summary>
         public IReadOnlyList<ManoeuvreNode> Nodes => _nodes;

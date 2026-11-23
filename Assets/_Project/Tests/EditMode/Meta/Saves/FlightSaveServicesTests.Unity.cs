@@ -96,9 +96,9 @@ namespace Spatium.Tests.EditMode.Meta.Saves
                 Sim.Steps(10);
 
                 var shape = new StateShape();
-                Codec = new FlightSaveCodec(shape, SaveMigrationTable.Default);
+                Codec = new FlightSaveCodec(shape, SaveMigrationTable.Default, new SaveSectionTypes(new[] { typeof(SectionValue) }));
                 var content = new SaveContent(new SaveContentSources(parts, Sim.Catalog, new[] { new KeyValuePair<string, object>("simulation", (object)Sim.Settings) }),
-                    new ContentHasher(shape));
+                    new ContentHasher(new StateHasher(shape)));
                 var build = new FixedBuild();
                 var flight = new FlightIdentity(new FixedClock());
                 var sections = new FlightSaveSections();

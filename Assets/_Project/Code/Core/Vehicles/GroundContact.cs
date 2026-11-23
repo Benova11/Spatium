@@ -12,6 +12,11 @@ namespace Spatium.Core.Vehicles
     /// </summary>
     public sealed class GroundContact : IGroundContactReader
     {
+        /// <summary>For a save's reader (S6 gate-4 S4): a field the file lacks keeps this default.</summary>
+        GroundContact()
+        {
+        }
+
         public GroundContact(TouchdownState touchdown)
         {
             _touchdown = touchdown;

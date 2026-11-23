@@ -91,6 +91,7 @@ namespace Spatium.App.Installers
             builder.Register<MissionRecorderPhase>(Lifetime.Scoped);
             builder.Register<StateShape>(Lifetime.Scoped).As<IStateShape>();
             builder.Register<StateCopier>(Lifetime.Scoped).As<IStateCopier>();
+            builder.Register<StateHasher>(Lifetime.Scoped).As<IStateHasher>();
             builder.Register<ISimulationRestore>(resolver => new SimulationRestore(
                 new object[] { resolver.Resolve<UniverseState>(), resolver.Resolve<ControlInputBuffer>() }, resolver.Resolve<IStateCopier>(),
                 resolver.Resolve<ISimulationClockControl>(), resolver.Resolve<System.Collections.Generic.IReadOnlyList<ICheckpointRestoreListener>>()),

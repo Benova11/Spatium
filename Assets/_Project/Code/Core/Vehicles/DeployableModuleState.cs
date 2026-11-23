@@ -6,6 +6,11 @@ namespace Spatium.Core.Vehicles
     /// </summary>
     public sealed class DeployableModuleState : IPartModuleState
     {
+        /// <summary>For a save's reader (S6 gate-4 S4): a field the file lacks keeps this default.</summary>
+        DeployableModuleState()
+        {
+        }
+
         public DeployableModuleState(DeployTarget target)
         {
             Target = target;

@@ -31,7 +31,7 @@ namespace Spatium.Tests.EditMode.Meta.Saves
                 1e300 * 1.7, 9.80665, 694656000.0 + 0.02 * 3,
             };
             var holder = new Probe { Values = values, Single = BitConverter.ToSingle(BitConverter.GetBytes(0x7fc00123), 0), Big = ulong.MaxValue };
-            var codec = new FlightSaveCodec(new StateShape(), SaveMigrationTable.Default);
+            var codec = new FlightSaveCodec(new StateShape(), SaveMigrationTable.Default, SaveSectionTypes.None);
             string text = codec.Encode(Document(holder)).Text;
             var back = (Probe)codec.Decode(text, new[] { typeof(Probe) }).Document.Roots[0];
 
@@ -59,7 +59,7 @@ namespace Spatium.Tests.EditMode.Meta.Saves
             holder.Nodes.Add(shared);
             shared.Next = holder.Nodes[0]; // a cycle
 
-            var codec = new FlightSaveCodec(new StateShape(), SaveMigrationTable.Default);
+            var codec = new FlightSaveCodec(new StateShape(), SaveMigrationTable.Default, SaveSectionTypes.None);
             var back = (Probe)codec.Decode(codec.Encode(Document(holder)).Text, new[] { typeof(Probe) }).Document.Roots[0];
 
             Assert.That(Keys(back.Map), Is.EqualTo(Keys(holder.Map)), "the dictionary enumerates in the saved order");
@@ -104,6 +104,29 @@ namespace Spatium.Tests.EditMode.Meta.Saves
             Assert.That(seen.Count, Is.GreaterThan(20));
         }
 
+        /// <summary>
+        /// S6 gate-4 S4: a load builds every state class through its parameterless constructor (public or private), so a field a save lacks
+        /// keeps the constructor's default — never an uninitialised object. Every class the state graph reaches must have one.
+        /// </summary>
+        [Test]
+        public void Every_state_class_reachable_from_the_state_has_a_parameterless_constructor()
+        {
+            var missing = new List<string>();
+            StateGraphWalk.From(new StateShape(), out HashSet<Type> seen);
+            foreach (Type type in seen)
+            {
+                if (!type.IsValueType && !type.IsAbstract && !type.IsInterface &&
+                    type.GetConstructor(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic,
+                        null, Type.EmptyTypes, null) == null)
+                {
+                    missing.Add(type.FullName);
+                }
+            }
+
+            missing.Sort(string.CompareOrdinal);
+            Assert.That(missing, Is.Empty, "state classes without a parameterless constructor (give each a private one)");
+        }
+
         [Test]
         public void A_save_from_another_part_catalogue_is_refused_as_content_changed_naming_the_part()
         {
@@ -138,6 +161,24 @@ namespace Spatium.Tests.EditMode.Meta.Saves
             Assert.That(missing.Failure, Is.EqualTo(LoadFailure.MissingContent));
             Assert.That(missing.First, Is.EqualTo("part:" + changed));
             Assert.That(kit.Content.Check(kit.Decode(text).Document.Content).Failure, Is.EqualTo(LoadFailure.None), "the same catalogue passes");
+        }
+
+        /// <summary>
+        /// S6 gate-4 N3: a file may name only the types the state roots and the registered sections reach. A section (read as <c>object</c>)
+        /// naming any other Spatium type — here a test class the shape accepts — is a corrupt file, not an object of that type.
+        /// </summary>
+        [Test]
+        public void A_save_naming_a_type_the_state_does_not_hold_is_refused_as_corrupt()
+        {
+            var kit = new SaveTestKit(LeoReturnStack());
+            string text = kit.Save();
+            StringAssert.Contains("\"sections\":{}", text);
+            string foreign = text.Replace("\"sections\":{}", "\"sections\":{\"probe\":{\"$t\":\"" + typeof(ProbeNode).FullName + "\",\"Name\":\"x\"}}");
+
+            SaveDecodeResult decoded = kit.Decode(foreign);
+            Assert.That(decoded.Failure, Is.EqualTo(LoadFailure.Corrupt));
+            StringAssert.Contains("sections.probe", decoded.ErrorField);
+            Assert.That(kit.Decode(text).Succeeded, Is.True, "the file as written loads");
         }
 
         [Test]
@@ -214,7 +255,7 @@ namespace Spatium.Tests.EditMode.Meta.Saves
                 sim.Coordinator.Advance(1.0 / 60);
             }
 
-            return StateHash.Of(sim.Universe);
+            return StateHash.Of(new object[] { sim.Universe, sim.Inputs });
         }
 
         static bool Writable(StateGraphWalk.Reach reach, StateTypeNames names)

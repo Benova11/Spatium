@@ -3,12 +3,19 @@ namespace Spatium.Core.Vehicles
     /// <summary>A tank's runtime state.</summary>
     public sealed class TankModuleState : IPartModuleState, ITankModuleReader, ISystemStateCapture
     {
+        /// <summary>For a save's reader (S6 gate-4 S4): a field the file lacks keeps this default.</summary>
+        TankModuleState()
+        {
+        }
+
         public TankModuleState(double amount)
         {
             Amount = amount;
         }
 
         public double Amount { get; set; }
+
+        public int CaptureLength => 1;
 
         public int Capture(double[] buffer, int at)
         {
