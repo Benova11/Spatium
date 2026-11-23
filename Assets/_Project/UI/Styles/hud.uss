@@ -1621,7 +1621,7 @@
 }
 
 .sys-key {
-    width: 44px;
+    width: 52px;
 }
 
 .sys-value {

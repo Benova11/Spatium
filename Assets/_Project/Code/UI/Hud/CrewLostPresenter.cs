@@ -110,17 +110,17 @@ namespace Spatium.UI.Hud
         /// <summary><c>BUS DEAD  T+ 5h 33m      CO2 8.0 kPa (limit)</c> — the facts the cause rests on.</summary>
         string Numbers()
         {
-            string bus = double.IsNaN(_model.BusDeadAt) ? string.Empty : "BUS DEAD  " + Met(_model.BusDeadAt, _b) + "      ";
+            string bus = double.IsNaN(_model.BusDeadAt) ? string.Empty : "BUS DEAD " + Met(_model.BusDeadAt, _b) + "   ·   ";
             switch (_model.Cause)
             {
                 case CrewLossCause.CarbonDioxide:
                     _format.PartialPressure(_model.CarbonDioxideLimit, _a);
-                    return bus + "CO2 " + AlertText.WithUnit(_a) + " (limit)      LOST  " + Met(_model.LostAt, _c);
+                    return bus + "CO2 " + AlertText.WithUnit(_a) + " (limit)   ·   LOST " + Met(_model.LostAt, _c);
                 case CrewLossCause.Hypoxia:
                     _format.PartialPressure(_model.OxygenLimit, _a);
-                    return bus + "O2 " + AlertText.WithUnit(_a) + " (limit)      LOST  " + Met(_model.LostAt, _c);
+                    return bus + "O2 " + AlertText.WithUnit(_a) + " (limit)   ·   LOST " + Met(_model.LostAt, _c);
                 default:
-                    return bus + "LOST  " + Met(_model.LostAt, _c);
+                    return bus + "LOST " + Met(_model.LostAt, _c);
             }
         }
 

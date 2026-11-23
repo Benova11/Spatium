@@ -93,7 +93,7 @@ namespace Spatium.UI.Hud
         {
             SystemsLevels levels = _model.Levels;
             Field(SystemsHudText.Pwr, SystemsHudRegion.FieldPwr, _text.PowerField(_model), levels.Power, 0);
-            Field(SystemsHudText.Life, SystemsHudRegion.FieldLife, _text.LifeField(_model, age), Max(levels.Pools, levels.Cabin), 1);
+            Field(SystemsHudText.Life, SystemsHudRegion.FieldLife, _text.LifeField(_model, age), levels.Pools, 1);
             Field(SystemsHudText.Rcs, SystemsHudRegion.FieldRcs, _text.RcsField(_model), levels.Rcs, 2);
             Field(SystemsHudText.Link, SystemsHudRegion.FieldLink, _text.LinkField(_model, age), ReadoutLevel.None, 3);
             bool quiet = levels.Worst == ReadoutLevel.None && !_pins.Expanded;

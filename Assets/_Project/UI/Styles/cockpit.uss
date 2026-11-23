@@ -280,3 +280,12 @@
     border-color: #E5554D;
     border-width: 2px;
 }
+
+/* UX living-vehicle §9: a dead bus — the display shows nothing; the texture goes black. */
+.mfd--dark {
+    background-color: rgb(0, 0, 0);
+}
+
+.mfd--dark > * {
+    display: none;
+}

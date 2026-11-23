@@ -67,6 +67,9 @@ namespace Spatium.Gameplay.Hud
         /// <summary>Core's attitude-propellant tunables (the AUTO dead-bands, the host fractions).</summary>
         public AttitudePropellantSettings Attitude => _rcs;
 
+        /// <summary>A read a moment after the lead's warp stop still grades at that lead (the read-out's walk lands within a second of it), s.</summary>
+        const double LeadTolerance = 1.0;
+
         /// <summary>The short lead (warning) before a consequence, s.</summary>
         public double ShortLead => _shortLead;
 
@@ -76,8 +79,8 @@ namespace Spatium.Gameplay.Hud
         /// <summary>A time to a consequence (s; NaN or +∞: none) graded by the leads.</summary>
         public ReadoutLevel Lead(double timeLeft) =>
             !(timeLeft >= 0) || double.IsPositiveInfinity(timeLeft) ? ReadoutLevel.None
-            : timeLeft <= _shortLead ? ReadoutLevel.Warning
-            : timeLeft <= _longLead ? ReadoutLevel.Caution
+            : timeLeft <= _shortLead + LeadTolerance ? ReadoutLevel.Warning
+            : timeLeft <= _longLead + LeadTolerance ? ReadoutLevel.Caution
             : ReadoutLevel.None;
 
         /// <summary>PWR: a dead bus is a warning; on ground power nothing; else the time to the bus's death by the leads.</summary>
