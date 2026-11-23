@@ -4,17 +4,17 @@
 > milestone or task changes state, and add a dated Activity Log entry. It carries only what is **currently true**;
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
-- **Last updated:** 2026-11-23
+- **Last updated:** 2026-11-24
 - **Current phase:** Sprint 6 — M6 Living vehicle, and the slice made ready (in progress); M1–M5 built, awaiting
   Ben's verdicts
 - **Current plan:** [`plans/2026-11-25-sprint-6-living-vehicle.md`](plans/2026-11-25-sprint-6-living-vehicle.md) ·
   built, kept until their verdicts: [Sprint 5](plans/2026-11-24-sprint-5-and-back.md), [Sprint 4](plans/2026-11-23-sprint-4-to-the-moon.md),
   [Sprint 3](plans/2026-11-22-sprint-3-assembly.md), [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md),
   [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 6 — T1–T6 and T9 merged (UX gate fixes, launch site and look, living-vehicle systems and
-  their UI, save/load services; the in-game round trip flies the systems procedure). In flight: T10 (look pass 3), T6b
-  (save/load and settings screens), T11 (Sun-behind rule, dev scenarios, in-game repeatability). Then a player build
-  and the reviews (see the plan's last Log line).
+- **Current focus:** Sprint 6 — every build task merged and verified on `development` (T1–T6, T6b, T9–T11: UX gate
+  fixes, launch site and three look passes, living-vehicle systems and UI, save/load and settings screens, Sun-behind
+  landing rule; the in-game round trip is repeatable bit for bit). Left: T7 (player build), T8 (code, astrodynamics and
+  UX-gate reviews, audio list), sprint close. No agents in flight; the board's last Log line is the hand-over.
 - **Overall health:** 🟢 The whole first-slice mission runs in the game in one continuous scripted flight: pick or
   assemble LV-9 → launch window → orbit → TLI → lunar orbit → landing → lunar lift-off → return burn → guided entry →
   parachutes → splashdown → mission summary, matching the Core mission (peak 7.4 g, splash 8.6 m/s, T+6 d 21 h 38 m).
