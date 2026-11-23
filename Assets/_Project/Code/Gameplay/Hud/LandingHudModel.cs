@@ -46,6 +46,9 @@ namespace Spatium.Gameplay.Hud
         public bool StopShown { get; private set; }
         public double StopHeight { get; private set; }
         public double StopFraction { get; private set; }
+        public double StopClearance { get; private set; }
+        public double StopImpactTime { get; private set; }
+        public double StopImpactSpeed { get; private set; }
         public ReadoutLevel StopLevel { get; private set; }
         public bool PoweredTouchdown => StopShown && StopLevel != ReadoutLevel.Warning && _hud.Thrust > 0;
         public double IgnitionIn { get; private set; }
@@ -150,6 +153,10 @@ namespace Spatium.Gameplay.Hud
             StopShown = SurfaceColumn && !Landed && !Contact && SurfaceColumnRules.StopShown(surface.StopHeight, VerticalSpeed, DescentPhase != ProgramPhase.None);
             StopHeight = StopShown ? surface.StopHeight : double.NaN;
             StopFraction = StopShown ? SurfaceColumnRules.StopFraction(StopHeight, RadarAltitude) : double.NaN;
+            StopClearance = StopShown ? surface.StopClearance : double.NaN;
+            bool followed = StopShown && !double.IsNaN(surface.StopGroundTime);
+            StopImpactTime = followed ? surface.StopGroundTime : StopShown ? TimeToImpact : double.NaN;
+            StopImpactSpeed = followed ? surface.StopGroundSpeed : StopShown ? ImpactSpeed : double.NaN;
             StopLevel = StopShown ? SurfaceColumnRules.StopLevel(StopFraction, _settings.StopCaution, _settings.StopWarning) : ReadoutLevel.None;
             IgnitionIn = StopShown && SurfaceColumnRules.IgnitionShown(surface.IgnitionLatest, TimeToImpact, _hud.Thrust > 0)
                 ? surface.IgnitionLatest
@@ -250,7 +257,7 @@ namespace Spatium.Gameplay.Hud
         void ClearSurface()
         {
             RadarPrimary = StopShown = CrossPointer = CannotHover = DescentRateCaution = Tipping = false;
-            RadarAltitude = VerticalSpeed = HorizontalSpeed = TimeToImpact = ImpactSpeed = StopHeight = StopFraction = IgnitionIn = double.NaN;
+            RadarAltitude = VerticalSpeed = HorizontalSpeed = TimeToImpact = ImpactSpeed = StopHeight = StopFraction = StopClearance = StopImpactTime = StopImpactSpeed = IgnitionIn = double.NaN;
             ForwardSpeed = LateralSpeed = HoverTime = Tilt = TipAngleLimit = double.NaN;
             StopLevel = ReadoutLevel.None;
             SurfaceHeading = Vector3d.Zero;

@@ -35,6 +35,7 @@ namespace Spatium.UI.Hud
         bool _lastColumn, _lastLanded, _lastBlock, _lastIgn, _lastSite, _lastContact, _lastRadar, _lastCross, _lastVs, _lastStopRow = true;
         bool _lastMark;
         ReadoutLevel _lastStopLevel, _lastSlopeLevel;
+        int _lastStopSide;
         LegState _lastLegs = (LegState)(-1);
         int _lastLegCount = -1, _lastTouchdown = -1;
         string _lastBody;
@@ -235,10 +236,12 @@ namespace Spatium.UI.Hud
                 _view.SetRegionClass(LandingHudRegion.StopRow, "stop-row--none", !stopRow);
             }
 
-            if (_format.Distance(_landing.StopHeight, _stop))
+            // UX gate S6 blocker 1: the row reads the clearance the full-thrust stop leaves above the terrain (RDR − STOP), signed —
+            // `STOP +9.8 km above terrain`; red only when negative (the model's grade).
+            if (_format.SignedDistance(_landing.StopClearance, _stop))
             {
                 // Full thrust cannot stop the fall: the full gauge says it with a word, not a dash (S5 T8).
-                bool beyond = double.IsPositiveInfinity(_landing.StopHeight);
+                bool beyond = double.IsNegativeInfinity(_landing.StopClearance);
                 _view.SetText(LandingHudText.StopValue, beyond ? LandingText.CannotStop : _stop.Text);
                 _view.SetText(LandingHudText.StopUnit, beyond ? string.Empty : _stop.Unit);
             }
@@ -254,15 +257,28 @@ namespace Spatium.UI.Hud
                 _view.SetStopGaugeClass("stop-gauge--warning", level == ReadoutLevel.Warning);
             }
 
+            // The caption under the row: the latest ignition while the engine is off with an impact ahead, else where the stop ends.
             bool ign = !double.IsNaN(_landing.IgnitionIn);
-            if (Changed(ref _lastIgn, ign))
+            int side = !stopRow || double.IsNaN(_landing.StopClearance) || double.IsInfinity(_landing.StopClearance) ? 0
+                : _landing.StopClearance >= 0 ? 1 : -1;
+            bool caption = ign || side != 0;
+            if (Changed(ref _lastIgn, caption))
             {
-                _view.SetRegionClass(LandingHudRegion.StopIgnition, "stop-ign--none", !ign);
+                _view.SetRegionClass(LandingHudRegion.StopIgnition, "stop-ign--none", !caption);
             }
 
-            if (ign && _format.TimeTo(_landing.IgnitionIn, _ign))
+            if (ign)
             {
-                _view.SetText(LandingHudText.StopIgnition, "IGN in " + _ign.Text);
+                if (_format.TimeTo(_landing.IgnitionIn, _ign) || _lastStopSide != 2)
+                {
+                    _lastStopSide = 2;
+                    _view.SetText(LandingHudText.StopIgnition, LandingText.IgnitionIn + _ign.Text);
+                }
+            }
+            else if (side != _lastStopSide)
+            {
+                _lastStopSide = side;
+                _view.SetText(LandingHudText.StopIgnition, side > 0 ? LandingText.StopAbove : side < 0 ? LandingText.StopBelow : string.Empty);
             }
 
             if (_format.TimeTo(_landing.HoverTime, _hvr))

@@ -111,7 +111,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
         }
 
         [TestCase(60.0, 12.0, 3000.0, 0.01)]
-        public void STOP_while_braking_matches_a_simulated_full_thrust_surface_retrograde_stop(double across, double sink, double clearance, double tolerance)
+        public void STOP_while_braking_matches_a_simulated_full_thrust_stop_down_the_velocity_line(double across, double sink, double clearance, double tolerance)
         {
             // UX return-and-entry §16 (review N12): braking across and sinking, the engine already at full thrust and the nose held
             // surface-retrograde. The read-out is taken, then the same
@@ -154,17 +154,32 @@ namespace Spatium.Tests.EditMode.Core.Contact
         }
 
         /// <summary>
-        /// One step at full throttle with the nose held exactly against the surface velocity — the read-out's ideal pointing, set on
-        /// the state (the test lander's wheels lag a turning retrograde by up to ~40°, which is the pilot's problem, not STOP's).
+        /// One step at full throttle with the nose on the stop's steering (<see cref="StopTrajectory.Steer"/>: the net deceleration against
+        /// the surface velocity, the thrust carrying the weight; plain retrograde where it cannot) — the read-out's ideal pointing, set on the
+        /// state (the test lander's wheels lag a turning target by up to ~40°, which is the pilot's problem, not STOP's).
         /// </summary>
         static void Burn(TestSimulation sim, VehicleState lander, int stage)
         {
             Vector3d ground = sim.Frames.RotationVelocityAt(Moon, lander.Position);
-            Vector3d retrograde = -(lander.Velocity - ground);
-            if (retrograde.SqrMagnitude > 0)
+            Vector3d velocity = lander.Velocity - ground;
+            Vector3d up = lander.Position.Normalized;
+            double vertical = Vector3d.Dot(velocity, up);
+            Vector3d level = velocity - up * vertical;
+            Vector3d target = -velocity;
+            if (sim.Telemetry.TryGet(lander.Id, out VehicleTelemetrySnapshot telemetry) && telemetry.Mass > 0)
+            {
+                double g = telemetry.LocalGravity - level.SqrMagnitude / lander.Position.Magnitude;
+                if (StopTrajectory.Steer(vertical, level.Magnitude, telemetry.MaxThrust / telemetry.Mass, g, out double deceleration))
+                {
+                    // Thrust = net − gravity: a·(−v̂) + g_eff·up.
+                    target = -velocity.Normalized * deceleration + up * g;
+                }
+            }
+
+            if (target.SqrMagnitude > 0)
             {
                 Vector3d nose = lander.Attitude.Rotate(Vector3d.UnitZ);
-                lander.Attitude = (QuaternionD.FromTo(nose, retrograde.Normalized) * lander.Attitude).Normalized;
+                lander.Attitude = (QuaternionD.FromTo(nose, target.Normalized) * lander.Attitude).Normalized;
                 lander.AngularVelocity = Vector3d.Zero;
             }
 

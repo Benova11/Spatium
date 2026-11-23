@@ -61,6 +61,9 @@ namespace Spatium.UI.Formatting
         public bool Distance(double metres, FormattedValue into) =>
             Stepped(metres, into, DistanceFrom, DistanceDivisor, DistanceDecimals, DistanceUnit, false);
 
+        public bool SignedDistance(double metres, FormattedValue into) =>
+            Stepped(metres, into, DistanceFrom, DistanceDivisor, DistanceDecimals, DistanceUnit, true);
+
         public bool EntryDistance(double metres, FormattedValue into)
         {
             into.UnitIndex = -1;

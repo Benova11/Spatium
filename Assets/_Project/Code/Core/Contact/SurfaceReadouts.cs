@@ -92,9 +92,10 @@ namespace Spatium.Core.Contact
             double stopHeight, ignition;
             double cosine = Vector3d.Dot(vehicle.Attitude.Rotate(Vector3d.UnitZ), up);
             var burn = new StopBurn(telemetry.MaxThrust * cosine, telemetry.MaxMassFlow, telemetry.Mass, g, spoolTime);
-            // STOP in any regime (UX return-and-entry §16): full thrust surface-retrograde from now, integrated forward.
+            // STOP in any regime (UX return-and-entry §16): full thrust from now, braking down the velocity's line, integrated forward to the
+            // stop or the ground below.
             StopTrajectory stop = StopTrajectory.Integrate(vertical, horizontal.Magnitude, telemetry.MaxThrust, telemetry.MaxMassFlow, telemetry.Mass, g, spoolTime,
-                r.Magnitude, telemetry.BurnTimeRemaining);
+                r.Magnitude, telemetry.BurnTimeRemaining, h);
             stopHeight = stop.CanStop ? System.Math.Max(0.0, stop.HeightLost) : double.PositiveInfinity;
             if (horizontal.Magnitude > System.Math.Abs(vertical))
             {
@@ -146,7 +147,7 @@ namespace Spatium.Core.Contact
             readout = new SurfaceReadout(radar, vertical, horizontalSpeed, forwardSpeed, lateralSpeed, timeToImpact, stopHeight, ignition,
                 hoverThrottle, hoverTime, margin, tipAngle, impactSpeed, tilt, rigidTipLimit, heading,
                 stop.CanStop ? stop.Downrange : double.NaN, stopLatitude, stopLongitude,
-                stop.CanStop ? telemetry.StageDeltaV - stop.DeltaV : double.NegativeInfinity);
+                stop.CanStop ? telemetry.StageDeltaV - stop.DeltaV : double.NegativeInfinity, stop.GroundTime, stop.GroundSpeed);
             return true;
         }
     }

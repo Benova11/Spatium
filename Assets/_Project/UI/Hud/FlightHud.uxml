@@ -369,7 +369,7 @@
 
                     <!-- Planning UX §7.2: the landing instruments (surface column shown, or landed). -->
                     <ui:VisualElement name="landing-block" class="panel landing-block landing-block--none">
-                        <ui:VisualElement name="stop-row" class="row prop-row stop-row" tooltip="STOP: height lost stopping at full thrust from now; keep it below RDR">
+                        <ui:VisualElement name="stop-row" class="row prop-row stop-row" tooltip="STOP: how far above the terrain a full-thrust stop from now would end; red when it ends below">
                             <ui:Label class="t-caption key" text="STOP" />
                             <ui:Label name="stop-value" class="t-value prop-num stop-value" text="—" />
                             <ui:Label name="stop-unit" class="t-caption unit" text="m" />

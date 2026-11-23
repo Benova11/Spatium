@@ -43,6 +43,19 @@ namespace Spatium.Gameplay.Hud
         /// <summary><c>STOP</c>, m (+∞ when full thrust cannot stop).</summary>
         double StopHeight { get; }
 
+        /// <summary>
+        /// <c>STOP +9.8 km above terrain</c> (S6 UX gate blocker 1): where the full-thrust stop ends over the ground below, RDR − STOP, m
+        /// (Core's <c>SurfaceReadout.StopClearance</c>); negative: it cannot stop above the terrain; −∞ when it cannot stop at all; NaN when not shown.
+        /// </summary>
+        double StopClearance { get; }
+
+        /// <summary>The STOP warning's numbers: seconds until the full-thrust path meets the ground still moving, and the speed there (Core's,
+        /// along that path; the ballistic <see cref="TimeToImpact"/> / <see cref="ImpactSpeed"/> where the path was not followed that far). NaN otherwise.</summary>
+        double StopImpactTime { get; }
+
+        /// <inheritdoc cref="StopImpactTime"/>
+        double StopImpactSpeed { get; }
+
         /// <summary>STOP / RDR, the gauge's fill.</summary>
         double StopFraction { get; }
 
