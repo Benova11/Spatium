@@ -64,11 +64,23 @@ namespace Spatium.Gameplay.Cameras
         /// The camera's place on the orbit: its bearing is measured from <paramref name="reference"/> (local north, or the surface
         /// heading near the ground), so "azimuth 135" is always the same side.
         /// </summary>
-        public Vector3 Position(Vector3 focusPoint, Vector3 up, Vector3 reference)
+        public Vector3 Position(Vector3 focusPoint, Vector3 up, Vector3 reference) =>
+            Position(focusPoint, up, reference, float.PositiveInfinity, _elevation);
+
+        /// <summary>
+        /// The place on the orbit with the chase framing applied (<see cref="ChaseFraming"/>): no farther than
+        /// <paramref name="maxDistance"/>, at <paramref name="elevationDegrees"/> (the framed elevation). The player's own zoom and drag
+        /// are kept, so the view returns to them once the bounds allow.
+        /// </summary>
+        public Vector3 Position(Vector3 focusPoint, Vector3 up, Vector3 reference, float maxDistance, float elevationDegrees)
         {
             Quaternion frame = Quaternion.LookRotation(-reference, up);
-            Quaternion orbit = frame * Quaternion.Euler(_elevation, _azimuth, 0f);
-            return focusPoint - orbit * Vector3.forward * _distance;
+            Quaternion orbit = frame * Quaternion.Euler(Mathf.Clamp(elevationDegrees, -89f, 89f), _azimuth, 0f);
+            float distance = Mathf.Max(_settings.MinDistance, Mathf.Min(_distance, maxDistance));
+            return focusPoint - orbit * Vector3.forward * distance;
         }
+
+        /// <summary>The asked elevation (the drag's, or a scripted one), degrees.</summary>
+        public float Elevation => _elevation;
     }
 }

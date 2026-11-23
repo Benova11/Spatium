@@ -45,6 +45,10 @@ namespace Spatium.Gameplay.Session
 
         public float FramingDistance { get; private set; } = 60f;
 
+        public float Extent { get; private set; }
+
+        public float LimbDepressionDegrees { get; private set; } = float.NaN;
+
         public void Present(float frameSeconds)
         {
             if (!_universe.TryGetActiveVehicle(out IVehicleReader vehicle))
@@ -81,6 +85,8 @@ namespace Spatium.Gameplay.Session
             }
 
             FramingDistance = (float)(extent * _settings.FramingExtentFactor + _settings.FramingMargin);
+            Extent = (float)extent;
+            LimbDepressionDegrees = (float)ChaseFraming.LimbDepressionDegrees(_bodies.Get(vehicle.ReferenceBody).Radius, vehiclePosition.Magnitude);
         }
     }
 }

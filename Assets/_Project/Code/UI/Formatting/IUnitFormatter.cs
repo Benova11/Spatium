@@ -40,6 +40,9 @@ namespace Spatium.UI.Formatting
         /// </summary>
         bool Utc(double secondsSinceJ2000, FormattedValue into);
 
+        /// <summary>UTC time of day, as <see cref="Utc"/> without the date: <c>09:12:41</c>, unit <c>UTC</c> (the cockpit timer before launch).</summary>
+        bool UtcTimeOfDay(double secondsSinceJ2000, FormattedValue into);
+
         /// <summary>Heading, 0–360°: <c>091.2</c>.</summary>
         bool Heading(double radians, FormattedValue into);
 
