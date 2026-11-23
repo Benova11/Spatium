@@ -24,6 +24,9 @@ MonoBehaviour:
   _capillarySlope: 0.045
   _tilePeriod: 8192
   _seed: 7
+  _reanchorDistance: 400000
+  _farOceanTop: 150000
+  _farOceanFade: 60000
   _fadeInTop: 16000
   _fadeInBottom: 9000
   _horizonMargin: 1.25

@@ -13,6 +13,7 @@ using Spatium.Gameplay.Flow;
 using Spatium.Gameplay.Recovery;
 using Spatium.Gameplay.Sea;
 using Spatium.Gameplay.Vehicles;
+using Spatium.EditorTools.Content;
 using UnityEditor;
 using UnityEngine;
 using VContainer;
@@ -46,6 +47,16 @@ namespace Spatium.EditorTools.Dev
         {
             void At(double t, Action<Context> action) => steps.Add(new Step { At = t, Do = action });
             void Shot(double t, string shot) => At(t, c => Capture(c, shot));
+            void Frames(double from, double to, string what)
+            {
+                At(from, FramesStart);
+                for (double t = from + 1.0 / 60.0; t < to; t += 1.0 / 60.0)
+                {
+                    At(t, FrameSample);
+                }
+
+                At(to, c => FramesReport(c, what));
+            }
 
             switch (name)
             {
@@ -62,6 +73,7 @@ namespace Spatium.EditorTools.Dev
                     Shot(2.8, "01_first_glow");
                     At(2.9, c => FastForwardToPeak(c));
                     At(2.95, c => c.Camera.SetOrbit(Heading(c) + 40f, -6f, 26f));
+                    Frames(3.2, 4.9, "entry plasma at peak heating, close");
                     Shot(5.0, "02_peak_heating_day");
                     At(5.05, c => c.Camera.SetOrbit(Heading(c) + 100f, 10f, 230f));
                     Shot(6.5, "03_wake_wide_day");
@@ -88,6 +100,7 @@ namespace Spatium.EditorTools.Dev
                     Shot(22.6, "08b_splash_spray");
                     At(22.7, c => LogSplash(c));
                     At(30.0, c => c.Camera.SetOrbit(Heading(c) + 200f, 2f, 16f));
+                    Frames(31.0, 33.8, "afloat: ocean surface, splash foam");
                     Shot(34.0, "09_afloat_low_sun");
                     At(34.1, c => c.Camera.SetOrbit(Heading(c) + 120f, 12f, 60f));
                     Shot(36.0, "10_afloat_foam_wide");
@@ -118,6 +131,45 @@ namespace Spatium.EditorTools.Dev
                     At(45.2, c => c.Camera.SetOrbit(Heading(c) + 50f, 0f, 40f));
                     Shot(47.0, "15_stage_left_on_broken_off");
                     At(47.1, c => s_everyFrame = null);
+                    return true;
+                }
+
+                case "entry_diag":
+                {
+                    // Dev diagnosis: the close peak-heating view with each part of the plasma switched off in turn.
+                    At(0.1, c => FlyRequest(c, CapsuleRequest(c.Container, false)));
+                    At(0.5, HideHud);
+                    At(0.6, c => PlaceAtInterface(c, -55.0, west: true));
+                    At(0.7, c => c.Autopilot.Engage(FlightProgramId.Entry));
+                    At(0.8, c => FastForwardToPeak(c));
+                    At(0.85, c => { c.Warp.TogglePause(); c.Camera.SetOrbit(Heading(c) + 40f, -6f, 26f); });
+                    string[] parts = { "none", "Plasma Light", "Sparks", "Shock", "Wake", "vis0", "capsule" };
+                    for (int i = 0; i < parts.Length; i++)
+                    {
+                        string off = parts[i];
+                        double t = 2.5 + 1.5 * i;
+                        At(t, c => DiagOff(c, off));
+                        Shot(t + 1.2, $"0{i}_off_{off.Replace(' ', '_')}");
+                    }
+
+                    return true;
+                }
+
+                case "sea_night_diag":
+                {
+                    // Dev diagnosis: why the night sea renders black — with and without the ocean surface, and high above the clouds.
+                    At(0.1, c => FlyRequest(c, CapsuleRequest(c.Container, false)));
+                    At(0.5, HideHud);
+                    At(0.6, c => HoldOverSea(c, 180.0, 1000.0));
+                    At(0.65, c => c.Camera.SetOrbit(SunBearing(c) + 150f, 14f, 40f));
+                    Shot(3.0, "01_night_1km");
+                    At(3.1, c => OceanRendering(false));
+                    Shot(4.5, "02_night_1km_no_ocean");
+                    At(4.6, c => OceanRendering(true));
+                    At(4.7, c => HoldOverSea(c, 180.0, 60000.0));
+                    Shot(7.0, "03_night_60km");
+                    At(7.1, c => HoldOverSea(c, 150.0, 1000.0));
+                    Shot(9.5, "04_late_evening_1km");
                     return true;
                 }
 
@@ -331,6 +383,61 @@ namespace Spatium.EditorTools.Dev
             {
                 c.Warp.TogglePause();
             }
+        }
+
+        /// <summary>Dev diagnosis only: the ocean surface drawn or not.</summary>
+        static void OceanRendering(bool on)
+        {
+            foreach (OceanSurfaceView ocean in UnityEngine.Object.FindObjectsByType<OceanSurfaceView>(FindObjectsSortMode.None))
+            {
+                ocean.GetComponent<MeshRenderer>().forceRenderingOff = !on;
+            }
+
+            Debug.Log($"PlayCapture: ocean rendering {(on ? "on" : "off")}; exposure EV " +
+                      $"{UnityEngine.Rendering.VolumeManager.instance.stack.GetComponent<UnityEngine.Rendering.HighDefinition.Exposure>().fixedExposure.value:F2}");
+        }
+
+        /// <summary>Dev diagnosis only: switches one part of every entry plasma off (and the shield glow), logging the exposure.</summary>
+        static void DiagOff(Context c, string what)
+        {
+            foreach (Spatium.Gameplay.Entry.EntryEffectsView view in UnityEngine.Object.FindObjectsByType<Spatium.Gameplay.Entry.EntryEffectsView>(FindObjectsSortMode.None))
+            {
+                foreach (Transform child in view.transform)
+                {
+                    if (child.name == what)
+                    {
+                        child.gameObject.SetActive(false);
+                    }
+                }
+            }
+
+            if (what == "vis0")
+            {
+                ContentUtil.Write(c.Container.Resolve<Spatium.Gameplay.Entry.EntryEffectsSettings>(), ("_shieldVisibility", 0f));
+            }
+
+            if (what == "capsule")
+            {
+                foreach (PartView part in UnityEngine.Object.FindObjectsByType<PartView>(FindObjectsSortMode.None))
+                {
+                    foreach (Renderer renderer in part.GetComponentsInChildren<Renderer>(true))
+                    {
+                        renderer.forceRenderingOff = true;
+                    }
+                }
+            }
+
+            var glow = c.Container.Resolve<Spatium.Gameplay.Entry.IEntryGlow>();
+            string ev = "?";
+            foreach (UnityEngine.Rendering.Volume volume in UnityEngine.Object.FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsSortMode.None))
+            {
+                if (volume.HasInstantiatedProfile() && volume.profile.TryGet(out UnityEngine.Rendering.HighDefinition.Exposure exposure))
+                {
+                    ev = exposure.fixedExposure.value.ToString("F2");
+                }
+            }
+
+            Debug.Log($"PlayCapture: diag off '{what}': brightest {glow.BrightestShock:E2} nits, exposure EV {ev}");
         }
 
         /// <summary>Dev diagnosis only: every terrain patch's shadow casting on or off (is the ground's seam a shadow-cascade artefact?).</summary>

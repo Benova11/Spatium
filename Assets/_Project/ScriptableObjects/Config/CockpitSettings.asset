@@ -50,4 +50,6 @@ MonoBehaviour:
     maxExposure: 13.5
   _cabinReflectance: 0.35
   _windowTransmittance: 0.88
+  _skyDomeFraction: 0.1
+  _skyDomeTop: 40000
   _gNeedleSeconds: 0.15
