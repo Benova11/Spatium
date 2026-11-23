@@ -91,6 +91,7 @@ namespace Spatium.App
         [SerializeField] ProgramHudView _programHud;
         [SerializeField] LandingHudView _landingHud;
         [SerializeField] EntryHudView _entryHud;
+        [SerializeField] SystemsHudView _systemsHud;
         [SerializeField] CockpitPanelView _cockpitPanel;
 
         [Header("Audio")]
@@ -116,7 +117,7 @@ namespace Spatium.App
                 || _mapSettings == null || _planningSettings == null || _planningHud == null || _mapPlanning == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacilities == null
                 || _vehicleEffects == null || _terrain == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
                 || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _programHud == null || _landingHud == null || _flightAudioSettings == null || _audio == null
-                || _cockpit == null || _cockpitPanel == null || _entryHud == null || _entryEffects == null || _ocean == null || _launchLook == null)
+                || _cockpit == null || _cockpitPanel == null || _entryHud == null || _systemsHud == null || _entryEffects == null || _ocean == null || _launchLook == null)
             {
                 throw new InvalidOperationException(
                     $"{nameof(SandboxLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
@@ -230,6 +231,7 @@ namespace Spatium.App
             CockpitInstaller.Register(builder, _cockpit, _cockpitPanel);
             PlanningInstaller.RegisterPresentation(builder, _planningHud, _mapPlanning);
             HudInstaller.Register(builder, _hudSettings, _hud, _mapOverlay);
+            HudInstaller.RegisterSystems(builder, _systemsHud);
             EntryInstaller.Register(builder, _entryHud);
             FlightComputerInstaller.Register(builder, _programHud, _landingHud);
             // The flight menu (Esc): resume, the reverts, exit (vehicle-assembly UX §12).
@@ -253,6 +255,7 @@ namespace Spatium.App
             builder.Register(
                 resolver => new FramePresenterOrder(
                     resolver.Resolve<SessionCommands>(),
+                    resolver.Resolve<RevertKeyPresenter>(),
                     resolver.Resolve<WarpPresenter>(),
                     resolver.Resolve<WarpToEventPresenter>(),
                     resolver.Resolve<FlightControlPresenter>(),
@@ -278,6 +281,8 @@ namespace Spatium.App
                     resolver.Resolve<TerrainStreamingPresenter>(),
                     resolver.Resolve<MapPresenter>(),
                     resolver.Resolve<MapPlanDrawing>(),
+                    resolver.Resolve<MapSystemsSpans>(),
+                    resolver.Resolve<MapSystemsRails>(),
                     resolver.Resolve<MapEntryMarkers>(),
                     resolver.Resolve<MapSiteMarker>(),
                     resolver.Resolve<MapPlanInteraction>(),
@@ -296,8 +301,14 @@ namespace Spatium.App
                     resolver.Resolve<EntryHudModel>(),
                     resolver.Resolve<SplashMoment>(),
                     resolver.Resolve<SplashCameraCue>(),
+                    resolver.Resolve<SystemsReadModel>(),
+                    resolver.Resolve<WarpStopReason>(),
+                    resolver.Resolve<SystemsPins>(),
+                    resolver.Resolve<CrewLostModel>(),
+                    resolver.Resolve<SeparationVerdictModel>(),
                     resolver.Resolve<NextEventLineModel>(),
                     resolver.Resolve<MissionSummaryModel>(),
+                    resolver.Resolve<MissionSystemsSummary>(),
                     resolver.Resolve<SurfaceWindowModel>(),
                     resolver.Resolve<HintFeed>(),
                     resolver.Resolve<WorldSiteMarker>(),
@@ -306,20 +317,25 @@ namespace Spatium.App
                     resolver.Resolve<EntryAlerts>(),
                     resolver.Resolve<VehicleLossAlerts>(),
                     resolver.Resolve<CheckpointAlerts>(),
+                    resolver.Resolve<SystemsConditionAlerts>(),
+                    resolver.Resolve<SystemsEventAlerts>(),
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<CockpitInstrumentsPresenter>(),
                     resolver.Resolve<FlightHudPresenter>(),
                     resolver.Resolve<WarpBlockPresenter>(),
+                    resolver.Resolve<SystemsBlockPresenter>(),
                     resolver.Resolve<AlertLinePresenter>(),
                     resolver.Resolve<OrbitBlockPresenter>(),
                     resolver.Resolve<StageStackPresenter>(),
                     resolver.Resolve<PlanningHudPresenter>(),
+                    resolver.Resolve<NextEventLinePresenter>(),
                     resolver.Resolve<ProgramHudPresenter>(),
                     resolver.Resolve<LandingHudPresenter>(),
                     resolver.Resolve<ClearancePresenter>(),
                     resolver.Resolve<EntryHudPresenter>(),
                     resolver.Resolve<MissionSummaryPresenter>(),
                     resolver.Resolve<VehicleLostPresenter>(),
+                    resolver.Resolve<CrewLostPresenter>(),
                     resolver.Resolve<SplashMomentPresenter>(),
                     resolver.Resolve<SurfaceWindowPresenter>(),
                     resolver.Resolve<PadWindowPresenter>(),
@@ -329,6 +345,8 @@ namespace Spatium.App
                     resolver.Resolve<MapOverlayPresenter>(),
                     resolver.Resolve<MapHoverCardPresenter>(),
                     resolver.Resolve<MapNodeCardPresenter>(),
+                    resolver.Resolve<MapNodeSystemsPresenter>(),
+                    resolver.Resolve<MapRailHoverPresenter>(),
                     resolver.Resolve<MapNodeEntryPresenter>(),
                     resolver.Resolve<MapReturnPresenter>(),
                     resolver.Resolve<MapBurnStripPresenter>(),

@@ -31,8 +31,11 @@ namespace Spatium.UI.Cockpit
     /// <summary>What the display pages read, as one dependency (rules §1).</summary>
     public sealed class CockpitDisplaySources
     {
-        public CockpitDisplaySources(IFlightHudModel flight, IUnitFormatter format, IPlanningReadModel planning, IUniverseReader universe, IBodyCatalog bodies)
+        public CockpitDisplaySources(IFlightHudModel flight, IUnitFormatter format, IPlanningReadModel planning, IUniverseReader universe, IBodyCatalog bodies,
+            ISystemsReadModel systems, SystemsLevelRules systemsRules)
         {
+            Systems = systems;
+            SystemsRules = systemsRules;
             Flight = flight;
             Format = format;
             Planning = planning;
@@ -45,6 +48,10 @@ namespace Spatium.UI.Cockpit
         public IPlanningReadModel Planning { get; }
         public IUniverseReader Universe { get; }
         public IBodyCatalog Bodies { get; }
+
+        /// <summary>The living vehicle (UX living-vehicle §9: the SYSTEMS page, the lamps, dark on a dead bus).</summary>
+        public ISystemsReadModel Systems { get; }
+        public SystemsLevelRules SystemsRules { get; }
     }
 
     /// <summary>The registered display pages, one table (written out in the cockpit installer).</summary>
@@ -52,12 +59,20 @@ namespace Spatium.UI.Cockpit
     {
         readonly ICockpitDisplayPage[] _pages;
 
-        public CockpitDisplayPageTable(params ICockpitDisplayPage[] pages)
+        public CockpitDisplayPageTable(params ICockpitDisplayPage[] pages) : this(null, pages)
         {
+        }
+
+        /// <summary>The table with the living vehicle's read model (a dead bus darkens the displays, UX living-vehicle §9).</summary>
+        public CockpitDisplayPageTable(ISystemsReadModel systems, params ICockpitDisplayPage[] pages)
+        {
+            Systems = systems;
             _pages = pages ?? throw new ArgumentNullException(nameof(pages));
         }
 
         public int Count => _pages.Length;
+
+        public ISystemsReadModel Systems { get; }
 
         public ICockpitDisplayPage this[int index] => _pages[index];
 

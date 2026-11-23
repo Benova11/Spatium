@@ -12,6 +12,7 @@
             <ui:Label name="hover-time" class="t-mono-caption hover-line" picking-mode="Ignore" text="" />
             <ui:Label name="hover-alt" class="t-mono-caption hover-line" picking-mode="Ignore" text="" />
             <ui:Label name="hover-speed" class="t-mono-caption hover-line" picking-mode="Ignore" text="" />
+            <ui:Label name="hover-systems" class="t-mono-caption hover-line node-alert--none" picking-mode="Ignore" text="" />
             <ui:Label class="t-caption hover-hint" picking-mode="Ignore" text="B  add manoeuvre" />
         </ui:VisualElement>
         <!-- Object card (planning UX §2.1): the selected body. -->
@@ -92,6 +93,8 @@
                 <ui:Label name="node-loss" class="t-mono-caption node-line" text="" />
                 <ui:Label name="node-alert" class="t-caption node-alert node-alert--none" text="" />
                 <ui:Label name="node-advisory" class="t-caption node-advisory node-alert--none" text="" />
+                <!-- UX living-vehicle §3: the ignition falls in a shadow or LOS arc. -->
+                <ui:Label name="node-systems" class="t-caption node-alert node-advisory node-alert--none" text="" />
                 <ui:VisualElement class="row node-result-title">
                     <ui:Label class="t-label" text="RESULT" />
                     <ui:Label name="node-chain" class="t-mono-caption node-chain" text="" />

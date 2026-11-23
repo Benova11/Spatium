@@ -6,8 +6,13 @@ namespace Spatium.Services.Input
         public FlightInputFrame(float pitch, float yaw, float roll, float throttleRate, bool throttleFull, bool throttleCut,
             bool stage, bool stabilityToggle, bool fineControl, int holdSelection, bool ascentToggle, bool programSelect = false,
             bool gearToggle = false, int redesignateDownrange = 0, int redesignateCrossrange = 0, bool coarse = false, bool hint = false,
-            bool chuteDeploy = false, bool chuteArmToggle = false)
+            bool chuteDeploy = false, bool chuteArmToggle = false, bool wingsToggle = false, bool antennaToggle = false, bool deadBandCycle = false,
+            bool systemsToggle = false)
         {
+            WingsToggle = wingsToggle;
+            AntennaToggle = antennaToggle;
+            DeadBandCycle = deadBandCycle;
+            SystemsToggle = systemsToggle;
             ChuteDeploy = chuteDeploy;
             ChuteArmToggle = chuteArmToggle;
             ProgramSelect = programSelect;
@@ -81,5 +86,17 @@ namespace Spatium.Services.Input
 
         /// <summary><c>Alt+O</c> pressed this frame: arm or disarm the parachutes' barometric switch.</summary>
         public bool ChuteArmToggle { get; }
+
+        /// <summary><c>Alt+U</c> pressed this frame: deploy or stow the solar wings (UX living-vehicle §4).</summary>
+        public bool WingsToggle { get; }
+
+        /// <summary><c>Alt+H</c> pressed this frame: deploy or stow the high-gain antenna.</summary>
+        public bool AntennaToggle { get; }
+
+        /// <summary><c>Alt+B</c> pressed this frame: the next dead-band (AUTO → 0.5 → 0.1 TIGHT → 5.0 WIDE → AUTO).</summary>
+        public bool DeadBandCycle { get; }
+
+        /// <summary><c>F6</c> pressed this frame: expand or collapse the SYSTEMS block.</summary>
+        public bool SystemsToggle { get; }
     }
 }

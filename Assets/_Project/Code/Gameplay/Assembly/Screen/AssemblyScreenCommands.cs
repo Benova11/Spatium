@@ -41,15 +41,15 @@ namespace Spatium.Gameplay.Assembly
             IReadOnlyList<MissionTargetDefinition> targets = _screen.Targets;
             for (int i = 0; i < targets.Count; i++)
             {
-                if (targets[i].Id == targetId && targetId != MissionTargetDefinition.None.Id)
+                if (targets[i].Id == targetId)
                 {
                     _screen.SetTarget(targets[i]);
                     return;
                 }
             }
 
-            // A design with no target (a stock copy, an older file) opens on the hall's default, the mission (first 30 seconds).
-            _screen.SetTarget(_screen.DefaultTarget);
+            // None, or a target this version does not offer: no target (the caller picks the mission for a new design or a stock copy).
+            _screen.SetTarget(MissionTargetDefinition.None);
         }
 
         public void PreviewFill(int instanceId, ResourceId resource, double fraction) =>

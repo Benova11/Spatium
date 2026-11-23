@@ -49,18 +49,23 @@ namespace Spatium.App.Installers
             builder.Register<MapReturnPresenter>(Lifetime.Scoped);
             builder.Register<SurfaceWindowModel>(Lifetime.Scoped).AsSelf().As<ISurfaceWindowModel>();
             builder.Register<SurfaceWindowPresenter>(Lifetime.Scoped);
+            builder.Register<HintSystemsFacts>(Lifetime.Scoped);
+            builder.Register<HintSources>(Lifetime.Scoped);
             builder.Register<HintFeed>(Lifetime.Scoped).AsSelf().As<IHintFeed>();
             builder.Register<HintPresenter>(Lifetime.Scoped);
             builder.Register<Spatium.Core.Mission.MissionRecordReader>(Lifetime.Scoped).As<Spatium.Core.Mission.IMissionRecordReader>();
             builder.Register<Spatium.Core.Mission.MissionSummaryRules>(Lifetime.Scoped).As<Spatium.Core.Mission.IMissionSummaryRules>();
             builder.Register<SplashMoment>(Lifetime.Scoped).AsSelf().As<ISplashMoment>();
             builder.Register<MissionSummaryModel>(Lifetime.Scoped).AsSelf().As<IMissionSummaryModel>();
+            builder.Register<MissionSystemsSummary>(Lifetime.Scoped).AsSelf().As<IMissionSystemsSummary>();
+            builder.Register<MissionSummarySources>(Lifetime.Scoped);
             builder.Register<MissionSummaryPresenter>(Lifetime.Scoped);
             // Gate B8/B9: the vehicle-lost panel and the splashdown moment on the HUD.
             builder.Register<VehicleLostModel>(Lifetime.Scoped).As<IVehicleLostModel>();
             builder.Register<VehicleLostPresenter>(Lifetime.Scoped);
             builder.Register<SplashMomentPresenter>(Lifetime.Scoped);
             builder.Register<Spatium.Gameplay.Session.RevertCommands>(Lifetime.Scoped).As<Spatium.Gameplay.Session.IRevertCommands>();
+            builder.Register<Spatium.Gameplay.Session.RevertKeyPresenter>(Lifetime.Scoped);
             builder.Register<CheckpointMenuPresenter>(Lifetime.Scoped);
         }
     }

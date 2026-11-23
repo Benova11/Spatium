@@ -42,8 +42,11 @@ namespace Spatium.Gameplay.Planning
     /// <summary>The return proposals' Core planners, the TEI budget line and the search (rules §1: one facade for related dependencies).</summary>
     public sealed class ReturnProposalSources
     {
-        public ReturnProposalSources(ITransEarthPlanner tei, IReturnCorrectionPlanner mcc, ReturnBudget budget, Spatium.Gameplay.Flight.ReturnSearch search)
+        public ReturnProposalSources(ITransEarthPlanner tei, IReturnCorrectionPlanner mcc, ReturnBudget budget, Spatium.Gameplay.Flight.ReturnSearch search,
+            IStageStack stages, IStageRoles roles)
         {
+            Stages = stages;
+            Roles = roles;
             Tei = tei;
             Mcc = mcc;
             Budget = budget;
@@ -56,6 +59,10 @@ namespace Spatium.Gameplay.Planning
 
         /// <summary>The return times tried, the earliest TEI and the correction's lead (the flight-control asset's).</summary>
         public Spatium.Gameplay.Flight.ReturnSearch Search { get; }
+
+        /// <summary>Core's stage figures and roles: the stage that would fly the TEI (gate-4 leftover: not the HUD's read model).</summary>
+        public IStageStack Stages { get; }
+        public IStageRoles Roles { get; }
     }
 
     /// <inheritdoc cref="IReturnPlanningCommands"/>
@@ -70,12 +77,15 @@ namespace Spatium.Gameplay.Planning
         readonly Spatium.Gameplay.Flight.ReturnSearch _search;
         readonly IAlertSink _alerts;
         readonly IOutboundPlanningCommands _outbound;
-        readonly Spatium.Gameplay.Hud.IFlightHudModel _hud;
+        readonly IStageStack _stages;
+        readonly IStageRoles _roles;
+        readonly StageSummary[] _summaries = new StageSummary[32];
 
         public ReturnPlanningCommands(IUniverseReader universe, IBodyCatalog bodies, ReturnProposalSources sources, IPlanningCommands planning, IAlertSink alerts,
-            IOutboundPlanningCommands outbound, Spatium.Gameplay.Hud.IFlightHudModel hud)
+            IOutboundPlanningCommands outbound)
         {
-            _hud = hud;
+            _stages = sources.Stages;
+            _roles = sources.Roles;
             _outbound = outbound;
             _universe = universe;
             _bodies = bodies;
@@ -153,26 +163,24 @@ namespace Spatium.Gameplay.Planning
             Place(chosen);
             // UX gate S10: the advisory quotes no return duration of its own (the node panel's RESULT is the one, Core's landing time from the
             // burn); it names the TEI budget line it is judged against and what the stage burning it has.
-            CurrentStage(out string stage, out double stageDeltaV);
+            CurrentStage(vehicle.Id, out string stage, out double stageDeltaV);
             _alerts.Raise(AlertKind.ReturnPlanned, fits ? AlertLevel.Advisory : AlertLevel.Caution, stage, string.Empty, double.NaN, chosen.DeltaV,
                 0, _budget.Tei, stageDeltaV);
             return true;
         }
 
-        /// <summary>The stage that would fly the burn (the HUD's current row): its label and Δv; empty and NaN when none.</summary>
-        void CurrentStage(out string label, out double deltaV)
+        /// <summary>
+        /// The stage that would fly the burn — Core's current stage, the first of <see cref="IStageStack.Compute(VehicleId, StageSummary[])"/>
+        /// — its label (<see cref="StageLabels"/>) and Δv; empty and NaN when none.
+        /// </summary>
+        void CurrentStage(VehicleId vehicle, out string label, out double deltaV)
         {
             label = string.Empty;
             deltaV = double.NaN;
-            System.Collections.Generic.IReadOnlyList<Spatium.Gameplay.Hud.HudStage> stages = _hud.Stages;
-            for (int i = 0; i < stages.Count; i++)
+            if (_stages.Compute(vehicle, _summaries) > 0)
             {
-                if (stages[i].Current)
-                {
-                    label = stages[i].Label;
-                    deltaV = stages[i].DeltaV;
-                    return;
-                }
+                label = StageLabels.Of(_summaries[0].Activation, _roles.RoleOf(vehicle, _summaries[0].Activation));
+                deltaV = _summaries[0].DeltaV;
             }
         }
 

@@ -152,6 +152,8 @@ namespace Spatium.UI.Hud
 
         public void SetText(HudText id, string text) => _texts[(int)id].text = text;
 
+        public void SetTooltip(HudText id, string text) => _texts[(int)id].tooltip = text;
+
         public void SetTextClass(HudText id, string className, bool on) => _texts[(int)id].EnableInClassList(className, on);
 
         public void SetRegionClass(HudRegion region, string className, bool on) => _regions[(int)region].EnableInClassList(className, on);

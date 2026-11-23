@@ -9,7 +9,10 @@ namespace Spatium.Core.Vehicles
     /// </summary>
     public interface IPartLoss
     {
-        /// <summary>Destroys part <paramref name="partInstanceId"/> of <paramref name="vehicle"/> at <paramref name="time"/>.</summary>
-        void Destroy(UniverseState universe, VehicleState vehicle, int partInstanceId, DestructionCause cause, double time);
+        /// <summary>
+        /// Destroys part <paramref name="partInstanceId"/> of <paramref name="vehicle"/> at <paramref name="time"/>; <paramref name="shieldAngle"/>
+        /// the vehicle's heat shield off the airflow then (rad; NaN without one), carried on <see cref="VehicleDestroyed.ShieldAngle"/>.
+        /// </summary>
+        void Destroy(UniverseState universe, VehicleState vehicle, int partInstanceId, DestructionCause cause, double time, double shieldAngle = double.NaN);
     }
 }

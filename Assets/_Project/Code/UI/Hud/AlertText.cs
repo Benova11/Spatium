@@ -23,6 +23,7 @@ namespace Spatium.UI.Hud
         readonly ProgramText _program;
         readonly LandingText _landing;
         readonly EntryAlertText _entry;
+        readonly SystemsAlertText _systems;
         readonly StringBuilder _compose = new StringBuilder(96);
         int _serial = -1;
 
@@ -33,6 +34,7 @@ namespace Spatium.UI.Hud
             _program = new ProgramText(format);
             _landing = new LandingText(format);
             _entry = new EntryAlertText(format);
+            _systems = new SystemsAlertText(format);
         }
 
         public string Text { get; private set; } = string.Empty;
@@ -53,6 +55,14 @@ namespace Spatium.UI.Hud
         {
             bool changed = alert.Serial != _serial;
             _serial = alert.Serial;
+            if (SystemsAlertText.Words(alert.Kind))
+            {
+                // UX living-vehicle §4, §5: the living vehicle's words.
+                changed |= _systems.Changed(in alert);
+                if (changed) Text = _systems.Text(in alert);
+                return changed;
+            }
+
             switch (alert.Kind)
             {
                 case AlertKind.ImpactPredicted:

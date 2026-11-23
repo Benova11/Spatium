@@ -47,6 +47,28 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
+        <!-- UX living-vehicle §9: the SYSTEMS page (coasts and landed) with the annunciators on its last line. -->
+        <ui:VisualElement name="page-systems" class="mfd-page">
+            <ui:VisualElement class="mfd-title">
+                <ui:Label text="SYSTEMS" />
+            </ui:VisualElement>
+            <ui:VisualElement class="mfd-rows mfd-rows--wide">
+                <ui:VisualElement class="mfd-row"><ui:Label class="mfd-key" text="PWR" /><ui:Label name="sys-pwr" class="mfd-program" text="—" /></ui:VisualElement>
+                <ui:VisualElement class="mfd-row"><ui:Label class="mfd-key" text="SUN" /><ui:Label name="sys-sun" class="mfd-program" text="—" /></ui:VisualElement>
+                <ui:VisualElement class="mfd-row"><ui:Label class="mfd-key" text="CO2" /><ui:Label name="sys-cabin" class="mfd-program" text="—" /></ui:VisualElement>
+                <ui:VisualElement class="mfd-row"><ui:Label class="mfd-key" text="LS" /><ui:Label name="sys-ls" class="mfd-program" text="—" /></ui:VisualElement>
+                <ui:VisualElement class="mfd-row"><ui:Label class="mfd-key" text="RCS" /><ui:Label name="sys-rcs" class="mfd-program" text="—" /></ui:VisualElement>
+                <ui:VisualElement class="mfd-row"><ui:Label class="mfd-key" text="COMM" /><ui:Label name="sys-comm" class="mfd-program" text="—" /></ui:VisualElement>
+                <ui:VisualElement class="mfd-row mfd-lamps">
+                    <ui:Label name="lamp-bus" class="mfd-lamp" text="BUS" />
+                    <ui:Label name="lamp-co2" class="mfd-lamp" text="CO2" />
+                    <ui:Label name="lamp-o2" class="mfd-lamp" text="O2" />
+                    <ui:Label name="lamp-h2o" class="mfd-lamp" text="H2O" />
+                    <ui:Label name="lamp-rcs" class="mfd-lamp" text="RCS" />
+                    <ui:Label name="lamp-comm" class="mfd-lamp" text="COMM" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
         <!-- S5 T5: the ENTRY telemetry page (EntryTelemetryDisplayPage): G with the crew limit, HEAT, SHIELD, BOND, CHUTES. -->
         <ui:VisualElement name="page-entry-telemetry" class="mfd-page">
             <ui:VisualElement class="mfd-title">

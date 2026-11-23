@@ -6,21 +6,60 @@
     <ui:VisualElement name="hud-root" class="sp-root hud-root" picking-mode="Ignore">
         <ui:VisualElement name="hud-safe" class="hud-safe" picking-mode="Ignore">
 
-            <!-- Top left: clock, UTC, warp -->
-            <ui:VisualElement name="time-block" class="hud-group panel time-block">
-                <ui:Label name="met" class="t-clock met" text="T+ —" />
-                <ui:VisualElement class="row">
-                    <ui:Label name="utc" class="t-value c-secondary utc" text="—" />
-                    <ui:Label name="utc-unit" class="t-caption unit" text="UTC" />
+            <!-- Top left: clock, UTC, warp; under it SYSTEMS (UX living-vehicle §2.1) -->
+            <ui:VisualElement name="left-column" class="hud-group left-column" picking-mode="Ignore">
+                <ui:VisualElement name="time-block" class="panel time-block">
+                    <ui:Label name="met" class="t-clock met" text="T+ —" />
+                    <ui:VisualElement class="row">
+                        <ui:Label name="utc" class="t-value c-secondary utc" text="—" />
+                        <ui:Label name="utc-unit" class="t-caption unit" text="UTC" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="row warp-row">
+                        <ui:Label class="t-label key" text="WARP" />
+                        <ui:Label name="warp-rate" class="t-primary warp-rate" text="×1" />
+                        <ui:VisualElement name="warp-ladder" class="warp-ladder" />
+                    </ui:VisualElement>
+                    <ui:Label name="warp-reason" class="t-caption warp-reason" text="" />
+                    <!-- Planning UX §5.1: the next event under the rungs (why warp stops). -->
+                    <ui:Label name="warp-next" class="t-caption warp-next warp-next--none" text="" />
                 </ui:VisualElement>
-                <ui:VisualElement class="row warp-row">
-                    <ui:Label class="t-label key" text="WARP" />
-                    <ui:Label name="warp-rate" class="t-primary warp-rate" text="×1" />
-                    <ui:VisualElement name="warp-ladder" class="warp-ladder" />
+                <!-- UX living-vehicle §2: SYSTEMS under the clock/warp block (collapsed line, pinned rows, F6 expands). -->
+                <ui:VisualElement name="systems-block" class="panel systems-block systems-block--none">
+                    <ui:VisualElement name="sys-header" class="row sys-header">
+                        <ui:Label class="t-label key sys-title" text="SYSTEMS" />
+                        <ui:VisualElement name="sys-f-pwr" class="row sys-field"><ui:VisualElement class="sys-glyph" /><ui:Label name="sys-pwr" class="t-mono-caption" text="" /></ui:VisualElement>
+                        <ui:VisualElement name="sys-f-life" class="row sys-field"><ui:VisualElement class="sys-glyph" /><ui:Label name="sys-life" class="t-mono-caption" text="" /></ui:VisualElement>
+                        <ui:VisualElement name="sys-f-rcs" class="row sys-field"><ui:VisualElement class="sys-glyph" /><ui:Label name="sys-rcs" class="t-mono-caption" text="" /></ui:VisualElement>
+                        <ui:VisualElement name="sys-f-link" class="row sys-field"><ui:VisualElement class="sys-glyph" /><ui:Label name="sys-link" class="t-mono-caption" text="" /></ui:VisualElement>
+                        <ui:VisualElement class="spacer" />
+                        <ui:Label name="sys-f6" class="t-caption key-chip sys-f6" text="F6" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="sys-row-pwr" class="row sys-row sys-row--none" tooltip="State of charge; the battery is empty at its 10 % floor (the bus fails), it restarts at 20 % in sunlight">
+                        <ui:VisualElement class="sys-glyph" /><ui:Label class="t-label sys-key" text="PWR" />
+                        <ui:VisualElement name="sys-bar-host" class="sys-bar-host" />
+                        <ui:Label name="sys-pwr-value" class="t-mono-caption sys-value" text="" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="sys-row-src" class="row sys-row sys-row--none">
+                        <ui:VisualElement class="sys-glyph" /><ui:Label class="t-label sys-key" text="" />
+                        <ui:Label name="sys-src-value" class="t-mono-caption sys-value" text="" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="sys-row-cabin" class="row sys-row sys-row--none" tooltip="Cabin partial pressures: CO2 is the clock that kills first">
+                        <ui:VisualElement class="sys-glyph" /><ui:Label class="t-label sys-key" text="CABIN" />
+                        <ui:Label name="sys-cabin-value" class="t-mono-caption sys-value" text="" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="sys-row-pools" class="sys-row sys-rows2 sys-row--none" tooltip="Each supply in kg and the time to empty at today's rate (capsule reserves included)">
+                        <ui:VisualElement class="row"><ui:VisualElement class="sys-glyph" /><ui:Label class="t-label sys-key" text="" /><ui:Label name="sys-pools-1" class="t-mono-caption sys-value" text="" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:VisualElement class="sys-glyph sys-glyph--spacer" /><ui:Label class="t-label sys-key" text="" /><ui:Label name="sys-pools-2" class="t-mono-caption sys-value" text="" /></ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="sys-row-rcs" class="sys-row sys-rows2 sys-row--none" tooltip="Attitude propellant: the host supplying torque, its rate at this dead-band, and the capsule's sealed reserve">
+                        <ui:VisualElement class="row"><ui:VisualElement class="sys-glyph" /><ui:Label class="t-label sys-key" text="RCS" /><ui:Label name="sys-rcs-1" class="t-mono-caption sys-value" text="" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:VisualElement class="sys-glyph sys-glyph--spacer" /><ui:Label class="t-label sys-key" text="" /><ui:Label name="sys-rcs-2" class="t-mono-caption sys-value" text="" /></ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="sys-row-comms" class="sys-row sys-rows2 sys-row--none" tooltip="TRACKED: measured from the ground. ONBOARD: own navigation. Same accuracy here.">
+                        <ui:VisualElement class="row"><ui:VisualElement class="sys-glyph" /><ui:Label class="t-label sys-key" text="COMMS" /><ui:Label name="sys-comms-1" class="t-mono-caption sys-value" text="" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:VisualElement class="sys-glyph sys-glyph--spacer" /><ui:Label class="t-label sys-key" text="" /><ui:Label name="sys-comms-2" class="t-mono-caption sys-value" text="" /></ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:Label name="warp-reason" class="t-caption warp-reason" text="" />
-                <!-- Planning UX §5.1: the next event under the rungs (why warp stops). -->
-                <ui:Label name="warp-next" class="t-caption warp-next warp-next--none" text="" />
             </ui:VisualElement>
 
             <!-- Top centre: the one alert line -->
@@ -422,6 +461,8 @@
                 <ui:VisualElement name="hold-row" class="panel hold-row fade">
                     <ui:Label class="t-caption key" text="HOLD" />
                     <ui:VisualElement name="hold-chips" class="hold-chips" />
+                    <ui:Label name="db-chip" class="chip db-chip db-chip--none" text="DB AUTO" tooltip="Dead-band: drift allowed before the thrusters fire. 0.1 deg costs about 20 times 2 deg. (Alt+B)" />
+                    <ui:Label name="nopower-chip" class="chip nopower-chip nopower-chip--none" text="NO POWER" />
                     <ui:VisualElement class="hold-divider" />
                     <ui:Label class="t-caption key prog-key" text="PROG" />
                     <ui:Label name="ascent-chip" class="chip ascent-chip" text="ASCENT" tooltip="The selected program: G engages / disengages it, C selects the next, click for the list" />
@@ -450,6 +491,20 @@
                 <ui:Label name="lost-checkpoint" class="chip lost-button" text="" />
                 <ui:Label name="lost-launch" class="chip lost-button" text="Revert to launch  F10" />
                 <ui:Label name="lost-hall" class="chip lost-button" text="Return to the hall" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <!-- UX living-vehicle §6.4: the crew lost - the vehicle-lost panel's sibling (same size, type and buttons). -->
+        <ui:VisualElement name="crew-lost" class="panel vehicle-lost vehicle-lost--none">
+            <ui:VisualElement class="row crew-lost-head">
+                <ui:Label class="lost-title" text="CREW LOST" />
+                <ui:Label name="crew-lost-vehicle" class="lost-numbers crew-lost-vehicle" text="" />
+            </ui:VisualElement>
+            <ui:Label name="crew-lost-cause" class="lost-cause" text="" />
+            <ui:Label name="crew-lost-numbers" class="lost-numbers" text="" />
+            <ui:VisualElement class="row lost-buttons">
+                <ui:Label name="crew-lost-checkpoint" class="chip lost-button" text="" />
+                <ui:Label name="crew-lost-launch" class="chip lost-button" text="Revert to launch  F10" />
+                <ui:Label name="crew-lost-hall" class="chip lost-button" text="Return to the hall" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

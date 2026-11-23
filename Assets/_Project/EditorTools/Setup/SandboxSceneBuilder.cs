@@ -78,6 +78,8 @@ namespace Spatium.EditorTools.Setup
             ContentUtil.Write(landingHud, ("_document", hud.GetComponent<UIDocument>()));
             EntryHudView entryHud = hud.gameObject.AddComponent<EntryHudView>();
             ContentUtil.Write(entryHud, ("_document", hud.GetComponent<UIDocument>()));
+            SystemsHudView systemsHud = hud.gameObject.AddComponent<SystemsHudView>();
+            ContentUtil.Write(systemsHud, ("_document", hud.GetComponent<UIDocument>()));
             FlightMenuView flightMenu = CreateFlightMenu();
             CockpitPanelView cockpitPanel = CreateCockpitPanel();
 
@@ -99,7 +101,7 @@ namespace Spatium.EditorTools.Setup
                 ("_flightControl", AssetDatabase.LoadAssetAtPath<FlightControlSettings>(VehicleContentBuilder.FlightControlPath)),
                 ("_mapSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Map.MapSettings>(VehicleContentBuilder.MapSettingsPath)),
                 ("_planningSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Planning.PlanningSettingsAsset>(PresentationContentBuilder.PlanningSettingsPath)),
-                ("_planningHud", planningHud), ("_mapPlanning", mapPlanning), ("_programHud", programHud), ("_landingHud", landingHud), ("_entryHud", entryHud),
+                ("_planningHud", planningHud), ("_mapPlanning", mapPlanning), ("_programHud", programHud), ("_landingHud", landingHud), ("_entryHud", entryHud), ("_systemsHud", systemsHud),
                 ("_sky", sky), ("_camera", cameraView), ("_vehicleRoot", vehicleRoot), ("_map", map), ("_launchSite", launchSite),
                 ("_hudSettings", AssetDatabase.LoadAssetAtPath<HudSettings>(UiContentBuilder.HudSettingsPath)),
                 ("_hud", hud), ("_mapOverlay", mapOverlay), ("_flightMenu", flightMenu),
