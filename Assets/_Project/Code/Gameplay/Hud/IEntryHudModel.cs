@@ -46,6 +46,15 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The ENTRY hold chip shows (UX §9.3): a heat shield aboard in the entry regime, or the entry hold held.</summary>
         bool EntryChip { get; }
 
+        /// <summary>
+        /// The periapsis is the planned entry (gate S8): the current path's entry fits the corridor on the reference body — the ORBIT block says
+        /// <c>37.8 km (entry)</c> in its normal colour instead of a periapsis-in-the-atmosphere caution.
+        /// </summary>
+        bool PeriapsisIsEntry { get; }
+
+        /// <summary>Under a canopy low in the air (gate S8: below 20 km): the ORBIT block collapses to its header.</summary>
+        bool OrbitCollapsed { get; }
+
         /// <summary>The air has taken hold of the capsule in this entry (0.05 g inside the interface; the skip-out's precondition).</summary>
         bool Captured { get; }
 

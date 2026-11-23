@@ -1417,3 +1417,8 @@
 .corridor-value--warning {
     color: var(--warning);
 }
+
+/* Gate S8: under a canopy low in the air the ORBIT block keeps only its header. */
+.orbit-block--collapsed > .orbit-row {
+    display: none;
+}

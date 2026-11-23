@@ -89,6 +89,8 @@ namespace Spatium.Gameplay.Hud
         public bool StageAttached { get; private set; }
         public EntryPrepList Prep { get; private set; }
         public bool Down { get; private set; }
+        public bool PeriapsisIsEntry { get; private set; }
+        public bool OrbitCollapsed { get; private set; }
         public TouchdownReport Splash { get; private set; }
         public int SplashSerial { get; private set; }
 
@@ -135,6 +137,8 @@ namespace Spatium.Gameplay.Hud
             HoldsPresence = entry && (InsideInterface(vehicle) || Down);
             ReadPrep(entry);
             BodyName = _hud.ReferenceBodyName;
+            PeriapsisIsEntry = EntryColumnRules.PeriapsisIsEntry(_prediction.HasEntry && _prediction.Body == vehicle.ReferenceBody, _prediction.Fit);
+            OrbitCollapsed = EntryColumnRules.OrbitCollapsed(AnyChuteOut(), _hud.InAir, _hud.Altitude, _settings.OrbitCollapseAltitude);
         }
 
         /// <summary>Per part set: the shield's flux limit (εσT_max⁴, Core's) — the first heat shield's.</summary>
@@ -288,7 +292,7 @@ namespace Spatium.Gameplay.Hud
             FluxLimit = Ablator = AblatorInitial = BondTemperature = BondLimit = Bank = BankCommand = FlightPathAngle = ShieldAngle = double.NaN;
             RangeToGo = TimeToInterface = double.NaN;
             AccelerationLevel = HeatLevel = ShieldLevel = BondLevel = ReadoutLevel.None;
-            HasShield = ChutesArmed = StageAttached = Down = CorridorShown = BankIndicatorShown = false;
+            HasShield = ChutesArmed = StageAttached = Down = CorridorShown = BankIndicatorShown = PeriapsisIsEntry = OrbitCollapsed = false;
             Guidance = EntryGuidanceCue.None;
             Prep = default;
             Corridor = EntryCorridor.None;

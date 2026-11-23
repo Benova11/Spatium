@@ -24,7 +24,7 @@ namespace Spatium.UI.Hud
     public enum HudRegion
     {
         Root, AlertLine, AlertBadge, WarpReason, StageAction, SpeedFrameTag, AscentChip, AlertAction,
-        AirRows, MaxQRow, ThrReason,
+        AirRows, MaxQRow, ThrReason, OrbitBlock,
     }
 
     /// <summary>
@@ -50,7 +50,7 @@ namespace Spatium.UI.Hud
         static readonly string[] RegionNames =
         {
             "hud-root", "alert-line", "alert-badge", "warp-reason", "stage-action", "speed-frame", "ascent-chip", "alert-action",
-            "air-rows", "maxq-row", "thr-reason",
+            "air-rows", "maxq-row", "thr-reason", "orbit-block",
         };
 
         [SerializeField] UIDocument _document;
