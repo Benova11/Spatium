@@ -23,8 +23,8 @@ Inputs: `docs/archive/reviews/2026-11-23-sprint-5-ux-gate.md`, the M6 systems br
 |---|---|---|---|---|---|
 | T1 | UX gate fixes: staging confirm for any fuelled stage, hint triggers, next-event wording, burn block vs plan, lift-off stage row, map markers, bank formatter, vehicle-lost panel, splash moment and mission summary, PREP block, peaks/warp reason/chute rows, the first 30 seconds (mission button, pad window, launch camera framing) | engineer (opus) | in progress | | `sprint6/t1-ux-gate-fixes` |
 | T2 | Look: pad environment and dusk launch, lift-off ground cloud and ascent plume, lunar near field and terminator (16-bit relief), splash, near-surface sea, shield glow | engineer (opus) | in progress | | `sprint6/t2-opening-look` |
-| T3 | UX spec for the living vehicle: power, life support, comms and RCS read-outs, alerts and failure wording, quicksave/load, settings | ux-designer | todo | | after the systems brief |
-| T4 | Core: electrical power, life support, communications and signal delay, attitude propellant — warp-safe, with depletion events | engineer (opus) | todo | | after the brief (astrodynamicist) |
+| T3 | UX spec for the living vehicle: power, life support, comms and RCS read-outs, alerts and failure wording, quicksave/load, settings | ux-designer | in progress | | `docs/ux/2026-11-24-living-vehicle.md` |
+| T4 | Core: electrical power, life support, communications and signal delay, attitude propellant — warp-safe, with depletion events | engineer (opus) | in progress | | `sprint6/t4-living-vehicle-core` |
 | T5 | Save and load: file format with versioning, round trips at named mission points, quicksave/quickload | engineer (opus) | todo | | after T4's state |
 | T6 | UI for T4/T5 per T3; settings screen (reduce motion, cockpit overlay, key names) | engineer (opus) | todo | | |
 | T7 | Player build: IL2CPP `link.xml`, shader stripping, Addressables analysis, a smoke run of `mission_round_trip` in the player; frame cost at 1440p | engineer (opus) | todo | | |
@@ -33,6 +33,11 @@ Inputs: `docs/archive/reviews/2026-11-23-sprint-5-ux-gate.md`, the M6 systems br
 ## Decisions taken by the producer under the standing approval (GM may overturn)
 
 - The UX gate's fixes come before the new systems: the slice must be safe to fly by hand first.
+- M6 brief defaults (its GM questions, recommended option each): signal delay delays commands to uncrewed vehicles and is
+  shown as information for crewed ones; comms gates nothing for crewed flight; three DSN-like stations with a 10° mask;
+  crew incapacitation ends the mission (crew lost); thermal environment out of M6 (stated in design §8); dead-bands 2°
+  coasting / 0.5° pointing; capsule RCS and consumables sealed until separation; data: LiOH 42 kg service + 3.2 kg
+  capsule, MMH/NTO 300 kg on S2 and 150 kg on S3; saves bit-exact on the same build and platform only. Crew is 2.
 - HDRP stays through the slice (maintenance mode upstream); pipeline-specific code stays behind the renderer
   interfaces; a URP port spike is proposed after M6.
 
@@ -45,3 +50,4 @@ with their warnings, save round-trip identity.
 ## Log
 
 - 2026-11-23 — Planned from the UX gate and Sprint 5's debts. T1 and T2 dispatched; the systems brief and T3 follow.
+- 2026-11-23 — M6 systems brief delivered (`docs/specs/2026-11-24-m6-living-vehicle-brief.md`). Two findings on the build: a rails jump runs no simulation phase, so any new resource rule would consume nothing under warp — each rule gets one closed-form `Advance` called by the step and by the rails jump, with depletion events as jump boundaries; attitude torque is free and the stage thrusters' hosts carry no propellant. Key numbers: wings stowed after TLI → bus dead in 5.6 h; LLO eclipse and far-side LOS 46.5 of 117.8 min; CO₂ 0.60 kPa/h without removal → 12.6 h to incapacitation; capsule alone 0.96 kW (separate no earlier than EI − 1 h 50 m); a 0.1° dead-band burns 212 kg/day on the return coast vs 10.6 at 2°. T3 and T4 dispatched.
