@@ -407,6 +407,6 @@ Window: lift-off game start + 7.441 d (due east, plane = site north at lift-off 
 | TEI, 2.7 d (M5) | R | 950 | — | — | — |
 | Return corrections (M5) | R | 30 | — | — | — |
 
-Landed 27 m from the site, 1.00 m/s, Sun 11°, 9 orbits in LLO, crossrange 0.2 km (no plane change), T+3 d 20 h 28 m.
+Landed 27 m from the site, 1.00 m/s, Sun 11° 6° off the approach's tail (27° at PDI; S6 T11), 9 orbits in LLO, crossrange 0.2 km (no plane change), T+3 d 20 h 28 m.
 Return stage + capsule on the Moon 19.53 t, 12.23 t propellant, 3,424 m/s: M5's 2,830 m/s needs 11.96 t with the 10 %
 reserve — closes by 0.27 t (+594 m/s without the reserve). TLI 11 m/s inside its 3,240 line (planned + predicted loss + 10).
