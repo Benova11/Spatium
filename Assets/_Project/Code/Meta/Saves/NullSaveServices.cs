@@ -52,5 +52,7 @@ namespace Spatium.Meta.Saves
         public FlightLoadResult LastLoaded => null;
 
         public int LoadCount => 0;
+
+        public LoadRoute LastRoute => LoadRoute.Player;
     }
 }

@@ -19,6 +19,9 @@ namespace Spatium.UI.Hud
         AlertLevel, AlertText, AlertBadge,
         MachValue, QValue, AoaValue, AoaUnit, MaxQValue, ThrReason, LoadValue, LoadUnit, MaxQKey,
         TwrBody,
+
+        /// <summary>The save indicator at the right of the UTC line (living-vehicle UX §11.2: <c>SAVED  quicksave</c>).</summary>
+        SaveStatus,
     }
 
     /// <summary>The flight HUD's styled regions (for state classes).</summary>
@@ -33,7 +36,7 @@ namespace Spatium.UI.Hud
     /// and exposes setters and the player's intents (clicks, throttle drag) as events. Builds the repeated rows (warp
     /// rungs, hold chips, stage rows) when asked; makes no decisions.
     /// </summary>
-    public sealed class FlightHudView : MonoBehaviour
+    public sealed class FlightHudView : MonoBehaviour, Spatium.UI.Settings.IDisplayPanel
     {
         static readonly string[] TextNames =
         {
@@ -47,6 +50,7 @@ namespace Spatium.UI.Hud
             "alert-level", "alert-text", "alert-badge",
             "mach-value", "q-value", "aoa-value", "aoa-unit", "maxq-value", "thr-reason", "load-value", "load-unit", "maxq-key",
             "twr-body",
+            "save-status",
         };
 
         static readonly string[] RegionNames =
@@ -171,6 +175,21 @@ namespace Spatium.UI.Hud
 
         /// <summary>The HUD's size in panel pixels.</summary>
         public Vector2 PanelSize => _root?.parent != null ? new Vector2(_root.parent.resolvedStyle.width, _root.parent.resolvedStyle.height) : Vector2.zero;
+
+        /// <summary>The scale of the panel the HUD, the menu and the screens share (living-vehicle UX §12: HUD scale).</summary>
+        public void SetPanelScale(float scale)
+        {
+            if (_document != null && _document.panelSettings != null)
+            {
+                _document.panelSettings.scale = scale;
+            }
+        }
+
+        /// <summary>High-contrast panels (UX §12): near-opaque plates.</summary>
+        public void SetHighContrast(bool on) => _root?.EnableInClassList("hud-root--high-contrast", on);
+
+        /// <summary>Reduce motion (UX §12): the HUD's fades are instant.</summary>
+        public void SetReduceMotion(bool on) => _root?.EnableInClassList("hud--reduce-motion", on);
 
         /// <summary>Insets the whole HUD from the panel's left and right edges (the 16:9 box on wide screens).</summary>
         public void SetSideInset(float horizontal)

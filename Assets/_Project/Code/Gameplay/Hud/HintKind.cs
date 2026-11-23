@@ -29,5 +29,7 @@ namespace Spatium.Gameplay.Hud
         CarbonDioxideRemovalStopped,
         /// <summary>§13 #8: the first jettison confirm that leaves the capsule short of its recovery (earlier than EI − 1h 50m).</summary>
         EarlyJettison,
+        /// <summary>§13 #7: the first autosave after launch (the orbit reached): <c>F5 saves, F9 loads the latest save. Esc lists every save.</c></summary>
+        FirstAutosave,
     }
 }

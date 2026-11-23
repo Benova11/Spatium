@@ -8,5 +8,8 @@ namespace Spatium.UI.Hud
         void Open();
 
         void Close();
+
+        /// <summary>Closes the menu and its pages and leaves the flight paused (after a load: living-vehicle UX §11.2, a load arrives paused).</summary>
+        void CloseLeavingPaused();
     }
 }

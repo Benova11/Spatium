@@ -40,6 +40,15 @@ namespace Spatium.UI.Formatting
         /// <summary>Mission elapsed time: <c>T+ 00:12:41</c>, <c>T+ 2d 04:13:09</c>; NaN gives <c>T+ —</c>.</summary>
         bool MissionClock(double seconds, FormattedValue into);
 
+        /// <summary>Mission elapsed time to the minute (the save list, living-vehicle UX §11.3): <c>T+ 3d 01:49</c>, <c>T+ 00:12</c>; NaN <c>T+ —</c>.</summary>
+        bool MissionClockMinutes(double seconds, FormattedValue into);
+
+        /// <summary>
+        /// When a save was written, in the player's local time (UX §11.3): <c>today 14:02</c>, <c>yesterday 22:10</c>, else <c>2026-11-20 09:15</c>;
+        /// <c>—</c> for an unknown time (a damaged file).
+        /// </summary>
+        bool SavedAt(System.DateTime savedUtc, System.DateTime nowLocal, FormattedValue into);
+
         /// <summary>
         /// UTC calendar time from simulation (TT) seconds since J2000, less TT − UTC
         /// (<see cref="Spatium.Gameplay.Bodies.TimeScales.TerrestrialMinusUtcSeconds"/>): <c>2027-03-14 09:12:41</c>, unit <c>UTC</c>.

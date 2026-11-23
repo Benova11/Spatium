@@ -8,5 +8,8 @@ namespace Spatium.Services.Runtime
 
         /// <summary>The folder flight saves live in (absolute; S6 T5).</summary>
         string SaveDirectory { get; }
+
+        /// <summary>The folder the player's settings file lives in (absolute; S6 T6b): under the same root, so a headless run's is isolated too.</summary>
+        string SettingsDirectory { get; }
     }
 }

@@ -9,12 +9,16 @@
             <ui:Label name="entry-title" class="entry-title" text="SPATIUM" />
             <ui:Label class="t-caption entry-subtitle" text="SPACE-FLIGHT SIMULATION · THE SOLAR SYSTEM AT TRUE SCALE" />
             <ui:VisualElement class="entry-rule" />
+            <!-- Living-vehicle UX §11.3: CONTINUE above the primary button when a save exists. -->
+            <ui:Button name="entry-continue" class="entry-button entry-button--continue" text="CONTINUE" style="display: none;" />
             <ui:Button name="entry-mission" class="entry-button entry-button--primary" text="FLY TO THE MOON AND BACK" />
             <ui:Label name="entry-mission-line" class="entry-mission-line" text="A crewed lunar landing and return, about 30-40 minutes with time warp." />
             <ui:Button name="entry-assemble" class="entry-button" text="ASSEMBLE" tooltip="Open the assembly hall with the vehicle last edited" />
             <ui:Label class="t-label entry-section" text="FREE FLIGHT" />
             <ui:VisualElement name="entry-stock" class="entry-stock" />
             <ui:VisualElement class="entry-rule" />
+            <ui:Button name="entry-load" class="entry-button entry-button--quiet" text="LOAD…" tooltip="Every save on disk" />
+            <ui:Button name="entry-settings" class="entry-button entry-button--quiet" text="SETTINGS" />
             <ui:Button name="entry-quit" class="entry-button entry-button--quiet" text="QUIT" />
         </ui:VisualElement>
         <ui:Label name="entry-version" class="t-mono-caption entry-version" text="" />

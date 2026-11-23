@@ -1,3 +1,5 @@
+using Spatium.Services.Settings;
+
 namespace Spatium.Gameplay.Cockpit
 {
     /// <summary>
@@ -13,12 +15,21 @@ namespace Spatium.Gameplay.Cockpit
     }
 
     /// <summary>
-    /// The defaults until a settings screen and the save carry the player's choice: motion on, the minimal overlay.
+    /// The viewing preferences as the player set them (living-vehicle UX §12; S6 T6b): a reader over the settings file, so a change on the
+    /// settings screen applies at once.
     /// </summary>
-    public sealed class DefaultViewPreferences : IViewPreferences
+    public sealed class UserViewPreferences : IViewPreferences
     {
-        public bool ReduceMotion => false;
+        readonly IUserSettings _settings;
 
-        public CockpitOverlay CockpitOverlay => CockpitOverlay.Minimal;
+        public UserViewPreferences(IUserSettings settings)
+        {
+            _settings = settings;
+        }
+
+        public bool ReduceMotion => _settings.ReduceMotion;
+
+        /// <summary>The settings' choice as the cockpit's overlay (the same three, in the same order).</summary>
+        public CockpitOverlay CockpitOverlay => (CockpitOverlay)(int)_settings.CockpitOverlay;
     }
 }

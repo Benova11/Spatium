@@ -25,6 +25,11 @@ namespace Spatium.UI.Hud
         public event Action RevertToCheckpointClicked;
         public event Action RevertToAssemblyClicked;
         public event Action ExitClicked;
+
+        /// <summary>SAVE…, LOAD… and SETTINGS (living-vehicle UX §11.3, §12).</summary>
+        public event Action SaveClicked;
+        public event Action LoadClicked;
+        public event Action SettingsClicked;
         public event Action ConfirmClicked;
         public event Action CancelClicked;
 
@@ -48,6 +53,9 @@ namespace Spatium.UI.Hud
             _revertCheckpoint.clicked += () => RevertToCheckpointClicked?.Invoke();
             root.Q<Button>("menu-revert-assembly").clicked += () => RevertToAssemblyClicked?.Invoke();
             root.Q<Button>("menu-exit").clicked += () => ExitClicked?.Invoke();
+            root.Q<Button>("menu-save").clicked += () => SaveClicked?.Invoke();
+            root.Q<Button>("menu-load").clicked += () => LoadClicked?.Invoke();
+            root.Q<Button>("menu-settings").clicked += () => SettingsClicked?.Invoke();
             _confirmYes = root.Q<Button>("menu-confirm-yes");
             _confirmYes.clicked += () => ConfirmClicked?.Invoke();
             root.Q<Button>("menu-confirm-no").clicked += () => CancelClicked?.Invoke();
@@ -60,6 +68,9 @@ namespace Spatium.UI.Hud
         }
 
         public void SetOpen(bool open) => _root.EnableInClassList("menu-root--closed", !open);
+
+        /// <summary>The menu's own panel hidden while a page (the save or settings screen) is over it; the dimmed field stays.</summary>
+        public void SetCovered(bool covered) => _root.EnableInClassList("menu-root--covered", covered);
 
         /// <summary>True while the menu is shown (the UI gate's modal layer; read without going through the presenter).</summary>
         public bool IsOpen => _root != null && !_root.ClassListContains("menu-root--closed");

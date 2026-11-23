@@ -48,6 +48,17 @@ namespace Spatium.Gameplay.Flow
             Move(_flow.EnterSandboxAsync(_requests.MissionFlight(vehicle, new Spatium.Core.Bodies.BodyId(_config.MissionTargetBody)), CancellationToken.None)).Forget();
         }
 
+        public void Resume(string slotId)
+        {
+            if (string.IsNullOrEmpty(slotId))
+            {
+                return;
+            }
+
+            // The default stock vehicle stands on the pad until the save replaces the flight, before the first frame.
+            Move(_flow.EnterSandboxAsync(_requests.StockFlight(_stock.Default).Resuming(slotId), CancellationToken.None)).Forget();
+        }
+
         public void Assemble() => Move(_flow.EnterAssemblyAsync(_requests.LastOrNewDesign(), CancellationToken.None)).Forget();
 
         public void FlyStock(string stockVehicleId)

@@ -1,6 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <!-- The flight menu (Esc; vehicle-assembly UX §12): resume, the two reverts, exit. Layout only: FlightMenuPresenter drives it
-         through FlightMenuView. Hidden until opened; the sim pauses while it is up. -->
+    <!-- The flight menu (Esc; vehicle-assembly UX §12; living-vehicle UX §11.3, §12): resume, save, load, the reverts, settings, exit. Layout
+         only: FlightMenuPresenter drives it through FlightMenuView. Hidden until opened; the sim pauses while it is up. -->
     <Style src="../Styles/tokens.uss" />
     <Style src="../Styles/flight-menu.uss" />
     <ui:VisualElement name="menu-root" class="sp-root menu-root menu-root--closed">
@@ -11,14 +11,17 @@
             </ui:VisualElement>
             <ui:VisualElement name="menu-actions" class="menu-actions">
                 <ui:Button name="menu-resume" class="menu-button" text="RESUME" tooltip="Back to the flight (Esc)" />
-                <!-- UX return-and-entry §12.1: the newest in-memory checkpoint (kept in memory, lost on quit). -->
-                <ui:Button name="menu-revert-checkpoint" class="menu-button menu-button--hidden" text="REVERT TO CHECKPOINT" tooltip="Checkpoints are kept in memory and lost on quit" />
+                <ui:Button name="menu-save" class="menu-button" text="SAVE…" tooltip="Save the flight under a name (F5 quicksaves)" />
+                <ui:Button name="menu-load" class="menu-button" text="LOAD…" tooltip="Every save of this flight, or all (F9 loads the newest)" />
+                <!-- UX return-and-entry §12.1: the newest checkpoint (an autosave on disk since S6 T5). -->
+                <ui:Button name="menu-revert-checkpoint" class="menu-button menu-button--hidden" text="REVERT TO CHECKPOINT" tooltip="Checkpoints are the game's autosaves at its milestones" />
                 <ui:Button name="menu-revert-launch" class="menu-button" text="REVERT TO LAUNCH" tooltip="Restart from the pad (F10)" />
                 <ui:Button name="menu-revert-assembly" class="menu-button" text="REVERT TO ASSEMBLY" tooltip="Back to the hall with the vehicle as launched" />
+                <ui:Button name="menu-settings" class="menu-button menu-button--quiet" text="SETTINGS" />
                 <ui:Button name="menu-exit" class="menu-button menu-button--quiet" text="EXIT TO MAIN MENU" />
             </ui:VisualElement>
-            <!-- Gate S11: what the checkpoints are, said once. -->
-            <ui:Label name="menu-footer" class="t-caption menu-footer" text="Checkpoints are kept until you quit." />
+            <!-- Living-vehicle UX §11.3: what the saves are, said once. -->
+            <ui:Label name="menu-footer" class="t-caption menu-footer" text="Saves are kept on disk." />
             <ui:VisualElement name="menu-confirm" class="menu-confirm menu-confirm--closed">
                 <ui:Label name="menu-confirm-text" class="menu-confirm-text" text="" />
                 <ui:VisualElement class="menu-confirm-buttons">

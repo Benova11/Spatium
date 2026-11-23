@@ -84,6 +84,7 @@ namespace Spatium.UI.Hud
                 case HintKind.CarbonDioxideRemovalStopped:
                     _format.PartialPressure(value * 3600.0, _a);
                     return "Without fans or LiOH, CO2 builds up about " + AlertText.WithUnit(_a) + " an hour. It is the first limit, not oxygen.";
+                case HintKind.FirstAutosave: return "F5 saves, F9 loads the latest save. Esc lists every save.";
                 case HintKind.EarlyJettison:
                     _format.TimeToShort(value, _a);
                     return "The capsule has no wings. On its battery alone it lasts about " + _a.Text + ".";

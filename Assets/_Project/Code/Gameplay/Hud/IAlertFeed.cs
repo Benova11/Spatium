@@ -148,9 +148,6 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The current path enters outside the corridor (§7.4). Code: <c>EntryCorridorFit</c>. Subject: body. Values: γ, the limit crossed (rad).</summary>
         EntryOutsideCorridor,
 
-        /// <summary>An in-memory checkpoint was taken (UX return-and-entry §12.1: <c>Checkpoint - entry prep</c>). Code: <c>CheckpointKind</c>.</summary>
-        CheckpointTaken,
-
         /// <summary>
         /// A TEI node was proposed (UX §7.5, gate S10). Subject: the stage that flies it. Values: value2 its Δv, value3 the TEI budget, value4
         /// the stage's Δv (m/s); caution over budget.
@@ -159,6 +156,17 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>A checkpoint was restored (gate S11: <c>Restored - 10 min before burn 1 (Moon)</c>). Code: <c>CheckpointKind</c>. Subject: body. Value: its index.</summary>
         CheckpointRestored,
+
+        // Saves (living-vehicle UX §11; S6 T6b). Worded by the UI's save alert table.
+        /// <summary>A save was loaded (<c>Loaded quicksave - T+ 3d 01:49, Orbit 108 x 112 km (Moon)</c>). Subject: the save's name in words.
+        /// Subject2: its situation in words. Value: its MET (s). Code: 1 when the save was updated from an earlier format.</summary>
+        FlightLoaded,
+        /// <summary><c>F9</c> armed (caution, held for its 2 s window). Subject: the save's name in words. Values: its MET, the flight since (s).</summary>
+        QuickloadArmed,
+        /// <summary><c>F9</c> with no save of this flight to load.</summary>
+        QuickloadNone,
+        /// <summary>A save the player asked for was not written. Code: <c>SaveRefusal</c>.</summary>
+        SaveRefused,
 
         // The living vehicle (UX living-vehicle §4, §5; S6 T6). Worded by the UI's systems alert table; values SI.
         /// <summary>The bus dies inside a lead (hold). Code: <c>PowerShortfall</c>. Values: time to the bus's death (s); edge-on the Sun's angle off

@@ -4,13 +4,19 @@ using Spatium.Core.Bodies;
 
 namespace Spatium.Core.Simulation
 {
-    /// <summary>Why a checkpoint was taken (UX §12.1; the menu words it, e.g. "EI − 30 min (Earth)").</summary>
+    /// <summary>
+    /// Why a checkpoint was taken (return-and-entry UX §12.1; living-vehicle UX §11.2's autosave moments, S6 T6b; the menu and the save list
+    /// word it, e.g. "entry prep (Earth)"). Stable values: saves record the moment.
+    /// </summary>
     public enum CheckpointKind
     {
         /// <summary>On the pad as the ascent was engaged ("Revert to launch").</summary>
         Launch = 0,
 
-        /// <summary>Before a program-engaged burn (EXEC, ten minutes before ignition: "TEI − 10 min"). Index the node id.</summary>
+        /// <summary>
+        /// Ten minutes before a program-engaged burn from a closed orbit about a body other than the launch body ("TEI − 10 min"). Index the
+        /// node id.
+        /// </summary>
         BeforeBurn = 1,
 
         /// <summary>Just down on an airless body (the lunar touchdown).</summary>
@@ -19,8 +25,14 @@ namespace Spatium.Core.Simulation
         /// <summary>In orbit after ASCENT from a surface.</summary>
         OrbitAfterAscent = 3,
 
-        /// <summary>ENTRY's PREP engaged (the entry prep, ≈ EI − 20…30 min).</summary>
+        /// <summary>ENTRY's PREP engaged (the entry prep, ≈ EI − 30 min).</summary>
         EntryPrep = 4,
+
+        /// <summary>The ascent program reached orbit from the pad ("orbit reached (Earth)").</summary>
+        OrbitReached = 5,
+
+        /// <summary>A program-engaged node burn cut off with its node flown ("TLI cut-off", "LOI done"). Index the node id.</summary>
+        BurnDone = 6,
     }
 
     /// <summary>

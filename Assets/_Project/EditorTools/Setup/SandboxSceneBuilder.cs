@@ -76,6 +76,8 @@ namespace Spatium.EditorTools.Setup
             SystemsHudView systemsHud = hud.gameObject.AddComponent<SystemsHudView>();
             ContentUtil.Write(systemsHud, ("_document", hud.GetComponent<UIDocument>()));
             FlightMenuView flightMenu = CreateFlightMenu();
+            var saveScreen = UiContentBuilder.CreatePage<Spatium.UI.Saves.SaveScreenView>("Save Screen", UiContentBuilder.SaveScreenPath, 30);
+            var settingsScreen = UiContentBuilder.CreatePage<Spatium.UI.Settings.SettingsScreenView>("Settings Screen", UiContentBuilder.SettingsScreenPath, 31);
             CockpitPanelView cockpitPanel = CreateCockpitPanel();
 
             var audio = new GameObject("Audio").AddComponent<Spatium.Services.Audio.UnityAudioService>();
@@ -87,7 +89,6 @@ namespace Spatium.EditorTools.Setup
                 ("_simulation", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Session.SimulationSettingsAsset>(PresentationContentBuilder.SimulationSettingsPath)),
                 ("_scenePresentation", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Space.ScenePresentationSettings>(PresentationContentBuilder.ScenePresentationPath)),
                 ("_skySettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sky.SkySettings>(PresentationContentBuilder.SkySettingsPath)),
-                ("_graphicsQuality", AssetDatabase.LoadAssetAtPath<GraphicsQualityTier>(PresentationContentBuilder.GraphicsQualityHighPath)),
                 ("_launchFacilities", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sites.LaunchFacilityLibraryAsset>(ArtImportBuilder.LaunchFacilitiesPath)),
                 ("_vehicleEffects", AssetDatabase.LoadAssetAtPath<VehicleEffectsAsset>(ArtImportBuilder.VehicleEffectsPath)),
                 ("_terrain", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Terrain.TerrainSettings>(PresentationContentBuilder.TerrainSettingsPath)),
@@ -99,7 +100,7 @@ namespace Spatium.EditorTools.Setup
                 ("_planningHud", planningHud), ("_mapPlanning", mapPlanning), ("_programHud", programHud), ("_landingHud", landingHud), ("_entryHud", entryHud), ("_systemsHud", systemsHud),
                 ("_sky", sky), ("_camera", cameraView), ("_vehicleRoot", vehicleRoot), ("_map", map), ("_launchSite", launchSite),
                 ("_hudSettings", AssetDatabase.LoadAssetAtPath<HudSettings>(UiContentBuilder.HudSettingsPath)),
-                ("_hud", hud), ("_mapOverlay", mapOverlay), ("_flightMenu", flightMenu),
+                ("_hud", hud), ("_mapOverlay", mapOverlay), ("_flightMenu", flightMenu), ("_saveScreen", saveScreen), ("_settingsScreen", settingsScreen),
                 ("_cockpit", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Cockpit.CockpitSettings>(CockpitContentBuilder.SettingsPath)),
                 ("_cockpitPanel", cockpitPanel),
                 ("_entryEffects", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Entry.EntryEffectsSettings>(EntryLookContentBuilder.EntrySettingsPath)),
@@ -108,6 +109,13 @@ namespace Spatium.EditorTools.Setup
                 ("_flightAudioSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Audio.FlightAudioSettings>(AudioContentBuilder.FlightAudioSettingsPath)),
                 ("_audio", audio));
 
+            var tiers = new Object[PresentationContentBuilder.GraphicsQualityPaths.Length];
+            for (int i = 0; i < tiers.Length; i++)
+            {
+                tiers[i] = AssetDatabase.LoadAssetAtPath<GraphicsQualityTier>(PresentationContentBuilder.GraphicsQualityPaths[i]);
+            }
+
+            ContentUtil.WriteList(scope, "_graphicsQualityTiers", tiers);
             EditorSceneManager.SaveScene(scene, scenePath);
         }
 

@@ -64,7 +64,8 @@ namespace Spatium.App
         [SerializeField] PlanningSettingsAsset _planningSettings;
         [SerializeField] ScenePresentationSettings _scenePresentation;
         [SerializeField] SkySettings _skySettings;
-        [SerializeField] GraphicsQualityTier _graphicsQuality;
+        [Tooltip("Low, Medium, High: the player's choice picks one (living-vehicle UX §12).")]
+        [SerializeField] GraphicsQualityTier[] _graphicsQualityTiers;
         [SerializeField] LaunchFacilityLibraryAsset _launchFacilities;
         [SerializeField] VehicleEffectsAsset _vehicleEffects;
         [SerializeField] TerrainSettings _terrain;
@@ -93,6 +94,8 @@ namespace Spatium.App
         [SerializeField] EntryHudView _entryHud;
         [SerializeField] SystemsHudView _systemsHud;
         [SerializeField] CockpitPanelView _cockpitPanel;
+        [SerializeField] Spatium.UI.Saves.SaveScreenView _saveScreen;
+        [SerializeField] Spatium.UI.Settings.SettingsScreenView _settingsScreen;
 
         [Header("Audio")]
         [SerializeField] FlightAudioSettings _flightAudioSettings;
@@ -114,10 +117,10 @@ namespace Spatium.App
         void RequireReferences()
         {
             if (_universe == null || _partLibrary == null || _simulation == null || _cameraRig == null || _flightControl == null
-                || _mapSettings == null || _planningSettings == null || _planningHud == null || _mapPlanning == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacilities == null
+                || _mapSettings == null || _planningSettings == null || _planningHud == null || _mapPlanning == null || _scenePresentation == null || _skySettings == null || _graphicsQualityTiers == null || _graphicsQualityTiers.Length != 3 || _launchFacilities == null
                 || _vehicleEffects == null || _terrain == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
                 || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _programHud == null || _landingHud == null || _flightAudioSettings == null || _audio == null
-                || _cockpit == null || _cockpitPanel == null || _entryHud == null || _systemsHud == null || _entryEffects == null || _ocean == null || _launchLook == null)
+                || _cockpit == null || _cockpitPanel == null || _saveScreen == null || _settingsScreen == null || _entryHud == null || _systemsHud == null || _entryEffects == null || _ocean == null || _launchLook == null)
             {
                 throw new InvalidOperationException(
                     $"{nameof(SandboxLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
@@ -133,7 +136,9 @@ namespace Spatium.App
             builder.RegisterInstance(_mapSettings);
             builder.RegisterInstance(_scenePresentation);
             builder.RegisterInstance(_skySettings);
-            builder.RegisterInstance(_graphicsQuality);
+            // The tier the session starts with: the player's choice (UX §12); a change in flight applies through GraphicsQualityPresenter.
+            builder.Register(resolver => resolver.Resolve<GraphicsQualityTiers>().Tier(resolver.Resolve<Spatium.Services.Settings.IUserSettings>().Quality),
+                Lifetime.Scoped);
             builder.RegisterInstance(_launchFacilities);
             builder.RegisterInstance(_vehicleEffects);
 
@@ -237,6 +242,8 @@ namespace Spatium.App
             // The flight menu (Esc): resume, the reverts, exit (vehicle-assembly UX §12).
             builder.RegisterComponent(_flightMenu);
             builder.Register<FlightMenuPresenter>(Lifetime.Scoped).AsSelf().As<IFlightMenu>();
+            // S6 T6b: saves and settings on screen (F5/F9, the save and settings pages, the indicator, the periodic autosave, the settings applied).
+            SaveScreenInstaller.RegisterFlight(builder, _saveScreen, _settingsScreen, _graphicsQualityTiers);
             AudioInstaller.Register(builder, _flightAudioSettings, _audio);
             TerrainInstaller.Register(builder, _terrain);
             ReturnLookInstaller.Register(builder, _entryEffects, _ocean);
@@ -255,6 +262,10 @@ namespace Spatium.App
                 resolver => new FramePresenterOrder(
                     resolver.Resolve<SessionCommands>(),
                     resolver.Resolve<RevertKeyPresenter>(),
+                    resolver.Resolve<Spatium.UI.Saves.SaveKeysPresenter>(),
+                    resolver.Resolve<Spatium.UI.Saves.AutosavePresenter>(),
+                    resolver.Resolve<AudioVolumePresenter>(),
+                    resolver.Resolve<GraphicsQualityPresenter>(),
                     resolver.Resolve<WarpPresenter>(),
                     resolver.Resolve<WarpToEventPresenter>(),
                     resolver.Resolve<FlightControlPresenter>(),
@@ -313,12 +324,14 @@ namespace Spatium.App
                     resolver.Resolve<EngageAlerts>(),
                     resolver.Resolve<EntryAlerts>(),
                     resolver.Resolve<VehicleLossAlerts>(),
-                    resolver.Resolve<CheckpointAlerts>(),
+                    resolver.Resolve<Spatium.UI.Saves.LoadAdvisoryPresenter>(),
                     resolver.Resolve<SystemsConditionAlerts>(),
                     resolver.Resolve<SystemsEventAlerts>(),
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<CockpitInstrumentsPresenter>(),
                     resolver.Resolve<FlightHudPresenter>(),
+                    resolver.Resolve<Spatium.UI.Settings.DisplaySettingsPresenter>(),
+                    resolver.Resolve<Spatium.UI.Saves.SaveIndicatorPresenter>(),
                     resolver.Resolve<WarpBlockPresenter>(),
                     resolver.Resolve<SystemsBlockPresenter>(),
                     resolver.Resolve<AlertLinePresenter>(),
@@ -349,6 +362,8 @@ namespace Spatium.App
                     resolver.Resolve<MapBurnStripPresenter>(),
                     resolver.Resolve<MapSiteCardPresenter>(),
                     resolver.Resolve<FlightMenuPresenter>(),
+                    resolver.Resolve<Spatium.UI.Saves.MenuPagesPresenter>(),
+                    resolver.Resolve<Spatium.UI.Saves.ResumeFailurePresenter>(),
                     resolver.Resolve<CheckpointMenuPresenter>(),
                     resolver.Resolve<FlightAudioPresenter>(),
                     resolver.Resolve<FlightAudioEvents>()),
@@ -358,7 +373,7 @@ namespace Spatium.App
         /// <summary>
         /// The session's startup sequence, written out (rules §3): sky → graphics quality → part art, cockpit interiors and effect art → terrain (the
         /// launch body's height data, before anything stands on it; other bodies stream in when first reached) → launch pad →
-        /// vehicle → a mission flight's target → the active vehicle's reference and target bodies' terrain, awaited and applied before the first step → warm
+        /// vehicle → a mission flight's target → the saves on disk listed, and a session from a save loads it (S6 T6b) → the active vehicle's reference and target bodies' terrain, awaited and applied before the first step → warm
         /// view pools (vehicles; terrain patches and rocks when the session starts at a body they draw).
         /// </summary>
         static void RegisterStartup(IContainerBuilder builder)
@@ -383,6 +398,8 @@ namespace Spatium.App
                     resolver.Resolve<LaunchSiteViewFactory>(),
                     resolver.Resolve<SpawnLaunchVehicleCommand>(),
                     resolver.Resolve<SetMissionTargetCommand>(),
+                    resolver.Resolve<Spatium.Meta.Saves.RefreshSaveCatalogueCommand>(),
+                    resolver.Resolve<ResumeFlightCommand>(),
                     resolver.Resolve<AwaitVehicleTerrainCommand>(),
                     resolver.Resolve<WarmVehicleViewsCommand>(),
                     resolver.Resolve<WarmTerrainViewsCommand>()),

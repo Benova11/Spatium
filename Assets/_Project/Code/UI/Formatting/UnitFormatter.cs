@@ -309,6 +309,54 @@ namespace Spatium.UI.Formatting
             return into.Set(key, Commit(), string.Empty);
         }
 
+        public bool MissionClockMinutes(double seconds, FormattedValue into)
+        {
+            if (!IsFinite(seconds))
+            {
+                return into.Matches(long.MaxValue) ? false : into.Set(long.MaxValue, "T+ " + FormattedValue.Unknown, string.Empty);
+            }
+
+            bool before = seconds < 0;
+            long total = (long)System.Math.Floor(System.Math.Abs(seconds)) / 60;
+            long key = before ? -total - 1 : total;
+            if (into.Matches(key))
+            {
+                return false;
+            }
+
+            long days = total / 1440, hours = total / 60 % 24, minutes = total % 60;
+            _length = 0;
+            Append('T'); Append(before ? Minus : '+'); Append(' ');
+            if (days > 0)
+            {
+                AppendDigits(days, 1); Append('d'); Append(' ');
+            }
+
+            AppendDigits(hours, 2); Append(':');
+            AppendDigits(minutes, 2);
+            return into.Set(key, Commit(), string.Empty);
+        }
+
+        public bool SavedAt(DateTime savedUtc, DateTime nowLocal, FormattedValue into)
+        {
+            if (savedUtc == DateTime.MinValue)
+            {
+                return into.SetUnknown();
+            }
+
+            DateTime local = DateTime.SpecifyKind(savedUtc, DateTimeKind.Utc).ToLocalTime();
+            long key = local.Ticks / TimeSpan.TicksPerMinute * 4 + (local.Date == nowLocal.Date ? 1 : local.Date == nowLocal.Date.AddDays(-1) ? 2 : 3);
+            if (into.Matches(key))
+            {
+                return false;
+            }
+
+            string time = local.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            string day = local.Date == nowLocal.Date ? "today" : local.Date == nowLocal.Date.AddDays(-1) ? "yesterday"
+                : local.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            return into.Set(key, day + " " + time, string.Empty);
+        }
+
         public bool Utc(double secondsSinceJ2000, FormattedValue into)
         {
             if (!IsFinite(secondsSinceJ2000))

@@ -38,8 +38,12 @@ namespace Spatium.EditorTools.Setup
             var view = screenObject.AddComponent<EntryScreenView>();
             ContentUtil.Write(view, ("_document", document));
 
+            // S6 T6b: the LOAD… and SETTINGS pages over the screen (living-vehicle UX §11.3, §12).
+            var saveScreen = UiContentBuilder.CreatePage<Spatium.UI.Saves.SaveScreenView>("Save Screen", UiContentBuilder.SaveScreenPath, 30);
+            var settingsScreen = UiContentBuilder.CreatePage<Spatium.UI.Settings.SettingsScreenView>("Settings Screen", UiContentBuilder.SettingsScreenPath, 31);
+
             var scope = new GameObject("EntryLifetimeScope").AddComponent<EntryLifetimeScope>();
-            ContentUtil.Write(scope, ("_view", view));
+            ContentUtil.Write(scope, ("_view", view), ("_saveScreen", saveScreen), ("_settingsScreen", settingsScreen));
 
             EditorSceneManager.SaveScene(scene, scenePath);
         }

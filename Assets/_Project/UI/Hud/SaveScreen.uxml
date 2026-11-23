@@ -1,0 +1,49 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- The save / load screen (living-vehicle UX §11.3; S6 T6b): the flight menu's SAVE… and LOAD…, the entry screen's LOAD…. Layout only:
+         SaveScreenPresenter drives it through SaveScreenView; the rows are built by the view. Modal: hidden until opened. -->
+    <Style src="../Styles/tokens.uss" />
+    <Style src="../Styles/flight-menu.uss" />
+    <Style src="../Styles/save-screen.uss" />
+    <ui:VisualElement name="save-root" class="sp-root menu-root save-root menu-root--closed">
+        <ui:VisualElement class="menu-panel save-panel">
+            <ui:VisualElement class="menu-title-row">
+                <ui:Label name="save-title" class="t-label menu-title" text="LOAD" />
+                <ui:VisualElement name="save-filter" class="save-filter">
+                    <ui:Button name="save-filter-flight" class="save-segment save-segment--on" text="This flight" />
+                    <ui:Button name="save-filter-all" class="save-segment" text="All" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="save-name-row" class="save-name-row">
+                <ui:Label class="t-label save-name-label" text="Name" />
+                <ui:TextField name="save-name" class="save-name" max-length="48" />
+                <ui:Button name="save-commit" class="menu-button save-commit" text="Save  Enter" />
+            </ui:VisualElement>
+            <ui:VisualElement class="save-row save-row--header">
+                <ui:Label class="t-label save-cell save-cell--kind" text="KIND" />
+                <ui:Label class="t-label save-cell save-cell--name" text="NAME" />
+                <ui:Label class="t-label save-cell save-cell--vehicle" text="VEHICLE" />
+                <ui:Label class="t-label save-cell save-cell--met" text="MET" />
+                <ui:Label class="t-label save-cell save-cell--situation" text="SITUATION" />
+                <ui:Label class="t-label save-cell save-cell--saved" text="SAVED" />
+                <ui:Label class="t-label save-cell save-cell--tag" text="STATE" />
+            </ui:VisualElement>
+            <ui:ScrollView name="save-list" class="save-list" />
+            <ui:Label name="save-empty" class="t-caption save-empty" text="" />
+            <ui:Label name="save-detail" class="t-caption save-detail" text="" />
+            <ui:VisualElement name="save-message" class="menu-confirm save-message menu-confirm--closed">
+                <ui:Label name="save-message-text" class="menu-confirm-text" text="" />
+                <ui:Label name="save-message-detail" class="t-caption save-message-detail" text="" />
+                <ui:VisualElement class="menu-confirm-buttons">
+                    <ui:Button name="save-message-primary" class="menu-button menu-button--small" text="OK" />
+                    <ui:Button name="save-message-secondary" class="menu-button menu-button--small menu-button--quiet" text="CANCEL" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="save-footer">
+                <ui:Button name="save-load" class="menu-button menu-button--small" text="Load  Enter" />
+                <ui:Button name="save-delete" class="menu-button menu-button--small menu-button--quiet" text="Delete  Del" />
+                <ui:Button name="save-close" class="menu-button menu-button--small menu-button--quiet" text="Close  Esc" />
+            </ui:VisualElement>
+            <ui:Label name="save-footnote" class="t-caption menu-footer" text="Saves are kept on disk." />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

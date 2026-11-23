@@ -18,8 +18,8 @@ namespace Spatium.Meta.Saves
     }
 
     /// <summary>
-    /// When an autosave was made. The first five are the checkpoint moments (<c>CheckpointKind</c>, taken by Core's checkpoint phase); the
-    /// last two are the engine side's (UX §11.2: every 10 min of wall time in a coast, and leaving the flight). Stable values.
+    /// When an autosave was made: a checkpoint moment (<c>CheckpointKind</c>, taken by Core's checkpoint phase; <see cref="AutosaveMoments"/>
+    /// maps them) or the engine side's (UX §11.2: every 10 min of wall time in a coast, and leaving the flight). Stable values.
     /// </summary>
     public enum AutosaveMoment
     {
@@ -46,6 +46,12 @@ namespace Spatium.Meta.Saves
 
         /// <summary>Leaving the flight (the entry screen's CONTINUE resumes it).</summary>
         LeavingFlight = 7,
+
+        /// <summary>The ascent's orbit reached (S6 T6b; "orbit reached (Earth)").</summary>
+        OrbitReached = 8,
+
+        /// <summary>A program-engaged burn's cut-off (S6 T6b; "TLI cut-off", "LOI done").</summary>
+        BurnDone = 9,
     }
 
     /// <summary>Whether a listed save continues this build's flight step for step (UX §11.4).</summary>

@@ -69,6 +69,19 @@
     margin-right: 0;
 }
 
+/* Living-vehicle UX §11.2: the save indicator, text.tertiary, right of the UTC line. */
+.save-status {
+    margin-left: var(--space-3);
+    color: var(--text-tertiary);
+}
+
+/* UX §12: high-contrast panels — near-opaque plates and a firmer edge. */
+.hud-root--high-contrast .panel {
+    background-color: rgba(6, 8, 11, 0.99);
+    border-width: 1px;
+    border-color: var(--line-strong);
+}
+
 .warp-row {
     margin-top: 6px;
 }

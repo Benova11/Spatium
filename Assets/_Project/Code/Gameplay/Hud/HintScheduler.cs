@@ -32,7 +32,7 @@ namespace Spatium.Gameplay.Hud
         public bool Update(in HintConditions conditions, double realSeconds, double simSeconds, bool recall, double lifetime, double warpLimit)
         {
             HintKind before = Current;
-            if (conditions.VehicleLost)
+            if (conditions.VehicleLost || conditions.Muted)
             {
                 Current = HintKind.None;
                 return Current != before;

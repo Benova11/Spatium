@@ -21,5 +21,21 @@ namespace Spatium.Meta.Saves
 
         /// <summary>Successful loads so far this session (presenters poll it to post the advisory once).</summary>
         int LoadCount { get; }
+
+        /// <summary>How <see cref="LastLoaded"/> was asked for: the player's load (<c>F9</c>, the save screens, CONTINUE) or a revert.</summary>
+        LoadRoute LastRoute { get; }
+    }
+
+    /// <summary>
+    /// How a load was asked for (S6 T6b): the advisory after it says <c>Loaded quicksave - T+ 3d 01:49, …</c> for the player's loads and
+    /// <c>Restored - entry prep (Earth)</c> for a revert to a checkpoint (return-and-entry UX §12.1, gate S11).
+    /// </summary>
+    public enum LoadRoute
+    {
+        /// <summary><c>F9</c>, the save screens or CONTINUE (<see cref="IFlightLoader.LoadAsync"/>).</summary>
+        Player = 0,
+
+        /// <summary>A checkpoint revert (<see cref="IFlightLoadNow"/>: the flight menu, <c>F10</c>, the lost panels).</summary>
+        Revert = 1,
     }
 }

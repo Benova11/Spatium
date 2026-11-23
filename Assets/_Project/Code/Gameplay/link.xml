@@ -1,0 +1,13 @@
+<!--
+  IL2CPP managed-code stripping (S6 T6b). The flight save's launch section (Spatium.Gameplay.Session.LaunchSaveSection) stores plain records
+  that the save codec writes and reads by reflection — fields no code reads directly, objects created uninitialised, types resolved by full
+  name, the origin enum by name (see Spatium.Core's link.xml for the codec's needs). Keep those types whole.
+-->
+<linker>
+  <assembly fullname="Spatium.Gameplay">
+    <type fullname="Spatium.Gameplay.Session.LaunchRecord" preserve="all" />
+    <type fullname="Spatium.Gameplay.Session.LaunchPartRecord" preserve="all" />
+    <type fullname="Spatium.Gameplay.Session.LaunchStageRecord" preserve="all" />
+    <type fullname="Spatium.Gameplay.Flow.LaunchOrigin" preserve="all" />
+  </assembly>
+</linker>

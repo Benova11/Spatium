@@ -1,0 +1,108 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- The settings screen (living-vehicle UX §12; S6 T6b): the entry screen's and the flight menu's SETTINGS. Layout only: SettingsScreenPresenter
+         drives it through SettingsScreenView. Everything applies at once; [Reset to defaults] per section. Modal: hidden until opened. -->
+    <Style src="../Styles/tokens.uss" />
+    <Style src="../Styles/flight-menu.uss" />
+    <Style src="../Styles/save-screen.uss" />
+    <ui:VisualElement name="settings-root" class="sp-root menu-root settings-root menu-root--closed">
+        <ui:VisualElement class="menu-panel settings-panel">
+            <ui:VisualElement class="menu-title-row">
+                <ui:Label class="t-label menu-title" text="SETTINGS" />
+                <ui:Label class="t-caption" text="Applies at once" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="settings-section">
+                <ui:Label class="t-label settings-section-title" text="DISPLAY" />
+                <ui:VisualElement class="settings-section-body">
+                    <ui:VisualElement class="settings-row">
+                        <ui:Label class="settings-row-label" text="HUD scale" />
+                        <ui:SliderInt name="set-hud-scale" class="settings-slider" low-value="8" high-value="15" />
+                        <ui:Label name="set-hud-scale-value" class="settings-value" text="100%" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="settings-row">
+                        <ui:Label class="settings-row-label" text="Cockpit overlay" />
+                        <ui:VisualElement class="settings-choice">
+                            <ui:Button name="set-overlay-0" class="save-segment" text="Minimal" />
+                            <ui:Button name="set-overlay-1" class="save-segment" text="Full" />
+                            <ui:Button name="set-overlay-2" class="save-segment" text="None" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="settings-row">
+                        <ui:Label class="settings-row-label" text="Reduce motion" />
+                        <ui:VisualElement class="settings-choice">
+                            <ui:Button name="set-motion-0" class="save-segment" text="Off" />
+                            <ui:Button name="set-motion-1" class="save-segment" text="On" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="settings-row">
+                        <ui:Label class="settings-row-label" text="High-contrast panels" />
+                        <ui:VisualElement class="settings-choice">
+                            <ui:Button name="set-contrast-0" class="save-segment" text="Off" />
+                            <ui:Button name="set-contrast-1" class="save-segment" text="On" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="settings-row">
+                        <ui:Label class="settings-row-label" text="Hints" />
+                        <ui:VisualElement class="settings-choice">
+                            <ui:Button name="set-hints-0" class="save-segment" text="On" />
+                            <ui:Button name="set-hints-1" class="save-segment" text="Off" />
+                        </ui:VisualElement>
+                        <ui:Button name="set-hints-again" class="menu-button settings-again" text="Show hints again" />
+                    </ui:VisualElement>
+                    <ui:Button name="set-reset-display" class="menu-button menu-button--quiet settings-reset" text="Reset to defaults" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="settings-section">
+                <ui:Label class="t-label settings-section-title" text="GRAPHICS" />
+                <ui:VisualElement class="settings-section-body">
+                    <ui:VisualElement class="settings-row">
+                        <ui:Label class="settings-row-label" text="Quality" />
+                        <ui:VisualElement class="settings-choice">
+                            <ui:Button name="set-quality-0" class="save-segment" text="Low" />
+                            <ui:Button name="set-quality-1" class="save-segment" text="Medium" />
+                            <ui:Button name="set-quality-2" class="save-segment" text="High" />
+                        </ui:VisualElement>
+                        <ui:Button name="set-reset-graphics" class="menu-button menu-button--quiet settings-reset" text="Reset to defaults" />
+                    </ui:VisualElement>
+                    <ui:Label name="set-quality-note" class="t-caption settings-note" text="Shadows and clouds change at once; terrain detail on the next flight." />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="settings-section">
+                <ui:Label class="t-label settings-section-title" text="AUDIO" />
+                <ui:VisualElement class="settings-section-body">
+                    <ui:VisualElement class="settings-row">
+                        <ui:Label class="settings-row-label" text="Master" />
+                        <ui:SliderInt name="set-volume-0" class="settings-slider" low-value="0" high-value="100" />
+                        <ui:Label name="set-volume-0-value" class="settings-value" text="100" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="settings-row">
+                        <ui:Label class="settings-row-label" text="Effects" />
+                        <ui:SliderInt name="set-volume-1" class="settings-slider" low-value="0" high-value="100" />
+                        <ui:Label name="set-volume-1-value" class="settings-value" text="100" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="settings-row">
+                        <ui:Label class="settings-row-label" text="Ambience" />
+                        <ui:SliderInt name="set-volume-2" class="settings-slider" low-value="0" high-value="100" />
+                        <ui:Label name="set-volume-2-value" class="settings-value" text="100" />
+                    </ui:VisualElement>
+                    <ui:Button name="set-reset-audio" class="menu-button menu-button--quiet settings-reset" text="Reset to defaults" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="settings-section">
+                <ui:Label class="t-label settings-section-title" text="CONTROLS" />
+                <ui:VisualElement class="settings-section-body">
+                    <ui:Label class="t-caption" text="Key reference (read-only; keys as your keyboard layout names them)" />
+                    <ui:ScrollView name="set-keys" class="settings-keys" />
+                    <ui:Label name="set-keys-note" class="t-caption settings-note" text="" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="save-footer">
+                <ui:Button name="set-close" class="menu-button menu-button--small menu-button--quiet" text="Close  Esc" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

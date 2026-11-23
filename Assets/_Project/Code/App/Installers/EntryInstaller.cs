@@ -42,7 +42,6 @@ namespace Spatium.App.Installers
             builder.RegisterComponent(entryHud);
             builder.Register<EntryHudPresenter>(Lifetime.Scoped);
             builder.Register<MapNodeEntryPresenter>(Lifetime.Scoped);
-            builder.Register<CheckpointAlerts>(Lifetime.Scoped);
             builder.Register<ReturnProposalSources>(Lifetime.Scoped);
             builder.Register<ReturnPlanningCommands>(Lifetime.Scoped).As<IReturnPlanningCommands>();
             builder.Register<OutboundPlanningCommands>(Lifetime.Scoped).As<IOutboundPlanningCommands>();

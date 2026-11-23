@@ -1,34 +1,80 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using Spatium.Gameplay.Flow;
 using Spatium.Gameplay.Vehicles;
+using Spatium.Meta.Saves;
 using Spatium.Services.Runtime;
+using Spatium.UI.Saves;
 using VContainer.Unity;
 
 namespace Spatium.UI.Entry
 {
+    /// <summary>The entry screen's saves and pages, as one dependency.</summary>
+    public sealed class EntrySaves
+    {
+        public EntrySaves(ISaveCatalogue catalogue, SaveEntryWords words, MenuPages pages)
+        {
+            Catalogue = catalogue;
+            Words = words;
+            Pages = pages;
+        }
+
+        public ISaveCatalogue Catalogue { get; }
+        public SaveEntryWords Words { get; }
+        public MenuPages Pages { get; }
+    }
+
     /// <summary>
     /// Fills the entry screen once its document is built — the mission's label (<c>FLY TO THE MOON AND BACK - LV-9</c>), the stock
-    /// vehicles from <see cref="IEntryCommands"/>, the version (<c>Early Access 0.5</c>) —
-    /// and turns its buttons into <see cref="IEntryCommands"/>; unsubscribes with the entry scope.
+    /// vehicles from <see cref="IEntryCommands"/>, the version (<c>Early Access 0.5</c>) — and turns its buttons into <see cref="IEntryCommands"/>;
+    /// CONTINUE (living-vehicle UX §11.3: <c>CONTINUE  LV-9 · orbit 108 x 112 km (Moon) · T+ 3d 01:49</c>, the newest loadable save of any
+    /// flight, above the primary button when one exists), LOAD… and SETTINGS open their pages. Lists the saves on disk once the screen shows;
+    /// unsubscribes and stops with the entry scope.
     /// </summary>
     public sealed class EntryScreenPresenter : ITickable, IDisposable
     {
         readonly EntryScreenView _view;
         readonly IEntryCommands _commands;
         readonly IAppVersion _version;
+        readonly EntrySaves _saves;
+        readonly CancellationTokenSource _life = new CancellationTokenSource();
         bool _bound;
+        int _listed = -1;
+        string _continueSlot;
 
-        public EntryScreenPresenter(EntryScreenView view, IEntryCommands commands, IAppVersion version)
+        public EntryScreenPresenter(EntryScreenView view, IEntryCommands commands, IAppVersion version, EntrySaves saves)
         {
             _view = view;
             _commands = commands;
             _version = version;
+            _saves = saves;
         }
+
+        /// <summary>The save CONTINUE resumes; null when there is none.</summary>
+        public string ContinueSlot => _continueSlot;
 
         public void Tick()
         {
-            if (_bound || !_view.TryBind())
+            if (!_bound)
+            {
+                Bind();
+                return;
+            }
+
+            if (_saves.Catalogue.Revision != _listed)
+            {
+                _listed = _saves.Catalogue.Revision;
+                SaveEntry newest = Newest();
+                _continueSlot = newest?.SlotId;
+                _view.SetContinue(newest != null ? _saves.Words.Continue(newest) : null);
+            }
+        }
+
+        void Bind()
+        {
+            if (!_view.TryBind())
             {
                 return;
             }
@@ -45,10 +91,15 @@ namespace Spatium.UI.Entry
             bool mission = _commands.TryGetMissionVehicle(out StockVehicle vehicle);
             _view.SetMission(MissionLabel + (mission ? " - " + vehicle.Name : string.Empty), mission);
             _view.SetVersion(VersionPrefix + _version.Version);
+            _view.SetContinue(null);
             _view.MissionClicked += OnMission;
             _view.AssembleClicked += OnAssemble;
             _view.FlyClicked += OnFly;
             _view.QuitClicked += OnQuit;
+            _view.ContinueClicked += OnContinue;
+            _view.LoadClicked += OnLoad;
+            _view.SettingsClicked += OnSettings;
+            _saves.Catalogue.RefreshAsync(_life.Token).Forget();
         }
 
         /// <summary>The primary action's words; the vehicle's name follows.</summary>
@@ -59,18 +110,60 @@ namespace Spatium.UI.Entry
 
         public void Dispose()
         {
+            _life.Cancel();
+            _life.Dispose();
             _view.MissionClicked -= OnMission;
             _view.AssembleClicked -= OnAssemble;
             _view.FlyClicked -= OnFly;
             _view.QuitClicked -= OnQuit;
+            _view.ContinueClicked -= OnContinue;
+            _view.LoadClicked -= OnLoad;
+            _view.SettingsClicked -= OnSettings;
         }
 
-        void OnMission() => _commands.FlyMission();
+        /// <summary>The newest save a session can start from (any flight, any kind; the list is newest first).</summary>
+        SaveEntry Newest()
+        {
+            foreach (SaveEntry entry in _saves.Catalogue.Entries)
+            {
+                if (entry.Loadable)
+                {
+                    return entry;
+                }
+            }
 
-        void OnAssemble() => _commands.Assemble();
+            return null;
+        }
 
-        void OnFly(int index) => _commands.FlyStock(_commands.StockVehicles[index].Id);
+        bool PageOpen => _saves.Pages.IsOpen;
 
-        void OnQuit() => _commands.Quit();
+        void OnMission()
+        {
+            if (!PageOpen) _commands.FlyMission();
+        }
+
+        void OnAssemble()
+        {
+            if (!PageOpen) _commands.Assemble();
+        }
+
+        void OnFly(int index)
+        {
+            if (!PageOpen) _commands.FlyStock(_commands.StockVehicles[index].Id);
+        }
+
+        void OnQuit()
+        {
+            if (!PageOpen) _commands.Quit();
+        }
+
+        void OnContinue()
+        {
+            if (!PageOpen && _continueSlot != null) _commands.Resume(_continueSlot);
+        }
+
+        void OnLoad() => _saves.Pages.Saves.Open(SaveScreenMode.Load);
+
+        void OnSettings() => _saves.Pages.Settings.Open();
     }
 }

@@ -228,11 +228,29 @@ namespace Spatium.UI.Hud
                     changed |= _entry.Changed(in alert);
                     if (changed) Text = _entry.Text(in alert);
                     break;
-                case AlertKind.CheckpointTaken:
-                    if (changed) Text = "Checkpoint - " + CheckpointText.Moment((Spatium.Core.Simulation.CheckpointKind)alert.Code);
-                    break;
                 case AlertKind.CheckpointRestored:
                     if (changed) Text = "Restored - " + CheckpointText.Moment((Spatium.Core.Simulation.CheckpointKind)alert.Code, (int)alert.Value, alert.Subject);
+                    break;
+                case AlertKind.FlightLoaded:
+                    // Living-vehicle UX §11.2: "Loaded quicksave - T+ 3d 01:49, lunar orbit (Moon)".
+                    changed |= _format.MissionClockMinutes(alert.Value, _first);
+                    if (changed)
+                    {
+                        Text = "Loaded " + alert.Subject + " - " + _first.Text + ", " + alert.Subject2 + (alert.Code == 1 ? ". " + SaveText.Migrated : string.Empty);
+                    }
+
+                    break;
+                case AlertKind.QuickloadArmed:
+                    // UX §11.2: "F9 again to load quicksave (T+ 3d 01:49) - 14m of flight since" (the gate-B1 two-press pattern).
+                    changed |= _format.MissionClockMinutes(alert.Value, _first);
+                    changed |= _format.TimeToShort(alert.Value2, _second);
+                    if (changed) Text = "F9 again to load " + alert.Subject + " (" + _first.Text + ") - " + _second.Text + " of flight since";
+                    break;
+                case AlertKind.QuickloadNone:
+                    if (changed) Text = "No save of this flight to load yet - F5 saves it";
+                    break;
+                case AlertKind.SaveRefused:
+                    if (changed) Text = SaveText.Refusal((Spatium.Meta.Saves.SaveRefusal)alert.Code);
                     break;
                 case AlertKind.SpeedFrameSwitched:
                     if (changed)

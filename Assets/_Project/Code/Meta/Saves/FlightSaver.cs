@@ -15,12 +15,19 @@ namespace Spatium.Meta.Saves
         UniTask<FlightSaveResult> WriteAsync(string slotId, FlightSaveDocument document, CancellationToken cancellationToken);
     }
 
+    /// <summary>Whether a save is being written now (the HUD's small <c>SAVING</c> indicator, living-vehicle UX §11.2; S6 T6b). Main thread.</summary>
+    public interface ISaveActivity
+    {
+        /// <summary>Saves asked for and not yet on disk (queued or writing).</summary>
+        int Writing { get; }
+    }
+
     /// <inheritdoc cref="IFlightSaveWriter"/>
     /// <remarks>
     /// Thread pool: encoding and the atomic write. Main thread: the slot choice and the catalogue update. Writes are serialised (one at a time,
     /// in call order), so a quicksave pressed during an autosave's write waits for it and files never interleave.
     /// </remarks>
-    public sealed class SaveWriter : IFlightSaveWriter
+    public sealed class SaveWriter : IFlightSaveWriter, ISaveActivity
     {
         readonly IFlightSaveCodec _codec;
         readonly ISaveStorage _storage;
@@ -50,7 +57,22 @@ namespace Spatium.Meta.Saves
             return id;
         }
 
+        public int Writing { get; private set; }
+
         public async UniTask<FlightSaveResult> WriteAsync(string slotId, FlightSaveDocument document, CancellationToken cancellationToken)
+        {
+            Writing++;
+            try
+            {
+                return await WriteInTurnAsync(slotId, document, cancellationToken);
+            }
+            finally
+            {
+                Writing--;
+            }
+        }
+
+        async UniTask<FlightSaveResult> WriteInTurnAsync(string slotId, FlightSaveDocument document, CancellationToken cancellationToken)
         {
             await _writing.WaitAsync(cancellationToken);
             try

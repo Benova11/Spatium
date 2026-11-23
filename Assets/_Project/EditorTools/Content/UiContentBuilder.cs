@@ -24,6 +24,23 @@ namespace Spatium.EditorTools.Content
         public const string AssemblyScreenPath = Ui + "Assembly/AssemblyScreen.uxml";
         public const string EntryScreenPath = Ui + "Entry/EntryScreen.uxml";
         public const string FlightMenuPath = Ui + "Hud/FlightMenu.uxml";
+
+        /// <summary>The save / load and settings pages (living-vehicle UX §11.3, §12; S6 T6b), shared by the entry screen and the flight menu.</summary>
+        public const string SaveScreenPath = Ui + "Hud/SaveScreen.uxml";
+        public const string SettingsScreenPath = Ui + "Hud/SettingsScreen.uxml";
+
+        /// <summary>A page's own UI document on the HUD's panel, drawn over the menus (S6 T6b), with its view bound to it.</summary>
+        public static T CreatePage<T>(string name, string uxmlPath, int sortingOrder) where T : MonoBehaviour
+        {
+            var pageObject = new GameObject(name);
+            var document = pageObject.AddComponent<UIDocument>();
+            document.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
+            document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(uxmlPath);
+            document.sortingOrder = sortingOrder;
+            var view = pageObject.AddComponent<T>();
+            ContentUtil.Write(view, ("_document", document));
+            return view;
+        }
         const string FallbackFontPath = Ui + "Fonts/IBMPlexSans-Fallback.asset";
         const string FallbackSourcePath = Ui + "Fonts/IBMPlexSans-Regular.ttf";
 
