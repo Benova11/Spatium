@@ -90,6 +90,31 @@ namespace Spatium.Tests.EditMode.Sim
         }
 
         /// <summary>
+        /// The guidance's cost is bounded by count, not by the clock (brief §D "Cost"): a solve at the interface takes ≤ 1 + 4 predictions of
+        /// ≤ 1,200 RK4 steps. The wall time is reported, not asserted.
+        /// </summary>
+        [Test]
+        public void A_solve_is_bounded_and_its_cost_is_reported()
+        {
+            LongRunGate.RequireRequest();
+            TestSimulation sim = TestSimulation.Earth(TestLv9.Catalog());
+            var start = new EntryModelState(TestBodies.Earth, TestBodies.EarthRadius + 80e3, 11000, -3 * Deg, 0, 0);
+            EntrySolution solution = default;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            const int solves = 200;
+            for (int i = 0; i < solves; i++)
+            {
+                solution = sim.EntryGuidance.Solve(in start, 611, 0.327, 2_000_000.0, 60 * Deg);
+            }
+
+            double each = watch.Elapsed.TotalMilliseconds / solves;
+            TestContext.WriteLine($"one solve: {solution.Predictions} predictions, {solution.Steps} RK4 steps, {each:F3} ms wall " +
+                                  $"({each / (solution.Steps * 4):F5} ms per derivative); one solve per second of flight = {each / (1.0 / sim.Settings.FixedStep):F4} ms per 0.02 s step");
+            Assert.That(solution.Predictions, Is.LessThanOrEqualTo(1 + sim.EntrySettings.CorrectorIterations));
+            Assert.That(solution.Steps, Is.LessThanOrEqualTo(solution.Predictions * sim.EntrySettings.MaxPredictorSteps));
+        }
+
+        /// <summary>
         /// The in-memory checkpoint across T2/T3 and T4 state (UX §12.1; S5 T4 item 6): snapshot at the interface with ENTRY engaged, 500 s of
         /// entry (heating, ablation, the guidance's memory and estimates, the parachutes, the mission record), restore, the same 500 s again:
         /// the universe bit-identical.
