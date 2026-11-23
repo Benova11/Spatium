@@ -250,7 +250,7 @@
                         <ui:Label name="landed-line" class="t-label landed-line landed-line--none" text="LANDED" />
                         <!-- UX return-and-entry §10.1/§10.3: under canopy the splash estimate; down, SPLASHDOWN with the sink rate. -->
                         <ui:Label name="splash-line" class="t-label landed-line splash-line--none" text="" />
-                        <!-- Gate B9: the splashdown moment's CONTACT chip (shown under hud-root--splash). -->
+                        <!-- Gate B9: the splashdown moment's CONTACT chip (shown under hud-root-splash). -->
                         <ui:Label name="splash-contact" class="t-label contact-chip splash-contact" text="CONTACT" />
                     </ui:VisualElement>
                     </ui:VisualElement>
