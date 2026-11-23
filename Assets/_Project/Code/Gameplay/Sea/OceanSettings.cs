@@ -19,7 +19,7 @@ namespace Spatium.Gameplay.Sea
         [SerializeField] float _spread = 55f;
         [Tooltip("Swell: wavelength (m), amplitude (m) and direction (degrees from east toward north).")]
         [SerializeField] float _swellWavelength = 140f;
-        [SerializeField] float _swellAmplitude = 0.75f;
+        [SerializeField] float _swellAmplitude = 0.55f;
         [SerializeField] float _swellDirection = 70f;
         [Tooltip("Waves in the sum (≤ 16, the shaders' arrays); the vertex stage moves the longest of them.")]
         [SerializeField] int _waveCount = 16;

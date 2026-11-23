@@ -317,10 +317,10 @@ namespace Spatium.EditorTools.Content
             // The short waves (generated; LEAN-filtered): tiles 8 m and 2 m (both divide the wave pattern's 8192 m tile) and the
             // whitecap patches' 64 m; RMS slopes making the Cox–Munk mean-square slope of a 7.5 m/s wind (≈ 0.04) with the swell's.
             material.SetTexture("_OceanDetail", OceanDetailContent.Build($"{Folder}/OceanDetail.asset"));
-            material.SetVector("_OceanDetailTiles", new Vector4(8f, 2f, 64f, 29f));
-            material.SetVector("_OceanDetailRms", new Vector4(0.12f, 0.08f, 0.07f, 0f));
+            material.SetVector("_OceanDetailTiles", new Vector4(8f, 2f, 64f, 0f));
+            material.SetVector("_OceanDetailRms", new Vector4(0.13f, 0.09f, 0f, 0f));
             material.SetVector("_OceanDetailDrift", new Vector4(1.1f, 0.5f, 0f, 0f));
-            material.SetVector("_OceanWhitecaps", new Vector4(0.62f, 0.1f, 0.35f, 0f));
+            material.SetVector("_OceanWhitecaps", new Vector4(0.9f, 0.06f, 0.12f, 0f));
             material.SetVector("_OceanScatter", new Vector4(1.25f, 0.5f, 1f, 0f));
             material.SetFloat("_OceanFoamAmount", 0.9f);
             CelestialBodyAsset earth = Earth();

@@ -82,16 +82,9 @@ void OceanShortWaves(float2 p, out float2 slope, out float variance, out float p
     float2 uv2 = p.yx / _OceanDetailTiles.y + wind.yx * frac(t * _OceanDetailDrift.y / _OceanDetailTiles.y) + float2(0.37, 0.71);
     float4 d1 = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, uv1);
     float4 d2 = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, uv2);
-    // A third, longer scale turned 37° to the others (S6 T10): two scales an exact 4:1 apart repeated as one even chop with a visible
-    // 8 m tile; with a third, incommensurate one the short sea is uneven, as a real wind sea over swell is.
-    float2 r3 = float2(dot(p, float2(0.7986, 0.6018)), dot(p, float2(-0.6018, 0.7986)));
-    float4 d3 = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, r3 / max(_OceanDetailTiles.w, 1.0) + wind * frac(t * 0.8 / max(_OceanDetailTiles.w, 1.0)) + float2(0.11, 0.53));
-    float2 s3 = d3.rg * _OceanDetailRms.z;
-    s3 = float2(s3.x * 0.7986 - s3.y * 0.6018, s3.x * 0.6018 + s3.y * 0.7986);
-    slope = d1.rg * _OceanDetailRms.x + d2.gr * _OceanDetailRms.y + s3;
+    slope = d1.rg * _OceanDetailRms.x + d2.gr * _OceanDetailRms.y;
     variance = max(0.0, d1.b - dot(d1.rg, d1.rg)) * _OceanDetailRms.x * _OceanDetailRms.x
-             + max(0.0, d2.b - dot(d2.rg, d2.rg)) * _OceanDetailRms.y * _OceanDetailRms.y
-             + max(0.0, d3.b - dot(d3.rg, d3.rg)) * _OceanDetailRms.z * _OceanDetailRms.z;
+             + max(0.0, d2.b - dot(d2.rg, d2.rg)) * _OceanDetailRms.y * _OceanDetailRms.y;
     float2 across = float2(-wind.y, wind.x);
     // Two incommensurate scales multiplied: a cap needs both (rare, and no visible tile of rows).
     float2 pw = float2(dot(p, wind), dot(p, across));
@@ -190,10 +183,8 @@ void OceanBuiltin(FragInputs input, float3 V, SurfaceData surfaceData, inout Bui
     float3 skyLux = _SpatiumAirSky.rgb;
     // The horizon sky over open sea is about twice the mean the diffuse illuminance implies (S6 T9: the grazing sea read grey and flat
     // where real water at a low angle is a bright mirror of the pale horizon).
-    // Bluer than before (S6 T10): a clear sky's horizon is a pale blue, not grey, and the troughs turned toward the viewer mirror the
-    // deep blue high up — the sea's blue comes from that contrast as much as from its own colour.
-    float3 horizon = skyLux * INV_PI * float3(1.7, 1.85, 2.05);
-    float3 zenith = skyLux * INV_PI * float3(0.5, 0.72, 1.12);
+    float3 horizon = skyLux * INV_PI * float3(1.9, 1.95, 2.0);
+    float3 zenith = skyLux * INV_PI * float3(0.55, 0.75, 1.15);
     float3 sky = elevation > 0.0 ? lerp(horizon, zenith, sqrt(saturate(elevation))) : horizon * 0.15;
     float foam = saturate(dot(surfaceData.baseColor, float3(0.3, 0.5, 0.2)) * 3.0 - 0.15);
     builtinData.emissiveColor += fresnel * sky * (1.0 - foam) * 0.9;
