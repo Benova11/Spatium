@@ -166,9 +166,15 @@ Shader "Spatium/FX/Plume"
                 float roll = 0.8 + 0.4 * Noise1(a / (2.5 * sigma) - _Time.y * 9.0 + floor(_Time.y * 24.0) * 0.07);
 
                 float3 coreColour = lerp(_CoreColor.rgb, _VacuumCoreColor.rgb, _Vacuum);
-                float3 edgeColour = lerp(_EdgeColor.rgb, _VacuumEdgeColor.rgb, _Vacuum);
-                float3 tailColour = lerp(_TailColor.rgb, _VacuumEdgeColor.rgb, _Vacuum);
-                float3 glow = lerp(edgeColour, tailColour, saturate(x * 1.6)) * tail * across * roll * lerp(1.1, 0.3, _Vacuum);
+                // Two light sources, never a blend of their colours (S6 T10: interpolating the orange afterburning toward the vacuum
+                // violet passed through salmon pink, and from 10–30 km up the whole plume read pink): the afterburning — the fuel-rich
+                // exhaust burning in the air's oxygen, orange — dies away as the air thins; the faint blue-violet of the expanded jet's
+                // own emission only grows where there is next to no air left. Between the two the plume is a dim orange haze about a
+                // blue-white core.
+                float air = 1.0 - _Vacuum;
+                float3 burn = lerp(_EdgeColor.rgb, _TailColor.rgb, saturate(x * 1.6)) * (air * air * air) * 1.1;
+                float3 thin = _VacuumEdgeColor.rgb * smoothstep(0.55, 1.0, _Vacuum) * 0.3;
+                float3 glow = (burn + thin) * tail * across * roll;
                 float3 hot = coreColour * (core * 1.6 + diamonds * 1.8);
                 float3 radiance = (glow + hot) * (_Intensity * _Level * path * inside);
 

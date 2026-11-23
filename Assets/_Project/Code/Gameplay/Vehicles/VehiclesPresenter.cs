@@ -10,26 +10,28 @@ namespace Spatium.Gameplay.Vehicles
 {
     /// <summary>
     /// Shows every vehicle in the universe: one view per vehicle, rebuilt when its part set changes (staging,
-    /// breakup), posed each frame from the interpolated simulation state through the floating origin.
+    /// breakup), posed each frame from the interpolated simulation state through the floating origin. Its walk over each vehicle's engines
+    /// is the only one per frame: what fires is kept as the vehicle's <see cref="VehicleExhaust"/> for the plume light and the exhaust column.
     /// </summary>
-    public sealed class VehiclesPresenter : IFramePresenter, IVehicleViewReader, IVehicleViewLookup
+    public sealed class VehiclesPresenter : IFramePresenter, IVehicleViewReader, IVehicleViewLookup, IVehicleExhaustReader
     {
         readonly IUniverseReader _universe;
         readonly ISimulationCoordinator _coordinator;
         readonly IFloatingOrigin _origin;
         readonly IVehicleViewFactory _factory;
         readonly IVehicleEnvironment _environment;
-        readonly IVehicleModuleQuery _modules;
+        readonly IEngineReadout _engines;
         readonly ILegPoses _legs;
         readonly Dictionary<int, VehicleView> _views = new Dictionary<int, VehicleView>();
+        readonly Dictionary<int, VehicleExhaust> _exhaust = new Dictionary<int, VehicleExhaust>();
         readonly List<int> _stale = new List<int>();
         readonly HashSet<int> _seen = new HashSet<int>();
 
         public VehiclesPresenter(IUniverseReader universe, ISimulationCoordinator coordinator, IFloatingOrigin origin, IVehicleViewFactory factory,
-            IVehicleEnvironment environment, IVehicleModuleQuery modules, ILegPoses legs)
+            IVehicleEnvironment environment, IEngineReadout engines, ILegPoses legs)
         {
             _legs = legs;
-            _modules = modules;
+            _engines = engines;
             _universe = universe;
             _coordinator = coordinator;
             _origin = origin;
@@ -38,6 +40,8 @@ namespace Spatium.Gameplay.Vehicles
         }
 
         public bool TryGetVehicle(int vehicleId, out VehicleView view) => _views.TryGetValue(vehicleId, out view) && _seen.Contains(vehicleId);
+
+        public bool TryGetExhaust(int vehicleId, out VehicleExhaust exhaust) => _exhaust.TryGetValue(vehicleId, out exhaust) && _seen.Contains(vehicleId);
 
         public bool TryGetPart(int vehicleId, int partInstanceId, out PartView part)
         {
@@ -134,18 +138,30 @@ namespace Spatium.Gameplay.Vehicles
 
         void UpdateEngines(VehicleView view, IVehicleReader vehicle, Vector3 scenePosition, Quaternion sceneRotation, double radius)
         {
-            float totalLevel = 0f;
+            float totalLevel = 0f, seaSum = 0f, seaPeak = 0f, vacuumSum = 0f, vacuumPeak = 0f;
             Vector3 nozzles = Vector3.zero;
             int firing = 0;
             // The plumes open as the ambient pressure falls: narrow and long at sea level, broad and faint in vacuum.
             float expansion = _environment.PlumeExpansion(vehicle.ReferenceBody, radius);
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
-                float level = (float)_modules.EngineLevel(vehicle.Parts[i]);
+                IPartReader part = vehicle.Parts[i];
+                float level = (float)_engines.Level(part);
                 view.Parts[i].SetEngineOutput(level, expansion);
                 if (level > 0f)
                 {
                     totalLevel += level;
+                    if (_engines.IsSeaLevelEngine(part))
+                    {
+                        seaSum += level;
+                        seaPeak = Mathf.Max(seaPeak, level);
+                    }
+                    else
+                    {
+                        vacuumSum += level;
+                        vacuumPeak = Mathf.Max(vacuumPeak, level);
+                    }
+
                     nozzles += SceneSpace.ToScene(vehicle.Parts[i].Position);
                     firing++;
                 }
@@ -159,6 +175,10 @@ namespace Spatium.Gameplay.Vehicles
                 view.Dust.Shift(shift);
             }
 
+            Vector3 exhaustDirection = sceneRotation * Vector3.down;
+            Vector3 centre = firing > 0 ? scenePosition + sceneRotation * (nozzles / firing) : scenePosition;
+            _exhaust[vehicle.Id.Value] = new VehicleExhaust(firing, totalLevel, centre, exhaustDirection, seaSum, seaPeak, vacuumSum, vacuumPeak);
+
             float air = _environment.AirFraction(vehicle.ReferenceBody, radius);
             UpdateDust(view, vehicle, firing, totalLevel, nozzles);
             if (firing == 0 || air <= 0f)
@@ -167,8 +187,7 @@ namespace Spatium.Gameplay.Vehicles
                 return;
             }
 
-            Vector3 nozzleCentre = scenePosition + sceneRotation * (nozzles / firing);
-            view.Trail.SetEmission(nozzleCentre, sceneRotation * Vector3.down, Mathf.Clamp01(totalLevel / firing) * air);
+            view.Trail.SetEmission(centre, exhaustDirection, Mathf.Clamp01(totalLevel / firing) * air);
         }
 
         /// <summary>Dust blown off airless ground under the firing engines (their mean nozzle), by engine level and height.</summary>
@@ -222,6 +241,7 @@ namespace Spatium.Gameplay.Vehicles
             {
                 _factory.Release(_views[_stale[i]]);
                 _views.Remove(_stale[i]);
+                _exhaust.Remove(_stale[i]);
             }
         }
     }

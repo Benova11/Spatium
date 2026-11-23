@@ -55,7 +55,7 @@ namespace Spatium.App.Installers
             builder.Register<LaunchSitePresenter>(Lifetime.Scoped);
             builder.Register<SkyPresenter>(Lifetime.Scoped).AsSelf().As<ISkyPlanet>();
             builder.Register<SunShadowPresenter>(Lifetime.Scoped);
-            builder.Register<VehiclesPresenter>(Lifetime.Scoped).AsSelf().As<IVehicleViewReader, IVehicleViewLookup>();
+            builder.Register<VehiclesPresenter>(Lifetime.Scoped).AsSelf().As<IVehicleViewReader, IVehicleViewLookup, IVehicleExhaustReader>();
             builder.Register<TerrainStreamingPresenter>(Lifetime.Scoped);
         }
     }

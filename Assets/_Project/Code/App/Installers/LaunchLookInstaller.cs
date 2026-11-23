@@ -20,6 +20,7 @@ namespace Spatium.App.Installers
             builder.Register<ShaderEffectLighting>(Lifetime.Scoped).As<IEffectLighting>();
             builder.Register<AirLightPresenter>(Lifetime.Scoped);
             builder.Register<PadLightsPresenter>(Lifetime.Scoped).AsSelf().As<IPadFloodlights>();
+            builder.Register<LaunchCloudLights>(Lifetime.Scoped).As<ILaunchCloudLights>();
             builder.Register<LaunchCloudPresenter>(Lifetime.Scoped);
             builder.Register<PlumeLightPresenter>(Lifetime.Scoped).AsSelf().As<IPlumeGlow>();
             builder.Register<PlumeExposureBand>(Lifetime.Scoped);

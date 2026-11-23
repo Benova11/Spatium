@@ -23,6 +23,12 @@ namespace Spatium.Gameplay.Sites
         [SerializeField] double _floodlitExposure = 4.0;
         [Tooltip("How far from the site the floodlit exposure holds, m.")]
         [SerializeField] double _floodlitRange = 6000.0;
+        [Tooltip("How far above the floodlit exposure the band reaches with the lights full on, stops (the meter's headroom).")]
+        [SerializeField] double _floodlitHeadroom = 0.5;
+        [Tooltip("Through dusk, as the lights come up: how far the band's floor sits below the floodlit exposure with them off, stops.")]
+        [SerializeField] double _floodlitDuskFloor = 6.0;
+        [Tooltip("Through dusk: how far the band's ceiling sits above it with the lights off, stops.")]
+        [SerializeField] double _floodlitDuskCeiling = 10.0;
 
         [Header("Plume light")]
         [Tooltip("A sea-level engine's plume as a point source at full thrust in thick air, candela.")]
@@ -83,6 +89,9 @@ namespace Spatium.Gameplay.Sites
         public float FloodlightIlluminance => _floodlightIlluminance;
         public double FloodlitExposure => _floodlitExposure;
         public double FloodlitRange => _floodlitRange;
+        public double FloodlitHeadroom => _floodlitHeadroom;
+        public double FloodlitDuskFloor => _floodlitDuskFloor;
+        public double FloodlitDuskCeiling => _floodlitDuskCeiling;
         public float PlumeCandelaPerEngine => _plumeCandelaPerEngine;
         public float VacuumPlumeShare => _vacuumPlumeShare;
         public float PlumeLightOffset => _plumeLightOffset;

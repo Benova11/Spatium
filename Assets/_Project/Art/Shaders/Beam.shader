@@ -97,9 +97,11 @@ Shader "Spatium/FX/Beam"
                 float thetaA = atan2(-sStar, D), thetaB = atan2(tEnd - sStar, D);
                 float tanHalf = tan(radians(_HalfAngle));
                 float g = _Forward;
-                float jitter = InterleavedGradientNoise(input.positionCS.xy, 0);
+                // Midpoint samples, not a per-pixel jitter (S6 T10): with no temporal accumulation a jitter is a fixed stipple in every
+                // still frame; equiangular sampling leaves the integrand smooth enough for 16 fixed samples.
+                const float jitter = 0.5;
                 float sum = 0.0;
-                const float N = 12.0;
+                const float N = 16.0;
                 [unroll]
                 for (float i = 0.0; i < N; i += 1.0)
                 {
