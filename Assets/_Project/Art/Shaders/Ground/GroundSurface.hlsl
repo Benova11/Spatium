@@ -32,6 +32,7 @@ float _DetailLocalRange;
 float4 _DetailGroundTint;
 float4 _ShoreSand;
 float4 _SeaColor;
+float _LandGain;
 float4x4 _SpatiumBodyFromScene;
 float4 _SpatiumPlanetCentre;
 // The site's detail anchor (as the sky's): the scene origin's offset east/north, wrapped to the far tile.
@@ -208,15 +209,14 @@ void GroundSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, in
     [branch] if (far > 0.0)
     {
         float3 mapAlbedo = pow(max(SAMPLE_TEXTURE2D_GRAD(_SurfaceDay, sampler_SurfaceDay, uv, uvDx, uvDy).rgb, 1e-4), _SurfaceContrast) * _SurfaceTint.rgb * _SurfaceScale;
-        float lum = dot(mapAlbedo, float3(0.3, 0.5, 0.2));
-        float water = saturate((mapAlbedo.b - max(mapAlbedo.r, mapAlbedo.g)) * 12.0 + 0.2) * saturate(1.0 - lum * 4.0);
+        float water = SpatiumMapWater(mapAlbedo);
+        mapAlbedo = SpatiumLandAlbedo(mapAlbedo, water, _LandGain);
         float tGround = length(input.positionRWS);
         float3 nearTexel = SAMPLE_TEXTURE2D_GRAD(_DetailNear, sampler_DetailNear, local / 16.0, localDx / 16.0, localDy / 16.0).rgb;
         float3 farTexel = SAMPLE_TEXTURE2D_GRAD(_DetailFar, sampler_DetailFar, local / 1024.0, localDx / 1024.0, localDy / 1024.0).rgb;
         float3 midTexel = SAMPLE_TEXTURE2D_GRAD(_DetailFar, sampler_DetailFar, local / 173.0 + 0.37, localDx / 173.0, localDy / 173.0).rgb;
         float detailFade = saturate(1.0 - tGround / _DetailRange);
-        float localWeight = saturate(1.0 - tGround / _DetailLocalRange);
-        float3 sky = PlanetLocalGround(mapAlbedo, water, tGround, detailFade, localWeight, nearTexel, farTexel, midTexel,
+        float3 sky = PlanetLocalGround(mapAlbedo, water, tGround, detailFade, nearTexel, farTexel, midTexel,
             SpatiumSiteMetres(positionScene), max(_SpatiumSiteOrigin.w, 1.0), _Time.y);
         albedo = lerp(albedo, sky, far);
         n = normalize(lerp(n, surfaceData.normalWS, far));

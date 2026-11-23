@@ -43,6 +43,8 @@ namespace Spatium.Gameplay.Vehicles
 
         public bool TryGetExhaust(int vehicleId, out VehicleExhaust exhaust) => _exhaust.TryGetValue(vehicleId, out exhaust) && _seen.Contains(vehicleId);
 
+        public bool TryGetActiveExhaust(out VehicleExhaust exhaust) => TryGetExhaust(_universe.ActiveVehicleId.Value, out exhaust);
+
         public bool TryGetPart(int vehicleId, int partInstanceId, out PartView part)
         {
             if (_views.TryGetValue(vehicleId, out VehicleView view))

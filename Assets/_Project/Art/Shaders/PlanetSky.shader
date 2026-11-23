@@ -28,6 +28,7 @@ Shader "Spatium/Sky/PlanetSky"
         _DetailGroundTint("Local ground tint", Color) = (0.86, 0.98, 0.72, 1)
         _ShoreSand("Shore sand colour", Color) = (0.74, 0.68, 0.55, 1)
         _SeaColor("Coastal sea colour", Color) = (0.035, 0.11, 0.16, 1)
+        _LandGain("Land albedo gain (the map's land to the ground's reflectance)", Float) = 1
         _HasClouds("Has clouds", Float) = 1
         _HasOcean("Has ocean", Float) = 1
         [NoScaleOffset] _SurfaceNormal("Relief normals (equirect; east, north, up)", 2D) = "bump" {}
@@ -98,6 +99,7 @@ Shader "Spatium/Sky/PlanetSky"
     float4 _DetailGroundTint;
     float4 _ShoreSand;
     float4 _SeaColor;
+    float _LandGain;
 
     // Ground detail anchor, set every frame by the sky service: a surface frame fixed to the body (east and
     // north unit vectors in the scene), the scene origin's offset in that frame (metres, wrapped to the far
@@ -273,9 +275,10 @@ Shader "Spatium/Sky/PlanetSky"
         }
         float3 emission = SAMPLE_TEXTURE2D_GRAD(_SurfaceNight, sampler_SurfaceNight, uv, dx, dy).rgb;
 
-        // Water: Blue Marble oceans are dark and blue-dominant. One heuristic, here only.
-        float lum = dot(albedo, float3(0.3, 0.5, 0.2));
-        float water = _HasOcean * saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.0 - lum * 4.0);
+        // Water: Blue Marble oceans are dark and blue-dominant (SurfaceWater.hlsl: the one coast the near sea and the site's patch use
+        // too); the land brought to its true reflectance.
+        float water = _HasOcean * SpatiumMapWater(albedo);
+        albedo = SpatiumLandAlbedo(albedo, water, _LandGain);
 
         // Near the surface the map's half-kilometre texels are a blur: modulate it with tiled ground detail,
         // keeping the map's large-scale colour. Coordinates are built from the camera-relative hit point, so
@@ -303,7 +306,7 @@ Shader "Spatium/Sky/PlanetSky"
             float3 farTexel = SAMPLE_TEXTURE2D_GRAD(_DetailFar, sampler_DetailFar, localMetres / 1024.0, localDx / 1024.0, localDy / 1024.0).rgb;
             float3 midTexel = SAMPLE_TEXTURE2D_GRAD(_DetailFar, sampler_DetailFar, localMetres / 173.0 + 0.37, localDx / 173.0, localDy / 173.0).rgb;
             // PlanetGroundAlbedo.hlsl (shared with the site's ground patch, which meets this colour at its rim).
-            albedo = PlanetLocalGround(albedo, water, tGround, detailFade, localWeight, nearTexel, farTexel, midTexel,
+            albedo = PlanetLocalGround(albedo, water, tGround, detailFade, nearTexel, farTexel, midTexel,
                 _DetailOriginAbsolute + planeMetres, _CoastRange, _Time.y);
         }
 

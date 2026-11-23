@@ -268,6 +268,7 @@ namespace Spatium.App
                     resolver.Resolve<VehiclesPresenter>(),
                     resolver.Resolve<PlumeLightPresenter>(),
                     resolver.Resolve<LaunchCloudPresenter>(),
+                    resolver.Resolve<ExhaustColumnPresenter>(),
                     resolver.Resolve<Spatium.Gameplay.Sea.FloatingPresenter>(),
                     resolver.Resolve<ParachutesPresenter>(),
                     resolver.Resolve<Spatium.Gameplay.Sea.SplashPresenter>(),

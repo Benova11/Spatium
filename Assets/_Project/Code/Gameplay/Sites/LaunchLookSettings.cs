@@ -75,6 +75,10 @@ namespace Spatium.Gameplay.Sites
         [Tooltip("The trench's feed above which the deluge wets the ground (0–1).")]
         [SerializeField] float _wettingFeed = 0.15f;
 
+        [Header("The exhaust column")]
+        [Tooltip("The climbing vehicle's exhaust column's own tunables (S6 T10).")]
+        [SerializeField] Spatium.Gameplay.Vehicles.ExhaustColumnSettings _exhaustColumn;
+
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the content builder; not available in a player.</summary>
         public void EditorAuthor(string cloudAddress, float plumeCoreLuminance)
@@ -113,5 +117,6 @@ namespace Spatium.Gameplay.Sites
         public float WetnessRise => _wetnessRise;
         public float WetnessDecay => _wetnessDecay;
         public float WettingFeed => _wettingFeed;
+        public Spatium.Gameplay.Vehicles.ExhaustColumnSettings ExhaustColumn => _exhaustColumn;
     }
 }

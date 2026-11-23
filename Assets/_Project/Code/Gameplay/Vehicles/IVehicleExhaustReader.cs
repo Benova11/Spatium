@@ -52,5 +52,8 @@ namespace Spatium.Gameplay.Vehicles
     {
         /// <summary>The vehicle's exhaust this frame; false when it is not shown.</summary>
         bool TryGetExhaust(int vehicleId, out VehicleExhaust exhaust);
+
+        /// <summary>The active vehicle's exhaust this frame; false when it is not shown.</summary>
+        bool TryGetActiveExhaust(out VehicleExhaust exhaust);
     }
 }

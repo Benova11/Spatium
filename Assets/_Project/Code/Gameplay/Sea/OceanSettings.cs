@@ -40,10 +40,12 @@ namespace Spatium.Gameplay.Sea
         [SerializeField] float _farOceanFade = 60000f;
 
         [Header("The near surface")]
-        [Tooltip("Below this altitude over water the ocean surface starts to fade in, m (the sky planet's sea carries the view above).")]
-        [SerializeField] float _fadeInTop = 16000f;
+        [Tooltip("Below this altitude over water the ocean surface starts to fade in, m (the sky planet's sea — the same waves — carries the " +
+                 "view above). Under the cloud deck's base (S6 T10): the surface is a transparent, drawn after the volumetric clouds, and from " +
+                 "above the deck it covered every cloud between the camera and the sea.")]
+        [SerializeField] float _fadeInTop = 1700f;
         [Tooltip("At and below this altitude it is fully drawn, m.")]
-        [SerializeField] float _fadeInBottom = 9000f;
+        [SerializeField] float _fadeInBottom = 1100f;
         [Tooltip("The mesh reaches past the horizon by this factor (its rim is never seen).")]
         [SerializeField] float _horizonMargin = 1.25f;
         [Tooltip("The mesh's reach is at least this, m.")]

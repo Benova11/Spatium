@@ -24,6 +24,9 @@ namespace Spatium.App.Installers
             builder.Register<LaunchCloudPresenter>(Lifetime.Scoped);
             builder.Register<PlumeLightPresenter>(Lifetime.Scoped).AsSelf().As<IPlumeGlow>();
             builder.Register<PlumeExposureBand>(Lifetime.Scoped);
+            builder.RegisterInstance(settings.ExhaustColumn);
+            builder.Register<ExhaustColumnViews>(Lifetime.Scoped).As<IExhaustColumnViews>();
+            builder.Register<ExhaustColumnPresenter>(Lifetime.Scoped);
             builder.Register<PadNightExposureBand>(Lifetime.Scoped);
         }
     }

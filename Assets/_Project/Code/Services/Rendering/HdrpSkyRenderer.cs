@@ -56,7 +56,7 @@ namespace Spatium.Services.Rendering
         static readonly int BodyFromSceneGlobalId = Shader.PropertyToID("_SpatiumBodyFromScene");
         static readonly string[] GroundTextures = { "_SurfaceDay", "_DetailNear", "_DetailFar" };
         static readonly string[] GroundColours = { "_SurfaceTint", "_DetailNearMean", "_DetailFarMean", "_DetailGroundTint", "_ShoreSand", "_SeaColor" };
-        static readonly string[] GroundFloats = { "_SurfaceContrast", "_SurfaceScale", "_DetailRange", "_DetailLocalRange" };
+        static readonly string[] GroundFloats = { "_SurfaceContrast", "_SurfaceScale", "_DetailRange", "_DetailLocalRange", "_LandGain" };
 
         const float MetresToKilometres = 0.001f;
 

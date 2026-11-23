@@ -18,6 +18,9 @@ namespace Spatium.Gameplay.Vehicles
         /// <summary>The ocean surface prefab (one instance per session, under the scene's vehicle root).</summary>
         Spatium.Gameplay.Sea.OceanSurfaceView Ocean { get; }
 
+        /// <summary>The exhaust column prefab (one instance per session, under the scene's vehicle root).</summary>
+        ExhaustColumnView ExhaustColumn { get; }
+
         /// <summary>The parachute set prefab (one instance per deployed set, pooled): the canopy look's set view.</summary>
         ParachuteCanopyView Parachute { get; }
     }

@@ -27,8 +27,8 @@ MonoBehaviour:
   _reanchorDistance: 400000
   _farOceanTop: 150000
   _farOceanFade: 60000
-  _fadeInTop: 16000
-  _fadeInBottom: 9000
+  _fadeInTop: 1700
+  _fadeInBottom: 1100
   _horizonMargin: 1.25
   _minimumReach: 30000
   _waterSearchRadius: 20000

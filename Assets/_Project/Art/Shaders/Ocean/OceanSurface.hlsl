@@ -14,7 +14,7 @@
 #define SPATIUM_OCEAN_SURFACE
 
 #include "Assets/_Project/Art/Shaders/Ocean/OceanWaves.hlsl"
-#include "Assets/_Project/Art/Shaders/SiteCoast.hlsl"
+#include "Assets/_Project/Art/Shaders/SurfaceWater.hlsl"
 
 TEXTURE2D(_OceanLandMap);
 SAMPLER(sampler_OceanLandMap);
@@ -62,13 +62,13 @@ float OceanWaterFraction(float3 positionScene)
     float3 bodyN = mul((float3x3)_OceanBodyFromScene, normalize(positionScene - _SpatiumPlanetCentre.xyz));
     float2 uv = float2(atan2(bodyN.z, bodyN.x) * (0.5 * INV_PI) + 0.5, asin(clamp(bodyN.y, -1.0, 1.0)) * INV_PI + 0.5);
     float3 albedo = SAMPLE_TEXTURE2D_LOD(_OceanLandMap, sampler_OceanLandMap, uv, 0).rgb;
-    float lum = dot(albedo, float3(0.3, 0.5, 0.2));
-    // Open water is fully opaque (a partly transparent sea let the sky planet's dark ground grey it); only bright, unblue ground is land.
-    float water = saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.6 - lum * 4.0);
-    // Near the launch site its own coast decides (SiteCoast.hlsl, as the sky planet's ground does): the sea starts a few metres past the
-    // line, where the site's ground patch has dipped under it, so the shore is where the two meet.
+    // The one coast (SurfaceWater.hlsl, S6 T10: this test had its own, looser threshold, so the near sea and the sky planet's ground
+    // disagreed about where the land began); sharpened so open water is fully opaque (a partly transparent sea let the sky planet's
+    // ground grey it) and land fully clear. Near the launch site its own coast decides: the sea starts a few metres past the line,
+    // where the site's ground patch has dipped under it, so the shore is where the two meet.
+    float water = smoothstep(0.35, 0.65, SpatiumMapWater(albedo));
     float2 site = SpatiumSiteMetres(positionScene);
-    return lerp(water, smoothstep(-40.0, -10.0, SpatiumSeaward(site)), SpatiumCoastWeight(site));
+    return SpatiumSurfaceWater(water, site, _SpatiumSiteOrigin.w, -25.0, 15.0);
 }
 
 // The short waves the Gerstner sum leaves out (OceanDetailContent: a generated LEAN slope field) at two scales drifting with the wind:

@@ -249,6 +249,9 @@ namespace Spatium.EditorTools.Content
             return profile;
         }
 
+        /// <summary>The Earth's land albedo over the day map's (PlanetSky.shader _LandGain; its one home).</summary>
+        const float EarthLandGain = 2.6f;
+
         static SkyPlanetProfile BuildEarthSky()
         {
             Material material = SkyMaterial(Art + "Planets/Earth/EarthSky.mat", out bool created);
@@ -266,6 +269,10 @@ namespace Spatium.EditorTools.Content
                 EditorUtility.SetDirty(material);
             }
 
+            // Blue Marble's land is a display image, about a third as bright as the ground (S6 T10: under the air's in-scatter from altitude
+            // it read as the same blue as the sea): the map's land is brought to a vegetated coast's reflectance, ~0.05–0.12.
+            material.SetFloat("_LandGain", EarthLandGain);
+            EditorUtility.SetDirty(material);
             return Profile("Earth", material, 1f, true);
         }
 
