@@ -5,14 +5,14 @@
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
 - **Last updated:** 2026-11-23
-- **Current phase:** Sprint 5 (M5 And back) built; Sprint 6 (M6 Living vehicle + the UX gate's fixes + look) being planned.
-  M1–M5 await Ben's verdicts
-- **Current plan:** [`plans/2026-11-24-sprint-5-and-back.md`](plans/2026-11-24-sprint-5-and-back.md) · built, kept until
-  their verdicts: [Sprint 4](plans/2026-11-23-sprint-4-to-the-moon.md),
+- **Current phase:** Sprint 6 — M6 Living vehicle, and the slice made ready (in progress); M1–M5 built, awaiting
+  Ben's verdicts
+- **Current plan:** [`plans/2026-11-25-sprint-6-living-vehicle.md`](plans/2026-11-25-sprint-6-living-vehicle.md) ·
+  built, kept until their verdicts: [Sprint 5](plans/2026-11-24-sprint-5-and-back.md), [Sprint 4](plans/2026-11-23-sprint-4-to-the-moon.md),
   [Sprint 3](plans/2026-11-22-sprint-3-assembly.md), [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md),
   [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** planning Sprint 6 from the M6 systems brief (in writing), the UX gate review
-  (`archive/reviews/2026-11-23-sprint-5-ux-gate.md`, 9 blockers before a hands-on session) and the look debts.
+- **Current focus:** Sprint 6 T1 (the UX gate's fixes — `archive/reviews/2026-11-23-sprint-5-ux-gate.md`, 9 blockers
+  before a hands-on session) and T2 (opening and lunar look); the M6 systems brief in writing.
 - **Overall health:** 🟢 The whole first-slice mission runs in the game in one continuous scripted flight: pick or
   assemble LV-9 → launch window → orbit → TLI → lunar orbit → landing → lunar lift-off → return burn → guided entry →
   parachutes → splashdown → mission summary, matching the Core mission (peak 7.4 g, splash 8.6 m/s, T+6 d 21 h 38 m).
