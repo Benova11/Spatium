@@ -117,5 +117,19 @@ namespace Spatium.UI.Formatting
 
         /// <summary>A warp ladder rung's short label (<c>1k</c>, <c>1M</c>). Allocates; for building the ladder once.</summary>
         string WarpRung(double rate);
+
+        // Hall systems (S6 T6): UX living-vehicle §2.6, §8.1.
+
+        /// <summary>A rated power, kW, 2 dp, unsigned (<c>4.16 kW</c>).</summary>
+        bool RatedPower(double watts, FormattedValue into);
+
+        /// <summary>Energy, kWh, 1 dp (<c>10.5 kWh</c>).</summary>
+        bool Energy(double joules, FormattedValue into);
+
+        /// <summary>A design endurance in days, 1 dp, unit <c>d</c> (<c>12.2 d</c>; hall only).</summary>
+        bool EnduranceDays(double days, FormattedValue into);
+
+        /// <summary>A design duration to the whole minute, floored: <c>1d 06h</c>, <c>5h 36m</c>, <c>46m</c> (hall only).</summary>
+        bool EnduranceTime(double seconds, FormattedValue into);
     }
 }

@@ -48,8 +48,13 @@ namespace Spatium.App.Installers
             RegisterModel(builder);
             // The SYSTEMS section (S6 T4, UX living-vehicle §8). The hall's scope does not hold the simulation settings asset: Core's design values
             // until a scene rebuild gives it the asset (they are the asset's seeds; the producer's setup wires it).
+            builder.RegisterInstance(Spatium.Core.Power.PowerSettings.Default);
             builder.Register<IVehicleSystemsAnalysis>(resolver => new VehicleSystemsAnalysis(resolver.Resolve<IPartCatalog>(), resolver.Resolve<IBodyCatalog>(),
-                Spatium.Core.Power.PowerSettings.Default, Spatium.Core.Comms.CommsSettings.Default), Lifetime.Scoped);
+                resolver.Resolve<Spatium.Core.Power.PowerSettings>(), Spatium.Core.Comms.CommsSettings.Default), Lifetime.Scoped);
+            // The stage a part flies with and the stages' roles, for the section's names (S6 T6: S11 RETURN 400 · capsule 60 kg).
+            builder.Register<PartStages>(Lifetime.Scoped).As<IPartStages>();
+            builder.Register(resolver => new StageRoles(new UniverseState(), resolver.Resolve<IPartCatalog>(), resolver.Resolve<IVehicleTopology>()),
+                Lifetime.Scoped).As<IStageRoles>();
             builder.Register<AssemblyModel>(Lifetime.Scoped).As<IAssemblyModel>();
         }
 

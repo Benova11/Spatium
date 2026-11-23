@@ -23,8 +23,10 @@ namespace Spatium.UI.Assembly
         readonly AssemblyPanelContext _context;
 
         readonly List<int> _shown = new List<int>();
+        readonly SystemsHallText _systemsText;
         ChecklistView _list;
-        int _revision = -1;
+        int _revision = -1, _systemsRevision = -1;
+        int _systemsShown;
         bool _expanded;
 
         public ChecklistPresenter(AssemblyScreenView view, AssemblyReadouts readouts, AssemblyHall hall, AssemblyPanelContext context)
@@ -33,6 +35,7 @@ namespace Spatium.UI.Assembly
             _readouts = readouts;
             _hall = hall;
             _context = context;
+            _systemsText = new SystemsHallText(readouts.Format);
         }
 
         public void Present(float frameSeconds)
@@ -51,12 +54,14 @@ namespace Spatium.UI.Assembly
             }
 
             IAssemblyScreenModel model = _readouts.Model;
-            if (model.Revision == _revision)
+            ISystemsHallModel systems = _readouts.Systems;
+            if (model.Revision == _revision && systems.Revision == _systemsRevision)
             {
                 return;
             }
 
             _revision = model.Revision;
+            _systemsRevision = systems.Revision;
             DesignChecklist checklist = model.Checklist;
             if (!model.HasVehicle)
             {
@@ -75,15 +80,27 @@ namespace Spatium.UI.Assembly
                 }
             }
 
-            string fold = _shown.Count < items.Count ? "  [show]" : _expanded && items.Count > checklist.BlockerCount ? "  [hide]" : string.Empty;
-            _list.SetHeader(Header(checklist) + fold,
-                checklist.BlockerCount > 0 ? "checklist--blocked" : checklist.CautionCount > 0 ? "checklist--caution" : "checklist--ready");
-            _list.SetLineCount(_shown.Count);
+            // UX living-vehicle §8.2: the systems facts join the list as cautions and advisories (none blocks launch).
+            int systemsCount = systems.HasVehicle ? systems.Checks.Count : 0;
+            _systemsShown = _expanded ? systemsCount : 0;
+            int total = items.Count + systemsCount, shown = _shown.Count + _systemsShown;
+            int cautions = checklist.CautionCount + (systems.HasVehicle ? systems.CautionCount : 0);
+            int advisories = checklist.AdvisoryCount + (systems.HasVehicle ? systems.AdvisoryCount : 0);
+            string fold = shown < total ? "  [show]" : _expanded && total > checklist.BlockerCount ? "  [hide]" : string.Empty;
+            _list.SetHeader(Header(checklist.BlockerCount, cautions, advisories) + fold,
+                checklist.BlockerCount > 0 ? "checklist--blocked" : cautions > 0 ? "checklist--caution" : "checklist--ready");
+            _list.SetLineCount(shown);
             for (int i = 0; i < _shown.Count; i++)
             {
                 ChecklistItem item = items[_shown[i]];
                 _list.SetLine(i, (int)item.Severity, Words[(int)item.Severity], _readouts.Text.Checklist(item, model.Design, model.Target),
                     item.Id == ChecklistItemId.LooseParts ? "DELETE LOOSE" : string.Empty);
+            }
+
+            for (int i = 0; i < _systemsShown; i++)
+            {
+                SystemsCheckRow row = systems.Checks[i];
+                _list.SetLine(_shown.Count + i, (int)row.Severity, Words[(int)row.Severity], _systemsText.Check(in row, systems), string.Empty);
             }
         }
 
@@ -103,16 +120,15 @@ namespace Spatium.UI.Assembly
             _revision = -1;
         }
 
-        static string Header(DesignChecklist checklist)
+        static string Header(int blockers, int cautions, int advisories)
         {
-            if (checklist.BlockerCount > 0)
+            if (blockers > 0)
             {
-                return "CHECKLIST  " + checklist.BlockerCount + (checklist.BlockerCount == 1 ? " BLOCKER" : " BLOCKERS");
+                return "CHECKLIST  " + blockers + (blockers == 1 ? " BLOCKER" : " BLOCKERS");
             }
 
-            int advisories = checklist.AdvisoryCount;
-            string count = (checklist.CautionCount > 0 ? checklist.CautionCount + (checklist.CautionCount == 1 ? " caution" : " cautions") : string.Empty)
-                           + (checklist.CautionCount > 0 && advisories > 0 ? ", " : string.Empty)
+            string count = (cautions > 0 ? cautions + (cautions == 1 ? " caution" : " cautions") : string.Empty)
+                           + (cautions > 0 && advisories > 0 ? ", " : string.Empty)
                            + (advisories > 0 ? advisories + (advisories == 1 ? " advisory" : " advisories") : string.Empty);
             return count.Length > 0 ? "CHECKLIST  READY - " + count : "CHECKLIST  READY";
         }
@@ -122,6 +138,8 @@ namespace Spatium.UI.Assembly
             IReadOnlyList<ChecklistItem> items = _readouts.Model.Checklist.Items;
             if (index >= _shown.Count)
             {
+                // A systems fact names no part to frame: the whole vehicle.
+                _hall.Camera.FrameAll();
                 return;
             }
 

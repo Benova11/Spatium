@@ -439,6 +439,18 @@
     margin-top: 2px;
 }
 
+/* SYSTEMS section (UX living-vehicle §8.1): one mono line per row, the header folds it. */
+.systems-title {
+    flex-shrink: 1;
+    overflow: hidden;
+}
+
+.systems-line {
+    height: 15px;
+    white-space: nowrap;
+    color: var(--text-primary);
+}
+
 .stages-block {
     flex-grow: 1;
     flex-shrink: 1;
