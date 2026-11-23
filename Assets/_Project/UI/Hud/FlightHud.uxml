@@ -120,11 +120,11 @@
                         <ui:Label name="target-phase" class="t-value num" text="—" />
                         <ui:Label class="t-caption unit" text="deg" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="orbit-row orbit-time" tooltip="Relative ascending node: where your orbit crosses the target's plane northward, and the plane change there">
+                    <ui:VisualElement class="orbit-row orbit-time target-node-row" tooltip="Relative ascending node: where your orbit crosses the target's plane northward, and the plane change there">
                         <ui:Label class="t-caption key" text="REL AN" />
                         <ui:Label name="target-an" class="t-mono-caption num" text="—" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="orbit-row orbit-time" tooltip="Relative descending node, and the plane change there">
+                    <ui:VisualElement class="orbit-row orbit-time target-node-row" tooltip="Relative descending node, and the plane change there">
                         <ui:Label class="t-caption key" text="REL DN" />
                         <ui:Label name="target-dn" class="t-mono-caption num" text="—" />
                     </ui:VisualElement>

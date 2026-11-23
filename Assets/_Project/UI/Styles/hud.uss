@@ -454,6 +454,11 @@
     -unity-text-align: upper-right;
 }
 
+.target-node-row {
+    height: auto;
+    align-items: flex-start;
+}
+
 /* Review N9: no G chip once the program is DONE. */
 .program-key--none {
     display: none;
