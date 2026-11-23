@@ -64,6 +64,11 @@ namespace Spatium.EditorTools.Dev
             Vector3d pole = frames.AngularVelocity(Moon).Normalized;
             var target = new SurfaceSite(Moon, SiteLatitude, SiteLongitude);
             double aim = container.Resolve<ISitePassPlanner>().SunCrossing(target, universe.Time + landing, container.Resolve<OutboundPlanningSettings>().SunAim, -pole);
+            if (double.IsNaN(aim))
+            {
+                Debug.LogWarning("PlayCapture: no Sun crossing behind a retrograde approach within 31 days; the epoch is left as it is.");
+            }
+
             universe.Restore(double.IsNaN(aim) ? universe.Time : aim - landing, 0, universe.FixedStepSinceBase);
             double now = universe.Time;
 

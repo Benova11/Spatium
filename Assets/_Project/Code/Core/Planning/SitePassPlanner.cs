@@ -109,7 +109,7 @@ namespace Spatium.Core.Planning
                         if (Height(m) < 0 == rising) lo = m; else hi = m;
                     }
 
-                    if (SunOffTail(site, TrackOver(site, approachNormal, hi), hi) <= _settings.SunBehindCone)
+                    if (_settings.SunBehind(SunOffTail(site, TrackOver(site, approachNormal, hi), hi)))
                     {
                         return hi;
                     }

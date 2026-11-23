@@ -98,8 +98,9 @@ namespace Spatium.Core.Planning
         /// <summary>
         /// The Sun's aim over <paramref name="site"/> after <paramref name="from"/> fixes the landing; each launch window from
         /// <paramref name="pad"/> before it is refined by the closest pass of a TLI from the parking orbit it gives, then solved for the
-        /// free return; the one whose landing comes nearest the aim with the stay in range wins. Every window tried is added to
-        /// <paramref name="tried"/>. False when none.
+        /// free return; the one whose landing comes nearest the aim with the stay in range wins. The aim is the Sun's crossing behind the
+        /// approach, first sought for a retrograde arrival; if the window chosen arrives prograde, the search is made once more for that sense
+        /// and kept when it finds one. The kept search's windows are added to <paramref name="tried"/>. False when none.
         /// </summary>
         bool Plan(ILaunchSite pad, in SurfaceSite site, double from, List<LaunchCandidate> tried, out LaunchWindow chosen, out double sunAim, out double landing);
     }

@@ -10,8 +10,8 @@ namespace Spatium.Core.Flight
     /// </summary>
     public sealed class PointAlongAttitude : IAttitudeTarget
     {
-        /// <summary>A roll reference within ~6° of the nose (its square part under 0.01 of a unit) leaves the roll free: its direction is ill-defined there.</summary>
-        const double RollFree = 1e-2;
+        /// <summary>A roll reference within ~5.7° of the nose (its square part under 0.1 of a unit) leaves the roll free: its direction is ill-defined there.</summary>
+        const double RollFree = 0.1;
 
         readonly IDirectionSource _source;
         readonly double _sign;
@@ -33,7 +33,7 @@ namespace Spatium.Core.Flight
 
             Vector3d nose = vehicle.Attitude.Rotate(Vector3d.UnitZ), z = direction.Normalized;
             Vector3d reference = input.RollReference - z * Vector3d.Dot(input.RollReference, z);
-            if (reference.SqrMagnitude < RollFree)
+            if (reference.SqrMagnitude < RollFree * RollFree)
             {
                 command = AttitudeCommand.Hold((QuaternionD.FromTo(nose, direction) * vehicle.Attitude).Normalized);
                 return true;

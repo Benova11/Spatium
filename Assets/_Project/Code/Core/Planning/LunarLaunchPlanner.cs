@@ -44,10 +44,23 @@ namespace Spatium.Core.Planning
             // The Sun's aim is the crossing behind the approach, whose sense the free return decides: first guessed retrograde (the circumlunar
             // free return's side, OutboundPlanner), then — if the window chosen arrives the other way round — searched once more the other way.
             Vector3d approach = -_frames.AngularVelocity(site.Body).Normalized;
+            int first = tried?.Count ?? 0;
             bool found = Search(pad, site, from, approach, tried, out chosen, out sunAim, out landing, out Vector3d arrived);
             if (found && Vector3d.Dot(arrived, approach) < 0)
             {
-                found = Search(pad, site, from, -approach, tried, out chosen, out sunAim, out landing, out _);
+                // The other way round: kept only if it finds a window; then the tried list is its search's alone (one aim for every row).
+                var again = tried == null ? null : new List<LaunchCandidate>();
+                if (Search(pad, site, from, -approach, again, out LaunchWindow window, out double aim, out double when, out _))
+                {
+                    chosen = window;
+                    sunAim = aim;
+                    landing = when;
+                    if (tried != null)
+                    {
+                        tried.RemoveRange(first, tried.Count - first);
+                        tried.AddRange(again);
+                    }
+                }
             }
 
             return found;

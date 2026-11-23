@@ -98,7 +98,10 @@ namespace Spatium.Core.Planning
         public double SunBehindCone { get; }
 
         /// <summary>The pass-selection lighting rule (one home): the Sun in the band at the site and behind the approach.</summary>
-        public bool AcceptsLighting(in SitePass pass) => pass.Sun >= SunLow && pass.Sun <= SunHigh && pass.SunOffTail <= SunBehindCone;
+        public bool AcceptsLighting(in SitePass pass) => pass.Sun >= SunLow && pass.Sun <= SunHigh && SunBehind(pass.SunOffTail);
+
+        /// <summary>The Sun behind the approach: <paramref name="offTail"/> (rad off the track's tail) within <see cref="SunBehindCone"/>.</summary>
+        public bool SunBehind(double offTail) => offTail <= SunBehindCone;
 
         /// <summary>A parking orbit for the free-return offer: bound, its apoapsis inside this share of the target's distance (S5 T8).</summary>
         public double ParkingShare { get; }

@@ -93,8 +93,7 @@ namespace Spatium.Core.Flight
                 program.Descent = memory;
             }
 
-            bool rolls = flown == ProgramPhase.DescentBraking || flown == ProgramPhase.DescentArmed && command.RequiresActiveControl;
-            if (rolls && command.AttitudeMode == AttitudeMode.HoldDirection)
+            if (_phases.HoldsLandingAzimuth(flown, in command))
             {
                 command = command.WithRollReference(_azimuth.BoomDirection(vehicle.ReferenceBody, vehicle.Position, context.Time));
             }
