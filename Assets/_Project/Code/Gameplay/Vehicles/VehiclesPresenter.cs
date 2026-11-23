@@ -11,7 +11,7 @@ namespace Spatium.Gameplay.Vehicles
     /// <summary>
     /// Shows every vehicle in the universe: one view per vehicle, rebuilt when its part set changes (staging,
     /// breakup), posed each frame from the interpolated simulation state through the floating origin. Its walk over each vehicle's engines
-    /// is the only one per frame: what fires is kept as the vehicle's <see cref="VehicleExhaust"/> for the plume light and the exhaust column.
+    /// keeps what fires as the vehicle's <see cref="VehicleExhaust"/> for the plume light and the exhaust column (which then need no walk of their own).
     /// </summary>
     public sealed class VehiclesPresenter : IFramePresenter, IVehicleViewReader, IVehicleViewLookup, IVehicleExhaustReader
     {

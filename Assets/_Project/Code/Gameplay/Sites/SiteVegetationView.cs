@@ -24,7 +24,7 @@ namespace Spatium.Gameplay.Sites
 
         public float MapExtent => _mapExtent;
 
-        /// <summary>The plant kinds' meshes (shrub kinds and grass kinds in the order of the map's channels: palmetto, bush, grass, sea oats).</summary>
+        /// <summary>The plant kinds' meshes (in the materials' order: grass, palmetto, bush, sea oats).</summary>
         public IReadOnlyList<Mesh> Clumps => _clumps;
 
         public MeshFilter AcquireTile()

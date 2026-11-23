@@ -49,6 +49,12 @@ namespace Spatium.Gameplay.Vehicles
         Vector3d _lastHead;
         double _lastHeadTime = double.NaN;
         float _speed;
+        double _lastPresentTime = double.NegativeInfinity;
+        bool _dirty;
+
+        // The column is dropped this many lives after its newest point formed (it has faded to nothing); the speed's smoothing time, s.
+        const float ExpiryLives = 4f;
+        const float SpeedSmoothing = 0.07f;
 
         public ExhaustColumnPresenter(IVehicleExhaustReader exhaust, IFloatingOrigin origin, ISolarSystem solarSystem, IVehicleEnvironment environment,
             IExhaustColumnViews views, ExhaustColumnSettings settings, SkySettings sky)
@@ -79,18 +85,32 @@ namespace Spatium.Gameplay.Vehicles
         {
             ExhaustColumnView view = _views.Column;
             double time = _origin.Time;
+            // The clock went back (a revert or a checkpoint restored): the column laid down after that moment never happened.
+            // Long after the newest point formed, it has faded away: nothing left to draw.
+            if (_count > 0 && (time < _lastPresentTime || time - _anchorTime - _formed[_count - 1] > ExpiryLives * _settings.Life))
+            {
+                _count = 0;
+                _headLive = false;
+            }
+
+            _lastPresentTime = time;
             QuaternionD inertialFromBody = _frames.BodyFixedToInertial(_origin.Body, time);
-            Record(time, inertialFromBody);
+            Record(time, inertialFromBody, frameSeconds);
             if (_count < 2 || _origin.Body != _body)
             {
                 view.SetVisible(false);
                 return;
             }
 
-            QuaternionD bodyFrame = _frames.BodyFixedToInertial(_body, time);
             view.SetVisible(true);
-            view.SetPose(_origin.ToScene(_body, bodyFrame.Rotate(_anchor)), SceneSpace.ToScene(bodyFrame));
-            BuildStrip(view);
+            view.SetPose(_origin.ToScene(_body, inertialFromBody.Rotate(_anchor)), SceneSpace.ToScene(inertialFromBody));
+            if (_dirty)
+            {
+                // Uploaded only when a point moved or was added (the shader ages and spreads the column by itself).
+                BuildStrip(view);
+                _dirty = false;
+            }
+
             Vector3 spread = _settings.Spread;
             float sun = (float)_sky.SunIlluminance;
             view.SetLook((float)(time - _anchorTime), Knot(_windLow, _settings.WindLow.z), Knot(_windJet, _settings.WindJet.z), Knot(_windHigh, _settings.WindHigh.z),
@@ -99,7 +119,7 @@ namespace Spatium.Gameplay.Vehicles
 
         static Vector4 Knot(Vector3 wind, float altitude) => new Vector4(wind.x, wind.y, wind.z, altitude);
 
-        void Record(double time, QuaternionD inertialFromBody)
+        void Record(double time, QuaternionD inertialFromBody, float frameSeconds)
         {
             BodyId body = _origin.Body;
             if (!_exhaust.TryGetActiveExhaust(out VehicleExhaust exhaust) || exhaust.Firing == 0)
@@ -121,7 +141,7 @@ namespace Spatium.Gameplay.Vehicles
             if (!double.IsNaN(_lastHeadTime) && time > _lastHeadTime)
             {
                 float speed = (float)((bodyFixed - _lastHead).Magnitude / (time - _lastHeadTime));
-                _speed = Mathf.Lerp(_speed, speed, 0.25f);
+                _speed = Mathf.Lerp(_speed, speed, 1f - Mathf.Exp(-Mathf.Max(frameSeconds, 0f) / SpeedSmoothing));
             }
 
             _lastHead = bodyFixed;
@@ -168,6 +188,7 @@ namespace Spatium.Gameplay.Vehicles
             _anchor = bodyFixed;
             _anchorTime = time;
             _count = 0;
+            _headLive = false;
             // The wind's knots in the column's frame: east and north at the anchor, body-fixed.
             GeodeticCoordinate here = _frames.ToGeodetic(body, inertialFromBody.Rotate(bodyFixed), time);
             QuaternionD local = _frames.LocalFrameToInertial(body, new GeodeticCoordinate(here.Latitude, here.Longitude, 0.0), time);
@@ -196,10 +217,12 @@ namespace Spatium.Gameplay.Vehicles
             _starts[_count] = starts;
             Set(_count, offset, formed, sigma, thickness, altitude);
             _count++;
+            _dirty = true;
         }
 
         void Set(int i, Vector3 offset, float formed, float sigma, float thickness, float altitude)
         {
+            _dirty = true;
             _points[i] = offset;
             _formed[i] = formed;
             _sigma[i] = sigma;

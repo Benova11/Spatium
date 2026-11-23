@@ -4,7 +4,7 @@ namespace Spatium.Gameplay.Vehicles
 {
     /// <summary>
     /// A shown vehicle's firing engines this frame, summed once by the walk over its parts that drives the plumes
-    /// (<see cref="VehiclesPresenter"/>): the plume light, the exhaust column and the dust read it instead of walking the parts again.
+    /// (<see cref="VehiclesPresenter"/>): the plume light and the exhaust column read it instead of walking the parts again.
     /// </summary>
     public readonly struct VehicleExhaust
     {
