@@ -62,7 +62,7 @@ to orbit, and shows LOI, deorbit and TEI as separate burns, which is the lesson.
 | Moon's inclination to Earth's equator | **21.4°** at the epoch: cos i = cos ε cos i_M − sin ε sin i_M cos Ω, with ε = 23.439°, Ω = 240.98°. Over the 18.6-yr node cycle it ranges 18.3°–28.6°. Fixed in the game, because the elements are mean and fixed |
 | Parking orbit from 28.5° N | i ≥ 28.5° (due-east launch, best performance). Because 28.5° > 21.4°, a parking plane that contains the Moon's arrival direction exists every day. There are **two launch times per day** (the site crosses the required plane once on each node side) |
 | Lunar phase at the epoch | Mean elongation D = 301.6° (Meeus ch. 47), so **new Moon ≈ 2031-03-23 09:45 UTC** (mean, ±14 h **(U)**). First quarter ≈ 03-30, full ≈ 04-07 |
-| Lighting rule | Land with the Sun 7–20° above the eastern horizon (morning: long shadows show the terrain, and 14 days of daylight follow). On the near-side equator, sunrise at selenographic longitude λ (east +) comes at D ≈ 90° − λ, and the Sun climbs about 12.2°/day |
+| Lighting rule | Land with the Sun 7–15° up (aim 11°) **behind the approach**, its azimuth ≤ 30° off the track's tail (S6 T11). The free return arrives retrograde, so this is the morning Sun, as for Apollo: braking over sunlit ground, shadows ahead, 14 d of daylight to follow. On the near-side equator, sunrise at λ (east +) comes at D ≈ 90° − λ; the Sun climbs 12.2°/day |
 | First good opportunity | Site at λ ≈ +20°, latitude ≤ 10°: Sun at 10° when D ≈ 80°, i.e. **landing ≈ 2031-03-30 00:00 UTC**, LOI ≈ 03-29, **TLI and launch ≈ 2031-03-26**. Western sites shift this later by about 2 h per degree of longitude. **Some** near-side site has good light for any arrival from about 03-24 to 04-06. The window repeats every 29.53 d |
 | Transfer time | 3.0–3.5 d out (Apollo 11: 73 h to LOI). About 3.0 d back. **Nominal mission 9.2 d; design 12 d** |
 | Return | TEI is possible on every 118 min orbit. Keep LLO inclination ≤ 15° to the Moon's orbit plane (sites with \|lat\| ≤ ~10°). Then the Earth stays near the orbit plane and TEI stays ≤ 1.0 km/s whenever the crew leaves. Polar or high-latitude sites cost a growing plane change (up to ~+0.5 km/s) **(U)** |
@@ -78,8 +78,7 @@ axes = J2000 ecliptic rotated by ε):
 4. TLI at t_A − TOF (TOF 3.0–3.5 d), near the antipode of r̂_M(t_A). Then refine: vary the TLI time and Δv through
    `ITrajectoryPredictor` until periselene = 100–150 km on a free return. Without this solver the player does the same
    by dragging the manoeuvre node until the encounter shows.
-5. Accept the opportunity if the site's Sun elevation is 7–20° at t_A + 0.5 d. Use the Sun's direction and the Moon's
-   body-fixed frame.
+5. Accept the pass if the site's Sun is 7–15° up and ≤ 30° off the approach's tail (`OutboundPlanningSettings.AcceptsLighting`).
 
 ---
 
@@ -286,7 +285,7 @@ Existing parts already carry M2's limits. Where M2 set them, those values win; r
 | Eclipses | LEO 200 km: 37 min of 88.4 min (shadow half-angle asin(R/r) = 75.8°). LLO 100 km: **46 min of 118 min** (71.0°). Battery energy 1.6 kW × 0.77 h = **1.23 kWh** of 6 kWh (≈ 20 % depth of discharge) |
 | Wings stowed (ascent, TEI) | ≈ 30 min on the battery: 0.8 kWh |
 | Capsule alone | From separation (EI − 20 min) to 4 h after splashdown: 1.6 kW × 0.3 h + 0.6 kW × 4.2 h ≈ **3.0 kWh** of 4.5 kWh |
-| Lunar night | Avoided by design: land at Sun elevation 7–20° (morning). Daylight lasts 14.8 d and a ≤ 3 d stay ends with the Sun at ≈ 45° (equatorial site). Lunar eclipses happen only near full Moon, outside the waxing window |
+| Lunar night | Avoided by design: land in the morning (Sun 7–15°). Sunset 13.9 d after touchdown; a ≤ 3 d stay ends with the Sun at ≈ 45°. No lunar eclipse in the waxing window |
 
 ### 4.5 Consumables (NASA BVAD 2018, NASA/TP-2015-218570/REV1, nominal values rounded **(U ±15 %)**)
 
