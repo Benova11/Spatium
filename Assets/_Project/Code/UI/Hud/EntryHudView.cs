@@ -8,13 +8,13 @@ namespace Spatium.UI.Hud
     /// <summary>Every text the entry column shows, named once (the view's element table).</summary>
     public enum EntryHudText
     {
-        Gamma, GammaTag, G, GPeak, Heat, Shield, Bond, Range, Crossrange, Miss, Armed, Chute0, Chute1, Chute2, Confirm, Splash, BankLabel, Prep,
+        Gamma, GammaTag, G, GPeak, Heat, Shield, Bond, Range, Crossrange, Miss, Armed, Chute0, Chute1, Chute2, Confirm, Splash, BankLabel, Prep, Hint,
     }
 
     /// <summary>The entry column's styled regions (for state classes).</summary>
     public enum EntryHudRegion
     {
-        Block, Corridor, HeatRow, Confirm, Splash, BankLabel, AdiHost, Prep,
+        Block, Corridor, HeatRow, Confirm, Splash, BankLabel, AdiHost, Prep, Hint,
     }
 
     /// <summary>
@@ -27,12 +27,12 @@ namespace Spatium.UI.Hud
         static readonly string[] TextNames =
         {
             "entry-gamma", "entry-gamma-tag", "entry-g", "entry-g-peak", "entry-heat", "entry-shield", "entry-bond", "entry-rng", "entry-xr", "entry-pred",
-            "entry-chutes-armed", "entry-chute-0", "entry-chute-1", "entry-chute-2", "entry-chute-confirm", "splash-line", "bank-label", "entry-prep",
+            "entry-chutes-armed", "entry-chute-0", "entry-chute-1", "entry-chute-2", "entry-chute-confirm", "splash-line", "bank-label", "entry-prep", "hint-line",
         };
 
         static readonly string[] RegionNames =
         {
-            "entry-block", "entry-corridor-host", "entry-heat-row", "entry-chute-confirm", "splash-line", "bank-label", "adi-host", "entry-prep",
+            "entry-block", "entry-corridor-host", "entry-heat-row", "entry-chute-confirm", "splash-line", "bank-label", "adi-host", "entry-prep", "hint-line",
         };
 
         [SerializeField] UIDocument _document;

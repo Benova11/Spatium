@@ -1171,6 +1171,21 @@
     display: none;
 }
 
+/* UX return-and-entry §14: the hint line, under the alert line. */
+.hint-line {
+    position: absolute;
+    top: 64px;
+    left: 30%;
+    right: 30%;
+    -unity-text-align: middle-center;
+    color: var(--text-secondary);
+    white-space: normal;
+}
+
+.hint-line--none {
+    display: none;
+}
+
 /* UX return-and-entry §10.4: the mission summary, centred. */
 .mission-summary {
     position: absolute;

@@ -34,6 +34,9 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
+            <!-- UX return-and-entry §14: the hint line (F1 dismisses or recalls). -->
+            <ui:Label name="hint-line" class="t-caption hint-line hint-line--none" text="" picking-mode="Ignore" />
+
             <!-- Reviews N18/N19: the hovered label's glossary line (runtime UI shows no tooltips). -->
             <ui:Label name="glossary-line" class="t-caption glossary-line" text="" picking-mode="Ignore" />
 
