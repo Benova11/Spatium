@@ -311,7 +311,7 @@ namespace Spatium.EditorTools.Content
             // Open-ocean water-leaving colour (upwelling: π·Rrs of oligotrophic water, a few per cent in the blue, little green, almost no
             // red) and the crests' greener forward scatter. Linear albedos: a material's Color is stored sRGB and linearised on upload
             // (written as it was before, (0.014, 0.07, 0.14) reached the shader as ≈ (0.001, 0.006, 0.017): a near-black sea).
-            material.SetColor("_OceanDeepColor", new Color(0.0030f, 0.020f, 0.092f, 1f).gamma);
+            material.SetColor("_OceanDeepColor", new Color(0.0045f, 0.024f, 0.085f, 1f).gamma);
             material.SetColor("_OceanShallowColor", new Color(0.012f, 0.075f, 0.085f, 1f).gamma);
             material.SetColor("_OceanFoamColor", new Color(0.72f, 0.75f, 0.76f, 1f).gamma);
             // The short waves (generated; LEAN-filtered): tiles 8 m and 2 m (both divide the wave pattern's 8192 m tile) and the
