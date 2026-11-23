@@ -47,3 +47,8 @@ MonoBehaviour:
   _skipWordingMargin: 50000
   _hintSeconds: 12
   _returnCoastHintAhead: 21600
+  _chuteTimeShownSeconds: 120
+  _clearanceHorizonSeconds: 60
+  _clearanceStepSeconds: 2
+  _clearanceCaution: 500
+  _clearanceWarning: 150

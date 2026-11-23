@@ -149,3 +149,8 @@ MonoBehaviour:
   _returnPerigeeTolerance: 100
   _returnTimeTolerance: 60
   _returnDepartureAltitude: 100000
+  _returnSearchShortestDays: 2.5
+  _returnSearchLongestDays: 3.2
+  _returnSearchStepDays: 0.1
+  _returnSearchEarliest: 600
+  _correctionAfter: 3600
