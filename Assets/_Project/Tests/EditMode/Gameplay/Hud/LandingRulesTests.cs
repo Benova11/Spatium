@@ -32,6 +32,9 @@ namespace Spatium.Tests.EditMode.Gameplay.Hud
             Assert.That(SurfaceColumnRules.StopShown(342.0, -20.0, false), Is.True, "sinking by hand");
             Assert.That(SurfaceColumnRules.StopShown(double.PositiveInfinity, 0.5, true), Is.True, "cannot stop under DESCENT: shown, full gauge");
             Assert.That(SurfaceColumnRules.StopShown(double.PositiveInfinity, 0.2, false), Is.False, "the ascent's cut-off: climbing, nothing to stop");
+            Assert.That(SurfaceColumnRules.ClearanceLevel(31.0, 0.0, 500.0, 150.0), Is.EqualTo(ReadoutLevel.None), "CLR: lifting off, the least is here");
+            Assert.That(SurfaceColumnRules.ClearanceLevel(120.0, 14.0, 500.0, 150.0), Is.EqualTo(ReadoutLevel.Warning), "CLR: terrain ahead under 150 m");
+            Assert.That(SurfaceColumnRules.ClearanceLevel(300.0, 14.0, 500.0, 150.0), Is.EqualTo(ReadoutLevel.Caution));
 
             Assert.That(SurfaceColumnRules.StopLevel(SurfaceColumnRules.StopFraction(342.0, 812.0), 0.7, 1.0), Is.EqualTo(ReadoutLevel.None));
             Assert.That(SurfaceColumnRules.StopLevel(SurfaceColumnRules.StopFraction(600.0, 812.0), 0.7, 1.0), Is.EqualTo(ReadoutLevel.Caution));

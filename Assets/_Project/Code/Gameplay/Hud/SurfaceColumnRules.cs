@@ -50,9 +50,13 @@ namespace Spatium.Gameplay.Hud
         public static bool ClearanceShown(bool surfaceColumn, bool landed, bool descentEngaged, double thrust) =>
             surfaceColumn && !landed && !descentEngaged && thrust > 0;
 
-        /// <summary>CLR's grade (§6.1): caution under <paramref name="caution"/> m, warning under <paramref name="warning"/> m.</summary>
-        public static ReadoutLevel ClearanceLevel(double least, double caution, double warning) =>
-            least < warning ? ReadoutLevel.Warning : least < caution ? ReadoutLevel.Caution : ReadoutLevel.None;
+        /// <summary>
+        /// CLR's grade (§6.1): caution under <paramref name="caution"/> m, warning under <paramref name="warning"/> m — when the least comes
+        /// ahead (<paramref name="leastIn"/> &gt; 0 s). A path whose least is where the vehicle is now climbs away from the ground (a lift-off):
+        /// nothing to warn of (S5 T8: every lift-off read red).
+        /// </summary>
+        public static ReadoutLevel ClearanceLevel(double least, double leastIn, double caution, double warning) =>
+            !(leastIn > 0) ? ReadoutLevel.None : least < warning ? ReadoutLevel.Warning : least < caution ? ReadoutLevel.Caution : ReadoutLevel.None;
 
         /// <summary>The cross-pointer shows below <paramref name="below"/> (m) of radar altitude.</summary>
         public static bool CrossPointer(double radarAltitude, double below) => radarAltitude < below;

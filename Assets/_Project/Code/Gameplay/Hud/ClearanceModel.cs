@@ -68,7 +68,7 @@ namespace Spatium.Gameplay.Hud
             Shown = _clearance.TryGetAhead(_universe.ActiveVehicleId, _settings.ClearanceHorizonSeconds, _settings.ClearanceStepSeconds, out ClearanceAhead ahead);
             Least = ahead.Least;
             Range = ahead.Range;
-            Level = Shown ? SurfaceColumnRules.ClearanceLevel(ahead.Least, _settings.ClearanceCaution, _settings.ClearanceWarning) : ReadoutLevel.None;
+            Level = Shown ? SurfaceColumnRules.ClearanceLevel(ahead.Least, ahead.Time, _settings.ClearanceCaution, _settings.ClearanceWarning) : ReadoutLevel.None;
         }
     }
 }
