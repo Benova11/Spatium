@@ -23,6 +23,8 @@ namespace Spatium.Gameplay.Vehicles.Data
         [SerializeField] string _parachuteAddress;
         [Tooltip("Addressable address of the exhaust column prefab (an ExhaustColumnView at its root).")]
         [SerializeField] string _exhaustColumnAddress;
+        [Tooltip("Addressable address of the material a part without art is drawn with (an HDRP/Lit material: no shader is looked up by name at run time).")]
+        [SerializeField] string _partPlaceholderAddress;
         [Tooltip("A disreefed set still drawn as filling while this much fill time is left, s, and it is under this share of its full drag area.")]
         [SerializeField] float _fillingTime = 0.05f;
         [SerializeField] float _fillingInflation = 0.6f;
@@ -54,7 +56,14 @@ namespace Spatium.Gameplay.Vehicles.Data
         {
             _exhaustColumnAddress = exhaustColumnAddress;
         }
+        /// <summary>Editor authoring entry point for the placeholder's builder: the part placeholder material's address.</summary>
+        public void EditorAuthorPartPlaceholder(string partPlaceholderAddress)
+        {
+            _partPlaceholderAddress = partPlaceholderAddress;
+        }
 #endif
+
+        public string PartPlaceholderAddress => _partPlaceholderAddress;
 
         public string ExhaustColumnAddress => _exhaustColumnAddress;
 

@@ -41,6 +41,8 @@ namespace Spatium.Gameplay.Vehicles
 
         public ExhaustColumnView ExhaustColumn { get; private set; }
 
+        public Material PartPlaceholder { get; private set; }
+
         public async UniTask ExecuteAsync(CancellationToken cancellationToken = default)
         {
             ExhaustTrail = await Load<ExhaustTrailView>(_effects.ExhaustTrailAddress, cancellationToken);
@@ -50,6 +52,8 @@ namespace Spatium.Gameplay.Vehicles
             Ocean = await Load<OceanSurfaceView>(_effects.OceanAddress, cancellationToken);
             Parachute = await Load<ParachuteCanopyView>(_effects.ParachuteAddress, cancellationToken);
             ExhaustColumn = await Load<ExhaustColumnView>(_effects.ExhaustColumnAddress, cancellationToken);
+            _loaded.Add(_effects.PartPlaceholderAddress);
+            PartPlaceholder = await _assets.LoadAsync<Material>(_effects.PartPlaceholderAddress, cancellationToken);
         }
 
         async UniTask<T> Load<T>(string address, CancellationToken cancellationToken) where T : Component
@@ -80,6 +84,7 @@ namespace Spatium.Gameplay.Vehicles
             Ocean = null;
             Parachute = null;
             ExhaustColumn = null;
+            PartPlaceholder = null;
         }
     }
 }

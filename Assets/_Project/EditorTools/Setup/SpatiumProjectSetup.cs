@@ -219,7 +219,8 @@ namespace Spatium.EditorTools.Setup
             EditorUtility.SetDirty(settings);
         }
 
-        static void ApplyPlayerSettings()
+        /// <summary>The desktop player settings this builder owns; the player build (<c>PlayerBuild</c>) re-asserts them before it builds.</summary>
+        public static void ApplyPlayerSettings()
         {
             var standalone = UnityEditor.Build.NamedBuildTarget.Standalone;
             PlayerSettings.companyName = "benefrat";
@@ -228,6 +229,9 @@ namespace Spatium.EditorTools.Setup
             PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetApiCompatibilityLevel(standalone, ApiCompatibilityLevel.NET_Standard);
             PlayerSettings.colorSpace = ColorSpace.Linear; // HDRP requires linear
+            // macOS renders through Metal only (ADR-0004): pinned, not the editor's default list.
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneOSX, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneOSX, new[] { GraphicsDeviceType.Metal });
         }
     }
 }

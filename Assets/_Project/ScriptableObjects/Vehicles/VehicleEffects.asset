@@ -19,5 +19,6 @@ MonoBehaviour:
   _oceanAddress: FX/Ocean
   _parachuteAddress: FX/Parachute
   _exhaustColumnAddress: FX/ExhaustColumn
+  _partPlaceholderAddress: Materials/PartPlaceholder
   _fillingTime: 0.05
   _fillingInflation: 0.6

@@ -33,7 +33,7 @@ namespace Spatium.UI.Entry
     /// flight, above the primary button when one exists), LOAD… and SETTINGS open their pages. Lists the saves on disk once the screen shows;
     /// unsubscribes and stops with the entry scope.
     /// </summary>
-    public sealed class EntryScreenPresenter : ITickable, IDisposable
+    public sealed class EntryScreenPresenter : ITickable, IDisposable, IEntryContinue
     {
         readonly EntryScreenView _view;
         readonly IEntryCommands _commands;

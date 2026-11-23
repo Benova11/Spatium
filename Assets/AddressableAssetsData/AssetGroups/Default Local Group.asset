@@ -240,6 +240,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: baefa16545f8d4a6eb2d327674322c42
+    m_Address: Materials/PartPlaceholder
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bc609307d9fcb4a40987f23138977f3b
     m_Address: Facilities/site_lamps
     m_ReadOnly: 0

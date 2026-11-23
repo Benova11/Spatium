@@ -1,0 +1,25 @@
+{
+    "name": "Spatium.Diagnostics",
+    "rootNamespace": "Spatium.Diagnostics",
+    "references": [
+        "Spatium.Core",
+        "Spatium.Services",
+        "Spatium.Gameplay",
+        "Spatium.Meta",
+        "Spatium.UI",
+        "VContainer",
+        "UniTask"
+    ],
+    "allowUnsafeCode": false,
+    "optionalUnityReferences": [],
+    "excludePlatforms": [],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "overrideReferences": true,
+    "precompiledReferences": [],
+    "includePlatforms": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "SPATIUM_SMOKE"
+    ]
+}
