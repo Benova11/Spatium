@@ -19,3 +19,6 @@ MonoBehaviour:
   - Facilities/pad9_tower
   _vehiclePlaneHeight: 19
   _vehicleDiameter: 9
+  _apronHalfSize: 150
+  _trenchHalfWidth: 9
+  _trenchDepth: 12

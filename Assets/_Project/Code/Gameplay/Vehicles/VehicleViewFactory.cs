@@ -86,7 +86,8 @@ namespace Spatium.Gameplay.Vehicles
         public void Release(VehicleView vehicle)
         {
             ReleaseParts(vehicle);
-            vehicle.Trail.SetEmission(Vector3.zero, 0f);
+            vehicle.Trail.SetEmission(Vector3.zero, Vector3.down, 0f);
+            vehicle.Trail.SetGlow(Vector3.zero, 0f, Color.black);
             vehicle.Trail.Clear();
             vehicle.Trail.gameObject.SetActive(false);
             vehicle.Dust.Clear();

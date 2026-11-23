@@ -1,0 +1,81 @@
+using UnityEngine;
+
+namespace Spatium.Gameplay.Sites
+{
+    /// <summary>
+    /// The launch's look as data (Sprint 6 T2; rules §9, one home per number): the pad's floodlights and the camera's night exposure by
+    /// them, the plume's light on its surroundings and the camera stopping down for it, the deluge's steam cloud and the water it leaves.
+    /// Written by the content builder (<c>LaunchSiteContentBuilder</c>); presentation only — nothing here touches the simulation.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Spatium/Sites/Launch Look Settings", fileName = "LaunchLookSettings")]
+    public sealed class LaunchLookSettings : ScriptableObject
+    {
+        [Header("Floodlights")]
+        [Tooltip("The Sun's elevation at the site where the floodlights begin to come on, degrees.")]
+        [SerializeField] double _floodlightsOnElevation = 3.0;
+        [Tooltip("The Sun's elevation at the site by which they are full on, degrees.")]
+        [SerializeField] double _floodlightsFullElevation = -4.0;
+        [Tooltip("The floodlights' illuminance on the vehicle at the pad, lux (the smoke's share of their light).")]
+        [SerializeField] float _floodlightIlluminance = 90f;
+
+        [Header("Night exposure at the pad (EV100)")]
+        [Tooltip("The camera's exposure on the floodlit pad at night: the lit vehicle reads, the stars mostly do not.")]
+        [SerializeField] double _floodlitExposure = 4.0;
+        [Tooltip("How far from the site the floodlit exposure holds, m.")]
+        [SerializeField] double _floodlitRange = 6000.0;
+
+        [Header("Plume light")]
+        [Tooltip("A sea-level engine's plume as a point source at full thrust in thick air, candela.")]
+        [SerializeField] float _plumeCandelaPerEngine = 3.5e6f;
+        [Tooltip("A vacuum engine's (or any plume in thin air) share of that.")]
+        [SerializeField] float _vacuumPlumeShare = 0.04f;
+        [Tooltip("Where the light sits below the nozzles along the thrust, m (the brightest stretch of the plumes).")]
+        [SerializeField] float _plumeLightOffset = 9f;
+        [Tooltip("The plume light's colour (sRGB, as a light's).")]
+        [SerializeField] Color _plumeLightColour = new Color(1f, 0.78f, 0.55f);
+        [Tooltip("The core luminance of a sea-level plume side on, nits (the plume material's own): the camera's stop-down is metered on it.")]
+        [SerializeField] double _plumeCoreLuminance = 2.2e5;
+        [Tooltip("Where the metered plume core lands, times the tonemapper's white: well clipped, so the lit vehicle beside it still reads.")]
+        [SerializeField] double _plumeExposureTarget = 400.0;
+        [Tooltip("A plume farther than this from the focus has no say in the exposure, m.")]
+        [SerializeField] double _plumeExposureRange = 4000.0;
+
+        [Header("Deluge and ground cloud")]
+        [Tooltip("Addressable address of the deluge cloud prefab (a LaunchCloudView at its root), placed at the pad.")]
+        [SerializeField] string _cloudAddress;
+        [Tooltip("The trench cloud is fed while the nozzles are below this height above the pad, m.")]
+        [SerializeField] float _cloudOnsetHeight = 220f;
+        [Tooltip("Wind over the pad (east, north), m/s: the cloud drifts with it.")]
+        [SerializeField] Vector2 _wind = new Vector2(-2.2f, 1.4f);
+        [Tooltip("The deluge's water on the ground: seconds to soak in, and to dry off afterwards.")]
+        [SerializeField] float _wetnessRise = 4f;
+        [SerializeField] float _wetnessDecay = 600f;
+
+#if UNITY_EDITOR
+        /// <summary>Editor authoring entry point for the content builder; not available in a player.</summary>
+        public void EditorAuthor(string cloudAddress, float plumeCoreLuminance)
+        {
+            _cloudAddress = cloudAddress;
+            _plumeCoreLuminance = plumeCoreLuminance;
+        }
+#endif
+
+        public double FloodlightsOnElevation => _floodlightsOnElevation;
+        public double FloodlightsFullElevation => _floodlightsFullElevation;
+        public float FloodlightIlluminance => _floodlightIlluminance;
+        public double FloodlitExposure => _floodlitExposure;
+        public double FloodlitRange => _floodlitRange;
+        public float PlumeCandelaPerEngine => _plumeCandelaPerEngine;
+        public float VacuumPlumeShare => _vacuumPlumeShare;
+        public float PlumeLightOffset => _plumeLightOffset;
+        public Color PlumeLightColour => _plumeLightColour;
+        public double PlumeCoreLuminance => _plumeCoreLuminance;
+        public double PlumeExposureTarget => _plumeExposureTarget;
+        public double PlumeExposureRange => _plumeExposureRange;
+        public string CloudAddress => _cloudAddress;
+        public float CloudOnsetHeight => _cloudOnsetHeight;
+        public Vector2 Wind => _wind;
+        public float WetnessRise => _wetnessRise;
+        public float WetnessDecay => _wetnessDecay;
+    }
+}

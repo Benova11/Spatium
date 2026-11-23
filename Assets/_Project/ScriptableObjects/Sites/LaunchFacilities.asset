@@ -15,3 +15,9 @@ MonoBehaviour:
   _facilities:
   - {fileID: 11400000, guid: 0839adbc57b5441f2a4f6cda890a144e, type: 2}
   - {fileID: 11400000, guid: 50c02a6ecfe0648038cb60aa4cfff77b, type: 2}
+  _sitePieceAddresses:
+  - Facilities/site_assembly
+  - Facilities/site_ground
+  - Facilities/site_masts
+  - Facilities/site_tanks
+  - Facilities/site_towers

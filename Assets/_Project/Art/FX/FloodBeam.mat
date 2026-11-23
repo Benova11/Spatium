@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: FloodBeam
+  m_Shader: {fileID: 4800000, guid: 69fb5a0fbffdb49b6a24c910da5b192e, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Candela: 0
+    - _Forward: 0.72
+    - _HalfAngle: 17
+    - _LampRadius: 0.7
+    - _Length: 900
+    - _MaxExposed: 12
+    - _Scattering: 0.00015
+    m_Colors:
+    - _Colour: {r: 1, g: 0.95, b: 0.88, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

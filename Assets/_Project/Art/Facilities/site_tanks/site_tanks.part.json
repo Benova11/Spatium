@@ -1,0 +1,103 @@
+{
+  "id": "site_tanks",
+  "category": "facility",
+  "budget_class": "facility",
+  "description": "The site's tanks, site frame: the deluge water tower (six legs, riser, 88 m to the top of its elliptical tank) and the two insulated propellant spheres (LOX, methane) on skirts, with stairs and transfer-line stubs; plinths with footings to z = -15 m.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "ground/apron reference point (see description)",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 740.164,
+    "length": 103.0535,
+    "z_min": -15.0535,
+    "z_max": 88.0
+  },
+  "lods": [
+    {
+      "name": "site_tanks_LOD0",
+      "tris": 7940,
+      "budget": 80000
+    },
+    {
+      "name": "site_tanks_LOD1",
+      "tris": 3292,
+      "budget": 25000
+    },
+    {
+      "name": "site_tanks_LOD2",
+      "tris": 1060,
+      "budget": 6000
+    }
+  ],
+  "objects": [],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "site_tanks_main"
+    }
+  ],
+  "textures": {
+    "size": 4096,
+    "BaseColor": "site_tanks_BaseColor.png",
+    "Normal": "site_tanks_Normal.png",
+    "MaskMap": "site_tanks_MaskMap.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": null
+  },
+  "texel_density_px_per_m": 238.84,
+  "nodes": [],
+  "markers": [
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        -297.9845,
+        214.399,
+        34.3501
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 1374996.0,
+    "method": "shell estimate: LOD0 surface area per material x effective wall thickness x density",
+    "assumptions": {
+      "paint_white": {
+        "thickness_m": 0.02,
+        "density_kg_m3": 7850.0,
+        "area_m2": 8757.94
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      -297.9845,
+      214.399,
+      34.3501
+    ]
+  },
+  "mechanism": null,
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "8932cfb935c67b1ad1d8d2a61f053f021cdef146d371c1534764048547aded90",
+    "library_sha256": "8c4a7ad286da773231c62ddfe33fa5c8966a494bed451c9ee2bf66cbbefaaa1d",
+    "seed": 102,
+    "blender": "5.2.2 LTS"
+  }
+}

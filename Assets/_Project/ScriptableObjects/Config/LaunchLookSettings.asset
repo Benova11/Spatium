@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9d5fac61f649d9beb0f772ab7ded7, type: 3}
+  m_Name: LaunchLookSettings
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Sites.LaunchLookSettings
+  _floodlightsOnElevation: 3
+  _floodlightsFullElevation: -4
+  _floodlightIlluminance: 90
+  _floodlitExposure: 4
+  _floodlitRange: 6000
+  _plumeCandelaPerEngine: 3500000
+  _vacuumPlumeShare: 0.04
+  _plumeLightOffset: 9
+  _plumeLightColour: {r: 1, g: 0.78, b: 0.55, a: 1}
+  _plumeCoreLuminance: 220000
+  _plumeExposureTarget: 400
+  _plumeExposureRange: 4000
+  _cloudAddress: FX/LaunchCloud
+  _cloudOnsetHeight: 220
+  _wind: {x: -2.2, y: 1.4}
+  _wetnessRise: 4
+  _wetnessDecay: 600

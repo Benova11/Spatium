@@ -20,6 +20,11 @@ namespace Spatium.Gameplay.Sites
         [SerializeField] double _vehiclePlaneHeight;
         [Tooltip("Diameter of the vehicle base the mount seats (its node_vehicle), metres.")]
         [SerializeField] double _vehicleDiameter;
+        [Tooltip("The apron's half size (a square about the vehicle axis), metres (its ground_apron marker).")]
+        [SerializeField] float _apronHalfSize = 60f;
+        [Tooltip("The flame trench's half width and depth, metres; it runs to the apron's open +x (east) edge (its ground_trench marker).")]
+        [SerializeField] float _trenchHalfWidth = 4.5f;
+        [SerializeField] float _trenchDepth = 8f;
 
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the art import; not available in a player.</summary>
@@ -30,7 +35,19 @@ namespace Spatium.Gameplay.Sites
             _vehiclePlaneHeight = vehiclePlaneHeight;
             _vehicleDiameter = vehicleDiameter;
         }
+
+        /// <summary>Editor authoring entry point for the art import: the apron and trench the site's ground fits round.</summary>
+        public void EditorAuthorApron(float apronHalfSize, float trenchHalfWidth, float trenchDepth)
+        {
+            _apronHalfSize = apronHalfSize;
+            _trenchHalfWidth = trenchHalfWidth;
+            _trenchDepth = trenchDepth;
+        }
 #endif
+
+        public float ApronHalfSize => _apronHalfSize;
+        public float TrenchHalfWidth => _trenchHalfWidth;
+        public float TrenchDepth => _trenchDepth;
 
         public string Id => _id;
         public IReadOnlyList<string> PieceAddresses => _pieceAddresses;

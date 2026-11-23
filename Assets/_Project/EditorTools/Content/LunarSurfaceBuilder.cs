@@ -19,6 +19,15 @@ namespace Spatium.EditorTools.Content
     {
         const string Moon = "Assets/_Project/Art/Planets/Moon/";
         public const string ReliefNormalPath = Moon + "moon_relief_normal.png";
+
+        /// <summary>
+        /// The far Moon's relief as heights (Sprint 6 T2): a 16-bit greyscale map at LDEM_16's own grid (5760 × 2880, 1.9 km at the
+        /// equator), so the sky shader takes its slopes from bicubically filtered heights — the 8-bit normal map's quantisation steps
+        /// drew bands under a grazing Sun. Heights from <see cref="ReliefFloor"/> over <see cref="ReliefSpan"/> (0.3 m a step).
+        /// </summary>
+        public const string ReliefHeightPath = Moon + "moon_relief_height.png";
+        const int ReliefWidth = 5760, ReliefHeight = 2880;
+        const double ReliefFloor = -9300.0, ReliefSpan = 20300.0;
         public const string RegolithMaterialPath = Moon + "Regolith.mat";
         const string Ldem16Path = Moon + "moon_lola_ldem16.bytes";
         const string AlbedoPath = Moon + "moon_color.jpg";
@@ -57,6 +66,7 @@ namespace Spatium.EditorTools.Content
         public static void Build(CelestialBodyAsset moon, CelestialBodyAsset earth)
         {
             Texture relief = BakeReliefNormals(moon.Radius);
+            Texture heights = BakeReliefHeights(moon.Radius);
             Texture albedo = ContentUtil.ImportTexture(AlbedoPath, 8192, true, false);
 
             SkyPlanetProfile moonSky = moon.SkyProfile;
@@ -65,6 +75,14 @@ namespace Spatium.EditorTools.Content
             {
                 sky.SetTexture("_SurfaceNormal", relief);
                 sky.SetFloat("_HasSurfaceNormal", 1f);
+            }
+
+            if (heights != null)
+            {
+                // The sky shader's own relief: slopes from the heights (the normal map stays for the companion's small disc).
+                sky.SetTexture("_SurfaceHeight", heights);
+                sky.SetVector("_SurfaceHeightRange", new Vector4((float)ReliefFloor, (float)ReliefSpan, (float)moon.Radius, 0f));
+                sky.SetFloat("_HasSurfaceHeight", 1f);
             }
 
             sky.SetFloat("_LunarPhotometry", 1f);
@@ -311,6 +329,68 @@ namespace Spatium.EditorTools.Content
             }
 
             return relief;
+        }
+
+        /// <summary>The relief heights (<see cref="ReliefHeightPath"/>), from the same bicubic field the contact model uses; baked when missing.</summary>
+        static Texture BakeReliefHeights(double radius)
+        {
+            if (!File.Exists(ReliefHeightPath))
+            {
+                if (!File.Exists(Ldem16Path))
+                {
+                    Debug.LogWarning($"[LunarSurfaceBuilder] {Ldem16Path} is missing (Git LFS?): no relief height map.");
+                    return null;
+                }
+
+                HeightGrid grid = new HeightGridDecoder().Decode(File.ReadAllBytes(Ldem16Path), radius);
+                var heights = new ushort[ReliefWidth * ReliefHeight];
+                Parallel.For(0, ReliefHeight, row =>
+                {
+                    // PNG rows run north to south; the texture's v = 1 at the north pole (Unity flips on import).
+                    double latitude = (90.0 - (row + 0.5) * 180.0 / ReliefHeight) * System.Math.PI / 180.0;
+                    for (int column = 0; column < ReliefWidth; column++)
+                    {
+                        double longitude = (-180.0 + (column + 0.5) * 360.0 / ReliefWidth) * System.Math.PI / 180.0;
+                        double h = (grid.Sample(latitude, longitude).Height - ReliefFloor) / ReliefSpan;
+                        heights[row * ReliefWidth + column] = (ushort)System.Math.Max(0, System.Math.Min(65535, System.Math.Round(h * 65535.0)));
+                    }
+                });
+
+                // Big-endian samples, as PNG stores them.
+                var bytes = new byte[heights.Length * 2];
+                for (int i = 0; i < heights.Length; i++)
+                {
+                    bytes[2 * i] = (byte)(heights[i] >> 8);
+                    bytes[2 * i + 1] = (byte)(heights[i] & 0xff);
+                }
+
+                File.WriteAllBytes(ReliefHeightPath, Png16.Encode(bytes, ReliefWidth, ReliefHeight));
+                AssetDatabase.ImportAsset(ReliefHeightPath);
+                Debug.Log($"[LunarSurfaceBuilder] Baked {ReliefHeightPath} ({ReliefWidth} × {ReliefHeight}, 16-bit).");
+            }
+
+            var importer = (TextureImporter)AssetImporter.GetAtPath(ReliefHeightPath);
+            TextureImporterPlatformSettings platform = importer.GetDefaultPlatformTextureSettings();
+            if (importer.sRGBTexture || importer.maxTextureSize != 8192 || platform.format != TextureImporterFormat.R16
+                || importer.npotScale != TextureImporterNPOTScale.None || importer.wrapModeV != TextureWrapMode.Clamp)
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = false;
+                importer.alphaSource = TextureImporterAlphaSource.None;
+                importer.mipmapEnabled = true;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.maxTextureSize = 8192;
+                importer.wrapModeU = TextureWrapMode.Repeat;
+                importer.wrapModeV = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                platform.format = TextureImporterFormat.R16;
+                platform.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SetPlatformTextureSettings(platform);
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture>(ReliefHeightPath);
         }
 
         static byte Encode(double n) => (byte)System.Math.Max(0, System.Math.Min(255, System.Math.Round((0.5 + 0.5 * n) * 255.0)));

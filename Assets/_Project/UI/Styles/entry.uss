@@ -11,13 +11,16 @@
     padding-left: 9%;
 }
 
-/* The backdrop slot fills the screen behind the column (a live sky/Earth view is a look item). */
+/* The backdrop slot fills the screen behind the column: the title vista (S6 T2) — the capsule in low orbit over the dawn limb, rendered
+   by the game itself (PlayCapture title_vista); a still until the entry scene has a sky of its own to render it live. */
 .entry-backdrop {
     position: absolute;
     left: 0;
     top: 0;
     right: 0;
     bottom: 0;
+    background-image: url("../Entry/Backdrop/title_vista.png");
+    -unity-background-scale-mode: scale-and-crop;
 }
 
 .entry-column {
