@@ -26,5 +26,8 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>Commanded gimbal deflection about the part's Y axis, −1..1 of the range.</summary>
         double GimbalY { get; }
+
+        /// <summary>Held shut by the staging rules: its stage is the one a surface lift-off leaves behind (S5 T9 A9; the stage panel's HELD, S5 T8).</summary>
+        bool HeldOff { get; }
     }
 }

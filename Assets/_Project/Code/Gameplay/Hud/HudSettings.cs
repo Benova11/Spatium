@@ -94,6 +94,20 @@ namespace Spatium.Gameplay.Hud
             + "the time extrapolates the descent rate and means nothing high in the entry).")]
         [SerializeField] double _chuteTimeShownSeconds = 120.0;
 
+        [Header("Airless ascent (UX return-and-entry §6.1)")]
+        [Tooltip("CLR looks this far ahead along the path, s (§6.1: 60 s) …")]
+        [SerializeField] double _clearanceHorizonSeconds = 60.0;
+        [Tooltip("… sampling it this often, s.")]
+        [SerializeField] double _clearanceStepSeconds = 2.0;
+        [Tooltip("CLR reads caution below this least clearance, m (§6.1: 500) …")]
+        [SerializeField] double _clearanceCaution = 500.0;
+        [Tooltip("… and warning below this, m (§6.1: 150).")]
+        [SerializeField] double _clearanceWarning = 150.0;
+
+        public double ClearanceHorizonSeconds => _clearanceHorizonSeconds;
+        public double ClearanceStepSeconds => _clearanceStepSeconds;
+        public double ClearanceCaution => _clearanceCaution;
+        public double ClearanceWarning => _clearanceWarning;
         public double ChuteTimeShownSeconds => _chuteTimeShownSeconds;
         public double SkipWordingMargin => _skipWordingMargin;
         public float HintSeconds => _hintSeconds;

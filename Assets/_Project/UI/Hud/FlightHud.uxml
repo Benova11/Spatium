@@ -274,6 +274,13 @@
                             <ui:Label name="rdr-value" class="t-value small-num" text="—" />
                             <ui:Label name="rdr-unit" class="t-caption unit" text="m" />
                         </ui:VisualElement>
+                        <!-- UX return-and-entry §6.1: the airless ascent's terrain clearance ahead (S5 T8). -->
+                        <ui:VisualElement name="clr-row" class="row small-row clr-row clr-row--none" tooltip="Terrain clearance: the least height over the ground along the next minute of the path, and how far ahead it comes">
+                            <ui:Label class="t-caption key" text="CLR" />
+                            <ui:Label name="clr-value" class="t-value small-num" text="—" />
+                            <ui:Label name="clr-unit" class="t-caption unit" text="km" />
+                            <ui:Label name="clr-range" class="t-caption" text="" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
 
                     <ui:VisualElement name="propulsion-block" class="panel propulsion-block fade">

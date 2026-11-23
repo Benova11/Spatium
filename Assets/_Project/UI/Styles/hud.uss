@@ -907,6 +907,7 @@
 .stop-ign--none,
 .site-row--none,
 .contact-chip--none,
+.clr-row--none,
 .stop-row--none {
     display: none;
 }
@@ -1053,11 +1054,13 @@
 }
 
 .stop-value--caution,
+.clr-value--caution,
 .vs--caution {
     color: var(--caution);
 }
 
-.stop-value--warning {
+.stop-value--warning,
+.clr-value--warning {
     color: var(--warning);
 }
 

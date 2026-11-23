@@ -43,6 +43,17 @@ namespace Spatium.Gameplay.Hud
         public static bool IgnitionShown(double ignitionLatest, double timeToImpact, bool engineFiring) =>
             !engineFiring && !double.IsNaN(ignitionLatest) && !double.IsInfinity(ignitionLatest) && !double.IsNaN(timeToImpact);
 
+        /// <summary>
+        /// <c>CLR</c> (UX return-and-entry §6.1, S5 T8) shows in the surface column while a powered flight climbs away from the ground outside
+        /// DESCENT — the airless ascent.
+        /// </summary>
+        public static bool ClearanceShown(bool surfaceColumn, bool landed, bool descentEngaged, double thrust) =>
+            surfaceColumn && !landed && !descentEngaged && thrust > 0;
+
+        /// <summary>CLR's grade (§6.1): caution under <paramref name="caution"/> m, warning under <paramref name="warning"/> m.</summary>
+        public static ReadoutLevel ClearanceLevel(double least, double caution, double warning) =>
+            least < warning ? ReadoutLevel.Warning : least < caution ? ReadoutLevel.Caution : ReadoutLevel.None;
+
         /// <summary>The cross-pointer shows below <paramref name="below"/> (m) of radar altitude.</summary>
         public static bool CrossPointer(double radarAltitude, double below) => radarAltitude < below;
 

@@ -53,6 +53,11 @@ namespace Spatium.Gameplay.Hud
                 return EngineCondition.FlamedOut;
             }
 
+            if (state.HeldOff)
+            {
+                return EngineCondition.HeldOff;
+            }
+
             if (_modules.IsIgnited(state))
             {
                 return EngineCondition.Running;
