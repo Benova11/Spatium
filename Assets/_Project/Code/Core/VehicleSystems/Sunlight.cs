@@ -7,7 +7,8 @@ namespace Spatium.Core.VehicleSystems
     /// <summary>
     /// The reference <see cref="ISunlight"/>: for every body B but the root (the Sun), the point is in B's shadow when it lies behind B
     /// along the Sun line, (r − p_B)·ŝ_B &lt; 0, within B's radius of that line, ŝ_B the unit vector from B to the Sun (Vallado 4th ed.
-    /// §5.3 SHADOW, cylindrical). Body positions from the ephemeris (bodies on rails).
+    /// §5.3 SHADOW, cylindrical). Body positions from the ephemeris (bodies on rails). The flux and the Sun's direction are taken from the
+    /// reference body's centre, so they are constant around an orbit (the brief's "ŝ constant within a segment").
     /// </summary>
     public sealed class Sunlight : ISunlight
     {
@@ -26,9 +27,10 @@ namespace Spatium.Core.VehicleSystems
         {
             BodyId root = _catalog.Root;
             Vector3d sun = body == root ? Vector3d.Zero : _ephemeris.StateRelativeTo(root, body, time).Position;
-            Vector3d toSun = sun - position;
-            double distance = toSun.Magnitude;
-            Vector3d direction = distance > 0 ? toSun / distance : Vector3d.UnitX;
+            // Flux and direction from the reference body's centre (constant around an orbit: the vehicle's parallax is ≤ 4e-5 rad and 9e-5 of
+            // the flux in LEO, ≤ 2.6e-3 rad and 0.5 % on a translunar coast, stated); the shadow from the vehicle's own position.
+            double distance = sun.Magnitude;
+            Vector3d direction = distance > 0 ? sun / distance : Vector3d.UnitX;
             double flux = _settings.FluxAt(distance);
             var bodies = _catalog.Bodies;
             for (int i = 0; i < bodies.Count; i++)

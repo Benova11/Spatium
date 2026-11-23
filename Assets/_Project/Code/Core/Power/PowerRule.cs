@@ -81,7 +81,11 @@ namespace Spatium.Core.Power
         {
             VehicleState vehicle = segment.Vehicle;
             VehicleSystemsState systems = vehicle.Systems;
-            SunState sun = SunAt(in segment);
+            // Light or shadow from the segment's start (a transition starts a segment); the Sun's direction and flux at its midpoint (brief §1 step 1).
+            SunState start = SunAt(in segment);
+            double middle = segment.Time + 0.5 * dt;
+            SunState mid = _sunlight.At(segment.Path.Body, segment.Path.PositionAt(middle), middle);
+            var sun = new SunState(start.Sunlit, start.ShadowBody, mid.Direction, mid.Flux);
             PowerBalance balance = _model.Balance(vehicle, segment.Time, in sun);
             if (!balance.HasModel)
             {

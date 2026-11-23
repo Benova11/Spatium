@@ -183,7 +183,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             Links = new LinkModel(Parts, Catalog, Ephemeris, Frames, Power, CommsSettings.Default);
             HoldRule = new AttitudeHoldRule(Parts, Mass, Supply, Inputs, AttitudePropellantSettings.Default);
             Mechanisms = new VehicleMechanisms(Gear, Parts, Power, Shadowing);
-            Systems = new VehicleSystems(new VehicleSystemRules(
+            Systems = new Spatium.Core.VehicleSystems.VehicleSystems(new VehicleSystemRules(
                     new PowerRule(PowerModel, Sunlight, PowerSettings.Default, SystemsForecastSettings.Default),
                     new LifeSupportRule(LifeSupport),
                     HoldRule,
@@ -245,7 +245,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public LinkModel Links { get; }
         public AttitudeHoldRule HoldRule { get; }
         public VehicleMechanisms Mechanisms { get; }
-        public VehicleSystems Systems { get; }
+        public Spatium.Core.VehicleSystems.VehicleSystems Systems { get; }
         public KeplerEphemeris Ephemeris { get; }
 
         /// <summary>A landed vehicle's stay read-out (the SURFACE block).</summary>
@@ -388,6 +388,9 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         /// <summary>The real composition with the air taken away (tests whose analytic answer is a vacuum one).</summary>
         public static TestSimulation EarthWithoutAir() => Earth(_ => new VacuumAtmosphere(), null);
+
+        /// <summary>The real composition with the air taken away, flying <paramref name="parts"/>.</summary>
+        public static TestSimulation EarthWithoutAir(PartCatalog parts) => Earth(_ => new VacuumAtmosphere(), parts);
 
         static TestSimulation Earth(Func<BodyCatalog, IAtmosphereModel> air, PartCatalog parts, SimulationSettings settings = null)
         {
