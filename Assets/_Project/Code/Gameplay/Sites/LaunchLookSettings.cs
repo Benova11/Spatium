@@ -77,20 +77,20 @@ namespace Spatium.Gameplay.Sites
 
         [Header("Vegetation (round the camera)")]
         [Tooltip("Plants are scattered within this distance of the camera, m, and only below the ceiling's height over the site (m).")]
-        [SerializeField] float _vegetationRadius = 520f;
+        [SerializeField] float _vegetationRadius = 380f;
         [SerializeField] float _vegetationCeiling = 1500f;
         [Tooltip("Tile size, m; full density within the near distance, the mid share of the plants out to the mid distance, the far share beyond (m).")]
         [SerializeField] float _vegetationTile = 40f;
-        [SerializeField] float _vegetationNear = 110f;
-        [SerializeField] float _vegetationMid = 260f;
-        [SerializeField] float _vegetationMidShare = 0.4f;
-        [SerializeField] float _vegetationFarShare = 0.15f;
+        [SerializeField] float _vegetationNear = 90f;
+        [SerializeField] float _vegetationMid = 200f;
+        [SerializeField] float _vegetationMidShare = 0.3f;
+        [SerializeField] float _vegetationFarShare = 0.1f;
         [Tooltip("The mid and far plants' size over the near ones' (fewer but larger: the same cover from afar).")]
         [SerializeField] Vector2 _vegetationGrowth = new Vector2(1.15f, 1.35f);
         [Tooltip("The share of shrubs that are saw palmettos (the rest scrub bushes).")]
         [SerializeField] float _palmettoShare = 0.55f;
         [Tooltip("Tiles built a frame at most (the nearest missing first).")]
-        [SerializeField] int _vegetationBuildsPerFrame = 6;
+        [SerializeField] int _vegetationBuildsPerFrame = 3;
 
         [Header("The exhaust column")]
         [Tooltip("The climbing vehicle's exhaust column's own tunables (S6 T10).")]
