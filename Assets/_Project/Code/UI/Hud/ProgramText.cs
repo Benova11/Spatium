@@ -168,7 +168,7 @@ namespace Spatium.UI.Hud
         /// <summary>The PROG chip: the running program and its phase ("EXEC BURN"), or the selection when none runs.</summary>
         public static string Chip(in ProgramStatus status, FlightProgramId selection)
         {
-            bool running = status.State == ProgramState.Armed || status.State == ProgramState.Active || status.State == ProgramState.Hold;
+            bool running = status.IsRunning;
             if (!running)
             {
                 return Word(selection);

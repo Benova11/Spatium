@@ -98,7 +98,7 @@ namespace Spatium.UI.Hud
                 : 0;
             // Review N6: on a powered landing the ground ahead is a touchdown, not an impact — "impact" only once full thrust cannot stop
             // above it (STOP at or past RDR).
-            bool touchdown = next.Kind == NextEventKind.Impact && _landing.StopShown && _landing.StopLevel != ReadoutLevel.Warning && _hud.Thrust > 0;
+            bool touchdown = next.Kind == NextEventKind.Impact && _landing.PoweredTouchdown;
             node = touchdown ? -1 : node;
             bool changed = _format.TimeTo(System.Math.Max(0.0, next.EventTime - _planning.Now), _nextIn);
             if (changed || next.Kind != _lastNextKind || node != _lastNextNode || next.Body != _lastNextBody)
@@ -275,8 +275,7 @@ namespace Spatium.UI.Hud
 
             // UX return-and-entry §4: in the last minutes before engage-by, with EXEC not engaged, the countdown is to engage-by.
             ProgramStatus program = _hud.Program;
-            bool exec = program.Program == FlightProgramId.Execute && program.State != ProgramState.Off && program.State != ProgramState.Done
-                        && program.State != ProgramState.Refused;
+            bool exec = program.IsEngaged(FlightProgramId.Execute);
             bool engageSoon = !exec && !begun && burn.TimeToEngageBy >= 0 && burn.TimeToEngageBy <= _settings.BurnCountdownSeconds;
             bool countdown = (!far && !begun) || engageSoon;
             if (countdown != _lastCountdown)

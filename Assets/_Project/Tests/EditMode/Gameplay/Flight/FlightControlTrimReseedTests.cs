@@ -31,13 +31,52 @@ namespace Spatium.Tests.EditMode.Gameplay.Flight
             var settings = ScriptableObject.CreateInstance<FlightControlSettings>();
             try
             {
-                var programs = new FlightProgramControls(sim.Computer, ProgramTakeoverRules.Default, new NoAscent(), new ProgramSelection(), sim.Gear);
+                var programs = new FlightProgramControls(sim.Computer, ProgramTakeoverRules.Default, new NoAscent(), new ProgramSelection(), sim.Gear, new NoRestores());
                 var presenter = new FlightControlPresenter(new NoKeys(), sim.Inputs, sim.UniverseReader, settings, programs, new NoNode(),
                     new EntryControls(new Spatium.Core.Recovery.ParachuteReadouts(sim.Universe, sim.Parts, sim.Conditions, sim.Atmosphere), settings));
                 presenter.Present(1f / 60f);
 
                 Assert.That(sim.Inputs.TryRead(lander.Id, out ControlInput written), Is.True);
                 Assert.That(written.DescentTrimClicks, Is.EqualTo(3), "the count Core has consumed: no clicks pending, none reversed");
+            }
+            finally
+            {
+                Object.DestroyImmediate(settings);
+            }
+        }
+
+        sealed class NoRestores : Spatium.Core.Simulation.ICheckpointRestores
+        {
+            public int RestoreCount { get; set; }
+        }
+
+        /// <summary>
+        /// S5 review (restore safety): a checkpoint restore keeps the vehicle's id and puts its consumed stage count back (5 → 2); the controls
+        /// re-seed on the restore, so the next input carries 2 — not the 5 they had, which Core would read as three stage presses nobody made.
+        /// </summary>
+        [Test]
+        public void After_a_restore_the_controls_send_no_stage_request_nobody_pressed()
+        {
+            TestSimulation sim = TestSimulation.OverTerrain(TestSimulation.FlatGround(), TestLander.Catalog());
+            VehicleState lander = sim.Factory.Create(TestLander.Powered(0), new VehiclePlacement(TestBodies.Moon,
+                new Spatium.Core.Orbits.StateVector(new Vector3d(TestBodies.MoonRadius + 100.0, 0, 0), Vector3d.Zero), QuaternionD.Identity, Vector3d.Zero,
+                Situation.Flying));
+            sim.Universe.ActiveVehicleId = lander.Id;
+            lander.Commands.LastStageRequestCount = 5;
+            var settings = ScriptableObject.CreateInstance<FlightControlSettings>();
+            try
+            {
+                var restores = new NoRestores();
+                var programs = new FlightProgramControls(sim.Computer, ProgramTakeoverRules.Default, new NoAscent(), new ProgramSelection(), sim.Gear, restores);
+                var presenter = new FlightControlPresenter(new NoKeys(), sim.Inputs, sim.UniverseReader, settings, programs, new NoNode(),
+                    new EntryControls(new Spatium.Core.Recovery.ParachuteReadouts(sim.Universe, sim.Parts, sim.Conditions, sim.Atmosphere), settings));
+                presenter.Present(1f / 60f);
+                lander.Commands.LastStageRequestCount = 2;
+                restores.RestoreCount = 1;
+                presenter.Present(1f / 60f);
+
+                Assert.That(sim.Inputs.TryRead(lander.Id, out ControlInput written), Is.True);
+                Assert.That(written.StageRequestCount, Is.EqualTo(2), "the restored count: no phantom staging");
             }
             finally
             {

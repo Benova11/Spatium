@@ -449,7 +449,7 @@ namespace Spatium.UI.Map
             if (frame != _lastFrame)
             {
                 _lastFrame = frame;
-                _view.SetText(MapText.StripFrame, _model.Frame == SpeedFrame.Surface ? "SRF" : "ORB");
+                _view.SetText(MapText.StripFrame, SpeedFrameText.Word(_model.Frame));
             }
 
             if (_format.Distance(_model.Altitude, _altitude))
@@ -467,8 +467,7 @@ namespace Spatium.UI.Map
             if (_format.Percent(_model.ThrottleCommand, _throttle)) _view.SetText(MapText.StripThrottle, _throttle.Text);
 
             Spatium.Core.Flight.ProgramStatus program = _model.Program;
-            bool running = program.State == Spatium.Core.Flight.ProgramState.Armed || program.State == Spatium.Core.Flight.ProgramState.Active
-                           || program.State == Spatium.Core.Flight.ProgramState.Hold;
+            bool running = program.IsRunning;
             int hold = running ? -1 - (int)program.Program * 100 - (int)program.Phase : (int)_model.HoldMode;
             if (hold != _lastHold)
             {

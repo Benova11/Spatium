@@ -214,9 +214,9 @@ namespace Spatium.UI.Hud
                 case AlertKind.SpeedFrameSwitched:
                     if (changed)
                     {
-                        Text = alert.Subject == "SRF"
-                            ? "Speed and markers now SRF - relative to the surface (" + alert.Subject2 + ")"
-                            : "Speed and markers now ORB - inertial (" + alert.Subject2 + ")";
+                        var frame = (SpeedFrame)alert.Code;
+                        Text = "Speed and markers now " + SpeedFrameText.Word(frame) + (frame == SpeedFrame.Surface ? " - relative to the surface (" : " - inertial (")
+                               + alert.Subject + ")";
                     }
 
                     break;

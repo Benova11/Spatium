@@ -33,6 +33,12 @@ namespace Spatium.Core.Flight
             new ProgramStatus(program, state, phase, kind, value1, value2, value3, index, ProgramOutcome.None, default, ProgramRefusal.None);
 
         public FlightProgramId Program { get; }
+
+        /// <summary>The one home of "a program is running": armed, active or holding (not off, done or refused).</summary>
+        public bool IsRunning => State == ProgramState.Armed || State == ProgramState.Active || State == ProgramState.Hold;
+
+        /// <summary><paramref name="program"/> is the one running.</summary>
+        public bool IsEngaged(FlightProgramId program) => IsRunning && Program == program;
         public ProgramState State { get; }
         public ProgramPhase Phase { get; }
         public ProgramStatusKind Kind { get; }

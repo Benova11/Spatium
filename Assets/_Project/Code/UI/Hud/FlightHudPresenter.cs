@@ -33,6 +33,7 @@ namespace Spatium.UI.Hud
         readonly AlertText _alertText;
         readonly WarpLimitText _warpReason;
         readonly StagingText _stagingText;
+        readonly ProgramChipText _chip = new ProgramChipText();
         readonly FormattedValue[] _fields = new FormattedValue[System.Enum.GetValues(typeof(HudText)).Length];
         readonly FormattedValue[,] _stageFields = new FormattedValue[MaxStageRows, 3];
         readonly string[] _stageLabels = new string[MaxStageRows];
@@ -272,16 +273,14 @@ namespace Spatium.UI.Hud
         void PresentOrbit()
         {
             SetIfChanged(ref _lastBody, _model.ReferenceBodyName, HudText.OrbitBody);
-            // Review N5 (UX return-and-entry §6.1): never a negative apsis — an orbit dipping under the datum reads `Pe — (suborbital)`,
-            // one wholly under it `Ap —` too.
-            bool suborbital = _model.InFlight && _model.PeriapsisAltitude < 0;
-            bool buried = _model.InFlight && _model.ApoapsisAltitude < 0;
+            // Review N5: never a negative apsis — the model's rule (ShownApoapsis / ShownPeriapsis).
+            bool suborbital = _model.Suborbital;
             bool flipped = suborbital != _lastSuborbital;
             _lastSuborbital = suborbital;
-            Show(HudText.ApValue, _format.Distance(buried ? double.NaN : _model.ApoapsisAltitude, Field(HudText.ApValue)) | flipped, HudText.ApUnit);
-            Show(HudText.ApTime, _format.TimeTo(buried ? double.NaN : _model.TimeToApoapsis, Field(HudText.ApTime)));
-            Show(HudText.PeValue, _format.Distance(suborbital ? double.NaN : _model.PeriapsisAltitude, Field(HudText.PeValue)) | flipped, HudText.PeUnit);
-            Show(HudText.PeTime, _format.TimeTo(suborbital ? double.NaN : _model.TimeToPeriapsis, Field(HudText.PeTime)));
+            Show(HudText.ApValue, _format.Distance(_model.ShownApoapsis, Field(HudText.ApValue)) | flipped, HudText.ApUnit);
+            Show(HudText.ApTime, _format.TimeTo(_model.ShownTimeToApoapsis, Field(HudText.ApTime)));
+            Show(HudText.PeValue, _format.Distance(_model.ShownPeriapsis, Field(HudText.PeValue)) | flipped, HudText.PeUnit);
+            Show(HudText.PeTime, _format.TimeTo(_model.ShownTimeToPeriapsis, Field(HudText.PeTime)));
             if (flipped && suborbital)
             {
                 _view.SetText(HudText.PeUnit, "(suborbital)");
@@ -310,7 +309,7 @@ namespace Spatium.UI.Hud
             if (frame != _lastFrame)
             {
                 _lastFrame = frame;
-                _view.SetText(HudText.SpeedFrame, frame == SpeedFrame.Surface ? "SRF" : "ORB");
+                _view.SetText(HudText.SpeedFrame, SpeedFrameText.Word(frame));
                 _view.SetFrame(frame == SpeedFrame.Surface);
             }
 
@@ -347,8 +346,7 @@ namespace Spatium.UI.Hud
             _view.SetThrottle((float)(double.IsNaN(_model.ThrottleActual) ? 0 : _model.ThrottleActual), (float)_model.ThrottleCommand);
 
             Spatium.Core.Flight.ProgramStatus program = _model.Program;
-            bool programRunning = program.State == Spatium.Core.Flight.ProgramState.Armed || program.State == Spatium.Core.Flight.ProgramState.Active
-                                  || program.State == Spatium.Core.Flight.ProgramState.Hold;
+            bool programRunning = program.IsRunning;
             if (programRunning != _lastAscent)
             {
                 _lastAscent = programRunning;
@@ -356,7 +354,7 @@ namespace Spatium.UI.Hud
             }
 
             // The chip names the program and its phase (planning UX §6.1 "PROG [EXEC v]"); its list and the PROGRAM block are ProgramHudPresenter's.
-            string chip = ProgramText.Chip(in program, _model.ProgramSelection);
+            string chip = _chip.For(in program, _model.ProgramSelection);
             if (!string.Equals(chip, _lastChip, System.StringComparison.Ordinal))
             {
                 _lastChip = chip;

@@ -25,8 +25,7 @@ namespace Spatium.Gameplay.Hud
         public void Present(float frameSeconds)
         {
             BurnReadout burn = _planning.Burn;
-            bool exec = _hud.Program.Program == FlightProgramId.Execute && _hud.Program.State != ProgramState.Off && _hud.Program.State != ProgramState.Done
-                        && _hud.Program.State != ProgramState.Refused;
+            bool exec = _hud.Program.IsEngaged(FlightProgramId.Execute);
             bool late = _hud.HasVehicle && !_hud.VehicleLost && burn.HasNode && !exec && !burn.IsSensed && !burn.IsFiring
                         && burn.TimeToEngageBy < 0 && burn.TimeToIgnition > 0;
             _sink.Hold(AlertKind.EngageTooLate, AlertLevel.Caution, late, string.Empty, burn.OrientTime, burn.TimeToIgnition);

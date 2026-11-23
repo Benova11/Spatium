@@ -123,8 +123,7 @@ namespace Spatium.Gameplay.Hud
 
             if (_model.HasVehicle && _model.FrameChanged)
             {
-                _board.Raise(AlertKind.SpeedFrameSwitched, AlertLevel.Advisory, false, _model.Frame == SpeedFrame.Surface ? "SRF" : "ORB",
-                    body, 0, 0, _settings.AdvisorySeconds);
+                _board.Raise(AlertKind.SpeedFrameSwitched, AlertLevel.Advisory, false, body, string.Empty, 0, 0, _settings.AdvisorySeconds, (int)_model.Frame);
             }
 
             // The depletion caution quotes the thrust now.
@@ -289,7 +288,7 @@ namespace Spatium.Gameplay.Hud
         void EvaluateProgram()
         {
             ProgramStatus status = _model.Program;
-            bool running = status.State == ProgramState.Armed || status.State == ProgramState.Active || status.State == ProgramState.Hold;
+            bool running = status.IsRunning;
             FlightProgramId program = status.Program;
             if (running == _programRunning && program == _programShown && status.State == _programState)
             {

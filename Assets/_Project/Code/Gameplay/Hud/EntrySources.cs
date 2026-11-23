@@ -14,8 +14,10 @@ namespace Spatium.Gameplay.Hud
     public sealed class EntrySources
     {
         public EntrySources(IEntryReadouts entry, IParachuteReadouts chutes, ICrewLoadReadouts crew, IEntryPredictor predictor, ITouchdownReader touchdowns,
-            IBodyCatalog bodies, IBodyFrames frames, IPartCatalog parts, IShieldCoverReadout cover)
+            IBodyCatalog bodies, IBodyFrames frames, IPartCatalog parts, IShieldCoverReadout cover,
+            Spatium.Core.Simulation.ICheckpointRestores restores)
         {
+            Restores = restores;
             Cover = cover;
             Entry = entry;
             Chutes = chutes;
@@ -38,5 +40,8 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>Whether the heat shield meets the air (the stage-attached warning).</summary>
         public IShieldCoverReadout Cover { get; }
+
+        /// <summary>Checkpoint restores: the model's latched values re-seed on one (the vehicle keeps its id).</summary>
+        public Spatium.Core.Simulation.ICheckpointRestores Restores { get; }
     }
 }

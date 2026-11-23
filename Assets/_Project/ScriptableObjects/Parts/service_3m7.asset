@@ -20,6 +20,8 @@ MonoBehaviour:
   _radius: 1.9270999431610107
   _length: 3.4000000953674316
   _centreOfMassZ: 0
+  _centreOfMassX: 0
+  _centreOfMassY: 0
   _attachNodes:
   - id: stack_bottom
     x: 0

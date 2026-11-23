@@ -34,7 +34,7 @@ namespace Spatium.Gameplay.Hud
         readonly List<ParachuteSetReadout> _chutes = new List<ParachuteSetReadout>(8);
 
         VehicleId _vehicle;
-        int _version = -1, _partCount = -1;
+        int _version = -1, _partCount = -1, _restores;
         bool _captured;
         TouchdownReport _lastReport;
 
@@ -95,8 +95,11 @@ namespace Spatium.Gameplay.Hud
                 return;
             }
 
-            if (vehicle.Id != _vehicle)
+            if (vehicle.Id != _vehicle || _sources.Restores.RestoreCount != _restores)
             {
+                // Another vehicle, or the same after a checkpoint restore: latched values start again from the state (a restored report is
+                // shown, not announced).
+                _restores = _sources.Restores.RestoreCount;
                 _vehicle = vehicle.Id;
                 _version = -1;
                 _partCount = -1;

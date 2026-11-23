@@ -162,6 +162,21 @@ namespace Spatium.Gameplay.Hud
         double TimeToApoapsis { get; }
         double TimeToPeriapsis { get; }
 
+        /// <summary>The reference body's radius, m (the orbit sketches).</summary>
+        double ReferenceRadius { get; }
+
+        /// <summary>
+        /// Review N5 (UX return-and-entry §6.1), the one rule for every view: an orbit dipping under the datum reads <c>Pe — (suborbital)</c>, one
+        /// wholly under it <c>Ap —</c> too. The shown apsides and their times are NaN then.
+        /// </summary>
+        bool Suborbital { get; }
+
+        bool Buried { get; }
+        double ShownApoapsis { get; }
+        double ShownTimeToApoapsis { get; }
+        double ShownPeriapsis { get; }
+        double ShownTimeToPeriapsis { get; }
+
         /// <summary>Inclination to the reference body's equator, rad.</summary>
         double Inclination { get; }
 

@@ -11,8 +11,9 @@ namespace Spatium.Gameplay.Flight
     public sealed class FlightProgramControls
     {
         public FlightProgramControls(IFlightComputer computer, IProgramTakeoverRules takeover, IAscentProgramSource ascent, IProgramSelection selection,
-            ILandingGearReader gear)
+            ILandingGearReader gear, Spatium.Core.Simulation.ICheckpointRestores restores)
         {
+            Restores = restores;
             Computer = computer;
             Takeover = takeover;
             Ascent = ascent;
@@ -29,5 +30,8 @@ namespace Spatium.Gameplay.Flight
 
         /// <summary>Core's landing-gear model (the legs' targets).</summary>
         public ILandingGearReader Gear { get; }
+
+        /// <summary>Checkpoint restores (a restore keeps the vehicle id: the request counters re-seed on it, S5 T5).</summary>
+        public Spatium.Core.Simulation.ICheckpointRestores Restores { get; }
     }
 }

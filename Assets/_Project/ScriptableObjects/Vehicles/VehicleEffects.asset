@@ -14,3 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.Data.VehicleEffectsAsset
   _exhaustTrailAddress: FX/ExhaustTrail
   _surfaceDustAddress: FX/SurfaceDust
+  _parachuteAddress: FX/Parachute
+  _seaPatchAddress: FX/SeaPatch
+  _riserLengthPerDiameter: 1.4
+  _seaPatchRadius: 40000
+  _seaPatchBelow: 30000

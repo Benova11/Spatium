@@ -38,6 +38,8 @@ namespace Spatium.Gameplay.Flight
         readonly IProgramSelection _selection;
         readonly ILandingGearReader _gear;
         readonly IEntryControlInput _entry;
+        readonly Spatium.Core.Simulation.ICheckpointRestores _restores;
+        int _restoreCount;
 
         VehicleId _vehicle;
         int _stageRequests;
@@ -57,6 +59,7 @@ namespace Spatium.Gameplay.Flight
             _takeover = programs.Takeover;
             _selection = programs.Selection;
             _gear = programs.Gear;
+            _restores = programs.Restores;
             _input = input;
             _buffer = buffer;
             _universe = universe;
@@ -145,9 +148,11 @@ namespace Spatium.Gameplay.Flight
                 return;
             }
 
-            if (vehicle.Id != _vehicle)
+            if (vehicle.Id != _vehicle || _restores.RestoreCount != _restoreCount)
             {
-                // A new active vehicle starts from its own counters (the buffer's counts are per vehicle).
+                // A new active vehicle, or the same one after a checkpoint restore, starts from its own counters (the buffer's counts are per
+                // vehicle and restored with the state): counters left ahead of the state would fire a request nobody pressed.
+                _restoreCount = _restores.RestoreCount;
                 _vehicle = vehicle.Id;
                 _stageRequests = vehicle.LastStageRequestCount;
                 _programRequests = vehicle.Program.RequestsConsumed;

@@ -63,6 +63,16 @@ namespace Spatium.Core.Simulation
     }
 
     /// <summary>
+    /// How many restores have happened (S5 T5): every engine-side reader holding counters or caches derived from the state (the pilot's
+    /// request counters, the HUD's latched values) compares it each frame and re-seeds from the restored state when it moved — a restore
+    /// keeps the vehicle's id, so a change of vehicle does not show it.
+    /// </summary>
+    public interface ICheckpointRestores
+    {
+        int RestoreCount { get; }
+    }
+
+    /// <summary>
     /// The reference <see cref="ISimulationCheckpoints"/>: a deep copy (<see cref="IStateCopier"/>) of each of the simulation's mutable roots
     /// (the universe state and the control inputs, as the composition root lists them); a restore copies a fresh deep copy back into the
     /// live objects, so every service keeps its reference and the checkpoint stays reusable. The launch checkpoint is kept; of the others
@@ -72,7 +82,7 @@ namespace Spatium.Core.Simulation
     /// program state as after a load), staged terrain (static data), and derived caches in services (rebuilt; keyed by vehicle and plan
     /// revision, which the restore brings back with the state).</para>
     /// </summary>
-    public sealed class SimulationCheckpoints : ISimulationCheckpoints
+    public sealed class SimulationCheckpoints : ISimulationCheckpoints, ICheckpointRestores
     {
         /// <summary>The checkpoints kept besides the launch one.</summary>
         public const int Capacity = 12;
@@ -92,6 +102,8 @@ namespace Spatium.Core.Simulation
         }
 
         public IReadOnlyList<Checkpoint> Checkpoints => _checkpoints;
+
+        public int RestoreCount { get; private set; }
 
         public void Take(CheckpointKind kind, BodyId body, int index)
         {
@@ -139,6 +151,7 @@ namespace Spatium.Core.Simulation
             }
 
             _clock.RequestWarpRate(1);
+            RestoreCount++;
             return true;
         }
 

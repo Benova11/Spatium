@@ -78,9 +78,9 @@ namespace Spatium.App.Installers
             builder.Register<MissionLegRules>(Lifetime.Scoped).As<IMissionLegRules>();
             builder.Register<MissionRecorderPhase>(Lifetime.Scoped);
             builder.Register<StateCopier>(Lifetime.Scoped).As<IStateCopier>();
-            builder.Register<ISimulationCheckpoints>(resolver => new SimulationCheckpoints(
+            builder.Register(resolver => new SimulationCheckpoints(
                 new object[] { resolver.Resolve<UniverseState>(), resolver.Resolve<ControlInputBuffer>() }, resolver.Resolve<IStateCopier>(),
-                resolver.Resolve<ISimulationClockControl>()), Lifetime.Scoped);
+                resolver.Resolve<ISimulationClockControl>()), Lifetime.Scoped).As<ISimulationCheckpoints, ICheckpointRestores>();
             builder.Register<CheckpointPhase>(Lifetime.Scoped);
         }
     }
