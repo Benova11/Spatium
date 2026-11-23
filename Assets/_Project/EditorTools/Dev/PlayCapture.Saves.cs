@@ -139,6 +139,12 @@ namespace Spatium.EditorTools.Dev
                         At(t, c => { R<ISaveScreenCommands>(c).Select(s); R<ISaveScreenCommands>(c).Commit(); });
                         Shot(t + 0.4, shot);
                         At(t + 0.5, c => Debug.Log($"PlayCapture: load_failures {s}: \"{R<ISaveScreenCommands>(c).Message}\""));
+                        if (s != "n-garbage")
+                        {
+                            // Close the message (the unreadable file's stays: its [Delete] is next).
+                            At(t + 0.6, c => R<ISaveScreenCommands>(c).AnswerSecondary());
+                        }
+
                         t += 0.8;
                     }
 

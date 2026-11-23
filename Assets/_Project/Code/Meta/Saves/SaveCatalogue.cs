@@ -104,7 +104,8 @@ namespace Spatium.Meta.Saves
 
         public SaveEntry EntryOf(string slotId, SaveDecodeResult head)
         {
-            if (head.Failure == LoadFailure.NewerBuild)
+            // A newer file whose head this build can still read lists by that head, as a newer version (S6 T6b: it was listed as identical).
+            if (head.Failure == LoadFailure.NewerBuild || head.FileVersion > SaveFormat.Version)
             {
                 return new SaveEntry(slotId, head.Document?.Header ?? SaveHeader.Unknown, head.Document?.Summary, SaveCompatibility.NewerBuild);
             }

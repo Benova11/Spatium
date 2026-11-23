@@ -42,6 +42,29 @@ namespace Spatium.Tests.EditMode.Meta.Saves
                 SaveSituation.Of(new SaveSummary("LV-9", moon, situation, pe, ap, 2, 1000, 0));
         }
 
+        sealed class TestBuild : Spatium.Services.Runtime.IBuildIdentity
+        {
+            public string Build => "test-build";
+            public string Platform => "test-platform";
+        }
+
+        /// <summary>A real bug (S6 T6b): a newer file whose head this build reads was listed as identical, so LOAD offered it.</summary>
+        [Test]
+        public void A_newer_file_lists_as_a_newer_version()
+        {
+            var kit = new SaveTestKit(Spatium.Tests.EditMode.Core.Support.TestSimulation.EarthWithoutAir());
+            kit.Sim.Spawn(Spatium.Tests.EditMode.Core.Support.TestParts.PodOnly(), new Spatium.Core.Math.Vector3d(7e6, 0, 0),
+                new Spatium.Core.Math.Vector3d(0, 7546, 0), Spatium.Core.Math.QuaternionD.Identity, Situation.Coasting);
+            string text = kit.Save();
+            string newer = text.Replace("\"format_version\":" + SaveFormat.Version, "\"format_version\":" + (SaveFormat.Version + 1));
+            var catalogue = new SaveCatalogue(null, kit.Codec, new TestBuild());
+            SaveEntry listed = catalogue.EntryOf("n-newer", kit.Codec.ReadHeader(newer));
+            Assert.That(listed.Compatibility, Is.EqualTo(SaveCompatibility.NewerBuild));
+            Assert.That(listed.Loadable, Is.False);
+            Assert.That(listed.Name, Is.EqualTo("quicksave"), "still listed by its head");
+            Assert.That(catalogue.EntryOf("q", kit.Codec.ReadHeader(text)).Compatibility, Is.EqualTo(SaveCompatibility.Identical));
+        }
+
         [Test]
         public void An_autosave_name_carries_its_node()
         {

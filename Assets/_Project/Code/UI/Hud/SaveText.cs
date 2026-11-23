@@ -58,7 +58,7 @@ namespace Spatium.UI.Hud
                 return CheckpointText.Moment(kind, index, body);
             }
 
-            return moment == AutosaveMoment.LeavingFlight ? "left the flight" : moment == AutosaveMoment.Periodic ? "coast" : "autosave";
+            return moment == AutosaveMoment.LeavingFlight ? "exit autosave" : moment == AutosaveMoment.Periodic ? "periodic autosave" : "autosave";
         }
 
         /// <summary>
