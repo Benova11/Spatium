@@ -32,6 +32,24 @@ namespace Spatium.Gameplay.Flight
         bool Differs(in ControlInput input);
     }
 
+    /// <summary>No systems keys (a vehicle flown without the living vehicle's controls; tests): the input passes unchanged.</summary>
+    public sealed class NullSystemsControlInput : ISystemsControlInput
+    {
+        public static readonly NullSystemsControlInput Instance = new NullSystemsControlInput();
+
+        public void Begin(VehicleId vehicle)
+        {
+        }
+
+        public void Update(in FlightInputFrame input)
+        {
+        }
+
+        public ControlInput Apply(in ControlInput input) => input;
+
+        public bool Differs(in ControlInput input) => false;
+    }
+
     /// <summary>
     /// The reference <see cref="ISystemsControls"/>: reads the keys once a frame for the flight-control presenter and puts the pilot's choices on
     /// the vehicle's <see cref="ControlInput"/> — the dead-band always, a deploy / stow command until a step has moved the family's target (like the

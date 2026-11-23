@@ -188,7 +188,7 @@ namespace Spatium.Gameplay.Hud
             double toEmpty = active >= 0 && rcs.HoldRate > 0 ? rcs.Hosts[active].Amount / rcs.HoldRate : double.PositiveInfinity;
             double toInterface = _entry.TimeToInterface;
             bool empties = !rcs.Automatic && toInterface > 0 && toEmpty < toInterface;
-            _alerts.Hold(AlertKind.DeadBandEmpties, AlertLevel.Caution, empties, host, toEmpty, toInterface);
+            _alerts.Hold(AlertKind.DeadBandEmpties, AlertLevel.Caution, empties, host, toEmpty, toInterface, 0, rcs.DeadBand);
         }
 
         /// <summary>The Sun's angle off the wings (rad): 90° less the best incidence, from the best sin ψ.</summary>

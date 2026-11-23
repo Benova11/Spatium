@@ -63,6 +63,9 @@ namespace Spatium.Gameplay.Hud
         /// <summary>A host's stage label (<c>S11 RETURN</c>), Core's one home of the form.</summary>
         string HostLabel(int host);
 
+        /// <summary>The stage label of the part instance <paramref name="part"/> of the active vehicle (an event's host), empty for none.</summary>
+        string PartLabel(int part);
+
         /// <summary>The next resource warp stop (the <c>stop:</c> clause, the reason under the ladder, <c>;</c>).</summary>
         bool HasStop { get; }
         SystemStop Stop { get; }

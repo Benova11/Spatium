@@ -74,14 +74,16 @@ namespace Spatium.Gameplay.Hud
         public double SunElevation { get; private set; } = double.NaN;
         public SystemsLevels Levels { get; private set; }
 
-        public string HostLabel(int host)
+        public string HostLabel(int host) =>
+            !HasRcs || host < 0 || host >= Rcs.Hosts.Count ? string.Empty : PartLabel(Rcs.Hosts[host].PartInstanceId);
+
+        public string PartLabel(int part)
         {
-            if (!HasRcs || host < 0 || host >= Rcs.Hosts.Count)
+            if (part < 0 || _vehicle == VehicleId.None)
             {
                 return string.Empty;
             }
 
-            int part = Rcs.Hosts[host].PartInstanceId;
             if (!_labels.TryGetValue(part, out string label))
             {
                 // Core's one home of the form (S11 RETURN); cached per part (a stage's label does not change while it flies).

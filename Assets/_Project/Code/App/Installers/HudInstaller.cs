@@ -46,6 +46,8 @@ namespace Spatium.App.Installers
             builder.Register<SystemsAlertContext>(Lifetime.Scoped);
             builder.Register<SystemsConditionAlerts>(Lifetime.Scoped);
             builder.Register<SystemsEventAlerts>(Lifetime.Scoped);
+            builder.Register<WarpStopReason>(Lifetime.Scoped).AsSelf().As<IWarpStopReason>();
+            builder.Register<NextEventLinePresenter>(Lifetime.Scoped);
 
             // Presentation (Spatium.UI).
             builder.Register<UnitFormatter>(Lifetime.Scoped).As<IUnitFormatter>();

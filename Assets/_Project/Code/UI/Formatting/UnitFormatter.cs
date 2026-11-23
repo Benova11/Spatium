@@ -130,6 +130,64 @@ namespace Spatium.UI.Formatting
 
         public bool Count(double count, FormattedValue into) => Fixed(count, 0, false, 0, string.Empty, into);
 
+        // The living vehicle (S6 T6; UX living-vehicle §2.6).
+        public bool Power(double watts, FormattedValue into) => Fixed(watts / 1e3, 2, false, 0, "kW", into);
+
+        public bool PowerSigned(double watts, FormattedValue into) => Fixed(watts / 1e3, 2, true, 0, "kW", into);
+
+        public bool PartialPressure(double pascals, FormattedValue into) => Fixed(pascals / 1e3, 1, false, 0, "kPa", into);
+
+        public bool Consumable(double kilograms, FormattedValue into) =>
+            Fixed(kilograms, IsFinite(kilograms) && System.Math.Abs(kilograms) < 99.95 ? 1 : 0, false, 0, "kg", into);
+
+        public bool PropellantRate(double kilogramsPerSecond, FormattedValue into)
+        {
+            double perDay = kilogramsPerSecond * 86400.0;
+            return IsFinite(perDay) && perDay >= 24.0 ? Fixed(perDay / 24.0, 1, false, 0, "kg/h", into) : Fixed(perDay, 1, false, 0, "kg/d", into);
+        }
+
+        public bool DeadBand(double radians, FormattedValue into) => Fixed(radians * MathD.RadiansToDegrees, 1, false, 0, "deg", into);
+
+        public bool LightTime(double seconds, FormattedValue into) => Fixed(seconds, 2, false, 0, "s", into);
+
+        public bool TimeToShort(double seconds, FormattedValue into)
+        {
+            if (!IsFinite(seconds) || seconds < 0)
+            {
+                return into.SetUnknown();
+            }
+
+            long total = (long)System.Math.Floor(seconds);
+            long days = total / 86400, hours = total / 3600 % 24, minutes = total / 60 % 60, secs = total % 60;
+            long key = days > 0 ? total / 3600 * 4 + 1 : hours > 0 || minutes > 0 ? total / 60 * 4 + 2 : total * 4 + 3;
+            if (into.Matches(key))
+            {
+                return false;
+            }
+
+            _length = 0;
+            if (days > 0)
+            {
+                AppendDigits(days, 1); Append('d'); Append(' ');
+                AppendDigits(hours, 2); Append('h');
+            }
+            else if (hours > 0)
+            {
+                AppendDigits(hours, 1); Append('h'); Append(' ');
+                AppendDigits(minutes, 2); Append('m');
+            }
+            else if (minutes > 0)
+            {
+                AppendDigits(minutes, 1); Append('m');
+            }
+            else
+            {
+                AppendDigits(secs, 1); Append('s');
+            }
+
+            return into.Set(key, Commit(), string.Empty);
+        }
+
         public bool Mach(double mach, FormattedValue into) => Fixed(mach, 2, false, 0, string.Empty, into);
 
         public bool DynamicPressure(double pascals, FormattedValue into) => Fixed(pascals / 1e3, 1, false, 0, "kPa", into);
