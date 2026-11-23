@@ -54,6 +54,7 @@ namespace Spatium.App.Installers
             builder.Register<Spatium.Core.Mission.MissionRecordReader>(Lifetime.Scoped).As<Spatium.Core.Mission.IMissionRecordReader>();
             builder.Register<MissionSummaryModel>(Lifetime.Scoped).AsSelf().As<IMissionSummaryModel>();
             builder.Register<MissionSummaryPresenter>(Lifetime.Scoped);
+            builder.Register<Spatium.Gameplay.Session.RevertCommands>(Lifetime.Scoped).As<Spatium.Gameplay.Session.IRevertCommands>();
             builder.Register<CheckpointMenuPresenter>(Lifetime.Scoped);
         }
     }
