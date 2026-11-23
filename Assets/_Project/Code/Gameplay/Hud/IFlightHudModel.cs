@@ -284,6 +284,15 @@ namespace Spatium.Gameplay.Hud
 
         double TotalDeltaV { get; }
 
+        /// <summary>
+        /// With no propulsive stage left (UX gate S7: after the return stage's jettison), what the vehicle is: the first role label from the
+        /// current activation on, e.g. <c>S13 CAPSULE</c>; empty while a propulsive stage remains.
+        /// </summary>
+        string CraftLabel { get; }
+
+        /// <summary>With no propulsive stage left, the propellant still aboard (the capsule's RCS), kg; NaN otherwise.</summary>
+        double OnboardPropellant { get; }
+
         /// <summary>What the next SPACE does (Core's staging rules, UX return-and-entry §3): the prompt's read model.</summary>
         StagingNext Staging { get; }
 
