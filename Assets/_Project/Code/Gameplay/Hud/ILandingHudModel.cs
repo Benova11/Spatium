@@ -89,6 +89,9 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The vehicle is landed (settled, held on the surface).</summary>
         bool Landed { get; }
 
+        /// <summary>An ASCENT from the surface is flying: the landing rows (HVR, STOP, SITE, LEGS) give way to the ascent's (gate S9).</summary>
+        bool Ascending { get; }
+
         /// <summary>The SURFACE block shows (landed; UX return-and-entry §5.1): it replaces the ORBIT block.</summary>
         bool HasStay { get; }
 

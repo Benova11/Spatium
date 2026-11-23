@@ -52,6 +52,8 @@ namespace Spatium.UI.Hud
                 case HintKind.EntryPrep: return "Jettison the return stage, then turn the heat shield into the airflow.";
                 case HintKind.Capture: return "The capsule flies with lift. Rolling it moves the lift up, down or sideways.";
                 case HintKind.SkipCue: return "Lift up while climbing will carry you out of the air. Roll the lift down.";
+                case HintKind.Pad:
+                    return value > 0 ? "G engages ASCENT. SPACE lights the engines. ; warps to the launch window." : "G engages ASCENT. SPACE lights the engines.";
                 case HintKind.DrogueSafe:
                     return "Drogues open below Mach " + value.ToString("0.0#", Invariant) + " and " + (value2 / 1000).ToString("0.#", Invariant)
                            + " kPa. Faster, they tear.";

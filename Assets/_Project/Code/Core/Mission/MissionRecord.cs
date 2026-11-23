@@ -101,14 +101,23 @@ namespace Spatium.Core.Mission
         /// <summary>The leg (a <c>MissionLegDefinition.Id</c>: ascent, tli, mcc_out, loi, deorbit, descent, lunar_ascent, tei, mcc_return).</summary>
         public string LegId { get; }
 
-        /// <summary>Δv of the nodes flown in the leg, m/s (0 when none).</summary>
+        /// <summary>Δv of the nodes flown in the leg, m/s (0 when none) — each burn's own node, never another leg's (UX gate B9).</summary>
         public double Planned { get; set; }
+
+        /// <summary>
+        /// The programs' own predictions of the leg's burns, m/s (0 when none; UX gate B9 <c>est.</c>): a guided program's Δv flown so far
+        /// plus its first converged velocity-to-go in that burn (ASCENT, lunar ASCENT, DESCENT's braking).
+        /// </summary>
+        public double Estimated { get; set; }
 
         /// <summary>Δv flown in the leg (sensed), m/s.</summary>
         public double Used { get; set; }
 
         /// <summary>Burns in the leg.</summary>
         public int Burns { get; set; }
+
+        /// <summary>The stages whose engines burned in the leg, in order (<c>S9 DESCENT</c>).</summary>
+        public List<string> Stages { get; set; } = new List<string>();
     }
 
     /// <summary>Where a lunar mission is (the leg rules' state, <see cref="IMissionLegRules"/>).</summary>
@@ -149,6 +158,27 @@ namespace Spatium.Core.Mission
 
         public List<MissionLegTotal> Legs { get; set; } = new List<MissionLegTotal>();
 
+        /// <summary>The vehicle's whole vacuum Δv at lift-off, m/s (NaN before; the summary's <c>of 20 097</c>).</summary>
+        public double LaunchDeltaV { get; set; } = double.NaN;
+
+        /// <summary>The vehicle's remaining vacuum Δv after its last burn, m/s (NaN before one; the summary's margin).</summary>
+        public double DeltaVLeft { get; set; } = double.NaN;
+
+        /// <summary>Crew seats aboard at lift-off (implied crew, ADR-0017).</summary>
+        public int CrewSeats { get; set; }
+
+        /// <summary>The Sun's elevation over the landing site at touchdown, rad (NaN without a landing).</summary>
+        public double LandingSunElevation { get; set; } = double.NaN;
+
+        /// <summary>
+        /// The capsule's limit the splashdown or landing with air was judged against, m/s: on water the hard limit, on land the
+        /// destruction limit (UX §10.3, S13: <c>within the 9 m/s capsule limit</c>); NaN when not recorded.
+        /// </summary>
+        public double SplashLimit { get; set; } = double.NaN;
+
+        /// <summary>ENTRY's bank reversals in this flight (kept while ENTRY runs; its memory clears on release).</summary>
+        public int EntryReversals { get; set; }
+
         // The recorder's memory.
         public Situation LastSituation { get; set; }
         public BodyId LastBody { get; set; }
@@ -160,6 +190,11 @@ namespace Spatium.Core.Mission
         public double BurnUsed { get; set; }
         public Flight.FlightProgramId BurnProgram { get; set; }
         public double BurnPlanned { get; set; } = double.NaN;
+        public double BurnEstimate { get; set; } = double.NaN;
+        public List<string> BurnStages { get; set; } = new List<string>();
+        public int BurnStageMark { get; set; } = -1;
+        public double LastRadius { get; set; } = double.NaN;
+        public bool SeenOnPad { get; set; }
         public double BurnPeriapsisBefore { get; set; }
         public int ChuteSetsOut { get; set; }
         public bool Interfaced { get; set; }
@@ -170,6 +205,13 @@ namespace Spatium.Core.Mission
         /// written by <c>VehicleSystems.VehicleSystemEventLog</c> at their exact times.
         /// </summary>
         public List<VehicleSystems.VehicleSystemEvent> SystemEvents { get; set; } = new List<VehicleSystems.VehicleSystemEvent>();
+
+        /// <summary>
+        /// The systems figures the summary shows (UX living-vehicle §10, §15 <c>mission.systems</c>; saved), kept by the recorder: the lowest state
+        /// of charge and when, the state of charge at splashdown, the cabin CO₂ peak, the link coverage, and at the end the life-support amounts and
+        /// the RCS used per host.
+        /// </summary>
+        public MissionSystemsRecord Systems { get; set; } = new MissionSystemsRecord();
 
         /// <summary>
         /// The end-cause chain (UX §6.4): the system facts that led to the ending, in time order — e.g. bus dead (cause: wings stowed) →

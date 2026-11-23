@@ -11,8 +11,9 @@ namespace Spatium.UI.Hud
     public sealed class HudInputs
     {
         public HudInputs(ISessionInput session, IFlightInput flight, IViewMode viewMode, IHudVisibility visibility, HudSettings settings,
-            IPlanningReadModel planning, PlanningSettingsAsset planningSettings, Spatium.Gameplay.Hud.IEntryHudModel entry)
+            IPlanningReadModel planning, PlanningSettingsAsset planningSettings, Spatium.Gameplay.Hud.IEntryHudModel entry, IPadWindowModel pad)
         {
+            Pad = pad;
             Entry = entry;
             Planning = planning;
             PlanningSettings = planningSettings;
@@ -25,6 +26,9 @@ namespace Spatium.UI.Hud
 
         /// <summary>The entry read model (from the interface to splash the HUD holds full strength).</summary>
         public Spatium.Gameplay.Hud.IEntryHudModel Entry { get; }
+
+        /// <summary>The pad's launch window (the clock reads <c>PAD · T− …</c> on the pad, UX gate first 30 seconds).</summary>
+        public IPadWindowModel Pad { get; }
 
         public ISessionInput Session { get; }
         public IFlightInput Flight { get; }

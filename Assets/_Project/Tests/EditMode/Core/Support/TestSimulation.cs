@@ -117,7 +117,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             ExecSettings = NodeExecutionSettings.Default;
             var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority, EngageTiming);
             Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, BurnTiming, programServices, ExecSettings);
-            ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings);
+            ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings, Burns);
             DescentSettings = DescentSettings.Default;
             var descentWorld = new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages, OrbitMath);
             BrakingGuidance = new BrakingGuidance(new PoweredExplicitGuidance(gravity), Catalog, DescentSettings);
@@ -150,7 +150,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new SurfaceLiftOffPhase(LiftOff, PlaneRule, Departing, StagingSettings.Default), new SurfaceRisePhase(surfaceGuidance, SurfaceAscentSettings),
                 new SurfacePitchPhase(surfaceGuidance, SurfaceAscentSettings), new SurfaceGuidedPhase(surfaceGuidance),
                 new SurfaceCutOffPhase(LiftOff, PlanEditor, OrbitMath, Catalog),
-            }, StagingSettings.Default);
+            }, StagingSettings.Default, SurfaceAscentSettings);
             SurfaceWindow = new SurfaceLaunchWindow(PlaneRule, Asymptote, Frames, Catalog, Ephemeris, SurfaceAscentSettings, ReturnSettings);
             ReturnReadouts = new ReturnReadouts(Universe, EntryPredictor, Ephemeris, Frames, Catalog, new EntryMass(Stages, Parts), ReturnBudget.From(
                 Spatium.Core.Assembly.MissionTargetCatalog.For(Catalog.Get(TestBodies.Earth), TestVehicles.Cape, 0.5 * System.Math.PI, 200e3).LunarLandingAndReturn));
@@ -189,6 +189,11 @@ namespace Spatium.Tests.EditMode.Core.Support
                     HoldRule,
                     new CommsRule(Links, Parts, CommsSettings.Default, SystemsForecastSettings.Default)),
                 new VehiclePaths(gravity, Frames, Hold), SystemLog, SystemsForecastSettings.Default);
+            PowerReadouts = new PowerReadouts(Universe, PowerModel, Sunlight, Systems, new VehiclePaths(gravity, Frames, Hold), PowerSettings.Default,
+                SystemsForecastSettings.Default);
+            LifeSupportReadouts = new LifeSupportReadouts(Universe, LifeSupport);
+            RcsReadouts = new AttitudePropellantReadouts(Universe, Parts, Supply, HoldRule);
+            CommsReadouts = new CommsReadouts(Universe, Links, new VehiclePaths(gravity, Frames, Hold), Parts, CommsSettings.Default, SystemsForecastSettings.Default);
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);
             Handoff = new RailsHandoff(Inputs, targets, Modules, Floor, Hold, Events, RailsSettings.Default);
             ReferenceFrames = new ReferenceFrameHandoff(gravity, Mass, Events);
@@ -228,7 +233,9 @@ namespace Spatium.Tests.EditMode.Core.Support
                     ThermalSettings.Default),
                 new CoastPhase(ReferenceFrames),
                 new ReferenceFramePhase(ReferenceFrames),
-                new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules(), OrbitMath),
+                new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules(), OrbitMath,
+                    new Spatium.Core.Mission.MissionVehicleFacts(Stages, Roles, Parts, SiteReadouts)),
+                new Spatium.Core.Mission.MissionSystemsRecorderPhase(PowerReadouts, LifeSupportReadouts, RcsReadouts),
             });
             Coordinator = new SimulationCoordinator(Universe, phases.ToArray(), Settings, Clock, Rails, WarpLimits, Events);
         }
@@ -245,6 +252,10 @@ namespace Spatium.Tests.EditMode.Core.Support
         public LinkModel Links { get; }
         public AttitudeHoldRule HoldRule { get; }
         public VehicleMechanisms Mechanisms { get; }
+        public PowerReadouts PowerReadouts { get; }
+        public LifeSupportReadouts LifeSupportReadouts { get; }
+        public AttitudePropellantReadouts RcsReadouts { get; }
+        public CommsReadouts CommsReadouts { get; }
         public Spatium.Core.VehicleSystems.VehicleSystems Systems { get; }
         public KeplerEphemeris Ephemeris { get; }
 

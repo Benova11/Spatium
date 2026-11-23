@@ -348,7 +348,7 @@ namespace Spatium.Tests.EditMode.Sim
             int before = Vehicle.CurrentStage;
             // Throttle 0: one press does one thing (separate S7 TLI), then — once the lock-out is over — one lights the descent engine.
             Coast(0);
-            PressStage();
+            PressToDrop();
             Frames(30, 1);
             while (Sim.StagingRules.Next(Vehicle.Id).Locked)
             {

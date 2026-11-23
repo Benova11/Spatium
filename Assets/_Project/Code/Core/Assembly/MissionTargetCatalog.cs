@@ -33,7 +33,7 @@ namespace Spatium.Core.Assembly
             {
                 new MissionLegDefinition(AscentLegId, "Ascent to " + name, ascentToOrbit, AscentLoss),
             }, true);
-            LunarLandingAndReturn = new MissionTargetDefinition("lunar_landing_return", "Lunar landing and return", new[]
+            LunarLandingAndReturn = new MissionTargetDefinition("lunar_landing_return", "Moon - land and return", new[]
             {
                 new MissionLegDefinition(AscentLegId, "Ascent to " + name, ascentToOrbit, AscentLoss),
                 new MissionLegDefinition("tli", "Trans-lunar injection", 3240),
@@ -78,6 +78,12 @@ namespace Spatium.Core.Assembly
         /// </summary>
         public static MissionTimeline LunarTimeline { get; } =
             new MissionTimeline(7.0 * 86400, 2 * 3600, 900, 900, 4 * 3600, new Bodies.BodyId("moon"), 100e3, 405.5e6);
+
+        /// <summary>
+        /// The hall's target when a design carries none (UX gate, the first 30 seconds): the game's one mission, so the hall opens on
+        /// it (<c>Moon - land and return</c>).
+        /// </summary>
+        public MissionTargetDefinition Default => LunarLandingAndReturn;
 
         /// <summary>None, LEO, lunar landing and return (the top bar's list; Custom is made by <see cref="MissionTargetDefinition.Custom"/>).</summary>
         public IReadOnlyList<MissionTargetDefinition> All { get; }

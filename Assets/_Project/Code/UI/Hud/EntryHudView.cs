@@ -42,8 +42,8 @@ namespace Spatium.UI.Hud
         CorridorGaugeElement _corridor;
         PeakMeterElement _g;
         BankIndicatorElement _bank;
-        VisualElement _summary, _hudRoot;
-        Label _summaryTitle, _summaryBody;
+        VisualElement _summary, _hudRoot, _lost, _lostCheckpoint;
+        Label _summaryTitle, _summarySubtitle, _summaryBody, _lostCause, _lostNumbers, _splashChutes;
         bool _bound;
 
         /// <summary>Binds to the document once it has built its tree; false until it has.</summary>
@@ -87,9 +87,18 @@ namespace Spatium.UI.Hud
             _summary = root.Q("mission-summary");
             _summaryTitle = root.Q<Label>("summary-title");
             _summaryBody = root.Q<Label>("summary-body");
+            _summarySubtitle = root.Q<Label>("summary-subtitle");
             _hudRoot = root.Q("hud-root");
             root.Q("summary-hall").RegisterCallback<ClickEvent>(_ => SummaryHallClicked?.Invoke());
             root.Q("summary-map").RegisterCallback<ClickEvent>(_ => SummaryMapClicked?.Invoke());
+            _lost = root.Q("vehicle-lost");
+            _lostCause = root.Q<Label>("lost-cause");
+            _lostNumbers = root.Q<Label>("lost-numbers");
+            _lostCheckpoint = root.Q("lost-checkpoint");
+            _splashChutes = root.Q<Label>("splash-chutes");
+            _lostCheckpoint.RegisterCallback<ClickEvent>(_ => LostCheckpointClicked?.Invoke());
+            root.Q("lost-launch").RegisterCallback<ClickEvent>(_ => LostLaunchClicked?.Invoke());
+            root.Q("lost-hall").RegisterCallback<ClickEvent>(_ => LostHallClicked?.Invoke());
             _bound = true;
             return true;
         }
@@ -116,8 +125,8 @@ namespace Spatium.UI.Hud
 
         public void SetBank(float bank, float commanded, bool reversalDue) => _bank.SetBank(bank, commanded, reversalDue);
 
-        /// <summary>The mission summary (UX §10.4): its title and body; null hides it (and gives the HUD back).</summary>
-        public void SetSummary(string title, string body)
+        /// <summary>The mission summary (UX §10.4, gate B9): its title, the vehicle line and the body; null hides it (and gives the HUD back).</summary>
+        public void SetSummary(string title, string subtitle, string body)
         {
             VisualElement panel = _summary;
             panel.EnableInClassList("mission-summary--none", title == null);
@@ -125,9 +134,41 @@ namespace Spatium.UI.Hud
             if (title != null)
             {
                 _summaryTitle.text = title;
+                _summarySubtitle.text = subtitle;
                 _summaryBody.text = body;
             }
         }
+
+        /// <summary>
+        /// The vehicle-lost panel (UX §12, gate B8): the cause, the key numbers and the checkpoint button's words (null hides that button);
+        /// a null cause hides the panel and gives the HUD back.
+        /// </summary>
+        public void SetLost(string cause, string numbers, string checkpoint)
+        {
+            _lost.EnableInClassList("vehicle-lost--none", cause == null);
+            _hudRoot.EnableInClassList("hud-root--lost", cause != null);
+            if (cause != null)
+            {
+                _lostCause.text = cause;
+                _lostNumbers.text = numbers;
+                _lostCheckpoint.EnableInClassList("lost-button--none", checkpoint == null);
+                ((Label)_lostCheckpoint).text = checkpoint ?? string.Empty;
+            }
+        }
+
+        /// <summary>The splashdown moment (gate B9): the CONTACT chip, the collapsed entry column's chutes line, γ / PRED / ORBIT hidden.</summary>
+        public void SetSplashMoment(bool on, string chutes)
+        {
+            _hudRoot.EnableInClassList("hud-root--splash", on);
+            _splashChutes.text = chutes;
+        }
+
+        /// <summary>The vehicle-lost panel's buttons.</summary>
+        public event Action LostCheckpointClicked;
+
+        public event Action LostLaunchClicked;
+
+        public event Action LostHallClicked;
 
         /// <summary>The summary's buttons: <c>Return to the hall</c> and <c>View the map</c>.</summary>
         public event Action SummaryHallClicked;

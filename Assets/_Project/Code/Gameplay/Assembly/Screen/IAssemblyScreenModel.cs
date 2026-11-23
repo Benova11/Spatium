@@ -48,6 +48,9 @@ namespace Spatium.Gameplay.Assembly
         /// <summary>The targets the selector offers (a custom target is made on demand).</summary>
         IReadOnlyList<MissionTargetDefinition> Targets { get; }
 
+        /// <summary>The target a design without one opens on (the game's mission).</summary>
+        MissionTargetDefinition DefaultTarget { get; }
+
         /// <summary>The Δv budget strip against <see cref="Target"/>: legs to scale and the stages under them.</summary>
         BudgetStrip Budget { get; }
 

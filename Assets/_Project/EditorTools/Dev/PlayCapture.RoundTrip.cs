@@ -320,7 +320,14 @@ namespace Spatium.EditorTools.Dev
             c.View.SetMapViewDistance(2.6e7);
             s_return = ReturnStage.Hold;
             Defer(d => Defer(e => Capture(e, "26b_tei_splash_marker")));
-            Defer(d => Defer(e => Defer(f => { f.View.SetMapOpen(false); s_return = ReturnStage.WarpTei; })));
+            // Gate B6: the same plan at another focus — the vehicle in lunar orbit, Earth off the screen: no EI or splash mark left behind.
+            Defer(d => Defer(e => Defer(f =>
+            {
+                f.Container.Resolve<IMapFocus>().FocusVehicle();
+                f.View.SetMapViewDistance(2.6e7);
+                Defer(g => Defer(h => Defer(i => Capture(i, "26c_tei_marks_other_focus"))));
+                Defer(g => Defer(h => Defer(i => Defer(j => { j.View.SetMapOpen(false); s_return = ReturnStage.WarpTei; }))));
+            })));
         }
 
         /// <summary>A return correction at the LongRun's time (TEI + 15 h, EI − 15 h, EI − 3 h): the map's proposal an hour ahead, flown when ≥ 0.05 m/s.</summary>
@@ -336,7 +343,9 @@ namespace Spatium.EditorTools.Dev
                         c.View.SetMapOpen(true);
                         c.Container.Resolve<IMapFocus>().FocusVehicle();
                         c.View.SetMapViewDistance(4.5e8);
-                        Defer(d => { Capture(d, "28_earth_growing_coast"); d.View.SetMapOpen(false); });
+                        // Gate B6: three frames after the focus change so the overlay has laid out the new projection (the one-frame capture
+                        // caught last frame's marker positions); Earth a few pixels across at this distance carries no marks.
+                        Defer(d => Defer(e => Defer(f => { Capture(f, "28_earth_growing_coast"); f.View.SetMapOpen(false); })));
                     }
 
                     return;

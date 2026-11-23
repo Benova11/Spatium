@@ -42,9 +42,11 @@ namespace Spatium.EditorTools.Dev
                 Capture(c, "00_object_card_return");
                 bool planned = c.Container.Resolve<IReturnPlanningCommands>().PlanReturn();
                 c.Container.Resolve<IMapInteraction>().ClearBodySelection();
-                IPlanningReadModel planning = Planning(c);
-                s_teiNode = planning.Nodes.Count > 0 ? planning.Nodes[planning.Nodes.Count - 1].Id : 0;
-                Debug.Log($"PlayCapture: plan_return TEI planned={planned} node {s_teiNode} dv {(planning.Nodes.Count > 0 ? planning.Nodes[0].DeltaV : double.NaN):F1} m/s");
+                // The read model refreshes next frame: read the node Core's plan holds now (the S5 log printed `dv NaN` from the stale model).
+                c.Universe.TryGetActiveVehicle(out IVehicleReader planner);
+                FlightPlan plan = c.Container.Resolve<IFlightPlanReader>().PlanOf(planner.Id);
+                s_teiNode = plan.Nodes.Count > 0 ? plan.Nodes[plan.Nodes.Count - 1].Id : 0;
+                Debug.Log($"PlayCapture: plan_return TEI planned={planned} node {s_teiNode} dv {(plan.Nodes.Count > 0 ? plan.Nodes[0].DeltaVMagnitude : double.NaN):F1} m/s");
             });
             At(2.4, c => { Capture(c, "01_tei_node_panel"); LogReturn(c, "node panel"); });
             At(2.5, c =>

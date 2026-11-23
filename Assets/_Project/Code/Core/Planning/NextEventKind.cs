@@ -20,5 +20,8 @@ namespace Spatium.Core.Planning
 
         /// <summary>The next node's engage-by while EXEC is not engaged (UX return-and-entry §4): arrive in time to engage it.</summary>
         EngageBy = 5,
+
+        /// <summary>On the pad with a body targeted: the next launch window toward it (UX return-and-entry §5.3, <c>[Warp to window ;]</c>).</summary>
+        LaunchWindow = 6,
     }
 }

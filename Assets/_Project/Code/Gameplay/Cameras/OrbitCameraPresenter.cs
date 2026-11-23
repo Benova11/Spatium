@@ -89,7 +89,7 @@ namespace Spatium.Gameplay.Cameras
             }
 
             _ground.Tick(frameSeconds);
-            CameraShot shot = _current.Frame(new CameraFrameInput(frameSeconds, _input.Read(), session.CameraReset));
+            CameraShot shot = _current.Frame(new CameraFrameInput(frameSeconds, _input.Read(), session.CameraReset, _view.PixelSize.y));
             ApplyLens(_current.Lens);
             Position = shot.Position;
             Forward = shot.Rotation * Vector3.forward;

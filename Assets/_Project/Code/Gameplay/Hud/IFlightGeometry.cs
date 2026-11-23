@@ -62,6 +62,9 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The flight's highest dynamic pressure so far, Pa.</summary>
         public double MaxDynamicPressure;
 
+        /// <summary>When <see cref="MaxDynamicPressure"/> was reached, s (simulation time).</summary>
+        public double MaxDynamicPressureTime;
+
         public AttitudeAngles Angles;
 
         /// <summary>Local east, north and up, vehicle frame.</summary>

@@ -308,7 +308,7 @@ namespace Spatium.Tests.EditMode.Sim
                 // Separating early (failure case 2): the pilot drops the return stage long before ENTRY is engaged.
                 WarpTo(ei - jettisonLead);
                 Amounts(AtJettison);
-                PressStage();
+                PressToDrop();
                 jettisoned = true;
                 Frames(30, 1);
             }
@@ -321,7 +321,8 @@ namespace Spatium.Tests.EditMode.Sim
                 if (!jettisoned && Sim.Universe.Time >= ei - jettisonLead)
                 {
                     Amounts(AtJettison);
-                    PressStage();
+                    // The return stage still holds its reserve: the first press arms, the second drops it (gate B1).
+                    PressToDrop();
                     jettisoned = true;
                 }
 

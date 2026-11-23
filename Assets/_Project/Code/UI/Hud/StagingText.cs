@@ -23,10 +23,13 @@ namespace Spatium.UI.Hud
         /// <summary>e.g. <c>stage: drop S4 CORE, ignite S7 TLI</c>; empty when nothing is left to stage.</summary>
         public string Text { get; private set; } = string.Empty;
 
-        /// <summary>The prompt reads as a caution (a confirm armed, or a firing stage to drop).</summary>
+        /// <summary>The prompt reads as a caution: only once a first press has armed a drop (UX gate B1).</summary>
         public bool Caution { get; private set; }
 
-        /// <summary>The prompt is locked (shown in the tertiary tone).</summary>
+        /// <summary>
+        /// The prompt is in the tertiary tone: locked, or a burning stage whose drop needs two presses (the neutral `burning` line — the
+        /// destructive option is never the headline, gate B1).
+        /// </summary>
         public bool Locked { get; private set; }
 
         /// <summary>Updates <see cref="Text"/> for <paramref name="next"/>, labels from <paramref name="model"/>; true when it changed.</summary>
@@ -38,6 +41,7 @@ namespace Spatium.UI.Hud
             key = key * 64 + (next.IgniteStage + 1);
             key = key * 64 + (next.DroppedStage + 1);
             key = key * 2 + (next.NeedsConfirm ? 1 : 0);
+            key = key * 2 + (next.DroppedFiring ? 1 : 0);
             key = key * 2 + (next.ReleasePending ? 1 : 0);
             key = key * 2 + (next.Releases ? 1 : 0);
             key = key * 64 + (next.LockoutStage + 1);
@@ -49,8 +53,9 @@ namespace Spatium.UI.Hud
             }
 
             _key = key;
-            Locked = next.Locked && next.Kind != StagingKind.None;
-            Caution = next.NeedsConfirm && !Locked;
+            bool locked = next.Locked && next.Kind != StagingKind.None;
+            Caution = next.ConfirmArmed && !locked;
+            Locked = locked || (next.NeedsConfirm && !next.ConfirmArmed && next.DroppedFiring);
             Text = Build(in next, model);
             return true;
         }
@@ -77,10 +82,15 @@ namespace Spatium.UI.Hud
 
             if (next.ConfirmArmed)
             {
-                return "again to drop " + dropped + " - firing, " + AlertText.WithUnit(_deltaV) + " left";
+                return "again to drop " + dropped + " - " + AlertText.WithUnit(_deltaV) + " unused";
             }
 
-            string firing = next.NeedsConfirm ? " (firing - press twice)" : string.Empty;
+            if (next.NeedsConfirm && next.DroppedFiring)
+            {
+                // Gate B1: while a stage burns and its drop needs two presses, the prompt only reports it; the drop is worded after press 1.
+                return dropped + " burning - " + AlertText.WithUnit(_deltaV) + " left";
+            }
+
             switch (next.Kind)
             {
                 case StagingKind.Ignite:
@@ -88,11 +98,12 @@ namespace Spatium.UI.Hud
                 case StagingKind.Release:
                     return next.IgniteStage >= 0 ? "release clamps, ignite " + ignite : "release clamps";
                 case StagingKind.Separate:
-                    return "separate " + dropped + firing;
+                    return "separate " + dropped;
                 case StagingKind.Jettison:
-                    return "jettison " + dropped + firing;
+                    // A jettison that drops a propulsive stage leaves nothing to light after it (UX §3 rule 1's pre-entry row).
+                    return next.DroppedStage >= 0 ? "jettison " + dropped + " - capsule continues alone" : "jettison " + dropped;
                 case StagingKind.Pair:
-                    return "stage: drop " + dropped + ", ignite " + ignite + firing;
+                    return "stage: drop " + dropped + ", ignite " + ignite;
                 case StagingKind.LiftOff:
                     return "lift-off: ignite " + ignite + ", release " + dropped;
                 default:

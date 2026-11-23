@@ -1,4 +1,5 @@
 using Spatium.Core.Flight;
+using Spatium.Core.Math;
 using Spatium.UI.Formatting;
 
 namespace Spatium.UI.Hud
@@ -15,6 +16,11 @@ namespace Spatium.UI.Hud
         readonly FormattedValue _third = new FormattedValue();
         readonly System.Text.StringBuilder _compose = new System.Text.StringBuilder(96);
         ProgramStatusKind _lastKind = (ProgramStatusKind)(-1);
+        long _lastBankKey = long.MinValue + 1;
+        string _lastDrop;
+
+        /// <summary>The stage the next SPACE drops, by its label (<c>S11 RETURN</c>, gate S1) — the PREP line names it; empty when none.</summary>
+        public string DropLabel { get; set; } = string.Empty;
 
         public ProgramText(IUnitFormatter format)
         {
@@ -74,6 +80,13 @@ namespace Spatium.UI.Hud
             }
         }
 
+        /// <summary>
+        /// The PROGRAM block's header word: the state, except that ENTRY's PREP says PREP (gate S1: the header shows the phase it is in, not
+        /// `ARMED` above a `[PREP]` phase row).
+        /// </summary>
+        public static string HeaderWord(ProgramState state, ProgramPhase phase) =>
+            state == ProgramState.Armed && phase == ProgramPhase.EntryPrep ? PhaseWord(phase) : StateWord(state);
+
         /// <summary>The PROGRAM block's state word (UX §12 <c>fc.active.state</c>).</summary>
         public static string StateWord(ProgramState state)
         {
@@ -95,9 +108,16 @@ namespace Spatium.UI.Hud
         /// The running program's status line (UX §6.1 third row) from Core's status kind and numbers, e.g. <c>PDI in 4m 12s · site 412 km</c>.
         /// Updates <see cref="StatusText"/>; true when it changed (formatted values at display precision).
         /// </summary>
-        public bool Status(in ProgramStatus status)
+        public bool Status(in ProgramStatus status) => Status(in status, string.Empty);
+
+        /// <summary>
+        /// As <see cref="Status(in ProgramStatus)"/>, naming the stage a lift-off leaves on the ground (<paramref name="leaving"/>, e.g.
+        /// <c>S9 DESCENT</c>; gate B5: <c>releasing S9 DESCENT at T/W 1.20</c>).
+        /// </summary>
+        public bool Status(in ProgramStatus status, string leaving)
         {
-            bool changed = status.Kind != _lastKind;
+            bool changed = status.Kind != _lastKind || !string.Equals(leaving, _lastLeaving, System.StringComparison.Ordinal);
+            _lastLeaving = leaving;
             _lastKind = status.Kind;
             switch (status.Kind)
             {
@@ -125,7 +145,8 @@ namespace Spatium.UI.Hud
                     break;
                 case ProgramStatusKind.StageToContinue:
                     changed |= _format.DeltaV(status.Value1, _first);
-                    if (changed) StatusText = Compose().Append("Press SPACE once - drop and ignite (the stage prompt names them); EXEC continues · rem ").Append(AlertText.WithUnit(_first)).ToString();
+                    // Gate S11: the stage prompt alone says what SPACE does; the program block only says why it waits.
+                    if (changed) StatusText = Compose().Append("waiting for the stage - EXEC continues after it · rem ").Append(AlertText.WithUnit(_first)).ToString();
                     break;
                 case ProgramStatusKind.BrakingMargin:
                     // UX return-and-entry §16: the guidance margin in BRAKING (HVR shows from APPROACH on).
@@ -170,31 +191,39 @@ namespace Spatium.UI.Hud
                     {
                         StatusText = status.Index < 0
                             ? "lift-off: igniting - release at T/W " + _second.Text
-                            : Compose().Append("lift-off: T/W ").Append(_first.Text).Append(" · release at ").Append(_second.Text).ToString();
+                            : string.IsNullOrEmpty(leaving)
+                                ? Compose().Append("lift-off: T/W ").Append(_first.Text).Append(" · release at ").Append(_second.Text).ToString()
+                                : Compose().Append("releasing ").Append(leaving).Append(" at T/W ").Append(_second.Text).Append(" · T/W ").Append(_first.Text).ToString();
                     }
 
                     break;
                 case ProgramStatusKind.Climbing:
-                    changed |= _format.TimeTo(status.Value1, _first) | _format.Distance(status.Value2, _second) | _format.DeltaV(status.Value3, _third);
+                    // UX §6.1, gate S9: `ORBIT in 2m 52s · togo 1 290 m/s` and the target `15 x 100 km (Moon)`; no datum altitude (it read
+                    // `ALT −1 913 m` on the Moon) — the altitude block has it.
+                    changed |= _format.TimeTo(status.Value1, _first) | _format.DeltaV(status.Value2, _second) | _format.Kilometres(status.Index, _third)
+                               | _format.Kilometres(status.Value3, _fourth);
                     if (changed)
                     {
-                        StatusText = Compose().Append(double.IsNaN(status.Value1) ? "open loop" : "ORBIT in " + _first.Text).Append(" · ALT ")
-                            .Append(AlertText.WithUnit(_second)).Append(" · used ").Append(AlertText.WithUnit(_third)).ToString();
+                        AppendClimbing(Compose(), status, leaving);
                     }
 
                     break;
                 case ProgramStatusKind.EntryPrep:
                     // UX §8.1: EI in, and the first checklist step not done.
-                    changed |= _format.TimeTo(status.Value1, _first) | status.Index != _lastIndex;
-                    if (changed) StatusText = "EI in " + _first.Text + " · " + PrepStep((EntryPrepStep)status.Index);
+                    changed |= _format.TimeTo(status.Value1, _first) | status.Index != _lastIndex | !string.Equals(_lastDrop, DropLabel, System.StringComparison.Ordinal);
+                    _lastDrop = DropLabel;
+                    if (changed) StatusText = "EI in " + _first.Text + " · " + PrepStep((EntryPrepStep)status.Index, DropLabel);
                     break;
                 case ProgramStatusKind.EntryFlight:
-                    changed |= _format.Distance(System.Math.Abs(status.Value1), _first) | _format.Degrees(System.Math.Abs(status.Value2), _second)
-                               | _format.Distance(System.Math.Abs(status.Value3), _third) | status.Index != _lastIndex;
+                    // Gates B7/S6: the bank the program flies in the dial's own words and formatter (`cmd 49 L`, EntryText.Bank, + right);
+                    // PRED, XR and RNG have one home, the entry column — not repeated here at another moment's value.
+                    // Keyed on the whole degree shown and its side, so the label is formatted only when it changes (no string per frame).
+                    long bankKey = double.IsNaN(status.Value2) ? long.MinValue : (long)System.Math.Round(status.Value2 * MathD.RadiansToDegrees);
+                    changed |= bankKey != _lastBankKey | status.Index != _lastIndex;
+                    _lastBankKey = bankKey;
                     if (changed)
                     {
-                        StatusText = Compose().Append("BANK ").Append(EntryText.Bank(status.Value2)).Append(" · PRED ").Append(status.Value1 >= 0 ? "+" : "−")
-                            .Append(AlertText.WithUnit(_first)).Append(status.Value1 >= 0 ? " long" : " short").Append(" · XR ").Append(AlertText.WithUnit(_third))
+                        StatusText = Compose().Append("cmd ").Append(EntryText.Bank(status.Value2))
                             .Append(status.Index > 0 ? " · reversal " + status.Index.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)
                             .ToString();
                     }
@@ -216,11 +245,11 @@ namespace Spatium.UI.Hud
         int _lastIndex = int.MinValue;
 
         /// <summary>The PREP checklist step's words (UX §8.1).</summary>
-        public static string PrepStep(EntryPrepStep step)
+        public static string PrepStep(EntryPrepStep step, string stage)
         {
             switch (step)
             {
-                case EntryPrepStep.SeparateStage: return "Press SPACE to jettison the return stage";
+                case EntryPrepStep.SeparateStage: return "Press SPACE to jettison " + (string.IsNullOrEmpty(stage) ? "the return stage" : stage);
                 case EntryPrepStep.ShieldForward: return "turning the heat shield forward";
                 case EntryPrepStep.ChutesArmed: return "chutes not armed (Alt+O)";
                 default: return "checklist done";
@@ -229,6 +258,30 @@ namespace Spatium.UI.Hud
 
         /// <summary>The last status line built by <see cref="Status"/>.</summary>
         public string StatusText { get; private set; } = string.Empty;
+
+        string _lastLeaving = string.Empty;
+        readonly FormattedValue _fourth = new FormattedValue();
+
+        /// <summary>The climbing line: guidance's time and Δv to go (or open loop), then the target orbit and its body.</summary>
+        void AppendClimbing(System.Text.StringBuilder text, in ProgramStatus status, string body)
+        {
+            if (double.IsNaN(status.Value1))
+            {
+                text.Append("open loop");
+            }
+            else
+            {
+                text.Append("ORBIT in ").Append(_first.Text).Append(" · togo ").Append(AlertText.WithUnit(_second));
+            }
+
+            text.Append(" · target ").Append(_third.Text).Append(" x ").Append(AlertText.WithUnit(_fourth));
+            if (!string.IsNullOrEmpty(body))
+            {
+                text.Append(" (").Append(body).Append(')');
+            }
+
+            StatusText = text.ToString();
+        }
 
         System.Text.StringBuilder Compose()
         {

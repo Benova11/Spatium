@@ -11,8 +11,17 @@
     padding-left: 9%;
 }
 
+/* The backdrop slot fills the screen behind the column (a live sky/Earth view is a look item). */
+.entry-backdrop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
 .entry-column {
-    width: 380px;
+    width: 420px;
     background-color: var(--bg-panel);
     border-left-width: 2px;
     border-color: var(--accent);
@@ -65,6 +74,22 @@
     color: var(--accent);
 }
 
+/* The primary action (the mission): accent border, larger type. */
+.entry-root .entry-button--primary {
+    height: 48px;
+    border-color: var(--accent);
+    color: var(--accent);
+    font-size: 15px;
+    -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
+}
+
+.entry-mission-line {
+    margin: 2px 0 14px 0;
+    font-size: var(--t-label);
+    color: var(--text-secondary);
+    white-space: normal;
+}
+
 .entry-root .entry-button--stock {
     height: 32px;
     font-size: var(--t-label);
@@ -79,5 +104,5 @@
     position: absolute;
     right: 24px;
     bottom: 18px;
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
 }
