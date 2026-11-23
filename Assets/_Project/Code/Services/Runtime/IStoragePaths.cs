@@ -5,5 +5,8 @@ namespace Spatium.Services.Runtime
     {
         /// <summary>The folder craft files live in (absolute).</summary>
         string CraftDirectory { get; }
+
+        /// <summary>The folder flight saves live in (absolute; S6 T5).</summary>
+        string SaveDirectory { get; }
     }
 }

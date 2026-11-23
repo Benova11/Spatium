@@ -19,6 +19,9 @@
     <!-- *.Unity.cs fixtures need the engine (AssetDatabase, the shipping assets): Unity runs them, this loop cannot. -->
     <Compile Include="$(Repo)Assets/_Project/Tests/EditMode/Core/**/*.cs" Exclude="$(Repo)Assets/_Project/Tests/EditMode/Core/**/*.Unity.cs" />
     <Compile Include="$(Repo)Assets/_Project/Tests/EditMode/Sim/**/*.cs" Exclude="$(Repo)Assets/_Project/Tests/EditMode/Sim/**/*.Unity.cs" />
+    <!-- The flight save format (S6 T5): engine-free (Core + Newtonsoft), so its round trips run here; the Meta services around it need Unity. -->
+    <Compile Include="$(Repo)Assets/_Project/Code/Meta/Saves/Format/**/*.cs" />
+    <Compile Include="$(Repo)Assets/_Project/Tests/EditMode/Meta/Saves/**/*.cs" Exclude="$(Repo)Assets/_Project/Tests/EditMode/Meta/Saves/**/*.Unity.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />

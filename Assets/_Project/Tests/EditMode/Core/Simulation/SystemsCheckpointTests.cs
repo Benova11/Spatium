@@ -27,7 +27,7 @@ namespace Spatium.Tests.EditMode.Core.Simulation
             sim.Inputs.Write(stack.Id, new ControlInput(0, 0, 0, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, 0).WithAppendages(DeployCommand.Deploy, DeployCommand.Deploy));
             sim.Steps(50);
 
-            var copier = new StateCopier();
+            var copier = new StateCopier(new StateShape());
             object[] saved = copier.CopyAll(new object[] { sim.Universe, sim.Inputs });
             ulong first = Fly(sim);
             int events = sim.Events.Systems.Count;

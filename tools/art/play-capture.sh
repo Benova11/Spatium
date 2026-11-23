@@ -10,6 +10,9 @@ if [ $# -gt 0 ] && [[ "$1" =~ ^[0-9]+$ ]]; then LIMIT="$1"; shift; fi
 LOG="$ROOT/Library/play-capture.log"
 . "$ROOT/tools/art/unity-wait.sh"; wait_for_unity || exit 2
 rm -rf "$ROOT/Library/captures/$SCENARIO"
+# Headless scenarios must never read or write the player's real saves: the game reads SPATIUM_SAVE_ROOT once at boot.
+export SPATIUM_SAVE_ROOT="$ROOT/Library/test-saves/capture-$SCENARIO"
+rm -rf "$SPATIUM_SAVE_ROOT"; mkdir -p "$SPATIUM_SAVE_ROOT"
 "$UNITY" -batchmode -projectPath "$ROOT" -executeMethod Spatium.EditorTools.Dev.PlayCapture.Run -scenario "$SCENARIO" -logFile "$LOG" "$@" &
 PID=$!; WAITED=0
 while kill -0 $PID 2>/dev/null; do
