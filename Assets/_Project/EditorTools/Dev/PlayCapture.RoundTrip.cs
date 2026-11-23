@@ -342,6 +342,8 @@ namespace Spatium.EditorTools.Dev
                     return;
                 }
 
+                // The plan is empty before a correction (a node left by an earlier one would be flown instead).
+                ClearPlan(c);
                 s_mccPlanned = c.Container.Resolve<IReturnPlanningCommands>().PlanCorrection();
                 s_mccWait = 0;
                 s_rtShots = 3;
@@ -389,6 +391,14 @@ namespace Spatium.EditorTools.Dev
                 return;
             }
 
+            if (c.Autopilot.Status.State == ProgramState.Refused && !vehicle.Program.Engaged)
+            {
+                RoundTrip(c, $"MCC EXEC refused: {c.Autopilot.Status.Refusal.Kind}; not flown");
+                ClearPlan(c);
+                NextCorrection(c);
+                return;
+            }
+
             if (ReturnExec(c, vehicle, "MCC-" + (1 + (int)(s_return - ReturnStage.Mcc1)), "mcc_return"))
             {
                 s_correctionsFlown++;
@@ -397,6 +407,16 @@ namespace Spatium.EditorTools.Dev
         }
 
         static bool s_earthShot, s_mccPlanned;
+
+        /// <summary>Deletes every node in the plan (as the pilot does with a flown or unwanted node).</summary>
+        static void ClearPlan(Context c)
+        {
+            IPlanningReadModel planning = Planning(c);
+            for (int i = planning.Nodes.Count - 1; i >= 0; i--)
+            {
+                Commands(c).DeleteNode(planning.Nodes[i].Id);
+            }
+        }
         static int s_mccWait;
 
         /// <summary>The next correction's time (EI − 15 h, EI − 3 h), then the warp to ENTRY's engage.</summary>
