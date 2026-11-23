@@ -170,7 +170,7 @@ namespace Spatium.App
             builder.Register<VehicleFactory>(Lifetime.Scoped).As<IVehicleFactory>();
             builder.Register<VehicleTelemetry>(Lifetime.Scoped).As<IVehicleTelemetry>();
             builder.Register<VehicleModuleQuery>(Lifetime.Scoped).As<IVehicleModuleQuery>();
-            builder.Register<ControlInputBuffer>(Lifetime.Scoped).As<IControlInputBuffer>();
+            builder.Register<ControlInputBuffer>(Lifetime.Scoped).AsSelf().As<IControlInputBuffer>();
 
             builder.RegisterInstance(_simulation.ToAttitudeControllerSettings());
             builder.Register<AttitudeSlewLimiter>(Lifetime.Scoped).As<IAttitudeSlewLimiter>();
@@ -240,10 +240,13 @@ namespace Spatium.App
                 }),
                 Lifetime.Scoped);
             builder.Register<DescentProgram>(Lifetime.Scoped);
+            // Sprint 5 T4: ASCENT from a surface, ENTRY, the return planners, the mission record and the checkpoints.
+            ReturnInstaller.Register(builder, _flightControl);
             builder.Register<IFlightProgramTable>(
                 resolver => new FlightProgramTable(new IFlightProgram[]
                 {
                     resolver.Resolve<AscentProgram>(), resolver.Resolve<NodeExecutionProgram>(), resolver.Resolve<DescentProgram>(),
+                    resolver.Resolve<SurfaceAscentProgram>(), resolver.Resolve<EntryProgram>(),
                 }),
                 Lifetime.Scoped);
             builder.Register<FlightComputer>(Lifetime.Scoped).As<IFlightComputer>();
@@ -301,6 +304,7 @@ namespace Spatium.App
             // The phase order, written out (rules §11.2). This list is the simulation step.
             builder.Register(
                 resolver => new SimulationPhaseOrder(
+                    resolver.Resolve<CheckpointPhase>(),
                     resolver.Resolve<HeightFieldCommitPhase>(),
                     resolver.Resolve<GuidancePhase>(),
                     resolver.Resolve<ControlPhase>(),
@@ -314,7 +318,8 @@ namespace Spatium.App
                     resolver.Resolve<IntegrationPhase>(),
                     resolver.Resolve<ThermalPhase>(),
                     resolver.Resolve<CoastPhase>(),
-                    resolver.Resolve<ReferenceFramePhase>()),
+                    resolver.Resolve<ReferenceFramePhase>(),
+                    resolver.Resolve<Spatium.Core.Mission.MissionRecorderPhase>()),
                 Lifetime.Scoped);
 
             // Built here, not auto-wired: Core's coordinator takes its phases as a list, which comes from the named order.

@@ -15,6 +15,9 @@ namespace Spatium.Core.Flight
         readonly IFlightPlanReader _plans;
         readonly FlightProgramId[] _ids;
 
+        /// <summary>The default selection's order after a future node (UX §6.1, §8.1): the first available wins.</summary>
+        static readonly FlightProgramId[] Preferred = { FlightProgramId.Entry, FlightProgramId.Descent, FlightProgramId.SurfaceAscent };
+
         public FlightComputer(IFlightProgramTable table, IControlInputBuffer inputs, IUniverseReader universe, IFlightPlanReader plans)
         {
             _table = table;
@@ -77,9 +80,16 @@ namespace Spatium.Core.Flight
                 }
             }
 
-            return _table.TryGet(FlightProgramId.Descent, out _) && Availability(vehicle, FlightProgramId.Descent).IsAvailable
-                ? FlightProgramId.Descent
-                : FlightProgramId.Ascent;
+            // Then the first available of ENTRY (UX §8.1: an atmosphere ahead and a heat shield aboard), DESCENT, ASCENT from a surface; else ASCENT.
+            for (int i = 0; i < Preferred.Length; i++)
+            {
+                if (_table.TryGet(Preferred[i], out _) && Availability(vehicle, Preferred[i]).IsAvailable)
+                {
+                    return Preferred[i];
+                }
+            }
+
+            return FlightProgramId.Ascent;
         }
     }
 }

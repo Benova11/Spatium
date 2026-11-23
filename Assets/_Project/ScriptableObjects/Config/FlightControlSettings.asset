@@ -106,3 +106,40 @@ MonoBehaviour:
   _stagingSpoolMargin: 0.5
   _stagingConfirmWindow: 2
   _stagingFiringPropellantFraction: 0.01
+  _surfaceRiseTime: 10
+  _surfacePitchAlignmentDegrees: 2
+  _surfaceInsertionAltitude: 15000
+  _surfaceApoapsisAltitude: 100000
+  _surfaceFreezeTime: 4
+  _surfaceConvergenceTolerance: 0.01
+  _surfaceConvergedCycles: 3
+  _surfacePlaneSense: 0
+  _surfaceTeiDelay: 10800
+  _entryCaptureAccelerationG: 0.05
+  _entryEstimateSettle: 5
+  _entryEstimateTimeConstant: 5
+  _entrySolvePeriod: 1
+  _entryPredictorStep: 1
+  _entryMaxPredictorSteps: 1200
+  _entryCorrectorIterations: 4
+  _entryFinalBankDegrees: 70
+  _entryFinalSpeed: 1000
+  _entryEndAltitude: 7000
+  _entryMaxBankDegrees: 170
+  _entryAccelerationLimitG: 8
+  _entryBankRateDegrees: 15
+  _entryReversalDeadbandLowDegrees: 1
+  _entryReversalDeadbandHighDegrees: 4
+  _entryExitPenalty: 5000000
+  _entrySpinRateDegrees: 10
+  _entryShieldAlignmentDegrees: 10
+  _returnTimeDays: 2.7
+  _returnFlightPathAngleDegrees: -6.5
+  _returnProposalLead: 1200
+  _returnSolverIterations: 12
+  _returnTimeStep: 1
+  _returnDeltaVStep: 0.01
+  _returnCorrectionIterations: 6
+  _returnPerigeeTolerance: 100
+  _returnTimeTolerance: 60
+  _returnDepartureAltitude: 100000
