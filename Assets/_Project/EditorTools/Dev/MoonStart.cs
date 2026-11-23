@@ -271,6 +271,11 @@ namespace Spatium.EditorTools.Dev
             VehicleState vehicle = container.Resolve<IVehicleFactory>().Create(LanderOf(lv9.Blueprint), placement);
             state.Vehicles.RemoveAll(v => v.Id != vehicle.Id);
             state.ActiveVehicleId = vehicle.Id;
+
+            // As after a powered descent: the descent stage's engine lit (throttle closed), so the lift-off's activation leaves it standing
+            // and lights the return stage (S6 T6: the ascent otherwise flew on the descent engine).
+            container.Resolve<IStagingService>().ActivateNextStage(state, vehicle);
+            vehicle.Commands.LastStageRequestCount = 1;
             if (legsDown)
             {
                 // Deployed long enough ago to be fully down now.
