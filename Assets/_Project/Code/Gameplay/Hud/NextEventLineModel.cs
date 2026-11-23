@@ -60,8 +60,15 @@ namespace Spatium.Gameplay.Hud
             var power = _systems.Power;
             var comms = _systems.Comms;
             bool stop = _systems.HasStop && _systems.Stop.Time > _planning.Now;
-            return new SystemsAhead(_systems.HasPower ? power.ShadowIn - age : double.NaN, _systems.HasPower ? power.SunriseIn - age : double.NaN, power.ShadowBody,
-                _systems.HasComms ? comms.LosIn - age : double.NaN, _systems.HasComms ? comms.AosIn - age : double.NaN, comms.Link.Occulter, stop, _systems.Stop);
+            return new SystemsAhead(Ahead(_systems.HasPower, power.ShadowIn, age), Ahead(_systems.HasPower, power.SunriseIn, age), power.ShadowBody,
+                Ahead(_systems.HasComms, comms.LosIn, age), Ahead(_systems.HasComms, comms.AosIn, age), comms.Link.Occulter, stop, _systems.Stop);
+        }
+
+        /// <summary>A time ahead aged to now; none (NaN) when unknown or beyond the read-out's horizon (+∞).</summary>
+        static double Ahead(bool known, double timeLeft, double age)
+        {
+            double left = timeLeft - age;
+            return known && !double.IsInfinity(left) ? left : double.NaN;
         }
 
         bool UnderCanopy()
