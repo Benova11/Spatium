@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: antenna_hga
   _displayName: High-gain antenna
   _category: comms
-  _description: '0.9 m S-band dish on a two-axis gimbal, 23.7 dBi. Folded against its boom for launch. (Communications: later milestone.)'
+  _description: 0.9 m S-band dish on a two-axis gimbal, 23.7 dBi, 20 W. Folded against its boom for launch; deployed, it is torn off above 1 g.
   _dryMass: 25
   _radius: 1.5003000497817993
   _length: 0.9200000166893005
@@ -32,8 +32,8 @@ MonoBehaviour:
     directionZ: 0
     size: 0.5
   _modules:
-  - rid: 7227329100000000027
-  - rid: 7227329100000000028
+  - rid: 7227329056039501876
+  - rid: 7227329056039501877
   _designCompression: 0
   _aero:
     shape: stowed
@@ -45,7 +45,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227329100000000027
+    - rid: 7227329056039501876
       type: {class: AntennaModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         frequency: 2200000000
@@ -58,7 +58,7 @@ MonoBehaviour:
         normalZ: 0
         deployTime: 30
         loadLimitG: 1
-    - rid: 7227329100000000028
+    - rid: 7227329056039501877
       type: {class: ElectricalLoadModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         loads:

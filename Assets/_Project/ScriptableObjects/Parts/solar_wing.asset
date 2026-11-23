@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: solar_wing
   _displayName: Solar wing
   _category: power
-  _description: "Deployable 6 m\xB2 solar wing on a tracking boom, 2.1 kW at 1 AU. Folded for launch and for main-engine burns. (Power and deployment: later milestone.)"
+  _description: "Deployable 6 m\xB2 solar wing on a tracking boom, 2.1 kW at 1 AU. Folded for launch and for main-engine burns: deployed, it is torn off above 0.5 g."
   _dryMass: 40
   _radius: 6.71999979019165
   _length: 1
@@ -32,7 +32,7 @@ MonoBehaviour:
     directionZ: 0
     size: 0.5
   _modules:
-  - rid: 7227329100000000026
+  - rid: 7227329056039501873
   _designCompression: 0
   _aero:
     shape: stowed
@@ -44,10 +44,10 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227329100000000026
+    - rid: 7227329056039501873
       type: {class: SolarPanelModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
-        area: 6.0
+        area: 6
         efficiency: 0.255
         boomX: 1
         boomY: 0

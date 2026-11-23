@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7406c54364f104306ba678c08827ea25, type: 3}
-  m_Name: PlanningSettings
+  m_Name: 
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Planning.PlanningSettingsAsset
   _defaultPatchLimit: 4
   _maxPatchLimit: 6
@@ -48,3 +48,23 @@ MonoBehaviour:
   _mergePixels: 16
   _apsisLabelMinOrbitPixels: 40
   _burnCountdownSeconds: 600
+  _landingSites:
+  - _body: moon
+    _name: SW Mare Tranquillitatis
+    _latitudeDegrees: 0.7
+    _longitudeDegrees: 23.5
+  _freeReturnGuess: 3158.7
+  _periselene: 110000
+  _returnPerigee: 50000
+  _descentPeriapsis: 15000
+  _deorbitLead: 3.420845333908886
+  _insertionDelay: 404
+  _insertionArc: 0.201
+  _parkingAltitude: 200000
+  _minimumCoast: 1500
+  _minimumStay: 10800
+  _maximumStay: 86400
+  _sunLow: 0.12217304763960307
+  _sunAim: 0.19198621771937624
+  _sunHigh: 0.2617993877991494
+  _parkingShare: 0.5
