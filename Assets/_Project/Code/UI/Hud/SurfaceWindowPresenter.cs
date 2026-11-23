@@ -45,10 +45,13 @@ namespace Spatium.UI.Hud
             }
 
             bool shortfall = _model.ReturnShortfall > 0;
-            _view.SetText(LandingHudText.SurfaceReturn, "RETURN  TEI ≈ " + _tei.Text + " · ascent " + _ascent.Text + " · have " + AlertText.WithUnit(_have)
-                                                         + (shortfall ? "  SHORT " + AlertText.WithUnit(_short) : "  OK"));
+            // Each figure kept whole across the column's wrap (its digit-group space made non-breaking): `have 3 424 m/s`, never `have 3 / 424`.
+            _view.SetText(LandingHudText.SurfaceReturn, ("RETURN  TEI ≈ " + Whole(_tei.Text) + " · ascent " + Whole(_ascent.Text) + " · have " + Whole(AlertText.WithUnit(_have))
+                                                         + (shortfall ? "  SHORT " + Whole(AlertText.WithUnit(_short)) : "  OK")));
             _view.SetRegionClass(LandingHudRegion.SurfaceReturn, "surface-line--warning", shortfall);
         }
+
+        static string Whole(string figure) => figure.Replace(' ', '\u00A0');
 
         public SurfaceWindowPresenter(LandingHudView view, ISurfaceWindowModel model, ILandingHudModel landing, IUnitFormatter format)
         {
