@@ -105,7 +105,7 @@ namespace Spatium.UI.Hud
         void PresentBlock(float frameSeconds)
         {
             ProgramStatus status = _hud.Program;
-            bool running = status.State == ProgramState.Armed || status.State == ProgramState.Active || status.State == ProgramState.Hold;
+            bool running = status.IsRunning;
             bool ended = !running && (status.State != _lastState || status.Outcome != _lastOutcome);
             if (ended && _lastState != (ProgramState)(-1) && status.Program != FlightProgramId.None)
             {

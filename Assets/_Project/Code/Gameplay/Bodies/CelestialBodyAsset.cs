@@ -135,6 +135,8 @@ namespace Spatium.Gameplay.Bodies
             [Tooltip("Entry corridor at the interface, deg (Graves & Harpold, NASA TN D-6725: −7.4 steep … −5.2 shallow at 10.98 km/s, L/D 0.3; (U) ±0.2).")]
             [SerializeField] double _corridorSteepDegrees = -7.4;
             [SerializeField] double _corridorShallowDegrees = -5.2;
+            [Tooltip("The angle to aim for inside the corridor, deg (Apollo −6.5; UX return-and-entry §7.2: the gauge's target tick).")]
+            [SerializeField] double _corridorTargetDegrees = -6.5;
             [Tooltip("The entry program's default downrange from the interface to landing, m, and the footprint from full lift-down to full " +
                      "lift-up (M5 brief §B/§D: 2,500 km, 1,400–3,500 km); 0: no landing point is predicted.")]
             [SerializeField] double _entryNominalRange = 2_500_000.0;
@@ -173,6 +175,7 @@ namespace Spatium.Gameplay.Bodies
             public double EntryInterfaceAltitude => _entryInterfaceAltitude;
             public double CorridorSteepDegrees => _corridorSteepDegrees;
             public double CorridorShallowDegrees => _corridorShallowDegrees;
+            public double CorridorTargetDegrees => _corridorTargetDegrees;
             public double EntryNominalRange => _entryNominalRange;
             public double EntryShortRange => _entryShortRange;
             public double EntryLongRange => _entryLongRange;

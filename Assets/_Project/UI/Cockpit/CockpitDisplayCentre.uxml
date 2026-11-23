@@ -26,5 +26,18 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
+        <!-- S5 T5: the ENTRY bank page (EntryBankDisplayPage): the HUD's bank indicator and its label. -->
+        <ui:VisualElement name="page-entry-bank" class="mfd-page">
+            <ui:VisualElement class="mfd-title">
+                <ui:Label text="BANK" />
+                <ui:Label name="entry-bank-mode" class="mfd-accent" text="—" />
+            </ui:VisualElement>
+            <ui:VisualElement class="mfd-adi">
+                <ui:VisualElement name="entry-bank-host" class="mfd-adi-host" />
+            </ui:VisualElement>
+            <ui:VisualElement class="mfd-row">
+                <ui:Label name="entry-bank-label" class="mfd-sub" text="—" />
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -37,6 +37,9 @@ namespace Spatium.Gameplay.Flight
         readonly IManoeuvreDirection _manoeuvre;
         readonly IProgramSelection _selection;
         readonly ILandingGearReader _gear;
+        readonly IEntryControlInput _entry;
+        readonly Spatium.Core.Simulation.ISimulationCheckpoints _restores;
+        int _restoreCount;
 
         VehicleId _vehicle;
         int _stageRequests;
@@ -47,14 +50,16 @@ namespace Spatium.Gameplay.Flight
         GearCommand _gearCommand;
 
         public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings,
-            FlightProgramControls programs, IManoeuvreDirection manoeuvre)
+            FlightProgramControls programs, IManoeuvreDirection manoeuvre, IEntryControlInput entry)
         {
+            _entry = entry;
             _manoeuvre = manoeuvre;
             _program = programs.Ascent;
             _computer = programs.Computer;
             _takeover = programs.Takeover;
             _selection = programs.Selection;
             _gear = programs.Gear;
+            _restores = programs.Restores;
             _input = input;
             _buffer = buffer;
             _universe = universe;
@@ -143,22 +148,32 @@ namespace Spatium.Gameplay.Flight
                 return;
             }
 
-            if (vehicle.Id != _vehicle)
+            if (vehicle.Id != _vehicle || _restores.RestoreCount != _restoreCount)
             {
-                // A new active vehicle starts from its own counters (the buffer's counts are per vehicle).
+                // A new active vehicle, or the same one after a checkpoint restore, starts from its own counters (the buffer's counts are per
+                // vehicle and restored with the state): counters left ahead of the state would fire a request nobody pressed.
+                _restoreCount = _restores.RestoreCount;
                 _vehicle = vehicle.Id;
                 _stageRequests = vehicle.LastStageRequestCount;
                 _programRequests = vehicle.Program.RequestsConsumed;
                 _trimClicks = vehicle.Program.TrimClicksConsumed;
                 _gearCommand = GearCommand.None;
+                bool buffered = _buffer.TryRead(vehicle.Id, out ControlInput current);
+                _entry.Begin(vehicle.Id, buffered, in current);
             }
 
             FlightInputFrame input = _input.Read();
+            bool entryProgram = vehicle.Program.Engaged && vehicle.Program.Active == FlightProgramId.Entry;
             if (input.ProgramSelect)
             {
-                // C: the next program in the PROG list; selecting never engages or disengages (UX §6.1).
-                SelectNext();
+                // C: the next program in the PROG list; selecting never engages or disengages (UX §6.1). Under ENTRY: the next mode (§9.3).
+                if (entryProgram) _entry.ToggleEntryMode(); else SelectNext();
             }
+
+            // The entry hold steers the bank: Q/E step it there instead of rolling (UX return-and-entry §9.3); under ENTRY they go BANK MAN.
+            bool entryHold = (HoldMode == AttitudeMode.Entry && !vehicle.Program.Engaged) || entryProgram;
+            _entry.Update(frameSeconds, in input, entryHold, entryProgram);
+            bool chuteKeys = input.ChuteDeploy || input.ChuteArmToggle;
 
             if (input.GearToggle)
             {
@@ -183,7 +198,7 @@ namespace Spatium.Gameplay.Flight
                 return;
             }
 
-            if (vehicle.Program.Engaged && FlyProgram(vehicle, in input))
+            if (vehicle.Program.Engaged && FlyProgram(vehicle, in input, chuteKeys))
             {
                 return;
             }
@@ -219,23 +234,26 @@ namespace Spatium.Gameplay.Flight
             double scale = input.FineControl ? _settings.FineControlScale : 1.0;
             // MNV (planning UX §4.2): hold the next node's remaining Δv vector, supplied fresh every frame.
             Vector3d hold = HoldMode == AttitudeMode.Manoeuvre && _manoeuvre.TryGetDirection(_vehicle, out Vector3d node) ? node : _holdDirection;
-            _buffer.Write(_vehicle, new ControlInput(
-                    ThrottleCommand, input.Pitch * scale, input.Yaw * scale, input.Roll * scale, HoldMode, hold, _stageRequests)
-                .WithRequestCounts(_programRequests, _trimClicks).WithGear(_gearCommand));
+            float roll = entryHold ? 0f : input.Roll;
+            _buffer.Write(_vehicle, _entry.Apply(new ControlInput(
+                    ThrottleCommand, input.Pitch * scale, input.Yaw * scale, roll * scale, HoldMode, hold, _stageRequests)
+                .WithRequestCounts(_programRequests, _trimClicks).WithGear(_gearCommand)));
         }
 
         /// <summary>
         /// One frame under a program: the take-over rule for every flight key; SPACE / the throttle keys passed to it where the
         /// rule says so; else the program's command read back for the HUD. False when a key took over (the pilot flies this frame).
         /// </summary>
-        bool FlyProgram(IVehicleReader vehicle, in FlightInputFrame input)
+        bool FlyProgram(IVehicleReader vehicle, in FlightInputFrame input, bool chuteKeys)
         {
             ProgramStatus status = _computer.Status(_vehicle);
             FlightProgramId active = vehicle.Program.Active;
             bool clicked = input.ThrottleRate != 0 && _lastThrottleRate == 0;
             int trim = clicked ? System.Math.Sign(input.ThrottleRate) : 0;
             _lastThrottleRate = input.ThrottleRate;
-            if (TakesOver(active, status.Phase, PilotInputKind.Rotation, input.Pitch != 0 || input.Yaw != 0 || input.Roll != 0)
+            // Under ENTRY the roll keys trim the bank (BANK MAN, UX §9.3): only pitch and yaw take over.
+            bool bankKeys = active == FlightProgramId.Entry;
+            if (TakesOver(active, status.Phase, PilotInputKind.Rotation, input.Pitch != 0 || input.Yaw != 0 || (input.Roll != 0 && !bankKeys))
                 || TakesOver(active, status.Phase, PilotInputKind.ThrottleRate, input.ThrottleRate != 0)
                 || TakesOver(active, status.Phase, PilotInputKind.ThrottleFull, input.ThrottleFull)
                 || TakesOver(active, status.Phase, PilotInputKind.ThrottleCut, input.ThrottleCut)
@@ -277,7 +295,19 @@ namespace Spatium.Gameplay.Flight
                     effective = effective.WithGear(_gearCommand);
                 }
 
-                if (input.Stage || trim != 0 || _gearCommand != GearCommand.None)
+                bool entryKeys = bankKeys && _entry.ProgramChanged;
+                if (entryKeys)
+                {
+                    // The ENTRY mode and the pilot's bank (BANK MAN), with the chute keys.
+                    effective = _entry.ApplyProgram(effective);
+                }
+                else if (chuteKeys)
+                {
+                    // O / Alt+O under a program (not flight keys: they do not take over).
+                    effective = _entry.Apply(effective).WithBank(effective.BankAngle);
+                }
+
+                if (input.Stage || trim != 0 || _gearCommand != GearCommand.None || chuteKeys || entryKeys)
                 {
                     _buffer.Write(_vehicle, effective);
                 }

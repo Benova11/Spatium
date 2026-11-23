@@ -84,6 +84,15 @@ namespace Spatium.Gameplay.Hud
         public double PeriapsisAltitude { get; private set; }
         public double TimeToApoapsis { get; private set; }
         public double TimeToPeriapsis { get; private set; }
+        public double ReferenceRadius { get; private set; } = double.NaN;
+
+        // Review N5 (UX return-and-entry §6.1): never a negative apsis — one rule for every view.
+        public bool Suborbital => InFlight && PeriapsisAltitude < 0;
+        public bool Buried => InFlight && ApoapsisAltitude < 0;
+        public double ShownApoapsis => Buried ? double.NaN : ApoapsisAltitude;
+        public double ShownTimeToApoapsis => Buried ? double.NaN : TimeToApoapsis;
+        public double ShownPeriapsis => Suborbital ? double.NaN : PeriapsisAltitude;
+        public double ShownTimeToPeriapsis => Suborbital ? double.NaN : TimeToPeriapsis;
         public double Inclination { get; private set; }
         public double Period { get; private set; }
         public double TimeToImpact { get; private set; }
@@ -223,6 +232,7 @@ namespace Spatium.Gameplay.Hud
 
             FrameChanged = _frame.ChangedThisUpdate;
             AtmosphereHeight = g.AtmosphereHeight;
+            ReferenceRadius = g.BodyRadius;
             InFlight = vehicle.Situation == Situation.Flying || vehicle.Situation == Situation.Coasting;
             ClosedOrbit = g.ClosedOrbit;
             ApoapsisAltitude = g.ApoapsisAltitude;
@@ -256,7 +266,10 @@ namespace Spatium.Gameplay.Hud
             InAir = InFlight && g.AirDensity > 0;
             DynamicPressure = InAir ? g.DynamicPressure : double.NaN;
             Mach = InAir && g.Mach >= settings.MinimumMach ? g.Mach : double.NaN;
-            AngleOfAttack = InAir && g.DynamicPressure > settings.AngleOfAttackMinimumDynamicPressure ? g.AngleOfAttack : double.NaN;
+            // Folded to the nearer end (UX return-and-entry §9.1: a capsule flying shield first reads its trim, ≈ 20°, not 160°).
+            AngleOfAttack = InAir && g.DynamicPressure > settings.AngleOfAttackMinimumDynamicPressure
+                ? System.Math.Min(g.AngleOfAttack, System.Math.PI - g.AngleOfAttack)
+                : double.NaN;
             QAlpha = AerodynamicLoadRule.QAlpha(DynamicPressure, AngleOfAttack);
             MaxDynamicPressure = g.MaxDynamicPressure;
             MaxQPassedThisFrame = _maxQ.Update(g.DynamicPressure, g.MaxDynamicPressure, settings.MaxQPassedDrop, settings.MaxQMinimumPeak);

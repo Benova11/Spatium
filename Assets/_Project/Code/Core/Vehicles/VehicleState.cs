@@ -97,6 +97,9 @@ namespace Spatium.Core.Vehicles
         /// <summary>The flight through the air so far: flux, heat load, peak g (saved; M5 T3, written by the thermal phase).</summary>
         public EntryRecord Entry { get; set; } = new EntryRecord();
 
+        /// <summary>The crew's acceleration against its limit (saved; S5 T5, written by the thermal phase in air).</summary>
+        public CrewLoadRecord CrewLoad { get; set; } = new CrewLoadRecord();
+
         public Vector3d PreviousReferencePosition { get; set; }
         public QuaternionD PreviousAttitude { get; set; } = QuaternionD.Identity;
         public Vector3d ProperAcceleration { get; set; }

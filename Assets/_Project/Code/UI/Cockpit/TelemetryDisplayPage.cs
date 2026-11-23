@@ -15,6 +15,7 @@ namespace Spatium.UI.Cockpit
     public sealed class TelemetryDisplayPage : ICockpitDisplayPage
     {
         readonly CockpitDisplaySources _sources;
+        readonly ProgramChipText _chip = new ProgramChipText();
         Readout _frame, _speed, _datum, _altitude, _vertical, _throttle, _stage, _deltaV, _program;
 
         public TelemetryDisplayPage(CockpitDisplaySources sources)
@@ -43,7 +44,7 @@ namespace Spatium.UI.Cockpit
         {
             IFlightHudModel model = _sources.Flight;
             IUnitFormatter format = _sources.Format;
-            _frame.SetText(model.Frame == SpeedFrame.Surface ? "SRF" : "ORB");
+            _frame.SetText(Spatium.UI.Hud.SpeedFrameText.Word(model.Frame));
             _speed.Show(format.Speed(model.Speed, _speed.Field));
             _datum.SetText(model.DatumLabel ?? string.Empty);
             _altitude.Show(format.Distance(model.Altitude, _altitude.Field));
@@ -66,7 +67,7 @@ namespace Spatium.UI.Cockpit
             _stage.SetText(stage);
             _deltaV.Show(format.DeltaV(deltaV, _deltaV.Field));
             ProgramStatus program = model.Program;
-            _program.SetText(ProgramText.Chip(in program, model.ProgramSelection));
+            _program.SetText(_chip.For(in program, model.ProgramSelection));
         }
     }
 }

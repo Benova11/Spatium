@@ -86,7 +86,9 @@ namespace Spatium.Core.Recovery
                 double fillLeft = state.IsOut ? System.Math.Max(0, state.StageStart + state.StageFillTime - time) : 0;
                 into[k] = new ParachuteSetReadout(definition.Name, definition.Order, state.State, definition.Canopies, state.Load, fillLeft,
                     definition.Limits, definition.AutoDeployAltitude, ParachuteEnvelope.FirstViolation(definition.Limits, in flight),
-                    ParachuteEnvelope.TimeToInside(definition.Limits, in flight, verticalSpeed, dynamicPressureRate, machRate));
+                    ParachuteEnvelope.TimeToInside(definition.Limits, in flight, verticalSpeed, dynamicPressureRate, machRate),
+                    new ParachuteSetShape(vehicle.Parts[_sets[k].PartIndex].InstanceId, definition.AttachPoint, definition.NominalDiameter, state.DragArea,
+                        definition.FullDragArea, state.DeployDynamicPressure));
             }
 
             return count;

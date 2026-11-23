@@ -102,6 +102,51 @@ namespace Spatium.Gameplay.Hud
         /// ignition (s).
         /// </summary>
         EngageTooLate,
+
+        /// <summary>Sensed acceleration above the crew's limit now (UX return-and-entry §12). Values: g now, the limit (m/s²).</summary>
+        CrewLimitHigh,
+
+        /// <summary>A run over the crew limit ended (§12). Values: its peak (m/s²), its duration (s), value3 the limit (m/s²).</summary>
+        CrewLimitExceeded,
+
+        /// <summary>A parachute set tore (§10.2). Subject: the set's name. Values: q at deployment, the q limit (Pa).</summary>
+        ChuteTorn,
+
+        /// <summary>Mains still packed below their band (§10.2). Value: the band's floor (m).</summary>
+        MainsNotDeployed,
+
+        /// <summary>The barometric rule holds the mains over their q limit (§10.2). Values: q, the limit (Pa), value3 the wait (s).</summary>
+        MainsHeld,
+
+        /// <summary>A stage still covers the heat shield close to the interface (§8.2). Subject: the stage. Value: time to the interface (s).</summary>
+        StageAttached,
+
+        /// <summary>The interface crossed with a stage over the shield (§8.2). Subject: the stage.</summary>
+        EnteringStageAttached,
+
+        /// <summary>The heat shield off the airflow in the air (§8.2). Value: the angle (rad).</summary>
+        ShieldOffAirflow,
+
+        /// <summary>Parachutes disarmed inside the interface (§8.2).</summary>
+        ChutesDisarmed,
+
+        /// <summary>Back out of the atmosphere after entering (§12 skip-out). Subject: body. Values: apoapsis altitude (m), time to the next entry (s).</summary>
+        SkippedOut,
+
+        /// <summary>
+        /// A recoverable vehicle came down (§10.3). Code: <c>TouchdownOutcome</c> × 10 + <c>SurfaceKind</c>. Subject: body. Values: sink rate
+        /// (m/s), then the peak g (m/s², within limits on water) or the hull's limit (m/s); value3/value4 latitude, longitude (rad).
+        /// </summary>
+        Splashdown,
+
+        /// <summary>The current path enters outside the corridor (§7.4). Code: <c>EntryCorridorFit</c>. Subject: body. Values: γ, the limit crossed (rad).</summary>
+        EntryOutsideCorridor,
+
+        /// <summary>An in-memory checkpoint was taken (UX return-and-entry §12.1: <c>Checkpoint - entry prep</c>). Code: <c>CheckpointKind</c>.</summary>
+        CheckpointTaken,
+
+        /// <summary>A TEI node was proposed (UX §7.5). Values: the return time (s), its Δv (m/s), value3 the TEI budget (m/s); caution over budget.</summary>
+        ReturnPlanned,
     }
 
     /// <summary>
@@ -110,8 +155,11 @@ namespace Spatium.Gameplay.Hud
     /// </summary>
     public readonly struct HudAlert
     {
-        public HudAlert(int serial, AlertKind kind, AlertLevel level, bool sticky, string subject, string subject2, double value, double value2, int code)
+        public HudAlert(int serial, AlertKind kind, AlertLevel level, bool sticky, string subject, string subject2, double value, double value2, int code,
+            double value3 = double.NaN, double value4 = double.NaN)
         {
+            Value3 = value3;
+            Value4 = value4;
             Code = code;
             Serial = serial;
             Kind = kind;
@@ -134,6 +182,11 @@ namespace Spatium.Gameplay.Hud
         public string Subject2 { get; }
         public double Value { get; }
         public double Value2 { get; }
+
+        /// <summary>A third and fourth quoted value (a splashdown's position), NaN when unused.</summary>
+        public double Value3 { get; }
+
+        public double Value4 { get; }
 
         /// <summary>A kind-specific code (for <see cref="AlertKind.WarpLimited"/>: the <c>WarpLimitReason</c>).</summary>
         public int Code { get; }

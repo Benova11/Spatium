@@ -124,6 +124,14 @@ namespace Spatium.UI.Formatting
 
         public bool Degrees(double radians, FormattedValue into) => Fixed(radians * MathD.RadiansToDegrees, 1, false, 0, "deg", into);
 
+        public bool FlightPathAngle(double radians, FormattedValue into) => Fixed(radians * MathD.RadiansToDegrees, 2, false, 0, "deg", into);
+
+        public bool HeatFlux(double wattsPerSquareMetre, FormattedValue into) => Fixed(wattsPerSquareMetre / 1e6, 2, false, 0, "MW/m2", into);
+
+        public bool HeatLoad(double joulesPerSquareMetre, FormattedValue into) => Fixed(joulesPerSquareMetre / 1e7, 1, false, 0, "kJ/cm2", into);
+
+        public bool Temperature(double kelvin, FormattedValue into) => Fixed(kelvin, 0, false, 0, "K", into);
+
         public bool WarpRate(double rate, FormattedValue into)
         {
             if (!IsFinite(rate))

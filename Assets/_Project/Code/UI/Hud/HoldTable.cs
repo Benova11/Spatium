@@ -9,21 +9,26 @@ namespace Spatium.UI.Hud
     /// </summary>
     static class HoldTable
     {
-        public static readonly string[] Labels = { "OFF", "STAB", "PRO", "RETRO", "NRM", "ANRM", "RAD+", "RAD−", "MNV" };
+        public static readonly string[] Labels = { "OFF", "STAB", "PRO", "RETRO", "NRM", "ANRM", "RAD+", "RAD−", "MNV", "ENTRY" };
 
         /// <summary>The MNV chip's index: shown only once a node exists (planning UX §6.3).</summary>
         public const int ManoeuvreChip = 8;
+
+        /// <summary>The ENTRY chip's index (UX return-and-entry §9.3): shown only with a heat shield aboard and an entry ahead (the entry column).</summary>
+        public const int EntryChip = 9;
 
         public static readonly AttitudeMode[] Modes =
         {
             AttitudeMode.Free, AttitudeMode.StabilityAssist, AttitudeMode.Prograde, AttitudeMode.Retrograde,
             AttitudeMode.Normal, AttitudeMode.AntiNormal, AttitudeMode.RadialOut, AttitudeMode.RadialIn, AttitudeMode.Manoeuvre,
+            AttitudeMode.Entry,
         };
 
         static readonly BallMarker[] Markers =
         {
             BallMarker.None, BallMarker.None, BallMarker.Prograde, BallMarker.Retrograde, BallMarker.Normal,
             BallMarker.AntiNormal, BallMarker.RadialOut, BallMarker.RadialIn, BallMarker.Manoeuvre,
+            BallMarker.None,
         };
 
         /// <summary>The ball marker a mode holds; <see cref="BallMarker.None"/> for modes without one.</summary>

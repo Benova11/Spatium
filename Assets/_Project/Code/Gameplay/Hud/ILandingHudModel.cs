@@ -48,6 +48,12 @@ namespace Spatium.Gameplay.Hud
 
         ReadoutLevel StopLevel { get; }
 
+        /// <summary>
+        /// Review N6: on a powered landing the ground ahead is a touchdown, not an impact — the engine firing and full thrust still able to stop
+        /// above it (STOP shown, below its warning). The one home of that classification (the warp line's next event reads it).
+        /// </summary>
+        bool PoweredTouchdown { get; }
+
         /// <summary><c>IGN in</c>: seconds of coasting left before a full-thrust stop; NaN when not shown (engine firing, no impact).</summary>
         double IgnitionIn { get; }
 

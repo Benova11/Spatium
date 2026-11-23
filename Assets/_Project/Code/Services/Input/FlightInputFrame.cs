@@ -5,8 +5,11 @@ namespace Spatium.Services.Input
     {
         public FlightInputFrame(float pitch, float yaw, float roll, float throttleRate, bool throttleFull, bool throttleCut,
             bool stage, bool stabilityToggle, bool fineControl, int holdSelection, bool ascentToggle, bool programSelect = false,
-            bool gearToggle = false, int redesignateDownrange = 0, int redesignateCrossrange = 0, bool coarse = false, bool hint = false)
+            bool gearToggle = false, int redesignateDownrange = 0, int redesignateCrossrange = 0, bool coarse = false, bool hint = false,
+            bool chuteDeploy = false, bool chuteArmToggle = false)
         {
+            ChuteDeploy = chuteDeploy;
+            ChuteArmToggle = chuteArmToggle;
             ProgramSelect = programSelect;
             GearToggle = gearToggle;
             RedesignateDownrange = redesignateDownrange;
@@ -72,5 +75,11 @@ namespace Spatium.Services.Input
 
         /// <summary><c>F1</c> pressed this frame: dismiss the hint line, or recall the last one (planning UX §10).</summary>
         public bool Hint { get; }
+
+        /// <summary><c>O</c> pressed this frame: deploy the next parachute set (UX return-and-entry §10.1, §13).</summary>
+        public bool ChuteDeploy { get; }
+
+        /// <summary><c>Alt+O</c> pressed this frame: arm or disarm the parachutes' barometric switch.</summary>
+        public bool ChuteArmToggle { get; }
     }
 }

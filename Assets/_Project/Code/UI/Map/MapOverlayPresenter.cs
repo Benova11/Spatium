@@ -47,6 +47,7 @@ namespace Spatium.UI.Map
         readonly IMapReadModel _map;
         readonly IFlightHudModel _model;
         readonly IUnitFormatter _format;
+        readonly EntryMarkerText _entryText;
         readonly HudInputs _inputs;
         readonly IMapInteraction _interaction;
         readonly HudCommands _commands;
@@ -75,6 +76,7 @@ namespace Spatium.UI.Map
             _map = map;
             _model = model;
             _format = format;
+            _entryText = new EntryMarkerText(format);
             _inputs = inputs;
             _commands = commands;
         }
@@ -259,7 +261,7 @@ namespace Spatium.UI.Map
         /// <summary>The marker's glyph, style and words; strings rebuilt only when what they quote changed.</summary>
         void Describe(int index, Slot slot, in MapMarker marker)
         {
-            string style = StyleOf(marker);
+            string style = MapMarkerTable.StyleOf(marker);
             bool kindChanged = slot.Kind != marker.Kind || !ReferenceEquals(slot.Style, style) || slot.State != marker.State;
             slot.Kind = marker.Kind;
             slot.State = marker.State;
@@ -339,6 +341,17 @@ namespace Spatium.UI.Map
                     }
 
                     break;
+                case MapMarkerKind.EntryInterface:
+                case MapMarkerKind.Splash:
+                    // UX return-and-entry §7.3: the return's markers (their words in EntryMarkerText).
+                    changed |= _entryText.Update(in marker, slot.Time);
+                    if (changed)
+                    {
+                        slot.Label = _entryText.Label;
+                        slot.Sub = _entryText.Sub;
+                    }
+
+                    break;
                 case MapMarkerKind.GridRing:
                     changed |= _format.RoundDistance(marker.Value, slot.Altitude);
                     if (changed)
@@ -360,11 +373,11 @@ namespace Spatium.UI.Map
                     break;
             }
 
-            slot.Priority = Priority(marker);
+            slot.Priority = MapMarkerTable.Priority(marker);
             if (kindChanged)
             {
                 slot.Style = style;
-                _view.SetMarkerGlyph(index, Glyph(marker), style);
+                _view.SetMarkerGlyph(index, MapMarkerTable.Glyph(marker), style);
             }
 
             if (changed)
@@ -383,57 +396,6 @@ namespace Spatium.UI.Map
 
             return _nodeNumbers[number];
         }
-
-        // The marker kinds' one table: glyph, style class, label priority (flight-HUD UX §3.3, planning UX §3.5, §8).
-        static MapGlyph Glyph(in MapMarker marker) => marker.Kind switch
-        {
-            MapMarkerKind.Vehicle => MapGlyph.Vehicle,
-            MapMarkerKind.Apoapsis => MapGlyph.Apoapsis,
-            MapMarkerKind.Periapsis => MapGlyph.Periapsis,
-            MapMarkerKind.Impact => MapGlyph.Impact,
-            MapMarkerKind.ReferenceChange => MapGlyph.PatchPoint,
-            MapMarkerKind.Node => marker.State == (int)ManoeuvreNodeState.Imminent || marker.State == (int)ManoeuvreNodeState.Burning ? MapGlyph.NodeImminent
-                : marker.State == (int)ManoeuvreNodeState.Invalid ? MapGlyph.NodeInvalid : MapGlyph.Node,
-            MapMarkerKind.ClosestApproach => MapGlyph.Diamond,
-            MapMarkerKind.AscendingNode => MapGlyph.TriangleUp,
-            MapMarkerKind.DescendingNode => MapGlyph.TriangleDown,
-            MapMarkerKind.Hover => MapGlyph.Dot,
-            MapMarkerKind.Site => MapGlyph.Site,
-            _ => MapGlyph.None,
-        };
-
-        static string StyleOf(in MapMarker marker) => marker.Kind switch
-        {
-            MapMarkerKind.Vehicle => "marker--vehicle",
-            MapMarkerKind.Impact => "marker--impact",
-            MapMarkerKind.Body => "marker--body",
-            MapMarkerKind.Node => PlanningText.StateClass((ManoeuvreNodeState)marker.State),
-            MapMarkerKind.ClosestApproach => "marker--target",
-            MapMarkerKind.TargetGhost => "marker--ghost",
-            MapMarkerKind.AscendingNode => "marker--relative",
-            MapMarkerKind.DescendingNode => "marker--relative",
-            MapMarkerKind.GridRing => "marker--grid",
-            MapMarkerKind.Site => "marker--target",
-            _ => marker.Planned ? "marker--planned" : "marker--apsis",
-        };
-
-        /// <summary>UX §8: vehicle &gt; impact &gt; selected/next node &gt; SOI points &gt; CA &gt; Pe at target &gt; Ap/Pe &gt; bodies &gt; AN/DN &gt; other nodes.</summary>
-        static int Priority(in MapMarker marker) => marker.Kind switch
-        {
-            MapMarkerKind.Vehicle => 0,
-            MapMarkerKind.Impact => 1,
-            MapMarkerKind.Site => 2,
-            MapMarkerKind.Node => marker.Emphasised ? 2 : 10,
-            MapMarkerKind.ReferenceChange => 3,
-            MapMarkerKind.TargetGhost => 4,
-            MapMarkerKind.ClosestApproach => 4,
-            MapMarkerKind.Periapsis => marker.Emphasised ? 5 : 6,
-            MapMarkerKind.Apoapsis => 6,
-            MapMarkerKind.Body => 7,
-            MapMarkerKind.AscendingNode => 8,
-            MapMarkerKind.DescendingNode => 8,
-            _ => 11,
-        };
 
         void PresentScale(Vector2 panel, Vector2 viewport)
         {
@@ -487,7 +449,7 @@ namespace Spatium.UI.Map
             if (frame != _lastFrame)
             {
                 _lastFrame = frame;
-                _view.SetText(MapText.StripFrame, _model.Frame == SpeedFrame.Surface ? "SRF" : "ORB");
+                _view.SetText(MapText.StripFrame, SpeedFrameText.Word(_model.Frame));
             }
 
             if (_format.Distance(_model.Altitude, _altitude))
@@ -505,8 +467,7 @@ namespace Spatium.UI.Map
             if (_format.Percent(_model.ThrottleCommand, _throttle)) _view.SetText(MapText.StripThrottle, _throttle.Text);
 
             Spatium.Core.Flight.ProgramStatus program = _model.Program;
-            bool running = program.State == Spatium.Core.Flight.ProgramState.Armed || program.State == Spatium.Core.Flight.ProgramState.Active
-                           || program.State == Spatium.Core.Flight.ProgramState.Hold;
+            bool running = program.IsRunning;
             int hold = running ? -1 - (int)program.Program * 100 - (int)program.Phase : (int)_model.HoldMode;
             if (hold != _lastHold)
             {

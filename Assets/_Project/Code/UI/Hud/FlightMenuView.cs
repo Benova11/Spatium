@@ -16,9 +16,13 @@ namespace Spatium.UI.Hud
         VisualElement _root, _confirm, _revertAssembly;
         Label _confirmText;
         Button _confirmYes;
+        Button _revertCheckpoint;
 
         public event Action ResumeClicked;
         public event Action RevertToLaunchClicked;
+
+        /// <summary>REVERT TO CHECKPOINT (UX return-and-entry §12.1).</summary>
+        public event Action RevertToCheckpointClicked;
         public event Action RevertToAssemblyClicked;
         public event Action ExitClicked;
         public event Action ConfirmClicked;
@@ -40,6 +44,8 @@ namespace Spatium.UI.Hud
 
             root.Q<Button>("menu-resume").clicked += () => ResumeClicked?.Invoke();
             root.Q<Button>("menu-revert-launch").clicked += () => RevertToLaunchClicked?.Invoke();
+            _revertCheckpoint = root.Q<Button>("menu-revert-checkpoint");
+            _revertCheckpoint.clicked += () => RevertToCheckpointClicked?.Invoke();
             root.Q<Button>("menu-revert-assembly").clicked += () => RevertToAssemblyClicked?.Invoke();
             root.Q<Button>("menu-exit").clicked += () => ExitClicked?.Invoke();
             _confirmYes = root.Q<Button>("menu-confirm-yes");
@@ -57,6 +63,16 @@ namespace Spatium.UI.Hud
 
         /// <summary>True while the menu is shown (the UI gate's modal layer; read without going through the presenter).</summary>
         public bool IsOpen => _root != null && !_root.ClassListContains("menu-root--closed");
+
+        /// <summary>The checkpoint button: its words (<c>REVERT TO CHECKPOINT: EI − 30 MIN (EARTH)</c>), hidden when null.</summary>
+        public void SetCheckpoint(string label)
+        {
+            _revertCheckpoint.EnableInClassList("menu-button--hidden", label == null);
+            if (label != null)
+            {
+                _revertCheckpoint.text = label;
+            }
+        }
 
         public void SetRevertToAssemblyOffered(bool offered) => _revertAssembly.EnableInClassList("menu-button--hidden", !offered);
 

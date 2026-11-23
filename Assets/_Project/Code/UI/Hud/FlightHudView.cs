@@ -233,6 +233,9 @@ namespace Spatium.UI.Hud
 
         public void SetChipClass(int index, string className, bool on) => _chips[index].EnableInClassList(className, on);
 
+        /// <summary>How many hold chips are built (0 before the presenter's first frame).</summary>
+        public int HoldChipCount => _chips.Count;
+
         /// <summary>Shows <paramref name="count"/> stage rows (building more when needed).</summary>
         public void SetStageRowCount(int count)
         {

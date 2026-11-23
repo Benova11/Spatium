@@ -75,6 +75,7 @@ MonoBehaviour:
     _entryInterfaceAltitude: 121900
     _corridorSteepDegrees: -7.4
     _corridorShallowDegrees: -5.2
+    _corridorTargetDegrees: -6.5
     _entryNominalRange: 2500000
     _entryShortRange: 1400000
     _entryLongRange: 3500000

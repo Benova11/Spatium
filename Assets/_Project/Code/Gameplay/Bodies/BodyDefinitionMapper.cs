@@ -57,7 +57,7 @@ namespace Spatium.Gameplay.Bodies
                 : null;
             EntryCorridor entry = air.EntryInterfaceAltitude > 0
                 ? new EntryCorridor(air.EntryInterfaceAltitude, air.CorridorSteepDegrees * MathD.DegreesToRadians, air.CorridorShallowDegrees * MathD.DegreesToRadians,
-                    footprint)
+                    footprint, air.CorridorTargetDegrees * MathD.DegreesToRadians)
                 : EntryCorridor.None;
             return new AtmosphereDefinition(asset.AtmosphereHeight, air.SeaLevelPressure, air.GasConstant, air.HeatCapacityRatio,
                 air.ReferenceGravity, air.GeopotentialRadius, layers, air.LayeredTop, tail, entry, air.StagnationHeatingConstant);

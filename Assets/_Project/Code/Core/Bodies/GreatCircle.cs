@@ -16,5 +16,17 @@ namespace Spatium.Core.Bodies
             double lon = from.Longitude + System.Math.Atan2(System.Math.Sin(heading) * sinD * cosLat, cosD - sinLat * System.Math.Sin(lat));
             return new GeodeticCoordinate(lat, Math.MathD.WrapPi(lon), 0);
         }
+
+        /// <summary>
+        /// The central angle between two points (rad; haversine: 2·asin √(sin²(Δφ/2) + cos φ₁ cos φ₂ sin²(Δλ/2))) — times the radius, the
+        /// distance along the surface (the entry column's RNG).
+        /// </summary>
+        public static double Angle(GeodeticCoordinate from, GeodeticCoordinate to)
+        {
+            double sinLat = System.Math.Sin(0.5 * (to.Latitude - from.Latitude));
+            double sinLon = System.Math.Sin(0.5 * Math.MathD.WrapPi(to.Longitude - from.Longitude));
+            double h = sinLat * sinLat + System.Math.Cos(from.Latitude) * System.Math.Cos(to.Latitude) * sinLon * sinLon;
+            return 2 * System.Math.Asin(System.Math.Min(1, System.Math.Sqrt(h)));
+        }
     }
 }

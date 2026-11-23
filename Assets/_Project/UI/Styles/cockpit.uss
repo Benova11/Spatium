@@ -140,6 +140,84 @@
     width: 86px;
 }
 
+/* S5 review: the three angles ran together (`HDG 070.6PIT +52.2ROL`); each value keeps its width and a gap. */
+.mfd-angles > .mfd-row {
+    margin-right: 24px;
+}
+
+.mfd-angles > .mfd-row > .mfd-sub {
+    min-width: 110px;
+}
+
+/* ENTRY pages (S5 T5): the HUD's corridor gauge, bank indicator and peak meter at display size. */
+.mfd-corridor-host {
+    height: 96px;
+    margin: 8px 12px;
+}
+
+.mfd-corridor-host .corridor-label,
+.mfd-corridor-host .corridor-word,
+.mfd-corridor-host .corridor-value {
+    font-size: 22px;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+    color: var(--text-secondary);
+}
+
+.mfd-corridor-host .corridor-value {
+    color: var(--accent);
+}
+
+.mfd-corridor-host .corridor-word--lit-caution,
+.mfd-corridor-host .corridor-value--caution {
+    color: var(--caution);
+}
+
+.mfd-corridor-host .corridor-word--lit-warning,
+.mfd-corridor-host .corridor-value--warning {
+    color: var(--warning);
+}
+
+.corridor-gauge {
+    flex-grow: 1;
+    --corridor-band: #5A6775;
+    --corridor-dots: #5F6B78;
+    --corridor-diamond: #5BC2CF;
+    --corridor-caution: #E3A63B;
+    --corridor-warning: #E5554D;
+    --corridor-target: #E6EAEE;
+}
+
+.bank-indicator {
+    width: 100%;
+    height: 100%;
+    --bank-dial: #9AA5B1;
+    --bank-lift: #5BC2CF;
+    --bank-command: #E6EAEE;
+    --bank-cue: #E3A63B;
+}
+
+.mfd-meter-host {
+    width: 200px;
+    height: 22px;
+    margin-right: 12px;
+}
+
+.peak-meter {
+    flex-grow: 1;
+    --meter-track: #2A333D;
+    --meter-fill: #9AA5B1;
+    --meter-limit: #E5554D;
+    --meter-peak: #E6EAEE;
+}
+
+.mfd-value--caution {
+    color: var(--caution);
+}
+
+.mfd-value--warning {
+    color: var(--warning);
+}
+
 /* TELEMETRY */
 .mfd-rows--wide {
     width: 100%;

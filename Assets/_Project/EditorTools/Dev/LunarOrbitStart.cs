@@ -85,14 +85,15 @@ namespace Spatium.EditorTools.Dev
                       $"Sun {sun * 180 / System.Math.PI:F1} deg over the site at the planned landing (stages {vehicle.StageCount}, parts {vehicle.Parts.Count}).");
         }
 
-        /// <summary>Draws the LOI's propellant from the descent engine's section (the engine's own mixture); returns the mass drawn.</summary>
+        /// <summary>Draws the LOI's propellant from the descent stage's section (the lander engine's mixture); returns the mass drawn.</summary>
         static double SpendLoi(IObjectResolver container, VehicleState vehicle, double built)
         {
             var parts = container.Resolve<IPartCatalog>();
             int index = -1;
             for (int i = 0; i < vehicle.Parts.Count && index < 0; i++)
             {
-                index = vehicle.Parts[i].DefinitionId == "engine_lander" ? i : -1;
+                // The descent stage's own tanks (the return stage flies the same engine: drawing from its section emptied S11 RETURN).
+                index = vehicle.Parts[i].DefinitionId == "lander_descent_3m7" ? i : -1;
             }
 
             EngineModuleDefinition engine = null;
