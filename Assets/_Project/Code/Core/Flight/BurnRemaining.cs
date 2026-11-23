@@ -66,10 +66,11 @@ namespace Spatium.Core.Flight
         /// <summary>
         /// A node's remaining Δv by its burn record (<see cref="Planning.NodeBurnRecord"/>, whoever flies it): Δv_node − (sensed − sensed at
         /// the start) once the record covers the node, the whole <paramref name="nodeDeltaV"/> before, m/s inertial. The same baseline as
-        /// EXEC's (its ignition seeds the record), so a take-over mid-burn continues the count.
+        /// EXEC's (its ignition seeds the record), so a take-over mid-burn continues the count. Once the record's credit window has closed
+        /// the sensed Δv counts only up to the close (<see cref="Planning.NodeBurnRecord.Credited"/>).
         /// </summary>
         public static Vector3d SinceStart(int nodeId, Vector3d nodeDeltaV, Vector3d sensed, in Planning.NodeBurnRecord record) =>
-            record.Covers(nodeId) ? nodeDeltaV - (sensed - record.SensedAtStart) : nodeDeltaV;
+            record.Covers(nodeId) ? nodeDeltaV - record.Credited(sensed) : nodeDeltaV;
 
         /// <summary>True once the burn has started (the phases from BURN on).</summary>
         public static bool IsIgnited(in NodeExecutionMemory memory) =>

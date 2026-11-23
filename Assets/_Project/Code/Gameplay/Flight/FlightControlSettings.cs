@@ -259,5 +259,103 @@ namespace Spatium.Gameplay.Flight
         public float FineControlScale => _fineControlScale;
         public double RedesignationStep => _redesignationStep;
         public double RedesignationCoarseStep => _redesignationCoarseStep;
+
+        static readonly SurfaceAscentSettings CoreSurface = SurfaceAscentSettings.Default;
+        static readonly EntryGuidanceSettings CoreEntry = EntryGuidanceSettings.Default;
+        static readonly Spatium.Core.Planning.ReturnPlanningSettings CoreReturn = Spatium.Core.Planning.ReturnPlanningSettings.Default;
+
+        [Header("Lunar ASCENT from a surface (M5 brief §A; Core's SurfaceAscentSettings — the release T/W is the staging rules')")]
+        [Tooltip("Vertical rise after the release, s.")]
+        [SerializeField] double _surfaceRiseTime = CoreSurface.RiseTime;
+        [Tooltip("PITCH hands to GUIDED with the nose this close to the guidance's direction, degrees.")]
+        [SerializeField] double _surfacePitchAlignmentDegrees = CoreSurface.PitchAlignment / Degree;
+        [Tooltip("Insertion (periapsis) above the datum, m ...")]
+        [SerializeField] double _surfaceInsertionAltitude = CoreSurface.InsertionAltitude;
+        [Tooltip("... of an orbit with this apoapsis, circularised there by a proposed node, m.")]
+        [SerializeField] double _surfaceApoapsisAltitude = CoreSurface.ApoapsisAltitude;
+        [Tooltip("The guidance holds its steering for the last this many seconds, s.")]
+        [SerializeField] double _surfaceFreezeTime = CoreSurface.FreezeTime;
+        [Tooltip("A guidance cycle converges under this |dt_go|/t_go ...")]
+        [SerializeField] double _surfaceConvergenceTolerance = CoreSurface.ConvergenceTolerance;
+        [Tooltip("... for this many cycles in a row.")]
+        [SerializeField] int _surfaceConvergedCycles = CoreSurface.ConvergedCycles;
+        [Tooltip("The plane rule's sense: Prograde (the producer's default) or Retrograde.")]
+        [SerializeField] AscentPlaneSense _surfacePlaneSense = CoreSurface.Sense;
+        [Tooltip("The plane is aimed at the return asymptote this long after lift-off, s.")]
+        [SerializeField] double _surfaceTeiDelay = CoreSurface.TeiDelay;
+        [Header("ENTRY guidance (M5 brief §D; Core's EntryGuidanceSettings)")]
+        [Tooltip("CAPTURE at this drag, g.")]
+        [SerializeField] double _entryCaptureAccelerationG = CoreEntry.CaptureAcceleration / G0;
+        [Tooltip("CAPTURE flies lift up this long while the estimates settle, s.")]
+        [SerializeField] double _entryEstimateSettle = CoreEntry.EstimateSettle;
+        [Tooltip("The L/D and ballistic-coefficient estimates' filter, s.")]
+        [SerializeField] double _entryEstimateTimeConstant = CoreEntry.EstimateTimeConstant;
+        [Tooltip("The predictor-corrector solves this often, s.")]
+        [SerializeField] double _entrySolvePeriod = CoreEntry.SolvePeriod;
+        [Tooltip("The predictor's RK4 step, s ...")]
+        [SerializeField] double _entryPredictorStep = CoreEntry.PredictorStep;
+        [Tooltip("... and its step bound per prediction.")]
+        [SerializeField] int _entryMaxPredictorSteps = CoreEntry.MaxPredictorSteps;
+        [Tooltip("Secant iterations per solve.")]
+        [SerializeField] int _entryCorrectorIterations = CoreEntry.CorrectorIterations;
+        [Tooltip("The bank profile's end value at the final speed, degrees.")]
+        [SerializeField] double _entryFinalBankDegrees = CoreEntry.FinalBank / Degree;
+        [Tooltip("The profile ends (FINAL begins) at this air speed, m/s.")]
+        [SerializeField] double _entryFinalSpeed = CoreEntry.FinalSpeed;
+        [Tooltip("The prediction ends at this altitude (the drogues'), m.")]
+        [SerializeField] double _entryEndAltitude = CoreEntry.EndAltitude;
+        [Tooltip("The bank magnitude's upper bound, degrees.")]
+        [SerializeField] double _entryMaxBankDegrees = CoreEntry.MaxBank / Degree;
+        [Tooltip("The g-limiter: above this the bank moves toward lift up, g.")]
+        [SerializeField] double _entryAccelerationLimitG = CoreEntry.AccelerationLimit / G0;
+        [Tooltip("The bank command's rate limit, degrees/s.")]
+        [SerializeField] double _entryBankRateDegrees = CoreEntry.BankRate / Degree;
+        [Tooltip("The reversal dead-band on the heading error at 2 km/s and below, degrees ...")]
+        [SerializeField] double _entryReversalDeadbandLowDegrees = CoreEntry.ReversalDeadbandLow / Degree;
+        [Tooltip("... and at 11 km/s, degrees.")]
+        [SerializeField] double _entryReversalDeadbandHighDegrees = CoreEntry.ReversalDeadbandHigh / Degree;
+        [Tooltip("A predicted exit counts as this much extra range, m.")]
+        [SerializeField] double _entryExitPenalty = CoreEntry.ExitPenalty;
+        [Tooltip("BALLISTIC: the spin's bank rate, degrees/s.")]
+        [SerializeField] double _entrySpinRateDegrees = CoreEntry.SpinRate / Degree;
+        [Tooltip("PREP: the shield counts as forward within this of the flow, degrees.")]
+        [SerializeField] double _entryShieldAlignmentDegrees = CoreEntry.ShieldAlignment / Degree;
+        [Header("Return planning (M5 brief §B; Core's ReturnPlanningSettings)")]
+        [Tooltip("The planning default TEI -> EI, days.")]
+        [SerializeField] double _returnTimeDays = CoreReturn.ReturnTime / 86400.0;
+        [Tooltip("The entry angle the planners aim at, degrees.")]
+        [SerializeField] double _returnFlightPathAngleDegrees = CoreReturn.TargetFlightPathAngle / Degree;
+        [Tooltip("A proposed burn is at least this far ahead, s.")]
+        [SerializeField] double _returnProposalLead = CoreReturn.ProposalLead;
+        [Tooltip("TEI solver iterations.")]
+        [SerializeField] int _returnSolverIterations = CoreReturn.SolverIterations;
+        [Tooltip("Finite-difference step of the node time, s.")]
+        [SerializeField] double _returnTimeStep = CoreReturn.TimeStep;
+        [Tooltip("Finite-difference step of a delta-v component, m/s.")]
+        [SerializeField] double _returnDeltaVStep = CoreReturn.DeltaVStep;
+        [Tooltip("Correction solver iterations.")]
+        [SerializeField] int _returnCorrectionIterations = CoreReturn.CorrectionIterations;
+        [Tooltip("The solvers stop with the perigee this close, m ...")]
+        [SerializeField] double _returnPerigeeTolerance = CoreReturn.PerigeeTolerance;
+        [Tooltip("... and the entry time this close, s.")]
+        [SerializeField] double _returnTimeTolerance = CoreReturn.TimeTolerance;
+        [Tooltip("The first guess's departure orbit altitude, m.")]
+        [SerializeField] double _returnDepartureAltitude = CoreReturn.DepartureAltitude;
+
+        /// <summary>ASCENT-from-a-surface's tunables (Core's <c>SurfaceAscentSettings</c>; the corrector's tuning is Core's default).</summary>
+        public SurfaceAscentSettings SurfaceAscent => new SurfaceAscentSettings(_surfaceRiseTime, _surfacePitchAlignmentDegrees * Degree, _surfaceInsertionAltitude,
+            _surfaceApoapsisAltitude, _surfaceFreezeTime, _surfaceConvergenceTolerance, _surfaceConvergedCycles, _surfacePlaneSense, _surfaceTeiDelay,
+            CoreSurface.Tuning);
+
+        /// <summary>ENTRY's tunables (Core's <c>EntryGuidanceSettings</c>).</summary>
+        public EntryGuidanceSettings EntryGuidance => new EntryGuidanceSettings(_entryCaptureAccelerationG * G0, _entryEstimateSettle, _entryEstimateTimeConstant,
+            _entrySolvePeriod, _entryPredictorStep, _entryMaxPredictorSteps, _entryCorrectorIterations, _entryFinalBankDegrees * Degree, _entryFinalSpeed,
+            _entryEndAltitude, _entryMaxBankDegrees * Degree, _entryAccelerationLimitG * G0, _entryBankRateDegrees * Degree, _entryReversalDeadbandLowDegrees * Degree,
+            _entryReversalDeadbandHighDegrees * Degree, _entryExitPenalty, _entrySpinRateDegrees * Degree, _entryShieldAlignmentDegrees * Degree);
+
+        /// <summary>The return planners' tunables (Core's <c>ReturnPlanningSettings</c>).</summary>
+        public Spatium.Core.Planning.ReturnPlanningSettings ReturnPlanning => new Spatium.Core.Planning.ReturnPlanningSettings(_returnTimeDays * 86400.0,
+            _returnFlightPathAngleDegrees * Degree, _returnProposalLead, _returnSolverIterations, _returnTimeStep, _returnDeltaVStep, _returnCorrectionIterations,
+            _returnPerigeeTolerance, _returnTimeTolerance, _returnDepartureAltitude);
     }
 }

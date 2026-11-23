@@ -1,0 +1,48 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Cockpit right display (return UX §11.2). TelemetryDisplayPage fills page-telemetry; the entry telemetry page (G, HEAT, SHIELD,
+         BOND, CHUTES; a later task) joins as a sibling. -->
+    <Style src="../Styles/tokens.uss" />
+    <Style src="../Styles/cockpit.uss" />
+    <ui:VisualElement name="display-root" class="sp-root mfd" picking-mode="Ignore">
+        <ui:VisualElement name="page-telemetry" class="mfd-page">
+            <ui:VisualElement class="mfd-title">
+                <ui:Label text="TELEMETRY" />
+            </ui:VisualElement>
+            <ui:VisualElement class="mfd-rows mfd-rows--wide">
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="SPD" />
+                    <ui:Label name="spd-frame" class="mfd-tag" text="—" />
+                    <ui:Label name="spd-value" class="mfd-value" text="—" />
+                    <ui:Label name="spd-unit" class="mfd-unit" text="" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="ALT" />
+                    <ui:Label name="alt-datum" class="mfd-tag" text="—" />
+                    <ui:Label name="alt-value" class="mfd-value" text="—" />
+                    <ui:Label name="alt-unit" class="mfd-unit" text="" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="VS" />
+                    <ui:Label class="mfd-tag" text="" />
+                    <ui:Label name="vs-value" class="mfd-value" text="—" />
+                    <ui:Label name="vs-unit" class="mfd-unit" text="" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="THR" />
+                    <ui:Label class="mfd-tag" text="" />
+                    <ui:Label name="thr-value" class="mfd-value" text="—" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label name="stage-label" class="mfd-sub" text="STAGE" />
+                    <ui:Label class="mfd-unit" text="Δv" />
+                    <ui:Label name="dv-value" class="mfd-value" text="—" />
+                    <ui:Label class="mfd-unit" text="m/s" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="PROG" />
+                    <ui:Label name="prog-value" class="mfd-program" text="—" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -189,7 +189,7 @@ def main():
         d = {"name": nd["name"], "kind": nd.get("kind", "marker" if marker else "stack"),
              "position": [round(float(x), 5) for x in nd["pos"]],
              "direction": [round(float(x), 5) for x in nd["axis_z"]]}
-        for k in ("diameter", "exhaust", "note", "thrust_n"):
+        for k in ("diameter", "exhaust", "note", "thrust_n", "up", "size"):
             if k in nd:
                 d[k] = nd[k]
         return d
@@ -210,7 +210,8 @@ def main():
             "pivot": {"stack": "centre of the bottom attach plane",
                       "engine": "centre of the top (gimbal) attach plane; the engine hangs along -Z",
                       "radial": "host contact point (node_attach); the part extends along +X (outward), +Z = host up",
-                      "facility": "ground/apron reference point (see description)"}[spec.stack_role],
+                      "facility": "ground/apron reference point (see description)",
+                      "interior": "the host part's frame (see description): parented to the host's visual at identity"}[spec.stack_role],
             "fbx_export": {"axis_forward": standards.FBX_AXIS_FORWARD, "axis_up": standards.FBX_AXIS_UP,
                            "apply_unit_scale": True, "bake_space_transform": True, "triangulated": True},
             "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import "

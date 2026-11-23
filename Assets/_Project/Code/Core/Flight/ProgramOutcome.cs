@@ -84,5 +84,8 @@ namespace Spatium.Core.Flight
         /// kept.
         /// </summary>
         FrameChanged = 18,
+
+        /// <summary>ENTRY: the capsule left the atmosphere again (climbing through the interface above circular speed): Value1 the speed (m/s).</summary>
+        SkippedOut = 19,
     }
 }

@@ -228,11 +228,14 @@ def main():
     ap.add_argument("--family2", action="store_true", help="batch-2 families (LV-9 on its pad, spacecraft, landed)")
     ap.add_argument("--root", default=str(standards.ASSETS_ART))
     ap.add_argument("--out", default=None)
+    ap.add_argument("--only", nargs="*", default=None, help="interiors: render only these views (eye, detail, ...)")
     a = ap.parse_args(argv)
     reg = parts.load_all()
     batch2 = ("parts.lv9", "parts.spacecraft", "parts.facility9")
     if a.out:
         out = Path(a.out)
+    elif a.part and reg[a.part].stack_role == "interior":
+        out = standards.REVIEW_DIR_INTERIORS
     elif a.family2 or (a.part and reg[a.part].build.__module__ in batch2):
         out = standards.REVIEW_DIR_BATCH2
     else:
@@ -243,6 +246,11 @@ def main():
         family_render.render_family(reg, a.root, out)
     elif a.family2:
         family_render.render_family2(reg, a.root, out)
+    elif reg[a.part].stack_role == "interior":
+        import interior_preview
+        import tempfile
+        scratch = Path(tempfile.mkdtemp(prefix="spatium_interior_mock_"))
+        interior_preview.render_interior(reg[a.part], a.root, out, scratch, only=a.only)
     else:
         preview_part(reg[a.part], a.root, out)
 

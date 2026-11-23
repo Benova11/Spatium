@@ -118,7 +118,7 @@ namespace Spatium.Tests.EditMode.Sim
         /// the program's phase (<see cref="RateFor"/>), SPACE at EXEC's STAGE. Returns the outcome; <paramref name="sensed"/> is the sensed
         /// Δv from the throttle's opening to the end, <paramref name="opened"/> when it opened (NaN if never).
         /// </summary>
-        ProgramOutcome RunProgram(FlightProgramId program, int nodeId, out Vector3d sensed, out double opened, double maxSeconds)
+        ProgramOutcome RunProgram(FlightProgramId program, int nodeId, out Vector3d sensed, out double opened, double maxSeconds, Action watch = null)
         {
             Sim.Inputs.TryRead(Vehicle.Id, out ControlInput input);
             Sim.Inputs.Write(Vehicle.Id, input.WithProgram(program));
@@ -172,6 +172,7 @@ namespace Spatium.Tests.EditMode.Sim
                 }
 
                 Frame(RateFor(phase), FrameSeconds);
+                watch?.Invoke();
             }
 
             if (!double.IsNaN(opened))
@@ -184,7 +185,9 @@ namespace Spatium.Tests.EditMode.Sim
         }
 
         static ProgramPhase Phase(FlightProgramState state) =>
-            state.Active == FlightProgramId.Execute ? state.Execution.Phase : state.Active == FlightProgramId.Descent ? state.Descent.Phase : ProgramPhase.None;
+            state.Active == FlightProgramId.Execute ? state.Execution.Phase : state.Active == FlightProgramId.Descent ? state.Descent.Phase
+            : state.Active == FlightProgramId.SurfaceAscent ? state.SurfaceAscent.Phase : state.Active == FlightProgramId.Entry ? state.Entry.Phase
+            : ProgramPhase.None;
 
         /// <summary>The warp a player asks for in each phase: physics ×4 while turning or burning, rails while waiting, ×1 at STAGE and near the ground.</summary>
         static double RateFor(ProgramPhase phase)
@@ -196,6 +199,8 @@ namespace Spatium.Tests.EditMode.Sim
                 case ProgramPhase.DescentArmed:
                     return 1000.0;
                 case ProgramPhase.ExecStage:
+                case ProgramPhase.SurfaceLiftOff:
+                case ProgramPhase.SurfaceRise:
                 case ProgramPhase.DescentTerminal:
                 case ProgramPhase.DescentContact:
                 case ProgramPhase.DescentLanded:

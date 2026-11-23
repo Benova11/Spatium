@@ -1,0 +1,560 @@
+{
+  "id": "cockpit_2m5",
+  "category": "interior",
+  "budget_class": "capsule",
+  "description": "Interior of capsule_2m5 in its part frame: padded pressure-wall liner with real window openings on the exterior's three windows (panes in the glass slot), floor and docking tunnel, a three-facet main panel facing the commander's eye (display bezels left/centre/right, hood, event lamps, master caution/alarm, event timer, G meter, guarded chute-arm switch), pilot and side panels, two reclined couches (commander left), hand controller, bags, lockers, cable runs, handholds, floodlights. Children: six lamps, two G needles, the chute-arm lever and the hand controller (pivots in the sidecar mechanism). Markers: eye_commander, display_left|centre|right|timer (RenderTexture quads), light_flood_0..2.",
+  "units": "metres",
+  "frame": {
+    "authoring": "Blender, Z up = stack/thrust axis, +Y = crew/hatch/umbilical side; values below are Blender part space",
+    "pivot": "the host part's frame (see description): parented to the host's visual at identity",
+    "fbx_export": {
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "apply_unit_scale": true,
+      "bake_space_transform": true,
+      "triangulated": true
+    },
+    "unity_mapping": "Blender (x, y, z) -> Unity (-x, z, -y): long axis +Y, umbilical side -Z; import with bakeAxisConversion off",
+    "node_axes": "each empty's local +Z (Blender) = 'direction' = Unity local +Y"
+  },
+  "bounding_cylinder": {
+    "radius": 1.2212,
+    "length": 2.1,
+    "z_min": 0.16,
+    "z_max": 2.26
+  },
+  "lods": [
+    {
+      "name": "cockpit_2m5_LOD0",
+      "tris": 18444,
+      "budget": 60000
+    },
+    {
+      "name": "cockpit_2m5_LOD1",
+      "tris": 12016,
+      "budget": 20000
+    },
+    {
+      "name": "cockpit_2m5_LOD2",
+      "tris": 5100,
+      "budget": 6000
+    }
+  ],
+  "objects": [
+    {
+      "name": "lamp_master_alarm",
+      "lod_names": [
+        "lamp_master_alarm_LOD0",
+        "lamp_master_alarm_LOD1",
+        "lamp_master_alarm_LOD2"
+      ],
+      "pivot": [
+        -0.59331,
+        0.01168,
+        0.8453
+      ],
+      "parent": "cockpit_2m5_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "lamp_master_caution",
+      "lod_names": [
+        "lamp_master_caution_LOD0",
+        "lamp_master_caution_LOD1",
+        "lamp_master_caution_LOD2"
+      ],
+      "pivot": [
+        -0.48348,
+        0.08123,
+        0.8453
+      ],
+      "parent": "cockpit_2m5_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "lamp_contact",
+      "lod_names": [
+        "lamp_contact_LOD0",
+        "lamp_contact_LOD1",
+        "lamp_contact_LOD2"
+      ],
+      "pivot": [
+        -0.405,
+        0.11654,
+        0.85021
+      ],
+      "parent": "cockpit_2m5_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "lamp_drogue",
+      "lod_names": [
+        "lamp_drogue_LOD0",
+        "lamp_drogue_LOD1",
+        "lamp_drogue_LOD2"
+      ],
+      "pivot": [
+        -0.335,
+        0.11654,
+        0.85021
+      ],
+      "parent": "cockpit_2m5_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "lamp_main",
+      "lod_names": [
+        "lamp_main_LOD0",
+        "lamp_main_LOD1",
+        "lamp_main_LOD2"
+      ],
+      "pivot": [
+        -0.265,
+        0.11654,
+        0.85021
+      ],
+      "parent": "cockpit_2m5_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "lamp_stage",
+      "lod_names": [
+        "lamp_stage_LOD0",
+        "lamp_stage_LOD1",
+        "lamp_stage_LOD2"
+      ],
+      "pivot": [
+        -0.195,
+        0.11654,
+        0.85021
+      ],
+      "parent": "cockpit_2m5_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "g_needle",
+      "lod_names": [
+        "g_needle_LOD0",
+        "g_needle_LOD1",
+        "g_needle_LOD2"
+      ],
+      "pivot": [
+        -0.13104,
+        0.077,
+        0.766
+      ],
+      "parent": "cockpit_2m5_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "g_needle_max",
+      "lod_names": [
+        "g_needle_max_LOD0",
+        "g_needle_max_LOD1",
+        "g_needle_max_LOD2"
+      ],
+      "pivot": [
+        -0.12972,
+        0.07907,
+        0.76553
+      ],
+      "parent": "cockpit_2m5_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "chute_arm",
+      "lod_names": [
+        "chute_arm_LOD0",
+        "chute_arm_LOD1",
+        "chute_arm_LOD2"
+      ],
+      "pivot": [
+        -0.62744,
+        -0.02788,
+        0.74637
+      ],
+      "parent": "cockpit_2m5_LOD<k>",
+      "logical_parent": null
+    },
+    {
+      "name": "hand_controller",
+      "lod_names": [
+        "hand_controller_LOD0",
+        "hand_controller_LOD1",
+        "hand_controller_LOD2"
+      ],
+      "pivot": [
+        0.0,
+        -0.02,
+        0.7
+      ],
+      "parent": "cockpit_2m5_LOD<k>",
+      "logical_parent": null
+    }
+  ],
+  "material_slots": [
+    {
+      "index": 0,
+      "name": "cockpit_2m5_main"
+    },
+    {
+      "index": 1,
+      "name": "cockpit_2m5_glass"
+    }
+  ],
+  "textures": {
+    "size": 4096,
+    "BaseColor": "cockpit_2m5_BaseColor.png",
+    "Normal": "cockpit_2m5_Normal.png",
+    "MaskMap": "cockpit_2m5_MaskMap.png",
+    "Emissive": "cockpit_2m5_Emissive.png",
+    "BaseColor_space": "sRGB, unlit albedo (no baked lighting)",
+    "Normal_convention": "OpenGL (+Y green up), tangent space, MikkTSpace on the exported triangulation",
+    "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
+    "Emissive_note": "linear-intensity mask encoded sRGB; drive strength from code"
+  },
+  "texel_density_px_per_m": 425.06,
+  "nodes": [],
+  "markers": [
+    {
+      "name": "light_flood_0",
+      "kind": "marker",
+      "position": [
+        -0.61689,
+        -0.01491,
+        1.15725
+      ],
+      "direction": [
+        0.05764,
+        0.1749,
+        -0.9829
+      ]
+    },
+    {
+      "name": "light_flood_1",
+      "kind": "marker",
+      "position": [
+        -0.3,
+        0.10575,
+        1.15719
+      ],
+      "direction": [
+        0.0,
+        0.11812,
+        -0.993
+      ]
+    },
+    {
+      "name": "light_flood_2",
+      "kind": "marker",
+      "position": [
+        0.01689,
+        -0.01491,
+        1.15725
+      ],
+      "direction": [
+        -0.05764,
+        0.1749,
+        -0.9829
+      ]
+    },
+    {
+      "name": "light_flood_3",
+      "kind": "marker",
+      "position": [
+        -0.29935,
+        -0.2951,
+        1.63931
+      ],
+      "direction": [
+        0.06535,
+        0.49014,
+        -0.86919
+      ]
+    },
+    {
+      "name": "light_flood_4",
+      "kind": "marker",
+      "position": [
+        0.29935,
+        -0.2951,
+        1.63931
+      ],
+      "direction": [
+        -0.06535,
+        0.49014,
+        -0.86919
+      ]
+    },
+    {
+      "name": "eye_commander",
+      "kind": "marker",
+      "position": [
+        -0.3,
+        -0.33,
+        1.1
+      ],
+      "direction": [
+        -0.0,
+        0.99619,
+        -0.08716
+      ],
+      "up": [
+        -0.0,
+        0.08716,
+        0.99619
+      ]
+    },
+    {
+      "name": "display_left",
+      "kind": "marker",
+      "position": [
+        -0.56022,
+        0.08093,
+        1.00545
+      ],
+      "direction": [
+        0.52518,
+        -0.82933,
+        0.19081
+      ],
+      "up": [
+        -0.10208,
+        0.1612,
+        0.98163
+      ],
+      "size": [
+        0.26,
+        0.195
+      ]
+    },
+    {
+      "name": "display_centre",
+      "kind": "marker",
+      "position": [
+        -0.3,
+        0.1564,
+        1.00545
+      ],
+      "direction": [
+        0.0,
+        -0.98163,
+        0.19081
+      ],
+      "up": [
+        -0.0,
+        0.19081,
+        0.98163
+      ],
+      "size": [
+        0.26,
+        0.195
+      ]
+    },
+    {
+      "name": "display_right",
+      "kind": "marker",
+      "position": [
+        -0.03978,
+        0.08093,
+        1.00545
+      ],
+      "direction": [
+        -0.52518,
+        -0.82933,
+        0.19081
+      ],
+      "up": [
+        0.10208,
+        0.1612,
+        0.98163
+      ],
+      "size": [
+        0.26,
+        0.195
+      ]
+    },
+    {
+      "name": "display_timer",
+      "kind": "marker",
+      "position": [
+        -0.335,
+        0.10965,
+        0.76496
+      ],
+      "direction": [
+        0.0,
+        -0.98163,
+        0.19081
+      ],
+      "up": [
+        -0.0,
+        0.19081,
+        0.98163
+      ],
+      "size": [
+        0.15,
+        0.042
+      ]
+    },
+    {
+      "name": "com_hint",
+      "kind": "marker",
+      "position": [
+        -0.014,
+        -0.003,
+        0.919
+      ],
+      "direction": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mass": {
+    "value_kg": 0.0,
+    "method": "interior: mass is the capsule's (capsule_2m5 catalogue value)",
+    "assumptions": {
+      "blanket_aft": {
+        "thickness_m": 0.01,
+        "density_kg_m3": 400.0,
+        "area_m2": 23.24
+      },
+      "paint_dark": {
+        "thickness_m": 0.002,
+        "density_kg_m3": 2700.0,
+        "area_m2": 14.23
+      },
+      "paint_grey": {
+        "thickness_m": 0.002,
+        "density_kg_m3": 2700.0,
+        "area_m2": 10.35
+      }
+    },
+    "extras": [],
+    "com_hint": [
+      -0.014,
+      -0.003,
+      0.919
+    ]
+  },
+  "mechanism": {
+    "type": "cockpit",
+    "host": "capsule_2m5",
+    "axes": "right-handed (Blender part space): +angle about an axis turns by the right-hand rule",
+    "frame": "capsule_2m5 part frame (Blender): parent the interior to the capsule's visual at identity",
+    "eye": {
+      "marker": "eye_commander"
+    },
+    "g_meter": {
+      "min_g": 0.0,
+      "max_g": 12.0,
+      "start_deg": -135.0,
+      "sweep_deg": 270.0,
+      "needles": [
+        "g_needle",
+        "g_needle_max"
+      ],
+      "axis": [
+        0.525176,
+        0.829326,
+        -0.190809
+      ],
+      "note": "angle 0 = authored (needle up the dial); g -> start_deg + (g - min_g) / (max_g - min_g) * sweep_deg"
+    },
+    "chute_arm": {
+      "object": "chute_arm",
+      "axis": [
+        -0.844848,
+        -0.535006,
+        -0.0
+      ],
+      "on_deg": 50.0,
+      "note": "authored SAFE (down); ARMED = on_deg about axis"
+    },
+    "hand_controller": {
+      "object": "hand_controller",
+      "pitch_axis": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "roll_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "yaw_axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "max_deg": 15.0,
+      "note": "positive pitch = stick forward (+Y), roll = stick right, yaw = twist"
+    },
+    "lamps": [
+      {
+        "object": "lamp_master_alarm",
+        "colour": [
+          1.0,
+          0.1,
+          0.06
+        ],
+        "label": "MASTER ALARM"
+      },
+      {
+        "object": "lamp_master_caution",
+        "colour": [
+          1.0,
+          0.62,
+          0.1
+        ],
+        "label": "MASTER CAUTION"
+      },
+      {
+        "object": "lamp_contact",
+        "colour": [
+          1.0,
+          0.7,
+          0.22
+        ],
+        "label": "CONTACT"
+      },
+      {
+        "object": "lamp_drogue",
+        "colour": [
+          1.0,
+          0.7,
+          0.22
+        ],
+        "label": "DROGUE"
+      },
+      {
+        "object": "lamp_main",
+        "colour": [
+          1.0,
+          0.7,
+          0.22
+        ],
+        "label": "MAIN"
+      },
+      {
+        "object": "lamp_stage",
+        "colour": [
+          1.0,
+          0.7,
+          0.22
+        ],
+        "label": "STAGE"
+      }
+    ]
+  },
+  "generator": {
+    "script": "tools/blender/build_part.py",
+    "parts_sha256": "6823aae4006bae7e8b2086eb6be7a390e1dbff3651ee0446c027fbc8e9ace811",
+    "library_sha256": "8c4a7ad286da773231c62ddfe33fa5c8966a494bed451c9ee2bf66cbbefaaa1d",
+    "seed": 106,
+    "blender": "5.2.2 LTS"
+  }
+}

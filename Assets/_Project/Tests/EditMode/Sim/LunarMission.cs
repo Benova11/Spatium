@@ -70,6 +70,12 @@ namespace Spatium.Tests.EditMode.Sim
             Lola = lola && LolaTerrain.TryDecode(out _moonField);
             Sim = TestSimulation.EarthAndMoon(TestLv9.Catalog(), _fields);
             Sim.Universe.Restore(GameStart, 0, Sim.Settings.FixedStep);
+            EarthMask = Spatium.Tests.EditMode.Core.Support.EarthMask.TryLoad(out LandSeaMask mask);
+            if (EarthMask)
+            {
+                Sim.LandSea.Register(Earth, mask);
+            }
+
             _windows = new LaunchWindowCalculator(Sim.Catalog, Sim.Frames, Sim.Ephemeris);
             _nextEvent = new NextEventQuery(Sim.UniverseReader, Sim.PlanReader, Sim.Predictor, Sim.BurnTiming, Sim.EngageTiming, Sim.Planning, Sim.PredictionSettings);
             Ascent = new AscentMission(TestLv9.Lv9(Sim.Parts), AscentMission.Lv9Parameters, Sim);
@@ -96,6 +102,9 @@ namespace Spatium.Tests.EditMode.Sim
 
         /// <summary>True when the Moon's ground is the LOLA field (the Git LFS grids checked out); else the analytic sphere.</summary>
         public bool Lola { get; }
+
+        /// <summary>True when the Earth's land/sea mask is the shipped one (Git LFS); else all land (no splashdown possible).</summary>
+        public bool EarthMask { get; }
 
         public List<LunarMissionLeg> Legs { get; } = new List<LunarMissionLeg>();
         public StringBuilder Log { get; } = new StringBuilder();
@@ -131,13 +140,19 @@ namespace Spatium.Tests.EditMode.Sim
 
         public LunarMissionLeg Leg(string name) => Legs.Find(l => l.Name == name);
 
-        /// <summary>Flies the whole mission, leg by leg; stops at the first leg that fails (its record says why).</summary>
-        public void Fly()
+        /// <summary>Flies the whole mission out to the Moon's surface, leg by leg; stops at the first leg that fails (its record says why).</summary>
+        public bool Fly()
         {
             PlanLaunch();
-            if (FlyPad() && FlyAscent() && FlyTli() && FlyDisposal() && FlyCorrection() && FlyCoast() && FlyLoi() && FlyPhasing() && FlyDeorbit())
+            return FlyPad() && FlyAscent() && FlyTli() && FlyDisposal() && FlyCorrection() && FlyCoast() && FlyLoi() && FlyPhasing() && FlyDeorbit() && FlyDescent();
+        }
+
+        /// <summary>Flies the whole mission, Earth pad → the Moon's surface → splashdown (S5 T4), leg by leg; stops at the first leg that fails.</summary>
+        public void FlyThereAndBack()
+        {
+            if (Fly())
             {
-                FlyDescent();
+                FlyHome();
             }
         }
 

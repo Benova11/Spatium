@@ -261,14 +261,19 @@ namespace Spatium.EditorTools.Content
             }
         }
 
-        static void ConfigureModel(string path)
+        internal static void ConfigureModel(string path)
         {
             var importer = (ModelImporter)AssetImporter.GetAtPath(path);
-            bool changed = importer.bakeAxisConversion || importer.materialImportMode != ModelImporterMaterialImportMode.ImportStandard
+            // The FBX carries metres (Blender exports at unit scale): without the file's scale a fresh importer reads them as centimetres
+            // and the model arrives 100 times too big.
+            bool changed = !importer.useFileScale || importer.globalScale != 1f
+                || importer.bakeAxisConversion || importer.materialImportMode != ModelImporterMaterialImportMode.ImportStandard
                 || importer.importTangents != ModelImporterTangents.CalculateMikk || importer.importNormals != ModelImporterNormals.Import
                 || importer.importCameras || importer.importLights || importer.animationType != ModelImporterAnimationType.None;
             if (changed)
             {
+                importer.useFileScale = true;
+                importer.globalScale = 1f;
                 importer.bakeAxisConversion = false;
                 importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
                 importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
@@ -343,7 +348,7 @@ namespace Spatium.EditorTools.Content
             return materials[0];
         }
 
-        static Texture ImportPartTexture(string path, TextureImporterType type, bool srgb)
+        internal static Texture ImportPartTexture(string path, TextureImporterType type, bool srgb)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path)
                 ?? throw new InvalidOperationException($"Texture not found: {path}");
@@ -786,7 +791,7 @@ namespace Spatium.EditorTools.Content
             }
         }
 
-        static void MakeAddressable(GameObject prefab, string address)
+        internal static void MakeAddressable(GameObject prefab, string address)
         {
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
             string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(prefab));

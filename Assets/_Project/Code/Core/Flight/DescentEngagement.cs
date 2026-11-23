@@ -85,13 +85,20 @@ namespace Spatium.Core.Flight
                 : ProgramPhase.DescentArmed;
         }
 
+        public double StoppingDistance(IVehicleReader vehicle, double now)
+        {
+            Vector3d velocity = _geometry.SurfaceVelocity(vehicle, out Vector3d up);
+            Vector3d horizontal = velocity - up * Vector3d.Dot(velocity, up);
+            double gravity = _world.Gravity.AccelerationAt(vehicle.ReferenceBody, vehicle.Position, now).Magnitude;
+            return horizontal.SqrMagnitude / (2.0 * gravity * System.Math.Tan(_settings.LowGate.MaxTilt));
+        }
+
         /// <summary>The point v_h²/(2·g·tan θ_max) ahead of the one below the vehicle along its horizontal surface velocity.</summary>
         GeodeticCoordinate StoppingPoint(IVehicleReader vehicle, double now)
         {
             Vector3d velocity = _geometry.SurfaceVelocity(vehicle, out Vector3d up);
             Vector3d horizontal = velocity - up * Vector3d.Dot(velocity, up);
-            double gravity = _world.Gravity.AccelerationAt(vehicle.ReferenceBody, vehicle.Position, now).Magnitude;
-            double reach = horizontal.SqrMagnitude / (2.0 * gravity * System.Math.Tan(_settings.LowGate.MaxTilt));
+            double reach = StoppingDistance(vehicle, now);
             Vector3d point = vehicle.Position + (horizontal.SqrMagnitude > 0 ? horizontal.Normalized * reach : Vector3d.Zero);
             GeodeticCoordinate where = _world.Frames.ToGeodetic(vehicle.ReferenceBody, point, now);
             return new GeodeticCoordinate(where.Latitude, where.Longitude, 0.0);

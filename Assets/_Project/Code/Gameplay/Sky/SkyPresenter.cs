@@ -29,6 +29,7 @@ namespace Spatium.Gameplay.Sky
         readonly ILaunchSiteFrame _site;
         readonly SkySettings _settings;
         readonly ISkyBodySelection _selection;
+        readonly IExposureBand _band;
         readonly Matrix4x4 _starsFromScene;
 
         BodyId _planet = BodyId.None;
@@ -44,8 +45,11 @@ namespace Spatium.Gameplay.Sky
             IBodyPresentationCatalog presentation,
             ILaunchSiteFrame site,
             SkySettings settings,
-            ISkyBodySelection selection)
+            ISkyBodySelection selection,
+            IExposureBand band)
         {
+            // Eight: the exposure has one writer (here); the band is the viewpoint's say in it (the cockpit meters on the cabin).
+            _band = band;
             _sky = sky;
             _origin = origin;
             _bodies = solarSystem.Bodies;
@@ -186,6 +190,11 @@ namespace Spatium.Gameplay.Sky
             _sky.SetGroundBounce(SceneSpace.ToScene(travel), bounce);
 
             double target = MathD.Lerp(_airless ? _settings.AirlessShadowExposure : _settings.ShadowExposure, sunlit, lit);
+            if (_band.Active)
+            {
+                target = MathD.Clamp(target, _band.Min, _band.Max);
+            }
+
             double blend = 1.0 - System.Math.Exp(-frameSeconds / _settings.AdaptationSeconds);
             _exposure = _exposure < 0 ? target : MathD.Lerp(_exposure, target, blend);
             _sky.SetExposure((float)_exposure);
