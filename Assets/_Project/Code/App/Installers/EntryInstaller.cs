@@ -45,6 +45,7 @@ namespace Spatium.App.Installers
             builder.Register<MapNodeEntryPresenter>(Lifetime.Scoped);
             builder.Register<CheckpointAlerts>(Lifetime.Scoped);
             builder.Register<ReturnPlanningCommands>(Lifetime.Scoped).As<IReturnPlanningCommands>();
+            builder.Register<OutboundPlanningCommands>(Lifetime.Scoped).As<IOutboundPlanningCommands>();
             builder.Register<MapReturnPresenter>(Lifetime.Scoped);
             builder.Register<SurfaceWindowModel>(Lifetime.Scoped).AsSelf().As<ISurfaceWindowModel>();
             builder.Register<SurfaceWindowPresenter>(Lifetime.Scoped);

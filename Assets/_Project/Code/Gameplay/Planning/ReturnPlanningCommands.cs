@@ -6,7 +6,7 @@ using Spatium.Gameplay.Hud;
 
 namespace Spatium.Gameplay.Planning
 {
-    /// <summary>What the map can offer for the way home with a body selected (UX return-and-entry §7.1, §7.5).</summary>
+    /// <summary>What the map can offer for the way out and home with a body selected (UX return-and-entry §7.1, §7.5; S5 T8 the free return).</summary>
     public enum ReturnOffer
     {
         None,
@@ -16,6 +16,9 @@ namespace Spatium.Gameplay.Planning
 
         /// <summary>Coasting home to the selected body: plan a mid-course correction onto the corridor's target.</summary>
         Correction,
+
+        /// <summary>In a parking orbit about the selected body's parent: plan the free-return TLI to it (S5 T8, <see cref="IOutboundPlanningCommands"/>).</summary>
+        FreeReturn,
     }
 
     /// <summary>The return proposals (UX §7.5) as commands: Core's planners put the node; the plan panel then shows its RESULT.</summary>
