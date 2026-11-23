@@ -18,6 +18,12 @@ namespace Spatium.Gameplay.Hud
 
         string VehicleName { get; }
 
+        /// <summary>
+        /// The crew's load (UX §12, §20.1; producer decision: over the 12 g limit ends the mission, the vehicle is not destroyed): an
+        /// exceedance makes the panel the mission's end, not its completion (S5 T8).
+        /// </summary>
+        CrewLoadReadout Crew { get; }
+
         /// <summary>Closes the panel (Esc, or after the flight goes on).</summary>
         void Dismiss();
     }
@@ -45,6 +51,7 @@ namespace Spatium.Gameplay.Hud
         public bool Shown { get; private set; }
         public MissionRecord Record => _mission.Record;
         public string VehicleName => _hud.VehicleName ?? string.Empty;
+        public CrewLoadReadout Crew => _entry.Crew;
 
         public void Dismiss() => _dismissed = true;
 

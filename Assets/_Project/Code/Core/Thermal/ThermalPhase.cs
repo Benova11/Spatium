@@ -145,7 +145,8 @@ namespace Spatium.Core.Thermal
                 double t2 = part.Temperature * part.Temperature, a2 = ambient * ambient;
                 double cooling = thermal.Emissivity * PhysicalConstants.StefanBoltzmann * (t2 * t2 - a2 * a2) * wetted;
                 part.Temperature += (heating - cooling) * dt / (PartMass(part, definition) * thermal.HeatCapacity);
-                if (part.Temperature > thermal.MaxTemperature && failed < 0)
+                bool faceFailed = thermal.HasFace && windward > 0 && HeatFace(part, thermal, reference.Total, ambient, dt);
+                if ((part.Temperature > thermal.MaxTemperature || faceFailed) && failed < 0)
                 {
                     failed = i;
                     cause = DestructionCause.Overheated;
@@ -170,6 +171,23 @@ namespace Spatium.Core.Thermal
             {
                 _loss.Destroy(universe, vehicle, vehicle.Parts[failed].InstanceId, cause, context.Time + dt);
             }
+        }
+
+        /// <summary>
+        /// A skin face in the flow (<see cref="PartThermal.FaceHeatCapacity"/>): C·dT_f/dt = q̇_f − εσ(T_f⁴ − T_air⁴), from the part's temperature
+        /// the first time; true when it passes the part's limit (S5 T8: a capsule that lost its shield, or flown apex first, burns through).
+        /// </summary>
+        static bool HeatFace(PartState part, PartThermal thermal, double flux, double ambient, double dt)
+        {
+            if (!(part.FaceTemperature > 0))
+            {
+                part.FaceTemperature = part.Temperature;
+            }
+
+            double t2 = part.FaceTemperature * part.FaceTemperature, a2 = ambient * ambient;
+            double cooling = thermal.Emissivity * PhysicalConstants.StefanBoltzmann * (t2 * t2 - a2 * a2);
+            part.FaceTemperature += (flux - cooling) * dt / thermal.FaceHeatCapacity;
+            return part.FaceTemperature > thermal.MaxTemperature;
         }
 
         /// <summary>A run over the crew limit open when the air or the flight ends is closed (counted if it lasted past the tolerance).</summary>
