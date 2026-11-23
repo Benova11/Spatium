@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: capsule_2m5
   _displayName: Crew capsule
   _category: command
-  _description: "Two-crew capsule, 2.5 m base: flight control, twelve RCS thrusters, drogue and main parachutes, an entry trim of L/D 0.3. Its control torque (1.0 kN\xB7m pitch and yaw, 0.5 kN\xB7m roll: 220 N pairs at about 1 m) stands in for the thrusters until the RCS model lands; it burns no propellant yet."
+  _description: 'Two-crew capsule, 2.5 m base: flight control, twelve 220 N RCS thrusters on 60 kg of MMH/NTO (sealed until separation), drogue and main parachutes, an entry trim of L/D 0.3, a 4.5 kWh battery, reserve oxygen, water and LiOH, and an omni antenna.'
   _dryMass: 3268.2
   _radius: 1.2761000394821167
   _length: 2.4000000953674316
@@ -40,20 +40,20 @@ MonoBehaviour:
     directionZ: 1
     size: 1.25
   _modules:
-  - rid: 7227329038201126921
-  - rid: 7227329038201126922
-  - rid: 7227329038201126923
-  - rid: 7227329038201126924
-  - rid: 7227329100000000005
-  - rid: 7227329100000000006
-  - rid: 7227329100000000007
-  - rid: 7227329100000000008
-  - rid: 7227329100000000009
-  - rid: 7227329100000000010
-  - rid: 7227329100000000011
-  - rid: 7227329100000000012
-  - rid: 7227329100000000013
-  - rid: 7227329100000000014
+  - rid: 7227329056039501853
+  - rid: 7227329056039501854
+  - rid: 7227329056039501855
+  - rid: 7227329056039501856
+  - rid: 7227329056039501857
+  - rid: 7227329056039501858
+  - rid: 7227329056039501859
+  - rid: 7227329056039501860
+  - rid: 7227329056039501861
+  - rid: 7227329056039501862
+  - rid: 7227329056039501863
+  - rid: 7227329056039501864
+  - rid: 7227329056039501865
+  - rid: 7227329056039501866
   _designCompression: 860533.5375000001
   _aero:
     shape: blunt-nose
@@ -65,7 +65,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227329038201126921
+    - rid: 7227329056039501853
       type: {class: CommandModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         torquePitch: 0
@@ -75,7 +75,7 @@ MonoBehaviour:
         controlPriority: 20
         crewLimitG: 12
         crewLimitTolerance: 1
-    - rid: 7227329038201126922
+    - rid: 7227329056039501854
       type: {class: ParachuteModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         setName: Drogue
@@ -94,7 +94,7 @@ MonoBehaviour:
         attachX: 0
         attachY: 0
         attachZ: 1.2
-    - rid: 7227329038201126923
+    - rid: 7227329056039501855
       type: {class: ParachuteModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         setName: Main
@@ -113,14 +113,14 @@ MonoBehaviour:
         attachX: 0
         attachY: 0
         attachZ: 1.2
-    - rid: 7227329038201126924
+    - rid: 7227329056039501856
       type: {class: HullImpactModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         landHardSpeed: 4
         landDestructionSpeed: 9
         waterHardSpeed: 11
         waterDestructionSpeed: 15
-    - rid: 7227329100000000005
+    - rid: 7227329056039501857
       type: {class: AttitudeThrusterModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         blocks: 3
@@ -136,54 +136,54 @@ MonoBehaviour:
         - resource: nto
           massFraction: 0.6226415094339622
         supply: 1
-    - rid: 7227329100000000006
+    - rid: 7227329056039501858
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: mmh
         capacity: 22.641509433962266
         ullagePressure: 0
-    - rid: 7227329100000000007
+    - rid: 7227329056039501859
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: nto
         capacity: 37.35849056603774
         ullagePressure: 0
-    - rid: 7227329100000000008
+    - rid: 7227329056039501860
       type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: oxygen
         capacity: 5
         supply: 1
-    - rid: 7227329100000000009
+    - rid: 7227329056039501861
       type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: water
         capacity: 10
         supply: 1
-    - rid: 7227329100000000010
+    - rid: 7227329056039501862
       type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lioh
         capacity: 3.2
         supply: 1
-    - rid: 7227329100000000011
+    - rid: 7227329056039501863
       type: {class: BatteryModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         capacityKilowattHours: 4.5
         maxPower: 3000
-    - rid: 7227329100000000012
+    - rid: 7227329056039501864
       type: {class: LifeSupportModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
-        cabinVolume: 8.0
-        cabinTemperature: 295.0
+        cabinVolume: 8
+        cabinTemperature: 295
         oxygenSupplyPerDay: 0.84
         oxygenMetabolicPerDay: 0.82
         carbonDioxidePerDay: 1.04
-        waterPerDay: 3.0
+        waterPerDay: 3
         foodPerDay: 1.8
         lithiumHydroxidePerCarbonDioxide: 1.5384615384615385
         scrubPerDay: 2.08
-    - rid: 7227329100000000013
+    - rid: 7227329056039501865
       type: {class: ElectricalLoadModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         loads:
@@ -211,7 +211,7 @@ MonoBehaviour:
         - watts: 60
           condition: 0
           phase: 0
-    - rid: 7227329100000000014
+    - rid: 7227329056039501866
       type: {class: AntennaModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         frequency: 2200000000

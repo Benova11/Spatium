@@ -20,6 +20,11 @@ MonoBehaviour:
   _resolution: 32
   _skirtPerCell: 0.3
   _detailPeriod: 32768
+  _horizonReach: 60000
+  _horizonStepGrowth: 1.2
+  _horizonRefreshDegrees: 2
+  _horizonMarginDegrees: 2.5
+  _shadowCasterRange: 3000
   _rockRadius: 70
   _rockCell: 1.5
   _rockDensity: 0.0003
@@ -29,12 +34,18 @@ MonoBehaviour:
   _rockVisibleAngle: 0.003
   _rockExclusion: 7
   _rockPebbleSize: 0.15
+  _rockTiltDegrees: 15
+  _rockHeightMin: 0.5
+  _rockHeightMax: 0.85
+  _rockAspectMin: 0.75
+  _rockAspectMax: 1.1
   _rockSink: 0.35
   _maxRocks: 2400
   _rockRefresh: 1
   _builderThreads: 6
   _maxBuildsInFlight: 12
   _maxUploadsPerFrame: 16
+  _warmPatchViews: 800
   _cacheCapacity: 900
   _evictionAge: 1
   _reliefMapMargin: 1500

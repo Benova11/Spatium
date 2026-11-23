@@ -15,3 +15,9 @@ MonoBehaviour:
   _planetMaterial: {fileID: 2100000, guid: b22f91de8c11d434ba1df580e6769571, type: 2}
   _airDensity: 0
   _volumetricClouds: 0
+  _surfaceMaterial: {fileID: 0}
+  _geometricAlbedo: 0
+  _rockMeshes: []
+  _rockMaterial: {fileID: 0}
+  _bloomIntensity: -1
+  _bloomScatter: -1

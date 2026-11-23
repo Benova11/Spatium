@@ -15,3 +15,4 @@ MonoBehaviour:
   _sunShadowResolution: 4096
   _maxShadowDistance: 1400
   _volumetricClouds: 1
+  _terrainSplitRatio: 0.3

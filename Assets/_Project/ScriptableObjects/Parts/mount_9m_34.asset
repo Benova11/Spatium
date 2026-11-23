@@ -312,7 +312,7 @@ MonoBehaviour:
     directionZ: -1
     size: 1.25
   _modules:
-  - rid: 7227328996136189976
+  - rid: 7227329056039501882
   _designCompression: 0
   _aero:
     shape: cylinder
@@ -324,6 +324,6 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328996136189976
+    - rid: 7227329056039501882
       type: {class: LaunchClampModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data: 
