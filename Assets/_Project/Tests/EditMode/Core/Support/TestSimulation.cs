@@ -143,6 +143,9 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new SurfacePitchPhase(surfaceGuidance, SurfaceAscentSettings), new SurfaceGuidedPhase(surfaceGuidance),
                 new SurfaceCutOffPhase(LiftOff, PlanEditor, OrbitMath, Catalog),
             }, StagingSettings.Default);
+            SurfaceWindow = new SurfaceLaunchWindow(PlaneRule, Asymptote, Frames, Catalog, Ephemeris, SurfaceAscentSettings, ReturnSettings);
+            ReturnReadouts = new ReturnReadouts(Universe, EntryPredictor, Ephemeris, Frames, Catalog, new EntryMass(Stages, Parts), ReturnBudget.From(
+                Spatium.Core.Assembly.MissionTargetCatalog.For(Catalog.Get(TestBodies.Earth), TestVehicles.Cape, 0.5 * System.Math.PI, 200e3).LunarLandingAndReturn));
             EntrySettings = EntryGuidanceSettings.Default;
             EntryModel = new EntryTrajectoryModel(Catalog, atmosphere, EntrySettings);
             EntryGuidance = new EntryGuidance(EntryModel, EntrySettings);
@@ -250,6 +253,10 @@ namespace Spatium.Tests.EditMode.Core.Support
         public EntryProgram Entry { get; }
         public EntryProgramReadouts EntryProgramReadouts { get; }
         public SimulationCheckpoints Checkpoints { get; }
+        public SurfaceLaunchWindow SurfaceWindow { get; }
+
+        /// <summary>The return read-outs, with the catalogue's TEI and return-correction lines (<c>MissionTargetCatalog</c>'s).</summary>
+        public ReturnReadouts ReturnReadouts { get; }
         public ParachutePhase Parachutes { get; }
         public ParachuteReadouts ParachuteReadouts { get; }
         public EntryReadouts EntryReadouts { get; }
