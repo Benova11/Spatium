@@ -254,6 +254,7 @@ namespace Spatium.App
             builder.Register(
                 resolver => new FramePresenterOrder(
                     resolver.Resolve<SessionCommands>(),
+                    resolver.Resolve<RevertKeyPresenter>(),
                     resolver.Resolve<WarpPresenter>(),
                     resolver.Resolve<WarpToEventPresenter>(),
                     resolver.Resolve<FlightControlPresenter>(),

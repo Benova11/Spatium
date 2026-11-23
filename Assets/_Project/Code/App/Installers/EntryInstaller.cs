@@ -65,6 +65,7 @@ namespace Spatium.App.Installers
             builder.Register<VehicleLostPresenter>(Lifetime.Scoped);
             builder.Register<SplashMomentPresenter>(Lifetime.Scoped);
             builder.Register<Spatium.Gameplay.Session.RevertCommands>(Lifetime.Scoped).As<Spatium.Gameplay.Session.IRevertCommands>();
+            builder.Register<Spatium.Gameplay.Session.RevertKeyPresenter>(Lifetime.Scoped);
             builder.Register<CheckpointMenuPresenter>(Lifetime.Scoped);
         }
     }
