@@ -15,6 +15,10 @@ namespace Spatium.UI.Hud
         readonly FormattedValue _third = new FormattedValue();
         readonly System.Text.StringBuilder _compose = new System.Text.StringBuilder(96);
         ProgramStatusKind _lastKind = (ProgramStatusKind)(-1);
+        string _lastBank, _lastDrop;
+
+        /// <summary>The stage the next SPACE drops, by its label (<c>S11 RETURN</c>, gate S1) — the PREP line names it; empty when none.</summary>
+        public string DropLabel { get; set; } = string.Empty;
 
         public ProgramText(IUnitFormatter format)
         {
@@ -73,6 +77,13 @@ namespace Spatium.UI.Hud
                 default: return string.Empty;
             }
         }
+
+        /// <summary>
+        /// The PROGRAM block's header word: the state, except that ENTRY's PREP says PREP (gate S1: the header shows the phase it is in, not
+        /// `ARMED` above a `[PREP]` phase row).
+        /// </summary>
+        public static string HeaderWord(ProgramState state, ProgramPhase phase) =>
+            state == ProgramState.Armed && phase == ProgramPhase.EntryPrep ? PhaseWord(phase) : StateWord(state);
 
         /// <summary>The PROGRAM block's state word (UX §12 <c>fc.active.state</c>).</summary>
         public static string StateWord(ProgramState state)
@@ -185,16 +196,19 @@ namespace Spatium.UI.Hud
                     break;
                 case ProgramStatusKind.EntryPrep:
                     // UX §8.1: EI in, and the first checklist step not done.
-                    changed |= _format.TimeTo(status.Value1, _first) | status.Index != _lastIndex;
-                    if (changed) StatusText = "EI in " + _first.Text + " · " + PrepStep((EntryPrepStep)status.Index);
+                    changed |= _format.TimeTo(status.Value1, _first) | status.Index != _lastIndex | !string.Equals(_lastDrop, DropLabel, System.StringComparison.Ordinal);
+                    _lastDrop = DropLabel;
+                    if (changed) StatusText = "EI in " + _first.Text + " · " + PrepStep((EntryPrepStep)status.Index, DropLabel);
                     break;
                 case ProgramStatusKind.EntryFlight:
-                    changed |= _format.Distance(System.Math.Abs(status.Value1), _first) | _format.Degrees(System.Math.Abs(status.Value2), _second)
-                               | _format.Distance(System.Math.Abs(status.Value3), _third) | status.Index != _lastIndex;
+                    // Gates B7/S6: the bank the program flies in the dial's own words and formatter (`cmd 49 L`, EntryText.Bank, + right);
+                    // PRED, XR and RNG have one home, the entry column — not repeated here at another moment's value.
+                    string bank = EntryText.Bank(status.Value2);
+                    changed |= !string.Equals(bank, _lastBank, System.StringComparison.Ordinal) | status.Index != _lastIndex;
+                    _lastBank = bank;
                     if (changed)
                     {
-                        StatusText = Compose().Append("BANK ").Append(EntryText.Bank(status.Value2)).Append(" · PRED ").Append(status.Value1 >= 0 ? "+" : "−")
-                            .Append(AlertText.WithUnit(_first)).Append(status.Value1 >= 0 ? " long" : " short").Append(" · XR ").Append(AlertText.WithUnit(_third))
+                        StatusText = Compose().Append("cmd ").Append(bank)
                             .Append(status.Index > 0 ? " · reversal " + status.Index.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)
                             .ToString();
                     }
@@ -216,11 +230,11 @@ namespace Spatium.UI.Hud
         int _lastIndex = int.MinValue;
 
         /// <summary>The PREP checklist step's words (UX §8.1).</summary>
-        public static string PrepStep(EntryPrepStep step)
+        public static string PrepStep(EntryPrepStep step, string stage)
         {
             switch (step)
             {
-                case EntryPrepStep.SeparateStage: return "Press SPACE to jettison the return stage";
+                case EntryPrepStep.SeparateStage: return "Press SPACE to jettison " + (string.IsNullOrEmpty(stage) ? "the return stage" : stage);
                 case EntryPrepStep.ShieldForward: return "turning the heat shield forward";
                 case EntryPrepStep.ChutesArmed: return "chutes not armed (Alt+O)";
                 default: return "checklist done";

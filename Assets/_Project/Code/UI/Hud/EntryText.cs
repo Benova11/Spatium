@@ -18,6 +18,7 @@ namespace Spatium.UI.Hud
         public const double GFullScale = 15.0 * Spatium.Core.Math.PhysicalConstants.StandardGravity;
         readonly IUnitFormatter _format;
         readonly FormattedValue _a = new FormattedValue(), _b = new FormattedValue(), _c = new FormattedValue();
+        readonly FormattedValue _gamma = new FormattedValue(), _range = new FormattedValue(), _crossrange = new FormattedValue(), _miss = new FormattedValue();
 
         public EntryText(IUnitFormatter format)
         {
@@ -54,7 +55,10 @@ namespace Spatium.UI.Hud
         public static string Bond(double temperature, double limit) =>
             double.IsNaN(temperature) ? FormattedValue.Unknown : temperature.ToString("0", Invariant) + " / " + limit.ToString("0", Invariant) + " K";
 
-        /// <summary>A bank angle: <c>62 R</c>, <c>45 L</c>, <c>0</c>, <c>180</c> (deg from lift up).</summary>
+        /// <summary>
+        /// The one bank formatter (UX gate B7): <c>62 R</c>, <c>45 L</c>, <c>0</c>, <c>180</c> — deg from lift up about the air velocity,
+        /// + right (Core's <c>BankGeometry</c>: the lift toward v̂ × û). The dial's label, the PROGRAM block and the cockpit page all print through it.
+        /// </summary>
         public static string Bank(double radians)
         {
             if (double.IsNaN(radians))
@@ -69,14 +73,14 @@ namespace Spatium.UI.Hud
 
         /// <summary>
         /// The bank indicator's label: <c>BANK 62 R · cmd 65 R</c>, with <c>· reversal 1</c> once guidance has flown one; under ENTRY the mode
-        /// first (UX §9.3; S5 T9's four): <c>GUIDED · …</c>, <c>BANK MAN · …</c>, <c>BACKUP const bank · …</c>, and SPIN said for what it is —
-        /// <c>SPIN - EMERGENCY ≈15 g, above the 12 g crew limit</c> (the figure guidance's prediction where it has one).
+        /// on its own first line (UX §9.3; S5 T9's four; gate S2: at most two lines, the cluster never widens): <c>GUIDED</c>, <c>BANK MAN</c>,
+        /// <c>BACKUP const bank</c>, and SPIN said for what it is — <c>SPIN - EMERGENCY ≈15 g, above the 12 g crew limit</c>.
         /// </summary>
         public static string BankLabel(double bank, double command, in Spatium.Gameplay.Hud.EntryGuidanceCue cue, double crewLimit)
         {
             string body = "BANK " + Bank(bank) + " · cmd " + Bank(command)
                           + (cue.Reversals > 0 ? " · reversal " + cue.Reversals.ToString(Invariant) : string.Empty);
-            return cue.Mode.HasValue ? ModeWords(cue.Mode.Value, cue.PredictedPeak, crewLimit) + " · " + body : body;
+            return cue.Mode.HasValue ? ModeWords(cue.Mode.Value, cue.PredictedPeak, crewLimit) + "\n" + body : body;
         }
 
         /// <summary>ENTRY's mode as the HUD says it; SPIN carries its g against the crew limit (it is the one mode above it).</summary>
@@ -95,46 +99,47 @@ namespace Spatium.UI.Hud
             }
         }
 
-        /// <summary>A distance along the surface: <c>1 412 km</c>.</summary>
+        /// <summary>A distance along the surface: <c>1 412.0 km</c> (the entry family, gate S6: km 1 dp from 1 km, m below).</summary>
         public string Range(double metres)
         {
-            _format.Distance(metres, _a);
-            return AlertText.WithUnit(_a);
+            _format.EntryDistance(metres, _range);
+            return AlertText.WithUnit(_range);
         }
 
         /// <summary><c>8.2 km L</c> (+ right).</summary>
         public string Crossrange(double metres)
         {
-            _format.Distance(System.Math.Abs(metres), _a);
-            return double.IsNaN(metres) ? FormattedValue.Unknown : AlertText.WithUnit(_a) + (metres >= 0 ? " R" : " L");
+            _format.EntryDistance(System.Math.Abs(metres), _crossrange);
+            return double.IsNaN(metres) ? FormattedValue.Unknown : AlertText.WithUnit(_crossrange) + (metres >= 0 ? " R" : " L");
         }
 
-        /// <summary><c>+12 km long</c> / <c>−8 km short</c>.</summary>
+        /// <summary><c>+12.0 km long</c> / <c>−812 m short</c>.</summary>
         public string Miss(double metres)
         {
-            _format.Distance(System.Math.Abs(metres), _a);
-            return double.IsNaN(metres) ? FormattedValue.Unknown : (metres >= 0 ? "+" : "−") + AlertText.WithUnit(_a) + (metres >= 0 ? " long" : " short");
+            _format.EntryDistance(System.Math.Abs(metres), _miss);
+            return double.IsNaN(metres) ? FormattedValue.Unknown : (metres >= 0 ? "+" : "−") + AlertText.WithUnit(_miss) + (metres >= 0 ? " long" : " short");
         }
 
         /// <summary>γ now: <c>−1.23 deg</c>.</summary>
         public string Gamma(double radians)
         {
-            _format.FlightPathAngle(radians, _a);
-            return AlertText.WithUnit(_a);
+            _format.FlightPathAngle(radians, _gamma);
+            return AlertText.WithUnit(_gamma);
         }
 
         /// <summary>The CHUTES header word: <c>ARMED</c> or <c>SAFE</c>.</summary>
         public static string Armed(bool armed) => armed ? "ARMED" : "SAFE";
 
         /// <summary>
-        /// One set's row (UX §10.1; S5 T8): packed and outside its envelope, the condition — armed <c>DROGUE  auto at 7.0 km · safe below q 10 kPa,
-        /// M 0.9</c>, disarmed <c>OUTSIDE - q 22 kPa &gt; 10</c> — and a time only once it is near (<paramref name="timeShownBelow"/>):
-        /// <c>DROGUE  safe in 42s · auto at 7.0 km</c>; <c>SAFE TO DEPLOY</c>, <c>FILLING 2s</c>, <c>DEPLOYED  load 64 kN</c>, <c>TORN</c>, <c>CUT</c>.
-        /// Limits are the set's data (Core's).
+        /// One set's row (UX §10.1; S5 T8; gate S5: one line of at most 44 characters): packed and outside its envelope, the condition — armed
+        /// <c>DROGUE  auto 7.0 km · safe &lt; 10 kPa, M 0.9</c>, disarmed <c>DROGUE  OUTSIDE - q 22 kPa &gt; 10</c>, and in vacuum the armed line
+        /// itself (shown quiet, <see cref="ChuteRowQuiet"/>: no air is not a fault) — and a time only once it is near
+        /// (<paramref name="timeShownBelow"/>): <c>DROGUE  safe in 42s · auto 7.0 km</c>; <c>SAFE TO DEPLOY</c>, <c>FILLING 2s</c>,
+        /// <c>DEPLOYED  load 64 kN</c>, <c>TORN</c>, <c>CUT</c>. Limits are the set's data (Core's).
         /// </summary>
         public string ChuteRow(in ParachuteSetReadout set, double dynamicPressure, double mach, bool armed, double timeShownBelow)
         {
-            string name = set.Name.ToUpperInvariant();
+            string name = set.Name.ToUpperInvariant().PadRight(6);
             switch (set.State)
             {
                 case ParachuteCanopyState.Torn:
@@ -158,28 +163,35 @@ namespace Spatium.UI.Hud
                 return name + "  SAFE TO DEPLOY";
             }
 
-            string auto = armed ? "auto at " + Altitude(set.AutoDeployAltitude) : null;
+            string auto = armed ? "auto " + Altitude(set.AutoDeployAltitude) : null;
             if (set.FirstViolation != ParachuteLimit.NoAir && set.TimeToInside > 0 && set.TimeToInside <= timeShownBelow)
             {
                 _format.TimeTo(set.TimeToInside, _a);
                 return name + "  safe in " + _a.Text + (auto == null ? string.Empty : " · " + auto);
             }
 
-            return auto == null || set.FirstViolation == ParachuteLimit.NoAir
-                ? name + "  OUTSIDE - " + Violation(set, dynamicPressure, mach)
-                : name + "  " + auto + " · " + Envelope(set);
+            if (set.FirstViolation == ParachuteLimit.NoAir)
+            {
+                return name + "  " + (auto == null ? string.Empty : auto + " · ") + Envelope(set);
+            }
+
+            return auto == null ? name + "  OUTSIDE - " + Violation(set, dynamicPressure, mach) : name + "  " + auto + " · " + Envelope(set);
         }
 
-        /// <summary>The envelope in words: <c>safe below q 10 kPa, M 0.9</c>.</summary>
+        /// <summary>The row reads quiet (tertiary): a packed set outside only because there is no air yet (gate S5).</summary>
+        public static bool ChuteRowQuiet(in ParachuteSetReadout set) =>
+            set.State == ParachuteCanopyState.Packed && !set.InsideEnvelope && set.FirstViolation == ParachuteLimit.NoAir;
+
+        /// <summary>The envelope in words: <c>safe &lt; 10 kPa, M 0.9</c>.</summary>
         public static string Envelope(in ParachuteSetReadout set)
         {
             ParachuteDeployLimits limits = set.Limits;
-            return "safe below q " + (limits.MaxDynamicPressure / 1000.0).ToString("0.#", Invariant) + " kPa, M " + limits.MaxMach.ToString("0.0#", Invariant);
+            return "safe < " + (limits.MaxDynamicPressure / 1000.0).ToString("0.#", Invariant) + " kPa, M " + limits.MaxMach.ToString("0.0#", Invariant);
         }
 
         string Altitude(double metres)
         {
-            _format.Distance(metres, _c);
+            _format.EntryDistance(metres, _c);
             return AlertText.WithUnit(_c);
         }
 
@@ -222,22 +234,27 @@ namespace Spatium.UI.Hud
             return (report.Surface == Spatium.Core.Terrain.SurfaceKind.Water ? "SPLASHDOWN" : "LANDED") + "  sink " + AlertText.WithUnit(_a);
         }
 
+        /// <summary>Characters of the PREP list's step column, and of its key column — right-aligned, 8 monospace characters ≈ 56 px (gate S1).</summary>
+        public const int PrepStepWidth = 23, PrepKeyWidth = 8;
+
         /// <summary>
-        /// The PREP checklist (UX §8.1) as a passive list: <c>[x]</c> done, <c>[&gt;]</c> the next step, <c>[ ]</c> to come — orient, jettison, heat
-        /// shield forward, chutes armed, each with who does it.
+        /// The PREP checklist (UX §8.1) as a passive list: <c>[x]</c> done, <c>[&gt;]</c> the next step, <c>[ ]</c> to come — orient, jettison (the
+        /// stage by its label), heat shield forward, chutes armed, each with its key right-aligned in its own column (gate S1: never run
+        /// together): <c>[&gt;] jettison S11 RETURN        SPACE</c>.
         /// </summary>
         public static string PrepList(in Spatium.Gameplay.Hud.EntryPrepList prep)
         {
             bool next = true;
-            string Line(bool done, string step, string who)
+            string Line(bool done, string step, string key)
             {
                 string mark = done ? "[x]" : next ? "[>]" : "[ ]";
                 next &= done;
-                return mark + " " + step.PadRight(26) + who;
+                return mark + " " + step.PadRight(PrepStepWidth) + key.PadLeft(PrepKeyWidth);
             }
 
-            return Line(prep.Oriented, "orient for separation", "RETRO hold") + "\n" + Line(prep.Jettisoned, "jettison the return stage", "SPACE") + "\n"
-                   + Line(prep.ShieldForward, "heat shield forward", "ENTRY hold") + "\n" + Line(prep.Armed, "chutes armed", "auto (Alt+O)");
+            string stage = string.IsNullOrEmpty(prep.Stage) ? "return stage" : prep.Stage;
+            return Line(prep.Oriented, "orient retrograde", "Alt+2") + "\n" + Line(prep.Jettisoned, "jettison " + stage, "SPACE") + "\n"
+                   + Line(prep.ShieldForward, "heat shield forward", "auto") + "\n" + Line(prep.Armed, "chutes armed", "Alt+O");
         }
 
         /// <summary>A position <c>27.31 N 141.20 W</c> (deg).</summary>

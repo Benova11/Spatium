@@ -10,6 +10,12 @@ namespace Spatium.UI.Formatting
         /// <summary>Distance or altitude: m (0 dp) below 10 km, km (1 dp; 0 dp from 10 000 km), Mm (1 dp) from 100 000 km.</summary>
         bool Distance(double metres, FormattedValue into);
 
+        /// <summary>
+        /// An entry distance (RNG, XR, PRED, the chutes' heights — UX gate S6): m (0 dp) below 1 km, km (1 dp) from 1 km, no hysteresis — the
+        /// same metres read the same on every panel.
+        /// </summary>
+        bool EntryDistance(double metres, FormattedValue into);
+
         /// <summary>A round distance (the map scale bar): the <see cref="Distance"/> units, 0 dp — <c>10 000 km</c>.</summary>
         bool RoundDistance(double metres, FormattedValue into);
 

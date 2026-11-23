@@ -237,8 +237,10 @@ namespace Spatium.Gameplay.Hud
             bool pastPrep = flying && program.Phase != ProgramPhase.EntryPrep;
             AttitudeMode hold = _hud.HoldMode;
             bool shown = entry && TimeToInterface > 0 && TimeToInterface < _settings.EntryPrepSeconds;
+            StagingNext drop = _hud.Staging;
+            string stage = StageAttached && drop.DroppedStage >= 0 ? _hud.StageLabel(drop.DroppedStage) : string.Empty;
             Prep = new EntryPrepList(shown, flying || hold == AttitudeMode.Retrograde || hold == AttitudeMode.Entry, !StageAttached,
-                pastPrep || (hold == AttitudeMode.Entry && !StageAttached), ChutesArmed);
+                pastPrep || (hold == AttitudeMode.Entry && !StageAttached), ChutesArmed, stage);
         }
 
         bool AnyChuteOut()

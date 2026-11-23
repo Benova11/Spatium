@@ -15,8 +15,9 @@ namespace Spatium.Gameplay.Hud
     /// <summary>The PREP checklist's state (UX §8.1), an immutable value.</summary>
     public readonly struct EntryPrepList
     {
-        public EntryPrepList(bool shown, bool oriented, bool jettisoned, bool shieldForward, bool armed)
+        public EntryPrepList(bool shown, bool oriented, bool jettisoned, bool shieldForward, bool armed, string stage)
         {
+            Stage = stage ?? string.Empty;
             Shown = shown;
             Oriented = oriented;
             Jettisoned = jettisoned;
@@ -29,6 +30,9 @@ namespace Spatium.Gameplay.Hud
         public bool Jettisoned { get; }
         public bool ShieldForward { get; }
         public bool Armed { get; }
+
+        /// <summary>The stage the jettison drops, by its label (<c>S11 RETURN</c>, gate S1); empty when none is attached.</summary>
+        public string Stage { get; }
     }
 
     public interface IEntryHudModel
