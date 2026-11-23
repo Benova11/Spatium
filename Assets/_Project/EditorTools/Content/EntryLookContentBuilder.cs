@@ -256,7 +256,7 @@ namespace Spatium.EditorTools.Content
                 shape.radius = 1.4f;
                 shape.radiusThickness = 0.3f;
                 shape.rotation = new Vector3(-90f, 0f, 0f);
-                Fade(column, 1f, 0.9f);
+                Fade(column, 0.6f, 0.8f);
                 var columnRenderer = column.GetComponent<ParticleSystemRenderer>();
                 columnRenderer.velocityScale = 0.05f;
                 columnRenderer.lengthScale = 1.2f;
@@ -280,7 +280,7 @@ namespace Spatium.EditorTools.Content
                 drag.enabled = true;
                 drag.dampen = 0.15f;
                 drag.limit = 0.8f;
-                Fade(spray, 0.35f, 0.15f);
+                Fade(spray, 0.1f, 0.3f);
 
                 // The foam: flat patches on the water spreading out from the hull in a ring and fading (their life is the settings').
                 ParticleSystem foam = Particles(root.transform, "Foam", water, 900, ParticleSystemRenderMode.HorizontalBillboard);
@@ -302,7 +302,7 @@ namespace Spatium.EditorTools.Content
                 grow = foam.sizeOverLifetime;
                 grow.enabled = true;
                 grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.8f, 1f, 2.2f));
-                Fade(foam, 0.55f, 0.6f);
+                Fade(foam, 0.16f, 0.6f);
 
                 ContentUtil.Write(view, ("_column", column), ("_spray", spray), ("_foam", foam));
                 ContentUtil.WriteList(view, "_renderers", new Object[]
@@ -573,11 +573,12 @@ namespace Spatium.EditorTools.Content
             float skirtRadius = radius * Mathf.Cos(skirtAngle);
             var confluence = new Vector3(0f, riser, 0f);
             Ribbon(vertices, triangles, Vector3.zero, confluence, drogueWidth: 0.07f);
-            for (int g = 0; g < gores; g++)
+            // A line to every other seam (the real count is every seam, but sub-pixel cords alias into a shimmer at any distance).
+            for (int g = 0; g < gores; g += 2)
             {
                 float a = g / (float)gores * 2f * Mathf.PI;
                 var skirt = new Vector3(skirtRadius * Mathf.Cos(a), skirtY - 0.03f, skirtRadius * Mathf.Sin(a));
-                Ribbon(vertices, triangles, confluence, skirt, drogueWidth: 0.025f);
+                Ribbon(vertices, triangles, confluence, skirt, drogueWidth: 0.045f);
             }
 
             var mesh = new Mesh { indexFormat = vertices.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };

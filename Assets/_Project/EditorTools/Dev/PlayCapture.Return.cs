@@ -61,7 +61,7 @@ namespace Spatium.EditorTools.Dev
                     At(0.85, c => c.Camera.SetOrbit(Heading(c) + 35f, 4f, 22f));
                     Shot(2.8, "01_first_glow");
                     At(2.9, c => FastForwardToPeak(c));
-                    At(2.95, c => c.Camera.SetOrbit(Heading(c) + 40f, -6f, 16f));
+                    At(2.95, c => c.Camera.SetOrbit(Heading(c) + 40f, -6f, 26f));
                     Shot(5.0, "02_peak_heating_day");
                     At(5.05, c => c.Camera.SetOrbit(Heading(c) + 100f, 10f, 230f));
                     Shot(6.5, "03_wake_wide_day");
@@ -80,11 +80,13 @@ namespace Spatium.EditorTools.Dev
                     At(12.6, c => FastForward(c, x => Altitude(x) < 1000.0, 900, "1 km"));
                     At(12.65, c => c.Camera.SetOrbit(Heading(c) + 90f, 28f, 70f));
                     Shot(14.5, "07_1km_above_sea");
-                    At(14.6, c => FastForward(c, x => Altitude(x) < 25.0, 600, "25 m"));
+                    // From 60 m at ~8.5 m/s the capsule meets the water about 7 s later, flown in real time.
+                    At(14.6, c => FastForward(c, x => Altitude(x) < 60.0, 600, "60 m"));
                     At(14.65, c => c.Camera.SetOrbit(Heading(c) + 150f, 3f, 32f));
-                    Shot(17.4, "08_splash");
-                    Shot(18.0, "08b_splash_spray");
-                    At(18.1, c => LogSplash(c));
+                    At(20.0, c => LogSplash(c));
+                    Shot(22.0, "08_splash");
+                    Shot(22.6, "08b_splash_spray");
+                    At(22.7, c => LogSplash(c));
                     At(30.0, c => c.Camera.SetOrbit(Heading(c) + 200f, 2f, 16f));
                     Shot(34.0, "09_afloat_low_sun");
                     At(34.1, c => c.Camera.SetOrbit(Heading(c) + 120f, 12f, 60f));
@@ -95,7 +97,7 @@ namespace Spatium.EditorTools.Dev
                     At(36.6, c => PlaceAtInterface(c, 175.0, west: true));
                     At(36.7, c => c.Autopilot.Engage(FlightProgramId.Entry));
                     At(36.8, c => FastForwardToPeak(c));
-                    At(36.85, c => c.Camera.SetOrbit(Heading(c) + 40f, -6f, 16f));
+                    At(36.85, c => c.Camera.SetOrbit(Heading(c) + 40f, -6f, 26f));
                     Shot(39.0, "11_peak_heating_night");
                     At(39.05, c => c.Camera.SetOrbit(Heading(c) + 100f, 10f, 230f));
                     Shot(40.5, "12_wake_wide_night");
@@ -108,7 +110,7 @@ namespace Spatium.EditorTools.Dev
                     At(42.8, c => FlyRequest(c, CapsuleRequest(c.Container, true)));
                     At(43.2, c => PlaceAtInterface(c, -55.0, west: true));
                     At(43.3, c => c.Flight.SetHoldMode(AttitudeMode.Free));
-                    At(43.4, c => FastForward(c, x => HottestRatio(x) > 0.55, 600, "service module hot"));
+                    At(43.4, c => FastForward(c, x => HottestRatio(x) > 0.85, 600, "service module hot"));
                     At(43.45, c => c.Camera.SetOrbit(Heading(c) + 50f, 0f, 30f));
                     Shot(45.0, "14_stage_left_on_glowing");
                     At(45.1, c => FastForward(c, x => PartCount(x) < 3, 300, "service module lost"));
@@ -505,7 +507,7 @@ namespace Spatium.EditorTools.Dev
                 }
 
                 int count = c.Container.Resolve<IParachuteReadouts>().Read(v.Id, s_chutes, out _);
-                var views = c.Container.Resolve<IVehicleViewReader>();
+                var views = c.Container.Resolve<IVehicleViewLookup>();
                 if (v.Situation != Situation.Flying || !views.TryGetVehicle(v.Id.Value, out VehicleView view))
                 {
                     Show(s_drogues, 0);
@@ -516,13 +518,18 @@ namespace Spatium.EditorTools.Dev
                 Vector3 downstream = -Spatium.Gameplay.Space.SceneSpace.ToScene(Conditions(c, v).AirVelocity).normalized;
                 Vector3 apex = view.transform.TransformPoint(new Vector3(0f, 1.25f, 0f));
                 float sunlight = c.Container.Resolve<IOceanFrame>().Sunlight;
+                if (count < 2)
+                {
+                    Show(s_mains, 0);
+                }
+
                 for (int k = 0; k < count && k < 2; k++)
                 {
                     ParachuteSetReadout set = s_chutes[k];
                     List<ParachuteCanopyView> list = k == 0 ? s_drogues : s_mains;
                     bool main = set.Name == "Main" || k == 1;
-                    bool active = set.State != ParachuteCanopyState.Packed && !(k == 0 && s_chutes.Length > 1 && count > 1
-                        && s_chutes[1].State == ParachuteCanopyState.Full);
+                    // The drogues are released when the mains come out.
+                    bool active = set.State != ParachuteCanopyState.Packed && !(k == 0 && count > 1 && s_chutes[1].State != ParachuteCanopyState.Packed);
                     Show(list, active ? set.Canopies : 0, main ? EntryLookAddress.Main : EntryLookAddress.Drogue);
                     for (int i = 0; active && i < list.Count; i++)
                     {

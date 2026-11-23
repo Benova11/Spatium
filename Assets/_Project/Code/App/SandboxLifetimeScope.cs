@@ -383,7 +383,7 @@ namespace Spatium.App
             builder.Register<LaunchSiteFrame>(Lifetime.Scoped).As<ILaunchSiteFrame>();
             builder.Register<LaunchSitePresenter>(Lifetime.Scoped);
             builder.Register<SkyPresenter>(Lifetime.Scoped).AsSelf().As<ISkyPlanet>();
-            builder.Register<VehiclesPresenter>(Lifetime.Scoped).AsSelf().As<IVehicleViewReader>();
+            builder.Register<VehiclesPresenter>(Lifetime.Scoped).AsSelf().As<IVehicleViewReader, IVehicleViewLookup>();
             builder.Register<TerrainStreamingPresenter>(Lifetime.Scoped);
             // The flight camera's views (CHASE → COCKPIT → DOWN) and the cockpit (Sprint 5 T6).
             CockpitInstaller.RegisterCamera(builder);
@@ -415,6 +415,7 @@ namespace Spatium.App
                     resolver.Resolve<RedesignationPresenter>(),
                     resolver.Resolve<FocusPresenter>(),
                     resolver.Resolve<SkyPresenter>(),
+                    resolver.Resolve<FocusSunlight>(),
                     resolver.Resolve<Spatium.Gameplay.Sea.OceanPresenter>(),
                     resolver.Resolve<LaunchSitePresenter>(),
                     resolver.Resolve<VehiclesPresenter>(),

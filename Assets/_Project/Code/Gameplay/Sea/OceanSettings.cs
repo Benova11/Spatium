@@ -33,6 +33,12 @@ namespace Spatium.Gameplay.Sea
         [Tooltip("Seed of the waves' directions and phases.")]
         [SerializeField] int _seed = 7;
 
+        [Tooltip("The waves' body-fixed anchor is re-chosen under the focus beyond this distance from it, m (the pattern carries over).")]
+        [SerializeField] float _reanchorDistance = 400000f;
+        [Tooltip("The sky planet's far ocean carries the waves below this altitude, m, fading in over the next metres down.")]
+        [SerializeField] float _farOceanTop = 150000f;
+        [SerializeField] float _farOceanFade = 60000f;
+
         [Header("The near surface")]
         [Tooltip("Below this altitude over water the ocean surface starts to fade in, m (the sky planet's sea carries the view above).")]
         [SerializeField] float _fadeInTop = 16000f;
@@ -76,6 +82,9 @@ namespace Spatium.Gameplay.Sea
         public float CapillarySlope => _capillarySlope;
         public float TilePeriod => _tilePeriod;
         public int Seed => _seed;
+        public float ReanchorDistance => _reanchorDistance;
+        public float FarOceanTop => _farOceanTop;
+        public float FarOceanFade => _farOceanFade;
         public float FadeInTop => _fadeInTop;
         public float FadeInBottom => _fadeInBottom;
         public float HorizonMargin => _horizonMargin;

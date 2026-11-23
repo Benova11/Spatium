@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cdce23b9e4ae04712bd5238ed1178c83, type: 3}
+  m_Name: OceanSettings
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Sea.OceanSettings
+  _windSpeed: 7.5
+  _windDirection: 35
+  _spread: 55
+  _swellWavelength: 140
+  _swellAmplitude: 0.55
+  _swellDirection: 70
+  _waveCount: 16
+  _vertexWaves: 10
+  _steepness: 0.62
+  _capillarySlope: 0.045
+  _tilePeriod: 8192
+  _seed: 7
+  _fadeInTop: 16000
+  _fadeInBottom: 9000
+  _horizonMargin: 1.25
+  _minimumReach: 30000
+  _waterSearchRadius: 20000
+  _draft: 0.9
+  _bobFilter: 3
+  _tiltFollow: 0.55
+  _splashReferenceSpeed: 9
+  _splashReferenceMass: 9000
+  _foamAlbedo: 0.7
+  _foamLife: 45

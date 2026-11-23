@@ -329,7 +329,8 @@ Shader "Spatium/Sky/PlanetSky"
                 _LunarPhotometry, _LunarPhotometry * _OppositionAmplitude, _OppositionWidth);
 
             // Sun glint on water (GGX lobe with Schlick Fresnel; the sea is rough at this scale).
-            float3 H = normalize(L + V);
+            // Safe: at the antisolar point (night, looking straight down) L + V vanishes and a NaN would black out the frame through bloom.
+            float3 H = SafeNormalize(L + V);
             float nh = saturate(dot(wN, H));
             float denom = nh * nh * (a * a - 1.0) + 1.0;
             float d = a * a / (PI * denom * denom);

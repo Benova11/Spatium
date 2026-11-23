@@ -30,6 +30,7 @@ namespace Spatium.App.Installers
             builder.Register<SplashPresenter>(Lifetime.Scoped);
 
             // The camera operator, and the viewpoints' say in its exposure: the cockpit first (it meters on the cabin), then the plasma.
+            builder.Register<FocusSunlight>(Lifetime.Scoped).AsSelf().As<IFocusSunlight>();
             builder.Register<ExposureOperator>(Lifetime.Scoped);
             builder.Register<IExposureBand>(
                 resolver => new ExposureBandChain(resolver.Resolve<CockpitExposureBand>(), resolver.Resolve<EntryExposureBand>()),

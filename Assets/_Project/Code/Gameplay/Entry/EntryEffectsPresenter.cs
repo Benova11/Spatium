@@ -29,7 +29,7 @@ namespace Spatium.Gameplay.Entry
         }
 
         readonly IUniverseReader _universe;
-        readonly IVehicleViewReader _views;
+        readonly IVehicleViewLookup _views;
         readonly IEntryReadouts _readouts;
         readonly IFlightConditions _conditions;
         readonly IPartCatalog _parts;
@@ -39,9 +39,11 @@ namespace Spatium.Gameplay.Entry
         readonly Dictionary<string, float> _radius = new Dictionary<string, float>();
         readonly Dictionary<int, EntryGlow> _glows = new Dictionary<int, EntryGlow>();
         readonly Dictionary<int, Ablation> _ablation = new Dictionary<int, Ablation>();
+        readonly HashSet<int> _drawn = new HashSet<int>();
+        readonly List<int> _gone = new List<int>();
         readonly Color _sparkColour;
 
-        public EntryEffectsPresenter(IUniverseReader universe, IVehicleViewReader views, IEntryReadouts readouts, IFlightConditions conditions,
+        public EntryEffectsPresenter(IUniverseReader universe, IVehicleViewLookup views, IEntryReadouts readouts, IFlightConditions conditions,
             IPartCatalog parts, EntryLook look, ISimulationCoordinator coordinator)
         {
             _universe = universe;
@@ -51,20 +53,24 @@ namespace Spatium.Gameplay.Entry
             _parts = parts;
             _look = look;
             _coordinator = coordinator;
-            // A char fleck near 2,500 K: the blackbody's colour, normalised (its luminance is the settings').
-            Color fleck = look.Incandescence.Radiance(2500f, 1f);
+            // A char fleck: the blackbody's colour at its temperature, normalised (its luminance is the settings').
+            Color fleck = look.Incandescence.Radiance(look.Settings.SparkTemperature, 1f);
             float peak = Mathf.Max(fleck.r, Mathf.Max(fleck.g, fleck.b));
             _sparkColour = peak > 0f ? new Color(fleck.r / peak, fleck.g / peak, fleck.b / peak, 1f) : Color.white;
         }
 
         public float BrightestShock { get; private set; }
 
+        float _brightestShield;
+
         public bool TryGet(VehicleId vehicle, out EntryGlow glow) => _glows.TryGetValue(vehicle.Value, out glow) && glow.Glowing;
 
         public void Present(float frameSeconds)
         {
             BrightestShock = 0f;
+            _brightestShield = 0f;
             _glows.Clear();
+            _drawn.Clear();
             EntryEffectsSettings settings = _look.Settings;
             double time = _coordinator.RenderTime;
             IReadOnlyList<IVehicleReader> vehicles = _universe.Vehicles;
@@ -76,6 +82,7 @@ namespace Spatium.Gameplay.Entry
                     continue;
                 }
 
+                _drawn.Add(vehicle.Id.Value);
                 bool flying = vehicle.Situation == Situation.Flying;
                 EntryReadout readout = default;
                 bool hasReadout = flying && _readouts.TryGet(vehicle.Id, out readout);
@@ -93,7 +100,8 @@ namespace Spatium.Gameplay.Entry
                 }
 
                 _glows[vehicle.Id.Value] = glow;
-                BrightestShock = Mathf.Max(BrightestShock, glow.ShockLuminance);
+                // The camera meters on the brightest thing the plasma shows: the shock layer, or the shield's core through it.
+                BrightestShock = Mathf.Max(BrightestShock, Mathf.Max(glow.ShockLuminance, _brightestShield));
                 Pose(view, vehicle, flight, out float radius);
                 float dense = _look.Plasma.Dense(flight.Air.Density);
                 view.Entry.SetVisible(true);
@@ -102,6 +110,21 @@ namespace Spatium.Gameplay.Entry
                 view.Entry.SetSparks(Mathf.Min(settings.MaxSparkRate, rate * settings.SparksPerKilogram), settings.SparkSpeed, _sparkColour,
                     settings.SparkLuminance);
                 view.Entry.SetLight(glow.ShockColour, glow.ShockLuminance * settings.LightLumensPerNit);
+            }
+
+            // Vehicles no longer drawn forget their ablation history.
+            _gone.Clear();
+            foreach (int id in _ablation.Keys)
+            {
+                if (!_drawn.Contains(id))
+                {
+                    _gone.Add(id);
+                }
+            }
+
+            for (int i = 0; i < _gone.Count; i++)
+            {
+                _ablation.Remove(_gone[i]);
             }
         }
 
@@ -132,8 +155,25 @@ namespace Spatium.Gameplay.Entry
             for (int i = 0; i < parts.Count && i < view.Parts.Count; i++)
             {
                 IPartReader part = parts[i];
-                float kelvin = (float)(IsShield(part.DefinitionId) ? shieldTemperature : part.Temperature);
-                Color radiance = kelvin > settings.GlowOnset ? _look.Incandescence.Radiance(kelvin, settings.Emissivity) : Color.black;
+                Color radiance;
+                if (IsShield(part.DefinitionId))
+                {
+                    float kelvin = (float)shieldTemperature;
+                    radiance = kelvin > settings.GlowOnset ? _look.Incandescence.Radiance(kelvin, settings.Emissivity * settings.ShieldVisibility) : Color.black;
+                    _brightestShield = Mathf.Max(_brightestShield, Luminance(radiance));
+                }
+                else
+                {
+                    // The windward skin of a structural part is far hotter than its lumped temperature: it glows from part-way to its
+                    // limit, white-orange as it reaches it (and fails).
+                    double limit = _parts.Get(part.DefinitionId).Thermal.MaxTemperature;
+                    float share = limit > 0 ? (float)(part.Temperature / limit) : 0f;
+                    float rise = Mathf.Clamp01((share - settings.SkinGlowStart) / Mathf.Max(1e-3f, 1f - settings.SkinGlowStart));
+                    radiance = rise > 0f
+                        ? _look.Incandescence.Radiance(Mathf.Lerp(settings.GlowOnset, settings.SkinGlowAtLimit, rise), settings.Emissivity)
+                        : Color.black;
+                }
+
                 view.Parts[i].SetGlow(radiance);
             }
         }
@@ -169,6 +209,8 @@ namespace Spatium.Gameplay.Entry
 
             return state.Rate;
         }
+
+        static float Luminance(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
 
         bool IsShield(string definitionId)
         {

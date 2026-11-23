@@ -355,6 +355,8 @@ namespace Spatium.Gameplay.Terrain
         void Release(TerrainPatchKey key)
         {
             Entry entry = _built[key];
+            // A patch that failed only as a rebuild may be asked for again once it is gone (a fresh build, not a gap for the session).
+            _failed.Remove(key);
             _views.Release(entry.View);
             entry.View = null;
             _built.Remove(key);

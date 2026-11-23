@@ -1,0 +1,52 @@
+using Spatium.Core.Bodies;
+using Spatium.Core.Math;
+using Spatium.Gameplay.Bodies;
+using Spatium.Gameplay.Session;
+using Spatium.Gameplay.Space;
+
+namespace Spatium.Gameplay.Sky
+{
+    /// <summary>The Sun as the focus sees it this frame, read-only: one home for the direction and the planet's shadow (rules §9).</summary>
+    public interface IFocusSunlight
+    {
+        /// <summary>Unit direction from the focus to the Sun, Core axes.</summary>
+        Vector3d ToSun { get; }
+
+        /// <summary>
+        /// How much of the Sun the focus sees, 0 (in the planet's shadow) … 1: the sun-ray's clearance above the origin body's surface over
+        /// the twilight band (<see cref="SkySettings.TwilightDepth"/>).
+        /// </summary>
+        double Lit { get; }
+    }
+
+    /// <inheritdoc cref="IFocusSunlight"/>
+    public sealed class FocusSunlight : IFramePresenter, IFocusSunlight
+    {
+        readonly IFloatingOrigin _origin;
+        readonly IBodyCatalog _bodies;
+        readonly SkySettings _settings;
+
+        public FocusSunlight(IFloatingOrigin origin, ISolarSystem solarSystem, SkySettings settings)
+        {
+            _origin = origin;
+            _bodies = solarSystem.Bodies;
+            _settings = settings;
+        }
+
+        public Vector3d ToSun { get; private set; } = Vector3d.UnitZ;
+
+        public double Lit { get; private set; } = 1.0;
+
+        public void Present(float frameSeconds)
+        {
+            BodyId body = _origin.Body;
+            Vector3d toSun = _origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized;
+            Vector3d position = _origin.Position;
+            double along = Vector3d.Dot(position, toSun);
+            // The light source never shadows itself: only a body between the focus and the Sun does.
+            double clearance = along >= 0 || body == _bodies.Root ? double.MaxValue : (position - toSun * along).Magnitude - _bodies.Get(body).Radius;
+            ToSun = toSun;
+            Lit = MathD.Clamp01((clearance + _settings.TwilightDepth) / (2.0 * _settings.TwilightDepth));
+        }
+    }
+}

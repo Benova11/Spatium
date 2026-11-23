@@ -411,7 +411,7 @@ namespace Spatium.EditorTools.Content
             go.transform.localPosition = outside;
             go.transform.localRotation = Quaternion.LookRotation(eye - outside, Vector3.up);
             Light light = AddLight(go, LightType.Spot);
-            light.spotAngle = 90f;
+            light.spotAngle = 70f;
             light.range = 4f;
             light.useColorTemperature = false;
             light.color = new Color(1f, 0.55f, 0.22f);

@@ -16,14 +16,14 @@ namespace Spatium.Gameplay.Sea
     public sealed class FloatingPresenter : IFramePresenter
     {
         readonly IUniverseReader _universe;
-        readonly IVehicleViewReader _views;
+        readonly IVehicleViewLookup _views;
         readonly IOceanFrame _sea;
         readonly OceanWaves _waves;
         readonly OceanSettings _settings;
         readonly IPartCatalog _parts;
         readonly Dictionary<string, float> _radius = new Dictionary<string, float>();
 
-        public FloatingPresenter(IUniverseReader universe, IVehicleViewReader views, IOceanFrame sea, OceanWaves waves, OceanSettings settings,
+        public FloatingPresenter(IUniverseReader universe, IVehicleViewLookup views, IOceanFrame sea, OceanWaves waves, OceanSettings settings,
             IPartCatalog parts)
         {
             _universe = universe;

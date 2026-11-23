@@ -146,11 +146,11 @@ namespace Spatium.Gameplay.Sky
                 _sky.SetStars(_starsFromScene);
                 Airless = profile.AirDensity <= 0f;
                 _planet = bodies.Planet;
+                Changed = true;
             }
 
             _companion = bodies.Companion;
             _sky.SetCompanionBody(_companion.IsNone ? null : _presentation.Get(_companion).SkyProfile);
-            Changed = true;
         }
     }
 }

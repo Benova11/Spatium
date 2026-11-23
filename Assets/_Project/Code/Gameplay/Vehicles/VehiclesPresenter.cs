@@ -12,7 +12,7 @@ namespace Spatium.Gameplay.Vehicles
     /// Shows every vehicle in the universe: one view per vehicle, rebuilt when its part set changes (staging,
     /// breakup), posed each frame from the interpolated simulation state through the floating origin.
     /// </summary>
-    public sealed class VehiclesPresenter : IFramePresenter, IVehicleViewReader
+    public sealed class VehiclesPresenter : IFramePresenter, IVehicleViewReader, IVehicleViewLookup
     {
         readonly IUniverseReader _universe;
         readonly ISimulationCoordinator _coordinator;

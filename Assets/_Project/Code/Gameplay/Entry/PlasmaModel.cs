@@ -26,11 +26,11 @@ namespace Spatium.Gameplay.Entry
 
             // A soft start over the first doublings above the onset, then linear in the flux.
             float above = (flux - _settings.FluxOnset) / Mathf.Max(1f, _settings.FluxReference);
-            float start = Mathf.Clamp01((flux / _settings.FluxOnset - 1f) / 3f);
+            float start = Mathf.Clamp01((flux / _settings.FluxOnset - 1f) / Mathf.Max(0.1f, _settings.OnsetSoftness));
             float shock = _settings.ShockLuminance * above * start * start;
             float dense = Dense(density);
             Color colour = Color.Lerp(_settings.ShockThin, _settings.ShockDense, dense);
-            Color wake = Color.Lerp(_settings.ShockThin, _settings.WakeColour, Mathf.Clamp01(0.35f + dense));
+            Color wake = Color.Lerp(_settings.ShockThin, _settings.WakeColour, Mathf.Clamp01(_settings.WakeThinTint + dense));
             return new EntryGlow(shock, colour, shock * _settings.WakeFraction, wake);
         }
 
@@ -38,7 +38,7 @@ namespace Spatium.Gameplay.Entry
         public float WakeLength(double airSpeed, double density, float vehicleRadius)
         {
             float length = (float)airSpeed * _settings.WakeSeconds * (1f + _settings.WakeThinStretch * (1f - Dense(density)));
-            return Mathf.Clamp(length, 6f * vehicleRadius, _settings.WakeMaxLength);
+            return Mathf.Clamp(length, _settings.WakeMinRadii * vehicleRadius, _settings.WakeMaxLength);
         }
 
         /// <summary>0 (thin, high) … 1 (dense, low): the colour's place between the two, logarithmic in density.</summary>

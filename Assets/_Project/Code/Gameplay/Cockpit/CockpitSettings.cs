@@ -116,6 +116,9 @@ namespace Spatium.Gameplay.Cockpit
         [SerializeField] float _cabinReflectance = 0.35f;
         [Tooltip("The window panes' transmittance.")]
         [SerializeField] float _windowTransmittance = 0.88f;
+        [Tooltip("Low in an atmosphere the sky is a bright dome: its luminance as a fraction of the sunlight over π, fading out by the dome's top (m).")]
+        [SerializeField] float _skyDomeFraction = 0.1f;
+        [SerializeField] float _skyDomeTop = 40000f;
 
         [Header("Instruments")]
         [Tooltip("The G needle's lag, s (a damped mechanical movement).")]
@@ -137,6 +140,8 @@ namespace Spatium.Gameplay.Cockpit
         public float GNeedleSeconds => _gNeedleSeconds;
         public float CabinReflectance => _cabinReflectance;
         public float WindowTransmittance => _windowTransmittance;
+        public float SkyDomeFraction => _skyDomeFraction;
+        public float SkyDomeTop => _skyDomeTop;
 
         public PanelLightLevel Level(PanelLightMode mode) => mode == PanelLightMode.Night ? _night : mode == PanelLightMode.Dim ? _dim : _day;
 

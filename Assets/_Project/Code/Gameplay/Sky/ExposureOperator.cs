@@ -7,18 +7,6 @@ using Spatium.Services.Rendering;
 
 namespace Spatium.Gameplay.Sky
 {
-    /// <summary>The sky's planet this frame, read-only (set by <see cref="SkyPresenter"/>).</summary>
-    public interface ISkyPlanet
-    {
-        BodyId Planet { get; }
-
-        /// <summary>The planet has no air (the airless meter and its ground bounce apply).</summary>
-        bool Airless { get; }
-
-        /// <summary>The planet changed this frame (the exposure starts over).</summary>
-        bool Changed { get; }
-    }
-
     /// <summary>
     /// The camera operator (runs after <see cref="SkyPresenter"/>): exposes for sunlight when the focus is lit and opens up in the planet's
     /// shadow. The lit fraction falls off over the last kilometres before the sun-ray grazes the surface (twilight). Over an airless
@@ -35,11 +23,14 @@ namespace Spatium.Gameplay.Sky
         readonly IFloatingOrigin _origin;
         readonly IBodyCatalog _bodies;
         readonly ISkyPlanet _planet;
+        readonly IFocusSunlight _sunlight;
         double _exposure;
         bool _adapted;
 
-        public ExposureOperator(ISkyRenderer sky, SkySettings settings, IExposureBand band, IFloatingOrigin origin, ISolarSystem solarSystem, ISkyPlanet planet)
+        public ExposureOperator(ISkyRenderer sky, SkySettings settings, IExposureBand band, IFloatingOrigin origin, ISolarSystem solarSystem, ISkyPlanet planet,
+            IFocusSunlight sunlight)
         {
+            _sunlight = sunlight;
             _sky = sky;
             _settings = settings;
             _band = band;
@@ -61,13 +52,10 @@ namespace Spatium.Gameplay.Sky
                 return;
             }
 
-            Vector3d toSun = _origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized;
+            Vector3d toSun = _sunlight.ToSun;
             Vector3d position = _origin.Position;
             double radius = _bodies.Get(planet).Radius;
-            double along = Vector3d.Dot(position, toSun);
-            // The light source never shadows itself: only a planet between the focus and the Sun does.
-            double clearance = along >= 0 || planet == _bodies.Root ? double.MaxValue : (position - toSun * along).Magnitude - radius;
-            double lit = MathD.Clamp01((clearance + _settings.TwilightDepth) / (2.0 * _settings.TwilightDepth));
+            double lit = _sunlight.Lit;
             double sunlit = _settings.SunlitExposure;
             float bounce = 0f;
             Vector3d up = position.Normalized;
@@ -109,7 +97,7 @@ namespace Spatium.Gameplay.Sky
                 target = MathD.Clamp(target, _band.Min, _band.Max);
             }
 
-            double blend = 1.0 - System.Math.Exp(-frameSeconds / _settings.AdaptationSeconds);
+            double blend = 1.0 - System.Math.Exp(-frameSeconds / System.Math.Max(1e-3, _settings.AdaptationSeconds));
             // A new planet starts at its target; after that the eye adapts (EV may be negative on an airless night side).
             _exposure = _adapted ? MathD.Lerp(_exposure, target, blend) : target;
             _adapted = true;

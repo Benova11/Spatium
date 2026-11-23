@@ -48,4 +48,6 @@ MonoBehaviour:
     panelFloodLumens: 0
     minExposure: 6
     maxExposure: 13.5
+  _cabinReflectance: 0.35
+  _windowTransmittance: 0.88
   _gNeedleSeconds: 0.15

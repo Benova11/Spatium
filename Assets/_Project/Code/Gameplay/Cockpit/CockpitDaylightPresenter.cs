@@ -23,8 +23,11 @@ namespace Spatium.Gameplay.Cockpit
     /// </summary>
     public sealed class CockpitDaylightPresenter : IFramePresenter
     {
+        // Daylight's tint and the sea-and-cloud planet's (blue) tint: colours of the bounce, and the floor of a planet's light on a
+        // window across it — shape constants of this approximation, not tunables of the look.
         static readonly Color SunColour = new Color(1f, 0.96f, 0.9f);
         static readonly Color PlanetColour = new Color(0.72f, 0.84f, 1f);
+        const double PlanetSideFloor = 0.35;
 
         readonly ICockpitInterior _interior;
         readonly IFloatingOrigin _origin;
@@ -32,10 +35,12 @@ namespace Spatium.Gameplay.Cockpit
         readonly IBodyPresentationCatalog _presentation;
         readonly SkySettings _sky;
         readonly CockpitSettings _settings;
+        readonly IFocusSunlight _sunlight;
 
         public CockpitDaylightPresenter(ICockpitInterior interior, IFloatingOrigin origin, ISolarSystem solarSystem, IBodyPresentationCatalog presentation,
-            SkySettings sky, CockpitSettings settings)
+            SkySettings sky, CockpitSettings settings, IFocusSunlight sunlight)
         {
+            _sunlight = sunlight;
             _interior = interior;
             _origin = origin;
             _bodies = solarSystem.Bodies;
@@ -55,22 +60,21 @@ namespace Spatium.Gameplay.Cockpit
             Vector3d position = _origin.Position;
             double r = position.Magnitude;
             double radius = _bodies.Get(body).Radius;
-            Vector3d toSun = _origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized;
+            Vector3d toSun = _sunlight.ToSun;
             Vector3d up = position / r;
-            double along = Vector3d.Dot(position, toSun);
-            double clearance = along >= 0 || body == _bodies.Root ? double.MaxValue : (position - toSun * along).Magnitude - radius;
-            double lit = MathD.Clamp01((clearance + _sky.TwilightDepth) / (2.0 * _sky.TwilightDepth));
-            double sun = _sky.SunIlluminance * lit;
+            double sun = _sky.SunIlluminance * _sunlight.Lit;
 
             // The planet's disc: its solid angle, the lit share of it seen from here, its luminance.
             double sinRadius = MathD.Clamp(radius / r, 0.0, 1.0);
             double solidAngle = 2.0 * System.Math.PI * (1.0 - System.Math.Sqrt(1.0 - sinRadius * sinRadius));
-            double litShare = 0.5 * (1.0 + Vector3d.Dot(up, toSun));
+            // The lit share of the disc the cabin sees: close to the planet only the ground round the nadir counts (its Sun elevation).
+            double litShare = MathD.Clamp01(0.5 + 1.5 * Vector3d.Dot(up, toSun));
             var profile = _presentation.Get(body).SkyProfile;
             double planet = profile.GeometricAlbedo * _sky.SunIlluminance / System.Math.PI * litShare;
             double altitude = r - radius;
-            double sky = profile.AirDensity > 0f && altitude < 40000.0
-                ? 0.1 * _sky.SunIlluminance / System.Math.PI * System.Math.Sqrt(System.Math.Max(0.0, Vector3d.Dot(up, toSun))) * (1.0 - altitude / 40000.0)
+            double skyTop = _settings.SkyDomeTop;
+            double sky = profile.AirDensity > 0f && altitude < skyTop
+                ? _settings.SkyDomeFraction * _sky.SunIlluminance / System.Math.PI * System.Math.Sqrt(System.Math.Max(0.0, Vector3d.Dot(up, toSun))) * (1.0 - altitude / skyTop)
                 : 0.0;
 
             Vector3 sunScene = SceneSpace.ToScene(toSun);
@@ -84,7 +88,8 @@ namespace Spatium.Gameplay.Cockpit
                 float sunFlux = (float)(sun * Mathf.Max(0f, Vector3.Dot(outward, sunScene))) * area;
                 // The planet fills up to a hemisphere below; its cosine to the window, capped at the hemisphere's π.
                 float down = Mathf.Max(0f, Vector3.Dot(outward, downScene));
-                float planetFlux = (float)(planet * System.Math.Min(System.Math.PI, solidAngle * (0.35 + 0.65 * down)) * down) * area;
+                // The disc's light reaches a window facing it squarely in full, a window across it in part (its cosine, floored).
+                float planetFlux = (float)(planet * System.Math.Min(System.Math.PI, solidAngle * (PlanetSideFloor + (1.0 - PlanetSideFloor) * down)) * down) * area;
                 float skyFlux = (float)(sky * System.Math.PI * 0.5 * (1.0 - down)) * area;
                 float total = sunFlux + planetFlux + skyFlux;
                 Color colour = total > 0f ? (SunColour * (sunFlux + skyFlux) + PlanetColour * planetFlux) / total : SunColour;

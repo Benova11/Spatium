@@ -86,7 +86,7 @@ Shader "Spatium/FX/Plasma"
                 float along = input.uv.y;
                 float spread = lerp(1.6, 1.0, _Dense);
                 p.y = lerp(p.y, p.y * _Length, _Wake);
-                p.xz *= lerp(1.0, 1.0 + (spread - 1.0) * along, _Wake);
+                p.xz *= lerp(1.0, 1.0 + (spread - 1.0) * along + 2.5 * along * along, _Wake);
                 // The thin-air shock layer stands further off the shield.
                 p.xz *= lerp(1.0, lerp(1.12, 1.0, _Dense), 1.0 - _Wake);
 
@@ -104,7 +104,7 @@ Shader "Spatium/FX/Plasma"
                 float around = input.uv.x;
                 // A thin glowing shell reads as a volume: brightest seen edge-on (the longest path through the gas).
                 float facing = abs(dot(normalize(input.normalWS), input.viewWS));
-                float body = pow(saturate(1.0 - facing * 0.85), _Softness) * 0.75 + 0.25 * saturate(facing);
+                float body = pow(saturate(1.0 - facing), _Softness);
 
                 // Streaks along the flow, rippling slowly downstream; coarser and softer in thin air.
                 float scale = lerp(9.0, 22.0, _Dense);
@@ -117,13 +117,17 @@ Shader "Spatium/FX/Plasma"
                 if (_Wake > 0.5)
                 {
                     // Bright right behind the capsule, fading down the trail; never a hard end.
-                    profile = exp(-along * lerp(2.2, 3.6, _Dense)) * smoothstep(0.0, 0.04, along) * (1.0 - smoothstep(0.85, 1.0, along));
+                    profile = exp(-along * lerp(2.2, 3.6, _Dense)) * smoothstep(0.0, 0.04, along) * (1.0 - smoothstep(0.6, 1.0, along));
+                    // Downstream the wake breaks into filaments and puffs.
+                    float breakup = Noise(float2(around * 5.0, along * 30.0 - flow * 0.6));
+                    profile *= lerp(1.0, 0.25 + 1.2 * breakup, saturate(along * 2.5));
                     hot = exp(-along * 8.0);
                 }
                 else
                 {
                     // The stagnation region and the shoulder glow; the aft edge fades into the wake.
-                    profile = lerp(1.0, 0.55, smoothstep(0.0, 0.45, along)) * (1.0 - smoothstep(0.7, 1.0, along));
+                    // The stagnation region and the shoulder glow; aft of the shoulder the layer thins into the wake.
+                    profile = lerp(1.0, 0.6, smoothstep(0.0, 0.45, along)) * exp(-4.0 * saturate(along - 0.45)) * (1.0 - smoothstep(0.75, 1.0, along));
                     hot = 1.0 - smoothstep(0.0, 0.35, along);
                 }
 

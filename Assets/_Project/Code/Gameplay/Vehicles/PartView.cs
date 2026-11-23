@@ -75,9 +75,17 @@ namespace Spatium.Gameplay.Vehicles
 
             _glow = radiance;
             _block ??= new MaterialPropertyBlock();
+            bool dark = radiance.r <= 0f && radiance.g <= 0f && radiance.b <= 0f;
             for (int i = 0; i < _exterior.Length; i++)
             {
-                _exterior[i].GetPropertyBlock(_block);
+                if (dark)
+                {
+                    // Cold again: no property block, so the shell is back in the SRP batcher.
+                    _exterior[i].SetPropertyBlock(null);
+                    continue;
+                }
+
+                _block.Clear();
                 _block.SetColor(EmissiveColorId, radiance);
                 _exterior[i].SetPropertyBlock(_block);
             }

@@ -21,14 +21,14 @@ namespace Spatium.Gameplay.Sea
     {
         readonly IUniverseReader _universe;
         readonly ITouchdownReader _touchdowns;
-        readonly IVehicleViewReader _views;
+        readonly IVehicleViewLookup _views;
         readonly IOceanFrame _sea;
         readonly OceanSettings _settings;
         readonly IOriginShift _shift;
         readonly Dictionary<int, double> _played = new Dictionary<int, double>();
         bool _primed;
 
-        public SplashPresenter(IUniverseReader universe, ITouchdownReader touchdowns, IVehicleViewReader views, IOceanFrame sea, OceanSettings settings,
+        public SplashPresenter(IUniverseReader universe, ITouchdownReader touchdowns, IVehicleViewLookup views, IOceanFrame sea, OceanSettings settings,
             IOriginShift shift)
         {
             _universe = universe;
