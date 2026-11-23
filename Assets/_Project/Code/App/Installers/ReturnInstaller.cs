@@ -87,6 +87,7 @@ namespace Spatium.App.Installers
 
             // The mission record (UX §10.4) and the in-memory checkpoints (UX §12.1).
             builder.Register<MissionLegRules>(Lifetime.Scoped).As<IMissionLegRules>();
+            builder.Register<MissionVehicleFacts>(Lifetime.Scoped).As<IMissionVehicleFacts>();
             builder.Register<MissionRecorderPhase>(Lifetime.Scoped);
             builder.Register<StateCopier>(Lifetime.Scoped).As<IStateCopier>();
             builder.Register<ISimulationCheckpoints>(resolver => new SimulationCheckpoints(

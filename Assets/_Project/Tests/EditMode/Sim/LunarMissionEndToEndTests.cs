@@ -180,7 +180,8 @@ namespace Spatium.Tests.EditMode.Sim
 
             // Core's mission record agrees with the legs flown.
             var record = m.Sim.Universe.Mission;
-            Assert.That(record.UsedOn("lunar_ascent"), Is.EqualTo(ascent.Used + circularise.Used).Within(1.0), "record: lunar ascent");
+            Assert.That(record.UsedOn("lunar_ascent"), Is.EqualTo(ascent.Used).Within(1.0), "record: lunar ascent (the program's burn)");
+            Assert.That(record.UsedOn("circularise"), Is.EqualTo(circularise.Used).Within(1.0), "record: its circularisation, a leg of its own (UX gate B9)");
             Assert.That(record.UsedOn("tei"), Is.EqualTo(tei.Used).Within(0.5), "record: TEI");
             Assert.That(record.UsedOn("mcc_return"), Is.EqualTo(m.CorrectionsTotal).Within(0.1), "record: return corrections");
             Assert.That(record.UsedOn("loi"), Is.EqualTo(m.Leg("LOI").Used).Within(0.5), "record: LOI");
