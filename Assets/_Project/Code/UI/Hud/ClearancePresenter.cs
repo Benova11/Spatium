@@ -52,7 +52,7 @@ namespace Spatium.UI.Hud
             // Gate S9: it read `CLR 31 m@ 0 m`. The time to the least clearance, spaced from the unit; `now` when it is here.
             if (_format.TimeTo(_model.Time, _range))
             {
-                _view.SetText(LandingHudText.ClrRange, _model.Time < 1.0 ? " now" : " in " + _range.Text);
+                _view.SetText(LandingHudText.ClrRange, _model.Time < 1.0 ? "now" : "in " + _range.Text);
             }
 
             if (_model.Level != _level)

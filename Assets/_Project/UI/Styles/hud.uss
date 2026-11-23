@@ -1561,3 +1561,8 @@
 .stage-row--craft .stage-engines {
     display: none;
 }
+
+/* Gate S9: `CLR 424 m in 14s` — the range keeps its gap after the unit (a label's leading space is not drawn). */
+#clr-range {
+    margin-left: 4px;
+}
