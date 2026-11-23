@@ -60,6 +60,12 @@ namespace Spatium.UI.Hud
             {
                 _format.Consumable(rcs[i].Used, _a);
                 _format.Consumable(rcs[i].Loaded, _b);
+                // Two hosts a line (≤ 100 characters, §10): the rest wrap under the first, indented.
+                if (i > 0 && i % 2 == 0)
+                {
+                    text.Append("\n       ");
+                }
+
                 text.Append(rcs[i].Label).Append(' ').Append(_a.Text).Append(" of ").Append(AlertText.WithUnit(_b)).Append(" used · ");
             }
 
