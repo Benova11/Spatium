@@ -9,7 +9,7 @@ namespace Spatium.UI.Hud
     public enum LandingHudText
     {
         HsValue, HsUnit, TtiValue, Landed, RdrBody, RdrBig, RdrBigUnit, RdrKey, RdrValue, RdrUnit, StopValue, StopUnit, StopIgnition,
-        HvrValue, SiteValue, LegsWord, SurfaceBody, SurfaceLanded, SurfacePosition, SurfaceSun, SurfaceParent,
+        HvrValue, SiteValue, LegsWord, SurfaceBody, SurfaceLanded, SurfacePosition, SurfaceSun, SurfaceParent, SurfaceLiftOff,
     }
 
     /// <summary>The landing instruments' styled regions (for state classes).</summary>
@@ -31,7 +31,7 @@ namespace Spatium.UI.Hud
         {
             "hs-value", "hs-unit", "tti-value", "landed-line", "rdr-body", "rdr-big", "rdr-big-unit", "rdr-key", "rdr-value", "rdr-unit",
             "stop-value", "stop-unit", "stop-ign", "hvr-value", "site-value", "legs-word", "surface-body", "surface-landed", "surface-position",
-            "surface-sun", "surface-parent",
+            "surface-sun", "surface-parent", "surface-liftoff",
         };
 
         static readonly string[] RegionNames =

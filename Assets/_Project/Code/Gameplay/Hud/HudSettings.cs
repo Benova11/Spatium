@@ -80,6 +80,10 @@ namespace Spatium.Gameplay.Hud
         [Tooltip("… with the shield further than this off the airflow, deg.")]
         [SerializeField] double _shieldAttitudeDegrees = 45.0;
 
+        [Tooltip("The lunar ascent window reads flat (one line, any time) while its TEI Δv spreads less than this over 48 h, m/s (UX §5.2: 20).")]
+        [SerializeField] double _liftOffFlatSpread = 20.0;
+
+        public double LiftOffFlatSpread => _liftOffFlatSpread;
         public double EntryPrepSeconds => _entryPrepSeconds;
         public double EntryCaptureG => _entryCaptureG;
         public double EntryCautionFraction => _entryCautionFraction;
