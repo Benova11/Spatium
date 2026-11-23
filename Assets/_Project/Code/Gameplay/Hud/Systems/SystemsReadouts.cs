@@ -15,8 +15,10 @@ namespace Spatium.Gameplay.Hud
     public sealed class SystemsReadouts
     {
         public SystemsReadouts(IPowerReadouts power, ILifeSupportReadouts life, ICommsReadouts comms, IAttitudePropellantReadouts rcs,
-            IAppendageReadouts appendages, ISystemStopReadouts stops, ISunlight sunlight, IStageStack stages, IStageRoles roles, IBodyCatalog bodies)
+            IAppendageReadouts appendages, ISystemStopReadouts stops, ISunlight sunlight, IStageStack stages, IStageRoles roles, IBodyCatalog bodies,
+            IPartStageReadouts partStages)
         {
+            PartStages = partStages;
             Power = power;
             Life = life;
             Comms = comms;
@@ -39,6 +41,9 @@ namespace Spatium.Gameplay.Hud
         public IStageStack Stages { get; }
         public IStageRoles Roles { get; }
         public IBodyCatalog Bodies { get; }
+
+        /// <summary>Which activation drops a part (an RCS host's tank is in no activation list).</summary>
+        public IPartStageReadouts PartStages { get; }
 
         /// <summary>A body's name; empty for none or unknown.</summary>
         public string BodyName(BodyId body) => body.IsNone || !Bodies.Contains(body) ? string.Empty : Bodies.Get(body).Name;

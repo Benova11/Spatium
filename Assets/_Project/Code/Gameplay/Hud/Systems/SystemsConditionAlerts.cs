@@ -170,7 +170,7 @@ namespace Spatium.Gameplay.Hud
             if (_model.Revision != _revision)
             {
                 _revision = _model.Revision;
-                bool changed = !double.IsNaN(_deadBand) && (rcs.Automatic != _deadBandAuto || System.Math.Abs(rcs.DeadBand - _deadBand) > 1e-9);
+                bool changed = !double.IsNaN(_deadBand) && (rcs.Automatic != _deadBandAuto || (!rcs.Automatic && System.Math.Abs(rcs.DeadBand - _deadBand) > 1e-9));
                 if (changed)
                 {
                     _alerts.Raise(AlertKind.DeadBandChanged, AlertLevel.Advisory, host, string.Empty, rcs.DeadBand, rcs.HoldRate, 0, _deadBand, _deadBandRate);

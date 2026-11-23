@@ -34,28 +34,28 @@
                         <ui:VisualElement class="spacer" />
                         <ui:Label name="sys-f6" class="t-caption key-chip sys-f6" text="F6" />
                     </ui:VisualElement>
-                    <ui:VisualElement name="sys-row-pwr" class="row sys-row" tooltip="State of charge; the battery is empty at its 10 % floor (the bus fails), it restarts at 20 % in sunlight">
+                    <ui:VisualElement name="sys-row-pwr" class="row sys-row sys-row--none" tooltip="State of charge; the battery is empty at its 10 % floor (the bus fails), it restarts at 20 % in sunlight">
                         <ui:VisualElement class="sys-glyph" /><ui:Label class="t-label sys-key" text="PWR" />
                         <ui:VisualElement name="sys-bar-host" class="sys-bar-host" />
                         <ui:Label name="sys-pwr-value" class="t-mono-caption sys-value" text="" />
                     </ui:VisualElement>
-                    <ui:VisualElement name="sys-row-src" class="row sys-row">
+                    <ui:VisualElement name="sys-row-src" class="row sys-row sys-row--none">
                         <ui:VisualElement class="sys-glyph" /><ui:Label class="t-label sys-key" text="" />
                         <ui:Label name="sys-src-value" class="t-mono-caption sys-value" text="" />
                     </ui:VisualElement>
-                    <ui:VisualElement name="sys-row-cabin" class="row sys-row" tooltip="Cabin partial pressures: CO2 is the clock that kills first">
+                    <ui:VisualElement name="sys-row-cabin" class="row sys-row sys-row--none" tooltip="Cabin partial pressures: CO2 is the clock that kills first">
                         <ui:VisualElement class="sys-glyph" /><ui:Label class="t-label sys-key" text="CABIN" />
                         <ui:Label name="sys-cabin-value" class="t-mono-caption sys-value" text="" />
                     </ui:VisualElement>
-                    <ui:VisualElement name="sys-row-pools" class="sys-row sys-rows2" tooltip="Each supply in kg and the time to empty at today's rate (capsule reserves included)">
+                    <ui:VisualElement name="sys-row-pools" class="sys-row sys-rows2 sys-row--none" tooltip="Each supply in kg and the time to empty at today's rate (capsule reserves included)">
                         <ui:VisualElement class="row"><ui:VisualElement class="sys-glyph" /><ui:Label class="t-label sys-key" text="" /><ui:Label name="sys-pools-1" class="t-mono-caption sys-value" text="" /></ui:VisualElement>
                         <ui:VisualElement class="row"><ui:VisualElement class="sys-glyph sys-glyph--spacer" /><ui:Label class="t-label sys-key" text="" /><ui:Label name="sys-pools-2" class="t-mono-caption sys-value" text="" /></ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement name="sys-row-rcs" class="sys-row sys-rows2" tooltip="Attitude propellant: the host supplying torque, its rate at this dead-band, and the capsule's sealed reserve">
+                    <ui:VisualElement name="sys-row-rcs" class="sys-row sys-rows2 sys-row--none" tooltip="Attitude propellant: the host supplying torque, its rate at this dead-band, and the capsule's sealed reserve">
                         <ui:VisualElement class="row"><ui:VisualElement class="sys-glyph" /><ui:Label class="t-label sys-key" text="RCS" /><ui:Label name="sys-rcs-1" class="t-mono-caption sys-value" text="" /></ui:VisualElement>
                         <ui:VisualElement class="row"><ui:VisualElement class="sys-glyph sys-glyph--spacer" /><ui:Label class="t-label sys-key" text="" /><ui:Label name="sys-rcs-2" class="t-mono-caption sys-value" text="" /></ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement name="sys-row-comms" class="sys-row sys-rows2" tooltip="TRACKED: measured from the ground. ONBOARD: own navigation. Same accuracy here.">
+                    <ui:VisualElement name="sys-row-comms" class="sys-row sys-rows2 sys-row--none" tooltip="TRACKED: measured from the ground. ONBOARD: own navigation. Same accuracy here.">
                         <ui:VisualElement class="row"><ui:VisualElement class="sys-glyph" /><ui:Label class="t-label sys-key" text="COMMS" /><ui:Label name="sys-comms-1" class="t-mono-caption sys-value" text="" /></ui:VisualElement>
                         <ui:VisualElement class="row"><ui:VisualElement class="sys-glyph sys-glyph--spacer" /><ui:Label class="t-label sys-key" text="" /><ui:Label name="sys-comms-2" class="t-mono-caption sys-value" text="" /></ui:VisualElement>
                     </ui:VisualElement>
@@ -461,7 +461,7 @@
                 <ui:VisualElement name="hold-row" class="panel hold-row fade">
                     <ui:Label class="t-caption key" text="HOLD" />
                     <ui:VisualElement name="hold-chips" class="hold-chips" />
-                    <ui:Label name="db-chip" class="chip db-chip" text="DB AUTO" tooltip="Dead-band: drift allowed before the thrusters fire. 0.1 deg costs about 20 times 2 deg. (Alt+B)" />
+                    <ui:Label name="db-chip" class="chip db-chip db-chip--none" text="DB AUTO" tooltip="Dead-band: drift allowed before the thrusters fire. 0.1 deg costs about 20 times 2 deg. (Alt+B)" />
                     <ui:Label name="nopower-chip" class="chip nopower-chip nopower-chip--none" text="NO POWER" />
                     <ui:VisualElement class="hold-divider" />
                     <ui:Label class="t-caption key prog-key" text="PROG" />

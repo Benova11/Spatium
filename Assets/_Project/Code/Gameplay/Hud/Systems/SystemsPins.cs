@@ -122,7 +122,8 @@ namespace Spatium.Gameplay.Hud
 
             double deadBand = _model.Rcs.DeadBand;
             bool auto = _model.Rcs.Automatic;
-            if (!double.IsNaN(_deadBand) && (auto != _deadBandAuto || Math.Abs(deadBand - _deadBand) > 1e-9))
+            // The pilot's change only: AUTO moving between its coasting and pointing bands is not news.
+            if (!double.IsNaN(_deadBand) && (auto != _deadBandAuto || (!auto && Math.Abs(deadBand - _deadBand) > 1e-9)))
             {
                 _timers[(int)SystemsRow.Rcs] = _settings.SystemsPinSeconds;
             }

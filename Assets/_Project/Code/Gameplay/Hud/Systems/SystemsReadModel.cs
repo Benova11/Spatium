@@ -87,12 +87,45 @@ namespace Spatium.Gameplay.Hud
             if (!_labels.TryGetValue(part, out string label))
             {
                 // Core's one home of the form (S11 RETURN); cached per part (a stage's label does not change while it flies).
-                int activation = _readouts.Stages.ActivationOf(_vehicle, part);
-                label = activation < 0 ? "RCS" : StageLabels.Of(activation, _readouts.Roles.RoleOf(_vehicle, activation));
+                label = Label(part);
                 _labels[part] = label;
             }
 
             return label;
+        }
+
+        /// <summary>
+        /// A part's stage label: its own activation's when it is in one; else the propulsive stage it leaves with — the last stage lit before the
+        /// activation that drops it (an RCS host's tank: S11 RETURN), or the vehicle's last stage when nothing drops it (the capsule).
+        /// </summary>
+        string Label(int part)
+        {
+            int activation = _readouts.Stages.ActivationOf(_vehicle, part);
+            if (activation < 0)
+            {
+                int drop = _readouts.PartStages.DropActivation(_vehicle, part);
+                if (drop < 0)
+                {
+                    return "RCS";
+                }
+
+                activation = -1;
+                IReadOnlyList<HudStage> stages = _hud.Stages;
+                for (int i = 0; i < stages.Count; i++)
+                {
+                    if (stages[i].Activation < drop && stages[i].Activation > activation)
+                    {
+                        activation = stages[i].Activation;
+                    }
+                }
+
+                if (activation < 0 && _universe.TryGetVehicle(_vehicle, out IVehicleReader vehicle))
+                {
+                    activation = vehicle.StageCount - 1;
+                }
+            }
+
+            return activation < 0 ? "RCS" : StageLabels.Of(activation, _readouts.Roles.RoleOf(_vehicle, activation));
         }
 
         public void Present(float frameSeconds)
