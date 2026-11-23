@@ -781,6 +781,10 @@ namespace Spatium.EditorTools.Dev
                     case "site_target":
                         SiteTarget(steps);
                         break;
+                    case "pad_mission":
+                        // UX gate, first 30 seconds: the entry screen's mission on the pad — WINDOW, PAD clock, pad hint, ; to the window.
+                        PadMission(steps);
+                        break;
                     case "mission_moon":
                         // The end-to-end mission, pad to the Moon's surface (Sprint 4 T8): PlayCapture.Mission.cs.
                         MissionMoon(steps);

@@ -20,9 +20,12 @@ namespace Spatium.Gameplay.Flow
         readonly IStockVehicles _stock;
         readonly IApplicationLifetime _application;
         readonly ILogService _log;
+        readonly GameFlowConfig _config;
 
-        public EntryCommands(IGameFlowService flow, IFlowRequests requests, IStockVehicles stock, IApplicationLifetime application, ILogService log)
+        public EntryCommands(IGameFlowService flow, IFlowRequests requests, IStockVehicles stock, IApplicationLifetime application, ILogService log,
+            GameFlowConfig config)
         {
+            _config = config;
             _flow = flow;
             _requests = requests;
             _stock = stock;
@@ -31,6 +34,19 @@ namespace Spatium.Gameplay.Flow
         }
 
         public IReadOnlyList<StockVehicle> StockVehicles => _stock.All;
+
+        public bool TryGetMissionVehicle(out StockVehicle vehicle) => _stock.TryGet(_config.MissionVehicleId, out vehicle);
+
+        public void FlyMission()
+        {
+            if (!TryGetMissionVehicle(out StockVehicle vehicle))
+            {
+                _log.Warning(nameof(EntryCommands), $"No mission vehicle '{_config.MissionVehicleId}'.");
+                return;
+            }
+
+            Move(_flow.EnterSandboxAsync(_requests.MissionFlight(vehicle, new Spatium.Core.Bodies.BodyId(_config.MissionTargetBody)), CancellationToken.None)).Forget();
+        }
 
         public void Assemble() => Move(_flow.EnterAssemblyAsync(_requests.LastOrNewDesign(), CancellationToken.None)).Forget();
 

@@ -101,7 +101,7 @@ namespace Spatium.UI.Assembly
             }
 
             Load(VehicleDesign.Empty(UntitledName()), string.Empty, null);
-            _screenCommands.SelectTarget(0);
+            _screenCommands.SelectTargetById(MissionTargetDefinition.None.Id);
             return Done(CraftFileOperation.New, CraftLoadError.None);
         }
 

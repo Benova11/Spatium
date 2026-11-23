@@ -1,4 +1,5 @@
 using Spatium.Core.Planning;
+using Spatium.Core.Simulation;
 using Spatium.Core.Prediction;
 using Spatium.Gameplay.Map;
 using Spatium.Gameplay.Planning;
@@ -46,7 +47,11 @@ namespace Spatium.App.Installers
             builder.Register<EncounterAnalysis>(Lifetime.Scoped).As<IEncounterAnalysis>();
             // A node's engage-by (UX return-and-entry §4): the turn time from the attitude authority, the margin from EXEC's settings.
             builder.Register<NodeEngageTiming>(Lifetime.Scoped).As<INodeEngageTiming, Spatium.Core.Simulation.ICheckpointRestoreListener>();
-            builder.Register<NextEventQuery>(Lifetime.Scoped).As<INextEventQuery>();
+            builder.Register<NextEventQuery>(Lifetime.Scoped);
+            builder.Register<PadLaunchWindow>(Lifetime.Scoped).As<IPadLaunchWindow>();
+            // The path's events, and on the pad the launch window toward the target (UX return-and-entry §5.3).
+            builder.Register<INextEventQuery>(resolver => new PadAwareNextEventQuery(resolver.Resolve<NextEventQuery>(), resolver.Resolve<IPadLaunchWindow>(),
+                resolver.Resolve<IUniverseReader>(), resolver.Resolve<PlanningSettings>()), Lifetime.Scoped);
             // Launch windows toward a body (Sprint 4 T8): the home of the launch-window read-out (no UI consumer yet).
             builder.Register<LaunchWindowCalculator>(Lifetime.Scoped).As<ILaunchWindowCalculator>();
             // The outbound planners (S5 T8, one home with the reference mission): the free-return TLI, the arrival correction, the passes

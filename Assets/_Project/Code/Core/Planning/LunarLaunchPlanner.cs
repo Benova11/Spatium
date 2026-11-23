@@ -14,7 +14,10 @@ namespace Spatium.Core.Planning
     /// </summary>
     public sealed class LunarLaunchPlanner : ILunarLaunchPlanner
     {
-        const double Day = 86400.0, SearchFrom = 3.5 * Day, WindowsBefore = 5.5 * Day, TransitGuess = 72 * 3600.0;
+        const double Day = 86400.0, SearchFrom = 3.5 * Day, WindowsBefore = 5.5 * Day;
+
+        /// <summary>The lunar transit a window is first sought for (Earth to the Moon, ~3 d), s; the pad's WINDOW row uses it too.</summary>
+        public const double TransitGuess = 72 * 3600.0;
         const int Windows = 10, Refinements = 3;
 
         readonly ILaunchWindowCalculator _windows;
