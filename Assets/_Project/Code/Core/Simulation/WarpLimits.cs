@@ -27,7 +27,7 @@ namespace Spatium.Core.Simulation
         {
             if (_universe.TryGetVehicle(_universe.ActiveVehicleId, out VehicleState active))
             {
-                if (_ceiling.TryGetCeiling(active, out double ceiling, out WarpLimitReason why) && ceiling < _settings.MaxPhysicsWarpRate)
+                if (_ceiling.TryGetCeiling(active, out double ceiling, out WarpLimitReason why) && ceiling <= _settings.MaxPhysicsWarpRate)
                 {
                     return new WarpLimit(ceiling, why, active.Id, active.ReferenceBody);
                 }
