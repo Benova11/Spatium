@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Sky.SkySettings
   _sunlitExposure: 14.6
   _shadowExposure: 5.5
+  _nightLowExposure: -3.5
+  _nightLowAltitude: 30000
   _twilightDepth: 60000
   _adaptationSeconds: 1.5
   _sunIlluminance: 128000
@@ -23,6 +25,9 @@ MonoBehaviour:
   _airlessMeterTarget: 0.3
   _groundBounceViewFraction: 0.5
   _airlessShadowExposure: -1.5
+  _airlessHighlightReflectance: 0.16
+  _airlessHighlightTarget: 0.9
+  _airlessMeterTerminatorWidth: 0.05
   _shadowRangePerAltitude: 2.5
   _firstShadowCascade: 60
   _secondShadowCascade: 400

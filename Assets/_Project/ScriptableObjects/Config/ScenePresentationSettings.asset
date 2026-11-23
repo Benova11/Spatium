@@ -19,3 +19,5 @@ MonoBehaviour:
   _framingExtentFactor: 2.6
   _framingMargin: 12
   _plumeOpenPressureDecades: 3
+  _dustOnsetHeight: 30
+  _dustSunlitElevationSine: 0.1
