@@ -1,3 +1,4 @@
+using Spatium.Core.Power;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 
@@ -14,7 +15,8 @@ namespace Spatium.Core.Flight
     /// conditions are checked (<see cref="IFlightProgram.Availability"/>; a failure refuses with the reason) and the vehicle's
     /// <see cref="VehicleState.StructuralBreaks"/> is stamped; once that count differs the program lets go
     /// (<see cref="ProgramOutcome.BrokenUp"/>) — it never flies, or stages, what is left of the vehicle (a commanded separation
-    /// is not a break). A destroyed vehicle's program lets go (<see cref="ProgramOutcome.VehicleLost"/>).</item>
+    /// is not a break). A destroyed vehicle's program lets go (<see cref="ProgramOutcome.VehicleLost"/>); with the bus dead it halts
+    /// (<see cref="ProgramOutcome.PowerLost"/>, the plan kept).</item>
     /// <item>The program's command for the step is written to the vehicle's input, so Control flies it.</item>
     /// <item>First, for every vehicle engaged or not: the start of a node burn is recorded (<see cref="INodeBurnRecorder"/>, the saved
     /// baseline of the burn's remaining Δv whoever flies it).</item>
@@ -28,9 +30,11 @@ namespace Spatium.Core.Flight
         readonly IUniverseReader _universe;
         readonly IFlightProgramTable _programs;
         readonly INodeBurnRecorder _burns;
+        readonly IVehiclePower _power;
 
-        public GuidancePhase(IControlInputBuffer inputs, IUniverseReader universe, IFlightProgramTable programs, INodeBurnRecorder burns)
+        public GuidancePhase(IControlInputBuffer inputs, IUniverseReader universe, IFlightProgramTable programs, INodeBurnRecorder burns, IVehiclePower power)
         {
+            _power = power;
             _burns = burns;
             _inputs = inputs;
             _universe = universe;
@@ -68,6 +72,12 @@ namespace Spatium.Core.Flight
                 if (vehicle.Situation == Situation.Destroyed)
                 {
                     program.Release(ProgramOutcome.VehicleLost);
+                    continue;
+                }
+
+                if (!_power.IsPowered(vehicle))
+                {
+                    program.Release(ProgramOutcome.PowerLost);
                     continue;
                 }
 

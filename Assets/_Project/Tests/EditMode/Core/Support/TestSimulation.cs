@@ -17,6 +17,10 @@ using Spatium.Core.Structure;
 using Spatium.Core.Terrain;
 using Spatium.Core.Thermal;
 using Spatium.Core.Vehicles;
+using Spatium.Core.VehicleSystems;
+using Spatium.Core.Power;
+using Spatium.Core.LifeSupport;
+using Spatium.Core.Comms;
 
 namespace Spatium.Tests.EditMode.Core.Support
 {
@@ -104,8 +108,11 @@ namespace Spatium.Tests.EditMode.Core.Support
             PlanReader = new FlightPlanReader(Universe);
             Burns = new NodeBurnCalculator(Stages, Planning);
             BurnTiming = new NodeBurnTiming(UniverseReader, PlanReader, Burns, Planning, NodeExecutionSettings.Default.MaxAcceleration);
-            Actuators = new TorqueActuators(Parts);
-            Authority = new AttitudeAuthority(Universe, Parts, Mass, Actuators, AttitudeControllerSettings.Default);
+            Power = new VehiclePower();
+            SystemLog = new VehicleSystemEventLog(Universe, Events);
+            Supply = new ThrusterSupply(Parts, Power, AttitudePropellantSettings.Default);
+            Actuators = new TorqueActuators(Parts, Supply, SystemLog);
+            Authority = new AttitudeAuthority(Universe, Parts, Mass, Actuators, AttitudeControllerSettings.Default, Supply);
             EngageTiming = new NodeEngageTiming(UniverseReader, PlanReader, Anchoring, BurnTiming, Authority, NodeExecutionSettings.Default);
             ExecSettings = NodeExecutionSettings.Default;
             var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority, EngageTiming);
@@ -170,13 +177,25 @@ namespace Spatium.Tests.EditMode.Core.Support
             Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain, Corridor);
 
             var targets = new AttitudeTargetTable(Conditions, Mass);
+            PowerModel = new PowerModel(Parts, new LoadConditions(Parts, Catalog), PowerSettings.Default);
+            Sunlight = new Sunlight(Catalog, Ephemeris, PowerSettings.Default);
+            LifeSupport = new LifeSupportModel(Parts, Power, LifeSupportSettings.Default);
+            Links = new LinkModel(Parts, Catalog, Ephemeris, Frames, Power, CommsSettings.Default);
+            HoldRule = new AttitudeHoldRule(Parts, Mass, Supply, Inputs, AttitudePropellantSettings.Default);
+            Mechanisms = new VehicleMechanisms(Gear, Parts, Power, Shadowing);
+            Systems = new VehicleSystems(new VehicleSystemRules(
+                    new PowerRule(PowerModel, Sunlight, PowerSettings.Default, SystemsForecastSettings.Default),
+                    new LifeSupportRule(LifeSupport),
+                    HoldRule,
+                    new CommsRule(Links, Parts, CommsSettings.Default, SystemsForecastSettings.Default)),
+                new VehiclePaths(gravity, Frames, Hold), SystemLog, SystemsForecastSettings.Default);
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);
             Handoff = new RailsHandoff(Inputs, targets, Modules, Floor, Hold, Events, RailsSettings.Default);
             ReferenceFrames = new ReferenceFrameHandoff(gravity, Mass, Events);
-            Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new WarpEventSchedules(new IWarpEventSchedule[]
+            Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new RailsEvents(new WarpEventSchedules(new IWarpEventSchedule[]
             {
                 new PlanWarpSchedule(UniverseReader, PlanReader, BurnTiming), new DescentWarpSchedule(UniverseReader, DescentSettings),
-            }));
+            }), Systems));
             WarpLimits = new WarpLimits(Universe, Handoff, Settings, new DescentWarpCeiling(Readouts, DescentSettings));
             StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Support);
             StructureReader = new StructureReader(Universe);
@@ -192,8 +211,10 @@ namespace Spatium.Tests.EditMode.Core.Support
 
             phases.AddRange(new ISimulationPhase[]
             {
-                new GuidancePhase(Inputs, UniverseReader, Programs, BurnRecorder),
-                new ControlPhase(Inputs, StagingRules, Mass, new AttitudeController(AttitudeControllerSettings.Default, new AttitudeSlewLimiter()), targets, Actuators, Gear),
+                new VehicleSystemsPhase(Systems, new AppendageLoads(Parts, new PartLoss(Separation, Events), SystemLog)),
+                new GuidancePhase(Inputs, UniverseReader, Programs, BurnRecorder, Power),
+                new ControlPhase(Inputs, StagingRules, new AttitudeControl(Mass, new AttitudeController(AttitudeControllerSettings.Default, new AttitudeSlewLimiter()), targets, Actuators),
+                    Mechanisms, Power),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
                 Aerodynamics,
@@ -213,6 +234,18 @@ namespace Spatium.Tests.EditMode.Core.Support
         }
 
         public IGravityModel Gravity { get; }
+
+        // The vehicle systems (M6).
+        public VehiclePower Power { get; }
+        public VehicleSystemEventLog SystemLog { get; }
+        public ThrusterSupply Supply { get; }
+        public PowerModel PowerModel { get; }
+        public Sunlight Sunlight { get; }
+        public LifeSupportModel LifeSupport { get; }
+        public LinkModel Links { get; }
+        public AttitudeHoldRule HoldRule { get; }
+        public VehicleMechanisms Mechanisms { get; }
+        public VehicleSystems Systems { get; }
         public KeplerEphemeris Ephemeris { get; }
 
         /// <summary>A landed vehicle's stay read-out (the SURFACE block).</summary>
