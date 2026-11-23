@@ -15,7 +15,7 @@ namespace Spatium.UI.Hud
 
         VisualElement _root, _confirm, _revertAssembly;
         Label _confirmText;
-        Button _confirmYes;
+        Button _confirmYes, _confirmNo;
         Button _revertCheckpoint;
 
         public event Action ResumeClicked;
@@ -58,7 +58,8 @@ namespace Spatium.UI.Hud
             root.Q<Button>("menu-settings").clicked += () => SettingsClicked?.Invoke();
             _confirmYes = root.Q<Button>("menu-confirm-yes");
             _confirmYes.clicked += () => ConfirmClicked?.Invoke();
-            root.Q<Button>("menu-confirm-no").clicked += () => CancelClicked?.Invoke();
+            _confirmNo = root.Q<Button>("menu-confirm-no");
+            _confirmNo.clicked += () => CancelClicked?.Invoke();
             _revertAssembly = root.Q("menu-revert-assembly");
             _confirm = root.Q("menu-confirm");
             _confirmText = root.Q<Label>("menu-confirm-text");
@@ -87,14 +88,15 @@ namespace Spatium.UI.Hud
 
         public void SetRevertToAssemblyOffered(bool offered) => _revertAssembly.EnableInClassList("menu-button--hidden", !offered);
 
-        /// <summary>The confirm line: its question and the confirming button's word; a null question hides it.</summary>
-        public void SetConfirm(string question, string confirmWord)
+        /// <summary>The confirm line: its question and its two buttons' words; a null question hides it.</summary>
+        public void SetConfirm(string question, string confirmWord, string cancelWord)
         {
             _confirm.EnableInClassList("menu-confirm--closed", question == null);
             if (question != null)
             {
                 _confirmText.text = question;
                 _confirmYes.text = confirmWord;
+                _confirmNo.text = cancelWord;
             }
         }
     }
