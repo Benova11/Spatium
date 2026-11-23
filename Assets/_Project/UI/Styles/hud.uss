@@ -1287,7 +1287,8 @@
 }
 
 .hud-root--summary .hud-safe,
-.hud-root--lost .hud-safe {
+.hud-root--lost .hud-safe,
+.hud-root--crew-lost .hud-safe {
     display: none;
 }
 
@@ -1700,4 +1701,14 @@
 
 .warp-next--advisory {
     color: var(--accent);
+}
+
+/* UX living-vehicle §6.4: the crew-lost panel's header — the title and, at its right, the vehicle and crew. */
+.crew-lost-head {
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.crew-lost-vehicle {
+    margin-top: 6px;
 }

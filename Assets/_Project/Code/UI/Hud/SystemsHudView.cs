@@ -46,7 +46,14 @@ namespace Spatium.UI.Hud
         readonly Label[] _texts = new Label[TextNames.Length];
         readonly VisualElement[] _regions = new VisualElement[RegionNames.Length];
         SocBarElement _bar;
+        VisualElement _crewLost, _hudRoot, _crewCheckpoint;
+        Label _crewVehicle, _crewCause, _crewNumbers;
         bool _bound;
+
+        /// <summary>The crew-lost panel's buttons (UX living-vehicle §6.4): the checkpoint, the launch, the hall.</summary>
+        public event Action CrewLostCheckpointClicked;
+        public event Action CrewLostLaunchClicked;
+        public event Action CrewLostHallClicked;
 
         /// <summary>The block's header was clicked (expand / collapse, as F6).</summary>
         public event Action HeaderClicked;
@@ -83,6 +90,15 @@ namespace Spatium.UI.Hud
             root.Q("sys-bar-host").Add(_bar);
             root.Q("sys-header").RegisterCallback<ClickEvent>(_ => HeaderClicked?.Invoke());
             _regions[(int)SystemsHudRegion.DeadBandChip].RegisterCallback<ClickEvent>(_ => DeadBandClicked?.Invoke());
+            _hudRoot = root.Q("hud-root");
+            _crewLost = root.Q("crew-lost");
+            _crewVehicle = root.Q<Label>("crew-lost-vehicle");
+            _crewCause = root.Q<Label>("crew-lost-cause");
+            _crewNumbers = root.Q<Label>("crew-lost-numbers");
+            _crewCheckpoint = root.Q("crew-lost-checkpoint");
+            _crewCheckpoint.RegisterCallback<ClickEvent>(_ => CrewLostCheckpointClicked?.Invoke());
+            root.Q("crew-lost-launch").RegisterCallback<ClickEvent>(_ => CrewLostLaunchClicked?.Invoke());
+            root.Q("crew-lost-hall").RegisterCallback<ClickEvent>(_ => CrewLostHallClicked?.Invoke());
             _bound = true;
             return true;
         }
@@ -90,6 +106,24 @@ namespace Spatium.UI.Hud
         public void SetText(SystemsHudText id, string text) => _texts[(int)id].text = text;
 
         public void SetRegionClass(SystemsHudRegion region, string className, bool on) => _regions[(int)region].EnableInClassList(className, on);
+
+        /// <summary>
+        /// The crew-lost panel (UX living-vehicle §6.4): the vehicle line, the cause, the key numbers, the checkpoint button's words (null hides it);
+        /// a null cause hides the panel and gives the HUD back.
+        /// </summary>
+        public void SetCrewLost(string vehicle, string cause, string numbers, string checkpoint)
+        {
+            _crewLost.EnableInClassList("vehicle-lost--none", cause == null);
+            _hudRoot.EnableInClassList("hud-root--crew-lost", cause != null);
+            if (cause != null)
+            {
+                _crewVehicle.text = vehicle;
+                _crewCause.text = cause;
+                _crewNumbers.text = numbers;
+                _crewCheckpoint.EnableInClassList("lost-button--none", checkpoint == null);
+                ((Label)_crewCheckpoint).text = checkpoint ?? string.Empty;
+            }
+        }
 
         /// <summary>The state-of-charge bar: fill and the floor and restart ticks (0..1).</summary>
         public void SetBar(float fill, float floor, float restart) => _bar.SetValues(fill, floor, restart);

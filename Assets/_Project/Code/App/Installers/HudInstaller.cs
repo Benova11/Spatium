@@ -72,6 +72,8 @@ namespace Spatium.App.Installers
             builder.Register<WarpStopReason>(Lifetime.Scoped).AsSelf().As<IWarpStopReason>();
             builder.Register<NextEventLinePresenter>(Lifetime.Scoped);
             builder.Register<SystemsBlockPresenter>(Lifetime.Scoped);
+            builder.Register<CrewLostModel>(Lifetime.Scoped).AsSelf().As<ICrewLostModel>();
+            builder.Register<CrewLostPresenter>(Lifetime.Scoped);
         }
     }
 }

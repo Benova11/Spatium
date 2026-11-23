@@ -493,5 +493,19 @@
                 <ui:Label name="lost-hall" class="chip lost-button" text="Return to the hall" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <!-- UX living-vehicle §6.4: the crew lost - the vehicle-lost panel's sibling (same size, type and buttons). -->
+        <ui:VisualElement name="crew-lost" class="panel vehicle-lost vehicle-lost--none">
+            <ui:VisualElement class="row crew-lost-head">
+                <ui:Label class="lost-title" text="CREW LOST" />
+                <ui:Label name="crew-lost-vehicle" class="lost-numbers crew-lost-vehicle" text="" />
+            </ui:VisualElement>
+            <ui:Label name="crew-lost-cause" class="lost-cause" text="" />
+            <ui:Label name="crew-lost-numbers" class="lost-numbers" text="" />
+            <ui:VisualElement class="row lost-buttons">
+                <ui:Label name="crew-lost-checkpoint" class="chip lost-button" text="" />
+                <ui:Label name="crew-lost-launch" class="chip lost-button" text="Revert to launch  F10" />
+                <ui:Label name="crew-lost-hall" class="chip lost-button" text="Return to the hall" />
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
