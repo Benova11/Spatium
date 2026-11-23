@@ -453,7 +453,7 @@ CONTROLS   Key reference (read-only)   Pitch down / up  W / S  ...  Quicksave / 
 - Key reference: every binding, **physical names in the current layout**, grouped Flight / Map / Cockpit / Assembly.
   No remapping in the slice. Not offered: units (SI), time format (UTC), locale numbers.
 - As built (S6 T6b): one versioned JSON file (`Settings/settings.json` under the save root, so `SPATIUM_SAVE_ROOT` isolates headless runs);
-  defaults on a missing, damaged or newer file. HUD scale is the shared panel's scale (HUD, menu and pages together). Reduce motion: HUD
+  defaults on a missing, damaged or newer file. HUD scale scales the HUD (and the entry screen) inside the panel; menus and pages stay at 100 %. Reduce motion: HUD
   fades, the chase camera's ground swing, cockpit shake, plasma flicker, the splash ease. Quality Low/Medium/High are tier assets: shadows and
   clouds change at once, terrain detail on the next flight. Volumes: master on the listener, effects on world + interface, ambience on cabin
   (a headless run's mute still wins). `Show hints again` clears this flight's given hints.

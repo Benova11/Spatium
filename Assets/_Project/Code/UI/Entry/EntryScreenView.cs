@@ -82,14 +82,14 @@ namespace Spatium.UI.Entry
         /// <summary>Reduce motion (UX §12): the entry screen has no motion of its own.</summary>
         public void SetReduceMotion(bool on) => _screen?.EnableInClassList("entry-root--reduce-motion", on);
 
-        /// <summary>The scale of the panel the screen and its pages share (living-vehicle UX §12: HUD scale).</summary>
-        public void SetPanelScale(float scale)
+        /// <summary>The screen's scale (living-vehicle UX §12: HUD scale), the panel asset untouched.</summary>
+        public void SetHudScale(float scale)
         {
-            if (_document != null && _document.panelSettings != null)
-            {
-                _document.panelSettings.scale = scale;
-            }
+            _scaled ??= new ScaledBox(_screen, _screen.parent, 0f);
+            _scaled.SetScale(scale);
         }
+
+        ScaledBox _scaled;
 
         /// <summary>CONTINUE (living-vehicle UX §11.3): its words, hidden when null (no save to continue).</summary>
         public void SetContinue(string text)

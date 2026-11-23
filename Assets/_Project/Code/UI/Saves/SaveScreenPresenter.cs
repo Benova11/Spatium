@@ -145,6 +145,9 @@ namespace Spatium.UI.Saves
         public void ShowResumeFailure(SaveEntry entry, FlightLoadResult result)
         {
             ShowLoadFailure(entry, result);
+            // The session's own save is another flight's: list every flight so its row shows.
+            OnFilter(true);
+            SelectSlot(entry?.SlotId);
             _abandonOnClose = true;
         }
 
@@ -393,12 +396,9 @@ namespace Spatium.UI.Saves
                 return;
             }
 
+            // The name's rule is the saver's (SaveSlotPolicy): an invalid one comes back as its refusal.
             string name = _view.NameText.Trim();
-            if (name.Length == 0 || name.Length > SaveSlotPolicy.MaxNameLength)
-            {
-                Ask(Pending.Acknowledge, null, SaveText.NameInvalid, "OK", null);
-            }
-            else if (_saves.Catalogue.TryGetNamed(name, out SaveEntry existing))
+            if (name.Length > 0 && _saves.Catalogue.TryGetNamed(name, out SaveEntry existing))
             {
                 _pendingName = name;
                 Ask(Pending.Overwrite, existing, SaveText.OverwritePrompt(name, _words.Met(existing)), "OVERWRITE", "CANCEL");
@@ -473,6 +473,12 @@ namespace Spatium.UI.Saves
         {
             _pending = pending;
             _subject = subject;
+            if (text != null)
+            {
+                // The question takes the keyboard: Enter answers it, not the name field.
+                _view.ReleaseName();
+            }
+
             _message = text == null ? string.Empty : text + (string.IsNullOrEmpty(detail) ? string.Empty : " | " + detail);
             _view.SetMessage(text, detail, primary, secondary);
         }

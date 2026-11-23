@@ -176,14 +176,17 @@ namespace Spatium.UI.Hud
         /// <summary>The HUD's size in panel pixels.</summary>
         public Vector2 PanelSize => _root?.parent != null ? new Vector2(_root.parent.resolvedStyle.width, _root.parent.resolvedStyle.height) : Vector2.zero;
 
-        /// <summary>The scale of the panel the HUD, the menu and the screens share (living-vehicle UX §12: HUD scale).</summary>
-        public void SetPanelScale(float scale)
+        /// <summary>The HUD's scale (living-vehicle UX §12: HUD scale): its safe area scaled inside the root, the panel asset untouched.</summary>
+        public void SetHudScale(float scale)
         {
-            if (_document != null && _document.panelSettings != null)
-            {
-                _document.panelSettings.scale = scale;
-            }
+            _scaled ??= new ScaledBox(_root.Q("hud-safe"), _root, SafeMargin);
+            _scaled.SetScale(scale);
         }
+
+        /// <summary>The safe area's inset at 100 % (hud.uss <c>.hud-safe</c>: <c>--margin-safe</c>).</summary>
+        const float SafeMargin = 24f;
+
+        ScaledBox _scaled;
 
         /// <summary>High-contrast panels (UX §12): near-opaque plates.</summary>
         public void SetHighContrast(bool on) => _root?.EnableInClassList("hud-root--high-contrast", on);

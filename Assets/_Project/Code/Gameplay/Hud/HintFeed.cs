@@ -111,6 +111,8 @@ namespace Spatium.Gameplay.Hud
             _hud = hud;
             _sources = sources;
             sources.Saves.Register(new HintSaveSection(_scheduler));
+            // "Show hints again" counts over the run: only a click during this flight clears its flags (not one from an earlier screen).
+            _hintResets = sources.Player.Settings.HintResets;
         }
 
         public HintKind Current => _scheduler.Current;

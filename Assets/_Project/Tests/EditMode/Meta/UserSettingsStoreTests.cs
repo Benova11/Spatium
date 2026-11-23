@@ -18,7 +18,7 @@ namespace Spatium.Tests.EditMode.Meta
         public void Settings_written_read_back_as_set()
         {
             var files = new MemoryTextStore();
-            var store = new UserSettingsStore(files);
+            var store = new UserSettingsStore(files, new QuietLog());
             store.SetHudScale(1.27);
             store.SetCockpitOverlay(OverlayChoice.None);
             store.SetReduceMotion(true);
@@ -30,7 +30,7 @@ namespace Spatium.Tests.EditMode.Meta
             store.SetAmbienceVolume(0);
 
             Assert.That(files.TryRead(UserSettingsStore.FileId, out string text), Is.True, "every change is written");
-            var read = new UserSettingsStore(new MemoryTextStore());
+            var read = new UserSettingsStore(new MemoryTextStore(), new QuietLog());
             read.Read(text);
             Assert.That(read.HudScale, Is.EqualTo(1.3), "the HUD scale snaps to its 10 % step");
             Assert.That(read.CockpitOverlay, Is.EqualTo(OverlayChoice.None));
@@ -47,9 +47,11 @@ namespace Spatium.Tests.EditMode.Meta
         [TestCase("{\"format\":1,\"display\":{\"hudScale\":1.2", TestName = "Damaged file gives the defaults")]
         [TestCase("{\"format\":99,\"display\":{\"hudScale\":1.2}}", TestName = "Newer format gives the defaults")]
         [TestCase("[1,2,3]", TestName = "Not a settings object gives the defaults")]
+        [TestCase("{\"format\":\"x\",\"display\":{\"hudScale\":1.2}}", TestName = "A format of the wrong type gives the defaults")]
+        [TestCase("{\"format\":{},\"display\":{\"hudScale\":1.2}}", TestName = "A format object gives the defaults")]
         public void Unusable_file_gives_the_defaults(string text)
         {
-            var store = new UserSettingsStore(new MemoryTextStore());
+            var store = new UserSettingsStore(new MemoryTextStore(), new QuietLog());
             store.SetHudScale(1.5);
             store.Read(text);
             Assert.That(store.HudScale, Is.EqualTo(UserSettingsLimits.HudScaleDefault));
@@ -61,7 +63,7 @@ namespace Spatium.Tests.EditMode.Meta
         [Test]
         public void An_edited_file_keeps_what_it_can_and_clamps_the_rest()
         {
-            var store = new UserSettingsStore(new MemoryTextStore());
+            var store = new UserSettingsStore(new MemoryTextStore(), new QuietLog());
             store.Read("{\"format\":1,\"display\":{\"hudScale\":9,\"cockpitOverlay\":\"Sideways\",\"reduceMotion\":true},"
                        + "\"graphics\":{\"quality\":\"Medium\"},\"audio\":{\"master\":-3,\"effects\":\"loud\"}}");
             Assert.That(store.HudScale, Is.EqualTo(UserSettingsLimits.HudScaleMax), "clamped");
@@ -70,6 +72,14 @@ namespace Spatium.Tests.EditMode.Meta
             Assert.That(store.Quality, Is.EqualTo(QualityChoice.Medium));
             Assert.That(store.MasterVolume, Is.EqualTo(0.0), "clamped");
             Assert.That(store.EffectsVolume, Is.EqualTo(UserSettingsLimits.VolumeDefault), "not a number: the default");
+        }
+
+        sealed class QuietLog : Spatium.Services.Diagnostics.ILogService
+        {
+            public void Info(string source, string message) { }
+            public void Warning(string source, string message) { }
+            public void Error(string source, string message) { }
+            public void Exception(string source, System.Exception exception) { }
         }
 
         /// <summary>Text documents in memory; writes complete at once.</summary>

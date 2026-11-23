@@ -92,7 +92,8 @@ namespace Spatium.App
             builder.Register<UnityApplicationLifetime>(Lifetime.Singleton).As<IApplicationLifetime>();
             // The player's settings (living-vehicle UX §12, S6 T6b): one file under the save root (SPATIUM_SAVE_ROOT isolates a headless run's).
             builder.Register(
-                    resolver => new UserSettingsStore(new FileTextStore(resolver.Resolve<IStoragePaths>().SettingsDirectory, ".json")), Lifetime.Singleton)
+                    resolver => new UserSettingsStore(new FileTextStore(resolver.Resolve<IStoragePaths>().SettingsDirectory, ".json"),
+                        resolver.Resolve<ILogService>()), Lifetime.Singleton)
                 .AsSelf().As<IUserSettings, IUserSettingsWriter>();
             builder.Register<AssetService>(Lifetime.Singleton).As<IAssetService, IAssetServiceInitializer>();
             builder.Register<StateMachineManager>(Lifetime.Singleton).As<IStateMachineManager, ITickable>();

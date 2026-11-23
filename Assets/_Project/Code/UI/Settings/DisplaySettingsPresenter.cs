@@ -10,8 +10,8 @@ namespace Spatium.UI.Settings
     {
         bool TryBind();
 
-        /// <summary>The shared panel's scale (UX §12: HUD scale, 80 … 150 %).</summary>
-        void SetPanelScale(float scale);
+        /// <summary>The HUD's scale (UX §12: 80 … 150 %), applied to the scene's own elements (never the shared panel asset).</summary>
+        void SetHudScale(float scale);
 
         /// <summary>Near-opaque panel plates (UX §12: high-contrast panels).</summary>
         void SetHighContrast(bool on);
@@ -22,15 +22,13 @@ namespace Spatium.UI.Settings
 
     /// <summary>
     /// The display settings that the panel applies (living-vehicle UX §12; S6 T6b): HUD scale, high-contrast panels and the panel's fades (reduce motion), at once when they
-    /// change. The panel settings are a shared asset: the scale goes back to 1 when the scene's scope ends, so the editor never keeps a
-    /// player's scale. The sandbox runs it in its frame order, the entry screen as a tickable.
+    /// change, on the scene's own elements (the shared panel asset is never written). The sandbox runs it in its frame order, the entry screen as a tickable.
     /// </summary>
-    public sealed class DisplaySettingsPresenter : IFramePresenter, ITickable, IDisposable
+    public sealed class DisplaySettingsPresenter : IFramePresenter, ITickable
     {
         readonly IDisplayPanel _panel;
         readonly IUserSettings _settings;
         int _shown = -1;
-        bool _applied;
 
         public DisplaySettingsPresenter(IDisplayPanel panel, IUserSettings settings)
         {
@@ -48,18 +46,10 @@ namespace Spatium.UI.Settings
             }
 
             _shown = _settings.Revision;
-            _applied = true;
-            _panel.SetPanelScale((float)_settings.HudScale);
+            _panel.SetHudScale((float)_settings.HudScale);
             _panel.SetHighContrast(_settings.HighContrast);
             _panel.SetReduceMotion(_settings.ReduceMotion);
         }
 
-        public void Dispose()
-        {
-            if (_applied)
-            {
-                _panel.SetPanelScale(1f);
-            }
-        }
     }
 }

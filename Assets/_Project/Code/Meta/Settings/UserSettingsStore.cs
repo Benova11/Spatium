@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Spatium.Services.Commands;
+using Spatium.Services.Diagnostics;
 using Spatium.Services.Settings;
 using Spatium.Services.Storage;
 
@@ -25,11 +26,13 @@ namespace Spatium.Meta.Settings
         public const string FileId = "settings";
 
         readonly ITextFileStore _store;
+        readonly ILogService _log;
         bool _writing, _dirty;
 
-        public UserSettingsStore(ITextFileStore store)
+        public UserSettingsStore(ITextFileStore store, ILogService log)
         {
             _store = store;
+            _log = log;
             ApplyDefaults(SettingsSection.Display);
             ApplyDefaults(SettingsSection.Graphics);
             ApplyDefaults(SettingsSection.Audio);
@@ -63,7 +66,8 @@ namespace Spatium.Meta.Settings
             ApplyDefaults(SettingsSection.Graphics);
             ApplyDefaults(SettingsSection.Audio);
             JObject root = Parse(text);
-            if (root != null && root.Value<int?>("format") is int format && format >= 1 && format <= FormatVersion)
+            int format = root?["format"] is JValue version && version.Type == JTokenType.Integer ? version.Value<int>() : 0;
+            if (root != null && format >= 1 && format <= FormatVersion)
             {
                 ReadDisplay(root["display"] as JObject);
                 ReadGraphics(root["graphics"] as JObject);
@@ -192,7 +196,10 @@ namespace Spatium.Meta.Settings
                 while (_dirty)
                 {
                     _dirty = false;
-                    await _store.WriteAsync(FileId, Write(), CancellationToken.None);
+                    if (!await _store.WriteAsync(FileId, Write(), CancellationToken.None))
+                    {
+                        _log.Warning(nameof(UserSettingsStore), "The settings file could not be written; the settings apply for this run only.");
+                    }
                 }
             }
             finally

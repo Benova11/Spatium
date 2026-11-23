@@ -8,12 +8,4 @@ namespace Spatium.Services.Audio
     {
         void SetVolumes(float master, float effects, float ambience);
     }
-
-    /// <summary>No audio in this scene (the entry screen): the volumes apply where the sound plays.</summary>
-    public sealed class NullAudioVolumes : IAudioVolumes
-    {
-        public void SetVolumes(float master, float effects, float ambience)
-        {
-        }
-    }
 }

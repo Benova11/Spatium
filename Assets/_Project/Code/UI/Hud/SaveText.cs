@@ -15,7 +15,7 @@ namespace Spatium.UI.Hud
         public const string NoSavesThisFlight = "No saves of this flight yet. F5 saves it.";
         public const string Footer = "Saves are kept on disk.";
         public const string LeavePrompt = "Leave this flight? It is saved; CONTINUE resumes it.";
-        public const string NameInvalid = "Name the save: 1 to 48 characters.";
+        public static readonly string NameInvalid = "Name the save: 1 to " + SaveSlotPolicy.MaxNameLength.ToString(CultureInfo.InvariantCulture) + " characters.";
         public const string MacFunctionKeys = "On a Mac laptop, hold fn for the F-keys (F5, F9, F10).";
 
         public static string Kind(SaveEntry entry)
