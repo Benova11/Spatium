@@ -520,8 +520,11 @@ Open: surface point picking, glossary for γ/EI/BOND/XR, phase arc, descent foot
 ground. **T5:** one column table (`HudColumn`), entry from EI − 30 min; BOND = Core's hottest part; one corridor gauge
 (HUD, node panel, cockpit), steep end `STEEP - overload` (no g in Core), `was` only for time drags; map splash on its
 ground point as drawn; crew g 12 g > 1 s, recorded only; splash limits the capsule's (land hard > 4 m/s); `Q`/`E` BANK
-MAN, mode on the bank label (`SPIN - EMERGENCY ≈15 g, above the 12 g crew limit`); TEI button takes the shortest return in budget. Not built: `Main 2 failed`,
-RCS 18 %, skip cue, `est. splash`.
+MAN, mode on the bank label (`SPIN - EMERGENCY ≈15 g, above the 12 g crew limit`); TEI button takes the shortest return in budget. **T8:** skip cue
+and exit warning from ENTRY's predictions; CLR (conic + sensed acceleration, 60 s); stage row `HELD`; CHUTES rows name the condition
+(`auto at 7.0 km · safe below q 10 kPa, M 0.9`), a time only in the last 2 min; Core tears a set whole: `Main failed - torn at q …; no parachute
+left`; both reverts ask first; crew over the limit ends the summary `MISSION ENDED`; object card offers `Plan the free return (TLI)`. Not built: RCS
+18 %, `est. splash`, outbound MCC on the card (Core's needs a site and a landing time).
 
 ## 17. Read models engineering must supply
 
