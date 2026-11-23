@@ -48,7 +48,13 @@ namespace Spatium.App.Installers
             // A jump's stops and its vehicle systems (M6 Finding 1): the schedules above and the systems' forecast.
             builder.Register<Spatium.Core.VehicleSystems.RailsEvents>(Lifetime.Scoped).As<IRailsEvents>();
             builder.Register<RailsPolicy>(Lifetime.Scoped).As<IRailsPolicy>();
-            builder.Register<DescentWarpCeiling>(Lifetime.Scoped).As<IWarpCeiling>();
+            // Warp ceilings, lowest wins: DESCENT near the ground (×1), an appendage moving (physics warp; UX living-vehicle §7).
+            builder.Register<DescentWarpCeiling>(Lifetime.Scoped);
+            builder.Register<AppendageWarpCeiling>(Lifetime.Scoped);
+            builder.Register<IWarpCeiling>(resolver => new WarpCeilings(new IWarpCeiling[]
+            {
+                resolver.Resolve<DescentWarpCeiling>(), resolver.Resolve<AppendageWarpCeiling>(),
+            }), Lifetime.Scoped);
             builder.Register<WarpLimits>(Lifetime.Scoped).As<IWarpLimits>();
             builder.Register<RigidStructuralModel>(Lifetime.Scoped).As<IStructuralModel>();
             builder.Register<StructureReader>(Lifetime.Scoped).As<IStructureReader>();

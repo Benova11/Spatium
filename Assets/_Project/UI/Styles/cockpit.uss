@@ -253,3 +253,39 @@
     -unity-text-align: middle-center;
     -unity-font-definition: url("../Fonts/IBMPlexMono-Medium.ttf");
 }
+
+/* UX living-vehicle §9: the SYSTEMS page's annunciators — dark grey when clear; caution + diamond, warning + square when lit. */
+.mfd-lamps {
+    margin-top: 6px;
+}
+
+.mfd-lamp {
+    font-size: 18px;
+    color: #3A434D;
+    border-width: 1px;
+    border-color: #2A3139;
+    padding: 0 4px;
+    margin-right: 4px;
+}
+
+.mfd-lamp--caution {
+    color: #E3A63B;
+    border-color: #E3A63B;
+    border-top-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+.mfd-lamp--warning {
+    color: #E5554D;
+    border-color: #E5554D;
+    border-width: 2px;
+}
+
+/* UX living-vehicle §9: a dead bus — the display shows nothing; the texture goes black. */
+.mfd--dark {
+    background-color: rgb(0, 0, 0);
+}
+
+.mfd--dark > * {
+    display: none;
+}

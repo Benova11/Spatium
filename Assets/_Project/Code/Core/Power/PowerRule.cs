@@ -149,20 +149,7 @@ namespace Spatium.Core.Power
 
         SunState SunAt(in SystemSegment segment) => _sunlight.At(segment.Path.Body, segment.Path.PositionAt(segment.Time), segment.Time);
 
-        PowerShortfall Cause(in PowerBalance balance)
-        {
-            if (balance.Wings == 0)
-            {
-                return PowerShortfall.BatteryAlone;
-            }
-
-            if (balance.WingsDeployed == 0)
-            {
-                return PowerShortfall.WingsStowed;
-            }
-
-            return balance.Generation <= 0 || balance.BestSine < _settings.EdgeOnSine ? PowerShortfall.WingsEdgeOn : PowerShortfall.LoadAboveGeneration;
-        }
+        PowerShortfall Cause(in PowerBalance balance) => balance.Shortfall(_settings.EdgeOnSine);
 
         /// <summary>Sunlit (1) or not (0) along the path.</summary>
         struct ShadowSignal : ITimeSignal

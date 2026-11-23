@@ -16,9 +16,11 @@ namespace Spatium.Gameplay.Hud
         readonly IFlightHudModel _hud;
         readonly ILandingHudModel _landing;
         readonly IEntryHudModel _entry;
+        readonly ISystemsReadModel _systems;
 
-        public NextEventLineModel(IPlanningReadModel planning, IFlightHudModel hud, ILandingHudModel landing, IEntryHudModel entry)
+        public NextEventLineModel(IPlanningReadModel planning, IFlightHudModel hud, ILandingHudModel landing, IEntryHudModel entry, ISystemsReadModel systems)
         {
+            _systems = systems;
             _planning = planning;
             _hud = hud;
             _landing = landing;
@@ -38,8 +40,28 @@ namespace Spatium.Gameplay.Hud
             ProgramStatus program = _hud.Program;
             bool ascent = program.IsEngaged(FlightProgramId.Ascent) || program.IsEngaged(FlightProgramId.SurfaceAscent);
             var inputs = new NextEventLineInputs(_planning.HasNextEvent, _planning.NextEvent, _planning.Now, _hud.Thrust > 0, ascent,
-                _landing.PoweredTouchdown, _entry.TimeToInterface, UnderCanopy(), _landing.RadarAltitude, _landing.VerticalSpeed);
+                _landing.PoweredTouchdown, _entry.TimeToInterface, UnderCanopy(), _landing.RadarAltitude, _landing.VerticalSpeed, Systems());
             Line = NextEventLineRule.Select(in inputs);
+        }
+
+        /// <summary>
+        /// The systems' times ahead (UX living-vehicle §3): shadow / sunrise and LOS / AOS from the read-outs (aged to now), the next resource
+        /// stop for the clause; none on the pad or once lost.
+        /// </summary>
+        SystemsAhead Systems()
+        {
+            SystemsRegime regime = _systems.Regime;
+            if (!_systems.HasVehicle || regime == SystemsRegime.Pad || regime == SystemsRegime.Lost || regime == SystemsRegime.None)
+            {
+                return default;
+            }
+
+            double age = System.Math.Max(0, _planning.Now - _systems.ReadTime);
+            var power = _systems.Power;
+            var comms = _systems.Comms;
+            bool stop = _systems.HasStop && _systems.Stop.Time > _planning.Now;
+            return new SystemsAhead(_systems.HasPower ? power.ShadowIn - age : double.NaN, _systems.HasPower ? power.SunriseIn - age : double.NaN, power.ShadowBody,
+                _systems.HasComms ? comms.LosIn - age : double.NaN, _systems.HasComms ? comms.AosIn - age : double.NaN, comms.Link.Occulter, stop, _systems.Stop);
         }
 
         bool UnderCanopy()

@@ -45,6 +45,7 @@ namespace Spatium.App.Installers
             builder.Register<LegPoses>(Lifetime.Scoped).As<ILegPoses>();
 
             builder.Register<AscentProgramSource>(Lifetime.Scoped).As<IAscentProgramSource>();
+            builder.Register<SystemsControls>(Lifetime.Scoped).As<ISystemsControls, ISystemsControlInput>();
             builder.Register<FlightProgramControls>(Lifetime.Scoped);
             builder.Register<FlightControlPresenter>(Lifetime.Scoped).AsSelf().As<IFlightControlState, IFlightCommands, IAutopilot>();
             builder.Register<WarpPresenter>(Lifetime.Scoped).AsSelf().As<IWarpCommands, IWarpLadder>();

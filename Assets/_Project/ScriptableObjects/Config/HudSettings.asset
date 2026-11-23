@@ -48,8 +48,14 @@ MonoBehaviour:
   _skipWordingMargin: 50000
   _hintSeconds: 20
   _returnCoastHintAhead: 21600
+  _hintWarpLimit: 4
+  _hintSystemsPeriod: 0.5
   _chuteTimeShownSeconds: 120
   _clearanceHorizonSeconds: 60
   _clearanceStepSeconds: 2
   _clearanceCaution: 500
   _clearanceWarning: 150
+  _systemsPinSeconds: 10
+  _systemsPinMaxWarp: 100
+  _systemsOrbitMinimumWarp: 1000
+  _warpStopReasonSeconds: 5

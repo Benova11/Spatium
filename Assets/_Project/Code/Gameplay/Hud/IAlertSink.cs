@@ -15,7 +15,8 @@ namespace Spatium.Gameplay.Hud
             double value3 = double.NaN, double value4 = double.NaN);
 
         /// <summary>A condition alert: present while <paramref name="active"/>, its values refreshed each call.</summary>
-        void Hold(AlertKind kind, AlertLevel level, bool active, string subject, double value, double value2, int code = 0, double value3 = double.NaN);
+        void Hold(AlertKind kind, AlertLevel level, bool active, string subject, double value, double value2, int code = 0, double value3 = double.NaN,
+            double value4 = double.NaN);
 
         /// <summary>
         /// Takes the active vehicle's structural failure into the caller's line (planning UX §7.6: a touchdown that breaks a part says so

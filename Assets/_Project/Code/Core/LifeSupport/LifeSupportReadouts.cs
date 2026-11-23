@@ -34,8 +34,13 @@ namespace Spatium.Core.LifeSupport
     public readonly struct LifeSupportReadout
     {
         public LifeSupportReadout(int crew, CrewCondition condition, CrewLossCause cause, IReadOnlyList<PoolReadout> pools, double oxygenPressure, double carbonDioxidePressure,
-            bool removal, ResourceId firstEmpty, double firstEmptyIn, double peakCarbonDioxide)
+            bool removal, ResourceId firstEmpty, double firstEmptyIn, double peakCarbonDioxide, double carbonDioxideRate = 0, double oxygenRate = 0,
+            double carbonDioxideRise = 0, double oxygenFall = 0)
         {
+            CarbonDioxideRate = carbonDioxideRate;
+            OxygenRate = oxygenRate;
+            CarbonDioxideRise = carbonDioxideRise;
+            OxygenFall = oxygenFall;
             Crew = crew;
             Condition = condition;
             Cause = cause;
@@ -58,6 +63,19 @@ namespace Spatium.Core.LifeSupport
         public ResourceId FirstEmpty { get; }
         public double FirstEmptyIn { get; }
         public double PeakCarbonDioxide { get; }
+
+        /// <summary>Cabin CO₂ and O₂ partial pressures' rates now, Pa/s (0 while held).</summary>
+        public double CarbonDioxideRate { get; }
+
+        public double OxygenRate { get; }
+
+        /// <summary>
+        /// The rates that follow a loss (UX §5.3 "CO2 then rises 0.6 kPa an hour", "cabin O2 then falls 0.65 kPa an hour"), Pa/s, ≥ 0: CO₂ with
+        /// nothing removing it (the crew's production), O₂ with no supply (the crew's metabolism).
+        /// </summary>
+        public double CarbonDioxideRise { get; }
+
+        public double OxygenFall { get; }
     }
 
     /// <summary>The life-support read-outs for the HUD, the map and the cockpit (UX §15).</summary>
@@ -106,8 +124,11 @@ namespace Spatium.Core.LifeSupport
             }
 
             CabinModuleState s = cabin.State;
-            readout = new LifeSupportReadout(cabin.Crew, s.Condition, s.LossCause, pools, LifeSupportModel.OxygenPressure(cabin.Definition, s.OxygenMass),
-                LifeSupportModel.CarbonDioxidePressure(cabin.Definition, s.CarbonDioxideMass), rates.Scrubbing, first, firstIn, s.PeakCarbonDioxidePressure);
+            LifeSupportModuleDefinition d = cabin.Definition;
+            readout = new LifeSupportReadout(cabin.Crew, s.Condition, s.LossCause, pools, LifeSupportModel.OxygenPressure(d, s.OxygenMass),
+                LifeSupportModel.CarbonDioxidePressure(d, s.CarbonDioxideMass), rates.Scrubbing, first, firstIn, s.PeakCarbonDioxidePressure,
+                LifeSupportModel.CarbonDioxidePressure(d, rates.CabinCarbonDioxide), LifeSupportModel.OxygenPressure(d, rates.CabinOxygen),
+                LifeSupportModel.CarbonDioxidePressure(d, cabin.Crew * d.CarbonDioxideRate), LifeSupportModel.OxygenPressure(d, cabin.Crew * d.OxygenMetabolicRate));
             return true;
         }
 

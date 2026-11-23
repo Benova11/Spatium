@@ -341,6 +341,8 @@ namespace Spatium.UI.Hud
                 case ProgramOutcome.FrameChanged:
                     _format.DeltaV(value1, _first);
                     return "Sphere of influence changed during the burn - engine cut, " + AlertText.WithUnit(_first) + " remaining; re-plan the manoeuvre, EXEC off";
+                // UX living-vehicle §5.2: the bus died under the program; the plan stays for a restart.
+                case ProgramOutcome.PowerLost: return name + " HALTED - no power · plan kept";
                 case ProgramOutcome.SkippedOut:
                     _format.Speed(value1, _first);
                     return "Skipped out at " + AlertText.WithUnit(_first) + " - ENTRY off (" + body + ")";

@@ -850,7 +850,7 @@ MonoBehaviour:
   - partInstanceIds: 02000000i
     role: CAPSULE
   - partInstanceIds: 01000000i
-    role: CHUTES
+    role: 
   _ascentStageLimit: 6
   _ascentProgram:
     pitchOverSpeed: 30

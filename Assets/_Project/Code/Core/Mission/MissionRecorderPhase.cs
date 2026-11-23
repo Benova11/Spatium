@@ -255,9 +255,12 @@ namespace Spatium.Core.Mission
             Add(record, MissionEventKind.BurnCompleted, record.LastThrust, vehicle, leg, used, record.BurnPlanned, record.LastThrust - record.BurnStart);
         }
 
-        /// <summary>The programs that fly on powered guidance and so predict their burn (ASCENT, lunar ASCENT, DESCENT's braking).</summary>
-        static bool Guided(FlightProgramId program) =>
-            program == FlightProgramId.Ascent || program == FlightProgramId.SurfaceAscent || program == FlightProgramId.Descent;
+        /// <summary>
+        /// The programs whose first converged guidance predicts their whole burn (ASCENT, lunar ASCENT). DESCENT's guidance predicts its
+        /// braking only (the approach and the landing come after), so its PLANNED is omitted rather than shown short (UX gate leftover, S6 T6:
+        /// `est.` +303 m/s).
+        /// </summary>
+        static bool Guided(FlightProgramId program) => program == FlightProgramId.Ascent || program == FlightProgramId.SurfaceAscent;
 
         /// <summary>The leg rules' facts about the vehicle's path now.</summary>
         BurnFacts Facts(VehicleState vehicle, FlightProgramId program, double now)

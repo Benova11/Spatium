@@ -89,6 +89,9 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(ascent.Used, Is.InRange(8950.0, 9100.0), "Δv expended (brief §A)");
             Assert.That(ascent.ThirdStage, Is.EqualTo(m.ThirdStageLoaded).Within(1.0), "the third stage untouched in the parking orbit");
             Assert.That(m.Ascent.Structure.MaxUtilisation, Is.LessThan(1.0), "no joint failed in the ascent");
+            // The summary's PLANNED (S6 T6): the descent's guidance predicts braking only, so its leg carries no estimate (omitted, not short).
+            Assert.That(m.Sim.Universe.Mission.Leg("descent").Estimated, Is.EqualTo(0), "no braking-only est. on the powered descent");
+            Assert.That(m.Sim.Universe.Mission.Leg("ascent").Estimated, Is.GreaterThan(0), "the ascent keeps its program's prediction");
 
             // TLI (brief §B/§C).
             Assert.That(tli.Planned, Is.EqualTo(3158.7).Within(15.0), "the free return's Δv (brief §C: 3,159 ± 15 non-planar)");

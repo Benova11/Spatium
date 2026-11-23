@@ -27,9 +27,6 @@ namespace Spatium.EditorTools.Dev
         static readonly BodyId Moon = new BodyId("moon");
         static readonly BodyId Sun = new BodyId("sun");
 
-        /// <summary>The LV-9 parts above its spacecraft decoupler (instance ids of <c>Lv9ContentBuilder</c>).</summary>
-        static readonly HashSet<int> LanderStack = new HashSet<int> { 1, 2, 3, 4, 5, 6, 20, 21, 22, 23, 24, 25, 26, 30, 31, 32, 33 };
-
         /// <summary>Moves the universe clock to the first time after now when the Sun stands <paramref name="elevationDegrees"/> above the horizon at the place, rising (morning).</summary>
         public static double SetSunElevation(IObjectResolver container, double latitudeDegrees, double longitudeDegrees, double elevationDegrees)
         {
@@ -274,6 +271,11 @@ namespace Spatium.EditorTools.Dev
             VehicleState vehicle = container.Resolve<IVehicleFactory>().Create(LanderOf(lv9.Blueprint), placement);
             state.Vehicles.RemoveAll(v => v.Id != vehicle.Id);
             state.ActiveVehicleId = vehicle.Id;
+
+            // As after a powered descent: the descent stage's engine lit (throttle closed), so the lift-off's activation leaves it standing
+            // and lights the return stage (S6 T6: the ascent otherwise flew on the descent engine).
+            container.Resolve<IStagingService>().ActivateNextStage(state, vehicle);
+            vehicle.Commands.LastStageRequestCount = 1;
             if (legsDown)
             {
                 // Deployed long enough ago to be fully down now.
@@ -283,37 +285,11 @@ namespace Spatium.EditorTools.Dev
             return vehicle;
         }
 
-        /// <summary>LV-9's spacecraft above the decoupler, with the stages that fire it (descent engine, lift-off, return engine, shield).</summary>
-        static VehicleBlueprint LanderOf(VehicleBlueprint lv9)
-        {
-            var parts = new List<PartPlacement>();
-            for (int i = 0; i < lv9.Parts.Count; i++)
-            {
-                if (LanderStack.Contains(lv9.Parts[i].InstanceId))
-                {
-                    parts.Add(lv9.Parts[i]);
-                }
-            }
-
-            var stages = new List<BlueprintStage>();
-            for (int i = 0; i < lv9.Stages.Count; i++)
-            {
-                var ids = new List<int>();
-                foreach (int id in lv9.Stages[i].PartInstanceIds)
-                {
-                    if (LanderStack.Contains(id))
-                    {
-                        ids.Add(id);
-                    }
-                }
-
-                if (ids.Count > 0)
-                {
-                    stages.Add(new BlueprintStage(ids));
-                }
-            }
-
-            return new VehicleBlueprint("LV-9 lander", parts, stages, VehicleBlueprint.NoAscentStages);
-        }
+        /// <summary>
+        /// LV-9's spacecraft above the decoupler as the lunar-orbit captures fly it (<see cref="LunarOrbitStart"/>): the real stack trimmed at
+        /// the descent engine, every part and authored stage role kept (S6 T6: the hand-listed ids had gone stale, so the ascent stage did not
+        /// leave the descent stage on lift-off).
+        /// </summary>
+        static VehicleBlueprint LanderOf(VehicleBlueprint lv9) => ParkingOrbitStart.Trimmed(lv9, "engine_lander", LunarOrbitStart.LanderStackSuffix);
     }
 }

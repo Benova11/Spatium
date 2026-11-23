@@ -18,6 +18,8 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
             Assert.That(sim.Roles.RoleOf(lv9.Id, 8), Is.EqualTo("DESCENT"));
             Assert.That(sim.Roles.RoleOf(lv9.Id, 10), Is.EqualTo("RETURN"), "the return stage is not named after its engine (both are landers)");
             Assert.That(sim.Roles.RoleOf(lv9.Id, 6), Is.EqualTo("TLI"));
+            // Gate S7 / UX gate leftover (S6 T6): the capsule's own last stage (its chutes) reads S13 CAPSULE, not CHUTES.
+            Assert.That(StageLabels.Of(12, sim.Roles.RoleOf(lv9.Id, 12)), Is.EqualTo("S13 CAPSULE"));
         }
 
         [Test]

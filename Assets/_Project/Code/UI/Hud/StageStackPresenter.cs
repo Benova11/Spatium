@@ -26,8 +26,14 @@ namespace Spatium.UI.Hud
         int _lastStageRows = -1;
         bool _lastStageActionNone;
 
-        public StageStackPresenter(FlightHudView view, IFlightHudModel model, IUnitFormatter format)
+        readonly ISeparationVerdictModel _verdict;
+
+        readonly ISystemsReadModel _systems;
+
+        public StageStackPresenter(FlightHudView view, IFlightHudModel model, IUnitFormatter format, ISeparationVerdictModel verdict, ISystemsReadModel systems)
         {
+            _systems = systems;
+            _verdict = verdict;
             _view = view;
             _model = model;
             _format = format;
@@ -188,13 +194,15 @@ namespace Spatium.UI.Hud
                 _view.SetRegionClass(HudRegion.StageAction, "stage-action--none", none);
             }
 
-            if (none || !_stagingText.Update(in next, _model))
+            bool noPower = _systems.BusDead;
+            if (none || !_stagingText.Update(in next, _model, _verdict.Verdict, noPower))
             {
                 return;
             }
 
             _view.SetText(HudText.StageActionText, _stagingText.Text);
             _view.SetRegionClass(HudRegion.StageAction, "stage-action--caution", _stagingText.Caution);
+            _view.SetRegionClass(HudRegion.StageAction, "stage-action--warning", _stagingText.Warning);
             _view.SetRegionClass(HudRegion.StageAction, "stage-action--locked", _stagingText.Locked);
         }
 
