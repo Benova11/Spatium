@@ -81,10 +81,12 @@ namespace Spatium.Core.Flight
         readonly IDepartingStage _departing;
         readonly ProgramPhaseTable<ISurfaceAscentPhase> _phases;
         readonly StagingSettings _settings;
+        readonly SurfaceAscentSettings _ascent;
 
         public SurfaceAscentProgram(ILiftOffStage stage, IBodyCatalog bodies, IAttitudeAuthority authority, IDepartingStage departing,
-            IReadOnlyList<ISurfaceAscentPhase> phases, StagingSettings settings)
+            IReadOnlyList<ISurfaceAscentPhase> phases, StagingSettings settings, SurfaceAscentSettings ascent)
         {
+            _ascent = ascent;
             _stage = stage;
             _bodies = bodies;
             _authority = authority;
@@ -136,10 +138,11 @@ namespace Spatium.Core.Flight
                     _settings.ReleaseThrustToWeight, double.NaN, memory.WantsIgnition ? -1 : memory.IgnitionActivation);
             }
 
-            double altitude = vehicle.Position.Magnitude - _bodies.Get(vehicle.ReferenceBody).Radius;
             PoweredGuidanceMemory guidance = program.Guidance;
+            bool idle = guidance.Status == PoweredGuidanceStatus.Idle;
             return ProgramStatus.Running(Id, ProgramState.Active, memory.Phase, ProgramStatusKind.Climbing,
-                guidance.Status == PoweredGuidanceStatus.Idle ? double.NaN : guidance.TimeToGo, altitude, memory.DeltaVUsed, -1);
+                idle ? double.NaN : guidance.TimeToGo, idle ? double.NaN : guidance.VelocityToGo.Magnitude, _ascent.ApoapsisAltitude,
+                (int)System.Math.Round(_ascent.InsertionAltitude));
         }
 
         public ControlInput Step(IVehicleReader vehicle, in ControlInput input, FlightProgramState program, in StepContext context)

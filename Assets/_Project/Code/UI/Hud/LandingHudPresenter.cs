@@ -217,7 +217,7 @@ namespace Spatium.UI.Hud
 
         void PresentBlock()
         {
-            bool block = _hud.HasVehicle && !_hud.VehicleLost && HudColumnTable.ShowsLanding(_entry.Column);
+            bool block = _hud.HasVehicle && !_hud.VehicleLost && HudColumnTable.ShowsLanding(_entry.Column) && !_landing.Ascending;
             if (Changed(ref _lastBlock, block))
             {
                 _view.SetRegionClass(LandingHudRegion.LandingBlock, "landing-block--none", !block);
