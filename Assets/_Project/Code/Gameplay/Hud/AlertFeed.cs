@@ -39,6 +39,7 @@ namespace Spatium.Gameplay.Hud
         FlightProgramId _programShown;
         ProgramState _programState;
         bool _aeroLoad;
+        int _restores;
 
         public AlertFeed(IFlightHudModel model, AlertVehicleSources vehicles, ISimulationClockControl clock, IBodyPresentationCatalog bodies,
             HudSettings settings, AlertChannels channels)
@@ -97,6 +98,14 @@ namespace Spatium.Gameplay.Hud
 
         public void Present(float frameSeconds)
         {
+            if (_vehicles.Restores.RestoreCount != _restores)
+            {
+                // A checkpoint restore keeps the vehicle id: nothing on the line is true of the restored state.
+                _restores = _vehicles.Restores.RestoreCount;
+                _board.ClearAll();
+                _pendingCount = 0;
+            }
+
             _board.Expire(frameSeconds);
             EvaluateConditions();
             EvaluateAtmosphere();

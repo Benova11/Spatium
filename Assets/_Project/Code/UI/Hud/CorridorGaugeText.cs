@@ -20,6 +20,8 @@ namespace Spatium.UI.Hud
         readonly IUnitFormatter _format;
         readonly FormattedValue _gamma = new FormattedValue(), _shallow = new FormattedValue(), _steep = new FormattedValue();
         readonly FormattedValue _target = new FormattedValue();
+        CorridorSide _side = (CorridorSide)(-1);
+        long _wasKey = long.MaxValue;
 
         public CorridorGaugeText(IUnitFormatter format)
         {
@@ -43,6 +45,11 @@ namespace Spatium.UI.Hud
                 : fit == EntryCorridorFit.TooSteep ? CorridorSide.Steep
                 : fit == EntryCorridorFit.TooShallow ? CorridorSide.Shallow
                 : CorridorSide.Inside;
+            // The side and the pre-drag diamond change the drawing without changing a shown number (S5 review).
+            long wasKey = double.IsNaN(was) ? long.MinValue : (long)System.Math.Round(was * MathD.RadiansToDegrees * 100);
+            changed |= side != _side || wasKey != _wasKey;
+            _side = side;
+            _wasKey = wasKey;
             const double Deg = MathD.RadiansToDegrees;
             state = new CorridorGaugeState(ScaleShallow, ScaleSteep, (float)(corridor.ShallowLimit * Deg), (float)(corridor.SteepLimit * Deg),
                 (float)(corridor.Target * Deg), (float)(gamma * Deg), (float)(was * Deg), side, _shallow.Text, _steep.Text, _target.Text, _gamma.Text,

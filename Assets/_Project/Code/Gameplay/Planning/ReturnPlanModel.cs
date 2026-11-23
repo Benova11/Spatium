@@ -64,6 +64,9 @@ namespace Spatium.Gameplay.Planning
             {
                 NodeEntry.Clear();
                 PlanEntry.Clear();
+                NodeTime = double.NaN;
+                _version = -1;
+                _selected = -2;
                 return;
             }
 

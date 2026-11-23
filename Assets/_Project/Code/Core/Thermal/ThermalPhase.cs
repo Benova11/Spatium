@@ -70,6 +70,10 @@ namespace Spatium.Core.Thermal
                 {
                     StepVehicle(universe, vehicle, in context);
                 }
+                else
+                {
+                    CloseCrewRun(vehicle, context.DeltaTime);
+                }
             }
         }
 
@@ -81,6 +85,7 @@ namespace Spatium.Core.Thermal
             if (!flight.Air.HasAir || !(flight.AirSpeed > 0) || !(k > 0))
             {
                 record.StagnationFlux = 0;
+                CloseCrewRun(vehicle, context.DeltaTime);
                 return;
             }
 
@@ -170,6 +175,15 @@ namespace Spatium.Core.Thermal
             if (failed >= 0)
             {
                 _loss.Destroy(universe, vehicle, vehicle.Parts[failed].InstanceId, cause, context.Time + dt);
+            }
+        }
+
+        /// <summary>A run over the crew limit open when the air or the flight ends is closed (counted if it lasted past the tolerance).</summary>
+        void CloseCrewRun(VehicleState vehicle, double dt)
+        {
+            if (vehicle.CrewLoad.OverLimitTime > 0)
+            {
+                CrewLoadRule.Step(vehicle.CrewLoad, 0, CrewLoadRule.LimitOf(vehicle.Parts, _parts), dt);
             }
         }
 

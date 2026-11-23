@@ -38,19 +38,19 @@ namespace Spatium.Gameplay.Hud
     /// </summary>
     public sealed class HintFeed : IHintFeed, IFramePresenter
     {
-        const float ShowFor = 12f;
-
         readonly IEntryHudModel _entry;
         readonly ILandingHudModel _landing;
         readonly IReturnPlanModel _return;
         readonly IFlightInput _input;
+        readonly HudSettings _settings;
         readonly bool[] _given = new bool[System.Enum.GetValues(typeof(HintKind)).Length];
         HintKind _last;
         double _lastValue = double.NaN, _lastValue2 = double.NaN;
         float _left;
 
-        public HintFeed(IEntryHudModel entry, ILandingHudModel landing, IReturnPlanModel returnPlan, IFlightInput input)
+        public HintFeed(IEntryHudModel entry, ILandingHudModel landing, IReturnPlanModel returnPlan, IFlightInput input, HudSettings settings)
         {
+            _settings = settings;
             _entry = entry;
             _landing = landing;
             _return = returnPlan;
@@ -67,11 +67,12 @@ namespace Spatium.Gameplay.Hud
             Trigger(HintKind.FirstReturnNode, _return.NodeEntry.HasEntry && !_entry.Down, double.NaN, double.NaN);
             Trigger(HintKind.FirstCorridorGauge, _entry.CorridorShown || _return.NodeEntry.HasEntry,
                 _entry.CorridorShown ? _entry.Corridor.Target : _return.CorridorOf(_return.NodeEntry).Target, double.NaN);
-            Trigger(HintKind.FirstReturnCoast, _entry.Prediction.HasEntry && _entry.TimeToInterface > 6 * 3600.0, _entry.Corridor.Target, double.NaN);
+            Trigger(HintKind.FirstReturnCoast, _entry.Prediction.HasEntry && _entry.TimeToInterface > _settings.ReturnCoastHintAhead, _entry.Corridor.Target, double.NaN);
             Trigger(HintKind.EntryPrep, _entry.Prep.Shown, double.NaN, double.NaN);
             Trigger(HintKind.Capture, _entry.BankIndicatorShown, double.NaN, double.NaN);
             Trigger(HintKind.SkipCue, _entry.Guidance.SkipPredicted, double.NaN, double.NaN);
-            bool drogue = _entry.Chutes.Count > 0 && _entry.Chutes[0].State == Spatium.Core.Vehicles.ParachuteCanopyState.Packed && _entry.Chutes[0].InsideEnvelope;
+            // The drogues: the first of several sets (Core's order); a single set is the mains.
+            bool drogue = _entry.Chutes.Count > 1 && _entry.Chutes[0].State == Spatium.Core.Vehicles.ParachuteCanopyState.Packed && _entry.Chutes[0].InsideEnvelope;
             ParachuteSetReadout first = drogue ? _entry.Chutes[0] : default;
             Trigger(HintKind.DrogueSafe, drogue, drogue ? first.Limits.MaxMach : double.NaN, drogue ? first.Limits.MaxDynamicPressure : double.NaN);
 
@@ -107,7 +108,7 @@ namespace Spatium.Gameplay.Hud
             Current = kind;
             Value = value;
             Value2 = value2;
-            _left = ShowFor;
+            _left = _settings.HintSeconds;
         }
     }
 }

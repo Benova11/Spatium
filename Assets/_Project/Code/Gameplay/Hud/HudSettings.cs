@@ -83,6 +83,16 @@ namespace Spatium.Gameplay.Hud
         [Tooltip("The lunar ascent window reads flat (one line, any time) while its TEI Δv spreads less than this over 48 h, m/s (UX §5.2: 20).")]
         [SerializeField] double _liftOffFlatSpread = 20.0;
 
+        [Tooltip("A skip-out is worded once the path shows the next entry, or this far above the interface without one, m.")]
+        [SerializeField] double _skipWordingMargin = 50_000.0;
+        [Tooltip("A hint stays on its line this long, s (UX §14).")]
+        [SerializeField] float _hintSeconds = 12f;
+        [Tooltip("The return-coast hint waits until the interface is at least this far ahead, s (UX §14: a day out).")]
+        [SerializeField] double _returnCoastHintAhead = 6 * 3600.0;
+
+        public double SkipWordingMargin => _skipWordingMargin;
+        public float HintSeconds => _hintSeconds;
+        public double ReturnCoastHintAhead => _returnCoastHintAhead;
         public double LiftOffFlatSpread => _liftOffFlatSpread;
         public double EntryPrepSeconds => _entryPrepSeconds;
         public double EntryCaptureG => _entryCaptureG;

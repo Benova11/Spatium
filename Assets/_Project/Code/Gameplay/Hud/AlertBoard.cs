@@ -74,6 +74,15 @@ namespace Spatium.Gameplay.Hud
             }
         }
 
+        /// <summary>Clears every alert, the sticky ones too (a checkpoint restore: the vehicle lost no longer is).</summary>
+        public void ClearAll()
+        {
+            for (int i = 0; i < Capacity; i++)
+            {
+                _slots[i].Active = false;
+            }
+        }
+
         public void ClearKind(AlertKind kind)
         {
             for (int i = 0; i < Capacity; i++)

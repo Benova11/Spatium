@@ -39,6 +39,12 @@ namespace Spatium.Gameplay.Hud
         /// <summary>From the interface to splash nothing recedes (UX return-and-entry §9.1): the HUD stays at full strength.</summary>
         bool HoldsPresence { get; }
 
+        /// <summary>The ENTRY hold chip shows (UX §9.3): a heat shield aboard in the entry regime, or the entry hold held.</summary>
+        bool EntryChip { get; }
+
+        /// <summary>The air has taken hold of the capsule in this entry (0.05 g inside the interface; the skip-out's precondition).</summary>
+        bool Captured { get; }
+
         /// <summary>The body the entry is into (display name).</summary>
         string BodyName { get; }
 

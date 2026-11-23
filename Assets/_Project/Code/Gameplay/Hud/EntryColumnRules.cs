@@ -26,12 +26,29 @@ namespace Spatium.Gameplay.Hud
         public static HudColumn Select(bool entry, bool surface) => entry ? HudColumn.Entry : surface ? HudColumn.Surface : HudColumn.Standard;
 
         /// <summary>
-        /// The entry column shows for a vehicle that can come home through this air (a heat shield or parachutes aboard, the body has a
-        /// corridor) from <paramref name="prepSeconds"/> before the interface (or inside it), and stays after it is down (the report).
+        /// The entry regime (S5 review: never the pad or a powered ascent) for a vehicle that can come home through this air (a heat shield
+        /// or parachutes aboard, the body has a corridor): above the interface, inside the prep window before it on an entry path; inside it,
+        /// once it came in from above (<paramref name="entered"/>, the caller's latch) or falls unpowered through the air; down, only after an
+        /// entry (the report).
         /// </summary>
-        public static bool ShowsEntry(bool corridor, bool recoverable, double altitude, double interfaceAltitude, double timeToInterface,
-            double prepSeconds, bool down) =>
-            corridor && recoverable && (down || altitude < interfaceAltitude || timeToInterface < prepSeconds);
+        public static bool ShowsEntry(bool corridor, bool recoverable, bool aboveInterface, double timeToInterface, double prepSeconds,
+            bool fallingUnpowered, bool entered, bool down)
+        {
+            if (!corridor || !recoverable)
+            {
+                return false;
+            }
+
+            if (down)
+            {
+                return entered;
+            }
+
+            return aboveInterface ? timeToInterface > 0 && timeToInterface < prepSeconds : entered || fallingUnpowered;
+        }
+
+        /// <summary>Falling through the air with no thrust (the cockpit's entry phase too): descending, engines off.</summary>
+        public static bool FallingUnpowered(bool inAir, double verticalSpeed, double thrust) => inAir && verticalSpeed < 0 && !(thrust > 0);
 
         /// <summary>A reading against its limit: caution from <paramref name="caution"/> of it, warning from <paramref name="warning"/>.</summary>
         public static ReadoutLevel Grade(double value, double limit, double caution, double warning) =>

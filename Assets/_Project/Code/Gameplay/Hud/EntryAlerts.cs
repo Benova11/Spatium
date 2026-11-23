@@ -22,10 +22,15 @@ namespace Spatium.Gameplay.Hud
         readonly HudSettings _settings;
         readonly bool[] _torn = new bool[8];
         int _exceedances = -1, _splashSerial = -1;
-        bool _inside, _skipLatched, _wasEntry;
+        bool _inside, _sawCapture, _wasEntry;
+        int _restores;
 
-        public EntryAlerts(IEntryHudModel entry, IFlightHudModel hud, IAlertSink sink, HudSettings settings)
+        readonly Spatium.Core.Simulation.ICheckpointRestores _checkpoints;
+
+        public EntryAlerts(IEntryHudModel entry, IFlightHudModel hud, IAlertSink sink, HudSettings settings,
+            Spatium.Core.Simulation.ICheckpointRestores checkpoints)
         {
+            _checkpoints = checkpoints;
             _entry = entry;
             _hud = hud;
             _sink = sink;
@@ -36,8 +41,12 @@ namespace Spatium.Gameplay.Hud
         {
             bool entry = _hud.HasVehicle && !_hud.VehicleLost && _entry.Column == HudColumn.Entry;
             string body = _entry.BodyName;
-            if (entry != _wasEntry)
+            if (entry != _wasEntry || _checkpoints.RestoreCount != _restores)
             {
+                // A new regime, another vehicle or a checkpoint restore (same vehicle id): the latches start again from the state.
+                _restores = _checkpoints.RestoreCount;
+                _sawCapture = false;
+                _inside = false;
                 // A new entry regime (or another vehicle): no event from before it is news.
                 _wasEntry = entry;
                 _exceedances = _entry.Crew.Exceedances;
@@ -90,7 +99,7 @@ namespace Spatium.Gameplay.Hud
         /// <summary>§12: a warning while over the crew limit; the exceedance (peak, duration) once the run ends.</summary>
         void Crew(bool entry, string body)
         {
-            bool over = entry && _entry.Acceleration > _entry.CrewLimit;
+            bool over = entry && _entry.AccelerationLevel == ReadoutLevel.Warning;
             _sink.Hold(AlertKind.CrewLimitHigh, AlertLevel.Warning, over, body, _entry.Acceleration, _entry.CrewLimit);
             CrewLoadReadout crew = _entry.Crew;
             if (entry && crew.Exceedances > _exceedances && _exceedances >= 0)
@@ -110,26 +119,20 @@ namespace Spatium.Gameplay.Hud
                 MarkTorn(true);
             }
 
-            ParachuteSetReadout mains = default, drogues = default;
-            bool hasMains = false, drogueOut = false;
-            for (int i = 0; i < _entry.Chutes.Count; i++)
+            // The mains are the last set in deployment order (Core's order); the sets before them must be out first.
+            int count = _entry.Chutes.Count;
+            bool hasMains = count > 0;
+            ParachuteSetReadout mains = hasMains ? _entry.Chutes[count - 1] : default;
+            bool earlierOut = true;
+            for (int i = 0; i < count - 1; i++)
             {
-                ParachuteSetReadout set = _entry.Chutes[i];
-                if (i == 0)
-                {
-                    drogues = set;
-                    drogueOut = set.State != ParachuteCanopyState.Packed;
-                }
-                else if (!hasMains)
-                {
-                    mains = set;
-                    hasMains = true;
-                }
+                ParachuteCanopyState state = _entry.Chutes[i].State;
+                earlierOut &= state != ParachuteCanopyState.Packed && state != ParachuteCanopyState.Torn;
             }
 
-            bool flying = entry && !_entry.Down && _hud.InAir;
+            bool flying = entry && !_entry.Down && _hud.InAir && !_entry.StageAttached && _hud.VerticalSpeed < 0;
             bool packed = hasMains && mains.State == ParachuteCanopyState.Packed;
-            bool held = flying && packed && _entry.ChutesArmed && drogueOut && drogues.State != ParachuteCanopyState.Torn
+            bool held = flying && packed && _entry.ChutesArmed && earlierOut
                         && _hud.Altitude <= mains.AutoDeployAltitude && mains.FirstViolation == ParachuteLimit.DynamicPressure;
             _sink.Hold(AlertKind.MainsHeld, AlertLevel.Caution, held, body, _hud.DynamicPressure, hasMains ? mains.Limits.MaxDynamicPressure : double.NaN, 0,
                 mains.TimeToInside);
@@ -157,18 +160,18 @@ namespace Spatium.Gameplay.Hud
         /// <summary>§12 skip-out: back above the interface and climbing after the air had taken hold of the capsule.</summary>
         void SkipOut(bool entry, string body)
         {
+            // The capture of this entry (the model's latch inside the interface), never the flight's peak g (an ascent's would count).
+            _sawCapture |= entry && _entry.Captured;
             EntryCorridor corridor = _entry.Corridor;
-            bool captured = _entry.PeakAcceleration >= _settings.EntryCaptureG * PhysicalConstants.StandardGravity;
-            bool skipped = _hud.HasVehicle && !_hud.VehicleLost && corridor.Exists && captured && _hud.Altitude > corridor.InterfaceAltitude
+            bool skipped = _sawCapture && _hud.HasVehicle && !_hud.VehicleLost && corridor.Exists && _hud.Altitude > corridor.InterfaceAltitude
                            && _hud.VerticalSpeed > 0;
             // Worded once the path shows the next entry (or the capsule is well clear of the air with none).
-            bool known = _entry.TimeToInterface > 0 || _hud.Altitude > corridor.InterfaceAltitude + 50_000;
-            if (skipped && !_skipLatched && known)
+            bool known = _entry.TimeToInterface > 0 || _hud.Altitude > corridor.InterfaceAltitude + _settings.SkipWordingMargin;
+            if (skipped && known)
             {
                 _sink.Raise(AlertKind.SkippedOut, AlertLevel.Advisory, body, string.Empty, _hud.ApoapsisAltitude, _entry.TimeToInterface, 0);
+                _sawCapture = false;
             }
-
-            _skipLatched = (skipped && known) || (_skipLatched && _hud.Altitude > corridor.InterfaceAltitude);
         }
 
         /// <summary>§10.3: the splashdown or landing, judged against the hull's limits in Core's report.</summary>

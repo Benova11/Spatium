@@ -35,7 +35,7 @@ namespace Spatium.Gameplay.Hud
 
         VehicleId _vehicle;
         int _version = -1, _partCount = -1, _restores;
-        bool _captured;
+        bool _captured, _entered;
         TouchdownReport _lastReport;
 
         public EntryHudModel(IUniverseReader universe, IFlightHudModel hud, ILandingHudModel landing, IPlanningReadModel planning, EntrySources sources,
@@ -53,6 +53,8 @@ namespace Spatium.Gameplay.Hud
 
         public HudColumn Column { get; private set; }
         public bool HoldsPresence { get; private set; }
+        public bool EntryChip { get; private set; }
+        public bool Captured => _captured;
         public string BodyName { get; private set; } = string.Empty;
         public double Acceleration { get; private set; }
         public double PeakAcceleration { get; private set; }
@@ -106,6 +108,7 @@ namespace Spatium.Gameplay.Hud
                 _version = -1;
                 _partCount = -1;
                 _captured = false;
+                _entered = false;
                 _prediction.Clear();
                 _sources.Touchdowns.TryGetLastTouchdown(vehicle.Id, out _lastReport);
                 Splash = _lastReport;
@@ -120,8 +123,12 @@ namespace Spatium.Gameplay.Hud
             bool recoverable = HasShield || _chutes.Count > 0;
             CelestialBodyDefinition body = _sources.Bodies.Get(vehicle.ReferenceBody);
             Corridor = _prediction.HasEntry ? _sources.Bodies.Get(_prediction.Body).Atmosphere.Entry : body.Atmosphere.Entry;
-            bool entry = EntryColumnRules.ShowsEntry(body.Atmosphere.Entry.Exists, recoverable, _hud.Altitude, body.Atmosphere.Entry.InterfaceAltitude,
-                TimeToInterface, _settings.EntryPrepSeconds, Down);
+            bool above = !InsideInterface(vehicle);
+            bool entry = EntryColumnRules.ShowsEntry(body.Atmosphere.Entry.Exists, recoverable, above, TimeToInterface, _settings.EntryPrepSeconds,
+                EntryColumnRules.FallingUnpowered(_hud.InAir, _hud.VerticalSpeed, _hud.Thrust), _entered, Down);
+            // The latch: in the regime inside the interface (or down after it); cleared above it again (a skip-out) and by a new vehicle.
+            _entered = entry && (!above || Down) || (_entered && Down);
+            EntryChip = (HasShield && entry) || _hud.HoldMode == Spatium.Core.Flight.AttitudeMode.Entry;
             Column = EntryColumnRules.Select(entry, _landing.SurfaceColumn || _landing.Landed);
             HoldsPresence = entry && (InsideInterface(vehicle) || Down);
             ReadPrep(entry);
@@ -160,7 +167,7 @@ namespace Spatium.Gameplay.Hud
                 _sources.Predictor.Predict(_planning.Path, _scratch);
                 if (_scratch.HasEntry || !InsideInterface(vehicle))
                 {
-                    Copy(_scratch, _prediction);
+                    _prediction.CopyFrom(_scratch);
                 }
             }
 
@@ -263,31 +270,6 @@ namespace Spatium.Gameplay.Hud
                 Splash = report;
                 SplashSerial++;
             }
-        }
-
-        static void Copy(EntryPrediction from, EntryPrediction to)
-        {
-            to.HasEntry = from.HasEntry;
-            to.Body = from.Body;
-            to.PatchIndex = from.PatchIndex;
-            to.InterfaceTime = from.InterfaceTime;
-            to.InterfaceState = from.InterfaceState;
-            to.InterfaceAltitude = from.InterfaceAltitude;
-            to.Speed = from.Speed;
-            to.FlightPathAngle = from.FlightPathAngle;
-            to.RelativeSpeed = from.RelativeSpeed;
-            to.RelativeFlightPathAngle = from.RelativeFlightPathAngle;
-            to.SuperCircular = from.SuperCircular;
-            to.Fit = from.Fit;
-            to.PeriapsisAltitude = from.PeriapsisAltitude;
-            to.InterfacePoint = from.InterfacePoint;
-            to.Heading = from.Heading;
-            to.HasLandingPoint = from.HasLandingPoint;
-            to.LandingPoint = from.LandingPoint;
-            to.LandingKind = from.LandingKind;
-            to.LandingTime = from.LandingTime;
-            to.FootprintShort = from.FootprintShort;
-            to.FootprintLong = from.FootprintLong;
         }
 
         void Clear()

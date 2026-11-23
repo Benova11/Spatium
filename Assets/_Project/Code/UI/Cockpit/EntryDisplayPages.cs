@@ -19,6 +19,7 @@ namespace Spatium.UI.Cockpit
         readonly CorridorGaugeText _gauge;
         readonly EntryText _text;
         Readout _verdict, _gamma, _range, _crossrange;
+        long _rangeKey = long.MinValue, _crossKey = long.MinValue;
         CorridorGaugeElement _corridor;
 
         public EntryCorridorDisplayPage(CockpitDisplaySources sources, IEntryHudModel entry)
@@ -53,11 +54,19 @@ namespace Spatium.UI.Cockpit
                     _entry.Corridor, double.NaN, out CorridorGaugeState state))
             {
                 _corridor.SetState(in state);
+                _gamma.SetText(_gauge.ValueWithUnit);
             }
 
-            _gamma.SetText(_gauge.ValueWithUnit);
-            _range.SetText(_text.Range(_entry.RangeToGo));
-            _crossrange.SetText(_text.Crossrange(_entry.Guidance.Crossrange));
+            // Strings only when the shown value moves (no per-frame allocation, rules §13).
+            if (TextKeys.Changed(ref _rangeKey, TextKeys.Of(_entry.RangeToGo, 1e-2)))
+            {
+                _range.SetText(_text.Range(_entry.RangeToGo));
+            }
+
+            if (TextKeys.Changed(ref _crossKey, TextKeys.Of(_entry.Guidance.Crossrange, 1e-2)))
+            {
+                _crossrange.SetText(_text.Crossrange(_entry.Guidance.Crossrange));
+            }
         }
     }
 
@@ -71,6 +80,7 @@ namespace Spatium.UI.Cockpit
         readonly IFlightHudModel _flight;
         readonly ProgramChipText _chip = new ProgramChipText();
         Readout _mode, _label;
+        long _labelKey = long.MinValue;
         BankIndicatorElement _bank;
 
         public EntryBankDisplayPage(CockpitDisplaySources sources, IEntryHudModel entry)
@@ -100,7 +110,11 @@ namespace Spatium.UI.Cockpit
             Spatium.Core.Flight.ProgramStatus program = _flight.Program;
             _mode.SetText(_chip.For(in program, _flight.ProgramSelection));
             _bank.SetBank((float)(_entry.Bank * Deg), (float)(_entry.BankCommand * Deg), _entry.Guidance.ReversalDue);
-            _label.SetText(EntryText.BankLabel(_entry.Bank, _entry.BankCommand, _entry.Guidance.Reversals));
+            long key = TextKeys.Of(_entry.Bank * Deg, 1) * 1_000_000 + TextKeys.Of(_entry.BankCommand * Deg, 1) * 100 + _entry.Guidance.Reversals;
+            if (TextKeys.Changed(ref _labelKey, key))
+            {
+                _label.SetText(EntryText.BankLabel(_entry.Bank, _entry.BankCommand, _entry.Guidance.Reversals));
+            }
         }
     }
 
@@ -110,10 +124,9 @@ namespace Spatium.UI.Cockpit
     /// </summary>
     public sealed class EntryTelemetryDisplayPage : ICockpitDisplayPage
     {
-        const double GFullScale = 15.0 * PhysicalConstants.StandardGravity;
-
         readonly IEntryHudModel _entry;
         readonly EntryText _text;
+        long _gKey = long.MinValue, _peakKey = long.MinValue, _heatKey = long.MinValue, _shieldKey = long.MinValue, _bondKey = long.MinValue;
         Readout _g, _peak, _heat, _shield, _bond, _chutes;
         PeakMeterElement _meter;
 
@@ -147,11 +160,31 @@ namespace Spatium.UI.Cockpit
             _meter.SetValues(Fraction(_entry.Acceleration), double.IsInfinity(limit) ? float.NaN : Fraction(limit), Fraction(_entry.PeakAcceleration));
             _meter.EnableInClassList("meter--caution", _entry.AccelerationLevel == ReadoutLevel.Caution);
             _meter.EnableInClassList("meter--warning", _entry.AccelerationLevel == ReadoutLevel.Warning);
-            _g.SetText(EntryText.G(_entry.Acceleration));
-            _peak.SetText(EntryText.GPeak(_entry.PeakAcceleration, limit));
-            _heat.SetText(_text.Heat(_entry.HeatFlux));
-            _shield.SetText(EntryText.Shield(_entry.HasShield, _entry.Ablator, _entry.AblatorInitial));
-            _bond.SetText(EntryText.Bond(_entry.BondTemperature, _entry.BondLimit));
+            const double G0 = PhysicalConstants.StandardGravity;
+            if (TextKeys.Changed(ref _gKey, TextKeys.Of(_entry.Acceleration / G0, 10)))
+            {
+                _g.SetText(EntryText.G(_entry.Acceleration));
+            }
+
+            if (TextKeys.Changed(ref _peakKey, TextKeys.Of(_entry.PeakAcceleration / G0, 10) * 1000 + TextKeys.Of(limit / G0, 1)))
+            {
+                _peak.SetText(EntryText.GPeak(_entry.PeakAcceleration, limit));
+            }
+
+            if (TextKeys.Changed(ref _heatKey, TextKeys.Of(_entry.HeatFlux, 1e-4)))
+            {
+                _heat.SetText(_text.Heat(_entry.HeatFlux));
+            }
+
+            if (TextKeys.Changed(ref _shieldKey, TextKeys.Of(_entry.Ablator, 1) * 10000 + TextKeys.Of(_entry.AblatorInitial, 1)))
+            {
+                _shield.SetText(EntryText.Shield(_entry.HasShield, _entry.Ablator, _entry.AblatorInitial));
+            }
+
+            if (TextKeys.Changed(ref _bondKey, TextKeys.Of(_entry.BondTemperature, 1) * 100000 + TextKeys.Of(_entry.BondLimit, 1)))
+            {
+                _bond.SetText(EntryText.Bond(_entry.BondTemperature, _entry.BondLimit));
+            }
             int key = _entry.ChutesArmed ? 1 : 0;
             for (int i = 0; i < _entry.Chutes.Count; i++)
             {
@@ -190,6 +223,28 @@ namespace Spatium.UI.Cockpit
             _ => "CUT",
         };
 
-        static float Fraction(double acceleration) => double.IsNaN(acceleration) ? float.NaN : (float)(acceleration / GFullScale);
+        static float Fraction(double acceleration) => double.IsNaN(acceleration) ? float.NaN : (float)(acceleration / EntryText.GFullScale);
+    }
+}
+
+namespace Spatium.UI.Cockpit
+{
+    /// <summary>Quantised change keys for display text (a string is built only when its key moves; rules §13).</summary>
+    static class TextKeys
+    {
+        /// <summary><paramref name="value"/> × <paramref name="scale"/>, rounded; a fixed key for NaN or infinity.</summary>
+        public static long Of(double value, double scale) =>
+            double.IsNaN(value) || double.IsInfinity(value) ? long.MinValue + 1 : (long)System.Math.Round(value * scale);
+
+        public static bool Changed(ref long last, long now)
+        {
+            if (last == now)
+            {
+                return false;
+            }
+
+            last = now;
+            return true;
+        }
     }
 }

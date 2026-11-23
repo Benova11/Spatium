@@ -19,9 +19,6 @@ namespace Spatium.UI.Hud
     /// </summary>
     public sealed class EntryHudPresenter : IFramePresenter
     {
-        /// <summary>The G meter's full scale, g (UX §9.2: 0–15 g).</summary>
-        const double GFullScale = 15.0 * PhysicalConstants.StandardGravity;
-
         const float TextInterval = 0.1f;
         static readonly string[] LevelClasses = { "entry-value--caution", "entry-value--warning" };
 
@@ -109,10 +106,26 @@ namespace Spatium.UI.Hud
             }
         }
 
-        static float Fraction(double acceleration) => double.IsNaN(acceleration) ? float.NaN : (float)(acceleration / GFullScale);
+        long _rowsKey = long.MinValue;
+
+        static long Q(double value, double scale) => double.IsNaN(value) || double.IsInfinity(value) ? 0x5A5A : (long)System.Math.Round(value * scale);
+
+        static float Fraction(double acceleration) => double.IsNaN(acceleration) ? float.NaN : (float)(acceleration / EntryText.GFullScale);
 
         void PresentRows()
         {
+            // The rows' inputs at display precision: nothing is rebuilt while none moves (S5 review: no strings per tick for nothing).
+            const double G0 = Spatium.Core.Math.PhysicalConstants.StandardGravity, Deg = MathD.RadiansToDegrees;
+            long key = Q(_entry.FlightPathAngle * Deg, 100) ^ Q(_entry.Prediction.FlightPathAngle * Deg, 100) << 7 ^ Q(_entry.Acceleration / G0, 10) << 14
+                       ^ Q(_entry.PeakAcceleration / G0, 10) << 21 ^ Q(_entry.HeatFlux, 1e-4) << 28 ^ Q(_entry.Ablator, 1) << 35 ^ Q(_entry.BondTemperature, 1) << 42
+                       ^ Q(_entry.RangeToGo, 1e-2) << 49 ^ Q(_entry.Guidance.Crossrange, 1e-2) << 3 ^ Q(_entry.Guidance.PredictedMiss, 1e-2) << 11
+                       ^ (int)_entry.Prediction.Fit << 59 ^ (_entry.CorridorShown ? 1L << 62 : 0) ^ (int)_entry.HeatLevel << 17 ^ (int)_entry.BondLevel << 25;
+            if (key == _rowsKey)
+            {
+                return;
+            }
+
+            _rowsKey = key;
             bool corridor = _entry.CorridorShown;
             Show(EntryHudText.Gamma, _text.Gamma(corridor ? _entry.Prediction.FlightPathAngle : _entry.FlightPathAngle));
             Show(EntryHudText.GammaTag, corridor ? "at EI · " + CorridorGaugeText.Verdict(_entry.Prediction.Fit) : string.Empty);
@@ -222,7 +235,7 @@ namespace Spatium.UI.Hud
                 return;
             }
 
-            bool shown = (_entry.HasShield && _entry.Column == HudColumn.Entry) || _hud.HoldMode == AttitudeMode.Entry;
+            bool shown = _entry.EntryChip;
             if (Changed(ref _lastEntryChip, shown))
             {
                 _hudView.SetChipClass(HoldTable.EntryChip, "chip--hidden", !shown);

@@ -8,11 +8,14 @@ namespace Spatium.UI.Hud
     /// <summary>
     /// Words and numbers for the entry column (UX return-and-entry §9.1–§9.2, §10.1, §10.3): the G meter's line, HEAT, SHIELD, BOND, the
     /// bank label, γ, RNG/XR/PRED, the CHUTES rows and the splashdown line — the one text family for them (the HUD and the cockpit's
-    /// display page format through it alike). SI values in; the formatter quantises, so unchanged values build no strings.
+    /// display page format through it alike). SI values in; strings are built per call — the callers key them on quantised inputs.
     /// </summary>
     public sealed class EntryText
     {
         static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+        /// <summary>The G meter's full scale (UX §9.2: 0–15 g), m/s² — the HUD's and the cockpit's meter alike.</summary>
+        public const double GFullScale = 15.0 * Spatium.Core.Math.PhysicalConstants.StandardGravity;
         readonly IUnitFormatter _format;
         readonly FormattedValue _a = new FormattedValue(), _b = new FormattedValue(), _c = new FormattedValue();
 
