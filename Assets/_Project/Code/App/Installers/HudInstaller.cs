@@ -43,6 +43,8 @@ namespace Spatium.App.Installers
             builder.Register<HudInputs>(Lifetime.Scoped);
             builder.Register<HudCommands>(Lifetime.Scoped);
             builder.Register<FlightHudPresenter>(Lifetime.Scoped);
+            builder.Register<WarpBlockPresenter>(Lifetime.Scoped);
+            builder.Register<AlertLinePresenter>(Lifetime.Scoped);
             builder.Register<StageStackPresenter>(Lifetime.Scoped);
             builder.Register<OrbitBlockPresenter>(Lifetime.Scoped);
             builder.Register<PadWindowPresenter>(Lifetime.Scoped);

@@ -53,6 +53,8 @@
                 <ui:Label name="surface-position" class="t-mono-caption surface-line" text="" />
                 <ui:Label name="surface-sun" class="t-mono-caption surface-line" text="" />
                 <ui:Label name="surface-parent" class="t-mono-caption surface-line" text="" tooltip="The Moon keeps one face to Earth; Earth hangs still in its sky." />
+                <!-- UX return-and-entry §5.1 (gate S10): the stranded check before lift-off. -->
+                <ui:Label name="surface-return" class="t-mono-caption surface-line" text="" tooltip="The ascent's budget line and TEI from lift-off now, against what the return stage has" />
                 <!-- UX return-and-entry §5.2: the lunar ascent window. -->
                 <ui:Label name="surface-liftoff" class="t-mono-caption surface-line" text="" tooltip="The ascent's plane and the TEI it leads to: from a high latitude only some lift-off times are cheap" />
             </ui:VisualElement>
@@ -158,7 +160,7 @@
                 <!-- Planning UX §4.2 burning: fill = Δv to go over the plan; the attitude error; EXEC's STAGE prompt. -->
                 <ui:VisualElement name="burn-bar-host" class="burn-bar-host burn-countdown--none" />
                 <ui:Label name="burn-error" class="t-mono-caption burn-line burn-countdown--none" text="" tooltip="Attitude error: the nose's angle off the manoeuvre vector" />
-                <ui:Label name="burn-stage" class="t-label burn-stage burn-countdown--none" text="STAGE - press SPACE" />
+                <ui:Label name="burn-stage" class="t-label burn-stage burn-countdown--none" text="STAGE - EXEC waits for the stage" />
             </ui:VisualElement>
 
             <!-- Planning UX §6.1: the PROGRAM block (right column, last) while a program is armed/active/hold, or a few seconds after it ends. -->
@@ -307,7 +309,7 @@
                             <ui:VisualElement class="row prop-row">
                                 <ui:Label class="t-caption key" text="TWR" />
                                 <ui:Label name="twr-value" class="t-value prop-num" text="—" />
-                                <ui:Label class="t-caption unit" text="local" />
+                                <ui:Label name="twr-body" class="t-caption unit" text="" />
                             </ui:VisualElement>
                             <ui:VisualElement class="row prop-row">
                                 <ui:Label class="t-caption key" text="ACC" />

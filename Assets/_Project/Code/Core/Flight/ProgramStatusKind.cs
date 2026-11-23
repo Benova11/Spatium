@@ -46,7 +46,10 @@ namespace Spatium.Core.Flight
         /// </summary>
         LiftOff = 30,
 
-        /// <summary>ASCENT from a surface, RISE … CUT-OFF: Value1 the guidance's time-to-go (s), Value2 altitude (m), Value3 Δv used (m/s).</summary>
+        /// <summary>
+        /// ASCENT from a surface, RISE … CUT-OFF (UX §6.1, gate S9): Value1 the guidance's time-to-go (s; NaN open loop), Value2 the Δv to go
+        /// (m/s), Value3 the target apoapsis altitude (m), Index the target periapsis altitude (m, whole).
+        /// </summary>
         Climbing = 31,
 
         /// <summary>ENTRY PREP: Value1 time to the interface (s), Index the first checklist step not done (<see cref="EntryPrepStep"/>).</summary>

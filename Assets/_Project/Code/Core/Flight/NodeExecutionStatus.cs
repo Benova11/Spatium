@@ -68,7 +68,7 @@ namespace Spatium.Core.Flight
             double along = BurnRemaining.Along(in memory, reader.Position, reader.Velocity, reader.SensedDeltaV);
             _telemetry.TryGet(vehicle, out VehicleTelemetrySnapshot telemetry);
             bool firing = BurnRemaining.IsIgnited(in memory) && telemetry.Thrust > 0;
-            double timeLeft = firing ? along * telemetry.Mass / telemetry.Thrust : double.NaN;
+            double timeLeft = firing ? BurnRemaining.TimeLeft(along, in telemetry) : double.NaN;
             burn = new BurnProgress(memory.NodeId, memory.Body, memory.IgnitionTime - _universe.Time, remaining, along, timeLeft,
                 Vector3d.Angle(reader.Attitude.Rotate(Vector3d.UnitZ), memory.DeltaV), firing);
             return true;

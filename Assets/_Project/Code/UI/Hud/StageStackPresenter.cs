@@ -53,10 +53,19 @@ namespace Spatium.UI.Hud
         {
             IReadOnlyList<HudStage> stages = _model.Stages;
             int rows = Mathf.Min(stages.Count, MaxStageRows);
-            if (rows != _lastStageRows)
+            bool craft = rows == 0 && _model.CraftLabel.Length > 0;
+            int shown = craft ? 1 : rows;
+            if (shown != _lastStageRows)
             {
-                _lastStageRows = rows;
-                _view.SetStageRowCount(rows);
+                _lastStageRows = shown;
+                _view.SetStageRowCount(shown);
+                _stageLabels[0] = null;
+                _lastCraft = null;
+            }
+
+            if (craft)
+            {
+                PresentCraft();
             }
 
             if (_format.DeltaV(_model.TotalDeltaV, _total))
@@ -91,6 +100,32 @@ namespace Spatium.UI.Hud
             }
 
             PresentStageAction();
+        }
+
+        readonly FormattedValue _onboard = new FormattedValue();
+        string _lastCraft;
+
+        /// <summary>
+        /// Gate S7: no propulsive stage left — one row naming the vehicle, <c>S13 CAPSULE · no main engine · RCS 64 kg</c>, not an empty
+        /// block.
+        /// </summary>
+        void PresentCraft()
+        {
+            bool changed = _format.Mass(_model.OnboardPropellant, _onboard) | !ReferenceEquals(_lastCraft, _model.CraftLabel);
+            if (!changed)
+            {
+                return;
+            }
+
+            _lastCraft = _model.CraftLabel;
+            string text = _model.OnboardPropellant > 0
+                ? _model.CraftLabel + " · no main engine · RCS " + AlertText.WithUnit(_onboard)
+                : _model.CraftLabel + " · no main engine";
+            _view.SetStageRow(0, text, string.Empty, string.Empty, string.Empty, string.Empty);
+            _view.SetStageBar(0, 0f);
+            _view.SetStageEngines(0, string.Empty);
+            _view.SetStageRowClass(0, "stage-row--current", true);
+            _view.SetStageRowClass(0, "stage-row--other", false);
         }
 
         readonly bool[] _stageCurrent = new bool[MaxStageRows];

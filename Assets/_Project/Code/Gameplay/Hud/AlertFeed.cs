@@ -26,6 +26,7 @@ namespace Spatium.Gameplay.Hud
         readonly HudSettings _settings;
         readonly IDisposable _subscriptions;
         readonly AlertBoard _board = new AlertBoard();
+        readonly ProgramAlerts _programs;
         readonly int[] _pendingPart = new int[PendingCapacity];
         readonly EngineEvent[] _pendingChange = new EngineEvent[PendingCapacity];
 
@@ -34,10 +35,6 @@ namespace Spatium.Gameplay.Hud
         double _lastBreakTime = double.NaN;
         string _lastBreakLabel = string.Empty;
         bool _checkWarpRefusal;
-        bool _ascentEngaged;
-        bool _programRunning;
-        FlightProgramId _programShown;
-        ProgramState _programState;
         bool _aeroLoad;
         int _restores;
 
@@ -49,6 +46,7 @@ namespace Spatium.Gameplay.Hud
             _clock = clock;
             _bodies = bodies;
             _settings = settings;
+            _programs = new ProgramAlerts(_board, model, settings);
 
             DisposableBagBuilder bag = DisposableBag.CreateBuilder();
             channels.Engines.Subscribe(OnEngine).AddTo(bag);
@@ -112,7 +110,7 @@ namespace Spatium.Gameplay.Hud
             EvaluateStructure();
             EvaluateEngineEvents();
             EvaluateWarpRefusal();
-            EvaluateAscent();
+            _programs.Evaluate();
             _board.SelectCurrent();
         }
 
@@ -244,6 +242,13 @@ namespace Spatium.Gameplay.Hud
                 _lastRequestedWarp = _clock.RequestedWarpRate;
                 _checkWarpRefusal = true;
             }
+
+            // UX gate S4: the advisory retires as soon as the limit no longer holds the warp below what was asked (it read `Warp limited to
+            // 4x` at x100 000).
+            if (_board.IsActive(AlertKind.WarpLimited) && (_model.WarpLimitReason == WarpLimitReason.None || _clock.WarpRate >= _clock.RequestedWarpRate))
+            {
+                _board.ClearKind(AlertKind.WarpLimited);
+            }
         }
 
         /// <summary>"Warp limited to …", worded from the same limit the ladder shows (Core's <c>IWarpLimits</c>).</summary>
@@ -251,98 +256,6 @@ namespace Spatium.Gameplay.Hud
         {
             _board.Raise(AlertKind.WarpLimited, AlertLevel.Advisory, false, _model.WarpLimitBody, string.Empty, rate, _model.WarpLimitAltitude,
                 _settings.AdvisorySeconds, (int)_model.WarpLimitReason);
-        }
-
-        void EvaluateAscent()
-        {
-            EvaluateProgram();
-            if (_model.AscentEngaged == _ascentEngaged)
-            {
-                return;
-            }
-
-            _ascentEngaged = _model.AscentEngaged;
-            _board.ClearKind(AlertKind.AscentEngaged);
-            _board.ClearKind(AlertKind.AscentDisengaged);
-            _board.ClearKind(AlertKind.AscentComplete);
-            _board.ClearKind(AlertKind.AscentStagesSpent);
-            _board.ClearKind(AlertKind.AscentOrbitMissed);
-            if (_ascentEngaged)
-            {
-                _board.Raise(AlertKind.AscentEngaged, AlertLevel.Advisory, false, string.Empty, string.Empty, 0, 0, _settings.AdvisorySeconds);
-            }
-            else if (_model.AscentCompleted)
-            {
-                // The program finished on its own: quote the orbit it left the vehicle on.
-                _board.Raise(AlertKind.AscentComplete, AlertLevel.Advisory, false, _model.ReferenceBodyName, string.Empty,
-                    _model.ApoapsisAltitude, _model.PeriapsisAltitude, _settings.AdvisorySeconds);
-            }
-            else if (_model.Program.Outcome == ProgramOutcome.AscentStagesSpent || _model.Program.Outcome == ProgramOutcome.OrbitMissed)
-            {
-                // It let go short of its orbit: a caution quoting the orbit the vehicle is left on.
-                AlertKind kind = _model.Program.Outcome == ProgramOutcome.AscentStagesSpent ? AlertKind.AscentStagesSpent : AlertKind.AscentOrbitMissed;
-                _board.Raise(kind, AlertLevel.Caution, false, _model.ReferenceBodyName, string.Empty, _model.ApoapsisAltitude, _model.PeriapsisAltitude,
-                    _settings.CautionSeconds);
-            }
-            else if (_model.Program.Outcome == ProgramOutcome.InterruptedByPilot || _model.Program.Outcome == ProgramOutcome.None)
-            {
-                _board.Raise(AlertKind.AscentDisengaged, AlertLevel.Advisory, false, string.Empty, string.Empty, 0, 0, _settings.AdvisorySeconds);
-            }
-        }
-
-        /// <summary>
-        /// The flight computer's other lines (planning UX §6.2, §4.4, §7.6): EXEC/DESCENT engaged, any program's ending the ascent
-        /// alerts do not word, and refusals — raised once per change of the program's state, as Core's ids with their numbers.
-        /// </summary>
-        void EvaluateProgram()
-        {
-            ProgramStatus status = _model.Program;
-            bool running = status.IsRunning;
-            FlightProgramId program = status.Program;
-            if (running == _programRunning && program == _programShown && status.State == _programState)
-            {
-                return;
-            }
-
-            bool started = running && (!_programRunning || program != _programShown);
-            bool ended = !running && (_programRunning || status.State == ProgramState.Refused) && status.State != _programState;
-            _programRunning = running;
-            _programShown = program;
-            _programState = status.State;
-            if (started && program != FlightProgramId.Ascent)
-            {
-                _board.ClearKind(AlertKind.ProgramEnded);
-                _board.ClearKind(AlertKind.ProgramRefused);
-                _board.Raise(AlertKind.ProgramEngaged, AlertLevel.Advisory, false, string.Empty, string.Empty, 0, 0, _settings.AdvisorySeconds, (int)program);
-                return;
-            }
-
-            if (!ended)
-            {
-                return;
-            }
-
-            if (status.State == ProgramState.Refused)
-            {
-                _board.Raise(AlertKind.ProgramRefused, AlertLevel.Advisory, false, _model.ReferenceBodyName, status.Refusal.Index.ToString(),
-                    status.Refusal.Value1, status.Refusal.Value2, _settings.AdvisorySeconds, (int)program * 1000 + (int)status.Refusal.Kind);
-                return;
-            }
-
-            // The ascent's completion, stages-spent and orbit-missed have their own lines (EvaluateAscent); ENTRY's completion is the splashdown or
-            // landing report (EntryAlerts, UX §10.3: the message the player sees, S5 T8 — a newer "ENTRY complete" used to outrank it).
-            bool ascentWorded = program == FlightProgramId.Ascent && (status.Outcome == ProgramOutcome.Completed
-                || status.Outcome == ProgramOutcome.AscentStagesSpent || status.Outcome == ProgramOutcome.OrbitMissed
-                || status.Outcome == ProgramOutcome.InterruptedByPilot);
-            bool entryWorded = program == FlightProgramId.Entry && status.Outcome == ProgramOutcome.Completed;
-            if (!ascentWorded && !entryWorded && status.Outcome != ProgramOutcome.None)
-            {
-                bool caution = status.Outcome != ProgramOutcome.Completed && status.Outcome != ProgramOutcome.Landed
-                               && status.Outcome != ProgramOutcome.InterruptedByPilot;
-                _board.Raise(AlertKind.ProgramEnded, caution ? AlertLevel.Caution : AlertLevel.Advisory, false, _model.ReferenceBodyName, string.Empty,
-                    status.Report.Value1, status.Report.Value2, caution ? _settings.CautionSeconds : _settings.AdvisorySeconds,
-                    (int)program * 1000 + (int)status.Outcome);
-            }
         }
 
         void OnEngine(EngineStateChanged e)

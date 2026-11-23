@@ -492,6 +492,10 @@
     color: #E3A63B;
 }
 
+.surface-line--warning {
+    color: var(--warning);
+}
+
 /* UX return-and-entry §3: confirm-to-drop reads as a caution once armed, the lock-out and a burning stage's line in the quiet tone
    (secondary, not a faded tertiary: UX gate S14 contrast). The prompt is 14 px (S14). */
 #stage-action-text {

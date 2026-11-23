@@ -52,7 +52,7 @@ namespace Spatium.App.Installers
                 {
                     resolver.Resolve<SurfaceLiftOffPhase>(), resolver.Resolve<SurfaceRisePhase>(), resolver.Resolve<SurfacePitchPhase>(),
                     resolver.Resolve<SurfaceGuidedPhase>(), resolver.Resolve<SurfaceCutOffPhase>(),
-                }, resolver.Resolve<StagingSettings>()), Lifetime.Scoped);
+                }, resolver.Resolve<StagingSettings>(), resolver.Resolve<SurfaceAscentSettings>()), Lifetime.Scoped);
 
             // ENTRY (brief §C–§D, UX §8.1, §9.3).
             builder.Register<EntryTrajectoryModel>(Lifetime.Scoped).As<IEntryTrajectoryModel>();

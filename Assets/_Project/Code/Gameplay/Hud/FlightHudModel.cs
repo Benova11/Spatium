@@ -131,6 +131,10 @@ namespace Spatium.Gameplay.Hud
         public AttitudeMode HoldMode { get; private set; }
         public IReadOnlyList<HudStage> Stages => _stages;
         public double TotalDeltaV { get; private set; }
+        public string CraftLabel { get; private set; } = string.Empty;
+        public bool Restored { get; private set; }
+        int _restores;
+        public double OnboardPropellant { get; private set; } = double.NaN;
         public StagingNext Staging { get; private set; }
 
         public void ToggleSpeedFrame() => _togglePending = true;
@@ -170,6 +174,8 @@ namespace Spatium.Gameplay.Hud
             }
 
             ReadBody(vehicle);
+            Restored = _sources.Restores.RestoreCount != _restores;
+            _restores = _sources.Restores.RestoreCount;
             VehicleLost = vehicle.Situation == Situation.Destroyed;
             if (VehicleLost)
             {
@@ -310,7 +316,7 @@ namespace Spatium.Gameplay.Hud
             if (_telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry))
             {
                 Thrust = telemetry.Thrust;
-                ThrustToWeight = telemetry.ThrustToWeight;
+                ThrustToWeight = Altitude <= ReferenceRadius ? telemetry.ThrustToWeight : double.NaN;
                 ProperAcceleration = telemetry.Acceleration;
             }
 
@@ -360,6 +366,39 @@ namespace Spatium.Gameplay.Hud
             }
 
             Staging = _sources.Vehicle.Staging.Next(vehicle.Id);
+            ReadCraft(vehicle, count);
+        }
+
+        /// <summary>Gate S7: with no propulsive stage, the vehicle's role label and the propellant aboard (its RCS).</summary>
+        void ReadCraft(IVehicleReader vehicle, int count)
+        {
+            CraftLabel = string.Empty;
+            OnboardPropellant = double.NaN;
+            if (count > 0)
+            {
+                return;
+            }
+
+            for (int a = System.Math.Max(0, vehicle.CurrentStage); a < vehicle.StageCount && CraftLabel.Length == 0; a++)
+            {
+                if (_sources.Vehicle.Roles.RoleOf(vehicle.Id, a).Length > 0)
+                {
+                    CraftLabel = StageLabel(a);
+                }
+            }
+
+            double propellant = 0;
+            for (int p = 0; p < vehicle.Parts.Count; p++)
+            {
+                IReadOnlyList<IPartModuleReader> modules = vehicle.Parts[p].Modules;
+                for (int m = 0; m < modules.Count; m++)
+                {
+                    propellant += modules[m] is ITankModuleReader tank ? tank.Amount : 0;
+                }
+            }
+
+            OnboardPropellant = propellant;
+            CraftLabel = CraftLabel.Length > 0 ? CraftLabel : vehicle.Name;
         }
 
         /// <summary>Per stage row, its engines' worst condition and fewest restarts left (the part query's rule).</summary>
@@ -437,6 +476,8 @@ namespace Spatium.Gameplay.Hud
             LoadConnection = LoadComponent = string.Empty;
             LoadLevel = StructuralLoadLevel.None;
             TotalDeltaV = double.NaN;
+            CraftLabel = string.Empty;
+            OnboardPropellant = double.NaN;
             _stages.Clear();
             Staging = StagingNext.None;
         }

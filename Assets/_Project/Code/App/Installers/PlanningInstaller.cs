@@ -88,6 +88,7 @@ namespace Spatium.App.Installers
             builder.RegisterComponent(hud);
             builder.RegisterComponent(map);
             builder.Register<SandboxUiGate>(Lifetime.Scoped).As<Spatium.Gameplay.Ui.IUiGate, Spatium.Gameplay.Ui.IUiKeyboardRelease>();
+            builder.Register<Spatium.Gameplay.Hud.NextEventLineModel>(Lifetime.Scoped).AsSelf().As<Spatium.Gameplay.Hud.INextEventLine>();
             builder.Register<PlanningHudModels>(Lifetime.Scoped);
             builder.Register<PlanningHudPresenter>(Lifetime.Scoped);
             builder.Register<MapPlanningCommands>(Lifetime.Scoped);

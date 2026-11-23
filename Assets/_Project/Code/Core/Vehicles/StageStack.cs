@@ -23,11 +23,15 @@ namespace Spatium.Core.Vehicles
     /// shell goes early in the burn (the ascent program drops it as soon as the air allows), so the burn does not carry it.
     /// Once the burn is lit, a shell still attached is carried until it actually goes. A separation that drops an
     /// engine, or a stack separation of anything else (a payload), ends the scan: it happens after the burn.</para>
+    /// <para><b>A lift-off in progress</b> (<see cref="Flight.StagingState.ReleaseActivation"/> pending, UX gate B5): the departing stage's
+    /// figures are those of the vehicle without what the release leaves on the ground — its mass, propellant and held engines are not
+    /// carried — and the stage left behind is listed first (below it) with its propellant and no Δv, until the release fires.</para>
     /// </summary>
     public sealed class StageStack : IStageStack, IStageActivations
     {
         const int NotDropped = int.MaxValue;
         const int Never = int.MinValue;
+        const int LeftBehind = int.MinValue + 1; // a section a pending lift-off's release leaves on the ground
 
         readonly UniverseState _universe;
         readonly IPartCatalog _parts;
@@ -72,6 +76,11 @@ namespace Spatium.Core.Vehicles
 
             int keyCount = Prepare(vehicle, out int[] section);
             int written = 0;
+            if (LeaveBehind(vehicle, section, out StageSummary behind))
+            {
+                into[written++] = behind;
+            }
+
             for (int k = 0; k < keyCount && written < into.Length; k++)
             {
                 into[written++] = Burn(vehicle, section, _keys[k], ambient.PressureFor(_keys[k]));
@@ -107,6 +116,56 @@ namespace Spatium.Core.Vehicles
             }
 
             vehicle.InvalidateMass();
+        }
+
+        /// <summary>
+        /// A lift-off waiting on its release: marks the sections the release drops as left behind (not carried by any stage) and gives the
+        /// stage left on the ground as a row — its first engine's activation and name, its propellant over capacity, no Δv; false otherwise.
+        /// </summary>
+        bool LeaveBehind(VehicleState vehicle, int[] section, out StageSummary behind)
+        {
+            behind = default;
+            int release = vehicle.Staging.ReleaseActivation;
+            if (release < 0 || release != vehicle.CurrentStage)
+            {
+                return false;
+            }
+
+            int activation = -1;
+            string name = null;
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                if (_dropAt[section[i]] != release && _dropAt[section[i]] != LeftBehind)
+                {
+                    continue;
+                }
+
+                _dropAt[section[i]] = LeftBehind;
+                if (activation < 0 && HasEngine(vehicle.Parts[i]))
+                {
+                    activation = ActivationOf(vehicle, vehicle.Parts[i].InstanceId);
+                    name = _parts.Get(vehicle.Parts[i].DefinitionId).Name;
+                }
+            }
+
+            if (activation < 0)
+            {
+                return false;
+            }
+
+            double amount = 0, capacity = 0;
+            for (int p = 0; p < _pools; p++)
+            {
+                if (_dropAt[_poolSection[p]] == LeftBehind)
+                {
+                    amount += _amount[p];
+                    capacity += _capacity[p];
+                }
+            }
+
+            behind = new StageSummary(activation, name ?? string.Empty, false, capacity > 0 ? amount / capacity : 0, 0, 0, 0,
+                StageEngineCondition.OutOfRestarts, 0);
+            return true;
         }
 
         /// <summary>Sizes the scratch buffers and runs the drops, keys and pools for <paramref name="vehicle"/>; returns the key count.</summary>

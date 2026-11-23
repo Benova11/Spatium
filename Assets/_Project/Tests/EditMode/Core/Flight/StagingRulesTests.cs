@@ -250,6 +250,32 @@ namespace Spatium.Tests.EditMode.Core.Flight
         }
 
         [Test]
+        public void While_a_lift_off_waits_on_its_release_the_return_stage_reads_as_if_the_descent_stage_were_gone()
+        {
+            // UX gate B5: the lift-off frame read `S11 RETURN 29% 1 079 m/s`, one second later 99 % / 3 403. Until the release fires, the
+            // stage left on the ground is listed below with its propellant and no Δv, and the return stage's figures are those it has once
+            // the descent stage is gone.
+            TestSimulation sim = TestSimulation.OverTerrain(TestSimulation.FlatGround(), TestLv9.Catalog());
+            VehicleState stack = Landed(sim);
+            sim.Press(stack, 1);
+            Assert.That(sim.StagingRules.Next(stack.Id).ReleasePending, Is.True, "lit, the release waiting on the thrust");
+            var rows = new StageSummary[8];
+            int count = sim.Stages.Compute(stack.Id, rows);
+            Assert.That(count, Is.GreaterThanOrEqualTo(2));
+            Assert.That(rows[0].Activation, Is.EqualTo(0), "the descent stage, left behind, listed first (below)");
+            Assert.That(rows[0].DeltaV, Is.Zero);
+            Assert.That(rows[0].CanFire, Is.False, "not counted in the total");
+            Assert.That(rows[1].Activation, Is.EqualTo(2), "the return stage");
+            double pending = rows[1].DeltaV, pendingFraction = rows[1].PropellantFraction;
+
+            sim.StepUntil(() => sim.Universe.Vehicles.Count == 2, (int)(10.0 / sim.Settings.FixedStep));
+            count = sim.Stages.Compute(stack.Id, rows);
+            Assert.That(rows[0].Activation, Is.EqualTo(2), "released: the return stage alone");
+            Assert.That(pending, Is.EqualTo(rows[0].DeltaV).Within(0.01 * rows[0].DeltaV), "the same Δv before and after the release (± the spool's burn)");
+            Assert.That(pendingFraction, Is.EqualTo(rows[0].PropellantFraction).Within(0.01));
+        }
+
+        [Test]
         public void A_lift_off_left_at_throttle_zero_is_called_off_by_the_next_press()
         {
             TestSimulation sim = TestSimulation.OverTerrain(TestSimulation.FlatGround(), TestLv9.Catalog());

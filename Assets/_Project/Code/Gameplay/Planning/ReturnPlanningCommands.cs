@@ -70,10 +70,12 @@ namespace Spatium.Gameplay.Planning
         readonly Spatium.Gameplay.Flight.ReturnSearch _search;
         readonly IAlertSink _alerts;
         readonly IOutboundPlanningCommands _outbound;
+        readonly Spatium.Gameplay.Hud.IFlightHudModel _hud;
 
         public ReturnPlanningCommands(IUniverseReader universe, IBodyCatalog bodies, ReturnProposalSources sources, IPlanningCommands planning, IAlertSink alerts,
-            IOutboundPlanningCommands outbound)
+            IOutboundPlanningCommands outbound, Spatium.Gameplay.Hud.IFlightHudModel hud)
         {
+            _hud = hud;
             _outbound = outbound;
             _universe = universe;
             _bodies = bodies;
@@ -149,9 +151,29 @@ namespace Spatium.Gameplay.Planning
             }
 
             Place(chosen);
-            _alerts.Raise(AlertKind.ReturnPlanned, fits ? AlertLevel.Advisory : AlertLevel.Caution, string.Empty, string.Empty, chosenTime, chosen.DeltaV,
-                0, _budget.Tei);
+            // UX gate S10: the advisory quotes no return duration of its own (the node panel's RESULT is the one, Core's landing time from the
+            // burn); it names the TEI budget line it is judged against and what the stage burning it has.
+            CurrentStage(out string stage, out double stageDeltaV);
+            _alerts.Raise(AlertKind.ReturnPlanned, fits ? AlertLevel.Advisory : AlertLevel.Caution, stage, string.Empty, double.NaN, chosen.DeltaV,
+                0, _budget.Tei, stageDeltaV);
             return true;
+        }
+
+        /// <summary>The stage that would fly the burn (the HUD's current row): its label and Δv; empty and NaN when none.</summary>
+        void CurrentStage(out string label, out double deltaV)
+        {
+            label = string.Empty;
+            deltaV = double.NaN;
+            System.Collections.Generic.IReadOnlyList<Spatium.Gameplay.Hud.HudStage> stages = _hud.Stages;
+            for (int i = 0; i < stages.Count; i++)
+            {
+                if (stages[i].Current)
+                {
+                    label = stages[i].Label;
+                    deltaV = stages[i].DeltaV;
+                    return;
+                }
+            }
         }
 
         public bool PlanCorrection()

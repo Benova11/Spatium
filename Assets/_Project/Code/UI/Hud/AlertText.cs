@@ -221,6 +221,9 @@ namespace Spatium.UI.Hud
                 case AlertKind.CheckpointTaken:
                     if (changed) Text = "Checkpoint - " + CheckpointText.Moment((Spatium.Core.Simulation.CheckpointKind)alert.Code);
                     break;
+                case AlertKind.CheckpointRestored:
+                    if (changed) Text = "Restored - " + CheckpointText.Moment((Spatium.Core.Simulation.CheckpointKind)alert.Code, (int)alert.Value, alert.Subject);
+                    break;
                 case AlertKind.SpeedFrameSwitched:
                     if (changed)
                     {
