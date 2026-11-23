@@ -14,8 +14,9 @@ namespace Spatium.Core.Power
     {
         public PowerReadout(double stateOfCharge, double energy, double capacity, bool busUp, bool ground, double generation, double load, double emptyIn, double fullIn,
             double minimumThisOrbit, bool inShadow, BodyId shadowBody, double shadowIn, double sunriseIn, IReadOnlyList<WingReadout> wings, PowerShortfall deadCause,
-            double floor, double restart, bool wingsEdgeOn)
+            double floor, double restart, bool wingsEdgeOn, PowerShortfall shortfall = PowerShortfall.None)
         {
+            Shortfall = shortfall;
             WingsEdgeOn = wingsEdgeOn;
             StateOfCharge = stateOfCharge;
             Energy = energy;
@@ -79,6 +80,9 @@ namespace Spatium.Core.Power
         /// fact to warn on (UX §5.2 "Sun 8 deg off the wings; turn across it"; the SUN hold fixes it).
         /// </summary>
         public bool WingsEdgeOn { get; }
+
+        /// <summary>Why the bus would die on today's balance (the cause the caution names before it does, UX §5.2); the dead cause's rule.</summary>
+        public PowerShortfall Shortfall { get; }
     }
 
     /// <summary>One solar wing: where it is going, seconds left of its motion, |sin ψ| to the Sun, and its output (W).</summary>

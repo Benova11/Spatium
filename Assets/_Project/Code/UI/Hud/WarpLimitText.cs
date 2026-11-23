@@ -66,6 +66,19 @@ namespace Spatium.UI.Hud
                 case WarpLimitReason.Landing:
                     Text = "landing - real time";
                     break;
+                // UX living-vehicle §7: the motion is seen at physics warp.
+                case WarpLimitReason.WingsDeploying:
+                    Text = "solar wings deploying";
+                    break;
+                case WarpLimitReason.WingsStowing:
+                    Text = "solar wings stowing";
+                    break;
+                case WarpLimitReason.AntennaDeploying:
+                    Text = "high-gain antenna deploying";
+                    break;
+                case WarpLimitReason.AntennaStowing:
+                    Text = "high-gain antenna stowing";
+                    break;
                 default:
                     Text = string.Empty;
                     break;

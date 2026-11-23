@@ -19,11 +19,17 @@ namespace Spatium.UI.Hud
         readonly IUnitFormatter _format;
         readonly IEntryHudModel _entry;
         readonly FormattedValue[] _fields = new FormattedValue[System.Enum.GetValues(typeof(HudText)).Length];
-        string _lastBody;
+        readonly Spatium.Gameplay.Map.IViewMode _viewMode;
+        readonly Spatium.Gameplay.Map.IMapSystemsSpans _systems;
+        string _lastBody, _lastBodyName;
+        int _lastSource = -1;
         bool _lastSuborbital, _lastPeWarning, _lastPeCaution, _lastPeEntry, _lastCollapsed;
 
-        public OrbitBlockPresenter(FlightHudView view, IFlightHudModel model, IUnitFormatter format, IEntryHudModel entry)
+        public OrbitBlockPresenter(FlightHudView view, IFlightHudModel model, IUnitFormatter format, IEntryHudModel entry,
+            Spatium.Gameplay.Map.IViewMode viewMode, Spatium.Gameplay.Map.IMapSystemsSpans systems)
         {
+            _viewMode = viewMode;
+            _systems = systems;
             _entry = entry;
             _view = view;
             _model = model;
@@ -64,9 +70,33 @@ namespace Spatium.UI.Hud
             }
         }
 
+        /// <summary>
+        /// The block's body; on the map with the state's source (UX living-vehicle §3: <c>ORBIT Moon · TRACKED</c> / <c>· ONBOARD</c>, brief §4).
+        /// </summary>
+        void PresentHeader()
+        {
+            int source = _viewMode.MapOpen ? (int)_systems.Source : -1;
+            string name = _model.ReferenceBodyName;
+            if (source == _lastSource && ReferenceEquals(name, _lastBodyName))
+            {
+                return;
+            }
+
+            bool sourceChanged = (source < 0) != (_lastSource < 0);
+            _lastSource = source;
+            _lastBodyName = name;
+            string text = source < 0 ? name : (name ?? string.Empty) + (source == (int)Spatium.Core.Comms.StateSource.Tracked ? Map.SystemsMapText.Tracked
+                : Map.SystemsMapText.Onboard);
+            SetIfChanged(ref _lastBody, text, HudText.OrbitBody);
+            if (sourceChanged)
+            {
+                _view.SetTooltip(HudText.OrbitBody, source < 0 ? string.Empty : Map.SystemsMapText.SourceHover);
+            }
+        }
+
         void PresentOrbit()
         {
-            SetIfChanged(ref _lastBody, _model.ReferenceBodyName, HudText.OrbitBody);
+            PresentHeader();
             // Review N5: never a negative apsis — the model's rule (ShownApoapsis / ShownPeriapsis).
             bool suborbital = _model.Suborbital;
             bool flipped = suborbital != _lastSuborbital;

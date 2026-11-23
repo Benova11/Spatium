@@ -59,9 +59,6 @@ namespace Spatium.Gameplay.Hud
     /// </summary>
     public sealed class VehicleLossAlerts : IFramePresenter, IDisposable, IVehicleLossReadout
     {
-        /// <summary>The shield was off the airflow (beyond the §8.2 warning's angle) when the vehicle overheated: it burned up apex-first.</summary>
-        bool _shieldOff;
-
         readonly IFlightHudModel _hud;
         readonly IEntryHudModel _entry;
         readonly IUniverseReader _universe;
@@ -70,7 +67,7 @@ namespace Spatium.Gameplay.Hud
         readonly IDisposable _subscription;
         readonly ISimulationCheckpoints _restores;
         int _restoreCount;
-        double _speed = double.NaN, _altitude = double.NaN, _bondLimit = double.NaN, _shieldFailedAt = double.NaN, _shieldAngle = double.NaN;
+        double _speed = double.NaN, _altitude = double.NaN, _bondLimit = double.NaN, _shieldFailedAt = double.NaN;
         double _peakFlux = double.NaN, _peakBond = double.NaN;
         string _body = string.Empty;
 
@@ -116,15 +113,12 @@ namespace Spatium.Gameplay.Hud
             _altitude = _hud.Altitude;
             _body = _hud.ReferenceBodyName;
             _bondLimit = double.IsNaN(_entry.BondLimit) ? _bondLimit : _entry.BondLimit;
-            _shieldAngle = double.IsNaN(_entry.ShieldAngle) ? _shieldAngle : _entry.ShieldAngle;
-            _shieldOff = double.IsNaN(_entry.ShieldAngle) ? _shieldOff : _entry.ShieldOffAirflow;
             _peakFlux = Max(_peakFlux, _entry.HeatFlux);
             _peakBond = Max(_peakBond, _entry.BondTemperature);
             if (_hud.InAir == false && _entry.Column != HudColumn.Entry)
             {
                 // Out of the air and away from an entry: a shield lost long ago is not this flight's.
                 _shieldFailedAt = double.NaN;
-                _shieldAngle = double.NaN;
             }
         }
 
@@ -146,9 +140,10 @@ namespace Spatium.Gameplay.Hud
             {
                 Raise(VehicleLoss.BurnThrough, _bondLimit, _altitude);
             }
-            else if (e.Cause == DestructionCause.Overheated && _shieldOff)
+            else if (e.ApexFirst)
             {
-                Raise(VehicleLoss.BurnedUpApexFirst, _altitude, _shieldAngle);
+                // Core's cause (S6 T6): the shield's angle off the airflow at the step the capsule burned up, not a HUD frame's.
+                Raise(VehicleLoss.BurnedUpApexFirst, _altitude, e.ShieldAngle);
             }
             else if (e.Cause == DestructionCause.Overheated)
             {

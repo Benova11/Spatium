@@ -78,7 +78,10 @@ namespace Spatium.App.Installers
                 .As(typeof(IViewMode), typeof(IViewModeCommands), typeof(IMapReadModel), typeof(IMapProjection), typeof(IMapMarkerSink));
             builder.Register<MapPlanSources>(Lifetime.Scoped);
             builder.Register<MapPointerInputs>(Lifetime.Scoped);
-            builder.Register<MapPlanDrawing>(Lifetime.Scoped).AsSelf().As<IMapPathPicking>();
+            builder.Register<MapPlanDrawing>(Lifetime.Scoped).AsSelf().As<IMapPathPicking, IMapDrawnPaths>();
+            // The shadow and LOS rails over the drawn paths (UX living-vehicle §3).
+            builder.Register<MapSystemsSpans>(Lifetime.Scoped).AsSelf().As<IMapSystemsSpans>();
+            builder.Register<MapSystemsRails>(Lifetime.Scoped);
             builder.Register<MapPlanInteraction>(Lifetime.Scoped).AsSelf().As<IMapInteraction>();
             // Esc's layers, innermost first (S5 T5): the mission summary, then the map's selection.
             builder.Register<IEscapeStep>(resolver => new EscapeSteps(resolver.Resolve<Spatium.Gameplay.Hud.MissionSummaryModel>(), resolver.Resolve<MapPlanInteraction>()),
@@ -94,6 +97,8 @@ namespace Spatium.App.Installers
             builder.Register<MapPlanningCommands>(Lifetime.Scoped);
             builder.Register<MapHoverCardPresenter>(Lifetime.Scoped);
             builder.Register<MapNodeCardPresenter>(Lifetime.Scoped);
+            builder.Register<MapNodeSystemsPresenter>(Lifetime.Scoped);
+            builder.Register<MapRailHoverPresenter>(Lifetime.Scoped);
             builder.Register<MapBurnStripPresenter>(Lifetime.Scoped);
         }
     }

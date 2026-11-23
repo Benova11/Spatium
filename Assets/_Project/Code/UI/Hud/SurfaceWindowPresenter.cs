@@ -45,8 +45,8 @@ namespace Spatium.UI.Hud
             }
 
             bool shortfall = _model.ReturnShortfall > 0;
-            // Each figure kept whole across the column's wrap (its digit-group space made non-breaking): `have 3 424 m/s`, never `have 3 / 424`.
-            _view.SetText(LandingHudText.SurfaceReturn, ("RETURN  TEI ≈ " + Whole(_tei.Text) + " · ascent " + Whole(_ascent.Text) + " · have " + Whole(AlertText.WithUnit(_have))
+            // One figure per line (S6 T6: the non-breaking digit space did not hold in the 196 px block — `have 3 / 423` wrapped mid-value).
+            _view.SetText(LandingHudText.SurfaceReturn, ("RETURN  TEI ≈ " + Whole(_tei.Text) + "\nascent " + Whole(_ascent.Text) + "\nhave " + Whole(AlertText.WithUnit(_have))
                                                          + (shortfall ? "  SHORT " + Whole(AlertText.WithUnit(_short)) : "  OK")));
             _view.SetRegionClass(LandingHudRegion.SurfaceReturn, "surface-line--warning", shortfall);
         }

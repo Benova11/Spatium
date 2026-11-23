@@ -116,6 +116,7 @@ namespace Spatium.Tests.EditMode.Sim
             TestContext.WriteLine(mission.Report());
             Assert.That(mission.Vehicle.Situation, Is.EqualTo(Situation.Destroyed));
             Assert.That(DestroyedBy(mission.Sim, DestructionCause.Overheated), Is.True, "burned up, not broken up");
+            Assert.That(mission.Sim.Events.Destroyed.Exists(d => d.ApexFirst), Is.True, "Core names it apex-first (S6 T6, gate B8)");
         }
 
         /// <summary>

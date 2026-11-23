@@ -64,6 +64,14 @@
                 <ui:VisualElement name="budget-stages" class="budget-labels budget-stages" />
                 <ui:Label name="budget-required" class="t-caption budget-required" text="" />
             </ui:VisualElement>
+            <ui:VisualElement name="systems-block" class="panel eng-block systems-block">
+                <ui:VisualElement name="systems-header" class="row block-title systems-header">
+                    <ui:Label name="systems-title" class="t-label systems-title" text="SYSTEMS" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Label name="systems-verdict" class="t-mono-caption systems-verdict" text="" />
+                </ui:VisualElement>
+                <ui:VisualElement name="systems-rows" class="systems-rows" />
+            </ui:VisualElement>
             <ui:VisualElement name="stages-block" class="panel eng-block stages-block">
                 <ui:VisualElement class="row block-title">
                     <ui:Label class="t-label" text="STAGES" />

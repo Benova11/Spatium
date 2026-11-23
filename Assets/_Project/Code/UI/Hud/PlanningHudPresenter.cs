@@ -23,10 +23,8 @@ namespace Spatium.UI.Hud
         readonly IBodyCatalog _bodies;
         readonly PlanningSettingsAsset _settings;
         readonly IFlightHudModel _hud;
-        readonly Spatium.Gameplay.Hud.INextEventLine _nextEvent;
         readonly HudSettings _hudSettings;
 
-        readonly FormattedValue _nextIn = new FormattedValue();
         readonly FormattedValue _vInf = new FormattedValue();
         readonly FormattedValue _soiIn = new FormattedValue();
         readonly FormattedValue _distance = new FormattedValue();
@@ -43,12 +41,10 @@ namespace Spatium.UI.Hud
         float _residualLeft;
         ProgramState _lastProgramState;
 
-        NextEventLineKind _lastNextKind = (NextEventLineKind)(-1);
-        int _lastNextNode = -1;
-        BodyId _lastNextBody, _lastSoiBody;
+        BodyId _lastSoiBody;
         // The regions' states as the layout ships them (FlightHud.uxml): v∞, TARGET, BURN, the countdown and next: hidden.
         bool _lastVInf, _lastTargetShown, _lastReference, _lastPhase = true, _lastBurnShown, _lastFar, _lastCountdown;
-        bool _lastNextShown, _lastSoiShown = true, _lastSoiExit, _lastPlanTag, _lastFiring;
+        bool _lastSoiShown = true, _lastSoiExit, _lastPlanTag, _lastFiring;
         int _lastBurnNumber = -1, _lastEncounterKind = -1;
         string _lastTargetName;
 
@@ -56,7 +52,6 @@ namespace Spatium.UI.Hud
             PlanningHudModels models, HudSettings hudSettings)
         {
             _hud = models.Hud;
-            _nextEvent = models.NextEvent;
             _hudSettings = hudSettings;
             _view = view;
             _planning = planning;
@@ -72,39 +67,9 @@ namespace Spatium.UI.Hud
                 return;
             }
 
-            PresentNextEvent();
             PresentOrbitRows();
             PresentTarget();
             PresentBurn(frameSeconds);
-        }
-
-        void PresentNextEvent()
-        {
-            NextEventLine line = _nextEvent.Line;
-            bool shown = line.Kind != NextEventLineKind.None;
-            if (shown != _lastNextShown)
-            {
-                _lastNextShown = shown;
-                _view.SetRegionClass(PlanningHudRegion.WarpNext, "warp-next--none", !shown);
-            }
-
-            if (!shown)
-            {
-                return;
-            }
-
-            NextEvent next = line.Source;
-            int node = (line.Kind == NextEventLineKind.Node || line.Kind == NextEventLineKind.EngageBy) && _planning.TryGetNode(next.NodeId, out PlanningNodeReadout readout)
-                ? readout.Index + 1
-                : 0;
-            bool changed = _format.TimeTo(line.TimeLeft, _nextIn);
-            if (changed || line.Kind != _lastNextKind || node != _lastNextNode || next.Body != _lastNextBody)
-            {
-                _lastNextKind = line.Kind;
-                _lastNextNode = node;
-                _lastNextBody = next.Body;
-                _view.SetText(PlanningHudText.WarpNext, PlanningText.NextEvent(line.Kind, BodyName(next.Body), node, _nextIn.Text));
-            }
         }
 
         void PresentOrbitRows()

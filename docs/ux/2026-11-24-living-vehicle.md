@@ -459,19 +459,14 @@ Active vehicle with a command part and no crew: chip `DELAY 1.28 s` in the hold 
 old` under the clock); inputs act at send + τ (caret at once, fill follows); chips read `SENT` until executed. No link:
 Caution `No link to <name> - commands wait; last mode kept (AOS in 32m)`; flight keys flash `NO LINK`. Never on crewed.
 
-## 15. Read models engineering must supply
+## 15. Read models (as built, S6 T6)
 
-| Read model | Fields |
-|---|---|
-| **Power** | `power.soc`, `.bus_up`, `.ground`, `.gen_w`, `.load_w`, `.net_w`, `.empty_at_s`, `.full_at_s`, `.min_soc_orbit`, `.in_shadow`, `.shadow_body`, `.next_shadow_s`, `.next_sun_s`, `.wings[]` {state, progress_s, sin_psi, w}, `.dead_cause`; floor/restart/limits from Core data |
-| **Life** | `life.crew`, `.pools[]` {kind, kg, service_kg, capsule_kg, sealed, empty_at_s}, `.cabin` {ppco2_kpa, ppo2_kpa, removal_on}, `.first_empty_s`, `.first_kind` |
-| **RCS** | `rcs.hosts[]` {stage_label, kg, initial_kg, sealed, active}, `.hold_rate_kgps`, `.deadband` {mode, deg}, `.slewing` |
-| **Comms** | `comms.tier`, `.antenna`, `.station`, `.los_cause`, `.los_in_s`, `.aos_in_s`, `.light_time_s`, `.hga_state`, `.state_source`, `.blackout` |
-| **Arcs, events** | per patch `shadow_spans[]`, `los_spans[]` {t0, t1, body}; resource events {kind, at_s, level, stops_warp} in the one event list |
-| **Capsule alone** | `capsule_alone.endurance_s`, `.bus_dead_before_ei`, `.splash_soc`, `.recovery_soc` |
-| **Mission record** | `mission.systems` {min_soc, at_s, splash_soc, recovery_soc, left_at_end[], co2_peak_kpa, rcs_used[], contact_frac}, `mission.end_cause` {kind, chain[]} |
-| **Hall** | `systems.*` for every §8 row; `target.duration_d` and phase times |
-| **Saves, settings** | `saves[]` {kind, name, met_s, situation, vehicle, utc, saved_local, build, compatible, thumbnail}, `load.result`; one options service |
+Core: `IPowerReadouts` (+ `Shortfall`, the dead-cause rule), `ILifeSupportReadouts` (+ cabin rates), `ICommsReadouts`,
+`IAttitudePropellantReadouts`, `IAppendageReadouts` (family state, refusal), `ISystemStopReadouts` (next warp stop),
+`ISeparationPowerReadouts` (§6.2 verdict), `IPartStageReadouts` (an RCS tank's stage), `IVehicleSystemsAnalysis` (hall), mission record
+`Systems` + `EndCauseChain()`. Gameplay: `ISystemsReadModel` (graded by `SystemsLevelRules`, the one threshold table), `ISystemsPins`,
+`IWarpStopReason`, `ICrewLostModel`, `ISeparationVerdictModel`, `IMissionSystemsSummary`. Not in Core, so not shown: HGA `ACQUIRING`,
+entry blackout, the RCS `slewing` word. Saves and settings (§11–§12) are a later task; `F5`/`F9` stay unbound.
 
 ## 16. Edge cases
 

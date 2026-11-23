@@ -12,8 +12,9 @@ namespace Spatium.Core.Vehicles
     /// <item><term>launch clamps</term><description><c>BOOST</c></description></item>
     /// <item><term>otherwise</term><description>the engine's name, first word (<c>VACUUM</c>): launcher stages keep the engine's name</description></item>
     /// </list>
-    /// An activation with no engine (a separation, a release) is named by its first part's name, first word. Words are cached per
-    /// part definition (built once).
+    /// An activation with no engine is <c>CAPSULE</c> when it holds a command module (its chutes: the capsule's own stage, gate S7's
+    /// <c>S13 CAPSULE</c>), else (a separation, a release) named by its first part's name, first word. Words are cached per part
+    /// definition (built once).
     /// </summary>
     public sealed class StageRoles : IStageRoles
     {
@@ -64,6 +65,14 @@ namespace Spatium.Core.Vehicles
 
             if (engine < 0)
             {
+                for (int i = 0; i < vehicle.Parts.Count; i++)
+                {
+                    if (System.Array.IndexOf(group, vehicle.Parts[i].InstanceId) >= 0 && Has<CommandModuleDefinition>(vehicle.Parts[i]))
+                    {
+                        return Capsule;
+                    }
+                }
+
                 return first >= 0 ? Word(_parts.Get(vehicle.Parts[first].DefinitionId)) : string.Empty;
             }
 

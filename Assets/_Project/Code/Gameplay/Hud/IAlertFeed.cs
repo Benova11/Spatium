@@ -159,6 +159,46 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>A checkpoint was restored (gate S11: <c>Restored - 10 min before burn 1 (Moon)</c>). Code: <c>CheckpointKind</c>. Subject: body. Value: its index.</summary>
         CheckpointRestored,
+
+        // The living vehicle (UX living-vehicle §4, §5; S6 T6). Worded by the UI's systems alert table; values SI.
+        /// <summary>The bus dies inside a lead (hold). Code: <c>PowerShortfall</c>. Values: time to the bus's death (s); edge-on the Sun's angle off
+        /// the wings (rad), load above generation the load (W), capsule alone the time to the interface (s); value3 the generation (W).</summary>
+        BatteryLow,
+        /// <summary>The bus is dead (hold, warning). Value: the floor (state of charge, 0..1).</summary>
+        BusDead,
+        /// <summary>The bus restarted. Value: the restart level (0..1).</summary>
+        BusRestored,
+        /// <summary>An appendage torn off above its load limit. Code: 0 a wing, 1 the antenna. Subject: its name. Values: the acceleration (m/s²), the generation now (W).</summary>
+        AppendageLost,
+        /// <summary>A deploy refused. Code: family (0 wings, 1 antenna) × 10 + <c>DeployRefusal</c>. Values: the acceleration, the limit (m/s²).</summary>
+        DeployRefused,
+        /// <summary>A supply runs out inside a lead (hold). Code: 0 O₂, 1 water, 2 LiOH. Values: time to empty (s); the rate that follows (Pa/s; water: time to impairment, s).</summary>
+        ConsumableLow,
+        /// <summary>Food runs out (advisory, once). Value: time to empty (s).</summary>
+        FoodLow,
+        /// <summary>CO₂ removal stopped. Code: 0 the bus, 1 LiOH. Value: the CO₂ rise (Pa/s).</summary>
+        RemovalStopped,
+        /// <summary>Cabin CO₂ at a warning level (hold). Code: the level's index. Values: the level (Pa), time to incapacitation (s), value3 the incapacitation level (Pa).</summary>
+        CabinCarbonDioxide,
+        /// <summary>A supply exhausted. Code: 0 O₂ (values: cabin O₂ Pa, its fall Pa/s), 1 water (values: impairment after, loss after, s).</summary>
+        SupplyExhausted,
+        /// <summary>Cabin O₂ at the impaired level (hold, warning). Values: the level (Pa), time to incapacitation (s).</summary>
+        CabinOxygenLow,
+        /// <summary>Crew impaired by thirst (warning). Values: time to the loss, time without water so far (s).</summary>
+        CrewImpaired,
+        /// <summary>A reserve store opened. Code: 0 O₂, 1 water, 2 LiOH. Values: its kg, how long it lasts (s).</summary>
+        ReserveOpened,
+        /// <summary>
+        /// An RCS host low (hold). Subject: the host (<c>S11 RETURN</c>). Code: 0 at the caution fraction, 1 the warning one, 2 empty, 3 the caution
+        /// inside the entry (bank control). Values: the fraction crossed (Core's), kg left, value3 time to empty (s), value4 the hold rate (kg/s).
+        /// </summary>
+        RcsLow,
+        /// <summary>The dead-band changed. Subject: the host. Values: the dead-band (rad), its rate (kg/s), value3 the previous dead-band (rad), value4 its rate.</summary>
+        DeadBandChanged,
+        /// <summary>The dead-band empties the host before the next planned event (hold). Subject: the host. Values: time to empty (s), time to the event (s); code 0 EI, 1 a node.</summary>
+        DeadBandEmpties,
+        /// <summary>Loss / acquisition of signal (advisory, the first per body). Code: 0 LOS behind a body, 1 LOS no station, 2 AOS. Subject: the body or station. Value: AOS in (s) / light time (s).</summary>
+        SignalChange,
     }
 
     /// <summary>

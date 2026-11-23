@@ -31,7 +31,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flight
             var settings = ScriptableObject.CreateInstance<FlightControlSettings>();
             try
             {
-                var programs = new FlightProgramControls(sim.Computer, ProgramTakeoverRules.Default, new NoAscent(), new ProgramSelection(), sim.Gear, new NoRestores());
+                var programs = new FlightProgramControls(sim.Computer, ProgramTakeoverRules.Default, new NoAscent(), new ProgramSelection(), sim.Gear, new NoRestores(), NullSystemsControlInput.Instance);
                 var presenter = new FlightControlPresenter(new NoKeys(), sim.Inputs, sim.UniverseReader, settings, programs, new NoNode(),
                     new EntryControls(new Spatium.Core.Recovery.ParachuteReadouts(sim.Universe, sim.Parts, sim.Conditions, sim.Atmosphere), settings, new EntryProgramReadouts(sim.UniverseReader)));
                 presenter.Present(1f / 60f);
@@ -76,7 +76,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flight
             try
             {
                 var restores = new NoRestores();
-                var programs = new FlightProgramControls(sim.Computer, ProgramTakeoverRules.Default, new NoAscent(), new ProgramSelection(), sim.Gear, restores);
+                var programs = new FlightProgramControls(sim.Computer, ProgramTakeoverRules.Default, new NoAscent(), new ProgramSelection(), sim.Gear, restores, NullSystemsControlInput.Instance);
                 var presenter = new FlightControlPresenter(new NoKeys(), sim.Inputs, sim.UniverseReader, settings, programs, new NoNode(),
                     new EntryControls(new Spatium.Core.Recovery.ParachuteReadouts(sim.Universe, sim.Parts, sim.Conditions, sim.Atmosphere), settings, new EntryProgramReadouts(sim.UniverseReader)));
                 presenter.Present(1f / 60f);

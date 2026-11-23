@@ -12,7 +12,9 @@ namespace Spatium.UI.Hud
     public sealed class StagingText
     {
         readonly IUnitFormatter _format;
-        readonly FormattedValue _deltaV = new FormattedValue();
+        readonly FormattedValue _deltaV = new FormattedValue(), _deadBefore = new FormattedValue();
+        SeparationVerdict _verdict;
+        bool _noPower;
         long _key = long.MinValue;
 
         public StagingText(IUnitFormatter format)
@@ -33,8 +35,22 @@ namespace Spatium.UI.Hud
         public bool Locked { get; private set; }
 
         /// <summary>Updates <see cref="Text"/> for <paramref name="next"/>, labels from <paramref name="model"/>; true when it changed.</summary>
-        public bool Update(in StagingNext next, IFlightHudModel model)
+        public bool Update(in StagingNext next, IFlightHudModel model) => Update(in next, model, default);
+
+        /// <summary>The prompt reads as a warning: the armed drop leaves a capsule whose battery dies before the interface (UX living-vehicle §6.2).</summary>
+        public bool Warning { get; private set; }
+
+        /// <summary>As <see cref="Update(in StagingNext, IFlightHudModel)"/>, the armed jettison worded by the capsule's power verdict (§6.2).</summary>
+        public bool Update(in StagingNext next, IFlightHudModel model, SeparationVerdict verdict) => Update(in next, model, verdict, false);
+
+        /// <summary>As above; on a dead bus the prompt says only the pyros act (UX living-vehicle §5.2: they keep their own batteries).</summary>
+        public bool Update(in StagingNext next, IFlightHudModel model, SeparationVerdict verdict, bool noPower)
         {
+            bool powerChanged = noPower != _noPower;
+            _noPower = noPower;
+            bool verdictChanged = verdict.Kind != _verdict.Kind || (verdict.Kind == SeparationVerdictKind.DeadBeforeInterface
+                                                                    && _format.TimeToShort(verdict.DeadBeforeInterface, _deadBefore));
+            _verdict = verdict;
             bool dvChanged = _format.DeltaV(next.DroppedDeltaV, _deltaV);
             long key = (long)next.Kind;
             key = key * 64 + (next.Activation + 1);
@@ -47,14 +63,15 @@ namespace Spatium.UI.Hud
             key = key * 64 + (next.LockoutStage + 1);
             key = key * 1000 + Tenths(next.LockoutLeft);
             key = key * 1000 + Tenths(next.ConfirmLeft);
-            if (key == _key && !dvChanged)
+            if (key == _key && !dvChanged && !verdictChanged && !powerChanged)
             {
                 return false;
             }
 
             _key = key;
             bool locked = next.Locked && next.Kind != StagingKind.None;
-            Caution = next.ConfirmArmed && !locked;
+            Warning = next.ConfirmArmed && !locked && verdict.Kind == SeparationVerdictKind.DeadBeforeInterface;
+            Caution = next.ConfirmArmed && !locked && !Warning;
             Locked = locked || (next.NeedsConfirm && !next.ConfirmArmed && next.DroppedFiring);
             Text = Build(in next, model);
             return true;
@@ -69,6 +86,11 @@ namespace Spatium.UI.Hud
 
             string dropped = next.DroppedStage >= 0 ? model.StageLabel(next.DroppedStage) : model.StageLabel(next.Activation);
             string ignite = next.IgniteStage >= 0 ? model.StageLabel(next.IgniteStage) : string.Empty;
+            if (_noPower && !next.ConfirmArmed)
+            {
+                return "no power - pyros only";
+            }
+
             if (next.ReleasePending)
             {
                 return "lift-off: " + ignite + " lit - releases " + dropped + " as its thrust builds";
@@ -82,6 +104,16 @@ namespace Spatium.UI.Hud
 
             if (next.ConfirmArmed)
             {
+                // UX living-vehicle §6.2: a capsule left alone says what its battery will do; else the Δv left unused (gate B1).
+                switch (_verdict.Kind)
+                {
+                    case SeparationVerdictKind.DeadBeforeInterface:
+                        _format.TimeToShort(_verdict.DeadBeforeInterface, _deadBefore);
+                        return "again to drop " + dropped + " - capsule power ends " + _deadBefore.Text + " before EI";
+                    case SeparationVerdictKind.ShortOfRecovery:
+                        return "again to drop " + dropped + " - capsule power short of 4 h recovery";
+                }
+
                 return "again to drop " + dropped + " - " + AlertText.WithUnit(_deltaV) + " unused";
             }
 

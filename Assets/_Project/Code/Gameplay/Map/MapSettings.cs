@@ -40,6 +40,23 @@ namespace Spatium.Gameplay.Map
         [SerializeField] Vector2 _longDash = new Vector2(8f, 6f);
         [SerializeField] Vector2 _shortDash = new Vector2(4f, 4f);
         [SerializeField] Vector2 _dots = new Vector2(2f, 3f);
+        [Header("Shadow and LOS rails (UX living-vehicle §3)")]
+        [Tooltip("line.strong: the shadow rail, solid, inside the path (toward the body).")]
+        [SerializeField] Color _shadowRailColour = new Color(0.353f, 0.404f, 0.459f);
+        [Tooltip("text.secondary: the LOS rail, dotted, outside the path.")]
+        [SerializeField] Color _lossRailColour = new Color(0.604f, 0.647f, 0.694f);
+        [Tooltip("Rail widths, px: shadow 3, LOS 1.5.")]
+        [SerializeField] float _shadowRailPixels = 3f;
+        [SerializeField] float _lossRailPixels = 1.5f;
+        [Tooltip("Each rail's distance from the path, px.")]
+        [SerializeField] float _railOffsetPixels = 5f;
+        [Tooltip("The LOS rail's dots as (on, off) px.")]
+        [SerializeField] Vector2 _railDots = new Vector2(2f, 4f);
+        [Tooltip("The rails are re-searched at most this often while the path changes (a node dragged), s of wall time.")]
+        [SerializeField] float _railRefreshSeconds = 0.5f;
+        [Tooltip("On a closed orbit the rails are searched over this many revolutions ahead, and searched again after this many (simulation time).")]
+        [SerializeField] double _railRevolutions = 1.5;
+        [SerializeField] double _railRefreshRevolutions = 0.5;
         [Tooltip("Home frames the drawn plan with this margin.")]
         [SerializeField] double _frameMargin = 1.15;
 
@@ -67,6 +84,15 @@ namespace Spatium.Gameplay.Map
         public Vector2 ShortDash => _shortDash;
         public Vector2 Dots => _dots;
         public double FrameMargin => _frameMargin;
+        public Color ShadowRailColour => _shadowRailColour;
+        public Color LossRailColour => _lossRailColour;
+        public float ShadowRailPixels => _shadowRailPixels;
+        public float LossRailPixels => _lossRailPixels;
+        public float RailOffsetPixels => _railOffsetPixels;
+        public Vector2 RailDots => _railDots;
+        public float RailRefreshSeconds => _railRefreshSeconds;
+        public double RailRevolutions => _railRevolutions;
+        public double RailRefreshRevolutions => _railRefreshRevolutions;
 
         /// <summary>The brightness of the patch <paramref name="order"/> places after the first of its kind (0 → 100 %).</summary>
         public float LaterPatchBrightness(int order) =>

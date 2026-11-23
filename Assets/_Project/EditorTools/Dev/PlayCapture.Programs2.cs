@@ -196,6 +196,13 @@ namespace Spatium.EditorTools.Dev
                 c.Container.Resolve<Spatium.UI.Hud.IFlightMenu>().Close();
                 Debug.Log($"PlayCapture: checkpoint_revert restored={restored}");
             });
+            // The restore's advisory (gate S11: `Restored - 10 min before burn 1 (Moon)`) lives for the advisory time: caught while it is up.
+            At(4.4, c =>
+            {
+                var alerts = c.Container.Resolve<Spatium.Gameplay.Hud.IAlertFeed>();
+                Debug.Log($"PlayCapture: checkpoint_revert alert line: {(alerts.HasAlert ? alerts.Current.Kind.ToString() : "none")}");
+                Capture(c, "03b_restored_advisory");
+            });
             foreach (double t in new[] { 4.0, 6.0, 9.0 })
             {
                 At(t, c =>

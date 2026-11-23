@@ -37,6 +37,8 @@ namespace Spatium.App.Installers
             builder.Register<AlertVehicleSources>(Lifetime.Scoped);
             builder.Register<AlertFeed>(Lifetime.Scoped).AsSelf().As<IAlertFeed, IAlertSink>();
 
+
+
             // Presentation (Spatium.UI).
             builder.Register<UnitFormatter>(Lifetime.Scoped).As<IUnitFormatter>();
             builder.Register<HudVisibility>(Lifetime.Scoped).As<IHudVisibility>();
@@ -49,6 +51,30 @@ namespace Spatium.App.Installers
             builder.Register<OrbitBlockPresenter>(Lifetime.Scoped);
             builder.Register<PadWindowPresenter>(Lifetime.Scoped);
             builder.Register<MapOverlayPresenter>(Lifetime.Scoped);
+        }
+
+        /// <summary>
+        /// The living vehicle on the HUD (UX living-vehicle §2, §3, §5, §7; S6 T6): Core's read-outs read a few times a second and graded by Core's
+        /// numbers, the pins, the alerts they raise, the warp-stop reason, the SYSTEMS block and the line under the ladder. The flight's timeline is
+        /// the lunar return's (Core's target data: the only crewed return).
+        /// </summary>
+        public static void RegisterSystems(IContainerBuilder builder, SystemsHudView view)
+        {
+            builder.RegisterComponent(view);
+            builder.RegisterInstance(Spatium.Core.Assembly.MissionTargetCatalog.LunarTimeline);
+            builder.Register<SystemsLevelRules>(Lifetime.Scoped);
+            builder.Register<SystemsReadouts>(Lifetime.Scoped);
+            builder.Register<SystemsReadModel>(Lifetime.Scoped).AsSelf().As<ISystemsReadModel>();
+            builder.Register<SystemsPins>(Lifetime.Scoped).AsSelf().As<ISystemsPins>();
+            builder.Register<SystemsAlertContext>(Lifetime.Scoped);
+            builder.Register<SystemsConditionAlerts>(Lifetime.Scoped);
+            builder.Register<SystemsEventAlerts>(Lifetime.Scoped);
+            builder.Register<WarpStopReason>(Lifetime.Scoped).AsSelf().As<IWarpStopReason>();
+            builder.Register<NextEventLinePresenter>(Lifetime.Scoped);
+            builder.Register<SystemsBlockPresenter>(Lifetime.Scoped);
+            builder.Register<CrewLostModel>(Lifetime.Scoped).AsSelf().As<ICrewLostModel>();
+            builder.Register<CrewLostPresenter>(Lifetime.Scoped);
+            builder.Register<SeparationVerdictModel>(Lifetime.Scoped).AsSelf().As<ISeparationVerdictModel>();
         }
     }
 }

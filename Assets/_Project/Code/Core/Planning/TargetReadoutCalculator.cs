@@ -55,7 +55,9 @@ namespace Spatium.Core.Planning
             double mu = _catalog.Get(referenceBody).GravitationalParameter;
             Vector3d line = Vector3d.Cross(ht, hv);
             double toAn = double.NaN, toDn = double.NaN, dvAn = double.NaN, dvDn = double.NaN;
-            if (line.Magnitude > Coplanar)
+            // Relative nodes only on a path that stays above the body (UX gate leftover, S6 T6): on the pad, or on a conic through the ground,
+            // a node passage and its plane change are not flyable (the pad read `REL AN dv 163 962 m/s`) — none, shown as dashes.
+            if (line.Magnitude > Coplanar && ClearsBody(state, mu, _catalog.Get(referenceBody).Radius))
             {
                 Vector3d ascending = line.Normalized;
                 toAn = TimeToDirection(state, mu, ascending, hv);
@@ -65,6 +67,13 @@ namespace Spatium.Core.Planning
             }
 
             return new TargetReadout(TargetKind.Body, body, false, distance, relative, true, phase, toAn, toDn, dvAn, dvDn);
+        }
+
+        /// <summary>The conic's periapsis r_p = a(1 − e) lies above the body's radius (ellipse or hyperbola alike: a &lt; 0 with e &gt; 1).</summary>
+        bool ClearsBody(StateVector state, double mu, double radius)
+        {
+            OrbitalElements elements = _orbitMath.ElementsFromState(state, mu, 0.0);
+            return elements.SemiMajorAxis * (1.0 - elements.Eccentricity) > radius;
         }
 
         /// <summary>Time until the vehicle's position points along <paramref name="direction"/> (in its plane); NaN if never.</summary>

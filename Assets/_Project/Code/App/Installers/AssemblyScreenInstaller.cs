@@ -23,6 +23,8 @@ namespace Spatium.App.Installers
             // Read models (Spatium.Gameplay.Assembly).
             builder.Register<AssemblyScreenModel>(Lifetime.Scoped).AsSelf().As<IAssemblyScreenModel, IAssemblyScreenModelControl>();
             builder.Register<StageConditionChoices>(Lifetime.Scoped).As<IStageConditionChoices>();
+            builder.Register<SystemsHallSources>(Lifetime.Scoped);
+            builder.Register<SystemsHallModel>(Lifetime.Scoped).AsSelf().As<ISystemsHallModel>();
             builder.Register<AssemblyScreenCommands>(Lifetime.Scoped).As<IAssemblyScreenCommands>();
             builder.Register<CatalogueEntryFactory>(Lifetime.Scoped).As<ICatalogueEntryFactory>();
             builder.Register<CatalogueModel>(Lifetime.Scoped).AsSelf().As<ICatalogueModel, ICatalogueCommands>();
@@ -48,6 +50,7 @@ namespace Spatium.App.Installers
             builder.Register<ToolbarPresenter>(Lifetime.Scoped);
             builder.Register<CataloguePresenter>(Lifetime.Scoped);
             builder.Register<EngineeringPresenter>(Lifetime.Scoped);
+            builder.Register<SystemsHallPresenter>(Lifetime.Scoped);
             builder.Register<StageStackPresenter>(Lifetime.Scoped);
             builder.Register<ChecklistPresenter>(Lifetime.Scoped);
             builder.Register<PartPanelPresenter>(Lifetime.Scoped);

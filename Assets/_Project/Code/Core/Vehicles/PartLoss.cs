@@ -19,7 +19,7 @@ namespace Spatium.Core.Vehicles
             _events = events;
         }
 
-        public void Destroy(UniverseState universe, VehicleState vehicle, int partInstanceId, DestructionCause cause, double time)
+        public void Destroy(UniverseState universe, VehicleState vehicle, int partInstanceId, DestructionCause cause, double time, double shieldAngle = double.NaN)
         {
             VehicleState owner = vehicle;
             int index = owner.IndexOfPart(partInstanceId);
@@ -51,7 +51,7 @@ namespace Spatium.Core.Vehicles
             Situation from = owner.Situation;
             owner.Situation = Situation.Destroyed;
             owner.Forces.Clear();
-            _events.Publish(new VehicleDestroyed(time, owner.Id, cause, 0));
+            _events.Publish(new VehicleDestroyed(time, owner.Id, cause, 0, shieldAngle));
             _events.Publish(new SituationChanged(time, owner.Id, from, Situation.Destroyed));
         }
 
