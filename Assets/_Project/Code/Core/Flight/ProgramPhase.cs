@@ -59,5 +59,41 @@ namespace Spatium.Core.Flight
 
         /// <summary>DESCENT: settled on the surface (the program then completes).</summary>
         DescentLanded = 25,
+
+        /// <summary>ASCENT from a surface: the departing stage lit with the stage below attached, released at the release T/W (brief §A).</summary>
+        SurfaceLiftOff = 30,
+
+        /// <summary>ASCENT from a surface: the vertical rise (clears the stage left below; the guidance converges meanwhile).</summary>
+        SurfaceRise = 31,
+
+        /// <summary>ASCENT from a surface: pitch-over to the guidance's thrust direction.</summary>
+        SurfacePitch = 32,
+
+        /// <summary>ASCENT from a surface: powered explicit guidance to the insertion state.</summary>
+        SurfaceGuided = 33,
+
+        /// <summary>ASCENT from a surface: cut-off; the circularisation is proposed as a node (EXEC flies it).</summary>
+        SurfaceCutOff = 34,
+
+        /// <summary>ENTRY: the checklist before the interface — stage separated, heat shield forward, chutes armed (UX §8.1).</summary>
+        EntryPrep = 40,
+
+        /// <summary>ENTRY: checklist done; trim attitude, lift up, until the drag reaches the capture level.</summary>
+        EntryArmed = 41,
+
+        /// <summary>ENTRY: drag past the capture level; lift up while the aerodynamic estimates settle.</summary>
+        EntryCapture = 42,
+
+        /// <summary>ENTRY: bank modulated to the target range (predictor–corrector), reversals on the crossrange dead-band.</summary>
+        EntryGuided = 43,
+
+        /// <summary>ENTRY: below the final speed: lift up, rates damped, until the parachutes.</summary>
+        EntryFinal = 44,
+
+        /// <summary>ENTRY: the drogues (then the mains) are out, by the capsule's barometric rule; the program watches.</summary>
+        EntryChutes = 45,
+
+        /// <summary>ENTRY: splashed down or landed (the program then completes).</summary>
+        EntrySplashdown = 46,
     }
 }

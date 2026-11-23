@@ -15,7 +15,8 @@ namespace Spatium.Core.Flight
     /// <see cref="VehicleState.StructuralBreaks"/> is stamped; once that count differs the program lets go
     /// (<see cref="ProgramOutcome.BrokenUp"/>) — it never flies, or stages, what is left of the vehicle (a commanded separation
     /// is not a break). A destroyed vehicle's program lets go (<see cref="ProgramOutcome.VehicleLost"/>).</item>
-    /// <item>The program's command for the step is written to the vehicle's input, so Control flies it.</item>
+    /// <item>The program's command for the step is written to the vehicle's input, so Control flies it; engines it needs lit ahead of
+    /// their turn (a surface lift-off) are lit then (<see cref="IProgramIgnition"/>).</item>
     /// <item>First, for every vehicle engaged or not: the start of a node burn is recorded (<see cref="INodeBurnRecorder"/>, the saved
     /// baseline of the burn's remaining Δv whoever flies it).</item>
     /// </list>
@@ -28,10 +29,12 @@ namespace Spatium.Core.Flight
         readonly IUniverseReader _universe;
         readonly IFlightProgramTable _programs;
         readonly INodeBurnRecorder _burns;
+        readonly IProgramIgnition _ignition;
 
-        public GuidancePhase(IControlInputBuffer inputs, IUniverseReader universe, IFlightProgramTable programs, INodeBurnRecorder burns)
+        public GuidancePhase(IControlInputBuffer inputs, IUniverseReader universe, IFlightProgramTable programs, INodeBurnRecorder burns, IProgramIgnition ignition)
         {
             _burns = burns;
+            _ignition = ignition;
             _inputs = inputs;
             _universe = universe;
             _programs = programs;
@@ -96,6 +99,7 @@ namespace Spatium.Core.Flight
                 }
 
                 _inputs.Write(vehicle.Id, flown.Step(reader, in input, program, in context));
+                _ignition.Apply(universe, vehicle);
             }
         }
     }

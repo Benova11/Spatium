@@ -93,7 +93,7 @@ namespace Spatium.Tests.EditMode.Sim
             return End(leg, outcome == ProgramOutcome.Completed);
         }
 
-        void FlyDescent()
+        bool FlyDescent()
         {
             LunarMissionLeg leg = Begin("descent", 2100.0);
             leg.Planned = double.NaN;
@@ -110,7 +110,7 @@ namespace Spatium.Tests.EditMode.Sim
             leg.Notes = report == null ? "no touchdown" :
                 $"{DistanceFromSite:F1} m from the site; sink {report.SinkRate:F2}, horizontal {report.HorizontalSpeed:F2} m/s, slope {report.Slope / Degree:F1}°, " +
                 $"settled tilt {report.SettledTilt / Degree:F2}° ({report.Outcome}); Sun {SunAtTouchdown / Degree:F1}°; {Sim.Mass.Get(Vehicle).Mass / 1000:F2} t on the surface";
-            End(leg, outcome == ProgramOutcome.Landed);
+            return End(leg, outcome == ProgramOutcome.Landed);
         }
 
         /// <summary>The return stage with the capsule as it stands on the Moon: its mass and Δv (the stage list after the lander's separation).</summary>

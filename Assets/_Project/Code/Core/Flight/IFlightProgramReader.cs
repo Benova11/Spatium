@@ -8,6 +8,8 @@ namespace Spatium.Core.Flight
         PoweredGuidanceMemory Guidance { get; }
         NodeExecutionMemory Execution { get; }
         DescentMemory Descent { get; }
+        SurfaceAscentMemory SurfaceAscent { get; }
+        EntryMemory Entry { get; }
         ProgramOutcome Outcome { get; }
         ProgramReport Report { get; }
         ProgramRefusal Refusal { get; }

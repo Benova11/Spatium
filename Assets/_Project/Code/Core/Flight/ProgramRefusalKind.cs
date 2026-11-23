@@ -62,5 +62,20 @@ namespace Spatium.Core.Flight
         /// than the high gate's uprange. Value1 = the horizontal distance to the site (m), Value2 = the limit (m).
         /// </summary>
         SiteOutOfReach = 28,
+
+        /// <summary>ASCENT from a surface: the vehicle is not landed (Situation Landed).</summary>
+        NotLanded = 30,
+
+        /// <summary>ASCENT from a surface: no stage lights after a release (nothing to fly up on).</summary>
+        NoAscentStage = 31,
+
+        /// <summary>ENTRY: the reference body has no atmosphere with an entry corridor. Body = the reference body.</summary>
+        NoAtmosphere = 32,
+
+        /// <summary>ENTRY: the path does not reach the entry interface (and the vehicle is not inside it).</summary>
+        NoEntry = 33,
+
+        /// <summary>ENTRY: no heat shield aboard.</summary>
+        NoHeatShield = 34,
     }
 }

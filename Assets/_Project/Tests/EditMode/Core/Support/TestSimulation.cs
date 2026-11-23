@@ -125,13 +125,37 @@ namespace Spatium.Tests.EditMode.Core.Support
             Descent = new DescentProgram(UniverseReader,
                 new DescentAvailability(PlanReader, descentWorld, programServices, DescentThrust, DescentGeometry, engagement, DescentSettings),
                 engagement, DescentPhases, DescentThrust, DescentSettings);
-            Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec, Descent });
+            EntryPredictor = new EntryPredictor(Catalog, OrbitMath, Frames, terrain);
+            ReturnSettings = ReturnPlanningSettings.Default;
+            Asymptote = new ReturnAsymptote(Catalog, Ephemeris, ReturnSettings);
+            ReturnPlanner = new ReturnPlanner(Predictor, Catalog, OrbitMath, Asymptote, ReturnSettings);
+            SurfaceAscentSettings = SurfaceAscentSettings.Default;
+            LiftOff = new LiftOffStageReader(Stages);
+            PlaneRule = new AscentPlaneRule(Asymptote, Frames, ReturnSettings, SurfaceAscentSettings);
+            var surfaceGuidance = new SurfaceAscentGuidance(new PoweredExplicitGuidance(gravity), Catalog, LiftOff, CutOff, SurfaceAscentSettings);
+            SurfaceAscent = new SurfaceAscentProgram(LiftOff, Catalog, Authority, new ISurfaceAscentPhase[]
+            {
+                new SurfaceLiftOffPhase(LiftOff, PlaneRule, Catalog, SurfaceAscentSettings), new SurfaceRisePhase(surfaceGuidance, SurfaceAscentSettings),
+                new SurfacePitchPhase(surfaceGuidance, SurfaceAscentSettings), new SurfaceGuidedPhase(surfaceGuidance),
+                new SurfaceCutOffPhase(LiftOff, PlanEditor, OrbitMath, Catalog),
+            }, SurfaceAscentSettings);
+            EntrySettings = EntryGuidanceSettings.Default;
+            EntryModel = new EntryTrajectoryModel(Catalog, atmosphere, EntrySettings);
+            EntryGuidance = new EntryGuidance(EntryModel, EntrySettings);
+            EntryProgramReadouts = new EntryProgramReadouts(UniverseReader);
+            Entry = new EntryProgram(new EntryEngagement(Predictor, EntryPredictor, PlanReader, Catalog, Frames, EntryReadouts, Authority),
+                new EntryNavigation(Conditions, Frames, Catalog), Catalog, new IEntryPhase[]
+                {
+                    new EntryPrepPhase(ParachuteReadouts, EntrySettings), new EntryArmedPhase(EntrySettings), new EntryCapturePhase(EntrySettings),
+                    new EntryGuidedPhase(EntryGuidance, EntrySettings), new EntryFinalPhase(ParachuteReadouts), new EntryChutesPhase(),
+                    new EntrySplashdownPhase(EntryReadouts),
+                }, EntrySettings);
+            Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec, Descent, SurfaceAscent, Entry });
             Targets = new TargetEditor(Universe, Catalog);
             SiteReadouts = new LandingSiteReadouts(Catalog, Ephemeris, Frames, terrain, UniverseReader, PlanReader, 5.5);
             DescentCommands = new DescentCommands(UniverseReader, Targets, PlanReader, Readouts, Telemetry, DescentGeometry, DescentSettings);
             Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
             Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain);
-            EntryPredictor = new EntryPredictor(Catalog, OrbitMath, Frames, terrain);
 
             var targets = new AttitudeTargetTable(Conditions, Mass);
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);
@@ -153,7 +177,7 @@ namespace Spatium.Tests.EditMode.Core.Support
 
             phases.AddRange(new ISimulationPhase[]
             {
-                new GuidancePhase(Inputs, UniverseReader, Programs, new NodeBurnRecorder(BurnTiming, Telemetry, Planning)),
+                new GuidancePhase(Inputs, UniverseReader, Programs, new NodeBurnRecorder(BurnTiming, Telemetry, Planning), new ProgramIgnition(Staging)),
                 new ControlPhase(Inputs, Staging, Mass, new AttitudeController(AttitudeControllerSettings.Default, new AttitudeSlewLimiter()), targets, Actuators, Gear),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
@@ -201,6 +225,18 @@ namespace Spatium.Tests.EditMode.Core.Support
         public DescentCommands DescentCommands { get; }
         public EncounterAnalysis Encounters { get; }
         public EntryPredictor EntryPredictor { get; }
+        public ReturnPlanningSettings ReturnSettings { get; }
+        public ReturnAsymptote Asymptote { get; }
+        public ReturnPlanner ReturnPlanner { get; }
+        public SurfaceAscentSettings SurfaceAscentSettings { get; }
+        public LiftOffStageReader LiftOff { get; }
+        public AscentPlaneRule PlaneRule { get; }
+        public SurfaceAscentProgram SurfaceAscent { get; }
+        public EntryGuidanceSettings EntrySettings { get; }
+        public EntryTrajectoryModel EntryModel { get; }
+        public EntryGuidance EntryGuidance { get; }
+        public EntryProgram Entry { get; }
+        public EntryProgramReadouts EntryProgramReadouts { get; }
         public ParachutePhase Parachutes { get; }
         public ParachuteReadouts ParachuteReadouts { get; }
         public EntryReadouts EntryReadouts { get; }
@@ -301,7 +337,7 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         /// <summary>
         /// The whole world of a mission from the pad to the Moon: patched conics over the test catalog, the 1976 standard atmosphere,
-        /// the Earth's flat ground with the Cape pad, and the Moon's ground from <paramref name="heightFields"/> (the analytic sphere
+        /// the Earth's flat ground with the Cape pad (water where a land/sea mask registered in <see cref="LandSea"/> says), and the Moon's ground from <paramref name="heightFields"/> (the analytic sphere
         /// until a field is committed; staged fields are applied by <see cref="HeightFieldCommitPhase"/>, as in the game).
         /// </summary>
         public static TestSimulation EarthAndMoon(PartCatalog parts, HeightFieldRegistry heightFields)
@@ -309,10 +345,11 @@ namespace Spatium.Tests.EditMode.Core.Support
             BodyCatalog catalog = TestBodies.CreateCatalog();
             var orbitMath = new KeplerOrbitMath();
             var gravity = new PatchedConicsGravityModel(catalog, new KeplerEphemeris(catalog, orbitMath), orbitMath);
-            var terrain = new HeightFieldTerrain(catalog, heightFields,
-                new SphericalTerrain(catalog, new[] { new BodySurfaceHeight(TestBodies.Earth, 0) }, new ILaunchSite[] { TestVehicles.Cape }, 200.0));
+            var landSea = new LandSeaMaskRegistry();
+            var terrain = new HeightFieldTerrain(catalog, heightFields, new LandSeaTerrain(
+                new SphericalTerrain(catalog, new[] { new BodySurfaceHeight(TestBodies.Earth, 0) }, new ILaunchSite[] { TestVehicles.Cape }, 200.0), landSea));
             var atmosphere = new LayeredAtmosphereModel(catalog);
-            return new TestSimulation(gravity, atmosphere, new AtmosphericAmbient(catalog, atmosphere), terrain, parts, null, catalog, heightFields);
+            return new TestSimulation(gravity, atmosphere, new AtmosphericAmbient(catalog, atmosphere), terrain, parts, null, catalog, heightFields, landSea);
         }
 
         /// <summary>
