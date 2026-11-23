@@ -17,12 +17,14 @@ namespace Spatium.Core.Flight
         readonly IUniverseReader _universe;
         readonly IVehicleTelemetry _telemetry;
         readonly NodeExecutionSettings _settings;
+        readonly INodeBurnCalculator _burns;
 
-        public NodeExecutionStatus(IUniverseReader universe, IVehicleTelemetry telemetry, NodeExecutionSettings settings)
+        public NodeExecutionStatus(IUniverseReader universe, IVehicleTelemetry telemetry, NodeExecutionSettings settings, INodeBurnCalculator burns)
         {
             _universe = universe;
             _telemetry = telemetry;
             _settings = settings;
+            _burns = burns;
         }
 
         public NodeExecutionPhase PhaseOf(VehicleId vehicle, int nodeId)
@@ -68,10 +70,24 @@ namespace Spatium.Core.Flight
             double along = BurnRemaining.Along(in memory, reader.Position, reader.Velocity, reader.SensedDeltaV);
             _telemetry.TryGet(vehicle, out VehicleTelemetrySnapshot telemetry);
             bool firing = BurnRemaining.IsIgnited(in memory) && telemetry.Thrust > 0;
-            double timeLeft = firing ? BurnRemaining.TimeLeft(along, in telemetry) : double.NaN;
+            // Gate B4: the time left is the planner's own estimate of the remaining Δv across the stages still to burn (full throttle,
+            // EXEC's g-limit) — the same rule the node panel's burn time uses, so it reads the plan's time at ignition, staging included.
+            double timeLeft = firing ? TimeLeft(vehicle, along, in telemetry) : double.NaN;
             burn = new BurnProgress(memory.NodeId, memory.Body, memory.IgnitionTime - _universe.Time, remaining, along, timeLeft,
                 Vector3d.Angle(reader.Attitude.Rotate(Vector3d.UnitZ), memory.DeltaV), firing);
             return true;
+        }
+
+        double TimeLeft(VehicleId vehicle, double along, in VehicleTelemetrySnapshot telemetry)
+        {
+            if (!(along > 0))
+            {
+                return double.NaN;
+            }
+
+            var conditions = new BurnConditions(1.0, _settings.MaxAcceleration, 0.0, 0.0, double.PositiveInfinity);
+            double staged = _burns.Estimate(vehicle, along, in conditions, System.Array.Empty<BurnStageSegment>()).BurnTime;
+            return staged > 0 ? staged : BurnRemaining.TimeLeft(along, in telemetry);
         }
 
         public bool TryGetRemainingDeltaV(VehicleId vehicle, out Vector3d remaining, out double magnitude)
