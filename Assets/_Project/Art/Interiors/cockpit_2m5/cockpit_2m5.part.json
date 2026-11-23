@@ -621,7 +621,7 @@
   },
   "generator": {
     "script": "tools/blender/build_part.py",
-    "parts_sha256": "04e5bea6ca48fffb21c04c6e5cc24fb05e00f8ab02cbe356dc0059ae8b9cc892",
+    "parts_sha256": "fe9d7df5c62c1d22149be8700ba6fcbdd9db206d16aedd1e7f8d06f8073e7d9d",
     "library_sha256": "8c4a7ad286da773231c62ddfe33fa5c8966a494bed451c9ee2bf66cbbefaaa1d",
     "seed": 106,
     "blender": "5.2.2 LTS"
