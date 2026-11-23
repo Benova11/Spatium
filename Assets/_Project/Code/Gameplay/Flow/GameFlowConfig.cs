@@ -22,9 +22,17 @@ namespace Spatium.Gameplay.Flow
         [Tooltip("The stock vehicles: flown from the entry screen, opened as copies in the hall. The first is the default.")]
         [SerializeField] StockVehicleLibraryAsset _stockVehicles;
 
+        [Tooltip("The entry screen's mission (first 30 seconds): the stock vehicle it flies.")]
+        [SerializeField] string _missionVehicleId = "lv9";
+
+        [Tooltip("The entry screen's mission: the body the vehicle stands targeted at on the pad (a BodyId).")]
+        [SerializeField] string _missionTargetBody = "moon";
+
         public string SandboxSceneAddress => _sandboxSceneAddress;
         public string EntrySceneAddress => _entrySceneAddress;
         public string AssemblySceneAddress => _assemblySceneAddress;
         public StockVehicleLibraryAsset StockVehicles => _stockVehicles;
+        public string MissionVehicleId => _missionVehicleId;
+        public string MissionTargetBody => _missionTargetBody;
     }
 }

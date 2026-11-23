@@ -1,6 +1,6 @@
 /* Spatium design tokens (UX spec §6). One home for every colour, type size and spacing step of the HUD.
    Sizes are panel pixels at the 1920×1080 reference (the panel scales with the screen): type sizes are the
-   spec's 1440p sizes × 0.8, floored at the 10 px minimum, so 1440p renders at or just above the spec. */
+   spec's 1440p sizes × 0.8, floored at the 12 px minimum (UX gate S14), so 1440p renders at or above the spec. */
 
 .sp-root {
     /* Colour */
@@ -24,9 +24,11 @@
     --adi-ground: #5A4733;
 
     /* Type (font size, px) */
-    --t-caption: 10px;
-    --t-label: 11px;
+    --t-caption: 12px;
+    --t-label: 12px;
     --t-value: 13px;
+    /* The hint line and the stage prompt (UX gate S14): read while flying, never smaller. */
+    --t-prompt: 14px;
     --t-clock: 15px;
     --t-primary: 18px;
 

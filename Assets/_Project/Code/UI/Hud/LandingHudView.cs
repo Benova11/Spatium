@@ -10,6 +10,7 @@ namespace Spatium.UI.Hud
     {
         HsValue, HsUnit, TtiValue, Landed, RdrBody, RdrBig, RdrBigUnit, RdrKey, RdrValue, RdrUnit, StopValue, StopUnit, StopIgnition,
         HvrValue, SiteValue, LegsWord, SurfaceBody, SurfaceLanded, SurfacePosition, SurfaceSun, SurfaceParent, SurfaceLiftOff, ClrValue, ClrUnit, ClrRange,
+        PadTarget, PadWhen, PadPlane,
     }
 
     /// <summary>The landing instruments' styled regions (for state classes).</summary>
@@ -17,6 +18,7 @@ namespace Spatium.UI.Hud
     {
         SurfaceRows, Landed, AltitudeBlock, LandingBlock, StopRow, StopIgnition, SiteRow, ContactChip, VsValue, StopGauge, SurfaceBlock, OrbitBlock,
         SurfaceSun, ClrRow,
+        PadBlock,
     }
 
     /// <summary>
@@ -32,12 +34,14 @@ namespace Spatium.UI.Hud
             "hs-value", "hs-unit", "tti-value", "landed-line", "rdr-body", "rdr-big", "rdr-big-unit", "rdr-key", "rdr-value", "rdr-unit",
             "stop-value", "stop-unit", "stop-ign", "hvr-value", "site-value", "legs-word", "surface-body", "surface-landed", "surface-position",
             "surface-sun", "surface-parent", "surface-liftoff", "clr-value", "clr-unit", "clr-range",
+            "pad-target", "pad-when", "pad-plane",
         };
 
         static readonly string[] RegionNames =
         {
             "surface-rows", "landed-line", "altitude-block", "landing-block", "stop-row", "stop-ign", "site-row", "contact-chip", "vs-value",
             "stop-gauge-host", "surface-block", "orbit-block", "surface-sun", "clr-row",
+            "pad-block",
         };
 
         [SerializeField] UIDocument _document;
@@ -94,12 +98,19 @@ namespace Spatium.UI.Hud
             _crossPointer.style.display = DisplayStyle.None;
             root.Q("adi-host").Add(_crossPointer);
 
+            Button padWarp = root.Q<Button>("pad-warp") ?? throw new InvalidOperationException("FlightHud.uxml has no button 'pad-warp'.");
+            padWarp.clicked += () => PadWarpClicked?.Invoke();
+            KeyboardSafety.NonFocusable(padWarp);
+
             _root = root.Q("hud-root");
             _site = new SiteMarkElement { name = "site-mark" };
             _root.Insert(0, _site);
             _bound = true;
             return true;
         }
+
+        /// <summary>The pad's <c>[Warp to window ;]</c> pressed (UX return-and-entry §5.3).</summary>
+        public event Action PadWarpClicked;
 
         /// <summary>The HUD root's size in panel pixels (the site mark's coordinate space).</summary>
         public Vector2 PanelSize => _root != null ? new Vector2(_root.resolvedStyle.width, _root.resolvedStyle.height) : Vector2.zero;

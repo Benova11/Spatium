@@ -33,6 +33,7 @@ namespace Spatium.Gameplay.Assembly
             _analysis = analysis;
             _performance = performance;
             _checklist = checklist;
+            Target = targets.Default;
         }
 
         public int Revision { get; private set; }
@@ -55,9 +56,11 @@ namespace Spatium.Gameplay.Assembly
 
         public ChecklistItem FirstBlocker { get; private set; }
 
-        public MissionTargetDefinition Target { get; private set; } = MissionTargetDefinition.None;
+        public MissionTargetDefinition Target { get; private set; }
 
         public IReadOnlyList<MissionTargetDefinition> Targets => _targets.All;
+
+        public MissionTargetDefinition DefaultTarget => _targets.Default;
 
         public BudgetStrip Budget { get; private set; } = BudgetStrip.None;
 

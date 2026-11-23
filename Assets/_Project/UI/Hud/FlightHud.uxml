@@ -56,6 +56,16 @@
                 <!-- UX return-and-entry §5.2: the lunar ascent window. -->
                 <ui:Label name="surface-liftoff" class="t-mono-caption surface-line" text="" tooltip="The ascent's plane and the TEI it leads to: from a high latitude only some lift-off times are cheap" />
             </ui:VisualElement>
+            <!-- UX return-and-entry §5.3: on the pad with a target, the launch window replaces the ORBIT dashes. -->
+            <ui:VisualElement name="pad-block" class="panel orbit-block pad-block pad-block--none fade">
+                <ui:VisualElement class="row block-title">
+                    <ui:Label class="t-label" text="WINDOW" />
+                    <ui:Label name="pad-target" class="t-label c-accent orbit-body" text="—" />
+                </ui:VisualElement>
+                <ui:Label name="pad-when" class="t-mono-caption surface-line" text="" />
+                <ui:Label name="pad-plane" class="t-mono-caption surface-line" text="" tooltip="A due-east launch at this time puts the parking orbit's plane through the target when it arrives" />
+                <ui:Button name="pad-warp" class="chip pad-warp" text="Warp to window  ;" tooltip="Warp to the launch window, arriving a minute before it (;)" />
+            </ui:VisualElement>
             <ui:VisualElement name="orbit-block" class="panel orbit-block fade">
                 <ui:VisualElement class="row block-title">
                     <ui:Label class="t-label" text="ORBIT" />

@@ -26,6 +26,7 @@ namespace Spatium.App.Installers
             builder.Register<StageDeltaVBudget>(Lifetime.Scoped).As<IDeltaVBudget>();
             builder.Register<FlightGeometry>(Lifetime.Scoped).As<IFlightGeometry>();
             builder.Register<MissionClock>(Lifetime.Scoped).As<IMissionClock>();
+            builder.Register<PadWindowModel>(Lifetime.Scoped).As<IPadWindowModel>();
             builder.Register<HudPartQuery>(Lifetime.Scoped).As<IHudPartQuery>();
             // The structural read-out: Core's structure reader, named by the HUD's part labels.
             builder.Register<StructuralReadout>(Lifetime.Scoped).As<IStructuralReadout>();
@@ -44,6 +45,7 @@ namespace Spatium.App.Installers
             builder.Register<FlightHudPresenter>(Lifetime.Scoped);
             builder.Register<StageStackPresenter>(Lifetime.Scoped);
             builder.Register<OrbitBlockPresenter>(Lifetime.Scoped);
+            builder.Register<PadWindowPresenter>(Lifetime.Scoped);
             builder.Register<MapOverlayPresenter>(Lifetime.Scoped);
         }
     }

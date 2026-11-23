@@ -172,30 +172,49 @@ namespace Spatium.UI.Hud
 
         void PresentTime()
         {
-            // Spec §2.6: paused, the clock shows PAUSED; the time returns on resume.
-            if (_model.Paused)
+            // UX gate N2: paused, the clock keeps its time and the warp field reads PAUSED (not a second PAUSED over WARP ×0).
+            // On the pad (first 30 seconds): PAD · T− the launch window, or PAD without one.
+            if (_inputs.Pad.OnPad)
             {
-                if (!_pausedShown)
+                bool window = _inputs.Pad.HasWindow;
+                if (_format.TimeTo(window ? _inputs.Pad.TimeToWindow : double.NaN, _padTime) || !_padShown || window != _padWindow)
                 {
-                    _pausedShown = true;
-                    _view.SetText(HudText.Met, "PAUSED");
+                    _view.SetText(HudText.Met, window ? "PAD · T− " + _padTime.Text : "PAD");
                 }
+
+                _padShown = true;
+                _padWindow = window;
             }
             else
             {
                 bool changed = _format.MissionClock(_model.MissionElapsed, Field(HudText.Met));
-                Show(HudText.Met, changed || _pausedShown);
-                _pausedShown = false;
+                Show(HudText.Met, changed || _padShown);
+                _padShown = false;
             }
 
             Show(HudText.Utc, _format.Utc(_model.SimTime, Field(HudText.Utc)));
         }
 
+        readonly FormattedValue _padTime = new FormattedValue();
+        bool _padShown, _padWindow;
+
         bool _pausedShown;
 
         void PresentWarp()
         {
-            Show(HudText.WarpRate, _format.WarpRate(_model.Paused ? 0 : _model.WarpEffective, Field(HudText.WarpRate)));
+            if (_model.Paused)
+            {
+                if (!_pausedShown)
+                {
+                    _pausedShown = true;
+                    _view.SetText(HudText.WarpRate, "PAUSED");
+                }
+            }
+            else
+            {
+                Show(HudText.WarpRate, _format.WarpRate(_model.WarpEffective, Field(HudText.WarpRate)) || _pausedShown);
+                _pausedShown = false;
+            }
 
             IReadOnlyList<double> rungs = _commands.Ladder.Rungs;
             int current = Rung(rungs, _model.WarpEffective);

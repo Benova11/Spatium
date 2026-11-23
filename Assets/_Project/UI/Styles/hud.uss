@@ -467,10 +467,20 @@
     display: none;
 }
 
-/* UX return-and-entry §5.1: SURFACE replaces ORBIT while landed. */
+/* UX return-and-entry §5.1: SURFACE replaces ORBIT while landed; §5.3: the pad's WINDOW block replaces it on the pad. */
 .surface-block--none,
-.orbit-block--landed {
+.orbit-block--landed,
+.orbit-block--pad,
+.pad-block--none {
     display: none;
+}
+
+.pad-warp {
+    margin: 6px 0 0 0;
+    align-self: flex-start;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--accent);
+    border-color: var(--accent);
 }
 
 .surface-line {
@@ -482,13 +492,18 @@
     color: #E3A63B;
 }
 
-/* UX return-and-entry §3: confirm-to-drop reads as a caution, the lock-out in the tertiary tone. */
+/* UX return-and-entry §3: confirm-to-drop reads as a caution once armed, the lock-out and a burning stage's line in the quiet tone
+   (secondary, not a faded tertiary: UX gate S14 contrast). The prompt is 14 px (S14). */
+#stage-action-text {
+    font-size: var(--t-prompt);
+}
+
 .stage-action--caution #stage-action-text {
     color: #E3A63B;
 }
 
 .stage-action--locked #stage-action-text {
-    opacity: 0.55;
+    color: var(--text-secondary);
 }
 
 .key-chip {
@@ -800,7 +815,7 @@
 .adi-ring-label {
     left: 0;
     top: 0;
-    font-size: 10px;
+    font-size: 12px;
     color: rgba(230, 234, 238, 0.7);
     -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
 }
@@ -1175,13 +1190,18 @@
 }
 
 /* UX return-and-entry §14: the hint line, under the alert line. */
+/* UX gate S14: 14 px on a 60 % panel plate (readable over a sunlit sky or cloud deck), primary text. */
 .hint-line {
     position: absolute;
     top: 64px;
     left: 30%;
     right: 30%;
     -unity-text-align: middle-center;
-    color: var(--text-secondary);
+    font-size: var(--t-prompt);
+    color: var(--text-primary);
+    background-color: rgba(11, 15, 20, 0.6);
+    padding: 6px 12px;
+    border-radius: var(--radius-panel);
     white-space: normal;
 }
 
