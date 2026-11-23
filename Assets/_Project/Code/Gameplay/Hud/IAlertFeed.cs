@@ -141,6 +141,9 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The current path enters outside the corridor (§7.4). Code: <c>EntryCorridorFit</c>. Subject: body. Values: γ, the limit crossed (rad).</summary>
         EntryOutsideCorridor,
+
+        /// <summary>An in-memory checkpoint was taken (UX return-and-entry §12.1: <c>Checkpoint - entry prep</c>). Code: <c>CheckpointKind</c>.</summary>
+        CheckpointTaken,
     }
 
     /// <summary>

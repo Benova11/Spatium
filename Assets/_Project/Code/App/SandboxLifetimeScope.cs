@@ -438,6 +438,7 @@ namespace Spatium.App
                     resolver.Resolve<EngageAlerts>(),
                     resolver.Resolve<EntryAlerts>(),
                     resolver.Resolve<VehicleLossAlerts>(),
+                    resolver.Resolve<CheckpointAlerts>(),
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<CockpitInstrumentsPresenter>(),
                     resolver.Resolve<FlightHudPresenter>(),
@@ -456,6 +457,7 @@ namespace Spatium.App
                     resolver.Resolve<MapBurnStripPresenter>(),
                     resolver.Resolve<MapSiteCardPresenter>(),
                     resolver.Resolve<FlightMenuPresenter>(),
+                    resolver.Resolve<CheckpointMenuPresenter>(),
                     resolver.Resolve<FlightAudioPresenter>(),
                     resolver.Resolve<FlightAudioEvents>()),
                 Lifetime.Scoped);

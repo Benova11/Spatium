@@ -111,7 +111,8 @@ namespace Spatium.EditorTools.Dev
                     builder.Register<EntryStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>());
             }
 
-            if (scenario.StartsWith("descent", StringComparison.Ordinal) || scenario == "hard_landing" || scenario == "site_target" || scenario == "plan_return")
+            if (scenario.StartsWith("descent", StringComparison.Ordinal) || scenario == "hard_landing" || scenario == "site_target" || scenario == "plan_return"
+                || scenario == "checkpoint_revert")
             {
                 // The descent capture starts the LV-9 lander stack in lunar orbit (dev only): placed before the session opens.
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
@@ -749,12 +750,19 @@ namespace Spatium.EditorTools.Dev
                     case "descent":
                         Descent(steps);
                         break;
+                    case "lunar_liftoff":
+                        LunarLiftoff(steps);
+                        break;
+                    case "checkpoint_revert":
+                        CheckpointRevert(steps);
+                        break;
                     case "plan_return":
                         PlanReturn(steps);
                         break;
                     case "entry":
                     case "entry_steep":
                     case "entry_shallow":
+                    case "entry_guided":
                         // The way home on screen (S5 T5): PlayCapture.Entry.cs.
                         Entry(steps, name);
                         break;

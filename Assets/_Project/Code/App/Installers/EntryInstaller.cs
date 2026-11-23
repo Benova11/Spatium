@@ -43,6 +43,8 @@ namespace Spatium.App.Installers
             builder.RegisterComponent(entryHud);
             builder.Register<EntryHudPresenter>(Lifetime.Scoped);
             builder.Register<MapNodeEntryPresenter>(Lifetime.Scoped);
+            builder.Register<CheckpointAlerts>(Lifetime.Scoped);
+            builder.Register<CheckpointMenuPresenter>(Lifetime.Scoped);
         }
     }
 }

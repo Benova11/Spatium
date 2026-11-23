@@ -43,10 +43,20 @@ namespace Spatium.EditorTools.Dev
             At(0.1, c => FlyRequest(c, EntryStart.Request(c.Container)));
             At(0.3, c =>
             {
-                c.Flight.SetHoldMode(AttitudeMode.Entry);
-                c.Container.Resolve<IEntryPilotCommands>().SetBank(EntryBank(scenario));
+                if (scenario == "entry_guided")
+                {
+                    // ENTRY from its first phase (UX §9.3): the program flies the bank to the nominal range.
+                    c.Autopilot.Engage(FlightProgramId.Entry);
+                }
+                else
+                {
+                    c.Flight.SetHoldMode(AttitudeMode.Entry);
+                    c.Container.Resolve<IEntryPilotCommands>().SetBank(EntryBank(scenario));
+                }
+
                 c.Camera.SetOrbit(200f, 8f, 25f);
             });
+            At(0.8, c => Debug.Log($"PlayCapture: {scenario} program {c.Autopilot.Status}"));
             At(0.9, c => { Capture(c, "01_interface"); LogEntry(c, "interface"); });
             At(1.0, c => c.Warp.SetRate(4));
             for (int i = 0; i < 4800; i++)
@@ -197,6 +207,14 @@ namespace Spatium.EditorTools.Dev
             if (c.Universe.TryGetActiveVehicle(out IVehicleReader vehicle) && c.Container.Resolve<IEntryReadouts>().TryGet(vehicle.Id, out EntryReadout core))
             {
                 text.Append($"| core peak g={Num(core.PeakAcceleration / G0)} peak flux={Num(core.PeakFlux / 1e6, "F3")} ");
+            }
+
+            ProgramStatus program = hud.Program;
+            if (program.IsRunning)
+            {
+                var words = new Spatium.UI.Hud.ProgramText(c.Container.Resolve<Spatium.UI.Formatting.IUnitFormatter>());
+                words.Status(in program);
+                text.Append($"| program {Spatium.UI.Hud.ProgramText.Chip(in program, hud.ProgramSelection)} '{words.StatusText}' ");
             }
 
             text.Append($"| alert {(alerts.HasAlert ? alerts.Current.Level + ":" + alerts.Current.Kind + " code " + alerts.Current.Code : "none")}");
