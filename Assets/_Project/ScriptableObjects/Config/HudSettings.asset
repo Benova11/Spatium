@@ -45,7 +45,7 @@ MonoBehaviour:
   _shieldAttitudeDegrees: 45
   _liftOffFlatSpread: 20
   _skipWordingMargin: 50000
-  _hintSeconds: 12
+  _hintSeconds: 20
   _returnCoastHintAhead: 21600
   _chuteTimeShownSeconds: 120
   _clearanceHorizonSeconds: 60

@@ -85,8 +85,8 @@ namespace Spatium.Gameplay.Hud
 
         [Tooltip("A skip-out is worded once the path shows the next entry, or this far above the interface without one, m.")]
         [SerializeField] double _skipWordingMargin = 50_000.0;
-        [Tooltip("A hint stays on its line this long, s (UX §14).")]
-        [SerializeField] float _hintSeconds = 12f;
+        [Tooltip("A hint stays on its line this long at most, real seconds (UX §14; UX gate B2: 20 s, or until its phase ends or the vehicle is lost).")]
+        [SerializeField] float _hintSeconds = 20f;
         [Tooltip("The return-coast hint waits until the interface is at least this far ahead, s (UX §14: a day out).")]
         [SerializeField] double _returnCoastHintAhead = 6 * 3600.0;
 
