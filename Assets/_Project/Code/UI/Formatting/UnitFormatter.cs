@@ -255,6 +255,27 @@ namespace Spatium.UI.Formatting
             return into.Set(whole, Commit(), "UTC");
         }
 
+        public bool UtcTimeOfDay(double secondsSinceJ2000, FormattedValue into)
+        {
+            if (!IsFinite(secondsSinceJ2000))
+            {
+                return into.SetUnknown();
+            }
+
+            long whole = (long)System.Math.Floor(secondsSinceJ2000 - TimeScales.TerrestrialMinusUtcSeconds + 1e-6);
+            if (into.Matches(whole))
+            {
+                return false;
+            }
+
+            DateTime t = J2000.AddSeconds(whole);
+            _length = 0;
+            AppendDigits(t.Hour, 2); Append(':');
+            AppendDigits(t.Minute, 2); Append(':');
+            AppendDigits(t.Second, 2);
+            return into.Set(whole, Commit(), "UTC");
+        }
+
         /// <summary>A value with a unit ladder and hysteresis.</summary>
         bool Stepped(double value, FormattedValue into, double[] from, double[] divisor, int[] decimals, string[] units, bool signed)
         {

@@ -34,9 +34,9 @@ namespace Spatium.UI.Cockpit
             _datum = new Readout(page, "alt-datum");
             _altitude = new Readout(page, "alt-value", "alt-unit");
             _vertical = new Readout(page, "vs-value", "vs-unit");
-            _throttle = new Readout(page, "thr-value");
+            _throttle = new Readout(page, "thr-value", "thr-unit");
             _stage = new Readout(page, "stage-label");
-            _deltaV = new Readout(page, "dv-value");
+            _deltaV = new Readout(page, "dv-value", "dv-unit");
             _program = new Readout(page, "prog-value");
         }
 
@@ -52,7 +52,7 @@ namespace Spatium.UI.Cockpit
             _throttle.Show(format.Percent(model.ThrottleCommand, _throttle.Field));
 
             double deltaV = double.NaN;
-            string stage = "STAGE";
+            string stage = string.Empty;
             IReadOnlyList<HudStage> stages = model.Stages;
             for (int i = 0; i < stages.Count; i++)
             {

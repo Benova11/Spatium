@@ -80,7 +80,15 @@ namespace Spatium.UI.Cockpit
                 _pages[page].Present();
             }
 
-            if (_format.MissionClock(_flight.MissionElapsed, _clock))
+            // Review S12: the event timer counts MET from launch; a session that never launched (a start in orbit) shows UTC, never `T+ —`.
+            if (double.IsNaN(_flight.MissionElapsed))
+            {
+                if (_format.UtcTimeOfDay(_flight.SimTime, _clock))
+                {
+                    _view.SetTimer(_clock.Text + " " + _clock.Unit);
+                }
+            }
+            else if (_format.MissionClock(_flight.MissionElapsed, _clock))
             {
                 _view.SetTimer(_clock.Text);
             }

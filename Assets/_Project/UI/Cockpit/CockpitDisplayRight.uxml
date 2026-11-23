@@ -31,12 +31,15 @@
                     <ui:Label class="mfd-key" text="THR" />
                     <ui:Label class="mfd-tag" text="" />
                     <ui:Label name="thr-value" class="mfd-value" text="—" />
+                    <ui:Label name="thr-unit" class="mfd-unit" text="" />
                 </ui:VisualElement>
+                <!-- Review S12: `S1 TLI Δv4 091` ran together — Δv is the key, the stage named after the value. -->
                 <ui:VisualElement class="mfd-row">
-                    <ui:Label name="stage-label" class="mfd-sub" text="STAGE" />
-                    <ui:Label class="mfd-unit" text="Δv" />
+                    <ui:Label class="mfd-key" text="Δv" />
+                    <ui:Label class="mfd-tag" text="" />
                     <ui:Label name="dv-value" class="mfd-value" text="—" />
-                    <ui:Label class="mfd-unit" text="m/s" />
+                    <ui:Label name="dv-unit" class="mfd-unit" text="" />
+                    <ui:Label name="stage-label" class="mfd-sub mfd-stage" text="" />
                 </ui:VisualElement>
                 <ui:VisualElement class="mfd-row">
                     <ui:Label class="mfd-key" text="PROG" />

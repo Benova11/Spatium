@@ -883,6 +883,15 @@
     display: none;
 }
 
+/* Review S12: in the cockpit the stage prompt sits at top centre under the alert line, clear of the MASTER ALARM lamp. */
+.hud--cockpit-minimal .stage-stack {
+    top: 48px;
+    bottom: auto;
+    left: 50%;
+    width: auto;
+    translate: -50% 0;
+}
+
 .hud--cockpit-none .hud-group {
     display: none;
 }
