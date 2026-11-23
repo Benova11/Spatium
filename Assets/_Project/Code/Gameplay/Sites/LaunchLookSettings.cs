@@ -20,9 +20,15 @@ namespace Spatium.Gameplay.Sites
 
         [Header("Night exposure at the pad (EV100)")]
         [Tooltip("The camera's exposure on the floodlit pad at night: the lit vehicle reads, the stars mostly do not.")]
-        [SerializeField] double _floodlitExposure = 4.0;
+        [SerializeField] double _floodlitExposure = 3.0;
         [Tooltip("How far from the site the floodlit exposure holds, m.")]
         [SerializeField] double _floodlitRange = 6000.0;
+        [Tooltip("How far above the floodlit exposure the band reaches with the lights full on, stops (the meter's headroom).")]
+        [SerializeField] double _floodlitHeadroom = 0.5;
+        [Tooltip("Through dusk, as the lights come up: how far the band's floor sits below the floodlit exposure with them off, stops.")]
+        [SerializeField] double _floodlitDuskFloor = 6.0;
+        [Tooltip("Through dusk: how far the band's ceiling sits above it with the lights off, stops.")]
+        [SerializeField] double _floodlitDuskCeiling = 10.0;
 
         [Header("Plume light")]
         [Tooltip("A sea-level engine's plume as a point source at full thrust in thick air, candela.")]
@@ -69,6 +75,27 @@ namespace Spatium.Gameplay.Sites
         [Tooltip("The trench's feed above which the deluge wets the ground (0–1).")]
         [SerializeField] float _wettingFeed = 0.15f;
 
+        [Header("Vegetation (round the camera)")]
+        [Tooltip("Plants are scattered within this distance of the camera, m, and only below the ceiling's height over the site (m).")]
+        [SerializeField] float _vegetationRadius = 380f;
+        [SerializeField] float _vegetationCeiling = 1500f;
+        [Tooltip("Tile size, m; full density within the near distance, the mid share of the plants out to the mid distance, the far share beyond (m).")]
+        [SerializeField] float _vegetationTile = 40f;
+        [SerializeField] float _vegetationNear = 90f;
+        [SerializeField] float _vegetationMid = 200f;
+        [SerializeField] float _vegetationMidShare = 0.3f;
+        [SerializeField] float _vegetationFarShare = 0.1f;
+        [Tooltip("The mid and far plants' size over the near ones' (fewer but larger: the same cover from afar).")]
+        [SerializeField] Vector2 _vegetationGrowth = new Vector2(1.15f, 1.35f);
+        [Tooltip("The share of shrubs that are saw palmettos (the rest scrub bushes).")]
+        [SerializeField] float _palmettoShare = 0.55f;
+        [Tooltip("Tiles built a frame at most (the nearest missing first).")]
+        [SerializeField] int _vegetationBuildsPerFrame = 3;
+
+        [Header("The exhaust column")]
+        [Tooltip("The climbing vehicle's exhaust column's own tunables (S6 T10).")]
+        [SerializeField] Spatium.Gameplay.Vehicles.ExhaustColumnSettings _exhaustColumn;
+
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the content builder; not available in a player.</summary>
         public void EditorAuthor(string cloudAddress, float plumeCoreLuminance)
@@ -83,6 +110,9 @@ namespace Spatium.Gameplay.Sites
         public float FloodlightIlluminance => _floodlightIlluminance;
         public double FloodlitExposure => _floodlitExposure;
         public double FloodlitRange => _floodlitRange;
+        public double FloodlitHeadroom => _floodlitHeadroom;
+        public double FloodlitDuskFloor => _floodlitDuskFloor;
+        public double FloodlitDuskCeiling => _floodlitDuskCeiling;
         public float PlumeCandelaPerEngine => _plumeCandelaPerEngine;
         public float VacuumPlumeShare => _vacuumPlumeShare;
         public float PlumeLightOffset => _plumeLightOffset;
@@ -104,5 +134,16 @@ namespace Spatium.Gameplay.Sites
         public float WetnessRise => _wetnessRise;
         public float WetnessDecay => _wetnessDecay;
         public float WettingFeed => _wettingFeed;
+        public float VegetationRadius => _vegetationRadius;
+        public float VegetationCeiling => _vegetationCeiling;
+        public float VegetationTile => _vegetationTile;
+        public float VegetationNear => _vegetationNear;
+        public float VegetationMid => _vegetationMid;
+        public float VegetationMidShare => _vegetationMidShare;
+        public float VegetationFarShare => _vegetationFarShare;
+        public Vector2 VegetationGrowth => _vegetationGrowth;
+        public float PalmettoShare => _palmettoShare;
+        public int VegetationBuildsPerFrame => _vegetationBuildsPerFrame;
+        public Spatium.Gameplay.Vehicles.ExhaustColumnSettings ExhaustColumn => _exhaustColumn;
     }
 }

@@ -241,6 +241,7 @@ namespace Spatium.App
             TerrainInstaller.Register(builder, _terrain);
             ReturnLookInstaller.Register(builder, _entryEffects, _ocean);
             LaunchLookInstaller.Register(builder, _launchLook);
+            ExposureInstaller.Register(builder);
 
             // The presentation order, written out: session keys → warp (and warp to next event) → input (and redesignation) → focus (moves
             // the origin) → sky → the Sun at the focus and the light it gives the effects → the sea (waves and the ocean surface) → the
@@ -270,6 +271,7 @@ namespace Spatium.App
                     resolver.Resolve<VehiclesPresenter>(),
                     resolver.Resolve<PlumeLightPresenter>(),
                     resolver.Resolve<LaunchCloudPresenter>(),
+                    resolver.Resolve<ExhaustColumnPresenter>(),
                     resolver.Resolve<Spatium.Gameplay.Sea.FloatingPresenter>(),
                     resolver.Resolve<ParachutesPresenter>(),
                     resolver.Resolve<Spatium.Gameplay.Sea.SplashPresenter>(),
@@ -291,6 +293,7 @@ namespace Spatium.App
                     resolver.Resolve<CockpitDaylightPresenter>(),
                     resolver.Resolve<CockpitPlasmaLightPresenter>(),
                     resolver.Resolve<TerrainPresenter>(),
+                    resolver.Resolve<SiteVegetationPresenter>(),
                     resolver.Resolve<RockPresenter>(),
                     resolver.Resolve<FlightHudModel>(),
                     resolver.Resolve<LandingHudModel>(),

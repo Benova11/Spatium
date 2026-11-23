@@ -21,8 +21,8 @@ namespace Spatium.Gameplay.Sites
         public bool Active => _floodlights.Level > 0.05f && _floodlights.FocusDistance < _settings.FloodlitRange;
 
         // Through dusk the band's floor rises with the lights; full on, it holds the floodlit exposure.
-        public double Min => _settings.FloodlitExposure - 6.0 * (1.0 - _floodlights.Level);
+        public double Min => _settings.FloodlitExposure - _settings.FloodlitDuskFloor * (1.0 - _floodlights.Level);
 
-        public double Max => _settings.FloodlitExposure + 0.5 + 10.0 * (1.0 - _floodlights.Level);
+        public double Max => _settings.FloodlitExposure + _settings.FloodlitHeadroom + _settings.FloodlitDuskCeiling * (1.0 - _floodlights.Level);
     }
 }

@@ -27,6 +27,16 @@ SAMPLER(sampler_MoonAlbedo);
 // floating origin (scene position, m) — the ground's up for the horizon test.
 float4 _SpatiumSunDirection;
 float4 _SpatiumPlanetCentre;
+// The body's relief heights (the sky adapter publishes the far sphere's; ReliefMap.hlsl): texels (w, h, 1/w, 1/h), floor, span and the
+// body's radius (m), whether there are any; and the body's frame (scene direction → body-fixed).
+TEXTURE2D(_SpatiumReliefHeight);
+SAMPLER(sampler_SpatiumReliefHeight);
+float4 _SpatiumReliefSize;
+float4 _SpatiumReliefRange;
+float _SpatiumHasRelief;
+float4x4 _SpatiumBodyFromScene;
+
+#include "Assets/_Project/Art/Shaders/ReliefMap.hlsl"
 
 // Material floats: declared inside UnityPerMaterial by RegolithProperties.hlsl (the generated fork of LitProperties.hlsl),
 // so the shader stays SRP-batcher compatible.
@@ -202,6 +212,33 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
     float3 B = normalize(input.tangentToWorld[1]);
     float2 p = input.texCoord0.xy;
     float dataSpacing = max(input.color.r, 1.0);
+
+    // The relief the far sphere shades from (ReliefMap.hlsl, S6 T10): the same 16-bit heights, bicubic, at the pixel's footprint. A
+    // patch's mesh is often far coarser than the heights (its normals are the data's gradient only at its vertices, smoothed between
+    // them), and the near ground read smoother than the sphere beside it; where the height data here are no finer than the map, the map
+    // shades it. Derivatives outside the branch.
+    float2 reliefUv = input.texCoord1.xy;
+    float2 reliefDx = ddx(reliefUv) * _SpatiumReliefSize.xy, reliefDy = ddy(reliefUv) * _SpatiumReliefSize.xy;
+    float reliefLod = max(0.0, log2(max(max(length(reliefDx), length(reliefDy)), 1e-6)));
+    [branch] if (_SpatiumHasRelief > 0.5)
+    {
+        float3 up = normalize(GetAbsolutePositionWS(input.positionRWS) - _SpatiumPlanetCentre.xyz);
+        float3 bodyUp = mul((float3x3)_SpatiumBodyFromScene, up);
+        float3 t = SpatiumReliefTangentNormal(TEXTURE2D_ARGS(_SpatiumReliefHeight, sampler_SpatiumReliefHeight), _SpatiumReliefSize.xy,
+            _SpatiumReliefRange.xy, _SpatiumReliefRange.z, reliefUv, asin(clamp(bodyUp.y, -1.0, 1.0)), reliefLod);
+        float3 reliefN = mul(SpatiumReliefToBody(bodyUp, t), (float3x3)_SpatiumBodyFromScene);
+        float mapMetres = TWO_PI * _SpatiumReliefRange.z * _SpatiumReliefSize.z;
+        // The map's relief everywhere, the landing region's fine tile included (S6 T10): measured there, the tile's 118 m heights
+        // shade smoother than the map's own relief beside them, and the tile's border drew a straight edge across the ground. The fine
+        // heights still place every vertex (the legs stand on them); only the shading normal is the map's, as the far sphere's is.
+        N = reliefN;
+        T = normalize(T - N * dot(T, N));
+        B = normalize(cross(N, T) * sign(dot(cross(N, T), B)));
+        // The drawn craters start below the far sphere's own resolution everywhere, also over finer height data (the landing region's
+        // 118 m tile): there they used to switch off down to 118 m, and the tile drew a straight edge across the ground beyond which
+        // the near patches looked smoother than the far sphere next to them. The near field now carries at least the far field's detail.
+        dataSpacing = max(dataSpacing, mapMetres);
+    }
     _DetailPeriod = max(input.color.g, 1.0);
     float footprint = max(length(ddx(p)), length(ddy(p)));
 

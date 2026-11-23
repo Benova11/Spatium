@@ -291,12 +291,12 @@ Material:
     - _IridescenceThicknessRemap: {r: 0, g: 1, b: 0, a: 0}
     - _OceanDeepColor: {r: 0.056025892, g: 0.16801828, b: 0.32272607, a: 1}
     - _OceanDetailDrift: {r: 1.1, g: 0.5, b: 0, a: 0}
-    - _OceanDetailRms: {r: 0.13, g: 0.09, b: 0, a: 0}
-    - _OceanDetailTiles: {r: 8, g: 2, b: 64, a: 0}
+    - _OceanDetailRms: {r: 0.12, g: 0.08, b: 0.07, a: 0}
+    - _OceanDetailTiles: {r: 8, g: 2, b: 64, a: 29}
     - _OceanFoamColor: {r: 0.865042, g: 0.880825, b: 0.8860039, a: 1}
     - _OceanScatter: {r: 1.25, g: 0.5, b: 1, a: 0}
     - _OceanShallowColor: {r: 0.11207492, g: 0.303532, b: 0.32272607, a: 1}
-    - _OceanWhitecaps: {r: 0.9, g: 0.06, b: 0.12, a: 0}
+    - _OceanWhitecaps: {r: 0.62, g: 0.1, b: 0.35, a: 0}
     - _SpecularColor: {r: 1, g: 1, b: 1, a: 1}
     - _ThicknessRemap: {r: 0, g: 1, b: 0, a: 0}
     - _TransmittanceColor: {r: 1, g: 1, b: 1, a: 1}

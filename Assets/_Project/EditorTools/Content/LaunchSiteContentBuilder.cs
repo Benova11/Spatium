@@ -25,7 +25,7 @@ namespace Spatium.EditorTools.Content
     /// </list>
     /// Runs inside the art import (after the facilities, before the facility library lists the site's pieces). Rewritten each run.
     /// </summary>
-    public static class LaunchSiteContentBuilder
+    public static partial class LaunchSiteContentBuilder
     {
         public const string GroundAddress = "Facilities/site_ground";
         public const string CloudAddress = "FX/LaunchCloud";
@@ -71,6 +71,9 @@ namespace Spatium.EditorTools.Content
             Texture2D map = BuildMap(layout, coastOffset);
             Material ground = GroundMaterial(map, planetRadius);
             BuildGroundPrefab(layout, coastOffset, ground);
+            BuildLamps(layout, coastOffset);
+            // The vegetation keeps clear of the larger pad set's apron (LV-9's, 150 m half size); the smaller pad sits inside it.
+            BuildVegetation(layout, coastOffset, 150f);
             LaunchCloudContent.Build(CloudAddress);
             BeamMaterial();
 
@@ -318,7 +321,7 @@ namespace Spatium.EditorTools.Content
             material.SetFloat("_GroundMapExtent", MapExtent);
             material.SetFloat("_GroundPlanetRadius", planetRadius);
             material.SetVector("_GroundPadBlend", new Vector4(15f, 600f, 0f, 0f));
-            material.SetVector("_GroundFar", new Vector4(15000f, 22500f, 0f, 0f));
+            material.SetVector("_GroundFar", new Vector4(15000f, 22500f, 4000f, 14000f));
             // Linear albedos (a material's colour is stored sRGB and linearised on upload): Florida's coastal sand, sea oats, saw
             // palmetto scrub, mown bahia grass, asphalt, river rock, scorch, shallow water.
             material.SetColor("_GroundSand", new Color(0.50f, 0.45f, 0.35f, 1f).gamma);

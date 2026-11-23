@@ -21,6 +21,8 @@ namespace Spatium.Gameplay.Vehicles.Data
         [SerializeField] string _oceanAddress;
         [Tooltip("Addressable address of the parachute set prefab (a ParachuteCanopyView at its root: the canopy look per canopy).")]
         [SerializeField] string _parachuteAddress;
+        [Tooltip("Addressable address of the exhaust column prefab (an ExhaustColumnView at its root).")]
+        [SerializeField] string _exhaustColumnAddress;
         [Tooltip("A disreefed set still drawn as filling while this much fill time is left, s, and it is under this share of its full drag area.")]
         [SerializeField] float _fillingTime = 0.05f;
         [SerializeField] float _fillingInflation = 0.6f;
@@ -46,7 +48,15 @@ namespace Spatium.Gameplay.Vehicles.Data
             _oceanAddress = oceanAddress;
             _parachuteAddress = parachuteAddress;
         }
+
+        /// <summary>Editor authoring entry point for the exhaust column's builder: its prefab's address.</summary>
+        public void EditorAuthorColumn(string exhaustColumnAddress)
+        {
+            _exhaustColumnAddress = exhaustColumnAddress;
+        }
 #endif
+
+        public string ExhaustColumnAddress => _exhaustColumnAddress;
 
         public string ParachuteAddress => _parachuteAddress;
         public float FillingTime => _fillingTime;

@@ -17,6 +17,7 @@ MonoBehaviour:
   _volumetricClouds: 1
   _surfaceMaterial: {fileID: 0}
   _geometricAlbedo: 0.434
+  _reflectedColour: {r: 0.8, g: 0.92, b: 1.18, a: 1}
   _rockMeshes: []
   _rockMaterial: {fileID: 0}
   _bloomIntensity: -1

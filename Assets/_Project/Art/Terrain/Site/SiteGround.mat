@@ -252,7 +252,7 @@ Material:
     - _GroundApron: {r: 150, g: 9, b: 12, a: 0}
     - _GroundBurn: {r: 0.23479503, g: 0.2209163, b: 0.20598412, a: 1}
     - _GroundDune: {r: 0.5468542, g: 0.5271128, b: 0.3958812, a: 1}
-    - _GroundFar: {r: 15000, g: 22500, b: 0, a: 0}
+    - _GroundFar: {r: 15000, g: 22500, b: 4000, a: 14000}
     - _GroundGrass: {r: 0.31330413, g: 0.37342668, b: 0.2209163, a: 1}
     - _GroundPadBlend: {r: 15, g: 600, b: 0, a: 0}
     - _GroundRoad: {r: 0.303532, g: 0.303532, b: 0.29748523, a: 1}

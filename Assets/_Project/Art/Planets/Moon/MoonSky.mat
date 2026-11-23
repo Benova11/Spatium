@@ -88,6 +88,7 @@ Material:
     - _HasOcean: 0
     - _HasSurfaceHeight: 1
     - _HasSurfaceNormal: 1
+    - _LandGain: 1
     - _LunarPhotometry: 1
     - _NightIntensity: 0
     - _OceanGloss: 1
@@ -99,10 +100,12 @@ Material:
     - _SurfaceContrast: 0.7
     - _SurfaceScale: 0.39
     m_Colors:
+    - _CompanionLightColour: {r: 1, g: 1, b: 1, a: 1}
     - _CompanionTint: {r: 1, g: 1, b: 1, a: 1}
     - _DetailFarMean: {r: 0.5, g: 0.5, b: 0.5, a: 1}
     - _DetailGroundTint: {r: 1, g: 1, b: 1, a: 1}
     - _DetailNearMean: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    - _NightGlow: {r: 0, g: 1, b: 0, a: 0.5}
     - _SeaColor: {r: 0.035, g: 0.10999996, b: 0.15999997, a: 1}
     - _ShoreSand: {r: 0.74, g: 0.68, b: 0.54999995, a: 1}
     - _SurfaceHeightRange: {r: -9300, g: 20300, b: 1737400, a: 0}

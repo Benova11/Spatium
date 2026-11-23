@@ -114,6 +114,7 @@ namespace Spatium.EditorTools.Content
             LaunchSiteContentBuilder.Build();
             WriteLaunchFacilities();
             BuildExhaustTrail();
+            ExhaustColumnContent.Build();
             BuildSurfaceDust();
             AssetDatabase.SaveAssets();
             Debug.Log($"[ArtImportBuilder] Imported {count} art asset(s).");
@@ -171,7 +172,7 @@ namespace Spatium.EditorTools.Content
             var aprons = new Dictionary<string, Marker>(StringComparer.Ordinal);
             var trenches = new Dictionary<string, Marker>(StringComparer.Ordinal);
             // The ground patch is generated here (LaunchSiteContentBuilder), the rest of the site's pieces by tools/blender.
-            var sitePieces = new List<string> { LaunchSiteContentBuilder.GroundAddress };
+            var sitePieces = new List<string> { LaunchSiteContentBuilder.GroundAddress, LaunchSiteContentBuilder.LampsAddress, LaunchSiteContentBuilder.VegetationAddress };
             foreach (string folder in AssetDatabase.GetSubFolders(FacilitiesRoot))
             {
                 string id = Path.GetFileName(folder);

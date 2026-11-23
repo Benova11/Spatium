@@ -34,6 +34,7 @@ namespace Spatium.Services.Rendering
         static readonly int CompanionDirectionId = Shader.PropertyToID("_CompanionDirection");
         static readonly int CompanionFromSceneId = Shader.PropertyToID("_CompanionFromScene");
         static readonly int CompanionIrradianceId = Shader.PropertyToID("_CompanionIrradiance");
+        static readonly int CompanionLightColourId = Shader.PropertyToID("_CompanionLightColour");
         static readonly int SurfaceDayId = Shader.PropertyToID("_SurfaceDay");
         static readonly int SurfaceNormalId = Shader.PropertyToID("_SurfaceNormal");
         static readonly int HasSurfaceNormalId = Shader.PropertyToID("_HasSurfaceNormal");
@@ -54,9 +55,18 @@ namespace Spatium.Services.Rendering
         static readonly int SiteOriginGlobalId = Shader.PropertyToID("_SpatiumSiteOrigin");
         static readonly int DetailOffsetGlobalId = Shader.PropertyToID("_SpatiumDetailOffset");
         static readonly int BodyFromSceneGlobalId = Shader.PropertyToID("_SpatiumBodyFromScene");
+        // The airless body's relief heights (ReliefMap.hlsl), for the near terrain patches to shade from the same heights as the far sphere.
+        static readonly int ReliefHeightGlobalId = Shader.PropertyToID("_SpatiumReliefHeight");
+        static readonly int ReliefSizeGlobalId = Shader.PropertyToID("_SpatiumReliefSize");
+        static readonly int ReliefRangeGlobalId = Shader.PropertyToID("_SpatiumReliefRange");
+        static readonly int GroundAerialGlobalId = Shader.PropertyToID("_SpatiumGroundAerial");
+        static readonly int HasReliefGlobalId = Shader.PropertyToID("_SpatiumHasRelief");
+        static readonly int SurfaceHeightId = Shader.PropertyToID("_SurfaceHeight");
+        static readonly int SurfaceHeightRangeId = Shader.PropertyToID("_SurfaceHeightRange");
+        static readonly int HasSurfaceHeightId = Shader.PropertyToID("_HasSurfaceHeight");
         static readonly string[] GroundTextures = { "_SurfaceDay", "_DetailNear", "_DetailFar" };
         static readonly string[] GroundColours = { "_SurfaceTint", "_DetailNearMean", "_DetailFarMean", "_DetailGroundTint", "_ShoreSand", "_SeaColor" };
-        static readonly string[] GroundFloats = { "_SurfaceContrast", "_SurfaceScale", "_DetailRange", "_DetailLocalRange" };
+        static readonly string[] GroundFloats = { "_SurfaceContrast", "_SurfaceScale", "_DetailRange", "_DetailLocalRange", "_LandGain" };
 
         const float MetresToKilometres = 0.001f;
 
@@ -191,6 +201,8 @@ namespace Spatium.Services.Rendering
                 _bloom.scatter.Override(profile.BloomScatter >= 0f ? profile.BloomScatter : _airBloomScatter);
             }
 
+            // The site's ground takes the air's aerial perspective itself while the planet has air (GroundSurface.hlsl).
+            Shader.SetGlobalFloat(GroundAerialGlobalId, profile.AirDensity > 0f ? 1f : 0f);
             _planetWantsVolumetricClouds = profile.VolumetricClouds;
             UpdateVolumetricClouds();
             ApplyCompanionLook();
@@ -227,6 +239,16 @@ namespace Spatium.Services.Rendering
                 {
                     Shader.SetGlobalFloat(GroundFloats[i], look.GetFloat(GroundFloats[i]));
                 }
+            }
+
+            // The relief heights the far sphere shades from (S6 T10): the near patches take their normals from the same heights.
+            Texture heights = look.HasProperty(HasSurfaceHeightId) && look.GetFloat(HasSurfaceHeightId) > 0.5f ? look.GetTexture(SurfaceHeightId) : null;
+            Shader.SetGlobalFloat(HasReliefGlobalId, heights != null ? 1f : 0f);
+            if (heights != null)
+            {
+                Shader.SetGlobalTexture(ReliefHeightGlobalId, heights);
+                Shader.SetGlobalVector(ReliefSizeGlobalId, new Vector4(heights.width, heights.height, 1f / heights.width, 1f / heights.height));
+                Shader.SetGlobalVector(ReliefRangeGlobalId, look.GetVector(SurfaceHeightRangeId));
             }
         }
 
@@ -366,6 +388,10 @@ namespace Spatium.Services.Rendering
             // Illuminance from the companion: its geometric albedo × the Sun's illuminance × (R/d)²·Φ(α) (the caller's fraction).
             float lux = albedo * _sunIlluminance * reflectedSunFraction;
             _companion.intensity = lux;
+            // Earthshine is bluer than sunlight (S6 T10): the companion's light and the sky shader's night-side fill take its colour.
+            Color colour = _companionProfile != null ? _companionProfile.ReflectedColour : Color.white;
+            _companion.color = colour;
+            _material.SetVector(CompanionLightColourId, new Vector4(colour.r, colour.g, colour.b, 1f));
             _material.SetVector(CompanionDirectionId, new Vector4(directionToBody.x, directionToBody.y, directionToBody.z,
                 Mathf.Sin(0.5f * angularDiameterDegrees * Mathf.Deg2Rad)));
             _material.SetMatrix(CompanionFromSceneId, bodyFromScene);

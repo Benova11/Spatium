@@ -14,6 +14,8 @@ namespace Spatium.Services.Rendering
         [Tooltip("The body's geometric albedo (fraction of sunlight a full disc returns toward the Sun): how bright it lights a " +
                  "companion's night side (Moon 0.12, Earth 0.434).")]
         [SerializeField, Range(0f, 1f)] float _geometricAlbedo;
+        [Tooltip("The colour of the sunlight it reflects (linear, luminance ≈ 1): the Earth's is bluer than the Sun's (Rayleigh, the sea); the Moon's a little redder.")]
+        [SerializeField] Color _reflectedColour = Color.white;
         [Tooltip("Loose rocks drawn on the body's ground near the camera (procedural meshes from the builder); none for bodies without.")]
         [SerializeField] Mesh[] _rockMeshes = System.Array.Empty<Mesh>();
         [SerializeField] Material _rockMaterial;
@@ -49,5 +51,7 @@ namespace Spatium.Services.Rendering
 
         /// <summary>Geometric albedo of the whole disc, 0–1.</summary>
         public float GeometricAlbedo => _geometricAlbedo;
+
+        public Color ReflectedColour => _reflectedColour;
     }
 }

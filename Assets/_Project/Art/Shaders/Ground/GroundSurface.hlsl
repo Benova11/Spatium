@@ -32,14 +32,37 @@ float _DetailLocalRange;
 float4 _DetailGroundTint;
 float4 _ShoreSand;
 float4 _SeaColor;
+float _LandGain;
 float4x4 _SpatiumBodyFromScene;
 float4 _SpatiumPlanetCentre;
 // The site's detail anchor (as the sky's): the scene origin's offset east/north, wrapped to the far tile.
 float4 _SpatiumDetailOffset;
 // The deluge's water on the ground after an ignition (LaunchCloudPresenter): x strength 0..1.
 float4 _SpatiumPadWetness;
+// 1 while the sky planet has air (the sky adapter; 0 on an airless body, whose sky tables are empty).
+float _SpatiumGroundAerial;
 
 #include "Assets/_Project/Art/Shaders/PlanetGroundAlbedo.hlsl"
+#include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/AtmosphericScattering/AtmosphericScattering.hlsl"
+
+// The air between the camera and the ground (S6 T10): the physically based sky's own in-scatter and transmittance along the view ray —
+// the same evaluation the sky planet's ground gets. HDRP applies it to geometry only through its opaque fog pass, which did not reach
+// this patch (from altitude it stood out as an unhazed square in the hazy sky-planet land round it: the seam's measured cause); here the
+// patch takes it itself (measured: with HDRP's PBR fog flags on, the patch's colour did not change at all). Transmittance darkens the
+// albedo, the in-scatter is emitted.
+void GroundAerial(float3 positionRWS, float3 V, out float3 inscatter, out float3 opacity)
+{
+    inscatter = 0.0;
+    opacity = 0.0;
+    [branch] if (_SpatiumGroundAerial > 0.5)
+    {
+        float3 origin = GetCameraPositionWS() - _PlanetCenterPosition;
+        // Measured against the sky's own ground round the patch: the plain segment matches it within a few sRGB levels from 5 to 25 km
+        // up; flagged as a ground hit (as the sky passes its own ground) it over-hazed the patch below 25 km.
+        EvaluatePbrAtmosphere(origin, V, length(positionRWS), false, inscatter, opacity);
+        inscatter *= _IntensityMultiplier;
+    }
+}
 
 uint GroundHashU(int2 c)
 {
@@ -197,7 +220,9 @@ void GroundSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, in
 
     // Toward the rim: the sky planet's own ground colour (PlanetGroundAlbedo.hlsl) — the map's albedo with its local detail and the
     // site's coast, computed exactly as the sky computes it, by distance from the site.
-    float far = smoothstep(_GroundFar.x, _GroundFar.y, length(p));
+    // ...and away from the camera (S6 T10): the patch's own ground colours are for close up; from a few kilometres on it is the planet's
+    // colour, so seen from altitude the patch is the same land as the sky planet round it (it stood out as an olive square in a blue land).
+    float far = max(smoothstep(_GroundFar.x, _GroundFar.y, length(p)), smoothstep(_GroundFar.z, max(_GroundFar.w, _GroundFar.z + 1.0), length(input.positionRWS)));
     // Coordinates and their derivatives outside the branch (implicit gradients are not allowed in it).
     float3 positionScene = GetAbsolutePositionWS(input.positionRWS);
     float3 bodyN = mul((float3x3)_SpatiumBodyFromScene, normalize(positionScene - _SpatiumPlanetCentre.xyz));
@@ -208,15 +233,14 @@ void GroundSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, in
     [branch] if (far > 0.0)
     {
         float3 mapAlbedo = pow(max(SAMPLE_TEXTURE2D_GRAD(_SurfaceDay, sampler_SurfaceDay, uv, uvDx, uvDy).rgb, 1e-4), _SurfaceContrast) * _SurfaceTint.rgb * _SurfaceScale;
-        float lum = dot(mapAlbedo, float3(0.3, 0.5, 0.2));
-        float water = saturate((mapAlbedo.b - max(mapAlbedo.r, mapAlbedo.g)) * 12.0 + 0.2) * saturate(1.0 - lum * 4.0);
+        float water = SpatiumMapWater(mapAlbedo);
+        mapAlbedo = SpatiumLandAlbedo(mapAlbedo, water, _LandGain);
         float tGround = length(input.positionRWS);
         float3 nearTexel = SAMPLE_TEXTURE2D_GRAD(_DetailNear, sampler_DetailNear, local / 16.0, localDx / 16.0, localDy / 16.0).rgb;
         float3 farTexel = SAMPLE_TEXTURE2D_GRAD(_DetailFar, sampler_DetailFar, local / 1024.0, localDx / 1024.0, localDy / 1024.0).rgb;
         float3 midTexel = SAMPLE_TEXTURE2D_GRAD(_DetailFar, sampler_DetailFar, local / 173.0 + 0.37, localDx / 173.0, localDy / 173.0).rgb;
         float detailFade = saturate(1.0 - tGround / _DetailRange);
-        float localWeight = saturate(1.0 - tGround / _DetailLocalRange);
-        float3 sky = PlanetLocalGround(mapAlbedo, water, tGround, detailFade, localWeight, nearTexel, farTexel, midTexel,
+        float3 sky = PlanetLocalGround(mapAlbedo, water, tGround, detailFade, nearTexel, farTexel, midTexel,
             SpatiumSiteMetres(positionScene), max(_SpatiumSiteOrigin.w, 1.0), _Time.y);
         albedo = lerp(albedo, sky, far);
         n = normalize(lerp(n, surfaceData.normalWS, far));
@@ -224,12 +248,22 @@ void GroundSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, in
         occlusion = lerp(occlusion, 1.0, far);
     }
 
-    surfaceData.baseColor = saturate(albedo);
+    float3 inscatter, opacity;
+    GroundAerial(input.positionRWS, V, inscatter, opacity);
+    surfaceData.baseColor = saturate(albedo) * (1.0 - opacity);
     surfaceData.normalWS = n;
     surfaceData.metallic = 0.0;
     surfaceData.perceptualSmoothness = smoothness;
     surfaceData.ambientOcclusion = occlusion;
     surfaceData.specularOcclusion = 1.0;
+}
+
+// The in-scatter in front of the ground (GroundAerial), emitted (pre-exposure nits, as the sky's).
+void GroundBuiltin(FragInputs input, float3 V, SurfaceData surfaceData, inout BuiltinData builtinData)
+{
+    float3 inscatter, opacity;
+    GroundAerial(input.positionRWS, V, inscatter, opacity);
+    builtinData.emissiveColor += inscatter;
 }
 
 #endif

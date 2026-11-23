@@ -100,6 +100,15 @@ namespace Spatium.EditorTools.Dev
             Afar(E + 31.05, 50f, 9000f);
             Shot(E + 34.0, "14_trail_afar_late");
             At(E + 34.05, EndDevView);
+            // S6 T10: the twilight column — the vehicle 40–100 km up in sunlight over a ground already in dusk, from the beach and from a
+            // hundred kilometres away (warp 4 from E + 21: mission time ≈ 4 × (t − E − 21) + E + 21).
+            At(E + 52.0, c => SiteCamera(c, new Vector3(822f, -3.0f, -620f), new Vector3(25000f, 40000f, 0f), 64f));
+            Shot(E + 54.0, "15_twilight_trail_from_beach");
+            At(E + 62.0, c => SiteCamera(c, new Vector3(822f, -3.0f, -620f), new Vector3(45000f, 45000f, 0f), 64f));
+            Shot(E + 64.0, "16_twilight_trail_from_beach_late");
+            At(E + 64.1, c => SiteCamera(c, new Vector3(-95000f, 900f, -35000f), new Vector3(20000f, 45000f, 25000f), 34f));
+            Shot(E + 65.0, "17_twilight_trail_from_100km");
+            At(E + 65.05, EndDevView);
         }
 
         static void LunarBands(List<Step> steps)

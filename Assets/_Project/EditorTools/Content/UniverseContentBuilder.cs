@@ -249,6 +249,9 @@ namespace Spatium.EditorTools.Content
             return profile;
         }
 
+        /// <summary>The Earth's land albedo over the day map's (PlanetSky.shader _LandGain; its one home).</summary>
+        const float EarthLandGain = 2.6f;
+
         static SkyPlanetProfile BuildEarthSky()
         {
             Material material = SkyMaterial(Art + "Planets/Earth/EarthSky.mat", out bool created);
@@ -266,6 +269,13 @@ namespace Spatium.EditorTools.Content
                 EditorUtility.SetDirty(material);
             }
 
+            // Blue Marble's land is a display image, about a third as bright as the ground (S6 T10: under the air's in-scatter from altitude
+            // it read as the same blue as the sea): the map's land is brought to a vegetated coast's reflectance, ~0.05–0.12.
+            material.SetFloat("_LandGain", EarthLandGain);
+            // The night sky's glow: airglow and unresolved starlight ≈ 2.5e-4 cd/m² at the zenith (21.6 mag/arcsec²), four times that at the
+            // horizon; Florida's Space Coast towns light a dome inland ≈ 0.06 cd/m² at the horizon (a Bortle 5–6 sky toward Cocoa and Titusville).
+            material.SetVector("_NightGlow", new Vector4(3e-4f, 4f, 0.06f, 0.6f));
+            EditorUtility.SetDirty(material);
             return Profile("Earth", material, 1f, true);
         }
 
@@ -390,8 +400,11 @@ namespace Spatium.EditorTools.Content
 
         /// <summary>
         /// The camera's lens on the Earth (Sprint 6 T2), kept on an existing profile too: a tighter bloom (a plume or the Sun clipped
-        /// by the camera glows round its edge, it does not wash the frame), and motion blur from objects moving across the frame only —
-        /// not from the camera's own motion, which smeared the ground into streaks when the chase camera rode a fast climb off the Moon.
+        /// by the camera glows round its edge, it does not wash the frame), and no motion blur (S6 T10). Object motion blur stayed after the
+        /// camera's own was turned off, and it is wrong for this world: the floating origin moves every body-fixed renderer through the scene
+        /// each frame (the terrain patches smeared into streaks under a climbing lander), a vehicle crosses kilometres of scene between
+        /// shifts, and HDRP's blur samples the velocity with a per-pixel noise that only TAA would average — there is none, so a paused frame
+        /// or a screenshot showed the lander as a stippled, striped blob.
         /// </summary>
         static void EnsureCameraLook(VolumeProfile profile)
         {
@@ -406,7 +419,33 @@ namespace Spatium.EditorTools.Content
                 blur = Add<MotionBlur>(profile);
             }
 
-            blur.intensity.Override(0.35f);
+            // The air's aerial perspective on everything drawn as geometry (S6 T10). There was no Fog override anywhere, so HDRP applied the
+            // physically based sky's in-scatter only to the sky's own ground: the site's ground patch, the vehicles, the towers and the
+            // near sea were drawn as if in vacuum next to a sky planet seen through the air — from altitude the patch stood out as an
+            // un-hazed square in a hazy land (the seam's measured cause). With fog on, HDRP evaluates the same atmosphere along every
+            // opaque's and the sea's view ray; the fog's own height fog is made negligible (a mean free path of 10,000 km).
+            if (!profile.TryGet(out Fog fog))
+            {
+                fog = Add<Fog>(profile);
+            }
+
+            fog.enabled.Override(true);
+            fog.enableVolumetricFog.Override(false);
+            fog.meanFreePath.Override(1e7f);
+            fog.baseHeight.Override(0f);
+            fog.maximumHeight.Override(1f);
+            fog.maxFogDistance.Override(5e6f);
+            EditorUtility.SetDirty(fog);
+
+            // The volumetric clouds over geometry (S6 T10): their half-resolution checkerboard, composited with perceptual blending against
+            // the depth of the ground under them, stayed a stipple along the cloud bases over the site's patch in a still frame.
+            if (profile.TryGet(out VolumetricClouds clouds))
+            {
+                clouds.perceptualBlending.Override(0f);
+                EditorUtility.SetDirty(clouds);
+            }
+
+            blur.intensity.Override(0f);
             blur.maximumVelocity.Override(96f);
             blur.cameraMotionBlur.Override(false);
             EditorUtility.SetDirty(blur);

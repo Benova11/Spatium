@@ -13,7 +13,7 @@ namespace Spatium.Gameplay.Vehicles
 {
     /// <summary>
     /// Loads the shared vehicle effect prefabs through <see cref="IAssetService"/> at session start and serves them: the exhaust smoke,
-    /// the surface dust, the entry plasma, the splash, the ocean surface and the parachute set. Releases what it loaded when the session's scope disposes it.
+    /// the surface dust, the entry plasma, the splash, the ocean surface, the parachute set and the exhaust column. Releases what it loaded when the session's scope disposes it.
     /// </summary>
     public sealed class EffectVisualLibrary : IEffectVisualLibrary, IAsyncCommand, IDisposable
     {
@@ -39,6 +39,8 @@ namespace Spatium.Gameplay.Vehicles
 
         public ParachuteCanopyView Parachute { get; private set; }
 
+        public ExhaustColumnView ExhaustColumn { get; private set; }
+
         public async UniTask ExecuteAsync(CancellationToken cancellationToken = default)
         {
             ExhaustTrail = await Load<ExhaustTrailView>(_effects.ExhaustTrailAddress, cancellationToken);
@@ -47,6 +49,7 @@ namespace Spatium.Gameplay.Vehicles
             Splash = await Load<SplashView>(_effects.SplashAddress, cancellationToken);
             Ocean = await Load<OceanSurfaceView>(_effects.OceanAddress, cancellationToken);
             Parachute = await Load<ParachuteCanopyView>(_effects.ParachuteAddress, cancellationToken);
+            ExhaustColumn = await Load<ExhaustColumnView>(_effects.ExhaustColumnAddress, cancellationToken);
         }
 
         async UniTask<T> Load<T>(string address, CancellationToken cancellationToken) where T : Component
@@ -76,6 +79,7 @@ namespace Spatium.Gameplay.Vehicles
             Splash = null;
             Ocean = null;
             Parachute = null;
+            ExhaustColumn = null;
         }
     }
 }

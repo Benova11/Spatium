@@ -118,7 +118,7 @@ FORKS.append({
     "name": "Ground",
     "shader": "Spatium/Terrain/Ground",
     "folder": "Assets/_Project/Art/Shaders/Ground",
-    "builtin": False,
+    "builtin": True,
     "properties": """        // Spatium launch-site ground (GroundSurface.hlsl, GroundVertex.hlsl): a coastal patch around the pad, in the site frame
         // (x east, y up from sea level, z north); its far ring turns into the sky planet's own ground colour (PlanetGroundAlbedo.hlsl).
         [NoScaleOffset] _GroundSiteMap("Site map: road and crawlerway distances, scrub, clearings (generated)", 2D) = "black" {}

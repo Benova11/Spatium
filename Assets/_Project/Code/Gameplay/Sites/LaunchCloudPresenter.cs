@@ -3,10 +3,7 @@ using Spatium.Core.Math;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Session;
-using Spatium.Gameplay.Sky;
-using Spatium.Gameplay.Space;
 using Spatium.Gameplay.Vehicles;
-using Spatium.Services.Rendering;
 using UnityEngine;
 
 namespace Spatium.Gameplay.Sites
@@ -18,9 +15,7 @@ namespace Spatium.Gameplay.Sites
     /// of it while it is low; the whole drifts with the wind and is lit by the Sun and the brightest plume (<see cref="IPlumeGlow"/>,
     /// after <see cref="PlumeLightPresenter"/>). The water left on the ground darkens it for minutes afterwards. Presentation only: the
     /// simulation knows nothing of it.
-    /// Eight collaborators (rules §1, justified): the Core read-outs it feeds from (universe, engines, site), the view it drives, its
-    /// tunables, and the three lights the cloud is marched for and leaves its water on (effects, the plume's glow, the Sun) — splitting
-    /// the light feed into its own presenter would only move the same reads one frame-order slot earlier.
+    /// The lights it is marched for and the water it leaves are one collaborator (<see cref="ILaunchCloudLights"/>, S6 T10).
     /// </summary>
     public sealed class LaunchCloudPresenter : IFramePresenter
     {
@@ -29,23 +24,19 @@ namespace Spatium.Gameplay.Sites
         readonly ILaunchSiteFrame _site;
         readonly LaunchSiteView _view;
         readonly LaunchLookSettings _settings;
-        readonly IEffectLighting _effects;
-        readonly IPlumeGlow _glow;
-        readonly IFocusSunlight _sun;
+        readonly ILaunchCloudLights _lights;
         float _wetness;
         float _trench, _mount;
 
         public LaunchCloudPresenter(IUniverseReader universe, IEngineReadout engines, ILaunchSiteFrame site, LaunchSiteView view, LaunchLookSettings settings,
-            IEffectLighting effects, IPlumeGlow glow, IFocusSunlight sun)
+            ILaunchCloudLights lights)
         {
             _universe = universe;
             _engines = engines;
             _site = site;
             _view = view;
             _settings = settings;
-            _effects = effects;
-            _glow = glow;
-            _sun = sun;
+            _lights = lights;
         }
 
         public void Present(float frameSeconds)
@@ -118,14 +109,14 @@ namespace Spatium.Gameplay.Sites
             cloud.SetEmission(_trench, _mount, column, columnSource);
             Vector2 wind = _settings.Wind;
             cloud.SetWind(new Vector3(wind.x, 0f, wind.y));
-            cloud.SetLight(SceneSpace.ToScene(_sun.ToSun), _glow.BrightestPosition, _glow.BrightestCandela > 1f);
+            cloud.SetLight(_lights.ToSun, _lights.PlumePosition, _lights.PlumeLit);
             cloud.Refresh();
 
             // Wetting follows the engines' own feed, not the lingering steam.
             _wetness = trench > _settings.WettingFeed
                 ? _wetness + (1f - _wetness) * (1f - Mathf.Exp(-dt / Mathf.Max(0.1f, _settings.WetnessRise)))
                 : _wetness * Mathf.Exp(-dt / Mathf.Max(1f, _settings.WetnessDecay));
-            _effects.SetPadWetness(_wetness);
+            _lights.SetPadWetness(_wetness);
         }
     }
 }

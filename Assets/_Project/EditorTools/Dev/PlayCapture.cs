@@ -439,6 +439,7 @@ namespace Spatium.EditorTools.Dev
             telemetry += " | " + AirTelemetry(context, model, alerts);
             telemetry += " | " + FramingTelemetry(context);
             telemetry += " | " + AudioTelemetry(context.Container.Resolve<Spatium.Services.Audio.IAudioDiagnostics>());
+            telemetry += $" | ev={UnityEngine.Rendering.VolumeManager.instance.stack.GetComponent<UnityEngine.Rendering.HighDefinition.Exposure>().fixedExposure.value:F2}";
 
             Debug.Log($"PlayCapture: captured {name} — {telemetry}");
         }
@@ -832,7 +833,7 @@ namespace Spatium.EditorTools.Dev
                     default:
                         // The Moon's look captures (Sprint 4 T7) live in PlayCapture.Moon.cs, the cockpit's (Sprint 5 T6) in PlayCapture.Cockpit.cs.
                         if (!BuildCockpit(name, steps) && !BuildMoon(name, steps) && !BuildReturn(name, steps) && !BuildLaunch(name, steps)
-                            && !BuildLookPass(name, steps))
+                            && !BuildLookPass(name, steps) && !BuildLookPass3(name, steps))
                         {
                             throw new ArgumentException("Unknown scenario: " + name);
                         }
