@@ -10,7 +10,8 @@ namespace Spatium.Core.Planning
     /// up to ten launch windows (the Core rule, <see cref="ILaunchWindowCalculator"/>) from 5.5 days before it are each refined three times by
     /// the closest pass of a TLI from the idealised parking orbit they give (circular, the window's plane, inserted as the ascent flies),
     /// then solved for the free return; the window whose landing — the aim clamped to the allowed stay after the arrival — comes nearest the
-    /// aim wins. The search stops at the first arrival after the aim.
+    /// aim wins. The search stops at the first arrival after the aim. The aim is the Sun's crossing behind the approach (S6 T11,
+    /// <see cref="ISitePassPlanner.SunCrossing"/>): morning for the free return's retrograde lunar orbit.
     /// </summary>
     public sealed class LunarLaunchPlanner : ILunarLaunchPlanner
     {
@@ -40,10 +41,26 @@ namespace Spatium.Core.Planning
 
         public bool Plan(ILaunchSite pad, in SurfaceSite site, double from, List<LaunchCandidate> tried, out LaunchWindow chosen, out double sunAim, out double landing)
         {
+            // The Sun's aim is the crossing behind the approach, whose sense the free return decides: first guessed retrograde (the circumlunar
+            // free return's side, OutboundPlanner), then — if the window chosen arrives the other way round — searched once more the other way.
+            Vector3d approach = -_frames.AngularVelocity(site.Body).Normalized;
+            bool found = Search(pad, site, from, approach, tried, out chosen, out sunAim, out landing, out Vector3d arrived);
+            if (found && Vector3d.Dot(arrived, approach) < 0)
+            {
+                found = Search(pad, site, from, -approach, tried, out chosen, out sunAim, out landing, out _);
+            }
+
+            return found;
+        }
+
+        bool Search(ILaunchSite pad, in SurfaceSite site, double from, Vector3d approach, List<LaunchCandidate> tried, out LaunchWindow chosen, out double sunAim,
+            out double landing, out Vector3d arrived)
+        {
             BodyId target = site.Body;
             chosen = default;
             landing = double.NaN;
-            sunAim = _sites.SunCrossing(site, from + SearchFrom, _settings.SunAim);
+            arrived = Vector3d.Zero;
+            sunAim = _sites.SunCrossing(site, from + SearchFrom, _settings.SunAim, approach);
             double best = double.PositiveInfinity, after = sunAim - WindowsBefore;
             for (int k = 0; k < Windows; k++)
             {
@@ -81,6 +98,7 @@ namespace Spatium.Core.Planning
                     best = score;
                     chosen = window;
                     landing = allowed;
+                    arrived = arrival.PlaneNormal;
                 }
 
                 if (arrival.Time > sunAim)

@@ -67,4 +67,5 @@ MonoBehaviour:
   _sunLow: 0.12217304763960307
   _sunAim: 0.19198621771937624
   _sunHigh: 0.2617993877991494
+  _sunBehindCone: 0.5235987755982988
   _parkingShare: 0.5

@@ -10,7 +10,8 @@ namespace Spatium.Core.Planning
     /// The reference <see cref="ISitePassPlanner"/> (S5 T8: one home, review T8 note): passes by a ternary search on the angle between the
     /// vehicle (two-body, about the site's body) and the site, sampled every 15 s; the deorbit <see cref="OutboundPlanningSettings.DeorbitLead"/>
     /// of orbit angle before the pass, its prograde Δv by a secant on the post-burn conic's periapsis; the Sun's crossing by a 10-minute scan
-    /// and bisection.
+    /// and bisection, kept only with the Sun behind the approach (S6 T11). The Sun's place against the approach: the ground track's heading
+    /// atan2(v·east, v·north) of the surface-relative velocity v − ω × r in the site's east-north-up frame, against the Sun's azimuth there.
     /// </summary>
     public sealed class SitePassPlanner : ISitePassPlanner
     {
@@ -53,7 +54,8 @@ namespace Spatium.Core.Planning
                     double when = 0.5 * (lo + hi);
                     StateVector there = _orbitMath.Propagate(state, mu, when - time);
                     Vector3d normal = Vector3d.Cross(there.Position, there.Velocity).Normalized;
-                    passes.Add(new SitePass(when, Crossrange(site, normal, when), _sites.SunElevation(site.Body, site.Latitude, site.Longitude, when)));
+                    passes.Add(new SitePass(when, Crossrange(site, normal, when), _sites.SunElevation(site.Body, site.Latitude, site.Longitude, when),
+                        SunOffTail(site, there.Velocity, when)));
                 }
 
                 a0 = a1;
@@ -89,23 +91,33 @@ namespace Spatium.Core.Planning
         public double Crossrange(in SurfaceSite site, Vector3d normal, double time) =>
             _bodies.Get(site.Body).Radius * System.Math.Asin(MathD.Clamp(Vector3d.Dot(normal, Direction(site, time)), -1.0, 1.0));
 
-        public double SunCrossing(in SurfaceSite site, double from, double elevation)
+        public double SunCrossing(in SurfaceSite site, double from, double elevation, Vector3d approachNormal)
         {
             SurfaceSite at = site;
+            Vector3d normal = approachNormal.Normalized;
+            CelestialBodyDefinition body = _bodies.Get(site.Body);
+            double speed = System.Math.Sqrt(body.GravitationalParameter / body.Radius);
             double Height(double t) => _sites.SunElevation(at.Body, at.Latitude, at.Longitude, t) - elevation;
             double a = from, fa = Height(a);
             for (double b = from + SunStep; b < from + 31 * Day; b += SunStep)
             {
                 double fb = Height(b);
-                if (fa < 0 && fb >= 0)
+                if (fa < 0 != fb < 0)
                 {
+                    double lo = a, hi = b;
+                    bool rising = fa < 0;
                     for (int i = 0; i < 40; i++)
                     {
-                        double m = 0.5 * (a + b);
-                        if (Height(m) < 0) a = m; else b = m;
+                        double m = 0.5 * (lo + hi);
+                        if (Height(m) < 0 == rising) lo = m; else hi = m;
                     }
 
-                    return b;
+                    // The approach along the plane through the site: the vehicle moves along n × r̂ there, at the circular speed.
+                    Vector3d track = Vector3d.Cross(normal, Direction(site, hi)) * speed;
+                    if (SunOffTail(site, track, hi) <= _settings.SunBehindCone)
+                    {
+                        return hi;
+                    }
                 }
 
                 a = b;
@@ -113,6 +125,16 @@ namespace Spatium.Core.Planning
             }
 
             return double.NaN;
+        }
+
+        public double SunOffTail(in SurfaceSite site, Vector3d velocity, double time)
+        {
+            Vector3d where = _frames.SurfacePosition(site.Body, site.Coordinate, time);
+            Vector3d ground = velocity - _frames.RotationVelocityAt(site.Body, where);
+            Vector3d local = _frames.LocalFrameToInertial(site.Body, site.Coordinate, time).Inverse.Rotate(ground);
+            double heading = System.Math.Atan2(local.X, local.Y);
+            double sun = _sites.SunAzimuth(site.Body, site.Latitude, site.Longitude, time);
+            return System.Math.Abs(MathD.WrapPi(sun - heading - System.Math.PI));
         }
 
         /// <summary>The site's direction from its body's centre (inertial) at <paramref name="time"/>.</summary>

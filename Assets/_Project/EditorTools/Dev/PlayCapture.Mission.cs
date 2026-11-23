@@ -487,7 +487,7 @@ namespace Spatium.EditorTools.Dev
             foreach (SitePass pass in passes.Passes(MoonSite, vehicle.State, now, outbound.MaximumStay))
             {
                 double deorbit = pass.Time - outbound.DeorbitLead / MathD.TwoPi * period;
-                if (deorbit < now + MissionOrientLead + 600.0 || pass.Sun < outbound.SunLow || pass.Sun > outbound.SunHigh)
+                if (deorbit < now + MissionOrientLead + 600.0 || !outbound.AcceptsLighting(pass))
                 {
                     continue;
                 }
@@ -502,7 +502,7 @@ namespace Spatium.EditorTools.Dev
 
             if (double.IsPositiveInfinity(best))
             {
-                throw new InvalidOperationException("PlayCapture: mission_moon found no landing pass with the Sun 7-15 deg up.");
+                throw new InvalidOperationException("PlayCapture: mission_moon found no landing pass with the Sun 7-15 deg up and behind the approach.");
             }
 
             double dv = passes.Deorbit(ParkingOrbitStart.Moon, vehicle.State, now, s_pass.Time, out double at);
@@ -512,7 +512,7 @@ namespace Spatium.EditorTools.Dev
             commands.EndDrag();
             s_planned = -dv;
             Mission(c, $"leg phasing: pass at {MissionMet(s_pass.Time)}, {(int)Math.Floor((s_pass.Time - now) / period)} orbits on, crossrange {s_pass.Crossrange / 1000:F2} km, " +
-                       $"Sun {s_pass.Sun * 180 / Math.PI:F1} deg; deorbit {dv:F2} m/s at {MissionMet(at)}");
+                       $"Sun {s_pass.Sun * 180 / Math.PI:F1} deg, {s_pass.SunOffTail * 180 / Math.PI:F0} deg off the tail; deorbit {dv:F2} m/s at {MissionMet(at)}");
             s_mission = MissionStage.WarpDeorbit;
         }
 

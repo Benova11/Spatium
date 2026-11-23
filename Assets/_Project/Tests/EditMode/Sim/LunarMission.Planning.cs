@@ -49,9 +49,6 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>The deorbit for <paramref name="pass"/> (Core's <see cref="ISitePassPlanner"/>): its prograde Δv (negative) and time.</summary>
         double SolveDeorbit(StateVector state, double time, in SitePass pass, out double deorbitTime) => SitePasses.Deorbit(Moon, state, time, pass.Time, out deorbitTime);
 
-        /// <summary>The first time after <paramref name="from"/> the Sun rises through <paramref name="elevation"/> over the site.</summary>
-        double SunCrossing(double from, double elevation) => SitePasses.SunCrossing(Site, from, elevation);
-
         /// <summary>The periapsis radius of the conic through <paramref name="state"/>, m.</summary>
         static double PeriapsisRadius(StateVector state, double mu)
         {

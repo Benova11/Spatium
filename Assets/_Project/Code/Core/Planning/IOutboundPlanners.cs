@@ -53,8 +53,18 @@ namespace Spatium.Core.Planning
         /// <summary>The site's distance from an orbit plane (unit normal, body-centred inertial) at <paramref name="time"/>, along the surface, m.</summary>
         double Crossrange(in SurfaceSite site, Vector3d normal, double time);
 
-        /// <summary>The first time after <paramref name="from"/> the Sun rises through <paramref name="elevation"/> over the site; NaN within 31 days none.</summary>
-        double SunCrossing(in SurfaceSite site, double from, double elevation);
+        /// <summary>
+        /// The first time after <paramref name="from"/> the Sun crosses <paramref name="elevation"/> over the site (rising or setting) with its
+        /// azimuth within the settings' cone behind an approach in the orbit plane of unit normal <paramref name="approachNormal"/> (body-centred
+        /// inertial) — for a retrograde orbit near the equator the morning, for a prograde one the afternoon; NaN within 31 days none.
+        /// </summary>
+        double SunCrossing(in SurfaceSite site, double from, double elevation, Vector3d approachNormal);
+
+        /// <summary>
+        /// The Sun's azimuth over <paramref name="site"/> at <paramref name="time"/> off the tail of a ground track along <paramref name="velocity"/>
+        /// (body-centred inertial; the body's turn taken out), rad in [0, π]: 0 with the Sun dead behind, π dead ahead.
+        /// </summary>
+        double SunOffTail(in SurfaceSite site, Vector3d velocity, double time);
     }
 
     /// <summary>One launch window tried by <see cref="ILunarLaunchPlanner"/>: the window, the free return found from it (if any) and the landing it allows.</summary>

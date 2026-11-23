@@ -38,7 +38,7 @@ namespace Spatium.Tests.EditMode.Sim
 
         /// <summary>
         /// The wait in lunar orbit: the passes over the site in the next day; the first whose deorbit leaves time to orient, with the
-        /// Sun 7–15° up, nearest the aimed landing (where the plane was laid over the site). A plane change when the site lies off the
+        /// Sun 7–15° up and behind the approach (Core's lighting rule), nearest the aimed landing (where the plane was laid over the site). A plane change when the site lies off the
         /// track by more than the descent's reach (not needed when the MCC aimed the plane: reported).
         /// </summary>
         bool FlyPhasing()
@@ -54,8 +54,8 @@ namespace Spatium.Tests.EditMode.Sim
             foreach (SitePass pass in passes)
             {
                 double deorbit = pass.Time - Outbound.DeorbitLead / MathD.TwoPi * period;
-                log.Append($" {Elapsed(pass.Time)} {pass.Crossrange / 1000:F1} km Sun {pass.Sun / Degree:F1}°;");
-                if (deorbit < now + OrientLead + 600.0 || pass.Sun < SunLow || pass.Sun > SunHigh)
+                log.Append($" {Elapsed(pass.Time)} {pass.Crossrange / 1000:F1} km Sun {pass.Sun / Degree:F1}° {pass.SunOffTail / Degree:F0}° off the tail;");
+                if (deorbit < now + OrientLead + 600.0 || !Outbound.AcceptsLighting(pass))
                 {
                     continue;
                 }
@@ -97,7 +97,22 @@ namespace Spatium.Tests.EditMode.Sim
         {
             LunarMissionLeg leg = Begin("descent", 2100.0);
             leg.Planned = double.NaN;
-            ProgramOutcome outcome = RunProgram(FlightProgramId.Descent, 0, out _, out _, 2 * 3600.0);
+            Vector3d plane = Vector3d.Zero;
+            ProgramOutcome outcome = RunProgram(FlightProgramId.Descent, 0, out _, out _, 2 * 3600.0, () =>
+            {
+                if (double.IsNaN(PdiTime) && Vehicle.Program.Descent.Phase == ProgramPhase.DescentBraking)
+                {
+                    // The step BRAKING began on: the Sun over the ground below and against the track there.
+                    double now = Sim.Universe.Time;
+                    GeodeticCoordinate below = Sim.Frames.ToGeodetic(Moon, Vehicle.Position, now);
+                    var ground = new SurfaceSite(Moon, below.Latitude, below.Longitude);
+                    PdiTime = now;
+                    PdiRange = TestBodies.MoonRadius * Vector3d.Angle(Vehicle.Position, Sim.Frames.SurfacePosition(Moon, Site.Coordinate, now));
+                    SunAtPdi = Sim.SiteReadouts.SunElevation(Moon, below.Latitude, below.Longitude, now);
+                    SunOffTailAtPdi = SitePasses.SunOffTail(ground, Vehicle.Velocity, now);
+                    plane = Vector3d.Cross(Vehicle.Position, Vehicle.Velocity).Normalized;
+                }
+            });
             FinalOutcome = outcome;
             Sim.Touchdowns.TryGetLastTouchdown(Vehicle.Id, out TouchdownReport report);
             Touchdown = report;
@@ -105,11 +120,16 @@ namespace Spatium.Tests.EditMode.Sim
             DistanceFromSite = Vehicle.Program.Report.Value2;
             leg.Stage = "D";
             SunAtTouchdown = Sim.SiteReadouts.SunElevation(Moon, SiteLatitude, SiteLongitude, Sim.Universe.Time);
+            // The approach over the site: the track of PDI's orbit plane there (the vehicle moves along n × r̂).
+            Vector3d track = Vector3d.Cross(plane, Sim.Frames.SurfacePosition(Moon, Site.Coordinate, Sim.Universe.Time).Normalized);
+            SunOffTailAtTouchdown = SitePasses.SunOffTail(Site, track, Sim.Universe.Time);
             ReturnBudget();
             leg.Outcome = outcome.ToString();
             leg.Notes = report == null ? "no touchdown" :
                 $"{DistanceFromSite:F1} m from the site; sink {report.SinkRate:F2}, horizontal {report.HorizontalSpeed:F2} m/s, slope {report.Slope / Degree:F1}°, " +
-                $"settled tilt {report.SettledTilt / Degree:F2}° ({report.Outcome}); Sun {SunAtTouchdown / Degree:F1}°; {Sim.Mass.Get(Vehicle).Mass / 1000:F2} t on the surface";
+                $"settled tilt {report.SettledTilt / Degree:F2}° ({report.Outcome}); Sun {SunAtTouchdown / Degree:F1}° up, {SunOffTailAtTouchdown / Degree:F1}° off the tail; " +
+                $"PDI at {Elapsed(PdiTime)}, {PdiRange / 1000:F0} km up-range, Sun {SunAtPdi / Degree:F1}° up, {SunOffTailAtPdi / Degree:F1}° off the tail; " +
+                $"{Sim.Mass.Get(Vehicle).Mass / 1000:F2} t on the surface";
             return End(leg, outcome == ProgramOutcome.Landed);
         }
 
