@@ -32,6 +32,12 @@ namespace Spatium.EditorTools.Dev
         /// <summary>The flight-path angle at the interface for this run, rad (set by the scenario before the session starts).</summary>
         public static double FlightPathAngle { get; set; } = -6.5 * MathD.DegreesToRadians;
 
+        /// <summary>Where the landing should come down (S5 T8: <c>entry_land</c> asks for land; the sea otherwise).</summary>
+        public static SurfaceKind LandingSurface { get; set; } = SurfaceKind.Water;
+
+        /// <summary>Apex first (S5 T8, <c>entry_apex</c>: the capsule turned about the local vertical by 180°, as the Core test's <c>Backwards</c>).</summary>
+        public static bool Backwards { get; set; }
+
         /// <summary>The longitude chosen for the interface, rad.</summary>
         public static double Longitude { get; private set; }
 
@@ -79,7 +85,7 @@ namespace Spatium.EditorTools.Dev
             var frames = container.Resolve<IBodyFrames>();
             universe.TryGetVehicle(universe.ActiveVehicleId, out VehicleState vehicle);
             double time = universe.Time;
-            Longitude = DaylightOcean(container, time);
+            Longitude = Daylight(container, time, LandingSurface);
             var where = new GeodeticCoordinate(0, Longitude, InterfaceAltitude);
             Vector3d position = frames.SurfacePosition(Earth, where, time);
             QuaternionD local = frames.LocalFrameToInertial(Earth, where, time);
@@ -89,13 +95,19 @@ namespace Spatium.EditorTools.Dev
             ParkingOrbitStart.SetState(container, vehicle, Earth, position, velocity);
             Vector3d up = BankGeometry.LiftUp(position, air);
             vehicle.Attitude = QuaternionD.FromBasis(Vector3d.Cross(up, -air), up, -air);
+            if (Backwards)
+            {
+                Vector3d vertical = position.Normalized;
+                vehicle.Attitude = (QuaternionD.AxisAngle(vertical, System.Math.PI) * vehicle.Attitude).Normalized;
+            }
+
             vehicle.PreviousAttitude = vehicle.Attitude;
             Debug.Log($"PlayCapture: placed '{vehicle.Name}' at the interface {InterfaceAltitude / 1000:F1} km, {Speed:F0} m/s inertial, γ {gamma * MathD.RadiansToDegrees:F2} deg, " +
                       $"lon {Longitude * MathD.RadiansToDegrees:F1} deg, heading north, t={time:F0} s (parts {vehicle.Parts.Count})");
         }
 
-        /// <summary>The longitude (5° steps) whose landing point is water with the Sun highest at the landing.</summary>
-        static double DaylightOcean(IObjectResolver container, double time)
+        /// <summary>The longitude (5° steps) whose landing point is of <paramref name="kind"/> with the Sun highest at the landing.</summary>
+        static double Daylight(IObjectResolver container, double time, SurfaceKind kind)
         {
             var sites = container.Resolve<ILandingSiteReadouts>();
             var terrain = container.Resolve<ITerrainModel>();
@@ -103,7 +115,7 @@ namespace Spatium.EditorTools.Dev
             for (int k = -36; k < 36; k++)
             {
                 double lon = k * 5 * MathD.DegreesToRadians;
-                if (terrain.KindAt(Earth, new GeodeticCoordinate(LandingLatitude, lon, 0)) != SurfaceKind.Water)
+                if (terrain.KindAt(Earth, new GeodeticCoordinate(LandingLatitude, lon, 0)) != kind)
                 {
                     continue;
                 }

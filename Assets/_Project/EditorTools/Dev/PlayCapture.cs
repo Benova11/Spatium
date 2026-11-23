@@ -107,6 +107,8 @@ namespace Spatium.EditorTools.Dev
             {
                 // The entry captures start the LV-9 capsule at the interface (dev only): placed before the session opens.
                 EntryStart.FlightPathAngle = EntryFlightPathAngle(scenario);
+                EntryStart.LandingSurface = scenario == "entry_land" ? Spatium.Core.Terrain.SurfaceKind.Land : Spatium.Core.Terrain.SurfaceKind.Water;
+                EntryStart.Backwards = scenario == "entry_apex";
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
                     builder.Register<EntryStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>());
             }
@@ -765,6 +767,10 @@ namespace Spatium.EditorTools.Dev
                     case "entry_steep":
                     case "entry_shallow":
                     case "entry_guided":
+                    case "entry_backup":
+                    case "entry_spin":
+                    case "entry_apex":
+                    case "entry_land":
                         // The way home on screen (S5 T5): PlayCapture.Entry.cs.
                         Entry(steps, name);
                         break;
@@ -777,6 +783,10 @@ namespace Spatium.EditorTools.Dev
                     case "mission_moon":
                         // The end-to-end mission, pad to the Moon's surface (Sprint 4 T8): PlayCapture.Mission.cs.
                         MissionMoon(steps);
+                        break;
+                    case "mission_round_trip":
+                        // mission_moon and the way home to a splashdown (S5 T8): PlayCapture.RoundTrip.cs.
+                        MissionRoundTrip(steps);
                         break;
                     case "flight_menu":
                         // Esc menu on the pad: open (the flight pauses), shown with Revert to assembly when launched from the hall.

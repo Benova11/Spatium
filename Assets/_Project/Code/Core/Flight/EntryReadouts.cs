@@ -86,7 +86,7 @@ namespace Spatium.Core.Flight
             EntryRecord record = vehicle.Entry;
             readout = new EntryReadout(vehicle.ProperAcceleration.Magnitude, record.PeakAcceleration, record.StagnationFlux, record.HeatLoad, record.PeakFlux,
                 hasShield, ablator, initial, surface, surfaceLimit, hottest, hottestLimit, bank, vehicle.Commands.BankAngle, angle, gamma, lift,
-                record.RadiativeFlux, record.RadiativeHeatLoad);
+                record.RadiativeFlux, record.RadiativeHeatLoad, record.PeakConvectiveFlux, record.PeakRadiativeFlux);
             return true;
         }
     }
