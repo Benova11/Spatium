@@ -39,8 +39,27 @@ float4 _SpatiumPlanetCentre;
 float4 _SpatiumDetailOffset;
 // The deluge's water on the ground after an ignition (LaunchCloudPresenter): x strength 0..1.
 float4 _SpatiumPadWetness;
+// 1 while the sky planet has air (the sky adapter; 0 on an airless body, whose sky tables are empty).
+float _SpatiumGroundAerial;
 
 #include "Assets/_Project/Art/Shaders/PlanetGroundAlbedo.hlsl"
+#include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/AtmosphericScattering/AtmosphericScattering.hlsl"
+
+// The air between the camera and the ground (S6 T10): the physically based sky's own in-scatter and transmittance along the view ray —
+// the same evaluation the sky planet's ground gets. HDRP applies it to geometry only through its opaque fog pass, which did not reach
+// this patch (from altitude it stood out as an unhazed square in the hazy sky-planet land round it: the seam's measured cause); here the
+// patch takes it itself, unless HDRP's pass is on (no double haze). Transmittance darkens the albedo, the in-scatter is emitted.
+void GroundAerial(float3 positionRWS, float3 V, out float3 inscatter, out float3 opacity)
+{
+    inscatter = 0.0;
+    opacity = 0.0;
+    [branch] if (_PBRFogEnabled == 0 && _SpatiumGroundAerial > 0.5)
+    {
+        float3 origin = GetCameraPositionWS() - _PlanetCenterPosition;
+        EvaluatePbrAtmosphere(origin, V, length(positionRWS), false, inscatter, opacity);
+        inscatter *= _IntensityMultiplier;
+    }
+}
 
 uint GroundHashU(int2 c)
 {
@@ -226,12 +245,22 @@ void GroundSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, in
         occlusion = lerp(occlusion, 1.0, far);
     }
 
-    surfaceData.baseColor = saturate(albedo);
+    float3 inscatter, opacity;
+    GroundAerial(input.positionRWS, V, inscatter, opacity);
+    surfaceData.baseColor = saturate(albedo) * (1.0 - opacity);
     surfaceData.normalWS = n;
     surfaceData.metallic = 0.0;
     surfaceData.perceptualSmoothness = smoothness;
     surfaceData.ambientOcclusion = occlusion;
     surfaceData.specularOcclusion = 1.0;
+}
+
+// The in-scatter in front of the ground (GroundAerial), emitted (pre-exposure nits, as the sky's).
+void GroundBuiltin(FragInputs input, float3 V, SurfaceData surfaceData, inout BuiltinData builtinData)
+{
+    float3 inscatter, opacity;
+    GroundAerial(input.positionRWS, V, inscatter, opacity);
+    builtinData.emissiveColor += inscatter;
 }
 
 #endif

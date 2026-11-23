@@ -59,6 +59,7 @@ namespace Spatium.Services.Rendering
         static readonly int ReliefHeightGlobalId = Shader.PropertyToID("_SpatiumReliefHeight");
         static readonly int ReliefSizeGlobalId = Shader.PropertyToID("_SpatiumReliefSize");
         static readonly int ReliefRangeGlobalId = Shader.PropertyToID("_SpatiumReliefRange");
+        static readonly int GroundAerialGlobalId = Shader.PropertyToID("_SpatiumGroundAerial");
         static readonly int HasReliefGlobalId = Shader.PropertyToID("_SpatiumHasRelief");
         static readonly int SurfaceHeightId = Shader.PropertyToID("_SurfaceHeight");
         static readonly int SurfaceHeightRangeId = Shader.PropertyToID("_SurfaceHeightRange");
@@ -200,6 +201,8 @@ namespace Spatium.Services.Rendering
                 _bloom.scatter.Override(profile.BloomScatter >= 0f ? profile.BloomScatter : _airBloomScatter);
             }
 
+            // The site's ground takes the air's aerial perspective itself while the planet has air (GroundSurface.hlsl).
+            Shader.SetGlobalFloat(GroundAerialGlobalId, profile.AirDensity > 0f ? 1f : 0f);
             _planetWantsVolumetricClouds = profile.VolumetricClouds;
             UpdateVolumetricClouds();
             ApplyCompanionLook();
