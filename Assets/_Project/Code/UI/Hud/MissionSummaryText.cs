@@ -240,6 +240,12 @@ namespace Spatium.UI.Hud
         /// <summary>A whole Δv, thin-grouped (<c>8 926</c>); — for a missing one.</summary>
         string Number(double value)
         {
+            // Gate B9: a leg under 1 m/s (the return corrections, 0.1) keeps a decimal — never `0 / 0` for a leg that was flown.
+            if (Math.Abs(value) < 0.95 && value != 0)
+            {
+                return Tenths(value);
+            }
+
             _format.DeltaV(value, _b);
             return _b.Text;
         }
