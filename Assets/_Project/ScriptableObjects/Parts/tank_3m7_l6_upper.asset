@@ -67,6 +67,8 @@ MonoBehaviour:
   - rid: 7227329038198243342
   - rid: 7227329038198243343
   - rid: 7227329038198243344
+  - rid: 7227329100000000003
+  - rid: 7227329100000000004
   _designCompression: 17700000
   _aero:
     shape: cylinder
@@ -97,3 +99,24 @@ MonoBehaviour:
         thrustPerNozzle: 220
         ringRadius: 1.85
         ringHeight: -2.7
+        isp: 285
+        pulsedIsp: 200
+        minimumPulse: 0.03
+        propellants:
+        - resource: mmh
+          massFraction: 0.37735849056603776
+        - resource: nto
+          massFraction: 0.6226415094339622
+        supply: 0
+    - rid: 7227329100000000003
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: mmh
+        capacity: 56.60377358490567
+        ullagePressure: 0
+    - rid: 7227329100000000004
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: nto
+        capacity: 93.39622641509433
+        ullagePressure: 0

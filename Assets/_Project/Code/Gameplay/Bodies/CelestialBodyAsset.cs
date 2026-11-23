@@ -65,6 +65,10 @@ namespace Spatium.Gameplay.Bodies
         [Tooltip("Address of the body's land/sea mask (SLM1 bytes, tools/art/fetch-landsea.sh). None: all land.")]
         [SerializeField] string _landSeaMaskAddress = "";
 
+        [Header("Ground stations (M6 comms)")]
+        [Tooltip("Tracking stations on this body: latitude and longitude, degrees; altitude, m; dish diameter, m, and efficiency; elevation mask, degrees.")]
+        [SerializeField] List<GroundStationData> _groundStations = new List<GroundStationData>();
+
         public string Id => _id;
         public string DisplayName => _displayName;
         public CelestialBodyAsset Parent => _parent;
@@ -101,6 +105,9 @@ namespace Spatium.Gameplay.Bodies
 
         /// <summary>The land/sea mask's address (empty: none, the body is all land).</summary>
         public string LandSeaMaskAddress => _landSeaMaskAddress ?? "";
+
+        /// <summary>The body's ground stations (M6 brief §3; the Earth's three DSN-like sites).</summary>
+        public IReadOnlyList<GroundStationData> GroundStations => _groundStations;
 
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the content builders; not available in a player.</summary>
@@ -232,6 +239,19 @@ namespace Spatium.Gameplay.Bodies
             public double Temperature => _temperature;
             public double Pressure => _pressure;
             public double Density => _density;
+        }
+
+        /// <summary>One ground station as authored.</summary>
+        [Serializable]
+        public sealed class GroundStationData
+        {
+            public string name;
+            public double latitudeDegrees;
+            public double longitudeDegrees;
+            public double altitude;
+            public double apertureDiameter = 34;
+            public double apertureEfficiency = 0.6;
+            public double elevationMaskDegrees = 10;
         }
     }
 }

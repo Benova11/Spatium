@@ -31,7 +31,8 @@ MonoBehaviour:
     directionY: 0
     directionZ: 0
     size: 0.5
-  _modules: []
+  _modules:
+  - rid: 7227329100000000026
   _designCompression: 0
   _aero:
     shape: stowed
@@ -42,4 +43,14 @@ MonoBehaviour:
   _visualCentreAbovePivot: 0
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 7227329100000000026
+      type: {class: SolarPanelModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        area: 6.0
+        efficiency: 0.255
+        boomX: 1
+        boomY: 0
+        boomZ: 0
+        deployTime: 30
+        loadLimitG: 0.5

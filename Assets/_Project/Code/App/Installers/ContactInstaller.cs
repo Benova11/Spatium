@@ -45,6 +45,8 @@ namespace Spatium.App.Installers
             {
                 resolver.Resolve<PlanWarpSchedule>(), resolver.Resolve<DescentWarpSchedule>(),
             }), Lifetime.Scoped);
+            // A jump's stops and its vehicle systems (M6 Finding 1): the schedules above and the systems' forecast.
+            builder.Register<Spatium.Core.VehicleSystems.RailsEvents>(Lifetime.Scoped).As<IRailsEvents>();
             builder.Register<RailsPolicy>(Lifetime.Scoped).As<IRailsPolicy>();
             builder.Register<DescentWarpCeiling>(Lifetime.Scoped).As<IWarpCeiling>();
             builder.Register<WarpLimits>(Lifetime.Scoped).As<IWarpLimits>();

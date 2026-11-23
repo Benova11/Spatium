@@ -258,6 +258,13 @@ namespace Spatium.Tests.EditMode.Sim
             LunarMissionLeg leg = Begin(name, double.NaN);
             ReadEntry(out double gammaBefore, out double ei);
             double at = beforeInterface ? ei - offset : Leg("TEI").End + offset;
+            if (beforeInterface && Procedure.JettisonLead > offset)
+            {
+                // Failure case 2: the return stage is to be gone before this correction — nothing left to fly it with.
+                leg.Outcome = "not flown (the return stage is jettisoned first)";
+                return End(leg, true);
+            }
+
             ReturnProposal proposal = Sim.ReturnPlanner.Correct(Vehicle.ReferenceBody, Vehicle.State, Sim.Universe.Time, at);
             leg.Planned = proposal.DeltaV;
             leg.Stage = "R";

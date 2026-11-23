@@ -268,15 +268,14 @@ namespace Spatium.EditorTools.Content
         /// (r 1.85 m, the tank's aft node 2.7 m below its centre on the measured art). Torque from geometry: roll 4·220·1.85 =
         /// 1.6 kN·m; pitch/yaw 2·220·(1.85 + L) with L the skirt's distance from the centre of mass (catalogue #9).
         /// </summary>
-        internal static AttitudeThrusterModuleData UpperStageThrusters => new AttitudeThrusterModuleData
-        {
-            blocks = 4, thrustPerNozzle = 220, ringRadius = 1.85, ringHeight = -2.7,
-        };
+        internal static AttitudeThrusterModuleData UpperStageThrusters =>
+            LivingVehicleContent.Thrusters(4, 220, 1.85, -2.7, SupplyOrder.Primary);
 
-        /// <summary><paramref name="modules"/> with <paramref name="thrusters"/> added.</summary>
+        /// <summary><paramref name="modules"/> with <paramref name="thrusters"/> added, and their MMH/NTO (M6: S3's 150 kg, producer decision).</summary>
         internal static List<PartModuleData> WithThrusters(List<PartModuleData> modules, AttitudeThrusterModuleData thrusters)
         {
             modules.Add(thrusters);
+            modules.AddRange(LivingVehicleContent.RcsTanks(LivingVehicleContent.S3Rcs));
             return modules;
         }
 

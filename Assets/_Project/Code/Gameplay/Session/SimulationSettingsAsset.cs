@@ -113,6 +113,12 @@ namespace Spatium.Gameplay.Session
         [Tooltip("Above this air-relative speed the radiative correlation is held at its value there, m/s.")]
         [SerializeField] double _radiativeMaxSpeed = Spatium.Core.Thermal.ThermalSettings.Default.RadiativeMaxSpeed;
 
+        [Header("Vehicle systems (M6)")]
+        [SerializeField] VehicleSystemsSettingsData _vehicleSystems = new VehicleSystemsSettingsData();
+
+        /// <summary>The vehicle systems' tunables (power, life support, comms, attitude propellant, forecast).</summary>
+        public VehicleSystemsSettingsData VehicleSystems => _vehicleSystems ?? new VehicleSystemsSettingsData();
+
         /// <summary>Radius of the pad's flat ground around each launch site, m.</summary>
         public double PadRadius => _padRadius;
 

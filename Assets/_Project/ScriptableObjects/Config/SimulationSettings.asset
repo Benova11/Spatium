@@ -65,3 +65,40 @@ MonoBehaviour:
   _radiativeFactor: 0.5
   _radiativeMinSpeed: 9000
   _radiativeMaxSpeed: 16000
+  _vehicleSystems:
+    solarConstant: 1361
+    chargeEfficiency: 0.95
+    dischargeEfficiency: 0.95
+    busFloor: 0.1
+    busRestart: 0.2
+    edgeOnSine: 0.5
+    nominalOxygenKilopascals: 21
+    nominalCarbonDioxideKilopascals: 0.4
+    carbonDioxideWarningsKilopascals:
+    - 1
+    - 2
+    - 4
+    carbonDioxideLostKilopascals: 8
+    oxygenImpairedKilopascals: 15
+    oxygenLostKilopascals: 10
+    waterImpairedHours: 24
+    waterLostHours: 72
+    systemNoiseTemperature: 100
+    linkLossDecibels: 3
+    requiredEbN0: 6
+    highRate: 1000000
+    lowCarrierToNoise: 40
+    linkSampleStep: 60
+    coastingDeadBandDegrees: 2
+    pointingDeadBandDegrees: 0.5
+    pulseNozzles: 2
+    rcsCaution: 0.25
+    rcsWarning: 0.1
+    warpLeadHours:
+    - 1
+    - 24
+    shadowSamplesPerRevolution: 72
+    transitionTolerance: 0.0001
+    maxSampleStep: 600
+    maxSegments: 4096
+    readoutHorizonHours: 48

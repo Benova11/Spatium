@@ -16,12 +16,12 @@ MonoBehaviour:
   _displayName: Crew capsule
   _category: command
   _description: "Two-crew capsule, 2.5 m base: flight control, twelve RCS thrusters, drogue and main parachutes, an entry trim of L/D 0.3. Its control torque (1.0 kN\xB7m pitch and yaw, 0.5 kN\xB7m roll: 220 N pairs at about 1 m) stands in for the thrusters until the RCS model lands; it burns no propellant yet."
-  _dryMass: 3325
+  _dryMass: 3268.2
   _radius: 1.2761000394821167
   _length: 2.4000000953674316
-  _centreOfMassZ: -0.7
+  _centreOfMassZ: -0.7121657181323053
   _centreOfMassX: 0
-  _centreOfMassY: 0.0914
+  _centreOfMassY: 0.09298849519613242
   _attachNodes:
   - id: stack_bottom
     x: 0
@@ -44,6 +44,16 @@ MonoBehaviour:
   - rid: 7227329038201126922
   - rid: 7227329038201126923
   - rid: 7227329038201126924
+  - rid: 7227329100000000005
+  - rid: 7227329100000000006
+  - rid: 7227329100000000007
+  - rid: 7227329100000000008
+  - rid: 7227329100000000009
+  - rid: 7227329100000000010
+  - rid: 7227329100000000011
+  - rid: 7227329100000000012
+  - rid: 7227329100000000013
+  - rid: 7227329100000000014
   _designCompression: 860533.5375000001
   _aero:
     shape: blunt-nose
@@ -58,9 +68,9 @@ MonoBehaviour:
     - rid: 7227329038201126921
       type: {class: CommandModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
-        torquePitch: 1000
-        torqueYaw: 1000
-        torqueRoll: 500
+        torquePitch: 0
+        torqueYaw: 0
+        torqueRoll: 0
         crewSeats: 2
         controlPriority: 20
         crewLimitG: 12
@@ -110,3 +120,107 @@ MonoBehaviour:
         landDestructionSpeed: 9
         waterHardSpeed: 11
         waterDestructionSpeed: 15
+    - rid: 7227329100000000005
+      type: {class: AttitudeThrusterModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        blocks: 3
+        thrustPerNozzle: 220
+        ringRadius: 0.9
+        ringHeight: 0.5
+        isp: 285
+        pulsedIsp: 200
+        minimumPulse: 0.03
+        propellants:
+        - resource: mmh
+          massFraction: 0.37735849056603776
+        - resource: nto
+          massFraction: 0.6226415094339622
+        supply: 1
+    - rid: 7227329100000000006
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: mmh
+        capacity: 22.641509433962266
+        ullagePressure: 0
+    - rid: 7227329100000000007
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: nto
+        capacity: 37.35849056603774
+        ullagePressure: 0
+    - rid: 7227329100000000008
+      type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: oxygen
+        capacity: 5
+        supply: 1
+    - rid: 7227329100000000009
+      type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: water
+        capacity: 10
+        supply: 1
+    - rid: 7227329100000000010
+      type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: lioh
+        capacity: 3.2
+        supply: 1
+    - rid: 7227329100000000011
+      type: {class: BatteryModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        capacityKilowattHours: 4.5
+        maxPower: 3000
+    - rid: 7227329100000000012
+      type: {class: LifeSupportModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        cabinVolume: 8.0
+        cabinTemperature: 295.0
+        oxygenSupplyPerDay: 0.84
+        oxygenMetabolicPerDay: 0.82
+        carbonDioxidePerDay: 1.04
+        waterPerDay: 3.0
+        foodPerDay: 1.8
+        lithiumHydroxidePerCarbonDioxide: 1.5384615384615385
+        scrubPerDay: 2.08
+    - rid: 7227329100000000013
+      type: {class: ElectricalLoadModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        loads:
+        - watts: 450
+          condition: 0
+          phase: 1
+        - watts: 150
+          condition: 0
+          phase: 2
+        - watts: 250
+          condition: 1
+          phase: 1
+        - watts: 100
+          condition: 1
+          phase: 2
+        - watts: 200
+          condition: 0
+          phase: 1
+        - watts: 200
+          condition: 5
+          phase: 1
+        - watts: 140
+          condition: 0
+          phase: 2
+        - watts: 60
+          condition: 0
+          phase: 0
+    - rid: 7227329100000000014
+      type: {class: AntennaModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        frequency: 2200000000
+        transmitPower: 5
+        apertureDiameter: 0
+        apertureEfficiency: 0
+        fieldOfRegardDegrees: 180
+        normalX: 1
+        normalY: 0
+        normalZ: 0
+        deployTime: 0
+        loadLimitG: 0

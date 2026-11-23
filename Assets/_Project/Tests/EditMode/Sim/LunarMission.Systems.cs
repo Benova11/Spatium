@@ -158,6 +158,16 @@ namespace Spatium.Tests.EditMode.Sim
 
         public double JettisonTime { get; private set; } = double.NaN;
 
+        /// <summary>
+        /// Coasts (attitude hold, no program) under the warp a player asks for until <paramref name="stop"/> holds or <paramref name="seconds"/> pass,
+        /// pressing warp again after each stop Core makes (the failure cases' long coasts).
+        /// </summary>
+        public void CoastUntil(double seconds, System.Func<bool> stop)
+        {
+            Coast(0);
+            WarpTo(Sim.Universe.Time + seconds, stop);
+        }
+
         /// <summary>The recovery wait the brief's capsule margin is for, s (4 h).</summary>
         public const double RecoveryWait = 4 * 3600.0;
     }

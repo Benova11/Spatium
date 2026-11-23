@@ -16,7 +16,7 @@ MonoBehaviour:
   _displayName: Service and return stage
   _category: service
   _description: 'Service and return stage, 3.7 m tapering to 2.5 m: 12.2 t of methalox for lunar ascent and the return burn, the crew''s consumables, batteries and eight hard points for wings, antenna and RCS. Jettisoned before entry.'
-  _dryMass: 2944
+  _dryMass: 2548
   _radius: 1.9270999431610107
   _length: 3.4000000953674316
   _centreOfMassZ: 0
@@ -114,6 +114,15 @@ MonoBehaviour:
   _modules:
   - rid: 7227328996136189957
   - rid: 7227328996136189958
+  - rid: 7227329100000000015
+  - rid: 7227329100000000016
+  - rid: 7227329100000000017
+  - rid: 7227329100000000018
+  - rid: 7227329100000000019
+  - rid: 7227329100000000020
+  - rid: 7227329100000000021
+  - rid: 7227329100000000022
+  - rid: 7227329100000000023
   _designCompression: 1275000
   _aero:
     shape: cylinder
@@ -137,3 +146,67 @@ MonoBehaviour:
         resource: ch4
         capacity: 2658.2608695652175
         ullagePressure: 0
+    - rid: 7227329100000000015
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: mmh
+        capacity: 150.9433962264151
+        ullagePressure: 0
+    - rid: 7227329100000000016
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: nto
+        capacity: 249.0566037735849
+        ullagePressure: 0
+    - rid: 7227329100000000017
+      type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: oxygen
+        capacity: 22
+        supply: 0
+    - rid: 7227329100000000018
+      type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: water
+        capacity: 72
+        supply: 0
+    - rid: 7227329100000000019
+      type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: food
+        capacity: 44
+        supply: 0
+    - rid: 7227329100000000020
+      type: {class: ConsumableStoreModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: lioh
+        capacity: 42
+        supply: 0
+    - rid: 7227329100000000021
+      type: {class: BatteryModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        capacityKilowattHours: 6
+        maxPower: 5000
+    - rid: 7227329100000000022
+      type: {class: ElectricalLoadModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        loads:
+        - watts: 150
+          condition: 0
+          phase: 0
+        - watts: 290
+          condition: 0
+          phase: 0
+    - rid: 7227329100000000023
+      type: {class: AntennaModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        frequency: 2200000000
+        transmitPower: 20
+        apertureDiameter: 0
+        apertureEfficiency: 0
+        fieldOfRegardDegrees: 180
+        normalX: 1
+        normalY: 0
+        normalZ: 0
+        deployTime: 0
+        loadLimitG: 0

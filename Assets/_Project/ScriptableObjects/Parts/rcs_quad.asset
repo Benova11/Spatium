@@ -51,3 +51,12 @@ MonoBehaviour:
         thrustPerNozzle: 220
         ringRadius: 0
         ringHeight: 0
+        isp: 285
+        pulsedIsp: 200
+        minimumPulse: 0.03
+        propellants:
+        - resource: mmh
+          massFraction: 0.37735849056603776
+        - resource: nto
+          massFraction: 0.6226415094339622
+        supply: 0

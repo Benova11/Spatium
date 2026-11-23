@@ -31,7 +31,9 @@ MonoBehaviour:
     directionY: 0
     directionZ: 0
     size: 0.5
-  _modules: []
+  _modules:
+  - rid: 7227329100000000027
+  - rid: 7227329100000000028
   _designCompression: 0
   _aero:
     shape: stowed
@@ -42,4 +44,24 @@ MonoBehaviour:
   _visualCentreAbovePivot: 0
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 7227329100000000027
+      type: {class: AntennaModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        frequency: 2200000000
+        transmitPower: 20
+        apertureDiameter: 0.9
+        apertureEfficiency: 0.55
+        fieldOfRegardDegrees: 90
+        normalX: 1
+        normalY: 0
+        normalZ: 0
+        deployTime: 30
+        loadLimitG: 1
+    - rid: 7227329100000000028
+      type: {class: ElectricalLoadModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        loads:
+        - watts: 120
+          condition: 2
+          phase: 0
