@@ -27,12 +27,10 @@ MonoBehaviour:
   _shakeFrequency: 9
   _shakeFullG: 4
   _shakeFullDynamicPressure: 35000
-  _reduceMotion: 0
-  _overlay: 0
   _day:
     displayBrightness: 1
     lampBrightness: 1.6
-    floodLumens: 2500
+    floodLumens: 900
     panelFloodLumens: 250
     minExposure: 11
     maxExposure: 13.5
@@ -44,10 +42,14 @@ MonoBehaviour:
     minExposure: 8.5
     maxExposure: 13.5
   _night:
-    displayBrightness: 0.25
-    lampBrightness: 0.35
+    displayBrightness: 0.5
+    lampBrightness: 0.6
     floodLumens: 0
     panelFloodLumens: 0
     minExposure: 6
     maxExposure: 13.5
+  _cabinReflectance: 0.35
+  _windowTransmittance: 0.88
+  _skyDomeFraction: 0.1
+  _skyDomeTop: 40000
   _gNeedleSeconds: 0.15

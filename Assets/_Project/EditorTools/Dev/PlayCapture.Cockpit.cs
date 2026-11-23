@@ -76,7 +76,11 @@ namespace Spatium.EditorTools.Dev
         static void SunlitEarthView(Context c, double fromNoonDegrees, double belowHorizonDegrees)
         {
             var universe = c.Container.Resolve<Spatium.Core.Simulation.UniverseState>();
-            universe.TryGetVehicle(universe.ActiveVehicleId, out Spatium.Core.Vehicles.VehicleState vehicle);
+            if (!universe.TryGetVehicle(universe.ActiveVehicleId, out Spatium.Core.Vehicles.VehicleState vehicle))
+            {
+                throw new InvalidOperationException("PlayCapture: no active vehicle to place for the sunlit Earth view.");
+            }
+
             var catalog = c.Container.Resolve<IBodyCatalog>();
             var ephemeris = c.Container.Resolve<Spatium.Core.Bodies.IEphemeris>();
             Spatium.Core.Math.Vector3d toSun = ephemeris.StateRelativeTo(catalog.Root, ParkingOrbitStart.Earth, universe.Time).Position.Normalized;

@@ -219,7 +219,7 @@ def validate(spec, root):
     listed = [n["name"] for n in side["nodes"]] + [m["name"] for m in side["markers"]]
     rep.check(sorted(empties) == sorted(listed), f"FBX empties {sorted(empties)} != sidecar {sorted(listed)}")
     pat_node = re.compile(r"^(node_(stack|radial|engine|dock)_[a-z0-9_]+|node_vehicle|node_attach)$")
-    pat_mark = re.compile(r"^(fx_(thrust|rcs|vent)_[0-9]+|com_hint|eye_[a-z]+|display_[a-z]+|light_[a-z]+_[0-9]+)$")
+    pat_mark = re.compile(r"^(fx_(thrust|rcs|vent)_[0-9]+|com_hint|eye_[a-z]+|display_[a-z]+|window_[0-9]+|light_[a-z]+_[0-9]+)$")
     for n in side["nodes"]:
         rep.check(bool(pat_node.match(n["name"])), f"bad node name {n['name']}")
         d = n.get("diameter")
@@ -255,9 +255,9 @@ def validate(spec, root):
         eyes = [m for m in side["markers"] if m["name"].startswith("eye_")]
         rep.check(bool(eyes), "interior: missing an eye_* marker")
         for m in side["markers"]:
-            if m["name"].startswith(("eye_", "display_")):
+            if m["name"].startswith(("eye_", "display_", "window_")):
                 rep.check(len(m.get("up", [])) == 3, f"{m['name']}: missing 'up'")
-            if m["name"].startswith("display_"):
+            if m["name"].startswith(("display_", "window_")):
                 rep.check(len(m.get("size", [])) == 2, f"{m['name']}: missing 'size'")
     elif role == "engine":
         rep.check("node_stack_top" in nodes and np.allclose(nodes["node_stack_top"]["position"], 0, atol=1e-4),

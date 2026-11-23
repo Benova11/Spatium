@@ -9,10 +9,16 @@ namespace Spatium.Gameplay.Vehicles
         /// <summary>The surface dust prefab every vehicle view is given one instance of.</summary>
         SurfaceDustView SurfaceDust { get; }
 
-        /// <summary>The parachute set prefab (one instance per deployed set, pooled).</summary>
-        ParachuteCanopyView Parachute { get; }
+        /// <summary>The entry plasma prefab every vehicle view is given one instance of.</summary>
+        Spatium.Gameplay.Entry.EntryEffectsView EntryEffects { get; }
 
-        /// <summary>The sea patch prefab (the session's one instance).</summary>
-        SeaPatchView SeaPatch { get; }
+        /// <summary>The splash prefab every vehicle view is given one instance of.</summary>
+        Spatium.Gameplay.Sea.SplashView Splash { get; }
+
+        /// <summary>The ocean surface prefab (one instance per session, under the scene's vehicle root).</summary>
+        Spatium.Gameplay.Sea.OceanSurfaceView Ocean { get; }
+
+        /// <summary>The parachute set prefab (one instance per deployed set, pooled): the canopy look's set view.</summary>
+        ParachuteCanopyView Parachute { get; }
     }
 }

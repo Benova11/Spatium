@@ -239,6 +239,8 @@ namespace Spatium.EditorTools.Dev
             }
 
             double elapsed = Time.timeAsDouble - s_startTime;
+            // A scenario's per-frame dev driver (PlayCapture.Return.cs: the canopy stand-in), every frame whatever the steps do.
+            s_everyFrame?.Invoke(s_context);
             if (s_hold != null)
             {
                 // A scenario waits on something (PlayCapture.Moon.cs: the Moon's terrain): its time stands still meanwhile.
@@ -792,7 +794,7 @@ namespace Spatium.EditorTools.Dev
                         break;
                     default:
                         // The Moon's look captures (Sprint 4 T7) live in PlayCapture.Moon.cs, the cockpit's (Sprint 5 T6) in PlayCapture.Cockpit.cs.
-                        if (!BuildCockpit(name, steps) && !BuildMoon(name, steps))
+                        if (!BuildCockpit(name, steps) && !BuildMoon(name, steps) && !BuildReturn(name, steps))
                         {
                             throw new ArgumentException("Unknown scenario: " + name);
                         }

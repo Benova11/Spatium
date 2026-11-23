@@ -11,6 +11,9 @@ namespace Spatium.Gameplay.Cockpit
     {
         bool Available { get; }
 
+        /// <summary>The vehicle the seat is in; default when not available.</summary>
+        Spatium.Core.Vehicles.VehicleId Vehicle { get; }
+
         /// <summary>The seat's part id (its interior's key); empty when not available.</summary>
         string PartId { get; }
 

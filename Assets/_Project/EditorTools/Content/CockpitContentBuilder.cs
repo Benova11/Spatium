@@ -58,6 +58,10 @@ namespace Spatium.EditorTools.Content
             for (int i = 0; i < Displays.Length; i++)
             {
                 textures[i] = BuildRenderTexture(i);
+                // Both the sandbox scene's panel settings and the interior prefab's display materials use it: addressable on its own,
+                // it is one asset in one bundle both depend on (a player build would otherwise give each bundle its own copy, and the
+                // displays would show a texture nothing renders into).
+                ArtImportBuilder.MakeAddressable(textures[i], $"Interiors/Displays/{Displays[i].Marker}");
                 BuildPanelSettings(i, textures[i]);
             }
 
@@ -182,6 +186,8 @@ namespace Spatium.EditorTools.Content
                 Light[] cabinFloods = System.Array.FindAll(floods, l => l.name.StartsWith("Cabin", StringComparison.Ordinal));
                 Light plasma = BuildPlasmaLight(root.transform, eyePosition);
                 view.EditorAuthor(eyePosition, eyeRotation, lampRenderers, lampOf, dialScale, displays, panelFloods, cabinFloods, plasma);
+                (Light[] fills, Vector3[] inward, float[] areas) = BuildWindowFills(root.transform, markers);
+                view.EditorAuthorWindows(fills, inward, areas);
 
                 JObject chute = (JObject)mechanism["chute_arm"];
                 JObject stick = (JObject)mechanism["hand_controller"];
@@ -358,7 +364,44 @@ namespace Spatium.EditorTools.Content
             return floods.ToArray();
         }
 
-        /// <summary>The entry plasma's glow through the windows (driven by a later task): a dark spot outside the forward windows.</summary>
+        /// <summary>
+        /// The daylight bounce (CockpitDaylightPresenter): one shadowless point light a little inside each window (<c>window_&lt;n&gt;</c>
+        /// markers: centre, direction into the cabin, size), its flux set each frame from what comes in; and the windows' normals and areas.
+        /// </summary>
+        static (Light[] Fills, Vector3[] Inward, float[] Areas) BuildWindowFills(Transform root, Dictionary<string, JObject> markers)
+        {
+            var fills = new List<Light>();
+            var inward = new List<Vector3>();
+            var areas = new List<float>();
+            for (int k = 0; markers.TryGetValue($"window_{k}", out JObject marker); k++)
+            {
+                Vector3 normal = Direction(marker["direction"]).normalized;
+                var size = (JArray)marker["size"];
+                var go = new GameObject($"Window Fill {k}");
+                go.transform.SetParent(root, false);
+                go.transform.localPosition = Point(marker["position"]) + normal * 0.25f;
+                Light light = AddLight(go, LightType.Point);
+                light.range = 3.2f;
+                light.useColorTemperature = false;
+                light.intensity = 0f;
+                light.enabled = false;
+                fills.Add(light);
+                inward.Add(normal);
+                areas.Add((float)size[0] * (float)size[1]);
+            }
+
+            if (fills.Count == 0)
+            {
+                Debug.LogWarning("[CockpitContentBuilder] The interior has no window_<n> markers: no daylight bounce.");
+            }
+
+            return (fills.ToArray(), inward.ToArray(), areas.ToArray());
+        }
+
+        /// <summary>
+        /// The entry plasma's glow through the windows (CockpitPlasmaLightPresenter): a spot outside the forward windows, aimed at the eye,
+        /// with shadows — the liner stops it, so it reaches the cabin only through the window openings.
+        /// </summary>
         static Light BuildPlasmaLight(Transform root, Vector3 eye)
         {
             var go = new GameObject("Plasma Light");
@@ -368,12 +411,15 @@ namespace Spatium.EditorTools.Content
             go.transform.localPosition = outside;
             go.transform.localRotation = Quaternion.LookRotation(eye - outside, Vector3.up);
             Light light = AddLight(go, LightType.Spot);
-            light.spotAngle = 90f;
+            light.spotAngle = 70f;
             light.range = 4f;
             light.useColorTemperature = false;
             light.color = new Color(1f, 0.55f, 0.22f);
             light.intensity = 0f;
             light.enabled = false;
+            HDAdditionalLightData data = go.GetComponent<HDAdditionalLightData>();
+            data.EnableShadows(true);
+            data.SetShadowResolution(512);
             return light;
         }
 

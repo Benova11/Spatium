@@ -27,21 +27,23 @@ namespace Spatium.Gameplay.Vehicles
         readonly IParachuteReadouts _chutes;
         readonly IVehicleViewReader _views;
         readonly IParachuteViewFactory _factory;
-        readonly IBodyFrames _frames;
+        readonly Spatium.Core.Aerodynamics.IFlightConditions _conditions;
         readonly VehicleEffectsAsset _effects;
+        readonly Spatium.Gameplay.Sky.IFocusSunlight _sunlight;
         readonly ParachuteSetReadout[] _sets = new ParachuteSetReadout[8];
         readonly Dictionary<long, ParachuteCanopyView> _shown = new Dictionary<long, ParachuteCanopyView>();
         readonly HashSet<long> _seen = new HashSet<long>();
         readonly List<long> _stale = new List<long>();
 
         public ParachutesPresenter(IUniverseReader universe, IParachuteReadouts chutes, IVehicleViewReader views, IParachuteViewFactory factory,
-            IBodyFrames frames, VehicleEffectsAsset effects)
+            Spatium.Core.Aerodynamics.IFlightConditions conditions, VehicleEffectsAsset effects, Spatium.Gameplay.Sky.IFocusSunlight sunlight)
         {
+            _sunlight = sunlight;
             _universe = universe;
             _chutes = chutes;
             _views = views;
             _factory = factory;
-            _frames = frames;
+            _conditions = conditions;
             _effects = effects;
         }
 
@@ -84,21 +86,23 @@ namespace Spatium.Gameplay.Vehicles
                 _shown[key] = view;
             }
 
-            Vector3d air = vehicle.Velocity - _frames.RotationVelocityAt(vehicle.ReferenceBody, vehicle.Position);
+            // The air-relative velocity: the one home of the air-data formulas (IFlightConditions).
+            Vector3d air = _conditions.For(vehicle.ReferenceBody, vehicle.Position, vehicle.Velocity, vehicle.Attitude).AirVelocity;
             Vector3 trail = air.SqrMagnitude > 1e-6 ? SceneSpace.ToScene(-air.Normalized) : part.transform.up;
             Vector3 attach = part.transform.TransformPoint(SceneSpace.ToScene(shape.AttachPoint));
             float nominal = (float)shape.NominalDiameter;
-            float open = look == CanopyLook.Torn ? 0.25f : Mathf.Sqrt(Mathf.Clamp01((float)shape.Inflation));
-            view.SetPose(attach, trail, set.Canopies, Mathf.Max(0.15f * nominal, ProjectedFraction * nominal * open), _effects.RiserLengthPerDiameter * nominal, look);
+            float lux = (float)_sunlight.Illuminance;
+            view.SetSunlight(new Color(lux, 0.97f * lux, 0.92f * lux, 0f));
+            view.SetPose(attach, trail, set.Canopies, nominal, Mathf.Clamp01((float)shape.Inflation), look);
         }
 
         /// <summary>The set's state as it looks.</summary>
-        static CanopyLook Look(in ParachuteSetReadout set)
+        CanopyLook Look(in ParachuteSetReadout set)
         {
             switch (set.State)
             {
                 case ParachuteCanopyState.Reefed: return CanopyLook.Reefed;
-                case ParachuteCanopyState.Full: return set.FillTimeLeft > 0.05 && set.Shape.Inflation < 0.6 ? CanopyLook.Reefed : CanopyLook.Open;
+                case ParachuteCanopyState.Full: return set.FillTimeLeft > _effects.FillingTime && set.Shape.Inflation < _effects.FillingInflation ? CanopyLook.Reefed : CanopyLook.Open;
                 case ParachuteCanopyState.Torn: return CanopyLook.Torn;
                 default: return CanopyLook.Hidden;
             }
@@ -123,15 +127,13 @@ namespace Spatium.Gameplay.Vehicles
         }
     }
 
-    /// <summary>The recovery views (rules §7): parachute sets from a pool, the session's sea patch, built from the effects library's prefabs.</summary>
+    /// <summary>The recovery views (rules §7): parachute sets from a pool, built from the effects library's prefab (the sea is the ocean's).</summary>
     public interface IParachuteViewFactory
     {
         ParachuteCanopyView Acquire();
 
         void Release(ParachuteCanopyView view);
 
-        /// <summary>The session's one sea patch (null until the effects have loaded).</summary>
-        SeaPatchView SeaPatch();
     }
 
     /// <summary>The reference <see cref="IParachuteViewFactory"/>: instantiates the effects library's parachute prefab under the vehicle root, pooled.</summary>
@@ -140,7 +142,6 @@ namespace Spatium.Gameplay.Vehicles
         readonly IEffectVisualLibrary _library;
         readonly VehicleRoot _root;
         readonly Stack<ParachuteCanopyView> _pool = new Stack<ParachuteCanopyView>();
-        SeaPatchView _sea;
 
         public ParachuteViewFactory(IEffectVisualLibrary library, VehicleRoot root)
         {
@@ -155,7 +156,6 @@ namespace Spatium.Gameplay.Vehicles
             return view;
         }
 
-        public SeaPatchView SeaPatch() => _sea != null || _library.SeaPatch == null ? _sea : _sea = Object.Instantiate(_library.SeaPatch, _root.transform);
 
         public void Release(ParachuteCanopyView view)
         {

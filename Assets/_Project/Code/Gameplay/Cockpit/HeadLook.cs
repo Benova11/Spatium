@@ -65,15 +65,11 @@ namespace Spatium.Gameplay.Cockpit
 
         /// <summary>
         /// The vibration's angle, degrees: full at <paramref name="fullG"/> above 1 g felt or at <paramref name="fullDynamicPressure"/>,
-        /// whichever is larger, never above <paramref name="maxDegrees"/>; none with reduce motion or when the inputs are unknown.
+        /// whichever is larger, never above <paramref name="maxDegrees"/>; none when the inputs are unknown (reduce motion is the
+        /// camera's to apply: it then takes no shake at all).
         /// </summary>
-        public static float ShakeAmplitude(double feltG, double dynamicPressure, float maxDegrees, float fullG, float fullDynamicPressure, bool reduceMotion)
+        public static float ShakeAmplitude(double feltG, double dynamicPressure, float maxDegrees, float fullG, float fullDynamicPressure)
         {
-            if (reduceMotion)
-            {
-                return 0f;
-            }
-
             double fromG = double.IsNaN(feltG) || fullG <= 0 ? 0 : (feltG - 1.0) / fullG;
             double fromQ = double.IsNaN(dynamicPressure) || fullDynamicPressure <= 0 ? 0 : dynamicPressure / fullDynamicPressure;
             double level = Math.Min(1.0, Math.Max(0.0, Math.Max(fromG, fromQ)));

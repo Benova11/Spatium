@@ -53,7 +53,7 @@ namespace Spatium.Gameplay.Cockpit
 
     /// <summary>
     /// The cockpit's tunables, one home (rules §9; return UX §11): which parts have an interior, the head look's limits and field of
-    /// view, the g-load vibration, the HUD overlay default, panel lighting and the displays' readability floor.
+    /// view, the g-load vibration, panel lighting and the displays' readability floor.
     /// </summary>
     [CreateAssetMenu(menuName = "Spatium/Config/Cockpit", fileName = "CockpitSettings")]
     public sealed class CockpitSettings : ScriptableObject
@@ -85,21 +85,18 @@ namespace Spatium.Gameplay.Cockpit
         [SerializeField] float _shakeFullG = 4f;
         [Tooltip("Dynamic pressure at which the vibration is full, Pa.")]
         [SerializeField] float _shakeFullDynamicPressure = 35000f;
-        [Tooltip("Reduce motion: no vibration.")]
-        [SerializeField] bool _reduceMotion;
-
-        [Header("HUD overlay (return UX §11.3)")]
-        [SerializeField] CockpitOverlay _overlay = CockpitOverlay.Minimal;
-
         [Header("Panel lighting (return UX §11.4; F4 cycles DAY / DIM / NIGHT)")]
         // The one deliberate cheat (return UX §11.4): the displays and lamps glow at a set brightness on screen (HDRP emission with
         // exposure weight 0), not at a physical luminance, so the panel stays readable with the sunlit Earth in the window. It is tied
         // to exposure through the mode's band: the cockpit holds the scene exposure inside it, so the cabin around the displays keeps
         // its place; NIGHT dims the displays to a quarter and opens the exposure up (the window overexposes, as it would).
-        // HDRP has no bounce light here, so the floods are the cabin's daylight; in NIGHT they are off.
+        // The cabin's daylight is the Sun and the planet through the windows and their one-bounce fill (CockpitDaylightPresenter); the
+        // floods add the cabin's own lights; in NIGHT they are off. The readability floor: NIGHT's displays are half DAY's post-exposure
+        // value — through the tonemapper's toe that reads as about a quarter of DAY's brightness (UX §11.4's 25 %), and stays legible
+        // (a linear 0.25 fell into the toe and read near black in Earth's shadow).
         [SerializeField] PanelLightLevel _day = new PanelLightLevel
         {
-            displayBrightness = 1f, lampBrightness = 1.6f, floodLumens = 2500f, panelFloodLumens = 250f, minExposure = 11f, maxExposure = 13.5f,
+            displayBrightness = 1f, lampBrightness = 1.6f, floodLumens = 900f, panelFloodLumens = 250f, minExposure = 11f, maxExposure = 13.5f,
         };
 
         [SerializeField] PanelLightLevel _dim = new PanelLightLevel
@@ -107,11 +104,21 @@ namespace Spatium.Gameplay.Cockpit
             displayBrightness = 0.55f, lampBrightness = 0.9f, floodLumens = 500f, panelFloodLumens = 80f, minExposure = 8.5f, maxExposure = 13.5f,
         };
 
-        [Tooltip("Dark-adapted: displays at 25 %, floodlights off; the eye opens up and the window's world overexposes.")]
+        [Tooltip("Dark-adapted: displays at a quarter of DAY's perceived brightness, floodlights off; the eye opens up and the window's world overexposes.")]
         [SerializeField] PanelLightLevel _night = new PanelLightLevel
         {
-            displayBrightness = 0.25f, lampBrightness = 0.35f, floodLumens = 0f, panelFloodLumens = 0f, minExposure = 6f, maxExposure = 13.5f,
+            displayBrightness = 0.5f, lampBrightness = 0.6f, floodLumens = 0f, panelFloodLumens = 0f, minExposure = 6f, maxExposure = 13.5f,
         };
+
+        [Header("Daylight through the windows (one bounce)")]
+        [Tooltip("The cabin's mean diffuse reflectance (off-white soft goods, grey panels): the share of the light coming in that the " +
+                 "room gives back as fill.")]
+        [SerializeField] float _cabinReflectance = 0.35f;
+        [Tooltip("The window panes' transmittance.")]
+        [SerializeField] float _windowTransmittance = 0.88f;
+        [Tooltip("Low in an atmosphere the sky is a bright dome: its luminance as a fraction of the sunlight over π, fading out by the dome's top (m).")]
+        [SerializeField] float _skyDomeFraction = 0.1f;
+        [SerializeField] float _skyDomeTop = 40000f;
 
         [Header("Instruments")]
         [Tooltip("The G needle's lag, s (a damped mechanical movement).")]
@@ -130,9 +137,11 @@ namespace Spatium.Gameplay.Cockpit
         public float ShakeFrequency => _shakeFrequency;
         public float ShakeFullG => _shakeFullG;
         public float ShakeFullDynamicPressure => _shakeFullDynamicPressure;
-        public bool ReduceMotion => _reduceMotion;
-        public CockpitOverlay Overlay => _overlay;
         public float GNeedleSeconds => _gNeedleSeconds;
+        public float CabinReflectance => _cabinReflectance;
+        public float WindowTransmittance => _windowTransmittance;
+        public float SkyDomeFraction => _skyDomeFraction;
+        public float SkyDomeTop => _skyDomeTop;
 
         public PanelLightLevel Level(PanelLightMode mode) => mode == PanelLightMode.Night ? _night : mode == PanelLightMode.Dim ? _dim : _day;
 

@@ -26,6 +26,8 @@ namespace Spatium.Gameplay.Cockpit
 
         public bool Available { get; private set; }
 
+        public VehicleId Vehicle { get; private set; }
+
         public string PartId { get; private set; } = string.Empty;
 
         public PartView Part { get; private set; }
@@ -53,6 +55,7 @@ namespace Spatium.Gameplay.Cockpit
             Part = null;
             Interior = null;
             PartId = string.Empty;
+            Vehicle = default;
             if (!_universe.TryGetActiveVehicle(out IVehicleReader vehicle) || vehicle.Situation == Situation.Destroyed)
             {
                 return;
@@ -69,6 +72,7 @@ namespace Spatium.Gameplay.Cockpit
                     Part = view;
                     Interior = interior;
                     PartId = part.DefinitionId;
+                    Vehicle = vehicle.Id;
                     return;
                 }
             }

@@ -12,7 +12,7 @@ namespace Spatium.Gameplay.Vehicles
     /// Shows every vehicle in the universe: one view per vehicle, rebuilt when its part set changes (staging,
     /// breakup), posed each frame from the interpolated simulation state through the floating origin.
     /// </summary>
-    public sealed class VehiclesPresenter : IFramePresenter, IVehicleViewReader
+    public sealed class VehiclesPresenter : IFramePresenter, IVehicleViewReader, IVehicleViewLookup
     {
         readonly IUniverseReader _universe;
         readonly ISimulationCoordinator _coordinator;
@@ -36,6 +36,8 @@ namespace Spatium.Gameplay.Vehicles
             _factory = factory;
             _environment = environment;
         }
+
+        public bool TryGetVehicle(int vehicleId, out VehicleView view) => _views.TryGetValue(vehicleId, out view) && _seen.Contains(vehicleId);
 
         public bool TryGetPart(int vehicleId, int partInstanceId, out PartView part)
         {

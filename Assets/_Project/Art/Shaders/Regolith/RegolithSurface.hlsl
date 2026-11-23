@@ -133,7 +133,8 @@ void RegolithCraters(float2 p, float cell, float fade, float density, float dept
             float rim = lerp(0.03, 0.35, fresh) * depth;
             float inside = x < 1.0 ? 1.0 : 0.0;
             float bowl = inside * depth * (x * x - 1.0);
-            float bowlSlope = inside * 2.0 * depth * x;
+            // The wall's slope eases into the rim instead of stopping dead at it (no hard-edged lit or dark disc at grazing light).
+            float bowlSlope = inside * 2.0 * depth * x * (1.0 - smoothstep(0.88, 1.0, x));
             float rimWidth = lerp(0.12, 0.04, fresh);
             float rimShape = exp(-(x - 1.0) * (x - 1.0) / rimWidth);
             float rimSlope = rim * rimShape * (-2.0 * (x - 1.0) / rimWidth);
@@ -142,7 +143,10 @@ void RegolithCraters(float2 p, float cell, float fade, float density, float dept
             float2 radial = dist > 1e-5 ? v / dist : float2(0.0, 0.0);
             detail.slope += fade * (bowlSlope + rimSlope) / r * radial;
             // Fresh craters expose brighter, less weathered regolith: their walls and an ejecta blanket; old ones are the ground's tone.
-            detail.albedo *= 1.0 + fade * fresh * (0.5 * exp(-(x - 1.2) * (x - 1.2) / 0.25) + 0.3 * inside);
+            // The bowl's brightening fades out over the inner rim: a step at x = 1 drew a hard-edged lighter disc on a big, barely
+            // visible crater (S5 review: the "seam" near the lander was one).
+            float insideSoft = 1.0 - smoothstep(0.75, 1.0, x);
+            detail.albedo *= 1.0 + fade * fresh * (0.5 * exp(-(x - 1.2) * (x - 1.2) / 0.25) + 0.3 * insideSoft);
 
             // The bowl's own shadow: from this point toward the Sun's azimuth the rim is tRim away and rises (rim − bowl) above it.
             if (inside > 0.0)
@@ -202,6 +206,10 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
     float footprint = max(length(ddx(p)), length(ddy(p)));
 
     float3 L = normalize(_SpatiumSunDirection.xyz);
+    // Near the terminator a grazing light turns every slope into black or white: a slope octave a few pixels across then aliases into
+    // a maze (S5 review). The octaves must be resolved by more pixels the lower the Sun stands over the flat ground (up to 4× at and
+    // below the horizon, where only the earthshine and the lit peaks show).
+    footprint *= 1.25 + 3.0 * (1.0 - saturate(dot(L, N) / 0.15));
     float2 sunPlane = float2(dot(L, T), dot(L, B));
     float horizontal = length(sunPlane);
     float tanElevation = dot(L, N) / max(horizontal, 1e-4);

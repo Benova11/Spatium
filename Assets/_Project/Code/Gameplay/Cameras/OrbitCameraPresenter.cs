@@ -43,6 +43,8 @@ namespace Spatium.Gameplay.Cameras
 
         public CameraMode Mode => _current.Mode;
 
+        public bool IsShown(CameraMode mode) => !_viewMode.MapOpen && _current.Mode == mode && _current.Available;
+
         public bool NearGround => _ground.NearGround;
 
         public void CycleMode() => Switch(_modes.Next(_current));
