@@ -23,7 +23,7 @@ namespace Spatium.Core.Flight
         }
 
         /// <summary>
-        /// UX §3: lock-out max(1 s, spool + 0.5 s); a firing stage with more than 1 % of its propellant drops on a second request within
+        /// UX §3: lock-out max(1 s, spool + 0.5 s); a stage with more than 1 % of its propellant (firing or not, gate B1) drops on a second request within
         /// 2 s. Brief §A: a lift-off releases the stage below at thrust ≥ 1.2 × the departing stage's local weight (the pad's rule).
         /// </summary>
         public static StagingSettings Default => new StagingSettings(1.0, 0.5, 2.0, 0.01, 1.2);
@@ -34,10 +34,10 @@ namespace Spatium.Core.Flight
         /// <summary>Added to the spool time of the engines just lit, s.</summary>
         public double SpoolMargin { get; }
 
-        /// <summary>A second request within this of the first drops a firing stage, s.</summary>
+        /// <summary>A second request within this of the first drops a stage with propellant, s.</summary>
         public double ConfirmWindow { get; }
 
-        /// <summary>A firing stage holding more than this fraction of its propellant needs the second request (0..1).</summary>
+        /// <summary>A stage holding more than this fraction of its propellant needs the second request to drop (0..1).</summary>
         public double FiringPropellantFraction { get; }
 
         /// <summary>A lift-off releases the stage below once the departing stage's thrust reaches this × its local weight.</summary>

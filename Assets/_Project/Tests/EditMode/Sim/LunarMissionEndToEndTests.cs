@@ -128,7 +128,10 @@ namespace Spatium.Tests.EditMode.Sim
 
             // Whole-run seams.
             Assert.That(m.Sim.Events.Broken.FindAll(b => b.Vehicle == m.Vehicle.Id), Is.Empty, "no structural break on the vehicle");
-            Assert.That(m.StagePresses, Is.EqualTo(4), "staged only where the pilot pressed: one STAGE prompt in TLI (the staging pair), the S3 disposal, the descent engine and the return stage's jettison");
+            // Gate B1: a stage dropped with usable propellant asks twice — the S3 disposal (S3 keeps its restart and propellant) and the
+            // return stage's jettison (its reserve); the TLI pair drops a spent S2 on one press.
+            Assert.That(m.ConfirmPresses, Is.EqualTo(2), "the S3 disposal and the return stage's jettison each confirmed");
+            Assert.That(m.StagePresses, Is.EqualTo(6), "staged only where the pilot pressed: one STAGE prompt in TLI (the staging pair), the S3 disposal (2), the descent engine and the return stage's jettison (2)");
             Assert.That(m.Vehicle.CurrentStage, Is.EqualTo(TestLv9.AscentStageLimit + 6), "no unplanned staging: the lift-off's release and ignition by ASCENT, the jettison by the pilot");
             Assert.That(m.WarpViolations, Is.Zero, "off rails only at physics warp");
         }

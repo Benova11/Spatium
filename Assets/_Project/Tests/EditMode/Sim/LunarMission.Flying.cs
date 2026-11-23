@@ -114,6 +114,25 @@ namespace Spatium.Tests.EditMode.Sim
         }
 
         /// <summary>
+        /// SPACE meaning to drop: one press, and — when the prompt then reads `again to drop …` (a stage with propellant, UX gate B1) —
+        /// a second inside the confirm window, as a pilot would. Flies the frames between them.
+        /// </summary>
+        void PressToDrop()
+        {
+            PressStage();
+            Frames(1, 1);
+            if (Sim.StagingRules.Next(Vehicle.Id).ConfirmArmed)
+            {
+                ConfirmPresses++;
+                Frames(30, 1);
+                PressStage();
+            }
+        }
+
+        /// <summary>Second presses a confirm-to-drop asked for (UX gate B1).</summary>
+        public int ConfirmPresses { get; private set; }
+
+        /// <summary>
         /// Engages <paramref name="program"/> (the G key's request) and flies frames until it ends with its own outcome: the warp from
         /// the program's phase (<see cref="RateFor"/>), SPACE at EXEC's STAGE. Returns the outcome; <paramref name="sensed"/> is the sensed
         /// Δv from the throttle's opening to the end, <paramref name="opened"/> when it opened (NaN if never).

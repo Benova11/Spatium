@@ -122,6 +122,61 @@ namespace Spatium.Tests.EditMode.Core.Flight
         }
 
         [Test]
+        public void A_press_that_would_drop_an_unlit_stage_with_propellant_arms_first_and_two_presses_in_the_window_drop_it()
+        {
+            // Gate B1, in transit or lunar orbit: LV-9's descent stage lit once for a correction, shut down (restartable) and nearly
+            // full, throttle 0. Firing or not, a stage holding more than 1 % of usable propellant asks twice.
+            TestSimulation sim = TestSimulation.Earth(TestLv9.Catalog());
+            VehicleState vehicle = sim.Factory.Create(TestLv9.LanderStack(TestLv9.Catalog()), new VehiclePlacement(TestBodies.Earth,
+                new Spatium.Core.Orbits.StateVector(new Vector3d(TestBodies.EarthRadius + 300e3, 0, 0), new Vector3d(0, 7700, 0)), QuaternionD.Identity,
+                Vector3d.Zero, Situation.Flying));
+            sim.Press(vehicle, 1);
+            sim.StepUntil(() => !sim.StagingRules.Next(vehicle.Id).Locked, 400);
+            Engine(vehicle, TestLv9.DescentEngine).Ignited = false;
+            sim.Input(vehicle, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, vehicle.Commands.LastStageRequestCount);
+            sim.Steps(1);
+            StagingNext next = sim.StagingRules.Next(vehicle.Id);
+            Assert.That(next.Kind, Is.EqualTo(StagingKind.Separate));
+            Assert.That(next.DroppedStage, Is.EqualTo(0));
+            Assert.That(next.DroppedFiring, Is.False);
+            Assert.That(next.DroppedPropellantFraction, Is.GreaterThan(0.99), "full");
+            Assert.That(next.NeedsConfirm, Is.True, "a full stage, not firing, still asks twice");
+
+            sim.Press(vehicle, 0);
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(1), "the first press only arms");
+            Assert.That(sim.StagingRules.Next(vehicle.Id).ConfirmArmed, Is.True);
+            Assert.That(sim.StagingRules.Next(vehicle.Id).ConfirmLeft, Is.EqualTo(StagingSettings.Default.ConfirmWindow).Within(2 * sim.Settings.FixedStep));
+            sim.Steps((int)((StagingSettings.Default.ConfirmWindow + 0.1) / sim.Settings.FixedStep));
+            Assert.That(sim.StagingRules.Next(vehicle.Id).ConfirmArmed, Is.False, "the arm lapses after 2 s");
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(1), "and nothing dropped");
+
+            sim.Press(vehicle, 0);
+            sim.Press(vehicle, 0);
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(2), "dropping it on purpose: two presses inside the window");
+            Assert.That(Engine(vehicle, TestLv9.ReturnEngine).Ignited, Is.False, "at throttle 0 nothing lights with it");
+        }
+
+        [Test]
+        public void A_pair_that_would_drop_a_stage_with_propellant_asks_twice_and_a_spent_stage_s_pair_stays_one_press()
+        {
+            // Gate B1: a burning, full S1 with thrust commanded is offered as a pair (drop S1, ignite S2) but asks twice; the spent case is
+            // the first test's one press.
+            TestSimulation sim = TestSimulation.FreeSpace();
+            VehicleState vehicle = sim.SpawnFlying(SplitStaging());
+            sim.Press(vehicle, 1);
+            sim.StepUntil(() => !sim.StagingRules.Next(vehicle.Id).Locked, 200);
+            StagingNext next = sim.StagingRules.Next(vehicle.Id);
+            Assert.That(next.Kind, Is.EqualTo(StagingKind.Pair));
+            Assert.That(next.NeedsConfirm, Is.True);
+            sim.Press(vehicle, 1);
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(1), "armed only");
+            sim.Press(vehicle, 1);
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(2), "the second press drops it");
+            sim.Steps(1);
+            Assert.That(Engine(vehicle, TestParts.EngineS2).Ignited, Is.True, "and lights the next as the pair it is");
+        }
+
+        [Test]
         public void A_programs_own_staging_is_exempt_from_the_lockout()
         {
             TestSimulation sim = TestSimulation.FreeSpace();
