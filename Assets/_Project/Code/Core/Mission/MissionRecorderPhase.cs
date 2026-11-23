@@ -29,10 +29,13 @@ namespace Spatium.Core.Mission
         readonly IParachuteReadouts _chutes;
         readonly IMissionLegRules _rules;
         readonly IOrbitMath _orbits;
+        readonly IMissionVehicleFacts _facts;
         readonly ParachuteSetReadout[] _sets = new ParachuteSetReadout[8];
 
-        public MissionRecorderPhase(IBodyCatalog bodies, IBodyFrames frames, IParachuteReadouts chutes, IMissionLegRules rules, IOrbitMath orbits)
+        public MissionRecorderPhase(IBodyCatalog bodies, IBodyFrames frames, IParachuteReadouts chutes, IMissionLegRules rules, IOrbitMath orbits,
+            IMissionVehicleFacts facts)
         {
+            _facts = facts;
             _bodies = bodies;
             _frames = frames;
             _chutes = chutes;
@@ -61,15 +64,12 @@ namespace Spatium.Core.Mission
             {
                 if (vehicle.Situation == Situation.Prelaunch || vehicle.Situation == Situation.Destroyed)
                 {
+                    record.SeenOnPad |= vehicle.Situation == Situation.Prelaunch;
                     record.LastSituation = vehicle.Situation;
                     return;
                 }
 
-                record.Vehicle = vehicle.Id;
-                record.LaunchTime = now;
-                record.Progress = MissionProgress.Ascent;
-                record.LastBody = vehicle.ReferenceBody;
-                Add(record, MissionEventKind.LiftOff, now, vehicle, null, double.NaN, double.NaN, double.NaN);
+                Begin(record, vehicle, now);
             }
 
             // A burn that ends on the ground (the powered descent) closes before the landing moves the mission on.
@@ -78,8 +78,45 @@ namespace Spatium.Core.Mission
             Situations(record, vehicle, now);
             Interface(record, vehicle, now);
             Chutes(record, vehicle, now);
+            if (vehicle.Program.Active == FlightProgramId.Entry)
+            {
+                // ENTRY's memory clears on release: the count is kept here while it flies (the summary's and the captures' number).
+                record.EntryReversals = vehicle.Program.Entry.Reversals;
+            }
+
             record.LastSituation = vehicle.Situation;
             record.LastBody = vehicle.ReferenceBody;
+            record.LastRadius = vehicle.Position.Magnitude;
+        }
+
+        /// <summary>
+        /// Starts the record on <paramref name="vehicle"/>: from the pad (the lift-off), standing on an airless surface, or first seen in
+        /// flight (a start placed in orbit or at the interface: no lift-off; the leg rules say where it stands).
+        /// </summary>
+        void Begin(MissionRecord record, VehicleState vehicle, double now)
+        {
+            record.Vehicle = vehicle.Id;
+            record.LaunchTime = now;
+            record.LastBody = vehicle.ReferenceBody;
+            record.LaunchDeltaV = _facts.TotalDeltaV(vehicle.Id);
+            record.CrewSeats = _facts.CrewSeats(vehicle);
+            bool airless = !_bodies.Get(vehicle.ReferenceBody).Atmosphere.HasAtmosphere;
+            if (vehicle.Situation == Situation.Landed && airless)
+            {
+                record.Progress = MissionProgress.MoonSurface;
+                record.LandedAt = now;
+                record.LastSituation = Situation.Landed;
+            }
+            else if (record.SeenOnPad || vehicle.Situation == Situation.Landed)
+            {
+                record.Progress = MissionProgress.Ascent;
+                Add(record, MissionEventKind.LiftOff, now, vehicle, null, double.NaN, double.NaN, double.NaN);
+            }
+            else
+            {
+                record.Progress = _rules.StartInFlight(Facts(vehicle, FlightProgramId.None, now));
+                record.LastSituation = vehicle.Situation;
+            }
         }
 
         void Situations(MissionRecord record, VehicleState vehicle, double now)
@@ -118,6 +155,8 @@ namespace Spatium.Core.Mission
                 record.LandedAt = now;
                 Add(record, MissionEventKind.Landing, now, vehicle, null, touchdown?.SinkRate ?? double.NaN, touchdown?.HorizontalSpeed ?? double.NaN,
                     SiteDistance(vehicle, now));
+                GeodeticCoordinate site = _frames.ToGeodetic(vehicle.ReferenceBody, vehicle.Position, now);
+                record.LandingSunElevation = _facts.SunElevation(vehicle.ReferenceBody, site.Latitude, site.Longitude, now);
             }
             else if (record.LastSituation == Situation.Landed && airless && (situation == Situation.Flying || situation == Situation.Coasting))
             {
@@ -128,9 +167,11 @@ namespace Spatium.Core.Mission
                 record.Progress = MissionProgress.Ended;
                 record.EndTime = now;
                 EntryRecord entry = vehicle.Entry;
+                SurfaceKind surface = touchdown?.Surface ?? SurfaceKind.Land;
+                record.SplashLimit = touchdown == null ? double.NaN : surface == SurfaceKind.Water ? touchdown.HullHardSpeed : touchdown.HullDestructionSpeed;
                 GeodeticCoordinate where = _frames.ToGeodetic(vehicle.ReferenceBody, vehicle.Position, now);
                 record.Events.Add(new MissionEvent(MissionEventKind.Splashdown, now, vehicle.ReferenceBody, null, touchdown?.SinkRate ?? double.NaN,
-                    entry.PeakAcceleration, entry.PeakFlux, where.Latitude, where.Longitude, touchdown?.Surface ?? SurfaceKind.Land));
+                    entry.PeakAcceleration, entry.PeakFlux, where.Latitude, where.Longitude, surface));
             }
         }
 
@@ -152,6 +193,9 @@ namespace Spatium.Core.Mission
                     record.BurnStart = now;
                     record.BurnUsed = 0;
                     record.BurnPlanned = double.NaN;
+                    record.BurnEstimate = double.NaN;
+                    record.BurnStages.Clear();
+                    record.BurnStageMark = -1;
                 }
 
                 record.LastThrust = now;
@@ -162,44 +206,83 @@ namespace Spatium.Core.Mission
                     record.BurnPlanned = node.DeltaVMagnitude;
                 }
 
+                // The program's own prediction (UX gate B9 `est.`): its first converged guidance solution in this burn — the Δv flown so
+                // far plus the velocity-to-go then. A node burn is planned by its node, not estimated.
+                PoweredGuidanceMemory guidance = vehicle.Program.Guidance;
+                if (double.IsNaN(record.BurnEstimate) && double.IsNaN(record.BurnPlanned) && Guided(record.BurnProgram) && guidance.HasConverged
+                    && guidance.CycleTime >= record.BurnStart)
+                {
+                    record.BurnEstimate = record.BurnUsed + guidance.VelocityToGo.Magnitude;
+                }
+
+                if (vehicle.CurrentStage != record.BurnStageMark)
+                {
+                    // The stages flying the burn: read at its start and after each staging inside it.
+                    record.BurnStageMark = vehicle.CurrentStage;
+                    _facts.AddBurningStages(vehicle, record.BurnStages);
+                }
+
                 return;
             }
 
-            // Ended: a gap without thrust (a staging gap inside a burn is shorter; on rails it is seen at the next physics step), or down on
-            // the ground.
-            if (!record.Burning || now - record.LastThrust < BurnGap && !landing)
+            // Ended: a gap without thrust (a staging gap inside a burn is shorter; on rails it is seen at the next physics step), down on
+            // the ground, or the program that flew it let go (EXEC done: the leg closes at its cut-off, not a gap later — the record and a
+            // log line written at cut-off agree).
+            bool released = record.BurnProgram != FlightProgramId.None && vehicle.Program.Active != record.BurnProgram;
+            if (!record.Burning || now - record.LastThrust < BurnGap && !landing && !released)
             {
                 return;
             }
 
             record.Burning = false;
-            BodyId body = vehicle.ReferenceBody;
-            CelestialBodyDefinition definition = _bodies.Get(body);
-            double mu = definition.GravitationalParameter;
-            double energy = 0.5 * vehicle.Velocity.SqrMagnitude - mu / vehicle.Position.Magnitude;
-            Apsides(vehicle, mu, out _, out double apoapsis, now);
-            var facts = new BurnFacts(definition.Parent != BodyId.None && _bodies.Get(definition.Parent).Atmosphere.Entry.Exists, record.BurnProgram,
-                energy < 0, energy < 0 ? apoapsis : double.PositiveInfinity, ChildDistance(body));
-            string leg = _rules.Classify(record.Progress, in facts, out MissionProgress next);
+            string leg = _rules.Classify(record.Progress, Facts(vehicle, record.BurnProgram, now), out MissionProgress next);
             record.Progress = next;
             double used = record.BurnUsed;
             MissionLegTotal total = record.Leg(leg);
             total.Used += used;
             total.Planned += double.IsNaN(record.BurnPlanned) ? 0 : record.BurnPlanned;
+            total.Estimated += double.IsNaN(record.BurnEstimate) ? 0 : record.BurnEstimate;
             total.Burns++;
+            for (int i = 0; i < record.BurnStages.Count; i++)
+            {
+                if (!total.Stages.Contains(record.BurnStages[i]))
+                {
+                    total.Stages.Add(record.BurnStages[i]);
+                }
+            }
+
+            record.DeltaVLeft = _facts.TotalDeltaV(vehicle.Id);
             Add(record, MissionEventKind.BurnCompleted, record.LastThrust, vehicle, leg, used, record.BurnPlanned, record.LastThrust - record.BurnStart);
+        }
+
+        /// <summary>The programs that fly on powered guidance and so predict their burn (ASCENT, lunar ASCENT, DESCENT's braking).</summary>
+        static bool Guided(FlightProgramId program) =>
+            program == FlightProgramId.Ascent || program == FlightProgramId.SurfaceAscent || program == FlightProgramId.Descent;
+
+        /// <summary>The leg rules' facts about the vehicle's path now.</summary>
+        BurnFacts Facts(VehicleState vehicle, FlightProgramId program, double now)
+        {
+            BodyId body = vehicle.ReferenceBody;
+            CelestialBodyDefinition definition = _bodies.Get(body);
+            double mu = definition.GravitationalParameter;
+            double energy = 0.5 * vehicle.Velocity.SqrMagnitude - mu / vehicle.Position.Magnitude;
+            Apsides(vehicle, mu, out _, out double apoapsis, now);
+            return new BurnFacts(definition.Parent != BodyId.None && _bodies.Get(definition.Parent).Atmosphere.Entry.Exists, program,
+                energy < 0, energy < 0 ? apoapsis : double.PositiveInfinity, ChildDistance(body));
         }
 
         void Interface(MissionRecord record, VehicleState vehicle, double now)
         {
             EntryCorridor corridor = _bodies.Get(vehicle.ReferenceBody).Atmosphere.Entry;
-            if (record.Interfaced || !corridor.Exists || record.Progress == MissionProgress.Ascent || record.Progress == MissionProgress.ParkingOrbit)
+            if (record.Interfaced || !corridor.Exists || record.Progress == MissionProgress.Ascent || record.Progress == MissionProgress.Pad)
             {
                 return;
             }
 
+            // Crossed inbound: from above the interface (or first seen on it, placed there) to at or below it, descending.
             double radius = _bodies.Get(vehicle.ReferenceBody).Radius + corridor.InterfaceAltitude;
-            if (vehicle.Position.Magnitude <= radius && Vector3d.Dot(vehicle.Position, vehicle.Velocity) < 0)
+            bool crossed = double.IsNaN(record.LastRadius) || record.LastRadius > radius || record.LastBody != vehicle.ReferenceBody;
+            if (crossed && vehicle.Position.Magnitude <= radius && Vector3d.Dot(vehicle.Position, vehicle.Velocity) < 0)
             {
                 record.Interfaced = true;
                 record.Progress = MissionProgress.Entry;

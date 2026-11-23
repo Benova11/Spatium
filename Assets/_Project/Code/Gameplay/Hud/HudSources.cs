@@ -11,8 +11,9 @@ namespace Spatium.Gameplay.Hud
     public sealed class HudSources
     {
         public HudSources(IMissionClock mission, IBodyPresentationCatalog bodies, HudSettings settings, IWarpLimits warpLimits, IAutopilot autopilot,
-            HudVehicleSources vehicle)
+            HudVehicleSources vehicle, ISimulationCheckpoints restores)
         {
+            Restores = restores;
             Mission = mission;
             Bodies = bodies;
             Settings = settings;
@@ -22,6 +23,9 @@ namespace Spatium.Gameplay.Hud
         }
 
         public IWarpLimits WarpLimits { get; }
+
+        /// <summary>Checkpoint restores: the HUD comes back in full after one (gate S11).</summary>
+        public ISimulationCheckpoints Restores { get; }
         public IAutopilot Autopilot { get; }
 
         public IMissionClock Mission { get; }

@@ -15,8 +15,9 @@ namespace Spatium.Gameplay.Hud
     /// <summary>The PREP checklist's state (UX §8.1), an immutable value.</summary>
     public readonly struct EntryPrepList
     {
-        public EntryPrepList(bool shown, bool oriented, bool jettisoned, bool shieldForward, bool armed)
+        public EntryPrepList(bool shown, bool oriented, bool jettisoned, bool shieldForward, bool armed, string stage)
         {
+            Stage = stage ?? string.Empty;
             Shown = shown;
             Oriented = oriented;
             Jettisoned = jettisoned;
@@ -29,6 +30,9 @@ namespace Spatium.Gameplay.Hud
         public bool Jettisoned { get; }
         public bool ShieldForward { get; }
         public bool Armed { get; }
+
+        /// <summary>The stage the jettison drops, by its label (<c>S11 RETURN</c>, gate S1); empty when none is attached.</summary>
+        public string Stage { get; }
     }
 
     public interface IEntryHudModel
@@ -41,6 +45,15 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The ENTRY hold chip shows (UX §9.3): a heat shield aboard in the entry regime, or the entry hold held.</summary>
         bool EntryChip { get; }
+
+        /// <summary>
+        /// The periapsis is the planned entry (gate S8): the current path's entry fits the corridor on the reference body — the ORBIT block says
+        /// <c>37.8 km (entry)</c> in its normal colour instead of a periapsis-in-the-atmosphere caution.
+        /// </summary>
+        bool PeriapsisIsEntry { get; }
+
+        /// <summary>Under a canopy low in the air (gate S8: below 20 km): the ORBIT block collapses to its header.</summary>
+        bool OrbitCollapsed { get; }
 
         /// <summary>The air has taken hold of the capsule in this entry (0.05 g inside the interface; the skip-out's precondition).</summary>
         bool Captured { get; }
@@ -102,6 +115,9 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The heat shield's angle off the airflow, rad (Core's total angle of attack; trim ≈ 20°).</summary>
         double ShieldAngle { get; }
+
+        /// <summary>The heat shield is off the airflow by more than the §8.2 attitude warning's angle (HudSettings, the one home).</summary>
+        bool ShieldOffAirflow { get; }
 
         /// <summary>Air-relative flight-path angle now, rad.</summary>
         double FlightPathAngle { get; }

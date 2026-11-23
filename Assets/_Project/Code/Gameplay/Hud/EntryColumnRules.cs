@@ -63,5 +63,15 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>Capture (§9.3): the air has taken hold — the sensed acceleration reaches <paramref name="captureAcceleration"/> (m/s²).</summary>
         public static bool Captured(double sensed, double captureAcceleration) => sensed >= captureAcceleration;
+
+        /// <summary>
+        /// Gate S8: the periapsis is the planned entry — the current path enters this body's atmosphere inside the corridor (or is already
+        /// captured) — so it reads <c>(entry)</c>, not a periapsis-in-the-atmosphere caution, which stays for every other low periapsis.
+        /// </summary>
+        public static bool PeriapsisIsEntry(bool entersThisBody, Spatium.Core.Planning.EntryCorridorFit fit) =>
+            entersThisBody && (fit == Spatium.Core.Planning.EntryCorridorFit.InCorridor || fit == Spatium.Core.Planning.EntryCorridorFit.Captures);
+
+        /// <summary>Gate S8: under a canopy in the air below <paramref name="collapseBelow"/> (m) the ORBIT block shows only its header.</summary>
+        public static bool OrbitCollapsed(bool canopyOut, bool inAir, double altitude, double collapseBelow) => canopyOut && inAir && altitude < collapseBelow;
     }
 }

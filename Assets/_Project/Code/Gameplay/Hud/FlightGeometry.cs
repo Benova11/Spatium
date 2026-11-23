@@ -55,6 +55,7 @@ namespace Spatium.Gameplay.Hud
             reading.DynamicPressure = local.Air.DynamicPressure;
             reading.AngleOfAttack = local.Air.AngleOfAttack;
             reading.MaxDynamicPressure = local.MaxDynamicPressure.DynamicPressure;
+            reading.MaxDynamicPressureTime = local.MaxDynamicPressure.Time;
 
             if (InFlight(vehicle.Situation))
             {

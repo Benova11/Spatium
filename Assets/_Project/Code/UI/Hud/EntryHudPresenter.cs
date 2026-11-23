@@ -108,7 +108,7 @@ namespace Spatium.UI.Hud
             }
         }
 
-        long _rowsKey = long.MinValue;
+        long _rowsKey = long.MinValue, _gammaKey = long.MinValue;
 
         static long Q(double value, double scale) => double.IsNaN(value) || double.IsInfinity(value) ? 0x5A5A : (long)System.Math.Round(value * scale);
 
@@ -116,6 +116,19 @@ namespace Spatium.UI.Hud
 
         void PresentRows()
         {
+            // γ first, outside the key (gate S1: in PREP it reads the entry prediction's γ at EI, the gauge's own value — never a dash
+            // beside a gauge that shows a number); Show itself skips an unchanged string.
+            bool corridor = _entry.CorridorShown;
+            double gamma = corridor ? _entry.Prediction.FlightPathAngle : _entry.FlightPathAngle;
+            long gammaKey = Q(gamma * MathD.RadiansToDegrees, 100) ^ (corridor ? 1L << 40 : 0) ^ (long)_entry.Prediction.Fit << 44;
+            if (gammaKey != _gammaKey)
+            {
+                // Rebuilt only when the shown γ (0.01°), the corridor or its verdict moves (no strings per frame).
+                _gammaKey = gammaKey;
+                Show(EntryHudText.Gamma, _text.Gamma(gamma));
+                Show(EntryHudText.GammaTag, corridor ? "at EI · " + CorridorGaugeText.Verdict(_entry.Prediction.Fit) : string.Empty);
+            }
+
             // The rows' inputs at display precision: nothing is rebuilt while none moves (S5 review: no strings per tick for nothing).
             const double G0 = Spatium.Core.Math.PhysicalConstants.StandardGravity, Deg = MathD.RadiansToDegrees;
             long key = Q(_entry.FlightPathAngle * Deg, 100) ^ Q(_entry.Prediction.FlightPathAngle * Deg, 100) << 7 ^ Q(_entry.Acceleration / G0, 10) << 14
@@ -128,9 +141,6 @@ namespace Spatium.UI.Hud
             }
 
             _rowsKey = key;
-            bool corridor = _entry.CorridorShown;
-            Show(EntryHudText.Gamma, _text.Gamma(corridor ? _entry.Prediction.FlightPathAngle : _entry.FlightPathAngle));
-            Show(EntryHudText.GammaTag, corridor ? "at EI · " + CorridorGaugeText.Verdict(_entry.Prediction.Fit) : string.Empty);
             Show(EntryHudText.G, EntryText.G(_entry.Acceleration));
             Show(EntryHudText.GPeak, EntryText.GPeak(_entry.PeakAcceleration, _entry.CrewLimit));
             Show(EntryHudText.Heat, _text.Heat(_entry.HeatFlux));
@@ -177,6 +187,7 @@ namespace Spatium.UI.Hud
                 Show(id, _text.ChuteRow(in set, _hud.DynamicPressure, _hud.Mach, _entry.ChutesArmed, _settings.ChuteTimeShownSeconds));
                 _view.SetTextClass(id, "entry-chute--torn", set.State == ParachuteCanopyState.Torn);
                 _view.SetTextClass(id, "entry-chute--safe", set.State == ParachuteCanopyState.Packed && set.InsideEnvelope);
+                _view.SetTextClass(id, "entry-chute--quiet", EntryText.ChuteRowQuiet(in set));
             }
 
             bool confirm = _controls.ChuteConfirmPending;

@@ -22,6 +22,12 @@ namespace Spatium.UI.Formatting
         static readonly string[] DistanceUnit = { "m", "km", "km", "Mm" };
         static readonly int[] WholeDecimals = { 0, 0, 0, 0 };
 
+        // Entry distances (gate S6): m 0 dp | km 1 dp from 1 km.
+        static readonly double[] EntryDistanceFrom = { 0, 1e3 };
+        static readonly double[] EntryDistanceDivisor = { 1, 1e3 };
+        static readonly int[] EntryDistanceDecimals = { 0, 1 };
+        static readonly string[] EntryDistanceUnit = { "m", "km" };
+
         // Speed steps: m/s 1 dp | km/s 2 dp.
         static readonly double[] SpeedFrom = { 0, 1e4 };
         static readonly double[] SpeedDivisor = { 1, 1e3 };
@@ -54,6 +60,12 @@ namespace Spatium.UI.Formatting
 
         public bool Distance(double metres, FormattedValue into) =>
             Stepped(metres, into, DistanceFrom, DistanceDivisor, DistanceDecimals, DistanceUnit, false);
+
+        public bool EntryDistance(double metres, FormattedValue into)
+        {
+            into.UnitIndex = -1;
+            return Stepped(metres, into, EntryDistanceFrom, EntryDistanceDivisor, EntryDistanceDecimals, EntryDistanceUnit, false);
+        }
 
         public bool RoundDistance(double metres, FormattedValue into) =>
             Stepped(metres, into, DistanceFrom, DistanceDivisor, WholeDecimals, DistanceUnit, false);
@@ -249,6 +261,27 @@ namespace Spatium.UI.Formatting
             AppendDigits(t.Year, 4); Append('-');
             AppendDigits(t.Month, 2); Append('-');
             AppendDigits(t.Day, 2); Append(' ');
+            AppendDigits(t.Hour, 2); Append(':');
+            AppendDigits(t.Minute, 2); Append(':');
+            AppendDigits(t.Second, 2);
+            return into.Set(whole, Commit(), "UTC");
+        }
+
+        public bool UtcTimeOfDay(double secondsSinceJ2000, FormattedValue into)
+        {
+            if (!IsFinite(secondsSinceJ2000))
+            {
+                return into.SetUnknown();
+            }
+
+            long whole = (long)System.Math.Floor(secondsSinceJ2000 - TimeScales.TerrestrialMinusUtcSeconds + 1e-6);
+            if (into.Matches(whole))
+            {
+                return false;
+            }
+
+            DateTime t = J2000.AddSeconds(whole);
+            _length = 0;
             AppendDigits(t.Hour, 2); Append(':');
             AppendDigits(t.Minute, 2); Append(':');
             AppendDigits(t.Second, 2);

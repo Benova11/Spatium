@@ -406,14 +406,15 @@
 }
 
 .stage-burn {
-    width: 70px;
+    width: 62px;
     -unity-text-align: middle-right;
 }
 
 /* The stage's engines (M2): restarts left, shut down, flamed out. */
 .stage-engines {
-    /* UX return-and-entry §6.3: "OFF ign 8" is wider than the old "OFF R8". */
-    width: 62px;
+    /* UX return-and-entry §6.3: "OFF ign 8" is wider than the old "OFF R8"; at the 12 px floor (gate S14) it needs 76 px, with a gap. */
+    width: 76px;
+    margin-left: 4px;
     -unity-text-align: middle-right;
 }
 
@@ -467,10 +468,20 @@
     display: none;
 }
 
-/* UX return-and-entry §5.1: SURFACE replaces ORBIT while landed. */
+/* UX return-and-entry §5.1: SURFACE replaces ORBIT while landed; §5.3: the pad's WINDOW block replaces it on the pad. */
 .surface-block--none,
-.orbit-block--landed {
+.orbit-block--landed,
+.orbit-block--pad,
+.pad-block--none {
     display: none;
+}
+
+.pad-warp {
+    margin: 6px 0 0 0;
+    align-self: flex-start;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--accent);
+    border-color: var(--accent);
 }
 
 .surface-line {
@@ -482,13 +493,22 @@
     color: #E3A63B;
 }
 
-/* UX return-and-entry §3: confirm-to-drop reads as a caution, the lock-out in the tertiary tone. */
+.surface-line--warning {
+    color: var(--warning);
+}
+
+/* UX return-and-entry §3: confirm-to-drop reads as a caution once armed, the lock-out and a burning stage's line in the quiet tone
+   (secondary, not a faded tertiary: UX gate S14 contrast). The prompt is 14 px (S14). */
+#stage-action-text {
+    font-size: var(--t-prompt);
+}
+
 .stage-action--caution #stage-action-text {
     color: #E3A63B;
 }
 
 .stage-action--locked #stage-action-text {
-    opacity: 0.55;
+    color: var(--text-secondary);
 }
 
 .key-chip {
@@ -512,7 +532,8 @@
 
 .cluster-row {
     flex-direction: row;
-    align-items: center;
+    /* Gate S2: the blocks are anchored to the cluster's foot - a taller entry column grows upward, nothing beside it moves. */
+    align-items: flex-end;
     align-self: stretch;
 }
 
@@ -520,7 +541,7 @@
     flex-grow: 1;
     flex-basis: 0;
     flex-direction: row;
-    align-items: center;
+    align-items: flex-end;
 }
 
 .cluster-left {
@@ -608,6 +629,8 @@
 }
 
 .adi-column {
+    /* Gate S2: a fixed 440 px centre - the ball or bank dial and its two-line label - so the side columns never move with a mode. */
+    width: 440px;
     align-items: center;
     margin: 0 4px;
 }
@@ -800,7 +823,7 @@
 .adi-ring-label {
     left: 0;
     top: 0;
-    font-size: 10px;
+    font-size: 12px;
     color: rgba(230, 234, 238, 0.7);
     -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
 }
@@ -881,6 +904,15 @@
 .hud--cockpit-minimal .stage-header,
 .hud--cockpit-minimal #stage-rows {
     display: none;
+}
+
+/* Review S12: in the cockpit the stage prompt sits at top centre under the alert line, clear of the MASTER ALARM lamp. */
+.hud--cockpit-minimal .stage-stack {
+    top: 48px;
+    bottom: auto;
+    left: 50%;
+    width: auto;
+    translate: -50% 0;
 }
 
 .hud--cockpit-none .hud-group {
@@ -1175,13 +1207,18 @@
 }
 
 /* UX return-and-entry §14: the hint line, under the alert line. */
+/* UX gate S14: 14 px on a 60 % panel plate (readable over a sunlit sky or cloud deck), primary text. */
 .hint-line {
     position: absolute;
     top: 64px;
     left: 30%;
     right: 30%;
     -unity-text-align: middle-center;
-    color: var(--text-secondary);
+    font-size: var(--t-prompt);
+    color: var(--text-primary);
+    background-color: rgba(11, 15, 20, 0.6);
+    padding: 6px 12px;
+    border-radius: var(--radius-panel);
     white-space: normal;
 }
 
@@ -1189,14 +1226,15 @@
     display: none;
 }
 
-/* UX return-and-entry §10.4: the mission summary, centred. */
+/* UX return-and-entry §10.4, gate B9: the mission summary in the lower third (horizon and capsule above); 22 px header, 16 px tabular body. */
 .mission-summary {
     position: absolute;
     left: 50%;
-    top: 22%;
+    bottom: 40px;
     translate: -50% 0;
-    width: 720px;
-    padding: 16px 20px;
+    width: 1040px;
+    max-height: 520px;
+    padding: 16px 24px;
     background-color: var(--bg-panel-strong);
 }
 
@@ -1204,36 +1242,127 @@
     display: none;
 }
 
+.summary-header {
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 8px;
+}
+
 .summary-title {
+    font-size: 22px;
     color: var(--text-primary);
-    -unity-text-align: middle-center;
-    margin-bottom: 10px;
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+}
+
+.summary-subtitle {
+    font-size: 16px;
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
 }
 
 .summary-body {
     color: var(--text-primary);
-    /* The legs' columns are spaces in a mono font: kept as written. */
+    /* The legs' columns are spaces in a mono font (tabular): kept as written. */
     white-space: pre;
     -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
-    font-size: var(--t-value);
+    font-size: 16px;
 }
 
 .summary-buttons {
     justify-content: center;
-    margin-top: 12px;
+    margin-top: 14px;
 }
 
-.summary-button {
+.summary-button,
+.lost-button {
     margin: 0 8px;
+    padding: 4px 12px;
+    font-size: 14px;
+    color: var(--text-primary);
 }
 
-.hud-root--summary .hud-safe {
+.hud-root--summary .hud-safe,
+.hud-root--lost .hud-safe {
+    display: none;
+}
+
+/* UX return-and-entry §12, gate B8: the vehicle-lost panel, centred; the cause wraps inside it. */
+.vehicle-lost {
+    position: absolute;
+    left: 50%;
+    top: 30%;
+    translate: -50% 0;
+    width: 760px;
+    padding: 18px 24px;
+    background-color: var(--bg-panel-strong);
+}
+
+.vehicle-lost--none,
+.lost-button--none {
+    display: none;
+}
+
+.lost-title {
+    font-size: 22px;
+    color: var(--warning);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+    -unity-text-align: middle-center;
+    margin-bottom: 10px;
+}
+
+.lost-cause {
+    font-size: 16px;
+    color: var(--text-primary);
+    white-space: normal;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+}
+
+.lost-numbers {
+    font-size: 14px;
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+    -unity-text-align: middle-center;
+    margin-top: 10px;
+}
+
+.lost-buttons {
+    justify-content: center;
+    margin-top: 16px;
+}
+
+/* Gate B9: the splashdown moment - CONTACT by SPLASHDOWN, the entry column down to its chutes line, γ / PRED / ORBIT hidden. */
+.splash-contact,
+.splash-chutes {
+    display: none;
+}
+
+.hud-root--splash .splash-contact {
+    display: flex;
+    align-self: flex-start;
+    margin-top: 4px;
+}
+
+.hud-root--splash .splash-chutes {
+    display: flex;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.hud-root--splash .entry-row,
+.hud-root--splash .entry-sub,
+.hud-root--splash .entry-prep,
+.hud-root--splash .entry-chute,
+.hud-root--splash .entry-corridor-host,
+.hud-root--splash #landed-line,
+.hud-root--splash #orbit-block {
     display: none;
 }
 
 /* UX return-and-entry §9–§10: the entry column, the bank indicator, the corridor gauge, the splash line. */
 .entry-block {
-    width: 268px;
+    /* Gate S5: a chute row of 44 monospace characters on one line at the 12 px caption. */
+    width: 352px;
     margin-left: var(--space-2);
     padding-top: 4px;
     padding-bottom: 4px;
@@ -1308,8 +1437,14 @@
 
 .entry-chute {
     color: var(--text-primary);
-    white-space: normal;
+    white-space: nowrap;
+    overflow: hidden;
     margin-left: 8px;
+}
+
+/* Gate S5: a packed set outside only for want of air is not a fault - the auto line in the tertiary tone. */
+.entry-chute--quiet {
+    color: var(--text-tertiary);
 }
 
 .entry-chute--torn {
@@ -1335,7 +1470,11 @@
 
 .bank-label {
     color: var(--text-primary);
-    -unity-text-align: middle-center;
+    -unity-text-align: upper-center;
+    white-space: normal;
+    width: 440px;
+    height: 32px;
+    overflow: hidden;
     margin-top: 2px;
 }
 
@@ -1402,4 +1541,29 @@
 .corridor-word--lit-warning,
 .corridor-value--warning {
     color: var(--warning);
+}
+
+/* Gate S8: under a canopy low in the air the ORBIT block keeps only its header. */
+.orbit-block--collapsed > .orbit-row {
+    display: none;
+}
+
+/* Gate S7: the no-engine row is one line across the block; the stage cells it does not use take no room. */
+.stage-row--craft .stage-label {
+    width: auto;
+    flex-grow: 1;
+}
+
+.stage-row--craft .stage-bar,
+.stage-row--craft .stage-pct,
+.stage-row--craft .stage-dv,
+.stage-row--craft .unit,
+.stage-row--craft .stage-burn,
+.stage-row--craft .stage-engines {
+    display: none;
+}
+
+/* Gate S9: `CLR 424 m in 14s` — the range keeps its gap after the unit (a label's leading space is not drawn). */
+#clr-range {
+    margin-left: 4px;
 }

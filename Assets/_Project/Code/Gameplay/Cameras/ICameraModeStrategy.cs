@@ -55,15 +55,19 @@ namespace Spatium.Gameplay.Cameras
         public bool Same(in CameraLens other) => Near == other.Near && Far == other.Far && FieldOfView == other.FieldOfView;
     }
 
-    /// <summary>What a camera strategy reads in a frame: the frame time, the pointer drag and wheel, and the recentre key.</summary>
+    /// <summary>What a camera strategy reads in a frame: the frame time, the pointer drag and wheel, the recentre key and the view's height.</summary>
     public readonly struct CameraFrameInput
     {
-        public CameraFrameInput(float frameSeconds, CameraInputFrame camera, bool recentre)
+        public CameraFrameInput(float frameSeconds, CameraInputFrame camera, bool recentre, float viewHeight)
         {
             FrameSeconds = frameSeconds;
             Camera = camera;
             Recentre = recentre;
+            ViewHeight = viewHeight;
         }
+
+        /// <summary>The scene camera's height, pixels (the chase framing's measure).</summary>
+        public float ViewHeight { get; }
 
         public float FrameSeconds { get; }
         public CameraInputFrame Camera { get; }

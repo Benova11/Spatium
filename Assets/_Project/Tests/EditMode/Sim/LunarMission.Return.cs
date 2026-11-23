@@ -288,7 +288,8 @@ namespace Spatium.Tests.EditMode.Sim
             {
                 if (!jettisoned && Sim.Universe.Time >= ei - JettisonLead)
                 {
-                    PressStage();
+                    // The return stage still holds its reserve: the first press arms, the second drops it (gate B1).
+                    PressToDrop();
                     jettisoned = true;
                 }
 

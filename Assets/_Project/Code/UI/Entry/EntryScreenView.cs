@@ -7,8 +7,9 @@ using UnityEngine.UIElements;
 namespace Spatium.UI.Entry
 {
     /// <summary>
-    /// The entry screen (vehicle-assembly UX §12), in the flight HUD's language: title, Assemble, the stock vehicles to fly,
-    /// Quit, the version bottom-right. Passive (rules §6): binds to <c>EntryScreen.uxml</c> once its tree is built, takes its
+    /// The entry screen (vehicle-assembly UX §12; UX gate, the first 30 seconds), in the flight HUD's language: title, the mission as
+    /// the primary action with its one-line description, Assemble, free flight of the stock vehicles, Quit, the version bottom-right,
+    /// and a backdrop slot behind it all. Passive (rules §6): binds to <c>EntryScreen.uxml</c> once its tree is built, takes its
     /// labels from the presenter, and raises the player's choices as events.
     /// </summary>
     public sealed class EntryScreenView : MonoBehaviour
@@ -18,6 +19,10 @@ namespace Spatium.UI.Entry
         readonly List<Button> _stock = new List<Button>();
         VisualElement _stockList;
         Label _version;
+        Button _mission;
+
+        /// <summary>The mission (fly to the Moon and back) pressed.</summary>
+        public event Action MissionClicked;
 
         /// <summary>Assemble pressed.</summary>
         public event Action AssembleClicked;
@@ -45,6 +50,8 @@ namespace Spatium.UI.Entry
                 return false;
             }
 
+            _mission = root.Q<Button>("entry-mission");
+            _mission.clicked += () => MissionClicked?.Invoke();
             root.Q<Button>("entry-assemble").clicked += () => AssembleClicked?.Invoke();
             root.Q<Button>("entry-quit").clicked += () => QuitClicked?.Invoke();
             KeyboardSafety.ButtonsNonFocusable(root);
@@ -54,6 +61,13 @@ namespace Spatium.UI.Entry
         }
 
         public void SetVersion(string text) => _version.text = text;
+
+        /// <summary>The mission button's words, and whether it is offered (hidden when its vehicle is missing).</summary>
+        public void SetMission(string text, bool available)
+        {
+            _mission.text = text;
+            _mission.style.display = available ? DisplayStyle.Flex : DisplayStyle.None;
+        }
 
         /// <summary>One fly button per stock vehicle, in order (built once).</summary>
         public void SetStock(IReadOnlyList<string> labels)

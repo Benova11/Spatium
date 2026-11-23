@@ -110,7 +110,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             ExecSettings = NodeExecutionSettings.Default;
             var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority, EngageTiming);
             Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, BurnTiming, programServices, ExecSettings);
-            ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings);
+            ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings, Burns);
             DescentSettings = DescentSettings.Default;
             var descentWorld = new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages, OrbitMath);
             BrakingGuidance = new BrakingGuidance(new PoweredExplicitGuidance(gravity), Catalog, DescentSettings);
@@ -143,7 +143,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new SurfaceLiftOffPhase(LiftOff, PlaneRule, Departing, StagingSettings.Default), new SurfaceRisePhase(surfaceGuidance, SurfaceAscentSettings),
                 new SurfacePitchPhase(surfaceGuidance, SurfaceAscentSettings), new SurfaceGuidedPhase(surfaceGuidance),
                 new SurfaceCutOffPhase(LiftOff, PlanEditor, OrbitMath, Catalog),
-            }, StagingSettings.Default);
+            }, StagingSettings.Default, SurfaceAscentSettings);
             SurfaceWindow = new SurfaceLaunchWindow(PlaneRule, Asymptote, Frames, Catalog, Ephemeris, SurfaceAscentSettings, ReturnSettings);
             ReturnReadouts = new ReturnReadouts(Universe, EntryPredictor, Ephemeris, Frames, Catalog, new EntryMass(Stages, Parts), ReturnBudget.From(
                 Spatium.Core.Assembly.MissionTargetCatalog.For(Catalog.Get(TestBodies.Earth), TestVehicles.Cape, 0.5 * System.Math.PI, 200e3).LunarLandingAndReturn));
@@ -207,7 +207,8 @@ namespace Spatium.Tests.EditMode.Core.Support
                     ThermalSettings.Default),
                 new CoastPhase(ReferenceFrames),
                 new ReferenceFramePhase(ReferenceFrames),
-                new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules(), OrbitMath),
+                new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules(), OrbitMath,
+                    new Spatium.Core.Mission.MissionVehicleFacts(Stages, Roles, Parts, SiteReadouts)),
             });
             Coordinator = new SimulationCoordinator(Universe, phases.ToArray(), Settings, Clock, Rails, WarpLimits, Events);
         }

@@ -166,6 +166,13 @@ namespace Spatium.EditorTools.Dev
                         2, () => Hall() != null);
                     Then(() => Camera().ResetView(), 2, ArrivedInHall);
                     Shot("01_lv9_full", 40);
+                    // UX gate, first 30 seconds: the hall opens on the mission target with the advisory wall collapsed to a count.
+                    Then(() =>
+                    {
+                        var model = Hall().Container.Resolve<IAssemblyScreenModel>();
+                        Debug.Log($"PlayCapture: assembly_lv9 target '{model.Target.Name}', checklist {model.Checklist.BlockerCount} blockers, " +
+                                  $"{model.Checklist.CautionCount} cautions, {model.Checklist.AdvisoryCount} advisories (collapsed to the header)");
+                    });
                     Then(() => { Camera().SetFocusHeight(3f); Camera().SetOrbit(30f, -12f, 30f); });
                     Shot("02_first_stage_engines");
                     Then(() => { Camera().SetFocusHeight(155f); Camera().SetOrbit(210f, 20f, 40f); });

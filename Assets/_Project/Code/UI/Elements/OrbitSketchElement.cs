@@ -16,6 +16,9 @@ namespace Spatium.UI.Elements
         static readonly CustomStyleProperty<Color> VehicleProperty = new CustomStyleProperty<Color>("--sketch-vehicle");
         const int Samples = 96;
 
+        /// <summary>The drawn body's largest share of the periapsis radius (keeps a visible gap under a low orbit).</summary>
+        const double BodyShare = 0.78;
+
         Color _body = new Color(0.21f, 0.31f, 0.42f);
         Color _orbit = new Color(0.85f, 0.87f, 0.89f);
         Color _vehicle = new Color(0.36f, 0.76f, 0.81f);
@@ -77,15 +80,18 @@ namespace Spatium.UI.Elements
             Vector2 centre = rect.center;
             var focus = new Vector2(centre.x + (float)(a * e) * scale, centre.y);
 
+            // Review S12: a low orbit (200 km on Earth) hugged the disc and read as a filled circle with no orbit line. The sketch is a
+            // picture, not a scale drawing: the body is drawn at most BodyShare of the periapsis radius so the line always stands clear.
+            double drawn = closed ? System.Math.Min(_radius, BodyShare * rp) : _radius;
             painter.fillColor = _body;
             painter.BeginPath();
-            painter.Arc(focus, (float)_radius * scale, Angle.Degrees(0f), Angle.Degrees(360f));
+            painter.Arc(focus, (float)drawn * scale, Angle.Degrees(0f), Angle.Degrees(360f));
             painter.Fill();
 
             if (closed)
             {
                 painter.strokeColor = _orbit;
-                painter.lineWidth = 2f;
+                painter.lineWidth = 3f;
                 painter.BeginPath();
                 for (int i = 0; i <= Samples; i++)
                 {

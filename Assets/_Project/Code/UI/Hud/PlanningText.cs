@@ -124,14 +124,21 @@ namespace Spatium.UI.Hud
         /// <summary><c>Moon at SOI entry, 2d 14h</c> / <c>Moon at CA, 2d 22h</c>.</summary>
         public static string Ghost(string body, bool closestApproach, string when) => body + (closestApproach ? " at CA " : " at SOI ") + when;
 
-        /// <summary>The next event's words under the ladder: <c>next: SOI Moon in 2d 14h</c>, <c>next: node 1 in 42m</c>.</summary>
-        public static string NextEvent(NextEventKind kind, string body, int node, string inTime) => kind switch
+        /// <summary>
+        /// The next event's words under the ladder (UX gate B3): <c>next: SOI Moon in 2d 14h</c>, <c>next: node 1 in 42m</c>,
+        /// <c>next: entry interface in 7m 59s</c>, <c>next: splashdown est. in 0m 25s</c>.
+        /// </summary>
+        public static string NextEvent(NextEventLineKind kind, string body, int node, string inTime) => kind switch
         {
-            NextEventKind.NodeIgnition => Next + " node " + node + " in " + inTime,
-            NextEventKind.ReferenceChange => Next + " SOI " + body + " in " + inTime,
-            NextEventKind.Periapsis => Next + " Pe (" + body + ") in " + inTime,
-            NextEventKind.Impact => Next + " impact (" + body + ") in " + inTime,
-            NextEventKind.EngageBy => Next + " engage EXEC (node " + node + ") in " + inTime,
+            NextEventLineKind.Node => Next + " node " + node + " in " + inTime,
+            NextEventLineKind.ReferenceChange => Next + " SOI " + body + " in " + inTime,
+            NextEventLineKind.Periapsis => Next + " Pe (" + body + ") in " + inTime,
+            NextEventLineKind.Impact => Next + " impact (" + body + ") in " + inTime,
+            NextEventLineKind.EngageBy => Next + " engage EXEC (node " + node + ") in " + inTime,
+            NextEventLineKind.Touchdown => TouchdownEstimate(body, inTime),
+            NextEventLineKind.EntryInterface => Next + " entry interface in " + inTime,
+            NextEventLineKind.Splashdown => Next + " splashdown est. in " + inTime,
+            NextEventLineKind.LaunchWindow => Next + " launch window (" + body + ") in " + inTime,
             _ => string.Empty,
         };
     }

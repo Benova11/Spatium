@@ -410,6 +410,26 @@ namespace Spatium.Tests.EditMode.Sim
         }
 
         [Test]
+        public void Warp_limit_a_program_holding_attitude_in_the_air_gives_the_air_as_the_reason_and_turning_above_it()
+        {
+            // UX gate S4: ENTRY flies its attitude through the atmosphere; the warp line read `turning to the held attitude` to splashdown.
+            // In the air the reason is the air (the same physics-warp rate); above it a program's turn stays `turning`.
+            TestSimulation low = TestSimulation.Earth();
+            VehicleState glider = CircularPod(low, 100000);
+            low.Inputs.TryRead(glider.Id, out Spatium.Core.Flight.ControlInput input);
+            low.Inputs.Write(glider.Id, input.HoldingActively());
+            WarpLimit limit = low.WarpLimits.Current();
+            Assert.That(limit.MaxRate, Is.EqualTo(4));
+            Assert.That(limit.Reason, Is.EqualTo(WarpLimitReason.InAtmosphere));
+
+            TestSimulation high = TestSimulation.Earth();
+            VehicleState coaster = CircularPod(high, 400000);
+            high.Inputs.TryRead(coaster.Id, out input);
+            high.Inputs.Write(coaster.Id, input.HoldingActively());
+            Assert.That(high.WarpLimits.Current().Reason, Is.EqualTo(WarpLimitReason.Turning));
+        }
+
+        [Test]
         public void Warp_limit_a_coasting_vehicle_falling_into_the_atmosphere_drops_to_1x_at_the_boundary_not_after_it()
         {
             TestSimulation sim = TestSimulation.Earth();

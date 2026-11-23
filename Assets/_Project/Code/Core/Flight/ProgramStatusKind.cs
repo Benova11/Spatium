@@ -46,13 +46,16 @@ namespace Spatium.Core.Flight
         /// </summary>
         LiftOff = 30,
 
-        /// <summary>ASCENT from a surface, RISE … CUT-OFF: Value1 the guidance's time-to-go (s), Value2 altitude (m), Value3 Δv used (m/s).</summary>
+        /// <summary>
+        /// ASCENT from a surface, RISE … CUT-OFF (UX §6.1, gate S9): Value1 the guidance's time-to-go (s; NaN open loop), Value2 the Δv to go
+        /// (m/s), Value3 the target apoapsis altitude (m), Index the target periapsis altitude (m, whole).
+        /// </summary>
         Climbing = 31,
 
         /// <summary>ENTRY PREP: Value1 time to the interface (s), Index the first checklist step not done (<see cref="EntryPrepStep"/>).</summary>
         EntryPrep = 40,
 
-        /// <summary>ENTRY ARMED … FINAL: Value1 range error (m, + long), Value2 the bank command (rad), Value3 crossrange (m); Index the reversals.</summary>
+        /// <summary>ENTRY ARMED … FINAL: Value1 range error (m, + long), Value2 the bank flown — the vehicle's command, not guidance's (rad), Value3 crossrange (m); Index the reversals.</summary>
         EntryFlight = 41,
 
         /// <summary>ENTRY CHUTES/SPLASHDOWN: Value1 the vertical speed (m/s), Value2 altitude (m).</summary>

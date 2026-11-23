@@ -11,5 +11,8 @@ namespace Spatium.Gameplay.Cameras
 
         /// <summary>The commander's eye in a crewed capsule (return UX §11.1; whenever the active vehicle carries one with an interior).</summary>
         Cockpit = 2,
+
+        /// <summary>The splashdown moment's three-quarter view of capsule and canopy (gate B9; offered only while the moment runs).</summary>
+        Splash = 3,
     }
 }

@@ -64,7 +64,8 @@ namespace Spatium.Core.Flight
         public double DroppedPropellantFraction { get; }
 
         /// <summary>
-        /// The request drops a firing stage with propellant (UX §3 rule 4): the first request arms it, a second within the window acts.
+        /// The request drops a stage holding more than the settings' propellant fraction, firing or not (UX §3 rule 4, gate B1): the first
+        /// request arms it, a second within the window acts.
         /// True while armed too (see <see cref="ConfirmArmed"/>).
         /// </summary>
         public bool NeedsConfirm { get; }

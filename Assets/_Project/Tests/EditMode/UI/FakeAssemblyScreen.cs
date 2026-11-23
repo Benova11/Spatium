@@ -24,6 +24,7 @@ namespace Spatium.Tests.EditMode.UI
         public ChecklistItem FirstBlocker => null;
         public MissionTargetDefinition Target => MissionTargetDefinition.None;
         public IReadOnlyList<MissionTargetDefinition> Targets => Array.Empty<MissionTargetDefinition>();
+        public MissionTargetDefinition DefaultTarget => MissionTargetDefinition.None;
         public BudgetStrip Budget => null;
         public EditResult LastEdit => default;
         public int LastEditRevision => 0;

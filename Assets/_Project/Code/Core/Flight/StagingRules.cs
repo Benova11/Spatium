@@ -21,10 +21,10 @@ namespace Spatium.Core.Flight
     /// program's request (a lunar ASCENT) does the same.</item>
     /// <item><b>Lock-out:</b> after any activation pilot requests are consumed and ignored for
     /// <see cref="StagingSettings.LockoutFor"/>(spool time of the engines it lit) — max(1 s, spool + 0.5 s).</item>
-    /// <item><b>Confirm to drop a firing stage:</b> a request that would separate a stage with a lit engine holding more than
-    /// <see cref="StagingSettings.FiringPropellantFraction"/> of its propellant only arms; a second within
-    /// <see cref="StagingSettings.ConfirmWindow"/> acts (as a pair if the pair rule holds). The lift-off is exempt (the stage stays on
-    /// the ground).</item>
+    /// <item><b>Confirm to drop a stage with propellant</b> (UX gate B1): a pilot request that would separate a propulsive stage holding
+    /// more than <see cref="StagingSettings.FiringPropellantFraction"/> of its propellant — firing or not — only arms; a second within
+    /// <see cref="StagingSettings.ConfirmWindow"/> acts (as a pair if the pair rule holds). A spent stage (the Earth ascent's, a pair's)
+    /// drops on one request; shells hold no propellant; the lift-off is exempt (the stage stays on the ground).</item>
     /// </list>
     /// <b>Programs are exempt</b> (<see cref="StageRequestSource.Program"/>, the ascent): their requests fire one activation per step as
     /// before, counted only when one fires, bounded by the payload marker the program keeps (<see cref="IVehicleReader.AscentStageLimit"/>);
@@ -298,7 +298,9 @@ namespace Spatium.Core.Flight
                 }
             }
 
-            bool confirmNeeded = next.Separates && next.DropsRunningEngine && fraction > _settings.FiringPropellantFraction && kind != StagingKind.LiftOff;
+            // Confirm-to-drop (UX gate B1): any request that would drop a propulsive stage still holding more than the fraction asks twice —
+            // firing or not, a pair included (a spent stage's pair stays one press); the lift-off leaves its stage on the ground (exempt).
+            bool confirmNeeded = next.Separates && next.DroppedStage >= 0 && fraction > _settings.FiringPropellantFraction && kind != StagingKind.LiftOff;
             return new StagingNext(kind, index, ignite, next.DroppedStage, next.DropsRunningEngine, double.IsInfinity(deltaV) ? 0.0 : deltaV, fraction,
                 confirmNeeded, confirm, lockout, lockout > 0 ? state.LockoutStage : -1, state.ReleaseActivation == index, next.Releases, since);
         }

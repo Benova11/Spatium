@@ -22,7 +22,11 @@ namespace Spatium.UI.Assembly
             _block = UiFactory.Require<VisualElement>(root, "checklist-block");
             _header = UiFactory.Require<Label>(root, "checklist-header");
             _list = UiFactory.Require<VisualElement>(root, "checklist-list");
+            _header.RegisterCallback<ClickEvent>(_ => HeaderClicked?.Invoke());
         }
+
+        /// <summary>The header was clicked (shows or collapses the cautions and advisories).</summary>
+        public event Action HeaderClicked;
 
         /// <summary>A line was clicked (its index).</summary>
         public event Action<int> LineClicked;

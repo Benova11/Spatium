@@ -60,6 +60,7 @@ namespace Spatium.Gameplay.Hud
         public double LegsSecondsLeft { get; private set; }
         public bool Contact { get; private set; }
         public bool Landed { get; private set; }
+        public bool Ascending { get; private set; }
         public bool Tipping { get; private set; }
         public double Tilt { get; private set; }
         public double TipAngleLimit { get; private set; }
@@ -95,6 +96,7 @@ namespace Spatium.Gameplay.Hud
             ProgramStatus program = _hud.Program;
             bool running = program.IsRunning;
             DescentPhase = running && program.Program == FlightProgramId.Descent ? program.Phase : ProgramPhase.None;
+            Ascending = program.IsEngaged(FlightProgramId.SurfaceAscent) && vehicle.Situation != Situation.Landed;
             ReadLegs(vehicle);
             ReadSurface(vehicle);
             ReadTouchdown(vehicle);
@@ -256,7 +258,7 @@ namespace Spatium.Gameplay.Hud
 
         void Clear()
         {
-            SurfaceColumn = Landed = Contact = HasSite = HasStay = false;
+            SurfaceColumn = Landed = Ascending = Contact = HasSite = HasStay = false;
             DescentPhase = ProgramPhase.None;
             ClearSurface();
             _legs.Clear();

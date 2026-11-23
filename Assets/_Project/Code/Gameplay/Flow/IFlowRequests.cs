@@ -16,5 +16,8 @@ namespace Spatium.Gameplay.Flow
 
         /// <summary>A flight of a stock vehicle from the default pad; reverting to assembly opens a copy of it.</summary>
         SessionRequest StockFlight(StockVehicle vehicle);
+
+        /// <summary>The stock flight of <paramref name="vehicle"/> standing targeted at <paramref name="target"/> (the entry screen's mission).</summary>
+        SessionRequest MissionFlight(StockVehicle vehicle, Spatium.Core.Bodies.BodyId target);
     }
 }
