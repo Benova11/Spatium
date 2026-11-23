@@ -137,8 +137,17 @@ namespace Spatium.UI.Formatting
 
         public bool PartialPressure(double pascals, FormattedValue into) => Fixed(pascals / 1e3, 1, false, 0, "kPa", into);
 
-        public bool Consumable(double kilograms, FormattedValue into) =>
-            Fixed(kilograms, IsFinite(kilograms) && System.Math.Abs(kilograms) < 99.95 ? 1 : 0, false, 0, "kg", into);
+        public bool Consumable(double kilograms, FormattedValue into)
+        {
+            if (!IsFinite(kilograms))
+            {
+                return into.SetUnknown();
+            }
+
+            // The decimals are in the key (step): 10.0 kg and 100 kg never share one.
+            int decimals = System.Math.Abs(kilograms) < 99.95 ? 1 : 0;
+            return Number(Round(kilograms * Pow10(decimals)), decimals, 0, false, "kg", into, decimals);
+        }
 
         public bool PropellantRate(double kilogramsPerSecond, FormattedValue into)
         {

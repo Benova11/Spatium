@@ -44,6 +44,9 @@ namespace Spatium.Gameplay.Hud
         double CarbonDioxideLimit { get; }
         double OxygenLimit { get; }
 
+        /// <summary>The time without water that loses the crew (Core's), s.</summary>
+        double WaterLimit { get; }
+
         bool TryGetCheckpoint(out Checkpoint checkpoint);
     }
 
@@ -83,6 +86,7 @@ namespace Spatium.Gameplay.Hud
         public double LaunchTime => _clock.LaunchTime;
         public double CarbonDioxideLimit => _levels.Life.CarbonDioxideLost;
         public double OxygenLimit => _levels.Life.OxygenLost;
+        public double WaterLimit => _levels.Life.WaterLost;
 
         public bool TryGetCheckpoint(out Checkpoint checkpoint) => _reverts.TryGetCheckpoint(out checkpoint);
 

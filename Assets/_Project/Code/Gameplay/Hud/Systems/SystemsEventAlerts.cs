@@ -77,9 +77,9 @@ namespace Spatium.Gameplay.Hud
                     _alerts.Raise(AlertKind.BusRestored, AlertLevel.Advisory, string.Empty, string.Empty, e.Value, double.NaN, 0);
                     break;
                 case VehicleSystemEventKind.AppendageLost:
-                    bool antenna = _model.HasAppendages && _model.Appendages.Antenna.Count == 0 && _model.Appendages.Wings.Count > 0;
-                    _alerts.Raise(AlertKind.AppendageLost, AlertLevel.Caution, antenna ? "High-gain antenna" : "Solar wing", string.Empty, e.Value,
-                        _model.HasPower ? _model.Power.Generation : double.NaN, antenna ? 1 : 0);
+                    // Core names the family (the part is gone by now); the words are the UI table's.
+                    _alerts.Raise(AlertKind.AppendageLost, AlertLevel.Caution, string.Empty, string.Empty, e.Value,
+                        _model.HasPower ? _model.Power.Generation : double.NaN, e.Cause == (int)AppendageKind.Antenna ? 1 : 0);
                     break;
                 case VehicleSystemEventKind.CarbonDioxideRemovalStopped:
                     _alerts.Raise(AlertKind.RemovalStopped, AlertLevel.Caution, string.Empty, string.Empty, life.CarbonDioxideRise, double.NaN, e.Cause);
@@ -94,7 +94,7 @@ namespace Spatium.Gameplay.Hud
                 case VehicleSystemEventKind.CrewImpaired:
                     if (e.Cause == (int)CrewLossCause.Dehydration)
                     {
-                        _alerts.Raise(AlertKind.CrewImpaired, AlertLevel.Warning, string.Empty, string.Empty, WaterLost() - WaterImpaired(), double.NaN, e.Cause);
+                        _alerts.Raise(AlertKind.CrewImpaired, AlertLevel.Warning, string.Empty, string.Empty, WaterLost() - WaterImpaired(), WaterImpaired(), e.Cause);
                     }
 
                     break;

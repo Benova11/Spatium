@@ -59,7 +59,7 @@ namespace Spatium.UI.Cockpit
 
             // UX living-vehicle §9: on a dead bus the three displays and the event timer go dark; only the windows remain.
             ISystemsReadModel systems = _pages.Systems;
-            bool dead = systems != null && systems.HasPower && !systems.Power.Ground && !systems.Power.BusUp;
+            bool dead = systems != null && systems.BusDead;
             if (dead != _dark)
             {
                 _dark = dead;

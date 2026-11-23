@@ -56,6 +56,7 @@ namespace Spatium.Gameplay.Hud
         public SystemsRegime Regime { get; private set; }
         public bool HasPower { get; private set; }
         public PowerReadout Power { get; private set; }
+        public bool BusDead => HasPower && !Power.Ground && !Power.BusUp;
         public bool HasLife { get; private set; }
         public LifeSupportReadout Life { get; private set; }
         public bool HasComms { get; private set; }
@@ -187,7 +188,7 @@ namespace Spatium.Gameplay.Hud
         ReadoutLevel PowerLevel(in PowerReadout power)
         {
             ReadoutLevel level = _levels.Power(in power);
-            bool beforeTli = !(_readouts.Mission.Record.UsedOn(TliLeg) > 0) || _hud.Thrust > 0 && Appendages.Wings.Deployed == 0;
+            bool beforeTli = !(_readouts.Mission.Record.UsedOn(TliLeg) > 0);
             return level == ReadoutLevel.Caution && power.Shortfall == PowerShortfall.WingsStowed && beforeTli ? ReadoutLevel.None : level;
         }
 

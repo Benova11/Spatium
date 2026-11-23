@@ -37,7 +37,7 @@ namespace Spatium.Core.VehicleSystems
                         int id = part.InstanceId;
                         VehicleId owner = vehicle.Id;
                         _loss.Destroy(universe, vehicle, id, DestructionCause.AppendageOverload, time);
-                        _log.Add(new VehicleSystemEvent(time, owner, VehicleSystemEventKind.AppendageLost, sensed, 0, id));
+                        _log.Add(new VehicleSystemEvent(time, owner, VehicleSystemEventKind.AppendageLost, sensed, (int)AppendageFamilies.Of(deployable), id));
                         return;
                     }
                 }

@@ -122,7 +122,7 @@ namespace Spatium.Gameplay.Hud
 
             double co2Left = life.CarbonDioxideRate > 0 ? (consequences.CarbonDioxideLost - life.CarbonDioxidePressure) / life.CarbonDioxideRate : double.PositiveInfinity;
             _alerts.Hold(AlertKind.CabinCarbonDioxide, reached >= 1 ? AlertLevel.Warning : AlertLevel.Caution, crewed && reached >= 0, string.Empty,
-                reached >= 0 ? warnings[reached] : double.NaN, co2Left - age, reached);
+                reached >= 0 ? warnings[reached] : double.NaN, co2Left - age, reached, consequences.CarbonDioxideLost);
 
             double o2Left = life.OxygenRate < 0 ? (life.OxygenPressure - consequences.OxygenLost) / -life.OxygenRate : double.PositiveInfinity;
             _alerts.Hold(AlertKind.CabinOxygenLow, AlertLevel.Warning, crewed && life.OxygenPressure <= consequences.OxygenImpaired, string.Empty,

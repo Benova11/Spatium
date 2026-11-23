@@ -166,7 +166,7 @@ namespace Spatium.UI.Hud
                 Flag(ref _dbTight, kind < 0, SystemsHudRegion.DeadBandChip, "db-chip--caution", kind < 0);
             }
 
-            bool noPower = shown && _model.HasPower && !_model.Power.Ground && !_model.Power.BusUp;
+            bool noPower = shown && _model.BusDead;
             if (noPower != _noPower)
             {
                 _noPower = noPower;
@@ -220,6 +220,5 @@ namespace Spatium.UI.Hud
 
         bool _initialisedFlags => _revision >= 0;
 
-        static ReadoutLevel Max(ReadoutLevel a, ReadoutLevel b) => a > b ? a : b;
     }
 }

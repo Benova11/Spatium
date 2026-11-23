@@ -194,7 +194,7 @@ namespace Spatium.UI.Hud
                 _view.SetRegionClass(HudRegion.StageAction, "stage-action--none", none);
             }
 
-            bool noPower = _systems.HasPower && !_systems.Power.Ground && !_systems.Power.BusUp;
+            bool noPower = _systems.BusDead;
             if (none || !_stagingText.Update(in next, _model, _verdict.Verdict, noPower))
             {
                 return;

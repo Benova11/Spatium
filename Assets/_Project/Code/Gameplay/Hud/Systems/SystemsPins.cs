@@ -85,7 +85,7 @@ namespace Spatium.Gameplay.Hud
             bool on = _model.HasVehicle && regime != SystemsRegime.Pad && regime != SystemsRegime.None;
             bool entry = regime == SystemsRegime.Entry;
             SystemsLevels levels = _model.Levels;
-            bool dead = _model.HasPower && !_model.Power.Ground && !_model.Power.BusUp;
+            bool dead = _model.BusDead;
             Forced = on && (dead || levels.Worst == ReadoutLevel.Warning);
             bool moving = _model.HasAppendages && _model.Appendages.Wings.Moving;
             bool dishMoving = _model.HasAppendages && _model.Appendages.Antenna.Moving;

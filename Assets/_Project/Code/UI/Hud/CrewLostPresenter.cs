@@ -64,8 +64,7 @@ namespace Spatium.UI.Hud
                 return;
             }
 
-            string crew = _model.Crew == 1 ? "1 crew" : _model.Crew + " crew";
-            _view.SetCrewLost(_model.VehicleName + " · capsule, " + crew, Cause(), Numbers(), CheckpointButton());
+            _view.SetCrewLost(_model.VehicleName + " · capsule, " + _model.Crew + " crew", Cause(), Numbers(), CheckpointButton());
         }
 
         public void Dispose()
@@ -101,7 +100,8 @@ namespace Spatium.UI.Hud
                     _format.PartialPressure(_model.OxygenLimit, _a);
                     return "Cabin oxygen fell to " + AlertText.WithUnit(_a) + " - the oxygen supply ran out at " + Met(_model.SupplyOutAt, _b);
                 case CrewLossCause.Dehydration:
-                    return "Three days without water - the supply ran out at " + Met(_model.SupplyOutAt, _b);
+                    _format.TimeToShort(_model.WaterLimit, _a);
+                    return _a.Text + " without water - the supply ran out at " + Met(_model.SupplyOutAt, _b);
                 default:
                     return "The crew was lost at " + Met(_model.LostAt, _b);
             }

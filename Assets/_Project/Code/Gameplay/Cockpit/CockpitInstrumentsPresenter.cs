@@ -32,7 +32,7 @@ namespace Spatium.Gameplay.Cockpit
         public ISystemsReadModel Systems { get; }
 
         /// <summary>The panel has power: anything but a dead bus (ground power and a vehicle without a power model count as powered).</summary>
-        public bool Powered => !(Systems.HasPower && !Systems.Power.Ground && !Systems.Power.BusUp);
+        public bool Powered => !Systems.BusDead;
     }
 
     /// <summary>

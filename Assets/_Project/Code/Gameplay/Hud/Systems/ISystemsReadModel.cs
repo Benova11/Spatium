@@ -42,6 +42,9 @@ namespace Spatium.Gameplay.Hud
         bool HasPower { get; }
         PowerReadout Power { get; }
 
+        /// <summary>The bus is dead (a power model, not on ground power, the bus down): the one reading of it.</summary>
+        bool BusDead { get; }
+
         bool HasLife { get; }
         LifeSupportReadout Life { get; }
 

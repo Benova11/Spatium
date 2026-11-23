@@ -178,13 +178,13 @@ namespace Spatium.Gameplay.Hud
         FoodLow,
         /// <summary>CO₂ removal stopped. Code: 0 the bus, 1 LiOH. Value: the CO₂ rise (Pa/s).</summary>
         RemovalStopped,
-        /// <summary>Cabin CO₂ at a warning level (hold). Values: the level (Pa), time to incapacitation (s).</summary>
+        /// <summary>Cabin CO₂ at a warning level (hold). Code: the level's index. Values: the level (Pa), time to incapacitation (s), value3 the incapacitation level (Pa).</summary>
         CabinCarbonDioxide,
         /// <summary>A supply exhausted. Code: 0 O₂ (values: cabin O₂ Pa, its fall Pa/s), 1 water (values: impairment after, loss after, s).</summary>
         SupplyExhausted,
         /// <summary>Cabin O₂ at the impaired level (hold, warning). Values: the level (Pa), time to incapacitation (s).</summary>
         CabinOxygenLow,
-        /// <summary>Crew impaired by thirst (warning). Value: time to the loss (s).</summary>
+        /// <summary>Crew impaired by thirst (warning). Values: time to the loss, time without water so far (s).</summary>
         CrewImpaired,
         /// <summary>A reserve store opened. Code: 0 O₂, 1 water, 2 LiOH. Values: its kg, how long it lasts (s).</summary>
         ReserveOpened,

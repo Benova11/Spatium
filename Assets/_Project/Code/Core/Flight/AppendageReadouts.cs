@@ -91,11 +91,12 @@ namespace Spatium.Core.Flight
                 {
                     if (modules[m] is IDeployableModule deployable && deployable.DeployTime > 0 && part.Modules[m] is DeployableModuleState state)
                     {
-                        if (deployable is SolarPanelModuleDefinition)
+                        Vehicles.AppendageKind family = AppendageFamilies.Of(deployable);
+                        if (family == Vehicles.AppendageKind.Wings)
                         {
                             wings.Add(deployable, state, time, i, vehicle, _mechanisms);
                         }
-                        else if (deployable is AntennaModuleDefinition)
+                        else if (family == Vehicles.AppendageKind.Antenna)
                         {
                             antenna.Add(deployable, state, time, i, vehicle, _mechanisms);
                         }

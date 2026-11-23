@@ -18,7 +18,7 @@ namespace Spatium.Gameplay.Hud
             switch (reason.Kind)
             {
                 case VehicleSystemEventKind.ConsequenceAhead:
-                    return reason.Value <= levels.ShortLead ? AlertLevel.Warning : AlertLevel.Caution;
+                    return levels.Lead(reason.Value) == ReadoutLevel.Warning ? AlertLevel.Warning : AlertLevel.Caution;
                 case VehicleSystemEventKind.BusDead:
                 case VehicleSystemEventKind.CrewLost:
                 case VehicleSystemEventKind.CrewImpaired:

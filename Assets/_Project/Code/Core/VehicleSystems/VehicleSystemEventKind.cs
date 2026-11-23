@@ -73,7 +73,7 @@ namespace Spatium.Core.VehicleSystems
         SignalAcquired = 41,
 
         // Appendages.
-        /// <summary>A solar wing or antenna was torn off above its load limit. Part the lost part; Value the sensed acceleration, m/s².</summary>
+        /// <summary>A solar wing or antenna was torn off above its load limit. Part the lost part; Value the sensed acceleration, m/s²; Cause its <c>AppendageKind</c>.</summary>
         AppendageLost = 50,
 
         /// <summary>A forecast lead: <c>Subject</c> happens in <c>Value</c> s (warp stops here).</summary>

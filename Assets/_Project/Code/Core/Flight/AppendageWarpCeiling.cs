@@ -41,9 +41,15 @@ namespace Spatium.Core.Flight
                     if (modules[m] is IDeployableModule deployable && deployable.DeployTime > 0 && part.Modules[m] is DeployableModuleState state
                         && DeployableRule.TimeToRest(deployable, state, time) > 0)
                     {
-                        maxRate = _settings.MaxPhysicsWarpRate;
+                        AppendageKind family = AppendageFamilies.Of(deployable);
+                        if (family == AppendageKind.None)
+                        {
+                            continue;
+                        }
+
                         bool deploying = state.Target == DeployTarget.Deployed;
-                        reason = deployable is SolarPanelModuleDefinition
+                        maxRate = _settings.MaxPhysicsWarpRate;
+                        reason = family == AppendageKind.Wings
                             ? deploying ? WarpLimitReason.WingsDeploying : WarpLimitReason.WingsStowing
                             : deploying ? WarpLimitReason.AntennaDeploying : WarpLimitReason.AntennaStowing;
                         return true;

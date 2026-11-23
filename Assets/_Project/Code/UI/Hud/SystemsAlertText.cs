@@ -49,13 +49,13 @@ namespace Spatium.UI.Hud
                     return _format.PartialPressure(a.Value * 3600.0, _a);
                 case AlertKind.CabinCarbonDioxide:
                 case AlertKind.CabinOxygenLow:
-                    return _format.PartialPressure(a.Value, _a) | _format.TimeToShort(a.Value2, _b);
+                    return _format.PartialPressure(a.Value, _a) | _format.TimeToShort(a.Value2, _b) | _format.PartialPressure(a.Value3, _c);
                 case AlertKind.SupplyExhausted:
                     return a.Code == 0
                         ? _format.PartialPressure(a.Value, _a) | _format.PartialPressure(a.Value2 * 3600.0, _b)
                         : _format.TimeToShort(a.Value, _a) | _format.TimeToShort(a.Value2, _b);
                 case AlertKind.CrewImpaired:
-                    return _format.TimeToShort(a.Value, _a);
+                    return _format.TimeToShort(a.Value, _a) | _format.TimeToShort(a.Value2, _b);
                 case AlertKind.ReserveOpened:
                     return _format.Consumable(a.Value, _a) | _format.TimeToShort(a.Value2, _b);
                 case AlertKind.RcsLow:
@@ -95,7 +95,7 @@ namespace Spatium.UI.Hud
                 case AlertKind.RemovalStopped:
                     return "CO2 removal stopped - " + (a.Code == 0 ? "bus dead" : "LiOH exhausted") + "; cabin CO2 rising " + _a.Text + " kPa an hour";
                 case AlertKind.CabinCarbonDioxide:
-                    return a.Code <= 0 ? "Cabin CO2 " + _a.Text + " kPa - symptoms; crew incapacitated at 8.0 in " + _b.Text
+                    return a.Code <= 0 ? "Cabin CO2 " + _a.Text + " kPa - symptoms; crew incapacitated at " + _c.Text + " in " + _b.Text
                         : a.Code == 1 ? "Cabin CO2 " + _a.Text + " kPa - crew impaired; incapacitated in " + _b.Text
                         : "Cabin CO2 " + _a.Text + " kPa - severe; crew incapacitated in " + _b.Text;
                 case AlertKind.CabinOxygenLow:
@@ -105,7 +105,7 @@ namespace Spatium.UI.Hud
                         ? "Oxygen supply empty - cabin O2 " + _a.Text + " kPa, falling " + _b.Text + " kPa an hour"
                         : "Water supply empty - crew impaired in " + _a.Text + ", lost in " + _b.Text;
                 case AlertKind.CrewImpaired:
-                    return "No water for a day - crew impaired; lost in " + _a.Text;
+                    return "No water for " + _b.Text + " - crew impaired; lost in " + _a.Text;
                 case AlertKind.ReserveOpened:
                     return Pick(ServiceNames, a.Code) + " empty - capsule reserve opened, " + With(_a) + " (" + _b.Text + ")";
                 case AlertKind.RcsLow:
