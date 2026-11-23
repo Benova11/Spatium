@@ -14,6 +14,7 @@ namespace Spatium.UI.Hud
         readonly IUnitFormatter _format;
         readonly FormattedValue _deltaV = new FormattedValue(), _deadBefore = new FormattedValue();
         SeparationVerdict _verdict;
+        bool _noPower;
         long _key = long.MinValue;
 
         public StagingText(IUnitFormatter format)
@@ -40,8 +41,13 @@ namespace Spatium.UI.Hud
         public bool Warning { get; private set; }
 
         /// <summary>As <see cref="Update(in StagingNext, IFlightHudModel)"/>, the armed jettison worded by the capsule's power verdict (§6.2).</summary>
-        public bool Update(in StagingNext next, IFlightHudModel model, SeparationVerdict verdict)
+        public bool Update(in StagingNext next, IFlightHudModel model, SeparationVerdict verdict) => Update(in next, model, verdict, false);
+
+        /// <summary>As above; on a dead bus the prompt says only the pyros act (UX living-vehicle §5.2: they keep their own batteries).</summary>
+        public bool Update(in StagingNext next, IFlightHudModel model, SeparationVerdict verdict, bool noPower)
         {
+            bool powerChanged = noPower != _noPower;
+            _noPower = noPower;
             bool verdictChanged = verdict.Kind != _verdict.Kind || (verdict.Kind == SeparationVerdictKind.DeadBeforeInterface
                                                                     && _format.TimeToShort(verdict.DeadBeforeInterface, _deadBefore));
             _verdict = verdict;
@@ -57,7 +63,7 @@ namespace Spatium.UI.Hud
             key = key * 64 + (next.LockoutStage + 1);
             key = key * 1000 + Tenths(next.LockoutLeft);
             key = key * 1000 + Tenths(next.ConfirmLeft);
-            if (key == _key && !dvChanged && !verdictChanged)
+            if (key == _key && !dvChanged && !verdictChanged && !powerChanged)
             {
                 return false;
             }
@@ -80,6 +86,11 @@ namespace Spatium.UI.Hud
 
             string dropped = next.DroppedStage >= 0 ? model.StageLabel(next.DroppedStage) : model.StageLabel(next.Activation);
             string ignite = next.IgniteStage >= 0 ? model.StageLabel(next.IgniteStage) : string.Empty;
+            if (_noPower && !next.ConfirmArmed)
+            {
+                return "no power - pyros only";
+            }
+
             if (next.ReleasePending)
             {
                 return "lift-off: " + ignite + " lit - releases " + dropped + " as its thrust builds";

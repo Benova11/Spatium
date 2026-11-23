@@ -28,8 +28,11 @@ namespace Spatium.UI.Hud
 
         readonly ISeparationVerdictModel _verdict;
 
-        public StageStackPresenter(FlightHudView view, IFlightHudModel model, IUnitFormatter format, ISeparationVerdictModel verdict)
+        readonly ISystemsReadModel _systems;
+
+        public StageStackPresenter(FlightHudView view, IFlightHudModel model, IUnitFormatter format, ISeparationVerdictModel verdict, ISystemsReadModel systems)
         {
+            _systems = systems;
             _verdict = verdict;
             _view = view;
             _model = model;
@@ -191,7 +194,8 @@ namespace Spatium.UI.Hud
                 _view.SetRegionClass(HudRegion.StageAction, "stage-action--none", none);
             }
 
-            if (none || !_stagingText.Update(in next, _model, _verdict.Verdict))
+            bool noPower = _systems.HasPower && !_systems.Power.Ground && !_systems.Power.BusUp;
+            if (none || !_stagingText.Update(in next, _model, _verdict.Verdict, noPower))
             {
                 return;
             }
