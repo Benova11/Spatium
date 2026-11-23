@@ -206,7 +206,7 @@ namespace Spatium.Gameplay.Sites
                         continue;
                     }
 
-                    float scale = grow * (0.7f + 0.6f * r3);
+                    float scale = grow * (0.9f + 0.8f * r3);
                     float yaw = r1 * 6.2831853f;
                     var position = new Vector3(x, here.r - 0.05f, z);
                     Append(kind, position, Quaternion.Euler(0f, yaw * Mathf.Rad2Deg, 0f), scale);
