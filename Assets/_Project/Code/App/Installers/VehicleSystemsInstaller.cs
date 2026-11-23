@@ -60,6 +60,7 @@ namespace Spatium.App.Installers
             builder.Register<AttitudePropellantReadouts>(Lifetime.Scoped).As<IAttitudePropellantReadouts>();
             builder.Register<SystemStopReadouts>(Lifetime.Scoped).As<ISystemStopReadouts>();
             builder.Register<AppendageReadouts>(Lifetime.Scoped).As<IAppendageReadouts>();
+            builder.Register<SeparationPowerReadouts>(Lifetime.Scoped).As<ISeparationPowerReadouts>();
             builder.Register<Spatium.Core.Mission.MissionSystemsRecorderPhase>(Lifetime.Scoped);
         }
     }

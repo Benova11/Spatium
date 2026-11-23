@@ -74,6 +74,7 @@ namespace Spatium.App.Installers
             builder.Register<SystemsBlockPresenter>(Lifetime.Scoped);
             builder.Register<CrewLostModel>(Lifetime.Scoped).AsSelf().As<ICrewLostModel>();
             builder.Register<CrewLostPresenter>(Lifetime.Scoped);
+            builder.Register<SeparationVerdictModel>(Lifetime.Scoped).AsSelf().As<ISeparationVerdictModel>();
         }
     }
 }

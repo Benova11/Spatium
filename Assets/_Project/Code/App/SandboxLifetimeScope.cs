@@ -297,6 +297,7 @@ namespace Spatium.App
                     resolver.Resolve<WarpStopReason>(),
                     resolver.Resolve<SystemsPins>(),
                     resolver.Resolve<CrewLostModel>(),
+                    resolver.Resolve<SeparationVerdictModel>(),
                     resolver.Resolve<NextEventLineModel>(),
                     resolver.Resolve<MissionSummaryModel>(),
                     resolver.Resolve<SurfaceWindowModel>(),

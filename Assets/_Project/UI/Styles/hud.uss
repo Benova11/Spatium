@@ -512,6 +512,10 @@
     color: #E3A63B;
 }
 
+.stage-action--warning #stage-action-text {
+    color: var(--warning);
+}
+
 .stage-action--locked #stage-action-text {
     color: var(--text-secondary);
 }
