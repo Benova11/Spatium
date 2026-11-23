@@ -407,6 +407,16 @@
     width: 372px;
 }
 
+/* Gate S6 blocker 4: the body between the title and the buttons scrolls when the presenter holds the panel below the right column. */
+.node-scroll {
+    flex-shrink: 1;
+    flex-grow: 0;
+}
+
+.node-scroll > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container {
+    padding-right: 4px;
+}
+
 .node-title-text {
     color: var(--text-primary);
 }

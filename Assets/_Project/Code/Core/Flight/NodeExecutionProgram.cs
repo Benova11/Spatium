@@ -154,10 +154,9 @@ namespace Spatium.Core.Flight
                     return ProgramStatus.Running(Id, ProgramState.Hold, memory.Phase, ProgramStatusKind.StageToContinue, memory.Remaining, double.NaN, error,
                         memory.DryStage);
                 default:
-                    double timeLeft = _vehicles.Telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry) && telemetry.Thrust > 0
-                        ? BurnRemaining.TimeLeft(memory.Remaining, in telemetry)
-                        : double.NaN;
-                    return ProgramStatus.Running(Id, ProgramState.Active, memory.Phase, ProgramStatusKind.Burning, memory.Remaining, timeLeft, error, -1);
+                    // The time left is not the status's (UX gate S6 blocker 5: this line's current-stage rocket equation read 0m 42s beside the
+                    // BURN block's 9m 34s): its one home is the burn read-out, INodeExecutionStatus.TryGetBurn (staged, the node panel's rule).
+                    return ProgramStatus.Running(Id, ProgramState.Active, memory.Phase, ProgramStatusKind.Burning, memory.Remaining, double.NaN, error, -1);
             }
         }
 

@@ -36,7 +36,7 @@ namespace Spatium.UI.Hud
     /// and exposes setters and the player's intents (clicks, throttle drag) as events. Builds the repeated rows (warp
     /// rungs, hold chips, stage rows) when asked; makes no decisions.
     /// </summary>
-    public sealed class FlightHudView : MonoBehaviour, Spatium.UI.Settings.IDisplayPanel
+    public sealed class FlightHudView : MonoBehaviour, Spatium.UI.Settings.IDisplayPanel, IHudColumnBounds
     {
         static readonly string[] TextNames =
         {
@@ -124,6 +124,7 @@ namespace Spatium.UI.Hud
             _regions[(int)HudRegion.SpeedFrameTag].RegisterCallback<ClickEvent>(_ => FrameToggleClicked?.Invoke());
             _regions[(int)HudRegion.AlertAction].RegisterCallback<ClickEvent>(_ => AlertActionClicked?.Invoke());
             _root = root.Q("hud-root");
+            _rightColumn = root.Q("right-column");
             new GlossaryLine(root.Q<Label>("glossary-line")).Attach(root);
 
             _ball = new AttitudeBallElement { name = "adi" };
@@ -172,6 +173,10 @@ namespace Spatium.UI.Hud
         }
 
         public void SetBall(in BallPose pose) => _ball.SetPose(pose);
+
+        VisualElement _rightColumn;
+
+        public float RightColumnBottom => _rightColumn != null && _rightColumn.panel != null ? _rightColumn.worldBound.yMax : float.NaN;
 
         /// <summary>The HUD's size in panel pixels.</summary>
         public Vector2 PanelSize => _root?.parent != null ? new Vector2(_root.parent.resolvedStyle.width, _root.parent.resolvedStyle.height) : Vector2.zero;

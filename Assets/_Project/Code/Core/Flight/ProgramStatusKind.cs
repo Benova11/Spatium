@@ -14,7 +14,7 @@ namespace Spatium.Core.Flight
         /// <summary>EXEC WAIT/SETTLE: Value1 time to ignition (s), Value2 Δv of the node (m/s), Value3 attitude error (rad).</summary>
         IgnitionIn = 2,
 
-        /// <summary>EXEC BURN/TRIM/CUT-OFF: Value1 remaining Δv (m/s), Value2 time left at the current thrust (s), Value3 attitude error (rad).</summary>
+        /// <summary>EXEC BURN/TRIM/CUT-OFF: Value1 remaining Δv (m/s), Value2 NaN (the time left is the burn read-out's, <see cref="Planning.INodeExecutionStatus.TryGetBurn"/>), Value3 attitude error (rad).</summary>
         Burning = 3,
 
         /// <summary>EXEC STAGE: "Press SPACE to stage - program continues". Value1 remaining Δv (m/s), Index the dry stage's activation.</summary>

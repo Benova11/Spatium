@@ -29,6 +29,10 @@ namespace Spatium.UI.Map
         readonly MapPlanningCommands _commands;
         readonly ISolarSystem _system;
         readonly IFlightHudModel _hud;
+        readonly IHudColumnBounds _column;
+
+        /// <summary>The gap between the HUD's right column and the node panel below it, panel pixels (gate S6 blocker 4).</summary>
+        const float ColumnGap = 12f;
 
         readonly NodeResultRows _rows;
         readonly FormattedValue[] _components = { new FormattedValue(), new FormattedValue(), new FormattedValue() };
@@ -46,8 +50,9 @@ namespace Spatium.UI.Map
         int _lastChainVersion = -1;
 
         public MapNodeCardPresenter(MapPlanningView view, IPlanningReadModel planning, IUnitFormatter format, MapPlanningCommands commands,
-            ISolarSystem system, IFlightHudModel hud)
+            ISolarSystem system, IFlightHudModel hud, IHudColumnBounds column)
         {
+            _column = column;
             _view = view;
             _planning = planning;
             _format = format;
@@ -112,6 +117,9 @@ namespace Spatium.UI.Map
                 _lastNodeId = -1;
                 return;
             }
+
+            // Gate S6 blocker 4: never over the right column (PROGRAM block included) — held 12 px below it, its body scrolling.
+            _view.SetNodePanelTopLimit(_column.RightColumnBottom + ColumnGap);
 
             PlanningNodeReadout node = _planning.Nodes[index];
             bool nodeChanged = node.Id != _lastNodeId || _planning.Nodes.Count != _lastNodeCount;

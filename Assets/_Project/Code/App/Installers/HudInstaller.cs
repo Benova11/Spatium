@@ -18,7 +18,7 @@ namespace Spatium.App.Installers
         public static void Register(IContainerBuilder builder, HudSettings settings, FlightHudView hud, MapOverlayView mapOverlay)
         {
             builder.RegisterInstance(settings);
-            builder.RegisterComponent(hud);
+            builder.RegisterComponent(hud).AsSelf().As<IHudColumnBounds>();
             builder.RegisterComponent(mapOverlay);
 
             // Read models (Spatium.Gameplay.Hud).

@@ -232,8 +232,12 @@ namespace Spatium.Core.Flight
             }
 
             StagingState state = vehicle.Staging;
-            state.LockoutUntil = System.Math.Max(state.LockoutUntil, time + _settings.LockoutFor(activation.Ignites ? activation.IgnitionSpoolTime : 0.0));
-            state.LockoutStage = activation.Ignites ? activation.Index : state.LockoutStage;
+            double until = time + _settings.LockoutFor(activation.Ignites ? activation.IgnitionSpoolTime : 0.0);
+            // The lock-out names the event that sets its end (UX gate S6 should-fix 6): an ignition its stage spooling; a separation none —
+            // never an earlier ignition's stage whose spool is long over (RT 04: a shroud jettison read "S4 CORE spooling" minutes after S4 lit).
+            bool sets = until >= state.LockoutUntil;
+            state.LockoutUntil = System.Math.Max(state.LockoutUntil, until);
+            state.LockoutStage = activation.Ignites ? activation.Index : sets ? -1 : state.LockoutStage;
             return true;
         }
 

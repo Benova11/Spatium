@@ -95,6 +95,20 @@ namespace Spatium.Tests.EditMode.Core.Flight
         }
 
         [Test]
+        public void A_separation_lockout_names_no_stage_spooling_once_the_last_ignitions_lockout_is_over()
+        {
+            // UX gate S6 should-fix 6 (RT 04: a jettison read "S4 CORE spooling" minutes after S4 lit): the lock-out is the separation's.
+            (TestSimulation sim, VehicleState vehicle) = SpentFirstStage();
+            sim.Input(vehicle, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, vehicle.Commands.LastStageRequestCount);
+            sim.Steps(1);
+            sim.Press(vehicle, 0);
+            sim.Steps(1);
+            StagingNext next = sim.StagingRules.Next(vehicle.Id);
+            Assert.That(next.Locked, Is.True, "the separation's minimum lock-out");
+            Assert.That(next.LockoutStage, Is.EqualTo(-1), "not S1's ignition (activation 0)");
+        }
+
+        [Test]
         public void A_press_that_would_drop_a_firing_stage_with_propellant_only_arms_and_the_arm_expires()
         {
             // As in a powered descent: the stage below is burning with most of its propellant.
