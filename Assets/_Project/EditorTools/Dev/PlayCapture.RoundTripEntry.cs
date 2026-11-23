@@ -25,7 +25,7 @@ namespace Spatium.EditorTools.Dev
         {
             c.Autopilot.Engage(FlightProgramId.Entry);
             c.Camera.SetOrbit(150f, 10f, 45f);
-            s_jettisoned = false;
+            s_jettisoned = s_earlyJettisoned;
             s_entryShots = 0;
             s_peakGSeen = 0;
             s_rtPhase = ProgramPhase.None;
@@ -40,7 +40,7 @@ namespace Spatium.EditorTools.Dev
             c.Warp.SetRate(4);
             LogEntryPhase(c);
             var entry = c.Container.Resolve<IEntryHudModel>();
-            if (!s_jettisoned && c.Universe.Time >= s_interface - JettisonLead && entry.StageAttached)
+            if (!s_jettisoned && c.Universe.Time >= s_interface - s_jettisonLead && entry.StageAttached)
             {
                 c.Warp.SetRate(1);
                 s_returnAtJettison = Propellant(vehicle, "service_3m7");

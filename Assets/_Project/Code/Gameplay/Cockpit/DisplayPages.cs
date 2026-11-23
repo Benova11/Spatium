@@ -17,6 +17,8 @@ namespace Spatium.Gameplay.Cockpit
         EntryCorridor = 3,
         EntryBank = 4,
         EntryTelemetry = 5,
+        /// <summary>The right display's SYSTEMS page (UX living-vehicle §9): coasts and landed.</summary>
+        Systems = 6,
     }
 
     /// <summary>The mission phase as the displays see it.</summary>
@@ -24,6 +26,8 @@ namespace Spatium.Gameplay.Cockpit
     {
         Flight = 0,
         Entry = 1,
+        /// <summary>Launched, engines off, not entering (coasts, orbits, landed): the right display shows SYSTEMS (UX living-vehicle §9).</summary>
+        Coast = 2,
     }
 
     /// <summary>The pages a session has (the UI's registered pages).</summary>
@@ -38,12 +42,12 @@ namespace Spatium.Gameplay.Cockpit
     /// </summary>
     public static class DisplayPageRule
     {
-        // [slot, phase]: left ORBIT / corridor, centre ATTITUDE / bank, right TELEMETRY / entry telemetry.
+        // [slot, phase]: left ORBIT / corridor / ORBIT, centre ATTITUDE / bank / ATTITUDE, right TELEMETRY / entry telemetry / SYSTEMS.
         static readonly DisplayPageId[,] Pages =
         {
-            { DisplayPageId.Orbit, DisplayPageId.EntryCorridor },
-            { DisplayPageId.Attitude, DisplayPageId.EntryBank },
-            { DisplayPageId.Telemetry, DisplayPageId.EntryTelemetry },
+            { DisplayPageId.Orbit, DisplayPageId.EntryCorridor, DisplayPageId.Orbit },
+            { DisplayPageId.Attitude, DisplayPageId.EntryBank, DisplayPageId.Attitude },
+            { DisplayPageId.Telemetry, DisplayPageId.EntryTelemetry, DisplayPageId.Systems },
         };
 
         public static DisplayPageId Select(DisplaySlot slot, CockpitPhase phase, IDisplayPageSet registered)
@@ -70,13 +74,14 @@ namespace Spatium.Gameplay.Cockpit
         }
 
         /// <summary>
-        /// Entry: launched, in the air, falling and unpowered (a capsule coming home or a stage falling back). Everything else — the pad,
-        /// powered ascent, coast and orbit, a landed vehicle — is flight.
+        /// Entry: launched, in the air, falling and unpowered (a capsule coming home or a stage falling back). Coast: launched with the engines
+        /// off otherwise — coasts, orbits, a landed vehicle (UX living-vehicle §9: SYSTEMS on the right). Everything else — the pad, burns, a
+        /// powered ascent or descent — is flight.
         /// </summary>
         public static CockpitPhase PhaseOf(bool launched, bool inAir, double verticalSpeed, double thrust)
         {
             bool entry = launched && inAir && verticalSpeed < 0 && !(thrust > 0);
-            return entry ? CockpitPhase.Entry : CockpitPhase.Flight;
+            return entry ? CockpitPhase.Entry : launched && !(thrust > 0) && !inAir ? CockpitPhase.Coast : CockpitPhase.Flight;
         }
     }
 }

@@ -37,7 +37,7 @@ namespace Spatium.EditorTools.Dev
         /// ENTRY is engaged this long before the interface and the return stage jettisoned this long before it (the LongRun: 20 / 15 min; here
         /// 8 / 6 min — the entry's 4× physics warp is the run's wall time, and PREP needs a few minutes of turning).
         /// </summary>
-        const double EntryEngageLead = 1200.0, JettisonLead = 900.0;
+        const double EntryEngageLead = 1200.0;
 
         const string LanderPart = "lander_descent_3m7";
 
@@ -123,6 +123,7 @@ namespace Spatium.EditorTools.Dev
                     {
                         SystemsLeg(c, "TEI");
                         DeployForCoast(c);
+                        TightenDeadBand(c);
                         s_teiEnd = c.Universe.Time;
                         s_correctionAt = s_teiEnd + 15 * 3600.0;
                         s_rtShots = 0;
@@ -134,6 +135,13 @@ namespace Spatium.EditorTools.Dev
                 case ReturnStage.Mcc2:
                 case ReturnStage.Mcc3: ReturnCorrection(c, vehicle); break;
                 case ReturnStage.WarpEntry:
+                    if (s_jettisonLead > EntryEngageLead && !s_earlyJettisoned)
+                    {
+                        // systems_early_separation (§6.2): the return stage dropped hours before EI, by the pilot's two presses.
+                        EarlyJettison(c);
+                        break;
+                    }
+
                     if (WarpToward(c, s_interface - EntryEngageLead))
                     {
                         ReturnEngageEntry(c, vehicle);

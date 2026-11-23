@@ -84,8 +84,15 @@ namespace Spatium.Gameplay.Hud
         public ReadoutLevel Power(in PowerReadout power) =>
             power.Ground ? ReadoutLevel.None : !power.BusUp ? ReadoutLevel.Warning : Lead(power.EmptyIn);
 
-        /// <summary>CABIN: CO₂ at the second warning level or O₂ at the impaired level is a warning; CO₂ at the first, or removal stopped, a caution.</summary>
+        /// <summary>CABIN: the worse of its CO₂ and its O₂.</summary>
         public ReadoutLevel Cabin(in LifeSupportReadout life)
+        {
+            ReadoutLevel co2 = CarbonDioxide(in life), o2 = Oxygen(in life);
+            return co2 > o2 ? co2 : o2;
+        }
+
+        /// <summary>CO₂ at the second warning level a warning; at the first, or removal stopped, a caution (the cockpit's CO2 lamp).</summary>
+        public ReadoutLevel CarbonDioxide(in LifeSupportReadout life)
         {
             if (life.Crew <= 0)
             {
@@ -93,13 +100,14 @@ namespace Spatium.Gameplay.Hud
             }
 
             double co2 = life.CarbonDioxidePressure;
-            if ((_carbonDioxide.Count > 1 && co2 >= _carbonDioxide[1]) || life.OxygenPressure <= _oxygenImpaired)
-            {
-                return ReadoutLevel.Warning;
-            }
-
-            return (_carbonDioxide.Count > 0 && co2 >= _carbonDioxide[0]) || !life.Removal ? ReadoutLevel.Caution : ReadoutLevel.None;
+            return _carbonDioxide.Count > 1 && co2 >= _carbonDioxide[1] ? ReadoutLevel.Warning
+                : (_carbonDioxide.Count > 0 && co2 >= _carbonDioxide[0]) || !life.Removal ? ReadoutLevel.Caution
+                : ReadoutLevel.None;
         }
+
+        /// <summary>Cabin O₂ at the impaired level a warning (the cockpit's O2 lamp with the supply's lead).</summary>
+        public ReadoutLevel Oxygen(in LifeSupportReadout life) =>
+            life.Crew > 0 && life.OxygenPressure <= _oxygenImpaired ? ReadoutLevel.Warning : ReadoutLevel.None;
 
         /// <summary>The pools: the first of O₂, water and LiOH to run out, by the leads; one already empty is a warning.</summary>
         public ReadoutLevel Pools(in LifeSupportReadout life)

@@ -40,7 +40,10 @@ namespace Spatium.UI.Cockpit
 
         public void Present(float frameSeconds)
         {
-            bool shown = _interior.Shown;
+            // UX living-vehicle §9: on a dead bus the three displays and the event timer go dark; only the windows remain.
+            ISystemsReadModel systems = _pages.Systems;
+            bool dead = systems != null && systems.HasPower && !systems.Power.Ground && !systems.Power.BusUp;
+            bool shown = _interior.Shown && !dead;
             if (shown != _visible)
             {
                 _visible = shown;

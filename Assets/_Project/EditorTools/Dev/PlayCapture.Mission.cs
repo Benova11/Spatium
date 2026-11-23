@@ -412,6 +412,13 @@ namespace Spatium.EditorTools.Dev
             Defer(d => Capture(d, "09_third_stage_dropped"));
             // Brief §8: the wings and the antenna out after TLI (Alt+U, Alt+H), then the SUN hold for the coast.
             SystemsLeg(c, "disposal");
+            if (s_wingsStowedCase)
+            {
+                // systems_wings_stowed (§6.1): the pilot forgets Alt+U; the coast to the loss takes over the frame.
+                BeginFailureCoast(c);
+                return;
+            }
+
             DeployForCoast(c);
             s_mission = MissionStage.PlanCorrection;
         }

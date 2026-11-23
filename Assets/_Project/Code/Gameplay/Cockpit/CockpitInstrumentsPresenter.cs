@@ -10,8 +10,9 @@ namespace Spatium.Gameplay.Cockpit
     public sealed class CockpitInstrumentSources
     {
         public CockpitInstrumentSources(IFlightHudModel flight, ILandingHudModel landing, IAlertFeed alerts, IFlightInput keys, ISessionInput session,
-            Spatium.Core.Recovery.IParachuteReadouts chutes)
+            Spatium.Core.Recovery.IParachuteReadouts chutes, ISystemsReadModel systems)
         {
+            Systems = systems;
             Chutes = chutes;
             Flight = flight;
             Landing = landing;
@@ -26,6 +27,12 @@ namespace Spatium.Gameplay.Cockpit
         public IFlightInput Keys { get; }
         public ISessionInput Session { get; }
         public Spatium.Core.Recovery.IParachuteReadouts Chutes { get; }
+
+        /// <summary>The bus: on a dead one the lamps go dark (UX living-vehicle §9).</summary>
+        public ISystemsReadModel Systems { get; }
+
+        /// <summary>The panel has power: anything but a dead bus (ground power and a vehicle without a power model count as powered).</summary>
+        public bool Powered => !(Systems.HasPower && !Systems.Power.Ground && !Systems.Power.BusUp);
     }
 
     /// <summary>
@@ -92,18 +99,20 @@ namespace Spatium.Gameplay.Cockpit
             CockpitInteriorView view = _interior.View;
             ApplyLighting(view);
             IAlertFeed alerts = _sources.Alerts;
-            view.SetLamp(CockpitLamp.MasterAlarm, CockpitLampRules.MasterAlarm(alerts.HasAlert, alerts.HighestLevel));
-            view.SetLamp(CockpitLamp.MasterCaution, CockpitLampRules.MasterCaution(alerts.HasAlert, alerts.HighestLevel));
-            view.SetLamp(CockpitLamp.Contact, _sources.Landing.Contact);
-            view.SetLamp(CockpitLamp.Stage, CockpitLampRules.Stage(alerts.IsActive(AlertKind.PropellantDepleted), flight.Staging.Activation));
+            // UX living-vehicle §9: a dead bus darkens every lamp (the separation pyros and the chutes keep their own batteries, not the panel).
+            bool powered = _sources.Powered;
+            view.SetLamp(CockpitLamp.MasterAlarm, powered && CockpitLampRules.MasterAlarm(alerts.HasAlert, alerts.HighestLevel));
+            view.SetLamp(CockpitLamp.MasterCaution, powered && CockpitLampRules.MasterCaution(alerts.HasAlert, alerts.HighestLevel));
+            view.SetLamp(CockpitLamp.Contact, powered && _sources.Landing.Contact);
+            view.SetLamp(CockpitLamp.Stage, powered && CockpitLampRules.Stage(alerts.IsActive(AlertKind.PropellantDepleted), flight.Staging.Activation));
             view.SetGMeter(_gShown, _gPeak);
 
             // DROGUE and MAIN out of their packs, and the chute-arm switch on the capsule's barometric arm (Core's read-out).
             bool armed = false;
             int sets = _seat.Available ? _sources.Chutes.Read(_seat.Vehicle, _chutes, out armed) : 0;
             armed &= sets > 0;
-            view.SetLamp(CockpitLamp.Drogue, sets > 0 && CockpitLampRules.ChuteOut(_chutes[0].State));
-            view.SetLamp(CockpitLamp.Main, sets > 1 && CockpitLampRules.ChuteOut(_chutes[1].State));
+            view.SetLamp(CockpitLamp.Drogue, powered && sets > 0 && CockpitLampRules.ChuteOut(_chutes[0].State));
+            view.SetLamp(CockpitLamp.Main, powered && sets > 1 && CockpitLampRules.ChuteOut(_chutes[1].State));
             view.SetChuteArm(armed);
 
             // W is nose down (stick forward), Q/E roll, A/D yaw (twist).

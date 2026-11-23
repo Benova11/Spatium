@@ -48,7 +48,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Cockpit
         {
             Assert.That(DisplayPageRule.PhaseOf(false, true, 0.0, 0.0), Is.EqualTo(CockpitPhase.Flight), "on the pad");
             Assert.That(DisplayPageRule.PhaseOf(true, true, 450.0, 7.6e6), Is.EqualTo(CockpitPhase.Flight), "powered ascent");
-            Assert.That(DisplayPageRule.PhaseOf(true, false, -2000.0, 0.0), Is.EqualTo(CockpitPhase.Flight), "coasting above the air");
+            Assert.That(DisplayPageRule.PhaseOf(true, false, -2000.0, 0.0), Is.EqualTo(CockpitPhase.Coast), "coasting above the air (SYSTEMS on the right)");
             Assert.That(DisplayPageRule.PhaseOf(true, true, -1500.0, 0.0), Is.EqualTo(CockpitPhase.Entry), "falling through the air, unpowered");
             Assert.That(DisplayPageRule.PhaseOf(true, true, -1500.0, 2.0e5), Is.EqualTo(CockpitPhase.Flight), "a powered descent is not an entry");
         }
