@@ -23,7 +23,7 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
                 new StateVector(new Vector3d(r, 0, 0), new Vector3d(0, 3000, 0)), QuaternionD.LookRotation(Vector3d.UnitY, Vector3d.UnitX), Vector3d.Zero, Situation.Flying));
             for (int press = 1; press <= 3; press++)
             {
-                sim.Input(main, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, press);
+                sim.ProgramInput(main, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, press);
                 sim.Steps(1);
             }
 
@@ -39,7 +39,7 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
             sim.Inputs.Write(spent.Id, new ControlInput(0, 0, 0, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, 3).WithAscent(Sim.AscentMission.Parameters));
             for (int i = 0; i < 50; i++)
             {
-                sim.Input(main, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, 3);
+                sim.ProgramInput(main, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, 3);
                 sim.Steps(1);
             }
 
@@ -49,7 +49,7 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
         }
 
         [Test]
-        public void A_press_with_nothing_to_fire_is_not_consumed_and_fires_when_a_stage_exists()
+        public void A_pilot_press_with_nothing_to_fire_is_consumed_and_never_fires_later()
         {
             TestSimulation sim = TestSimulation.FreeSpace();
             VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
@@ -58,16 +58,33 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
             Assert.That(vehicle.CurrentStage, Is.EqualTo(1));
             Assert.That(vehicle.Commands.LastStageRequestCount, Is.EqualTo(1));
 
-            // A second press with every stage used: nothing fires, nothing is counted, and it holds nothing off rails.
+            // A second press with every stage used: consumed (a pilot's press is never held for later), and it holds nothing off rails.
             sim.Input(vehicle, 0, AttitudeMode.Free, Vector3d.Zero, 2);
+            sim.Steps(3);
+            Assert.That(vehicle.Commands.LastStageRequestCount, Is.EqualTo(2), "consumed");
+            Assert.That(sim.Handoff.Assess(vehicle), Is.Not.EqualTo(WarpLimitReason.PilotInput));
+
+            // A stage appears (re-staged): the old press does not fire it.
+            vehicle.Stages.Add(new[] { TestParts.Pod });
+            sim.Steps(100);
+            Assert.That(vehicle.CurrentStage, Is.EqualTo(1), "a press is never replayed");
+        }
+
+        [Test]
+        public void A_program_request_with_nothing_to_fire_stays_pending_and_fires_when_a_stage_exists()
+        {
+            TestSimulation sim = TestSimulation.FreeSpace();
+            VehicleState vehicle = sim.SpawnFlying(TestParts.SingleStage());
+            sim.ProgramInput(vehicle, 0, AttitudeMode.Free, Vector3d.Zero, 1);
+            sim.Steps(1);
+            sim.ProgramInput(vehicle, 0, AttitudeMode.Free, Vector3d.Zero, 2);
             sim.Steps(3);
             Assert.That(vehicle.Commands.LastStageRequestCount, Is.EqualTo(1), "a failed activation is not counted");
             Assert.That(sim.Handoff.Assess(vehicle), Is.Not.EqualTo(WarpLimitReason.PilotInput));
 
-            // A stage appears (re-staged): the press is still pending and fires without a new one.
             vehicle.Stages.Add(new[] { TestParts.Pod });
             sim.Steps(1);
-            Assert.That(vehicle.CurrentStage, Is.EqualTo(2), "the press was not lost");
+            Assert.That(vehicle.CurrentStage, Is.EqualTo(2), "the program's request was not lost");
             Assert.That(vehicle.Commands.LastStageRequestCount, Is.EqualTo(2));
         }
 

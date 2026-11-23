@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Spatium.UI.Elements;
 using UnityEngine.UIElements;
 
 namespace Spatium.UI.Entry
@@ -46,6 +47,7 @@ namespace Spatium.UI.Entry
 
             root.Q<Button>("entry-assemble").clicked += () => AssembleClicked?.Invoke();
             root.Q<Button>("entry-quit").clicked += () => QuitClicked?.Invoke();
+            KeyboardSafety.ButtonsNonFocusable(root);
             _version = root.Q<Label>("entry-version");
             _stockList = root.Q("entry-stock");
             return true;
@@ -65,6 +67,7 @@ namespace Spatium.UI.Entry
                 button.AddToClassList("entry-button");
                 button.AddToClassList("entry-button--stock");
                 button.tooltip = "Stand it on the pad";
+                KeyboardSafety.NonFocusable(button);
                 _stockList.Add(button);
                 _stock.Add(button);
             }

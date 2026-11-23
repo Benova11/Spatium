@@ -92,19 +92,31 @@ namespace Spatium.Core.Contact
             double stopHeight, ignition;
             double cosine = Vector3d.Dot(vehicle.Attitude.Rotate(Vector3d.UnitZ), up);
             var burn = new StopBurn(telemetry.MaxThrust * cosine, telemetry.MaxMassFlow, telemetry.Mass, g, spoolTime);
+            // STOP in any regime (UX return-and-entry §16): full thrust surface-retrograde from now, integrated forward.
+            StopTrajectory stop = StopTrajectory.Integrate(vertical, horizontal.Magnitude, telemetry.MaxThrust, telemetry.MaxMassFlow, telemetry.Mass, g, spoolTime,
+                r.Magnitude, telemetry.BurnTimeRemaining);
+            stopHeight = stop.CanStop ? System.Math.Max(0.0, stop.HeightLost) : double.PositiveInfinity;
             if (horizontal.Magnitude > System.Math.Abs(vertical))
             {
-                // Braking still mostly horizontal: a vertical stop is not the question (the HUD hides it).
-                stopHeight = ignition = double.NaN;
-            }
-            else if (!burn.CanStop)
-            {
-                stopHeight = ignition = double.PositiveInfinity;
+                // Braking, mostly horizontal: the coast-then-stop ignition is a vertical question (the HUD shows it with the engine off only).
+                ignition = double.NaN;
             }
             else
             {
-                stopHeight = descent > 0 ? burn.HeightLost(descent) : 0.0;
-                ignition = burn.LatestIgnition(descent, h);
+                ignition = burn.CanStop ? burn.LatestIgnition(descent, h) : double.PositiveInfinity;
+            }
+
+            double stopLatitude = double.NaN, stopLongitude = double.NaN;
+            if (stop.CanStop)
+            {
+                // The stop point: the ground below where the stop ends, along the surface heading.
+                Vector3d along = horizontal.SqrMagnitude > 0 ? horizontal.Normalized : Vector3d.Zero;
+                // Along the surface: the downrange as an arc at the vehicle's radius.
+                double arc = stop.Downrange / r.Magnitude;
+                Vector3d over = (up * System.Math.Cos(arc) + along * System.Math.Sin(arc)) * r.Magnitude;
+                GeodeticCoordinate end = _frames.ToGeodetic(body, over, time);
+                stopLatitude = end.Latitude;
+                stopLongitude = end.Longitude;
             }
 
             double hoverThrottle = telemetry.MaxThrust > 0 ? telemetry.Mass * g / telemetry.MaxThrust : double.PositiveInfinity;
@@ -132,7 +144,9 @@ namespace Spatium.Core.Contact
             Vector3d heading = horizontalSpeed > SurfaceReadout.HeadingSpeedFloor ? horizontal / horizontalSpeed : Vector3d.Zero;
 
             readout = new SurfaceReadout(radar, vertical, horizontalSpeed, forwardSpeed, lateralSpeed, timeToImpact, stopHeight, ignition,
-                hoverThrottle, hoverTime, margin, tipAngle, impactSpeed, tilt, rigidTipLimit, heading);
+                hoverThrottle, hoverTime, margin, tipAngle, impactSpeed, tilt, rigidTipLimit, heading,
+                stop.CanStop ? stop.Downrange : double.NaN, stopLatitude, stopLongitude,
+                stop.CanStop ? telemetry.StageDeltaV - stop.DeltaV : double.NegativeInfinity);
             return true;
         }
     }

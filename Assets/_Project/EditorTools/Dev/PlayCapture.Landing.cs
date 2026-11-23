@@ -31,6 +31,44 @@ namespace Spatium.EditorTools.Dev
         /// <summary>Runs <paramref name="action"/> at the next watch tick (after the UI has drawn this one's state).</summary>
         static void Defer(Action<Context> action) => s_deferred.Add(action);
 
+        /// <summary>Runs <paramref name="action"/> at the first watch tick at or after simulation time <paramref name="time"/>.</summary>
+        static void DeferUntil(double time, Action<Context> action) =>
+            Defer(c =>
+            {
+                if (c.Universe.Time >= time)
+                {
+                    action(c);
+                }
+                else
+                {
+                    DeferUntil(time, action);
+                }
+            });
+
+        /// <summary>The staging prompt as the HUD words it (UX return-and-entry §3), logged beside a shot.</summary>
+        static void LogPrompt(Context c, string tag)
+        {
+            var hud = c.Container.Resolve<IFlightHudModel>();
+            var text = new Spatium.UI.Hud.StagingText(c.Container.Resolve<Spatium.UI.Formatting.IUnitFormatter>());
+            StagingNext next = hud.Staging;
+            text.Update(in next, hud);
+            Debug.Log($"PlayCapture: prompt {tag} | SPACE  {text.Text} | kind {next.Kind} lockout {next.LockoutLeft.ToString("F1", Inv)} s confirm " +
+                      $"{(next.ConfirmArmed ? "armed " + next.ConfirmLeft.ToString("F1", Inv) + " s" : next.NeedsConfirm ? "needed" : "no")}");
+        }
+
+        /// <summary>
+        /// A pilot's stage request written straight into the vehicle's input, as SPACE would send it, without the take-over a key press
+        /// makes under a program (the capture shows the staging rule, not the take-over).
+        /// </summary>
+        static void InjectStageRequest(Context c)
+        {
+            var buffer = c.Container.Resolve<IControlInputBuffer>();
+            if (c.Universe.TryGetActiveVehicle(out IVehicleReader vehicle) && buffer.TryRead(vehicle.Id, out ControlInput input))
+            {
+                buffer.Write(vehicle.Id, input.WithStageRequestCount(vehicle.LastStageRequestCount + 1));
+            }
+        }
+
         static void RunDeferred(Context c)
         {
             if (s_deferred.Count == 0)
@@ -57,7 +95,8 @@ namespace Spatium.EditorTools.Dev
             string Num(double v, string f = "F1") => v.ToString(f, Inv);
             Debug.Log($"PlayCapture: hud {tag} | program {c.Autopilot.Status} selection {c.Autopilot.Selection} | burn node={burn.NodeNumber} " +
                       $"ign={Num(burn.TimeToIgnition)} s planned={Num(burn.DeltaVPlanned)} remaining={Num(burn.DeltaVRemaining)} shown={Num(burn.DeltaVShown)} " +
-                      $"left={Num(burn.TimeLeft)} s err={Num(burn.AttitudeError * 180 / Math.PI, "F2")} deg exec={burn.IsExecuted} firing={burn.IsFiring}");
+                      $"left={Num(burn.TimeLeft)} s err={Num(burn.AttitudeError * 180 / Math.PI, "F2")} deg exec={burn.IsExecuted} firing={burn.IsFiring} " +
+                      $"engage-by in {Num(burn.TimeToEngageBy)} s orient {Num(burn.OrientTime)} s");
             Debug.Log($"PlayCapture: hud {tag} | column={landing.SurfaceColumn} rdr={Num(landing.RadarAltitude)} m primary={landing.RadarPrimary} " +
                       $"vs={Num(landing.VerticalSpeed, "F2")} hs={Num(landing.HorizontalSpeed, "F2")} tti={Num(landing.TimeToImpact)} stop={(landing.StopShown ? Num(landing.StopHeight) : "hidden")} " +
                       $"stop/rdr={Num(landing.StopFraction, "F2")} {landing.StopLevel} ign={Num(landing.IgnitionIn)} xptr={landing.CrossPointer} fwd={Num(landing.ForwardSpeed, "F2")} " +

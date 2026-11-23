@@ -77,7 +77,7 @@ namespace Spatium.Tests.EditMode.Sim
             }
 
             _windows = new LaunchWindowCalculator(Sim.Catalog, Sim.Frames, Sim.Ephemeris);
-            _nextEvent = new NextEventQuery(Sim.UniverseReader, Sim.PlanReader, Sim.Predictor, Sim.BurnTiming, Sim.Planning, Sim.PredictionSettings);
+            _nextEvent = new NextEventQuery(Sim.UniverseReader, Sim.PlanReader, Sim.Predictor, Sim.BurnTiming, Sim.EngageTiming, Sim.Planning, Sim.PredictionSettings);
             Ascent = new AscentMission(TestLv9.Lv9(Sim.Parts), AscentMission.Lv9Parameters, Sim);
             Vehicle = Ascent.Vehicle;
             Sim.Universe.ActiveVehicleId = Vehicle.Id;
@@ -367,9 +367,15 @@ namespace Spatium.Tests.EditMode.Sim
             LunarMissionLeg leg = Begin("S3 disposal", double.NaN);
             double left = StagePropellant(TestLv9.S3Tank);
             int before = Vehicle.CurrentStage;
+            // Throttle 0: one press does one thing (separate S7 TLI), then — once the lock-out is over — one lights the descent engine.
             Coast(0);
             PressStage();
             Frames(30, 1);
+            while (Sim.StagingRules.Next(Vehicle.Id).Locked)
+            {
+                Frames(1, 1);
+            }
+
             PressStage();
             Frames(30, 1);
             leg.Outcome = $"stage {before} → {Vehicle.CurrentStage}";

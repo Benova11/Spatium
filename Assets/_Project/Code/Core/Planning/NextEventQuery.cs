@@ -18,6 +18,7 @@ namespace Spatium.Core.Planning
         readonly IFlightPlanReader _plans;
         readonly ITrajectoryPredictor _predictor;
         readonly INodeBurnTiming _timing;
+        readonly INodeEngageTiming _engage;
         readonly PlanningSettings _planning;
         readonly PredictionSettings _prediction;
         readonly TrajectoryPrediction _path = new TrajectoryPrediction();
@@ -27,6 +28,7 @@ namespace Spatium.Core.Planning
             IFlightPlanReader plans,
             ITrajectoryPredictor predictor,
             INodeBurnTiming timing,
+            INodeEngageTiming engage,
             PlanningSettings planning,
             PredictionSettings prediction)
         {
@@ -34,6 +36,7 @@ namespace Spatium.Core.Planning
             _plans = plans;
             _predictor = predictor;
             _timing = timing;
+            _engage = engage;
             _planning = planning;
             _prediction = prediction;
         }
@@ -62,7 +65,7 @@ namespace Spatium.Core.Planning
                 switch (e.Kind)
                 {
                     case TrajectoryEventKind.Node:
-                        candidate = Ignition(vehicle, e, now);
+                        candidate = Ignition(vehicle, e, now, state.Program.Active != Flight.FlightProgramId.Execute);
                         break;
                     case TrajectoryEventKind.ReferenceChange:
                         candidate = new NextEvent(NextEventKind.ReferenceChange, e.Time, e.Time, e.Body, 0);
@@ -90,10 +93,23 @@ namespace Spatium.Core.Planning
         NextEvent Led(NextEventKind kind, in TrajectoryEvent e, double now) =>
             new NextEvent(kind, e.Time, System.Math.Max(now, e.Time - _planning.WarpArrivalLead), e.Body, 0);
 
-        /// <summary>The node's ignition (<see cref="INodeBurnTiming"/>, the one home): arrival at its warp stop, never before now.</summary>
-        NextEvent Ignition(VehicleId vehicle, in TrajectoryEvent e, double now)
+        /// <summary>
+        /// The node's ignition (<see cref="INodeBurnTiming"/>, the one home): arrival at its warp stop, never before now — or, while EXEC
+        /// is not engaged and its engage-by (<see cref="INodeEngageTiming"/>) is still ahead, arrival at the engage-by (UX return-and-entry §4).
+        /// </summary>
+        NextEvent Ignition(VehicleId vehicle, in TrajectoryEvent e, double now, bool execIdle)
         {
             ManoeuvreNode node = _path.Nodes[e.NodeIndex];
+            if (execIdle)
+            {
+                NodeEngage engage = _engage.Engage(vehicle, e.NodeIndex);
+                if (engage.Known && engage.EngageBy > now && engage.EngageBy < engage.Ignition - _planning.WarpArrivalLead)
+                {
+                    // Arrive a lead before the deadline, as at an ignition: landing on it would leave no time to press G.
+                    return new NextEvent(NextEventKind.EngageBy, engage.EngageBy, System.Math.Max(now, engage.EngageBy - _planning.WarpArrivalLead), e.Body, node.Id);
+                }
+            }
+
             double ignition = _timing.IgnitionTime(vehicle, e.NodeIndex);
             double stop = _timing.StopTime(vehicle, e.NodeIndex, now);
             return new NextEvent(NextEventKind.NodeIgnition, ignition, double.IsNaN(stop) ? now : System.Math.Max(now, System.Math.Min(stop, ignition - _planning.WarpArrivalLead)),

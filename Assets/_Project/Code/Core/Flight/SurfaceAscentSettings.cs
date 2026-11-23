@@ -18,10 +18,9 @@ namespace Spatium.Core.Flight
     /// </summary>
     public sealed class SurfaceAscentSettings
     {
-        public SurfaceAscentSettings(double releaseThrustToWeight, double riseTime, double pitchAlignment, double insertionAltitude, double apoapsisAltitude,
+        public SurfaceAscentSettings(double riseTime, double pitchAlignment, double insertionAltitude, double apoapsisAltitude,
             double freezeTime, double convergenceTolerance, int convergedCycles, AscentPlaneSense sense, double teiDelay, GuidanceTuning tuning)
         {
-            if (!(releaseThrustToWeight > 1)) throw new ArgumentOutOfRangeException(nameof(releaseThrustToWeight));
             if (!(riseTime >= 0)) throw new ArgumentOutOfRangeException(nameof(riseTime));
             if (!(pitchAlignment > 0)) throw new ArgumentOutOfRangeException(nameof(pitchAlignment));
             if (!(insertionAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(insertionAltitude));
@@ -30,7 +29,6 @@ namespace Spatium.Core.Flight
             if (!(convergenceTolerance > 0)) throw new ArgumentOutOfRangeException(nameof(convergenceTolerance));
             if (convergedCycles < 1) throw new ArgumentOutOfRangeException(nameof(convergedCycles));
             if (!(teiDelay >= 0)) throw new ArgumentOutOfRangeException(nameof(teiDelay));
-            ReleaseThrustToWeight = releaseThrustToWeight;
             RiseTime = riseTime;
             PitchAlignment = pitchAlignment;
             InsertionAltitude = insertionAltitude;
@@ -44,16 +42,13 @@ namespace Spatium.Core.Flight
         }
 
         /// <summary>
-        /// Brief §A: release at T/W 1.2 (the pad's rule, finding 2); 10 s vertical rise (+305 m at T/W 4.7 lunar g); GUIDED once the nose is
+        /// Brief §A (the release at T/W 1.2 is the staging rules' setting, <see cref="StagingSettings.ReleaseThrustToWeight"/>): 10 s vertical rise (+305 m at T/W 4.7 lunar g); GUIDED once the nose is
         /// within 2° of the guidance's direction; insertion 15 × 100 km above the datum; the terminal freeze 4 s; the corrector as the
         /// ascent's (1 %, 3 cycles); prograde (the producer's decision); the plane aimed at the asymptote 3 h after lift-off (the coast to
         /// apoapsis, the circularisation and up to a revolution to TEI; the drift is 13°/d × sin i_rel, brief §A).
         /// </summary>
-        public static SurfaceAscentSettings Default => new SurfaceAscentSettings(1.2, 10.0, 2.0 * Math.MathD.DegreesToRadians, 15e3, 100e3, 4.0, 0.01, 3,
+        public static SurfaceAscentSettings Default => new SurfaceAscentSettings(10.0, 2.0 * Math.MathD.DegreesToRadians, 15e3, 100e3, 4.0, 0.01, 3,
             AscentPlaneSense.Prograde, 3 * 3600.0, GuidanceTuning.Default);
-
-        /// <summary>The departing stage is released once its thrust reaches this × its local weight.</summary>
-        public double ReleaseThrustToWeight { get; }
 
         /// <summary>The vertical rise after release, s.</summary>
         public double RiseTime { get; }

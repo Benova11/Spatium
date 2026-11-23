@@ -22,7 +22,7 @@ namespace Spatium.App.Installers
             builder.RegisterComponent(mapOverlay);
 
             // Read models (Spatium.Gameplay.Hud).
-            builder.Register<StageStack>(Lifetime.Scoped).As<IStageStack>();
+            builder.Register<StageStack>(Lifetime.Scoped).As<IStageStack, IStageActivations>();
             builder.Register<StageDeltaVBudget>(Lifetime.Scoped).As<IDeltaVBudget>();
             builder.Register<FlightGeometry>(Lifetime.Scoped).As<IFlightGeometry>();
             builder.Register<MissionClock>(Lifetime.Scoped).As<IMissionClock>();

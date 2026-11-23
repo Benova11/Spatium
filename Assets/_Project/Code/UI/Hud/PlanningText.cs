@@ -87,6 +87,19 @@ namespace Spatium.UI.Hud
             _ => "marker--node",
         };
 
+        /// <summary>The ladder's line on a powered landing (review N6): <c>next: touchdown est. (Moon) in 0m 07s</c>.</summary>
+        public static string TouchdownEstimate(string body, string inTime) => Next + " touchdown est. (" + body + ") in " + inTime;
+
+        /// <summary>The node panel's engage-by row (UX return-and-entry §4): <c>engage EXEC in 6m 10s - turning takes 18m at 0.17 deg/s</c>.</summary>
+        public static string EngageBy(string inTime, string turn, string degreesPerSecond) =>
+            "engage EXEC in " + inTime + " - turning takes " + turn + " at " + degreesPerSecond + " deg/s";
+
+        /// <summary>Past engage-by: <c>too late for EXEC - turning takes 18m; move the node later (=) or burn by hand</c>.</summary>
+        public static string EngageLate(string turn) => "too late for EXEC - turning takes " + turn + "; move the node later (=) or burn by hand";
+
+        /// <summary>The burn block's countdown to engage-by (UX return-and-entry §4): <c>ENGAGE EXEC in 4m 00s</c>.</summary>
+        public static string EngageIn(string inTime) => "ENGAGE EXEC in " + inTime;
+
         /// <summary><c>MISSED 42s ago - drag to a later time or delete</c>.</summary>
         public static string Missed(string ago) => "MISSED " + ago + " ago - drag to a later time or delete";
 
@@ -102,11 +115,14 @@ namespace Spatium.UI.Hud
         public static string LongBurn(string burn, string percent) =>
             "Burn " + burn + " is " + percent + "% of the orbit - the result will differ from the plan; split it into two burns";
 
-        /// <summary><c>Burn continues on S5 after S3 runs dry - stage with SPACE</c>.</summary>
-        public static string CrossesStage(string next, string first) => "Burn continues on " + next + " after " + first + " runs dry - stage with SPACE";
+        /// <summary>
+        /// The burn crosses a stage (UX return-and-entry §3, N16): <c>staging at +4s: S4 CORE 98 m/s, then S7 TLI - one SPACE press</c>.
+        /// </summary>
+        public static string StagingPair(string after, string first, string firstDv, string next) =>
+            "staging at +" + after + ": " + first + " " + firstDv + ", then " + next + " - one SPACE press";
 
         /// <summary><c>Moon at SOI entry, 2d 14h</c> / <c>Moon at CA, 2d 22h</c>.</summary>
-        public static string Ghost(string body, bool closestApproach, string when) => body + (closestApproach ? " at CA, " : " at SOI entry, ") + when;
+        public static string Ghost(string body, bool closestApproach, string when) => body + (closestApproach ? " at CA " : " at SOI ") + when;
 
         /// <summary>The next event's words under the ladder: <c>next: SOI Moon in 2d 14h</c>, <c>next: node 1 in 42m</c>.</summary>
         public static string NextEvent(NextEventKind kind, string body, int node, string inTime) => kind switch
@@ -115,6 +131,7 @@ namespace Spatium.UI.Hud
             NextEventKind.ReferenceChange => Next + " SOI " + body + " in " + inTime,
             NextEventKind.Periapsis => Next + " Pe (" + body + ") in " + inTime,
             NextEventKind.Impact => Next + " impact (" + body + ") in " + inTime,
+            NextEventKind.EngageBy => Next + " engage EXEC (node " + node + ") in " + inTime,
             _ => string.Empty,
         };
     }

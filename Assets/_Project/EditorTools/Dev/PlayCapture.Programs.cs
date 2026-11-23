@@ -201,8 +201,11 @@ namespace Spatium.EditorTools.Dev
                         {
                             Capture(d, "01d_" + leg + "_stage_prompt");
                             LogHud(d, scenario + " STAGE");
+                            LogPrompt(d, scenario + " STAGE (the staging pair)");
                             d.Flight.RequestStage();
                             Debug.Log($"PlayCapture: {scenario} Space pressed at STAGE");
+                            // The pair: separation, then the next engine's ignition; the prompt counts the lock-out down.
+                            Defer(e => Defer(f => { Capture(f, "01e_" + leg + "_lockout"); LogPrompt(f, scenario + " after the pair (lock-out)"); }));
                         });
                     }
 
@@ -220,7 +223,7 @@ namespace Spatium.EditorTools.Dev
                     break;
                 case ProgramPhase.DescentBraking:
                     c.Warp.SetRate(1);
-                    Defer(d => { Capture(d, "03_braking"); LogHud(d, "descent BRAKING"); d.Warp.SetRate(4); });
+                    Defer(d => { Capture(d, "03_braking"); LogHud(d, "descent BRAKING"); LogPrompt(d, "descent BRAKING (firing stage: press twice)"); d.Warp.SetRate(4); });
                     break;
                 case ProgramPhase.DescentApproach:
                     c.Warp.SetRate(1);
@@ -241,7 +244,26 @@ namespace Spatium.EditorTools.Dev
                         var camera = d.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeReader>();
                         d.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeCommands>().CycleMode();
                         Debug.Log($"PlayCapture: {scenario} V -> {camera.Mode} (near ground {camera.NearGround})");
-                        Defer(e => { Capture(e, "05b_terminal_down"); e.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeCommands>().CycleMode(); });
+                        Defer(e =>
+                        {
+                            Capture(e, "05b_terminal_down");
+                            e.Container.Resolve<Spatium.Gameplay.Cameras.ICameraModeCommands>().CycleMode();
+                            // A deliberate first SPACE in terminal descent: it only arms the drop of the firing descent stage, and lapses.
+                            InjectStageRequest(e);
+                            Debug.Log($"PlayCapture: {scenario} SPACE in TERMINAL (stage request injected)");
+                            Defer(f =>
+                            {
+                                Capture(f, "05d_terminal_space_armed");
+                                LogPrompt(f, scenario + " TERMINAL after one SPACE");
+                                double expiry = f.Universe.Time + StagingSettings.Default.ConfirmWindow + 0.3;
+                                DeferUntil(expiry, g =>
+                                {
+                                    Capture(g, "05e_terminal_space_expired");
+                                    LogPrompt(g, scenario + " TERMINAL after the confirm window");
+                                    Debug.Log($"PlayCapture: {scenario} vehicles {g.Universe.Vehicles.Count}, stage {(g.Universe.TryGetActiveVehicle(out IVehicleReader v) ? v.CurrentStage : -1)} (nothing dropped)");
+                                });
+                            });
+                        });
                     });
                     break;
                 case ProgramPhase.DescentContact:
@@ -343,7 +365,7 @@ namespace Spatium.EditorTools.Dev
             Debug.Log($"PlayCapture: descent Sun {(site.SunElevation(LunarOrbitStart.Moon, LunarOrbitStart.SiteLatitude, LunarOrbitStart.SiteLongitude, c.Universe.Time) * 180 / Math.PI).ToString("F1", Inv)} deg over the site");
             // The touchdown report on the alert line and the LANDED line a moment later, then the end.
             s_programStage = 2;
-            Defer(d => { Capture(d, s_scenario == "hard_landing" ? "02_hard_landing" : "06_landed"); LogHud(d, s_scenario + " landed"); });
+            Defer(d => { Capture(d, s_scenario == "hard_landing" ? "02_hard_landing" : "06_landed"); LogHud(d, s_scenario + " landed"); LogPrompt(d, s_scenario + " landed (lift-off)"); });
             Defer(d => { Capture(d, s_scenario == "hard_landing" ? "03_after" : "06b_landed_report"); LogHud(d, s_scenario + " after"); EndScenario(); });
         }
 

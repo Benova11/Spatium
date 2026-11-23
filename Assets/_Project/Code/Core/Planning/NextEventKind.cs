@@ -17,5 +17,8 @@ namespace Spatium.Core.Planning
 
         /// <summary>Impact on the terrain.</summary>
         Impact = 4,
+
+        /// <summary>The next node's engage-by while EXEC is not engaged (UX return-and-entry §4): arrive in time to engage it.</summary>
+        EngageBy = 5,
     }
 }

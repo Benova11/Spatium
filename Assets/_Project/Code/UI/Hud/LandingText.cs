@@ -11,6 +11,8 @@ namespace Spatium.UI.Hud
     /// </summary>
     public sealed class LandingText
     {
+        static readonly System.Globalization.CultureInfo Invariant = System.Globalization.CultureInfo.InvariantCulture;
+
         readonly IUnitFormatter _format;
         readonly FormattedValue _first = new FormattedValue();
         readonly FormattedValue _second = new FormattedValue();
@@ -19,6 +21,31 @@ namespace Spatium.UI.Hud
         {
             _format = format;
         }
+
+        /// <summary>
+        /// The SITE row (review N7): <c>650 km · slope 1.2°</c> — whole kilometres from 100 km (the decimals are noise there), else the
+        /// formatter's distance.
+        /// </summary>
+        public static string SiteRow(double range, string distance, string slopeDegrees) =>
+            (range >= 100e3 ? System.Math.Round(range / 1000.0).ToString("0", Invariant) + " km" : distance) + " · slope " + slopeDegrees + "°";
+
+        /// <summary>The SURFACE block's position row (UX return-and-entry §5.1): <c>0.71 N  23.47 E   elev −1 938 m (datum)</c>.</summary>
+        public static string SurfacePosition(double latitudeDeg, double longitudeDeg, string elevation) =>
+            System.Math.Abs(latitudeDeg).ToString("0.00", Invariant) + (latitudeDeg < 0 ? " S  " : " N  ")
+            + System.Math.Abs(longitudeDeg).ToString("0.00", Invariant) + (longitudeDeg < 0 ? " W" : " E") + "   elev " + elevation + " (datum)";
+
+        /// <summary>The Sun row: <c>SUN   12.4 deg  az 094   rising 0.51 deg/h</c>; below the horizon <c>- Sun set</c> follows.</summary>
+        public static string SurfaceSun(double elevationDeg, double azimuthDeg, double rateDegPerHour)
+        {
+            string row = "SUN   " + elevationDeg.ToString("0.0", Invariant) + " deg  az " + azimuthDeg.ToString("000", Invariant) + "   "
+                         + (rateDegPerHour >= 0 ? "rising " : "setting ") + System.Math.Abs(rateDegPerHour).ToString("0.00", Invariant) + " deg/h";
+            return elevationDeg < 0 ? row + " - Sun set" : row;
+        }
+
+        /// <summary>The parent row: <c>EARTH  58.2 deg  az 241   phase 37% (waning)</c>.</summary>
+        public static string SurfaceParent(string name, double elevationDeg, double azimuthDeg, double phase, bool waxing) =>
+            name.ToUpperInvariant() + "  " + elevationDeg.ToString("0.0", Invariant) + " deg  az " + azimuthDeg.ToString("000", Invariant) + "   phase "
+            + (phase * 100.0).ToString("0", Invariant) + "% (" + (waxing ? "waxing" : "waning") + ")";
 
         /// <summary>The LEGS row's word for the legs' summary state.</summary>
         public static string LegsWord(LegState state)

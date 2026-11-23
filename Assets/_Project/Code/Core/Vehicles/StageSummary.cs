@@ -91,37 +91,4 @@ namespace Spatium.Core.Vehicles
         /// <summary>True when the stage can still fire (it has an engine that is running, ready or restartable).</summary>
         public bool CanFire => Condition == StageEngineCondition.Ready || Condition == StageEngineCondition.Running || Condition == StageEngineCondition.ShutDown;
     }
-
-    /// <summary>What the vehicle's next activation does (for the "next: separate S1" hint).</summary>
-    public readonly struct StageActivation
-    {
-        public StageActivation(int index, bool ignites, bool separates, bool releases)
-            : this(index, ignites, separates, releases, false)
-        {
-        }
-
-        public StageActivation(int index, bool ignites, bool separates, bool releases, bool dropsRunningEngine)
-        {
-            Index = index;
-            Ignites = ignites;
-            Separates = separates;
-            Releases = releases;
-            DropsRunningEngine = dropsRunningEngine;
-        }
-
-        /// <summary>The activation's index; −1 when no activation is left.</summary>
-        public int Index { get; }
-
-        public bool Ignites { get; }
-
-        public bool Separates { get; }
-
-        public bool Releases { get; }
-
-        /// <summary>The activation cuts off a section with an engine that is lit now.</summary>
-        public bool DropsRunningEngine { get; }
-
-        /// <summary>Separates something and nothing else: no ignition, no clamp release, no lit engine dropped (a fairing).</summary>
-        public bool IsPureJettison => Index >= 0 && Separates && !Ignites && !Releases && !DropsRunningEngine;
-    }
 }

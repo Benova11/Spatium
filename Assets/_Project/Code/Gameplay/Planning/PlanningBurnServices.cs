@@ -6,8 +6,9 @@ namespace Spatium.Gameplay.Planning
     public sealed class PlanningBurnServices
     {
         public PlanningBurnServices(INodeBurnCalculator burns, INodeStateClassifier states, ITargetReadoutCalculator targets,
-            INodeExecutionStatus execution)
+            INodeExecutionStatus execution, INodeEngageTiming engage)
         {
+            Engage = engage;
             Burns = burns;
             States = states;
             Targets = targets;
@@ -20,5 +21,8 @@ namespace Spatium.Gameplay.Planning
 
         /// <summary>The execution program's hook (BURNING / DONE); a Null Object until EXEC lands.</summary>
         public INodeExecutionStatus Execution { get; }
+
+        /// <summary>A node's engage-by (UX return-and-entry §4).</summary>
+        public INodeEngageTiming Engage { get; }
     }
 }

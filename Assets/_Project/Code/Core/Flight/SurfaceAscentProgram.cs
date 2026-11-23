@@ -79,10 +79,10 @@ namespace Spatium.Core.Flight
         readonly IBodyCatalog _bodies;
         readonly IAttitudeAuthority _authority;
         readonly ProgramPhaseTable<ISurfaceAscentPhase> _phases;
-        readonly SurfaceAscentSettings _settings;
+        readonly StagingSettings _settings;
 
         public SurfaceAscentProgram(ILiftOffStage stage, IBodyCatalog bodies, IAttitudeAuthority authority,
-            IReadOnlyList<ISurfaceAscentPhase> phases, SurfaceAscentSettings settings)
+            IReadOnlyList<ISurfaceAscentPhase> phases, StagingSettings settings)
         {
             _stage = stage;
             _bodies = bodies;

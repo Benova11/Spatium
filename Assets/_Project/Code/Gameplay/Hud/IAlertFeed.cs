@@ -96,6 +96,12 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>A redesignation was refused (UX §7.5). Code: <c>RedesignationOutcome</c>. Values: the move asked for, the reach (m).</summary>
         Redesignation,
+
+        /// <summary>
+        /// The next node's engage-by has passed with EXEC not engaged (UX return-and-entry §4). Values: the turn time (s), the time to
+        /// ignition (s).
+        /// </summary>
+        EngageTooLate,
     }
 
     /// <summary>

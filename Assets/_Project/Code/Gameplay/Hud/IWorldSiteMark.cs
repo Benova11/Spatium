@@ -26,5 +26,11 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>Range from the point below the vehicle, m.</summary>
         double Range { get; }
+
+        /// <summary>A drop line from a point above the site down to it shows (low over the ground: UX return-and-entry §16).</summary>
+        bool DropLine { get; }
+
+        /// <summary>The drop line's top, camera pixels (origin bottom-left).</summary>
+        Vector2 DropTop { get; }
     }
 }

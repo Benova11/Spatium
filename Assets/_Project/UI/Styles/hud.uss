@@ -410,7 +410,8 @@
 
 /* The stage's engines (M2): restarts left, shut down, flamed out. */
 .stage-engines {
-    width: 44px;
+    /* UX return-and-entry §6.3: "OFF ign 8" is wider than the old "OFF R8". */
+    width: 62px;
     -unity-text-align: middle-right;
 }
 
@@ -445,6 +446,47 @@
 
 .stage-action--none {
     display: none;
+}
+
+/* Review N13: the relative nodes' time and plane change on two lines, right-aligned. */
+#target-an,
+#target-dn {
+    white-space: normal;
+    -unity-text-align: upper-right;
+}
+
+.target-node-row {
+    height: auto;
+    align-items: flex-start;
+}
+
+/* Review N9: no G chip once the program is DONE. */
+.program-key--none {
+    display: none;
+}
+
+/* UX return-and-entry §5.1: SURFACE replaces ORBIT while landed. */
+.surface-block--none,
+.orbit-block--landed {
+    display: none;
+}
+
+.surface-line {
+    margin-top: 3px;
+    white-space: normal;
+}
+
+.surface-line--caution {
+    color: #E3A63B;
+}
+
+/* UX return-and-entry §3: confirm-to-drop reads as a caution, the lock-out in the tertiary tone. */
+.stage-action--caution #stage-action-text {
+    color: #E3A63B;
+}
+
+.stage-action--locked #stage-action-text {
+    opacity: 0.55;
 }
 
 .key-chip {
@@ -863,6 +905,11 @@
     margin-left: 2px;
 }
 
+/* Review N9: "G disengage" is wider than "G off": the title row wraps the chip rather than overflow the column. */
+.program-block > .block-title {
+    flex-wrap: wrap;
+}
+
 .program-state--refused {
     color: var(--caution);
 }
@@ -1051,11 +1098,16 @@
     font-size: var(--t-label);
     color: #5BC2CF;
     -unity-font-style: bold;
+    /* Review N11: on a panel plate so it reads on bright regolith. */
+    background-color: rgba(11, 15, 20, 0.78);
+    padding: 1px 5px;
+    border-radius: 2px;
 }
 
 #site-mark {
     --site-colour: #5BC2CF;
     --site-footprint: rgba(230, 234, 238, 0.7);
+    --site-halo: rgba(11, 15, 20, 0.7);
 }
 
 #cross-pointer {
@@ -1070,5 +1122,22 @@
 }
 
 .hud--map #site-mark {
+    display: none;
+}
+
+/* Reviews N18/N19: the glossary line under the alert line, shown while a labelled element is hovered. */
+.glossary-line {
+    position: absolute;
+    top: 64px;
+    left: 30%;
+    right: 30%;
+    -unity-text-align: middle-center;
+    color: var(--text-secondary);
+    background-color: rgba(11, 15, 20, 0.78);
+    padding: 2px 8px;
+    white-space: normal;
+}
+
+.glossary-line--none {
     display: none;
 }

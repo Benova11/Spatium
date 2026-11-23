@@ -70,7 +70,7 @@ namespace Spatium.Core.Assembly
                     }
                 }
 
-                stages.Add(new BlueprintStage(ids));
+                stages.Add(new BlueprintStage(ids, design.Stages[s].Role));
             }
 
             return new VehicleBlueprint(design.Name, placements, stages, design.AscentStageLimit);
@@ -105,7 +105,7 @@ namespace Spatium.Core.Assembly
             var stages = new List<DesignStage>(blueprint.Stages?.Count ?? 0);
             for (int s = 0; s < (blueprint.Stages?.Count ?? 0); s++)
             {
-                stages.Add(new DesignStage(new List<int>(blueprint.Stages[s].PartInstanceIds), StageCondition.Auto));
+                stages.Add(new DesignStage(new List<int>(blueprint.Stages[s].PartInstanceIds), StageCondition.Auto, blueprint.Stages[s].Role));
             }
 
             var manual = new VehicleDesign(blueprint.Name, parts, root, stages, false, 0, 1);

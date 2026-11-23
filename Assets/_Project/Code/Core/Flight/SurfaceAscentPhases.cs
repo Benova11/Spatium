@@ -5,26 +5,26 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Flight
 {
     /// <summary>
-    /// LIFT-OFF (M5 brief §A step 1, finding 2; UX §6.2): the departing stage's engines are lit with the stage below attached (the
-    /// program's need, <see cref="SurfaceAscentMemory.WantsIgnition"/>, acted on by <see cref="IProgramIgnition"/>) at full throttle, the
-    /// vertical held; once their thrust reaches the release T/W on the departing stage's own mass and local weight the release is asked
-    /// for through the ordinary stage request (<see cref="SurfaceAscentMemory.WantsRelease"/>), then the ignition's own turn (a no-op: its
-    /// engines are lit) — unless the staging rules already took it. A vehicle standing on its own stage (no release) asks for its ignition
-    /// as an ordinary stage.
+    /// LIFT-OFF (M5 brief §A step 1, finding 2; UX §6.2) through the staging rules' surface lift-off (<see cref="StagingRules"/>, S5 T1): one
+    /// program stage request (<see cref="StageRequestSource.Program"/>) at full throttle, the vertical held — the rules light the departing
+    /// stage's engines with the stage below attached and fire the release themselves once their thrust reaches
+    /// <see cref="StagingSettings.ReleaseThrustToWeight"/> × the departing stage's weight, then take the ignition's own turn. The program's
+    /// needs are kept as state for the UI (<see cref="SurfaceAscentMemory.WantsIgnition"/>, <see cref="SurfaceAscentMemory.WantsRelease"/>,
+    /// the T/W now); it never fires a stage itself beyond that request. A vehicle standing on its own stage asks for its ignition the same way.
     /// </summary>
     public sealed class SurfaceLiftOffPhase : ISurfaceAscentPhase
     {
         readonly ILiftOffStage _stage;
         readonly IAscentPlaneRule _plane;
         readonly IBodyCatalog _bodies;
-        readonly SurfaceAscentSettings _settings;
+        readonly StagingSettings _staging;
 
-        public SurfaceLiftOffPhase(ILiftOffStage stage, IAscentPlaneRule plane, IBodyCatalog bodies, SurfaceAscentSettings settings)
+        public SurfaceLiftOffPhase(ILiftOffStage stage, IAscentPlaneRule plane, IBodyCatalog bodies, StagingSettings staging)
         {
             _stage = stage;
             _plane = plane;
             _bodies = bodies;
-            _settings = settings;
+            _staging = staging;
         }
 
         public ProgramPhase Phase => ProgramPhase.SurfaceLiftOff;
@@ -52,19 +52,18 @@ namespace Spatium.Core.Flight
             double mass = attached ? memory.DepartingMass : vehicle.Mass;
             double gravity = _bodies.Get(vehicle.ReferenceBody).GravitationalParameter / vehicle.Position.SqrMagnitude;
             memory.ThrustToWeight = stage.Thrust / (mass * gravity);
-            memory.WantsIgnition = memory.ReleaseActivation >= 0 && !stage.Lit && vehicle.CurrentStage <= memory.IgnitionActivation;
-            memory.WantsRelease = attached && stage.Lit && memory.ThrustToWeight >= _settings.ReleaseThrustToWeight;
+            memory.WantsIgnition = !stage.Lit && vehicle.CurrentStage <= memory.IgnitionActivation;
+            memory.WantsRelease = attached && stage.Lit && memory.ThrustToWeight >= _staging.ReleaseThrustToWeight;
             if (stage.Lit && double.IsNaN(memory.IgnitionTime))
             {
                 memory.IgnitionTime = step.Now;
             }
 
-            command = step.Input.Commanded(1.0, AttitudeMode.HoldDirection, vehicle.Position.Normalized).HoldingActively();
-            // The release, then the ignition's own turn (lit already); or, standing on its own stage, the ignition itself.
-            bool turnPending = !attached && vehicle.CurrentStage == memory.IgnitionActivation;
-            if (memory.WantsRelease || turnPending)
+            command = step.Input.Commanded(1.0, AttitudeMode.HoldDirection, vehicle.Position.Normalized).HoldingActively().StagedByProgram();
+            if (memory.WantsIgnition)
             {
-                command = command.WithStageRequestCount(vehicle.LastStageRequestCount + 1);
+                // The one request: the staging rules light the departing engines (ahead of their turn when a release comes first).
+                command = command.WithStageRequestCount(vehicle.LastStageRequestCount + 1).StagedByProgram();
             }
 
             if (vehicle.CurrentStage > memory.IgnitionActivation && stage.Lit)

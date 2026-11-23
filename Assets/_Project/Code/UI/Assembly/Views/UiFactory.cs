@@ -19,7 +19,7 @@ namespace Spatium.UI.Assembly
         /// <summary>A button with space-separated <paramref name="classes"/> (always <c>asm-button</c>).</summary>
         public static Button Button(string classes, string text, Action clicked, string tooltip = null)
         {
-            var button = new Button(clicked) { text = text };
+            var button = new Button(clicked) { text = text, focusable = false };
             button.AddToClassList("asm-button");
             AddClasses(button, classes);
             if (tooltip != null)

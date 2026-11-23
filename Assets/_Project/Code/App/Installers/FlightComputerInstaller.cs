@@ -23,6 +23,7 @@ namespace Spatium.App.Installers
             builder.Register<LandingSources>(Lifetime.Scoped);
             builder.Register<LandingHudModel>(Lifetime.Scoped).AsSelf().As<ILandingHudModel>();
             builder.Register<LandingAlerts>(Lifetime.Scoped);
+            builder.Register<EngageAlerts>(Lifetime.Scoped);
             builder.Register<RedesignationPresenter>(Lifetime.Scoped).AsSelf().As<ISiteRedesignation>();
             builder.Register<WorldSiteMarker>(Lifetime.Scoped).AsSelf().As<IWorldSiteMark>();
             builder.Register<MapSiteMarker>(Lifetime.Scoped);

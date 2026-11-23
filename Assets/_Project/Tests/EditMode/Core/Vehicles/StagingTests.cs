@@ -48,8 +48,13 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
             Assert.That(Module<TankModuleState>(vehicle, TestParts.TankS2).Amount, Is.EqualTo(TestParts.TankS2Lox));
             Assert.That(Module<TankModuleState>(vehicle, TestParts.TankS1).Amount, Is.LessThan(TestParts.TankS1Lox));
 
-            // Stage 2: decouple (one new vehicle) and light the upper engine on the half that keeps the pod.
+            // Stage 2: decouple (one new vehicle) and light the upper engine on the half that keeps the pod. Stage one still burns
+            // with propellant: the first press only arms the drop (UX return-and-entry §3 rule 4), the second acts.
             sim.Input(vehicle, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, 2);
+            sim.Steps(1);
+            Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(1), "armed, not dropped");
+            Assert.That(sim.StagingRules.Next(vehicle.Id).ConfirmArmed, Is.True);
+            sim.Input(vehicle, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, 3);
             sim.Steps(1);
             Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(2));
             VehicleState spent = sim.Universe.Vehicles[1];

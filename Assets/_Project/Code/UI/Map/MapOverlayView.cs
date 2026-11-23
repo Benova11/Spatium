@@ -66,6 +66,8 @@ namespace Spatium.UI.Map
             _ball = new AttitudeBallElement { name = "mini-adi" };
             _ball.style.flexGrow = 1;
             root.Q("mini-adi-host").Add(_ball);
+            KeyboardSafety.ButtonsNonFocusable(root);
+            KeyboardSafety.NoTabNavigation(root);
             _bound = true;
             return true;
         }
@@ -108,6 +110,9 @@ namespace Spatium.UI.Map
         }
 
         public void SetMarkerTextShown(int index, bool shown) => _markers[index].Text.EnableInClassList("marker-text--hidden", !shown);
+
+        /// <summary>Fades a marker (glyph and words) near an open gizmo.</summary>
+        public void SetMarkerFaded(int index, bool faded) => _markers[index].Root.EnableInClassList("marker--faded", faded);
 
         /// <summary>One pooled marker: a glyph at the anchor, a label and a sub-label beside it.</summary>
         sealed class Marker

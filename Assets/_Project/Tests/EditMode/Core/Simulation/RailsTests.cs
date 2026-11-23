@@ -46,9 +46,9 @@ namespace Spatium.Tests.EditMode.Core.Simulation
 
             // Stage 0 (clamp, lower engine) for one step, then stage 1: separate and light the upper engine. The spent stage
             // is off rails while its engine spools down, then goes on rails.
-            sim.Input(upper, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, 1);
+            sim.ProgramInput(upper, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, 1);
             sim.Steps(1);
-            sim.Input(upper, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, 2);
+            sim.ProgramInput(upper, 1, AttitudeMode.StabilityAssist, Vector3d.Zero, 2);
             sim.Steps(2);
             Assert.That(sim.Universe.Vehicles.Count, Is.EqualTo(2));
             VehicleState spent = sim.Universe.Vehicles[1];

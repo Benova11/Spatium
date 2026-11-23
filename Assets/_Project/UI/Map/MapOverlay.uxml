@@ -84,6 +84,7 @@
                 <ui:Label name="node-dv" class="t-mono-caption node-line" text="" />
                 <ui:Label name="node-burn" class="t-mono-caption node-line" text="" />
                 <ui:Label name="node-ignition" class="t-mono-caption node-line" text="" />
+                <ui:Label name="node-engage" class="t-mono-caption node-line" text="" />
                 <ui:Label name="node-loss" class="t-mono-caption node-line" text="" />
                 <ui:Label name="node-alert" class="t-caption node-alert node-alert--none" text="" />
                 <ui:Label name="node-advisory" class="t-caption node-advisory node-alert--none" text="" />

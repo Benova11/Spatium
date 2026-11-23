@@ -10,8 +10,8 @@
   their verdicts: [Sprint 4](plans/2026-11-23-sprint-4-to-the-moon.md),
   [Sprint 3](plans/2026-11-22-sprint-3-assembly.md), [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md),
   [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 5 T1 (staging safety, UX review of M4), T2 (attitude-command limits, stage attitude
-  thrusters), T3 (entry physics), T6 (cockpit) — in flight (resumed 2026-11-22).
+- **Current focus:** Sprint 5 — T2 (attitude limits) and T3 (entry physics) merged; T1 (staging, UX fixes), T4
+  (lunar ascent and entry programs) and T6 (cockpit rework) in flight.
 - **Overall health:** 🟢 The whole outbound mission runs in the game in one continuous scripted flight: assemble or
   pick LV-9 → launch window → orbit → plan and fly the injection → mid-course correction → lunar orbit → descent →
   landed on real lunar terrain. Verified by scripted headless captures only; nothing has been played by hand.

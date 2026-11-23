@@ -57,6 +57,7 @@ namespace Spatium.Core.Vehicles
                     }
 
                     vehicle.Stages.Add(copy);
+                    vehicle.StageRoles.Add(blueprint.Stages[s].Role);
                 }
             }
 

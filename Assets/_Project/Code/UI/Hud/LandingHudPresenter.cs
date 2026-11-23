@@ -62,6 +62,76 @@ namespace Spatium.UI.Hud
             PresentLegs();
             PresentCrossPointer();
             PresentSiteMark();
+            PresentStay();
+        }
+
+        readonly FormattedValue _landedFor = new FormattedValue(), _elevation = new FormattedValue();
+        bool _lastStay;
+        long _lastPositionKey = long.MinValue, _lastSunKey = long.MinValue, _lastParentKey = long.MinValue;
+        string _lastStayBody;
+
+        /// <summary>
+        /// The SURFACE block (UX return-and-entry §5.1; review N5): while landed it replaces the ORBIT block — position, Sun, the parent
+        /// body, time on the surface. The RETURN and LIFT-OFF rows are a later task (left out, not placeholders). Rows rebuild only when
+        /// their shown digits change.
+        /// </summary>
+        void PresentStay()
+        {
+            bool stay = _landing.HasStay;
+            if (Changed(ref _lastStay, stay))
+            {
+                _view.SetRegionClass(LandingHudRegion.SurfaceBlock, "surface-block--none", !stay);
+                _view.SetRegionClass(LandingHudRegion.OrbitBlock, "orbit-block--landed", stay);
+                _lastPositionKey = _lastSunKey = _lastParentKey = long.MinValue;
+            }
+
+            if (!stay)
+            {
+                return;
+            }
+
+            Spatium.Core.Contact.SurfaceStayReadout s = _landing.Stay;
+            if (!ReferenceEquals(_lastStayBody, _landing.StayBodyName))
+            {
+                _lastStayBody = _landing.StayBodyName;
+                _view.SetText(LandingHudText.SurfaceBody, _lastStayBody);
+            }
+
+            if (_format.TimeTo(s.LandedFor, _landedFor))
+            {
+                _view.SetText(LandingHudText.SurfaceLanded, "LANDED " + _landedFor.Text);
+            }
+
+            const double Deg = 180.0 / System.Math.PI;
+            bool elevationChanged = _format.Distance(s.Elevation, _elevation);
+            long position = (long)System.Math.Round(s.Latitude * Deg * 100) * 100000 + (long)System.Math.Round(s.Longitude * Deg * 100);
+            if (position != _lastPositionKey || elevationChanged)
+            {
+                _lastPositionKey = position;
+                _view.SetText(LandingHudText.SurfacePosition, LandingText.SurfacePosition(s.Latitude * Deg, s.Longitude * Deg, AlertText.WithUnit(_elevation)));
+            }
+
+            long sun = (long)System.Math.Round(s.SunElevation * Deg * 10) * 1000000 + (long)System.Math.Round(s.SunAzimuth * Deg) * 1000
+                       + (long)System.Math.Round(s.SunElevationRate * Deg * 3600 * 100);
+            if (sun != _lastSunKey)
+            {
+                _lastSunKey = sun;
+                _view.SetText(LandingHudText.SurfaceSun, LandingText.SurfaceSun(s.SunElevation * Deg, s.SunAzimuth * Deg, s.SunElevationRate * Deg * 3600));
+                _view.SetRegionClass(LandingHudRegion.SurfaceSun, "surface-line--caution", s.SunElevation < 0);
+            }
+
+            bool parent = _landing.StayParentName.Length > 0;
+            long parentKey = parent
+                ? (long)System.Math.Round(s.ParentElevation * Deg * 10) * 10000000 + (long)System.Math.Round(s.ParentAzimuth * Deg) * 10000
+                  + (long)System.Math.Round(s.ParentPhase * 100) * 10 + (s.ParentWaxing ? 1 : 0)
+                : -1;
+            if (parentKey != _lastParentKey)
+            {
+                _lastParentKey = parentKey;
+                _view.SetText(LandingHudText.SurfaceParent, parent
+                    ? LandingText.SurfaceParent(_landing.StayParentName, s.ParentElevation * Deg, s.ParentAzimuth * Deg, s.ParentPhase, s.ParentWaxing)
+                    : string.Empty);
+            }
         }
 
         void PresentColumn()
@@ -202,7 +272,7 @@ namespace Spatium.UI.Hud
 
             if (site && (_format.Distance(_landing.Site.Range, _siteRange) | _format.Degrees(_landing.Site.Slope, _siteSlope)))
             {
-                _view.SetText(LandingHudText.SiteValue, AlertText.WithUnit(_siteRange) + "  " + AlertText.WithUnit(_siteSlope));
+                _view.SetText(LandingHudText.SiteValue, LandingText.SiteRow(_landing.Site.Range, AlertText.WithUnit(_siteRange), _siteSlope.Text));
             }
 
             ReadoutLevel slope = _landing.SiteSlopeLevel;
@@ -279,6 +349,9 @@ namespace Spatium.UI.Hud
 
         static float Root(double fraction) => (float)(Math.Sign(fraction) * Math.Sqrt(Math.Min(1.0, Math.Abs(fraction))));
 
+        /// <summary>The site label stays left of the right column and above the flight cluster (fractions of the panel).</summary>
+        const float SiteLabelRight = 0.82f, SiteLabelBottom = 0.78f;
+
         void PresentSiteMark()
         {
             bool shown = _site.Visible && !_viewMode.MapOpen && _hud.HasVehicle && !_hud.VehicleLost;
@@ -302,6 +375,9 @@ namespace Spatium.UI.Hud
             float k = panel.y / screen.y;
             var at = new Vector2(_site.ScreenPosition.x * panel.x / screen.x, panel.y - _site.ScreenPosition.y * k);
             _view.SetSiteMark(at, _site.FootprintPixels * k, _site.ReachPixels * k);
+            _view.SetSiteDropLine(_site.DropLine, new Vector2(_site.DropTop.x * panel.x / screen.x, panel.y - _site.DropTop.y * k));
+            // Review N11: the label kept clear of the HUD's blocks (the right column and the bottom cluster).
+            _view.SetSiteLabelBounds(panel.x * SiteLabelRight, panel.y * SiteLabelBottom);
             if (_format.Distance(_site.Range, _markRange))
             {
                 _view.SetSiteLabel("SITE " + AlertText.WithUnit(_markRange));
