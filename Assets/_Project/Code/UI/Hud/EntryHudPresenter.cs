@@ -29,7 +29,7 @@ namespace Spatium.UI.Hud
         readonly FlightHudView _hudView;
         readonly IEntryHudModel _entry;
         readonly IFlightHudModel _hud;
-        readonly IEntryControlState _controls;
+        readonly IEntryPilotState _controls;
         readonly EntryText _text;
         readonly CorridorGaugeText _corridorText;
         readonly string[] _shown = new string[System.Enum.GetValues(typeof(EntryHudText)).Length];
@@ -38,7 +38,7 @@ namespace Spatium.UI.Hud
         bool _lastBlock, _lastCorridor, _lastBank, _lastConfirm, _lastSplash, _lastEntryChip = true;
         int _lastG = -1;
 
-        public EntryHudPresenter(EntryHudView view, FlightHudView hudView, IEntryHudModel entry, IFlightHudModel hud, IEntryControlState controls,
+        public EntryHudPresenter(EntryHudView view, FlightHudView hudView, IEntryHudModel entry, IFlightHudModel hud, IEntryPilotState controls,
             IUnitFormatter format)
         {
             _view = view;

@@ -28,7 +28,7 @@ namespace Spatium.App.Installers
             builder.Register<EntryAlerts>(Lifetime.Scoped);
             builder.Register<TouchdownLimitsReader>(Lifetime.Scoped).As<ITouchdownLimitsReader>();
             builder.Register<VehicleLossAlerts>(Lifetime.Scoped);
-            builder.Register<EntryControls>(Lifetime.Scoped).As<IEntryCommands, IEntryControlState, IEntryControlInput>();
+            builder.Register<EntryControls>(Lifetime.Scoped).As<IEntryPilotCommands, IEntryPilotState, IEntryControlInput>();
 
             // View and presenter (Spatium.UI).
             builder.RegisterComponent(entryHud);

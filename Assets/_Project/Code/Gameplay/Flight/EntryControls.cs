@@ -7,7 +7,7 @@ using Spatium.Services.Input;
 namespace Spatium.Gameplay.Flight
 {
     /// <summary>The pilot's entry and recovery commands from anything that is not the keyboard (HUD, scripted runs).</summary>
-    public interface IEntryCommands
+    public interface IEntryPilotCommands
     {
         /// <summary>Commands bank <paramref name="bank"/> (rad, 0 lift up, + right) for the entry hold.</summary>
         void SetBank(double bank);
@@ -23,7 +23,7 @@ namespace Spatium.Gameplay.Flight
     }
 
     /// <summary>What the pilot's entry commands are now, read by the HUD.</summary>
-    public interface IEntryControlState
+    public interface IEntryPilotState
     {
         /// <summary>The pilot's commanded bank, rad.</summary>
         double BankCommand { get; }
@@ -51,7 +51,7 @@ namespace Spatium.Gameplay.Flight
     /// Core's guard (<see cref="ParachuteDeployRule"/>: outside the envelope the first press asks again for a while); <c>Alt+O</c> flips the
     /// barometric switch. The counts start from the vehicle's buffered input, so a fresh vehicle is never sent a stale request.
     /// </summary>
-    public sealed class EntryControls : IEntryCommands, IEntryControlState, IEntryControlInput
+    public sealed class EntryControls : IEntryPilotCommands, IEntryPilotState, IEntryControlInput
     {
         readonly IParachuteReadouts _chutes;
         readonly FlightControlSettings _settings;
