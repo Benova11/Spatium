@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using Spatium.Gameplay.Vehicles;
 
 namespace Spatium.Gameplay.Flow
@@ -10,8 +11,11 @@ namespace Spatium.Gameplay.Flow
     /// </summary>
     public interface IEntryCommands
     {
-        /// <summary>Starts a session from the save <paramref name="slotId"/>: the sandbox loads it before its first frame (paused).</summary>
-        void Resume(string slotId);
+        /// <summary>
+        /// Starts a session from the save <paramref name="slotId"/>: the sandbox loads it before its first frame (paused). True once the sandbox
+        /// was entered; false when it was not — no slot, another scene change under way (the flow's guard), or the scene failed to load.
+        /// </summary>
+        UniTask<bool> ResumeAsync(string slotId);
 
         /// <summary>The stock vehicles that can be flown, in catalogue order.</summary>
         IReadOnlyList<StockVehicle> StockVehicles { get; }

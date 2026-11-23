@@ -94,7 +94,7 @@ namespace Spatium.App
             builder.Register(
                     resolver => new UserSettingsStore(new FileTextStore(resolver.Resolve<IStoragePaths>().SettingsDirectory, ".json"),
                         resolver.Resolve<ILogService>()), Lifetime.Singleton)
-                .AsSelf().As<IUserSettings, IUserSettingsWriter>();
+                .AsSelf().As<IUserSettings, IUserSettingsWriter, IQuitFinisher>();
             builder.Register<AssetService>(Lifetime.Singleton).As<IAssetService, IAssetServiceInitializer>();
             builder.Register<StateMachineManager>(Lifetime.Singleton).As<IStateMachineManager, ITickable>();
         }

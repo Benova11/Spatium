@@ -36,7 +36,7 @@ namespace Spatium.UI.Saves
         readonly List<SaveRowText> _rows = new List<SaveRowText>();
         readonly CancellationTokenSource _life = new CancellationTokenSource();
         SaveScreenMode _mode;
-        bool _bound, _all, _busy, _abandonOnClose;
+        bool _bound, _all, _busy, _abandonOnClose, _questionArmed;
         int _shownRevision = -1, _selected = -1;
         Pending _pending;
         SaveEntry _subject;
@@ -98,7 +98,17 @@ namespace Spatium.UI.Saves
 
             if (_pending != Pending.None)
             {
-                if (keys.Confirm) OnMessagePrimary();
+                // A question is answered only by an Enter pressed after it was asked: the press that asked it (Enter in the name field,
+                // read by the view's key event and again here the same frame) never answers it.
+                if (keys.Confirm && _questionArmed)
+                {
+                    OnMessagePrimary();
+                }
+                else if (!keys.Confirm)
+                {
+                    _questionArmed = true;
+                }
+
                 return;
             }
 
@@ -348,7 +358,6 @@ namespace Spatium.UI.Saves
             {
                 _abandonOnClose = false;
                 Close();
-                _host.Loaded();
             }
             else
             {
@@ -473,6 +482,7 @@ namespace Spatium.UI.Saves
         {
             _pending = pending;
             _subject = subject;
+            _questionArmed = false;
             if (text != null)
             {
                 // The question takes the keyboard: Enter answers it, not the name field.

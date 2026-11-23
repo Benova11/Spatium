@@ -159,7 +159,7 @@ namespace Spatium.UI.Entry
 
         void OnContinue()
         {
-            if (!PageOpen && _continueSlot != null) _commands.Resume(_continueSlot);
+            if (!PageOpen && _continueSlot != null) _commands.ResumeAsync(_continueSlot).Forget();
         }
 
         void OnLoad() => _saves.Pages.Saves.Open(SaveScreenMode.Load);

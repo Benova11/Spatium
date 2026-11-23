@@ -38,15 +38,13 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>
         /// A load or revert (S6 T6b): the launch time is the restored mission record's — the saved flight's lift-off, or none back on the pad —
-        /// when the record follows the active vehicle; the events only latch a launch seen in this session.
+        /// when the record follows the active vehicle; else none (a record of another vehicle, or none: the flight before the restore is not
+        /// this one, so its launch time is not kept). The events only latch a launch seen in this session.
         /// </summary>
         public void OnCheckpointRestored()
         {
             Spatium.Core.Mission.MissionRecord record = _mission.Record;
-            if (record != null && record.Vehicle == _universe.ActiveVehicleId)
-            {
-                LaunchTime = record.LaunchTime;
-            }
+            LaunchTime = record != null && record.Vehicle == _universe.ActiveVehicleId ? record.LaunchTime : double.NaN;
         }
 
         void OnEngine(EngineStateChanged e)

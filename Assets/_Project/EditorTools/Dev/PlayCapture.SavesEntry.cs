@@ -70,7 +70,7 @@ namespace Spatium.EditorTools.Dev
             then(() =>
             {
                 EntryScreenPresenter screen = Entry().Container.Resolve<EntryScreenPresenter>();
-                Entry().Container.Resolve<IEntryCommands>().Resume(screen.ContinueSlot);
+                Entry().Container.Resolve<IEntryCommands>().ResumeAsync(screen.ContinueSlot).Forget();
             }, 2, () => Entry() != null);
             then(() =>
             {
