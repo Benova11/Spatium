@@ -22,11 +22,11 @@ namespace Spatium.UI.Assembly
         readonly AssemblyHall _hall;
         readonly AssemblyPanelContext _context;
 
+        /// <summary>The lines shown, most severe first: a core item's index (≥ 0), or a systems fact's as −(index + 1).</summary>
         readonly List<int> _shown = new List<int>();
         readonly SystemsHallText _systemsText;
         ChecklistView _list;
         int _revision = -1, _systemsRevision = -1;
-        int _systemsShown;
         bool _expanded;
 
         public ChecklistPresenter(AssemblyScreenView view, AssemblyReadouts readouts, AssemblyHall hall, AssemblyPanelContext context)
@@ -71,19 +71,31 @@ namespace Spatium.UI.Assembly
             }
 
             IReadOnlyList<ChecklistItem> items = checklist.Items;
+            // UX living-vehicle §8.2: the systems facts join the list as cautions and advisories (none blocks launch), each after the design's of
+            // its level.
+            int systemsCount = systems.HasVehicle ? systems.Checks.Count : 0;
             _shown.Clear();
-            for (int i = 0; i < items.Count; i++)
+            for (int level = (int)CheckSeverity.Blocker; level >= (int)CheckSeverity.Advisory; level--)
             {
-                if (_expanded || items[i].Severity == CheckSeverity.Blocker)
+                bool open = _expanded || level == (int)CheckSeverity.Blocker;
+                for (int i = 0; open && i < items.Count; i++)
                 {
-                    _shown.Add(i);
+                    if ((int)items[i].Severity == level)
+                    {
+                        _shown.Add(i);
+                    }
+                }
+
+                for (int i = 0; open && i < systemsCount; i++)
+                {
+                    if ((int)systems.Checks[i].Severity == level)
+                    {
+                        _shown.Add(-(i + 1));
+                    }
                 }
             }
 
-            // UX living-vehicle §8.2: the systems facts join the list as cautions and advisories (none blocks launch).
-            int systemsCount = systems.HasVehicle ? systems.Checks.Count : 0;
-            _systemsShown = _expanded ? systemsCount : 0;
-            int total = items.Count + systemsCount, shown = _shown.Count + _systemsShown;
+            int total = items.Count + systemsCount, shown = _shown.Count;
             int cautions = checklist.CautionCount + (systems.HasVehicle ? systems.CautionCount : 0);
             int advisories = checklist.AdvisoryCount + (systems.HasVehicle ? systems.AdvisoryCount : 0);
             string fold = shown < total ? "  [show]" : _expanded && total > checklist.BlockerCount ? "  [hide]" : string.Empty;
@@ -92,15 +104,16 @@ namespace Spatium.UI.Assembly
             _list.SetLineCount(shown);
             for (int i = 0; i < _shown.Count; i++)
             {
+                if (_shown[i] < 0)
+                {
+                    SystemsCheckRow row = systems.Checks[-_shown[i] - 1];
+                    _list.SetLine(i, (int)row.Severity, Words[(int)row.Severity], _systemsText.Check(in row, systems), string.Empty);
+                    continue;
+                }
+
                 ChecklistItem item = items[_shown[i]];
                 _list.SetLine(i, (int)item.Severity, Words[(int)item.Severity], _readouts.Text.Checklist(item, model.Design, model.Target),
                     item.Id == ChecklistItemId.LooseParts ? "DELETE LOOSE" : string.Empty);
-            }
-
-            for (int i = 0; i < _systemsShown; i++)
-            {
-                SystemsCheckRow row = systems.Checks[i];
-                _list.SetLine(_shown.Count + i, (int)row.Severity, Words[(int)row.Severity], _systemsText.Check(in row, systems), string.Empty);
             }
         }
 
@@ -136,7 +149,7 @@ namespace Spatium.UI.Assembly
         void OnLine(int index)
         {
             IReadOnlyList<ChecklistItem> items = _readouts.Model.Checklist.Items;
-            if (index >= _shown.Count)
+            if (index >= _shown.Count || _shown[index] < 0)
             {
                 // A systems fact names no part to frame: the whole vehicle.
                 _hall.Camera.FrameAll();
@@ -163,7 +176,7 @@ namespace Spatium.UI.Assembly
         void OnAction(int index)
         {
             IReadOnlyList<ChecklistItem> items = _readouts.Model.Checklist.Items;
-            if (index < _shown.Count && items[_shown[index]].Id == ChecklistItemId.LooseParts)
+            if (index < _shown.Count && _shown[index] >= 0 && items[_shown[index]].Id == ChecklistItemId.LooseParts)
             {
                 _readouts.Commands.DeleteLoose();
             }

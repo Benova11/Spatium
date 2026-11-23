@@ -134,9 +134,10 @@ namespace Spatium.UI.Assembly
 
             Add(lines, tips, "LIFE   " + _a.Text + " d (" + PoolWords[a.FirstPool] + " first)" + need, LifeTip);
             _line.Clear().Append(Indent);
-            Pool(_line, "O2 ", a.OxygenDays).Append("  ");
-            Pool(_line, "H2O ", a.WaterDays).Append("  ");
-            Pool(_line, "LiOH ", a.LithiumHydroxideDays).Append("  ");
+            // One space between pools: the spec's two would run the row to 46 characters, past the column (≤ 40 after the key).
+            Pool(_line, "O2 ", a.OxygenDays).Append(' ');
+            Pool(_line, "H2O ", a.WaterDays).Append(' ');
+            Pool(_line, "LiOH ", a.LithiumHydroxideDays).Append(' ');
             Pool(_line, "food ", a.FoodDays);
             Add(lines, tips, _line.ToString(), LifeTip);
         }

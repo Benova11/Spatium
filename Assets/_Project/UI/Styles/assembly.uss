@@ -443,11 +443,12 @@
 .systems-title {
     flex-shrink: 1;
     overflow: hidden;
+    white-space: pre;
 }
 
 .systems-line {
     height: 15px;
-    white-space: nowrap;
+    white-space: pre;
     color: var(--text-primary);
 }
 
