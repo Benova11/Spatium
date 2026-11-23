@@ -142,13 +142,13 @@ namespace Spatium.Gameplay.Map
         /// <summary>A closed patch's revolution (the map draws one revolution from its start), +∞ for an open or a partial one.</summary>
         double ClosedRevolution(in TrajectoryPatch patch)
         {
-            if (!patch.Elements.IsElliptic || patch.Elements.SemiMajorAxis <= 0)
+            if (patch.End != TrajectoryPatchEnd.ClosedOrbit || !patch.Elements.IsElliptic || patch.Elements.SemiMajorAxis <= 0)
             {
                 return double.PositiveInfinity;
             }
 
             double period = _orbits.Period(patch.Elements, _system.Bodies.Get(patch.Body).GravitationalParameter);
-            return period > 0 && patch.Duration >= period ? period : double.PositiveInfinity;
+            return period > 0 ? period : double.PositiveInfinity;
         }
 
         /// <summary>Insertion sort by kind, then start (stable, allocation-free; a few spans).</summary>

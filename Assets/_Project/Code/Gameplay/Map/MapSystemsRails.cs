@@ -16,7 +16,7 @@ namespace Spatium.Gameplay.Map
     /// </summary>
     public sealed class MapSystemsRails : IFramePresenter
     {
-        const float DuplicatePixels = 4f;
+        const float DuplicatePixels = 16f;
 
         readonly MapView _view;
         readonly MapSettings _settings;
