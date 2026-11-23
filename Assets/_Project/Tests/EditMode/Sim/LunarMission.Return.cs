@@ -102,16 +102,16 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>The whole way home, leg by leg, after the landing; stops at the first that fails.</summary>
         void FlyHome()
         {
-            if (FlyLunarAscent() && Deployed() && FlyCircularisation() && FlyTei() && FlyCorrection("MCC-1", 15 * 3600.0, false) && FlyCorrection("MCC-2", 15 * 3600.0, true)
+            if (FlyLunarAscent() && DeployedForCoast() && FlyCircularisation() && FlyTei() && FlyCorrection("MCC-1", 15 * 3600.0, false) && FlyCorrection("MCC-2", 15 * 3600.0, true)
                 && FlyCorrection("MCC-3", 3 * 3600.0, true))
             {
                 FlyEntry();
             }
         }
 
-        bool Deployed()
+        bool DeployedForCoast()
         {
-            DeployAll();
+            DeployForCoast();
             return true;
         }
 
@@ -390,7 +390,7 @@ namespace Spatium.Tests.EditMode.Sim
             // The return stage's burns peak at 1.3–1.4 g: the wings (0.5 g) and the antenna (1 g) stowed for each (brief §8), out again after.
             StowAll();
             ProgramOutcome outcome = RunProgram(FlightProgramId.Execute, node, out sensed, out _, 3 * 3600.0);
-            DeployAll();
+            DeployForCoast();
             if (Vehicle.FlightPlan.IndexOf(node) >= 0)
             {
                 Sim.PlanEditor.Delete(Vehicle.Id, node);

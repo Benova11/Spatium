@@ -144,7 +144,7 @@ namespace Spatium.Tests.EditMode.Sim
         public bool Fly()
         {
             PlanLaunch();
-            return FlyPad() && FlyAscent() && FlyTli() && FlyDisposal() && AfterTli() && FlyCorrection() && FlyCoast() && FlyLoi() && FlyPhasing() && FlyDeorbit()
+            return FlyPad() && FlyAscent() && FlyTli() && FlyDisposal() && AfterTli() && FlyCorrection() && CoastHold() && FlyCoast() && FlyLoi() && CoastHold() && FlyPhasing() && FlyDeorbit()
                    && StowForDescent() && FlyDescent();
         }
 
@@ -167,6 +167,8 @@ namespace Spatium.Tests.EditMode.Sim
             if (Fly())
             {
                 DeployAll();
+                Frames(60, 1);
+                Sim.PowerReadouts.TryGet(Vehicle.Id, out SurfacePower);
                 FlyHome();
             }
         }

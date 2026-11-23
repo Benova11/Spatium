@@ -253,6 +253,9 @@ namespace Spatium.Tests.EditMode.Sim
 
             text.AppendLine($" SoC {m.SplashStateOfCharge:P1}, after 4 h {m.RecoveryStateOfCharge:P1}");
             text.AppendLine($"lowest SoC flown by the capsule's bus {m.Vehicle.Systems.MinimumStateOfCharge:P1}");
+            var surface = m.SurfacePower;
+            text.AppendLine($"surface (landed heading): SoC {surface.StateOfCharge:P1}, wings {surface.Generation:F0} W (sin ψ {(surface.Wings != null && surface.Wings.Count > 0 ? surface.Wings[0].SinPsi : double.NaN):F2}), " +
+                            $"load {surface.Load:F0} W, bus empty in {surface.EmptyIn / 3600:F1} h (NaN: not within 48 h); edge-on {surface.WingsEdgeOn}");
             int los = 0, moon = 0, aos = 0;
             foreach (VehicleSystemEvent e in m.Sim.Events.Systems)
             {

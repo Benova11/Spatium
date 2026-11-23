@@ -54,5 +54,8 @@ namespace Spatium.Core.Power
         public double StateOfCharge => Capacity > 0 ? Energy / Capacity : 0;
 
         public double Net => Generation - Load;
+
+        /// <summary>The one rule for "wings edge-on": sunlit, wings out, the load above their output, the best sin ψ under <paramref name="edgeOnSine"/>.</summary>
+        public bool EdgeOn(bool sunlit, double edgeOnSine) => sunlit && WingsDeployed > 0 && Generation < Load && BestSine < edgeOnSine;
     }
 }

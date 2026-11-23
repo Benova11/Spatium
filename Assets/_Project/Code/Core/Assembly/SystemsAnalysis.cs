@@ -26,6 +26,16 @@ namespace Spatium.Core.Assembly
         public double LowestStowedToTli { get; set; } = 1;
         public double CapsuleAfterRecovery { get; set; } = double.NaN;
 
+        /// <summary>
+        /// On an airless surface (the target's Sun elevation e): the load (cruise + surface operations, W), what the wings give with the boom along
+        /// the Sun's azimuth (sin ψ = sin e: the worst landed heading) and across it (sin ψ = 1), and how long the bank lasts on the worst heading
+        /// from full (s; +∞ when the wings carry the load). Brief §1: the landed heading matters.
+        /// </summary>
+        public double SurfaceLoad { get; set; }
+        public double SurfaceWorstGeneration { get; set; }
+        public double SurfaceBestGeneration { get; set; }
+        public double SurfaceEnduranceWorstHeading { get; set; } = double.PositiveInfinity;
+
         /// <summary>Days per pool for the crew: O₂, water, LiOH, food (+∞ for none drawn).</summary>
         public double OxygenDays { get; set; } = double.PositiveInfinity;
         public double WaterDays { get; set; } = double.PositiveInfinity;
@@ -100,6 +110,9 @@ namespace Spatium.Core.Assembly
 
         /// <summary>Caution: thrusters with no MMH/NTO in their host (the part).</summary>
         ThrustersWithoutPropellant = 8,
+
+        /// <summary>Caution: on the worst landed heading the bank does not last the surface stay (endurance s, stay s).</summary>
+        SurfaceStayShort = 11,
 
         /// <summary>Advisory: crewed with no transceiver.</summary>
         CrewedNoTransceiver = 9,

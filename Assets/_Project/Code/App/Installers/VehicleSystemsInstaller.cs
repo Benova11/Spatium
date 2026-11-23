@@ -46,8 +46,10 @@ namespace Spatium.App.Installers
             builder.Register<LifeSupportRule>(Lifetime.Scoped);
             builder.Register<AttitudeHoldRule>(Lifetime.Scoped);
             builder.Register<CommsRule>(Lifetime.Scoped);
+            builder.Register<MechanismsRule>(Lifetime.Scoped);
+            // The table (advanced in reverse over each segment, so the mechanisms act at its start and power, which the others read, last).
             builder.Register(resolver => new VehicleSystemRules(resolver.Resolve<PowerRule>(), resolver.Resolve<LifeSupportRule>(), resolver.Resolve<AttitudeHoldRule>(),
-                resolver.Resolve<CommsRule>()), Lifetime.Scoped);
+                resolver.Resolve<CommsRule>(), resolver.Resolve<MechanismsRule>()), Lifetime.Scoped);
             builder.Register<VehicleSystems>(Lifetime.Scoped).As<IVehicleSystems>();
             builder.Register<VehicleSystemsPhase>(Lifetime.Scoped);
 

@@ -42,6 +42,11 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Assert.That(a.Omnis, Is.EqualTo(2));
             Assert.That(a.Dishes, Is.EqualTo(1));
             Assert.That(a.FarthestTier, Is.EqualTo(LinkTier.High), "the HGA at the Moon");
+            // Brief §1 surface row: load 1.8 kW; the booms along the Sun's azimuth at 11° give 4.16 × sin 11° = 0.79 kW, a deficit; across it 4.16 kW.
+            Assert.That(a.SurfaceLoad, Is.EqualTo(1800));
+            Assert.That(a.SurfaceWorstGeneration / 1000, Is.EqualTo(0.79).Within(0.01), "brief §1: 0.79 kW");
+            Assert.That(a.SurfaceEnduranceWorstHeading, Is.EqualTo(0.9 * 37.8e6 * 0.95 / (1800 - a.SurfaceWorstGeneration)).Within(1e-6).Percent,
+                "from full on the worst heading (≈ 8.9 h): longer than the 2 h stay, shorter than a day");
             Assert.That(a.Checks, Is.Empty, "READY");
         }
     }

@@ -34,5 +34,11 @@ namespace Spatium.Core.Flight
         /// turns round and averages out (the ENTRY program's SPIN mode).
         /// </summary>
         EntrySpin,
+
+        /// <summary>
+        /// SUN (M6; <see cref="SunAttitude"/>): the vehicle's +Y toward the Sun, the nose turned the shortest way into the plane square to the Sun
+        /// line — booms along ±X (the stock wings') stay square to the Sun (sin ψ = 1) whatever the nose does: the coasting power attitude.
+        /// </summary>
+        Sun,
     }
 }

@@ -11,8 +11,10 @@ namespace Spatium.Core.Assembly
     public sealed class MissionTimeline
     {
         public MissionTimeline(double duration, double stowedFromLiftOff, double separationLead, double entryDuration, double recoveryWait, BodyId shadowBody,
-            double shadowAltitude, double farthestRange)
+            double shadowAltitude, double farthestRange, double surfaceStay = 0, double surfaceSunElevation = 0)
         {
+            SurfaceStay = surfaceStay;
+            SurfaceSunElevation = surfaceSunElevation;
             Duration = duration;
             StowedFromLiftOff = stowedFromLiftOff;
             SeparationLead = separationLead;
@@ -35,6 +37,11 @@ namespace Spatium.Core.Assembly
         public BodyId ShadowBody { get; }
         public double ShadowAltitude { get; }
         public double FarthestRange { get; }
+
+        /// <summary>The stay on an airless surface, s, and the Sun's elevation there, rad (the landed heading sets the wings' incidence).</summary>
+        public double SurfaceStay { get; }
+
+        public double SurfaceSunElevation { get; }
 
         public bool HasDuration => Duration > 0;
     }

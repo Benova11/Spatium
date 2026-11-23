@@ -12,6 +12,15 @@ namespace Spatium.Core.Flight
     {
         void Apply(VehicleState vehicle, in ControlInput input, double time);
 
+        /// <summary>
+        /// The wings' and antenna's part of <see cref="Apply"/> alone, returning whether anything started to move — also run by the vehicle-system
+        /// rules, so a command given during rails warp acts in the jump (<see cref="MechanismsRule"/>).
+        /// </summary>
+        bool ApplyAppendages(VehicleState vehicle, in ControlInput input, double time);
+
+        /// <summary>True when <paramref name="input"/> asks a wing or antenna to move that is not already moving that way (refusals aside).</summary>
+        bool Pending(VehicleState vehicle, in ControlInput input, double time);
+
         /// <summary>Why <paramref name="vehicle"/>'s appendages of the wings' (or antenna's) family would not deploy now; <see cref="DeployRefusal.None"/> if they would.</summary>
         DeployRefusal RefusalFor(VehicleState vehicle, int partIndex, double time);
     }

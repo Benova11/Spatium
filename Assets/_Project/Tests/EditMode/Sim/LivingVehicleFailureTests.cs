@@ -73,6 +73,42 @@ namespace Spatium.Tests.EditMode.Sim
         }
 
         /// <summary>
+        /// Case 1, edge-on: the wings deployed after TLI but the vehicle held (stability assist) with the Sun along their booms — sin ψ ≈ 0, so they
+        /// give nothing in full sunlight and the bus dies as if they were stowed (brief §8 case 1: ≈ 5.6 h; the Sun moves ≈ 1°/day, sin ψ stays
+        /// ≈ 0.02), the cause "edge-on", the read-out's edge-on fact raised; CO₂ then kills the crew 12.59 h later.
+        /// </summary>
+        [Test]
+        public void Wings_edge_on_to_the_Sun_kill_the_bus_then_the_crew()
+        {
+            var m = new LunarMission();
+            m.Procedure.StopAfterTli = true;
+            m.Procedure.CoastHold = Spatium.Core.Flight.AttitudeMode.StabilityAssist;
+            m.Fly();
+            // The careless attitude: the booms (vehicle ±X) along the Sun line, held.
+            VehicleState v = m.Vehicle;
+            Vector3d sun = m.Sim.Sunlight.At(v.ReferenceBody, v.Position, m.Sim.Universe.Time).Direction;
+            v.Attitude = (QuaternionD.FromTo(v.Attitude.Rotate(Vector3d.UnitX), sun) * v.Attitude).Normalized;
+            v.AngularVelocity = Vector3d.Zero;
+            v.Commands.HoldAttitude = v.Attitude;
+            m.Appendages(Spatium.Core.Flight.DeployCommand.None, Spatium.Core.Flight.DeployCommand.None);
+            m.Sim.Steps(2000);
+            Assert.That(m.Sim.PowerReadouts.TryGet(v.Id, out Spatium.Core.Power.PowerReadout power), Is.True);
+            Assert.That(power.InShadow || power.WingsEdgeOn, Is.True, "the read-out says: wings edge-on to the Sun");
+            m.CoastUntil(2 * Day, () => m.SystemEvents(VehicleSystemEventKind.CrewLost).Count > 0);
+
+            var dead = m.SystemEvents(VehicleSystemEventKind.BusDead);
+            Assert.That(dead.Count, Is.EqualTo(1));
+            double busDead = dead[0].Time - m.LiftOff;
+            var lost = m.SystemEvents(VehicleSystemEventKind.CrewLost);
+            TestContext.WriteLine($"edge-on: bus dead T+{busDead / Hour:F3} h (brief ≈ 5.61 h); crew lost T+{(lost[0].Time - m.LiftOff) / Hour:F2} h; " +
+                                  $"edge-on events {m.SystemEvents(VehicleSystemEventKind.WingsEdgeOn).Count}");
+            Assert.That(busDead / Hour, Is.EqualTo(5.61).Within(0.3), "brief: ≈ 5.6 h, as stowed");
+            Assert.That(dead[0].Cause, Is.EqualTo((int)PowerShortfall.WingsEdgeOn));
+            Assert.That(m.SystemEvents(VehicleSystemEventKind.WingsEdgeOn).Count, Is.GreaterThanOrEqualTo(1));
+            Assert.That((lost[0].Time - dead[0].Time) / Hour, Is.EqualTo(12.59).Within(0.01), "CO2 8 kPa 12.6 h after removal stopped");
+        }
+
+        /// <summary>
         /// Case 2, separating too early: the capsule alone draws 0.96 kW from 4.5 kWh × 0.9 × 0.95 = 3.85 kWh, 4.01 h. Dropped at EI − 4 h 30 m the
         /// bus dies ≈ 30 min before EI (brief: before EI − 4 h 00 m → dead before EI).
         /// </summary>

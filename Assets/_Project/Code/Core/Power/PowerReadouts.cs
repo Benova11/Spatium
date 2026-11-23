@@ -91,7 +91,8 @@ namespace Spatium.Core.Power
             _model.Wings(vehicle, now, in sun, wings);
             readout = new PowerReadout(balance.StateOfCharge, balance.Energy, balance.Capacity, vehicle.Systems.BusUp, vehicle.Situation == Situation.Prelaunch,
                 balance.Generation, balance.Load, emptyIn, fullIn, Minimum(path, in balance, sun.Sunlit, now, change, period), !sun.Sunlit, sun.ShadowBody,
-                sun.Sunlit ? change - now : double.NaN, sun.Sunlit ? double.NaN : change - now, wings, vehicle.Systems.BusDeadCause, _settings.Floor, _settings.Restart);
+                sun.Sunlit ? change - now : double.NaN, sun.Sunlit ? double.NaN : change - now, wings, vehicle.Systems.BusDeadCause, _settings.Floor, _settings.Restart,
+                balance.EdgeOn(sun.Sunlit, _settings.EdgeOnSine));
             return true;
         }
 

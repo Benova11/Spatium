@@ -102,6 +102,13 @@ namespace Spatium.Core.Power
                 }
 
                 systems.Sunlit = lit;
+                int edgeOn = EdgeOn(in balance, sun.Sunlit) ? 1 : 0;
+                if (edgeOn == 1 && systems.EdgeOn != 1 && vehicle.Situation != Situation.Prelaunch)
+                {
+                    log.Add(new VehicleSystemEvent(segment.Time, vehicle.Id, VehicleSystemEventKind.WingsEdgeOn, balance.BestSine));
+                }
+
+                systems.EdgeOn = edgeOn;
             }
 
             if (vehicle.Situation == Situation.Prelaunch)
@@ -136,6 +143,9 @@ namespace Spatium.Core.Power
                 systems.MinimumStateOfChargeAt = end;
             }
         }
+
+        /// <summary>Sunlit, wings out, and the load above what they give because of incidence (sin ψ under the edge-on level).</summary>
+        bool EdgeOn(in PowerBalance balance, bool sunlit) => balance.EdgeOn(sunlit, _settings.EdgeOnSine);
 
         SunState SunAt(in SystemSegment segment) => _sunlight.At(segment.Path.Body, segment.Path.PositionAt(segment.Time), segment.Time);
 

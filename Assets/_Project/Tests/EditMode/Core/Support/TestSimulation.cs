@@ -176,9 +176,9 @@ namespace Spatium.Tests.EditMode.Core.Support
             Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
             Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain, Corridor);
 
-            var targets = new AttitudeTargetTable(Conditions, Mass);
-            PowerModel = new PowerModel(Parts, new LoadConditions(Parts, Catalog), PowerSettings.Default);
             Sunlight = new Sunlight(Catalog, Ephemeris, PowerSettings.Default);
+            var targets = new AttitudeTargetTable(Conditions, Mass, Universe, Sunlight);
+            PowerModel = new PowerModel(Parts, new LoadConditions(Parts, Catalog), PowerSettings.Default);
             LifeSupport = new LifeSupportModel(Parts, Power, LifeSupportSettings.Default);
             Links = new LinkModel(Parts, Catalog, Ephemeris, Frames, Power, CommsSettings.Default);
             HoldRule = new AttitudeHoldRule(Parts, Mass, Supply, Inputs, AttitudePropellantSettings.Default);
@@ -187,7 +187,8 @@ namespace Spatium.Tests.EditMode.Core.Support
                     new PowerRule(PowerModel, Sunlight, PowerSettings.Default, SystemsForecastSettings.Default),
                     new LifeSupportRule(LifeSupport),
                     HoldRule,
-                    new CommsRule(Links, Parts, CommsSettings.Default, SystemsForecastSettings.Default)),
+                    new CommsRule(Links, Parts, CommsSettings.Default, SystemsForecastSettings.Default),
+                    new MechanismsRule(Inputs, Mechanisms)),
                 new VehiclePaths(gravity, Frames, Hold), SystemLog, SystemsForecastSettings.Default);
             PowerReadouts = new PowerReadouts(Universe, PowerModel, Sunlight, Systems, new VehiclePaths(gravity, Frames, Hold), PowerSettings.Default,
                 SystemsForecastSettings.Default);

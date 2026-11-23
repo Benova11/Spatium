@@ -74,10 +74,10 @@ namespace Spatium.Core.Assembly
         /// <summary>
         /// The lunar target's timeline (UX living-vehicle §8, §17.6; M6 brief §8): 7.0 d (the flown reference 6.9 d); the wings stowed for the first
         /// 2 h (to TLI's cut-off, brief calc.); separation at EI − 15 min; 15 min from the interface to splashdown; the 4 h recovery wait; the
-        /// longest shadow in a 100 km lunar orbit; the Moon at its farthest, 405,500 km.
+        /// longest shadow in a 100 km lunar orbit; the Moon at its farthest, 405,500 km; a 2 h surface stay with the Sun 11° up (brief §1, §D).
         /// </summary>
         public static MissionTimeline LunarTimeline { get; } =
-            new MissionTimeline(7.0 * 86400, 2 * 3600, 900, 900, 4 * 3600, new Bodies.BodyId("moon"), 100e3, 405.5e6);
+            new MissionTimeline(7.0 * 86400, 2 * 3600, 900, 900, 4 * 3600, new Bodies.BodyId("moon"), 100e3, 405.5e6, 2 * 3600, 11 * Math.MathD.DegreesToRadians);
 
         /// <summary>
         /// The hall's target when a design carries none (UX gate, the first 30 seconds): the game's one mission, so the hall opens on

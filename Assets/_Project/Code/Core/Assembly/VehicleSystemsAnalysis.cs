@@ -47,7 +47,7 @@ namespace Spatium.Core.Assembly
             }
 
             MissionTimeline timeline = target?.Timeline ?? MissionTimeline.None;
-            double stowedLoad = 0, deployedLoad = 0, capsuleCapacity = 0, capsuleFlight = 0, capsuleEntry = 0, capsuleRecovered = 0;
+            double stowedLoad = 0, deployedLoad = 0, surfaceLoad = 0, capsuleCapacity = 0, capsuleFlight = 0, capsuleEntry = 0, capsuleRecovered = 0;
             LifeSupportModuleDefinition cabin = null;
             double oxygen = 0, water = 0, food = 0, lioh = 0;
             foreach (PartPlacement placement in blueprint.Parts)
@@ -87,6 +87,7 @@ namespace Spatium.Core.Assembly
                                 bool flight = entry.Phase != LoadPhase.Recovered, always = entry.Condition == LoadCondition.Always || entry.Condition == LoadCondition.Crewed;
                                 stowedLoad += flight && always ? entry.Watts : 0;
                                 deployedLoad += flight && entry.Condition == LoadCondition.Deployed ? entry.Watts : 0;
+                                surfaceLoad += flight && entry.Condition == LoadCondition.Surface ? entry.Watts : 0;
                                 capsuleFlight += cabinPart && flight && always ? entry.Watts : 0;
                                 capsuleEntry += cabinPart && flight && entry.Condition == LoadCondition.Entry ? entry.Watts : 0;
                                 capsuleRecovered += cabinPart && entry.Phase != LoadPhase.Flight && always ? entry.Watts : 0;
@@ -98,6 +99,7 @@ namespace Spatium.Core.Assembly
             }
 
             Power(a, timeline, stowedLoad, stowedLoad + deployedLoad);
+            Surface(a, timeline, stowedLoad + deployedLoad + surfaceLoad);
             Capsule(a, timeline, capsuleCapacity, capsuleFlight, capsuleEntry, capsuleRecovered);
             Life(a, cabin, oxygen, water, food, lioh);
             Rcs(a, blueprint);
@@ -122,6 +124,20 @@ namespace Spatium.Core.Assembly
             }
 
             a.LowestStowedToTli = a.BatteryCapacity > 0 ? 1 - stowedLoad * timeline.StowedFromLiftOff / _power.DischargeEfficiency / a.BatteryCapacity : 1;
+        }
+
+        void Surface(SystemsAnalysis a, MissionTimeline timeline, double load)
+        {
+            if (!(timeline.SurfaceStay > 0))
+            {
+                return;
+            }
+
+            a.SurfaceLoad = load;
+            a.SurfaceWorstGeneration = a.WingsRated * System.Math.Sin(timeline.SurfaceSunElevation);
+            a.SurfaceBestGeneration = a.WingsRated;
+            double deficit = load - a.SurfaceWorstGeneration;
+            a.SurfaceEnduranceWorstHeading = deficit > 0 ? (1 - _power.Floor) * a.BatteryCapacity * _power.DischargeEfficiency / deficit : double.PositiveInfinity;
         }
 
         void Capsule(SystemsAnalysis a, MissionTimeline timeline, double capacity, double flight, double entry, double recovered)
@@ -249,6 +265,11 @@ namespace Spatium.Core.Assembly
             if (a.BatteryCapacity > 0 && a.LowestStowedToTli < _power.Restart)
             {
                 a.Checks.Add(new SystemsCheck(SystemsCheckKind.StowedToTliLow, a.LowestStowedToTli));
+            }
+
+            if (timeline.SurfaceStay > 0 && a.SurfaceEnduranceWorstHeading < timeline.SurfaceStay)
+            {
+                a.Checks.Add(new SystemsCheck(SystemsCheckKind.SurfaceStayShort, a.SurfaceEnduranceWorstHeading, timeline.SurfaceStay));
             }
 
             if (a.CapsuleAfterRecovery < _power.Floor)

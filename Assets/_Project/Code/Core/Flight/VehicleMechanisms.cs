@@ -34,11 +34,22 @@ namespace Spatium.Core.Flight
                 _gear.Stow(vehicle, time);
             }
 
+            ApplyAppendages(vehicle, in input, time);
+        }
+
+        public bool ApplyAppendages(VehicleState vehicle, in ControlInput input, double time) => Walk(vehicle, in input, time, true);
+
+        public bool Pending(VehicleState vehicle, in ControlInput input, double time) => Walk(vehicle, in input, time, false);
+
+        /// <summary>Each wing and antenna the input asks to move: moved when <paramref name="act"/> (refusals respected); true if any would or did move.</summary>
+        bool Walk(VehicleState vehicle, in ControlInput input, double time, bool act)
+        {
             if (input.Wings == DeployCommand.None && input.Antenna == DeployCommand.None)
             {
-                return;
+                return false;
             }
 
+            bool any = false;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
                 PartState part = vehicle.Parts[i];
@@ -60,10 +71,16 @@ namespace Spatium.Core.Flight
                     bool refused = target == DeployTarget.Deployed ? RefusalFor(vehicle, i, time) != Flight.DeployRefusal.None : !_power.IsPowered(vehicle);
                     if (!refused)
                     {
-                        DeployableRule.Command(deployable, state, target, time);
+                        any = true;
+                        if (act)
+                        {
+                            DeployableRule.Command(deployable, state, target, time);
+                        }
                     }
                 }
             }
+
+            return any;
         }
 
         public DeployRefusal RefusalFor(VehicleState vehicle, int partIndex, double time)

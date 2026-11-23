@@ -21,6 +21,12 @@ namespace Spatium.Core.VehicleSystems
         /// <summary>A dead bus restarted at the restart level. Value the state of charge.</summary>
         BusRestored = 4,
 
+        /// <summary>
+        /// Sunlit with the wings out, but the load above what they give because the Sun is along their booms (sin ψ under the edge-on level):
+        /// informational (no warp stop of its own — the bus's death keeps its 24 h and 1 h leads). Value the best sin ψ.
+        /// </summary>
+        WingsEdgeOn = 5,
+
         // Life support.
         /// <summary>Cabin CO₂ rose through a warning level. Value the level, Pa.</summary>
         CarbonDioxideLevel = 10,

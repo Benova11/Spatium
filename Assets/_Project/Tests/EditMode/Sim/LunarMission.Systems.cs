@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Spatium.Core.Comms;
+using Spatium.Core.Math;
 using Spatium.Core.Flight;
 using Spatium.Core.LifeSupport;
 using Spatium.Core.Power;
@@ -73,12 +74,32 @@ namespace Spatium.Tests.EditMode.Sim
             Frames(1, 1);
         }
 
-        /// <summary>After TLI's cut-off and the third stage's disposal: out with the wings (unless the procedure forgets) and the antenna.</summary>
-        void DeployAfterTli() => Appendages(Procedure.WingsAfterTli ? DeployCommand.Deploy : DeployCommand.None, DeployCommand.Deploy);
+        /// <summary>After TLI's cut-off and the third stage's disposal: out with the wings (unless the procedure forgets) and the antenna, then the coast hold.</summary>
+        void DeployAfterTli()
+        {
+            Appendages(Procedure.WingsAfterTli ? DeployCommand.Deploy : DeployCommand.None, DeployCommand.Deploy);
+            CoastHold();
+        }
 
         void StowAll() => Appendages(DeployCommand.Stow, DeployCommand.Stow);
 
+        /// <summary>Wings and antenna out where the vehicle stands (on the surface: no hold change).</summary>
         void DeployAll() => Appendages(DeployCommand.Deploy, DeployCommand.Deploy);
+
+        /// <summary>Wings and antenna out for a coast, and the coast hold.</summary>
+        void DeployForCoast()
+        {
+            DeployAll();
+            CoastHold();
+        }
+
+        /// <summary>The procedure's coast hold (nominal: SUN — the booms square to the Sun), as the pilot selects it; true to chain legs.</summary>
+        bool CoastHold()
+        {
+            Sim.Inputs.TryRead(Vehicle.Id, out ControlInput input);
+            Sim.Inputs.Write(Vehicle.Id, input.Commanded(0, Procedure.CoastHold, Vector3d.Zero));
+            return true;
+        }
 
         /// <summary>The per-frame record: the current leg's state-of-charge range.</summary>
         void RecordSystems()
@@ -153,6 +174,9 @@ namespace Spatium.Tests.EditMode.Sim
             RecoveryStateOfCharge = StateOfCharge;
         }
 
+        /// <summary>The power read-out a minute after the wings came out on the surface (the landed heading's balance; its "empty in" from the walk).</summary>
+        public Spatium.Core.Power.PowerReadout SurfacePower;
+
         /// <summary>When the capsule came to rest on the water and when the return stage was jettisoned, s.</summary>
         public double SplashTime { get; private set; } = double.NaN;
 
@@ -186,5 +210,8 @@ namespace Spatium.Tests.EditMode.Sim
 
         /// <summary>Stop the mission after TLI's disposal and coast (failure case 1).</summary>
         public bool StopAfterTli { get; set; }
+
+        /// <summary>The hold flown on the coasts (nominal: SUN; the edge-on case holds its attitude with the Sun along the booms).</summary>
+        public AttitudeMode CoastHold { get; set; } = AttitudeMode.Sun;
     }
 }

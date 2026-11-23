@@ -33,6 +33,9 @@ namespace Spatium.Core.Vehicles
 
         public double MinimumStateOfChargeAt { get; set; } = double.NaN;
 
+        /// <summary>Last edge-on state seen (wings deployed, sunlit, load above generation for incidence): −1 unknown, 0 no, 1 yes.</summary>
+        public int EdgeOn { get; set; } = -1;
+
         public int Capture(double[] buffer, int at)
         {
             buffer[at] = BusUp ? 1 : 0;
@@ -44,7 +47,8 @@ namespace Spatium.Core.Vehicles
             buffer[at + 6] = CountedTime;
             buffer[at + 7] = MinimumStateOfCharge;
             buffer[at + 8] = MinimumStateOfChargeAt;
-            return at + 9;
+            buffer[at + 9] = EdgeOn;
+            return at + 10;
         }
 
         public int Restore(double[] buffer, int at)
@@ -58,7 +62,8 @@ namespace Spatium.Core.Vehicles
             CountedTime = buffer[at + 6];
             MinimumStateOfCharge = buffer[at + 7];
             MinimumStateOfChargeAt = buffer[at + 8];
-            return at + 9;
+            EdgeOn = (int)buffer[at + 9];
+            return at + 10;
         }
     }
 }
