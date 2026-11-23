@@ -1242,7 +1242,7 @@
     bottom: 40px;
     translate: -50% 0;
     width: 1040px;
-    max-height: 520px;
+    max-height: 600px;
     padding: 16px 24px;
     background-color: var(--bg-panel-strong);
 }

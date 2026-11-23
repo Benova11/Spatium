@@ -300,6 +300,7 @@ namespace Spatium.App
                     resolver.Resolve<SeparationVerdictModel>(),
                     resolver.Resolve<NextEventLineModel>(),
                     resolver.Resolve<MissionSummaryModel>(),
+                    resolver.Resolve<MissionSystemsSummary>(),
                     resolver.Resolve<SurfaceWindowModel>(),
                     resolver.Resolve<HintFeed>(),
                     resolver.Resolve<WorldSiteMarker>(),

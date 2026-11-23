@@ -111,9 +111,9 @@ namespace Spatium.Gameplay.Hud
             bool changed = vehicle.Id != _vehicle || restores != _restores;
             if (changed)
             {
+                // Labels stay (a part's stage label does not change; the summary names hosts that have left the vehicle).
                 _vehicle = vehicle.Id;
                 _restores = restores;
-                _labels.Clear();
             }
 
             _sinceRead += frameSeconds;
@@ -147,6 +147,11 @@ namespace Spatium.Gameplay.Hud
             HasStop = _readouts.Stops.TryGetNextStop(_vehicle, out SystemStop stop);
             Stop = stop;
             FindHosts();
+            for (int i = 0; HasRcs && i < rcs.Hosts.Count; i++)
+            {
+                HostLabel(i);
+            }
+
             ShadowBodyName = HasPower ? _readouts.BodyName(power.ShadowBody) : string.Empty;
             OcculterName = HasComms ? _readouts.BodyName(comms.Link.Occulter) : string.Empty;
             WingsSquare = HasPower ? Square(power) : 0;

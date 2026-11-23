@@ -55,6 +55,8 @@ namespace Spatium.App.Installers
             builder.Register<Spatium.Core.Mission.MissionSummaryRules>(Lifetime.Scoped).As<Spatium.Core.Mission.IMissionSummaryRules>();
             builder.Register<SplashMoment>(Lifetime.Scoped).AsSelf().As<ISplashMoment>();
             builder.Register<MissionSummaryModel>(Lifetime.Scoped).AsSelf().As<IMissionSummaryModel>();
+            builder.Register<MissionSystemsSummary>(Lifetime.Scoped).AsSelf().As<IMissionSystemsSummary>();
+            builder.Register<MissionSummarySources>(Lifetime.Scoped);
             builder.Register<MissionSummaryPresenter>(Lifetime.Scoped);
             // Gate B8/B9: the vehicle-lost panel and the splashdown moment on the HUD.
             builder.Register<VehicleLostModel>(Lifetime.Scoped).As<IVehicleLostModel>();
