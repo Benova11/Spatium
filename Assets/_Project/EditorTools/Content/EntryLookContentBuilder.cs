@@ -311,16 +311,16 @@ namespace Spatium.EditorTools.Content
             // Open-ocean water-leaving colour (upwelling: π·Rrs of oligotrophic water, a few per cent in the blue, little green, almost no
             // red) and the crests' greener forward scatter. Linear albedos: a material's Color is stored sRGB and linearised on upload
             // (written as it was before, (0.014, 0.07, 0.14) reached the shader as ≈ (0.001, 0.006, 0.017): a near-black sea).
-            material.SetColor("_OceanDeepColor", new Color(0.0045f, 0.024f, 0.085f, 1f).gamma);
+            material.SetColor("_OceanDeepColor", new Color(0.0030f, 0.020f, 0.092f, 1f).gamma);
             material.SetColor("_OceanShallowColor", new Color(0.012f, 0.075f, 0.085f, 1f).gamma);
             material.SetColor("_OceanFoamColor", new Color(0.72f, 0.75f, 0.76f, 1f).gamma);
             // The short waves (generated; LEAN-filtered): tiles 8 m and 2 m (both divide the wave pattern's 8192 m tile) and the
             // whitecap patches' 64 m; RMS slopes making the Cox–Munk mean-square slope of a 7.5 m/s wind (≈ 0.04) with the swell's.
             material.SetTexture("_OceanDetail", OceanDetailContent.Build($"{Folder}/OceanDetail.asset"));
-            material.SetVector("_OceanDetailTiles", new Vector4(8f, 2f, 64f, 0f));
-            material.SetVector("_OceanDetailRms", new Vector4(0.13f, 0.09f, 0f, 0f));
+            material.SetVector("_OceanDetailTiles", new Vector4(8f, 2f, 64f, 29f));
+            material.SetVector("_OceanDetailRms", new Vector4(0.12f, 0.08f, 0.07f, 0f));
             material.SetVector("_OceanDetailDrift", new Vector4(1.1f, 0.5f, 0f, 0f));
-            material.SetVector("_OceanWhitecaps", new Vector4(0.9f, 0.06f, 0.12f, 0f));
+            material.SetVector("_OceanWhitecaps", new Vector4(0.62f, 0.1f, 0.35f, 0f));
             material.SetVector("_OceanScatter", new Vector4(1.25f, 0.5f, 1f, 0f));
             material.SetFloat("_OceanFoamAmount", 0.9f);
             CelestialBodyAsset earth = Earth();

@@ -16,7 +16,7 @@ MonoBehaviour:
   _windDirection: 35
   _spread: 55
   _swellWavelength: 140
-  _swellAmplitude: 0.55
+  _swellAmplitude: 0.75
   _swellDirection: 70
   _waveCount: 16
   _vertexWaves: 10
