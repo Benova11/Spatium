@@ -18,6 +18,7 @@ MonoBehaviour:
   _sitePieceAddresses:
   - Facilities/site_assembly
   - Facilities/site_ground
+  - Facilities/site_lamps
   - Facilities/site_masts
   - Facilities/site_tanks
   - Facilities/site_towers

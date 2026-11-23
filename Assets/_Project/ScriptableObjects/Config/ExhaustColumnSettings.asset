@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29efe8cac9ae5447fbac111cbff0df01, type: 3}
+  m_Name: ExhaustColumnSettings
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.ExhaustColumnSettings
+  _capacity: 2048
+  _formDistance: 30
+  _startHeight: 120
+  _minimumPressure: 0.000003
+  _spacingPerAltitude: 0.004
+  _minimumSpacing: 8
+  _maximumSpacing: 250
+  _initialSigma: 5
+  _sigmaLevelPower: 0.4
+  _spread: {x: 1.6, y: 0.06, z: 12000}
+  _opacity: 2.4
+  _referenceSpeed: 250
+  _thinAbove: {x: 30000, y: 18000}
+  _life: 1500
+  _windLow: {x: -2.2, y: 1.4, z: 0}
+  _windJet: {x: 28, y: 9, z: 11500}
+  _windHigh: {x: -12, y: 4, z: 40000}
+  _albedo: 0.92

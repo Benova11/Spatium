@@ -88,6 +88,7 @@ Material:
     - _HasOcean: 0
     - _HasSurfaceHeight: 1
     - _HasSurfaceNormal: 1
+    - _LandGain: 1
     - _LunarPhotometry: 1
     - _NightIntensity: 0
     - _OceanGloss: 1

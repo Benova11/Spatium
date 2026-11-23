@@ -34,6 +34,8 @@ namespace Spatium.EditorTools.Dev
                 s_devCamera = go.AddComponent<Camera>();
                 HDAdditionalCameraData data = go.AddComponent<HDAdditionalCameraData>();
                 data.volumeLayerMask = main.GetComponent<HDAdditionalCameraData>().volumeLayerMask;
+                data.antialiasing = main.GetComponent<HDAdditionalCameraData>().antialiasing;
+                data.SMAAQuality = main.GetComponent<HDAdditionalCameraData>().SMAAQuality;
                 s_devCamera.cullingMask = main.cullingMask;
                 s_devCamera.nearClipPlane = 0.05f;
                 s_devCamera.farClipPlane = main.farClipPlane;

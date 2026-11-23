@@ -61,6 +61,11 @@ namespace Spatium.EditorTools.Setup
             skyObject.layer = 0;
             camera.cullingMask = ~(1 << mapLayer);
             cameraObject.GetComponent<HDAdditionalCameraData>().volumeLayerMask = 1 << 0;
+            // SMAA (S6 T10): edges and the towers' lattices antialiased within the frame itself — a paused frame or a screenshot is one
+            // frame, so a temporal method would leave them as raw as no antialiasing at all.
+            HDAdditionalCameraData flightData = cameraObject.GetComponent<HDAdditionalCameraData>();
+            flightData.antialiasing = HDAdditionalCameraData.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            flightData.SMAAQuality = HDAdditionalCameraData.SMAAQualityLevel.High;
             MapView map = CreateMap(mapLayer);
             (FlightHudView hud, MapOverlayView mapOverlay) = CreateHud();
             PlanningHudView planningHud = hud.gameObject.AddComponent<PlanningHudView>();

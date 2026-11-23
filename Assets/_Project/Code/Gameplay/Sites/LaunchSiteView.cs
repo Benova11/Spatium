@@ -10,6 +10,7 @@ namespace Spatium.Gameplay.Sites
     public sealed class LaunchSiteView : MonoBehaviour
     {
         readonly List<FloodlightsView> _floodlights = new List<FloodlightsView>();
+        readonly List<SiteLampsView> _lamps = new List<SiteLampsView>();
 
         /// <summary>The deluge's steam cloud on the pad (none until the session's start has attached one).</summary>
         public LaunchCloudView Cloud { get; private set; }
@@ -31,17 +32,27 @@ namespace Spatium.Gameplay.Sites
             _floodlights.Add(floodlights);
         }
 
+        public void AddLamps(SiteLampsView lamps)
+        {
+            _lamps.Add(lamps);
+        }
+
         public void SetCloud(LaunchCloudView cloud)
         {
             Cloud = cloud;
         }
 
-        /// <summary>Every floodlight on the site at <paramref name="level"/> (0 off … 1 full).</summary>
+        /// <summary>Every floodlight and night lamp on the site at <paramref name="level"/> (0 off … 1 full).</summary>
         public void SetFloodlights(float level)
         {
             for (int i = 0; i < _floodlights.Count; i++)
             {
                 _floodlights[i].SetLevel(level);
+            }
+
+            for (int i = 0; i < _lamps.Count; i++)
+            {
+                _lamps[i].SetLevel(level);
             }
         }
 

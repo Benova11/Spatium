@@ -84,6 +84,11 @@ namespace Spatium.Gameplay.Sites
             {
                 _view.AddFloodlights(floodlights);
             }
+
+            if (piece.TryGetComponent(out SiteLampsView lamps))
+            {
+                _view.AddLamps(lamps);
+            }
         }
 
         public void Dispose()

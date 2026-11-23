@@ -272,6 +272,9 @@ namespace Spatium.EditorTools.Content
             // Blue Marble's land is a display image, about a third as bright as the ground (S6 T10: under the air's in-scatter from altitude
             // it read as the same blue as the sea): the map's land is brought to a vegetated coast's reflectance, ~0.05–0.12.
             material.SetFloat("_LandGain", EarthLandGain);
+            // The night sky's glow: airglow and unresolved starlight ≈ 2.5e-4 cd/m² at the zenith (21.6 mag/arcsec²), four times that at the
+            // horizon; Florida's Space Coast towns light a dome inland ≈ 0.02 cd/m² at the horizon (a Bortle 5 sky).
+            material.SetVector("_NightGlow", new Vector4(2.5e-4f, 4f, 0.02f, 0.6f));
             EditorUtility.SetDirty(material);
             return Profile("Earth", material, 1f, true);
         }
@@ -397,8 +400,11 @@ namespace Spatium.EditorTools.Content
 
         /// <summary>
         /// The camera's lens on the Earth (Sprint 6 T2), kept on an existing profile too: a tighter bloom (a plume or the Sun clipped
-        /// by the camera glows round its edge, it does not wash the frame), and motion blur from objects moving across the frame only —
-        /// not from the camera's own motion, which smeared the ground into streaks when the chase camera rode a fast climb off the Moon.
+        /// by the camera glows round its edge, it does not wash the frame), and no motion blur (S6 T10). Object motion blur stayed after the
+        /// camera's own was turned off, and it is wrong for this world: the floating origin moves every body-fixed renderer through the scene
+        /// each frame (the terrain patches smeared into streaks under a climbing lander), a vehicle crosses kilometres of scene between
+        /// shifts, and HDRP's blur samples the velocity with a per-pixel noise that only TAA would average — there is none, so a paused frame
+        /// or a screenshot showed the lander as a stippled, striped blob.
         /// </summary>
         static void EnsureCameraLook(VolumeProfile profile)
         {
@@ -413,7 +419,7 @@ namespace Spatium.EditorTools.Content
                 blur = Add<MotionBlur>(profile);
             }
 
-            blur.intensity.Override(0.35f);
+            blur.intensity.Override(0f);
             blur.maximumVelocity.Override(96f);
             blur.cameraMotionBlur.Override(false);
             EditorUtility.SetDirty(blur);

@@ -20,7 +20,7 @@ namespace Spatium.Gameplay.Sites
 
         [Header("Night exposure at the pad (EV100)")]
         [Tooltip("The camera's exposure on the floodlit pad at night: the lit vehicle reads, the stars mostly do not.")]
-        [SerializeField] double _floodlitExposure = 4.0;
+        [SerializeField] double _floodlitExposure = 3.5;
         [Tooltip("How far from the site the floodlit exposure holds, m.")]
         [SerializeField] double _floodlitRange = 6000.0;
         [Tooltip("How far above the floodlit exposure the band reaches with the lights full on, stops (the meter's headroom).")]

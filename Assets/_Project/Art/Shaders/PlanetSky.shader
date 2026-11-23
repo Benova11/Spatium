@@ -28,6 +28,7 @@ Shader "Spatium/Sky/PlanetSky"
         _DetailGroundTint("Local ground tint", Color) = (0.86, 0.98, 0.72, 1)
         _ShoreSand("Shore sand colour", Color) = (0.74, 0.68, 0.55, 1)
         _SeaColor("Coastal sea colour", Color) = (0.035, 0.11, 0.16, 1)
+        _NightGlow("Night sky glow: airglow at the zenith (nits), its brightening at the horizon, a town's dome at the horizon (nits), its width", Vector) = (0, 1, 0, 0.5)
         _LandGain("Land albedo gain (the map's land to the ground's reflectance)", Float) = 1
         _HasClouds("Has clouds", Float) = 1
         _HasOcean("Has ocean", Float) = 1
@@ -100,6 +101,7 @@ Shader "Spatium/Sky/PlanetSky"
     float4 _ShoreSand;
     float4 _SeaColor;
     float _LandGain;
+    float4 _NightGlow;
 
     // Ground detail anchor, set every frame by the sky service: a surface frame fixed to the body (east and
     // north unit vectors in the scene), the scene origin's offset in that frame (metres, wrapped to the far
@@ -164,50 +166,20 @@ Shader "Spatium/Sky/PlanetSky"
     // The sea's waves (shared with the near ocean surface, Ocean.shader): globals set by the ocean adapter; strength 0 off the sea.
     #include "Assets/_Project/Art/Shaders/Ocean/OceanWaves.hlsl"
 
-    // A relief normal (east, north, up in the texture) at body-fixed direction d (Y = north), as a body-fixed vector.
+    // The relief's normals (ReliefMap.hlsl: one home with the near terrain patches, which shade from the same heights).
+    #include "Assets/_Project/Art/Shaders/ReliefMap.hlsl"
+
+    // A stored relief normal (east, north, up in the texture) at body-fixed direction d (Y = north), as a body-fixed vector.
     float3 ReliefNormal(float3 d, float3 encoded)
     {
-        float h = max(length(d.xz), 1e-5);
-        float3 east = float3(-d.z / h, 0.0, d.x / h);
-        float3 north = float3(-d.y * d.x / h, h, -d.y * d.z / h);
-        float3 t = encoded * 2.0 - 1.0;
-        return normalize(t.x * east + t.y * north + t.z * d);
+        return SpatiumReliefToBody(d, encoded * 2.0 - 1.0);
     }
 
-    // The relief's height (m) at uv, B-spline bicubic from four bilinear taps at mip `lod` (Sigg & Hadwiger): smooth slopes from 16-bit
-    // heights — a grazing Sun shows every step of a stored normal's quantisation, and every kink of a bilinear height (S6 T2).
-    float ReliefHeight(float2 uv, float lod)
-    {
-        float2 size = _SurfaceHeight_TexelSize.zw / exp2(lod);
-        float2 st = uv * size - 0.5;
-        float2 i = floor(st);
-        float2 f = st - i;
-        float2 f2 = f * f, f3 = f2 * f;
-        float2 w0 = (-f3 + 3.0 * f2 - 3.0 * f + 1.0) / 6.0;
-        float2 w1 = (3.0 * f3 - 6.0 * f2 + 4.0) / 6.0;
-        float2 w2 = (-3.0 * f3 + 3.0 * f2 + 3.0 * f + 1.0) / 6.0;
-        float2 w3 = f3 / 6.0;
-        float2 s0 = w0 + w1, s1 = w2 + w3;
-        float2 p0 = (i - 0.5 + w1 / s0) / size;
-        float2 p1 = (i + 1.5 + w3 / s1) / size;
-        float a = SAMPLE_TEXTURE2D_LOD(_SurfaceHeight, sampler_SurfaceHeight, float2(p0.x, p0.y), lod).r;
-        float b = SAMPLE_TEXTURE2D_LOD(_SurfaceHeight, sampler_SurfaceHeight, float2(p1.x, p0.y), lod).r;
-        float c = SAMPLE_TEXTURE2D_LOD(_SurfaceHeight, sampler_SurfaceHeight, float2(p0.x, p1.y), lod).r;
-        float d = SAMPLE_TEXTURE2D_LOD(_SurfaceHeight, sampler_SurfaceHeight, float2(p1.x, p1.y), lod).r;
-        float h = s0.y * (s0.x * a + s1.x * b) + s1.y * (s0.x * c + s1.x * d);
-        return _SurfaceHeightRange.x + _SurfaceHeightRange.y * h;
-    }
-
-    // The relief's tangent-space normal (east, north, up) at uv from the heights' central differences one texel apart at `lod`.
+    // The relief's tangent-space normal (east, north, up) at uv at mip `lod`, from the 16-bit heights.
     float3 ReliefTangentNormal(float2 uv, float latitude, float lod)
     {
-        float2 texel = _SurfaceHeight_TexelSize.xy * exp2(lod);
-        float east = ReliefHeight(uv + float2(texel.x, 0.0), lod) - ReliefHeight(uv - float2(texel.x, 0.0), lod);
-        float north = ReliefHeight(uv + float2(0.0, texel.y), lod) - ReliefHeight(uv - float2(0.0, texel.y), lod);
-        float radius = _SurfaceHeightRange.z;
-        float metresEast = 2.0 * texel.x * TWO_PI * radius * max(cos(latitude), 1e-3);
-        float metresNorth = 2.0 * texel.y * PI * radius;
-        return normalize(float3(-east / metresEast, -north / metresNorth, 1.0));
+        return SpatiumReliefTangentNormal(TEXTURE2D_ARGS(_SurfaceHeight, sampler_SurfaceHeight), _SurfaceHeight_TexelSize.zw, _SurfaceHeightRange.xy,
+            _SurfaceHeightRange.z, uv, latitude, lod);
     }
 
     struct Attributes
@@ -507,6 +479,20 @@ Shader "Spatium/Sky/PlanetSky"
         }
 
         skyColor += radiance * (1 - skyOpacity);
+
+        // The night sky's own glow (S6 T10), what a dark-adapted eye sees once the twilight has gone: the airglow and the unresolved
+        // starlight (van Rhijn: brighter toward the horizon, where the line of sight crosses more of the glowing layer), and near the
+        // anchored site the inland towns' light dome low over the land (west of the coast). Nits; nothing beside a daytime sky.
+        [branch] if (_NightGlow.x > 0.0 && _Airless < 0.5)
+        {
+            float sinElevation = cosChi;
+            float above = saturate(sinElevation * 6.0 + 0.15);
+            float airglow = _NightGlow.x * lerp(_NightGlow.y, 1.0, saturate(sinElevation));
+            float3 inland = -_DetailEastScene;
+            float facing = saturate(dot(-V, inland) * 0.5 + 0.5);
+            float dome = _NightGlow.z * _DetailStrength * pow(facing, 3.0) * exp(-max(sinElevation, 0.0) / max(_NightGlow.w * 0.25, 1e-3));
+            skyColor += above * (airglow * float3(0.55, 0.72, 1.0) + dome * float3(1.0, 0.62, 0.32)) * (1.0 - saturate(skyOpacity.g * 4.0));
+        }
         skyColor *= _IntensityMultiplier;
 
         return float4(skyColor, 1.0);

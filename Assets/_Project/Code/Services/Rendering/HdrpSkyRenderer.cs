@@ -54,6 +54,14 @@ namespace Spatium.Services.Rendering
         static readonly int SiteOriginGlobalId = Shader.PropertyToID("_SpatiumSiteOrigin");
         static readonly int DetailOffsetGlobalId = Shader.PropertyToID("_SpatiumDetailOffset");
         static readonly int BodyFromSceneGlobalId = Shader.PropertyToID("_SpatiumBodyFromScene");
+        // The airless body's relief heights (ReliefMap.hlsl), for the near terrain patches to shade from the same heights as the far sphere.
+        static readonly int ReliefHeightGlobalId = Shader.PropertyToID("_SpatiumReliefHeight");
+        static readonly int ReliefSizeGlobalId = Shader.PropertyToID("_SpatiumReliefSize");
+        static readonly int ReliefRangeGlobalId = Shader.PropertyToID("_SpatiumReliefRange");
+        static readonly int HasReliefGlobalId = Shader.PropertyToID("_SpatiumHasRelief");
+        static readonly int SurfaceHeightId = Shader.PropertyToID("_SurfaceHeight");
+        static readonly int SurfaceHeightRangeId = Shader.PropertyToID("_SurfaceHeightRange");
+        static readonly int HasSurfaceHeightId = Shader.PropertyToID("_HasSurfaceHeight");
         static readonly string[] GroundTextures = { "_SurfaceDay", "_DetailNear", "_DetailFar" };
         static readonly string[] GroundColours = { "_SurfaceTint", "_DetailNearMean", "_DetailFarMean", "_DetailGroundTint", "_ShoreSand", "_SeaColor" };
         static readonly string[] GroundFloats = { "_SurfaceContrast", "_SurfaceScale", "_DetailRange", "_DetailLocalRange", "_LandGain" };
@@ -227,6 +235,16 @@ namespace Spatium.Services.Rendering
                 {
                     Shader.SetGlobalFloat(GroundFloats[i], look.GetFloat(GroundFloats[i]));
                 }
+            }
+
+            // The relief heights the far sphere shades from (S6 T10): the near patches take their normals from the same heights.
+            Texture heights = look.HasProperty(HasSurfaceHeightId) && look.GetFloat(HasSurfaceHeightId) > 0.5f ? look.GetTexture(SurfaceHeightId) : null;
+            Shader.SetGlobalFloat(HasReliefGlobalId, heights != null ? 1f : 0f);
+            if (heights != null)
+            {
+                Shader.SetGlobalTexture(ReliefHeightGlobalId, heights);
+                Shader.SetGlobalVector(ReliefSizeGlobalId, new Vector4(heights.width, heights.height, 1f / heights.width, 1f / heights.height));
+                Shader.SetGlobalVector(ReliefRangeGlobalId, look.GetVector(SurfaceHeightRangeId));
             }
         }
 

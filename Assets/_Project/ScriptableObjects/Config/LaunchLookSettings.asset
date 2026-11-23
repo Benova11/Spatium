@@ -15,8 +15,11 @@ MonoBehaviour:
   _floodlightsOnElevation: 3
   _floodlightsFullElevation: -4
   _floodlightIlluminance: 90
-  _floodlitExposure: 4
+  _floodlitExposure: 3.5
   _floodlitRange: 6000
+  _floodlitHeadroom: 0.5
+  _floodlitDuskFloor: 6
+  _floodlitDuskCeiling: 10
   _plumeCandelaPerEngine: 3500000
   _vacuumPlumeShare: 0.04
   _plumeLightOffset: 9
@@ -38,3 +41,4 @@ MonoBehaviour:
   _wetnessRise: 4
   _wetnessDecay: 600
   _wettingFeed: 0.15
+  _exhaustColumn: {fileID: 11400000, guid: 267b69783ab9542b889862905e92d85e, type: 2}

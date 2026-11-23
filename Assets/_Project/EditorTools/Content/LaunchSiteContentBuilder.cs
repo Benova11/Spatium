@@ -25,7 +25,7 @@ namespace Spatium.EditorTools.Content
     /// </list>
     /// Runs inside the art import (after the facilities, before the facility library lists the site's pieces). Rewritten each run.
     /// </summary>
-    public static class LaunchSiteContentBuilder
+    public static partial class LaunchSiteContentBuilder
     {
         public const string GroundAddress = "Facilities/site_ground";
         public const string CloudAddress = "FX/LaunchCloud";
@@ -71,6 +71,7 @@ namespace Spatium.EditorTools.Content
             Texture2D map = BuildMap(layout, coastOffset);
             Material ground = GroundMaterial(map, planetRadius);
             BuildGroundPrefab(layout, coastOffset, ground);
+            BuildLamps(layout, coastOffset);
             LaunchCloudContent.Build(CloudAddress);
             BeamMaterial();
 
