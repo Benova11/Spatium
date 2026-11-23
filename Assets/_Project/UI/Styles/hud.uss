@@ -410,7 +410,8 @@
 
 /* The stage's engines (M2): restarts left, shut down, flamed out. */
 .stage-engines {
-    width: 44px;
+    /* UX return-and-entry §6.3: "OFF ign 8" is wider than the old "OFF R8". */
+    width: 62px;
     -unity-text-align: middle-right;
 }
 
@@ -472,7 +473,7 @@
 
 .surface-line {
     margin-top: 3px;
-    white-space: nowrap;
+    white-space: normal;
 }
 
 .surface-line--caution {
