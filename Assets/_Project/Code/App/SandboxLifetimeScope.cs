@@ -153,162 +153,25 @@ namespace Spatium.App
             builder.Register<UniverseReader>(Lifetime.Scoped).As<IUniverseReader>();
             builder.Register<SimulationClock>(Lifetime.Scoped).As<ISimulationClock, ISimulationClockControl, ISimulationClockDriver>();
             builder.Register<MessagePipeSimulationEvents>(Lifetime.Scoped).As<ISimulationEventSink, ISimulationEventQueue>();
+            builder.Register<ILaunchSite>(_ => BodyDefinitionMapper.ToLaunchSite(_universe), Lifetime.Scoped);
 
             builder.Register<KeplerOrbitMath>(Lifetime.Scoped).As<IOrbitMath>();
             builder.Register<KeplerEphemeris>(Lifetime.Scoped).As<IEphemeris>();
             builder.Register<BodyFrames>(Lifetime.Scoped).As<IBodyFrames>();
             builder.Register<PatchedConicsGravityModel>(Lifetime.Scoped).As<IGravityModel>();
+            builder.Register<OrbitReader>(Lifetime.Scoped).As<IOrbitReader>();
             // Prediction and planning (Sprint 4 T2), their tunables from the planning asset (one home).
             PlanningInstaller.RegisterSettings(builder, _planningSettings);
             PlanningInstaller.RegisterCore(builder);
-            builder.RegisterInstance(_flightControl.NodeExecution);
 
-            builder.Register<MassPropertiesCalculator>(Lifetime.Scoped).As<IMassProperties, IPartMassDistribution>();
-            builder.Register<VehicleTopology>(Lifetime.Scoped).As<IVehicleTopology>();
-            builder.Register<PropellantSource>(Lifetime.Scoped).As<IPropellantSource>();
-            builder.Register<StatePointRecentring>(Lifetime.Scoped).As<IStatePointRecentring>();
-            builder.Register<SeparationService>(Lifetime.Scoped).As<ISeparationService>();
-            builder.Register<StagingService>(Lifetime.Scoped).As<IStagingService>();
-            // The staging rules (UX return-and-entry §3): the Control phase applies them, the HUD reads the next request from them.
-            builder.RegisterInstance(_flightControl.Staging);
-            builder.Register<DepartingStage>(Lifetime.Scoped).As<IDepartingStage>();
-            builder.Register<StagingRules>(Lifetime.Scoped).As<IStagingRules, IStagingReadout>();
-            builder.Register<StageRoles>(Lifetime.Scoped).As<IStageRoles>();
-            builder.Register<VehicleFactory>(Lifetime.Scoped).As<IVehicleFactory>();
-            builder.Register<VehicleTelemetry>(Lifetime.Scoped).As<IVehicleTelemetry>();
-            builder.Register<VehicleModuleQuery>(Lifetime.Scoped).As<IVehicleModuleQuery>();
-            builder.Register<ControlInputBuffer>(Lifetime.Scoped).AsSelf().As<IControlInputBuffer>();
-
-            builder.RegisterInstance(_simulation.ToAttitudeControllerSettings());
-            builder.Register<AttitudeSlewLimiter>(Lifetime.Scoped).As<IAttitudeSlewLimiter>();
-            builder.Register<AttitudeController>(Lifetime.Scoped).As<IAttitudeController>();
-            builder.Register<AttitudeTargetTable>(Lifetime.Scoped).As<IAttitudeTargetTable>();
-            builder.Register<TorqueActuators>(Lifetime.Scoped).As<ITorqueActuators>();
-            builder.Register<LayeredAtmosphereModel>(Lifetime.Scoped).As<IAtmosphereModel>();
-            builder.Register<AtmosphericAmbient>(Lifetime.Scoped).As<IAmbientConditions>();
-            builder.Register<FlightConditionsCalculator>(Lifetime.Scoped).As<IFlightConditions>();
-            builder.Register<StackShadowing>(Lifetime.Scoped).As<IStackShadowing>();
-            builder.Register<HeatShieldWake>(Lifetime.Scoped).As<IHeatShieldWake>();
-            builder.Register<EntryFitRule>(Lifetime.Scoped).As<IEntryCorridorRule>();
-            builder.Register<EntryPredictor>(Lifetime.Scoped).As<IEntryPredictor>();
-            builder.Register<ParachuteReadouts>(Lifetime.Scoped).As<IParachuteReadouts>();
-            builder.Register<EntryReadouts>(Lifetime.Scoped).As<IEntryReadouts>();
-
-            builder.Register<ILaunchSite>(_ => BodyDefinitionMapper.ToLaunchSite(_universe), Lifetime.Scoped);
-            // The ground: each body's DEM where it has one and it has loaded (TerrainLoader: the launch body at start, the rest when
-            // first reached), else the analytic sphere with the launch pad (the Earth).
-            builder.Register<HeightFieldRegistry>(Lifetime.Scoped).As<IHeightFieldSource, IHeightFieldRegistry>();
-            builder.Register<HeightGridDecoder>(Lifetime.Scoped).As<IHeightGridDecoder>();
-            // The sea: each body's land/sea mask where it has one (the Earth's, M5 brief §G), loaded with its terrain.
-            builder.Register<LandSeaMaskRegistry>(Lifetime.Scoped).As<ILandSeaMaskSource, ILandSeaMaskRegistry>();
-            builder.Register<LandSeaMaskDecoder>(Lifetime.Scoped).As<ILandSeaMaskDecoder>();
-            builder.Register<TerrainLoader>(Lifetime.Scoped).As<ITerrainLoader>();
-            builder.Register<ITerrainModel>(
-                resolver => new LandSeaTerrain(
-                    new HeightFieldTerrain(resolver.Resolve<IBodyCatalog>(), resolver.Resolve<IHeightFieldSource>(),
-                        new SphericalTerrain(resolver.Resolve<IBodyCatalog>(), Array.Empty<BodySurfaceHeight>(),
-                            new[] { resolver.Resolve<ILaunchSite>() }, _simulation.PadRadius)),
-                    resolver.Resolve<ILandSeaMaskSource>()),
-                Lifetime.Scoped);
-            builder.Register<SurfaceQuery>(Lifetime.Scoped).As<ISurfaceQuery>();
-            builder.Register<VehicleExtents>(Lifetime.Scoped).As<IVehicleExtents>();
-            builder.Register<VehicleSupport>(Lifetime.Scoped).As<IVehicleSupport>();
-            builder.Register<PadPlacement>(Lifetime.Scoped).As<IPadPlacement>();
-            builder.Register<OrbitReader>(Lifetime.Scoped).As<IOrbitReader>();
-            builder.Register<PoweredExplicitGuidance>(Lifetime.Scoped).As<IPoweredGuidance>();
-            builder.Register<AscentInsertion>(Lifetime.Scoped).As<IAscentInsertion>();
-            builder.Register<GravityTurnGuidance>(Lifetime.Scoped).As<IAscentGuidance>();
-            builder.Register<AscentProgram>(Lifetime.Scoped);
-
-            // The flight programs, one table (one program flies a vehicle at a time): ascent, node execution, descent (Sprint 4 T4).
-            builder.RegisterInstance(_flightControl.Descent);
-            builder.Register<CutOffForecaster>(Lifetime.Scoped).As<ICutOffForecast>();
-            builder.Register<AttitudeAuthority>(Lifetime.Scoped).As<IAttitudeAuthority>();
-            builder.Register<ProgramVehicleServices>(Lifetime.Scoped);
-            builder.Register<DescentEnvironment>(Lifetime.Scoped);
-            builder.Register<BrakingGuidance>(Lifetime.Scoped).As<IBrakingGuidance>();
-            builder.Register<NodeExecutionProgram>(Lifetime.Scoped);
-            // DESCENT: engage checks, site frame, PDI prediction and one strategy per phase in its table (S4 T11 split).
-            builder.Register<DescentThrust>(Lifetime.Scoped).As<IDescentThrust>();
-            builder.Register<DescentSiteGeometry>(Lifetime.Scoped).As<IDescentSiteGeometry>();
-            builder.Register<PdiPredictor>(Lifetime.Scoped).As<IPdiPredictor>();
-            builder.Register<DescentAvailability>(Lifetime.Scoped).As<IDescentAvailability>();
-            builder.Register<DescentEngagement>(Lifetime.Scoped).As<IDescentEngagement>();
-            builder.Register<DescentArmedPhase>(Lifetime.Scoped);
-            builder.Register<DescentBrakingPhase>(Lifetime.Scoped);
-            builder.Register<DescentApproachPhase>(Lifetime.Scoped);
-            builder.Register<DescentTerminalPhase>(Lifetime.Scoped);
-            builder.Register<DescentContactPhase>(Lifetime.Scoped);
-            builder.Register<DescentLandedPhase>(Lifetime.Scoped);
-            builder.Register<IDescentPhaseTable>(
-                resolver => new DescentPhaseTable(new IDescentPhase[]
-                {
-                    resolver.Resolve<DescentArmedPhase>(), resolver.Resolve<DescentBrakingPhase>(), resolver.Resolve<DescentApproachPhase>(),
-                    resolver.Resolve<DescentTerminalPhase>(), resolver.Resolve<DescentContactPhase>(), resolver.Resolve<DescentLandedPhase>(),
-                }),
-                Lifetime.Scoped);
-            builder.Register<DescentProgram>(Lifetime.Scoped);
+            // One installer per feature (S5 T8, review E8); each registers its own step phases, ordered below.
+            VehicleInstaller.Register(builder, _flightControl);
+            FlightPhysicsInstaller.Register(builder, _simulation);
+            ContactInstaller.Register(builder, _simulation);
+            FlightProgramInstaller.Register(builder, _flightControl);
             // Sprint 5 T4: ASCENT from a surface, ENTRY, the return planners, the mission record and the checkpoints.
             ReturnInstaller.Register(builder, _flightControl);
-            builder.Register<IFlightProgramTable>(
-                resolver => new FlightProgramTable(new IFlightProgram[]
-                {
-                    resolver.Resolve<AscentProgram>(), resolver.Resolve<NodeExecutionProgram>(), resolver.Resolve<DescentProgram>(),
-                    resolver.Resolve<SurfaceAscentProgram>(), resolver.Resolve<EntryProgram>(),
-                }),
-                Lifetime.Scoped);
-            builder.Register<FlightComputer>(Lifetime.Scoped).As<IFlightComputer>();
-            builder.RegisterInstance<IProgramTakeoverRules>(ProgramTakeoverRules.Default);
-            builder.Register<DescentCommands>(Lifetime.Scoped).As<IDescentCommands>();
-            builder.Register<ILandingSiteReadouts>(resolver => new LandingSiteReadouts(resolver.Resolve<IBodyCatalog>(), resolver.Resolve<IEphemeris>(),
-                resolver.Resolve<IBodyFrames>(), resolver.Resolve<ITerrainModel>(), resolver.Resolve<IUniverseReader>(), resolver.Resolve<IFlightPlanReader>(),
-                _flightControl.SiteFootprintRadius), Lifetime.Scoped);
-
-            builder.RegisterInstance(_simulation.ToRailsSettings());
-            builder.RegisterInstance(_simulation.ToContactSettings());
-            builder.Register<SurfaceHold>(Lifetime.Scoped).As<IVehicleHold>();
-            builder.Register<LandingGear>(Lifetime.Scoped).As<ILandingGearReader, ILandingGearCommands>();
-            builder.Register<ContactGeometry>(Lifetime.Scoped).As<IContactGeometry>();
-            builder.Register<StaticStability>(Lifetime.Scoped).As<IStaticStability>();
-            builder.Register<SurfaceReadouts>(Lifetime.Scoped).As<ISurfaceReadouts>();
-            builder.Register<SurfaceStay>(Lifetime.Scoped).As<ISurfaceStay>();
-            builder.Register<TouchdownReader>(Lifetime.Scoped).As<ITouchdownReader>();
-            builder.Register<RailsFloor>(Lifetime.Scoped).As<IRailsFloor>();
-            builder.Register<RailsHandoff>(Lifetime.Scoped).As<IRailsHandoff>();
-            builder.Register<ReferenceFrameHandoff>(Lifetime.Scoped).As<IReferenceFrameHandoff>();
-            builder.Register<PlanWarpSchedule>(Lifetime.Scoped);
-            builder.Register<DescentWarpSchedule>(Lifetime.Scoped);
-            builder.Register<IWarpEventSchedule>(resolver => new WarpEventSchedules(new IWarpEventSchedule[]
-            {
-                resolver.Resolve<PlanWarpSchedule>(), resolver.Resolve<DescentWarpSchedule>(),
-            }), Lifetime.Scoped);
-            builder.Register<RailsPolicy>(Lifetime.Scoped).As<IRailsPolicy>();
-            builder.Register<DescentWarpCeiling>(Lifetime.Scoped).As<IWarpCeiling>();
-            builder.Register<WarpLimits>(Lifetime.Scoped).As<IWarpLimits>();
-            builder.Register<RigidStructuralModel>(Lifetime.Scoped).As<IStructuralModel>();
-            builder.Register<StructureReader>(Lifetime.Scoped).As<IStructureReader>();
-
-            builder.Register(
-                resolver => new HeightFieldCommitPhase(resolver.Resolve<IHeightFieldRegistry>(), resolver.Resolve<ITerrainModel>(), resolver.Resolve<IBodyFrames>(),
-                    resolver.Resolve<IBodyCatalog>(), _simulation.TerrainCommitClearance),
-                Lifetime.Scoped);
-            builder.Register<NodeBurnRecorder>(Lifetime.Scoped).As<INodeBurnRecorder, ICheckpointRestoreListener>();
-            builder.Register<GuidancePhase>(Lifetime.Scoped);
-            builder.Register<ControlPhase>(Lifetime.Scoped);
-            builder.Register<RailsHandoffPhase>(Lifetime.Scoped);
-            builder.Register<PropulsionPhase>(Lifetime.Scoped);
-            builder.Register<AerodynamicsPhase>(Lifetime.Scoped);
-            builder.Register<ParachutePhase>(Lifetime.Scoped);
-            builder.Register<PartLoss>(Lifetime.Scoped).As<IPartLoss>();
-            builder.RegisterInstance(ThermalSettings.Default);
-            builder.Register<StagnationHeating>(Lifetime.Scoped).As<IStagnationHeating>();
-            builder.Register<ThermalPhase>(Lifetime.Scoped);
-            builder.Register<GravityPhase>(Lifetime.Scoped);
-            builder.Register<ContactPhase>(Lifetime.Scoped);
-            builder.Register<StructurePhase>(Lifetime.Scoped);
-            builder.Register<IntegrationPhase>(Lifetime.Scoped);
-            builder.Register<CoastPhase>(Lifetime.Scoped);
-            builder.Register<ReferenceFramePhase>(Lifetime.Scoped);
+            FlightProgramInstaller.RegisterProgramTable(builder);
 
             // The phase order, written out (rules §11.2). This list is the simulation step.
             builder.Register(
@@ -352,41 +215,7 @@ namespace Spatium.App
             builder.RegisterComponent(_vehicleRoot);
             builder.RegisterComponent(_map);
             builder.RegisterComponent(_launchSite);
-
-            // The Input System adapter, and its keys gated by the UI in one place (a field typing, the flight menu up): every flight,
-            // session, camera and planning consumer reads the gated decorator; the pointer is gated per action by the map.
-            builder.Register<InputSystemControls>(Lifetime.Scoped).AsSelf().As<IPointerInput>();
-            builder.Register(
-                resolver =>
-                {
-                    InputSystemControls controls = resolver.Resolve<InputSystemControls>();
-                    return new UiGatedInput(controls, controls, controls, controls, resolver.Resolve<IUiGate>(), resolver.Resolve<IUiKeyboardRelease>(),
-                        resolver.Resolve<ITimeProvider>());
-                },
-                Lifetime.Scoped).As<IFlightInput, ISessionInput, ICameraInput, IPlanningInput>();
-            builder.Register<FloatingOrigin>(Lifetime.Scoped).As<IFloatingOrigin, IFloatingOriginControl>();
-            builder.Register<SessionGate>(Lifetime.Scoped).As<ISessionGate, ISessionGateControl>();
-            builder.Register<SessionCommands>(Lifetime.Scoped).AsSelf().As<ISessionCommands>();
-
-            builder.Register<PartVisualLibrary>(Lifetime.Scoped).AsSelf().As<IPartVisualLibrary>();
-            builder.Register<EffectVisualLibrary>(Lifetime.Scoped).AsSelf().As<IEffectVisualLibrary>();
-            builder.Register<LaunchFacilitySelection>(Lifetime.Scoped).As<ILaunchFacilitySelection>();
-            builder.Register<LaunchSiteViewFactory>(Lifetime.Scoped);
-            builder.Register<VehicleViewFactory>(Lifetime.Scoped).As<IVehicleViewFactory>();
-            builder.Register<LegPoses>(Lifetime.Scoped).As<ILegPoses>();
-
-            builder.Register<AscentProgramSource>(Lifetime.Scoped).As<IAscentProgramSource>();
-            builder.Register<FlightProgramControls>(Lifetime.Scoped);
-            builder.Register<FlightControlPresenter>(Lifetime.Scoped).AsSelf().As<IFlightControlState, IFlightCommands, IAutopilot>();
-            builder.Register<WarpPresenter>(Lifetime.Scoped).AsSelf().As<IWarpCommands, IWarpLadder>();
-            builder.Register<FocusPresenter>(Lifetime.Scoped).AsSelf().As<ICameraFocus, IOriginShift>();
-            builder.Register<AtmosphereAirSource>(Lifetime.Scoped).As<IAirFractionSource>();
-            builder.Register<VehicleEnvironment>(Lifetime.Scoped).As<IVehicleEnvironment>();
-            builder.Register<LaunchSiteFrame>(Lifetime.Scoped).As<ILaunchSiteFrame>();
-            builder.Register<LaunchSitePresenter>(Lifetime.Scoped);
-            builder.Register<SkyPresenter>(Lifetime.Scoped);
-            builder.Register<VehiclesPresenter>(Lifetime.Scoped).AsSelf().As<IVehicleViewReader>();
-            builder.Register<TerrainStreamingPresenter>(Lifetime.Scoped);
+            SessionInstaller.Register(builder);
             // The flight camera's views (CHASE → COCKPIT → DOWN) and the cockpit (Sprint 5 T6).
             CockpitInstaller.RegisterCamera(builder);
             CockpitInstaller.Register(builder, _cockpit, _cockpitPanel);

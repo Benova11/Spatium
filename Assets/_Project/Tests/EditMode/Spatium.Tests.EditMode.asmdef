@@ -8,6 +8,7 @@
         "Spatium.UI",
         "Spatium.Meta",
         "Spatium.Platform",
+        "Spatium.App",
         "VContainer",
         "MessagePipe",
         "MessagePipe.VContainer",
