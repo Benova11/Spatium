@@ -17,14 +17,12 @@ namespace Spatium.EditorTools.Dev
     /// sunset), the HUD hidden; the pad from the beach and from the mood frame's distance, ignition, lift-off, tower clear, 1 km, 5 km and
     /// the trail climbing into sunlight, with the frame cost at lift-off.</item>
     /// <item><c>lunar_bands</c>: the low-Sun banding isolated — the Sun 1° below the horizon at 15 km (moon_terminator's first frame) and
-    /// 2° above it, each with one term off at a time: the near patches, the far sky planet's ground, the baked horizon, the detail
-    /// normals, the photometric function; the exposure logged with every shot and finally held fixed.</item>
+    /// 2° above it: the whole, the far sky planet's ground alone, and the whole again once the patches have settled; the exposure
+    /// logged with every shot and finally held fixed.</item>
     /// </list>
     /// </summary>
     static partial class PlayCapture
     {
-        static readonly int LookDiagId = Shader.PropertyToID("_SpatiumLookDiag");
-
         static bool BuildLookPass(string name, List<Step> steps)
         {
             switch (name)
@@ -125,25 +123,17 @@ namespace Spatium.EditorTools.Dev
                 At(start + 0.1, c => HoverPaused(c, Lat, Lon, 15000));
                 At(start + 0.15, c => c.Camera.SetOrbit(SunBearing(c) + 180f, elevation, 70f));
                 double s = start + 3.5;
-                (string name, int mask, bool patchesOff)[] cases =
+                // The shader-term isolations (baked horizon, detail normals, photometry, shadow fill, unresolved relief) were measured with
+                // temporary hooks (S6 T9 report); what stays is the near/far split, which needs none.
+                (string name, bool patchesOff)[] cases = { ("0_base", false), ("a_far_only", true), ("0_settled", false) };
+                foreach ((string label, bool patchesOff) in cases)
                 {
-                    ("0_base", 0, false),
-                    ("a_far_only", 0, true),
-                    ("b_near_only", 4, false),
-                    ("c_no_horizon", 1, false),
-                    ("d_no_detail", 2, false),
-                    ("f_no_photometry", 8, false),
-                    ("g_no_shadow_fill", 16, false),
-                    ("h_no_roughness", 32, false),
-                };
-                foreach ((string label, int mask, bool patchesOff) in cases)
-                {
-                    At(s - 0.6, c => { Shader.SetGlobalFloat(LookDiagId, mask); PatchesDrawn(!patchesOff); });
+                    At(s - 0.6, c => PatchesDrawn(!patchesOff));
                     At(s, c => { LogExposure($"{prefix}_{label}"); Capture(c, $"{prefix}_{label}"); });
-                    s += 1.0;
+                    s += 1.5;
                 }
 
-                At(s - 0.6, c => { Shader.SetGlobalFloat(LookDiagId, 0f); PatchesDrawn(true); });
+                At(s - 0.6, c => PatchesDrawn(true));
                 t = s;
             }
 

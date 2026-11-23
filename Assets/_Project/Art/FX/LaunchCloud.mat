@@ -37,7 +37,7 @@ Material:
     - _FoldShade: 0.6
     - _MultiScatter: 3.2
     - _PlumeSoftening: 18
-    - _Steps: 56
+    - _Steps: 96
     - _Turbulence: 0.004
     m_Colors:
     - _Albedo: {r: 0.96, g: 0.955, b: 0.95, a: 1}

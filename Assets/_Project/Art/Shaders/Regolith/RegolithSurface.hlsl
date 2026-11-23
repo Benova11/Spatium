@@ -27,7 +27,6 @@ SAMPLER(sampler_MoonAlbedo);
 // floating origin (scene position, m) — the ground's up for the horizon test.
 float4 _SpatiumSunDirection;
 float4 _SpatiumPlanetCentre;
-float _SpatiumLookDiag;   // LOOKDIAG
 
 // Material floats: declared inside UnityPerMaterial by RegolithProperties.hlsl (the generated fork of LitProperties.hlsl),
 // so the shader stays SRP-batcher compatible.
@@ -258,11 +257,9 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
     RegolithClasts(p, 0.07, RegolithOctaveFade(0.07, footprint, dataSpacing), 211u, detail);
     RegolithClasts(p, 0.023, RegolithOctaveFade(0.023, footprint, dataSpacing), 223u, detail);
 
-    uint diag = (uint)_SpatiumLookDiag;   // LOOKDIAG
-    if ((diag & 2u) != 0u) { detail.slope = 0; detail.shade = 1.0; }   // LOOKDIAG
     float3 n = normalize(N - detail.slope.x * T - detail.slope.y * B);
     // The unresolved relief's incidence (LunarPhotometry.hlsl): the normal turned about the Sun so n·L is the rough surface's.
-    float roughMu0 = (diag & 32u) != 0u ? saturate(dot(n, L)) : LunarRoughIncidence(dot(n, L));   // LOOKDIAG
+    float roughMu0 = LunarRoughIncidence(dot(n, L));
     float3 across = n - L * dot(n, L);
     float acrossLength = length(across);
     n = acrossLength > 1e-4 ? normalize(across / acrossLength * sqrt(saturate(1.0 - roughMu0 * roughMu0)) + L * roughMu0) : n;
@@ -277,9 +274,7 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
     // Inside a shadow (a crater's own or the terrain's) the Sun does not reach; the sunlit ground round it does (a crater's lit
     // wall is about a third of the floor's view at ~0.4 incidence: 1/12 of flat lit ground). Turn the normal so the direct
     // light it takes is that fill: n·L = flat·fill.
-    if ((diag & 1u) != 0u) terrainLit = 1.0;   // LOOKDIAG
     float hidden = max(1.0 - detail.shade, 1.0 - terrainLit);
-    if ((diag & 16u) != 0u) hidden = 0.0;   // LOOKDIAG
     float wallFill = _ShadowFill * saturate(dot(N, L));
     float3 away = SafeNormalize(n - L * (dot(n, L) - wallFill));
     n = normalize(lerp(n, away, smoothstep(0.0, 1.0, hidden)));
@@ -290,7 +285,7 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
     float mu0 = saturate(dot(n, L));
     float mu = saturate(dot(n, V));
     float phase = acos(clamp(dot(L, V), -1.0, 1.0));
-    albedo *= (diag & 8u) != 0u ? 1.0 : LunarReflectanceFactor(mu0, mu, phase, _LunarWeight, _OppositionAmplitude, _OppositionWidth);   // LOOKDIAG
+    albedo *= LunarReflectanceFactor(mu0, mu, phase, _LunarWeight, _OppositionAmplitude, _OppositionWidth);
 
     surfaceData.baseColor = saturate(albedo);
     surfaceData.metallic = 0.0;

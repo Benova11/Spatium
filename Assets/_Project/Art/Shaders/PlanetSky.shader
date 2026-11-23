@@ -248,7 +248,6 @@ Shader "Spatium/Sky/PlanetSky"
         return float2(atan2(d.z, d.x) * (0.5 * INV_PI) + 0.5, asin(clamp(d.y, -1.0, 1.0)) * INV_PI + 0.5);
     }
 
-    float _SpatiumLookDiag;   // LOOKDIAG
     float3 ShadeGround(float3 gN, float3 V, float tGround)
     {
         // All texture work happens before the light loop: gradients are not allowed inside it.
@@ -295,7 +294,10 @@ Shader "Spatium/Sky/PlanetSky"
 
         // The close-up ground work runs only where it shows (within tens of kilometres of the camera, over an anchored
         // site's body); from orbit every ground pixel skips it.
-        [branch] if (detailFade > 0.0 || localWeight > 0.0)
+        // ...and wherever the anchored site's own coast is drawn, from any height (S6 T9: climbing past 15 km the map's half-kilometre
+        // water mask took over round the site and the land beside the site's ground patch turned to sea — a square seam).
+        bool nearSite = _DetailStrength > 0.0 && length(_DetailOriginAbsolute + planeMetres) < _CoastRange;
+        [branch] if (detailFade > 0.0 || localWeight > 0.0 || nearSite)
         {
             float3 nearTexel = SAMPLE_TEXTURE2D_GRAD(_DetailNear, sampler_DetailNear, localMetres / 16.0, localDx / 16.0, localDy / 16.0).rgb;
             float3 farTexel = SAMPLE_TEXTURE2D_GRAD(_DetailFar, sampler_DetailFar, localMetres / 1024.0, localDx / 1024.0, localDy / 1024.0).rgb;
@@ -381,7 +383,6 @@ Shader "Spatium/Sky/PlanetSky"
         float night = smoothstep(0.08, -0.12, NdotL0);
         radiance += emission * emission * (_NightIntensity * night * (1.0 - cloud));
 
-        if (((uint)_SpatiumLookDiag & 4u) != 0u) radiance = 0;   // LOOKDIAG
         return radiance;
     }
 
