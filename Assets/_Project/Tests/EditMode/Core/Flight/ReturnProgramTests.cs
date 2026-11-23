@@ -48,7 +48,8 @@ namespace Spatium.Tests.EditMode.Core.Flight
             TestSimulation sim = TestSimulation.Earth(parts);
             VehicleState stack = sim.Spawn(TestLv9.ReturnStack(parts), new Vector3d(TestBodies.EarthRadius + 400e3, 0, 0), new Vector3d(0, 7600, 0),
                 QuaternionD.Identity, Situation.Flying);
-            Assert.That(new Spatium.Core.Planning.EntryMass(sim.Stages, parts).Of(stack), Is.EqualTo(3325 + 400 + TestLv9.AblatorMass).Within(1e-9), "capsule + shield + ablator");
+            Assert.That(new Spatium.Core.Planning.EntryMass(sim.Stages, parts).Of(stack), Is.EqualTo(TestLv9.CapsuleDry + TestSystems.CapsuleRcs + 400 + TestLv9.AblatorMass).Within(1e-9),
+                "capsule (M6: + 3.2 kg LiOH, its 60 kg RCS in tanks) + shield + ablator");
         }
 
         /// <summary>

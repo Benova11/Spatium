@@ -96,6 +96,8 @@ namespace Spatium.Tests.EditMode.Sim
             {
                 LowestBeforeCommit = Math.Min(LowestBeforeCommit, Vehicle.Position.Magnitude - Core.TestBodies.MoonRadius);
             }
+
+            RecordSystems();
         }
 
         /// <summary>The pilot's controls at rest: throttle <paramref name="throttle"/>, attitude hold, no program request.</summary>
@@ -155,6 +157,8 @@ namespace Spatium.Tests.EditMode.Sim
                     && double.IsNaN(OrientTime))
                 {
                     OrientTime = Sim.Universe.Time - orientStart;
+                    // M6: ORIENT burns RCS propellant, so the burn's t½ — and its ignition — is the one for the mass left after it.
+                    IgnitionAfterOrient = Sim.BurnTiming.IgnitionTime(Vehicle.Id, 0);
                 }
 
                 if (double.IsNaN(opened) && program == FlightProgramId.Execute && BurnRemaining.IsIgnited(state.Execution))

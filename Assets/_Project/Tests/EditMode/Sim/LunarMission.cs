@@ -123,6 +123,9 @@ namespace Spatium.Tests.EditMode.Sim
         public double TerrainCommitted { get; private set; } = double.NaN;
         public double LowestBeforeCommit { get; private set; } = double.PositiveInfinity;
         public double OrientTime { get; private set; } = double.NaN;
+
+        /// <summary>TLI's ignition time as EXEC's WAIT sees it, after ORIENT's RCS propellant has left the stack (M6), s.</summary>
+        public double IgnitionAfterOrient { get; private set; } = double.NaN;
         public double TliIgnitionLate { get; private set; } = double.NaN;
         public double MoonOutOfPlane { get; private set; } = double.NaN;
         public double SoiChangeMiss { get; private set; } = double.NaN;
@@ -141,7 +144,21 @@ namespace Spatium.Tests.EditMode.Sim
         public bool Fly()
         {
             PlanLaunch();
-            return FlyPad() && FlyAscent() && FlyTli() && FlyDisposal() && FlyCorrection() && FlyCoast() && FlyLoi() && FlyPhasing() && FlyDeorbit() && FlyDescent();
+            return FlyPad() && FlyAscent() && FlyTli() && FlyDisposal() && AfterTli() && FlyCorrection() && FlyCoast() && FlyLoi() && FlyPhasing() && FlyDeorbit()
+                   && StowForDescent() && FlyDescent();
+        }
+
+        /// <summary>The wings and the antenna out after TLI (brief §8); false to stop there (failure case 1 coasts on from here).</summary>
+        bool AfterTli()
+        {
+            DeployAfterTli();
+            return !Procedure.StopAfterTli;
+        }
+
+        bool StowForDescent()
+        {
+            StowAll();
+            return true;
         }
 
         /// <summary>Flies the whole mission, Earth pad → the Moon's surface → splashdown (S5 T4), leg by leg; stops at the first leg that fails.</summary>
@@ -149,6 +166,7 @@ namespace Spatium.Tests.EditMode.Sim
         {
             if (Fly())
             {
+                DeployAll();
                 FlyHome();
             }
         }
@@ -183,6 +201,10 @@ namespace Spatium.Tests.EditMode.Sim
             leg.Descent = StagePropellant(TestLv9.Lander);
             leg.Return = StagePropellant(TestLv9.Service3);
             leg.Hash = StateHash.Of(Sim.Universe);
+            leg.RcsS2 = Rcs(TestLv9.S2Mount);
+            leg.RcsS3 = Rcs(TestLv9.S3Tank);
+            leg.RcsR = Rcs(TestLv9.Service3);
+            leg.RcsC = Rcs(TestLv9.Capsule1);
             if (Vehicle.Situation == Situation.Flying || Vehicle.Situation == Situation.Coasting)
             {
                 double mu = Sim.Catalog.Get(Vehicle.ReferenceBody).GravitationalParameter, radius = Sim.Catalog.Get(Vehicle.ReferenceBody).Radius;
@@ -306,7 +328,7 @@ namespace Spatium.Tests.EditMode.Sim
 
             double ignition = Sim.BurnTiming.IgnitionTime(Vehicle.Id, 0);
             ProgramOutcome outcome = RunProgram(FlightProgramId.Execute, node, out Vector3d sensed, out double opened, 3 * 3600.0);
-            TliIgnitionLate = opened - ignition;
+            TliIgnitionLate = opened - (double.IsNaN(IgnitionAfterOrient) ? ignition : IgnitionAfterOrient);
             leg.Used = sensed.Magnitude;
             leg.Stage = "S2 remainder + S3";
             leg.Outcome = ExecOutcome(leg, outcome);
