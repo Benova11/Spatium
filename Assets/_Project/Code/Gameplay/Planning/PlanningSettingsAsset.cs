@@ -70,6 +70,39 @@ namespace Spatium.Gameplay.Planning
         [Tooltip("Named landing sites offered on a body's object card; the first per body is its reference site.")]
         [SerializeField] NamedLandingSite[] _landingSites = { new NamedLandingSite() };
 
+        [Header("Outbound planners (Core, M4 brief §C-§D; S5 T8)")]
+        [Tooltip("The free return's prograde TLI first guess, m/s.")]
+        [SerializeField] double _freeReturnGuess = Outbound.FreeReturnGuess;
+        [Tooltip("The periselene the free return and the mid-course correction aim at, m above the datum.")]
+        [SerializeField] double _periselene = Outbound.Periselene;
+        [Tooltip("The free return's perigee on the way back, m above the parent's datum.")]
+        [SerializeField] double _returnPerigee = Outbound.ReturnPerigee;
+        [Tooltip("The descent orbit's periapsis above the datum, m.")]
+        [SerializeField] double _descentPeriapsis = Outbound.DescentPeriapsis;
+        [Tooltip("The deorbit this far (orbit angle) before the site, rad.")]
+        [SerializeField] double _deorbitLead = Outbound.DeorbitLead;
+        [Tooltip("The ascent as flown: orbit insertion this long after lift-off (s), this far downrange (rad), at this altitude (m).")]
+        [SerializeField] double _insertionDelay = Outbound.InsertionDelay;
+        [SerializeField] double _insertionArc = Outbound.InsertionArc;
+        [SerializeField] double _parkingAltitude = Outbound.ParkingAltitude;
+        [Tooltip("The first TLI no sooner than this after insertion, s; the lunar-orbit stay the launch plan accepts, s.")]
+        [SerializeField] double _minimumCoast = Outbound.MinimumCoast;
+        [SerializeField] double _minimumStay = Outbound.MinimumStay;
+        [SerializeField] double _maximumStay = Outbound.MaximumStay;
+        [Tooltip("The Sun over the site at touchdown: least, aimed at, greatest, rad.")]
+        [SerializeField] double _sunLow = Outbound.SunLow;
+        [SerializeField] double _sunAim = Outbound.SunAim;
+        [SerializeField] double _sunHigh = Outbound.SunHigh;
+        [Tooltip("The map offers the free-return TLI from an orbit whose apoapsis is inside this share of the target's distance.")]
+        [SerializeField] double _parkingShare = Outbound.ParkingShare;
+
+        static OutboundPlanningSettings Outbound => OutboundPlanningSettings.Default;
+
+        /// <summary>Core's outbound planners' tunables from this asset.</summary>
+        public OutboundPlanningSettings ToOutboundPlanningSettings() => new OutboundPlanningSettings(_freeReturnGuess, _periselene, _returnPerigee, _descentPeriapsis,
+            _deorbitLead, _insertionDelay, _insertionArc, _parkingAltitude, _minimumCoast, _minimumStay, _maximumStay, _sunLow, _sunAim, _sunHigh,
+            _parkingShare);
+
         /// <summary>Core's prediction tunables from this asset.</summary>
         public PredictionSettings ToPredictionSettings() => new PredictionSettings(_defaultPatchLimit, _maxPatchLimit, _maxHorizonSeconds,
             _fineTimeTolerance, _draggingTimeTolerance, _scanStepsPerOrbit, _maxScanSamples, _terrainSampleSpacing, _maxTerrainSamples, _conicMatchTolerance);

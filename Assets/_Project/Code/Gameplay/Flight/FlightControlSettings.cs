@@ -357,6 +357,20 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _returnTimeTolerance = CoreReturn.TimeTolerance;
         [Tooltip("The first guess's departure orbit altitude, m.")]
         [SerializeField] double _returnDepartureAltitude = CoreReturn.DepartureAltitude;
+        [Tooltip("The map's TEI proposal tries return times from this, days (S5 T4 note: 2.5-3.2 d) ...")]
+        [SerializeField] double _returnSearchShortestDays = 2.5;
+        [Tooltip("... to this, days ...")]
+        [SerializeField] double _returnSearchLongestDays = 3.2;
+        [Tooltip("... this far apart, days.")]
+        [SerializeField] double _returnSearchStepDays = 0.1;
+        [Tooltip("A proposed TEI burns no sooner than this from now, s.")]
+        [SerializeField] double _returnSearchEarliest = 600.0;
+        [Tooltip("A proposed mid-course correction burns this long from now, s.")]
+        [SerializeField] double _correctionAfter = 3600.0;
+
+        /// <summary>The map's return proposals: the return times tried, the earliest TEI and the correction's lead (S5 T8: out of the command's code).</summary>
+        public ReturnSearch ReturnSearch => new ReturnSearch(_returnSearchShortestDays * 86400.0, _returnSearchLongestDays * 86400.0, _returnSearchStepDays * 86400.0,
+            _returnSearchEarliest, _correctionAfter);
 
         /// <summary>ASCENT-from-a-surface's tunables (Core's <c>SurfaceAscentSettings</c>; the corrector's tuning is Core's default).</summary>
         public SurfaceAscentSettings SurfaceAscent => new SurfaceAscentSettings(_surfaceRiseTime, _surfacePitchAlignmentDegrees * Degree, _surfaceInsertionAltitude,

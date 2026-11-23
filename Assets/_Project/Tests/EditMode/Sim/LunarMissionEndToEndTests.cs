@@ -199,12 +199,12 @@ namespace Spatium.Tests.EditMode.Sim
         static string Report(LunarMission m)
         {
             var text = new StringBuilder();
-            text.AppendLine("| Leg | Stage | Budget m/s | Planned m/s | Used m/s | Margin m/s | S3 t | D t | R t | MET at end |");
-            text.AppendLine("|---|---|---|---|---|---|---|---|---|---|");
+            text.AppendLine("| Leg | Stage | Budget m/s | Planned m/s | Used m/s | Margin m/s | S3 t | D t | R t | MET at end | state hash |");
+            text.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
             foreach (LunarMissionLeg leg in m.Legs)
             {
                 text.AppendLine($"| {leg.Name} | {leg.Stage} | {Num(leg.Budget, "F0")} | {Num(leg.Planned, "F1")} | {Num(leg.Used, "F1")} | {Num(leg.Budget - leg.Used, "F0")} | " +
-                                $"{Num(leg.ThirdStage / 1000, "F2")} | {Num(leg.Descent / 1000, "F2")} | {Num(leg.Return / 1000, "F2")} | {m.Elapsed(leg.End)} |");
+                                $"{Num(leg.ThirdStage / 1000, "F2")} | {Num(leg.Descent / 1000, "F2")} | {Num(leg.Return / 1000, "F2")} | {m.Elapsed(leg.End)} | {leg.Hash:X16} |");
             }
 
             double ve = TestLv9.LanderIspVac * PhysicalConstants.StandardGravity, m5 = LunarAscent + Tei + ReturnCorrections;

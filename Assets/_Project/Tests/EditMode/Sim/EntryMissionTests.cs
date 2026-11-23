@@ -102,29 +102,39 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(mission.Vehicle.Entry.PeakAcceleration / G0, Is.EqualTo(14.6).Within(0.5));
         }
 
-        /// <summary>Apex first and uncontrolled: what the backshell takes (brief §E "off-nominal attitude": no scripted failure).</summary>
+        /// <summary>
+        /// Apex first and uncontrolled (brief §E "off-nominal attitude": no scripted failure): the apex is no heat shield — its face heats as a
+        /// skin and the capsule burns up high in the entry (S5 T8: the vehicle-lost case of UX §12).
+        /// </summary>
         [Test]
-        public void A_capsule_entering_backwards()
+        public void A_capsule_entering_backwards_burns_up()
         {
             PartCatalog parts = TestLv9.Catalog();
             var mission = new EntryMission(Earth(parts), TestLv9.CapsuleStack(parts), Speed, -6.5 * Deg, NominalBank * Deg, Longitude);
             mission.Backwards();
             mission.Fly();
             TestContext.WriteLine(mission.Report());
+            Assert.That(mission.Vehicle.Situation, Is.EqualTo(Situation.Destroyed));
+            Assert.That(DestroyedBy(mission.Sim, DestructionCause.Overheated), Is.True, "burned up, not broken up");
         }
 
         /// <summary>
-        /// Steep and lift down (−12°, bank 180°): far past the 10 g crew limit. The total stagnation flux (convective + radiative) passes
-        /// the stock shield's qualified 10 MW/m² (Avcoat-class, S5 T9 review A5) for longer than its 1 s tolerance, and the shield fails
-        /// by over-flux.
+        /// Steep and lift down (−12°, bank 180°): the total stagnation flux (convective + radiative) passes the stock shield's qualified
+        /// 10 MW/m² (Avcoat-class, S5 T9 review A5) for longer than its 1 s tolerance, and the shield fails by over-flux — then the bare
+        /// capsule burns through (S5 T8: before, its whole 5-tonne lumped mass took the flux and it splashed down whole after 80 g). Its aft
+        /// bulkhead heats as a skin (C = 18 kJ/(m²·K)): at q̇ ≥ 10 MW/m² it gains ≥ 555 K/s, so it passes the 700 K structure limit from the
+        /// air's temperature (≈ 270 K) in under 0.8 s.
         /// </summary>
         [Test]
-        public void A_too_steep_entry_loses_the_shield()
+        public void A_too_steep_entry_loses_the_shield_and_then_the_capsule()
         {
             EntryMission mission = Fly(-12, 180);
-            Assert.That(mission.Vehicle.Entry.PeakAcceleration / G0, Is.GreaterThan(10), "past the crew limit");
+            TestContext.WriteLine(mission.Report());
             Assert.That(mission.Shield, Is.Null, "the capsule has lost its shield");
-            Assert.That(DestroyedBy(mission.Sim, DestructionCause.HeatShieldOverload), Is.True, "the shield fails by over-flux");
+            Assert.That(TimeDestroyedBy(mission.Sim, DestructionCause.HeatShieldOverload, out double shieldLost), Is.True, "the shield fails by over-flux");
+            Assert.That(mission.Vehicle.Situation, Is.EqualTo(Situation.Destroyed), "no splashdown after the shield is gone");
+            Assert.That(TimeDestroyedBy(mission.Sim, DestructionCause.Overheated, out double burnedThrough), Is.True, "the bare capsule burns through");
+            Assert.That(burnedThrough - shieldLost, Is.InRange(0.0, 0.8), "within (700 − 270) K / (10 MW/m² / 18 kJ/(m²·K)) ≈ 0.8 s of the shield");
         }
 
         /// <summary>
@@ -174,6 +184,21 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(full.Vehicle.Entry.PeakFlux, Is.EqualTo(fine.Vehicle.Entry.PeakFlux).Within(0.5).Percent);
             Assert.That(full.Vehicle.Entry.HeatLoad, Is.EqualTo(fine.Vehicle.Entry.HeatLoad).Within(0.5).Percent);
             Assert.That(full.Range, Is.EqualTo(fine.Range).Within(5000), "range within 5 km");
+        }
+
+        static bool TimeDestroyedBy(TestSimulation sim, DestructionCause cause, out double time)
+        {
+            foreach (VehicleDestroyed destroyed in sim.Events.Destroyed)
+            {
+                if (destroyed.Cause == cause)
+                {
+                    time = destroyed.Time;
+                    return true;
+                }
+            }
+
+            time = double.NaN;
+            return false;
         }
 
         static bool DestroyedBy(TestSimulation sim, DestructionCause cause)

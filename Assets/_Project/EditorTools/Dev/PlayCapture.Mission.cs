@@ -5,6 +5,7 @@ using Spatium.Core.Bodies;
 using Spatium.Core.Contact;
 using Spatium.Core.Flight;
 using Spatium.Core.Math;
+using Spatium.Core.Orbits;
 using Spatium.Core.Planning;
 using Spatium.Core.Simulation;
 using Spatium.Core.Terrain;
@@ -23,7 +24,8 @@ namespace Spatium.EditorTools.Dev
     /// the free-return TLI by EXEC with SPACE at its STAGE prompts, the third stage dropped, the MCC by EXEC, <c>;</c> to the SOI change,
     /// LOI by EXEC, the wait in lunar orbit for the pass over the site, the deorbit by EXEC and DESCENT to the ground. Everything goes
     /// through the game's commands (<see cref="Spatium.Gameplay.Flight.IAutopilot"/>, <see cref="IPlanningCommands"/>, the flight and warp
-    /// commands); the nodes come from <see cref="MoonMissionPlanner"/> (the LongRun's solvers). A per-frame driver (the scenario's hold)
+    /// commands); the nodes come from Core's outbound planners (S5 T8: the LongRun's solvers, one home — <see cref="IFreeReturnPlanner"/>,
+    /// <see cref="IArrivalCorrectionPlanner"/>, <see cref="ISitePassPlanner"/>, <see cref="ILunarLaunchPlanner"/>). A per-frame driver (the scenario's hold)
     /// flies it; <c>PlayCapture: mission_moon</c> lines carry the same per-leg numbers as the LongRun's report.
     /// </summary>
     static partial class PlayCapture
@@ -38,10 +40,9 @@ namespace Spatium.EditorTools.Dev
         const double MissionEngageLead = 2.76, MissionOrientLead = 1200.0, MissionReaction = 0.5, MissionCorrectionAfter = 86400.0;
 
         static MissionStage s_mission;
-        static MoonMissionPlanner s_planner;
         static LaunchWindow s_window;
-        static MoonMissionPlanner.Arrival s_arrival;
-        static MoonMissionPlanner.Pass s_pass;
+        static EncounterArrival s_arrival;
+        static SitePass s_pass;
         static double s_sunAim, s_landingAim, s_liftOff = double.NaN, s_legStart, s_planned, s_stagePressedAt = double.NegativeInfinity, s_tliEnd;
         static double s_terrainAt = double.NaN, s_wallStart;
         static int s_missionNode, s_missionFrame = -1, s_shotStage, s_disposalPresses;
@@ -150,10 +151,19 @@ namespace Spatium.EditorTools.Dev
 
         static void PlanMission(Context c)
         {
-            s_planner = new MoonMissionPlanner(c.Container);
             var log = new StringBuilder();
             var site = c.Container.Resolve<ILaunchSite>();
-            bool found = s_planner.PlanLaunch(c.Container.Resolve<ILaunchWindowCalculator>(), site, c.Universe.Time, out s_window, out s_sunAim, log);
+            var tried = new List<LaunchCandidate>();
+            bool found = c.Container.Resolve<ILunarLaunchPlanner>().Plan(site, MoonSite, c.Universe.Time, tried, out s_window, out s_sunAim, out _);
+            foreach (LaunchCandidate candidate in tried)
+            {
+                if (candidate.Found)
+                {
+                    log.Append($" window +{(candidate.Window.LaunchTime - c.Universe.Time) / 86400:F3} d → periselene +{(candidate.Arrival.Time - c.Universe.Time) / 86400:F3} d, " +
+                               $"landing {(candidate.Landing - s_sunAim) / 3600:+0.0;-0.0} h from the aim;");
+                }
+            }
+
             Mission(c, $"plan site {site.Id} {site.Location.Latitude * 180 / Math.PI:F3} N; Sun 11 deg over the site at +{(s_sunAim - c.Universe.Time) / 86400:F3} d;{log}");
             if (!found)
             {
@@ -222,7 +232,8 @@ namespace Spatium.EditorTools.Dev
             IPlanningCommands commands = Commands(c);
             commands.SetTarget(ParkingOrbitStart.Moon);
             double now = c.Universe.Time;
-            if (!s_planner.SolveFreeReturn(vehicle.State, now, now + MoonMissionPlanner.MinimumCoast, out double nodeTime, out double deltaV, out s_arrival))
+            if (!c.Container.Resolve<IFreeReturnPlanner>().Solve(ParkingOrbitStart.Moon, vehicle.State, now, now + Outbound(c).MinimumCoast, out double nodeTime,
+                    out double deltaV, out s_arrival))
             {
                 throw new InvalidOperationException("PlayCapture: mission_moon found no free return.");
             }
@@ -349,10 +360,11 @@ namespace Spatium.EditorTools.Dev
         static void MissionCorrection(Context c, IVehicleReader vehicle)
         {
             double at = s_tliEnd + MissionCorrectionAfter;
-            s_landingAim = Math.Max(s_arrival.Time + MoonMissionPlanner.MinimumStay, Math.Min(s_arrival.Time + MoonMissionPlanner.MaximumStay, s_sunAim));
-            MoonMissionPlanner.Arrival before = s_planner.Encounter(vehicle.ReferenceBody, vehicle.State, c.Universe.Time, Array.Empty<Spatium.Core.Prediction.ManoeuvreNode>(),
-                Spatium.Core.Prediction.PredictionPrecision.Fine);
-            Vector3d pnr = s_planner.SolveCorrection(vehicle.State, c.Universe.Time, at, s_arrival.Time, s_landingAim, out MoonMissionPlanner.Arrival corrected);
+            OutboundPlanningSettings outbound = Outbound(c);
+            s_landingAim = Math.Max(s_arrival.Time + outbound.MinimumStay, Math.Min(s_arrival.Time + outbound.MaximumStay, s_sunAim));
+            EncounterArrival before = MoonEncounter(c, vehicle);
+            Vector3d pnr = c.Container.Resolve<IArrivalCorrectionPlanner>().Correct(vehicle.State, c.Universe.Time, at, s_arrival.Time, MoonSite, s_landingAim,
+                out EncounterArrival corrected);
             IPlanningCommands commands = Commands(c);
             int node = commands.AddNode(at).NodeId;
             commands.SetComponents(node, pnr.X, pnr.Y, pnr.Z);
@@ -366,8 +378,7 @@ namespace Spatium.EditorTools.Dev
         /// <summary>LOI planned at periselene (a node beyond the SOI change), then <c>;</c> to the next event: the SOI change.</summary>
         static void MissionLoi(Context c, IVehicleReader vehicle)
         {
-            s_arrival = s_planner.Encounter(vehicle.ReferenceBody, vehicle.State, c.Universe.Time, Array.Empty<Spatium.Core.Prediction.ManoeuvreNode>(),
-                Spatium.Core.Prediction.PredictionPrecision.Fine);
+            s_arrival = MoonEncounter(c, vehicle);
             CelestialBodyDefinition moon = c.Container.Resolve<IBodyCatalog>().Get(ParkingOrbitStart.Moon);
             double rp = moon.Radius + s_arrival.Periselene;
             double loi = -(s_arrival.Speed - Math.Sqrt(moon.GravitationalParameter / rp));
@@ -404,10 +415,12 @@ namespace Spatium.EditorTools.Dev
             double a = 1.0 / (2.0 / r - vehicle.Velocity.SqrMagnitude / moon.GravitationalParameter);
             double period = MathD.TwoPi * Math.Sqrt(a * a * a / moon.GravitationalParameter);
             double best = double.PositiveInfinity;
-            foreach (MoonMissionPlanner.Pass pass in s_planner.Passes(vehicle.State, now, MoonMissionPlanner.MaximumStay))
+            OutboundPlanningSettings outbound = Outbound(c);
+            var passes = c.Container.Resolve<ISitePassPlanner>();
+            foreach (SitePass pass in passes.Passes(MoonSite, vehicle.State, now, outbound.MaximumStay))
             {
-                double deorbit = pass.Time - MoonMissionPlanner.DeorbitLead / MathD.TwoPi * period;
-                if (deorbit < now + MissionOrientLead + 600.0 || pass.Sun < MoonMissionPlanner.SunLow || pass.Sun > MoonMissionPlanner.SunHigh)
+                double deorbit = pass.Time - outbound.DeorbitLead / MathD.TwoPi * period;
+                if (deorbit < now + MissionOrientLead + 600.0 || pass.Sun < outbound.SunLow || pass.Sun > outbound.SunHigh)
                 {
                     continue;
                 }
@@ -425,7 +438,7 @@ namespace Spatium.EditorTools.Dev
                 throw new InvalidOperationException("PlayCapture: mission_moon found no landing pass with the Sun 7-15 deg up.");
             }
 
-            double dv = s_planner.SolveDeorbit(vehicle.State, now, s_pass, out double at);
+            double dv = passes.Deorbit(ParkingOrbitStart.Moon, vehicle.State, now, s_pass.Time, out double at);
             IPlanningCommands commands = Commands(c);
             int node = commands.AddNode(at).NodeId;
             commands.SetComponents(node, dv, 0, 0);
@@ -534,8 +547,20 @@ namespace Spatium.EditorTools.Dev
         {
             CelestialBodyDefinition body = c.Container.Resolve<IBodyCatalog>().Get(vehicle.ReferenceBody);
             double mu = body.GravitationalParameter;
-            return $"{(MoonMissionPlanner.ApoapsisRadius(vehicle.State, mu) - body.Radius) / 1000:F1} x {(MoonMissionPlanner.PeriapsisRadius(vehicle.State, mu) - body.Radius) / 1000:F1} km about {vehicle.ReferenceBody}";
+            var orbits = c.Container.Resolve<IOrbitMath>();
+            OrbitalElements elements = orbits.ElementsFromState(vehicle.State, mu, c.Universe.Time);
+            return $"{(orbits.ApoapsisRadius(elements) - body.Radius) / 1000:F1} x {(orbits.PeriapsisRadius(elements) - body.Radius) / 1000:F1} km about {vehicle.ReferenceBody}";
         }
+
+        /// <summary>The landing site as Core's planners take it.</summary>
+        static SurfaceSite MoonSite => new SurfaceSite(ParkingOrbitStart.Moon, LunarOrbitStart.SiteLatitude, LunarOrbitStart.SiteLongitude);
+
+        static OutboundPlanningSettings Outbound(Context c) => c.Container.Resolve<OutboundPlanningSettings>();
+
+        /// <summary>The Moon encounter of the vehicle's coast as it stands (no plan).</summary>
+        static EncounterArrival MoonEncounter(Context c, IVehicleReader vehicle) =>
+            c.Container.Resolve<IArrivalReadout>().Encounter(vehicle.ReferenceBody, vehicle.State, c.Universe.Time, Array.Empty<Spatium.Core.Prediction.ManoeuvreNode>(),
+                ParkingOrbitStart.Moon, Spatium.Core.Prediction.PredictionPrecision.Fine);
 
         static string MissionMet(double time) => double.IsNaN(s_liftOff) ? $"t={time:F0}" : $"T+{Math.Floor((time - s_liftOff) / 86400):F0}d {TimeSpan.FromSeconds((time - s_liftOff) % 86400):hh\\:mm\\:ss}";
 

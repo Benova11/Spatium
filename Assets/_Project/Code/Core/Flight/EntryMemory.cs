@@ -116,7 +116,24 @@ namespace Spatium.Core.Flight
         /// <summary>The predicted entry-interface time at engagement, s (NaN inside the interface).</summary>
         public double InterfaceTime;
 
+        /// <summary>PREP: from this step to the predicted interface, s (the status's <c>EI in</c>; S5 T8: it showed the absolute time).</summary>
+        public double InterfaceIn;
+
         /// <summary>Predictor runs so far (the guidance's cost counter).</summary>
         public int Predictions;
+
+        /// <summary>
+        /// The skip cue (UX §9.2 <c>entry.skip_predicted</c>; S5 T8): climbing, lift up from here would carry the capsule out through the
+        /// interface. Set at each solve; false while descending.
+        /// </summary>
+        public bool SkipPredicted;
+
+        /// <summary>Climbing, the bank flown now held would leave the air (UX §9.2's exit warning); with the exit's speed (m/s), angle (rad) and time from now (s).</summary>
+        public bool ExitPredicted;
+
+        public double ExitSpeed, ExitFlightPathAngle, ExitIn;
+
+        /// <summary>From now to the next entry after the predicted exit (the coast back, <see cref="EntryExit"/>), s; NaN with no return.</summary>
+        public double NextEntryIn;
     }
 }

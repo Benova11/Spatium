@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Spatium.Core.Bodies;
 using Spatium.Core.Simulation;
 using Spatium.Gameplay.Session;
@@ -8,79 +7,42 @@ namespace Spatium.UI.Hud
 {
     /// <summary>
     /// The flight menu's checkpoint row (UX return-and-entry §12.1): while the menu is open, <c>REVERT TO CHECKPOINT: EI − 30 MIN (EARTH)</c>
-    /// for the newest in-memory checkpoint other than the launch one (Core's <see cref="ISimulationCheckpoints"/>); a click restores it and
-    /// closes the menu. Hidden when there is none.
+    /// for the checkpoint <see cref="IRevertCommands"/> would return to; hidden when there is none. The click is the flight menu's (it asks
+    /// first, S5 T8).
     /// </summary>
-    public sealed class CheckpointMenuPresenter : IFramePresenter, IDisposable
+    public sealed class CheckpointMenuPresenter : IFramePresenter
     {
         readonly FlightMenuView _view;
         readonly IFlightMenu _menu;
-        readonly ISimulationCheckpoints _checkpoints;
+        readonly IRevertCommands _reverts;
         readonly IBodyCatalog _bodies;
-        bool _bound, _lastOpen;
-        int _position = -1;
+        bool _lastOpen;
 
-        public CheckpointMenuPresenter(FlightMenuView view, IFlightMenu menu, ISimulationCheckpoints checkpoints, IBodyCatalog bodies)
+        public CheckpointMenuPresenter(FlightMenuView view, IFlightMenu menu, IRevertCommands reverts, IBodyCatalog bodies)
         {
             _view = view;
             _menu = menu;
-            _checkpoints = checkpoints;
+            _reverts = reverts;
             _bodies = bodies;
         }
 
         public void Present(float frameSeconds)
         {
-            if (!_bound)
+            if (!_view.TryBind())
             {
-                if (!_view.TryBind())
-                {
-                    return;
-                }
-
-                _bound = true;
-                _view.RevertToCheckpointClicked += OnRevert;
+                return;
             }
 
             bool open = _menu.IsOpen;
             if (open && !_lastOpen)
             {
-                _position = Newest(_checkpoints.Checkpoints);
-                _view.SetCheckpoint(_position < 0 ? null : CheckpointText.Button(_checkpoints.Checkpoints[_position], Name));
+                _view.SetCheckpoint(_reverts.TryGetCheckpoint(out Checkpoint checkpoint) ? CheckpointText.Button(checkpoint, Name) : null);
             }
 
             _lastOpen = open;
         }
 
-        public void Dispose()
-        {
-            if (_bound)
-            {
-                _view.RevertToCheckpointClicked -= OnRevert;
-            }
-        }
-
         string Name(BodyId body) => !body.IsNone && _bodies.Contains(body) ? _bodies.Get(body).Name : string.Empty;
-
-        void OnRevert()
-        {
-            if (_position >= 0 && _checkpoints.Restore(_position))
-            {
-                _menu.Close();
-            }
-        }
-
-        static int Newest(IReadOnlyList<Checkpoint> checkpoints)
-        {
-            for (int i = checkpoints.Count - 1; i >= 0; i--)
-            {
-                if (checkpoints[i].Kind != CheckpointKind.Launch)
-                {
-                    return i;
-                }
-            }
-
-            return -1;
-        }
     }
 
     /// <summary>A checkpoint's words (UX return-and-entry §12.1): the menu button and the advisory as it is taken.</summary>
@@ -95,6 +57,13 @@ namespace Spatium.UI.Hud
             CheckpointKind.EntryPrep => "entry prep",
             _ => "checkpoint",
         };
+
+        /// <summary>The flight menu's question before a revert to <paramref name="checkpoint"/> (S5 T8; UX §12.1: in memory only).</summary>
+        public static string Prompt(in Checkpoint checkpoint) =>
+            "Revert to the checkpoint at " + Moment(checkpoint.Kind) + "? The flight since it is discarded.";
+
+        /// <summary>The flight menu's question before a revert to the launch.</summary>
+        public const string LaunchPrompt = "Revert to the launch? This flight since lift-off is discarded.";
 
         public static string Button(in Checkpoint checkpoint, Func<BodyId, string> bodyName)
         {

@@ -47,13 +47,13 @@ namespace Spatium.Tests.EditMode.Sim
             Sim.Targets.SetTarget(Vehicle.Id, PlanTarget.ForSite(Moon, SiteLatitude, SiteLongitude));
             double now = Sim.Universe.Time, mu = TestBodies.MoonMu, r = Vehicle.Position.Magnitude;
             double a = 1.0 / (2.0 / r - Vehicle.Velocity.SqrMagnitude / mu), period = MathD.TwoPi * System.Math.Sqrt(a * a * a / mu);
-            List<Pass> passes = Passes(Vehicle.State, now, MaximumStay);
+            List<SitePass> passes = Passes(Vehicle.State, now, MaximumStay);
             bool chosen = false;
             double bestScore = double.PositiveInfinity;
             var log = new StringBuilder();
-            foreach (Pass pass in passes)
+            foreach (SitePass pass in passes)
             {
-                double deorbit = pass.Time - DeorbitLead / MathD.TwoPi * period;
+                double deorbit = pass.Time - Outbound.DeorbitLead / MathD.TwoPi * period;
                 log.Append($" {Elapsed(pass.Time)} {pass.Crossrange / 1000:F1} km Sun {pass.Sun / Degree:F1}°;");
                 if (deorbit < now + OrientLead + 600.0 || pass.Sun < SunLow || pass.Sun > SunHigh)
                 {
@@ -126,32 +126,6 @@ namespace Spatium.Tests.EditMode.Sim
                     ReturnStackMass = stages[i].MassAtIgnition;
                 }
             }
-        }
-
-        /// <summary>The first time after <paramref name="from"/> the Sun rises through <paramref name="elevation"/> over the site.</summary>
-        double SunCrossing(double from, double elevation)
-        {
-            double Height(double t) => Sim.SiteReadouts.SunElevation(Moon, SiteLatitude, SiteLongitude, t) - elevation;
-            double a = from, fa = Height(a);
-            for (double b = from + 600.0; b < from + 31 * TestBodies.Day; b += 600.0)
-            {
-                double fb = Height(b);
-                if (fa < 0 && fb >= 0)
-                {
-                    for (int i = 0; i < 40; i++)
-                    {
-                        double m = 0.5 * (a + b);
-                        if (Height(m) < 0) a = m; else b = m;
-                    }
-
-                    return b;
-                }
-
-                a = b;
-                fa = fb;
-            }
-
-            return double.NaN;
         }
 
         /// <summary>The Moon's LOLA field staged (the game's arrival of the asynchronous load); the commit phase applies it.</summary>

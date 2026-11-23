@@ -4,6 +4,13 @@ using Spatium.Gameplay.Session;
 
 namespace Spatium.Gameplay.Hud
 {
+    /// <summary>How the mission the summary closes ended (S5 T8; producer decision: over the crew limit ends the mission, the vehicle is not lost).</summary>
+    public enum MissionEnding
+    {
+        Completed,
+        CrewLimitExceeded,
+    }
+
     /// <summary>
     /// The mission-complete panel's read model (UX return-and-entry §10.4): shown a few seconds after a splashdown or landing within the
     /// limits — never after a loss or a revert — until dismissed; its numbers are Core's mission record (legs, times, the Moon's and the
@@ -17,6 +24,15 @@ namespace Spatium.Gameplay.Hud
         MissionRecord Record { get; }
 
         string VehicleName { get; }
+
+        /// <summary>
+        /// The crew's load (UX §12, §20.1; producer decision: over the 12 g limit ends the mission, the vehicle is not destroyed): an
+        /// exceedance makes the panel the mission's end, not its completion (S5 T8).
+        /// </summary>
+        CrewLoadReadout Crew { get; }
+
+        /// <summary>The ending the panel announces: an exceedance of the crew limit ends the mission.</summary>
+        MissionEnding Ending { get; }
 
         /// <summary>Closes the panel (Esc, or after the flight goes on).</summary>
         void Dismiss();
@@ -45,6 +61,8 @@ namespace Spatium.Gameplay.Hud
         public bool Shown { get; private set; }
         public MissionRecord Record => _mission.Record;
         public string VehicleName => _hud.VehicleName ?? string.Empty;
+        public CrewLoadReadout Crew => _entry.Crew;
+        public MissionEnding Ending => _entry.Crew.Exceedances > 0 ? MissionEnding.CrewLimitExceeded : MissionEnding.Completed;
 
         public void Dismiss() => _dismissed = true;
 

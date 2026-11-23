@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using Spatium.Core.Math;
 using Spatium.Core.Mission;
+using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Hud;
 using Spatium.Gameplay.Map;
 using Spatium.Gameplay.Session;
@@ -55,7 +56,7 @@ namespace Spatium.UI.Hud
             if (shown != _shown)
             {
                 _shown = shown;
-                _view.SetSummary(shown ? _text.Title(_model.VehicleName) : null, shown ? _text.Body(_model.Record) : null);
+                _view.SetSummary(shown ? _text.Title(_model.VehicleName, _model.Ending) : null, shown ? _text.Body(_model.Record, _model.Ending, _model.Crew) : null);
             }
 
             if (shown && _input.Read().Confirm)
@@ -97,11 +98,20 @@ namespace Spatium.UI.Hud
             _format = format;
         }
 
-        public string Title(string vehicle) => "MISSION COMPLETE  —  " + vehicle;
+        /// <summary><c>MISSION COMPLETE — LV-9</c>; after a crew-limit exceedance <c>MISSION ENDED — CREW LIMIT EXCEEDED — LV-9</c> (S5 T8, UX §12).</summary>
+        public string Title(string vehicle, MissionEnding ending) =>
+            (ending == MissionEnding.CrewLimitExceeded ? "MISSION ENDED  —  CREW LIMIT EXCEEDED  —  " : "MISSION COMPLETE  —  ") + vehicle;
 
-        public string Body(MissionRecord record)
+        public string Body(MissionRecord record, MissionEnding ending, in CrewLoadReadout crew)
         {
             var text = new StringBuilder(512);
+            if (ending == MissionEnding.CrewLimitExceeded)
+            {
+                text.Append("Crew limit exceeded - ").Append(EntryText.G(crew.LastExceedancePeak)).Append(" g for ")
+                    .Append(System.Math.Round(crew.LastExceedanceDuration).ToString("0", Invariant)).Append("s (limit ")
+                    .Append(EntryText.G(crew.Limit.Acceleration).Replace(".0", string.Empty)).Append(" g) - the mission ends; the capsule came down whole\n\n");
+            }
+
             _format.Utc(record.LaunchTime, _a);
             text.Append("Launched ").Append(_a.Text).Append(_a.Unit.Length > 0 ? " " + _a.Unit : string.Empty);
             if (record.TryGetFirst(MissionEventKind.Splashdown, out MissionEvent splash))

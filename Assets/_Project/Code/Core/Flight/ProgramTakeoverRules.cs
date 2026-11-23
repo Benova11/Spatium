@@ -23,12 +23,15 @@ namespace Spatium.Core.Flight
 
         /// <summary>
         /// UX §4.3: SPACE in EXEC's STAGE is the expected input (the program continues); UX §7.5/§14.9: in DESCENT's TERMINAL the
-        /// throttle keys trim the descent rate. Everything else (attitude, throttle, Z, X, SPACE, holds, G) disengages.
+        /// throttle keys trim the descent rate; UX return-and-entry §8.1: SPACE in ENTRY's PREP jettisons the stage. Everything else (attitude, throttle, Z, X, SPACE, holds, G) disengages.
         /// </summary>
         public static ProgramTakeoverRules Default => new ProgramTakeoverRules(new[]
         {
             new ProgramTakeoverRule(FlightProgramId.Execute, ProgramPhase.ExecStage, PilotInputKind.Stage),
             new ProgramTakeoverRule(FlightProgramId.Descent, ProgramPhase.DescentTerminal, PilotInputKind.ThrottleRate),
+            // UX return-and-entry §8.1 (S5 T8): in ENTRY's PREP the jettison is the pilot's SPACE and the program carries on (it used to let go,
+            // and the capsule came in uncontrolled).
+            new ProgramTakeoverRule(FlightProgramId.Entry, ProgramPhase.EntryPrep, PilotInputKind.Stage),
         });
 
         public TakeoverResponse Response(FlightProgramId program, ProgramPhase phase, PilotInputKind input)

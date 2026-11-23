@@ -7,7 +7,8 @@ namespace Spatium.UI.Map
 {
     /// <summary>
     /// The object card's way-home row (UX return-and-entry §7.5): with the parent of the vehicle's moon selected, <c>Plan the return (TEI)</c>;
-    /// with the body it is coasting home to selected, <c>Plan a correction (MCC)</c>. A click asks Core's planners for the node
+    /// with the body it is coasting home to selected, <c>Plan a correction (MCC)</c>; with a moon of the parking orbit's body selected, <c>Plan the
+    /// free return (TLI)</c> (S5 T8, <see cref="IOutboundPlanningCommands"/>). A click asks Core's planners for the node
     /// (<see cref="IReturnPlanningCommands"/>); the node panel then shows its RESULT and corridor gauge.
     /// </summary>
     public sealed class MapReturnPresenter : IFramePresenter, IDisposable
@@ -48,7 +49,8 @@ namespace Spatium.UI.Map
 
             _offer = offer;
             _view.SetRegionClass(MapPlanningRegion.ObjectReturnRow, "object-site-row--none", offer == ReturnOffer.None);
-            _view.SetText(MapPlanningText.ObjectReturn, offer == ReturnOffer.Correction ? "Plan a correction (MCC)" : "Plan the return (TEI)");
+            _view.SetText(MapPlanningText.ObjectReturn, offer == ReturnOffer.Correction ? "Plan a correction (MCC)"
+                : offer == ReturnOffer.FreeReturn ? "Plan the free return (TLI)" : "Plan the return (TEI)");
         }
 
         public void Dispose()
@@ -73,6 +75,10 @@ namespace Spatium.UI.Map
             else if (_offer == ReturnOffer.Correction)
             {
                 _commands.PlanCorrection();
+            }
+            else if (_offer == ReturnOffer.FreeReturn)
+            {
+                _commands.PlanFreeReturn(_interaction.SelectedBody);
             }
         }
     }

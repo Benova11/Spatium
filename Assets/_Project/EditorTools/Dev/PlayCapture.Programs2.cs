@@ -177,8 +177,8 @@ namespace Spatium.EditorTools.Dev
             At(3.5, c => Capture(c, "03_menu_checkpoint_row"));
             At(3.6, c =>
             {
-                var checkpoints = c.Container.Resolve<ISimulationCheckpoints>();
-                bool restored = checkpoints.Restore(checkpoints.Checkpoints.Count - 1);
+                // The player's path (S5 T8): the flight menu's revert, through the session's revert commands, not Core's checkpoints.
+                bool restored = c.Container.Resolve<Spatium.Gameplay.Session.IRevertCommands>().RevertToCheckpoint();
                 c.Container.Resolve<Spatium.UI.Hud.IFlightMenu>().Close();
                 Debug.Log($"PlayCapture: checkpoint_revert restored={restored}");
             });

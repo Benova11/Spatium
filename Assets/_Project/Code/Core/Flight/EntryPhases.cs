@@ -41,6 +41,7 @@ namespace Spatium.Core.Flight
         public bool Step(in EntryStep step, ref EntryMemory memory, out ControlInput command)
         {
             memory.BankCommand = 0;
+            memory.InterfaceIn = memory.InterfaceTime - step.Now;
             bool inAir = step.Navigation.Drag >= _settings.CaptureAcceleration;
             if (HasPropulsiveStage(step.Vehicle))
             {
@@ -164,9 +165,13 @@ namespace Spatium.Core.Flight
         readonly IEntryGuidance _guidance;
         readonly IEntryEstimator _estimator;
         readonly EntryGuidanceSettings _settings;
+        readonly IBodyCatalog _bodies;
+        readonly Orbits.IOrbitMath _orbits;
 
-        public EntryGuidedPhase(IEntryGuidance guidance, IEntryEstimator estimator, EntryGuidanceSettings settings)
+        public EntryGuidedPhase(IEntryGuidance guidance, IEntryEstimator estimator, EntryGuidanceSettings settings, IBodyCatalog bodies, Orbits.IOrbitMath orbits)
         {
+            _bodies = bodies;
+            _orbits = orbits;
             _guidance = guidance;
             _estimator = estimator;
             _settings = settings;
@@ -192,6 +197,7 @@ namespace Spatium.Core.Flight
                 GeodeticCoordinate landing = GreatCircle.Destination(nav.Below, nav.Heading, solution.PredictedRange / (nav.Radius - nav.Altitude));
                 memory.PredictedLatitude = landing.Latitude;
                 memory.PredictedLongitude = landing.Longitude;
+                PredictSkip(in start, ref memory);
             }
 
             memory.RangeToGo = nav.RangeToGo;
@@ -217,6 +223,33 @@ namespace Spatium.Core.Flight
                                      && System.Math.Sign(nav.Bank) != memory.BankSign && magnitude > _settings.ReversalDeadbandLow;
             command = EntryCommand.At(step.Input, memory.BankCommand);
             return nav.AirSpeed <= _settings.FinalSpeed;
+        }
+
+        /// <summary>
+        /// The skip cue and the exit warning (UX §9.2; S5 T8): while climbing, one prediction lift up and one at the bank flown now, held. Not
+        /// fed back into the bank (read-outs only); counted with the guidance's predictions (the cost).
+        /// </summary>
+        void PredictSkip(in EntryModelState start, ref EntryMemory memory)
+        {
+            memory.SkipPredicted = memory.ExitPredicted = false;
+            memory.ExitSpeed = memory.ExitFlightPathAngle = memory.ExitIn = memory.NextEntryIn = double.NaN;
+            if (!(start.FlightPathAngle > 0))
+            {
+                return;
+            }
+
+            memory.Predictions += 2;
+            memory.SkipPredicted = _guidance.FlyConstant(in start, memory.BallisticCoefficient, memory.LiftToDrag, 0.0).Exited;
+            EntryModelResult held = _guidance.FlyConstant(in start, memory.BallisticCoefficient, memory.LiftToDrag, System.Math.Abs(memory.FlownBank));
+            memory.ExitPredicted = held.Exited;
+            if (held.Exited)
+            {
+                memory.ExitSpeed = held.ExitSpeed;
+                memory.ExitFlightPathAngle = held.ExitFlightPathAngle;
+                memory.ExitIn = held.Duration;
+                memory.NextEntryIn = held.Duration + EntryExit.CoastToNextEntry(_bodies.Get(start.Body), _orbits, held.ExitSpeed, held.ExitFlightPathAngle,
+                    held.ExitLatitude, held.ExitHeading);
+            }
         }
     }
 

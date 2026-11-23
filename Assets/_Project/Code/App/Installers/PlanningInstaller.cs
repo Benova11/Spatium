@@ -22,6 +22,7 @@ namespace Spatium.App.Installers
             builder.RegisterInstance(settings);
             builder.RegisterInstance(settings.ToPredictionSettings());
             builder.RegisterInstance(settings.ToPlanningSettings());
+            builder.RegisterInstance(settings.ToOutboundPlanningSettings());
         }
 
         public static void RegisterCore(IContainerBuilder builder)
@@ -48,6 +49,11 @@ namespace Spatium.App.Installers
             builder.Register<NextEventQuery>(Lifetime.Scoped).As<INextEventQuery>();
             // Launch windows toward a body (Sprint 4 T8): the home of the launch-window read-out (no UI consumer yet).
             builder.Register<LaunchWindowCalculator>(Lifetime.Scoped).As<ILaunchWindowCalculator>();
+            // The outbound planners (S5 T8, one home with the reference mission): the free-return TLI, the arrival correction, the passes
+            // over a site and the deorbit, the launch opportunity.
+            builder.Register<SitePassPlanner>(Lifetime.Scoped).As<ISitePassPlanner>();
+            builder.Register<OutboundPlanner>(Lifetime.Scoped).As<IArrivalReadout, IFreeReturnPlanner, IArrivalCorrectionPlanner>();
+            builder.Register<LunarLaunchPlanner>(Lifetime.Scoped).As<ILunarLaunchPlanner>();
         }
 
         public static void RegisterPresentation(IContainerBuilder builder, PlanningHudView hud, MapPlanningView map)

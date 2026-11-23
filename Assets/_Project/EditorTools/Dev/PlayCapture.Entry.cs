@@ -43,10 +43,15 @@ namespace Spatium.EditorTools.Dev
             At(0.1, c => FlyRequest(c, EntryStart.Request(c.Container)));
             At(0.3, c =>
             {
-                if (scenario == "entry_guided")
+                if (scenario == "entry_guided" || scenario == "entry_backup" || scenario == "entry_spin")
                 {
-                    // ENTRY from its first phase (UX §9.3): the program flies the bank to the nominal range.
+                    // ENTRY from its first phase (UX §9.3): the program flies the bank to the nominal range; BACKUP and SPIN by C (S5 T8).
                     c.Autopilot.Engage(FlightProgramId.Entry);
+                }
+                else if (scenario == "entry_apex")
+                {
+                    // Apex first with the attitude control off (S5 T8, UX §12's burn-through): what Core makes of it.
+                    c.Flight.SetHoldMode(AttitudeMode.Free);
                 }
                 else
                 {
@@ -77,16 +82,26 @@ namespace Spatium.EditorTools.Dev
             var hud = c.Container.Resolve<IFlightHudModel>();
             if (!double.IsNaN(s_entryEnd))
             {
-                if (c.Universe.Time >= s_entryEnd)
+                if (c.Universe.Time >= s_entryEnd && s_entryStage < 98)
                 {
-                    s_entryStage = 99;
+                    s_entryStage = 98;
                     Capture(c, "09_report");
                     LogEntry(c, "report");
+                }
+                else if (c.Universe.Time >= s_entryEnd + 6.0 && s_entryStage == 98)
+                {
+                    // The mission summary (UX §10.4; after a crew-limit exceedance, the mission's end) or what follows a loss.
+                    s_entryStage = 99;
+                    Capture(c, "10_after");
+                    Debug.Log($"PlayCapture: {s_entryScenario} summary shown={c.Container.Resolve<IMissionSummaryModel>().Shown} crew exceedances {entry.Crew.Exceedances}");
+                    LogEntry(c, "after");
                     EndScenario();
                 }
 
                 return;
             }
+
+            ToggleToMode(c, vehicle);
 
             if (vehicle.Situation == Situation.Destroyed || hud.VehicleLost)
             {
@@ -159,6 +174,19 @@ namespace Spatium.EditorTools.Dev
                     s_entryStage = 6;
                     break;
             }
+        }
+
+        /// <summary><c>C</c> under ENTRY until it flies the scenario's mode (BACKUP, SPIN): one press a tick (the toggle is a key's edge).</summary>
+        static void ToggleToMode(Context c, IVehicleReader vehicle)
+        {
+            EntryGuidanceMode? wanted = s_entryScenario == "entry_backup" ? EntryGuidanceMode.Backup : s_entryScenario == "entry_spin" ? EntryGuidanceMode.Spin : (EntryGuidanceMode?)null;
+            if (wanted == null || !c.Container.Resolve<IEntryProgramReadouts>().TryGet(vehicle.Id, out EntryGuidanceReadout flown) || flown.Mode == wanted.Value)
+            {
+                return;
+            }
+
+            c.Container.Resolve<IEntryControlInput>().ToggleEntryMode();
+            Debug.Log($"PlayCapture: {s_entryScenario} C pressed: flying {flown.Mode}, want {wanted}");
         }
 
         static bool Out(IEntryHudModel entry, int set) => entry.Chutes.Count > set && entry.Chutes[set].State != ParachuteCanopyState.Packed;

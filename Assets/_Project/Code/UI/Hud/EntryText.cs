@@ -33,7 +33,7 @@ namespace Spatium.UI.Hud
         public static string GPeak(double peak, double limit) =>
             "peak " + G(peak) + (double.IsInfinity(limit) || double.IsNaN(limit) ? string.Empty : "  lim " + G(limit).Replace(".0", string.Empty));
 
-        /// <summary><c>HEAT 2.31 MW/m2</c>'s value; its hover line <c>heat load 18.2 kJ/cm2</c>.</summary>
+        /// <summary><c>HEAT 2.31 MW/m²</c>'s value; its hover line <c>heat load 18.2 kJ/cm²</c>.</summary>
         public string Heat(double flux)
         {
             _format.HeatFlux(flux, _a);
@@ -127,10 +127,12 @@ namespace Spatium.UI.Hud
         public static string Armed(bool armed) => armed ? "ARMED" : "SAFE";
 
         /// <summary>
-        /// One set's row (UX §10.1): <c>DROGUE  safe in 1m 12s  (q 10 / M 0.9 / 10 km)</c>, <c>SAFE TO DEPLOY</c>, <c>OUTSIDE - q 22 kPa &gt; 10</c>,
-        /// <c>FILLING 2s</c>, <c>DEPLOYED  load 64 kN</c>, <c>TORN</c>, <c>CUT</c>. Limits are the set's data (Core's).
+        /// One set's row (UX §10.1; S5 T8): packed and outside its envelope, the condition — armed <c>DROGUE  auto at 7.0 km · safe below q 10 kPa,
+        /// M 0.9</c>, disarmed <c>OUTSIDE - q 22 kPa &gt; 10</c> — and a time only once it is near (<paramref name="timeShownBelow"/>):
+        /// <c>DROGUE  safe in 42s · auto at 7.0 km</c>; <c>SAFE TO DEPLOY</c>, <c>FILLING 2s</c>, <c>DEPLOYED  load 64 kN</c>, <c>TORN</c>, <c>CUT</c>.
+        /// Limits are the set's data (Core's).
         /// </summary>
-        public string ChuteRow(in ParachuteSetReadout set, double dynamicPressure, double mach)
+        public string ChuteRow(in ParachuteSetReadout set, double dynamicPressure, double mach, bool armed, double timeShownBelow)
         {
             string name = set.Name.ToUpperInvariant();
             switch (set.State)
@@ -156,22 +158,29 @@ namespace Spatium.UI.Hud
                 return name + "  SAFE TO DEPLOY";
             }
 
-            if (!double.IsInfinity(set.TimeToInside) && set.TimeToInside > 0 && set.FirstViolation != ParachuteLimit.NoAir)
+            string auto = armed ? "auto at " + Altitude(set.AutoDeployAltitude) : null;
+            if (set.FirstViolation != ParachuteLimit.NoAir && set.TimeToInside > 0 && set.TimeToInside <= timeShownBelow)
             {
                 _format.TimeTo(set.TimeToInside, _a);
-                return name + "  safe in " + _a.Text + "  " + Envelope(set);
+                return name + "  safe in " + _a.Text + (auto == null ? string.Empty : " · " + auto);
             }
 
-            return name + "  OUTSIDE - " + Violation(set, dynamicPressure, mach);
+            return auto == null || set.FirstViolation == ParachuteLimit.NoAir
+                ? name + "  OUTSIDE - " + Violation(set, dynamicPressure, mach)
+                : name + "  " + auto + " · " + Envelope(set);
         }
 
-        /// <summary>The envelope in brief: <c>(q 10 / M 0.9 / 10 km)</c>.</summary>
-        public string Envelope(in ParachuteSetReadout set)
+        /// <summary>The envelope in words: <c>safe below q 10 kPa, M 0.9</c>.</summary>
+        public static string Envelope(in ParachuteSetReadout set)
         {
             ParachuteDeployLimits limits = set.Limits;
-            _format.Distance(limits.MaxAltitude, _c);
-            return "(q " + (limits.MaxDynamicPressure / 1000.0).ToString("0.#", Invariant) + " / M " + limits.MaxMach.ToString("0.0#", Invariant) + " / "
-                   + AlertText.WithUnit(_c) + ")";
+            return "safe below q " + (limits.MaxDynamicPressure / 1000.0).ToString("0.#", Invariant) + " kPa, M " + limits.MaxMach.ToString("0.0#", Invariant);
+        }
+
+        string Altitude(double metres)
+        {
+            _format.Distance(metres, _c);
+            return AlertText.WithUnit(_c);
         }
 
         /// <summary>The first limit outside now: <c>q 22 kPa &gt; 10</c>, <c>M 1.4 &gt; 0.9</c>, <c>above 10 km</c>, <c>below 2 km</c>, <c>no air</c>.</summary>
@@ -224,7 +233,7 @@ namespace Spatium.UI.Hud
             {
                 string mark = done ? "[x]" : next ? "[>]" : "[ ]";
                 next &= done;
-                return mark + " " + step.PadRight(24) + who;
+                return mark + " " + step.PadRight(26) + who;
             }
 
             return Line(prep.Oriented, "orient for separation", "RETRO hold") + "\n" + Line(prep.Jettisoned, "jettison the return stage", "SPACE") + "\n"

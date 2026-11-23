@@ -60,3 +60,8 @@ MonoBehaviour:
   _disturbanceTimeConstant: 1
   _padRadius: 200
   _terrainCommitClearance: 5000
+  _faceRadiusFactor: 3
+  _sideFluxFactor: 0.1
+  _radiativeFactor: 0.5
+  _radiativeMinSpeed: 9000
+  _radiativeMaxSpeed: 16000

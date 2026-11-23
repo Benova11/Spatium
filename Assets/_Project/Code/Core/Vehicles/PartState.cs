@@ -25,6 +25,9 @@ namespace Spatium.Core.Vehicles
         /// </summary>
         public double Temperature { get; set; }
 
+        /// <summary>The windward end face's own temperature, K, for a part whose faces are skins (<see cref="PartThermal.FaceHeatCapacity"/>); 0 until heated.</summary>
+        public double FaceTemperature { get; set; }
+
         /// <summary>Module states, parallel to <see cref="PartDefinition.Modules"/>.</summary>
         public List<IPartModuleState> Modules { get; set; } = new List<IPartModuleState>();
 

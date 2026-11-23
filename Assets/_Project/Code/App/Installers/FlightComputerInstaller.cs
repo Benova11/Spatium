@@ -22,6 +22,9 @@ namespace Spatium.App.Installers
             builder.Register<ProgramSelection>(Lifetime.Scoped).As<IProgramSelection>();
             builder.Register<LandingSources>(Lifetime.Scoped);
             builder.Register<LandingHudModel>(Lifetime.Scoped).AsSelf().As<ILandingHudModel>();
+            // The airless ascent's CLR row (UX return-and-entry §6.1, S5 T8): Core's clearance ahead, its model and presenter.
+            builder.Register<Spatium.Core.Contact.TerrainClearance>(Lifetime.Scoped).As<Spatium.Core.Contact.ITerrainClearance>();
+            builder.Register<ClearanceModel>(Lifetime.Scoped).AsSelf().As<IClearanceModel>();
             builder.Register<LandingAlerts>(Lifetime.Scoped);
             builder.Register<EngageAlerts>(Lifetime.Scoped);
             builder.Register<RedesignationPresenter>(Lifetime.Scoped).AsSelf().As<ISiteRedesignation>();
@@ -36,6 +39,7 @@ namespace Spatium.App.Installers
             builder.Register<ProgramHudSources>(Lifetime.Scoped);
             builder.Register<ProgramHudPresenter>(Lifetime.Scoped).AsSelf().As<IProgramList>();
             builder.Register<LandingHudPresenter>(Lifetime.Scoped);
+            builder.Register<ClearancePresenter>(Lifetime.Scoped);
             builder.Register<MapSiteCardPresenter>(Lifetime.Scoped);
         }
     }

@@ -6,7 +6,7 @@ using Spatium.Gameplay.Hud;
 
 namespace Spatium.Gameplay.Planning
 {
-    /// <summary>What the map can offer for the way home with a body selected (UX return-and-entry §7.1, §7.5).</summary>
+    /// <summary>What the map can offer for the way out and home with a body selected (UX return-and-entry §7.1, §7.5; S5 T8 the free return).</summary>
     public enum ReturnOffer
     {
         None,
@@ -16,6 +16,9 @@ namespace Spatium.Gameplay.Planning
 
         /// <summary>Coasting home to the selected body: plan a mid-course correction onto the corridor's target.</summary>
         Correction,
+
+        /// <summary>In a parking orbit about the selected body's parent: plan the free-return TLI to it (S5 T8, <see cref="IOutboundPlanningCommands"/>).</summary>
+        FreeReturn,
     }
 
     /// <summary>The return proposals (UX §7.5) as commands: Core's planners put the node; the plan panel then shows its RESULT.</summary>
@@ -31,37 +34,65 @@ namespace Spatium.Gameplay.Planning
 
         /// <summary>A mid-course correction node an hour on (Core's correction planner). False when none was found.</summary>
         bool PlanCorrection();
+
+        /// <summary>The free-return TLI to <paramref name="target"/> (<see cref="IOutboundPlanningCommands"/>; S5 T8). False when none was found.</summary>
+        bool PlanFreeReturn(BodyId target);
+    }
+
+    /// <summary>The return proposals' Core planners, the TEI budget line and the search (rules §1: one facade for related dependencies).</summary>
+    public sealed class ReturnProposalSources
+    {
+        public ReturnProposalSources(ITransEarthPlanner tei, IReturnCorrectionPlanner mcc, ReturnBudget budget, Spatium.Gameplay.Flight.ReturnSearch search)
+        {
+            Tei = tei;
+            Mcc = mcc;
+            Budget = budget;
+            Search = search;
+        }
+
+        public ITransEarthPlanner Tei { get; }
+        public IReturnCorrectionPlanner Mcc { get; }
+        public ReturnBudget Budget { get; }
+
+        /// <summary>The return times tried, the earliest TEI and the correction's lead (the flight-control asset's).</summary>
+        public Spatium.Gameplay.Flight.ReturnSearch Search { get; }
     }
 
     /// <inheritdoc cref="IReturnPlanningCommands"/>
     public sealed class ReturnPlanningCommands : IReturnPlanningCommands
     {
-        /// <summary>The return times asked of the planner, days (S5 T4 note: 2.5–3.2 d), and the earliest burn from now, s.</summary>
-        static readonly double[] ReturnDays = { 2.5, 2.6, 2.7, 2.8, 2.9, 3.0, 3.1, 3.2 };
-        const double EarliestAfter = 600.0, CorrectionAfter = 3600.0, Day = 86400.0;
-
         readonly IUniverseReader _universe;
         readonly IBodyCatalog _bodies;
         readonly ITransEarthPlanner _tei;
         readonly IReturnCorrectionPlanner _mcc;
         readonly IPlanningCommands _planning;
         readonly ReturnBudget _budget;
+        readonly Spatium.Gameplay.Flight.ReturnSearch _search;
         readonly IAlertSink _alerts;
+        readonly IOutboundPlanningCommands _outbound;
 
-        public ReturnPlanningCommands(IUniverseReader universe, IBodyCatalog bodies, ITransEarthPlanner tei, IReturnCorrectionPlanner mcc, IPlanningCommands planning,
-            ReturnBudget budget, IAlertSink alerts)
+        public ReturnPlanningCommands(IUniverseReader universe, IBodyCatalog bodies, ReturnProposalSources sources, IPlanningCommands planning, IAlertSink alerts,
+            IOutboundPlanningCommands outbound)
         {
+            _outbound = outbound;
             _universe = universe;
             _bodies = bodies;
-            _tei = tei;
-            _mcc = mcc;
+            _tei = sources.Tei;
+            _mcc = sources.Mcc;
+            _budget = sources.Budget;
+            _search = sources.Search;
             _planning = planning;
-            _budget = budget;
             _alerts = alerts;
         }
 
         public ReturnOffer Offer(BodyId selected)
         {
+            // The way out first: a moon of the parking orbit's body selected (its own rule, S5 T8).
+            if (_outbound.OffersFreeReturn(selected))
+            {
+                return ReturnOffer.FreeReturn;
+            }
+
             if (selected.IsNone || !_universe.TryGetActiveVehicle(out IVehicleReader vehicle) || vehicle.Situation == Situation.Landed
                 || !_bodies.Get(selected).Atmosphere.Entry.Exists)
             {
@@ -86,10 +117,11 @@ namespace Spatium.Gameplay.Planning
 
             double now = _universe.Time;
             ReturnProposal best = default, cheapest = default;
-            double bestDays = double.NaN, cheapestDays = double.NaN;
-            for (int i = 0; i < ReturnDays.Length; i++)
+            double bestTime = double.NaN, cheapestTime = double.NaN;
+            for (int i = 0; i < _search.ReturnTimes.Count; i++)
             {
-                ReturnProposal p = _tei.Propose(vehicle.ReferenceBody, vehicle.State, now, now + EarliestAfter, ReturnDays[i] * Day);
+                double returnTime = _search.ReturnTimes[i];
+                ReturnProposal p = _tei.Propose(vehicle.ReferenceBody, vehicle.State, now, now + _search.Earliest, returnTime);
                 if (!p.Found)
                 {
                     continue;
@@ -98,26 +130,26 @@ namespace Spatium.Gameplay.Planning
                 if (!cheapest.Found || p.DeltaV < cheapest.DeltaV)
                 {
                     cheapest = p;
-                    cheapestDays = ReturnDays[i];
+                    cheapestTime = returnTime;
                 }
 
                 if (!best.Found && p.DeltaV <= _budget.Tei)
                 {
                     best = p;
-                    bestDays = ReturnDays[i];
+                    bestTime = returnTime;
                 }
             }
 
             bool fits = best.Found;
             ReturnProposal chosen = fits ? best : cheapest;
-            double days = fits ? bestDays : cheapestDays;
+            double chosenTime = fits ? bestTime : cheapestTime;
             if (!chosen.Found)
             {
                 return false;
             }
 
             Place(chosen);
-            _alerts.Raise(AlertKind.ReturnPlanned, fits ? AlertLevel.Advisory : AlertLevel.Caution, string.Empty, string.Empty, days * Day, chosen.DeltaV,
+            _alerts.Raise(AlertKind.ReturnPlanned, fits ? AlertLevel.Advisory : AlertLevel.Caution, string.Empty, string.Empty, chosenTime, chosen.DeltaV,
                 0, _budget.Tei);
             return true;
         }
@@ -130,7 +162,7 @@ namespace Spatium.Gameplay.Planning
             }
 
             double now = _universe.Time;
-            ReturnProposal p = _mcc.Correct(vehicle.ReferenceBody, vehicle.State, now, now + CorrectionAfter);
+            ReturnProposal p = _mcc.Correct(vehicle.ReferenceBody, vehicle.State, now, now + _search.CorrectionAfter);
             if (p.Found)
             {
                 Place(p);
@@ -139,9 +171,16 @@ namespace Spatium.Gameplay.Planning
             return p.Found;
         }
 
+        public bool PlanFreeReturn(BodyId target) => _outbound.PlanFreeReturn(target);
+
         void Place(in ReturnProposal p)
         {
             PlanEditResult added = _planning.AddNode(p.NodeTime);
+            if (!added.Applied)
+            {
+                return;
+            }
+
             _planning.SetComponents(added.NodeId, p.Prograde, p.Normal, p.Radial);
             _planning.SelectNode(added.NodeId);
         }

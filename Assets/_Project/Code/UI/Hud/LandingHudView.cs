@@ -9,14 +9,14 @@ namespace Spatium.UI.Hud
     public enum LandingHudText
     {
         HsValue, HsUnit, TtiValue, Landed, RdrBody, RdrBig, RdrBigUnit, RdrKey, RdrValue, RdrUnit, StopValue, StopUnit, StopIgnition,
-        HvrValue, SiteValue, LegsWord, SurfaceBody, SurfaceLanded, SurfacePosition, SurfaceSun, SurfaceParent, SurfaceLiftOff,
+        HvrValue, SiteValue, LegsWord, SurfaceBody, SurfaceLanded, SurfacePosition, SurfaceSun, SurfaceParent, SurfaceLiftOff, ClrValue, ClrUnit, ClrRange,
     }
 
     /// <summary>The landing instruments' styled regions (for state classes).</summary>
     public enum LandingHudRegion
     {
         SurfaceRows, Landed, AltitudeBlock, LandingBlock, StopRow, StopIgnition, SiteRow, ContactChip, VsValue, StopGauge, SurfaceBlock, OrbitBlock,
-        SurfaceSun,
+        SurfaceSun, ClrRow,
     }
 
     /// <summary>
@@ -31,13 +31,13 @@ namespace Spatium.UI.Hud
         {
             "hs-value", "hs-unit", "tti-value", "landed-line", "rdr-body", "rdr-big", "rdr-big-unit", "rdr-key", "rdr-value", "rdr-unit",
             "stop-value", "stop-unit", "stop-ign", "hvr-value", "site-value", "legs-word", "surface-body", "surface-landed", "surface-position",
-            "surface-sun", "surface-parent", "surface-liftoff",
+            "surface-sun", "surface-parent", "surface-liftoff", "clr-value", "clr-unit", "clr-range",
         };
 
         static readonly string[] RegionNames =
         {
             "surface-rows", "landed-line", "altitude-block", "landing-block", "stop-row", "stop-ign", "site-row", "contact-chip", "vs-value",
-            "stop-gauge-host", "surface-block", "orbit-block", "surface-sun",
+            "stop-gauge-host", "surface-block", "orbit-block", "surface-sun", "clr-row",
         };
 
         [SerializeField] UIDocument _document;

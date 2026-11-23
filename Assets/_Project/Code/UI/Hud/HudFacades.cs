@@ -41,10 +41,10 @@ namespace Spatium.UI.Hud
     public sealed class HudCommands
     {
         public HudCommands(IFlightCommands flight, IWarpCommands warp, IWarpLadder ladder, IHudCommands hud, IViewModeCommands view, IAutopilot autopilot,
-            ISessionCommands session)
+            IRevertCommands reverts)
         {
             Autopilot = autopilot;
-            Session = session;
+            Reverts = reverts;
             Flight = flight;
             Warp = warp;
             Ladder = ladder;
@@ -59,7 +59,7 @@ namespace Spatium.UI.Hud
         public IViewModeCommands View { get; }
         public IAutopilot Autopilot { get; }
 
-        /// <summary>Session commands (the vehicle-lost warning's revert to launch).</summary>
-        public ISessionCommands Session { get; }
+        /// <summary>The reverts (the vehicle-lost warning's revert to launch, through the one revert path, S5 T8).</summary>
+        public IRevertCommands Reverts { get; }
     }
 }

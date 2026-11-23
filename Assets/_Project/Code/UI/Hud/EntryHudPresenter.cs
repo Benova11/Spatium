@@ -27,6 +27,7 @@ namespace Spatium.UI.Hud
         readonly IEntryHudModel _entry;
         readonly IFlightHudModel _hud;
         readonly IEntryPilotState _controls;
+        readonly HudSettings _settings;
         readonly EntryText _text;
         readonly CorridorGaugeText _corridorText;
         readonly string[] _shown = new string[System.Enum.GetValues(typeof(EntryHudText)).Length];
@@ -36,8 +37,9 @@ namespace Spatium.UI.Hud
         int _lastG = -1;
 
         public EntryHudPresenter(EntryHudView view, FlightHudView hudView, IEntryHudModel entry, IFlightHudModel hud, IEntryPilotState controls,
-            IUnitFormatter format)
+            IUnitFormatter format, HudSettings settings)
         {
+            _settings = settings;
             _view = view;
             _hudView = hudView;
             _entry = entry;
@@ -172,7 +174,7 @@ namespace Spatium.UI.Hud
                 }
 
                 ParachuteSetReadout set = _entry.Chutes[i];
-                Show(id, _text.ChuteRow(in set, _hud.DynamicPressure, _hud.Mach));
+                Show(id, _text.ChuteRow(in set, _hud.DynamicPressure, _hud.Mach, _entry.ChutesArmed, _settings.ChuteTimeShownSeconds));
                 _view.SetTextClass(id, "entry-chute--torn", set.State == ParachuteCanopyState.Torn);
                 _view.SetTextClass(id, "entry-chute--safe", set.State == ParachuteCanopyState.Packed && set.InsideEnvelope);
             }

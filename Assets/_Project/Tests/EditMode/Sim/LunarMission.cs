@@ -35,20 +35,16 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>The game's start (the universe asset's start time: the epoch 2031-03-18 14:40 UTC plus TT − UTC), s since J2000.</summary>
         public const double GameStart = TestBodies.GameEpoch + 69.184;
 
-        /// <summary>Lighting at touchdown (brief §D): the Sun 7–15° up in the east; aimed at 11°.</summary>
-        public static readonly double SunLow = 7.0 * Degree, SunAim = 11.0 * Degree, SunHigh = 15.0 * Degree;
-
-        /// <summary>
-        /// The ascent as flown (this run, kick 3.2° since S5 T2; 3.8° flew the same 404 s): orbit insertion this long after lift-off, this far downrange (orbit angle) — the
-        /// idealised parking orbit the launch planning solves TLI on (the real TLI is solved again on the orbit reached).
-        /// </summary>
-        const double InsertionDelay = 404.0, InsertionArc = 0.201;
+        /// <summary>Lighting at touchdown (brief §D): the Sun 7–15° up in the east; aimed at 11° (one home: Core's outbound planning settings).</summary>
+        static double SunLow => Outbound.SunLow;
+        static double SunAim => Outbound.SunAim;
+        static double SunHigh => Outbound.SunHigh;
 
         /// <summary>The ascent program is engaged this long before the window: the engines spool and the clamps release at T/W 1.2.</summary>
         const double EngageLead = 2.76;
 
         /// <summary>The first TLI ignition no sooner than this after insertion (ORIENT of the stack with the spent second stage, then t½).</summary>
-        const double MinimumCoast = 1500.0;
+        static double MinimumCoast => Outbound.MinimumCoast;
 
         /// <summary>EXEC is engaged this long before a node's ignition (ORIENT, then WAIT on rails), as a player would.</summary>
         const double OrientLead = 1200.0;
@@ -57,7 +53,8 @@ namespace Spatium.Tests.EditMode.Sim
         const double CorrectionAfter = 86400.0;
 
         /// <summary>Lunar orbit time between LOI and the landing the plan accepts (brief §D's wait, RM §1.3 phasing).</summary>
-        const double MinimumStay = 3 * 3600.0, MaximumStay = 24 * 3600.0;
+        static double MinimumStay => Outbound.MinimumStay;
+        static double MaximumStay => Outbound.MaximumStay;
 
         readonly HeightFieldRegistry _fields = new HeightFieldRegistry();
         readonly BodyHeightField _moonField;
@@ -94,7 +91,7 @@ namespace Spatium.Tests.EditMode.Sim
         public double ReturnLoaded { get; }
 
         /// <summary>The arrival after the mid-course correction as flown (periselene, free return, plane).</summary>
-        public Arrival Corrected { get; private set; }
+        public EncounterArrival Corrected { get; private set; }
 
         public TestSimulation Sim { get; }
         public AscentMission Ascent { get; }
@@ -114,8 +111,8 @@ namespace Spatium.Tests.EditMode.Sim
         public double SunAimTime { get; private set; } = double.NaN;
         public double LandingAim { get; private set; } = double.NaN;
         public double LiftOff { get; private set; } = double.NaN;
-        public Arrival PlannedArrival { get; private set; }
-        public Pass LandingPass { get; private set; }
+        public EncounterArrival PlannedArrival { get; private set; }
+        public SitePass LandingPass { get; private set; }
         public int OrbitsWaited { get; private set; }
 
         // Seams.
@@ -232,68 +229,28 @@ namespace Spatium.Tests.EditMode.Sim
         // ---------------------------------------------------------------- the legs
 
         /// <summary>
-        /// The launch opportunity: the Sun 11° over the site (rising) fixes the landing; the windows (the Core rule) before it are
-        /// tried with the TLI solved on an idealised parking orbit for each, the transit refined twice; the one whose landing comes
-        /// nearest the aim with 3–24 h in lunar orbit wins.
+        /// The launch opportunity (Core's <see cref="ILunarLaunchPlanner"/>, the game's rule too): the Sun 11° over the site (rising) fixes
+        /// the landing; the windows before it are refined by the closest pass of a TLI from the idealised parking orbit and solved for the
+        /// free return; the one whose landing comes nearest the aim with 3–24 h in lunar orbit wins.
         /// </summary>
         void PlanLaunch()
         {
-            SunAimTime = SunCrossing(GameStart + 3.5 * TestBodies.Day, SunAim);
-            double best = double.PositiveInfinity, after = SunAimTime - 5.5 * TestBodies.Day;
-            for (int k = 0; k < 10; k++)
+            var planner = new LunarLaunchPlanner(_windows, Outbounds, SitePasses, Sim.Frames, Sim.Catalog, Outbound);
+            var tried = new List<LaunchCandidate>();
+            if (planner.Plan(TestVehicles.Cape, Site, GameStart, tried, out LaunchWindow window, out double sunAim, out double landing))
             {
-                if (!_windows.TryFindNext(TestVehicles.Cape, Moon, after, 72 * 3600.0, out LaunchWindow window))
-                {
-                    break;
-                }
-
-                after = window.LaunchTime + 60.0;
-                for (int i = 0; i < 3; i++)
-                {
-                    // The transit to the closest approach (any side) refines the window: the plane must hold the Moon when it is met.
-                    StateVector parking = IdealParking(window, out double insertion);
-                    if (!ClosestPass(parking, insertion, insertion + MinimumCoast, out double met) ||
-                        !_windows.TryFindNext(TestVehicles.Cape, Moon, window.LaunchTime - 1800.0, met - window.LaunchTime, out LaunchWindow refined))
-                    {
-                        break;
-                    }
-
-                    window = refined;
-                }
-
-                StateVector orbit = IdealParking(window, out double inserted);
-                if (!SolveFreeReturn(orbit, inserted, inserted + MinimumCoast, out _, out _, out Arrival arrival))
-                {
-                    Log.AppendLine($"  window lift-off {Elapsed(window.LaunchTime)}: no free return");
-                    continue;
-                }
-
-                double landing = System.Math.Max(arrival.Time + MinimumStay, System.Math.Min(arrival.Time + MaximumStay, SunAimTime));
-                double score = System.Math.Abs(landing - SunAimTime);
-                Log.AppendLine($"  window lift-off {Elapsed(window.LaunchTime)} after the start (δ_Moon {window.TargetDeclination / Degree:F2}°): periselene " +
-                               $"{Elapsed(arrival.Time)}, landing aim {(landing - SunAimTime) / 3600:+0.0;−0.0} h from the Sun at 11°");
-                if (score < best)
-                {
-                    best = score;
-                    Window = window;
-                    LandingAim = landing;
-                }
-
-                if (arrival.Time > SunAimTime)
-                {
-                    break;
-                }
+                Window = window;
+                LandingAim = landing;
             }
-        }
 
-        /// <summary>The parking orbit the ascent reaches from <paramref name="window"/> (circular, 200 km, the window's plane), at insertion.</summary>
-        StateVector IdealParking(in LaunchWindow window, out double insertion)
-        {
-            double r = TestBodies.EarthRadius + AscentMission.TargetAltitude;
-            insertion = window.LaunchTime + InsertionDelay;
-            Vector3d site = Sim.Frames.SurfacePosition(Earth, TestVehicles.Cape.Location, window.LaunchTime).Normalized;
-            Vector3d radial = QuaternionD.AxisAngle(window.PlaneNormal, InsertionArc).Rotate(site);
-            return new StateVector(radial * r, Vector3d.Cross(window.PlaneNormal, radial) * System.Math.Sqrt(TestBodies.EarthMu / r));
+            SunAimTime = sunAim;
+            foreach (LaunchCandidate candidate in tried)
+            {
+                Log.AppendLine(candidate.Found
+                    ? $"  window lift-off {Elapsed(candidate.Window.LaunchTime)} after the start (δ_Moon {candidate.Window.TargetDeclination / Degree:F2}°): periselene " +
+                      $"{Elapsed(candidate.Arrival.Time)}, landing aim {(candidate.Landing - SunAimTime) / 3600:+0.0;−0.0} h from the Sun at 11°"
+                    : $"  window lift-off {Elapsed(candidate.Window.LaunchTime)}: no free return");
+            }
         }
 
         bool FlyPad()
@@ -331,7 +288,7 @@ namespace Spatium.Tests.EditMode.Sim
             LunarMissionLeg leg = Begin("TLI", BudgetOf("tli"));
             Sim.Targets.SetTarget(Vehicle.Id, PlanTarget.ForBody(Moon));
             double now = Sim.Universe.Time;
-            if (!SolveFreeReturn(Vehicle.State, now, now + MinimumCoast, out double nodeTime, out double deltaV, out Arrival arrival))
+            if (!SolveFreeReturn(Vehicle.State, now, now + MinimumCoast, out double nodeTime, out double deltaV, out EncounterArrival arrival))
             {
                 leg.Outcome = "no free return found";
                 return End(leg, false);
@@ -353,7 +310,7 @@ namespace Spatium.Tests.EditMode.Sim
             leg.Used = sensed.Magnitude;
             leg.Stage = "S2 remainder + S3";
             leg.Outcome = ExecOutcome(leg, outcome);
-            Arrival flown = Encounter(Vehicle.ReferenceBody, Vehicle.State, Sim.Universe.Time, System.Array.Empty<ManoeuvreNode>(), PredictionPrecision.Fine);
+            EncounterArrival flown = Encounter(Vehicle.ReferenceBody, Vehicle.State, Sim.Universe.Time, System.Array.Empty<ManoeuvreNode>(), PredictionPrecision.Fine);
             leg.Notes = $"node at {Elapsed(nodeTime)} ({nodeTime - (LiftOff + Ascent.OrbitTime):F0} s after insertion), planned periselene {arrival.Periselene / 1000:F1} km at " +
                         $"{Elapsed(arrival.Time)}, return perigee {arrival.ReturnPerigee / 1000:F1} km, free return {arrival.FreeReturn}; Moon {MoonOutOfPlane / Degree:F2}° " +
                         $"out of the parking plane at arrival; ORIENT {OrientTime:F0} s, ignition {TliIgnitionLate:+0.00;−0.00} s from t_n − t½; stages pressed {StagePresses}; " +
@@ -387,9 +344,9 @@ namespace Spatium.Tests.EditMode.Sim
         {
             LunarMissionLeg leg = Begin("MCC", 30.0);
             double at = Legs.Find(l => l.Name == "TLI").End + CorrectionAfter;
-            Arrival now = Encounter(Vehicle.ReferenceBody, Vehicle.State, Sim.Universe.Time, System.Array.Empty<ManoeuvreNode>(), PredictionPrecision.Fine);
+            EncounterArrival now = Encounter(Vehicle.ReferenceBody, Vehicle.State, Sim.Universe.Time, System.Array.Empty<ManoeuvreNode>(), PredictionPrecision.Fine);
             LandingAim = System.Math.Max(PlannedArrival.Time + MinimumStay, System.Math.Min(PlannedArrival.Time + MaximumStay, SunAimTime));
-            Vector3d pnr = SolveCorrection(Vehicle.State, Sim.Universe.Time, at, PlannedArrival.Time, LandingAim, out Arrival corrected);
+            Vector3d pnr = SolveCorrection(Vehicle.State, Sim.Universe.Time, at, PlannedArrival.Time, LandingAim, out EncounterArrival corrected);
             int node = Sim.PlanEditor.Add(Vehicle.Id, at).NodeId;
             Sim.PlanEditor.SetComponents(Vehicle.Id, node, pnr.X, pnr.Y, pnr.Z);
             leg.Planned = pnr.Magnitude;
@@ -398,7 +355,7 @@ namespace Spatium.Tests.EditMode.Sim
             leg.Used = sensed.Magnitude;
             leg.Stage = "D";
             leg.Outcome = ExecOutcome(leg, outcome);
-            Arrival flown = Encounter(Vehicle.ReferenceBody, Vehicle.State, Sim.Universe.Time, System.Array.Empty<ManoeuvreNode>(), PredictionPrecision.Fine);
+            EncounterArrival flown = Encounter(Vehicle.ReferenceBody, Vehicle.State, Sim.Universe.Time, System.Array.Empty<ManoeuvreNode>(), PredictionPrecision.Fine);
             PlannedArrival = flown;
             Corrected = flown;
             leg.Notes = $"before: periselene {now.Periselene / 1000:F0} km ({now.Kind}); node P {pnr.X:F2} N {pnr.Y:F2} R {pnr.Z:F2} m/s at {Elapsed(at)} → " +
@@ -412,7 +369,7 @@ namespace Spatium.Tests.EditMode.Sim
         bool FlyCoast()
         {
             LunarMissionLeg leg = Begin("coast", double.NaN);
-            Arrival arrival = PlannedArrival;
+            EncounterArrival arrival = PlannedArrival;
             double rp = TestBodies.MoonRadius + arrival.Periselene;
             double loi = -(arrival.Speed - System.Math.Sqrt(TestBodies.MoonMu / rp));
             int node = Sim.PlanEditor.Add(Vehicle.Id, arrival.Time).NodeId;

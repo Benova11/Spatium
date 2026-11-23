@@ -98,7 +98,7 @@ namespace Spatium.UI.Hud
 
         /// <summary>
         /// The engine column's words (spec §2.7, M2): ignitions left while ready or running (<c>ign 3</c>, UX return-and-entry §6.3), <c>OFF ign 2</c> once shut
-        /// down, <c>OUT</c> flamed out; nothing for an engine without a restart limit. Built once.
+        /// down, <c>HELD</c> held shut by the lift-off (the stage left on the surface), <c>OUT</c> flamed out; nothing for an engine without a restart limit. Built once.
         /// </summary>
         static readonly string[] RestartsText = { "ign 0", "ign 1", "ign 2", "ign 3", "ign 4", "ign 5", "ign 6", "ign 7", "ign 8", "ign 9", "ign 9+" };
         static readonly string[] OffText = { "OFF ign 0", "OFF ign 1", "OFF ign 2", "OFF ign 3", "OFF ign 4", "OFF ign 5", "OFF ign 6", "OFF ign 7", "OFF ign 8", "OFF ign 9", "OFF ign 9+" };
@@ -122,6 +122,9 @@ namespace Spatium.UI.Hud
                     break;
                 case EngineCondition.ShutDown:
                     text = unlimited ? "OFF" : OffText[restarts];
+                    break;
+                case EngineCondition.HeldOff:
+                    text = "HELD";
                     break;
                 case EngineCondition.Ready:
                 case EngineCondition.Running:

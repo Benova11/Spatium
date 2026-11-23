@@ -43,7 +43,9 @@ namespace Spatium.App.Installers
             builder.Register<EntryHudPresenter>(Lifetime.Scoped);
             builder.Register<MapNodeEntryPresenter>(Lifetime.Scoped);
             builder.Register<CheckpointAlerts>(Lifetime.Scoped);
+            builder.Register<ReturnProposalSources>(Lifetime.Scoped);
             builder.Register<ReturnPlanningCommands>(Lifetime.Scoped).As<IReturnPlanningCommands>();
+            builder.Register<OutboundPlanningCommands>(Lifetime.Scoped).As<IOutboundPlanningCommands>();
             builder.Register<MapReturnPresenter>(Lifetime.Scoped);
             builder.Register<SurfaceWindowModel>(Lifetime.Scoped).AsSelf().As<ISurfaceWindowModel>();
             builder.Register<SurfaceWindowPresenter>(Lifetime.Scoped);
@@ -52,6 +54,7 @@ namespace Spatium.App.Installers
             builder.Register<Spatium.Core.Mission.MissionRecordReader>(Lifetime.Scoped).As<Spatium.Core.Mission.IMissionRecordReader>();
             builder.Register<MissionSummaryModel>(Lifetime.Scoped).AsSelf().As<IMissionSummaryModel>();
             builder.Register<MissionSummaryPresenter>(Lifetime.Scoped);
+            builder.Register<Spatium.Gameplay.Session.RevertCommands>(Lifetime.Scoped).As<Spatium.Gameplay.Session.IRevertCommands>();
             builder.Register<CheckpointMenuPresenter>(Lifetime.Scoped);
         }
     }

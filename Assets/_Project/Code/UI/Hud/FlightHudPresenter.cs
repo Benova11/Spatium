@@ -109,7 +109,7 @@ namespace Spatium.UI.Hud
             _view.HoldClicked += index => _commands.Flight.SetHoldMode(HoldTable.Modes[index]);
             _view.FrameToggleClicked += () => _commands.Hud.ToggleSpeedFrame();
             _view.ThrottleDragged += fraction => _commands.Flight.SetThrottle(fraction);
-            _view.AlertActionClicked += () => _commands.Session.RevertToLaunch();
+            _view.AlertActionClicked += () => _commands.Reverts.RevertToLaunch();
             _view.SetRegionClass(HudRegion.AlertAction, "alert-action--none", true);
         }
 

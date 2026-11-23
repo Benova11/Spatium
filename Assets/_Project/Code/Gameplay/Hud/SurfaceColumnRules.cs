@@ -22,9 +22,11 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>
         /// The STOP gauge shows while Core's stop height is known — in any regime, braking included (UX return-and-entry §16: Core
-        /// integrates the full-thrust surface-retrograde stop).
+        /// integrates the full-thrust surface-retrograde stop) — and there is a fall to stop: under DESCENT, or sinking. Climbing outside
+        /// DESCENT (a lift-off, the ascent's cut-off) there is none (S5 T8: the cut-off drew a full red bar).
         /// </summary>
-        public static bool StopShown(double stopHeight) => !double.IsNaN(stopHeight);
+        public static bool StopShown(double stopHeight, double verticalSpeed, bool descentEngaged) =>
+            !double.IsNaN(stopHeight) && (descentEngaged || verticalSpeed < 0);
 
         /// <summary>The gauge's fill, STOP / RDR (0 when not descending; +∞ when full thrust cannot stop).</summary>
         public static double StopFraction(double stopHeight, double radarAltitude) =>
@@ -40,6 +42,21 @@ namespace Spatium.Gameplay.Hud
         /// </summary>
         public static bool IgnitionShown(double ignitionLatest, double timeToImpact, bool engineFiring) =>
             !engineFiring && !double.IsNaN(ignitionLatest) && !double.IsInfinity(ignitionLatest) && !double.IsNaN(timeToImpact);
+
+        /// <summary>
+        /// <c>CLR</c> (UX return-and-entry §6.1, S5 T8) shows in the surface column while a powered flight climbs away from the ground outside
+        /// DESCENT — the airless ascent.
+        /// </summary>
+        public static bool ClearanceShown(bool surfaceColumn, bool landed, bool descentEngaged, double thrust) =>
+            surfaceColumn && !landed && !descentEngaged && thrust > 0;
+
+        /// <summary>
+        /// CLR's grade (§6.1): caution under <paramref name="caution"/> m, warning under <paramref name="warning"/> m — when the least comes
+        /// ahead (<paramref name="leastIn"/> &gt; 0 s). A path whose least is where the vehicle is now climbs away from the ground (a lift-off):
+        /// nothing to warn of (S5 T8: every lift-off read red).
+        /// </summary>
+        public static ReadoutLevel ClearanceLevel(double least, double leastIn, double caution, double warning) =>
+            !(leastIn > 0) ? ReadoutLevel.None : least < warning ? ReadoutLevel.Warning : least < caution ? ReadoutLevel.Caution : ReadoutLevel.None;
 
         /// <summary>The cross-pointer shows below <paramref name="below"/> (m) of radar altitude.</summary>
         public static bool CrossPointer(double radarAltitude, double below) => radarAltitude < below;

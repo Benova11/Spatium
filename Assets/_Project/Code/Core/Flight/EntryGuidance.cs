@@ -32,6 +32,9 @@ namespace Spatium.Core.Flight
     {
         /// <summary>σ₀ for <paramref name="rangeToGo"/> from <paramref name="start"/>, with the estimates, warm-started at <paramref name="warmBank"/>.</summary>
         EntrySolution Solve(in EntryModelState start, double ballisticCoefficient, double liftToDrag, double rangeToGo, double warmBank);
+
+        /// <summary>One prediction at a constant bank <paramref name="bank"/> (rad, magnitude) from <paramref name="start"/> (the skip cue, S5 T8).</summary>
+        EntryModelResult FlyConstant(in EntryModelState start, double ballisticCoefficient, double liftToDrag, double bank);
     }
 
     /// <summary>
@@ -92,6 +95,9 @@ namespace Spatium.Core.Flight
 
             return new EntrySolution(bestBank, best.Range, best.PeakAcceleration, best.Exited, predictions, steps);
         }
+
+        public EntryModelResult FlyConstant(in EntryModelState start, double ballisticCoefficient, double liftToDrag, double bank) =>
+            _model.Predict(in start, new EntryModelVehicle(ballisticCoefficient, liftToDrag, bank, bank, bank));
 
         EntryModelResult Predict(in EntryModelState start, double ballisticCoefficient, double liftToDrag, double bank) =>
             _model.Predict(in start, new EntryModelVehicle(ballisticCoefficient, liftToDrag, bank, _settings.FinalBank, 0.0));

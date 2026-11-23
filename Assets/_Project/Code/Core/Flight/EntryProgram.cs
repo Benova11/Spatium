@@ -63,7 +63,7 @@ namespace Spatium.Core.Flight
             ProgramPhase phase = memory.Phase == ProgramPhase.None ? ProgramPhase.EntryPrep : memory.Phase;
             if (phase == ProgramPhase.EntryPrep)
             {
-                return ProgramStatus.Running(Id, ProgramState.Armed, phase, ProgramStatusKind.EntryPrep, memory.InterfaceTime, double.NaN, double.NaN,
+                return ProgramStatus.Running(Id, ProgramState.Armed, phase, ProgramStatusKind.EntryPrep, memory.InterfaceIn, double.NaN, double.NaN,
                     (int)memory.PrepMissing);
             }
 

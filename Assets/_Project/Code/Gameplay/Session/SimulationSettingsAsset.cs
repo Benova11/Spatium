@@ -101,6 +101,18 @@ namespace Spatium.Gameplay.Session
         [Tooltip("A body's newly loaded height field is applied only while every vehicle on it is this far above the ground (old and new), m.")]
         [SerializeField] double _terrainCommitClearance = Spatium.Core.Terrain.HeightFieldCommitPhase.DefaultClearance;
 
+        [Header("Heating")]
+        [Tooltip("A flat windward end face heats like a sphere of this many times its radius.")]
+        [SerializeField] double _faceRadiusFactor = Spatium.Core.Thermal.ThermalSettings.Default.FaceRadiusFactor;
+        [Tooltip("An exposed side's flux as a share of its part's windward-face flux.")]
+        [SerializeField] double _sideFluxFactor = Spatium.Core.Thermal.ThermalSettings.Default.SideFluxFactor;
+        [Tooltip("The share of the Tauber-Sutton radiative flux flown.")]
+        [SerializeField] double _radiativeFactor = Spatium.Core.Thermal.ThermalSettings.Default.RadiativeFactor;
+        [Tooltip("Below this air-relative speed the radiative flux is zero, m/s.")]
+        [SerializeField] double _radiativeMinSpeed = Spatium.Core.Thermal.ThermalSettings.Default.RadiativeMinSpeed;
+        [Tooltip("Above this air-relative speed the radiative correlation is held at its value there, m/s.")]
+        [SerializeField] double _radiativeMaxSpeed = Spatium.Core.Thermal.ThermalSettings.Default.RadiativeMaxSpeed;
+
         /// <summary>Radius of the pad's flat ground around each launch site, m.</summary>
         public double PadRadius => _padRadius;
 
@@ -128,6 +140,9 @@ namespace Spatium.Gameplay.Session
 
         public AttitudeControllerSettings ToAttitudeControllerSettings() =>
             new AttitudeControllerSettings(_saturationAngle, _maxNaturalFrequency, _slewAccelerationShare, _disturbanceTimeConstant);
+
+        public Spatium.Core.Thermal.ThermalSettings ToThermalSettings() =>
+            new Spatium.Core.Thermal.ThermalSettings(_faceRadiusFactor, _sideFluxFactor, _radiativeFactor, _radiativeMinSpeed, _radiativeMaxSpeed);
 
         static double[] ToArray(IReadOnlyList<double> values)
         {
