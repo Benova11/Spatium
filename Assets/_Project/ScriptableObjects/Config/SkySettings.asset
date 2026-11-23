@@ -28,6 +28,7 @@ MonoBehaviour:
   _airlessHighlightReflectance: 0.16
   _airlessHighlightTarget: 0.9
   _airlessMeterTerminatorWidth: 0.05
+  _airlessSteepestSlope: 30
   _shadowRangePerAltitude: 2.5
   _firstShadowCascade: 60
   _secondShadowCascade: 400
