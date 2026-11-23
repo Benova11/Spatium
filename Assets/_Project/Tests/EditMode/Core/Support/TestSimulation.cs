@@ -207,8 +207,9 @@ namespace Spatium.Tests.EditMode.Core.Support
             StructureReader = new StructureReader(Universe);
 
             BurnRecorder = new NodeBurnRecorder(BurnTiming, Telemetry, Planning);
-            Checkpoints = new SimulationCheckpoints(new object[] { Universe, Inputs }, new StateCopier(), Clock,
+            Restore = new SimulationRestore(new object[] { Universe, Inputs }, new StateCopier(new StateShape()), Clock,
                 new ICheckpointRestoreListener[] { BurnRecorder, EngageTiming });
+            Checkpoints = new SimulationCheckpoints(Restore);
             var phases = new List<ISimulationPhase> { new CheckpointPhase(Checkpoints, Catalog) };
             if (heightFields != null)
             {
@@ -309,6 +310,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         public EntryProgram Entry { get; }
         public EntryProgramReadouts EntryProgramReadouts { get; }
         public SimulationCheckpoints Checkpoints { get; }
+
+        /// <summary>The one snapshot/restore path (checkpoints and loaded saves; S6 T5).</summary>
+        public SimulationRestore Restore { get; }
 
         /// <summary>The node burn recorder (a checkpoint-restore listener).</summary>
         public NodeBurnRecorder BurnRecorder { get; }
@@ -476,6 +480,12 @@ namespace Spatium.Tests.EditMode.Core.Support
         /// <summary>Builds <paramref name="blueprint"/> standing on <paramref name="site"/>'s pad now.</summary>
         public VehicleState SpawnOnPad(VehicleBlueprint blueprint, ILaunchSite site) =>
             Factory.Create(blueprint, Pads.OnPad(blueprint, site, Universe.Time));
+
+        /// <summary>Runs between frames, after each frame's <c>Advance</c> in the frame-driven missions (S6 T5: a save point); no-op unless set.</summary>
+        public Action AfterFrame { get; set; }
+
+        /// <summary>A frame-driven mission's frame has ended (between frames: where a save is taken).</summary>
+        public void FrameDone() => AfterFrame?.Invoke();
 
         /// <summary>Takes exactly <paramref name="steps"/> fixed steps (one per frame of one fixed step at ×1).</summary>
         public void Steps(int steps)

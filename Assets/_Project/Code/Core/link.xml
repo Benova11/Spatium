@@ -3,6 +3,10 @@
   (Spatium.Core.Simulation.StateCopier): every instance field of every state type, private ones included, must survive stripping, and the
   state types must keep their types and fields even where no code reads a field directly. Spatium.Core is pure C# and small, so the whole
   assembly is preserved. The BCL collections in the state (List<T>, Dictionary<K,V>) are copied through their public API, not their fields.
+  S6 T5: the flight save codec (Spatium.Meta.Saves) walks the same fields by reflection, creates state objects through their parameterless
+  constructors (or uninitialised), resolves types by full name (Assembly.GetType) and enums by name (Enum.Parse/ToString): all of it relies on
+  this whole-assembly preserve. No Reflection.Emit anywhere; closed generic collections in the state are ones Core code already instantiates.
+  An engine-side save section (IFlightSaveSection) whose value is a Gameplay type needs its own preserve entry in its assembly's link.xml.
 -->
 <linker>
   <assembly fullname="Spatium.Core" preserve="all" />

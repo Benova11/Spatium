@@ -16,10 +16,10 @@ namespace Spatium.Core.Simulation
         /// <summary>A program-engaged burn is checkpointed this long before its ignition, s (UX §12.1 "TEI − 10 min").</summary>
         public const double BurnLead = 600.0;
 
-        readonly ISimulationCheckpoints _checkpoints;
+        readonly ICheckpointTaker _checkpoints;
         readonly IBodyCatalog _bodies;
 
-        public CheckpointPhase(ISimulationCheckpoints checkpoints, IBodyCatalog bodies)
+        public CheckpointPhase(ICheckpointTaker checkpoints, IBodyCatalog bodies)
         {
             _checkpoints = checkpoints;
             _bodies = bodies;
