@@ -102,3 +102,25 @@ MonoBehaviour:
   _heightGridBlendCells: 32
   _lowestGround: 0
   _landSeaMaskAddress: Terrain/Earth/LandSea
+  _groundStations:
+  - name: Goldstone
+    latitudeDegrees: 35.4
+    longitudeDegrees: -116.9
+    altitude: 0
+    apertureDiameter: 34
+    apertureEfficiency: 0.6
+    elevationMaskDegrees: 10
+  - name: Madrid
+    latitudeDegrees: 40.4
+    longitudeDegrees: -4.3
+    altitude: 0
+    apertureDiameter: 34
+    apertureEfficiency: 0.6
+    elevationMaskDegrees: 10
+  - name: Canberra
+    latitudeDegrees: -35.4
+    longitudeDegrees: 149
+    altitude: 0
+    apertureDiameter: 34
+    apertureEfficiency: 0.6
+    elevationMaskDegrees: 10

@@ -187,7 +187,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
 
             // The clamps on the mount hold LV-1: the interstage (child of the upper tank) carries everything above it in
             // compression at 1 g — adapter, payload, fairing, upper tank and propellant, vacuum engine.
-            double above = V.Lv1AdapterDry + V.Lv1Payload + V.Lv1FairingDry + 4000 + V.Lv1UpperPropellant + 550;
+            double above = V.Lv1AdapterDry + V.Lv1Payload + V.Lv1FairingDry + 4000 + V.Lv1UpperPropellant + 550 + TestSystems.S3Rcs; // M6: + the upper tank's 150 kg MMH/NTO
             Assert.That(interstage.Axial, Is.EqualTo(above * PhysicalConstants.StandardGravity).Within(1e-9).Percent);
         }
 
@@ -213,7 +213,7 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Assert.That(loadCase.Acceleration, Is.EqualTo(4 * G0).Within(1e-9).Percent);
 
             ConnectionPrediction interstage = Connection(readout, V.Lv1Interstage);
-            double above = V.Lv1AdapterDry + V.Lv1Payload + V.Lv1FairingDry + 4000 + V.Lv1UpperPropellant + 550;
+            double above = V.Lv1AdapterDry + V.Lv1Payload + V.Lv1FairingDry + 4000 + V.Lv1UpperPropellant + 550 + TestSystems.S3Rcs; // M6: + the upper tank's 150 kg MMH/NTO
             Assert.That(interstage.PerCase[burnout].Axial, Is.EqualTo(above * 4 * G0).Within(1e-6).Percent);
 
             AccelerationHeadroom headroom = interstage.Headroom;

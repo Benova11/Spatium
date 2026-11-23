@@ -1,4 +1,5 @@
 using Spatium.Core.Math;
+using Spatium.Core.Power;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 
@@ -10,35 +11,25 @@ namespace Spatium.Core.Flight
     /// shared over the fixed torque sources and gimbals. Every commanded attitude, whichever program or mode issued it, goes
     /// through the one controller, which limits it in rate and acceleration (<see cref="SlewProfile"/>) with the engaged program's
     /// <see cref="FlightProgramState.AttitudeLimits"/>; a landing-gear command (<see cref="ControlInput.Gear"/>) moves the legs; the parachutes' arm
-    /// switch and deploy requests go to the vehicle's <see cref="RecoveryState"/> (acted on by <c>Recovery.ParachutePhase</c>). A vehicle with no
+    /// switch and deploy requests go to the vehicle's <see cref="RecoveryState"/> (acted on by <c>Recovery.ParachutePhase</c>); the wings and the
+    /// high-gain antenna move by <see cref="IVehicleMechanisms"/>; with the bus dead the throttle is cut (M6 brief §1). A vehicle with no
     /// input written gets <c>default</c> input (throttle 0, Free).
     /// </summary>
     public sealed class ControlPhase : ISimulationPhase
     {
         readonly IControlInputBuffer _inputs;
         readonly IStagingRules _staging;
-        readonly IMassProperties _mass;
-        readonly IAttitudeController _controller;
-        readonly IAttitudeTargetTable _targets;
-        readonly ITorqueActuators _actuators;
-        readonly ILandingGearCommands _gear;
+        readonly IAttitudeControl _attitude;
+        readonly IVehicleMechanisms _mechanisms;
+        readonly IVehiclePower _power;
 
-        public ControlPhase(
-            IControlInputBuffer inputs,
-            IStagingRules staging,
-            IMassProperties mass,
-            IAttitudeController controller,
-            IAttitudeTargetTable targets,
-            ITorqueActuators actuators,
-            ILandingGearCommands gear)
+        public ControlPhase(IControlInputBuffer inputs, IStagingRules staging, IAttitudeControl attitude, IVehicleMechanisms mechanisms, IVehiclePower power)
         {
-            _gear = gear;
             _inputs = inputs;
             _staging = staging;
-            _mass = mass;
-            _controller = controller;
-            _targets = targets;
-            _actuators = actuators;
+            _attitude = attitude;
+            _mechanisms = mechanisms;
+            _power = power;
         }
 
         public double MaxStep => double.PositiveInfinity;
@@ -57,21 +48,15 @@ namespace Spatium.Core.Flight
 
                 _inputs.TryRead(vehicle.Id, out ControlInput input);
                 VehicleCommands commands = vehicle.Commands;
-                commands.Throttle = MathD.Clamp01(input.Throttle);
+                // With the bus dead a running engine shuts down and none ignites (M6 brief §1).
+                commands.Throttle = _power.IsPowered(vehicle) ? MathD.Clamp01(input.Throttle) : 0;
                 commands.ShutdownTime = input.HasShutdownTime ? input.ShutdownTime : double.NaN;
                 commands.BankAngle = input.BankAngle;
 
                 _staging.Apply(universe, vehicle, in input, context.Time);
 
-                // The gear command is idempotent: a leg's extension is analytic in time, re-anchored where it is.
-                if (input.Gear == GearCommand.Deploy)
-                {
-                    _gear.Deploy(vehicle, context.Time);
-                }
-                else if (input.Gear == GearCommand.Stow)
-                {
-                    _gear.Stow(vehicle, context.Time);
-                }
+                // Legs, wings and the antenna: idempotent commands, their extension analytic in time.
+                _mechanisms.Apply(vehicle, in input, context.Time);
 
                 // The parachutes' arm switch (idempotent) and counted deploy requests (one per step, as staging).
                 RecoveryState recovery = vehicle.Recovery;
@@ -88,22 +73,7 @@ namespace Spatium.Core.Flight
                     commands.HoldAttitude = vehicle.Attitude;
                 }
 
-                MassProperties massProperties = _mass.Get(vehicle);
-                Vector3d available = _actuators.AvailableTorque(vehicle, in massProperties);
-                Vector3d torque = Vector3d.Zero;
-                if (input.HasRotationInput)
-                {
-                    torque = new Vector3d(
-                        -MathD.Clamp(input.Pitch, -1, 1) * available.X,
-                        MathD.Clamp(input.Yaw, -1, 1) * available.Y,
-                        -MathD.Clamp(input.Roll, -1, 1) * available.Z);
-                }
-                else if (_targets.For(input.AttitudeMode).TryGetTarget(vehicle, in input, out AttitudeCommand command))
-                {
-                    torque = _controller.TorqueFor(vehicle, in command, massProperties.Inertia, available, vehicle.Program.AttitudeLimits, in context);
-                }
-
-                _actuators.Apply(vehicle, in massProperties, torque, context.StepIndex);
+                _attitude.Fly(vehicle, in input, in context);
             }
         }
     }

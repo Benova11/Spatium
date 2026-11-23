@@ -49,6 +49,12 @@ namespace Spatium.Core.Mission
 
         /// <summary>The vehicle was destroyed.</summary>
         VehicleLost = 11,
+
+        /// <summary>
+        /// The crew was incapacitated (M6 brief §2; producer decision: the mission ends, crew lost). Value1 the cause
+        /// (<c>Vehicles.CrewLossCause</c> as a number); the chain that led there is <see cref="MissionRecord.EndCauseChain"/>.
+        /// </summary>
+        CrewLost = 12,
     }
 
     /// <summary>One milestone with its time and numbers (meaning per <see cref="MissionEventKind"/>; SI, rad). Immutable; serializable.</summary>
@@ -192,6 +198,50 @@ namespace Spatium.Core.Mission
         public double BurnPeriapsisBefore { get; set; }
         public int ChuteSetsOut { get; set; }
         public bool Interfaced { get; set; }
+
+        /// <summary>
+        /// The vehicle-system facts of the recorded vehicle (saved; M6, UX living-vehicle §15): bus failures and restarts, supplies
+        /// exhausted, CO₂ removal stopping, the crew lost, appendages torn off, RCS hosts emptied, and the telemetry gaps (LOS/AOS) —
+        /// written by <c>VehicleSystems.VehicleSystemEventLog</c> at their exact times.
+        /// </summary>
+        public List<VehicleSystems.VehicleSystemEvent> SystemEvents { get; set; } = new List<VehicleSystems.VehicleSystemEvent>();
+
+        /// <summary>
+        /// The systems figures the summary shows (UX living-vehicle §10, §15 <c>mission.systems</c>; saved), kept by the recorder: the lowest state
+        /// of charge and when, the state of charge at splashdown, the cabin CO₂ peak, the link coverage, and at the end the life-support amounts and
+        /// the RCS used per host.
+        /// </summary>
+        public MissionSystemsRecord Systems { get; set; } = new MissionSystemsRecord();
+
+        /// <summary>
+        /// The end-cause chain (UX §6.4): the system facts that led to the ending, in time order — e.g. bus dead (cause: wings stowed) →
+        /// CO₂ removal stopped → crew lost. Empty unless the crew was lost.
+        /// </summary>
+        public List<VehicleSystems.VehicleSystemEvent> EndCauseChain()
+        {
+            var chain = new List<VehicleSystems.VehicleSystemEvent>();
+            if (!TryGetFirst(MissionEventKind.CrewLost, out _))
+            {
+                return chain;
+            }
+
+            for (int i = 0; i < SystemEvents.Count; i++)
+            {
+                switch (SystemEvents[i].Kind)
+                {
+                    case VehicleSystems.VehicleSystemEventKind.BusDead:
+                    case VehicleSystems.VehicleSystemEventKind.CarbonDioxideRemovalStopped:
+                    case VehicleSystems.VehicleSystemEventKind.OxygenSupplyExhausted:
+                    case VehicleSystems.VehicleSystemEventKind.WaterExhausted:
+                    case VehicleSystems.VehicleSystemEventKind.LithiumHydroxideExhausted:
+                    case VehicleSystems.VehicleSystemEventKind.CrewLost:
+                        chain.Add(SystemEvents[i]);
+                        break;
+                }
+            }
+
+            return chain;
+        }
 
         /// <summary>The leg's totals (created on first use).</summary>
         public MissionLegTotal Leg(string legId)

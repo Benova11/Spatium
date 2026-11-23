@@ -14,5 +14,8 @@ namespace Spatium.Core.Simulation
 
         /// <summary>A heat shield's flux limit was exceeded for longer than it takes (spallation, M5 brief §E rule ii).</summary>
         HeatShieldOverload,
+
+        /// <summary>A deployed solar wing or antenna loaded above its limit: torn off (UX living-vehicle §17.4).</summary>
+        AppendageOverload,
     }
 }

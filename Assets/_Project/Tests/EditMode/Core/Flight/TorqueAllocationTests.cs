@@ -70,7 +70,7 @@ namespace Spatium.Tests.EditMode.Core.Flight
                 }
             }
 
-            var actuators = new TorqueActuators(sim.Parts);
+            var actuators = sim.Actuators;
             MassProperties mp = sim.Mass.Get(vehicle);
             Vector3d available = actuators.AvailableTorque(vehicle, in mp);
             double reach = axis == 0 ? available.X : axis == 1 ? available.Y : available.Z;
@@ -78,7 +78,7 @@ namespace Spatium.Tests.EditMode.Core.Flight
 
             // A third of the axis's reach (small deflections: the first-order model holds to well under 1 %).
             Vector3d demand = (axis == 0 ? Vector3d.UnitX : axis == 1 ? Vector3d.UnitY : Vector3d.UnitZ) * (reach / 3);
-            actuators.Apply(vehicle, in mp, demand, 0);
+            actuators.Apply(vehicle, in mp, demand, new Spatium.Core.Simulation.StepContext(0, 0.02, 0));
             Vector3d delivered = GimbalTorque(sim, vehicle, mp.CentreOfMass);
             TestContext.WriteLine($"axis {axis}: reach {reach:E3} N·m, demand {demand}, delivered {delivered}");
 
@@ -86,7 +86,7 @@ namespace Spatium.Tests.EditMode.Core.Flight
             Assert.That(vehicle.Forces.Torque.Magnitude, Is.EqualTo(0), "no wheels on this stage");
 
             // The reach is real: the full reach puts one command exactly at its limit.
-            actuators.Apply(vehicle, in mp, demand * 3, 0);
+            actuators.Apply(vehicle, in mp, demand * 3, new Spatium.Core.Simulation.StepContext(0, 0.02, 0));
             double largest = 0;
             foreach (PartState part in vehicle.Parts)
             {

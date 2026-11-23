@@ -25,8 +25,9 @@ namespace Spatium.Tests.EditMode.Core.Aerodynamics
         {
             Geometry g = Measure(TestLv9.Catalog());
             TestContext.WriteLine($"mass {g.Mass:F1} kg, z_cg {g.Lateral:F5} m, x_cg {g.Behind:F4} m from the face (D {2 * g.ShieldRadius:F2} m), R_s {g.SphereRadius:F3} m");
-            Assert.That(g.Mass, Is.EqualTo(3325 + 570).Within(1e-9));
-            Assert.That(g.Lateral, Is.EqualTo(TestLv9.CapsuleLateralCentreOfMass * 3325 / 3895).Within(1e-9), "the stack's offset: the part's by mass");
+            // M6: + the capsule's 60 kg of RCS propellant now in tanks on its axis and the brief's 3.2 kg of LiOH in its dry mass.
+            Assert.That(g.Mass, Is.EqualTo(TestLv9.CapsuleDry + TestSystems.CapsuleRcs + 570).Within(1e-9));
+            Assert.That(g.Lateral, Is.EqualTo(TestLv9.CapsuleLateralCentreOfMass * TestLv9.CapsuleDry / g.Mass).Within(1e-9), "the stack's offset: the part's by mass");
             Assert.That(g.Lateral, Is.EqualTo(0.078).Within(0.0005), "brief §D: 0.078 m for L/D 0.325");
             Assert.That(g.Behind / (2 * g.ShieldRadius), Is.EqualTo(0.30).Within(0.01), "x_cg ≈ 0.30 D (Apollo 0.26–0.3 D)");
         }

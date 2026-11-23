@@ -94,6 +94,22 @@ namespace Spatium.Tests.EditMode.Sim
             sim.Inputs.TryRead(vehicle.Id, out ControlInput coasting);
             // EXEC engaged before the coast, as the engage-by rule asks (UX return-and-entry §4): it turns, then waits on rails.
             sim.Inputs.Write(vehicle.Id, coasting.Commanded(0, AttitudeMode.StabilityAssist, Vector3d.Zero).WithProgram(FlightProgramId.Execute));
+            // M6 (brief §8 procedure): the wings out for the coast — stowed, the battery would die in ≈ 5.6 h — and in again before the burn
+            // (S3 at 0.9 g is over their 0.5 g limit).
+            sim.Inputs.TryRead(vehicle.Id, out ControlInput engaged);
+            sim.Inputs.Write(vehicle.Id, engaged.WithAppendages(DeployCommand.Deploy, DeployCommand.Deploy));
+            sim.Steps(2);
+            sim.Clock.RequestWarpRate(10000);
+            for (int frame = 0; frame < 200000 && sim.Universe.Time < mccTime - 3600; frame++)
+            {
+                sim.Clock.RequestWarpRate(System.Math.Min(10000, System.Math.Max(1, (mccTime - 3600 - sim.Universe.Time) / 0.3)));
+                sim.Coordinator.Advance(0.1);
+            }
+
+            sim.Inputs.TryRead(vehicle.Id, out engaged);
+            sim.Inputs.Write(vehicle.Id, engaged.WithAppendages(DeployCommand.Stow, DeployCommand.Stow));
+            sim.Clock.RequestWarpRate(1);
+            sim.Steps(2000);
             sim.Clock.RequestWarpRate(10000);
             for (int frame = 0; frame < 200000 && sim.Clock.WarpRate > 1 || frame < 2; frame++)
             {

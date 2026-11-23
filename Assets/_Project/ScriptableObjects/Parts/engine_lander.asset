@@ -32,7 +32,8 @@ MonoBehaviour:
     directionZ: 1
     size: 1.25
   _modules:
-  - rid: 7227328998778863629
+  - rid: 7227329056039501851
+  - rid: 7227329056039501852
   _designCompression: 0
   _aero:
     shape: cylinder
@@ -44,7 +45,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328998778863629
+    - rid: 7227329056039501851
       type: {class: EngineModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         vacuumThrust: 150000
@@ -60,4 +61,11 @@ MonoBehaviour:
         restarts: 9
         spoolTime: 1
         plumeVacuumExpansion: 7
-        plumeVacuumIntensity: 0.06
+        plumeVacuumIntensity: 0.02
+    - rid: 7227329056039501852
+      type: {class: ElectricalLoadModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        loads:
+        - watts: 800
+          condition: 3
+          phase: 0

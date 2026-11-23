@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: rcs_quad
   _displayName: RCS quad
   _category: rcs
-  _description: 'Block of four 220 N thrusters fed from the host''s MMH/NTO: two fire along the stage''s axis, two across it. Four turn the spacecraft. (Attitude torque now; propellant use and translation: later milestone.)'
+  _description: 'Block of four 220 N thrusters fed from the host''s MMH/NTO: two fire along the stage''s axis, two across it. Four turn the spacecraft. (Translation: later milestone.)'
   _dryMass: 20
   _radius: 0.35109999775886536
   _length: 0.5199999809265137
@@ -32,7 +32,7 @@ MonoBehaviour:
     directionZ: 0
     size: 0.5
   _modules:
-  - rid: 7227329038198243351
+  - rid: 7227329056039501874
   _designCompression: 0
   _aero:
     shape: cylinder
@@ -44,10 +44,19 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227329038198243351
+    - rid: 7227329056039501874
       type: {class: AttitudeThrusterModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         blocks: 1
         thrustPerNozzle: 220
         ringRadius: 0
         ringHeight: 0
+        isp: 285
+        pulsedIsp: 200
+        minimumPulse: 0.03
+        propellants:
+        - resource: mmh
+          massFraction: 0.37735849056603776
+        - resource: nto
+          massFraction: 0.6226415094339622
+        supply: 0

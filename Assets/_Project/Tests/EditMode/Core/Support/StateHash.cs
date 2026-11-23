@@ -43,7 +43,30 @@ namespace Spatium.Tests.EditMode.Core.Support
                             h = Mix(h, engine.GimbalY);
                             h = Mix(h, engine.Ignited ? 1 : 0);
                         }
+                        else if (part.Modules[m] is Spatium.Core.Vehicles.ISystemStateCapture systems)
+                        {
+                            // M6: batteries, stores, cabins (their numbers as the forecast captures them).
+                            var numbers = new double[16];
+                            int count = systems.Capture(numbers, 0);
+                            for (int k = 0; k < count; k++)
+                            {
+                                h = Mix(h, numbers[k]);
+                            }
+                        }
+                        else if (part.Modules[m] is Spatium.Core.Vehicles.DeployableModuleState deployable)
+                        {
+                            h = Mix(h, deployable.Extension);
+                            h = Mix(h, deployable.ChangedAt);
+                            h = Mix(h, (int)deployable.Target);
+                        }
                     }
+                }
+
+                var memory = new double[16];
+                int used = vehicle.Systems.Capture(memory, 0);
+                for (int k = 0; k < used; k++)
+                {
+                    h = Mix(h, memory[k]);
                 }
             }
 

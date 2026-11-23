@@ -102,17 +102,26 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>The whole way home, leg by leg, after the landing; stops at the first that fails.</summary>
         void FlyHome()
         {
-            if (FlyLunarAscent() && FlyCircularisation() && FlyTei() && FlyCorrection("MCC-1", 15 * 3600.0, false) && FlyCorrection("MCC-2", 15 * 3600.0, true)
+            if (FlyLunarAscent() && DeployedForCoast() && FlyCircularisation() && FlyTei() && FlyCorrection("MCC-1", 15 * 3600.0, false) && FlyCorrection("MCC-2", 15 * 3600.0, true)
                 && FlyCorrection("MCC-3", 3 * 3600.0, true))
             {
                 FlyEntry();
             }
         }
 
+        bool DeployedForCoast()
+        {
+            DeployForCoast();
+            return true;
+        }
+
         bool FlyLunarAscent()
         {
             LunarMissionLeg leg = Begin("lunar ascent", BudgetOf("lunar_ascent"));
-            WarpTo(Sim.Universe.Time + SurfaceStay);
+            double liftOff = Sim.Universe.Time + SurfaceStay;
+            WarpTo(liftOff - 120.0);
+            StowAll();
+            WarpTo(liftOff);
             LunarLiftOff = Sim.Universe.Time;
             Vector3d site = Vehicle.Position;
             Vector3d asymptote = Sim.PlaneRule.Asymptote(Moon, LunarLiftOff);
@@ -232,6 +241,11 @@ namespace Spatium.Tests.EditMode.Sim
             ReadEntry(out double gamma, out double ei);
             FlownGammaAfterTei = gamma;
             InterfaceTime = ei;
+            if (Procedure.ReturnDeadBand > 0)
+            {
+                DeadBand(Procedure.ReturnDeadBand);
+            }
+
             leg.Notes = $"proposal {proposal}; {TeiRevolutionsWaited} revolutions waited for an ocean landing ({PredictedKind} at {PredictedLanding.Latitude / Degree:F2}, " +
                         $"{PredictedLanding.Longitude / Degree:F2}); flown: γ_EI {gamma / Degree:F3}° at {Elapsed(ei)} ({(ei - Sim.Universe.Time) / 86400:F3} d); " +
                         $"R used {(before - StagePropellant(TestLv9.Service3)) / 1000:F3} t";
@@ -244,6 +258,13 @@ namespace Spatium.Tests.EditMode.Sim
             LunarMissionLeg leg = Begin(name, double.NaN);
             ReadEntry(out double gammaBefore, out double ei);
             double at = beforeInterface ? ei - offset : Leg("TEI").End + offset;
+            if (beforeInterface && Procedure.JettisonLead > offset)
+            {
+                // Failure case 2: the return stage is to be gone before this correction — nothing left to fly it with.
+                leg.Outcome = "not flown (the return stage is jettisoned first)";
+                return End(leg, true);
+            }
+
             ReturnProposal proposal = Sim.ReturnPlanner.Correct(Vehicle.ReferenceBody, Vehicle.State, Sim.Universe.Time, at);
             leg.Planned = proposal.DeltaV;
             leg.Stage = "R";
@@ -280,14 +301,26 @@ namespace Spatium.Tests.EditMode.Sim
             InterfaceTime = ei;
             ReturnRemaining = StagePropellant(TestLv9.Service3);
             ReturnUsed = ReturnLoaded - ReturnRemaining;
-            WarpTo(ei - EntryEngageLead);
             bool jettisoned = false, crossed = false;
+            double jettisonLead = Procedure.JettisonLead;
+            if (jettisonLead > EntryEngageLead)
+            {
+                // Separating early (failure case 2): the pilot drops the return stage long before ENTRY is engaged.
+                WarpTo(ei - jettisonLead);
+                Amounts(AtJettison);
+                PressToDrop();
+                jettisoned = true;
+                Frames(30, 1);
+            }
+
+            WarpTo(ei - EntryEngageLead);
             double interfaceRadius = TestBodies.EarthRadius + EntryMission.InterfaceAltitude;
             var watch = System.Diagnostics.Stopwatch.StartNew();
             void Watch()
             {
-                if (!jettisoned && Sim.Universe.Time >= ei - JettisonLead)
+                if (!jettisoned && Sim.Universe.Time >= ei - jettisonLead)
                 {
+                    Amounts(AtJettison);
                     // The return stage still holds its reserve: the first press arms, the second drops it (gate B1).
                     PressToDrop();
                     jettisoned = true;
@@ -313,7 +346,7 @@ namespace Spatium.Tests.EditMode.Sim
                         Log.AppendLine($"      EI {Sim.Universe.Time - ei:+0;−0} s {memory.Phase} h {altitude / 1000:F1} km v {Vehicle.Velocity.Magnitude:F0} " +
                                        $"g {readout.SensedAcceleration / PhysicalConstants.StandardGravity:F2} σ0 {memory.BankMagnitude / Degree:F1} cmd {memory.BankCommand / Degree:F1} " +
                                        $"bank {readout.Bank / Degree:F1} α {readout.AngleOfAttack / Degree:F1} L/D {memory.LiftToDrag:F3} β {memory.BallisticCoefficient:F0} " +
-                                       $"go {memory.RangeToGo / 1000:F1} pred {memory.PredictedRange / 1000:F1} xr {memory.Crossrange / 1000:F2} km peak {memory.PredictedPeakAcceleration / PhysicalConstants.StandardGravity:F2} g");
+                                       $"go {memory.RangeToGo / 1000:F1} pred {memory.PredictedRange / 1000:F1} xr {memory.Crossrange / 1000:F2} km peak {memory.PredictedPeakAcceleration / PhysicalConstants.StandardGravity:F2} g; RCS {Rcs(TestLv9.Capsule1):F1} kg, w {Vehicle.AngularVelocity.Magnitude / Degree:F2}°/s");
                     }
                 }
             }
@@ -331,6 +364,11 @@ namespace Spatium.Tests.EditMode.Sim
             AblatorUsed = Shield()?.AblatorUsed ?? double.NaN;
             Sim.Touchdowns.TryGetLastTouchdown(Vehicle.Id, out TouchdownReport splash);
             Splash = splash;
+            if (Vehicle.Situation == Situation.Splashed || Vehicle.Situation == Situation.Landed)
+            {
+                Recover();
+            }
+
             leg.Used = 0;
             leg.Stage = "capsule";
             leg.Outcome = EntryOutcome.ToString();
@@ -349,7 +387,10 @@ namespace Spatium.Tests.EditMode.Sim
         ProgramOutcome FlyNode(int node, out Vector3d sensed)
         {
             WarpTo(Sim.BurnTiming.IgnitionTime(Vehicle.Id, Vehicle.FlightPlan.IndexOf(node)) - OrientLead);
+            // The return stage's burns peak at 1.3–1.4 g: the wings (0.5 g) and the antenna (1 g) stowed for each (brief §8), out again after.
+            StowAll();
             ProgramOutcome outcome = RunProgram(FlightProgramId.Execute, node, out sensed, out _, 3 * 3600.0);
+            DeployForCoast();
             if (Vehicle.FlightPlan.IndexOf(node) >= 0)
             {
                 Sim.PlanEditor.Delete(Vehicle.Id, node);

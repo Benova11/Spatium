@@ -40,9 +40,9 @@ MonoBehaviour:
     directionZ: 1
     size: 2.5
   _modules:
-  - rid: 7227329038201126935
-  - rid: 7227329038201126936
-  - rid: 7227329038201126937
+  - rid: 7227329056039501879
+  - rid: 7227329056039501880
+  - rid: 7227329056039501881
   _designCompression: 860533.5375000001
   _aero:
     shape: heat-shield
@@ -54,18 +54,18 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227329038201126935
+    - rid: 7227329056039501879
       type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         ejectionImpulse: 2000
         staysWithParent: 1
-    - rid: 7227329038201126936
+    - rid: 7227329056039501880
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: ablator
         capacity: 170
         ullagePressure: 0
-    - rid: 7227329038201126937
+    - rid: 7227329056039501881
       type: {class: HeatShieldModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         ablator: ablator

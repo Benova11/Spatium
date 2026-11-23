@@ -16,10 +16,12 @@ MonoBehaviour:
   _displayName: Payload mass simulator
   _category: payload
   _description: 
-  _dryMass: 15500
+  _dryMass: 15350
   _radius: 1.25
   _length: 4
   _centreOfMassZ: 0
+  _centreOfMassX: 0
+  _centreOfMassY: 0
   _attachNodes:
   - id: stack_top
     x: 0

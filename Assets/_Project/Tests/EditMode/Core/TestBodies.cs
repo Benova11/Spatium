@@ -104,7 +104,7 @@ namespace Spatium.Tests.EditMode.Core
                 102.93768193 * deg, (100.46457166 - 102.93768193) * deg, 0.0);
             var earth = new CelestialBodyDefinition(
                 Earth, "Earth", Sun, EarthMu, EarthRadius, EarthSiderealDay, 280.46061837 * deg, EarthPole,
-                earthOrbit, EarthAtmosphere());
+                earthOrbit, EarthAtmosphere()).WithGroundStations(GroundStations());
 
             double moonNode = 240.9829105 * deg;
             var moonOrbit = new OrbitalElements(
@@ -119,6 +119,21 @@ namespace Spatium.Tests.EditMode.Core
 
             // Deliberately authored child-first: the catalog must order parents before children itself.
             return new BodyCatalog(new[] { moon, earth, sun });
+        }
+
+        /// <summary>
+        /// The Earth's three DSN-like stations (M6 brief §3; producer decision; the universe asset's): Goldstone 35.4° N 116.9° W, Madrid
+        /// 40.4° N 4.3° W, Canberra 35.4° S 149.0° E; 34 m at η 0.6, 10° mask.
+        /// </summary>
+        public static GroundStationDefinition[] GroundStations()
+        {
+            const double deg = MathD.DegreesToRadians, dish = 34.0, efficiency = 0.6, mask = 10 * deg;
+            return new[]
+            {
+                new GroundStationDefinition("Goldstone", 35.4 * deg, -116.9 * deg, 0, dish, efficiency, mask),
+                new GroundStationDefinition("Madrid", 40.4 * deg, -4.3 * deg, 0, dish, efficiency, mask),
+                new GroundStationDefinition("Canberra", -35.4 * deg, 149.0 * deg, 0, dish, efficiency, mask),
+            };
         }
     }
 }

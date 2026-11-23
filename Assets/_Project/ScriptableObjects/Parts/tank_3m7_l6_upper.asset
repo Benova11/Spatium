@@ -64,9 +64,11 @@ MonoBehaviour:
     directionZ: -1
     size: 1.25
   _modules:
-  - rid: 7227329038198243342
-  - rid: 7227329038198243343
-  - rid: 7227329038198243344
+  - rid: 7227329056039501844
+  - rid: 7227329056039501845
+  - rid: 7227329056039501846
+  - rid: 7227329056039501847
+  - rid: 7227329056039501848
   _designCompression: 17700000
   _aero:
     shape: cylinder
@@ -78,22 +80,43 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227329038198243342
+    - rid: 7227329056039501844
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: lox
         capacity: 34848.63930399818
         ullagePressure: 250000
-    - rid: 7227329038198243343
+    - rid: 7227329056039501845
       type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         resource: ch4
         capacity: 9680.177584443938
         ullagePressure: 250000
-    - rid: 7227329038198243344
+    - rid: 7227329056039501846
       type: {class: AttitudeThrusterModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         blocks: 4
         thrustPerNozzle: 220
         ringRadius: 1.85
         ringHeight: -2.7
+        isp: 285
+        pulsedIsp: 200
+        minimumPulse: 0.03
+        propellants:
+        - resource: mmh
+          massFraction: 0.37735849056603776
+        - resource: nto
+          massFraction: 0.6226415094339622
+        supply: 0
+    - rid: 7227329056039501847
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: mmh
+        capacity: 56.60377358490567
+        ullagePressure: 0
+    - rid: 7227329056039501848
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: nto
+        capacity: 93.39622641509433
+        ullagePressure: 0

@@ -87,5 +87,8 @@ namespace Spatium.Core.Flight
 
         /// <summary>ENTRY: the capsule left the atmosphere again (climbing through the interface above circular speed): Value1 the speed (m/s).</summary>
         SkippedOut = 19,
+
+        /// <summary>The bus died (M6 brief §1): the program halts, the plan is kept; re-engage after the bus restarts.</summary>
+        PowerLost = 20,
     }
 }
