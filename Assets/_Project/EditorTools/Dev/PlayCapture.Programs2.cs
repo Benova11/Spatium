@@ -40,15 +40,10 @@ namespace Spatium.EditorTools.Dev
             At(0.3, c => MoonStart.SetSunElevation(c.Container, Lat, Lon, 20.0));
             At(0.4, c => MoonStart.Landed(c.Container, Lat, Lon));
             At(0.5, c => c.Camera.SetOrbit(140f, 6f, 60f));
-            At(5.0, c => { Capture(c, "01_landed_surface_block"); LogLiftoff(c, "landed"); });
-            At(5.2, c =>
-            {
-                c.Autopilot.Engage(FlightProgramId.SurfaceAscent);
-                Debug.Log($"PlayCapture: lunar_liftoff ASCENT requested; selection {c.Autopilot.Selection}");
-            });
+            s_liftoffStage = -1;
             for (int i = 0; i < 6000; i++)
             {
-                At(5.5 + i * 0.25, WatchLiftoff);
+                At(1.0 + i * 0.25, WatchLiftoff);
             }
         }
 
@@ -60,8 +55,26 @@ namespace Spatium.EditorTools.Dev
                 return;
             }
 
+            if (s_liftoffStage == -1)
+            {
+                // Settled on its legs first (Core's Landed), then ASCENT from the surface.
+                if (vehicle.Situation != Situation.Landed)
+                {
+                    return;
+                }
+
+                s_liftoffStage = 0;
+                Defer(d => { Capture(d, "01_landed_surface_block"); LogLiftoff(d, "landed"); });
+                Defer(d =>
+                {
+                    d.Autopilot.Engage(FlightProgramId.SurfaceAscent);
+                    Debug.Log($"PlayCapture: lunar_liftoff ASCENT requested; selection {d.Autopilot.Selection}");
+                });
+                return;
+            }
+
             ProgramStatus status = c.Autopilot.Status;
-            if (status.Phase != s_liftoffPhase && status.Phase != ProgramPhase.None)
+            if (status.Program == FlightProgramId.SurfaceAscent && status.Phase != s_liftoffPhase && status.Phase != ProgramPhase.None)
             {
                 s_liftoffPhase = status.Phase;
                 string shot = "02_" + (int)status.Phase + "_" + status.Phase;
@@ -75,6 +88,15 @@ namespace Spatium.EditorTools.Dev
                 {
                     c.Warp.SetRate(4);
                 }
+            }
+
+            if (s_liftoffStage == 0 && status.State == ProgramState.Refused)
+            {
+                Debug.Log($"PlayCapture: lunar_liftoff ASCENT refused: {status.Refusal.Kind} {status.Refusal.Value1:F2} {status.Refusal.Value2:F2}");
+                Defer(d => Capture(d, "02_refused"));
+                s_liftoffStage = 9;
+                Defer(d => EndScenario());
+                return;
             }
 
             if (s_liftoffStage == 0 && !vehicle.Program.Engaged && vehicle.Program.Outcome != ProgramOutcome.None && s_liftoffPhase != ProgramPhase.None)
