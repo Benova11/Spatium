@@ -207,7 +207,8 @@ namespace Spatium.Tests.EditMode.Core.Support
                     ThermalSettings.Default),
                 new CoastPhase(ReferenceFrames),
                 new ReferenceFramePhase(ReferenceFrames),
-                new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules(), OrbitMath),
+                new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules(), OrbitMath,
+                    new Spatium.Core.Mission.MissionVehicleFacts(Stages, Roles, Parts, SiteReadouts)),
             });
             Coordinator = new SimulationCoordinator(Universe, phases.ToArray(), Settings, Clock, Rails, WarpLimits, Events);
         }

@@ -121,22 +121,29 @@ namespace Spatium.UI.Hud
         }
 
         /// <summary>The vehicle-lost line (§12) by its <see cref="VehicleLoss"/> code.</summary>
-        public string Loss(in HudAlert alert)
+        public string Loss(in HudAlert alert) => Loss((VehicleLoss)alert.Code, alert.Value, alert.Value2, alert.Subject);
+
+        /// <summary>The loss line, the one wording for the alert line and the vehicle-lost panel's cause (UX §12, gate B8).</summary>
+        public string Loss(VehicleLoss loss, double value, double value2, string subject)
         {
-            string body = " (" + alert.Subject + ")";
-            switch ((VehicleLoss)alert.Code)
+            string body = " (" + subject + ")";
+            switch (loss)
             {
                 case VehicleLoss.BurnThrough:
-                    _format.Kilometres(alert.Value2, _b);
-                    return "Heat shield burn-through - bondline " + Whole(alert.Value) + " K exceeded at " + AlertText.WithUnit(_b) + body;
+                    _format.Kilometres(value2, _b);
+                    return "Heat shield burn-through - bondline " + Whole(value) + " K exceeded at " + AlertText.WithUnit(_b) + body;
+                case VehicleLoss.BurnedUpApexFirst:
+                    _format.Kilometres(value, _b);
+                    _format.Degrees(value2, _a);
+                    return "Capsule entered apex-first - heat shield " + AlertText.WithUnit(_a) + " off the airflow; burned up at " + AlertText.WithUnit(_b) + body;
                 case VehicleLoss.BurnedUp:
-                    _format.Kilometres(alert.Value, _b);
+                    _format.Kilometres(value, _b);
                     return "Burned up in the air at " + AlertText.WithUnit(_b) + body;
                 case VehicleLoss.HullImpact:
-                    _format.Speed(alert.Value, _a);
-                    return "Ground impact at " + AlertText.WithUnit(_a) + " - capsule limit " + Whole(alert.Value2) + " m/s" + body;
+                    _format.Speed(value, _a);
+                    return "Ground impact at " + AlertText.WithUnit(_a) + " - capsule limit " + Whole(value2) + " m/s" + body;
                 default:
-                    _format.DeltaV(alert.Value, _a);
+                    _format.DeltaV(value, _a);
                     return "Vehicle destroyed - surface impact at " + AlertText.WithUnit(_a) + body;
             }
         }

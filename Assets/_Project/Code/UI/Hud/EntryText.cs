@@ -231,7 +231,8 @@ namespace Spatium.UI.Hud
         public string Down(TouchdownReport report)
         {
             _format.Speed(report.SinkRate, _a);
-            return (report.Surface == Spatium.Core.Terrain.SurfaceKind.Water ? "SPLASHDOWN" : "LANDED") + "  sink " + AlertText.WithUnit(_a);
+            // Gate B9: the speed block reads `SPLASHDOWN 8.6 m/s` (the sink rate at contact).
+            return (report.Surface == Spatium.Core.Terrain.SurfaceKind.Water ? "SPLASHDOWN " : "LANDED ") + AlertText.WithUnit(_a);
         }
 
         /// <summary>Characters of the PREP list's step column, and of its key column — right-aligned, 8 monospace characters ≈ 56 px (gate S1).</summary>

@@ -20,6 +20,34 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>Burned up without a heat shield failing first (values: the altitude m).</summary>
         BurnedUp,
+
+        /// <summary>
+        /// Burned up flying apex-first: the heat shield more than a right angle off the airflow when it overheated (UX gate B8; values: the
+        /// altitude m, the shield's angle off the airflow rad).
+        /// </summary>
+        BurnedUpApexFirst,
+    }
+
+    /// <summary>
+    /// The loss of the active vehicle as the vehicle-lost panel reads it (UX gate B8): the cause and its numbers (the same the loss line
+    /// words), and the flight's peaks it was lost with — heat flux, the hottest bondline and its limit. <see cref="Serial"/> moves on each
+    /// loss.
+    /// </summary>
+    public interface IVehicleLossReadout
+    {
+        int Serial { get; }
+        VehicleLoss Kind { get; }
+        double Value { get; }
+        double Value2 { get; }
+        string Body { get; }
+
+        /// <summary>Peak stagnation heat flux in the air this flight, W/m² (NaN without one).</summary>
+        double PeakHeatFlux { get; }
+
+        /// <summary>The hottest bondline reading this flight and its limit, K (NaN without a shield).</summary>
+        double PeakBond { get; }
+
+        double BondLimit { get; }
     }
 
     /// <summary>
@@ -29,8 +57,11 @@ namespace Spatium.Gameplay.Hud
     /// up, or a plain surface impact. Numbers are Core's (the touchdown report's hull limits, the entry read-out's limit); the last frame's
     /// speed and altitude stand in where the event has none.
     /// </summary>
-    public sealed class VehicleLossAlerts : IFramePresenter, IDisposable
+    public sealed class VehicleLossAlerts : IFramePresenter, IDisposable, IVehicleLossReadout
     {
+        /// <summary>A shield more than this off the airflow is not leading: the capsule flies apex-first (geometry, not a tunable), rad.</summary>
+        const double ApexFirst = System.Math.PI / 2;
+
         readonly IFlightHudModel _hud;
         readonly IEntryHudModel _entry;
         readonly IUniverseReader _universe;
@@ -39,8 +70,18 @@ namespace Spatium.Gameplay.Hud
         readonly IDisposable _subscription;
         readonly ISimulationCheckpoints _restores;
         int _restoreCount;
-        double _speed = double.NaN, _altitude = double.NaN, _bondLimit = double.NaN, _shieldFailedAt = double.NaN;
+        double _speed = double.NaN, _altitude = double.NaN, _bondLimit = double.NaN, _shieldFailedAt = double.NaN, _shieldAngle = double.NaN;
+        double _peakFlux = double.NaN, _peakBond = double.NaN;
         string _body = string.Empty;
+
+        public int Serial { get; private set; }
+        public VehicleLoss Kind { get; private set; }
+        public double Value { get; private set; } = double.NaN;
+        public double Value2 { get; private set; } = double.NaN;
+        public string Body { get; private set; } = string.Empty;
+        public double PeakHeatFlux { get; private set; } = double.NaN;
+        public double PeakBond { get; private set; } = double.NaN;
+        public double BondLimit { get; private set; } = double.NaN;
 
         public VehicleLossAlerts(IFlightHudModel hud, IEntryHudModel entry, IUniverseReader universe, ITouchdownLimitsReader touchdowns, IAlertSink sink,
             ISubscriber<VehicleDestroyed> destroyed, ISimulationCheckpoints restores)
@@ -63,6 +104,7 @@ namespace Spatium.Gameplay.Hud
                 // A checkpoint restore: a shield lost after it never was.
                 _restoreCount = _restores.RestoreCount;
                 _shieldFailedAt = double.NaN;
+                _peakFlux = _peakBond = double.NaN;
             }
 
             if (!_hud.HasVehicle || _hud.VehicleLost)
@@ -74,10 +116,14 @@ namespace Spatium.Gameplay.Hud
             _altitude = _hud.Altitude;
             _body = _hud.ReferenceBodyName;
             _bondLimit = double.IsNaN(_entry.BondLimit) ? _bondLimit : _entry.BondLimit;
+            _shieldAngle = double.IsNaN(_entry.ShieldAngle) ? _shieldAngle : _entry.ShieldAngle;
+            _peakFlux = Max(_peakFlux, _entry.HeatFlux);
+            _peakBond = Max(_peakBond, _entry.BondTemperature);
             if (_hud.InAir == false && _entry.Column != HudColumn.Entry)
             {
                 // Out of the air and away from an entry: a shield lost long ago is not this flight's.
                 _shieldFailedAt = double.NaN;
+                _shieldAngle = double.NaN;
             }
         }
 
@@ -99,6 +145,10 @@ namespace Spatium.Gameplay.Hud
             {
                 Raise(VehicleLoss.BurnThrough, _bondLimit, _altitude);
             }
+            else if (e.Cause == DestructionCause.Overheated && _shieldAngle > ApexFirst)
+            {
+                Raise(VehicleLoss.BurnedUpApexFirst, _altitude, _shieldAngle);
+            }
             else if (e.Cause == DestructionCause.Overheated)
             {
                 Raise(VehicleLoss.BurnedUp, _altitude, double.NaN);
@@ -111,8 +161,20 @@ namespace Spatium.Gameplay.Hud
             }
         }
 
-        void Raise(VehicleLoss loss, double value, double value2) =>
+        void Raise(VehicleLoss loss, double value, double value2)
+        {
+            Kind = loss;
+            Value = value;
+            Value2 = value2;
+            Body = _body;
+            PeakHeatFlux = _peakFlux;
+            PeakBond = _peakBond;
+            BondLimit = _bondLimit;
+            Serial++;
             _sink.RaiseSticky(AlertKind.VehicleDestroyed, AlertLevel.Warning, _body, string.Empty, value, value2, (int)loss);
+        }
+
+        static double Max(double peak, double value) => double.IsNaN(value) ? peak : double.IsNaN(peak) || value > peak ? value : peak;
     }
 
     /// <summary>

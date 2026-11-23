@@ -1221,14 +1221,15 @@
     display: none;
 }
 
-/* UX return-and-entry §10.4: the mission summary, centred. */
+/* UX return-and-entry §10.4, gate B9: the mission summary in the lower third (horizon and capsule above); 22 px header, 16 px tabular body. */
 .mission-summary {
     position: absolute;
     left: 50%;
-    top: 22%;
+    bottom: 40px;
     translate: -50% 0;
-    width: 720px;
-    padding: 16px 20px;
+    width: 1040px;
+    max-height: 520px;
+    padding: 16px 24px;
     background-color: var(--bg-panel-strong);
 }
 
@@ -1236,30 +1237,119 @@
     display: none;
 }
 
+.summary-header {
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 8px;
+}
+
 .summary-title {
+    font-size: 22px;
     color: var(--text-primary);
-    -unity-text-align: middle-center;
-    margin-bottom: 10px;
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+}
+
+.summary-subtitle {
+    font-size: 16px;
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
 }
 
 .summary-body {
     color: var(--text-primary);
-    /* The legs' columns are spaces in a mono font: kept as written. */
+    /* The legs' columns are spaces in a mono font (tabular): kept as written. */
     white-space: pre;
     -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
-    font-size: var(--t-value);
+    font-size: 16px;
 }
 
 .summary-buttons {
     justify-content: center;
-    margin-top: 12px;
+    margin-top: 14px;
 }
 
-.summary-button {
+.summary-button,
+.lost-button {
     margin: 0 8px;
+    padding: 4px 12px;
+    font-size: 14px;
+    color: var(--text-primary);
 }
 
-.hud-root--summary .hud-safe {
+.hud-root--summary .hud-safe,
+.hud-root--lost .hud-safe {
+    display: none;
+}
+
+/* UX return-and-entry §12, gate B8: the vehicle-lost panel, centred; the cause wraps inside it. */
+.vehicle-lost {
+    position: absolute;
+    left: 50%;
+    top: 30%;
+    translate: -50% 0;
+    width: 760px;
+    padding: 18px 24px;
+    background-color: var(--bg-panel-strong);
+}
+
+.vehicle-lost--none,
+.lost-button--none {
+    display: none;
+}
+
+.lost-title {
+    font-size: 22px;
+    color: var(--warning);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+    -unity-text-align: middle-center;
+    margin-bottom: 10px;
+}
+
+.lost-cause {
+    font-size: 16px;
+    color: var(--text-primary);
+    white-space: normal;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+}
+
+.lost-numbers {
+    font-size: 14px;
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+    -unity-text-align: middle-center;
+    margin-top: 10px;
+}
+
+.lost-buttons {
+    justify-content: center;
+    margin-top: 16px;
+}
+
+/* Gate B9: the splashdown moment - CONTACT by SPLASHDOWN, the entry column down to its chutes line, γ / PRED / ORBIT hidden. */
+.splash-contact,
+.splash-chutes {
+    display: none;
+}
+
+.hud-root--splash .splash-contact {
+    display: flex;
+    align-self: flex-start;
+    margin-top: 4px;
+}
+
+.hud-root--splash .splash-chutes {
+    display: flex;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.hud-root--splash .entry-row,
+.hud-root--splash .entry-sub,
+.hud-root--splash .entry-prep,
+.hud-root--splash .entry-chute,
+.hud-root--splash .entry-corridor-host,
+.hud-root--splash #orbit-block {
     display: none;
 }
 

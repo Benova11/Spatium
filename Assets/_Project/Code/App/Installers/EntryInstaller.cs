@@ -31,7 +31,7 @@ namespace Spatium.App.Installers
             builder.Register<EntryHudModel>(Lifetime.Scoped).AsSelf().As<IEntryHudModel>();
             builder.Register<EntryAlerts>(Lifetime.Scoped);
             builder.Register<TouchdownLimitsReader>(Lifetime.Scoped).As<ITouchdownLimitsReader>();
-            builder.Register<VehicleLossAlerts>(Lifetime.Scoped);
+            builder.Register<VehicleLossAlerts>(Lifetime.Scoped).AsSelf().As<IVehicleLossReadout>();
             builder.Register<EntryControls>(Lifetime.Scoped).As<IEntryPilotCommands, IEntryPilotState, IEntryControlInput>();
             builder.Register<ReturnPlanModel>(Lifetime.Scoped).AsSelf().As<IReturnPlanModel>();
             builder.Register<MapEntryMarkers>(Lifetime.Scoped);
@@ -52,8 +52,14 @@ namespace Spatium.App.Installers
             builder.Register<HintFeed>(Lifetime.Scoped).AsSelf().As<IHintFeed>();
             builder.Register<HintPresenter>(Lifetime.Scoped);
             builder.Register<Spatium.Core.Mission.MissionRecordReader>(Lifetime.Scoped).As<Spatium.Core.Mission.IMissionRecordReader>();
+            builder.Register<Spatium.Core.Mission.MissionSummaryRules>(Lifetime.Scoped).As<Spatium.Core.Mission.IMissionSummaryRules>();
+            builder.Register<SplashMoment>(Lifetime.Scoped).AsSelf().As<ISplashMoment>();
             builder.Register<MissionSummaryModel>(Lifetime.Scoped).AsSelf().As<IMissionSummaryModel>();
             builder.Register<MissionSummaryPresenter>(Lifetime.Scoped);
+            // Gate B8/B9: the vehicle-lost panel and the splashdown moment on the HUD.
+            builder.Register<VehicleLostModel>(Lifetime.Scoped).As<IVehicleLostModel>();
+            builder.Register<VehicleLostPresenter>(Lifetime.Scoped);
+            builder.Register<SplashMomentPresenter>(Lifetime.Scoped);
             builder.Register<Spatium.Gameplay.Session.RevertCommands>(Lifetime.Scoped).As<Spatium.Gameplay.Session.IRevertCommands>();
             builder.Register<CheckpointMenuPresenter>(Lifetime.Scoped);
         }

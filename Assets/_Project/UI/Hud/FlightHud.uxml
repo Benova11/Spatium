@@ -250,6 +250,8 @@
                         <ui:Label name="landed-line" class="t-label landed-line landed-line--none" text="LANDED" />
                         <!-- UX return-and-entry §10.1/§10.3: under canopy the splash estimate; down, SPLASHDOWN with the sink rate. -->
                         <ui:Label name="splash-line" class="t-label landed-line splash-line--none" text="" />
+                        <!-- Gate B9: the splashdown moment's CONTACT chip (shown under hud-root--splash). -->
+                        <ui:Label name="splash-contact" class="t-label contact-chip splash-contact" text="CONTACT" />
                     </ui:VisualElement>
                     </ui:VisualElement>
 
@@ -396,6 +398,8 @@
                         <ui:Label name="entry-chute-1" class="t-mono-caption entry-chute" text="" />
                         <ui:Label name="entry-chute-2" class="t-mono-caption entry-chute" text="" />
                         <ui:Label name="entry-chute-confirm" class="t-mono-caption entry-chute entry-chute-confirm entry-chute--none" text="" />
+                        <!-- Gate B9: the splashdown moment collapses the column to this line. -->
+                        <ui:Label name="splash-chutes" class="t-label splash-chutes" text="" />
                     </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
@@ -425,11 +429,25 @@
         </ui:VisualElement>
         <!-- UX return-and-entry §10.4: mission complete, over the bobbing capsule (the HUD's blocks hide behind it). -->
         <ui:VisualElement name="mission-summary" class="panel mission-summary mission-summary--none">
-            <ui:Label name="summary-title" class="t-label summary-title" text="MISSION COMPLETE" />
-            <ui:Label name="summary-body" class="t-mono-caption summary-body" text="" />
+            <ui:VisualElement class="row summary-header">
+                <ui:Label name="summary-title" class="summary-title" text="MISSION COMPLETE" />
+                <ui:Label name="summary-subtitle" class="summary-subtitle" text="" />
+            </ui:VisualElement>
+            <ui:Label name="summary-body" class="summary-body" text="" />
             <ui:VisualElement class="row summary-buttons">
-                <ui:Label name="summary-map" class="chip summary-button" text="View the map  M" />
+                <ui:Label name="summary-map" class="chip summary-button" text="View the flight on the map  M" />
                 <ui:Label name="summary-hall" class="chip summary-button" text="Return to the hall  Enter" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <!-- UX return-and-entry §12, gate B8: the vehicle lost - the HUD hides behind this panel. -->
+        <ui:VisualElement name="vehicle-lost" class="panel vehicle-lost vehicle-lost--none">
+            <ui:Label class="lost-title" text="VEHICLE LOST" />
+            <ui:Label name="lost-cause" class="lost-cause" text="" />
+            <ui:Label name="lost-numbers" class="lost-numbers" text="" />
+            <ui:VisualElement class="row lost-buttons">
+                <ui:Label name="lost-checkpoint" class="chip lost-button" text="" />
+                <ui:Label name="lost-launch" class="chip lost-button" text="Revert to launch  F10" />
+                <ui:Label name="lost-hall" class="chip lost-button" text="Return to the hall" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

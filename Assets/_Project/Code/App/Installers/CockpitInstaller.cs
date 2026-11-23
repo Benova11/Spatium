@@ -67,12 +67,16 @@ namespace Spatium.App.Installers
             builder.Register<ChaseCameraMode>(Lifetime.Scoped);
             builder.Register<CockpitCameraMode>(Lifetime.Scoped).AsSelf().As<ICockpitLookCommands>();
             builder.Register<DownCameraMode>(Lifetime.Scoped);
+            builder.Register<SplashCameraMode>(Lifetime.Scoped);
+            builder.Register<SplashCameraCue>(Lifetime.Scoped);
             // Return UX §11.1: CHASE → (FREE → ORBIT, when they exist) → COCKPIT → DOWN; absent views are skipped.
             builder.Register(
                 resolver => new CameraModeTable(
                     resolver.Resolve<ChaseCameraMode>(),
                     resolver.Resolve<CockpitCameraMode>(),
-                    resolver.Resolve<DownCameraMode>()),
+                    resolver.Resolve<DownCameraMode>(),
+                    // Gate B9: offered only while the splashdown moment runs (the cue cuts to it).
+                    resolver.Resolve<SplashCameraMode>()),
                 Lifetime.Scoped);
             builder.Register<OrbitCameraPresenter>(Lifetime.Scoped).AsSelf()
                 .As(typeof(ICameraCommands), typeof(ICameraPose), typeof(ICameraModeReader), typeof(ICameraModeCommands), typeof(ICameraProjection));

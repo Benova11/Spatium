@@ -101,7 +101,8 @@ namespace Spatium.Gameplay.Hud
             }
 
             _inside = inside;
-            bool offAirflow = inside && _entry.HasShield && !_entry.StageAttached && _hud.DynamicPressure > _settings.ShieldAttitudeDynamicPressure
+            // §8.2 (gate B8): the q gate is the rule — in the air with q over 100 Pa, whether or not a path to the interface is predicted.
+            bool offAirflow = entry && _hud.InAir && _entry.HasShield && !_entry.StageAttached && _hud.DynamicPressure > _settings.ShieldAttitudeDynamicPressure
                               && _entry.ShieldAngle > _settings.ShieldAttitudeAngle && !_entry.Down;
             _sink.Hold(AlertKind.ShieldOffAirflow, AlertLevel.Warning, offAirflow, body, _entry.ShieldAngle, double.NaN);
 
