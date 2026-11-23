@@ -21,6 +21,7 @@ using Spatium.UI.Formatting;
 using Spatium.UI.Hud;
 using Spatium.UI.Saves;
 using UnityEngine;
+using UnityEngine.UIElements;
 using VContainer;
 
 namespace Spatium.EditorTools.Dev
@@ -28,7 +29,8 @@ namespace Spatium.EditorTools.Dev
     /// <summary>
     /// The save screens' proof across scenes (S6 T6b; living-vehicle UX §11.3, §12, §18 item 12), in the scenario's own save root:
     /// <list type="bullet">
-    /// <item><c>continue_from_entry</c>: LV-1 launched from the pad (the launch autosave), a quicksave in flight, EXIT (the leaving autosave) →
+    /// <item><c>continue_from_entry</c>: LV-1 launched from the pad (the launch autosave), a quicksave in flight, EXIT with the saves folder
+    /// unwritable (the leaving autosave fails: the menu asks LEAVE ANYWAY / STAY; STAY keeps the flight), EXIT (the leaving autosave) →
     /// the entry screen's CONTINUE → the flight resumes, paused, at the saved point, with its advisory → <c>F10</c> loads the launch autosave →
     /// with the launch autosave deleted, <c>F10</c> again rebuilds the pad from the save's launch section.</item>
     /// <item><c>settings</c>: the entry screen's SETTINGS at their defaults, every control changed (applied at once and written to the
@@ -54,6 +56,24 @@ namespace Spatium.EditorTools.Dev
             then(() => LogFlight("ascending"), 900, null);
             then(() => Pad().Container.Resolve<IQuickSaveKeys>().PressQuicksave(), 30, null);
             shot("01_in_flight_quicksaved");
+
+            // T13 B1: with the saves folder unwritable, EXIT's leaving autosave fails — the flight stays and the menu asks, with the reason
+            // (LEAVE ANYWAY / STAY); STAY keeps the flight. The folder comes back and the exit below saves and leaves.
+            then(() =>
+            {
+                BlockSaves(Pad().Container, true);
+                Pad().Container.Resolve<IFlightMenu>().ExitFlight();
+            }, 60, null);
+            then(() => Debug.Log($"PlayCapture: continue_from_entry leave with a failing store: still in flight {Pad() != null}, "
+                                 + $"menu open {Pad().Container.Resolve<IFlightMenu>().IsOpen}, asks \"{MenuText("menu-confirm-text")}\" "
+                                 + $"[{MenuText("menu-confirm-yes")} / {MenuText("menu-confirm-no")}]"), 10, null);
+            shot("01b_leave_unsaved_asks");
+            then(() =>
+            {
+                ClickMenu("menu-confirm-no");
+                BlockSaves(Pad().Container, false);
+                Debug.Log($"PlayCapture: continue_from_entry STAY: still in flight {Pad() != null}, question closed {MenuClosed("menu-confirm", "menu-confirm--closed")}");
+            }, 2, null);
             then(() =>
             {
                 LogSaveList(Pad().Container, "before leaving");
@@ -192,6 +212,69 @@ namespace Spatium.EditorTools.Dev
             }
 
             Debug.Log($"PlayCapture: {tag}: alert line: {line}");
+        }
+
+        const string BlockedSuffix = ".blocked";
+
+        /// <summary>
+        /// Makes the scenario's saves folder unwritable (<paramref name="blocked"/>) or writable again: the folder moved aside and a plain file
+        /// put in its place, so the store's atomic write fails (as a full disk would: <c>StorageFailed</c>).
+        /// </summary>
+        static void BlockSaves(IObjectResolver c, bool blocked)
+        {
+            string folder = c.Resolve<IStoragePaths>().SaveDirectory.TrimEnd(Path.DirectorySeparatorChar);
+            string aside = folder + BlockedSuffix;
+            if (blocked && Directory.Exists(folder) && !Directory.Exists(aside))
+            {
+                Directory.Move(folder, aside);
+                File.WriteAllText(folder, "the saves folder is blocked by play-capture (T13 B1)");
+            }
+            else if (!blocked && Directory.Exists(aside))
+            {
+                File.Delete(folder);
+                Directory.Move(aside, folder);
+            }
+
+            Debug.Log($"PlayCapture: continue_from_entry saves folder {(blocked ? "blocked" : "restored")}: {folder}");
+        }
+
+        /// <summary>The flight menu's document (the capture reads and clicks it as the player would).</summary>
+        static UnityEngine.UIElements.VisualElement MenuRoot()
+        {
+            foreach (UnityEngine.UIElements.UIDocument document in UnityEngine.Object.FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsSortMode.None))
+            {
+                UnityEngine.UIElements.VisualElement root = document.rootVisualElement?.Q("menu-root");
+                if (root != null)
+                {
+                    return root;
+                }
+            }
+
+            return null;
+        }
+
+        static string MenuText(string name)
+        {
+            UnityEngine.UIElements.VisualElement element = MenuRoot()?.Q(name);
+            return element is UnityEngine.UIElements.TextElement text ? text.text : "-";
+        }
+
+        static bool MenuClosed(string name, string closedClass) => MenuRoot()?.Q(name)?.ClassListContains(closedClass) ?? true;
+
+        static void ClickMenu(string name)
+        {
+            UnityEngine.UIElements.VisualElement button = MenuRoot()?.Q(name);
+            if (button == null)
+            {
+                Debug.LogWarning($"PlayCapture: no menu element {name}");
+                return;
+            }
+
+            using (UnityEngine.UIElements.ClickEvent click = UnityEngine.UIElements.ClickEvent.GetPooled())
+            {
+                click.target = button;
+                button.SendEvent(click);
+            }
         }
 
         static void LogSaveList(IObjectResolver c, string tag)
