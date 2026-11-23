@@ -41,6 +41,7 @@ namespace Spatium.Core.Flight
         public bool Step(in EntryStep step, ref EntryMemory memory, out ControlInput command)
         {
             memory.BankCommand = 0;
+            memory.InterfaceIn = memory.InterfaceTime - step.Now;
             bool inAir = step.Navigation.Drag >= _settings.CaptureAcceleration;
             if (HasPropulsiveStage(step.Vehicle))
             {

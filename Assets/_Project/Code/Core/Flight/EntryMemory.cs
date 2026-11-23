@@ -116,6 +116,9 @@ namespace Spatium.Core.Flight
         /// <summary>The predicted entry-interface time at engagement, s (NaN inside the interface).</summary>
         public double InterfaceTime;
 
+        /// <summary>PREP: from this step to the predicted interface, s (the status's <c>EI in</c>; S5 T8: it showed the absolute time).</summary>
+        public double InterfaceIn;
+
         /// <summary>Predictor runs so far (the guidance's cost counter).</summary>
         public int Predictions;
 
