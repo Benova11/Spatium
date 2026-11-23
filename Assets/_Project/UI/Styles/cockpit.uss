@@ -132,21 +132,21 @@
 
 .mfd-angles {
     flex-direction: row;
-    justify-content: space-around;
+    justify-content: space-between;
     height: 46px;
 }
 
+/* Review S12: `HDG 070.6 PIT +52.2 ROL` crowded — each key hugs its own value (right-aligned in a fixed width) and the three
+   pairs spread across the page with the gap between pairs, not between a key and its value. */
 .mfd-angles > .mfd-row > .mfd-key {
-    width: 86px;
-}
-
-/* S5 review: the three angles ran together (`HDG 070.6PIT +52.2ROL`); each value keeps its width and a gap. */
-.mfd-angles > .mfd-row {
-    margin-right: 24px;
+    width: auto;
+    margin-right: 10px;
 }
 
 .mfd-angles > .mfd-row > .mfd-sub {
-    min-width: 110px;
+    min-width: 96px;
+    font-size: 25px;
+    -unity-text-align: lower-right;
 }
 
 /* ENTRY pages (S5 T5): the HUD's corridor gauge, bank indicator and peak meter at display size. */
@@ -223,6 +223,10 @@
     width: 100%;
 }
 
+.mfd-stage {
+    margin-left: 20px;
+}
+
 .mfd-program {
     font-size: 27px;
     color: var(--accent);
@@ -241,10 +245,11 @@
     background-color: #070302;
 }
 
+/* Review S12: `T+ 6d 21:16:18` (14 characters) fits the 512 px timer at 52 px. */
 .mfd-timer-text {
-    font-size: 72px;
+    font-size: 52px;
     color: #FF8A2A;
-    letter-spacing: 4px;
+    letter-spacing: 2px;
     -unity-text-align: middle-center;
     -unity-font-definition: url("../Fonts/IBMPlexMono-Medium.ttf");
 }

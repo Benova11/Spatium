@@ -31,6 +31,7 @@ namespace Spatium.UI.Hud
         bool _subscribed, _listOpen, _lastVisible, _lastNote, _lastRefused;
         float _linger;
         ProgramState _lastState = (ProgramState)(-1);
+        ProgramPhase _lastHeaderPhase = (ProgramPhase)(-1);
         FlightProgramId _lastProgram = (FlightProgramId)(-1);
         ProgramPhase _lastPhase = (ProgramPhase)(-1);
         ProgramOutcome _lastOutcome = (ProgramOutcome)(-1);
@@ -121,14 +122,15 @@ namespace Spatium.UI.Hud
                 _view.SetBlockVisible(visible);
             }
 
-            if (status.Program != _lastProgram || status.State != _lastState || status.Outcome != _lastOutcome)
+            if (status.Program != _lastProgram || status.State != _lastState || status.Outcome != _lastOutcome || status.Phase != _lastHeaderPhase)
             {
+                _lastHeaderPhase = status.Phase;
                 _lastProgram = status.Program;
                 _lastState = status.State;
                 _lastOutcome = status.Outcome;
                 _lastPhase = (ProgramPhase)(-1);
                 _view.SetText(ProgramHudText.Name, ProgramText.Word(status.Program));
-                _view.SetText(ProgramHudText.State, ProgramText.StateWord(status.State));
+                _view.SetText(ProgramHudText.State, ProgramText.HeaderWord(status.State, status.Phase));
                 // Review N9: the key says what it does; nothing to engage once the program is DONE.
                 _view.SetText(ProgramHudText.Key, running ? "G disengage" : "G engage");
                 _view.SetTextClass(ProgramHudText.Key, "program-key--none", status.State == ProgramState.Done);
@@ -156,7 +158,12 @@ namespace Spatium.UI.Hud
                 PresentPhases(status.Program, running ? status.Phase : ProgramPhase.None, status.State == ProgramState.Done);
             }
 
-            if (running && _text.Status(in status))
+            // Gate B5: the lift-off's status names the stage it leaves (Core's staging read-out, the one home of what the release drops).
+            StagingNext staging = _hud.Staging;
+            string leaving = status.Kind == ProgramStatusKind.Climbing ? _hud.ReferenceBodyName
+                : staging.ReleasePending && staging.DroppedStage >= 0 ? _hud.StageLabel(staging.DroppedStage) : string.Empty;
+            _text.DropLabel = staging.DroppedStage >= 0 ? _hud.StageLabel(staging.DroppedStage) : string.Empty;
+            if (running && _text.Status(in status, leaving))
             {
                 _view.SetText(ProgramHudText.Status, _text.StatusText);
             }

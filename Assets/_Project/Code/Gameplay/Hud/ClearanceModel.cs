@@ -16,6 +16,9 @@ namespace Spatium.Gameplay.Hud
         /// <summary>How far ahead along the surface it comes, m.</summary>
         double Range { get; }
 
+        /// <summary>When it comes, s from now (UX §6.1: <c>CLR 424 m in 14s</c>).</summary>
+        double Time { get; }
+
         ReadoutLevel Level { get; }
     }
 
@@ -45,6 +48,7 @@ namespace Spatium.Gameplay.Hud
         public bool Shown { get; private set; }
         public double Least { get; private set; } = double.NaN;
         public double Range { get; private set; } = double.NaN;
+        public double Time { get; private set; } = double.NaN;
         public ReadoutLevel Level { get; private set; }
 
         public void Present(float frameSeconds)
@@ -68,6 +72,7 @@ namespace Spatium.Gameplay.Hud
             Shown = _clearance.TryGetAhead(_universe.ActiveVehicleId, _settings.ClearanceHorizonSeconds, _settings.ClearanceStepSeconds, out ClearanceAhead ahead);
             Least = ahead.Least;
             Range = ahead.Range;
+            Time = ahead.Time;
             Level = Shown ? SurfaceColumnRules.ClearanceLevel(ahead.Least, ahead.Time, _settings.ClearanceCaution, _settings.ClearanceWarning) : ReadoutLevel.None;
         }
     }

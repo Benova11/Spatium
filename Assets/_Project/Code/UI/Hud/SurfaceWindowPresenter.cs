@@ -16,7 +16,42 @@ namespace Spatium.UI.Hud
         readonly ILandingHudModel _landing;
         readonly IUnitFormatter _format;
         readonly FormattedValue _a = new FormattedValue(), _b = new FormattedValue(), _c = new FormattedValue();
-        bool _lastShown = true, _lastFlat;
+        bool _lastShown = true, _lastFlat, _lastReturn = true;
+        readonly FormattedValue _tei = new FormattedValue(), _ascent = new FormattedValue(), _have = new FormattedValue(), _short = new FormattedValue();
+
+        /// <summary>
+        /// The RETURN row (UX §5.1, gate S10): <c>RETURN  TEI ≈ 930 · ascent 1 890 · have 3 424 m/s  OK</c>, or <c>SHORT 312 m/s</c>.
+        /// </summary>
+        void PresentReturn()
+        {
+            bool shown = _model.ReturnShown;
+            bool changed = shown != _lastReturn;
+            _lastReturn = shown;
+            if (!shown)
+            {
+                if (changed)
+                {
+                    _view.SetText(LandingHudText.SurfaceReturn, string.Empty);
+                }
+
+                return;
+            }
+
+            changed |= _format.DeltaV(_model.ReturnTei, _tei) | _format.DeltaV(_model.ReturnAscent, _ascent) | _format.DeltaV(_model.ReturnHave, _have)
+                       | _format.DeltaV(_model.ReturnShortfall, _short);
+            if (!changed)
+            {
+                return;
+            }
+
+            bool shortfall = _model.ReturnShortfall > 0;
+            // Each figure kept whole across the column's wrap (its digit-group space made non-breaking): `have 3 424 m/s`, never `have 3 / 424`.
+            _view.SetText(LandingHudText.SurfaceReturn, ("RETURN  TEI ≈ " + Whole(_tei.Text) + " · ascent " + Whole(_ascent.Text) + " · have " + Whole(AlertText.WithUnit(_have))
+                                                         + (shortfall ? "  SHORT " + Whole(AlertText.WithUnit(_short)) : "  OK")));
+            _view.SetRegionClass(LandingHudRegion.SurfaceReturn, "surface-line--warning", shortfall);
+        }
+
+        static string Whole(string figure) => figure.Replace(' ', '\u00A0');
 
         public SurfaceWindowPresenter(LandingHudView view, ISurfaceWindowModel model, ILandingHudModel landing, IUnitFormatter format)
         {
@@ -33,6 +68,7 @@ namespace Spatium.UI.Hud
                 return;
             }
 
+            PresentReturn();
             bool shown = _model.Shown;
             bool changed = shown != _lastShown || _model.Flat != _lastFlat;
             _lastShown = shown;

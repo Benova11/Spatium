@@ -8,7 +8,8 @@ using VContainer.Unity;
 namespace Spatium.UI.Entry
 {
     /// <summary>
-    /// Fills the entry screen once its document is built — the stock vehicles from <see cref="IEntryCommands"/>, the version —
+    /// Fills the entry screen once its document is built — the mission's label (<c>FLY TO THE MOON AND BACK - LV-9</c>), the stock
+    /// vehicles from <see cref="IEntryCommands"/>, the version (<c>Early Access 0.5</c>) —
     /// and turns its buttons into <see cref="IEntryCommands"/>; unsubscribes with the entry scope.
     /// </summary>
     public sealed class EntryScreenPresenter : ITickable, IDisposable
@@ -41,18 +42,30 @@ namespace Spatium.UI.Entry
             }
 
             _view.SetStock(labels);
-            _view.SetVersion("v" + _version.Version);
+            bool mission = _commands.TryGetMissionVehicle(out StockVehicle vehicle);
+            _view.SetMission(MissionLabel + (mission ? " - " + vehicle.Name : string.Empty), mission);
+            _view.SetVersion(VersionPrefix + _version.Version);
+            _view.MissionClicked += OnMission;
             _view.AssembleClicked += OnAssemble;
             _view.FlyClicked += OnFly;
             _view.QuitClicked += OnQuit;
         }
 
+        /// <summary>The primary action's words; the vehicle's name follows.</summary>
+        const string MissionLabel = "FLY TO THE MOON AND BACK";
+
+        /// <summary>The build's release stage (UX gate N4): <c>Early Access 0.5</c>.</summary>
+        const string VersionPrefix = "Early Access ";
+
         public void Dispose()
         {
+            _view.MissionClicked -= OnMission;
             _view.AssembleClicked -= OnAssemble;
             _view.FlyClicked -= OnFly;
             _view.QuitClicked -= OnQuit;
         }
+
+        void OnMission() => _commands.FlyMission();
 
         void OnAssemble() => _commands.Assemble();
 

@@ -12,8 +12,10 @@ namespace Spatium.Core.Flight
         public EntryReadout(double sensedAcceleration, double peakAcceleration, double stagnationFlux, double heatLoad, double peakFlux, bool hasShield,
             double ablator, double ablatorInitial, double shieldSurfaceTemperature, double shieldTemperatureLimit, double hottestTemperature,
             double hottestLimit, double bank, double bankCommand, double angleOfAttack, double flightPathAngle, Vector3d liftDirection,
-            double radiativeFlux = 0, double radiativeHeatLoad = 0, double peakConvectiveFlux = double.NaN, double peakRadiativeFlux = double.NaN)
+            double radiativeFlux = 0, double radiativeHeatLoad = 0, double peakConvectiveFlux = double.NaN, double peakRadiativeFlux = double.NaN,
+            double peakAccelerationTime = double.NegativeInfinity)
         {
+            PeakAccelerationTime = peakAccelerationTime;
             PeakConvectiveFlux = peakConvectiveFlux;
             PeakRadiativeFlux = peakRadiativeFlux;
             RadiativeFlux = radiativeFlux;
@@ -47,6 +49,9 @@ namespace Spatium.Core.Flight
 
         /// <summary>Its peak in the air so far, m/s².</summary>
         public double PeakAcceleration { get; }
+
+        /// <summary>When <see cref="PeakAcceleration"/> was reached, s (simulation time; −∞ when unknown).</summary>
+        public double PeakAccelerationTime { get; }
 
         /// <summary>Total stagnation flux (convective cold wall, Sutton–Graves, + radiative, ½ Tauber–Sutton; S5 T9), W/m².</summary>
         public double StagnationFlux { get; }

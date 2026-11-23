@@ -155,7 +155,7 @@ namespace Spatium.Core.Flight
                         memory.DryStage);
                 default:
                     double timeLeft = _vehicles.Telemetry.TryGet(vehicle.Id, out VehicleTelemetrySnapshot telemetry) && telemetry.Thrust > 0
-                        ? memory.Remaining * telemetry.Mass / telemetry.Thrust
+                        ? BurnRemaining.TimeLeft(memory.Remaining, in telemetry)
                         : double.NaN;
                     return ProgramStatus.Running(Id, ProgramState.Active, memory.Phase, ProgramStatusKind.Burning, memory.Remaining, timeLeft, error, -1);
             }

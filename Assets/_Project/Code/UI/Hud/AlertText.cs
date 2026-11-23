@@ -17,6 +17,7 @@ namespace Spatium.UI.Hud
 
         readonly IUnitFormatter _format;
         readonly FormattedValue _first = new FormattedValue();
+        double _lastValue2 = double.NaN;
         readonly FormattedValue _second = new FormattedValue();
         readonly WarpLimitText _warpReason;
         readonly ProgramText _program;
@@ -140,7 +141,10 @@ namespace Spatium.UI.Hud
                     break;
                 case AlertKind.MaxQPassed:
                     changed |= _format.DynamicPressure(alert.Value, _first);
-                    if (changed) Text = "Max-Q passed - " + WithUnit(_first);
+                    // Gate S3: the entry's peak is not a max-Q (Value2 = 1 when the pass is an entry).
+                    changed |= alert.Value2 != _lastValue2;
+                    _lastValue2 = alert.Value2;
+                    if (changed) Text = alert.Value2 > 0 ? "Peak dynamic pressure " + WithUnit(_first) + " (entry)" : "Max-Q passed - " + WithUnit(_first);
                     break;
                 case AlertKind.Jettisoned:
                     if (changed) Text = alert.Subject + " jettisoned";
@@ -216,6 +220,9 @@ namespace Spatium.UI.Hud
                     break;
                 case AlertKind.CheckpointTaken:
                     if (changed) Text = "Checkpoint - " + CheckpointText.Moment((Spatium.Core.Simulation.CheckpointKind)alert.Code);
+                    break;
+                case AlertKind.CheckpointRestored:
+                    if (changed) Text = "Restored - " + CheckpointText.Moment((Spatium.Core.Simulation.CheckpointKind)alert.Code, (int)alert.Value, alert.Subject);
                     break;
                 case AlertKind.SpeedFrameSwitched:
                     if (changed)

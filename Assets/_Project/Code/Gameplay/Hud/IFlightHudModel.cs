@@ -211,7 +211,10 @@ namespace Spatium.Gameplay.Hud
         /// <summary>Mean spooled throttle of the ignited engines, 0..1.</summary>
         double ThrottleActual { get; }
 
-        /// <summary>Thrust over local weight.</summary>
+        /// <summary>
+        /// Thrust over local weight on the reference body (<see cref="ReferenceBodyName"/> labels it); NaN beyond one body radius above
+        /// its surface, where a weight there means nothing (UX gate S15: it read `TWR 4.99 local` at 205 Mm).
+        /// </summary>
         double ThrustToWeight { get; }
 
         /// <summary>Proper (felt) acceleration, m/s².</summary>
@@ -241,8 +244,14 @@ namespace Spatium.Gameplay.Hud
         /// <summary>q·α, kPa·deg (<see cref="AerodynamicLoadRule.QAlpha"/>); 0 when either is unknown.</summary>
         double QAlpha { get; }
 
-        /// <summary>The flight's highest dynamic pressure so far, Pa (Core's peak-hold); NaN with no vehicle.</summary>
+        /// <summary>
+        /// The highest dynamic pressure of this pass through the air, Pa (<see cref="PassPeak"/> over Core's peak-hold: reset each time the
+        /// vehicle comes down into the air, UX gate S3); NaN above the air or with no vehicle.
+        /// </summary>
         double MaxDynamicPressure { get; }
+
+        /// <summary>The pass began by coming down into the air (an entry): the speed block says PEAK Q and the advisory names the entry.</summary>
+        bool PeakDynamicPressureInEntry { get; }
 
         /// <summary>Max-Q has passed (<see cref="MaxDynamicPressureMarker"/>): the speed block shows its marker.</summary>
         bool MaxQPassed { get; }
@@ -279,10 +288,22 @@ namespace Spatium.Gameplay.Hud
 
         AttitudeMode HoldMode { get; }
 
+        /// <summary>A checkpoint was restored this frame: the HUD comes back in full, nothing receded (gate S11).</summary>
+        bool Restored { get; }
+
         /// <summary>Remaining propulsive stages, in firing order.</summary>
         IReadOnlyList<HudStage> Stages { get; }
 
         double TotalDeltaV { get; }
+
+        /// <summary>
+        /// With no propulsive stage left (UX gate S7: after the return stage's jettison), what the vehicle is: the first role label from the
+        /// current activation on, e.g. <c>S13 CAPSULE</c>; empty while a propulsive stage remains.
+        /// </summary>
+        string CraftLabel { get; }
+
+        /// <summary>With no propulsive stage left, the propellant still aboard (the capsule's RCS), kg; NaN otherwise.</summary>
+        double OnboardPropellant { get; }
 
         /// <summary>What the next SPACE does (Core's staging rules, UX return-and-entry §3): the prompt's read model.</summary>
         StagingNext Staging { get; }

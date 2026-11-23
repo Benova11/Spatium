@@ -611,10 +611,10 @@ Quicksave: checkpoints become saves on `F5`/`F9`. Polish: clickable-switch revie
   pilot's SPACE is consumed at once (ignored in the lock-out, never replayed). Pair = separation now, ignition at the first step with no
   engine lit on what is left. **Lift-off** follows the M5 brief §A, not §6.2's order: one request lights the return engine with the
   descent stage attached and the separation fires itself at thrust ≥ 1.2 × the departing stage's weight (the clamp-release T/W, one
-  field); prompt `lift-off: ignite S11 RETURN, release S9 DESCENT`; at throttle 0 the next SPACE calls it off. Confirm-to-drop: `separate S9 DESCENT (firing - press twice)`, then
-  `again to drop S9 DESCENT - firing, 2 949 m/s left`. Programs (ASCENT) are exempt and still stop at the payload marker; a program's
-  request on the surface does the same lift-off. No `Alt+L` staging lock, no refusal tick, no ignored-press flash yet (Core exposes
-  `SinceIgnored`). EXEC STAGE status: `Press SPACE once - drop and ignite (the stage prompt names them); EXEC continues`.
+  field); prompt `lift-off: ignite S11 RETURN, release S9 DESCENT`; at throttle 0 the next SPACE calls it off. Confirm-to-drop (S6 gate B1): any stage
+  with > 1 % usable propellant, firing or not; burning it reads `S11 RETURN burning - 1 590 m/s left` (quiet), press 1 arms `again to drop S9
+  DESCENT - 3 460 m/s unused` (caution, 2 s). Programs exempt; no `Alt+L`, refusal tick or ignored-press flash yet. EXEC STAGE status:
+  `waiting for the stage - EXEC continues after it`.
 - **Engage-by (§4):** orient time is S5 T2's `IAttitudeAuthority.OrientTime` for the angle from the nose now to the node's burn vector
   (TLI ~2 min since T2); engage-by = ignition − turn − 60 s. Node panel: `engage EXEC in 6m 10s - turning takes 2m 03s at 0.9 deg/s` (mean
   rate; no `T+` clock time);

@@ -74,7 +74,9 @@ namespace Spatium.Core.Flight
                     Spatium.Core.Math.Vector3d.Dot(vehicle.Velocity, vehicle.Position.Normalized), altitude, double.NaN, -1);
             }
 
-            return ProgramStatus.Running(Id, ProgramState.Active, phase, ProgramStatusKind.EntryFlight, memory.RangeError, memory.BankCommand,
+            // Gate B7: the bank the program flies (the vehicle's command — the dial's `cmd`), not guidance's own, which BACKUP, BANK MAN and
+            // SPIN do not fly.
+            return ProgramStatus.Running(Id, ProgramState.Active, phase, ProgramStatusKind.EntryFlight, memory.RangeError, memory.FlownBank,
                 memory.Crossrange, memory.Reversals);
         }
 

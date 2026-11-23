@@ -35,13 +35,20 @@ namespace Spatium.Core.Mission
     {
         /// <summary>The leg id of a burn ending in <paramref name="progress"/> with <paramref name="facts"/>, and the progress after it.</summary>
         string Classify(MissionProgress progress, in BurnFacts facts, out MissionProgress next);
+
+        /// <summary>
+        /// Where a mission first seen in flight (a start placed in orbit or at the interface, not from a pad) stands: about a moon bound,
+        /// in its orbit; unbound about a moon, outbound; about the planet bound below the leg rules' TLI apoapsis, the parking orbit;
+        /// otherwise on the way home. <paramref name="facts"/> as of now (no burn: <see cref="BurnFacts.Program"/> none).
+        /// </summary>
+        MissionProgress StartInFlight(in BurnFacts facts);
     }
 
     /// <summary>
     /// The reference <see cref="IMissionLegRules"/> (the catalogue's legs, <c>MissionTargetCatalog.LunarLandingAndReturn</c>): the Earth ascent
     /// until the parking orbit; there, a burn whose apoapsis reaches half the Moon's distance (or escapes) is TLI; on the way out every burn
     /// is a correction until one about the Moon leaves the vehicle bound (LOI); in lunar orbit DESCENT's burns are the descent and any
-    /// other the deorbit; from the surface the ascent and its circularisation; a burn about the Moon that leaves it unbound is TEI; then
+    /// other the deorbit; from the surface the ascent (the ascent program's burn) and its circularisation (any later burn in orbit); a burn about the Moon that leaves it unbound is TEI; then
     /// corrections home. One table: the switch on <see cref="MissionProgress"/> lives here only.
     /// </summary>
     public sealed class MissionLegRules : IMissionLegRules
@@ -80,11 +87,24 @@ namespace Spatium.Core.Mission
                         return "tei";
                     }
 
+                    // The ascent program's own burn is the lunar ascent; a node flown after it in orbit is its circularisation (UX gate B9:
+                    // its node never counts as the ascent's plan).
+                    bool ascent = progress == MissionProgress.MoonSurface || facts.Program == FlightProgramId.SurfaceAscent;
                     next = MissionProgress.MoonAscent;
-                    return "lunar_ascent";
+                    return ascent ? "lunar_ascent" : "circularise";
                 default:
                     return "mcc_return";
             }
+        }
+
+        public MissionProgress StartInFlight(in BurnFacts facts)
+        {
+            if (facts.AboutMoon)
+            {
+                return facts.BoundAfter ? MissionProgress.MoonOrbit : MissionProgress.Outbound;
+            }
+
+            return facts.BoundAfter && facts.ApoapsisAfter <= 0.5 * facts.ParentDistance ? MissionProgress.ParkingOrbit : MissionProgress.Return;
         }
     }
 }

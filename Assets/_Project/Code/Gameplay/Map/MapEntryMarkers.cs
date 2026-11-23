@@ -11,7 +11,9 @@ namespace Spatium.Gameplay.Map
     /// <summary>
     /// The return on the map (UX return-and-entry §7.3): when the map draws in the frame of the body the plan enters, the entry-interface
     /// marker on the path (<c>EI −6.38 deg in 3d 02h</c>), the splash marker on the ground point it names on the drawn (rotating) body (<c>Splash 27.3 N 141.2 W ocean</c>; land in caution), the footprint from its near end to its far end (dashed) and the ground
-    /// track from the interface to the splash (accent). Runs after the plan layer (it appends to its lines) and before the overlay.
+    /// track from the interface to the splash (accent). All reprojected every frame, and drawn only while the body's disc is on screen and
+    /// at least <see cref="MapSettings.MinMarkedBodyPixels"/> across (gate B6). Runs after the plan layer (it appends to its lines) and
+    /// before the overlay.
     /// </summary>
     public sealed class MapEntryMarkers : IFramePresenter
     {
@@ -46,6 +48,11 @@ namespace Spatium.Gameplay.Map
 
             Vector3d centre = _projection.FrameBodyInRoot;
             double now = _projection.Time;
+            if (!BodyShown(centre, entry.InterfaceState.Position.Magnitude - entry.InterfaceAltitude))
+            {
+                return;
+            }
+
             Vector3 ei = _projection.ToMap(centre + entry.InterfaceState.Position);
             bool front = _projection.ToScreen(ei, out Vector2 screen);
             _markers.Add(new MapMarker(MapMarkerKind.EntryInterface, screen, front && _projection.OnScreen(screen), "EI", entry.InterfaceAltitude,
@@ -80,6 +87,18 @@ namespace Spatium.Gameplay.Map
             }
 
             AddLine(count, _settings.VehicleOrbitColour, MapLinePattern.Solid, Vector2.zero);
+        }
+
+        /// <summary>
+        /// UX gate B6: the body's disc as projected this frame (centre and a rim point along the camera's up) — the marks are drawn only
+        /// while it reaches into the viewport and is at least the minimum size (<see cref="SurfaceMarkVisibility"/>).
+        /// </summary>
+        bool BodyShown(Vector3d centre, double bodyRadius)
+        {
+            Vector3 middle = _projection.ToMap(centre);
+            bool front = _projection.ToScreen(middle, out Vector2 at);
+            _projection.ToScreen(middle + _projection.CameraUp * (float)(bodyRadius * _projection.Scale), out Vector2 rim);
+            return SurfaceMarkVisibility.Shown(front, at, (rim - at).magnitude, _projection.ViewportPixels, 0.5f * _settings.MinMarkedBodyPixels);
         }
 
         Vector3 Surface(Vector3d centre, GeodeticCoordinate where, double time) =>

@@ -16,5 +16,11 @@ namespace Spatium.Gameplay.Cameras
 
         /// <summary>A sensible framing distance for the focused object, metres.</summary>
         float FramingDistance { get; }
+
+        /// <summary>The focused vehicle's reach: its farthest part from its centre of mass, metres (the chase framing's size).</summary>
+        float Extent { get; }
+
+        /// <summary>The reference body's limb below the local horizontal as seen from the focus, degrees (0 on the ground; NaN without one).</summary>
+        float LimbDepressionDegrees { get; }
     }
 }

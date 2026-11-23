@@ -52,7 +52,7 @@ namespace Spatium.App.Installers
                 {
                     resolver.Resolve<SurfaceLiftOffPhase>(), resolver.Resolve<SurfaceRisePhase>(), resolver.Resolve<SurfacePitchPhase>(),
                     resolver.Resolve<SurfaceGuidedPhase>(), resolver.Resolve<SurfaceCutOffPhase>(),
-                }, resolver.Resolve<StagingSettings>()), Lifetime.Scoped);
+                }, resolver.Resolve<StagingSettings>(), resolver.Resolve<SurfaceAscentSettings>()), Lifetime.Scoped);
 
             // ENTRY (brief §C–§D, UX §8.1, §9.3).
             builder.Register<EntryTrajectoryModel>(Lifetime.Scoped).As<IEntryTrajectoryModel>();
@@ -87,6 +87,7 @@ namespace Spatium.App.Installers
 
             // The mission record (UX §10.4) and the in-memory checkpoints (UX §12.1).
             builder.Register<MissionLegRules>(Lifetime.Scoped).As<IMissionLegRules>();
+            builder.Register<MissionVehicleFacts>(Lifetime.Scoped).As<IMissionVehicleFacts>();
             builder.Register<MissionRecorderPhase>(Lifetime.Scoped);
             builder.Register<StateCopier>(Lifetime.Scoped).As<IStateCopier>();
             builder.Register<ISimulationCheckpoints>(resolver => new SimulationCheckpoints(

@@ -10,6 +10,7 @@ using Spatium.Core.Planning;
 using Spatium.Core.Simulation;
 using Spatium.Core.Terrain;
 using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Hud;
 using Spatium.Gameplay.Map;
 using Spatium.Gameplay.Planning;
 using Spatium.Gameplay.Session;
@@ -45,7 +46,7 @@ namespace Spatium.EditorTools.Dev
         static SitePass s_pass;
         static double s_sunAim, s_landingAim, s_liftOff = double.NaN, s_legStart, s_planned, s_stagePressedAt = double.NegativeInfinity, s_tliEnd;
         static double s_terrainAt = double.NaN, s_wallStart;
-        static int s_missionNode, s_missionFrame = -1, s_shotStage, s_disposalPresses;
+        static int s_missionNode, s_missionFrame = -1, s_shotStage, s_disposalPresses, s_pilotPresses, s_confirmPresses;
         static bool s_maxQShot, s_ignitionShot;
         static Vector3d s_sensedAtBurn;
         static ProgramPhase s_missionPhase;
@@ -286,6 +287,7 @@ namespace Spatium.EditorTools.Dev
                 Defer(d => Capture(d, "07_tli_stage_prompt"));
                 c.Flight.RequestStage();
                 s_stagePressedAt = c.Universe.Time;
+                s_pilotPresses++;
                 Mission(c, $"{s_mission} SPACE at STAGE, stage {vehicle.CurrentStage}");
                 return;
             }
@@ -323,7 +325,25 @@ namespace Spatium.EditorTools.Dev
                     s_mission = MissionStage.Coast;
                     break;
                 case MissionStage.Loi:
-                    Defer(d => Capture(d, "14_lunar_orbit"));
+                    Defer(d =>
+                    {
+                        Capture(d, "14_lunar_orbit");
+                        LogPrompt(d, "mission lunar orbit");
+                        // Gate B1 proof: one SPACE in lunar orbit only arms the drop of the fuelled descent stage, and the arm lapses.
+                        InjectStageRequest(d);
+                        Defer(e =>
+                        {
+                            Capture(e, "14b_drop_armed");
+                            LogPrompt(e, "mission lunar orbit after one SPACE");
+                            DeferUntil(e.Universe.Time + StagingSettings.Default.ConfirmWindow + 0.3, f =>
+                            {
+                                Capture(f, "14c_drop_lapsed");
+                                LogPrompt(f, "mission lunar orbit after the confirm window");
+                                Mission(f, $"lunar orbit SPACE once: vehicles {f.Universe.Vehicles.Count}, stage " +
+                                           $"{(f.Universe.TryGetActiveVehicle(out IVehicleReader v) ? v.CurrentStage : -1)} (nothing dropped)");
+                            });
+                        });
+                    });
                     s_mission = MissionStage.Phasing;
                     break;
                 case MissionStage.Deorbit:
@@ -346,9 +366,33 @@ namespace Spatium.EditorTools.Dev
 
             if (s_disposalPresses < 2)
             {
+                StagingNext next = c.Container.Resolve<IFlightHudModel>().Staging;
+                if (next.Locked)
+                {
+                    return;
+                }
+
+                // Gate B1: dropping S7 TLI with usable propellant asks twice — the first press arms (`again to drop …`), the second drops.
                 c.Flight.RequestStage();
                 s_stagePressedAt = c.Universe.Time;
-                s_disposalPresses++;
+                s_pilotPresses++;
+                if (next.ConfirmArmed)
+                {
+                    // The second press completes the drop the first one armed: one step of the disposal done.
+                    s_confirmPresses++;
+                    s_disposalPresses++;
+                    Mission(c, "disposal: SPACE again (confirm-to-drop)");
+                }
+                else
+                {
+                    s_disposalPresses++;
+                    if (next.NeedsConfirm)
+                    {
+                        Defer(d => { Capture(d, "09a_disposal_armed"); LogPrompt(d, "mission disposal armed"); });
+                        s_disposalPresses--;
+                    }
+                }
+
                 return;
             }
 

@@ -1,4 +1,5 @@
 using Spatium.Core.Math;
+using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.Flight
 {
@@ -8,10 +9,11 @@ namespace Spatium.Core.Flight
     /// <list type="bullet">
     /// <item>Δv_go = Δv_node − (S − S_ignition), the inertial vector still to add (before ignition, the whole node).</item>
     /// <item>The remaining measure along û = unit(Δv_node): on Δv_go·û; or, for an energy cut-off, the energy-equivalent Δv to go
-    /// (ε_plan − ε)/|v| (signed with v·û; ε = v²/2 − μ/r) — with an energy cut-off the sensed |Δv| passes the node's Δv some
-    /// 62 m/s before cut-off on TLI (the gravity loss it recovers), so a gauge on |Δv_node − sensed| would run past zero; this
-    /// one reaches 0 at the planned post-node energy. The cut-off itself solves the exact quadratic
-    /// (<see cref="NeededAlongNose"/>).</item>
+    /// along the velocity — the root D of (s + D)²/2 − s²/2 = ε_plan − ε nearest 0, s = |v| signed with v·û (ε = v²/2 − μ/r). With an
+    /// energy cut-off the sensed |Δv| passes the node's Δv some 62 m/s before cut-off on TLI (the gravity loss it recovers), so a gauge on
+    /// |Δv_node − sensed| would run past zero; this one reaches 0 at the planned post-node energy, and at ignition it equals the node's Δv
+    /// (UX gate B4: the first-order (ε_plan − ε)/|v| read 3 806 m/s for a 3 164 m/s TLI). The cut-off itself solves the same quadratic
+    /// along the nose (<see cref="NeededAlongNose"/>).</item>
     /// <item>The remaining vector shown on the ADI and reported as the residual: Δv_go with its along-û part replaced by that
     /// measure — so it is the measure along the burn, plus whatever was burnt across it.</item>
     /// </list>
@@ -24,9 +26,15 @@ namespace Spatium.Core.Flight
             Vector3d unit = memory.DeltaV.Normalized;
             if (memory.EnergyCutOff)
             {
-                double energy = 0.5 * velocity.SqrMagnitude - memory.GravitationalParameter / position.Magnitude;
+                double gap = memory.PlannedEnergy - (0.5 * velocity.SqrMagnitude - memory.GravitationalParameter / position.Magnitude);
                 double speed = velocity.Magnitude * System.Math.Sign(Vector3d.Dot(velocity, unit));
-                return speed != 0 ? (memory.PlannedEnergy - energy) / speed : 0.0;
+                if (speed == 0)
+                {
+                    return 0.0;
+                }
+
+                double discriminant = speed * speed + 2.0 * gap;
+                return discriminant > 0 ? -speed + System.Math.Sign(speed) * System.Math.Sqrt(discriminant) : -speed;
             }
 
             return Vector3d.Dot(ToGo(in memory, sensed), unit);
@@ -71,6 +79,16 @@ namespace Spatium.Core.Flight
         /// </summary>
         public static Vector3d SinceStart(int nodeId, Vector3d nodeDeltaV, Vector3d sensed, in Planning.NodeBurnRecord record) =>
             record.Covers(nodeId) ? nodeDeltaV - record.Credited(sensed) : nodeDeltaV;
+
+        /// <summary>
+        /// Time to burn <paramref name="remaining"/> m/s at the running engines' full throttle (UX gate B4: the burn block's time left agrees
+        /// with the plan's burn time at ignition, not the spooling thrust's): the rocket equation (<see cref="Planning.BurnFormulas.BurnTime"/>)
+        /// on the telemetry's mass, full-throttle thrust and mass flow, s; NaN with no engine running or nothing left.
+        /// </summary>
+        public static double TimeLeft(double remaining, in VehicleTelemetrySnapshot telemetry) =>
+            remaining > 0 && telemetry.MaxThrust > 0 && telemetry.MaxMassFlow > 0
+                ? Planning.BurnFormulas.BurnTime(telemetry.Mass, telemetry.MaxThrust, telemetry.MaxThrust / telemetry.MaxMassFlow, remaining)
+                : double.NaN;
 
         /// <summary>True once the burn has started (the phases from BURN on).</summary>
         public static bool IsIgnited(in NodeExecutionMemory memory) =>

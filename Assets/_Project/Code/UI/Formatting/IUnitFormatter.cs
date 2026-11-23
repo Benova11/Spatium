@@ -10,6 +10,12 @@ namespace Spatium.UI.Formatting
         /// <summary>Distance or altitude: m (0 dp) below 10 km, km (1 dp; 0 dp from 10 000 km), Mm (1 dp) from 100 000 km.</summary>
         bool Distance(double metres, FormattedValue into);
 
+        /// <summary>
+        /// An entry distance (RNG, XR, PRED, the chutes' heights — UX gate S6): m (0 dp) below 1 km, km (1 dp) from 1 km, no hysteresis — the
+        /// same metres read the same on every panel.
+        /// </summary>
+        bool EntryDistance(double metres, FormattedValue into);
+
         /// <summary>A round distance (the map scale bar): the <see cref="Distance"/> units, 0 dp — <c>10 000 km</c>.</summary>
         bool RoundDistance(double metres, FormattedValue into);
 
@@ -39,6 +45,9 @@ namespace Spatium.UI.Formatting
         /// (<see cref="Spatium.Gameplay.Bodies.TimeScales.TerrestrialMinusUtcSeconds"/>): <c>2027-03-14 09:12:41</c>, unit <c>UTC</c>.
         /// </summary>
         bool Utc(double secondsSinceJ2000, FormattedValue into);
+
+        /// <summary>UTC time of day, as <see cref="Utc"/> without the date: <c>09:12:41</c>, unit <c>UTC</c> (the cockpit timer before launch).</summary>
+        bool UtcTimeOfDay(double secondsSinceJ2000, FormattedValue into);
 
         /// <summary>Heading, 0–360°: <c>091.2</c>.</summary>
         bool Heading(double radians, FormattedValue into);

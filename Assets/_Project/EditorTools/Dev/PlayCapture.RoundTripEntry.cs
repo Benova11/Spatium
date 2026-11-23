@@ -47,6 +47,10 @@ namespace Spatium.EditorTools.Dev
                 LogPrompt(c, "mission_round_trip jettison");
                 Capture(c, "30_separation_prompt");
                 c.Flight.RequestStage();
+                s_pilotPresses++;
+                // Gate B1: the return stage holds its reserve — the first press arms (`again to drop S11 RETURN - … unused`), the second drops it
+                // once the prompt reads armed (the first press is taken at the next step).
+                ConfirmJettison(c.Universe.Time + StagingSettings.Default.ConfirmWindow);
                 s_jettisoned = true;
                 RoundTrip(c, $"SPACE at the prompt, EI {c.Universe.Time - s_interface:F0} s: return stage {s_returnAtJettison / 1000:F3} t left");
                 return;
@@ -64,6 +68,30 @@ namespace Spatium.EditorTools.Dev
                 s_return = ReturnStage.Entry;
             }
         }
+
+        /// <summary>The pilot's second SPACE once the prompt reads armed, before <paramref name="until"/> (gate B1); logs the mission's press count.</summary>
+        static void ConfirmJettison(double until) =>
+            Defer(d =>
+            {
+                if (d.Container.Resolve<IFlightHudModel>().Staging.ConfirmArmed)
+                {
+                    Capture(d, "30b_separation_armed");
+                    LogPrompt(d, "mission_round_trip jettison armed");
+                    d.Flight.RequestStage();
+                    s_pilotPresses++;
+                    s_confirmPresses++;
+                    // The jettison is the mission's last SPACE: the count a pilot makes end to end (the ascent and lift-off are programs').
+                    RoundTrip(d, $"pilot SPACE presses: {s_pilotPresses} ({s_confirmPresses} of them confirm-to-drop second presses)");
+                }
+                else if (d.Universe.Time < until)
+                {
+                    ConfirmJettison(until);
+                }
+                else
+                {
+                    RoundTrip(d, "jettison: the prompt never read armed");
+                }
+            });
 
         static void ReturnEntry(Context c, IVehicleReader vehicle)
         {
@@ -121,6 +149,8 @@ namespace Spatium.EditorTools.Dev
                 s_downAt = c.Universe.Time;
                 c.Camera.SetOrbit(210f, 18f, 60f);
                 EntryShot(c, "37_splash", "round trip splash");
+                // Gate B9: the camera half-way through the splashdown moment's 4 s ease.
+                DeferUntil(c.Universe.Time + 2.0, d => { Capture(d, "37b_splash_ease"); LogEntry(d, "round trip splash ease"); });
                 s_return = ReturnStage.Down;
             }
         }
@@ -146,6 +176,9 @@ namespace Spatium.EditorTools.Dev
                 {
                     Capture(d, "39_mission_summary");
                     RoundTrip(d, $"mission summary shown={summary}; {AlertLine(d)}; checkpoints {CheckpointsText(d)}");
+                    Spatium.Core.Mission.MissionRecord done = Record(d);
+                    RoundTrip(d, $"record: launch Δv {done.LaunchDeltaV:F0}, left {done.DeltaVLeft:F0} m/s, crew {done.CrewSeats}, Sun at landing " +
+                                 $"{done.LandingSunElevation * MathD.RadiansToDegrees:F1} deg, splash limit {done.SplashLimit:F1} m/s, reversals {done.EntryReversals}");
                     s_return = ReturnStage.Done;
                 });
             }
@@ -162,7 +195,7 @@ namespace Spatium.EditorTools.Dev
             CrewLoadReadout crew = c.Container.Resolve<IEntryHudModel>().Crew;
             RoundTrip(c, $"leg entry: ENTRY {program.Outcome}, γ at the interface {s_gammaInterface * MathD.RadiansToDegrees:F3} deg; peak {readout.PeakAcceleration / G0:F2} g; " +
                          $"peak flux {readout.PeakFlux / 1e6:F3} MW/m² (convective {readout.PeakConvectiveFlux / 1e6:F3}, radiative {readout.PeakRadiativeFlux / 1e6:F3}), load {readout.HeatLoad / 1e7:F2} kJ/cm²; " +
-                         $"ablator used {readout.AblatorInitial - readout.Ablator:F1} kg; reversals {memory.Reversals}; miss {miss / 1000:F2} km; crew exceedances {crew.Exceedances}; " +
+                         $"ablator used {readout.AblatorInitial - readout.Ablator:F1} kg; reversals {Record(c).EntryReversals} (record; ENTRY's memory {memory.Reversals} after release); miss {miss / 1000:F2} km; crew exceedances {crew.Exceedances}; " +
                          (splash == null ? "no splash" : $"splash {splash.Surface} {splash.Outcome} {splash.SinkRate:F2} m/s at {splash.Location.Latitude * MathD.RadiansToDegrees:F2}, " +
                                                          $"{splash.Location.Longitude * MathD.RadiansToDegrees:F2}") +
                          $"; mission elapsed {MissionMet(c.Universe.Time)}; return stage burnt {burnt / 1000:F3} t, left {s_returnAtJettison / 1000:F3} t = {s_returnAtJettison / burnt:P1} " +
@@ -171,7 +204,7 @@ namespace Spatium.EditorTools.Dev
             var legs = new System.Text.StringBuilder();
             foreach (Spatium.Core.Mission.MissionLegTotal leg in record.Legs)
             {
-                legs.Append($" {leg.LegId} {leg.Used:F1}/{leg.Planned:F1} (budget {BudgetOf(c, leg.LegId):F0});");
+                legs.Append($" {leg.LegId} {leg.Used:F1}/{leg.Planned:F1} est {leg.Estimated:F1} [{string.Join(", ", leg.Stages)}] (budget {BudgetOf(c, leg.LegId):F0});");
             }
 
             RoundTrip(c, "record legs:" + legs);

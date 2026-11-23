@@ -436,6 +436,7 @@ namespace Spatium.EditorTools.Dev
                          + $" alert={(alerts.HasAlert ? alerts.Current.Level + ":" + alerts.Current.Kind : "none")}";
 
             telemetry += " | " + AirTelemetry(context, model, alerts);
+            telemetry += " | " + FramingTelemetry(context);
             telemetry += " | " + AudioTelemetry(context.Container.Resolve<Spatium.Services.Audio.IAudioDiagnostics>());
 
             Debug.Log($"PlayCapture: captured {name} — {telemetry}");
@@ -781,6 +782,10 @@ namespace Spatium.EditorTools.Dev
                         break;
                     case "site_target":
                         SiteTarget(steps);
+                        break;
+                    case "pad_mission":
+                        // UX gate, first 30 seconds: the entry screen's mission on the pad — WINDOW, PAD clock, pad hint, ; to the window.
+                        PadMission(steps);
                         break;
                     case "mission_moon":
                         // The end-to-end mission, pad to the Moon's surface (Sprint 4 T8): PlayCapture.Mission.cs.

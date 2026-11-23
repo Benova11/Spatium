@@ -12,29 +12,34 @@ namespace Spatium.Core.Planning
     /// </summary>
     public sealed class ReturnBudget
     {
-        public ReturnBudget(double tei, double corrections)
+        public ReturnBudget(double tei, double corrections, double ascent)
         {
             Tei = tei;
             Corrections = corrections;
+            Ascent = ascent;
         }
 
         public double Tei { get; }
+
+        /// <summary>The lunar ascent's line (from the surface to the parking orbit), m/s; 0 when the target has none.</summary>
+        public double Ascent { get; }
         public double Corrections { get; }
 
         /// <summary>TEI + corrections, m/s.</summary>
         public double Total => Tei + Corrections;
 
-        /// <summary>The lines of <paramref name="target"/> (its legs <c>tei</c> and <c>mcc_return</c>; 0 for a leg it does not have).</summary>
+        /// <summary>The lines of <paramref name="target"/> (its legs <c>tei</c>, <c>mcc_return</c> and <c>lunar_ascent</c>; 0 for a leg it does not have).</summary>
         public static ReturnBudget From(Assembly.MissionTargetDefinition target)
         {
-            double tei = 0, corrections = 0;
+            double tei = 0, corrections = 0, ascent = 0;
             foreach (Assembly.MissionLegDefinition leg in target.Legs)
             {
                 tei += leg.Id == "tei" ? leg.DeltaV : 0;
                 corrections += leg.Id == "mcc_return" ? leg.DeltaV : 0;
+                ascent += leg.Id == "lunar_ascent" ? leg.DeltaV : 0;
             }
 
-            return new ReturnBudget(tei, corrections);
+            return new ReturnBudget(tei, corrections, ascent);
         }
     }
 

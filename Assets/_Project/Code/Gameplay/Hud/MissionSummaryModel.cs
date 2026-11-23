@@ -1,20 +1,15 @@
 using Spatium.Core.Mission;
+using Spatium.Core.Bodies;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Session;
 
 namespace Spatium.Gameplay.Hud
 {
-    /// <summary>How the mission the summary closes ended (S5 T8; producer decision: over the crew limit ends the mission, the vehicle is not lost).</summary>
-    public enum MissionEnding
-    {
-        Completed,
-        CrewLimitExceeded,
-    }
-
     /// <summary>
-    /// The mission-complete panel's read model (UX return-and-entry §10.4): shown a few seconds after a splashdown or landing within the
-    /// limits — never after a loss or a revert — until dismissed; its numbers are Core's mission record (legs, times, the Moon's and the
-    /// Earth's milestones), never UI bookkeeping.
+    /// The mission-complete panel's read model (UX return-and-entry §10.4, gate B9, S13): shown once the splashdown moment's camera ease is
+    /// done (<see cref="ISplashMoment.SummaryDue"/>) — never after a loss or a revert — until dismissed. Its rows, totals and ending are
+    /// Core's (<see cref="IMissionSummaryRules"/> over the mission record); the entry's limits are the entry model's (Core's data). Never
+    /// formatted here.
     /// </summary>
     public interface IMissionSummaryModel
     {
@@ -25,14 +20,27 @@ namespace Spatium.Gameplay.Hud
 
         string VehicleName { get; }
 
-        /// <summary>
-        /// The crew's load (UX §12, §20.1; producer decision: over the 12 g limit ends the mission, the vehicle is not destroyed): an
-        /// exceedance makes the panel the mission's end, not its completion (S5 T8).
-        /// </summary>
+        /// <summary>The crew's load (UX §12, §20.1): an exceedance makes the panel the mission's end (<see cref="MissionEnding.EndedCrewLimit"/>).</summary>
         CrewLoadReadout Crew { get; }
 
-        /// <summary>The ending the panel announces: an exceedance of the crew limit ends the mission.</summary>
+        /// <summary>How the mission ended (Core's table of endings).</summary>
         MissionEnding Ending { get; }
+
+        /// <summary>The leg rows (filled when the panel opens; legs with nothing planned or flown are left out).</summary>
+        int Rows(MissionSummaryRow[] into);
+
+        MissionSummaryTotals Totals { get; }
+
+        /// <summary>The entry corridor of the body come home to (the ENTRY line's limits).</summary>
+        EntryCorridor Corridor { get; }
+
+        /// <summary>The crew's g limit, m/s² (+∞ without crew).</summary>
+        double CrewLimit { get; }
+
+        /// <summary>Ablator left and at the start, kg (NaN without a shield).</summary>
+        double Ablator { get; }
+
+        double AblatorInitial { get; }
 
         /// <summary>Closes the panel (Esc, or after the flight goes on).</summary>
         void Dismiss();
@@ -41,28 +49,34 @@ namespace Spatium.Gameplay.Hud
     /// <inheritdoc cref="IMissionSummaryModel"/>
     public sealed class MissionSummaryModel : IMissionSummaryModel, IFramePresenter, Spatium.Gameplay.Map.IEscapeStep
     {
-        /// <summary>UX §10.4: "shown 4 s after a successful splashdown".</summary>
-        const float Delay = 4f;
-
         readonly IEntryHudModel _entry;
         readonly IFlightHudModel _hud;
         readonly IMissionRecordReader _mission;
+        readonly IMissionSummaryRules _rules;
+        readonly ISplashMoment _moment;
         int _serial = -1;
-        float _since = float.NegativeInfinity;
         bool _dismissed;
 
-        public MissionSummaryModel(IEntryHudModel entry, IFlightHudModel hud, IMissionRecordReader mission)
+        public MissionSummaryModel(IEntryHudModel entry, IFlightHudModel hud, IMissionRecordReader mission, IMissionSummaryRules rules, ISplashMoment moment)
         {
             _entry = entry;
             _hud = hud;
             _mission = mission;
+            _rules = rules;
+            _moment = moment;
         }
 
         public bool Shown { get; private set; }
         public MissionRecord Record => _mission.Record;
         public string VehicleName => _hud.VehicleName ?? string.Empty;
         public CrewLoadReadout Crew => _entry.Crew;
-        public MissionEnding Ending => _entry.Crew.Exceedances > 0 ? MissionEnding.CrewLimitExceeded : MissionEnding.Completed;
+        public MissionEnding Ending => _rules.Ending(_mission.Record, _entry.Crew.Exceedances);
+        public int Rows(MissionSummaryRow[] into) => _rules.Rows(_mission.Record, into);
+        public MissionSummaryTotals Totals => _rules.Totals(_mission.Record);
+        public EntryCorridor Corridor => _entry.Corridor;
+        public double CrewLimit => _entry.CrewLimit;
+        public double Ablator => _entry.Ablator;
+        public double AblatorInitial => _entry.AblatorInitial;
 
         public void Dismiss() => _dismissed = true;
 
@@ -81,17 +95,13 @@ namespace Spatium.Gameplay.Hud
 
         public void Present(float frameSeconds)
         {
-            TouchdownReport report = _entry.Splash;
-            if (_entry.SplashSerial != _serial)
+            if (_moment.Serial != _serial)
             {
-                _serial = _entry.SplashSerial;
-                _since = 0f;
+                _serial = _moment.Serial;
                 _dismissed = false;
             }
 
-            _since += frameSeconds;
-            bool down = _entry.Column == HudColumn.Entry && _entry.Down && report != null && report.Outcome != TouchdownOutcome.Destroyed;
-            Shown = down && !_hud.VehicleLost && _since >= Delay && !_dismissed;
+            Shown = _moment.SummaryDue && !_dismissed;
         }
     }
 }

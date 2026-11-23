@@ -16,7 +16,8 @@
 }
 
 .menu-panel {
-    width: 320px;
+    /* Gate S11: wide enough for `Revert to checkpoint - 10 min before burn 1 (Moon) · T+ 3d 23:38` on one line. */
+    width: 480px;
     background-color: var(--bg-panel-strong);
     border-width: 1px;
     border-color: var(--line-strong);
@@ -99,4 +100,12 @@
 
 .menu-confirm-buttons {
     flex-direction: row;
+}
+
+/* Gate S11: the checkpoint row may still wrap inside its button rather than overrun the panel. */
+.menu-root #menu-revert-checkpoint {
+    height: auto;
+    min-height: 32px;
+    white-space: normal;
+    -unity-text-align: middle-left;
 }

@@ -36,6 +36,7 @@ MonoBehaviour:
   _legsStowedBelow: 1000
   _slowReadoutSeconds: 0.25
   _entryPrepSeconds: 1800
+  _orbitCollapseAltitude: 20000
   _entryCaptureG: 0.05
   _entryCautionFraction: 0.8
   _bondWarningFraction: 0.95
@@ -45,7 +46,7 @@ MonoBehaviour:
   _shieldAttitudeDegrees: 45
   _liftOffFlatSpread: 20
   _skipWordingMargin: 50000
-  _hintSeconds: 12
+  _hintSeconds: 20
   _returnCoastHintAhead: 21600
   _chuteTimeShownSeconds: 120
   _clearanceHorizonSeconds: 60

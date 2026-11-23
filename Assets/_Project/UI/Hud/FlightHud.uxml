@@ -53,8 +53,20 @@
                 <ui:Label name="surface-position" class="t-mono-caption surface-line" text="" />
                 <ui:Label name="surface-sun" class="t-mono-caption surface-line" text="" />
                 <ui:Label name="surface-parent" class="t-mono-caption surface-line" text="" tooltip="The Moon keeps one face to Earth; Earth hangs still in its sky." />
+                <!-- UX return-and-entry §5.1 (gate S10): the stranded check before lift-off. -->
+                <ui:Label name="surface-return" class="t-mono-caption surface-line" text="" tooltip="The ascent's budget line and TEI from lift-off now, against what the return stage has" />
                 <!-- UX return-and-entry §5.2: the lunar ascent window. -->
                 <ui:Label name="surface-liftoff" class="t-mono-caption surface-line" text="" tooltip="The ascent's plane and the TEI it leads to: from a high latitude only some lift-off times are cheap" />
+            </ui:VisualElement>
+            <!-- UX return-and-entry §5.3: on the pad with a target, the launch window replaces the ORBIT dashes. -->
+            <ui:VisualElement name="pad-block" class="panel orbit-block pad-block pad-block--none fade">
+                <ui:VisualElement class="row block-title">
+                    <ui:Label class="t-label" text="WINDOW" />
+                    <ui:Label name="pad-target" class="t-label c-accent orbit-body" text="—" />
+                </ui:VisualElement>
+                <ui:Label name="pad-when" class="t-mono-caption surface-line" text="" />
+                <ui:Label name="pad-plane" class="t-mono-caption surface-line" text="" tooltip="A due-east launch at this time puts the parking orbit's plane through the target when it arrives" />
+                <ui:Button name="pad-warp" class="chip pad-warp" text="Warp to window  ;" tooltip="Warp to the launch window, arriving a minute before it (;)" />
             </ui:VisualElement>
             <ui:VisualElement name="orbit-block" class="panel orbit-block fade">
                 <ui:VisualElement class="row block-title">
@@ -148,7 +160,7 @@
                 <!-- Planning UX §4.2 burning: fill = Δv to go over the plan; the attitude error; EXEC's STAGE prompt. -->
                 <ui:VisualElement name="burn-bar-host" class="burn-bar-host burn-countdown--none" />
                 <ui:Label name="burn-error" class="t-mono-caption burn-line burn-countdown--none" text="" tooltip="Attitude error: the nose's angle off the manoeuvre vector" />
-                <ui:Label name="burn-stage" class="t-label burn-stage burn-countdown--none" text="STAGE - press SPACE" />
+                <ui:Label name="burn-stage" class="t-label burn-stage burn-countdown--none" text="STAGE - EXEC waits for the stage" />
             </ui:VisualElement>
 
             <!-- Planning UX §6.1: the PROGRAM block (right column, last) while a program is armed/active/hold, or a few seconds after it ends. -->
@@ -219,7 +231,7 @@
                                 <ui:Label name="aoa-unit" class="t-caption unit" text="" />
                             </ui:VisualElement>
                             <ui:VisualElement name="maxq-row" class="row small-row maxq-row maxq-row--none">
-                                <ui:Label class="t-caption key maxq-key" text="MAX-Q" />
+                                <ui:Label name="maxq-key" class="t-caption key maxq-key" text="MAX-Q" />
                                 <ui:Label name="maxq-value" class="t-value small-num maxq-value" text="—" />
                                 <ui:Label class="t-caption unit" text="kPa" />
                             </ui:VisualElement>
@@ -240,6 +252,8 @@
                         <ui:Label name="landed-line" class="t-label landed-line landed-line--none" text="LANDED" />
                         <!-- UX return-and-entry §10.1/§10.3: under canopy the splash estimate; down, SPLASHDOWN with the sink rate. -->
                         <ui:Label name="splash-line" class="t-label landed-line splash-line--none" text="" />
+                        <!-- Gate B9: the splashdown moment's CONTACT chip (shown under hud-root-splash). -->
+                        <ui:Label name="splash-contact" class="t-label contact-chip splash-contact" text="CONTACT" />
                     </ui:VisualElement>
                     </ui:VisualElement>
 
@@ -295,7 +309,7 @@
                             <ui:VisualElement class="row prop-row">
                                 <ui:Label class="t-caption key" text="TWR" />
                                 <ui:Label name="twr-value" class="t-value prop-num" text="—" />
-                                <ui:Label class="t-caption unit" text="local" />
+                                <ui:Label name="twr-body" class="t-caption unit" text="" />
                             </ui:VisualElement>
                             <ui:VisualElement class="row prop-row">
                                 <ui:Label class="t-caption key" text="ACC" />
@@ -386,6 +400,8 @@
                         <ui:Label name="entry-chute-1" class="t-mono-caption entry-chute" text="" />
                         <ui:Label name="entry-chute-2" class="t-mono-caption entry-chute" text="" />
                         <ui:Label name="entry-chute-confirm" class="t-mono-caption entry-chute entry-chute-confirm entry-chute--none" text="" />
+                        <!-- Gate B9: the splashdown moment collapses the column to this line. -->
+                        <ui:Label name="splash-chutes" class="t-label splash-chutes" text="" />
                     </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
@@ -415,11 +431,25 @@
         </ui:VisualElement>
         <!-- UX return-and-entry §10.4: mission complete, over the bobbing capsule (the HUD's blocks hide behind it). -->
         <ui:VisualElement name="mission-summary" class="panel mission-summary mission-summary--none">
-            <ui:Label name="summary-title" class="t-label summary-title" text="MISSION COMPLETE" />
-            <ui:Label name="summary-body" class="t-mono-caption summary-body" text="" />
+            <ui:VisualElement class="row summary-header">
+                <ui:Label name="summary-title" class="summary-title" text="MISSION COMPLETE" />
+                <ui:Label name="summary-subtitle" class="summary-subtitle" text="" />
+            </ui:VisualElement>
+            <ui:Label name="summary-body" class="summary-body" text="" />
             <ui:VisualElement class="row summary-buttons">
-                <ui:Label name="summary-map" class="chip summary-button" text="View the map  M" />
+                <ui:Label name="summary-map" class="chip summary-button" text="View the flight on the map  M" />
                 <ui:Label name="summary-hall" class="chip summary-button" text="Return to the hall  Enter" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <!-- UX return-and-entry §12, gate B8: the vehicle lost - the HUD hides behind this panel. -->
+        <ui:VisualElement name="vehicle-lost" class="panel vehicle-lost vehicle-lost--none">
+            <ui:Label class="lost-title" text="VEHICLE LOST" />
+            <ui:Label name="lost-cause" class="lost-cause" text="" />
+            <ui:Label name="lost-numbers" class="lost-numbers" text="" />
+            <ui:VisualElement class="row lost-buttons">
+                <ui:Label name="lost-checkpoint" class="chip lost-button" text="" />
+                <ui:Label name="lost-launch" class="chip lost-button" text="Revert to launch  F10" />
+                <ui:Label name="lost-hall" class="chip lost-button" text="Return to the hall" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

@@ -5,7 +5,7 @@ using Spatium.UI.Formatting;
 namespace Spatium.UI.Hud
 {
     /// <summary>
-    /// The airless ascent's <c>CLR 1.84 km @ 41 km</c> row in the altitude block (UX return-and-entry §6.1, S5 T8) from <see cref="IClearanceModel"/>:
+    /// The airless ascent's <c>CLR 424 m in 14s</c> row in the altitude block (UX return-and-entry §6.1, gate S9) from <see cref="IClearanceModel"/>:
     /// shown, text and grade as the model decides; text set only when the formatted value changes.
     /// </summary>
     public sealed class ClearancePresenter : IFramePresenter
@@ -49,9 +49,10 @@ namespace Spatium.UI.Hud
                 _view.SetText(LandingHudText.ClrUnit, _least.Unit);
             }
 
-            if (_format.Distance(_model.Range, _range))
+            // Gate S9: it read `CLR 31 m@ 0 m`. The time to the least clearance, spaced from the unit; `now` when it is here.
+            if (_format.TimeTo(_model.Time, _range))
             {
-                _view.SetText(LandingHudText.ClrRange, "@ " + AlertText.WithUnit(_range));
+                _view.SetText(LandingHudText.ClrRange, _model.Time < 1.0 ? "now" : "in " + _range.Text);
             }
 
             if (_model.Level != _level)
