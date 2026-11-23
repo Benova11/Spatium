@@ -18,8 +18,10 @@ namespace Spatium.Core.VehicleSystems
     /// <summary>One shadow or LOS interval along a predicted path: [<see cref="Start"/>, <see cref="End"/>] s since J2000 and the body behind it.</summary>
     public readonly struct SystemsSpan
     {
-        public SystemsSpan(SystemsSpanKind kind, double start, double end, BodyId body)
+        public SystemsSpan(SystemsSpanKind kind, double start, double end, BodyId body, bool cutStart = false, bool cutEnd = false)
         {
+            CutStart = cutStart;
+            CutEnd = cutEnd;
             Kind = kind;
             Start = start;
             End = end;
@@ -34,6 +36,12 @@ namespace Spatium.Core.VehicleSystems
         public BodyId Body { get; }
 
         public double Duration => End - Start;
+
+        /// <summary>The span was already open where the search began (its start is the window's, not an entry).</summary>
+        public bool CutStart { get; }
+
+        /// <summary>The span was still open where the search ended (its end is the window's or the patch's, not an exit).</summary>
+        public bool CutEnd { get; }
     }
 
     /// <summary>

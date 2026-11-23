@@ -25,6 +25,10 @@ namespace Spatium.UI.Map
             MapMarkerKind.Site => MapGlyph.Site,
             MapMarkerKind.EntryInterface => MapGlyph.PatchPoint,
             MapMarkerKind.Splash => MapGlyph.Site,
+            MapMarkerKind.ShadowEntry => MapGlyph.Eclipse,
+            MapMarkerKind.ShadowExit => MapGlyph.Eclipse,
+            MapMarkerKind.SignalLoss => MapGlyph.SignalFlag,
+            MapMarkerKind.SignalAcquisition => MapGlyph.SignalFlag,
             _ => MapGlyph.None,
         };
 
@@ -42,6 +46,7 @@ namespace Spatium.UI.Map
             MapMarkerKind.Site => "marker--target",
             MapMarkerKind.EntryInterface => "marker--planned",
             MapMarkerKind.Splash => marker.Emphasised ? "marker--caution" : "marker--target",
+            MapMarkerKind.ShadowEntry or MapMarkerKind.ShadowExit or MapMarkerKind.SignalLoss or MapMarkerKind.SignalAcquisition => "marker--systems",
             _ => marker.Planned ? "marker--planned" : "marker--apsis",
         };
 
@@ -59,6 +64,8 @@ namespace Spatium.UI.Map
             MapMarkerKind.ClosestApproach => 4,
             MapMarkerKind.Periapsis => marker.Emphasised ? 5 : 6,
             MapMarkerKind.Apoapsis => 6,
+            // UX living-vehicle §3: below Ap/Pe (ties go to the earlier marker: the apsides come first), above bodies.
+            MapMarkerKind.ShadowEntry or MapMarkerKind.ShadowExit or MapMarkerKind.SignalLoss or MapMarkerKind.SignalAcquisition => 6,
             MapMarkerKind.Body => 7,
             MapMarkerKind.AscendingNode => 8,
             MapMarkerKind.DescendingNode => 8,

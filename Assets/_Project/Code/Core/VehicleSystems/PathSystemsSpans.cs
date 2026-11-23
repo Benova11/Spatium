@@ -77,7 +77,7 @@ namespace Spatium.Core.VehicleSystems
                 double end = changed ? at : b;
                 if (state == 1)
                 {
-                    into.Add(new SystemsSpan(kind, open, end, signal.BodyAt(0.5 * (open + end))));
+                    into.Add(new SystemsSpan(kind, open, end, signal.BodyAt(0.5 * (open + end)), open == a, !changed));
                 }
 
                 if (!changed)

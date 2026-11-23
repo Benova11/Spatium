@@ -47,5 +47,17 @@ namespace Spatium.Gameplay.Map
         /// (rad); Id: the surface kind; emphasised on land (caution).
         /// </summary>
         Splash,
+
+        /// <summary>Into a body's shadow on the path (UX living-vehicle §3: half-filled circle; <c>Shadow in 12m</c> on the next one only).</summary>
+        ShadowEntry,
+
+        /// <summary>Out of the shadow (<c>Sunrise in 34m</c>).</summary>
+        ShadowExit,
+
+        /// <summary>Loss of signal on the path (a flag; <c>LOS in 4m</c>).</summary>
+        SignalLoss,
+
+        /// <summary>Acquisition of signal (<c>AOS in 32m</c>).</summary>
+        SignalAcquisition,
     }
 }
