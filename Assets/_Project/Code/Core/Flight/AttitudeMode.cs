@@ -27,5 +27,12 @@ namespace Spatium.Core.Flight
         /// attack, the controller rolls the lift vector to <see cref="ControlInput.BankAngle"/> and damps rates.
         /// </summary>
         Entry,
+
+        /// <summary>
+        /// Entry spin (<see cref="EntrySpinAttitude"/>; S5 T9 review A2): the vehicle rolled about its own axis at
+        /// <see cref="ControlInput.RollRate"/>, the other axes' rates damped and the angle of attack left to the trim, so the lift
+        /// turns round and averages out (the ENTRY program's SPIN mode).
+        /// </summary>
+        EntrySpin,
     }
 }

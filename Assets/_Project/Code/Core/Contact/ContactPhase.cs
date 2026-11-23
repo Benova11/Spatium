@@ -30,8 +30,9 @@ namespace Spatium.Core.Contact
     /// held by the surface hold from this step's integration with its attitude kept (the hull rim's penalty sink, an artefact
     /// of the method, is lifted out; the legs keep their compression), and <see cref="TouchdownAssessed"/> carries the report.
     /// </para>
-    /// <para><b>Water</b> (M5 brief §G, the minimal model): the first step a hull point is below the surface over
-    /// <see cref="SurfaceKind.Water"/> decides the outcome by the sink rate v_z of the centre of mass relative to the turning surface —
+    /// <para><b>Water</b> (M5 brief §G, the minimal model): the first step every point in contact is below the surface over
+    /// <see cref="SurfaceKind.Water"/> (one on land makes it a landing, the points over water carried as ground: the shoreline rule, S5 T9)
+    /// decides the outcome by the sink rate v_z of the centre of mass relative to the turning surface —
     /// above the water row's destruction speed (15 m/s) destroyed, else <see cref="Situation.Splashed"/> at once: turned apex (+Z) up
     /// about its centre of mass, its lowest hull point seated at the surface, held there by the surface hold on the rotating body;
     /// the report judges the sink rate against the row's hard speed (11 m/s). No penalty forces on water. Not modelled (stated):
@@ -118,7 +119,7 @@ namespace Spatium.Core.Contact
             TouchdownState touchdown = vehicle.Touchdown;
             Vector3d up = frame.Position.Normalized;
             Vector3d surfaceVelocity = frame.Velocity - Vector3d.Cross(frame.Spin, frame.Position);
-            if (OverWater(hits))
+            if (SupportedByWater(hits))
             {
                 Splash(vehicle, in frame, candidates, up, surfaceVelocity, here, context.Time);
                 return;
@@ -127,6 +128,8 @@ namespace Spatium.Core.Contact
             if (!touchdown.Touching && !touchdown.LiftingOff)
             {
                 StartTouchdown(vehicle, candidates, up, surfaceVelocity, here, frame.ToInertial, context.Time);
+                // Down at a shoreline with the centre over water: still a landing (the support rule above).
+                touchdown.Surface = touchdown.Surface == SurfaceKind.Water ? SurfaceKind.Land : touchdown.Surface;
             }
 
             // The hold's hysteresis (SettlingRule.LiftOffMargin): no settling while the vehicle's own forces nearly carry it.
@@ -300,17 +303,26 @@ namespace Spatium.Core.Contact
             _events.Publish(new TouchedDown(time, vehicle.Id, surfaceVelocity.Magnitude));
         }
 
-        bool OverWater(int hits)
+        /// <summary>
+        /// The support rule at a shoreline (S5 T9, review C15): a vehicle splashes only when its whole support is water — every point in
+        /// contact over water. While any point stands on land it is a landing, and the points over water count as ground too (the water at a
+        /// shoreline is shallow: its bottom carries them). True when every hit is water.
+        /// </summary>
+        bool SupportedByWater(int hits)
         {
+            bool land = false;
             for (int h = 0; h < hits; h++)
             {
-                if (_hits[h].Surface == SurfaceKind.Water)
-                {
-                    return true;
-                }
+                land |= _hits[h].Surface != SurfaceKind.Water;
             }
 
-            return false;
+            for (int h = 0; land && h < hits; h++)
+            {
+                Hit hit = _hits[h];
+                _hits[h] = new Hit(hit.Candidate, hit.Depth, hit.Gap, hit.Point, hit.Normal, hit.Velocity, SurfaceKind.Land);
+            }
+
+            return !land && hits > 0;
         }
 
         /// <summary>A hull meets water: destroyed above the water row's destruction speed, else splashed and held apex-up at the surface.</summary>

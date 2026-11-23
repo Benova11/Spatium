@@ -25,7 +25,7 @@ namespace Spatium.Tests.EditMode.Sim
     /// <para>The way home (M5 brief §A–§D, §J; S5 T4): ASCENT from the surface into 15 × 100 ± 0.5 km in the plane rule's plane (± 0.05°),
     /// the descent stage left on the ground ≥ 5 m away by T+3 s, ascent + circularisation 1,840 ± 25 m/s leaving 11.5 ± 0.1 t; TEI from
     /// Core's planner within its budget line, landing in the ocean; corrections ≤ 5 m/s to γ_EI −6.5 ± 0.1°; the guided entry at
-    /// −6.5 ± 0.2° measured, 7.6 ± 0.5 g, splashdown in water at 8.5 ± 0.3 m/s within 5 km of the target, heat load 27.5 kJ/cm² ± 10 % and
+    /// −6.5 ± 0.2° measured, 7.6 ± 0.5 g, splashdown in water at 8.5 ± 0.3 m/s within 5 km of the target, convective heat load 27.5 kJ/cm² ± 10 % with ½ T–S radiative on top and
     /// 20–35 kg of ablator (the RM β 611 row); every leg's Δv within its budget line (<c>MissionTargetCatalog</c>) and the return stage
     /// closing with ≥ 10 % of its propellant in reserve (brief §J); Core's mission record agreeing with the legs flown.</para>
     /// The report gives each leg's Δv planned and used, the propellant per stage, and the return's numbers.</para>
@@ -89,7 +89,7 @@ namespace Spatium.Tests.EditMode.Sim
 
             // TLI (brief §B/§C).
             Assert.That(tli.Planned, Is.EqualTo(3158.7).Within(15.0), "the free return's Δv (brief §C: 3,159 ± 15 non-planar)");
-            Assert.That(tli.Used, Is.LessThanOrEqualTo(3240.0), "TLI within its budget line (3,240 = planned + the predicted finite-burn loss + 10)");
+            Assert.That(tli.Used, Is.LessThanOrEqualTo(LunarMission.BudgetOf("tli")), "TLI within its budget line (MissionTargetCatalog, one home: planned + the predicted finite-burn loss + 10)");
             Assert.That(System.Math.Abs(tli.Residual), Is.LessThanOrEqualTo(0.02), "EXEC's remaining at cut-off (energy measure)");
             Assert.That(m.PlannedArrival.Periselene, Is.EqualTo(110e3).Within(10e3));
             Assert.That(System.Math.Abs(m.TliIgnitionLate), Is.LessThanOrEqualTo(0.02 + 1e-9), "ignition at t_n − t½ to one step");
@@ -163,7 +163,12 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(m.Splash.Surface, Is.EqualTo(Spatium.Core.Terrain.SurfaceKind.Water), "in the ocean");
             Assert.That(m.Splash.Outcome, Is.EqualTo(TouchdownOutcome.Landed), "within the splashdown limits");
             Assert.That(m.Splash.SinkRate, Is.EqualTo(8.5).Within(0.3), "splashdown speed (brief §F)");
-            Assert.That(m.HeatLoad / 1e7, Is.EqualTo(27.5).Within(10).Percent, "heat load (RM β 611 row)");
+            // Heating (S5 T9, astrodynamics review A4): the convective load against the RM β 611 row (27.5 kJ/cm² ± 10 %); the radiative
+            // part, ½ Tauber–Sutton, against the astrodynamicist's full-correlation figures for this prograde (e2e-like) entry — 3.0 MW/m²
+            // and 7.7 kJ/cm², so 1.5 MW/m² and 3.85 kJ/cm² ± 20 % (the as-flown entry is not the reference's exact one); the ablator with it.
+            Assert.That((m.HeatLoad - m.RadiativeHeatLoad) / 1e7, Is.EqualTo(27.5).Within(10).Percent, "convective heat load (RM β 611 row)");
+            Assert.That(m.PeakRadiativeFlux / 1e6, Is.EqualTo(1.5).Within(20).Percent, "peak radiative flux (½ T–S)");
+            Assert.That(m.RadiativeHeatLoad / 1e7, Is.EqualTo(3.85).Within(20).Percent, "radiative heat load (½ T–S)");
             Assert.That(m.AblatorUsed, Is.InRange(20.0, 35.0), "ablator used (brief §E)");
             Assert.That(m.Vehicle.Situation, Is.EqualTo(Situation.Splashed));
 
@@ -215,7 +220,7 @@ namespace Spatium.Tests.EditMode.Sim
                             $"corrections {m.CorrectionsTotal:F2} m/s, γ_EI before entry {m.GammaBeforeEntry / Degree:F3}°, measured {m.MeasuredInterfaceGamma / Degree:F3}°");
             text.AppendLine($"return stage: {m.ReturnUsed / 1000:F3} t burnt, {m.ReturnRemaining / 1000:F3} t left = {m.ReturnRemaining / m.ReturnUsed:P1} of what it burnt " +
                             $"(margin over the 10 % reserve {(m.ReturnRemaining - Reserve * m.ReturnUsed) / 1000:+0.000;−0.000} t)");
-            text.AppendLine($"entry: peak {m.PeakG:F2} g, flux {m.PeakFlux / 1e6:F3} MW/m², load {m.HeatLoad / 1e7:F2} kJ/cm², ablator {m.AblatorUsed:F1} kg, miss {m.EntryMiss / 1000:F2} km, " +
+            text.AppendLine($"entry: peak {m.PeakG:F2} g, flux {m.PeakFlux / 1e6:F3} MW/m² (convective {m.PeakConvectiveFlux / 1e6:F3}, radiative {m.PeakRadiativeFlux / 1e6:F3}), load {m.HeatLoad / 1e7:F2} kJ/cm² (radiative {m.RadiativeHeatLoad / 1e7:F2}), ablator {m.AblatorUsed:F1} kg, miss {m.EntryMiss / 1000:F2} km, " +
                             $"reversals {m.Reversals}, {m.EntryPredictions} predictions; splash " +
                             (m.Splash == null ? "none" : $"{m.Splash.Surface} {m.Splash.SinkRate:F2} m/s at {m.Splash.Location.Latitude / Degree:F2}, {m.Splash.Location.Longitude / Degree:F2}") +
                             $"; mission elapsed {m.Elapsed(m.Sim.Universe.Time)}");

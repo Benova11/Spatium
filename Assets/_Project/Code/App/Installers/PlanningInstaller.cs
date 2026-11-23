@@ -44,7 +44,7 @@ namespace Spatium.App.Installers
             builder.Register<TargetReadoutCalculator>(Lifetime.Scoped).As<ITargetReadoutCalculator>();
             builder.Register<EncounterAnalysis>(Lifetime.Scoped).As<IEncounterAnalysis>();
             // A node's engage-by (UX return-and-entry §4): the turn time from the attitude authority, the margin from EXEC's settings.
-            builder.Register<NodeEngageTiming>(Lifetime.Scoped).As<INodeEngageTiming>();
+            builder.Register<NodeEngageTiming>(Lifetime.Scoped).As<INodeEngageTiming, Spatium.Core.Simulation.ICheckpointRestoreListener>();
             builder.Register<NextEventQuery>(Lifetime.Scoped).As<INextEventQuery>();
             // Launch windows toward a body (Sprint 4 T8): the home of the launch-window read-out (no UI consumer yet).
             builder.Register<LaunchWindowCalculator>(Lifetime.Scoped).As<ILaunchWindowCalculator>();

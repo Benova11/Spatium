@@ -33,6 +33,7 @@ namespace Spatium.Core.Flight
             _targets[(int)AttitudeMode.Manoeuvre] = new PointAlongAttitude(hold, 1);
             _targets[(int)AttitudeMode.HoldDirection] = new PointAlongAttitude(hold, 1);
             _targets[(int)AttitudeMode.Entry] = new EntryAttitude(conditions, mass);
+            _targets[(int)AttitudeMode.EntrySpin] = new EntrySpinAttitude();
 
             for (int i = 0; i < _targets.Length; i++)
             {

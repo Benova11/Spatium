@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Spatium.Core.Bodies;
 using Spatium.Core.Flight;
 using Spatium.Core.Math;
+using Spatium.Core.Orbits;
 using Spatium.Core.Planning;
 using Spatium.Core.Recovery;
 using Spatium.Core.Simulation;
@@ -27,14 +28,16 @@ namespace Spatium.Core.Mission
         readonly IBodyFrames _frames;
         readonly IParachuteReadouts _chutes;
         readonly IMissionLegRules _rules;
+        readonly IOrbitMath _orbits;
         readonly ParachuteSetReadout[] _sets = new ParachuteSetReadout[8];
 
-        public MissionRecorderPhase(IBodyCatalog bodies, IBodyFrames frames, IParachuteReadouts chutes, IMissionLegRules rules)
+        public MissionRecorderPhase(IBodyCatalog bodies, IBodyFrames frames, IParachuteReadouts chutes, IMissionLegRules rules, IOrbitMath orbits)
         {
             _bodies = bodies;
             _frames = frames;
             _chutes = chutes;
             _rules = rules;
+            _orbits = orbits;
         }
 
         public double MaxStep => double.PositiveInfinity;
@@ -90,7 +93,7 @@ namespace Spatium.Core.Mission
             if (record.Progress == MissionProgress.Ascent && program.Outcome == ProgramOutcome.Completed && program.Report.Program == FlightProgramId.Ascent)
             {
                 CelestialBodyDefinition body = _bodies.Get(vehicle.ReferenceBody);
-                Apsides(vehicle, body.GravitationalParameter, out double periapsis, out double apoapsis);
+                Apsides(vehicle, body.GravitationalParameter, out double periapsis, out double apoapsis, now);
                 record.Progress = MissionProgress.ParkingOrbit;
                 Add(record, MissionEventKind.OrbitReached, now, vehicle, null, periapsis - body.Radius, apoapsis - body.Radius, double.NaN);
             }
@@ -174,7 +177,7 @@ namespace Spatium.Core.Mission
             CelestialBodyDefinition definition = _bodies.Get(body);
             double mu = definition.GravitationalParameter;
             double energy = 0.5 * vehicle.Velocity.SqrMagnitude - mu / vehicle.Position.Magnitude;
-            Apsides(vehicle, mu, out _, out double apoapsis);
+            Apsides(vehicle, mu, out _, out double apoapsis, now);
             var facts = new BurnFacts(definition.Parent != BodyId.None && _bodies.Get(definition.Parent).Atmosphere.Entry.Exists, record.BurnProgram,
                 energy < 0, energy < 0 ? apoapsis : double.PositiveInfinity, ChildDistance(body));
             string leg = _rules.Classify(record.Progress, in facts, out MissionProgress next);
@@ -267,14 +270,12 @@ namespace Spatium.Core.Mission
             return thrust;
         }
 
-        static void Apsides(VehicleState vehicle, double mu, out double periapsis, out double apoapsis)
+        /// <summary>The conic's apsis radii through the one orbit-math home (S5 T9, review C8).</summary>
+        void Apsides(VehicleState vehicle, double mu, out double periapsis, out double apoapsis, double time)
         {
-            double r = vehicle.Position.Magnitude;
-            double a = 1.0 / (2.0 / r - vehicle.Velocity.SqrMagnitude / mu);
-            double h = Vector3d.Cross(vehicle.Position, vehicle.Velocity).Magnitude;
-            double e = System.Math.Sqrt(System.Math.Max(0, 1 - h * h / (mu * a)));
-            periapsis = a * (1 - e);
-            apoapsis = a * (1 + e);
+            OrbitalElements elements = _orbits.ElementsFromState(vehicle.State, mu, time);
+            periapsis = _orbits.PeriapsisRadius(elements);
+            apoapsis = _orbits.ApoapsisRadius(elements);
         }
     }
 }

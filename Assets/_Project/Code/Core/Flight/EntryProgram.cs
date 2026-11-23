@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Spatium.Core.Bodies;
+using Spatium.Core.Planning;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 
@@ -9,10 +10,14 @@ namespace Spatium.Core.Flight
     /// ENTRY (UX §8.1, §9.3; M5 brief §C–§D, §F): PREP → ARMED → CAPTURE → GUIDED → FINAL → CHUTES → SPLASHDOWN, each a strategy in the
     /// program's phase table. Pure: its memory is <see cref="FlightProgramState.Entry"/>.
     /// <list type="bullet">
-    /// <item><b>Modes</b> (<see cref="ControlInput.EntryMode"/>, the pilot's): GUIDED flies the guidance's bank; MANUAL (BANK MAN) flies the
-    /// pilot's <see cref="ControlInput.BankAngle"/> while the guidance keeps computing the bank it would fly (the instruments); BALLISTIC
-    /// spins the bank at <see cref="EntryGuidanceSettings.SpinRate"/>. The modes govern ARMED (before the air the entry attitude rolls the centre-of-mass offset to the bank: a spin starts
-    /// at the interface), CAPTURE and GUIDED; PREP and FINAL fly lift up.</item>
+    /// <item><b>Modes</b> (<see cref="ControlInput.EntryMode"/>, the pilot's; one strategy each in <see cref="IEntryModeTable"/>): GUIDED flies
+    /// the guidance's bank; MANUAL (BANK MAN) the pilot's <see cref="ControlInput.BankAngle"/> while the guidance keeps computing the bank it
+    /// would fly (the instruments); SPIN a body-axis roll rate; BACKUP the constant-bank EMS procedure. The modes govern ARMED (before the air
+    /// the entry attitude rolls the centre-of-mass offset to the bank: a spin starts in the air), CAPTURE and GUIDED; PREP and FINAL fly lift
+    /// up. The bank actually flown moves at the bank rate through every change (<see cref="EntryFlownBank"/>, S5 T9 review C7).</item>
+    /// <item><b>Engaged in the air</b> (a take-over and re-engage, S5 T9 review C6): PREP lets the air through at once and ARMED captures, so
+    /// the estimates re-converge in CAPTURE's settle; the aim is the one the last run kept (<see cref="FlightProgramState.LastEntryAim"/>), else
+    /// the site, else — none known — where the footprint's middle bank lands, set as CAPTURE ends.</item>
     /// <item><b>Skip-out</b>: having been captured, climbing out through the interface above circular speed, the program lets go
     /// (<see cref="ProgramOutcome.SkippedOut"/>, Value1 the speed).</item>
     /// <item>It never stages: the jettison is the pilot's (PREP waits for it); the chutes are the capsule's barometric rule (it watches).</item>
@@ -30,15 +35,19 @@ namespace Spatium.Core.Flight
         readonly IEntryNavigation _navigation;
         readonly IBodyCatalog _bodies;
         readonly ProgramPhaseTable<IEntryPhase> _phases;
+        readonly IEntryModeTable _modes;
+        readonly IEntryCorridorRule _corridor;
         readonly EntryGuidanceSettings _settings;
 
         public EntryProgram(IEntryEngagement engagement, IEntryNavigation navigation, IBodyCatalog bodies, IReadOnlyList<IEntryPhase> phases,
-            EntryGuidanceSettings settings)
+            IEntryModeTable modes, IEntryCorridorRule corridor, EntryGuidanceSettings settings)
         {
             _engagement = engagement;
             _navigation = navigation;
             _bodies = bodies;
             _phases = new ProgramPhaseTable<IEntryPhase>(Order, phases);
+            _modes = modes;
+            _corridor = corridor;
             _settings = settings;
         }
 
@@ -72,25 +81,40 @@ namespace Spatium.Core.Flight
         public ControlInput Step(IVehicleReader vehicle, in ControlInput input, FlightProgramState program, in StepContext context)
         {
             EntryMemory memory = program.Entry;
-            if (memory.Phase == ProgramPhase.None)
+            bool fresh = memory.Phase == ProgramPhase.None;
+            if (fresh)
             {
-                memory = _engagement.Start(vehicle, context.Time);
+                memory = _engagement.Start(vehicle, program.LastEntryAim, context.Time);
             }
 
             memory.Mode = input.EntryMode;
             EntryNavigationState navigation = _navigation.Read(vehicle, memory.TargetLatitude, memory.TargetLongitude, context.Time);
+            if (fresh)
+            {
+                // The bank flown starts from the lift's own (a re-engage mid-entry rate-limits from there, not from lift up).
+                memory.FlownBank = double.IsNaN(navigation.Bank) ? 0.0 : navigation.Bank;
+                if (memory.AimFromHere && !(navigation.Drag >= _settings.CaptureAcceleration))
+                {
+                    // Before the air takes hold with nothing to aim at, the whole footprint is ahead: its nominal range (UX §7.3).
+                    AimNominal(vehicle, ref memory, in navigation);
+                    navigation = _navigation.Read(vehicle, memory.TargetLatitude, memory.TargetLongitude, context.Time);
+                }
+            }
+
             var step = new EntryStep(vehicle, in input, program, in context, in navigation);
             memory.RangeToGo = navigation.RangeToGo;
             memory.Crossrange = navigation.Crossrange;
             if (SkippedOut(vehicle, in memory, in navigation))
             {
                 program.Release(ProgramOutcome.SkippedOut, ProgramReport.Of(Id, vehicle.Velocity.Magnitude));
+                program.LastEntryAim = default;
                 return input;
             }
 
             IEntryPhase phase = _phases.Get(memory.Phase);
             bool done = phase.Step(in step, ref memory, out ControlInput command);
-            command = phase.FliesBank ? Flown(in command, in input, ref memory, context.DeltaTime) : Lifted(in command, ref memory);
+            command = phase.FliesBank ? _modes.For(memory.Mode).Fly(in step, in command, ref memory)
+                : command.WithBank(EntryFlownBank.Toward(ref memory, command.BankAngle, context.DeltaTime, _settings));
             if (done && program.Engaged)
             {
                 memory.Phase = _phases.Next(memory.Phase);
@@ -99,25 +123,26 @@ namespace Spatium.Core.Flight
             if (program.Engaged)
             {
                 program.Entry = memory;
+                program.LastEntryAim = double.IsNaN(memory.TargetLatitude) ? program.LastEntryAim
+                    : new EntryAim(vehicle.ReferenceBody, memory.TargetLatitude, memory.TargetLongitude);
+            }
+            else if (program.Outcome == ProgramOutcome.Completed)
+            {
+                program.LastEntryAim = default;
             }
 
             return command;
         }
 
-        /// <summary>The bank flown under the pilot's mode (the guidance's command stays in the memory either way).</summary>
-        ControlInput Flown(in ControlInput command, in ControlInput input, ref EntryMemory memory, double dt)
+        /// <summary>The point below flown the body's nominal range along the air-relative heading.</summary>
+        void AimNominal(IVehicleReader vehicle, ref EntryMemory memory, in EntryNavigationState navigation)
         {
-            memory.SpinBank = memory.Mode == EntryGuidanceMode.Ballistic ? Spatium.Core.Math.MathD.WrapPi(memory.SpinBank + _settings.SpinRate * dt) : memory.SpinBank;
-            memory.FlownBank = memory.Mode == EntryGuidanceMode.Manual ? input.BankAngle
-                : memory.Mode == EntryGuidanceMode.Ballistic ? memory.SpinBank
-                : memory.BankCommand;
-            return command.WithBank(memory.FlownBank);
-        }
-
-        static ControlInput Lifted(in ControlInput command, ref EntryMemory memory)
-        {
-            memory.FlownBank = command.BankAngle;
-            return command;
+            CelestialBodyDefinition body = _bodies.Get(vehicle.ReferenceBody);
+            EntryFootprint footprint = body.Atmosphere.Entry.Footprint;
+            GeodeticCoordinate aim = GreatCircle.Destination(navigation.Below, navigation.Heading, (footprint != null ? footprint.NominalRange : 0.0) / body.Radius);
+            memory.TargetLatitude = aim.Latitude;
+            memory.TargetLongitude = aim.Longitude;
+            memory.AimFromHere = false;
         }
 
         /// <summary>Captured once, now above the interface and climbing faster than circular speed: a skip-out (brief §D).</summary>
@@ -129,10 +154,9 @@ namespace Spatium.Core.Flight
             }
 
             CelestialBodyDefinition body = _bodies.Get(vehicle.ReferenceBody);
-            double interfaceRadius = body.Radius + body.Atmosphere.Entry.InterfaceAltitude;
             double r = vehicle.Position.Magnitude;
-            return r > interfaceRadius && navigation.FlightPathAngle > 0
-                   && vehicle.Velocity.SqrMagnitude > body.GravitationalParameter / r;
+            return r > body.Radius + body.Atmosphere.Entry.InterfaceAltitude && navigation.FlightPathAngle > 0
+                   && vehicle.Velocity.Magnitude > _corridor.CircularSpeed(body.GravitationalParameter, r);
         }
     }
 }

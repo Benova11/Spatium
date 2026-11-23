@@ -1,5 +1,6 @@
 using Spatium.Core.Bodies;
 using Spatium.Core.Math;
+using Spatium.Core.Orbits;
 using Spatium.Core.Planning;
 using Spatium.Core.Prediction;
 using Spatium.Core.Vehicles;
@@ -9,8 +10,8 @@ namespace Spatium.Core.Flight
     /// <summary>ENTRY's first step: its memory — the target and the predicted interface — and the engage checks.</summary>
     public interface IEntryEngagement
     {
-        /// <summary>The memory ENTRY starts from on <paramref name="vehicle"/> at <paramref name="now"/>.</summary>
-        EntryMemory Start(IVehicleReader vehicle, double now);
+        /// <summary>The memory ENTRY starts from on <paramref name="vehicle"/> at <paramref name="now"/>, <paramref name="kept"/> the last run's aim (none: <c>default</c>).</summary>
+        EntryMemory Start(IVehicleReader vehicle, in EntryAim kept, double now);
 
         /// <summary>The first failing engage condition (UX §8.1): an atmosphere with a corridor, a heat shield, a path into the air, attitude control.</summary>
         ProgramRefusal Check(IVehicleReader vehicle);
@@ -18,10 +19,11 @@ namespace Spatium.Core.Flight
 
     /// <summary>
     /// The reference <see cref="IEntryEngagement"/>. The target (UX §7.3 "Recovery target … Optional: without one, ENTRY flies the nominal
-    /// range"): the vehicle's target when it is a site on the body entered, else the landing point the entry read-out predicts on the
-    /// current path (the interface point flown along the air-relative heading by the body's nominal range, <see cref="IEntryPredictor"/>),
-    /// else — already inside the interface — the point below flown the nominal range along the heading. The path check is the conic's:
-    /// its periapsis under the interface radius (or the vehicle already inside it).
+    /// range"): the vehicle's target when it is a site on the body entered; else, already inside the interface, the aim the last ENTRY run
+    /// kept (a take-over and re-engage, S5 T9 review C6); else the landing point the entry read-out predicts on the current path (the
+    /// interface point flown along the air-relative heading by the body's nominal range, <see cref="IEntryPredictor"/>); else — inside the
+    /// interface with nothing known — none yet: <see cref="EntryMemory.AimFromHere"/>, CAPTURE aims where the footprint's middle bank
+    /// lands. The path check is the conic's: its periapsis under the interface radius (or the vehicle already inside it).
     /// </summary>
     public sealed class EntryEngagement : IEntryEngagement
     {
@@ -31,20 +33,20 @@ namespace Spatium.Core.Flight
         readonly IEntryPredictor _entry;
         readonly IFlightPlanReader _plans;
         readonly IBodyCatalog _bodies;
-        readonly IBodyFrames _frames;
+        readonly IOrbitMath _orbits;
         readonly IEntryReadouts _readouts;
         readonly IAttitudeAuthority _authority;
         readonly TrajectoryPrediction _prediction = new TrajectoryPrediction();
         readonly EntryPrediction _read = new EntryPrediction();
 
-        public EntryEngagement(ITrajectoryPredictor predictor, IEntryPredictor entry, IFlightPlanReader plans, IBodyCatalog bodies, IBodyFrames frames,
+        public EntryEngagement(ITrajectoryPredictor predictor, IEntryPredictor entry, IFlightPlanReader plans, IBodyCatalog bodies, IOrbitMath orbits,
             IEntryReadouts readouts, IAttitudeAuthority authority)
         {
             _predictor = predictor;
             _entry = entry;
             _plans = plans;
             _bodies = bodies;
-            _frames = frames;
+            _orbits = orbits;
             _readouts = readouts;
             _authority = authority;
         }
@@ -65,7 +67,8 @@ namespace Spatium.Core.Flight
             }
 
             double interfaceRadius = definition.Radius + corridor.InterfaceAltitude;
-            if (vehicle.Position.Magnitude > interfaceRadius && Periapsis(vehicle.State, definition.GravitationalParameter) > interfaceRadius)
+            if (vehicle.Position.Magnitude > interfaceRadius
+                && _orbits.PeriapsisRadius(_orbits.ElementsFromState(vehicle.State, definition.GravitationalParameter, 0.0)) > interfaceRadius)
             {
                 return ProgramRefusal.Of(ProgramRefusalKind.NoEntry);
             }
@@ -73,9 +76,10 @@ namespace Spatium.Core.Flight
             return _authority.HasAuthority(vehicle.Id) ? ProgramRefusal.None : ProgramRefusal.Of(ProgramRefusalKind.NoAttitudeControl);
         }
 
-        public EntryMemory Start(IVehicleReader vehicle, double now)
+        public EntryMemory Start(IVehicleReader vehicle, in EntryAim kept, double now)
         {
             BodyId body = vehicle.ReferenceBody;
+            CelestialBodyDefinition definition = _bodies.Get(body);
             var memory = new EntryMemory
             {
                 Phase = ProgramPhase.EntryPrep,
@@ -85,6 +89,8 @@ namespace Spatium.Core.Flight
                 NextSolve = double.NegativeInfinity,
                 PredictedLatitude = double.NaN,
                 PredictedLongitude = double.NaN,
+                TargetLatitude = double.NaN,
+                TargetLongitude = double.NaN,
             };
 
             _predictor.Predict(body, vehicle.State, now, MaxPatches, 2 * 86400.0, _prediction);
@@ -94,47 +100,32 @@ namespace Spatium.Core.Flight
                 memory.InterfaceTime = _read.InterfaceTime;
             }
 
+            bool inside = vehicle.Position.Magnitude <= definition.Radius + definition.Atmosphere.Entry.InterfaceAltitude;
             PlanTarget target = _plans.TargetOf(vehicle.Id);
-            GeodeticCoordinate aim;
             if (target.IsSite && target.Body == body)
             {
-                aim = new GeodeticCoordinate(target.Latitude, target.Longitude, 0);
+                Aim(ref memory, target.Latitude, target.Longitude);
+            }
+            else if (inside && kept.IsSet && kept.Body == body)
+            {
+                Aim(ref memory, kept.Latitude, kept.Longitude);
             }
             else if (_read.HasEntry && _read.HasLandingPoint && _read.Body == body)
             {
-                aim = _read.LandingPoint;
+                Aim(ref memory, _read.LandingPoint.Latitude, _read.LandingPoint.Longitude);
             }
             else
             {
-                aim = NominalFromHere(vehicle, now);
+                memory.AimFromHere = true;
             }
 
-            memory.TargetLatitude = aim.Latitude;
-            memory.TargetLongitude = aim.Longitude;
             return memory;
         }
 
-        /// <summary>The point below flown the body's nominal range along the air-relative heading (engaged inside the interface).</summary>
-        GeodeticCoordinate NominalFromHere(IVehicleReader vehicle, double now)
+        static void Aim(ref EntryMemory memory, double latitude, double longitude)
         {
-            BodyId body = vehicle.ReferenceBody;
-            CelestialBodyDefinition definition = _bodies.Get(body);
-            GeodeticCoordinate where = _frames.ToGeodetic(body, vehicle.Position, now);
-            QuaternionD local = _frames.LocalFrameToInertial(body, where, now);
-            Vector3d air = vehicle.Velocity - _frames.RotationVelocityAt(body, vehicle.Position);
-            double heading = System.Math.Atan2(Vector3d.Dot(air, local.Rotate(Vector3d.UnitX)), Vector3d.Dot(air, local.Rotate(Vector3d.UnitY)));
-            EntryFootprint footprint = definition.Atmosphere.Entry.Footprint;
-            double range = footprint != null ? footprint.NominalRange : 0.0;
-            return GreatCircle.Destination(where, heading, range / definition.Radius);
-        }
-
-        static double Periapsis(Orbits.StateVector state, double mu)
-        {
-            double r = state.Position.Magnitude;
-            double energy = 0.5 * state.Velocity.SqrMagnitude - mu / r;
-            double h = Vector3d.Cross(state.Position, state.Velocity).Magnitude;
-            double e = System.Math.Sqrt(System.Math.Max(0.0, 1.0 + 2.0 * energy * h * h / (mu * mu)));
-            return h * h / (mu * (1.0 + e));
+            memory.TargetLatitude = latitude;
+            memory.TargetLongitude = longitude;
         }
     }
 }

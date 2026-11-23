@@ -119,6 +119,64 @@ namespace Spatium.Tests.EditMode.Core.Contact
             Assert.That(lost.Situation, Is.EqualTo(Situation.Destroyed));
         }
 
+        /// <summary>
+        /// The support rule at a shoreline (S5 T9, review C15): a vehicle splashes only when every point it stands on is water. A legged
+        /// lander set down gently (1 m/s) on the Moon (a test sea: the rule is geometry) across a coastline — its east pad over the sea, the other three on land — lands (on Land), and is
+        /// never "Splashed"; the same lander wholly over the sea splashes.
+        /// </summary>
+        [Test]
+        public void A_legged_lander_across_a_coastline_lands_and_one_wholly_at_sea_splashes()
+        {
+            // Rotated 45° about its axis: pads due east, north, west and south (3.5 m out). The sea starts 2 m east of the site.
+            TestSimulation coast = TestSimulation.Earth(TestLander.Catalog());
+            const double site = 0.3;
+            coast.LandSea.Register(TestBodies.Moon, Coastline(site + 2.0 / TestBodies.MoonRadius));
+            VehicleState lander = SetDown(coast, site);
+            Assert.That(lander.Situation, Is.EqualTo(Situation.Landed), "a landing, not a splash, with three pads on land");
+            Assert.That(lander.Touchdown.LastReport.Surface, Is.EqualTo(SurfaceKind.Land));
+
+            TestSimulation sea = TestSimulation.Earth(TestLander.Catalog());
+            sea.LandSea.Register(TestBodies.Moon, Coastline(site - 10.0 / TestBodies.MoonRadius));
+            Assert.That(SetDown(sea, site).Situation, Is.EqualTo(Situation.Splashed), "wholly over the sea: splashed");
+        }
+
+        /// <summary>A one-row mask of ≈ 1 m cells round the Moon's equator: land west of <paramref name="shore"/> (rad), sea east of it for 1 km.</summary>
+        static LandSeaMask Coastline(double shore)
+        {
+            double step = 1.0 / TestBodies.MoonRadius;
+            int columns = (int)System.Math.Ceiling(2 * System.Math.PI / step);
+            var bits = new byte[(columns + 7) / 8];
+            int first = (int)System.Math.Round(shore / step);
+            for (int c = first; c < first + 1000; c++)
+            {
+                bits[c >> 3] |= (byte)(1 << (c & 7));
+            }
+
+            return new LandSeaMask(columns, 1, 0.0, 0.0, -1.0, step, bits);
+        }
+
+        /// <summary>The test lander (pads N/E/S/W) lowered at ≤ 1 m/s at longitude <paramref name="longitude"/> until it lands or splashes.</summary>
+        static VehicleState SetDown(TestSimulation sim, double longitude)
+        {
+            var site = new GeodeticCoordinate(0.0, longitude, 0.0);
+            VehicleState lander = TestLander.Place(sim, TestLander.Blueprint(0), TestBodies.Moon, site, QuaternionD.AxisAngle(Vector3d.UnitZ, 0.25 * System.Math.PI),
+                0.5, Vector3d.Zero);
+            Vector3d up = sim.Frames.SurfacePosition(TestBodies.Moon, site, sim.Universe.Time).Normalized;
+            for (int i = 0; i < 20000 && lander.Situation == Situation.Flying; i++)
+            {
+                Vector3d ground = sim.Frames.RotationVelocityAt(TestBodies.Moon, lander.Position);
+                double sink = Vector3d.Dot(lander.Velocity - ground, up);
+                if (sink < -1.0)
+                {
+                    lander.Velocity -= up * (sink + 1.0);
+                }
+
+                sim.Steps(1);
+            }
+
+            return lander;
+        }
+
         static TestSimulation Sea()
         {
             TestSimulation sim = TestSimulation.Earth(TestLv9.Catalog());

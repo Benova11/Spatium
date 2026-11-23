@@ -223,7 +223,7 @@ namespace Spatium.Tests.EditMode.Sim
             var text = new StringBuilder();
             text.AppendLine($"bank {Bank * MathD.RadiansToDegrees:F0}°: end {Vehicle.Situation} after {EndTime:F0} s, skip-out {SkippedOut}, range {Range / 1000:F0} km");
             text.AppendLine($"  peak g {record.PeakAcceleration / G0:F2} at {record.PeakAccelerationAltitude / 1000:F1} km (EI + {record.PeakAccelerationTime - StartTime:F0} s)");
-            text.AppendLine($"  peak flux {record.PeakFlux / 1e6:F3} MW/m² at {record.PeakFluxAltitude / 1000:F1} km, load {record.HeatLoad / 1e7:F2} kJ/cm²");
+            text.AppendLine($"  peak flux {record.PeakFlux / 1e6:F3} MW/m² at {record.PeakFluxAltitude / 1000:F1} km (convective {record.PeakConvectiveFlux / 1e6:F3}, radiative {record.PeakRadiativeFlux / 1e6:F3}), load {record.HeatLoad / 1e7:F2} kJ/cm² (convective {(record.HeatLoad - record.RadiativeHeatLoad) / 1e7:F2}, radiative {record.RadiativeHeatLoad / 1e7:F2})");
             if (shield != null)
             {
                 text.AppendLine($"  ablator used {shield.AblatorUsed:F1} kg, shield peak {shield.PeakFlux / 1e6:F3} MW/m², load {shield.HeatLoad / 1e7:F2} kJ/cm²");

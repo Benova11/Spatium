@@ -19,7 +19,12 @@ namespace Spatium.Core.Flight
     /// step to step (<see cref="DisturbanceEstimate"/>) and countered in full, so the cap never lets the air turn a launcher.
     /// <para><b>About one axis</b> (<see cref="AttitudeCommand.IsAxisOnly"/>, the lifting entry): the error is the target's rotation
     /// about that axis only, nothing is shaped or fed forward (the shaped command follows the nose), the rate is damped on every axis,
-    /// and the disturbance is countered about that axis only — the air's moment about the others is the vehicle's own trim.</para>
+    /// and the disturbance is countered about that axis only — the air's moment about the others is the vehicle's own trim.
+    /// <b>A spin</b> (<see cref="AttitudeCommand.HoldsRate"/>) is the same with no angle error and the axis's rate as the command rate.</para>
+    /// <para><b>The estimate</b> (S5 T9, review C4/C5) runs only in free flight — not on the ground, the pad or the water, nor while a
+    /// support or contact carries the vehicle (a held attitude there would integrate the ground's reaction into it and kick at release) —
+    /// restarts when the part set or the step length changed, and is bounded per axis by the available torque (no more is countered
+    /// than the actuators can give).</para>
     /// The total is scaled down uniformly to the available torque (direction kept); an axis with no authority gets none. On rails
     /// (<see cref="Situation.Coasting"/>, torque-free) it commands nothing and keeps no memory. Writes the shaped command and the
     /// estimate to <c>VehicleCommands</c>.
@@ -57,8 +62,8 @@ namespace Spatium.Core.Flight
             // The target turned so its nose lies on the shaped direction (its roll, where it holds one, kept).
             QuaternionD commanded = (QuaternionD.FromTo(targetNose, slew.Direction) * target).Normalized;
             QuaternionD toBody = attitude.Inverse;
-            Vector3d error = (toBody * (axisOnly ? target : commanded)).ToRotationVector();
             Vector3d axis = axisOnly ? toBody.Rotate(command.Axis) : Vector3d.Zero;
+            Vector3d error = command.HoldsRate ? Vector3d.Zero : (toBody * (axisOnly ? target : commanded)).ToRotationVector();
             if (axisOnly)
             {
                 error = axis * Vector3d.Dot(error, axis);
@@ -66,25 +71,10 @@ namespace Spatium.Core.Flight
 
             // The command's closing rate at the step's start (the vehicle's ω is too); the feed-forward changes it over the step. A
             // target that turns by itself (prograde through a gravity turn) is carried, not fed forward: the loop follows it as a
-            // plain loop does — the lag 2ω/ω_n the ascent programs are tuned with.
-            Vector3d commandRate = axisOnly ? Vector3d.Zero : toBody.Rotate(slew.Rate - slew.Acceleration * dt);
+            // plain loop does — the lag 2ω/ω_n the ascent programs are tuned with. A spin's rate is its command rate.
+            Vector3d commandRate = command.HoldsRate ? axis * command.Rate : axisOnly ? Vector3d.Zero : toBody.Rotate(slew.Rate - slew.Acceleration * dt);
             Vector3d feedForward = axisOnly ? Vector3d.Zero : toBody.Rotate(slew.Acceleration);
-
-            double omegaN = profile.NaturalFrequency;
-            double size = error.Magnitude;
-            Vector3d toward = Vector3d.Zero;
-            if (size > 0)
-            {
-                double speed = System.Math.Min(0.5 * omegaN * size, System.Math.Sqrt(profile.ControlAcceleration * size));
-                if (profile.SlewRate > 0)
-                {
-                    speed = System.Math.Min(speed, profile.SlewRate);
-                }
-
-                toward = error * (speed / size);
-            }
-
-            Vector3d wanted = feedForward + (toward - (w - commandRate)) * (2 * omegaN);
+            Vector3d wanted = feedForward + (Toward(error, in profile) - (w - commandRate)) * (2 * profile.NaturalFrequency);
             double demand = wanted.Magnitude;
             if (demand > profile.ControlAcceleration)
             {
@@ -92,7 +82,8 @@ namespace Spatium.Core.Flight
             }
 
             Vector3d gyroscopic = Vector3d.Cross(w, inertia * w);
-            Vector3d disturbance = Disturbance(commands.Disturbance, w, gyroscopic, in inertia, in context);
+            bool free = vehicle.Situation == Situation.Flying && !vehicle.Touchdown.Touching;
+            Vector3d disturbance = free ? Disturbance(vehicle, w, gyroscopic, in inertia, availableTorque, in context) : Vector3d.Zero;
             Vector3d countered = axisOnly ? axis * Vector3d.Dot(disturbance, axis) : disturbance;
             Vector3d torque = inertia * wanted + gyroscopic - countered;
             double scale = 1;
@@ -103,25 +94,47 @@ namespace Spatium.Core.Flight
                 availableTorque.X > 0 ? torque.X * scale : 0,
                 availableTorque.Y > 0 ? torque.Y * scale : 0,
                 availableTorque.Z > 0 ? torque.Z * scale : 0);
-            commands.Disturbance = new DisturbanceEstimate(disturbance, w, control, context.StepIndex);
+            commands.Disturbance = free ? new DisturbanceEstimate(disturbance, w, control, context.StepIndex, dt, vehicle.PartSetRevision) : default;
             return control;
         }
 
-        /// <summary>
-        /// The disturbance torque, filtered: what turned the vehicle over the last step beyond the control it was given,
-        /// I·Δω/dt + ω × Iω − τ_control; zero when the last step had no estimate.
-        /// </summary>
-        Vector3d Disturbance(in DisturbanceEstimate previous, Vector3d w, Vector3d gyroscopic, in Matrix3d inertia, in StepContext context)
+        /// <summary>The rate wanted toward the error: ê · min(ω_n|e|/2, √(α_c|e|), ω_s).</summary>
+        static Vector3d Toward(Vector3d error, in SlewProfile profile)
         {
-            double dt = context.DeltaTime;
-            if (!previous.IsContinuedAt(context.StepIndex) || !(dt > 0))
+            double size = error.Magnitude;
+            if (!(size > 0))
             {
                 return Vector3d.Zero;
             }
 
-            Vector3d measured = inertia * ((w - previous.AngularVelocity) / dt) + gyroscopic - previous.Control;
+            double speed = System.Math.Min(0.5 * profile.NaturalFrequency * size, System.Math.Sqrt(profile.ControlAcceleration * size));
+            if (profile.SlewRate > 0)
+            {
+                speed = System.Math.Min(speed, profile.SlewRate);
+            }
+
+            return error * (speed / size);
+        }
+
+        /// <summary>
+        /// The disturbance torque, filtered: what turned the vehicle over the last step beyond the control it was given,
+        /// I·Δω/Δt + ω × Iω − τ_control (Δt the last step's length), each axis bounded by the available torque; zero when the last step
+        /// had no estimate, or one formed over another step length or part set.
+        /// </summary>
+        Vector3d Disturbance(VehicleState vehicle, Vector3d w, Vector3d gyroscopic, in Matrix3d inertia, Vector3d available, in StepContext context)
+        {
+            DisturbanceEstimate previous = vehicle.Commands.Disturbance;
+            double dt = context.DeltaTime;
+            if (!previous.IsContinuedAt(context.StepIndex, dt, vehicle.PartSetRevision) || !(dt > 0))
+            {
+                return Vector3d.Zero;
+            }
+
+            Vector3d measured = inertia * ((w - previous.AngularVelocity) / previous.DeltaTime) + gyroscopic - previous.Control;
             double gain = System.Math.Min(1.0, dt / _settings.DisturbanceTimeConstant);
-            return previous.Torque + (measured - previous.Torque) * gain;
+            Vector3d filtered = previous.Torque + (measured - previous.Torque) * gain;
+            return new Vector3d(MathD.Clamp(filtered.X, -available.X, available.X), MathD.Clamp(filtered.Y, -available.Y, available.Y),
+                MathD.Clamp(filtered.Z, -available.Z, available.Z));
         }
 
         static double Limit(double scale, double demand, double available)

@@ -26,13 +26,15 @@ namespace Spatium.Core.Planning
         readonly IOrbitMath _orbitMath;
         readonly IBodyFrames _frames;
         readonly ITerrainModel _terrain;
+        readonly IEntryCorridorRule _corridor;
 
-        public EntryPredictor(IBodyCatalog catalog, IOrbitMath orbitMath, IBodyFrames frames, ITerrainModel terrain)
+        public EntryPredictor(IBodyCatalog catalog, IOrbitMath orbitMath, IBodyFrames frames, ITerrainModel terrain, IEntryCorridorRule corridor)
         {
             _catalog = catalog;
             _orbitMath = orbitMath;
             _frames = frames;
             _terrain = terrain;
+            _corridor = corridor;
         }
 
         public void Predict(TrajectoryPrediction prediction, EntryPrediction into) => Predict(prediction, 0, prediction.Patches.Count, into);
@@ -89,8 +91,8 @@ namespace Spatium.Core.Planning
             into.FlightPathAngle = gamma;
             into.RelativeSpeed = relativeSpeed;
             into.RelativeFlightPathAngle = System.Math.Asin(MathD.Clamp(local.Z / relativeSpeed, -1, 1));
-            into.SuperCircular = speed > EntryFitRule.CircularSpeed(mu, radius);
-            into.Fit = EntryFitRule.Fit(corridor, mu, radius, gamma, speed);
+            into.SuperCircular = speed > _corridor.CircularSpeed(mu, radius);
+            into.Fit = _corridor.Fit(corridor, mu, radius, gamma, speed);
             into.PeriapsisAltitude = _orbitMath.PeriapsisRadius(patch.Elements) - body.Radius;
             into.InterfacePoint = where;
             into.Heading = System.Math.Atan2(local.X, local.Y);

@@ -77,7 +77,7 @@ R does not rendezvous (no LOR), so the 173.3° arrival orbit does not matter. Ch
 ### TEI Δv vs return time (fact; planar patched conics, 100 km circular LLO, γ_EI −6.5° at 121.9 km, minimum-Δv family)
 | TEI → EI (d) | 2.38 | **2.52** | 2.70 | **2.94** | 3.10 | 3.30 | 3.58 | 4.09 |
 |---|---|---|---|---|---|---|---|---|
-| TEI Δv (m/s) | 1,050 | **1,000** | 950 | **900** | 875 | 850 | 825 | 800 |
+| TEI Δv (m/s) | 1,050 | **996.4** | 945.4 | **894.6** | 875 | 850 | 825 | 800 |
 | v∞ (m/s) | 1,365 | 1,264 | 1,157 | 1,040 | 978 | 912 | 841 | 765 |
 | v_EI inertial (m/s) | 11,041 | 11,029 | 11,018 | 11,007 | 11,001 | 10,996 | 10,991 | 10,986 |
 - Check: Apollo 11 flew TEI 1,001 m/s with TEI → EI 59.6 h = 2.48 d (Orloff, NASA SP-2000-4029). ✓
@@ -106,7 +106,7 @@ R does not rendezvous (no LOR), so the 173.3° arrival orbit does not matter. Ch
 - **Contract (Finding 3):** a `ReturnReadout`/entry read-out per patch about any body with an `EntryCorridor`, not only after an encounter. Apply the overshoot limit only when v_EI > √(μ/r_EI) (super-circular). Below it the fit is "captures" whenever the perigee is under the interface. Under n-body the same read-out comes from the predicted state at r_EI (model-agnostic).
 
 ### Acceptance
-- **unit:** TEI Δv/TOF pairs from the table on the planar test catalogue: ±2 m/s, ±0.02 d.
+- **unit:** TEI Δv/TOF pairs from the table on the planar test catalogue: ±0.5 m/s, ±0.02 d.
 - **LongRun:** from LLO, a planned 2.5–3.0 d return flown by EXEC + MCCs reaches EI with γ = −6.5 ± 0.1°. TEI Δv within 15 m/s of the table (non-planar, date (U)). MCC total ≤ 5 m/s.
 
 ---
@@ -242,13 +242,13 @@ Source: Lu, "Entry Guidance: A Unified Method", *JGCD* 37(3), 2014. Apollo used 
 **Radiative (fact + Rec.):**
 - The Tauber–Sutton correlation (*J. Spacecraft* 28(1), 1991; q = 4.736e4·R_n^a·ρ^1.22·f(V) W/cm², a = 1.072e6·V^−1.88·ρ^−0.325 capped at 1) gives **5–6 MW/m²** at our peak and 15–18 kJ/cm², i.e. as much as the convective.
 - It is fitted for R_n 0.3–3 m and is known to be conservative at lunar-return conditions; Apollo 4 flight data are reviewed by Park, AIAA 2001-3070 (U).
-- **Rec.:** keep design §8's "no radiative model" for M5 and say "radiative heating at lunar return, an estimated 20–50 % more (U), is not modelled". The shield closes either way (below).
+- **As built (S5 T9):** ½ × Tauber–Sutton (a capped at 0.5 for R_n 2–3 m) in the flux, load and ablation. The shield closes either way (below).
 
 **Heat load:** Q = ∫q̇ dt at the stagnation point. The shield's mean over its wetted cap (5.1 m²) is **0.5 × stagnation** (U ±0.15; the windward shoulder runs hotter at α 20°).
 
 ### Ablation and shield failure (game model)
 - `HeatShieldModuleDefinition(ablator, 3300, 3e7)` reads as:
-  - **MaxTemperature 3,300 K** = surface limit. With ε 0.85 that is a radiative-equilibrium flux limit **q̇_max = εσT⁴ = 5.7 MW/m²**.
+  - **MaxTemperature 3,300 K** = the surface read-out's cap. The failure limit is the material's qualified flux (S5 T9: Avcoat-class 10 MW/m², total flux), not εσT⁴.
   - **AblationHeat 3e7 J/kg** = effective heat of ablation Q* (RM: 30 MJ/kg, U 20–60). It includes re-radiation and blowing by definition, so the model uses the cold-wall flux.
 - **Add to the definition:**
   - emissivity 0.85;
@@ -343,7 +343,7 @@ The shield is sized by insulation, not recession (RM §4.1): even +50 % radiativ
 | A | Lunar ascent from the e2e landed state | 15 × 100 km, 1,837 m/s (retro) incl. 19.5 circ | 25 m/s; 0.5 km | **LongRun** |
 | A | Release rule: R never re-contacts D | separation ≥ 5 m at T+3 s | outcome | unit |
 | A | Plane rule: orbit normal vs r̂_site × v̂∞ | 0° | 0.05° | unit |
-| B | TEI vs TOF, planar catalog | §B table | 2 m/s, 0.02 d | unit |
+| B | TEI vs TOF, planar catalog | §B table | 0.5 m/s, 0.02 d | unit |
 | B | γ_EI from (ε, h) at 121.9 km vs propagation to r_EI | — | 1e-6 rad | unit |
 | B | Entry read-out on a Moon → Earth plan without an encounter; LEO return never `TooShallow` | — | exact | unit |
 | B | TEI → EI → γ −6.5 ± 0.1 with MCCs ≤ 5 m/s | — | — | **LongRun** |
@@ -402,7 +402,7 @@ The shield is sized by insulation, not recession (RM §4.1): even +50 % radiativ
 | Budget lines (RM) | 1,890 | 1,000 | 30 | 2,920 | 11.09 (12.20) | +0.03 t |
 | 2.5 d with 10° plane error | 1,837 | ≈ 1,067 | 30 | 2,934 | 11.12 (12.23) | ≈ 0 |
 
-- Rec. budget lines: **ascent 1,850** (incl. circularisation), **TEI 950** (2.7 d, the planning default), **MCC 30**. Total 2,830, which is +0.28 t over the reserve. The capsule enters at 3.90 t (ablator use ≈ 25 kg), so the 3,900 kg EI mass holds.
+- Rec. budget lines: **ascent 1,850** (incl. circularisation), **TEI 950** (a Δv budget, flight time free: 2.5–2.9 d), **MCC 30**. Total 2,830, which is +0.28 t over the reserve. The capsule enters at 3.90 t (ablator use ≈ 25 kg), so the 3,900 kg EI mass holds.
 - **If the GM wants more margin**, within the catalogue, two options:
   - (a) a longer return (3.3 d: −150 m/s versus 2.5 d);
   - (b) a 5 % reserve on R only (+0.55 t of margin).
@@ -410,7 +410,7 @@ The shield is sized by insulation, not recession (RM §4.1): even +50 % radiativ
 
 ## Open questions (GM)
 
-1. Radiative heating: keep design §8's "not modelled" with the stated 20–50 % (U), or add Tauber–Sutton (an upper bound, doubling the load)? Rec.: keep it out for M5.
+1. Radiative heating: decided (S5 T9) — ½ × Tauber–Sutton.
 2. Return-time default: 2.5 d (Apollo heritage, +0.18 t) or 3.0 d (+0.45 t)? Rec.: 2.7 d as the planning default.
 3. Prograde or retrograde default for lunar ascent (near-side TEI in contact vs Apollo heritage)?
 4. Land/sea mask source (MOD44W vs ETOPO 2022; licence check), and should landing on land be allowed as "mission complete"?
@@ -430,8 +430,8 @@ The shield is sized by insulation, not recession (RM §4.1): even +50 % radiativ
 
 ## As built — Sprint 5 T4 (return programs, Core)
 
-- **SURFACE ASCENT** (`SurfaceAscentProgram`, phases LIFT-OFF/RISE/PITCH/GUIDED/CUT-OFF): one program stage request; T1's staging rules light R with D attached and release at T/W 1.2. PEG to 15 km, γ 0, v_p 1,692 m/s in n̂ = unit(r̂ × v̂∞) (prograde sign by the spin; v̂∞ from `ReturnAsymptote` 3 h after lift-off); the circularisation is proposed as a node. Flown (LongRun): 100.00 × 15.00 km, plane 0.002°, 1,814.7 + 19.5 = **1,834 m/s**, 11.53 t; D stays landed, 28.8 m away at T+3 s. Not modelled: D's descent engine relights on the shared throttle for the ≈0.3 s to release (plume on D also not modelled).
-- **Return planner** (`ReturnPlanner`): TEI = Newton on (node time, prograde Δv) for (vacuum perigee ↔ γ_EI −6.5°, TEI→EI); corrections = minimum-norm Newton on (P, N, R); the node frame is the coast's patch body at the node time. Planar catalog: 996.4 m/s at 2.52 d, 894.6 at 2.94 d — **4–5 m/s under §B's table (U, not reconciled)**. On the mission date the Moon is 405,800 km out: TEI 981.6 m/s at 2.7 d, so the run takes **2.9 d at 930 m/s** (budget line 950). EXEC's energy cut-off on TEI leaves γ −7.1° (0.9 m/s vector residual); corrections 0.30 m/s restore −6.50°.
-- **ENTRY** (`EntryProgram`, PREP→ARMED→CAPTURE→GUIDED→FINAL→CHUTES→SPLASHDOWN; modes GUIDED/MANUAL/BALLISTIC): NPC on |σ| (secant, ≤ 5 predictions per 1 s solve), RK4 1 s to 7 km **over a rotating Earth** (Lu 2014 Coriolis/centrifugal terms: without them the prediction ran short in the loft and the guidance flew 9.3 g); reversal dead-band **1° + 3°** (the brief's 2° + 6° let the crossrange reach 140 km). As built: −6.5° 7.4–7.8 g, miss 2.5 km at splashdown; −6.0° 7.3 g, 1.8 km; −7.0° 9.3 g, 2.6 km. BALLISTIC (10°/s spin) pulls ≈ 17 g, as T3's hand spin (the roll lags): not a safe fallback on 0.5 kN·m.
+- **SURFACE ASCENT** (`SurfaceAscentProgram`, phases LIFT-OFF/RISE/PITCH/GUIDED/CUT-OFF): one program stage request; T1's staging rules light R with D attached and release at T/W 1.2. PEG to 15 km, γ 0, v_p 1,692 m/s in n̂ = unit(r̂ × v̂∞) (prograde sign by the spin; v̂∞ from `ReturnAsymptote` 3 h after lift-off); the circularisation is proposed as a node. Flown (LongRun): 100.00 × 15.00 km, plane 0.002°, 1,814.7 + 19.5 = **1,834 m/s**, 11.53 t; D stays landed, 28.8 m away at T+3 s. S5 T9: the staging rules hold D's engines shut until the release (plume on D not modelled).
+- **Return planner** (`ReturnPlanner`): TEI = Newton on (node time, prograde Δv) for (vacuum perigee ↔ γ_EI −6.5°, TEI→EI); corrections = minimum-norm Newton on (P, N, R); the node frame is the coast's patch body at the node time. Planar catalog: 996.4 m/s at 2.52 d, 894.6 at 2.94 d = the independent 996.42 / 894.57 (S5 T9). On the mission date the Moon is 405,800 km out: TEI 981.6 m/s at 2.7 d, so the run takes **2.9 d at 930 m/s** (budget line 950). S5 T9: EXEC freezes the nose where the trimmed thrust line follows the steering — TEI residual 0.25 m/s (was 0.9), γ −6.68° (was −7.1°), corrections 0.15 m/s.
+- **ENTRY** (`EntryProgram`, PREP→ARMED→CAPTURE→GUIDED→FINAL→CHUTES→SPLASHDOWN; modes GUIDED/MANUAL/SPIN/BACKUP, strategies in a table): NPC on |σ| (secant, ≤ 5 predictions per 1 s solve), RK4 1 s to 7 km **over a rotating Earth** (Lu 2014 Coriolis/centrifugal terms: without them the prediction ran short in the loft and the guidance flew 9.3 g); reversal dead-band **2° + 4°** (S5 T9: 4 reversals); the flown bank rate-limited through mode switches. As built: −6.5° 7.8 g, miss 4.2 km at splashdown; −6.0° 6.0 g, 4.3 km; −7.0° 9.3 g, 3.3 km. SPIN (20°/s body rate) 15.1 g — above the 12 g crew limit; BACKUP (65° EMS) 8.0 g at −6.5°, 10.7 g at −7.0°.
 - **Mission record** (`UniverseState.Mission`, `MissionRecorderPhase`, legs by `MissionLegRules`) and **in-memory checkpoints** (`SimulationCheckpoints`, reflective deep copy of the universe and the inputs; restore replays bit-identically) — launch, before program burns, lunar touchdown, orbit after ascent, entry PREP.
-- **End to end** (LongRun, twice bit-identical): splashdown in the Indian Ocean (21.1° S, 98.3° E) at 8.58 m/s after 6 d 21 h; peak 7.44 g, 2.48 MW/m², 25.4 kJ/cm², 21.5 kg ablator; return stage keeps 1.52 t = 14 % of what it burnt.
+- **End to end** (LongRun, twice bit-identical): splashdown in the Indian Ocean (21.1° S, 98.3° E) at 8.58 m/s after 6 d 21 h; peak 7.43 g, 2.48 + 1.41 MW/m² (conv. + ½ T–S rad.), 25.3 + 3.9 kJ/cm², 24.8 kg ablator; return stage keeps 1.52 t = 14 % of what it burnt.

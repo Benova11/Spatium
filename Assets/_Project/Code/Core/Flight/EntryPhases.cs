@@ -5,7 +5,10 @@ using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.Flight
 {
-    /// <summary>The entry attitude command shared by the ENTRY phases: <see cref="AttitudeMode.Entry"/> at bank <paramref name="bank"/>, held actively.</summary>
+    /// <summary>
+    /// The entry attitude command shared by the ENTRY phases: <see cref="AttitudeMode.Entry"/> at bank <paramref name="bank"/>, held actively.
+    /// A value builder (no rule, no collaborator): static by the architecture rules' measure, like <see cref="ControlInput"/>'s own builders.
+    /// </summary>
     static class EntryCommand
     {
         public static ControlInput At(in ControlInput input, double bank) =>
@@ -16,7 +19,8 @@ namespace Spatium.Core.Flight
     /// PREP (UX §8.1; M5 brief §C): the checklist — a propulsive stage still attached (the program holds retrograde for the pilot's
     /// jettison; it <b>never</b> drops a stage), then the heat shield turned into the flow at trim with lift up (the entry attitude mode),
     /// then the parachutes armed (the capsule's barometric switch arms itself once the shield is uncovered, T3's rule; the program only
-    /// reports it). Done when every step is.
+    /// reports it). Done when every step is — or at once in the air (the drag at the capture level: S5 T9 review C6), where a checklist
+    /// can no longer trap the program: what is left undone stays reported.
     /// </summary>
     public sealed class EntryPrepPhase : IEntryPhase
     {
@@ -37,11 +41,12 @@ namespace Spatium.Core.Flight
         public bool Step(in EntryStep step, ref EntryMemory memory, out ControlInput command)
         {
             memory.BankCommand = 0;
+            bool inAir = step.Navigation.Drag >= _settings.CaptureAcceleration;
             if (HasPropulsiveStage(step.Vehicle))
             {
                 memory.PrepMissing = EntryPrepStep.SeparateStage;
-                command = step.Input.Commanded(0.0, AttitudeMode.Retrograde, Vector3d.Zero).HoldingActively();
-                return false;
+                command = inAir ? EntryCommand.At(step.Input, 0.0) : step.Input.Commanded(0.0, AttitudeMode.Retrograde, Vector3d.Zero).HoldingActively();
+                return inAir;
             }
 
             command = EntryCommand.At(step.Input, 0.0);
@@ -49,7 +54,7 @@ namespace Spatium.Core.Flight
             memory.PrepMissing = step.Navigation.ShieldAngle > _settings.ShieldAlignment ? EntryPrepStep.ShieldForward
                 : !armed ? EntryPrepStep.ChutesArmed
                 : EntryPrepStep.None;
-            return memory.PrepMissing == EntryPrepStep.None;
+            return memory.PrepMissing == EntryPrepStep.None || inAir;
         }
 
         /// <summary>A stage that can push is still attached: any engine aboard (the capsule's attitude thrusters are not engines).</summary>
@@ -99,13 +104,21 @@ namespace Spatium.Core.Flight
         }
     }
 
-    /// <summary>CAPTURE (UX §9.3): lift up while the L/D and ballistic-coefficient estimates settle (<see cref="EntryGuidanceSettings.EstimateSettle"/>).</summary>
+    /// <summary>
+    /// CAPTURE (UX §9.3): lift up while the L/D and ballistic-coefficient estimates settle (<see cref="EntryGuidanceSettings.EstimateSettle"/>).
+    /// Engaged inside the interface with no aim (<see cref="EntryMemory.AimFromHere"/>; S5 T9 review C6), it aims as it ends where the
+    /// footprint's middle bank (<see cref="EntryGuidanceSettings.NominalBank"/>) lands on the settled estimates, so GUIDED keeps margin both ways.
+    /// </summary>
     public sealed class EntryCapturePhase : IEntryPhase
     {
+        readonly IEntryEstimator _estimator;
+        readonly IEntryTrajectoryModel _model;
         readonly EntryGuidanceSettings _settings;
 
-        public EntryCapturePhase(EntryGuidanceSettings settings)
+        public EntryCapturePhase(IEntryEstimator estimator, IEntryTrajectoryModel model, EntryGuidanceSettings settings)
         {
+            _estimator = estimator;
+            _model = model;
             _settings = settings;
         }
 
@@ -116,10 +129,26 @@ namespace Spatium.Core.Flight
         public bool Step(in EntryStep step, ref EntryMemory memory, out ControlInput command)
         {
             EntryNavigationState nav = step.Navigation;
-            EntryEstimates.Update(ref memory, in nav, step.Context.DeltaTime, _settings);
+            _estimator.Update(ref memory, in nav, step.Context.DeltaTime);
             memory.BankCommand = 0;
             command = EntryCommand.At(step.Input, 0.0);
-            return step.Now - memory.CaptureTime >= _settings.EstimateSettle;
+            if (step.Now - memory.CaptureTime < _settings.EstimateSettle)
+            {
+                return false;
+            }
+
+            if (memory.AimFromHere)
+            {
+                var start = new EntryModelState(step.Vehicle.ReferenceBody, nav.Radius, nav.AirSpeed, nav.FlightPathAngle, nav.Below.Latitude, nav.Heading);
+                EntryModelResult footprint = _model.Predict(in start, new EntryModelVehicle(memory.BallisticCoefficient, memory.LiftToDrag,
+                    _settings.NominalBank, _settings.FinalBank, 0.0));
+                GeodeticCoordinate aim = GreatCircle.Destination(nav.Below, nav.Heading, footprint.Range / (nav.Radius - nav.Altitude));
+                memory.TargetLatitude = aim.Latitude;
+                memory.TargetLongitude = aim.Longitude;
+                memory.AimFromHere = false;
+            }
+
+            return true;
         }
     }
 
@@ -133,11 +162,13 @@ namespace Spatium.Core.Flight
     public sealed class EntryGuidedPhase : IEntryPhase
     {
         readonly IEntryGuidance _guidance;
+        readonly IEntryEstimator _estimator;
         readonly EntryGuidanceSettings _settings;
 
-        public EntryGuidedPhase(IEntryGuidance guidance, EntryGuidanceSettings settings)
+        public EntryGuidedPhase(IEntryGuidance guidance, IEntryEstimator estimator, EntryGuidanceSettings settings)
         {
             _guidance = guidance;
+            _estimator = estimator;
             _settings = settings;
         }
 
@@ -148,7 +179,7 @@ namespace Spatium.Core.Flight
         public bool Step(in EntryStep step, ref EntryMemory memory, out ControlInput command)
         {
             EntryNavigationState nav = step.Navigation;
-            EntryEstimates.Update(ref memory, in nav, step.Context.DeltaTime, _settings);
+            _estimator.Update(ref memory, in nav, step.Context.DeltaTime);
             if (step.Now >= memory.NextSolve)
             {
                 var start = new EntryModelState(step.Vehicle.ReferenceBody, nav.Radius, nav.AirSpeed, nav.FlightPathAngle, nav.Below.Latitude, nav.Heading);
@@ -193,7 +224,6 @@ namespace Spatium.Core.Flight
     public sealed class EntryFinalPhase : IEntryPhase
     {
         readonly IParachuteReadouts _chutes;
-        readonly ParachuteSetReadout[] _sets = new ParachuteSetReadout[8];
 
         public EntryFinalPhase(IParachuteReadouts chutes)
         {
@@ -208,7 +238,7 @@ namespace Spatium.Core.Flight
         {
             memory.BankCommand = 0;
             command = EntryCommand.At(step.Input, 0.0);
-            return EntryChutes.AnyOut(_chutes, step.Vehicle.Id, _sets);
+            return _chutes.AnyOut(step.Vehicle.Id);
         }
     }
 
@@ -252,51 +282,6 @@ namespace Spatium.Core.Flight
             step.Program.Release(ProgramOutcome.Completed,
                 new ProgramReport(FlightProgramId.Entry, 0, step.Navigation.RangeToGo, entry.PeakAcceleration, Vector3d.Zero));
             return false;
-        }
-    }
-
-    /// <summary>The parachute check, one home: any set out of its pack (deploying, open or torn).</summary>
-    static class EntryChutes
-    {
-        public static bool AnyOut(IParachuteReadouts chutes, VehicleId vehicle, ParachuteSetReadout[] sets)
-        {
-            int count = chutes.Read(vehicle, sets, out _);
-            for (int i = 0; i < count; i++)
-            {
-                if (sets[i].State != ParachuteCanopyState.Packed)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// The aerodynamic estimates (brief §D "State": (L/D)ₑ and the density ratio, filtered τ 5 s), one home: from the sensed acceleration
-    /// split along and across the flow, L/D = lift/drag and β = q/drag (the model's density folded in), first-order filtered.
-    /// </summary>
-    static class EntryEstimates
-    {
-        public static void Update(ref EntryMemory memory, in EntryNavigationState nav, double dt, EntryGuidanceSettings settings)
-        {
-            if (!(nav.Drag > settings.CaptureAcceleration) || !(nav.DynamicPressure > 0))
-            {
-                return;
-            }
-
-            double liftToDrag = nav.Lift / nav.Drag, ballistic = nav.DynamicPressure / nav.Drag;
-            if (!(memory.BallisticCoefficient > 0))
-            {
-                memory.LiftToDrag = liftToDrag;
-                memory.BallisticCoefficient = ballistic;
-                return;
-            }
-
-            double k = 1.0 - System.Math.Exp(-dt / settings.EstimateTimeConstant);
-            memory.LiftToDrag += (liftToDrag - memory.LiftToDrag) * k;
-            memory.BallisticCoefficient += (ballistic - memory.BallisticCoefficient) * k;
         }
     }
 }

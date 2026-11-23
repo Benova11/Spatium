@@ -17,7 +17,8 @@ namespace Spatium.Core.Flight
     /// controller tracks the bank, damps rates and counters disturbances about that axis alone, so it never pulls the capsule off its
     /// trim nor cancels the air's restoring moment that holds it there. With no angle of attack (a ballistic body) there is no lift
     /// direction: below <see cref="MinimumLiftAngle"/> of angle of attack, or within <see cref="VerticalFlight"/> of the vertical (under
-    /// the parachutes), the target is the current attitude (rates damped only).</item>
+    /// the parachutes), the target is the current attitude (rates damped only). On the ground or the water (in contact) there is no flow
+    /// to fly in: the same (S5 T9).</item>
     /// <item><b>Before the air</b> (q below it, in vacuum too): the heat shield (−Z) is pointed into v_rel — the nose along −v̂_rel —
     /// and the vehicle rolled about v̂_rel so its lateral centre-of-mass offset points along the commanded lift direction, the side
     /// the lift will point to at trim. The trim angle of attack is reached by the air itself as q builds.</item>
@@ -57,7 +58,7 @@ namespace Spatium.Core.Flight
             QuaternionD attitude = vehicle.Attitude;
             command = AttitudeCommand.Hold(attitude);
             FlightConditions flight = _conditions.For(vehicle.ReferenceBody, vehicle.Position, vehicle.Velocity, attitude);
-            if (!(flight.AirSpeed > 0))
+            if (!(flight.AirSpeed > 0) || vehicle.Touchdown.Touching)
             {
                 return true;
             }

@@ -78,15 +78,17 @@ namespace Spatium.Core.Flight
         readonly ILiftOffStage _stage;
         readonly IBodyCatalog _bodies;
         readonly IAttitudeAuthority _authority;
+        readonly IDepartingStage _departing;
         readonly ProgramPhaseTable<ISurfaceAscentPhase> _phases;
         readonly StagingSettings _settings;
 
-        public SurfaceAscentProgram(ILiftOffStage stage, IBodyCatalog bodies, IAttitudeAuthority authority,
+        public SurfaceAscentProgram(ILiftOffStage stage, IBodyCatalog bodies, IAttitudeAuthority authority, IDepartingStage departing,
             IReadOnlyList<ISurfaceAscentPhase> phases, StagingSettings settings)
         {
             _stage = stage;
             _bodies = bodies;
             _authority = authority;
+            _departing = departing;
             _phases = new ProgramPhaseTable<ISurfaceAscentPhase>(Order, phases);
             _settings = settings;
         }
@@ -119,8 +121,7 @@ namespace Spatium.Core.Flight
                 return ProgramRefusal.Of(ProgramRefusalKind.NoAttitudeControl);
             }
 
-            double weight = stage.Summary.MassAtIgnition * body.GravitationalParameter / vehicle.Position.SqrMagnitude;
-            double thrustToWeight = stage.Summary.Thrust / weight;
+            double thrustToWeight = _departing.ThrustToWeight(vehicle.Id, stage.ReleaseActivation, stage.Summary.Thrust);
             return thrustToWeight < _settings.ReleaseThrustToWeight
                 ? ProgramRefusal.Of(ProgramRefusalKind.ThrustToWeightLow, thrustToWeight, _settings.ReleaseThrustToWeight, vehicle.ReferenceBody)
                 : ProgramRefusal.None;

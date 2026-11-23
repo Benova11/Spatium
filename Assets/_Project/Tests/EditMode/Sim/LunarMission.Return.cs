@@ -90,6 +90,9 @@ namespace Spatium.Tests.EditMode.Sim
         public double PeakG { get; private set; } = double.NaN;
         public double PeakFlux { get; private set; } = double.NaN;
         public double HeatLoad { get; private set; } = double.NaN;
+        public double PeakConvectiveFlux { get; private set; } = double.NaN;
+        public double PeakRadiativeFlux { get; private set; } = double.NaN;
+        public double RadiativeHeatLoad { get; private set; } = double.NaN;
         public double AblatorUsed { get; private set; } = double.NaN;
         public int Reversals { get; private set; }
         public int EntryPredictions { get; private set; }
@@ -321,6 +324,9 @@ namespace Spatium.Tests.EditMode.Sim
             PeakG = record.PeakAcceleration / PhysicalConstants.StandardGravity;
             PeakFlux = record.PeakFlux;
             HeatLoad = record.HeatLoad;
+            PeakConvectiveFlux = record.PeakConvectiveFlux;
+            PeakRadiativeFlux = record.PeakRadiativeFlux;
+            RadiativeHeatLoad = record.RadiativeHeatLoad;
             AblatorUsed = Shield()?.AblatorUsed ?? double.NaN;
             Sim.Touchdowns.TryGetLastTouchdown(Vehicle.Id, out TouchdownReport splash);
             Splash = splash;
@@ -328,7 +334,7 @@ namespace Spatium.Tests.EditMode.Sim
             leg.Stage = "capsule";
             leg.Outcome = EntryOutcome.ToString();
             leg.Notes = $"γ_EI planned {GammaBeforeEntry / Degree:F3}°, measured {MeasuredInterfaceGamma / Degree:F3}°; peak {PeakG:F2} g, flux {PeakFlux / 1e6:F3} MW/m², " +
-                        $"load {HeatLoad / 1e7:F2} kJ/cm², ablator {AblatorUsed:F1} kg; target {EntryTarget.Latitude / Degree:F2}, {EntryTarget.Longitude / Degree:F2}, miss " +
+                        $"(convective {PeakConvectiveFlux / 1e6:F3}, radiative {PeakRadiativeFlux / 1e6:F3}), load {HeatLoad / 1e7:F2} kJ/cm² (radiative {RadiativeHeatLoad / 1e7:F2}), ablator {AblatorUsed:F1} kg; target {EntryTarget.Latitude / Degree:F2}, {EntryTarget.Longitude / Degree:F2}, miss " +
                         $"{EntryMiss / 1000:F2} km; reversals {Reversals}; {EntryPredictions} predictions; splash " +
                         (splash == null ? "none" : $"{splash.Surface} {splash.Outcome} {splash.SinkRate:F2} m/s at {splash.Location.Latitude / Degree:F2}, {splash.Location.Longitude / Degree:F2}") +
                         $"; {Vehicle.Situation}";
