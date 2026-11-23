@@ -59,8 +59,21 @@ namespace Spatium.Gameplay.Hud
             Prep(entry, body);
             Crew(entry, body);
             Chutes(entry, body);
+            SkipCue(entry, body);
             SkipOut(entry, body);
             Splashdown(entry, body);
+        }
+
+        /// <summary>
+        /// §9.2 (S5 T8): climbing in the air, guidance's predictions — the bank flown, held, leaves the air (warning, with the exit speed and the
+        /// next entry), else lift up would (the skip cue, caution, quoting guidance's bank).
+        /// </summary>
+        void SkipCue(bool entry, string body)
+        {
+            EntryGuidanceCue cue = _entry.Guidance;
+            bool flying = entry && _hud.InAir && !_entry.Down && _hud.VerticalSpeed > 0;
+            _sink.Hold(AlertKind.ExitPredicted, AlertLevel.Warning, flying && cue.ExitPredicted, body, cue.ExitSpeed, cue.NextEntryIn);
+            _sink.Hold(AlertKind.SkipCue, AlertLevel.Caution, flying && cue.SkipPredicted && !cue.ExitPredicted, body, cue.BankCommand, double.NaN);
         }
 
         /// <summary>§7.4: the current path enters outside the corridor (before the interface; a sub-circular capture is no skip-out).</summary>
@@ -149,8 +162,15 @@ namespace Spatium.Gameplay.Hud
                 bool torn = set.State == ParachuteCanopyState.Torn;
                 if (torn && !_torn[i] && raise)
                 {
+                    // The code: the sets after it still packed (the line says whether a parachute is left to come).
+                    int toCome = 0;
+                    for (int k = i + 1; k < _entry.Chutes.Count; k++)
+                    {
+                        toCome += _entry.Chutes[k].State == ParachuteCanopyState.Packed ? 1 : 0;
+                    }
+
                     _sink.Raise(AlertKind.ChuteTorn, AlertLevel.Warning, set.Name, string.Empty, set.Shape.DeployDynamicPressure,
-                        set.Limits.MaxDynamicPressure, 0);
+                        set.Limits.MaxDynamicPressure, toCome);
                 }
 
                 _torn[i] = torn;

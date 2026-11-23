@@ -205,6 +205,8 @@ namespace Spatium.UI.Hud
                 case AlertKind.ShieldOffAirflow:
                 case AlertKind.ChutesDisarmed:
                 case AlertKind.SkippedOut:
+                case AlertKind.SkipCue:
+                case AlertKind.ExitPredicted:
                 case AlertKind.Splashdown:
                 case AlertKind.EntryOutsideCorridor:
                 case AlertKind.ReturnPlanned:

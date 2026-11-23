@@ -39,7 +39,10 @@ namespace Spatium.UI.Hud
                 case AlertKind.SkippedOut:
                     return _format.TimeTo(alert.Kind == AlertKind.SkippedOut ? alert.Value2 : alert.Value, _a) | _format.Kilometres(alert.Value, _b);
                 case AlertKind.ShieldOffAirflow:
-                    return _format.Degrees(alert.Value, _a);
+                case AlertKind.SkipCue:
+                    return _format.Degrees(System.Math.Abs(alert.Value), _a);
+                case AlertKind.ExitPredicted:
+                    return _format.Speed(alert.Value, _a) | _format.TimeTo(alert.Value2, _b);
                 case AlertKind.EntryOutsideCorridor:
                     return _format.Degrees(alert.Value, _a) | _format.Degrees(alert.Value2, _b);
                 case AlertKind.ReturnPlanned:
@@ -59,7 +62,13 @@ namespace Spatium.UI.Hud
                 case AlertKind.CrewLimitExceeded:
                     return "Crew limit exceeded - " + Gs(alert.Value) + " g for " + Seconds(alert.Value2) + " (limit " + Whole(alert.Value3 / G0) + " g)";
                 case AlertKind.ChuteTorn:
-                    return alert.Subject + " torn - deployed at q " + Kpa(alert.Value) + " kPa, limit " + Kpa(alert.Value2) + " kPa";
+                    // §10.2's "Main 2 failed" pattern (S5 T8): Core tears a set whole, so the line names the set, the q it met and what is left.
+                    return alert.Subject + " failed - torn at q " + Kpa(alert.Value) + " kPa (limit " + Kpa(alert.Value2) + ")"
+                           + (alert.Code > 0 ? "; mains still to come" : "; no parachute left");
+                case AlertKind.SkipCue:
+                    return "Climbing - lift up will skip out; bank to " + _a.Text + " deg";
+                case AlertKind.ExitPredicted:
+                    return "Leaving the atmosphere at " + AlertText.WithUnit(_a) + (double.IsNaN(alert.Value2) ? " - no return on this path" : " - next entry in " + _b.Text) + body;
                 case AlertKind.MainsNotDeployed:
                     _format.Distance(alert.Value, _c);
                     return "Mains not deployed - " + AlertText.WithUnit(_c) + "; deploy now (O)";

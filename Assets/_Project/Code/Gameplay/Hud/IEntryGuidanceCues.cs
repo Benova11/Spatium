@@ -18,8 +18,13 @@ namespace Spatium.Gameplay.Hud
     public readonly struct EntryGuidanceCue
     {
         public EntryGuidanceCue(bool reversalDue, int reversals, bool skipPredicted, double crossrange, double predictedMiss, double rangeToGo = double.NaN,
-            EntryGuidanceMode? mode = null, double predictedPeak = double.NaN)
+            EntryGuidanceMode? mode = null, double predictedPeak = double.NaN, bool exitPredicted = false, double exitSpeed = double.NaN,
+            double nextEntryIn = double.NaN, double bankCommand = double.NaN)
         {
+            ExitPredicted = exitPredicted;
+            ExitSpeed = exitSpeed;
+            NextEntryIn = nextEntryIn;
+            BankCommand = bankCommand;
             Mode = mode;
             PredictedPeak = predictedPeak;
             RangeToGo = rangeToGo;
@@ -40,6 +45,18 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>Lift up now will carry the capsule out of the air (the skip cue).</summary>
         public bool SkipPredicted { get; }
+
+        /// <summary>The bank flown now, held, leaves the air (UX §9.2's exit warning, S5 T8).</summary>
+        public bool ExitPredicted { get; }
+
+        /// <summary>The exit's speed, m/s; NaN without one.</summary>
+        public double ExitSpeed { get; }
+
+        /// <summary>From now to the next entry after the exit (the conic back to the interface), s; NaN without one or with no return.</summary>
+        public double NextEntryIn { get; }
+
+        /// <summary>The bank guidance commands, rad (the skip cue's <c>bank to 70 deg</c>); NaN without guidance.</summary>
+        public double BankCommand { get; }
 
         /// <summary><c>XR</c>: crossrange to the target, m (+ right); NaN without guidance.</summary>
         public double Crossrange { get; }

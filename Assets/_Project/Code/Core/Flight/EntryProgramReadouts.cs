@@ -30,7 +30,22 @@ namespace Spatium.Core.Flight
             InterfaceTime = memory.InterfaceTime;
             LiftToDrag = memory.LiftToDrag;
             BallisticCoefficient = memory.BallisticCoefficient;
+            SkipPredicted = memory.SkipPredicted;
+            ExitPredicted = memory.ExitPredicted;
+            ExitSpeed = memory.ExitSpeed;
+            ExitFlightPathAngle = memory.ExitFlightPathAngle;
+            ExitIn = memory.ExitIn;
         }
+
+        /// <summary>Climbing, lift up would skip out (the skip cue, UX §9.2).</summary>
+        public bool SkipPredicted { get; }
+
+        /// <summary>Climbing, the bank flown now held leaves the air: at this speed (m/s) and angle (rad), this long from now (s).</summary>
+        public bool ExitPredicted { get; }
+
+        public double ExitSpeed { get; }
+        public double ExitFlightPathAngle { get; }
+        public double ExitIn { get; }
 
         public ProgramPhase Phase { get; }
         public EntryGuidanceMode Mode { get; }

@@ -49,16 +49,32 @@ namespace Spatium.Core.Flight
         public double FinalBank { get; }
     }
 
-    /// <summary>A prediction's outcome: the ground range flown (m, an exit's penalty added), the peak sensed acceleration (m/s²), whether it left the air.</summary>
+    /// <summary>
+    /// A prediction's outcome: the ground range flown (m, an exit's penalty added), the peak sensed acceleration (m/s²), whether it left the air
+    /// — and where it left (S5 T8, the skip cue): the air-relative speed (m/s) and flight-path angle (rad) at the interface and the time flown to it (s).
+    /// </summary>
     public readonly struct EntryModelResult
     {
-        public EntryModelResult(double range, double peakAcceleration, bool exited, int steps)
+        public EntryModelResult(double range, double peakAcceleration, bool exited, int steps, double exitSpeed = double.NaN, double exitFlightPathAngle = double.NaN,
+            double duration = double.NaN)
         {
             Range = range;
             PeakAcceleration = peakAcceleration;
             Exited = exited;
             Steps = steps;
+            ExitSpeed = exitSpeed;
+            ExitFlightPathAngle = exitFlightPathAngle;
+            Duration = duration;
         }
+
+        /// <summary>The speed at the exit through the interface, m/s; NaN without an exit.</summary>
+        public double ExitSpeed { get; }
+
+        /// <summary>The flight-path angle at the exit, rad; NaN without an exit.</summary>
+        public double ExitFlightPathAngle { get; }
+
+        /// <summary>The time the prediction flew, s.</summary>
+        public double Duration { get; }
 
         public double Range { get; }
         public double PeakAcceleration { get; }
@@ -134,7 +150,7 @@ namespace Spatium.Core.Flight
 
                 if (x.R > interfaceRadius && x.Gamma > 0)
                 {
-                    return new EntryModelResult(x.S + _settings.ExitPenalty, peak, true, steps + 1);
+                    return new EntryModelResult(x.S + _settings.ExitPenalty, peak, true, steps + 1, x.V, x.Gamma, (steps + 1) * dt);
                 }
             }
 

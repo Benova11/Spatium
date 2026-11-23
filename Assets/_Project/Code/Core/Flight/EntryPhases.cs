@@ -192,6 +192,7 @@ namespace Spatium.Core.Flight
                 GeodeticCoordinate landing = GreatCircle.Destination(nav.Below, nav.Heading, solution.PredictedRange / (nav.Radius - nav.Altitude));
                 memory.PredictedLatitude = landing.Latitude;
                 memory.PredictedLongitude = landing.Longitude;
+                PredictSkip(in start, ref memory);
             }
 
             memory.RangeToGo = nav.RangeToGo;
@@ -217,6 +218,30 @@ namespace Spatium.Core.Flight
                                      && System.Math.Sign(nav.Bank) != memory.BankSign && magnitude > _settings.ReversalDeadbandLow;
             command = EntryCommand.At(step.Input, memory.BankCommand);
             return nav.AirSpeed <= _settings.FinalSpeed;
+        }
+
+        /// <summary>
+        /// The skip cue and the exit warning (UX §9.2; S5 T8): while climbing, one prediction lift up and one at the bank flown now, held. Not
+        /// counted with the guidance's predictions and never fed back into the bank: read-outs only.
+        /// </summary>
+        void PredictSkip(in EntryModelState start, ref EntryMemory memory)
+        {
+            memory.SkipPredicted = memory.ExitPredicted = false;
+            memory.ExitSpeed = memory.ExitFlightPathAngle = memory.ExitIn = double.NaN;
+            if (!(start.FlightPathAngle > 0))
+            {
+                return;
+            }
+
+            memory.SkipPredicted = _guidance.FlyConstant(in start, memory.BallisticCoefficient, memory.LiftToDrag, 0.0).Exited;
+            EntryModelResult held = _guidance.FlyConstant(in start, memory.BallisticCoefficient, memory.LiftToDrag, System.Math.Abs(memory.FlownBank));
+            memory.ExitPredicted = held.Exited;
+            if (held.Exited)
+            {
+                memory.ExitSpeed = held.ExitSpeed;
+                memory.ExitFlightPathAngle = held.ExitFlightPathAngle;
+                memory.ExitIn = held.Duration;
+            }
         }
     }
 

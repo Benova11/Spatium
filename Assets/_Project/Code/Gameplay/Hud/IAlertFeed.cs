@@ -133,6 +133,12 @@ namespace Spatium.Gameplay.Hud
         /// <summary>Back out of the atmosphere after entering (§12 skip-out). Subject: body. Values: apoapsis altitude (m), time to the next entry (s).</summary>
         SkippedOut,
 
+        /// <summary>Climbing, lift up would skip out (§9.2's skip cue, S5 T8). Subject: body. Value: the bank guidance commands (rad).</summary>
+        SkipCue,
+
+        /// <summary>Climbing, the bank flown would leave the air (§9.2, S5 T8). Subject: body. Values: the exit speed (m/s), time to the next entry (s).</summary>
+        ExitPredicted,
+
         /// <summary>
         /// A recoverable vehicle came down (§10.3). Code: <c>TouchdownOutcome</c> × 10 + <c>SurfaceKind</c>. Subject: body. Values: sink rate
         /// (m/s), then the peak g (m/s², within limits on water) or the hull's limit (m/s); value3/value4 latitude, longitude (rad).
