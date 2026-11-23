@@ -144,6 +144,9 @@ namespace Spatium.Tests.EditMode.Core.Thermal
             TestContext.WriteLine($"apex first: destroyed after {steps * 0.02:F0} s; shield first: capsule {protectedCapsule.Temperature:F1} K, ablator used {Shield(shieldFirst).AblatorUsed:F2} kg");
             Assert.That(apexFirst.Situation, Is.EqualTo(Situation.Destroyed), "the backshell burns");
             Assert.That(backwards.Events.Destroyed[0].Cause, Is.EqualTo(DestructionCause.Overheated));
+            // S6 T6 (gate B8): the loss carries Core's cause — the shield's angle off the airflow at that step, 180 deg for the held attitude.
+            Assert.That(backwards.Events.Destroyed[0].ShieldAngle, Is.EqualTo(System.Math.PI).Within(1e-6), "apex straight into the flow");
+            Assert.That(backwards.Events.Destroyed[0].ApexFirst, Is.True, "entered apex-first");
             Assert.That(shieldFirst.Situation, Is.EqualTo(Situation.Flying));
             Assert.That(protectedCapsule.Temperature, Is.EqualTo(EntryTestWorld.Temperature).Within(1e-6), "in the wake");
             Assert.That(Shield(shieldFirst).AblatorUsed, Is.GreaterThan(0));
