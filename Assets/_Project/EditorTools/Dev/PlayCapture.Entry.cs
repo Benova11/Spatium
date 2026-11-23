@@ -25,7 +25,7 @@ namespace Spatium.EditorTools.Dev
         static int s_entryStage;
         static string s_entryScenario;
         static double s_entryEnd = double.NaN;
-        static bool s_shieldLostShot;
+        static bool s_shieldLostShot, s_attitudeShot;
 
         static double EntryFlightPathAngle(string scenario) =>
             (scenario == "entry_steep" ? -12.0 : scenario == "entry_shallow" ? -6.0 : -6.5) * MathD.DegreesToRadians;
@@ -39,6 +39,7 @@ namespace Spatium.EditorTools.Dev
             s_entryScenario = scenario;
             s_entryStage = 0;
             s_entryEnd = double.NaN;
+            s_attitudeShot = false;
             s_shieldLostShot = false;
             At(0.1, c => FlyRequest(c, EntryStart.Request(c.Container)));
             At(0.3, c =>
@@ -112,7 +113,17 @@ namespace Spatium.EditorTools.Dev
             if (entry.Down)
             {
                 EndEntry(c, "08_splash", "splash");
+                // Gate B9: the splashdown moment — CONTACT and SPLASHDOWN at once (08), the camera half-way through its 4 s ease (08b), the
+                // ease done and the summary up (09_report).
+                DeferUntil(c.Universe.Time + 2.0, d => { Capture(d, "08b_splash_ease"); LogEntry(d, "splash ease"); });
                 return;
+            }
+
+            if (!s_attitudeShot && c.Container.Resolve<IAlertFeed>().HasAlert && c.Container.Resolve<IAlertFeed>().Current.Kind == AlertKind.ShieldOffAirflow)
+            {
+                // Gate B8: the §8.2 attitude warning before an apex-first loss (q > 100 Pa, the shield off the airflow).
+                s_attitudeShot = true;
+                EntryShot(c, "02a_attitude_warning", "attitude warning");
             }
 
             if (s_entryScenario == "entry_shallow" && entry.PeakAcceleration > 0.05 * G0 && hud.Altitude > 125_000 && hud.VerticalSpeed > 0)
@@ -254,6 +265,14 @@ namespace Spatium.EditorTools.Dev
                 text.Append(" '").Append(words.Text).Append('\'');
             }
 
+            // Gate B8/B9: the panels that follow the end, and Core's record as they read it.
+            var lost = c.Container.Resolve<IVehicleLostModel>();
+            var moment = c.Container.Resolve<ISplashMoment>();
+            Spatium.Core.Mission.MissionRecord record = c.Container.Resolve<Spatium.Core.Mission.IMissionRecordReader>().Record;
+            text.Append($" | lost panel={lost.Shown} gammaEI={Num(lost.InterfaceGamma * MathD.RadiansToDegrees)} peak flux={Num(lost.Loss.PeakHeatFlux / 1e6, "F3")} ")
+                .Append($"bond={Num(lost.Loss.PeakBond, "F0")}/{Num(lost.Loss.BondLimit, "F0")} | splash moment={moment.Active} {Num(moment.Since, "F1")} s ")
+                .Append($"summary={c.Container.Resolve<IMissionSummaryModel>().Shown} | record progress={record.Progress} reversals={record.EntryReversals} ")
+                .Append($"splash limit={Num(record.SplashLimit, "F0")}");
             Debug.Log(text.ToString());
         }
     }

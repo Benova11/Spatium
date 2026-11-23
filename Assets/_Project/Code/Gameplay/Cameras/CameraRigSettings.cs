@@ -34,6 +34,16 @@ namespace Spatium.Gameplay.Cameras
         [Tooltip("The camera never goes closer to the terrain than this, m.")]
         [SerializeField] float _terrainClearance = 2f;
 
+        [Header("The splashdown moment (return UX §10.3–§10.4, gate B9)")]
+        [Tooltip("The camera eases to the three-quarter view of capsule and canopy over this, s; the summary follows (reduce-motion: cut).")]
+        [SerializeField] float _splashEaseSeconds = 4f;
+        [Tooltip("The three-quarter view's elevation above the sea, degrees …")]
+        [SerializeField] float _splashElevationDegrees = 18f;
+        [Tooltip("… its bearing turned this far from where the chase stood, degrees …")]
+        [SerializeField] float _splashTurnDegrees = 45f;
+        [Tooltip("… and its distance from the capsule, m (capsule and canopy in frame).")]
+        [SerializeField] float _splashDistance = 45f;
+
         public float DefaultDistance => _defaultDistance;
         public float MinDistance => _minDistance;
         public float MaxDistance => _maxDistance;
@@ -52,5 +62,9 @@ namespace Spatium.Gameplay.Cameras
         public float DownLookDrop => _downLookDrop;
         public float DownLookLeanDegrees => _downLookLeanDegrees;
         public float TerrainClearance => _terrainClearance;
+        public float SplashEaseSeconds => _splashEaseSeconds;
+        public float SplashElevationDegrees => _splashElevationDegrees;
+        public float SplashTurnDegrees => _splashTurnDegrees;
+        public float SplashDistance => _splashDistance;
     }
 }
