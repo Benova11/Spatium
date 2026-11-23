@@ -29,6 +29,7 @@ namespace Spatium.Gameplay.Sites
         readonly LaunchLookSettings _settings;
         readonly Dictionary<long, Tile> _tiles = new Dictionary<long, Tile>();
         readonly List<long> _keys = new List<long>();
+        readonly Stack<Tile> _spare = new Stack<Tile>();
         readonly List<Vector2Int> _offsets = new List<Vector2Int>();
         readonly List<Vector3> _vertices = new List<Vector3>(1 << 16);
         readonly List<Vector3> _normals = new List<Vector3>(1 << 16);
@@ -100,7 +101,8 @@ namespace Spatium.Gameplay.Sites
                             continue;
                         }
 
-                        tile = new Tile { Filter = view.AcquireTile() };
+                        tile = _spare.Count > 0 ? _spare.Pop() : new Tile();
+                        tile.Filter = view.AcquireTile();
                         _tiles.Add(key, tile);
                     }
 
@@ -122,7 +124,10 @@ namespace Spatium.Gameplay.Sites
 
             for (int i = 0; i < _keys.Count; i++)
             {
-                view.ReleaseTile(_tiles[_keys[i]].Filter);
+                Tile tile = _tiles[_keys[i]];
+                view.ReleaseTile(tile.Filter);
+                tile.Filter = null;
+                _spare.Push(tile);
                 _tiles.Remove(_keys[i]);
             }
         }
