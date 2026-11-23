@@ -19,7 +19,6 @@ namespace Spatium.UI.Hud
     /// </summary>
     public sealed class FlightHudPresenter : IFramePresenter
     {
-        const int MaxStageRows = 6;
         const float FrameFlashSeconds = 0.6f;
 
         readonly FlightHudView _view;
@@ -32,23 +31,19 @@ namespace Spatium.UI.Hud
         readonly HudRecede _recede = new HudRecede();
         readonly AlertText _alertText;
         readonly WarpLimitText _warpReason;
-        readonly StagingText _stagingText;
         readonly ProgramChipText _chip = new ProgramChipText();
         readonly FormattedValue[] _fields = new FormattedValue[System.Enum.GetValues(typeof(HudText)).Length];
-        readonly FormattedValue[,] _stageFields = new FormattedValue[MaxStageRows, 3];
-        readonly string[] _stageLabels = new string[MaxStageRows];
         bool _initialised;
         double _lastWarpRequested = -1;
-        int _lastRung = -2, _lastRequestedRung = -2, _lastHold = -1, _lastStageRows = -1, _lastAlertLevel = -2, _lastOthers = -1;
-        bool _lastStageActionNone;
-        string _lastBody, _lastDatum, _lastSpeedBody, _lastAltBody;
+        int _lastRung = -2, _lastRequestedRung = -2, _lastHold = -1, _lastAlertLevel = -2, _lastOthers = -1;
+        string _lastDatum, _lastSpeedBody, _lastAltBody;
         HudPresence _lastPresence = (HudPresence)(-1);
         SpeedFrame _lastFrame = (SpeedFrame)(-1);
         bool _lastAscent;
         string _lastChip = string.Empty;
         bool _lastAlertAction;
         float _lastSafeInset = -1f;
-        bool _lastHidden, _lastMap, _lastPeCaution, _lastPeWarning, _lastFlash, _lastSuborbital;
+        bool _lastHidden, _lastMap, _lastFlash;
         float _flash;
 
         public FlightHudPresenter(FlightHudView view, IFlightHudModel model, IAlertFeed alerts, IUnitFormatter format,
@@ -62,14 +57,6 @@ namespace Spatium.UI.Hud
             _commands = commands;
             _alertText = new AlertText(format);
             _warpReason = new WarpLimitText(format);
-            _stagingText = new StagingText(format);
-            for (int r = 0; r < MaxStageRows; r++)
-            {
-                for (int c = 0; c < 3; c++)
-                {
-                    _stageFields[r, c] = new FormattedValue();
-                }
-            }
         }
 
         public void Present(float frameSeconds)
@@ -99,11 +86,9 @@ namespace Spatium.UI.Hud
             PresentRootState();
             PresentTime();
             PresentWarp();
-            PresentOrbit();
             PresentFlight();
             PresentAir();
             PresentLoad();
-            PresentStages();
             PresentAlert();
             PresentRecede(frameSeconds, flight);
         }
@@ -270,39 +255,6 @@ namespace Spatium.UI.Hud
             return index;
         }
 
-        void PresentOrbit()
-        {
-            SetIfChanged(ref _lastBody, _model.ReferenceBodyName, HudText.OrbitBody);
-            // Review N5: never a negative apsis — the model's rule (ShownApoapsis / ShownPeriapsis).
-            bool suborbital = _model.Suborbital;
-            bool flipped = suborbital != _lastSuborbital;
-            _lastSuborbital = suborbital;
-            Show(HudText.ApValue, _format.Distance(_model.ShownApoapsis, Field(HudText.ApValue)) | flipped, HudText.ApUnit);
-            Show(HudText.ApTime, _format.TimeTo(_model.ShownTimeToApoapsis, Field(HudText.ApTime)));
-            Show(HudText.PeValue, _format.Distance(_model.ShownPeriapsis, Field(HudText.PeValue)) | flipped, HudText.PeUnit);
-            Show(HudText.PeTime, _format.TimeTo(_model.ShownTimeToPeriapsis, Field(HudText.PeTime)));
-            if (flipped && suborbital)
-            {
-                _view.SetText(HudText.PeUnit, "(suborbital)");
-            }
-            Show(HudText.IncValue, _format.Inclination(_model.Inclination, Field(HudText.IncValue)), HudText.IncUnit);
-            Show(HudText.PerValue, _format.TimeTo(_model.Period, Field(HudText.PerValue)));
-
-            // Periapsis in caution colour inside the atmosphere, warning below the surface (with the alert's word).
-            double pe = _model.PeriapsisAltitude;
-            // Coloured only when the alert rule fires: an underground periapsis is expected while climbing under thrust.
-            bool armed = _model.TrajectoryAlertsArmed;
-            bool warning = armed && pe < 0;
-            bool caution = armed && !warning && pe < _model.AtmosphereHeight;
-            if (warning != _lastPeWarning || caution != _lastPeCaution)
-            {
-                _lastPeWarning = warning;
-                _lastPeCaution = caution;
-                _view.SetTextClass(HudText.PeValue, "num--warning", warning);
-                _view.SetTextClass(HudText.PeValue, "num--caution", caution);
-            }
-        }
-
         void PresentFlight()
         {
             SpeedFrame frame = _model.Frame;
@@ -447,112 +399,6 @@ namespace Spatium.UI.Hud
             }
         }
 
-        void PresentStages()
-        {
-            IReadOnlyList<HudStage> stages = _model.Stages;
-            int rows = Mathf.Min(stages.Count, MaxStageRows);
-            if (rows != _lastStageRows)
-            {
-                _lastStageRows = rows;
-                _view.SetStageRowCount(rows);
-            }
-
-            Show(HudText.DvTotal, _format.DeltaV(_model.TotalDeltaV, Field(HudText.DvTotal)));
-
-            // The stack reads top to bottom as the vehicle stands: the last stage to burn on top, the current at the bottom.
-            for (int i = 0; i < rows; i++)
-            {
-                HudStage stage = stages[i];
-                int row = rows - 1 - i;
-                bool changed = _format.Percent(stage.PropellantFraction, _stageFields[row, 0]);
-                changed |= _format.DeltaV(stage.DeltaV, _stageFields[row, 1]);
-                changed |= _format.TimeTo(stage.BurnTime, _stageFields[row, 2]);
-                changed |= !ReferenceEquals(_stageLabels[row], stage.Label);
-                if (changed)
-                {
-                    _view.SetStageRow(row, stage.Label, _stageFields[row, 0].Text + _stageFields[row, 0].Unit, _stageFields[row, 1].Text,
-                        _stageFields[row, 1].Unit, _stageFields[row, 2].Text);
-                }
-
-                _view.SetStageBar(row, (float)stage.PropellantFraction);
-                PresentStageEngines(row, stage);
-                if (!ReferenceEquals(_stageLabels[row], stage.Label) || _stageCurrent[row] != stage.Current)
-                {
-                    _stageLabels[row] = stage.Label;
-                    _stageCurrent[row] = stage.Current;
-                    _view.SetStageRowClass(row, "stage-row--current", stage.Current);
-                    _view.SetStageRowClass(row, "stage-row--other", !stage.Current);
-                }
-            }
-
-            PresentStageAction();
-        }
-
-        readonly bool[] _stageCurrent = new bool[MaxStageRows];
-        readonly int[] _stageEngineKeys = { -1, -1, -1, -1, -1, -1 };
-
-        /// <summary>
-        /// The engine column's words (spec §2.7, M2): ignitions left while ready or running (<c>ign 3</c>, UX return-and-entry §6.3), <c>OFF ign 2</c> once shut
-        /// down, <c>OUT</c> flamed out; nothing for an engine without a restart limit. Built once.
-        /// </summary>
-        static readonly string[] RestartsText = { "ign 0", "ign 1", "ign 2", "ign 3", "ign 4", "ign 5", "ign 6", "ign 7", "ign 8", "ign 9", "ign 9+" };
-        static readonly string[] OffText = { "OFF ign 0", "OFF ign 1", "OFF ign 2", "OFF ign 3", "OFF ign 4", "OFF ign 5", "OFF ign 6", "OFF ign 7", "OFF ign 8", "OFF ign 9", "OFF ign 9+" };
-
-        void PresentStageEngines(int row, in HudStage stage)
-        {
-            int key = (int)stage.Engines * 1000 + stage.RestartsLeft + 1;
-            if (key == _stageEngineKeys[row])
-            {
-                return;
-            }
-
-            _stageEngineKeys[row] = key;
-            int restarts = Mathf.Min(stage.RestartsLeft, RestartsText.Length - 1);
-            bool unlimited = stage.RestartsLeft == EngineStatus.Unlimited;
-            string text;
-            switch (stage.Engines)
-            {
-                case EngineCondition.FlamedOut:
-                    text = "OUT";
-                    break;
-                case EngineCondition.ShutDown:
-                    text = unlimited ? "OFF" : OffText[restarts];
-                    break;
-                case EngineCondition.Ready:
-                case EngineCondition.Running:
-                    text = unlimited ? string.Empty : RestartsText[restarts];
-                    break;
-                default:
-                    text = string.Empty;
-                    break;
-            }
-
-            _view.SetStageEngines(row, text);
-            bool caution = stage.Engines == EngineCondition.FlamedOut || (stage.Engines == EngineCondition.ShutDown && !unlimited && restarts == 0);
-            _view.SetStageEnginesClass(row, "stage-engines--caution", caution);
-        }
-
-        void PresentStageAction()
-        {
-            // UX return-and-entry §3: what the next SPACE does, from Core's staging rules; the countdown while locked.
-            StagingNext next = _model.Staging;
-            bool none = next.Kind == StagingKind.None;
-            if (none != _lastStageActionNone)
-            {
-                _lastStageActionNone = none;
-                _view.SetRegionClass(HudRegion.StageAction, "stage-action--none", none);
-            }
-
-            if (none || !_stagingText.Update(in next, _model))
-            {
-                return;
-            }
-
-            _view.SetText(HudText.StageActionText, _stagingText.Text);
-            _view.SetRegionClass(HudRegion.StageAction, "stage-action--caution", _stagingText.Caution);
-            _view.SetRegionClass(HudRegion.StageAction, "stage-action--locked", _stagingText.Locked);
-        }
-
         void PresentAlert()
         {
             int level = _alerts.HasAlert ? (int)_alerts.Current.Level : -1;
@@ -603,7 +449,7 @@ namespace Spatium.UI.Hud
             _lastWarpRequested = _model.WarpRequested;
             bool input = flight.Pitch != 0 || flight.Yaw != 0 || flight.Roll != 0 || flight.ThrottleRate != 0 || flight.ThrottleFull
                          || flight.ThrottleCut || flight.Stage || flight.StabilityToggle || flight.HoldSelection >= 0;
-            bool activity = input || warpChanged || _view.PointerOverHud || _model.ThrottleCommand > 0 || _model.Thrust > 0;
+            bool activity = input || warpChanged || _view.PointerOverHud || _model.ThrottleCommand > 0 || _model.Thrust > 0 || _inputs.Entry.HoldsPresence;
             bool alert = _alerts.HasAlert && _alerts.HighestLevel >= AlertLevel.Caution;
             HudPresence presence = _recede.Update(frameSeconds, activity, alert, _inputs.Settings.QuietAfterSeconds);
             if (presence != _lastPresence)

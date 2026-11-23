@@ -52,6 +52,7 @@ namespace Spatium.Gameplay.Hud
         }
 
         public HudColumn Column { get; private set; }
+        public bool HoldsPresence { get; private set; }
         public string BodyName { get; private set; } = string.Empty;
         public double Acceleration { get; private set; }
         public double PeakAcceleration { get; private set; }
@@ -121,6 +122,7 @@ namespace Spatium.Gameplay.Hud
             bool entry = EntryColumnRules.ShowsEntry(body.Atmosphere.Entry.Exists, recoverable, _hud.Altitude, body.Atmosphere.Entry.InterfaceAltitude,
                 TimeToInterface, _settings.EntryPrepSeconds, Down);
             Column = EntryColumnRules.Select(entry, _landing.SurfaceColumn || _landing.Landed);
+            HoldsPresence = entry && (InsideInterface(vehicle) || Down);
             BodyName = _hud.ReferenceBodyName;
         }
 
@@ -273,6 +275,7 @@ namespace Spatium.Gameplay.Hud
         {
             _vehicle = default;
             Column = HudColumn.Standard;
+            HoldsPresence = false;
             Acceleration = PeakAcceleration = HeatFlux = HeatLoad = double.NaN;
             CrewLimit = double.PositiveInfinity;
             FluxLimit = Ablator = AblatorInitial = BondTemperature = BondLimit = Bank = BankCommand = FlightPathAngle = ShieldAngle = double.NaN;

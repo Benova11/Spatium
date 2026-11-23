@@ -17,6 +17,9 @@ namespace Spatium.Gameplay.Hud
         /// <summary>Which column the cluster's right side shows (one value; the UI's column table reads it).</summary>
         HudColumn Column { get; }
 
+        /// <summary>From the interface to splash nothing recedes (UX return-and-entry §9.1): the HUD stays at full strength.</summary>
+        bool HoldsPresence { get; }
+
         /// <summary>The body the entry is into (display name).</summary>
         string BodyName { get; }
 

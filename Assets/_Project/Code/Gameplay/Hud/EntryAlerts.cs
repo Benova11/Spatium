@@ -131,9 +131,10 @@ namespace Spatium.Gameplay.Hud
             bool packed = hasMains && mains.State == ParachuteCanopyState.Packed;
             bool held = flying && packed && _entry.ChutesArmed && drogueOut && drogues.State != ParachuteCanopyState.Torn
                         && _hud.Altitude <= mains.AutoDeployAltitude && mains.FirstViolation == ParachuteLimit.DynamicPressure;
-            _sink.Hold(AlertKind.MainsHeld, AlertLevel.Caution, held, body, _hud.DynamicPressure, mains.Limits.MaxDynamicPressure, 0, mains.TimeToInside);
+            _sink.Hold(AlertKind.MainsHeld, AlertLevel.Caution, held, body, _hud.DynamicPressure, hasMains ? mains.Limits.MaxDynamicPressure : double.NaN, 0,
+                mains.TimeToInside);
             bool notOut = flying && packed && _hud.Altitude < mains.Limits.MinAltitude;
-            _sink.Hold(AlertKind.MainsNotDeployed, AlertLevel.Warning, notOut, body, mains.Limits.MinAltitude, double.NaN);
+            _sink.Hold(AlertKind.MainsNotDeployed, AlertLevel.Warning, notOut, body, hasMains ? mains.Limits.MinAltitude : double.NaN, double.NaN);
         }
 
         /// <summary>Raises a set's tear once (<paramref name="raise"/>), or only notes the sets already torn.</summary>
@@ -160,12 +161,14 @@ namespace Spatium.Gameplay.Hud
             bool captured = _entry.PeakAcceleration >= _settings.EntryCaptureG * PhysicalConstants.StandardGravity;
             bool skipped = _hud.HasVehicle && !_hud.VehicleLost && corridor.Exists && captured && _hud.Altitude > corridor.InterfaceAltitude
                            && _hud.VerticalSpeed > 0;
-            if (skipped && !_skipLatched)
+            // Worded once the path shows the next entry (or the capsule is well clear of the air with none).
+            bool known = _entry.TimeToInterface > 0 || _hud.Altitude > corridor.InterfaceAltitude + 50_000;
+            if (skipped && !_skipLatched && known)
             {
                 _sink.Raise(AlertKind.SkippedOut, AlertLevel.Advisory, body, string.Empty, _hud.ApoapsisAltitude, _entry.TimeToInterface, 0);
             }
 
-            _skipLatched = skipped || (_skipLatched && _hud.Altitude > corridor.InterfaceAltitude);
+            _skipLatched = (skipped && known) || (_skipLatched && _hud.Altitude > corridor.InterfaceAltitude);
         }
 
         /// <summary>§10.3: the splashdown or landing, judged against the hull's limits in Core's report.</summary>

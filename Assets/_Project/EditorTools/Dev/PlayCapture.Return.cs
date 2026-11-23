@@ -51,7 +51,20 @@ namespace Spatium.EditorTools.Dev
                 c.View.SetMapViewDistance(2.6e7);
             });
             At(3.5, c => { Capture(c, "02_earth_markers"); LogReturn(c, "earth"); });
-            At(3.6, c => Commands(c).ShiftOrbits(s_teiNode, 1));
+            At(3.6, c =>
+            {
+                // One orbit later (UX §7.3 teaching): the planner's next TEI opportunity, the splash further west as the Earth turns.
+                IPlanningCommands commands = Commands(c);
+                double previous = c.Container.Resolve<IReturnPlanModel>().NodeTime;
+                commands.DeleteNode(s_teiNode);
+                c.Universe.TryGetActiveVehicle(out IVehicleReader vehicle);
+                ReturnProposal p = c.Container.Resolve<ITransEarthPlanner>().Propose(vehicle.ReferenceBody, vehicle.State, c.Universe.Time, previous + 600.0,
+                    2.7 * 86400.0);
+                Debug.Log($"PlayCapture: plan_return next TEI proposal {p}");
+                s_teiNode = commands.AddNode(p.NodeTime).NodeId;
+                commands.SetComponents(s_teiNode, p.Prograde, p.Normal, p.Radial);
+                commands.SelectNode(s_teiNode);
+            });
             At(5.0, c => { Capture(c, "03_one_orbit_later"); LogReturn(c, "+1 orbit"); });
         }
 

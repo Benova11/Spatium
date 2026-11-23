@@ -441,6 +441,8 @@ namespace Spatium.App
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<CockpitInstrumentsPresenter>(),
                     resolver.Resolve<FlightHudPresenter>(),
+                    resolver.Resolve<OrbitBlockPresenter>(),
+                    resolver.Resolve<StageStackPresenter>(),
                     resolver.Resolve<PlanningHudPresenter>(),
                     resolver.Resolve<ProgramHudPresenter>(),
                     resolver.Resolve<LandingHudPresenter>(),

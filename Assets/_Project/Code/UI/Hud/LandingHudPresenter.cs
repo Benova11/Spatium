@@ -113,7 +113,8 @@ namespace Spatium.UI.Hud
                 _view.SetText(LandingHudText.SurfacePosition, LandingText.SurfacePosition(s.Latitude * Deg, s.Longitude * Deg, AlertText.WithUnit(_elevation)));
             }
 
-            long sun = (long)System.Math.Round(s.SunElevation * Deg * 10) * 1000000 + (long)System.Math.Round(s.SunAzimuth * Deg) * 1000
+            // Fields far enough apart that none spills into the next (the rate in hundredths of a degree an hour stays below 10⁸).
+            long sun = (long)System.Math.Round(s.SunElevation * Deg * 10) * 1_000_000_000_000L + (long)System.Math.Round(s.SunAzimuth * Deg) * 1_000_000_000L
                        + (long)System.Math.Round(s.SunElevationRate * Deg * 3600 * 100);
             if (sun != _lastSunKey)
             {

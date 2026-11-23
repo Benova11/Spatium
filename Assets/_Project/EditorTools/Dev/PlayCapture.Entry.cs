@@ -25,6 +25,7 @@ namespace Spatium.EditorTools.Dev
         static int s_entryStage;
         static string s_entryScenario;
         static double s_entryEnd = double.NaN;
+        static bool s_shieldLostShot;
 
         static double EntryFlightPathAngle(string scenario) =>
             (scenario == "entry_steep" ? -12.0 : scenario == "entry_shallow" ? -6.0 : -6.5) * MathD.DegreesToRadians;
@@ -38,6 +39,7 @@ namespace Spatium.EditorTools.Dev
             s_entryScenario = scenario;
             s_entryStage = 0;
             s_entryEnd = double.NaN;
+            s_shieldLostShot = false;
             At(0.1, c => FlyRequest(c, EntryStart.Request(c.Container)));
             At(0.3, c =>
             {
@@ -92,6 +94,13 @@ namespace Spatium.EditorTools.Dev
             {
                 EndEntry(c, "05_skipped_out", "skip-out");
                 return;
+            }
+
+            if (!s_shieldLostShot && s_entryScenario == "entry_steep" && !entry.HasShield && entry.Column == HudColumn.Entry)
+            {
+                // The break-up: the shield gone (its joint broken, then its own over-flux), the loss alerts on the line.
+                s_shieldLostShot = true;
+                EntryShot(c, "02b_shield_lost", "shield lost");
             }
 
             switch (s_entryStage)

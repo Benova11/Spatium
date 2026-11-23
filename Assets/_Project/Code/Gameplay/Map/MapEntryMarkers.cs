@@ -10,8 +10,7 @@ namespace Spatium.Gameplay.Map
 {
     /// <summary>
     /// The return on the map (UX return-and-entry §7.3): when the map draws in the frame of the body the plan enters, the entry-interface
-    /// marker on the path (<c>EI −6.38 deg in 3d 02h</c>), the splash marker on the rotating body where the landing point will be at landing
-    /// time (<c>Splash 27.3 N 141.2 W ocean</c>; land in caution), the footprint from its near end to its far end (dashed) and the ground
+    /// marker on the path (<c>EI −6.38 deg in 3d 02h</c>), the splash marker on the ground point it names on the drawn (rotating) body (<c>Splash 27.3 N 141.2 W ocean</c>; land in caution), the footprint from its near end to its far end (dashed) and the ground
     /// track from the interface to the splash (accent). Runs after the plan layer (it appends to its lines) and before the overlay.
     /// </summary>
     public sealed class MapEntryMarkers : IFramePresenter
@@ -56,8 +55,9 @@ namespace Spatium.Gameplay.Map
                 return;
             }
 
+            // On the drawn body (rotated to the map's time): the marker sits on the ground it names, so `ocean` reads over the ocean.
             double t = entry.LandingTime;
-            Vector3 splash = _projection.ToMap(centre + _frames.SurfacePosition(entry.Body, entry.LandingPoint, t));
+            Vector3 splash = Surface(centre, entry.LandingPoint, now);
             Vector3 normal = splash - _projection.ToMap(centre);
             bool facing = Vector3.Dot(normal, Vector3.Cross(_projection.CameraRight, _projection.CameraUp)) < 0f;
             front = _projection.ToScreen(splash, out screen);
@@ -67,8 +67,8 @@ namespace Spatium.Gameplay.Map
 
             // The footprint (dashed, near end to far end) and the ground track (interface point to the splash), on the body at landing time.
             int count = 0;
-            _points[count++] = Surface(centre, entry.FootprintShort, t);
-            _points[count++] = Surface(centre, entry.FootprintLong, t);
+            _points[count++] = Surface(centre, entry.FootprintShort, now);
+            _points[count++] = Surface(centre, entry.FootprintLong, now);
             AddLine(count, _settings.PlannedColour, MapLinePattern.LongDash, _settings.LongDash);
             double angle = GreatCircle.Angle(entry.InterfacePoint, entry.LandingPoint);
             count = 0;
@@ -76,7 +76,7 @@ namespace Spatium.Gameplay.Map
             {
                 double f = i / (double)(TrackPoints - 1);
                 GeodeticCoordinate along = GreatCircle.Destination(entry.InterfacePoint, entry.Heading, angle * f);
-                _points[count++] = Surface(centre, along, entry.InterfaceTime + f * (t - entry.InterfaceTime));
+                _points[count++] = Surface(centre, along, now);
             }
 
             AddLine(count, _settings.VehicleOrbitColour, MapLinePattern.Solid, Vector2.zero);
