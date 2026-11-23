@@ -274,7 +274,7 @@ namespace Spatium.EditorTools.Dev
             vehicle.Attitude = attitude;
             vehicle.PreviousAttitude = attitude;
             Debug.Log($"PlayCapture: entry interface at longitude {where.Longitude * MathD.RadiansToDegrees:F1}°, {hourAngle:F0}° from noon, heading " +
-                      $"{(west ? "west" : "east")}; {vehicle.Parts.Count} parts, {vehicle.Mass / 1000:F2} t.");
+                      $"{(west ? "west" : "east")}; {vehicle.Parts.Count} parts.");
         }
 
         /// <summary>The active vehicle held (clock paused) <paramref name="altitude"/> m over open ocean on the equator near <paramref name="hourAngle"/>.</summary>
