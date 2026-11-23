@@ -1,11 +1,12 @@
 using Spatium.Core.Recovery;
+using Spatium.Core.Simulation;
 using Spatium.Gameplay.Planning;
 using Spatium.Gameplay.Session;
 using Spatium.Services.Input;
 
 namespace Spatium.Gameplay.Hud
 {
-    /// <summary>The hint line's read model: the hint shown now (none when <see cref="HintKind.None"/>) and the numbers it quotes (Core's).</summary>
+    /// <summary>The hint line's read model: the hint shown now (none when <see cref="HintKind.None"/>) and the numbers and body it quotes (Core's).</summary>
     public interface IHintFeed
     {
         HintKind Current { get; }
@@ -15,14 +16,37 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>A second number (the drogues' q limit, Pa).</summary>
         double Value2 { get; }
+
+        /// <summary>The body the hint names (the shadow's, the one hiding the stations); empty when none.</summary>
+        string Body { get; }
+    }
+
+    /// <summary>The hint feed's supporting sources as one dependency: the pad, the F1 key, the tunables, the clock and the systems facts.</summary>
+    public sealed class HintSources
+    {
+        public HintSources(IPadWindowModel pad, IFlightInput input, HudSettings settings, ISimulationClock clock, HintSystemsFacts systems)
+        {
+            Pad = pad;
+            Input = input;
+            Settings = settings;
+            Clock = clock;
+            Systems = systems;
+        }
+
+        public IPadWindowModel Pad { get; }
+        public IFlightInput Input { get; }
+        public HudSettings Settings { get; }
+        public ISimulationClock Clock { get; }
+        public HintSystemsFacts Systems { get; }
     }
 
     /// <summary>
-    /// The hint system (UX return-and-entry §14, planning UX §10 format; UX gate B2): each frame it gathers the facts the trigger table reads
-    /// (<see cref="HintConditions"/>, from the flight, pad, landing, entry and return-plan read models — Core's numbers) and runs
-    /// <see cref="HintScheduler"/> on <see cref="HintRules"/>: each hint once per session (in memory until saves carry it, M6), cleared after
-    /// its lifetime, at its phase's end or with the vehicle lost; <c>F1</c> dismisses it or recalls the last. The one latch it keeps is the
-    /// last body orbited (closed orbit or landed after launch), which tells the return coast from the way out.
+    /// The hint system (UX return-and-entry §14, planning UX §10 format; UX gate B2; living vehicle §13): each frame it gathers the facts the
+    /// trigger table reads (<see cref="HintConditions"/>, from the flight, pad, landing, entry and return-plan read models and Core's systems
+    /// read-outs) and runs <see cref="HintScheduler"/> on <see cref="HintRules"/> — which also says what each hint quotes. Each hint once per
+    /// flight, cleared after its lifetime (real or simulation time, the faster), at its phase's end or with the vehicle or crew lost; <c>F1</c>
+    /// dismisses it or recalls the last. The one latch it keeps is the last body orbited (closed orbit or landed after launch), which tells the
+    /// return coast from the way out.
     /// </summary>
     public sealed class HintFeed : IHintFeed, IFramePresenter
     {
@@ -30,42 +54,44 @@ namespace Spatium.Gameplay.Hud
         readonly ILandingHudModel _landing;
         readonly IReturnPlanModel _return;
         readonly IFlightHudModel _hud;
-        readonly IPadWindowModel _pad;
-        readonly IFlightInput _input;
-        readonly HudSettings _settings;
+        readonly HintSources _sources;
         readonly HintScheduler _scheduler = new HintScheduler();
         string _orbited = string.Empty;
+        double _lastTime = double.NaN;
 
-        public HintFeed(IEntryHudModel entry, ILandingHudModel landing, IReturnPlanModel returnPlan, IFlightHudModel hud, IPadWindowModel pad,
-            IFlightInput input, HudSettings settings)
+        public HintFeed(IEntryHudModel entry, ILandingHudModel landing, IReturnPlanModel returnPlan, IFlightHudModel hud, HintSources sources)
         {
             _entry = entry;
             _landing = landing;
             _return = returnPlan;
             _hud = hud;
-            _pad = pad;
-            _input = input;
-            _settings = settings;
+            _sources = sources;
         }
 
         public HintKind Current => _scheduler.Current;
-        public double Value { get; private set; } = double.NaN;
-        public double Value2 { get; private set; } = double.NaN;
+        public double Value => _scheduler.Quote.Value;
+        public double Value2 => _scheduler.Quote.Value2;
+        public string Body => _scheduler.Quote.Body;
+
+        /// <summary>The flight's hint flags (for a save).</summary>
+        public HintScheduler Scheduler => _scheduler;
 
         public void Present(float frameSeconds)
         {
-            HintConditions conditions = Gather();
-            if (_scheduler.Update(in conditions, frameSeconds, _input.Read().Hint, _settings.HintSeconds))
-            {
-                Quote(_scheduler.Current);
-            }
+            HudSettings settings = _sources.Settings;
+            double now = _sources.Clock.Time;
+            double simSeconds = double.IsNaN(_lastTime) ? 0 : System.Math.Max(0, now - _lastTime);
+            _lastTime = now;
+            bool launched = !double.IsNaN(_hud.MissionElapsed) && !_sources.Pad.OnPad;
+            _sources.Systems.Refresh(frameSeconds, settings.HintSystemsPeriod, _sources.Clock.WarpRate <= settings.HintWarpLimit, launched, _hud.Thrust > 0);
+            HintConditions conditions = Gather(launched);
+            _scheduler.Update(in conditions, frameSeconds, simSeconds, _sources.Input.Read().Hint, settings.HintSeconds, settings.HintWarpLimit);
         }
 
-        HintConditions Gather()
+        HintConditions Gather(bool launched)
         {
-            bool launched = !double.IsNaN(_hud.MissionElapsed) && !_pad.OnPad;
             bool landedAirless = launched && _landing.Landed && !(_hud.AtmosphereHeight > 0);
-            bool lost = _hud.VehicleLost;
+            bool lost = _hud.VehicleLost || _sources.Systems.CrewLost;
             if (!lost && launched && (landedAirless || (_hud.InFlight && _hud.ClosedOrbit && !_hud.Suborbital)))
             {
                 _orbited = _hud.ReferenceBodyName;
@@ -75,22 +101,29 @@ namespace Spatium.Gameplay.Hud
             return new HintConditions
             {
                 VehicleLost = lost,
-                OnPad = _pad.OnPad,
+                WarpRate = _sources.Clock.WarpRate,
+                OnPad = _sources.Pad.OnPad,
+                PadHasWindow = _sources.Pad.HasWindow,
                 LandedAirless = landedAirless,
                 ReferenceBody = _hud.ReferenceBodyName,
                 NodeEntryBody = _return.NodeEntry.HasEntry ? _return.BodyName(_return.NodeEntry) : string.Empty,
                 PathEntryBody = _entry.Prediction.HasEntry ? _return.BodyName(_entry.Prediction) : string.Empty,
                 OrbitedBody = _orbited,
                 TimeToInterface = _entry.TimeToInterface,
-                ReturnCoastAhead = _settings.ReturnCoastHintAhead,
+                ReturnCoastAhead = _sources.Settings.ReturnCoastHintAhead,
                 Thrusting = _hud.Thrust > 0,
                 CorridorShown = _entry.CorridorShown || _return.NodeEntry.HasEntry,
+                GaugeCorridorTarget = _entry.CorridorShown ? _entry.Corridor.Target : _return.CorridorOf(_return.NodeEntry).Target,
+                PathCorridorTarget = _entry.Corridor.Target,
                 PrepShown = _entry.Prep.Shown,
                 EntryRegime = _entry.Column == HudColumn.Entry,
                 Captured = _entry.Captured,
                 Down = _entry.Down,
                 SkipPredicted = _entry.Guidance.SkipPredicted,
                 DrogueInEnvelope = hasDrogue && drogue.State == Spatium.Core.Vehicles.ParachuteCanopyState.Packed && drogue.InsideEnvelope,
+                DrogueMaxMach = hasDrogue ? drogue.Limits.MaxMach : double.NaN,
+                DrogueMaxDynamicPressure = hasDrogue ? drogue.Limits.MaxDynamicPressure : double.NaN,
+                Systems = _sources.Systems.State,
             };
         }
 
@@ -99,29 +132,6 @@ namespace Spatium.Gameplay.Hud
         {
             found = _entry.Chutes.Count > 1;
             return found ? _entry.Chutes[0] : default;
-        }
-
-        /// <summary>The numbers the hint now shown quotes (Core's: the corridor's target, the drogues' limits; whether the pad has a window).</summary>
-        void Quote(HintKind kind)
-        {
-            Value = Value2 = double.NaN;
-            switch (kind)
-            {
-                case HintKind.FirstCorridorGauge:
-                    Value = _entry.CorridorShown ? _entry.Corridor.Target : _return.CorridorOf(_return.NodeEntry).Target;
-                    break;
-                case HintKind.FirstReturnCoast:
-                    Value = _entry.Corridor.Target;
-                    break;
-                case HintKind.DrogueSafe:
-                    ParachuteSetReadout drogue = DrogueSet(out bool found);
-                    Value = found ? drogue.Limits.MaxMach : double.NaN;
-                    Value2 = found ? drogue.Limits.MaxDynamicPressure : double.NaN;
-                    break;
-                case HintKind.Pad:
-                    Value = _pad.HasWindow ? 1 : 0;
-                    break;
-            }
         }
     }
 }
