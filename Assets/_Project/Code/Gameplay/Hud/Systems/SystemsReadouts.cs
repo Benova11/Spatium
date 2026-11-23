@@ -43,7 +43,7 @@ namespace Spatium.Gameplay.Hud
         public IStageRoles Roles { get; }
         public IBodyCatalog Bodies { get; }
 
-        /// <summary>Which activation drops a part (an RCS host's tank is in no activation list).</summary>
+        /// <summary>The stage a part flies with (an RCS host's tank is in no activation list).</summary>
         public IPartStageReadouts PartStages { get; }
 
         /// <summary>The mission record (whether TLI has been flown: the wings are stowed by plan until its cut-off, UX §2.5).</summary>

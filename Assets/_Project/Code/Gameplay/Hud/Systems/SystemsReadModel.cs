@@ -95,31 +95,17 @@ namespace Spatium.Gameplay.Hud
         }
 
         /// <summary>
-        /// A part's stage label: its own activation's when it is in one; else the propulsive stage it leaves with — the last stage lit before the
-        /// activation that drops it (an RCS host's tank: S11 RETURN), or the vehicle's last stage when nothing drops it (the capsule).
+        /// A part's stage label: its own activation's when it is in one; else its section's engine stage (Core's <see cref="IPartStages"/> rule,
+        /// the hall's too: an RCS host's tank is S11 RETURN), or the vehicle's last stage for the capsule's section (no engine of its own).
         /// </summary>
         string Label(int part)
         {
             int activation = _readouts.Stages.ActivationOf(_vehicle, part);
             if (activation < 0)
             {
-                int drop = _readouts.PartStages.DropActivation(_vehicle, part);
-                if (drop < 0)
-                {
-                    return "RCS";
-                }
-
-                activation = -1;
-                IReadOnlyList<HudStage> stages = _hud.Stages;
-                for (int i = 0; i < stages.Count; i++)
-                {
-                    if (stages[i].Activation < drop && stages[i].Activation > activation)
-                    {
-                        activation = stages[i].Activation;
-                    }
-                }
-
-                if (activation < 0 && _universe.TryGetVehicle(_vehicle, out IVehicleReader vehicle))
+                PartStage stage = _readouts.PartStages.Of(_vehicle, part);
+                activation = stage.EngineActivation;
+                if (activation < 0 && stage.CommandSection && _universe.TryGetVehicle(_vehicle, out IVehicleReader vehicle))
                 {
                     activation = vehicle.StageCount - 1;
                 }

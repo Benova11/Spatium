@@ -61,6 +61,7 @@ namespace Spatium.App.Installers
             builder.Register<SystemStopReadouts>(Lifetime.Scoped).As<ISystemStopReadouts>();
             builder.Register<AppendageReadouts>(Lifetime.Scoped).As<IAppendageReadouts>();
             builder.Register<SeparationPowerReadouts>(Lifetime.Scoped).As<ISeparationPowerReadouts>();
+            builder.Register<Spatium.Core.Vehicles.PartStages>(Lifetime.Scoped).As<Spatium.Core.Vehicles.IPartStages>();
             builder.Register<Spatium.Core.Vehicles.PartStageReadouts>(Lifetime.Scoped).As<Spatium.Core.Vehicles.IPartStageReadouts>();
             // The map's shadow and LOS rails along predicted patches (UX §3).
             builder.Register<PathSystemsSpans>(Lifetime.Scoped).As<IPathSystemsSpans>();
