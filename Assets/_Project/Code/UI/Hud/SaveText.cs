@@ -136,7 +136,7 @@ namespace Spatium.UI.Hud
         /// <summary>The damaged file's details line: where the reading broke.</summary>
         public static string DamagedDetail(string field, int line, int position) =>
             field.Length == 0 && line <= 0 ? string.Empty
-                : "Unreadable at " + (field.Length > 0 ? field : "the start") + (line > 0 ? ", line " + line.ToString(CultureInfo.InvariantCulture) + ", position "
+                : "Where it broke: " + (field.Length > 0 ? field : "the start") + (line > 0 ? ", line " + line.ToString(CultureInfo.InvariantCulture) + ", position "
                                                                                       + position.ToString(CultureInfo.InvariantCulture) : string.Empty);
 
         // ------------------------------------------------------------------ questions and refusals

@@ -119,8 +119,11 @@ namespace Spatium.EditorTools.Dev
                 case "load_failures":
                     At(0.1, c => FlyRequest(c, LunarOrbitStart.Request(c.Container)));
                     At(0.6, c => c.Camera.SetOrbit(150f, 10f, 60f));
+                    Shot(0.75, "00a_in_orbit");
                     At(0.8, c => R<IQuickSaveKeys>(c).PressQuicksave());
+                    Shot(1.2, "00b_quicksaved");
                     At(1.5, Craft);
+                    Shot(1.8, "00c_files_crafted");
                     At(2.0, c =>
                     {
                         R<IFlightMenu>(c).Open();
