@@ -80,7 +80,8 @@ namespace Spatium.App.Installers
             builder.Register<StateCopier>(Lifetime.Scoped).As<IStateCopier>();
             builder.Register<ISimulationCheckpoints>(resolver => new SimulationCheckpoints(
                 new object[] { resolver.Resolve<UniverseState>(), resolver.Resolve<ControlInputBuffer>() }, resolver.Resolve<IStateCopier>(),
-                resolver.Resolve<ISimulationClockControl>()), Lifetime.Scoped);
+                resolver.Resolve<ISimulationClockControl>(), resolver.Resolve<System.Collections.Generic.IReadOnlyList<ICheckpointRestoreListener>>()),
+                Lifetime.Scoped);
             builder.Register<CheckpointPhase>(Lifetime.Scoped);
         }
     }

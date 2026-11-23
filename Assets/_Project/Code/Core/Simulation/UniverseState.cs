@@ -69,6 +69,9 @@ namespace Spatium.Core.Simulation
         /// <summary>The mission record of the active vehicle from its lift-off (saved; <see cref="Mission.MissionRecorderPhase"/>).</summary>
         public Mission.MissionRecord Mission { get; set; } = new Mission.MissionRecord();
 
+        /// <summary>What the checkpoint phase has taken (in the snapshot, so a restore rewinds it; S5 T9).</summary>
+        public CheckpointMemory Checkpoints { get; set; } = new CheckpointMemory();
+
         /// <summary>The vehicle the player controls; <see cref="VehicleId.None"/> for none.</summary>
         public VehicleId ActiveVehicleId { get; set; }
 

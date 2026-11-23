@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Spatium.Core.Planning;
+using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.Flight
@@ -18,9 +19,11 @@ namespace Spatium.Core.Flight
     /// A record is never overwritten for its own node, so a take-over (EXEC → hand, or hand → EXEC after ignition keeps its own) and
     /// warp leave it; a later node's burn replaces it.
     /// <para>The ignition times are cached per vehicle and plan revision (<see cref="FlightPlan.Revision"/>): the burn estimate is not
-    /// recomputed every step (S4 review). A derived cache, not saved: after a load the first step recomputes it.</para>
+    /// recomputed every step (S4 review). A derived cache, not saved: after a load the first step recomputes it, and a checkpoint restore
+    /// (which rewinds the revision) drops it (<see cref="ICheckpointRestoreListener"/>, S5 T9 review C1). A node whose ignition cannot be
+    /// timed (NaN) is skipped, not taken as the end of the plan (C14).</para>
     /// </summary>
-    public sealed class NodeBurnRecorder : INodeBurnRecorder
+    public sealed class NodeBurnRecorder : INodeBurnRecorder, ICheckpointRestoreListener
     {
         readonly INodeBurnTiming _timing;
         readonly IVehicleTelemetry _telemetry;
@@ -63,9 +66,12 @@ namespace Spatium.Core.Flight
             // The burn's node: the latest whose ignition window has opened (lit early, on time, or after t_n by hand) and not yet closed.
             IgnitionCache cache = Ignitions(vehicle);
             int index = -1;
-            for (int i = 0; i < plan.Count && now >= cache.Ignition[i] - _settings.ImminentWindow; i++)
+            for (int i = 0; i < plan.Count; i++)
             {
-                index = i;
+                if (now >= cache.Ignition[i] - _settings.ImminentWindow)
+                {
+                    index = i;
+                }
             }
 
             if (index < 0 || vehicle.BurnRecord.Covers(plan.Nodes[index].Id))
@@ -80,6 +86,8 @@ namespace Spatium.Core.Flight
                 vehicle.BurnRecord = new NodeBurnRecord(plan.Nodes[index].Id, vehicle.SensedDeltaV, now, close);
             }
         }
+
+        public void OnCheckpointRestored() => _cache.Clear();
 
         /// <summary>The vehicle's node ignition times for its plan's current revision (recomputed only when the plan changes).</summary>
         IgnitionCache Ignitions(VehicleState vehicle)
