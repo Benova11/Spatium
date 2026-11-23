@@ -493,7 +493,7 @@ Shader "Spatium/Sky/PlanetSky"
             float3 inland = -_DetailEastScene;
             float facing = saturate(dot(-V, inland) * 0.5 + 0.5);
             float dome = _NightGlow.z * _DetailStrength * pow(facing, 3.0) * exp(-max(sinElevation, 0.0) / max(_NightGlow.w * 0.25, 1e-3));
-            skyColor += above * (airglow * float3(0.55, 0.72, 1.0) + dome * float3(1.0, 0.62, 0.32)) * (1.0 - saturate(skyOpacity.g * 4.0));
+            skyColor += above * (airglow * float3(0.55, 0.72, 1.0) + dome * float3(1.0, 0.62, 0.32));
         }
         skyColor *= _IntensityMultiplier;
 
