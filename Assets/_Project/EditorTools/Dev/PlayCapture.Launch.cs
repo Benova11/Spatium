@@ -133,9 +133,9 @@ namespace Spatium.EditorTools.Dev
             {
                 ParkingOrbitStart.PlaceInOrbit(c.Container, ParkingOrbitStart.ParkingAltitude, 0.0, 0.0);
                 c.Flight.SetHoldMode(Spatium.Core.Flight.AttitudeMode.Free);
-                SunlitEarthView(c, -86.0, 10.0);
+                SunlitEarthView(c, -84.0, 10.0);
             });
-            (float azimuth, float elevation, float distance)[] frames = { (200f, 8f, 70f), (210f, 6f, 85f), (222f, 4f, 100f) };
+            (float azimuth, float elevation, float distance)[] frames = { (0f, 6f, 80f), (90f, 6f, 80f), (270f, 6f, 80f) };
             for (int i = 0; i < frames.Length; i++)
             {
                 (float az, float el, float di) = frames[i];

@@ -53,9 +53,9 @@ namespace Spatium.Gameplay.Terrain
         [Tooltip("Rocks are scattered within this distance of the camera, m (and only while the camera is this close to the ground).")]
         [SerializeField] double _rockRadius = 70.0;
         [Tooltip("Side of the ground cells that each hold at most one rock, m.")]
-        [SerializeField] double _rockCell = 2.0;
+        [SerializeField] double _rockCell = 1.5;
         [Tooltip("Rocks larger than 1 m per square metre (k in N(>D) = k·D^−slope; ≈ 8 rocks over 0.3 m within 50 m).")]
-        [SerializeField] double _rockDensity = 1e-4;
+        [SerializeField] double _rockDensity = 3e-4;
         [Tooltip("Slope of the cumulative size distribution (many small, few large).")]
         [SerializeField] double _rockSlope = 2.5;
         [Tooltip("Smallest rock drawn, m.")]
@@ -81,7 +81,7 @@ namespace Spatium.Gameplay.Terrain
         [Tooltip("How much of a rock's height is buried in the regolith.")]
         [SerializeField] double _rockSink = 0.35;
         [Tooltip("Most rocks drawn at once.")]
-        [SerializeField] int _maxRocks = 1000;
+        [SerializeField] int _maxRocks = 2400;
         [Tooltip("The scatter is gathered again once the camera has moved this far, m.")]
         [SerializeField] double _rockRefresh = 1.0;
 

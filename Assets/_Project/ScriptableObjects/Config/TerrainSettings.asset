@@ -21,8 +21,8 @@ MonoBehaviour:
   _skirtPerCell: 0.3
   _detailPeriod: 32768
   _rockRadius: 70
-  _rockCell: 2
-  _rockDensity: 0.0001
+  _rockCell: 1.5
+  _rockDensity: 0.0003
   _rockSlope: 2.5
   _rockMinDiameter: 0.05
   _rockMaxDiameter: 1.2
@@ -30,7 +30,7 @@ MonoBehaviour:
   _rockExclusion: 7
   _rockPebbleSize: 0.15
   _rockSink: 0.35
-  _maxRocks: 1000
+  _maxRocks: 2400
   _rockRefresh: 1
   _builderThreads: 6
   _maxBuildsInFlight: 12

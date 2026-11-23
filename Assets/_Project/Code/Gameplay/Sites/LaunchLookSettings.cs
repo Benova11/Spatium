@@ -20,7 +20,7 @@ namespace Spatium.Gameplay.Sites
 
         [Header("Night exposure at the pad (EV100)")]
         [Tooltip("The camera's exposure on the floodlit pad at night: the lit vehicle reads, the stars mostly do not.")]
-        [SerializeField] double _floodlitExposure = 6.0;
+        [SerializeField] double _floodlitExposure = 4.0;
         [Tooltip("How far from the site the floodlit exposure holds, m.")]
         [SerializeField] double _floodlitRange = 6000.0;
 
@@ -36,7 +36,7 @@ namespace Spatium.Gameplay.Sites
         [Tooltip("The core luminance of a sea-level plume side on, nits (the plume material's own): the camera's stop-down is metered on it.")]
         [SerializeField] double _plumeCoreLuminance = 2.2e5;
         [Tooltip("Where the metered plume core lands, times the tonemapper's white: well clipped, so the lit vehicle beside it still reads.")]
-        [SerializeField] double _plumeExposureTarget = 45.0;
+        [SerializeField] double _plumeExposureTarget = 400.0;
         [Tooltip("A plume farther than this from the focus has no say in the exposure, m.")]
         [SerializeField] double _plumeExposureRange = 4000.0;
 

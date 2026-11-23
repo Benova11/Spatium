@@ -111,7 +111,9 @@ void GroundSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, in
     float3 patch = GroundFbm(p, 11.0, footprint, 7.7);
     float3 clump = GroundFbm(p, 2.6, footprint, 13.3);
     float3 grain = GroundFbm(p, 0.35, footprint, 21.9);
-    float scrub = lerp(saturate(0.55 + broad.x * 1.2), map.b, inMap) * saturate(0.75 + patch.x * 1.4);
+    // Scrub density from the shader's own noise everywhere (the same inside and outside the map: no seam where it ends); sandy
+    // openings are the exception, not the rule.
+    float scrub = saturate(0.86 + broad.x * 0.6) * saturate(0.92 + patch.x * 0.4);
     float clearing = map.a * inMap;
 
     float seaward = p.x - SpatiumCoastLine(p.y);
@@ -168,7 +170,7 @@ void GroundSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, in
 
     // The shallows: under the sea the ground turns to the sea's colour (the near ocean surface covers it; from high up the patch's
     // shallows meet the sky planet's sea).
-    float under = saturate(-height / 2.5);
+    float under = saturate(-height / 2.5) * smoothstep(-60.0, -15.0, seaward);
     albedo = lerp(albedo, _GroundSea.rgb, under);
     smoothness = lerp(smoothness, 0.9, under);
 

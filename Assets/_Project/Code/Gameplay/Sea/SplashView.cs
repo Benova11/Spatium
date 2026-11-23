@@ -40,7 +40,8 @@ namespace Spatium.Gameplay.Sea
             float s = Mathf.Max(0.05f, size);
             float speed = Mathf.Sqrt(s);
             ParticleSystem.MainModule crown = _crown.main;
-            crown.startSpeed = new ParticleSystem.MinMaxCurve(0.45f * _crownSpeed * speed, _crownSpeed * speed);
+            // A wide spread of launch speeds: the crown's rim is ragged, not a flat-topped wall.
+            crown.startSpeed = new ParticleSystem.MinMaxCurve(0.25f * _crownSpeed * speed, _crownSpeed * speed);
             ParticleSystem.MainModule column = _column.main;
             column.startSpeed = new ParticleSystem.MinMaxCurve(0.4f * _columnSpeed * speed, _columnSpeed * speed);
             ParticleSystem.MainModule foam = _foam.main;

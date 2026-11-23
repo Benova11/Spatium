@@ -55,6 +55,10 @@ Material:
         m_Texture: {fileID: 2800000, guid: e6e3343d4afa141f9a628fa1e8f7af1c, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SurfaceHeight:
+        m_Texture: {fileID: 2800000, guid: a5dd14ce1f4ea4fba9ced5f1be0d9e4a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _SurfaceNight:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -82,6 +86,7 @@ Material:
     - _HasClouds: 0
     - _HasCompanion: 0
     - _HasOcean: 0
+    - _HasSurfaceHeight: 1
     - _HasSurfaceNormal: 1
     - _LunarPhotometry: 1
     - _NightIntensity: 0
@@ -100,6 +105,7 @@ Material:
     - _DetailNearMean: {r: 0.5, g: 0.5, b: 0.5, a: 1}
     - _SeaColor: {r: 0.035, g: 0.10999996, b: 0.15999997, a: 1}
     - _ShoreSand: {r: 0.74, g: 0.68, b: 0.54999995, a: 1}
+    - _SurfaceHeightRange: {r: -9300, g: 20300, b: 1737400, a: 0}
     - _SurfaceTint: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

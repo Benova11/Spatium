@@ -25,18 +25,24 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _CoreLength: 2
     - _DiamondCount: 6
+    - _DiamondSpacing: 1.15
     - _Diamonds: 0
     - _Expansion: 1.6
     - _Intensity: 60000
     - _LengthScale: 1
     - _Level: 1
+    - _MaxExposed: 14
     - _Softness: 1.4
+    - _Spread: 0.14
+    - _TailDecay: 3.2
     - _Vacuum: 0
     - _VacuumFalloff: 4.5
     m_Colors:
     - _CoreColor: {r: 0.72, g: 0.82, b: 1, a: 1}
     - _EdgeColor: {r: 0.35, g: 0.5, b: 1, a: 1}
+    - _TailColor: {r: 0.3, g: 0.35, b: 0.9, a: 1}
     - _VacuumCoreColor: {r: 0.78, g: 0.8, b: 1, a: 1}
     - _VacuumEdgeColor: {r: 0.5, g: 0.42, b: 1, a: 1}
   m_BuildTextureStacks: []

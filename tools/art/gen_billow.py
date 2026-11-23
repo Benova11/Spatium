@@ -47,8 +47,9 @@ def tile(rng, n):
     inside = height > 0
     height = np.where(inside, height + detail * 0.07, height)
     # Coverage: the union's footprint, eroded at the rim by the noise (wispy edges).
-    edge = np.clip(height * 9.0 + detail * 0.8, 0, 1)
-    alpha = edge ** 1.3
+    edge = np.clip(height * 4.0 + detail * 1.1, 0, 1)
+    # Soft, wispy rims: the billows of a cloud overlap and merge; a hard rim reads as a cut-out.
+    alpha = edge ** 1.7 * np.clip((1.0 - np.hypot(u, v)) * 2.5, 0, 1)
     # Normals from the height field; top light (from +v, a little toward the viewer).
     gy_, gx_ = np.gradient(np.where(inside, height, 0.0))
     nx = -gx_ * n * 0.5

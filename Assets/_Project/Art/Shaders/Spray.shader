@@ -92,7 +92,8 @@ Shader "Spatium/FX/Spray"
                 // Whichever carries more: the forward scatter of the drops (backlit: it blazes) or the sunlit face of the cloud (front-lit:
                 // white); a dense sheet leans on the latter, a thin mist on the former.
                 float frontLit = 0.35 + 0.65 * saturate(dot(toSun, toEye) * 0.5 + 0.5);
-                float lit = max(0.25 + 0.6 * min(phase, 6.0), frontLit * lerp(0.7, 1.0, _Dense));
+                // White water multiply-scatters: even its shaded side is bright (S6 T2: the crown read as grey).
+                float lit = max(0.45 + 0.6 * min(phase, 6.0), frontLit * lerp(0.95, 1.2, _Dense));
                 // The Sun reddens and dims toward the horizon (its elevation from the global's own frame is not known here: the view sets
                 // the radiance from the sea's sunlight, which already follows it).
                 // The sheet's red channel is its shading (grey puffs and droplets are equal in all three; the billow sheet carries its

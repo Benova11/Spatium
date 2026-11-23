@@ -28,6 +28,8 @@ float4 _SpatiumSunDirection;
 // (0..1), y the ring's width (m).
 float4 _SpatiumFoamRing;
 float4 _SpatiumFoamParams;
+// The sky's diffuse light at the focus (rgb lux; AirLightPresenter): the sky the sea mirrors.
+float4 _SpatiumAirSky;
 
 // Foam that a splash left: a spreading ring and the patchy, streaky churn inside it, on the water and moving with the waves' pattern.
 float OceanSplashFoam(float3 positionScene, float2 p)
@@ -146,6 +148,26 @@ void OceanSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, ino
     float r = length(input.positionRWS - TransformObjectToWorld(float3(0.0, 0.0, 0.0)));
     float rim = saturate((_OceanMeshRadius - r) / (0.05 * _OceanMeshRadius));
     alpha = _OceanOpacity * rim * OceanWaterFraction(positionScene);
+}
+
+// The sky the sea mirrors (S6 T2): the reflection HDRP gives a grazing, filtered sea came out a dead navy toward the horizon. Its
+// Fresnel share of the sky's radiance — pale near the horizon, deeper overhead; below the horizon only the sea's own dark — added as
+// emission, the foam excepted. Pre-exposure nits; none at night (the sky's light is then nil).
+void OceanBuiltin(FragInputs input, float3 V, SurfaceData surfaceData, inout BuiltinData builtinData)
+{
+    float3 positionScene = GetAbsolutePositionWS(input.positionRWS);
+    float3 up = normalize(positionScene - _SpatiumPlanetCentre.xyz);
+    float3 n = surfaceData.normalWS;
+    float ndv = saturate(dot(n, V));
+    float fresnel = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+    float3 r = reflect(-V, n);
+    float elevation = dot(r, up);
+    float3 skyLux = _SpatiumAirSky.rgb;
+    float3 horizon = skyLux * INV_PI * float3(1.35, 1.35, 1.3);
+    float3 zenith = skyLux * INV_PI * float3(0.55, 0.75, 1.15);
+    float3 sky = elevation > 0.0 ? lerp(horizon, zenith, sqrt(saturate(elevation))) : horizon * 0.15;
+    float foam = saturate(dot(surfaceData.baseColor, float3(0.3, 0.5, 0.2)) * 3.0 - 0.15);
+    builtinData.emissiveColor += fresnel * sky * (1.0 - foam) * 0.8;
 }
 
 #endif

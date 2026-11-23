@@ -29,7 +29,7 @@ FORKS = [
         "name": "Ocean",
         "shader": "Spatium/Water/Ocean",
         "folder": "Assets/_Project/Art/Shaders/Ocean",
-        "builtin": False,
+        "builtin": True,
         "properties": """        // Spatium ocean (OceanSurface.hlsl, OceanVertex.hlsl): the waves are globals (OceanWaves.hlsl); these are the look.
         [NoScaleOffset] _OceanLandMap("Land/sea from the planet's day map (equirect)", 2D) = "black" {}
         _OceanOpacity("Opacity (fade in with descent)", Range(0, 1)) = 1

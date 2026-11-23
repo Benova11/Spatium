@@ -319,7 +319,7 @@ namespace Spatium.EditorTools.Content
             material.SetFloat("_GroundMapExtent", MapExtent);
             material.SetFloat("_GroundPlanetRadius", planetRadius);
             material.SetVector("_GroundPadBlend", new Vector4(15f, 600f, 0f, 0f));
-            material.SetVector("_GroundFar", new Vector4(5500f, 20000f, 0f, 0f));
+            material.SetVector("_GroundFar", new Vector4(15000f, 22500f, 0f, 0f));
             // Linear albedos (a material's colour is stored sRGB and linearised on upload): Florida's coastal sand, sea oats, saw
             // palmetto scrub, mown bahia grass, asphalt, river rock, scorch, shallow water.
             material.SetColor("_GroundSand", new Color(0.50f, 0.45f, 0.35f, 1f).gamma);
@@ -472,9 +472,9 @@ namespace Spatium.EditorTools.Content
             try
             {
                 // The trench's mouth: billows driven east along the ground, rolling, swelling, rising slowly as they cool.
-                ParticleSystem trench = Emitter(root.transform, "Trench", material, 2600,
+                ParticleSystem trench = Emitter(root.transform, "Trench", material, 10000,
                     lifetime: new ParticleSystem.MinMaxCurve(26f, 46f), speed: new ParticleSystem.MinMaxCurve(18f, 42f),
-                    size: new ParticleSystem.MinMaxCurve(10f, 18f), buoyancy: -0.022f, grow: 5.5f);
+                    size: new ParticleSystem.MinMaxCurve(22f, 36f), buoyancy: -0.02f, grow: 7f);
                 ParticleSystem.ShapeModule trenchShape = trench.shape;
                 trenchShape.shapeType = ParticleSystemShapeType.Box;
                 trenchShape.scale = new Vector3(18f, 6f, 2f);
@@ -483,9 +483,9 @@ namespace Spatium.EditorTools.Content
                 trenchShape.randomDirectionAmount = 0.35f;
 
                 // The mount: steam bursting up and out round the table as the deluge meets the exhaust.
-                ParticleSystem mount = Emitter(root.transform, "Mount", material, 1400,
+                ParticleSystem mount = Emitter(root.transform, "Mount", material, 4000,
                     lifetime: new ParticleSystem.MinMaxCurve(18f, 34f), speed: new ParticleSystem.MinMaxCurve(10f, 26f),
-                    size: new ParticleSystem.MinMaxCurve(8f, 14f), buoyancy: -0.03f, grow: 4.5f);
+                    size: new ParticleSystem.MinMaxCurve(18f, 30f), buoyancy: -0.03f, grow: 6f);
                 ParticleSystem.ShapeModule ring = mount.shape;
                 ring.shapeType = ParticleSystemShapeType.Circle;
                 ring.radius = 12f;
@@ -499,7 +499,7 @@ namespace Spatium.EditorTools.Content
                 var view = root.AddComponent<LaunchCloudView>();
                 ContentUtil.Write(view, ("_trench", trench), ("_mount", mount));
                 var serialized = new SerializedObject(view);
-                serialized.FindProperty("_fullRates").vector2Value = new Vector2(34f, 16f);
+                serialized.FindProperty("_fullRates").vector2Value = new Vector2(260f, 110f);
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
                 Directory.CreateDirectory(Path.GetDirectoryName(CloudPrefabPath)!);
@@ -529,7 +529,7 @@ namespace Spatium.EditorTools.Content
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
             main.gravityModifier = buoyancy;
             // rgb: steam's albedo tint (near white, a little exhaust grey), a: its opacity.
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.96f, 0.95f, 0.93f, 0.95f), new Color(0.86f, 0.85f, 0.83f, 0.85f));
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.96f, 0.95f, 0.93f, 0.6f), new Color(0.86f, 0.85f, 0.83f, 0.45f));
 
             ParticleSystem.EmissionModule emission = particles.emission;
             emission.rateOverTime = 0f;

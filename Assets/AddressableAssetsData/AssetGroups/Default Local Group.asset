@@ -55,6 +55,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 18d10feedd1e9490089baddb5eb9eef7
+    m_Address: FX/LaunchCloud
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 261f7d27eebee4603b2878a5c43d860b
     m_Address: FX/Parachute
     m_ReadOnly: 0
@@ -130,6 +135,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6a30c7ae7c57b4861ae9871ec3ed093e
+    m_Address: Facilities/site_tanks
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6fd896f4c09a349769db1a2a5c9c2e23
     m_Address: Parts/tank_3m7_l6_upper
     m_ReadOnly: 0
@@ -152,6 +162,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7a309464849e24eada6e341ef37e0e92
     m_Address: Interiors/Displays/display_left
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 83ff952a7a4ab4d5a8c9281039ff04c9
+    m_Address: Facilities/site_ground
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -210,6 +225,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ad325f40fa2b4443f8e40c9cf4388a90
+    m_Address: Facilities/site_masts
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b44338f016a274c3f813e329f947a963
     m_Address: Parts/mount_3m7_9
     m_ReadOnly: 0
@@ -240,8 +260,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: da043cd4353de488b8218280667e3b4e
+    m_Address: Facilities/site_assembly
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: df2f363604bf542d7a7dfe200fe16133
     m_Address: Terrain/Moon/LDEM16
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e84ed861e438740e39f9b95f067e6b91
+    m_Address: Facilities/site_towers
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

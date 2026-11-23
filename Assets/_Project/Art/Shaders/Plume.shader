@@ -116,7 +116,7 @@ Shader "Spatium/FX/Plume"
                 // Rebuild the bounding cone for this frame: 2.4 σ about the axis along the plume's length (and a little past it).
                 float a = input.uv.y * plumeLength * 1.08;
                 float angle = input.uv.x * 6.2831853;
-                float radius = 2.4 * PlumeSigma(a, exitRadius) + 0.05;
+                float radius = 3.2 * PlumeSigma(a, exitRadius) + 0.05;
                 float3 p = float3(cos(angle) * radius, -a, sin(angle) * radius);
 
                 float3 positionRWS = TransformObjectToWorld(p);
@@ -168,14 +168,15 @@ Shader "Spatium/FX/Plume"
                 float3 coreColour = lerp(_CoreColor.rgb, _VacuumCoreColor.rgb, _Vacuum);
                 float3 edgeColour = lerp(_EdgeColor.rgb, _VacuumEdgeColor.rgb, _Vacuum);
                 float3 tailColour = lerp(_TailColor.rgb, _VacuumEdgeColor.rgb, _Vacuum);
-                float3 glow = lerp(edgeColour, tailColour, saturate(x * 1.6)) * tail * across * roll * lerp(0.55, 0.25, _Vacuum);
+                float3 glow = lerp(edgeColour, tailColour, saturate(x * 1.6)) * tail * across * roll * lerp(1.1, 0.3, _Vacuum);
                 float3 hot = coreColour * (core * 1.6 + diamonds * 1.8);
                 float3 radiance = (glow + hot) * (_Intensity * _Level * path * inside);
 
                 float3 exposed = radiance * GetCurrentExposureMultiplier();
-                // The camera's highlight: clip, keeping the hue (the bloom sees a bright plume, not a sun).
+                // The camera's highlight: compressed softly toward the cap, keeping the hue — the core still reads brighter than the tail
+                // (a hard clip flattened the whole jet into one cone of white), and the bloom sees a bright plume, not a sun.
                 float peak = max(exposed.r, max(exposed.g, exposed.b));
-                exposed *= peak > _MaxExposed ? _MaxExposed / peak : 1.0;
+                exposed *= peak > 1e-6 ? (_MaxExposed * peak / (_MaxExposed + peak)) / peak : 1.0;
                 return float4(exposed, 1.0);
             }
             ENDHLSL

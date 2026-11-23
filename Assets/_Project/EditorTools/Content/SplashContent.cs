@@ -31,7 +31,7 @@ namespace Spatium.EditorTools.Content
                 ParticleSystem crown = Particles(root.transform, "Crown", drops, 7000, ParticleSystemRenderMode.Stretch);
                 ParticleSystem.MainModule main = crown.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 2.2f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.42f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.3f);
                 main.gravityModifier = 1f;
                 ParticleSystem.ShapeModule shape = crown.shape;
                 shape.shapeType = ParticleSystemShapeType.Cone;
@@ -42,8 +42,8 @@ namespace Spatium.EditorTools.Content
                 shape.rotation = new Vector3(-90f, 0f, 0f);
                 Fade(crown, 1f, 0.9f);
                 // A sheet at launch (fragments long and wide enough to overlap), drops by the top of their flight.
-                Grow(crown, 1.5f, 0.35f);
-                Stretch(crown, 0.09f, 2.2f);
+                Grow(crown, 1.25f, 0.3f);
+                Stretch(crown, 0.07f, 1.8f);
 
                 // The jets: water squeezed straight up beside the hull, the tallest of the splash.
                 ParticleSystem column = Particles(root.transform, "Column", drops, 1500, ParticleSystemRenderMode.Stretch);
@@ -121,7 +121,7 @@ namespace Spatium.EditorTools.Content
                 Fade(flecks, 0.75f, 0.7f);
 
                 ContentUtil.Write(view, ("_crown", crown), ("_column", column), ("_skirt", skirt), ("_spray", spray), ("_foam", flecks),
-                    ("_crownCount", 2600), ("_columnCount", 600), ("_skirtCount", 110), ("_sprayCount", 140), ("_foamCount", 160),
+                    ("_crownCount", 2000), ("_columnCount", 600), ("_skirtCount", 110), ("_sprayCount", 140), ("_foamCount", 160),
                     ("_crownSpeed", 9f), ("_columnSpeed", 13f));
                 ContentUtil.WriteList(view, "_renderers", new Object[]
                 {

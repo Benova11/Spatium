@@ -619,7 +619,7 @@ namespace Spatium.EditorTools.Content
         static Bounds PlumeBounds(float exitRadius, float length, float maxLengthScale, float maxExpansion, float spread)
         {
             float along = length * maxLengthScale * 1.08f;
-            float across = 2.4f * (exitRadius * (0.62f + maxExpansion) + spread * along * 1.6f) + 0.05f;
+            float across = 3.2f * (exitRadius * (0.62f + maxExpansion) + spread * along * 1.6f) + 0.05f;
             return new Bounds(new Vector3(0f, -0.5f * along, 0f), new Vector3(2f * across, along, 2f * across));
         }
 
@@ -683,10 +683,10 @@ namespace Spatium.EditorTools.Content
                 main.loop = true;
                 main.playOnAwake = true;
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
-                main.maxParticles = 1500;
+                main.maxParticles = 3000;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(16f, 26f);
                 main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 16f);
-                main.startSize = new ParticleSystem.MinMaxCurve(9f, 15f);
+                main.startSize = new ParticleSystem.MinMaxCurve(14f, 24f);
                 main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
                 main.gravityModifier = -0.01f;
                 // rgb: the cooled exhaust's albedo tint (water vapour and soot: a warm white-grey), a: its opacity.
@@ -701,7 +701,7 @@ namespace Spatium.EditorTools.Content
 
                 ParticleSystem.SizeOverLifetimeModule size = particles.sizeOverLifetime;
                 size.enabled = true;
-                size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.4f), new Keyframe(0.2f, 1.5f), new Keyframe(1f, 4.5f)));
+                size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.9f), new Keyframe(0.2f, 1.8f), new Keyframe(1f, 4.5f)));
 
                 ParticleSystem.LimitVelocityOverLifetimeModule drag = particles.limitVelocityOverLifetime;
                 drag.enabled = true;
@@ -754,7 +754,7 @@ namespace Spatium.EditorTools.Content
                 glow.enabled = false;
 
                 var view = root.AddComponent<ExhaustTrailView>();
-                ContentUtil.Write(view, ("_particles", particles), ("_fullRate", 55f), ("_emissionOffset", 22f), ("_glow", glow));
+                ContentUtil.Write(view, ("_particles", particles), ("_fullRate", 160f), ("_emissionOffset", 22f), ("_glow", glow));
 
                 Directory.CreateDirectory(Path.GetDirectoryName(ExhaustTrailPath)!);
                 MakeAddressable(PrefabUtility.SaveAsPrefabAsset(root, ExhaustTrailPath), ExhaustTrailAddress);
@@ -814,7 +814,7 @@ namespace Spatium.EditorTools.Content
 
                 light.enabled = false;
                 lights.Add(light);
-                intensities.Add(marker.size != null && marker.size.Length > 0 ? marker.size[0] * 1e6f : 2e6f);
+                intensities.Add((marker.size != null && marker.size.Length > 0 ? marker.size[0] * 1e6f : 2e6f) * FloodlightGain);
 
                 var beam = new GameObject("Beam");
                 beam.transform.SetParent(lamp.transform, false);
@@ -848,6 +848,9 @@ namespace Spatium.EditorTools.Content
 
         /// <summary>A floodlight's beam: full cone angle, degrees, and how far its light and shaft reach, m.</summary>
         const float FloodBeamAngle = 34f, FloodBeamLength = 900f;
+
+        /// <summary>The floodlight banks' intensity over the markers' nominal MCd: each marker is a bank of several lamps.</summary>
+        const float FloodlightGain = 3f;
 
         const string SurfaceDustPath = PrefabRoot + "/FX/SurfaceDust.prefab";
 
