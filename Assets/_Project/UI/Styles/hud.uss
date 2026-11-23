@@ -406,14 +406,15 @@
 }
 
 .stage-burn {
-    width: 70px;
+    width: 62px;
     -unity-text-align: middle-right;
 }
 
 /* The stage's engines (M2): restarts left, shut down, flamed out. */
 .stage-engines {
-    /* UX return-and-entry §6.3: "OFF ign 8" is wider than the old "OFF R8". */
-    width: 62px;
+    /* UX return-and-entry §6.3: "OFF ign 8" is wider than the old "OFF R8"; at the 12 px floor (gate S14) it needs 76 px, with a gap. */
+    width: 76px;
+    margin-left: 4px;
     -unity-text-align: middle-right;
 }
 
