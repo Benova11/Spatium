@@ -293,6 +293,15 @@
     color: #E3A63B;
 }
 
+/* UX living-vehicle §3: shadow entry / exit and LOS / AOS marks in text.secondary. */
+.marker--systems .marker-glyph {
+    --glyph-color: #9AA5B1;
+}
+
+.marker--systems .marker-label {
+    color: var(--text-secondary);
+}
+
 .marker--ghost .marker-glyph,
 .marker--grid .marker-glyph {
     width: 0;
@@ -449,6 +458,8 @@
 .node-line {
     margin-top: 3px;
     color: var(--text-primary);
+    /* S5 UX gate leftover: a long row (the engage-by's) wraps inside the panel instead of running past its edge. */
+    white-space: normal;
 }
 
 /* UX return-and-entry §4: the engage-by row turns caution once it has passed. */

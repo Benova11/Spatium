@@ -352,6 +352,20 @@ namespace Spatium.UI.Map
                     }
 
                     break;
+                case MapMarkerKind.ShadowEntry:
+                case MapMarkerKind.ShadowExit:
+                case MapMarkerKind.SignalLoss:
+                case MapMarkerKind.SignalAcquisition:
+                    // UX living-vehicle §3: the label only on the next one of its family.
+                    changed |= _format.TimeTo(marker.TimeTo, slot.Time);
+                    slot.HasText = marker.Emphasised;
+                    if (changed)
+                    {
+                        slot.Label = SystemsMapText.Word(marker.Kind) + " in " + slot.Time.Text;
+                        slot.Sub = string.Empty;
+                    }
+
+                    break;
                 case MapMarkerKind.GridRing:
                     changed |= _format.RoundDistance(marker.Value, slot.Altitude);
                     if (changed)

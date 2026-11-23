@@ -16,6 +16,7 @@ namespace Spatium.UI.Map
         SiteName, SiteCoords, SiteGround, SiteSun, SiteRange, SitePass, SiteFootprint,
         NodeEngage,
         NodeEntry1, NodeEntry2, NodeEntry3, NodeEntry4, ObjectReturn,
+        NodeSystems, HoverSystems,
     }
 
     /// <summary>The planning tools' styled regions (for state classes).</summary>
@@ -24,6 +25,7 @@ namespace Spatium.UI.Map
         HoverCard, ObjectCard, ObjectSiteRow, NodePanel, NodeTag, NodeKeys, NodeAlert, NodeAdvisory, NodeOrbitEarlier, NodeOrbitLater,
         NodeResult1, NodeResult2, NodeResult3, NodeResult4, StripBurn, StripBurnDivider, NodeLoss, SiteCard, SiteFootprint, NodeEngage,
         NodeEntry, ObjectReturnRow,
+        NodeSystems, HoverSystems,
     }
 
     /// <summary>The planning tools' buttons (the view raises them; the presenter decides).</summary>
@@ -49,6 +51,7 @@ namespace Spatium.UI.Map
             "site-name", "site-coords", "site-ground", "site-sun", "site-range", "site-pass", "site-footprint",
             "node-engage",
             "node-entry-1", "node-entry-2", "node-entry-3", "node-entry-4", "object-return",
+            "node-systems", "hover-systems",
         };
 
         static readonly string[] RegionNames =
@@ -56,6 +59,7 @@ namespace Spatium.UI.Map
             "hover-card", "object-card", "object-site-row", "node-panel", "node-tag", "node-keys", "node-alert", "node-advisory", "node-orbit-earlier", "node-orbit-later",
             "node-result-1", "node-result-2", "node-result-3", "node-result-4", "strip-burn", "strip-burn-divider", "node-loss", "site-card", "site-footprint", "node-engage",
             "node-entry", "object-return-row",
+            "node-systems", "hover-systems",
         };
 
         static readonly string[] ButtonNames =

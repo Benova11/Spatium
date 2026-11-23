@@ -36,6 +36,12 @@ namespace Spatium.UI.Elements
 
         /// <summary>A landing site (planning UX §7.3): a ring with a cross through it.</summary>
         Site,
+
+        /// <summary>A shadow entry or exit (UX living-vehicle §3): a circle, its lower half filled.</summary>
+        Eclipse,
+
+        /// <summary>A loss or acquisition of signal (§3): a small open flag on a staff.</summary>
+        SignalFlag,
     }
 
     /// <summary>
@@ -190,6 +196,25 @@ namespace Spatium.UI.Elements
                     p.BeginPath();
                     p.Arc(c, s * 0.4f, Angle.Degrees(0f), Angle.Degrees(360f));
                     p.Fill();
+                    break;
+                case MapGlyph.Eclipse:
+                    float e = s * 0.72f;
+                    p.BeginPath();
+                    p.Arc(c, e, Angle.Degrees(0f), Angle.Degrees(180f));
+                    p.ClosePath();
+                    p.Fill();
+                    p.BeginPath();
+                    p.Arc(c, e, Angle.Degrees(0f), Angle.Degrees(360f));
+                    p.ClosePath();
+                    p.Stroke();
+                    break;
+                case MapGlyph.SignalFlag:
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(-s * 0.5f, s));
+                    p.LineTo(c + new Vector2(-s * 0.5f, -s));
+                    p.LineTo(c + new Vector2(s * 0.8f, -s * 0.6f));
+                    p.LineTo(c + new Vector2(-s * 0.5f, -s * 0.15f));
+                    p.Stroke();
                     break;
                 case MapGlyph.Site:
                     p.BeginPath();

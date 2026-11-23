@@ -56,6 +56,15 @@ namespace Spatium.Gameplay.Map
 
         public Vector3[] MapPoints(int patch) => _map[patch];
 
+        /// <summary>Each sampled point's instant, s since J2000 (as sampled: a closed patch's one revolution from its start).</summary>
+        public double[] Times(int patch) => _times[patch];
+
+        /// <summary>Whether each point lies in front of the camera this frame.</summary>
+        public bool[] Visible(int patch) => _visible[patch];
+
+        /// <summary>The prediction these samples were taken from (null when cleared).</summary>
+        public TrajectoryPrediction Source => _source;
+
         /// <summary>Samples <paramref name="prediction"/> in <paramref name="frameBody"/>'s frame unless it already holds that version and frame.</summary>
         public void Resample(TrajectoryPrediction prediction, int version, BodyId frameBody, ITrajectorySampler sampler)
         {
