@@ -25,6 +25,7 @@ namespace Spatium.Gameplay.Sea
 
         ParticleSystem.Particle[] _buffer;
         MaterialPropertyBlock _block;
+        float _radiance = -1f;
 
         /// <summary>Plays a splash at <paramref name="point"/> (scene, on the water) with the water's <paramref name="up"/>.</summary>
         public void Play(Vector3 point, Vector3 up, float size, float foamLife)
@@ -43,6 +44,12 @@ namespace Spatium.Gameplay.Sea
         /// <summary>The sunlit radiance of foam and spray, nits (albedo × sunlight / π: dark at night).</summary>
         public void SetRadiance(float nits)
         {
+            if (nits == _radiance)
+            {
+                return;
+            }
+
+            _radiance = nits;
             _block ??= new MaterialPropertyBlock();
             _block.Clear();
             _block.SetFloat(RadianceId, nits);

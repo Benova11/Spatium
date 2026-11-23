@@ -62,7 +62,7 @@ namespace Spatium.Gameplay.Cockpit
             double radius = _bodies.Get(body).Radius;
             Vector3d toSun = _sunlight.ToSun;
             Vector3d up = position / r;
-            double sun = _sky.SunIlluminance * _sunlight.Lit;
+            double sun = _sunlight.Illuminance;
 
             // The planet's disc: its solid angle, the lit share of it seen from here, its luminance.
             double sinRadius = MathD.Clamp(radius / r, 0.0, 1.0);

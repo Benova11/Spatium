@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &837981719217410033
+--- !u!1 &761775335012505937
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,24 +8,24 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 7112164034635318444}
-  - component: {fileID: 8593509893330569385}
-  - component: {fileID: 5534927119278450161}
-  - component: {fileID: 2836772921162656499}
+  - component: {fileID: 7869090795406175094}
+  - component: {fileID: 4973101189090988366}
+  - component: {fileID: 515890194378683502}
+  - component: {fileID: 7414060028728731875}
   m_Layer: 0
-  m_Name: CanopyMain
+  m_Name: CanopyDrogue
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &7112164034635318444
+--- !u!4 &7869090795406175094
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 837981719217410033}
+  m_GameObject: {fileID: 761775335012505937}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -34,35 +34,35 @@ Transform:
   m_Children: []
   m_Father: {fileID: 426061470022118059}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8593509893330569385
+--- !u!114 &4973101189090988366
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 837981719217410033}
+  m_GameObject: {fileID: 761775335012505937}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6359f40a62a3d49cfa7e4327b534f82f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Recovery.CanopyView
-  _renderer: {fileID: 2836772921162656499}
-  _nominalDiameter: 21.3
---- !u!33 &5534927119278450161
+  _renderer: {fileID: 7414060028728731875}
+  _nominalDiameter: 4
+--- !u!33 &515890194378683502
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 837981719217410033}
-  m_Mesh: {fileID: 4300000, guid: 90fbd3efaf1ed4e078ce95855542e5ff, type: 2}
---- !u!23 &2836772921162656499
+  m_GameObject: {fileID: 761775335012505937}
+  m_Mesh: {fileID: 4300000, guid: fa7f940f884a44d2aa71b6f1bfdc5e36, type: 2}
+--- !u!23 &7414060028728731875
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 837981719217410033}
+  m_GameObject: {fileID: 761775335012505937}
   m_Enabled: 0
   m_CastShadows: 2
   m_ReceiveShadows: 1
@@ -81,7 +81,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 6ce843742756947e1b9ad381b6ac67fc, type: 2}
+  - {fileID: 2100000, guid: b5df7d1df7da643f398fc5c5288dec05, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -136,11 +136,11 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2303255785251412807}
-  - {fileID: 7256425213136711966}
-  - {fileID: 1758422741852160497}
-  - {fileID: 7112164034635318444}
-  - {fileID: 6897382848862489438}
   - {fileID: 8226288076104214638}
+  - {fileID: 7869090795406175094}
+  - {fileID: 8390592758142380725}
+  - {fileID: 7364616413338380967}
+  - {fileID: 6127033049270502410}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5343339969296397767
@@ -157,14 +157,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Vehicles.ParachuteCanopyView
   _drogues:
   - {fileID: 6925966733521105146}
-  - {fileID: 4981042956776960488}
-  - {fileID: 5615001849540360916}
+  - {fileID: 4973101189090988366}
+  - {fileID: 485054647177830254}
   _mains:
-  - {fileID: 4023801178094394292}
-  - {fileID: 8593509893330569385}
   - {fileID: 1668792029874215687}
+  - {fileID: 2323887067044630836}
+  - {fileID: 8753782540962932866}
   _drogueUpTo: 8
---- !u!1 &4446919698091353042
+--- !u!1 &2233070095755987974
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -172,24 +172,24 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1758422741852160497}
-  - component: {fileID: 4981042956776960488}
-  - component: {fileID: 1153376197046569202}
-  - component: {fileID: 1296952187444799810}
+  - component: {fileID: 6127033049270502410}
+  - component: {fileID: 8753782540962932866}
+  - component: {fileID: 158253403439384185}
+  - component: {fileID: 7793836122294954263}
   m_Layer: 0
-  m_Name: CanopyDrogue
+  m_Name: CanopyMain
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1758422741852160497
+--- !u!4 &6127033049270502410
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4446919698091353042}
+  m_GameObject: {fileID: 2233070095755987974}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -198,35 +198,35 @@ Transform:
   m_Children: []
   m_Father: {fileID: 426061470022118059}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4981042956776960488
+--- !u!114 &8753782540962932866
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4446919698091353042}
+  m_GameObject: {fileID: 2233070095755987974}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6359f40a62a3d49cfa7e4327b534f82f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Recovery.CanopyView
-  _renderer: {fileID: 1296952187444799810}
-  _nominalDiameter: 4
---- !u!33 &1153376197046569202
+  _renderer: {fileID: 7793836122294954263}
+  _nominalDiameter: 21.3
+--- !u!33 &158253403439384185
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4446919698091353042}
-  m_Mesh: {fileID: 4300000, guid: fa7f940f884a44d2aa71b6f1bfdc5e36, type: 2}
---- !u!23 &1296952187444799810
+  m_GameObject: {fileID: 2233070095755987974}
+  m_Mesh: {fileID: 4300000, guid: 90fbd3efaf1ed4e078ce95855542e5ff, type: 2}
+--- !u!23 &7793836122294954263
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4446919698091353042}
+  m_GameObject: {fileID: 2233070095755987974}
   m_Enabled: 0
   m_CastShadows: 2
   m_ReceiveShadows: 1
@@ -245,7 +245,112 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: b5df7d1df7da643f398fc5c5288dec05, type: 2}
+  - {fileID: 2100000, guid: 6ce843742756947e1b9ad381b6ac67fc, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &5971445467300587314
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8390592758142380725}
+  - component: {fileID: 2323887067044630836}
+  - component: {fileID: 7431873599447564538}
+  - component: {fileID: 1628705491915241618}
+  m_Layer: 0
+  m_Name: CanopyMain
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8390592758142380725
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5971445467300587314}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 426061470022118059}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2323887067044630836
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5971445467300587314}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6359f40a62a3d49cfa7e4327b534f82f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Recovery.CanopyView
+  _renderer: {fileID: 1628705491915241618}
+  _nominalDiameter: 21.3
+--- !u!33 &7431873599447564538
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5971445467300587314}
+  m_Mesh: {fileID: 4300000, guid: 90fbd3efaf1ed4e078ce95855542e5ff, type: 2}
+--- !u!23 &1628705491915241618
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5971445467300587314}
+  m_Enabled: 0
+  m_CastShadows: 2
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 6ce843742756947e1b9ad381b6ac67fc, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -479,7 +584,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &7985782920828647495
+--- !u!1 &8972946206094408370
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -487,10 +592,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6897382848862489438}
-  - component: {fileID: 5615001849540360916}
-  - component: {fileID: 2580088907583239917}
-  - component: {fileID: 2872635343552282005}
+  - component: {fileID: 7364616413338380967}
+  - component: {fileID: 485054647177830254}
+  - component: {fileID: 8188536740578346182}
+  - component: {fileID: 4078779809847922802}
   m_Layer: 0
   m_Name: CanopyDrogue
   m_TagString: Untagged
@@ -498,13 +603,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6897382848862489438
+--- !u!4 &7364616413338380967
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7985782920828647495}
+  m_GameObject: {fileID: 8972946206094408370}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -513,35 +618,35 @@ Transform:
   m_Children: []
   m_Father: {fileID: 426061470022118059}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5615001849540360916
+--- !u!114 &485054647177830254
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7985782920828647495}
+  m_GameObject: {fileID: 8972946206094408370}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6359f40a62a3d49cfa7e4327b534f82f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Recovery.CanopyView
-  _renderer: {fileID: 2872635343552282005}
+  _renderer: {fileID: 4078779809847922802}
   _nominalDiameter: 4
---- !u!33 &2580088907583239917
+--- !u!33 &8188536740578346182
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7985782920828647495}
+  m_GameObject: {fileID: 8972946206094408370}
   m_Mesh: {fileID: 4300000, guid: fa7f940f884a44d2aa71b6f1bfdc5e36, type: 2}
---- !u!23 &2872635343552282005
+--- !u!23 &4078779809847922802
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7985782920828647495}
+  m_GameObject: {fileID: 8972946206094408370}
   m_Enabled: 0
   m_CastShadows: 2
   m_ReceiveShadows: 1
@@ -561,111 +666,6 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: b5df7d1df7da643f398fc5c5288dec05, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &8739731270236492534
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7256425213136711966}
-  - component: {fileID: 4023801178094394292}
-  - component: {fileID: 9218766006062241652}
-  - component: {fileID: 7952349025843105226}
-  m_Layer: 0
-  m_Name: CanopyMain
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7256425213136711966
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8739731270236492534}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 426061470022118059}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4023801178094394292
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8739731270236492534}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6359f40a62a3d49cfa7e4327b534f82f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Spatium.Gameplay::Spatium.Gameplay.Recovery.CanopyView
-  _renderer: {fileID: 7952349025843105226}
-  _nominalDiameter: 21.3
---- !u!33 &9218766006062241652
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8739731270236492534}
-  m_Mesh: {fileID: 4300000, guid: 90fbd3efaf1ed4e078ce95855542e5ff, type: 2}
---- !u!23 &7952349025843105226
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8739731270236492534}
-  m_Enabled: 0
-  m_CastShadows: 2
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 6ce843742756947e1b9ad381b6ac67fc, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

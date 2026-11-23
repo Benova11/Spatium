@@ -47,13 +47,12 @@ namespace Spatium.Gameplay.Vehicles
 
         /// <summary>
         /// Places the set: canopies of <paramref name="count"/> from <paramref name="attach"/> (scene) trailing along <paramref name="trail"/>
-        /// (unit, scene: down the airflow), each <paramref name="diameter"/> m across (projected, now; it picks the drogue or the main look), in
-        /// <paramref name="look"/>. The canopy look keeps its own authored riser and line lengths (<paramref name="distance"/> sets the splay
-        /// of a cluster only).
+        /// (unit, scene: down the airflow), each of nominal diameter <paramref name="nominalDiameter"/> m (it picks the drogue or the main look
+        /// and scales it), opened to <paramref name="inflation"/> (0 streamer … 1 full: Core's drag area over its full), in <paramref name="look"/>.
         /// </summary>
-        public void SetPose(Vector3 attach, Vector3 trail, int count, float diameter, float distance, CanopyLook look)
+        public void SetPose(Vector3 attach, Vector3 trail, int count, float nominalDiameter, float inflation, CanopyLook look)
         {
-            bool drogue = _drogues.Length > 0 && (_mains.Length == 0 || diameter <= _drogueUpTo);
+            bool drogue = _drogues.Length > 0 && (_mains.Length == 0 || nominalDiameter <= _drogueUpTo);
             CanopyView[] shown = drogue ? _drogues : _mains;
             count = Mathf.Clamp(count, 0, Mathf.Min(MaxCanopies, shown.Length));
             if (look != _look || count != _count || drogue != _drogue)
@@ -75,11 +74,14 @@ namespace Spatium.Gameplay.Vehicles
             {
                 CanopyView canopy = shown[i];
                 // The set's canopies splay apart about the riser line (a cluster's canopies push each other off-axis).
-                float splay = count > 1 ? Mathf.Atan2(0.55f * diameter, distance) * Mathf.Rad2Deg : 0f;
+                float scale = nominalDiameter / Mathf.Max(0.1f, canopy.NominalDiameter);
+                // The cluster's canopies splay about half a canopy's width apart at its distance (≈ 1.5 D0 out).
+                float splay = count > 1 ? Mathf.Atan2(0.55f * 0.7f * inflation, 1.5f) * Mathf.Rad2Deg : 0f;
                 Quaternion around = Quaternion.AngleAxis(360f * i / Mathf.Max(1, count), trail);
                 Vector3 axis = Quaternion.AngleAxis(splay, around * side) * trail;
                 canopy.SetPose(attach, axis);
-                canopy.SetInflation(look == CanopyLook.Reefed ? 0.55f : look == CanopyLook.Torn ? 0.7f : 1f);
+                canopy.SetScale(scale);
+                canopy.SetInflation(look == CanopyLook.Torn ? Mathf.Min(inflation, 0.7f) : inflation);
                 canopy.SetReef(look == CanopyLook.Reefed ? 0.35f : 1f);
                 canopy.SetTorn(look == CanopyLook.Torn);
                 canopy.SetPhase(0.31f * i);

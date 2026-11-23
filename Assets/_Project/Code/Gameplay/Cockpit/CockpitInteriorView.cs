@@ -231,7 +231,8 @@ namespace Spatium.Gameplay.Cockpit
         {
             _block ??= new MaterialPropertyBlock();
             target.GetPropertyBlock(_block);
-            _block.SetColor(EmissiveColorId, new Color(brightness, brightness, brightness, 1f));
+            // A vector: SetColor would treat it as sRGB and raise it to the 2.2 power.
+            _block.SetVector(EmissiveColorId, new Vector4(brightness, brightness, brightness, 1f));
             _block.SetFloat(EmissiveWeightId, 0f);
             target.SetPropertyBlock(_block);
         }

@@ -28,7 +28,7 @@ namespace Spatium.Gameplay.Sea
         readonly OceanWaves _waves;
         readonly OceanSettings _settings;
         readonly ISeaViews _views;
-        readonly SkySettings _sky;
+        readonly IFocusSunlight _sun;
         readonly Vector4 _off = Vector4.zero;
 
         BodyId _anchorBody = BodyId.None;
@@ -38,7 +38,7 @@ namespace Spatium.Gameplay.Sea
         double _carryEast, _carryNorth;
 
         public OceanPresenter(IFloatingOrigin origin, ISolarSystem solarSystem, ILandSeaMaskSource masks, OceanWaves waves, OceanSettings settings,
-            ISeaViews views, SkySettings sky)
+            ISeaViews views, IFocusSunlight sun)
         {
             _origin = origin;
             _bodies = solarSystem.Bodies;
@@ -47,7 +47,7 @@ namespace Spatium.Gameplay.Sea
             _waves = waves;
             _settings = settings;
             _views = views;
-            _sky = sky;
+            _sun = sun;
         }
 
         public bool Active { get; private set; }
@@ -120,8 +120,7 @@ namespace Spatium.Gameplay.Sea
             _nadir = _origin.ToScene(body, position.Normalized * radius);
             Active = true;
 
-            Vector3d toSun = _origin.OffsetTo(_bodies.Root, Vector3d.Zero).Normalized;
-            Sunlight = (float)SeaSunlight(Vector3d.Dot(toSun, upInertial), _sky.SunIlluminance);
+            Sunlight = (float)SeaSunlight(Vector3d.Dot(_sun.ToSun, upInertial), _sun.Illuminance);
 
             // The far ocean in the sky planet's shader is textured within a few hundred kilometres of the ground.
             float far = (float)MathD.Clamp01((_settings.FarOceanTop - altitude) / System.Math.Max(1.0, _settings.FarOceanFade));

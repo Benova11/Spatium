@@ -90,6 +90,7 @@ namespace Spatium.Gameplay.Entry
                     ? _conditions.For(vehicle.ReferenceBody, vehicle.Position, vehicle.Velocity, vehicle.Attitude)
                     : default;
                 EntryGlow glow = hasReadout && flight.Air.HasAir ? _look.Plasma.Glow(readout.ConvectiveFlux, readout.RadiativeFlux, flight.Air.Density) : default;
+                _brightestShield = 0f;
                 GlowParts(view, vehicle, hasReadout ? readout.ShieldSurfaceTemperature : 0.0);
                 float rate = AblationRate(vehicle.Id.Value, time, hasReadout ? readout.Ablator : double.NaN);
 
@@ -111,7 +112,7 @@ namespace Spatium.Gameplay.Entry
                     settings.SparkLuminance);
                 // Seen from the cockpit the capsule's shell is hidden: its outside light must not flood the cabin (the cabin has its own,
                 // through the windows: CockpitPlasmaLightPresenter).
-                view.Entry.SetLight(glow.ShockColour, _cabin.Shown ? 0f : glow.ShockLuminance * settings.LightLumensPerNit);
+                view.Entry.SetLight(glow.ShockColour, InCabin(vehicle) ? 0f : glow.ShockLuminance * settings.LightLumensPerNit);
             }
 
             // Vehicles no longer drawn forget their ablation history.
@@ -211,6 +212,9 @@ namespace Spatium.Gameplay.Entry
 
             return state.Rate;
         }
+
+        /// <summary>The camera is inside this vehicle's cabin (its shell hidden): its outside light stays outside.</summary>
+        bool InCabin(IVehicleReader vehicle) => _cabin.Shown && _cabin.Vehicle == vehicle.Id;
 
         static float Luminance(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
 

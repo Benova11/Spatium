@@ -9,6 +9,9 @@ namespace Spatium.Gameplay.Cockpit
     {
         bool Shown { get; }
 
+        /// <summary>The vehicle whose cabin is shown; default when none is.</summary>
+        Spatium.Core.Vehicles.VehicleId Vehicle { get; }
+
         /// <summary>The interior shown; null when none is.</summary>
         CockpitInteriorView View { get; }
     }
@@ -33,6 +36,8 @@ namespace Spatium.Gameplay.Cockpit
         }
 
         public bool Shown => View != null;
+
+        public Spatium.Core.Vehicles.VehicleId Vehicle => View != null ? _seat.Vehicle : default;
 
         public CockpitInteriorView View { get; private set; }
 

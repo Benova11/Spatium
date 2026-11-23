@@ -21,8 +21,9 @@ namespace Spatium.Gameplay.Vehicles.Data
         [SerializeField] string _oceanAddress;
         [Tooltip("Addressable address of the parachute set prefab (a ParachuteCanopyView at its root: the canopy look per canopy).")]
         [SerializeField] string _parachuteAddress;
-        [Tooltip("A canopy's distance from its attach point over its nominal diameter (suspension lines and riser; Knacke ≈ 1–1.5).")]
-        [SerializeField] float _riserLengthPerDiameter = 1.4f;
+        [Tooltip("A disreefed set still drawn as filling while this much fill time is left, s, and it is under this share of its full drag area.")]
+        [SerializeField] float _fillingTime = 0.05f;
+        [SerializeField] float _fillingInflation = 0.6f;
 
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the art import; not available in a player.</summary>
@@ -48,7 +49,8 @@ namespace Spatium.Gameplay.Vehicles.Data
 #endif
 
         public string ParachuteAddress => _parachuteAddress;
-        public float RiserLengthPerDiameter => _riserLengthPerDiameter;
+        public float FillingTime => _fillingTime;
+        public float FillingInflation => _fillingInflation;
 
         public string ExhaustTrailAddress => _exhaustTrailAddress;
 
