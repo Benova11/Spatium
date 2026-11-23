@@ -192,8 +192,8 @@ void OceanBuiltin(FragInputs input, float3 V, SurfaceData surfaceData, inout Bui
     // where real water at a low angle is a bright mirror of the pale horizon).
     // Bluer than before (S6 T10): a clear sky's horizon is a pale blue, not grey, and the troughs turned toward the viewer mirror the
     // deep blue high up — the sea's blue comes from that contrast as much as from its own colour.
-    float3 horizon = skyLux * INV_PI * float3(1.45, 1.72, 2.1);
-    float3 zenith = skyLux * INV_PI * float3(0.38, 0.62, 1.25);
+    float3 horizon = skyLux * INV_PI * float3(1.7, 1.85, 2.05);
+    float3 zenith = skyLux * INV_PI * float3(0.5, 0.72, 1.12);
     float3 sky = elevation > 0.0 ? lerp(horizon, zenith, sqrt(saturate(elevation))) : horizon * 0.15;
     float foam = saturate(dot(surfaceData.baseColor, float3(0.3, 0.5, 0.2)) * 3.0 - 0.15);
     builtinData.emissiveColor += fresnel * sky * (1.0 - foam) * 0.9;
