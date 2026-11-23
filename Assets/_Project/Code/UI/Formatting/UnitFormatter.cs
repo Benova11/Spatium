@@ -481,5 +481,46 @@ namespace Spatium.UI.Formatting
 
             return result;
         }
+
+        // Hall systems (S6 T6): UX living-vehicle §2.6, §8.1.
+
+        public bool RatedPower(double watts, FormattedValue into) => Power(watts, into);
+
+        public bool Energy(double joules, FormattedValue into) => Fixed(joules / 3.6e6, 1, false, 0, "kWh", into);
+
+        public bool EnduranceDays(double days, FormattedValue into) => Fixed(days, 1, false, 0, "d", into);
+
+        public bool EnduranceTime(double seconds, FormattedValue into)
+        {
+            if (!IsFinite(seconds) || seconds < 0)
+            {
+                return into.SetUnknown();
+            }
+
+            long total = (long)System.Math.Floor(seconds / 60.0);
+            long days = total / 1440, hours = total / 60 % 24, minutes = total % 60;
+            if (into.Matches(total))
+            {
+                return false;
+            }
+
+            _length = 0;
+            if (days > 0)
+            {
+                AppendDigits(days, 1); Append('d'); Append(' ');
+                AppendDigits(hours, 2); Append('h');
+            }
+            else if (hours > 0)
+            {
+                AppendDigits(hours, 1); Append('h'); Append(' ');
+                AppendDigits(minutes, 2); Append('m');
+            }
+            else
+            {
+                AppendDigits(minutes, 1); Append('m');
+            }
+
+            return into.Set(total, Commit(), string.Empty);
+        }
     }
 }

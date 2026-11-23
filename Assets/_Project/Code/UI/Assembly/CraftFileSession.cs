@@ -101,7 +101,8 @@ namespace Spatium.UI.Assembly
             }
 
             Load(VehicleDesign.Empty(UntitledName()), string.Empty, null);
-            _screenCommands.SelectTargetById(MissionTargetDefinition.None.Id);
+            // A new design starts on the game's mission (UX gate, the first 30 seconds).
+            _screenCommands.SelectTargetById(_screen.DefaultTarget.Id);
             return Done(CraftFileOperation.New, CraftLoadError.None);
         }
 
@@ -125,7 +126,8 @@ namespace Spatium.UI.Assembly
                 Load(document.Design, document.CraftId, string.IsNullOrEmpty(document.CraftId) ? null : document.Design);
                 _createdUtc = document.CreatedUtc;
                 _description = document.Description;
-                _screenCommands.SelectTargetById(document.TargetId);
+                // A saved design reopens on the target it was saved with, None included; a stock copy (no file) opens on the mission.
+                _screenCommands.SelectTargetById(string.IsNullOrEmpty(document.CraftId) ? _screen.DefaultTarget.Id : document.TargetId);
                 LastMissingParts = result.MissingParts;
                 LastRepairs = result.Repairs;
                 return Done(CraftFileOperation.Open, CraftLoadError.None);
