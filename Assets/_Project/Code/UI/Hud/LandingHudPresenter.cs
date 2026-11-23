@@ -23,6 +23,7 @@ namespace Spatium.UI.Hud
         readonly IWorldSiteMark _site;
         readonly IUnitFormatter _format;
         readonly IViewMode _viewMode;
+        readonly IEntryHudModel _entry;
 
         readonly FormattedValue _hs = new FormattedValue(), _tti = new FormattedValue();
         FormattedValue _rdr = new FormattedValue(), _alt = new FormattedValue();
@@ -39,8 +40,9 @@ namespace Spatium.UI.Hud
         string _lastBody;
 
         public LandingHudPresenter(LandingHudView view, ILandingHudModel landing, IFlightHudModel hud, IWorldSiteMark site, IUnitFormatter format,
-            IViewMode viewMode)
+            IViewMode viewMode, IEntryHudModel entry)
         {
+            _entry = entry;
             _view = view;
             _landing = landing;
             _hud = hud;
@@ -214,7 +216,7 @@ namespace Spatium.UI.Hud
 
         void PresentBlock()
         {
-            bool block = _hud.HasVehicle && !_hud.VehicleLost && (_landing.SurfaceColumn || _landing.Landed);
+            bool block = _hud.HasVehicle && !_hud.VehicleLost && HudColumnTable.ShowsLanding(_entry.Column);
             if (Changed(ref _lastBlock, block))
             {
                 _view.SetRegionClass(LandingHudRegion.LandingBlock, "landing-block--none", !block);

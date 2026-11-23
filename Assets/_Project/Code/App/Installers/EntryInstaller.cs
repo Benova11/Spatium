@@ -1,0 +1,38 @@
+using Spatium.Core.Recovery;
+using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Flight;
+using Spatium.Gameplay.Hud;
+using Spatium.UI.Hud;
+using VContainer;
+using VContainer.Unity;
+
+namespace Spatium.App.Installers
+{
+    /// <summary>
+    /// The way home on screen (Sprint 5 T5; UX return-and-entry §7–§12): Core's crew-load and shield-cover read-outs, the entry read model
+    /// with its guidance cues, alerts and the vehicle-lost line, the pilot's entry controls (bank and parachute keys), and the HUD's entry
+    /// column. Their place in the frame order is written out in <see cref="SandboxLifetimeScope"/>.
+    /// </summary>
+    static class EntryInstaller
+    {
+        public static void Register(IContainerBuilder builder, EntryHudView entryHud)
+        {
+            // Core read-outs.
+            builder.Register<CrewLoadReadouts>(Lifetime.Scoped).As<ICrewLoadReadouts>();
+            builder.Register<ShieldCoverReadout>(Lifetime.Scoped).As<IShieldCoverReadout>();
+
+            // Read models, alerts and controls (Spatium.Gameplay).
+            builder.Register<EntrySources>(Lifetime.Scoped);
+            builder.Register<EntryProgramCues>(Lifetime.Scoped).As<IEntryGuidanceCues>();
+            builder.Register<EntryHudModel>(Lifetime.Scoped).AsSelf().As<IEntryHudModel>();
+            builder.Register<EntryAlerts>(Lifetime.Scoped);
+            builder.Register<TouchdownLimitsReader>(Lifetime.Scoped).As<ITouchdownLimitsReader>();
+            builder.Register<VehicleLossAlerts>(Lifetime.Scoped);
+            builder.Register<EntryControls>(Lifetime.Scoped).As<IEntryCommands, IEntryControlState, IEntryControlInput>();
+
+            // View and presenter (Spatium.UI).
+            builder.RegisterComponent(entryHud);
+            builder.Register<EntryHudPresenter>(Lifetime.Scoped);
+        }
+    }
+}

@@ -32,7 +32,8 @@ namespace Spatium.Tests.EditMode.Gameplay.Flight
             try
             {
                 var programs = new FlightProgramControls(sim.Computer, ProgramTakeoverRules.Default, new NoAscent(), new ProgramSelection(), sim.Gear);
-                var presenter = new FlightControlPresenter(new NoKeys(), sim.Inputs, sim.UniverseReader, settings, programs, new NoNode());
+                var presenter = new FlightControlPresenter(new NoKeys(), sim.Inputs, sim.UniverseReader, settings, programs, new NoNode(),
+                    new EntryControls(new Spatium.Core.Recovery.ParachuteReadouts(sim.Universe, sim.Parts, sim.Conditions, sim.Atmosphere), settings));
                 presenter.Present(1f / 60f);
 
                 Assert.That(sim.Inputs.TryRead(lander.Id, out ControlInput written), Is.True);

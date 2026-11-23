@@ -13,7 +13,7 @@ namespace Spatium.Services.Input
     {
         readonly InputActionMap _map = new InputActionMap("Sandbox");
 
-        readonly InputAction _pitch, _yaw, _roll, _throttle, _throttleFull, _throttleCut, _stage, _stability, _fine, _ascent, _programSelect, _gear, _hint;
+        readonly InputAction _pitch, _yaw, _roll, _throttle, _throttleFull, _throttleCut, _stage, _stability, _fine, _ascent, _programSelect, _gear, _hint, _chutes;
         readonly InputAction[] _holds = new InputAction[9];
         readonly InputAction _warpUp, _warpDown, _warpReset, _map2, _pause, _hideHud, _frame, _cameraMode, _cameraReset;
         readonly InputAction _focusNext, _focusPrevious, _revert, _menu, _panelLighting;
@@ -38,6 +38,8 @@ namespace Spatium.Services.Input
             _programSelect = Button("ProgramSelect", "<Keyboard>/c");
             _gear = Button("LandingGear", "<Keyboard>/u");
             _hint = Button("Hint", "<Keyboard>/f1");
+            // UX return-and-entry §13: O deploys the next parachute set, Alt+O arms / disarms (read with Alt below).
+            _chutes = Button("Parachutes", "<Keyboard>/o");
 
             for (int i = 0; i < _holds.Length; i++)
             {
@@ -115,7 +117,8 @@ namespace Spatium.Services.Input
                 _throttleFull.WasPressedThisFrame(), _throttleCut.WasPressedThisFrame(), _stage.WasPressedThisFrame(),
                 _stability.WasPressedThisFrame(), _fine.IsPressed(), hold, _ascent.WasPressedThisFrame(), _programSelect.WasPressedThisFrame(),
                 _gear.WasPressedThisFrame(), Step(PlanningNudge.Prograde, PlanningNudge.Retrograde), Step(PlanningNudge.RadialIn, PlanningNudge.RadialOut),
-                _fastZoom.IsPressed(), _hint.WasPressedThisFrame());
+                _fastZoom.IsPressed(), _hint.WasPressedThisFrame(), _chutes.WasPressedThisFrame() && !_fastZoom.IsPressed(),
+                _chutes.WasPressedThisFrame() && _fastZoom.IsPressed());
         }
 
         /// <summary>

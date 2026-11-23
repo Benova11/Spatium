@@ -37,6 +37,7 @@ namespace Spatium.Gameplay.Flight
         readonly IManoeuvreDirection _manoeuvre;
         readonly IProgramSelection _selection;
         readonly ILandingGearReader _gear;
+        readonly IEntryControlInput _entry;
 
         VehicleId _vehicle;
         int _stageRequests;
@@ -47,8 +48,9 @@ namespace Spatium.Gameplay.Flight
         GearCommand _gearCommand;
 
         public FlightControlPresenter(IFlightInput input, IControlInputBuffer buffer, IUniverseReader universe, FlightControlSettings settings,
-            FlightProgramControls programs, IManoeuvreDirection manoeuvre)
+            FlightProgramControls programs, IManoeuvreDirection manoeuvre, IEntryControlInput entry)
         {
+            _entry = entry;
             _manoeuvre = manoeuvre;
             _program = programs.Ascent;
             _computer = programs.Computer;
@@ -151,9 +153,15 @@ namespace Spatium.Gameplay.Flight
                 _programRequests = vehicle.Program.RequestsConsumed;
                 _trimClicks = vehicle.Program.TrimClicksConsumed;
                 _gearCommand = GearCommand.None;
+                bool buffered = _buffer.TryRead(vehicle.Id, out ControlInput current);
+                _entry.Begin(vehicle.Id, buffered, in current);
             }
 
             FlightInputFrame input = _input.Read();
+            // The entry hold steers the bank: Q/E step it there instead of rolling (UX return-and-entry §9.3).
+            bool entryHold = HoldMode == AttitudeMode.Entry && !vehicle.Program.Engaged;
+            _entry.Update(frameSeconds, in input, entryHold);
+            bool chuteKeys = input.ChuteDeploy || input.ChuteArmToggle;
             if (input.ProgramSelect)
             {
                 // C: the next program in the PROG list; selecting never engages or disengages (UX §6.1).
@@ -183,7 +191,7 @@ namespace Spatium.Gameplay.Flight
                 return;
             }
 
-            if (vehicle.Program.Engaged && FlyProgram(vehicle, in input))
+            if (vehicle.Program.Engaged && FlyProgram(vehicle, in input, chuteKeys))
             {
                 return;
             }
@@ -219,16 +227,17 @@ namespace Spatium.Gameplay.Flight
             double scale = input.FineControl ? _settings.FineControlScale : 1.0;
             // MNV (planning UX §4.2): hold the next node's remaining Δv vector, supplied fresh every frame.
             Vector3d hold = HoldMode == AttitudeMode.Manoeuvre && _manoeuvre.TryGetDirection(_vehicle, out Vector3d node) ? node : _holdDirection;
-            _buffer.Write(_vehicle, new ControlInput(
-                    ThrottleCommand, input.Pitch * scale, input.Yaw * scale, input.Roll * scale, HoldMode, hold, _stageRequests)
-                .WithRequestCounts(_programRequests, _trimClicks).WithGear(_gearCommand));
+            float roll = entryHold ? 0f : input.Roll;
+            _buffer.Write(_vehicle, _entry.Apply(new ControlInput(
+                    ThrottleCommand, input.Pitch * scale, input.Yaw * scale, roll * scale, HoldMode, hold, _stageRequests)
+                .WithRequestCounts(_programRequests, _trimClicks).WithGear(_gearCommand)));
         }
 
         /// <summary>
         /// One frame under a program: the take-over rule for every flight key; SPACE / the throttle keys passed to it where the
         /// rule says so; else the program's command read back for the HUD. False when a key took over (the pilot flies this frame).
         /// </summary>
-        bool FlyProgram(IVehicleReader vehicle, in FlightInputFrame input)
+        bool FlyProgram(IVehicleReader vehicle, in FlightInputFrame input, bool chuteKeys)
         {
             ProgramStatus status = _computer.Status(_vehicle);
             FlightProgramId active = vehicle.Program.Active;
@@ -277,7 +286,13 @@ namespace Spatium.Gameplay.Flight
                     effective = effective.WithGear(_gearCommand);
                 }
 
-                if (input.Stage || trim != 0 || _gearCommand != GearCommand.None)
+                if (chuteKeys)
+                {
+                    // O / Alt+O under a program (not flight keys: they do not take over).
+                    effective = _entry.Apply(effective).WithBank(effective.BankAngle);
+                }
+
+                if (input.Stage || trim != 0 || _gearCommand != GearCommand.None || chuteKeys)
                 {
                     _buffer.Write(_vehicle, effective);
                 }

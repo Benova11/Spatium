@@ -21,6 +21,7 @@ namespace Spatium.UI.Hud
         readonly WarpLimitText _warpReason;
         readonly ProgramText _program;
         readonly LandingText _landing;
+        readonly EntryAlertText _entry;
         readonly StringBuilder _compose = new StringBuilder(96);
         int _serial = -1;
 
@@ -30,6 +31,7 @@ namespace Spatium.UI.Hud
             _warpReason = new WarpLimitText(format);
             _program = new ProgramText(format);
             _landing = new LandingText(format);
+            _entry = new EntryAlertText(format);
         }
 
         public string Text { get; private set; } = string.Empty;
@@ -122,8 +124,7 @@ namespace Spatium.UI.Hud
                     if (changed) Text = "Left " + alert.Subject2 + " sphere of influence - orbit now relative to " + alert.Subject;
                     break;
                 case AlertKind.VehicleDestroyed:
-                    changed |= _format.DeltaV(alert.Value, _first);
-                    if (changed) Text = "Vehicle destroyed - surface impact at " + WithUnit(_first) + " (" + alert.Subject + ")";
+                    if (changed) Text = _entry.Loss(in alert);
                     break;
                 case AlertKind.AerodynamicLoad:
                     changed |= _format.DynamicPressure(alert.Value, _first);
@@ -193,6 +194,22 @@ namespace Spatium.UI.Hud
                     break;
                 case AlertKind.Redesignation:
                     if (changed) Text = _landing.Redesignation(alert.Code, alert.Value, alert.Value2);
+                    break;
+                case AlertKind.CrewLimitHigh:
+                case AlertKind.CrewLimitExceeded:
+                case AlertKind.ChuteTorn:
+                case AlertKind.MainsNotDeployed:
+                case AlertKind.MainsHeld:
+                case AlertKind.StageAttached:
+                case AlertKind.EnteringStageAttached:
+                case AlertKind.ShieldOffAirflow:
+                case AlertKind.ChutesDisarmed:
+                case AlertKind.SkippedOut:
+                case AlertKind.Splashdown:
+                case AlertKind.EntryOutsideCorridor:
+                    // UX return-and-entry §7.4, §8.2, §10.2, §10.3, §12: the entry family's words.
+                    changed |= _entry.Changed(in alert);
+                    if (changed) Text = _entry.Text(in alert);
                     break;
                 case AlertKind.SpeedFrameSwitched:
                     if (changed)

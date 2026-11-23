@@ -116,7 +116,7 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>A condition alert: present while <paramref name="active"/>, its level, subjects and values refreshed each frame.</summary>
         public void Hold(AlertKind kind, AlertLevel level, bool active, string subject, string subject2, double value, double value2,
-            double value3 = double.NaN, double value4 = double.NaN)
+            double value3 = double.NaN, double value4 = double.NaN, int code = 0)
         {
             Slot slot = Find(kind, null);
             if (!active)
@@ -131,7 +131,7 @@ namespace Spatium.Gameplay.Hud
 
             if (slot == null)
             {
-                Raise(kind, level, false, subject, subject2, value, value2, float.PositiveInfinity, 0, value3, value4);
+                Raise(kind, level, false, subject, subject2, value, value2, float.PositiveInfinity, code, value3, value4);
                 return;
             }
 
@@ -148,6 +148,7 @@ namespace Spatium.Gameplay.Hud
             slot.Value2 = value2;
             slot.Value3 = value3;
             slot.Value4 = value4;
+            slot.Code = code;
         }
 
         public void Raise(AlertKind kind, AlertLevel level, bool sticky, string subject, string subject2, double value, double value2, float lifetime,

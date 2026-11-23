@@ -73,6 +73,18 @@ namespace Spatium.UI.Formatting
         /// <summary>An angle in degrees, 1 dp, unit <c>deg</c> (angle of attack): <c>6.4 deg</c>.</summary>
         bool Degrees(double radians, FormattedValue into);
 
+        /// <summary>A flight-path angle, signed, 2 dp, unit <c>deg</c> (UX return-and-entry §7.1: <c>−6.38 deg</c>).</summary>
+        bool FlightPathAngle(double radians, FormattedValue into);
+
+        /// <summary>Heat flux in MW/m², 2 dp: <c>2.31 MW/m2</c>.</summary>
+        bool HeatFlux(double wattsPerSquareMetre, FormattedValue into);
+
+        /// <summary>Heat load in kJ/cm², 1 dp: <c>18.2 kJ/cm2</c>.</summary>
+        bool HeatLoad(double joulesPerSquareMetre, FormattedValue into);
+
+        /// <summary>A temperature in kelvin, 0 dp: <c>318 K</c>.</summary>
+        bool Temperature(double kelvin, FormattedValue into);
+
         /// <summary>A warp rate: <c>×1 000</c>.</summary>
         bool WarpRate(double rate, FormattedValue into);
 

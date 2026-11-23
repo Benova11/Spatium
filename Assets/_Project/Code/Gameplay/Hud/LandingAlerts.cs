@@ -16,10 +16,12 @@ namespace Spatium.Gameplay.Hud
         readonly IFlightHudModel _hud;
         readonly IAlertSink _sink;
         readonly HudSettings _settings;
+        readonly IEntryHudModel _entry;
         int _touchdownSerial;
 
-        public LandingAlerts(ILandingHudModel landing, IFlightHudModel hud, IAlertSink sink, HudSettings settings)
+        public LandingAlerts(ILandingHudModel landing, IFlightHudModel hud, IAlertSink sink, HudSettings settings, IEntryHudModel entry)
         {
+            _entry = entry;
             _landing = landing;
             _hud = hud;
             _sink = sink;
@@ -50,9 +52,9 @@ namespace Spatium.Gameplay.Hud
         {
             TouchdownMessage message = _landing.TouchdownMessage;
             TouchdownReport report = _landing.Touchdown;
-            if (report == null || message.Outcome == TouchdownOutcome.Destroyed)
+            if (report == null || message.Outcome == TouchdownOutcome.Destroyed || _entry.Column == HudColumn.Entry)
             {
-                // A destruction is the vehicle-lost warning's line.
+                // A destruction is the vehicle-lost warning's line; a splashdown is the entry alerts' (UX return-and-entry §10.3).
                 return;
             }
 

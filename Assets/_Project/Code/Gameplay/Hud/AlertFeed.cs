@@ -79,8 +79,8 @@ namespace Spatium.Gameplay.Hud
             double value4) =>
             _board.Raise(kind, level, true, subject, subject2, value, value2, float.PositiveInfinity, code, value3, value4);
 
-        void IAlertSink.Hold(AlertKind kind, AlertLevel level, bool active, string subject, double value, double value2) =>
-            _board.Hold(kind, level, active, subject, string.Empty, value, value2);
+        void IAlertSink.Hold(AlertKind kind, AlertLevel level, bool active, string subject, double value, double value2, int code, double value3) =>
+            _board.Hold(kind, level, active, subject, string.Empty, value, value2, value3, code: code);
 
         bool IAlertSink.TryTakeStructuralFailure(double since, out string part)
         {

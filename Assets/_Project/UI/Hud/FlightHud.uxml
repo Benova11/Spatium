@@ -233,11 +233,15 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:Label name="landed-line" class="t-label landed-line landed-line--none" text="LANDED" />
+                        <!-- UX return-and-entry §10.1/§10.3: under canopy the splash estimate; down, SPLASHDOWN with the sink rate. -->
+                        <ui:Label name="splash-line" class="t-label landed-line splash-line--none" text="" />
                     </ui:VisualElement>
                     </ui:VisualElement>
 
                     <ui:VisualElement name="adi-column" class="adi-column fade" picking-mode="Ignore">
                         <ui:VisualElement name="adi-host" class="adi-host adi-colours" picking-mode="Ignore" />
+                        <!-- UX return-and-entry §9.2: the bank indicator's label while it replaces the ball. -->
+                        <ui:Label name="bank-label" class="t-mono-caption bank-label bank-label--none" text="" picking-mode="Ignore" />
                     </ui:VisualElement>
 
                     <ui:VisualElement class="cluster-side cluster-right" picking-mode="Ignore">
@@ -320,6 +324,54 @@
                             <ui:Label name="legs-word" class="t-caption legs-word" text="—" />
                             <ui:Label name="contact-chip" class="t-label contact-chip contact-chip--none" text="CONTACT" />
                         </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- UX return-and-entry §9: the entry column (EI − 30 min to splash) replaces the landing column; one table picks it (HudColumn). -->
+                    <ui:VisualElement name="entry-block" class="panel entry-block entry-block--none">
+                        <ui:VisualElement class="row prop-row entry-row" tooltip="γ: flight-path angle against the air (negative descending)">
+                            <ui:Label class="t-caption key" text="γ" />
+                            <ui:Label name="entry-gamma" class="t-value entry-value" text="—" />
+                            <ui:Label name="entry-gamma-tag" class="t-caption entry-tag" text="" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="entry-corridor-host" class="entry-corridor-host entry-corridor--none" tooltip="Entry corridor: too shallow skips back to space, too steep overloads" />
+                        <ui:VisualElement class="row prop-row entry-row" tooltip="G: sensed acceleration; red tick: the crew limit; white needle: the flight's peak">
+                            <ui:Label class="t-caption key" text="G" />
+                            <ui:VisualElement name="entry-g-host" class="entry-g-host" />
+                            <ui:Label name="entry-g" class="t-value entry-g-value" text="—" />
+                        </ui:VisualElement>
+                        <ui:Label name="entry-g-peak" class="t-mono-caption entry-sub" text="" />
+                        <ui:VisualElement name="entry-heat-row" class="row prop-row entry-row" tooltip="HEAT: stagnation heat flux on the heat shield">
+                            <ui:Label class="t-caption key" text="HEAT" />
+                            <ui:Label name="entry-heat" class="t-value entry-value" text="—" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="row prop-row entry-row" tooltip="SHIELD: ablator left on the heat shield">
+                            <ui:Label class="t-caption key" text="SHIELD" />
+                            <ui:Label name="entry-shield" class="t-value entry-value" text="—" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="row prop-row entry-row" tooltip="BOND: temperature behind the heat shield against its limit">
+                            <ui:Label class="t-caption key" text="BOND" />
+                            <ui:Label name="entry-bond" class="t-value entry-value" text="—" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="row prop-row entry-row" tooltip="RNG: range along the surface to the predicted splash">
+                            <ui:Label class="t-caption key" text="RNG" />
+                            <ui:Label name="entry-rng" class="t-value entry-value" text="—" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="row prop-row entry-row" tooltip="XR: crossrange to the target, left or right of the ground track (ENTRY guidance)">
+                            <ui:Label class="t-caption key" text="XR" />
+                            <ui:Label name="entry-xr" class="t-value entry-value" text="—" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="row prop-row entry-row" tooltip="PRED: predicted miss at the current bank plan, long or short (ENTRY guidance)">
+                            <ui:Label class="t-caption key" text="PRED" />
+                            <ui:Label name="entry-pred" class="t-value entry-value" text="—" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="row prop-row entry-row" tooltip="Parachutes: O deploys the next set, Alt+O arms or disarms the barometric switch">
+                            <ui:Label class="t-caption key" text="CHUTES" />
+                            <ui:Label name="entry-chutes-armed" class="t-label entry-armed" text="SAFE" />
+                        </ui:VisualElement>
+                        <ui:Label name="entry-chute-0" class="t-mono-caption entry-chute" text="" />
+                        <ui:Label name="entry-chute-1" class="t-mono-caption entry-chute" text="" />
+                        <ui:Label name="entry-chute-2" class="t-mono-caption entry-chute" text="" />
+                        <ui:Label name="entry-chute-confirm" class="t-mono-caption entry-chute entry-chute-confirm entry-chute--none" text="" />
                     </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>

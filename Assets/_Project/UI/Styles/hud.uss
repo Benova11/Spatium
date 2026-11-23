@@ -1160,3 +1160,171 @@
 .glossary-line--none {
     display: none;
 }
+
+/* UX return-and-entry §9–§10: the entry column, the bank indicator, the corridor gauge, the splash line. */
+.entry-block {
+    width: 268px;
+    margin-left: var(--space-2);
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.entry-block--none,
+.entry-corridor--none,
+.entry-chute--none,
+.splash-line--none,
+.bank-label--none {
+    display: none;
+}
+
+.entry-row {
+    height: 18px;
+}
+
+.entry-row > .key {
+    width: 46px;
+}
+
+.entry-value {
+    color: var(--text-primary);
+}
+
+.entry-value--caution {
+    color: var(--caution);
+}
+
+.entry-value--warning {
+    color: var(--warning);
+}
+
+.entry-tag {
+    margin-left: 6px;
+}
+
+.entry-corridor-host {
+    height: 40px;
+    margin-top: 2px;
+    margin-bottom: 4px;
+}
+
+.entry-g-host {
+    width: 120px;
+    height: 12px;
+    margin-right: 6px;
+}
+
+.entry-g-value {
+    color: var(--text-primary);
+    width: 40px;
+    -unity-text-align: middle-right;
+}
+
+.entry-sub {
+    margin-left: 46px;
+    margin-bottom: 2px;
+}
+
+.entry-armed {
+    color: var(--text-tertiary);
+}
+
+.entry-armed--armed {
+    color: var(--nominal);
+    padding: 0 4px;
+    border-width: 1px;
+    border-color: var(--nominal);
+    border-radius: 2px;
+}
+
+.entry-chute {
+    color: var(--text-primary);
+    white-space: normal;
+    margin-left: 8px;
+}
+
+.entry-chute--torn {
+    color: var(--warning);
+}
+
+.entry-chute--safe {
+    color: var(--nominal);
+}
+
+.entry-chute-confirm {
+    color: var(--caution);
+}
+
+.splash-line {
+    white-space: normal;
+}
+
+.bank-label {
+    color: var(--text-primary);
+    -unity-text-align: middle-center;
+    margin-top: 2px;
+}
+
+.adi-host--bank > .attitude-ball,
+.adi-host--bank > .cross-pointer {
+    display: none;
+}
+
+.bank-indicator {
+    --bank-dial: #9AA5B1;
+    --bank-lift: #5BC2CF;
+    --bank-command: #E6EAEE;
+    --bank-cue: #E3A63B;
+}
+
+.peak-meter {
+    --meter-track: #2A333D;
+    --meter-fill: #9AA5B1;
+    --meter-limit: #E5554D;
+    --meter-peak: #E6EAEE;
+}
+
+.peak-meter.meter--caution {
+    --meter-fill: #E3A63B;
+}
+
+.peak-meter.meter--warning {
+    --meter-fill: #E5554D;
+}
+
+.corridor-gauge {
+    flex-grow: 1;
+    --corridor-band: #5A6775;
+    --corridor-dots: #5F6B78;
+    --corridor-diamond: #5BC2CF;
+    --corridor-caution: #E3A63B;
+    --corridor-warning: #E5554D;
+    --corridor-target: #E6EAEE;
+}
+
+.corridor-label,
+.corridor-word,
+.corridor-value {
+    font-size: var(--t-caption);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+    color: var(--text-secondary);
+    padding: 0;
+    margin: 0;
+}
+
+.corridor-word {
+    color: var(--text-tertiary);
+}
+
+.corridor-value {
+    color: var(--accent);
+}
+
+.corridor-word--lit-caution,
+.corridor-value--caution {
+    color: var(--caution);
+}
+
+.corridor-word--lit-warning,
+.corridor-value--warning {
+    color: var(--warning);
+}
