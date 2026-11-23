@@ -454,7 +454,7 @@ namespace Spatium.EditorTools.Content
             renderer.enabled = false;
 
             var view = plume.AddComponent<EnginePlumeView>();
-            ContentUtil.Write(view, ("_renderer", renderer), ("_fullIntensity", vacuum ? 12000f : 220000f), ("_fullLightIntensity", 0f),
+            ContentUtil.Write(view, ("_renderer", renderer), ("_fullIntensity", vacuum ? 12000f : SeaLevelPlumeLuminance), ("_fullLightIntensity", 0f),
                 ("_seaLevelExpansion", seaLevelExpansion), ("_vacuumExpansion", vacuumExpansion),
                 ("_vacuumIntensity", vacuumIntensity), ("_vacuumLength", vacuumLength));
             return view;
@@ -847,7 +847,10 @@ namespace Spatium.EditorTools.Content
         }
 
         /// <summary>A floodlight's beam: full cone angle, degrees, and how far its light and shaft reach, m.</summary>
-        const float FloodBeamAngle = 34f, FloodBeamLength = 900f;
+        internal const float FloodBeamAngle = 34f, FloodBeamLength = 900f;
+
+        /// <summary>A sea-level plume core's luminance side on, nits: the plume views' and the launch look's exposure meter's one home.</summary>
+        internal const float SeaLevelPlumeLuminance = 220000f;
 
         /// <summary>The floodlight banks' intensity over the markers' nominal MCd: each marker is a bank of several lamps.</summary>
         const float FloodlightGain = 3f;

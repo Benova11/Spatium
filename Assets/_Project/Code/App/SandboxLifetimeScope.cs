@@ -116,7 +116,7 @@ namespace Spatium.App
                 || _mapSettings == null || _planningSettings == null || _planningHud == null || _mapPlanning == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacilities == null
                 || _vehicleEffects == null || _terrain == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
                 || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _programHud == null || _landingHud == null || _flightAudioSettings == null || _audio == null
-                || _cockpit == null || _cockpitPanel == null || _entryHud == null || _entryEffects == null || _ocean == null)
+                || _cockpit == null || _cockpitPanel == null || _entryHud == null || _entryEffects == null || _ocean == null || _launchLook == null)
             {
                 throw new InvalidOperationException(
                     $"{nameof(SandboxLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");

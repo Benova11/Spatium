@@ -77,7 +77,7 @@ namespace Spatium.EditorTools.Content
 
             var settings = ContentUtil.LoadOrCreateSettings<LaunchLookSettings>(SettingsPath);
             // The plume's core luminance the camera meters on is the sea-level plume material's (ArtImportBuilder writes it on the views).
-            settings.EditorAuthor(CloudAddress, 220000f);
+            settings.EditorAuthor(CloudAddress, ArtImportBuilder.SeaLevelPlumeLuminance);
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
         }
@@ -653,8 +653,8 @@ namespace Spatium.EditorTools.Content
             // Humid coastal air at night: a scattering coefficient of ~1.5e-4 per metre (visibility ~25 km), aerosol forward scatter.
             material.SetFloat("_Scattering", 1.5e-4f);
             material.SetFloat("_Forward", 0.72f);
-            material.SetFloat("_HalfAngle", 17f);
-            material.SetFloat("_Length", 900f);
+            material.SetFloat("_HalfAngle", 0.5f * ArtImportBuilder.FloodBeamAngle);
+            material.SetFloat("_Length", ArtImportBuilder.FloodBeamLength);
             material.SetFloat("_LampRadius", 0.7f);
             EditorUtility.SetDirty(material);
             return material;

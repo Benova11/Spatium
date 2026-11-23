@@ -31,7 +31,7 @@ namespace Spatium.Gameplay.Sites
         [SerializeField] float _vacuumPlumeShare = 0.04f;
         [Tooltip("Where the light sits below the nozzles along the thrust, m (the brightest stretch of the plumes).")]
         [SerializeField] float _plumeLightOffset = 9f;
-        [Tooltip("The plume light's colour (linear).")]
+        [Tooltip("The plume light's colour (sRGB, as a light's).")]
         [SerializeField] Color _plumeLightColour = new Color(1f, 0.78f, 0.55f);
         [Tooltip("The core luminance of a sea-level plume side on, nits (the plume material's own): the camera's stop-down is metered on it.")]
         [SerializeField] double _plumeCoreLuminance = 2.2e5;
