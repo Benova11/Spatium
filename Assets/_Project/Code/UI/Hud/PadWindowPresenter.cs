@@ -19,6 +19,7 @@ namespace Spatium.UI.Hud
         readonly IUnitFormatter _format;
         readonly IWarpToEvent _warp;
         readonly FormattedValue _in = new FormattedValue(), _utc = new FormattedValue(), _plane = new FormattedValue();
+        readonly System.Text.StringBuilder _compose = new System.Text.StringBuilder(64);
         bool _bound, _lastShown; // the UXML starts with the block hidden
         string _lastTarget;
 
@@ -67,12 +68,17 @@ namespace Spatium.UI.Hud
             var window = _pad.Window;
             if (_format.TimeTo(_pad.TimeToWindow, _in) | _format.Utc(window.LaunchTime, _utc) || changed)
             {
-                _view.SetText(LandingHudText.PadWhen, "in " + _in.Text + " · " + AlertText.WithUnit(_utc));
+                // The countdown ticks every frame under warp: one string a change, composed in the reused buffer.
+                _compose.Clear();
+                PlanningText.AppendPadWhen(_compose, _in.Text, _utc.Text, _utc.Unit);
+                _view.SetText(LandingHudText.PadWhen, _compose.ToString());
             }
 
             if (_format.Degrees(window.Inclination, _plane) || changed)
             {
-                _view.SetText(LandingHudText.PadPlane, "plane " + AlertText.WithUnit(_plane) + ", due east - holds the " + target + " at arrival");
+                _compose.Clear();
+                PlanningText.AppendPadPlane(_compose, _plane.Text, _plane.Unit, target);
+                _view.SetText(LandingHudText.PadPlane, _compose.ToString());
             }
         }
 

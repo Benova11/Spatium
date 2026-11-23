@@ -12,7 +12,8 @@ namespace Spatium.UI.Hud
     /// The line under the warp ladder (split from <see cref="PlanningHudPresenter"/>, S6 T6): for a few seconds after a resource warp stop its
     /// reason, in the stop's level (UX living-vehicle §7 <c>warp stopped - battery empty in 1h 00m</c>); else the <c>next:</c> line (UX gate B3) with
     /// the systems events (<c>next: eclipse (Moon) in 12m</c>) and, when the next resource stop is not the line's own event, its clause
-    /// (<c>· stop: battery empty in 1h 12m</c>); over 60 characters the first clause drops (§3). Text rebuilt only when a shown value changes.
+    /// (<c>· stop: battery empty in 1h 12m</c>); over 60 characters the first clause drops (§3). Text rebuilt only when a shown value changes,
+    /// and then as one string: the clauses' words are kept from when their event changed, the countdowns appended in a reused buffer.
     /// </summary>
     public sealed class NextEventLinePresenter : IFramePresenter
     {
@@ -27,6 +28,8 @@ namespace Spatium.UI.Hud
         readonly IBodyCatalog _bodies;
         readonly SystemsStopText _stopText;
         readonly FormattedValue _nextIn = new FormattedValue(), _stopIn = new FormattedValue();
+        readonly System.Text.StringBuilder _compose = new System.Text.StringBuilder(96);
+        string _lead = string.Empty, _stopLead;
         NextEventLineKind _lastKind = (NextEventLineKind)(-1);
         int _lastNode = -1, _lastReasonSerial = -1, _lastLevel = -2;
         BodyId _lastBody;
@@ -108,8 +111,9 @@ namespace Spatium.UI.Hud
                 changed |= _format.TimeToShort(SystemsStopText.TimeToConsequence(line.Stop, _planning.Now), _stopIn);
             }
 
-            if (!changed && line.Kind == _lastKind && node == _lastNode && body == _lastBody && line.HasStop == _lastHasStop
-                && (stopTime == _lastStopTime || (double.IsNaN(stopTime) && double.IsNaN(_lastStopTime))))
+            bool eventChanged = line.Kind != _lastKind || node != _lastNode || body != _lastBody;
+            bool stopChanged = line.HasStop != _lastHasStop || !(stopTime == _lastStopTime || (double.IsNaN(stopTime) && double.IsNaN(_lastStopTime)));
+            if (!changed && !eventChanged && !stopChanged)
             {
                 return;
             }
@@ -119,16 +123,20 @@ namespace Spatium.UI.Hud
             _lastBody = body;
             _lastHasStop = line.HasStop;
             _lastStopTime = stopTime;
-            string first = PlanningText.NextEvent(line.Kind, BodyName(body), node, _nextIn.Text);
-            if (line.HasStop)
+            if (eventChanged)
             {
-                VehicleSystemEvent reason = line.Stop.Reason;
-                string stop = "stop: " + _stopText.Phrase(in reason, _systems.PartLabel(reason.Part)) + " in " + _stopIn.Text;
-                string both = first + " · " + stop;
-                first = both.Length <= MaxLength ? both : stop;
+                _lead = PlanningText.NextEventLead(line.Kind, BodyName(body), node);
             }
 
-            _view.SetText(PlanningHudText.WarpNext, first);
+            if (stopChanged)
+            {
+                VehicleSystemEvent reason = line.Stop.Reason;
+                _stopLead = line.HasStop ? PlanningText.StopLead(_stopText.Phrase(in reason, _systems.PartLabel(reason.Part))) : null;
+            }
+
+            _compose.Clear();
+            PlanningText.AppendNextLine(_compose, _lead, _nextIn.Text, _stopLead, _stopIn.Text, MaxLength);
+            _view.SetText(PlanningHudText.WarpNext, _compose.ToString());
         }
 
         void Shown(bool shown)

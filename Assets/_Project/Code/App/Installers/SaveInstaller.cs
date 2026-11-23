@@ -28,21 +28,16 @@ namespace Spatium.App.Installers
     {
         public static void Register(IContainerBuilder builder)
         {
-            builder.RegisterInstance(SaveMigrationTable.Default);
-            builder.Register<FlightSaveCodec>(Lifetime.Scoped).As<IFlightSaveCodec>();
-            builder.Register<ISaveStorage>(
-                resolver => new FileSaveStorage(new FileTextStore(resolver.Resolve<IStoragePaths>().SaveDirectory, SaveFormat.Extension)), Lifetime.Scoped);
+            RegisterSaveStack(builder);
             builder.Register<ContentHasher>(Lifetime.Scoped);
             builder.Register(resolver => new SaveContentSources(resolver.Resolve<IPartCatalog>(), resolver.Resolve<IBodyCatalog>(), Settings(resolver)),
                 Lifetime.Scoped);
             builder.Register<SaveContent>(Lifetime.Scoped);
             builder.Register<SaveSlotPolicy>(Lifetime.Scoped);
 
-            builder.Register<FlightIdentity>(Lifetime.Scoped).As<IFlightIdentity>();
             builder.Register<SaveEnvironment>(Lifetime.Scoped);
             builder.Register<FlightSaveSections>(Lifetime.Scoped).As<IFlightSaveSections>();
             builder.Register<FlightSnapshots>(Lifetime.Scoped).As<IFlightSnapshots>();
-            builder.Register<SaveCatalogue>(Lifetime.Scoped).As<ISaveCatalogue, ISaveCatalogueIndex>();
             builder.Register<SaveWriter>(Lifetime.Scoped).As<IFlightSaveWriter, ISaveActivity>();
             builder.Register<FlightSaver>(Lifetime.Scoped).As<IFlightSaver>();
             builder.Register<FlightSwap>(Lifetime.Scoped).As<IFlightSwap>();
@@ -58,6 +53,20 @@ namespace Spatium.App.Installers
             builder.Register<Spatium.Gameplay.Session.ResumeFlightCommand>(Lifetime.Scoped);
             builder.Register<Spatium.Gameplay.Session.LaunchSaveSection>(Lifetime.Scoped);
             builder.RegisterBuildCallback(container => container.Resolve<Spatium.Gameplay.Session.LaunchSaveSection>());
+        }
+
+        /// <summary>
+        /// The saves on disk, as both scopes read them (the sandbox's and the entry screen's): the format's migrations and codec, the saves
+        /// folder, the catalogue listing it, and the flight's identity. One list, so the two scopes cannot drift apart.
+        /// </summary>
+        public static void RegisterSaveStack(IContainerBuilder builder)
+        {
+            builder.RegisterInstance(SaveMigrationTable.Default);
+            builder.Register<FlightSaveCodec>(Lifetime.Scoped).As<IFlightSaveCodec>();
+            builder.Register<ISaveStorage>(
+                resolver => new FileSaveStorage(new FileTextStore(resolver.Resolve<IStoragePaths>().SaveDirectory, SaveFormat.Extension)), Lifetime.Scoped);
+            builder.Register<SaveCatalogue>(Lifetime.Scoped).As<ISaveCatalogue, ISaveCatalogueIndex>();
+            builder.Register<FlightIdentity>(Lifetime.Scoped).As<IFlightIdentity>();
         }
 
         /// <summary>The settings records a flight depends on, by name (a save made under other values is ContentChanged).</summary>
