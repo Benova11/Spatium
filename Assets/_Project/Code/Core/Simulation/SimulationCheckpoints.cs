@@ -23,7 +23,7 @@ namespace Spatium.Core.Simulation
         EntryPrep = 4,
     }
 
-    /// <summary>One in-memory checkpoint as the menu lists it (§17 <c>checkpoints[] {kind, time_s, label}</c>): kind, time, body, node.</summary>
+    /// <summary>One checkpoint as the menu lists it (§17 <c>checkpoints[] {kind, time_s, label}</c>): kind, time, body, node.</summary>
     public readonly struct Checkpoint
     {
         public Checkpoint(CheckpointKind kind, double time, BodyId body, int index)
@@ -43,9 +43,9 @@ namespace Spatium.Core.Simulation
     }
 
     /// <summary>
-    /// The in-memory checkpoints (UX §12.1: not written to disk, lost on quit): snapshots of the whole simulation state, taken at defined
-    /// moments (<see cref="CheckpointPhase"/>) and restored on the player's "Revert to checkpoint" / "Revert to launch". Restore only between
-    /// frames (never inside a step).
+    /// The checkpoints: snapshots of the whole simulation state, taken at defined moments (<see cref="CheckpointPhase"/>) and restored on the
+    /// player's "Revert to checkpoint" / "Revert to launch". Since S6 T5 (living-vehicle UX §11.1) the game keeps them on disk as autosaves;
+    /// the contract is the same. Restore only between frames (never inside a step).
     /// </summary>
     public interface ISimulationCheckpoints
     {
@@ -70,47 +70,36 @@ namespace Spatium.Core.Simulation
     }
 
     /// <summary>
-    /// The reference <see cref="ISimulationCheckpoints"/>: a deep copy (<see cref="IStateCopier"/>, one identity map over all roots) of each
-    /// of the simulation's mutable roots (the universe state and the control inputs, as the composition root lists them); a restore copies
-    /// a fresh deep copy back into the live objects, so every service keeps its reference and the checkpoint stays reusable, then tells every
-    /// <see cref="ICheckpointRestoreListener"/> (the services holding derived caches or step memory) and moves <see cref="RestoreCount"/>.
+    /// The in-memory <see cref="ISimulationCheckpoints"/> (S5 T9; since S6 T5 the game's are the disk autosaves, Meta's
+    /// <c>AutosaveCheckpoints</c>, and this one serves the pure simulation's tests): snapshots through <see cref="ISimulationRestore"/>,
+    /// restored through it (the live objects keep their identity, listeners told, <see cref="RestoreCount"/> moved, warp back to 1×).
     /// The launch checkpoint is kept; of the others the newest <see cref="Capacity"/>.
     /// <para>Not in a checkpoint (stated, S5 T4/T9): the clock's warp request (the restore leaves warp at 1×: the engine side asks), the
     /// coordinator's frame accumulator (under one step) and its stop-before-rails flag (cleared by the next frame at 1×), the published
     /// events' history, staged terrain (static data). What the checkpoint phase has taken is in the state
-    /// (<see cref="UniverseState.Checkpoints"/>). Derived caches in Core services reset through the listeners; the engine side's input
-    /// counters re-seed on <see cref="RestoreCount"/>.</para>
+    /// (<see cref="UniverseState.Checkpoints"/>).</para>
     /// </summary>
     public sealed class SimulationCheckpoints : ISimulationCheckpoints
     {
         /// <summary>The checkpoints kept besides the launch one.</summary>
         public const int Capacity = 12;
 
-        readonly IReadOnlyList<object> _roots;
-        readonly IStateCopier _copier;
-        readonly ISimulationClockControl _clock;
-        readonly IReadOnlyList<ICheckpointRestoreListener> _listeners;
+        readonly ISimulationRestore _restore;
         readonly List<Checkpoint> _checkpoints = new List<Checkpoint>();
         readonly List<object[]> _snapshots = new List<object[]>();
 
-        /// <param name="roots">The simulation's mutable state objects (the universe state and the control-input buffer).</param>
-        /// <param name="listeners">The services told after each restore (derived caches, step memory).</param>
-        public SimulationCheckpoints(IReadOnlyList<object> roots, IStateCopier copier, ISimulationClockControl clock,
-            IReadOnlyList<ICheckpointRestoreListener> listeners)
+        public SimulationCheckpoints(ISimulationRestore restore)
         {
-            _roots = roots ?? throw new ArgumentNullException(nameof(roots));
-            _copier = copier;
-            _clock = clock;
-            _listeners = listeners ?? Array.Empty<ICheckpointRestoreListener>();
+            _restore = restore ?? throw new ArgumentNullException(nameof(restore));
         }
 
         public IReadOnlyList<Checkpoint> Checkpoints => _checkpoints;
 
-        public int RestoreCount { get; private set; }
+        public int RestoreCount => _restore.RestoreCount;
 
         public void Take(CheckpointKind kind, BodyId body, int index)
         {
-            object[] snapshot = _copier.CopyAll(_roots);
+            object[] snapshot = _restore.Snapshot();
             if (kind == CheckpointKind.Launch)
             {
                 int old = _checkpoints.FindIndex(c => c.Kind == CheckpointKind.Launch);
@@ -142,22 +131,16 @@ namespace Spatium.Core.Simulation
                 return false;
             }
 
-            _copier.CopyAllInto(_roots, _snapshots[position]);
-            _clock.RequestWarpRate(1);
-            for (int i = 0; i < _listeners.Count; i++)
-            {
-                _listeners[i].OnCheckpointRestored();
-            }
-
-            RestoreCount++;
+            _restore.Restore(_snapshots[position]);
             return true;
         }
 
         public bool RestoreLaunch() => _checkpoints.Count > 0 && _checkpoints[0].Kind == CheckpointKind.Launch && Restore(0);
 
-        static double Time(object[] snapshot)
+        /// <summary>The universe time a snapshot holds (NaN without a universe root).</summary>
+        public static double Time(IReadOnlyList<object> snapshot)
         {
-            for (int i = 0; i < snapshot.Length; i++)
+            for (int i = 0; i < snapshot.Count; i++)
             {
                 if (snapshot[i] is UniverseState universe)
                 {

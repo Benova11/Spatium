@@ -207,8 +207,9 @@ namespace Spatium.Tests.EditMode.Core.Support
             StructureReader = new StructureReader(Universe);
 
             BurnRecorder = new NodeBurnRecorder(BurnTiming, Telemetry, Planning);
-            Checkpoints = new SimulationCheckpoints(new object[] { Universe, Inputs }, new StateCopier(), Clock,
+            Restore = new SimulationRestore(new object[] { Universe, Inputs }, new StateCopier(new StateShape()), Clock,
                 new ICheckpointRestoreListener[] { BurnRecorder, EngageTiming });
+            Checkpoints = new SimulationCheckpoints(Restore);
             var phases = new List<ISimulationPhase> { new CheckpointPhase(Checkpoints, Catalog) };
             if (heightFields != null)
             {
@@ -309,6 +310,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         public EntryProgram Entry { get; }
         public EntryProgramReadouts EntryProgramReadouts { get; }
         public SimulationCheckpoints Checkpoints { get; }
+
+        /// <summary>The one snapshot/restore path (checkpoints and loaded saves; S6 T5).</summary>
+        public SimulationRestore Restore { get; }
 
         /// <summary>The node burn recorder (a checkpoint-restore listener).</summary>
         public NodeBurnRecorder BurnRecorder { get; }
