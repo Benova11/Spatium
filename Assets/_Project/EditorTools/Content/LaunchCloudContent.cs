@@ -157,7 +157,7 @@ namespace Spatium.EditorTools.Content
             }
 
             material.SetTexture("_Noise", BillowNoise());
-            material.SetFloat("_Steps", 56f);
+            material.SetFloat("_Steps", 96f);
             material.SetFloat("_Extinction", 0.06f);
             material.SetFloat("_DensityGain", 3.0f);
             material.SetFloat("_Erosion", 0.62f);

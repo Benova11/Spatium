@@ -29,16 +29,16 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BillowScale: 0.6
+    - _BillowScale: 160
     - _DensityGain: 3
-    - _Erosion: 0.5
+    - _Erosion: 0.62
     - _Extinction: 0.06
-    - _FineScale: 1.9
+    - _FineScale: 55
     - _FoldShade: 0.6
     - _MultiScatter: 3.2
     - _PlumeSoftening: 18
     - _Steps: 56
-    - _Turbulence: 0.03
+    - _Turbulence: 0.004
     m_Colors:
     - _Albedo: {r: 0.96, g: 0.955, b: 0.95, a: 1}
     - _BoxMin: {r: -600, g: -12, b: -650, a: 0}

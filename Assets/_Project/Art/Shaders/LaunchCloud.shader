@@ -224,6 +224,8 @@ Shader "Spatium/FX/LaunchCloud"
                 float metres = dt * rayLength;
                 float jitter = InterleavedGradientNoise(input.positionCS.xy, 0);
                 float churn = _Time.y * _Turbulence;
+                // The Sun's direction in the cloud's own axes (its box is unrotated in them; the object matrix carries the scale only).
+                float3 toSunLocal = normalize(mul((float3x3)UNITY_MATRIX_I_M, toSun) * _BoxSize.xyz);
 
                 float3 radiance = 0.0;
                 float transmittance = 1.0;
@@ -259,8 +261,12 @@ Shader "Spatium/FX/LaunchCloud"
                     float4 shade = SAMPLE_TEXTURE3D_LOD(_Light, sampler_linear_clamp, uvw, 0);
                     // The folds between billows hold less light than the coarse field says.
                     float fold = lerp(1.0 - _FoldShade, 1.0, billow);
+                    // A billow's own shadow: the billow field a few metres toward the Sun — where it swells there, this point is in the
+                    // lee of a cauliflower lobe (crisp sunlit tops, dark folds below them; the coarse light volume is too coarse for it).
+                    float ahead = SAMPLE_TEXTURE3D_LOD(_Noise, sampler_Noise, (local + toSunLocal * 0.06 * _BillowScale) / _BillowScale - float3(0.0, churn, 0.0), 0).r;
+                    float selfShadow = exp(-6.0 * max(0.0, ahead - big) * base);
 
-                    float3 light = sunLux * Scatter(shade.x * fold, cosSun);
+                    float3 light = sunLux * Scatter(shade.x * fold * selfShadow, cosSun);
                     light += skyLux * (0.25 + 0.75 * shade.z) * fold * (0.9 / PI);
 
                     float3 sampleRWS = rayRWS * t;
