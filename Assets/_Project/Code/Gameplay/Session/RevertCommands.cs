@@ -4,8 +4,10 @@ using Spatium.Core.Simulation;
 namespace Spatium.Gameplay.Session
 {
     /// <summary>
-    /// The reverts a player asks for (UX return-and-entry §12.1, S5 T8): back to the newest in-memory checkpoint other than the launch one, or
-    /// to the launch (the session rebuilt from the pad). The menus and the vehicle-lost line go through this, never Core's checkpoints.
+    /// The reverts a player asks for (UX return-and-entry §12.1, S5 T8): back to the newest checkpoint other than the launch one, or to the
+    /// launch. Since S6 T5 the checkpoints are autosaves on disk (living-vehicle UX §11.1): revert to launch loads the launch autosave, and
+    /// rebuilds the session from the pad only when there is none (before the ascent was engaged). The menus and the vehicle-lost line go
+    /// through this, never Core's checkpoints.
     /// </summary>
     public interface IRevertCommands
     {
@@ -15,7 +17,7 @@ namespace Spatium.Gameplay.Session
         /// <summary>Restores that checkpoint (the plan, the vehicle, the clock as they were). False when there is none.</summary>
         bool RevertToCheckpoint();
 
-        /// <summary>Restarts the session from the pad (<see cref="ISessionCommands.RevertToLaunch"/>).</summary>
+        /// <summary>Loads the launch autosave; without one, restarts the session from the pad (<see cref="ISessionCommands.RevertToLaunch"/>).</summary>
         void RevertToLaunch();
     }
 
@@ -44,7 +46,13 @@ namespace Spatium.Gameplay.Session
             return position >= 0 && _checkpoints.Restore(position);
         }
 
-        public void RevertToLaunch() => _session.RevertToLaunch();
+        public void RevertToLaunch()
+        {
+            if (!_checkpoints.RestoreLaunch())
+            {
+                _session.RevertToLaunch();
+            }
+        }
 
         static int Newest(IReadOnlyList<Checkpoint> checkpoints)
         {

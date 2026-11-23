@@ -27,8 +27,8 @@ namespace Spatium.Core.Simulation
 
     /// <summary>
     /// The reference <see cref="IStateCopier"/>: a reflection walk over every instance field (public and private, through the base types),
-    /// so any state added later is copied without a mapper to keep in step (the reason it is reflective: the save mapper is not built yet,
-    /// rules §9). What it copies, and how (<see cref="KindOf"/>; S5 T9, review C10):
+    /// so any state added later is copied without a mapper to keep in step. What it walks is <see cref="IStateShape"/>'s, shared with the
+    /// save codec (S6 T5). What it copies, and how (S5 T9, review C10):
     /// <list type="bullet">
     /// <item><b>Shared</b> (immutable): primitives, enums, strings, decimals, and structs with no reference fields at any depth.</item>
     /// <item><b>Structs</b> by value, their reference fields deep-copied.</item>
@@ -43,36 +43,12 @@ namespace Spatium.Core.Simulation
     /// </summary>
     public sealed class StateCopier : IStateCopier
     {
-        /// <summary>How the copier treats a field's type.</summary>
-        public enum CopyKind
+        readonly IStateShape _shape;
+
+        public StateCopier(IStateShape shape)
         {
-            /// <summary>Not copyable: a state field of this type is a bug.</summary>
-            Unsupported = 0,
-
-            /// <summary>Immutable: shared.</summary>
-            Shared = 1,
-
-            /// <summary>A struct with reference fields: copied by value, its fields walked.</summary>
-            Struct = 2,
-
-            /// <summary>An array: copied element by element.</summary>
-            Array = 3,
-
-            /// <summary>A <c>List&lt;T&gt;</c>: copied through its public API.</summary>
-            List = 4,
-
-            /// <summary>A <c>Dictionary&lt;K,V&gt;</c>: copied through its public API.</summary>
-            Dictionary = 5,
-
-            /// <summary>One of Spatium's classes (or an abstract base / interface whose instances are): copied field by field.</summary>
-            Object = 6,
+            _shape = shape ?? throw new ArgumentNullException(nameof(shape));
         }
-
-        const BindingFlags Fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-        static readonly string Namespace = typeof(StateCopier).Namespace.Substring(0, typeof(StateCopier).Namespace.IndexOf('.'));
-
-        readonly Dictionary<Type, FieldInfo[]> _fields = new Dictionary<Type, FieldInfo[]>();
-        readonly Dictionary<Type, bool> _plain = new Dictionary<Type, bool>();
 
         public T Copy<T>(T source) where T : class => (T)Copy(source, NewMap());
 
@@ -99,70 +75,17 @@ namespace Spatium.Core.Simulation
             {
                 if (targets[i] == null || sources[i] == null) throw new ArgumentNullException(nameof(targets));
                 if (targets[i].GetType() != sources[i].GetType()) throw new ArgumentException("target and source differ in type", nameof(sources));
-                if (KindOf(sources[i].GetType()) != CopyKind.Object) throw new NotSupportedException($"a root must be one of Spatium's classes: {sources[i].GetType()}");
+                if (_shape.KindOf(sources[i].GetType()) != StateKind.Object) throw new NotSupportedException($"a root must be one of Spatium's classes: {sources[i].GetType()}");
                 map[sources[i]] = targets[i];
             }
 
             for (int i = 0; i < targets.Count; i++)
             {
-                foreach (FieldInfo field in FieldsOf(sources[i].GetType()))
+                foreach (FieldInfo field in _shape.FieldsOf(sources[i].GetType()))
                 {
                     field.SetValue(targets[i], Copy(field.GetValue(sources[i]), map));
                 }
             }
-        }
-
-        /// <summary>
-        /// How a field declared as <paramref name="type"/> is copied (the state-graph test walks every field reachable from the universe
-        /// state through this, so an unsupported type fails a test before it can alias a checkpoint).
-        /// </summary>
-        public CopyKind KindOf(Type type)
-        {
-            if (IsPlain(type))
-            {
-                return CopyKind.Shared;
-            }
-
-            if (type.IsArray)
-            {
-                return CopyKind.Array;
-            }
-
-            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>))
-            {
-                return CopyKind.List;
-            }
-
-            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Dictionary<,>))
-            {
-                return CopyKind.Dictionary;
-            }
-
-            if (type.Namespace == null || !(type.Namespace == Namespace || type.Namespace.StartsWith(Namespace + ".", StringComparison.Ordinal)))
-            {
-                return CopyKind.Unsupported;
-            }
-
-            return type.IsValueType ? CopyKind.Struct : CopyKind.Object;
-        }
-
-        /// <summary>The instance fields of <paramref name="type"/> the copier walks (its own and its base types').</summary>
-        public IReadOnlyList<FieldInfo> FieldsOf(Type type)
-        {
-            if (_fields.TryGetValue(type, out FieldInfo[] fields))
-            {
-                return fields;
-            }
-
-            var all = new List<FieldInfo>();
-            for (Type t = type; t != null && t != typeof(object) && t != typeof(ValueType); t = t.BaseType)
-            {
-                all.AddRange(t.GetFields(Fields));
-            }
-
-            fields = all.ToArray();
-            _fields[type] = fields;
-            return fields;
         }
 
         object Copy(object source, Dictionary<object, object> map)
@@ -173,15 +96,16 @@ namespace Spatium.Core.Simulation
             }
 
             Type type = source.GetType();
-            switch (KindOf(type))
+            StateKind kind = _shape.KindOf(type);
+            switch (kind)
             {
-                case CopyKind.Shared:
+                case StateKind.Shared:
                     return source;
-                case CopyKind.Struct:
+                case StateKind.Struct:
                     object boxed = source;
-                    foreach (FieldInfo field in FieldsOf(type))
+                    foreach (FieldInfo field in _shape.FieldsOf(type))
                     {
-                        if (!IsPlain(field.FieldType))
+                        if (!_shape.IsPlain(field.FieldType))
                         {
                             field.SetValue(boxed, Copy(field.GetValue(boxed), map));
                         }
@@ -195,18 +119,18 @@ namespace Spatium.Core.Simulation
                 return done;
             }
 
-            switch (KindOf(type))
+            switch (kind)
             {
-                case CopyKind.Array:
+                case StateKind.Array:
                     return CopyArray((Array)source, map);
-                case CopyKind.List:
+                case StateKind.List:
                     return CopyList((IList)source, type, map);
-                case CopyKind.Dictionary:
+                case StateKind.Dictionary:
                     return CopyDictionary((IDictionary)source, type, map);
-                case CopyKind.Object:
+                case StateKind.Object:
                     object instance = RuntimeHelpers.GetUninitializedObject(type);
                     map[source] = instance;
-                    foreach (FieldInfo field in FieldsOf(type))
+                    foreach (FieldInfo field in _shape.FieldsOf(type))
                     {
                         field.SetValue(instance, Copy(field.GetValue(source), map));
                     }
@@ -228,7 +152,7 @@ namespace Spatium.Core.Simulation
             Type element = array.GetType().GetElementType();
             Array copy = Array.CreateInstance(element, lengths);
             map[array] = copy;
-            if (IsPlain(element))
+            if (_shape.IsPlain(element))
             {
                 Array.Copy(array, copy, array.Length);
                 return copy;
@@ -277,44 +201,6 @@ namespace Spatium.Core.Simulation
             return copy;
         }
 
-        /// <summary>A type copied by sharing: primitives, enums, strings, decimals, and structs with no reference fields at any depth.</summary>
-        bool IsPlain(Type type)
-        {
-            if (type.IsPrimitive || type.IsEnum || type == typeof(string) || type == typeof(decimal))
-            {
-                return true;
-            }
-
-            if (!type.IsValueType)
-            {
-                return false;
-            }
-
-            if (_plain.TryGetValue(type, out bool plain))
-            {
-                return plain;
-            }
-
-            _plain[type] = true;
-            plain = true;
-            foreach (FieldInfo field in FieldsOf(type))
-            {
-                plain &= IsPlain(field.FieldType);
-            }
-
-            _plain[type] = plain;
-            return plain;
-        }
-
-        static Dictionary<object, object> NewMap() => new Dictionary<object, object>(IdentityComparer.Instance);
-
-        sealed class IdentityComparer : IEqualityComparer<object>
-        {
-            public static readonly IdentityComparer Instance = new IdentityComparer();
-
-            public new bool Equals(object x, object y) => ReferenceEquals(x, y);
-
-            public int GetHashCode(object obj) => RuntimeHelpers.GetHashCode(obj);
-        }
+        static Dictionary<object, object> NewMap() => new Dictionary<object, object>(ReferenceIdentity.Instance);
     }
 }
