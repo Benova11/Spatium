@@ -54,13 +54,15 @@
 
 .save-name {
     flex-grow: 1;
-    height: 28px;
+    height: 32px;
     margin: 0 8px 0 0;
     font-size: var(--t-value);
     -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
 }
 
 .save-name > .unity-text-field__input {
+    padding: 2px 6px;
+    -unity-text-align: middle-left;
     background-color: rgba(0, 0, 0, 0.35);
     border-color: var(--line-strong);
     color: var(--text-primary);
