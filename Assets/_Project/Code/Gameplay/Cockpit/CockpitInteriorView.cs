@@ -54,6 +54,12 @@ namespace Spatium.Gameplay.Cockpit
         [SerializeField] Light[] _cabinFloods = System.Array.Empty<Light>();
         [SerializeField] Light _plasma;
 
+        [Header("Daylight through the windows (one fill light inside each window: the bounce of what comes in)")]
+        [SerializeField] Light[] _windowFills = System.Array.Empty<Light>();
+        [Tooltip("Each window's normal into the cabin and its glass area, in the interior root's space (m²).")]
+        [SerializeField] Vector3[] _windowInward = System.Array.Empty<Vector3>();
+        [SerializeField] float[] _windowArea = System.Array.Empty<float>();
+
         /// <summary>A moving piece on one LOD: its transform, rest rotation and hinge axis (in its parent's space).</summary>
         [System.Serializable]
         public struct Hinge
@@ -164,7 +170,33 @@ namespace Spatium.Gameplay.Cockpit
             }
         }
 
-        /// <summary>The entry plasma's light through the windows (a later task drives it): colour and intensity, lumens; 0 = off.</summary>
+        /// <summary>How many windows the interior has (each with a fill light).</summary>
+        public int WindowCount => _windowFills.Length;
+
+        /// <summary>A window's normal into the cabin, world space (unit).</summary>
+        public Vector3 WindowInward(int window) => transform.TransformDirection(_windowInward[window]).normalized;
+
+        /// <summary>A window's glass area, m².</summary>
+        public float WindowArea(int window) => _windowArea[window];
+
+        /// <summary>The daylight a window lets in, bounced into the cabin: its fill light's colour and flux, lumens (0 = off).</summary>
+        public void SetWindowFill(int window, Color colour, float lumens)
+        {
+            Light fill = _windowFills[window];
+            bool on = lumens > 1f;
+            if (fill.enabled != on)
+            {
+                fill.enabled = on;
+            }
+
+            if (on)
+            {
+                fill.color = colour;
+                fill.intensity = lumens;
+            }
+        }
+
+        /// <summary>The entry plasma's light through the windows: colour and intensity, lumens; 0 = off.</summary>
         public void SetPlasmaLight(Color colour, float lumens)
         {
             if (_plasma == null)
@@ -221,6 +253,14 @@ namespace Spatium.Gameplay.Cockpit
             _floods = floods;
             _cabinFloods = cabinFloods;
             _plasma = plasma;
+        }
+
+        /// <summary>Content builder only: the windows' fill lights, normals into the cabin and areas.</summary>
+        public void EditorAuthorWindows(Light[] fills, Vector3[] inward, float[] areas)
+        {
+            _windowFills = fills;
+            _windowInward = inward;
+            _windowArea = areas;
         }
 
         /// <summary>Content builder only: the moving pieces (one entry per LOD each).</summary>

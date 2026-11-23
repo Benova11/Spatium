@@ -30,7 +30,7 @@ namespace Spatium.Gameplay.Cockpit
     /// event lamps (<see cref="CockpitLampRules"/>), the G meter's needle (lagged like a damped movement) and its max-hold needle (the
     /// flight's peak, tracked whether or not the cockpit is on screen), the hand controller deflected by the attitude keys, and the
     /// panel lighting (<c>F4</c> in the cockpit: displays, lamps and floodlights from the settings' level for the mode). Runs after the
-    /// alert feed. The chute-arm switch and the plasma light have setters on the view and no source yet.
+    /// alert feed. The chute-arm switch has a setter on the view and no source yet; the plasma light is CockpitPlasmaLightPresenter's.
     /// </summary>
     public sealed class CockpitInstrumentsPresenter : IFramePresenter
     {
@@ -39,15 +39,18 @@ namespace Spatium.Gameplay.Cockpit
         readonly CockpitSettings _settings;
         readonly IPanelLighting _lighting;
         readonly IPanelLightingCommands _lightingCommands;
+        readonly ICockpitSeat _seat;
 
         CockpitInteriorView _lit;
+        Spatium.Core.Vehicles.VehicleId _peakOf;
         PanelLightMode _litMode;
         float _gShown;
         float _gPeak;
 
         public CockpitInstrumentsPresenter(ICockpitInterior interior, CockpitInstrumentSources sources, CockpitSettings settings,
-            IPanelLighting lighting, IPanelLightingCommands lightingCommands)
+            IPanelLighting lighting, IPanelLightingCommands lightingCommands, ICockpitSeat seat)
         {
+            _seat = seat;
             _interior = interior;
             _sources = sources;
             _settings = settings;
@@ -60,6 +63,13 @@ namespace Spatium.Gameplay.Cockpit
             IFlightHudModel flight = _sources.Flight;
             double felt = flight.HasVehicle && !flight.VehicleLost ? flight.ProperAcceleration / PhysicalConstants.StandardGravity : double.NaN;
             float g = double.IsNaN(felt) ? 0f : (float)felt;
+            // The max-hold needle is the flight's: it starts over when the seat is another vehicle's.
+            if (_seat.Available && _seat.Vehicle != _peakOf)
+            {
+                _peakOf = _seat.Vehicle;
+                _gPeak = 0f;
+            }
+
             _gPeak = Mathf.Max(_gPeak, g);
             float blend = 1f - Mathf.Exp(-frameSeconds / Mathf.Max(1e-3f, _settings.GNeedleSeconds));
             _gShown = Mathf.Lerp(_gShown, g, blend);

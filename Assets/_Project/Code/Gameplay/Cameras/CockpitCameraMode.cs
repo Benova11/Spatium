@@ -18,10 +18,12 @@ namespace Spatium.Gameplay.Cameras
         readonly CameraRigSettings _rig;
         readonly IFlightHudModel _flight;
         readonly HeadLook _head;
+        readonly IViewPreferences _preferences;
         double _time;
 
-        public CockpitCameraMode(ICockpitSeat seat, CockpitSettings settings, CameraRigSettings rig, IFlightHudModel flight)
+        public CockpitCameraMode(ICockpitSeat seat, CockpitSettings settings, CameraRigSettings rig, IFlightHudModel flight, IViewPreferences preferences)
         {
+            _preferences = preferences;
             _seat = seat;
             _settings = settings;
             _rig = rig;
@@ -61,10 +63,14 @@ namespace Spatium.Gameplay.Cameras
             }
 
             _time += input.FrameSeconds;
-            double felt = _flight.HasVehicle ? _flight.ProperAcceleration / PhysicalConstants.StandardGravity : double.NaN;
-            float amplitude = HeadLook.ShakeAmplitude(felt, _flight.InAir ? _flight.DynamicPressure : double.NaN, _settings.ShakeMaxDegrees,
-                _settings.ShakeFullG, _settings.ShakeFullDynamicPressure, _settings.ReduceMotion);
-            HeadLook.Shake(_time, amplitude, _settings.ShakeFrequency, out float shakeYaw, out float shakePitch);
+            float shakeYaw = 0f, shakePitch = 0f;
+            if (!_preferences.ReduceMotion)
+            {
+                double felt = _flight.HasVehicle ? _flight.ProperAcceleration / PhysicalConstants.StandardGravity : double.NaN;
+                float amplitude = HeadLook.ShakeAmplitude(felt, _flight.InAir ? _flight.DynamicPressure : double.NaN, _settings.ShakeMaxDegrees,
+                    _settings.ShakeFullG, _settings.ShakeFullDynamicPressure);
+                HeadLook.Shake(_time, amplitude, _settings.ShakeFrequency, out shakeYaw, out shakePitch);
+            }
 
             _seat.TryGetEye(out Vector3 eye, out Quaternion seat);
             Quaternion head = seat * Quaternion.Euler(-(_head.Pitch + shakePitch), _head.Yaw + shakeYaw, 0f);

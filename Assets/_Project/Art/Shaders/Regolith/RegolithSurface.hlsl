@@ -202,6 +202,10 @@ void RegolithSurface(FragInputs input, float3 V, inout SurfaceData surfaceData)
     float footprint = max(length(ddx(p)), length(ddy(p)));
 
     float3 L = normalize(_SpatiumSunDirection.xyz);
+    // Near the terminator a grazing light turns every slope into black or white: a slope octave a few pixels across then aliases into
+    // a maze (S5 review). The octaves must be resolved by more pixels the lower the Sun stands over the flat ground (up to 4× at and
+    // below the horizon, where only the earthshine and the lit peaks show).
+    footprint *= 1.25 + 3.0 * (1.0 - saturate(dot(L, N) / 0.15));
     float2 sunPlane = float2(dot(L, T), dot(L, B));
     float horizontal = length(sunPlane);
     float tanElevation = dot(L, N) / max(horizontal, 1e-4);

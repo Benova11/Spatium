@@ -151,6 +151,8 @@ Shader "Spatium/Sky/PlanetSky"
     float4x4 _CompanionFromScene;   // scene direction -> the companion's body-fixed direction
 
     #include "Assets/_Project/Art/Shaders/LunarPhotometry.hlsl"
+    // The sea's waves (shared with the near ocean surface, Ocean.shader): globals set by the ocean adapter; strength 0 off the sea.
+    #include "Assets/_Project/Art/Shaders/Ocean/OceanWaves.hlsl"
 
     // A relief normal (east, north, up in the texture) at body-fixed direction d (Y = north), as a body-fixed vector.
     float3 ReliefNormal(float3 d, float3 encoded)
@@ -235,6 +237,9 @@ Shader "Spatium/Sky/PlanetSky"
         // Derivatives are taken here, outside the branches below: implicit-gradient samples are not allowed in dynamic
         // flow control, so the detail tiles are sampled with explicit gradients (one tile scale is a multiple of another).
         float2 localDx = ddx(localMetres), localDy = ddy(localMetres);
+        // The sea's wave pattern at the hit point (body-fixed, wrapped on the CPU) and the pixel's footprint on it.
+        float2 oceanP = OceanPattern(hitScene);
+        float oceanFootprint = max(length(ddx(oceanP)), length(ddy(oceanP)));
 
         // The close-up ground work runs only where it shows (within tens of kilometres of the camera, over an anchored
         // site's body); from orbit every ground pixel skips it.
@@ -292,6 +297,16 @@ Shader "Spatium/Sky/PlanetSky"
             * SAMPLE_TEXTURE2D_GRAD(_CloudMap, sampler_CloudMap, EquirectUVPlain(shadowN) + cloudOffset, dx, dy).r;
 
         float a = _OceanRoughness * _OceanRoughness;
+        // Near the ground the sea is the same sea as the near ocean surface: the waves' slopes tilt the glint normal and what they
+        // filter away roughens it (the glitter path widens with distance); far away it is the map's flat, rough sea as before.
+        float3 wN = gN;
+        float oceanStrength = _SpatiumOceanParams.z;
+        [branch] if (oceanStrength > 0.0 && water > 0.01)
+        {
+            OceanSample wave = OceanEvaluate(oceanP, oceanFootprint);
+            wN = normalize(gN - oceanStrength * (wave.slope.x * _SpatiumOceanFrame0.xyz + wave.slope.y * _SpatiumOceanFrame1.xyz));
+            a = lerp(a, sqrt(0.0009 + 2.0 * wave.variance), oceanStrength);
+        }
         float3 radiance = 0;
 
         for (uint i = 0; i < _CelestialLightCount; i++)
@@ -315,7 +330,7 @@ Shader "Spatium/Sky/PlanetSky"
 
             // Sun glint on water (GGX lobe with Schlick Fresnel; the sea is rough at this scale).
             float3 H = normalize(L + V);
-            float nh = saturate(dot(gN, H));
+            float nh = saturate(dot(wN, H));
             float denom = nh * nh * (a * a - 1.0) + 1.0;
             float d = a * a / (PI * denom * denom);
             float f = 0.02 + 0.98 * pow(1.0 - saturate(dot(V, H)), 5.0);
@@ -328,7 +343,7 @@ Shader "Spatium/Sky/PlanetSky"
         // radiance is approximated from the primary light's colour: deep blue overhead, pale near the horizon. Computed
         // once, outside the light loop, from light 0 (hidden under cloud like the rest of the surface).
         float3 light0Color = _CelestialLightCount > 0 ? _CelestialBodyDatas[0].color.rgb : float3(0, 0, 0);
-        float ndv = saturate(dot(gN, V));
+        float ndv = saturate(dot(wN, V));
         float skyFresnel = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
         float3 skyTint = lerp(float3(0.010, 0.024, 0.055), float3(0.034, 0.044, 0.056), pow(1.0 - ndv, 3.0));
         radiance += (1.0 - cloud) * water * skyFresnel * skyTint * light0Color * saturate(NdotL0 * 3.0 + 0.2);

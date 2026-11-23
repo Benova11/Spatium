@@ -37,6 +37,8 @@ namespace Spatium.Gameplay.Vehicles
             _environment = environment;
         }
 
+        public bool TryGetVehicle(int vehicleId, out VehicleView view) => _views.TryGetValue(vehicleId, out view) && _seen.Contains(vehicleId);
+
         public bool TryGetPart(int vehicleId, int partInstanceId, out PartView part)
         {
             if (_views.TryGetValue(vehicleId, out VehicleView view))

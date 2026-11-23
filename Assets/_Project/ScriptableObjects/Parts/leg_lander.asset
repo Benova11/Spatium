@@ -20,6 +20,8 @@ MonoBehaviour:
   _radius: 3.7200000286102295
   _length: 3.4814999103546143
   _centreOfMassZ: 0
+  _centreOfMassX: 0
+  _centreOfMassY: 0
   _attachNodes:
   - id: attach
     x: 0
@@ -30,7 +32,7 @@ MonoBehaviour:
     directionZ: 0
     size: 0.5
   _modules:
-  - rid: 7227329002073227264
+  - rid: 7227329047523229700
   _designCompression: 0
   _aero:
     shape: stowed
@@ -42,7 +44,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227329002073227264
+    - rid: 7227329047523229700
       type: {class: LandingLegModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         springStiffness: 100000

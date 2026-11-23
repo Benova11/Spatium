@@ -1,6 +1,5 @@
 using Spatium.Gameplay.Cameras;
 using Spatium.Gameplay.Cockpit;
-using Spatium.Gameplay.Map;
 using Spatium.Gameplay.Session;
 using Spatium.UI.Hud;
 
@@ -19,16 +18,14 @@ namespace Spatium.UI.Cockpit
 
         readonly FlightHudView _hud;
         readonly ICameraModeReader _camera;
-        readonly IViewMode _viewMode;
-        readonly CockpitSettings _settings;
+        readonly IViewPreferences _options;
         int _applied = -1;
 
-        public CockpitOverlayPresenter(FlightHudView hud, ICameraModeReader camera, IViewMode viewMode, CockpitSettings settings)
+        public CockpitOverlayPresenter(FlightHudView hud, ICameraModeReader camera, IViewPreferences options)
         {
             _hud = hud;
             _camera = camera;
-            _viewMode = viewMode;
-            _settings = settings;
+            _options = options;
         }
 
         public void Present(float frameSeconds)
@@ -38,8 +35,8 @@ namespace Spatium.UI.Cockpit
                 return;
             }
 
-            bool cockpit = _camera.Mode == CameraMode.Cockpit && !_viewMode.MapOpen;
-            int overlay = cockpit ? (int)_settings.Overlay : (int)CockpitOverlay.Full;
+            bool cockpit = _camera.IsShown(CameraMode.Cockpit);
+            int overlay = cockpit ? (int)_options.CockpitOverlay : (int)CockpitOverlay.Full;
             if (overlay == _applied)
             {
                 return;

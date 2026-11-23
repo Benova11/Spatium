@@ -98,6 +98,8 @@ namespace Spatium.EditorTools.Setup
                 ("_hud", hud), ("_mapOverlay", mapOverlay), ("_flightMenu", flightMenu),
                 ("_cockpit", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Cockpit.CockpitSettings>(CockpitContentBuilder.SettingsPath)),
                 ("_cockpitPanel", cockpitPanel),
+                ("_entryEffects", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Entry.EntryEffectsSettings>(EntryLookContentBuilder.EntrySettingsPath)),
+                ("_ocean", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Sea.OceanSettings>(EntryLookContentBuilder.OceanSettingsPath)),
                 ("_flightAudioSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Audio.FlightAudioSettings>(AudioContentBuilder.FlightAudioSettingsPath)),
                 ("_audio", audio));
 

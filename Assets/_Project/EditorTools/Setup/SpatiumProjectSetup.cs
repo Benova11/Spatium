@@ -174,6 +174,7 @@ namespace Spatium.EditorTools.Setup
             Content.VehicleContentBuilder.Build(); // parts → art import → vehicles
             Content.UiContentBuilder.Build();
             Content.CockpitContentBuilder.Build(); // interiors (after the art: Art/Interiors) and the displays' panels (after the UI theme)
+            Content.EntryLookContentBuilder.Build(); // entry plasma, splash, ocean, canopies (after the art's puff and the universe's Earth)
             Content.PresentationContentBuilder.Build();
             Content.AudioContentBuilder.Build();
             SandboxSceneBuilder.Build(SandboxScenePath);

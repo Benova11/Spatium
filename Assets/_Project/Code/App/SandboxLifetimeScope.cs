@@ -69,6 +69,8 @@ namespace Spatium.App
         [SerializeField] VehicleEffectsAsset _vehicleEffects;
         [SerializeField] TerrainSettings _terrain;
         [SerializeField] CockpitSettings _cockpit;
+        [SerializeField] Spatium.Gameplay.Entry.EntryEffectsSettings _entryEffects;
+        [SerializeField] Spatium.Gameplay.Sea.OceanSettings _ocean;
 
         [Header("Scene")]
         [SerializeField] HdrpSkyRenderer _sky;
@@ -112,7 +114,7 @@ namespace Spatium.App
                 || _mapSettings == null || _planningSettings == null || _planningHud == null || _mapPlanning == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacilities == null
                 || _vehicleEffects == null || _terrain == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
                 || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _programHud == null || _landingHud == null || _flightAudioSettings == null || _audio == null
-                || _cockpit == null || _cockpitPanel == null)
+                || _cockpit == null || _cockpitPanel == null || _entryEffects == null || _ocean == null)
             {
                 throw new InvalidOperationException(
                     $"{nameof(SandboxLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
@@ -380,7 +382,7 @@ namespace Spatium.App
             builder.Register<VehicleEnvironment>(Lifetime.Scoped).As<IVehicleEnvironment>();
             builder.Register<LaunchSiteFrame>(Lifetime.Scoped).As<ILaunchSiteFrame>();
             builder.Register<LaunchSitePresenter>(Lifetime.Scoped);
-            builder.Register<SkyPresenter>(Lifetime.Scoped);
+            builder.Register<SkyPresenter>(Lifetime.Scoped).AsSelf().As<ISkyPlanet>();
             builder.Register<VehiclesPresenter>(Lifetime.Scoped).AsSelf().As<IVehicleViewReader>();
             builder.Register<TerrainStreamingPresenter>(Lifetime.Scoped);
             // The flight camera's views (CHASE → COCKPIT → DOWN) and the cockpit (Sprint 5 T6).
@@ -394,10 +396,12 @@ namespace Spatium.App
             builder.Register<FlightMenuPresenter>(Lifetime.Scoped).AsSelf().As<IFlightMenu>();
             AudioInstaller.Register(builder, _flightAudioSettings, _audio);
             TerrainInstaller.Register(builder, _terrain);
+            ReturnLookInstaller.Register(builder, _entryEffects, _ocean);
 
             // The presentation order, written out: session keys → warp (and warp to next event) → input (and redesignation) → focus (moves
-            // the origin) → sky → vehicles → the cockpit seat (the eye on the posed capsule) → planning read model → terrain streaming (reads its paths) → map (camera and bodies, then the
-            // plan layer: drawing and the site, then the pointer and keys) → camera → the cockpit interior (shown with the view) → terrain patches and rocks (read the camera's place) →
+            // the origin) → sky → the sea (waves and the ocean surface) → vehicles (then afloat on the swell, their splashes, their entry
+            // plasma) → the cockpit seat (the eye on the posed capsule) → planning read model → terrain streaming (reads its paths) → map (camera and bodies, then the
+            // plan layer: drawing and the site, then the pointer and keys) → camera → the cockpit interior (shown with the view) → the exposure (after every band's say) → the cabin's daylight and plasma light → terrain patches and rocks (read the camera's place) →
             // HUD read models (model, landing model, the site in view, landing alerts, then the alert feed, which ranks them) → the cockpit's instruments → UI (the cockpit's displays and overlay after the HUD's) → audio
             // (last: it reads the alert feed and the camera pose). The camera and the map's site read the landing model a frame old (its
             // heading, radar altitude and site move little in a frame). Input is written this frame and read by
@@ -411,8 +415,12 @@ namespace Spatium.App
                     resolver.Resolve<RedesignationPresenter>(),
                     resolver.Resolve<FocusPresenter>(),
                     resolver.Resolve<SkyPresenter>(),
+                    resolver.Resolve<Spatium.Gameplay.Sea.OceanPresenter>(),
                     resolver.Resolve<LaunchSitePresenter>(),
                     resolver.Resolve<VehiclesPresenter>(),
+                    resolver.Resolve<Spatium.Gameplay.Sea.FloatingPresenter>(),
+                    resolver.Resolve<Spatium.Gameplay.Sea.SplashPresenter>(),
+                    resolver.Resolve<Spatium.Gameplay.Entry.EntryEffectsPresenter>(),
                     resolver.Resolve<CockpitSeat>(),
                     resolver.Resolve<PlanningReadModel>(),
                     resolver.Resolve<TerrainStreamingPresenter>(),
@@ -422,6 +430,9 @@ namespace Spatium.App
                     resolver.Resolve<MapPlanInteraction>(),
                     resolver.Resolve<OrbitCameraPresenter>(),
                     resolver.Resolve<CockpitInteriorPresenter>(),
+                    resolver.Resolve<ExposureOperator>(),
+                    resolver.Resolve<CockpitDaylightPresenter>(),
+                    resolver.Resolve<CockpitPlasmaLightPresenter>(),
                     resolver.Resolve<TerrainPresenter>(),
                     resolver.Resolve<RockPresenter>(),
                     resolver.Resolve<FlightHudModel>(),
