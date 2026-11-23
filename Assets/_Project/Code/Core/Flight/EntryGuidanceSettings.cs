@@ -12,8 +12,11 @@ namespace Spatium.Core.Flight
         public EntryGuidanceSettings(double captureAcceleration, double estimateSettle, double estimateTimeConstant, double solvePeriod,
             double predictorStep, int maxPredictorSteps, int correctorIterations, double finalBank, double finalSpeed, double endAltitude,
             double maxBank, double accelerationLimit, double bankRate, double reversalDeadbandLow, double reversalDeadbandHigh, double exitPenalty,
-            double spinRate, double shieldAlignment)
+            double spinRate, double shieldAlignment, double nominalBank, double backupSkipSpeed)
         {
+            if (!(nominalBank > 0 && nominalBank < System.Math.PI) || !(backupSkipSpeed > 0)) throw new ArgumentOutOfRangeException(nameof(nominalBank));
+            NominalBank = nominalBank;
+            BackupSkipSpeed = backupSkipSpeed;
             if (!(captureAcceleration > 0)) throw new ArgumentOutOfRangeException(nameof(captureAcceleration));
             if (!(solvePeriod > 0) || !(predictorStep > 0)) throw new ArgumentOutOfRangeException(nameof(solvePeriod));
             if (maxPredictorSteps < 1 || correctorIterations < 1) throw new ArgumentOutOfRangeException(nameof(maxPredictorSteps));
@@ -43,13 +46,15 @@ namespace Spatium.Core.Flight
         /// <summary>
         /// Brief §D (Lu 2014 FNPEG-style): capture at 0.05 g; the estimates settle 5 s with τ 5 s; a solve every 1 s; RK4 at 1 s, at most 1,200
         /// steps; 4 secant iterations; σ_f 70° at V = 1 km/s (the bank profile's end and FINAL); the prediction flown on to 7 km (the drogue
-        /// altitude: the ~20–30 km after 1 km/s included, not subtracted); σ₀ in [0°, 170°]; the 8 g limiter; command rate 15°/s; the
-        /// reversal dead-band 1° + 3°·(V − 2 km/s)/9 km/s (the brief's 2° + 6° (U: tune) let the crossrange grow to 140 km at a 2,500 km range
-        /// — S5 T4); an exit counts as +5,000 km; the ballistic spin 10°/s (the measured roll
-        /// capability, T3: 130° in 12.8 s — a faster command slips); PREP's shield within 10° of the flow.
+        /// altitude: the ~20–30 km after 1 km/s included, not subtracted); σ₀ in [0°, 170°]; the 8 g limiter; command (and flown) bank rate
+        /// 15°/s; the reversal dead-band 2° + 4°·(V − 2 km/s)/9 km/s (S5 T9, astrodynamics review A3: the 1° floor gave six reversals; 140 km of
+        /// crossrange under 2° + 6° was inside its band, 2,000 km · sin 6°, not a bug); an exit counts as +5,000 km; SPIN a 20°/s body-axis
+        /// roll rate (A2: fast against the ~60 s deceleration pulse); PREP's shield within 10° of the flow; the footprint's middle bank 65°
+        /// (BACKUP's constant bank, the EMS procedure; the aim of an engage inside the interface without one); BACKUP's lift-down on a
+        /// climb above 7.8 km/s (A2).
         /// </summary>
         public static EntryGuidanceSettings Default => new EntryGuidanceSettings(0.05 * G0, 5.0, 5.0, 1.0, 1.0, 1200, 4, 70 * Degree, 1000.0, 7000.0,
-            170 * Degree, 8 * G0, 15 * Degree, 1 * Degree, 4 * Degree, 5_000_000.0, 10 * Degree, 10 * Degree);
+            170 * Degree, 8 * G0, 15 * Degree, 2 * Degree, 6 * Degree, 5_000_000.0, 20 * Degree, 10 * Degree, 65 * Degree, 7800.0);
 
         /// <summary>CAPTURE begins when the drag acceleration reaches this, m/s².</summary>
         public double CaptureAcceleration { get; }
@@ -99,8 +104,14 @@ namespace Spatium.Core.Flight
         /// <summary>A predicted exit above the interface counts as this much extra range, m.</summary>
         public double ExitPenalty { get; }
 
-        /// <summary>BALLISTIC: the spin's bank rate, rad/s.</summary>
+        /// <summary>SPIN: the body-axis roll rate, rad/s.</summary>
         public double SpinRate { get; }
+
+        /// <summary>The constant bank at the footprint's middle, rad: BACKUP holds it; an engage inside the interface with no aim aims where it lands.</summary>
+        public double NominalBank { get; }
+
+        /// <summary>BACKUP: climbing above this air-relative speed, the lift goes down (no skip-out), m/s.</summary>
+        public double BackupSkipSpeed { get; }
 
         /// <summary>PREP: the shield counts as forward within this of the air-relative flow, rad.</summary>
         public double ShieldAlignment { get; }

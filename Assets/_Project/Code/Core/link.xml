@@ -1,0 +1,9 @@
+<!--
+  IL2CPP managed-code stripping (S5 T9, review C10). The in-memory checkpoints deep-copy the simulation state by reflection
+  (Spatium.Core.Simulation.StateCopier): every instance field of every state type, private ones included, must survive stripping, and the
+  state types must keep their types and fields even where no code reads a field directly. Spatium.Core is pure C# and small, so the whole
+  assembly is preserved. The BCL collections in the state (List<T>, Dictionary<K,V>) are copied through their public API, not their fields.
+-->
+<linker>
+  <assembly fullname="Spatium.Core" preserve="all" />
+</linker>

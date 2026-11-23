@@ -328,10 +328,14 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _entryReversalDeadbandHighDegrees = CoreEntry.ReversalDeadbandHigh / Degree;
         [Tooltip("A predicted exit counts as this much extra range, m.")]
         [SerializeField] double _entryExitPenalty = CoreEntry.ExitPenalty;
-        [Tooltip("BALLISTIC: the spin's bank rate, degrees/s.")]
+        [Tooltip("SPIN: the body-axis roll rate, degrees/s.")]
         [SerializeField] double _entrySpinRateDegrees = CoreEntry.SpinRate / Degree;
         [Tooltip("PREP: the shield counts as forward within this of the flow, degrees.")]
         [SerializeField] double _entryShieldAlignmentDegrees = CoreEntry.ShieldAlignment / Degree;
+        [Tooltip("The footprint's middle bank: BACKUP holds it; an engage inside the interface with no aim aims where it lands, degrees.")]
+        [SerializeField] double _entryNominalBankDegrees = CoreEntry.NominalBank / Degree;
+        [Tooltip("BACKUP: climbing above this air speed, lift down, m/s.")]
+        [SerializeField] double _entryBackupSkipSpeed = CoreEntry.BackupSkipSpeed;
         [Header("Return planning (M5 brief §B; Core's ReturnPlanningSettings)")]
         [Tooltip("The planning default TEI -> EI, days.")]
         [SerializeField] double _returnTimeDays = CoreReturn.ReturnTime / 86400.0;
@@ -363,7 +367,8 @@ namespace Spatium.Gameplay.Flight
         public EntryGuidanceSettings EntryGuidance => new EntryGuidanceSettings(_entryCaptureAccelerationG * G0, _entryEstimateSettle, _entryEstimateTimeConstant,
             _entrySolvePeriod, _entryPredictorStep, _entryMaxPredictorSteps, _entryCorrectorIterations, _entryFinalBankDegrees * Degree, _entryFinalSpeed,
             _entryEndAltitude, _entryMaxBankDegrees * Degree, _entryAccelerationLimitG * G0, _entryBankRateDegrees * Degree, _entryReversalDeadbandLowDegrees * Degree,
-            _entryReversalDeadbandHighDegrees * Degree, _entryExitPenalty, _entrySpinRateDegrees * Degree, _entryShieldAlignmentDegrees * Degree);
+            _entryReversalDeadbandHighDegrees * Degree, _entryExitPenalty, _entrySpinRateDegrees * Degree, _entryShieldAlignmentDegrees * Degree,
+            _entryNominalBankDegrees * Degree, _entryBackupSkipSpeed);
 
         /// <summary>The return planners' tunables (Core's <c>ReturnPlanningSettings</c>).</summary>
         public Spatium.Core.Planning.ReturnPlanningSettings ReturnPlanning => new Spatium.Core.Planning.ReturnPlanningSettings(_returnTimeDays * 86400.0,

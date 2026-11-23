@@ -341,7 +341,7 @@ By hand: the same checklist shows as a **passive list** in the entry column when
 **Manual bank (P66 analogue, PL-§14.9):** under ENTRY, `Q`/`E` switch the bank to **BANK MAN** and step the command
 ±5° per press (held: 15°/s); the program keeps trim and damping and still draws its own command on the rim
 (`fly the triangle`). Status: `BANK MAN 45 R · guidance 62 R · C returns to guided`. **`C` while a program runs =
-next mode** (ENTRY: GUIDED ↔ BANK MAN). `W S A D`, holds, `G` disengage as HUD-§5. Disengaged: `STAB` hold, roll
+next mode** (ENTRY: GUIDED → BANK MAN → BACKUP → SPIN). `W S A D`, holds, `G` disengage as HUD-§5. Disengaged: `STAB` hold, roll
 by hand — the full manual entry.
 
 **Warp:** ≤ 4× from the atmosphere ceiling to splash (HUD-§4); auto-drop to 1× at the ceiling as today; entry
@@ -520,7 +520,7 @@ Open: surface point picking, glossary for γ/EI/BOND/XR, phase arc, descent foot
 ground. **T5:** one column table (`HudColumn`), entry from EI − 30 min; BOND = Core's hottest part; one corridor gauge
 (HUD, node panel, cockpit), steep end `STEEP - overload` (no g in Core), `was` only for time drags; map splash on its
 ground point as drawn; crew g 12 g > 1 s, recorded only; splash limits the capsule's (land hard > 4 m/s); `Q`/`E` BANK
-MAN, `C` GUIDED ↔ MAN, no BALLISTIC key; TEI button takes the shortest return in budget. Not built: `Main 2 failed`,
+MAN, mode on the bank label (`SPIN - EMERGENCY ≈15 g, above the 12 g crew limit`); TEI button takes the shortest return in budget. Not built: `Main 2 failed`,
 RCS 18 %, skip cue, `est. splash`.
 
 ## 17. Read models engineering must supply

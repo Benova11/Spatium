@@ -110,10 +110,11 @@ namespace Spatium.UI.Cockpit
             Spatium.Core.Flight.ProgramStatus program = _flight.Program;
             _mode.SetText(_chip.For(in program, _flight.ProgramSelection));
             _bank.SetBank((float)(_entry.Bank * Deg), (float)(_entry.BankCommand * Deg), _entry.Guidance.ReversalDue);
-            long key = TextKeys.Of(_entry.Bank * Deg, 1) * 1_000_000 + TextKeys.Of(_entry.BankCommand * Deg, 1) * 100 + _entry.Guidance.Reversals;
+            long key = TextKeys.Of(_entry.Bank * Deg, 1) * 1_000_000 + TextKeys.Of(_entry.BankCommand * Deg, 1) * 100 + _entry.Guidance.Reversals
+                       ^ ((long)(_entry.Guidance.Mode.HasValue ? (int)_entry.Guidance.Mode.Value + 1 : 0) << 50);
             if (TextKeys.Changed(ref _labelKey, key))
             {
-                _label.SetText(EntryText.BankLabel(_entry.Bank, _entry.BankCommand, _entry.Guidance.Reversals));
+                _label.SetText(EntryText.BankLabel(_entry.Bank, _entry.BankCommand, _entry.Guidance, _entry.CrewLimit));
             }
         }
     }

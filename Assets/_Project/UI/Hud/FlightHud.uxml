@@ -347,11 +347,11 @@
                             <ui:Label name="entry-g" class="t-value entry-g-value" text="—" />
                         </ui:VisualElement>
                         <ui:Label name="entry-g-peak" class="t-mono-caption entry-sub" text="" />
-                        <ui:VisualElement name="entry-heat-row" class="row prop-row entry-row" tooltip="HEAT: stagnation heat flux on the heat shield">
+                        <ui:VisualElement name="entry-heat-row" class="row prop-row entry-row" tooltip="HEAT: total stagnation heat flux on the heat shield (convective + radiative) against the shield's qualified flux">
                             <ui:Label class="t-caption key" text="HEAT" />
                             <ui:Label name="entry-heat" class="t-value entry-value" text="—" />
                         </ui:VisualElement>
-                        <ui:VisualElement class="row prop-row entry-row" tooltip="SHIELD: ablator left on the heat shield">
+                        <ui:VisualElement class="row prop-row entry-row" tooltip="SHIELD: ablator remaining on the heat shield (kg left of the load it launched with) - what is left to burn, not a safety margin">
                             <ui:Label class="t-caption key" text="SHIELD" />
                             <ui:Label name="entry-shield" class="t-value entry-value" text="—" />
                         </ui:VisualElement>

@@ -62,23 +62,28 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>
         /// A sustained angle of attack at max-Q: from q = 25 kPa the nose is held <paramref name="degrees"/> to the side of
         /// the air-relative prograde (sideways, so the hold stays defined as the path turns), throttle and staging by the
-        /// program. Since S5 T2 the controller counters the air's moment (its disturbance estimate) and the angle of attack
-        /// flies at the command, no longer a degree or two above it. A held 6° (5.8° flown) loads the fairing's joint to
-        /// about 88 % and holds; 12° (about 11° flown, qα ≈ 6,300 Pa·rad) breaks it there. The
-        /// interstage, sized by its 4 g compression at the end of the first-stage burn, would need qα ≈ 13,000.
+        /// program. Since S5 T2 the controller counters the air's moment (its disturbance estimate), so the angle of attack flies at the
+        /// command — asserted (S5 T9, review C9): the held case within 0.5° of it, the breaking case never above it and at least 90 % of
+        /// it by the break. A held 6° (≈ 5.8° flown) loads the fairing's joint to about 88 % and holds; 12° commanded reaches ≈ 11.2°
+        /// before the fairing's joint breaks near max-Q (q ≈ 34 kPa: qα ≈ 6,600 Pa·rad). (Before S5 T2 the loop let the air carry the
+        /// angle a degree or two past the command, so 10° broke; flown at the command it holds, hence the 12° case.) The interstage, sized
+        /// by its 4 g compression at the end of the first-stage burn, would need qα ≈ 13,000.
         /// </summary>
         [TestCase(6.0, false)]
         [TestCase(12.0, true)]
         public void LV1_held_at_a_sustained_angle_of_attack_near_max_Q(double degrees, bool breaks)
         {
             Offnominal run = Fly(degrees, Sideways, breaks ? Horizon : SustainedHold);
+            double commanded = degrees * MathD.DegreesToRadians;
             if (!breaks)
             {
                 Assert.That(run.Sim.Events.Broken, Is.Empty, "held");
                 Assert.That(run.Peak, Is.LessThan(1.0));
+                Assert.That(run.Flown, Is.EqualTo(commanded).Within(0.5 * MathD.DegreesToRadians), "the angle of attack flown at the command");
                 return;
             }
 
+            Assert.That(run.Flown, Is.InRange(0.9 * commanded, commanded), "the angle of attack flown up to the command, not past it, before the break");
             run.AssertBrokeOnBendingNearMaxQ();
             run.AssertDebrisStableUntilDown();
         }

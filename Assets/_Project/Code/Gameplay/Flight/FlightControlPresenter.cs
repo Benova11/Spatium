@@ -38,7 +38,7 @@ namespace Spatium.Gameplay.Flight
         readonly IProgramSelection _selection;
         readonly ILandingGearReader _gear;
         readonly IEntryControlInput _entry;
-        readonly Spatium.Core.Simulation.ICheckpointRestores _restores;
+        readonly Spatium.Core.Simulation.ISimulationCheckpoints _restores;
         int _restoreCount;
 
         VehicleId _vehicle;

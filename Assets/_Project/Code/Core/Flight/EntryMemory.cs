@@ -2,7 +2,10 @@ using Spatium.Core.Bodies;
 
 namespace Spatium.Core.Flight
 {
-    /// <summary>How the ENTRY program flies the bank (UX §9.3; M5 brief §D): its guidance, the pilot's bank with the guidance's shown, or a spin.</summary>
+    /// <summary>
+    /// How the ENTRY program flies the bank (UX §9.3; M5 brief §D; S5 T9 review A2): its guidance, the pilot's bank with the guidance's shown,
+    /// a spin, or the constant-bank backup. Each id is a strategy in the entry mode table (<see cref="IEntryModeTable"/>).
+    /// </summary>
     public enum EntryGuidanceMode
     {
         /// <summary>The predictor–corrector flies the bank (the default).</summary>
@@ -11,8 +14,21 @@ namespace Spatium.Core.Flight
         /// <summary>BANK MAN: the pilot's <see cref="ControlInput.BankAngle"/> is flown; the program keeps trim and damping and still computes the bank it would fly.</summary>
         Manual = 1,
 
-        /// <summary>Ballistic fallback: the bank spun at a constant rate, the lift averaged out (brief §D "σ spun").</summary>
-        Ballistic = 2,
+        /// <summary>
+        /// SPIN: a body-axis roll at <see cref="EntryGuidanceSettings.SpinRate"/>, the lift averaged out (brief §D "σ spun"). Honest: at lunar
+        /// return a lift-free entry pulls ≈ 14.6 g, above the 12 g crew limit.
+        /// </summary>
+        Spin = 2,
+
+        /// <summary>Was the spin's name before S5 T9; the same mode as <see cref="Spin"/>.</summary>
+        [System.Obsolete("BALLISTIC is SPIN since S5 T9 (EntryGuidanceMode.Spin); the survivable fallback is Backup.")]
+        Ballistic = Spin,
+
+        /// <summary>
+        /// BACKUP: the constant-bank EMS procedure (A2) — lift up until the air captures, then <see cref="EntryGuidanceSettings.NominalBank"/>, lift
+        /// up above the g limit, lift down on a climb above <see cref="EntryGuidanceSettings.BackupSkipSpeed"/>. No target: survivable g.
+        /// </summary>
+        Backup = 3,
     }
 
     /// <summary>The ENTRY PREP checklist's steps (UX §8.1), in order; <see cref="None"/> when all are done.</summary>
@@ -88,8 +104,11 @@ namespace Spatium.Core.Flight
         /// <summary>The last prediction's landing point (body-fixed).</summary>
         public double PredictedLatitude, PredictedLongitude;
 
-        /// <summary>BALLISTIC: the spin's current bank, rad.</summary>
-        public double SpinBank;
+        /// <summary>GUIDED's flown bank has caught the guidance's command and follows it (until another mode or phase rate-limits it again).</summary>
+        public bool FollowingGuidance;
+
+        /// <summary>Engaged inside the interface with no aim to keep: CAPTURE aims where the footprint's middle bank lands.</summary>
+        public bool AimFromHere;
 
         /// <summary>PREP: the first checklist step not done.</summary>
         public EntryPrepStep PrepMissing;

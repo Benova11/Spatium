@@ -15,7 +15,7 @@ namespace Spatium.Gameplay.Hud
     {
         public EntrySources(IEntryReadouts entry, IParachuteReadouts chutes, ICrewLoadReadouts crew, IEntryPredictor predictor, ITouchdownReader touchdowns,
             IBodyCatalog bodies, IBodyFrames frames, IPartCatalog parts, IShieldCoverReadout cover,
-            Spatium.Core.Simulation.ICheckpointRestores restores)
+            Spatium.Core.Simulation.ISimulationCheckpoints restores)
         {
             Restores = restores;
             Cover = cover;
@@ -42,6 +42,6 @@ namespace Spatium.Gameplay.Hud
         public IShieldCoverReadout Cover { get; }
 
         /// <summary>Checkpoint restores: the model's latched values re-seed on one (the vehicle keeps its id).</summary>
-        public Spatium.Core.Simulation.ICheckpointRestores Restores { get; }
+        public Spatium.Core.Simulation.ISimulationCheckpoints Restores { get; }
     }
 }

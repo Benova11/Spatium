@@ -45,9 +45,18 @@ namespace Spatium.Tests.EditMode.Gameplay.Flight
             }
         }
 
-        sealed class NoRestores : Spatium.Core.Simulation.ICheckpointRestores
+        sealed class NoRestores : Spatium.Core.Simulation.ISimulationCheckpoints
         {
             public int RestoreCount { get; set; }
+
+            public System.Collections.Generic.IReadOnlyList<Spatium.Core.Simulation.Checkpoint> Checkpoints { get; } =
+                new Spatium.Core.Simulation.Checkpoint[0];
+
+            public void Take(Spatium.Core.Simulation.CheckpointKind kind, Spatium.Core.Bodies.BodyId body, int index) { }
+
+            public bool Restore(int position) => false;
+
+            public bool RestoreLaunch() => false;
         }
 
         /// <summary>

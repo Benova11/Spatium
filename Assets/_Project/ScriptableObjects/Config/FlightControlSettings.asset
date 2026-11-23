@@ -132,11 +132,13 @@ MonoBehaviour:
   _entryMaxBankDegrees: 170
   _entryAccelerationLimitG: 8
   _entryBankRateDegrees: 15
-  _entryReversalDeadbandLowDegrees: 1
-  _entryReversalDeadbandHighDegrees: 4
+  _entryReversalDeadbandLowDegrees: 2
+  _entryReversalDeadbandHighDegrees: 6
   _entryExitPenalty: 5000000
-  _entrySpinRateDegrees: 10
+  _entrySpinRateDegrees: 20
   _entryShieldAlignmentDegrees: 10
+  _entryNominalBankDegrees: 65
+  _entryBackupSkipSpeed: 7800
   _returnTimeDays: 2.7
   _returnFlightPathAngleDegrees: -6.5
   _returnProposalLead: 1200

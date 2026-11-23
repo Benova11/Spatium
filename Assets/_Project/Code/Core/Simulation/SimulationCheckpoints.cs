@@ -52,6 +52,13 @@ namespace Spatium.Core.Simulation
         /// <summary>The checkpoints held, oldest first (the launch one first while held).</summary>
         IReadOnlyList<Checkpoint> Checkpoints { get; }
 
+        /// <summary>
+        /// Restores so far this session (S5 T9, review C3): increments after every successful restore, once the state is back and the
+        /// <see cref="ICheckpointRestoreListener"/>s have run. Engine-side presenters holding counters seeded from the state (stage and
+        /// program requests, trim clicks, parachute deploys) poll it and re-seed when it changes, as after a load.
+        /// </summary>
+        int RestoreCount { get; }
+
         /// <summary>Snapshots the simulation now as <paramref name="kind"/>.</summary>
         void Take(CheckpointKind kind, BodyId body, int index);
 
@@ -63,26 +70,18 @@ namespace Spatium.Core.Simulation
     }
 
     /// <summary>
-    /// How many restores have happened (S5 T5): every engine-side reader holding counters or caches derived from the state (the pilot's
-    /// request counters, the HUD's latched values) compares it each frame and re-seeds from the restored state when it moved — a restore
-    /// keeps the vehicle's id, so a change of vehicle does not show it.
+    /// The reference <see cref="ISimulationCheckpoints"/>: a deep copy (<see cref="IStateCopier"/>, one identity map over all roots) of each
+    /// of the simulation's mutable roots (the universe state and the control inputs, as the composition root lists them); a restore copies
+    /// a fresh deep copy back into the live objects, so every service keeps its reference and the checkpoint stays reusable, then tells every
+    /// <see cref="ICheckpointRestoreListener"/> (the services holding derived caches or step memory) and moves <see cref="RestoreCount"/>.
+    /// The launch checkpoint is kept; of the others the newest <see cref="Capacity"/>.
+    /// <para>Not in a checkpoint (stated, S5 T4/T9): the clock's warp request (the restore leaves warp at 1×: the engine side asks), the
+    /// coordinator's frame accumulator (under one step) and its stop-before-rails flag (cleared by the next frame at 1×), the published
+    /// events' history, staged terrain (static data). What the checkpoint phase has taken is in the state
+    /// (<see cref="UniverseState.Checkpoints"/>). Derived caches in Core services reset through the listeners; the engine side's input
+    /// counters re-seed on <see cref="RestoreCount"/>.</para>
     /// </summary>
-    public interface ICheckpointRestores
-    {
-        int RestoreCount { get; }
-    }
-
-    /// <summary>
-    /// The reference <see cref="ISimulationCheckpoints"/>: a deep copy (<see cref="IStateCopier"/>) of each of the simulation's mutable roots
-    /// (the universe state and the control inputs, as the composition root lists them); a restore copies a fresh deep copy back into the
-    /// live objects, so every service keeps its reference and the checkpoint stays reusable. The launch checkpoint is kept; of the others
-    /// the newest <see cref="Capacity"/>.
-    /// <para>Not in a checkpoint (stated, S5 T4): the clock's warp request (the restore leaves warp at 1×: the engine side asks), the
-    /// coordinator's frame accumulator, the published events' history, the engine side's own input counters (re-seeded from the
-    /// program state as after a load), staged terrain (static data), and derived caches in services (rebuilt; keyed by vehicle and plan
-    /// revision, which the restore brings back with the state).</para>
-    /// </summary>
-    public sealed class SimulationCheckpoints : ISimulationCheckpoints, ICheckpointRestores
+    public sealed class SimulationCheckpoints : ISimulationCheckpoints
     {
         /// <summary>The checkpoints kept besides the launch one.</summary>
         public const int Capacity = 12;
@@ -90,15 +89,19 @@ namespace Spatium.Core.Simulation
         readonly IReadOnlyList<object> _roots;
         readonly IStateCopier _copier;
         readonly ISimulationClockControl _clock;
+        readonly IReadOnlyList<ICheckpointRestoreListener> _listeners;
         readonly List<Checkpoint> _checkpoints = new List<Checkpoint>();
         readonly List<object[]> _snapshots = new List<object[]>();
 
         /// <param name="roots">The simulation's mutable state objects (the universe state and the control-input buffer).</param>
-        public SimulationCheckpoints(IReadOnlyList<object> roots, IStateCopier copier, ISimulationClockControl clock)
+        /// <param name="listeners">The services told after each restore (derived caches, step memory).</param>
+        public SimulationCheckpoints(IReadOnlyList<object> roots, IStateCopier copier, ISimulationClockControl clock,
+            IReadOnlyList<ICheckpointRestoreListener> listeners)
         {
             _roots = roots ?? throw new ArgumentNullException(nameof(roots));
             _copier = copier;
             _clock = clock;
+            _listeners = listeners ?? Array.Empty<ICheckpointRestoreListener>();
         }
 
         public IReadOnlyList<Checkpoint> Checkpoints => _checkpoints;
@@ -107,12 +110,7 @@ namespace Spatium.Core.Simulation
 
         public void Take(CheckpointKind kind, BodyId body, int index)
         {
-            var snapshot = new object[_roots.Count];
-            for (int i = 0; i < snapshot.Length; i++)
-            {
-                snapshot[i] = _copier.Copy(_roots[i]);
-            }
-
+            object[] snapshot = _copier.CopyAll(_roots);
             if (kind == CheckpointKind.Launch)
             {
                 int old = _checkpoints.FindIndex(c => c.Kind == CheckpointKind.Launch);
@@ -144,13 +142,13 @@ namespace Spatium.Core.Simulation
                 return false;
             }
 
-            object[] snapshot = _snapshots[position];
-            for (int i = 0; i < _roots.Count; i++)
+            _copier.CopyAllInto(_roots, _snapshots[position]);
+            _clock.RequestWarpRate(1);
+            for (int i = 0; i < _listeners.Count; i++)
             {
-                _copier.CopyInto(_roots[i], snapshot[i]);
+                _listeners[i].OnCheckpointRestored();
             }
 
-            _clock.RequestWarpRate(1);
             RestoreCount++;
             return true;
         }

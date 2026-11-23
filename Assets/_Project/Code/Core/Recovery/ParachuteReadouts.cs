@@ -30,6 +30,25 @@ namespace Spatium.Core.Recovery
             _atmosphere = atmosphere;
         }
 
+        public bool AnyOut(VehicleId id)
+        {
+            if (!_universe.TryGetVehicle(id, out VehicleState vehicle))
+            {
+                return false;
+            }
+
+            int count = ParachuteSets.Collect(vehicle, _parts, ref _sets);
+            for (int i = 0; i < count; i++)
+            {
+                if (_sets[i].State.State != ParachuteCanopyState.Packed)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public int Read(VehicleId id, ParachuteSetReadout[] into, out bool armed)
         {
             armed = false;

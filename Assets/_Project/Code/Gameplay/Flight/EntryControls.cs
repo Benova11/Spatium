@@ -45,7 +45,7 @@ namespace Spatium.Gameplay.Flight
         ControlInput Apply(ControlInput input);
 
         /// <summary>
-        /// Under the ENTRY program (UX §9.3): the bank keys switch it to BANK MAN and trim the bank from the one it flew; <c>C</c> toggles GUIDED ↔ BANK MAN.
+        /// Under the ENTRY program (UX §9.3): the bank keys switch it to BANK MAN and trim the bank from the one it flew; <c>C</c> steps the mode (GUIDED → BANK MAN → BACKUP → SPIN).
         /// This program command carrying the mode and the pilot's bank; <see cref="ProgramChanged"/> says whether to send it.
         /// </summary>
         ControlInput ApplyProgram(ControlInput effective);
@@ -53,7 +53,7 @@ namespace Spatium.Gameplay.Flight
         /// <summary>A key this frame changed what the ENTRY program is told (mode or bank).</summary>
         bool ProgramChanged { get; }
 
-        /// <summary><c>C</c> under ENTRY: GUIDED ↔ BANK MAN (instead of stepping the program selection).</summary>
+        /// <summary><c>C</c> under ENTRY: the next mode (GUIDED → BANK MAN → BACKUP → SPIN; instead of stepping the program selection).</summary>
         void ToggleEntryMode();
     }
 
@@ -110,12 +110,27 @@ namespace Spatium.Gameplay.Flight
 
         public void ToggleEntryMode() => _modeToggle = true;
 
+        /// <summary>
+        /// The mode selector's order (UX §9.3, S5 T9): GUIDED → BANK MAN → BACKUP → SPIN → GUIDED. SPIN last, one press past the survivable
+        /// BACKUP; the HUD labels it as above the crew limit.
+        /// </summary>
+        public static EntryGuidanceMode NextMode(EntryGuidanceMode mode)
+        {
+            switch (mode)
+            {
+                case EntryGuidanceMode.Guided: return EntryGuidanceMode.Manual;
+                case EntryGuidanceMode.Manual: return EntryGuidanceMode.Backup;
+                case EntryGuidanceMode.Backup: return EntryGuidanceMode.Spin;
+                default: return EntryGuidanceMode.Guided;
+            }
+        }
+
         public void Update(float frameSeconds, in FlightInputFrame input, bool entryHold, bool entryProgram)
         {
             ProgramChanged = _modeToggle;
             if (_modeToggle && _program.TryGet(_vehicle, out EntryGuidanceReadout flying))
             {
-                _mode = flying.Mode == EntryGuidanceMode.Manual ? EntryGuidanceMode.Guided : EntryGuidanceMode.Manual;
+                _mode = NextMode(flying.Mode);
                 _bank = flying.Mode == EntryGuidanceMode.Manual ? _bank : flying.FlownBank;
             }
 

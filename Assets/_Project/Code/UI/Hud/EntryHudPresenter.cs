@@ -223,7 +223,7 @@ namespace Spatium.UI.Hud
             _view.SetBank((float)(_entry.Bank * Deg), (float)(_entry.BankCommand * Deg), _entry.Guidance.ReversalDue);
             if (_sinceText == 0f)
             {
-                Show(EntryHudText.BankLabel, EntryText.BankLabel(_entry.Bank, _entry.BankCommand, _entry.Guidance.Reversals));
+                Show(EntryHudText.BankLabel, EntryText.BankLabel(_entry.Bank, _entry.BankCommand, _entry.Guidance, _entry.CrewLimit));
             }
         }
 

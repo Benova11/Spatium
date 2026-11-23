@@ -8,7 +8,7 @@ namespace Spatium.Gameplay.Hud
     public sealed class AlertVehicleSources
     {
         public AlertVehicleSources(IUniverseReader universe, IStageStack stages, IHudPartQuery parts, IEntryHudModel entry,
-            Spatium.Core.Simulation.ICheckpointRestores restores)
+            Spatium.Core.Simulation.ISimulationCheckpoints restores)
         {
             Restores = restores;
             Entry = entry;
@@ -25,6 +25,6 @@ namespace Spatium.Gameplay.Hud
         public IEntryHudModel Entry { get; }
 
         /// <summary>Checkpoint restores: the feed starts again from the restored state (a sticky loss line included).</summary>
-        public Spatium.Core.Simulation.ICheckpointRestores Restores { get; }
+        public Spatium.Core.Simulation.ISimulationCheckpoints Restores { get; }
     }
 }

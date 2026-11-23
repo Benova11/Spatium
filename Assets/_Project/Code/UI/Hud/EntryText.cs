@@ -67,9 +67,33 @@ namespace Spatium.UI.Hud
             return whole == 0 || whole == 180 ? whole.ToString(Invariant) : whole.ToString(Invariant) + (deg > 0 ? " R" : " L");
         }
 
-        /// <summary>The bank indicator's label: <c>BANK 62 R · cmd 65 R</c>, with <c>· reversal 1</c> once guidance has flown one.</summary>
-        public static string BankLabel(double bank, double command, int reversals) =>
-            "BANK " + Bank(bank) + " · cmd " + Bank(command) + (reversals > 0 ? " · reversal " + reversals.ToString(Invariant) : string.Empty);
+        /// <summary>
+        /// The bank indicator's label: <c>BANK 62 R · cmd 65 R</c>, with <c>· reversal 1</c> once guidance has flown one; under ENTRY the mode
+        /// first (UX §9.3; S5 T9's four): <c>GUIDED · …</c>, <c>BANK MAN · …</c>, <c>BACKUP const bank · …</c>, and SPIN said for what it is —
+        /// <c>SPIN - EMERGENCY ≈15 g, above the 12 g crew limit</c> (the figure guidance's prediction where it has one).
+        /// </summary>
+        public static string BankLabel(double bank, double command, in Spatium.Gameplay.Hud.EntryGuidanceCue cue, double crewLimit)
+        {
+            string body = "BANK " + Bank(bank) + " · cmd " + Bank(command)
+                          + (cue.Reversals > 0 ? " · reversal " + cue.Reversals.ToString(Invariant) : string.Empty);
+            return cue.Mode.HasValue ? ModeWords(cue.Mode.Value, cue.PredictedPeak, crewLimit) + " · " + body : body;
+        }
+
+        /// <summary>ENTRY's mode as the HUD says it; SPIN carries its g against the crew limit (it is the one mode above it).</summary>
+        public static string ModeWords(Spatium.Core.Flight.EntryGuidanceMode mode, double predictedPeak, double crewLimit)
+        {
+            switch (mode)
+            {
+                case Spatium.Core.Flight.EntryGuidanceMode.Manual: return "BANK MAN";
+                case Spatium.Core.Flight.EntryGuidanceMode.Backup: return "BACKUP const bank";
+                case Spatium.Core.Flight.EntryGuidanceMode.Spin:
+                    string g = double.IsNaN(predictedPeak) || predictedPeak <= 0 ? string.Empty : " ≈" + G(predictedPeak).Replace(".0", string.Empty) + " g,";
+                    string limit = double.IsNaN(crewLimit) || double.IsInfinity(crewLimit) ? " above the crew limit"
+                        : " above the " + G(crewLimit).Replace(".0", string.Empty) + " g crew limit";
+                    return "SPIN - EMERGENCY" + g + limit;
+                default: return "GUIDED";
+            }
+        }
 
         /// <summary>A distance along the surface: <c>1 412 km</c>.</summary>
         public string Range(double metres)

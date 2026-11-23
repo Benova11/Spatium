@@ -152,9 +152,13 @@ namespace Spatium.Core.Vehicles
             MassCache.Valid = false;
         }
 
+        /// <summary>Counts the changes of the part set (a staging, a part lost; saved): what was estimated on the old one restarts.</summary>
+        public int PartSetRevision { get; private set; }
+
         /// <summary>Marks mass properties, topology and stack exposure stale (the part set changed).</summary>
         public void InvalidatePartSet()
         {
+            PartSetRevision++;
             MassCache.Valid = false;
             Topology.Valid = false;
             Exposure.Valid = false;

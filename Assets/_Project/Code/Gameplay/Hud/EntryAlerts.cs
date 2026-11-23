@@ -25,10 +25,10 @@ namespace Spatium.Gameplay.Hud
         bool _inside, _sawCapture, _wasEntry;
         int _restores;
 
-        readonly Spatium.Core.Simulation.ICheckpointRestores _checkpoints;
+        readonly Spatium.Core.Simulation.ISimulationCheckpoints _checkpoints;
 
         public EntryAlerts(IEntryHudModel entry, IFlightHudModel hud, IAlertSink sink, HudSettings settings,
-            Spatium.Core.Simulation.ICheckpointRestores checkpoints)
+            Spatium.Core.Simulation.ISimulationCheckpoints checkpoints)
         {
             _checkpoints = checkpoints;
             _entry = entry;

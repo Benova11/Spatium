@@ -18,7 +18,8 @@ namespace Spatium.Gameplay.Hud
 
         public EntryGuidanceCue Read(VehicleId vehicle) =>
             _program.TryGet(vehicle, out EntryGuidanceReadout readout)
-                ? new EntryGuidanceCue(readout.ReversalPending, readout.Reversals, false, readout.Crossrange, readout.RangeError, readout.RangeToGo)
+                ? new EntryGuidanceCue(readout.ReversalPending, readout.Reversals, false, readout.Crossrange, readout.RangeError, readout.RangeToGo,
+                    readout.Mode, readout.PredictedPeakAcceleration)
                 : EntryGuidanceCue.None;
     }
 }

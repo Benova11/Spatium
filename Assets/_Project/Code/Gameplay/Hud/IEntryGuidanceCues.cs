@@ -1,3 +1,4 @@
+using Spatium.Core.Flight;
 using Spatium.Core.Vehicles;
 
 namespace Spatium.Gameplay.Hud
@@ -16,8 +17,11 @@ namespace Spatium.Gameplay.Hud
     /// <summary>One frame's guidance cues (SI; NaN where guidance has no figure). An immutable value.</summary>
     public readonly struct EntryGuidanceCue
     {
-        public EntryGuidanceCue(bool reversalDue, int reversals, bool skipPredicted, double crossrange, double predictedMiss, double rangeToGo = double.NaN)
+        public EntryGuidanceCue(bool reversalDue, int reversals, bool skipPredicted, double crossrange, double predictedMiss, double rangeToGo = double.NaN,
+            EntryGuidanceMode? mode = null, double predictedPeak = double.NaN)
         {
+            Mode = mode;
+            PredictedPeak = predictedPeak;
             RangeToGo = rangeToGo;
             ReversalDue = reversalDue;
             Reversals = reversals;
@@ -42,6 +46,12 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary><c>PRED</c>: the miss at the current bank plan, m (+ long); NaN without guidance.</summary>
         public double PredictedMiss { get; }
+
+        /// <summary>The mode ENTRY flies (GUIDED / MANUAL / BACKUP / SPIN, S5 T9); null while ENTRY does not fly.</summary>
+        public EntryGuidanceMode? Mode { get; }
+
+        /// <summary>Guidance's predicted peak sensed acceleration, m/s²; NaN without guidance.</summary>
+        public double PredictedPeak { get; }
 
         /// <summary>Guidance's range to the target, m; NaN without guidance (RNG then measures to the predicted splash).</summary>
         public double RangeToGo { get; }

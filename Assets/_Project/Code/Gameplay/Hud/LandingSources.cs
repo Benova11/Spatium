@@ -13,7 +13,7 @@ namespace Spatium.Gameplay.Hud
     public sealed class LandingSources
     {
         public LandingSources(ISurfaceReadouts surface, ITouchdownReader touchdowns, ILandingGearReader gear, ILandingSiteReadouts sites,
-            ContactSettings contact, IBodyPresentationCatalog bodies, ISurfaceStay stay, Spatium.Core.Simulation.ICheckpointRestores restores)
+            ContactSettings contact, IBodyPresentationCatalog bodies, ISurfaceStay stay, Spatium.Core.Simulation.ISimulationCheckpoints restores)
         {
             Restores = restores;
             Stay = stay;
@@ -39,6 +39,6 @@ namespace Spatium.Gameplay.Hud
         public ISurfaceStay Stay { get; }
 
         /// <summary>Checkpoint restores: the touchdown report re-seeds on one (shown, not announced).</summary>
-        public Spatium.Core.Simulation.ICheckpointRestores Restores { get; }
+        public Spatium.Core.Simulation.ISimulationCheckpoints Restores { get; }
     }
 }

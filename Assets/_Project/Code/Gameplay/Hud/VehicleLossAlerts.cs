@@ -37,13 +37,13 @@ namespace Spatium.Gameplay.Hud
         readonly ITouchdownLimitsReader _touchdowns;
         readonly IAlertSink _sink;
         readonly IDisposable _subscription;
-        readonly ICheckpointRestores _restores;
+        readonly ISimulationCheckpoints _restores;
         int _restoreCount;
         double _speed = double.NaN, _altitude = double.NaN, _bondLimit = double.NaN, _shieldFailedAt = double.NaN;
         string _body = string.Empty;
 
         public VehicleLossAlerts(IFlightHudModel hud, IEntryHudModel entry, IUniverseReader universe, ITouchdownLimitsReader touchdowns, IAlertSink sink,
-            ISubscriber<VehicleDestroyed> destroyed, ICheckpointRestores restores)
+            ISubscriber<VehicleDestroyed> destroyed, ISimulationCheckpoints restores)
         {
             _restores = restores;
             _hud = hud;
