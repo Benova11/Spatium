@@ -53,7 +53,7 @@ namespace Spatium.Core.VehicleSystems
     {
         /// <summary>
         /// Appends to <paramref name="into"/> the shadow spans, then the LOS spans, of <paramref name="vehicle"/> on <paramref name="patch"/> over
-        /// [<paramref name="from"/>, <paramref name="to"/>] clipped to the patch; a span open at either end is cut there. Nothing for an unknown vehicle.
+        /// [<paramref name="from"/>, <paramref name="to"/>] clipped to the patch (a closed orbit's patch only at its start: its conic repeats); a span open at either end is cut there. Nothing for an unknown vehicle.
         /// </summary>
         void Spans(VehicleId vehicle, in TrajectoryPatch patch, double from, double to, List<SystemsSpan> into);
 

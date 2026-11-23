@@ -13,13 +13,11 @@ namespace Spatium.Gameplay.Map
     /// <summary>
     /// The reference <see cref="IMapSystemsSpans"/>, run while the map is open: Core's spans re-searched when the prediction changes (at most every
     /// <see cref="MapSettings.RailRefreshSeconds"/> of wall time, so a dragged node does not search every frame), when the vehicle changes, and on a
-    /// closed orbit every half revolution of simulation time (the window is the coming 1.5 revolutions). Each patch is searched over at most the
+    /// closed orbit every <see cref="MapSettings.RailRefreshRevolutions"/> of simulation time (the window is the coming <see cref="MapSettings.RailRevolutions"/>). Each patch is searched over at most the
     /// forecast's read-out horizon from now. Lists are kept and refilled (no per-frame allocation).
     /// </summary>
     public sealed class MapSystemsSpans : IFramePresenter, IMapSystemsSpans
     {
-        const double ClosedWindow = 1.5, ClosedRefresh = 0.5;
-
         readonly IPlanningReadModel _planning;
         readonly IPathSystemsSpans _spans;
         readonly IMapProjection _projection;
@@ -52,6 +50,8 @@ namespace Spatium.Gameplay.Map
 
         public StateSource Source { get; private set; } = StateSource.Tracked;
 
+        public int Version { get; private set; }
+
         public void Present(float frameSeconds)
         {
             _sinceSearch += frameSeconds;
@@ -79,11 +79,11 @@ namespace Spatium.Gameplay.Map
             _refreshAt = double.PositiveInfinity;
             Search(_planning.Plan, _plan);
             Search(_planning.Nodes.Count > 0 ? _planning.Path : null, _unburnt);
+            Version++;
         }
 
-        public double NextVisit(in TrajectoryPatch patch, double sampledTime)
+        public double NextVisit(double revolution, double sampledTime)
         {
-            double revolution = ClosedRevolution(in patch);
             if (double.IsInfinity(revolution) || sampledTime >= _planning.Now)
             {
                 return sampledTime;
@@ -126,11 +126,11 @@ namespace Spatium.Gameplay.Map
                     break;
                 }
 
-                double revolution = ClosedRevolution(in patch), to = horizon;
+                double revolution = Revolution(in patch), to = horizon;
                 if (!double.IsInfinity(revolution))
                 {
-                    to = System.Math.Min(to, from + ClosedWindow * revolution);
-                    _refreshAt = System.Math.Min(_refreshAt, now + ClosedRefresh * revolution);
+                    to = System.Math.Min(to, from + _settings.RailRevolutions * revolution);
+                    _refreshAt = System.Math.Min(_refreshAt, now + _settings.RailRefreshRevolutions * revolution);
                 }
 
                 _spans.Spans(_planning.Vehicle, in patch, from, to, into);
@@ -139,16 +139,15 @@ namespace Spatium.Gameplay.Map
             Sort(into);
         }
 
-        /// <summary>A closed patch's revolution (the map draws one revolution from its start), +∞ for an open or a partial one.</summary>
-        double ClosedRevolution(in TrajectoryPatch patch)
+        public double Revolution(in TrajectoryPatch patch)
         {
-            if (!patch.Elements.IsElliptic || patch.Elements.SemiMajorAxis <= 0)
+            if (patch.End != TrajectoryPatchEnd.ClosedOrbit || !patch.Elements.IsElliptic || patch.Elements.SemiMajorAxis <= 0)
             {
                 return double.PositiveInfinity;
             }
 
             double period = _orbits.Period(patch.Elements, _system.Bodies.Get(patch.Body).GravitationalParameter);
-            return period > 0 && patch.Duration >= period ? period : double.PositiveInfinity;
+            return period > 0 ? period : double.PositiveInfinity;
         }
 
         /// <summary>Insertion sort by kind, then start (stable, allocation-free; a few spans).</summary>

@@ -12,11 +12,14 @@ namespace Spatium.Gameplay.Map
     /// The shadow and LOS rails over the drawn paths (UX living-vehicle §3): a shadow rail 3 px solid <c>line.strong</c> 5 px inside the path (toward
     /// its body), a LOS rail 1.5 px dotted <c>text.secondary</c> 5 px outside, on the plan and on the unburnt current path; and on the plan the
     /// shadow entry / exit and LOS / AOS markers, the next of each family labelled. Appended after the plan layer's lines from the view's pool;
-    /// no allocation per frame.
+    /// no allocation per frame; which samples lie in a span is cached (<see cref="RailMembership"/>), only the offsets follow the camera.
     /// </summary>
     public sealed class MapSystemsRails : IFramePresenter
     {
-        const float DuplicatePixels = 4f;
+        const float DuplicatePixels = 16f;
+
+        /// <summary>The plan layer's patch limit per drawn path.</summary>
+        const int MaxPatches = 8;
 
         readonly MapView _view;
         readonly MapSettings _settings;
@@ -27,6 +30,7 @@ namespace Spatium.Gameplay.Map
         readonly IMapSystemsSpans _spans;
         readonly Vector3[] _run;
         readonly List<Vector2> _placed = new List<Vector2>(16);
+        readonly RailMembership _planMembership, _unburntMembership;
         int _line;
 
         public MapSystemsRails(MapView view, MapSettings settings, IMapProjection projection, IMapMarkerSink markers, MapPlanSources sources, IMapDrawnPaths drawn,
@@ -40,6 +44,8 @@ namespace Spatium.Gameplay.Map
             _drawn = drawn;
             _spans = spans;
             _run = new Vector3[settings.SamplesPerPatch];
+            _planMembership = new RailMembership(MaxPatches, settings.SamplesPerPatch);
+            _unburntMembership = new RailMembership(MaxPatches, settings.SamplesPerPatch);
         }
 
         public void Present(float frameSeconds)
@@ -50,43 +56,43 @@ namespace Spatium.Gameplay.Map
             }
 
             _line = _view.PatternLineCount;
-            Rails(_drawn.Plan, _spans.Plan);
-            Rails(_drawn.Unburnt, _spans.Unburnt);
+            Rails(_drawn.Plan, _spans.Plan, _planMembership);
+            Rails(_drawn.Unburnt, _spans.Unburnt, _unburntMembership);
             _view.SetPatternLineCount(_line);
             Marks();
         }
 
-        void Rails(MapPathSamples samples, IReadOnlyList<SystemsSpan> spans)
+        void Rails(MapPathSamples samples, IReadOnlyList<SystemsSpan> spans, RailMembership membership)
         {
-            if (spans.Count == 0)
+            if (spans.Count == 0 || samples.PatchCount == 0)
             {
                 return;
             }
 
+            membership.Refresh(samples, spans, _spans, _projection.FrameBody, _sources.System.Ephemeris);
             float pixel = _projection.UnitsPerPixel;
             float offset = _settings.RailOffsetPixels * pixel;
-            for (int i = 0; i < samples.PatchCount; i++)
+            int patches = System.Math.Min(samples.PatchCount, MaxPatches);
+            for (int i = 0; i < patches; i++)
             {
-                Rail(samples, i, spans, SystemsSpanKind.Shadow, offset, _settings.ShadowRailColour, _settings.ShadowRailPixels * pixel, MapLinePattern.Solid);
-                Rail(samples, i, spans, SystemsSpanKind.SignalLoss, -offset, _settings.LossRailColour, _settings.LossRailPixels * pixel, MapLinePattern.Dotted);
+                Rail(samples, i, membership, RailMembership.Shadow, offset, _settings.ShadowRailColour, _settings.ShadowRailPixels * pixel, MapLinePattern.Solid);
+                Rail(samples, i, membership, RailMembership.Loss, -offset, _settings.LossRailColour, _settings.LossRailPixels * pixel, MapLinePattern.Dotted);
             }
         }
 
-        /// <summary>One patch's rail of <paramref name="kind"/>: each run of samples inside a span, moved <paramref name="inward"/> map units toward the body.</summary>
-        void Rail(MapPathSamples samples, int index, IReadOnlyList<SystemsSpan> spans, SystemsSpanKind kind, float inward, Color colour, float width,
-            MapLinePattern pattern)
+        /// <summary>One patch's rail of <paramref name="bit"/>: each run of samples inside a span, moved <paramref name="inward"/> map units toward the body.</summary>
+        void Rail(MapPathSamples samples, int index, RailMembership membership, byte bit, float inward, Color colour, float width, MapLinePattern pattern)
         {
-            TrajectoryPatch patch = samples.Patch(index);
-            double[] times = samples.Times(index);
             Vector3[] points = samples.MapPoints(index);
-            bool sameFrame = patch.Body == _projection.FrameBody;
-            Vector3 centre = _projection.ToMap(_projection.FrameBodyInRoot);
+            bool sameFrame = samples.Patch(index).Body == _projection.FrameBody;
+            Vector3d origin = _projection.FrameBodyInRoot;
+            Vector3 centre = _projection.ToMap(origin);
             int count = 0;
             for (int k = 0; k < samples.Samples; k++)
             {
-                if (Inside(spans, kind, _spans.NextVisit(in patch, times[k])))
+                if ((membership.At(index, k) & bit) != 0)
                 {
-                    Vector3 body = sameFrame ? centre : BodyAt(patch.Body, times[k]);
+                    Vector3 body = sameFrame ? centre : _projection.ToMap(origin + membership.BodyAt(index, k));
                     Vector3 toward = body - points[k];
                     float length = toward.magnitude;
                     _run[count++] = length > 0f ? points[k] + toward * (inward / length) : points[k];
@@ -110,22 +116,6 @@ namespace Spatium.Gameplay.Map
 
             count = 0;
         }
-
-        static bool Inside(IReadOnlyList<SystemsSpan> spans, SystemsSpanKind kind, double time)
-        {
-            for (int i = 0; i < spans.Count; i++)
-            {
-                if (spans[i].Kind == kind && time >= spans[i].Start && time <= spans[i].End)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        Vector3 BodyAt(BodyId body, double time) =>
-            _projection.ToMap(_projection.FrameBodyInRoot + _sources.System.Ephemeris.StateRelativeTo(body, _projection.FrameBody, time).Position);
 
         /// <summary>The plan's entry / exit and LOS / AOS markers; the next of each family carries its label (UX §3).</summary>
         void Marks()

@@ -40,7 +40,8 @@ namespace Spatium.Core.VehicleSystems
 
         public void Spans(VehicleId id, in TrajectoryPatch patch, double from, double to, List<SystemsSpan> into)
         {
-            double a = System.Math.Max(from, patch.StartTime), b = System.Math.Min(to, patch.EndTime);
+            // A closed orbit's patch stands for every revolution of its conic: the walk may run past its one drawn revolution.
+            double a = System.Math.Max(from, patch.StartTime), b = patch.End == TrajectoryPatchEnd.ClosedOrbit ? to : System.Math.Min(to, patch.EndTime);
             if (!(b > a) || !_universe.TryGetVehicle(id, out VehicleState vehicle))
             {
                 return;
@@ -88,6 +89,12 @@ namespace Spatium.Core.VehicleSystems
                 state = 1 - state;
                 open = at;
                 t = at;
+            }
+
+            // The change budget ran out inside a span: it is open from its last change on, cut where the window ends (not an exit).
+            if (state == 1)
+            {
+                into.Add(new SystemsSpan(kind, open, b, signal.BodyAt(open), open == a, true));
             }
         }
 

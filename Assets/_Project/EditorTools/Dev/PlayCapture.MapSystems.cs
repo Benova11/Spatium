@@ -66,6 +66,8 @@ namespace Spatium.EditorTools.Dev
             At(12.0, c => { Capture(c, "04_warp_100x"); LogSpans(c, "warp"); });
             At(20.0, c => { Capture(c, "05_warp_later"); LogSpans(c, "warp later"); });
             At(28.0, c => { Capture(c, "06_warp_later"); LogSpans(c, "warp later 2"); });
+            At(28.1, c => { c.Warp.SetRate(1); c.View.SetMapViewDistance(3.5e6); });
+            At(30.0, c => { Capture(c, "07_close_rails"); LogSpans(c, "close"); });
         }
 
         static void LogSpans(Context c, string tag)

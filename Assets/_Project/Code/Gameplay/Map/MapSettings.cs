@@ -54,6 +54,9 @@ namespace Spatium.Gameplay.Map
         [SerializeField] Vector2 _railDots = new Vector2(2f, 4f);
         [Tooltip("The rails are re-searched at most this often while the path changes (a node dragged), s of wall time.")]
         [SerializeField] float _railRefreshSeconds = 0.5f;
+        [Tooltip("On a closed orbit the rails are searched over this many revolutions ahead, and searched again after this many (simulation time).")]
+        [SerializeField] double _railRevolutions = 1.5;
+        [SerializeField] double _railRefreshRevolutions = 0.5;
         [Tooltip("Home frames the drawn plan with this margin.")]
         [SerializeField] double _frameMargin = 1.15;
 
@@ -88,6 +91,8 @@ namespace Spatium.Gameplay.Map
         public float RailOffsetPixels => _railOffsetPixels;
         public Vector2 RailDots => _railDots;
         public float RailRefreshSeconds => _railRefreshSeconds;
+        public double RailRevolutions => _railRevolutions;
+        public double RailRefreshRevolutions => _railRefreshRevolutions;
 
         /// <summary>The brightness of the patch <paramref name="order"/> places after the first of its kind (0 → 100 %).</summary>
         public float LaterPatchBrightness(int order) =>
