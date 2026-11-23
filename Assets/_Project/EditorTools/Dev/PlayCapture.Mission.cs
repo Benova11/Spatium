@@ -40,6 +40,9 @@ namespace Spatium.EditorTools.Dev
         /// <summary>The LongRun's pilot: engage this long before lift-off and before a node's ignition; react this long at STAGE.</summary>
         const double MissionEngageLead = 2.76, MissionOrientLead = 1200.0, MissionReaction = 0.5, MissionCorrectionAfter = 86400.0;
 
+        /// <summary>Fixed steps after the session's clock base before the plan is made (12 s at 0.02 s: past any start-up delay of the driver).</summary>
+        const long MissionPlanAfterSteps = 600;
+
         static MissionStage s_mission;
         static LaunchWindow s_window;
         static EncounterArrival s_arrival;
@@ -97,7 +100,17 @@ namespace Spatium.EditorTools.Dev
             switch (s_mission)
             {
                 case MissionStage.Plan:
-                    PlanMission(c);
+                    // S6 T11, determinism: plan on the first frame a fixed number of steps after the session's clock base (the pad at
+                    // ×1 since the session opened), not at a scenario time — that counts from when this driver noticed the session,
+                    // a wall-clock-dependent number of frames after it opened, and shifted every later frame against the steps.
+                    var universe = c.Container.Resolve<UniverseState>();
+                    if (universe.FixedStepsSinceBase >= MissionPlanAfterSteps)
+                    {
+                        Mission(c, $"plan at step {universe.FixedStepsSinceBase} after the clock base (gate {MissionPlanAfterSteps}), " +
+                                   $"t={universe.Time.ToString("R", Inv)} hash {UniverseStateHash.Of(universe):X16}");
+                        PlanMission(c);
+                    }
+
                     break;
                 case MissionStage.PadWarp:
                     if (WarpToward(c, s_window.LaunchTime - MissionEngageLead))
