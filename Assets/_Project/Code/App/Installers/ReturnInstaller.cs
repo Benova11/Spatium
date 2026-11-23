@@ -22,6 +22,7 @@ namespace Spatium.App.Installers
             builder.RegisterInstance(flight.SurfaceAscent);
             builder.RegisterInstance(flight.EntryGuidance);
             builder.RegisterInstance(flight.ReturnPlanning);
+            builder.RegisterInstance(flight.ReturnSearch);
             builder.Register(resolver =>
             {
                 ILaunchSite site = resolver.Resolve<ILaunchSite>();
