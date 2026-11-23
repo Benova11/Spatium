@@ -30,12 +30,12 @@ Material:
     m_Ints: []
     m_Floats:
     - _BillowScale: 0.6
-    - _DensityGain: 2.2
-    - _Erosion: 0.55
+    - _DensityGain: 3
+    - _Erosion: 0.5
     - _Extinction: 0.06
     - _FineScale: 1.9
-    - _FoldShade: 0.45
-    - _MultiScatter: 2.6
+    - _FoldShade: 0.6
+    - _MultiScatter: 3.2
     - _PlumeSoftening: 18
     - _Steps: 56
     - _Turbulence: 0.03
@@ -43,6 +43,6 @@ Material:
     - _Albedo: {r: 0.96, g: 0.955, b: 0.95, a: 1}
     - _BoxMin: {r: -600, g: -12, b: -650, a: 0}
     - _BoxSize: {r: 1800, g: 560, b: 1300, a: 0}
-    - _ExhaustAlbedo: {r: 0.62, g: 0.58, b: 0.54, a: 1}
+    - _ExhaustAlbedo: {r: 0.74, g: 0.71, b: 0.67, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

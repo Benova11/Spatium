@@ -7,8 +7,8 @@ namespace Spatium.Gameplay.Sites
     /// The launch cloud (S6 T9; Spatium/FX/LaunchCloud): one continuous bank of deluge steam and exhaust, ray-marched in a box round the
     /// pad. Its shape comes from lobes — billows thrown east out of the flame trench's mouth, west over the apron by the deflector's other
     /// face, up round the mount, and along the column the vehicle leaves while it climbs — simulated by particle systems in the cloud's own
-    /// space (never drawn as particles) and rebuilt each frame into 3-D volumes by a compute pass (LaunchCloud.compute: the coarse density,
-    /// the coordinates its billows ride in, the light reaching each voxel from the Sun, the plume and the sky). Passive: where the trench
+    /// space (never drawn as particles) and rebuilt each frame into 3-D volumes by a compute pass (LaunchCloud.compute: the coarse density
+    /// and the light reaching each voxel from the Sun, the plume and the sky). Passive: where the trench
     /// runs, how hard each source is fed, where the column's source is, the wind, and the light (in the scene) are set on it.
     /// </summary>
     public sealed class LaunchCloudView : MonoBehaviour
@@ -19,10 +19,8 @@ namespace Spatium.Gameplay.Sites
         static readonly int BoxSizeId = Shader.PropertyToID("_BoxSize");
         static readonly int ResolutionId = Shader.PropertyToID("_Resolution");
         static readonly int DensityOutId = Shader.PropertyToID("_DensityOut");
-        static readonly int DetailOutId = Shader.PropertyToID("_DetailOut");
         static readonly int LightOutId = Shader.PropertyToID("_LightOut");
         static readonly int DensityId = Shader.PropertyToID("_Density");
-        static readonly int DetailId = Shader.PropertyToID("_Detail");
         static readonly int LightId = Shader.PropertyToID("_Light");
         static readonly int SunLocalId = Shader.PropertyToID("_SunLocal");
         static readonly int PlumeLocalId = Shader.PropertyToID("_PlumeLocal");
@@ -50,7 +48,7 @@ namespace Spatium.Gameplay.Sites
         ParticleSystem.Particle[] _particles;
         Vector4[] _lobes;
         ComputeBuffer _lobeBuffer;
-        RenderTexture _density, _detail, _light;
+        RenderTexture _density, _light;
         int _splat, _lightKernel;
         Vector3 _sunScene = Vector3.up;
         Vector3 _plumeScene;
@@ -73,7 +71,6 @@ namespace Spatium.Gameplay.Sites
             _lobes = new Vector4[MaxLobes * 2];
             _lobeBuffer = new ComputeBuffer(MaxLobes, 32);
             _density = Volume("LaunchCloud Density");
-            _detail = Volume("LaunchCloud Detail");
             _light = Volume("LaunchCloud Light");
             _splat = _compute.FindKernel("Splat");
             _lightKernel = _compute.FindKernel("Light");
@@ -84,7 +81,6 @@ namespace Spatium.Gameplay.Sites
             box.localScale = _boxSize;
             Material material = _volume.sharedMaterial;
             material.SetTexture(DensityId, _density);
-            material.SetTexture(DetailId, _detail);
             material.SetTexture(LightId, _light);
             material.SetVector(BoxMinId, _boxMin);
             material.SetVector(BoxSizeId, _boxSize);
@@ -96,7 +92,6 @@ namespace Spatium.Gameplay.Sites
         {
             _lobeBuffer?.Release();
             Release(_density);
-            Release(_detail);
             Release(_light);
         }
 
@@ -197,7 +192,6 @@ namespace Spatium.Gameplay.Sites
             cs.SetInts(ResolutionId, _resolution.x, _resolution.y, _resolution.z);
             cs.SetBuffer(_splat, LobesId, _lobeBuffer);
             cs.SetTexture(_splat, DensityOutId, _density);
-            cs.SetTexture(_splat, DetailOutId, _detail);
             int gx = (_resolution.x + 3) / 4, gy = (_resolution.y + 3) / 4, gz = (_resolution.z + 3) / 4;
             cs.Dispatch(_splat, gx, gy, gz);
 

@@ -3,8 +3,8 @@
 // Sun through the air with its shadows, the floodlights, the plume's light) and fogs it with the physically based sky's own aerial
 // perspective, as it does the sky planet's ground the patch sits on.
 //
-//  * Zones from the coast (SiteCoast.hlsl) and the height above sea level: wet and dry sand, the foredune's grass, scrub inland, the
-//    shallows tinted toward the sea; roads, the crawlerway and mown clearings from the generated site map (distances, so its edges stay
+//  * Zones from the coast (SiteCoast.hlsl) and the height above sea level: wet and dry sand, the foredune's grass, scrub inland, ponds
+//    and marsh in the plain's swales, the shallows tinted toward the sea; road shoulders and edge lines; roads, the crawlerway and mown clearings from the generated site map (distances, so its edges stay
 //    sharp between texels); the apron's blast zone, wet after a launch's deluge (_SpatiumPadWetness).
 //  * Detail without tiles: value noise with analytic slopes at several scales (scrub clumps, sand ripples, grain), each octave faded as
 //    its wavelength nears the pixel footprint (no shimmer), into the albedo and the normal.
@@ -129,6 +129,16 @@ void GroundSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, in
     float wet = beach * saturate((0.45 - height) / 0.35);
     albedo = lerp(albedo, _GroundSand.rgb * (0.92 + grain.x * 0.3), beach);
     albedo = lerp(albedo, _GroundSand.rgb * 0.42, wet);
+    // Wetlands (S6 T9): the plain's swales hold water — ponds and sloughs where the ground dips below about a metre above the sea,
+    // ringed by marsh grass (sawgrass, rush: pale, yellow-green, taller than the scrub's dark crowns); never on the beach, the dune or
+    // the pad's graded ground.
+    float wetland = natural * (1.0 - beach) * saturate((-160.0 - seaward) / 80.0);
+    float pondEdge = 0.95 + 0.25 * patch.x;
+    float pond = wetland * smoothstep(pondEdge, pondEdge - 0.18, height);
+    float marsh = wetland * smoothstep(pondEdge + 0.75, pondEdge + 0.2, height) * (1.0 - pond);
+    albedo = lerp(albedo, float3(0.105, 0.115, 0.050) * (0.85 + 0.6 * clump.x + 0.3 * patch.x), marsh);
+    scrub *= 1.0 - max(marsh, pond);
+
     // Mown grass: clearings round the facilities, the roads' shoulders, the crawlerway's median and verges.
     float mown = max(clearing, saturate(1.0 - (roadDistance - 4.0) / 10.0));
     float verge = saturate(1.0 - abs(crawlerDistance - 23.0) / 4.0) + saturate(1.0 - crawlerDistance / 7.0);
@@ -137,7 +147,12 @@ void GroundSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, in
     // Asphalt (a 7.2 m carriageway) and the crawlerway's two river-rock lanes (12 m each either side of a 15 m median).
     float asphalt = smoothstep(3.9, 3.5, roadDistance);
     float lanes = smoothstep(19.6, 19.2, crawlerDistance) * smoothstep(7.3, 7.7, crawlerDistance);
+    // The roads' gravel shoulders and painted edge lines (S6 T9; the lines fade out before they would alias).
+    float shoulder = smoothstep(5.4, 5.0, roadDistance) * (1.0 - asphalt);
+    albedo = lerp(albedo, _GroundRock.rgb * (0.8 + grain.x * 0.5), shoulder * 0.8);
     albedo = lerp(albedo, _GroundRoad.rgb * (0.9 + grain.x * 0.4), asphalt);
+    float edgeLine = smoothstep(0.12, 0.04, abs(roadDistance - 3.3)) * saturate(0.25 / footprint - 0.3);
+    albedo = lerp(albedo, float3(0.62, 0.62, 0.58), edgeLine * asphalt);
     albedo = lerp(albedo, _GroundRock.rgb * (0.85 + grain.x * 0.6 + patch.x * 0.2), lanes);
     // The blast zone round the apron: scorched and stripped, most along the trench's run-out (+x).
     float blast = saturate(1.0 - beyondApron / 45.0) + saturate(1.0 - abs(p.y) / (25.0 + max(p.x - _GroundApron.x, 0.0) * 0.4)) * step(0.0, p.x)
@@ -162,6 +177,12 @@ void GroundSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, in
     smoothness = lerp(smoothness, 0.62, wet);
     smoothness = lerp(smoothness, 0.3, asphalt);
     float occlusion = lerp(1.0, 0.55 + 0.45 * saturate(clump.x + 0.6), vegetation);
+
+    // Open water in the ponds: dark, flat, a mirror for the sky (HDRP reflects it); a lighter, muddy rim where it shoals.
+    albedo = lerp(albedo, lerp(float3(0.030, 0.034, 0.024), float3(0.012, 0.020, 0.020), saturate(pond * 1.6 - 0.4)), pond);
+    smoothness = lerp(smoothness, 0.94, saturate(pond * 1.4 - 0.2));
+    n = normalize(lerp(n, surfaceData.normalWS, pond));
+    occlusion = lerp(occlusion, 1.0, pond);
 
     // The deluge's water after an ignition: the blast zone and the run-out darken and shine.
     float deluge = _SpatiumPadWetness.x * saturate(max(1.0 - beyondApron / 70.0, blast)) * (1.0 - natural * 0.5);

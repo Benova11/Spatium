@@ -160,16 +160,16 @@ namespace Spatium.EditorTools.Content
             material.SetFloat("_Steps", 56f);
             material.SetFloat("_Extinction", 0.06f);
             material.SetFloat("_DensityGain", 3.0f);
-            material.SetFloat("_Erosion", 0.5f);
-            material.SetFloat("_BillowScale", 0.6f);
-            material.SetFloat("_FineScale", 1.9f);
+            material.SetFloat("_Erosion", 0.62f);
+            material.SetFloat("_BillowScale", 160f);
+            material.SetFloat("_FineScale", 55f);
             // Linear albedos as vectors (no colour-space conversion): white steam, the young exhaust a warm grey.
             material.SetVector("_Albedo", new Vector4(0.96f, 0.955f, 0.95f, 1f));
             material.SetVector("_ExhaustAlbedo", new Vector4(0.74f, 0.71f, 0.67f, 1f));
             material.SetFloat("_MultiScatter", 3.2f);
             material.SetFloat("_FoldShade", 0.6f);
             material.SetFloat("_PlumeSoftening", 18f);
-            material.SetFloat("_Turbulence", 0.03f);
+            material.SetFloat("_Turbulence", 0.004f);
             EditorUtility.SetDirty(material);
             return material;
         }

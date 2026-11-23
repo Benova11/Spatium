@@ -3,9 +3,8 @@
 // faces, no depth test: one fragment per pixel whether the camera is outside or inside it); each fragment marches its own ray from the
 // camera, clipped to the box and to the opaque scene's depth (soft against the ground and the towers).
 //
-// Density: the lobes' smooth coarse field (_Density.x), eroded by a tileable billow noise (_Noise: inverted Worley, cauliflower) drawn in
-// lobe units (_Detail: the billows ride with their lobe and swell as it grows) — eroded hard where the coarse field is thin (ragged,
-// lumpy edges, sharp sunlit tops), little in the core.
+// Density: the lobes' smooth coarse field (_Density.x), eroded by a tileable billow noise (_Noise: inverted Worley, cauliflower) in the
+// cloud's space, boiling slowly — eroded hard where the coarse field is thin (ragged, lumpy edges, sharp sunlit tops), little in the core.
 // Light (_Light: the transmittances toward the Sun, the plume and the sky, marched through the coarse field by the compute pass):
 // the Sun through the air (_SpatiumAirSun, lux; reddened low and gone at night) with a two-lobe phase (bright forward through thin
 // edges, a back-scattering lobe for the sunlit faces) and Wrenninge's multiple-scattering octaves (pow(T, aⁱ), so the shadowed folds
@@ -24,14 +23,14 @@ Shader "Spatium/FX/LaunchCloud"
         _Extinction("Extinction at full density (per m)", Float) = 0.06
         _DensityGain("Coarse field gain", Float) = 1.6
         _Erosion("Edge erosion by the billows", Range(0, 1)) = 0.75
-        _BillowScale("Billow size (noise tiles per lobe radius)", Float) = 0.6
-        _FineScale("Fine billows (noise tiles per lobe radius)", Float) = 1.9
+        _BillowScale("Billow size (m per noise tile)", Float) = 160
+        _FineScale("Fine billows (m per noise tile)", Float) = 55
         _Albedo("Steam albedo (linear)", Color) = (0.96, 0.955, 0.95, 1)
         _ExhaustAlbedo("Young exhaust albedo (linear)", Color) = (0.62, 0.58, 0.54, 1)
         _MultiScatter("Multiple-scattering gain", Float) = 2.6
         _FoldShade("Fold darkening by the billows", Range(0, 1)) = 0.45
         _PlumeSoftening("Plume light softening radius (m)", Float) = 18
-        _Turbulence("Billow churn (lobe radii per second)", Float) = 0.03
+        _Turbulence("Billow churn (noise tiles per second)", Float) = 0.004
         _BoxMin("Box minimum (cloud-local m)", Vector) = (0, 0, 0, 0)
         _BoxSize("Box size (m)", Vector) = (1, 1, 1, 0)
     }
@@ -47,7 +46,6 @@ Shader "Spatium/FX/LaunchCloud"
     TEXTURE3D(_Noise);
     SAMPLER(sampler_Noise);
     TEXTURE3D(_Density);
-    TEXTURE3D(_Detail);
     TEXTURE3D(_Light);
     SAMPLER(sampler_linear_clamp);
 
@@ -242,13 +240,12 @@ Shader "Spatium/FX/LaunchCloud"
                         continue;
                     }
 
-                    // The billows, in the lobe units of the lobe that carries them.
-                    float4 detail = SAMPLE_TEXTURE3D_LOD(_Detail, sampler_linear_clamp, uvw, 0);
+                    // The billows: one field through the cloud's space, boiling slowly upward and outward (drawn in each lobe's own
+                    // coordinates they rode with it, but where lobes met those coordinates sheared the noise into fibres).
                     float3 local = _BoxMin.xyz + uvw * _BoxSize.xyz;
-                    float3 u = local * detail.w - detail.xyz;
-                    float big = SAMPLE_TEXTURE3D_LOD(_Noise, sampler_Noise, u * _BillowScale + float3(0.0, churn, 0.0), 0).r;
-                    float fine = SAMPLE_TEXTURE3D_LOD(_Noise, sampler_Noise, u * _FineScale - float3(churn, 0.0, 0.0), 0).g;
-                    float billow = smoothstep(0.2, 0.85, 0.72 * big + 0.28 * fine);
+                    float big = SAMPLE_TEXTURE3D_LOD(_Noise, sampler_Noise, local / _BillowScale - float3(0.0, churn, 0.0), 0).r;
+                    float fine = SAMPLE_TEXTURE3D_LOD(_Noise, sampler_Noise, local / _FineScale - float3(0.37 * churn, 1.6 * churn, 0.0), 0).g;
+                    float billow = smoothstep(0.2, 0.85, 0.8 * big + 0.2 * fine);
                     // Ragged where the field is thin, solid in the core; the eroded edge is crisp (a billow's sunlit top is a hard line).
                     float erosion = _Erosion * (1.0 - billow) * (1.0 - 0.5 * base);
                     float rho = smoothstep(0.0, 0.3, (base - erosion) / max(1.0 - erosion, 0.05));

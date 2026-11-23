@@ -2,9 +2,7 @@
 // the mount and the column throw out; simulated as particles, never drawn as such). Spatium/FX/LaunchCloud ray-marches the result.
 //
 // Splat: each voxel of the cloud's box sums the lobes that reach it — a smooth kernel (1 − q²)² of the lobe's radius times its
-// opacity — into the coarse density (A.x) and the density-weighted age and heat (A.y, A.z); and the coordinates its turbulent detail
-// is drawn in (B): lobe units, (p − c)/r + seed, blended across overlapping lobes as (p·⟨1/r⟩ − ⟨c/r − seed⟩), so the billows ride
-// with the lobe that carries them and swell as it grows. Light: from each voxel the optical depth toward the Sun, toward the plume
+// opacity — into the coarse density (A.x) and the density-weighted age and heat (A.y, A.z). Light: from each voxel the optical depth toward the Sun, toward the plume
 // (its point light, the cloud's internal glow) and straight up (the sky's share), marched through the coarse density, stored as
 // transmittances (C.x Sun, C.y plume, C.z sky).
 #pragma kernel Splat
@@ -23,7 +21,6 @@ float3 _BoxSize;     // m
 uint3 _Resolution;
 
 RWTexture3D<float4> _DensityOut;   // x density, y age, z heat, w 1/r weight
-RWTexture3D<float4> _DetailOut;    // xyz ⟨c/r − seed⟩, w ⟨1/r⟩
 RWTexture3D<float4> _LightOut;     // x T sun, y T plume, z T sky
 
 Texture3D<float4> _Density;
@@ -38,11 +35,6 @@ float3 VoxelCentre(uint3 id)
     return _BoxMin + (float3(id) + 0.5) / float3(_Resolution) * _BoxSize;
 }
 
-float3 SeedVector(float seed)
-{
-    return float3(frac(seed * 13.17), frac(seed * 71.31), frac(seed * 37.73)) * 9.0;
-}
-
 [numthreads(4, 4, 4)]
 void Splat(uint3 id : SV_DispatchThreadID)
 {
@@ -52,8 +44,7 @@ void Splat(uint3 id : SV_DispatchThreadID)
     }
 
     float3 p = VoxelCentre(id);
-    float density = 0.0, age = 0.0, heat = 0.0, invR = 0.0, weight = 0.0;
-    float3 origin = 0.0;
+    float density = 0.0, age = 0.0, heat = 0.0;
     for (int i = 0; i < _LobeCount; i++)
     {
         Lobe lobe = _Lobes[i];
@@ -65,22 +56,14 @@ void Splat(uint3 id : SV_DispatchThreadID)
             continue;
         }
 
-        float k = (1.0 - q) * (1.0 - q);
-        float w = k * lobe.data.x;
+        float w = (1.0 - q) * (1.0 - q) * lobe.data.x;
         density += w;
-        // The detail's coordinates follow the lobe that dominates (the kernel's own weight, so a thin lobe's edge does not drag them).
-        float c = k * k + 1e-4;
-        weight += c;
-        origin += c * (lobe.sphere.xyz / r - SeedVector(lobe.data.z));
-        invR += c / r;
         age += w * lobe.data.y;
         heat += w * lobe.data.w;
     }
 
     float inv = density > 1e-5 ? 1.0 / density : 0.0;
-    float winv = weight > 1e-6 ? 1.0 / weight : 0.0;
     _DensityOut[id] = float4(density, age * inv, heat * inv, 0.0);
-    _DetailOut[id] = float4(origin * winv, invR * winv);
 }
 
 float Coarse(float3 local)
