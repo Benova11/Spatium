@@ -165,7 +165,7 @@ namespace Spatium.Gameplay.Entry
             if (shield >= 0)
             {
                 Vector3 face = pose.TransformPoint(SceneSpace.ToScene(parts[shield].Position)) - apex * (0.5f * Length(parts[shield].DefinitionId));
-                float onShield = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 0.85f, Vector3.Dot(-apex, -downstream)));
+                float onShield = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(_look.Settings.ShockOnShieldFrom, _look.Settings.ShockOnShieldFull, Vector3.Dot(-apex, -downstream)));
                 capCentre = Vector3.Lerp(origin, face, onShield);
                 capAxis = Vector3.Slerp(downstream, apex, onShield).normalized;
             }

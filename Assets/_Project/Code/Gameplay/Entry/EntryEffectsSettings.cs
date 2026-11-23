@@ -24,6 +24,11 @@ namespace Spatium.Gameplay.Entry
         [Header("Shock layer (the bow glow on the shield side)")]
         [Tooltip("The shock layer's luminance at the reference radiative flux, nits (it radiates what the radiative read-out says).")]
         [SerializeField] float _shockLuminance = 2.5e5f;
+        [Tooltip("The shock cap stands off the heat shield (not the flow's front-most point) once the cosine between the shield's face and the " +
+                 "flow exceeds this …")]
+        [SerializeField] float _shockOnShieldFrom = 0.55f;
+        [Tooltip("… fully from this cosine on.")]
+        [SerializeField] float _shockOnShieldFull = 0.85f;
         [Tooltip("The shock layer's faint convective glow at the reference convective flux, nits (the first heating, before the gas radiates).")]
         [SerializeField] float _shockConvectiveLuminance = 2.0e4f;
         [Tooltip("The colour the radiating gas runs to with its share of the glow (N, O lines and the continuum: blue-white), linear.")]
@@ -100,6 +105,8 @@ namespace Spatium.Gameplay.Entry
         public float FluxReference => _fluxReference;
         public float RadiativeReference => _radiativeReference;
         public float ShockConvectiveLuminance => _shockConvectiveLuminance;
+        public float ShockOnShieldFrom => _shockOnShieldFrom;
+        public float ShockOnShieldFull => _shockOnShieldFull;
         public Color ShockRadiative => _shockRadiative;
         public float WakeLuminance => _wakeLuminance;
         public float OnsetSoftness => _onsetSoftness;
