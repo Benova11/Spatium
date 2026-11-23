@@ -46,7 +46,7 @@ namespace Spatium.Tests.EditMode.Sim
         {
             Program = parameters;
             Sim = sim;
-            Vehicle = Sim.SpawnOnPad(blueprint, TestVehicles.Cape);
+            _vehicle = Sim.SpawnOnPad(blueprint, TestVehicles.Cape).Id;
             StartMass = Sim.Mass.Get(Vehicle).Mass;
             StartSpeed = Vehicle.Velocity.Magnitude;
             Sim.Observer.OnStep = Observe;
@@ -124,7 +124,10 @@ namespace Spatium.Tests.EditMode.Sim
 
         public AscentParameters Program { get; }
         public TestSimulation Sim { get; }
-        public VehicleState Vehicle { get; }
+        /// <summary>The vehicle flown, looked up by id (a loaded save replaces the state objects; S6 T5).</summary>
+        public VehicleState Vehicle => Sim.Universe.TryGetVehicle(_vehicle, out VehicleState vehicle) ? vehicle : null;
+
+        readonly VehicleId _vehicle;
         public double StartMass { get; }
         public double StartSpeed { get; }
         public double OrbitTime { get; private set; } = double.NaN;
@@ -248,6 +251,7 @@ namespace Spatium.Tests.EditMode.Sim
             while (Sim.Universe.Time < end)
             {
                 Sim.Coordinator.Advance(frameSeconds);
+                Sim.FrameDone();
                 if (Completed)
                 {
                     Sim.Clock.RequestWarpRate(1);

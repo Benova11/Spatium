@@ -75,6 +75,7 @@ namespace Spatium.Tests.EditMode.Sim
         {
             Sim.Clock.RequestWarpRate(rate);
             Sim.Coordinator.Advance(seconds);
+            Sim.FrameDone();
             if (Vehicle.Situation == Situation.Flying && Sim.Coordinator.StepsLastFrame > 0 && Sim.Clock.WarpRate > Sim.Settings.MaxPhysicsWarpRate + 1e-9)
             {
                 WarpViolations++;
