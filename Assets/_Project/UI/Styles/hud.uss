@@ -1171,6 +1171,47 @@
     display: none;
 }
 
+/* UX return-and-entry §10.4: the mission summary, centred. */
+.mission-summary {
+    position: absolute;
+    left: 50%;
+    top: 22%;
+    translate: -50% 0;
+    width: 720px;
+    padding: 16px 20px;
+    background-color: var(--bg-panel-strong);
+}
+
+.mission-summary--none {
+    display: none;
+}
+
+.summary-title {
+    color: var(--text-primary);
+    -unity-text-align: middle-center;
+    margin-bottom: 10px;
+}
+
+.summary-body {
+    color: var(--text-primary);
+    white-space: nowrap;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+    font-size: var(--t-value);
+}
+
+.summary-buttons {
+    justify-content: center;
+    margin-top: 12px;
+}
+
+.summary-button {
+    margin: 0 8px;
+}
+
+.hud-root--summary .hud-safe {
+    display: none;
+}
+
 /* UX return-and-entry §9–§10: the entry column, the bank indicator, the corridor gauge, the splash line. */
 .entry-block {
     width: 268px;

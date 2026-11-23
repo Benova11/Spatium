@@ -42,6 +42,8 @@ namespace Spatium.UI.Hud
         CorridorGaugeElement _corridor;
         PeakMeterElement _g;
         BankIndicatorElement _bank;
+        VisualElement _summary, _hudRoot;
+        Label _summaryTitle, _summaryBody;
         bool _bound;
 
         /// <summary>Binds to the document once it has built its tree; false until it has.</summary>
@@ -82,6 +84,12 @@ namespace Spatium.UI.Hud
             _bank.style.bottom = 0;
             _bank.style.display = DisplayStyle.None;
             _regions[(int)EntryHudRegion.AdiHost].Add(_bank);
+            _summary = root.Q("mission-summary");
+            _summaryTitle = root.Q<Label>("summary-title");
+            _summaryBody = root.Q<Label>("summary-body");
+            _hudRoot = root.Q("hud-root");
+            root.Q("summary-hall").RegisterCallback<ClickEvent>(_ => SummaryHallClicked?.Invoke());
+            root.Q("summary-map").RegisterCallback<ClickEvent>(_ => SummaryMapClicked?.Invoke());
             _bound = true;
             return true;
         }
@@ -107,5 +115,23 @@ namespace Spatium.UI.Hud
         }
 
         public void SetBank(float bank, float commanded, bool reversalDue) => _bank.SetBank(bank, commanded, reversalDue);
+
+        /// <summary>The mission summary (UX §10.4): its title and body; null hides it (and gives the HUD back).</summary>
+        public void SetSummary(string title, string body)
+        {
+            VisualElement panel = _summary;
+            panel.EnableInClassList("mission-summary--none", title == null);
+            _hudRoot.EnableInClassList("hud-root--summary", title != null);
+            if (title != null)
+            {
+                _summaryTitle.text = title;
+                _summaryBody.text = body;
+            }
+        }
+
+        /// <summary>The summary's buttons: <c>Return to the hall</c> and <c>View the map</c>.</summary>
+        public event Action SummaryHallClicked;
+
+        public event Action SummaryMapClicked;
     }
 }

@@ -68,7 +68,10 @@ namespace Spatium.App.Installers
             builder.Register<MapPlanSources>(Lifetime.Scoped);
             builder.Register<MapPointerInputs>(Lifetime.Scoped);
             builder.Register<MapPlanDrawing>(Lifetime.Scoped).AsSelf().As<IMapPathPicking>();
-            builder.Register<MapPlanInteraction>(Lifetime.Scoped).AsSelf().As<IMapInteraction, IEscapeStep>();
+            builder.Register<MapPlanInteraction>(Lifetime.Scoped).AsSelf().As<IMapInteraction>();
+            // Esc's layers, innermost first (S5 T5): the mission summary, then the map's selection.
+            builder.Register<IEscapeStep>(resolver => new EscapeSteps(resolver.Resolve<Spatium.Gameplay.Hud.MissionSummaryModel>(), resolver.Resolve<MapPlanInteraction>()),
+                Lifetime.Scoped);
 
             // Views and presenters (Spatium.UI).
             builder.RegisterComponent(hud);

@@ -5,8 +5,9 @@ namespace Spatium.Services.Input
     {
         public SessionInputFrame(bool warpUp, bool warpDown, bool warpReset, bool mapToggle, bool pause, bool hideHud,
             bool frameToggle, bool cameraMode, bool cameraReset, bool focusNext, bool focusPrevious, bool revertToLaunch, bool menu = false,
-            bool panelLighting = false)
+            bool panelLighting = false, bool confirm = false)
         {
+            Confirm = confirm;
             PanelLighting = panelLighting;
             Menu = menu;
             WarpUp = warpUp;
@@ -43,5 +44,8 @@ namespace Spatium.Services.Input
 
         /// <summary>The cockpit's panel lighting key pressed this frame (<c>F4</c>, return UX §13): DAY / DIM / NIGHT.</summary>
         public bool PanelLighting { get; }
+
+        /// <summary><c>Enter</c> pressed this frame (UX return-and-entry §10.4: the mission summary's "Return to the hall").</summary>
+        public bool Confirm { get; }
     }
 }

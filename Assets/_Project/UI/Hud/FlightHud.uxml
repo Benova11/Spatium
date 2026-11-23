@@ -401,5 +401,14 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
+        <!-- UX return-and-entry §10.4: mission complete, over the bobbing capsule (the HUD's blocks hide behind it). -->
+        <ui:VisualElement name="mission-summary" class="panel mission-summary mission-summary--none">
+            <ui:Label name="summary-title" class="t-label summary-title" text="MISSION COMPLETE" />
+            <ui:Label name="summary-body" class="t-mono-caption summary-body" text="" />
+            <ui:VisualElement class="row summary-buttons">
+                <ui:Label name="summary-map" class="chip summary-button" text="View the map  M" />
+                <ui:Label name="summary-hall" class="chip summary-button" text="Return to the hall  Enter" />
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
