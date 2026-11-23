@@ -9,12 +9,15 @@ namespace Spatium.Gameplay.Cockpit
     {
         bool Shown { get; }
 
+        /// <summary>The vehicle whose cabin is shown; default when none is.</summary>
+        Spatium.Core.Vehicles.VehicleId Vehicle { get; }
+
         /// <summary>The interior shown; null when none is.</summary>
         CockpitInteriorView View { get; }
     }
 
     /// <summary>
-    /// Shows the interior while the camera is in the COCKPIT view (return UX §11.1, §11.6): attached to the seat's part at identity, the
+    /// Shows the interior while the COCKPIT view is on screen (not while the map has it) (return UX §11.1, §11.6): attached to the seat's part at identity, the
     /// part's exterior shell hidden so the camera never looks at its back faces and the sun comes in through the interior's own window
     /// openings; otherwise hidden, the shell back. Runs after the camera, so the view switch and the interior agree in the same frame.
     /// </summary>
@@ -34,11 +37,13 @@ namespace Spatium.Gameplay.Cockpit
 
         public bool Shown => View != null;
 
+        public Spatium.Core.Vehicles.VehicleId Vehicle => View != null ? _seat.Vehicle : default;
+
         public CockpitInteriorView View { get; private set; }
 
         public void Present(float frameSeconds)
         {
-            if (_camera.Mode != CameraMode.Cockpit || !_seat.Available)
+            if (!_camera.IsShown(CameraMode.Cockpit) || !_seat.Available)
             {
                 Hide();
                 return;
@@ -57,8 +62,11 @@ namespace Spatium.Gameplay.Cockpit
             {
                 RestoreShell();
                 _hiddenShell = _seat.Part;
-                _hiddenShell.SetExteriorVisible(false);
             }
+
+            // Every frame, not once: a staging or break-up rebuilds the vehicle's views, and the pool hands the same capsule view back
+            // with its shell shown (the setter is a no-op while nothing changed).
+            _hiddenShell.SetExteriorVisible(false);
         }
 
         void Hide()

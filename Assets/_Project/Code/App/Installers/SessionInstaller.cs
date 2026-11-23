@@ -53,8 +53,8 @@ namespace Spatium.App.Installers
             builder.Register<VehicleEnvironment>(Lifetime.Scoped).As<IVehicleEnvironment>();
             builder.Register<LaunchSiteFrame>(Lifetime.Scoped).As<ILaunchSiteFrame>();
             builder.Register<LaunchSitePresenter>(Lifetime.Scoped);
-            builder.Register<SkyPresenter>(Lifetime.Scoped);
-            builder.Register<VehiclesPresenter>(Lifetime.Scoped).AsSelf().As<IVehicleViewReader>();
+            builder.Register<SkyPresenter>(Lifetime.Scoped).AsSelf().As<ISkyPlanet>();
+            builder.Register<VehiclesPresenter>(Lifetime.Scoped).AsSelf().As<IVehicleViewReader, IVehicleViewLookup>();
             builder.Register<TerrainStreamingPresenter>(Lifetime.Scoped);
         }
     }

@@ -21,6 +21,12 @@ namespace Spatium.Core.Vehicles
         /// <summary>Part → vehicle rotation.</summary>
         QuaternionD Rotation { get; }
 
+        /// <summary>
+        /// The part's lumped temperature, K (<c>Thermal.ThermalPhase</c>); 0 until the thermal phase first meets it. Read-only here: what a
+        /// hot part looks like is presentation's (its incandescence during entry).
+        /// </summary>
+        double Temperature { get; }
+
         /// <summary>Module states, parallel to the definition's modules.</summary>
         IReadOnlyList<IPartModuleReader> Modules { get; }
     }

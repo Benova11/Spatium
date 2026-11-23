@@ -10,8 +10,8 @@
   their verdicts: [Sprint 4](plans/2026-11-23-sprint-4-to-the-moon.md),
   [Sprint 3](plans/2026-11-22-sprint-3-assembly.md), [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md),
   [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 5 — T1–T4 and T6 merged (the Earth–Moon–Earth mission passes in Core); T5 (return and
-  entry UI) and T7 (entry, sea and cockpit look) in flight; then T8 (reviews, the round trip in the game).
+- **Current focus:** Sprint 5 — T1–T6 and T9 merged (round trip passes in Core; entry, return planning and lunar
+  lift-off fly in the game); T7 (entry, sea, cockpit look, round 3) and T8 (the round trip in the game) in flight.
 - **Overall health:** 🟢 The whole outbound mission runs in the game in one continuous scripted flight: assemble or
   pick LV-9 → launch window → orbit → plan and fly the injection → mid-course correction → lunar orbit → descent →
   landed on real lunar terrain. Verified by scripted headless captures only; nothing has been played by hand.

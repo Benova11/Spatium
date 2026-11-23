@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Spatium.Gameplay.Vehicles.Data
 {
     /// <summary>
-    /// The shared effects every vehicle is given, by address (rules §8: no hard scene references). Written by the art import,
-    /// which makes the prefabs addressable; loaded at session start by <see cref="EffectVisualLibrary"/>.
+    /// The shared effects every vehicle is given, by address (rules §8: no hard scene references). Written by the content builders,
+    /// which make the prefabs addressable; loaded at session start by <see cref="EffectVisualLibrary"/>.
     /// </summary>
     [CreateAssetMenu(menuName = "Spatium/Vehicles/Vehicle Effects", fileName = "VehicleEffects")]
     public sealed class VehicleEffectsAsset : ScriptableObject
@@ -13,15 +13,17 @@ namespace Spatium.Gameplay.Vehicles.Data
         [SerializeField] string _exhaustTrailAddress;
         [Tooltip("Addressable address of the surface dust prefab (a SurfaceDustView at its root).")]
         [SerializeField] string _surfaceDustAddress;
-        [Tooltip("Addressable address of the parachute set prefab (a ParachuteCanopyView at its root).")]
+        [Tooltip("Addressable address of the entry plasma prefab (an EntryEffectsView at its root).")]
+        [SerializeField] string _entryEffectsAddress;
+        [Tooltip("Addressable address of the splash prefab (a SplashView at its root).")]
+        [SerializeField] string _splashAddress;
+        [Tooltip("Addressable address of the ocean surface prefab (an OceanSurfaceView at its root).")]
+        [SerializeField] string _oceanAddress;
+        [Tooltip("Addressable address of the parachute set prefab (a ParachuteCanopyView at its root: the canopy look per canopy).")]
         [SerializeField] string _parachuteAddress;
-        [Tooltip("Addressable address of the sea patch laid under a vehicle on the water (a SeaPatchView at its root).")]
-        [SerializeField] string _seaPatchAddress;
-        [Tooltip("A canopy's distance from its attach point over its nominal diameter (suspension lines and riser; Knacke ≈ 1–1.5).")]
-        [SerializeField] float _riserLengthPerDiameter = 1.4f;
-        [Tooltip("The sea patch's radius, m, and how far below a vehicle it is shown, m above the sea.")]
-        [SerializeField] float _seaPatchRadius = 40000f;
-        [SerializeField] float _seaPatchBelow = 30000f;
+        [Tooltip("A disreefed set still drawn as filling while this much fill time is left, s, and it is under this share of its full drag area.")]
+        [SerializeField] float _fillingTime = 0.05f;
+        [SerializeField] float _fillingInflation = 0.6f;
 
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the art import; not available in a player.</summary>
@@ -36,22 +38,28 @@ namespace Spatium.Gameplay.Vehicles.Data
             _surfaceDustAddress = surfaceDustAddress;
         }
 
-        /// <summary>Editor authoring entry point for the art import: the recovery effects' addresses.</summary>
-        public void EditorAuthorRecovery(string parachuteAddress, string seaPatchAddress)
+        /// <summary>Editor authoring entry point for the entry-look builder: the plasma, splash, ocean and parachute prefabs' addresses.</summary>
+        public void EditorAuthorReturn(string entryEffectsAddress, string splashAddress, string oceanAddress, string parachuteAddress)
         {
+            _entryEffectsAddress = entryEffectsAddress;
+            _splashAddress = splashAddress;
+            _oceanAddress = oceanAddress;
             _parachuteAddress = parachuteAddress;
-            _seaPatchAddress = seaPatchAddress;
         }
 #endif
 
         public string ParachuteAddress => _parachuteAddress;
-        public string SeaPatchAddress => _seaPatchAddress;
-        public float RiserLengthPerDiameter => _riserLengthPerDiameter;
-        public float SeaPatchRadius => _seaPatchRadius;
-        public float SeaPatchBelow => _seaPatchBelow;
+        public float FillingTime => _fillingTime;
+        public float FillingInflation => _fillingInflation;
 
         public string ExhaustTrailAddress => _exhaustTrailAddress;
 
         public string SurfaceDustAddress => _surfaceDustAddress;
+
+        public string EntryEffectsAddress => _entryEffectsAddress;
+
+        public string SplashAddress => _splashAddress;
+
+        public string OceanAddress => _oceanAddress;
     }
 }

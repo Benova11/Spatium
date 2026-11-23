@@ -37,10 +37,15 @@ namespace Spatium.Gameplay.Vehicles
                 view = new GameObject().AddComponent<VehicleView>();
                 view.SetTrail(Object.Instantiate(_effects.ExhaustTrail, _root));
                 view.SetDust(Object.Instantiate(_effects.SurfaceDust, _root));
+                view.SetEntry(Object.Instantiate(_effects.EntryEffects, _root));
+                view.SetSplash(Object.Instantiate(_effects.Splash, _root));
             }
 
             view.Trail.gameObject.SetActive(true);
             view.Dust.gameObject.SetActive(true);
+            view.Entry.gameObject.SetActive(true);
+            view.Entry.Clear();
+            view.Splash.gameObject.SetActive(true);
             view.name = name;
             view.transform.SetParent(_root, false);
             view.gameObject.SetActive(true);
@@ -54,6 +59,7 @@ namespace Spatium.Gameplay.Vehicles
             view.SetEngineOutput(0f, 0f);
             view.SetDeployment(0f, 0f);
             view.SetExteriorVisible(true);
+            view.SetGlow(Color.black);
             view.gameObject.SetActive(true);
             return view;
         }
@@ -85,6 +91,10 @@ namespace Spatium.Gameplay.Vehicles
             vehicle.Trail.gameObject.SetActive(false);
             vehicle.Dust.Clear();
             vehicle.Dust.gameObject.SetActive(false);
+            vehicle.Entry.Clear();
+            vehicle.Entry.gameObject.SetActive(false);
+            vehicle.Splash.Clear();
+            vehicle.Splash.gameObject.SetActive(false);
             vehicle.gameObject.SetActive(false);
             _vehiclePool.Push(vehicle);
         }

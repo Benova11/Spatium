@@ -9,9 +9,14 @@ namespace Spatium.Gameplay.Vehicles
     /// </summary>
     public sealed class PartView : MonoBehaviour
     {
+        static readonly int EmissiveColorId = Shader.PropertyToID("_EmissiveColor");
+
         EnginePlumeView[] _plumes = System.Array.Empty<EnginePlumeView>();
         Renderer[] _exterior = System.Array.Empty<Renderer>();
         PartMechanismView _mechanism;
+        bool _exteriorVisible = true;
+        MaterialPropertyBlock _block;
+        Color _glow = Color.black;
 
         public string PartId { get; private set; }
 
@@ -36,6 +41,7 @@ namespace Spatium.Gameplay.Vehicles
         {
             Visual = visual;
             _exterior = exterior;
+            _exteriorVisible = true;
         }
 
         /// <summary>The part's art root; null for a placeholder.</summary>
@@ -44,9 +50,46 @@ namespace Spatium.Gameplay.Vehicles
         /// <summary>Shows or hides the part's exterior shell (hidden while the camera is inside it).</summary>
         public void SetExteriorVisible(bool visible)
         {
+            if (visible == _exteriorVisible)
+            {
+                return;
+            }
+
+            _exteriorVisible = visible;
             for (int i = 0; i < _exterior.Length; i++)
             {
                 _exterior[i].enabled = visible;
+            }
+        }
+
+        /// <summary>
+        /// The part's own incandescence (entry heating): its shell's emission, linear nits (black = none). A part whose art has an
+        /// emission mask (the heat shield's stagnation region) glows where the mask says; any other glows all over.
+        /// </summary>
+        public void SetGlow(Color radiance)
+        {
+            if (radiance == _glow)
+            {
+                return;
+            }
+
+            _glow = radiance;
+            _block ??= new MaterialPropertyBlock();
+            bool dark = radiance.r <= 0f && radiance.g <= 0f && radiance.b <= 0f;
+            for (int i = 0; i < _exterior.Length; i++)
+            {
+                if (dark)
+                {
+                    // Cold again: no property block, so the shell is back in the SRP batcher.
+                    _exterior[i].SetPropertyBlock(null);
+                    continue;
+                }
+
+                _block.Clear();
+                // A vector, not a colour: SetColor would treat the value as sRGB and raise it to the 2.2 power (S5 T7: a 10⁶-nit shield
+                // became 10¹³ and whited out every close entry shot). The radiance is linear nits already.
+                _block.SetVector(EmissiveColorId, new Vector4(radiance.r, radiance.g, radiance.b, 1f));
+                _exterior[i].SetPropertyBlock(_block);
             }
         }
 

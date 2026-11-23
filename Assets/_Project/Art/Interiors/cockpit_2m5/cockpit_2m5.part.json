@@ -26,17 +26,17 @@
   "lods": [
     {
       "name": "cockpit_2m5_LOD0",
-      "tris": 18444,
+      "tris": 35644,
       "budget": 60000
     },
     {
       "name": "cockpit_2m5_LOD1",
-      "tris": 12016,
+      "tris": 18968,
       "budget": 20000
     },
     {
       "name": "cockpit_2m5_LOD2",
-      "tris": 5100,
+      "tris": 5844,
       "budget": 6000
     }
   ],
@@ -213,7 +213,7 @@
     "MaskMap_channels": "R metallic, G ambient occlusion, B detail mask (1), A smoothness",
     "Emissive_note": "linear-intensity mask encoded sRGB; drive strength from code"
   },
-  "texel_density_px_per_m": 425.06,
+  "texel_density_px_per_m": 411.4,
   "nodes": [],
   "markers": [
     {
@@ -398,12 +398,81 @@
       ]
     },
     {
+      "name": "window_0",
+      "kind": "marker",
+      "position": [
+        0.21742,
+        0.59736,
+        1.44
+      ],
+      "direction": [
+        -0.32362,
+        -0.88913,
+        -0.3236
+      ],
+      "up": [
+        -0.11068,
+        -0.30408,
+        0.94619
+      ],
+      "size": [
+        0.2882,
+        0.3467
+      ]
+    },
+    {
+      "name": "window_1",
+      "kind": "marker",
+      "position": [
+        -0.21742,
+        0.59736,
+        1.44
+      ],
+      "direction": [
+        0.32362,
+        -0.88913,
+        -0.3236
+      ],
+      "up": [
+        0.11068,
+        -0.30408,
+        0.94619
+      ],
+      "size": [
+        0.2882,
+        0.3467
+      ]
+    },
+    {
+      "name": "window_2",
+      "kind": "marker",
+      "position": [
+        0.0,
+        0.76899,
+        1.05
+      ],
+      "direction": [
+        -0.0,
+        -0.94619,
+        -0.3236
+      ],
+      "up": [
+        -0.0,
+        -0.3236,
+        0.94619
+      ],
+      "size": [
+        0.1222,
+        0.156
+      ]
+    },
+    {
       "name": "com_hint",
       "kind": "marker",
       "position": [
-        -0.014,
-        -0.003,
-        0.919
+        -0.0165,
+        0.0093,
+        0.921
       ],
       "direction": [
         0,
@@ -419,24 +488,24 @@
       "blanket_aft": {
         "thickness_m": 0.01,
         "density_kg_m3": 400.0,
-        "area_m2": 23.24
+        "area_m2": 23.64
       },
       "paint_dark": {
         "thickness_m": 0.002,
         "density_kg_m3": 2700.0,
-        "area_m2": 14.23
+        "area_m2": 14.59
       },
       "paint_grey": {
         "thickness_m": 0.002,
         "density_kg_m3": 2700.0,
-        "area_m2": 10.35
+        "area_m2": 9.86
       }
     },
     "extras": [],
     "com_hint": [
-      -0.014,
-      -0.003,
-      0.919
+      -0.0165,
+      0.0093,
+      0.921
     ]
   },
   "mechanism": {
@@ -552,7 +621,7 @@
   },
   "generator": {
     "script": "tools/blender/build_part.py",
-    "parts_sha256": "6823aae4006bae7e8b2086eb6be7a390e1dbff3651ee0446c027fbc8e9ace811",
+    "parts_sha256": "2f36f4c5b184d08a6861d6047ef68b3aa95151d012176ffbac418feba4d4d4d8",
     "library_sha256": "8c4a7ad286da773231c62ddfe33fa5c8966a494bed451c9ee2bf66cbbefaaa1d",
     "seed": 106,
     "blender": "5.2.2 LTS"

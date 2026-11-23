@@ -1,3 +1,4 @@
+using Spatium.Gameplay.Recovery;
 using UnityEngine;
 
 namespace Spatium.Gameplay.Vehicles
@@ -18,44 +19,49 @@ namespace Spatium.Gameplay.Vehicles
     }
 
     /// <summary>
-    /// One parachute set in the world (functional, not final look: a later look task replaces the meshes and materials): up to
-    /// <see cref="MaxCanopies"/> canopies, each a dome on its risers from the attach point, clustered about the riser line. A passive view
-    /// built by the art import (<c>FX/Parachute</c>: the dome child and the riser line); <see cref="SetPose"/> places it each frame.
+    /// One parachute set in the world (passive, rules §6; T5's seam, T7's look): up to <see cref="MaxCanopies"/> canopies of the canopy
+    /// look (<see cref="CanopyView"/>: ringsail meshes with their lines and risers, shaped by the canopy shader — inflation, reefing,
+    /// breathing, tears), clustered about the riser line, each canopy breathing at its own phase. The drogue's conical-ribbon look is used
+    /// for sets below the drogue size, the main's ringsail above it. Built by EntryLookContentBuilder (<c>FX/Parachute</c>);
+    /// <see cref="SetPose"/> places it each frame (ParachutesPresenter, from Core's read-outs).
     /// </summary>
     public sealed class ParachuteCanopyView : MonoBehaviour
     {
         public const int MaxCanopies = 3;
 
-        [SerializeField] Transform[] _canopies = new Transform[0];
-        [SerializeField] LineRenderer[] _risers = new LineRenderer[0];
-        [SerializeField] Material _torn;
-        [SerializeField] Material _open;
+        [SerializeField] CanopyView[] _drogues = new CanopyView[0];
+        [SerializeField] CanopyView[] _mains = new CanopyView[0];
+        [Tooltip("Sets of this nominal diameter and smaller draw the drogue look, m.")]
+        [SerializeField] float _drogueUpTo = 8f;
 
-        readonly Vector3[] _line = new Vector3[2];
         CanopyLook _look = (CanopyLook)(-1);
         int _count = -1;
+        bool _drogue;
+        Color _sunlight = new Color(100000f, 100000f, 100000f, 0f);
+
+        /// <summary>The sunlight on the cloth, lux per channel (what it transmits glows on its shaded side).</summary>
+        public void SetSunlight(Color lux)
+        {
+            _sunlight = lux;
+        }
 
         /// <summary>
-        /// Places the set: risers from <paramref name="attach"/> (scene) along <paramref name="trail"/> (unit, scene: down the airflow) to
-        /// canopies of <paramref name="count"/>, each <paramref name="diameter"/> m across, <paramref name="distance"/> m out.
+        /// Places the set: canopies of <paramref name="count"/> from <paramref name="attach"/> (scene) trailing along <paramref name="trail"/>
+        /// (unit, scene: down the airflow), each of nominal diameter <paramref name="nominalDiameter"/> m (it picks the drogue or the main look
+        /// and scales it), opened to <paramref name="inflation"/> (0 streamer … 1 full: Core's drag area over its full), in <paramref name="look"/>.
         /// </summary>
-        public void SetPose(Vector3 attach, Vector3 trail, int count, float diameter, float distance, CanopyLook look)
+        public void SetPose(Vector3 attach, Vector3 trail, int count, float nominalDiameter, float inflation, CanopyLook look)
         {
-            count = Mathf.Clamp(count, 0, Mathf.Min(MaxCanopies, _canopies.Length));
-            if (look != _look || count != _count)
+            bool drogue = _drogues.Length > 0 && (_mains.Length == 0 || nominalDiameter <= _drogueUpTo);
+            CanopyView[] shown = drogue ? _drogues : _mains;
+            count = Mathf.Clamp(count, 0, Mathf.Min(MaxCanopies, shown.Length));
+            if (look != _look || count != _count || drogue != _drogue)
             {
                 _look = look;
                 _count = count;
-                for (int i = 0; i < _canopies.Length; i++)
-                {
-                    bool shown = look != CanopyLook.Hidden && i < count;
-                    _canopies[i].gameObject.SetActive(shown);
-                    _risers[i].gameObject.SetActive(shown);
-                    if (shown && _canopies[i].TryGetComponent(out MeshRenderer renderer))
-                    {
-                        renderer.sharedMaterial = look == CanopyLook.Torn ? _torn : _open;
-                    }
-                }
+                _drogue = drogue;
+                Show(_drogues, drogue && look != CanopyLook.Hidden ? count : 0);
+                Show(_mains, !drogue && look != CanopyLook.Hidden ? count : 0);
             }
 
             if (look == CanopyLook.Hidden)
@@ -63,32 +69,41 @@ namespace Spatium.Gameplay.Vehicles
                 return;
             }
 
-            Quaternion along = Quaternion.LookRotation(trail, Mathf.Abs(trail.y) < 0.9f ? Vector3.up : Vector3.right);
-            float spread = count > 1 ? 0.55f * diameter : 0f;
-            float depth = look == CanopyLook.Reefed ? diameter * 1.6f : diameter * 0.55f;
+            Vector3 side = Vector3.Cross(trail, Mathf.Abs(trail.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
             for (int i = 0; i < count; i++)
             {
-                float angle = i * Mathf.PI * 2f / Mathf.Max(1, count);
-                Vector3 offset = along * new Vector3(Mathf.Cos(angle) * spread, Mathf.Sin(angle) * spread, 0f);
-                Vector3 centre = attach + trail * distance + offset;
-                Transform canopy = _canopies[i];
-                canopy.SetPositionAndRotation(centre, Quaternion.LookRotation(-(centre - attach).normalized, along * Vector3.up));
-                canopy.localScale = new Vector3(diameter, diameter, depth);
-                _line[0] = attach;
-                _line[1] = centre;
-                _risers[i].positionCount = 2;
-                _risers[i].SetPositions(_line);
+                CanopyView canopy = shown[i];
+                // The set's canopies splay apart about the riser line (a cluster's canopies push each other off-axis).
+                float scale = nominalDiameter / Mathf.Max(0.1f, canopy.NominalDiameter);
+                // The cluster's canopies splay about half a canopy's width apart at its distance (≈ 1.5 D0 out).
+                float splay = count > 1 ? Mathf.Atan2(0.55f * 0.7f * inflation, 1.5f) * Mathf.Rad2Deg : 0f;
+                Quaternion around = Quaternion.AngleAxis(360f * i / Mathf.Max(1, count), trail);
+                Vector3 axis = Quaternion.AngleAxis(splay, around * side) * trail;
+                canopy.SetPose(attach, axis);
+                canopy.SetScale(scale);
+                canopy.SetInflation(look == CanopyLook.Torn ? Mathf.Min(inflation, 0.7f) : inflation);
+                canopy.SetReef(look == CanopyLook.Reefed ? 0.35f : 1f);
+                canopy.SetTorn(look == CanopyLook.Torn);
+                canopy.SetPhase(0.31f * i);
+                canopy.SetSunlight(_sunlight);
+            }
+        }
+
+        static void Show(CanopyView[] canopies, int count)
+        {
+            for (int i = 0; i < canopies.Length; i++)
+            {
+                canopies[i].SetVisible(i < count);
             }
         }
 
 #if UNITY_EDITOR
-        /// <summary>Editor authoring entry point for the art import; not available in a player.</summary>
-        public void EditorAuthor(Transform[] canopies, LineRenderer[] risers, Material open, Material torn)
+        /// <summary>Content builder only: the set's canopies (drogue and main looks) and where the drogue look ends.</summary>
+        public void EditorAuthor(CanopyView[] drogues, CanopyView[] mains, float drogueUpTo)
         {
-            _canopies = canopies;
-            _risers = risers;
-            _open = open;
-            _torn = torn;
+            _drogues = drogues;
+            _mains = mains;
+            _drogueUpTo = drogueUpTo;
         }
 #endif
     }

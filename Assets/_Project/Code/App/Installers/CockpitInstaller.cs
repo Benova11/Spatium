@@ -20,12 +20,19 @@ namespace Spatium.App.Installers
             // Gameplay: interiors (a startup step), the seat on the active vehicle, the interior on screen, its instruments.
             builder.Register<CockpitInteriorLibrary>(Lifetime.Scoped).AsSelf().As<ICockpitInteriorLibrary>();
             builder.Register<CockpitInteriorFactory>(Lifetime.Scoped).As<ICockpitInteriorFactory>();
+            builder.Register<WarmCockpitInteriorsCommand>(Lifetime.Scoped);
             builder.Register<CockpitSeat>(Lifetime.Scoped).AsSelf().As<ICockpitSeat>();
             builder.Register<CockpitInteriorPresenter>(Lifetime.Scoped).AsSelf().As<ICockpitInterior>();
             builder.Register<PanelLighting>(Lifetime.Scoped).As<IPanelLighting, IPanelLightingCommands>();
-            builder.Register<CockpitExposureBand>(Lifetime.Scoped).As<Spatium.Gameplay.Sky.IExposureBand>();
+            // The cockpit's exposure band: first in the camera's chain (ReturnLookInstaller writes the chain out).
+            builder.Register<CockpitExposureBand>(Lifetime.Scoped);
             builder.Register<CockpitInstrumentSources>(Lifetime.Scoped);
             builder.Register<CockpitInstrumentsPresenter>(Lifetime.Scoped);
+            // The player's viewing options (reduce motion, the overlay): defaults until a settings screen carries the player's choice.
+            builder.Register<DefaultViewPreferences>(Lifetime.Scoped).As<IViewPreferences>();
+            // The cabin's light: the daylight bounce through the windows, the entry plasma through them (Sprint 5 T7).
+            builder.Register<CockpitDaylightPresenter>(Lifetime.Scoped);
+            builder.Register<CockpitPlasmaLightPresenter>(Lifetime.Scoped);
 
             // UI: the display panels and their pages, one table (the entry pages register here when they land), the HUD overlay.
             builder.RegisterComponent(panel);

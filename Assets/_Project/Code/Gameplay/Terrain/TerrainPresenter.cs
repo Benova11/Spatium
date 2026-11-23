@@ -47,6 +47,8 @@ namespace Spatium.Gameplay.Terrain
         readonly Dictionary<TerrainPatchKey, Entry> _built = new Dictionary<TerrainPatchKey, Entry>();
         readonly HashSet<TerrainPatchKey> _building = new HashSet<TerrainPatchKey>();
         readonly HashSet<TerrainPatchKey> _failed = new HashSet<TerrainPatchKey>();
+        // Builds in flight that replace a drawn patch's mesh for a turned Sun (a subset of _building; leaves it wherever _building does).
+        readonly HashSet<TerrainPatchKey> _rebuilds = new HashSet<TerrainPatchKey>();
         readonly Stack<Entry> _spareEntries = new Stack<Entry>();
         readonly List<TerrainPatchKey> _draw = new List<TerrainPatchKey>();
         readonly List<TerrainPatchKey> _request = new List<TerrainPatchKey>();
@@ -59,7 +61,6 @@ namespace Spatium.Gameplay.Terrain
         BodyId _body;
         int _frame;
         double _clock;
-        int _rebuilding;
 
         public TerrainPresenter(IFloatingOrigin origin, ICameraPose camera, ISolarSystem solarSystem, ITerrainActivation activation,
             ITerrainPatchSelection selection, ITerrainBuildQueue builds, TerrainContext context)
@@ -200,6 +201,7 @@ namespace Spatium.Gameplay.Terrain
         {
             _built.Clear();
             _building.Clear();
+            _rebuilds.Clear();
         }
 
         void TakeFinished(BodyId body)
@@ -207,6 +209,7 @@ namespace Spatium.Gameplay.Terrain
             for (int n = 0; n < _settings.MaxUploadsPerFrame && _builds.TryTakeFinished(out TerrainPatchData patch); n++)
             {
                 _building.Remove(patch.Key);
+                _rebuilds.Remove(patch.Key);
                 if (patch.Failed && _failed.Add(patch.Key))
                 {
                     _log.Error(nameof(TerrainPresenter), $"Terrain patch {patch.Key} of {patch.Body} could not be built ({patch.Error}); it is left out.");
@@ -215,7 +218,6 @@ namespace Spatium.Gameplay.Terrain
                 if (!patch.Failed && patch.Body == body && _built.TryGetValue(patch.Key, out Entry stale))
                 {
                     // A rebuild for a turned Sun: the new mesh takes the old one's place.
-                    _rebuilding = System.Math.Max(0, _rebuilding - 1);
                     TerrainPatchView old = stale.View;
                     stale.View = _views.Acquire(body, patch);
                     stale.Sun = patch.SunDirection;
@@ -256,12 +258,13 @@ namespace Spatium.Gameplay.Terrain
 
             // Rebuilds take at most half the queue, so new patches (the camera moving) always find room.
             double refresh = System.Math.Cos(_settings.HorizonRefreshDegrees * MathD.DegreesToRadians);
-            int room = _settings.MaxBuildsInFlight / 2 - _rebuilding;
+            int room = _settings.MaxBuildsInFlight / 2 - _rebuilds.Count;
             for (int i = 0; i < _draw.Count && room > 0; i++)
             {
                 TerrainPatchKey key = _draw[i];
                 Entry entry = _built[key];
-                if (Vector3d.Dot(entry.Sun, sunBody) >= refresh || _building.Contains(key))
+                // A patch whose build failed is not retried every frame (it stays as it was baked).
+                if (Vector3d.Dot(entry.Sun, sunBody) >= refresh || _building.Contains(key) || _failed.Contains(key))
                 {
                     continue;
                 }
@@ -272,7 +275,7 @@ namespace Spatium.Gameplay.Terrain
                 }
 
                 _building.Add(key);
-                _rebuilding++;
+                _rebuilds.Add(key);
                 room--;
             }
         }
@@ -283,6 +286,7 @@ namespace Spatium.Gameplay.Terrain
             while (_builds.TryTakeFinished(out TerrainPatchData patch))
             {
                 _building.Remove(patch.Key);
+                _rebuilds.Remove(patch.Key);
                 _builds.Recycle(patch);
             }
         }
@@ -334,6 +338,8 @@ namespace Spatium.Gameplay.Terrain
 
         void ReleaseAll()
         {
+            // Builds still in flight finish into an empty cache (taken as new patches or dropped): none of them is a rebuild any more.
+            _rebuilds.Clear();
             _evict.Clear();
             foreach (KeyValuePair<TerrainPatchKey, Entry> pair in _built)
             {
@@ -349,6 +355,8 @@ namespace Spatium.Gameplay.Terrain
         void Release(TerrainPatchKey key)
         {
             Entry entry = _built[key];
+            // A patch that failed only as a rebuild may be asked for again once it is gone (a fresh build, not a gap for the session).
+            _failed.Remove(key);
             _views.Release(entry.View);
             entry.View = null;
             _built.Remove(key);

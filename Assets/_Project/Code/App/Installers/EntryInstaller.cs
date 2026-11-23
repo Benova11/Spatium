@@ -37,7 +37,6 @@ namespace Spatium.App.Installers
             builder.Register<MapEntryMarkers>(Lifetime.Scoped);
             builder.Register<ParachuteViewFactory>(Lifetime.Scoped).As<IParachuteViewFactory>();
             builder.Register<ParachutesPresenter>(Lifetime.Scoped);
-            builder.Register<SeaPatchPresenter>(Lifetime.Scoped);
 
             // View and presenter (Spatium.UI).
             builder.RegisterComponent(entryHud);

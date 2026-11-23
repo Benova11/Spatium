@@ -11,6 +11,12 @@ namespace Spatium.Gameplay.Sky
         [SerializeField] double _sunlitExposure = 14.6;
         [Tooltip("Exposure in the planet's shadow, EV100.")]
         [SerializeField] double _shadowExposure = 5.5;
+        [Tooltip("Exposure in an atmosphere's night low over the ground, EV100: dark-adapted like the airless night (the sky's stars, " +
+                 "moonlight on cloud and sea, a lit capsule read; nothing is lit that is not). The planet's-shadow exposure above holds from " +
+                 "orbit; this one takes over on the way down.")]
+        [SerializeField] double _nightLowExposure = -3.5;
+        [Tooltip("Altitude below which the low-night exposure is fully in force, m (it blends to the shadow exposure by twice it).")]
+        [SerializeField] double _nightLowAltitude = 30000.0;
         [Tooltip("Half-width of the twilight band around the shadow edge, measured as the sun-ray's clearance above the surface, m.")]
         [SerializeField] double _twilightDepth = 60000.0;
         [Tooltip("Time constant of the exposure's adaptation, s (real time).")]
@@ -32,6 +38,11 @@ namespace Spatium.Gameplay.Sky
         [Tooltip("Exposure (EV) in an airless body's shadow: dark-adapted, the ground under earthshine near black and the stars out "
                  + "(no sky glow hides them).")]
         [SerializeField] double _airlessShadowExposure = -1.5;
+        [Tooltip("Normal albedo of the brightest ground the camera may see squarely sunlit (a highland slope facing the Sun near the "
+                 + "terminator): the meter never opens up so far that it clips.")]
+        [SerializeField] double _airlessHighlightReflectance = 0.16;
+        [Tooltip("The pre-tonemap value that brightest sun-facing ground is held at (below the tonemapper's white: lit peaks keep detail).")]
+        [SerializeField] double _airlessHighlightTarget = 0.9;
         [Tooltip("Once the Sun has set under the focus, over this cosine of its depression the airless meter blends from the " +
                  "ground to plain sunlight exposure (a lit vehicle over the dark side).")]
         [SerializeField] double _airlessMeterTerminatorWidth = 0.05;
@@ -60,6 +71,8 @@ namespace Spatium.Gameplay.Sky
 
         public double SunlitExposure => _sunlitExposure;
         public double ShadowExposure => _shadowExposure;
+        public double NightLowExposure => _nightLowExposure;
+        public double NightLowAltitude => _nightLowAltitude;
         public double TwilightDepth => _twilightDepth;
         public double AdaptationSeconds => _adaptationSeconds;
         public double SunIlluminance => _sunIlluminance;
@@ -70,6 +83,8 @@ namespace Spatium.Gameplay.Sky
         public double GroundBounceViewFraction => _groundBounceViewFraction;
         public double AirlessShadowExposure => _airlessShadowExposure;
         public double AirlessMeterTerminatorWidth => _airlessMeterTerminatorWidth;
+        public double AirlessHighlightReflectance => _airlessHighlightReflectance;
+        public double AirlessHighlightTarget => _airlessHighlightTarget;
         public double ShadowRangePerAltitude => _shadowRangePerAltitude;
         public double MaxShadowRange => _maxShadowRange;
         public double FirstShadowCascade => _firstShadowCascade;

@@ -49,13 +49,12 @@ namespace Spatium.Tests.EditMode.Gameplay.Cockpit
         }
 
         [Test]
-        public void The_vibration_never_exceeds_its_angle_and_is_off_with_reduce_motion()
+        public void The_vibration_never_exceeds_its_angle()
         {
-            Assert.That(HeadLook.ShakeAmplitude(1.0, 0.0, 0.3f, 4f, 35000f, false), Is.EqualTo(0f), "standing on the pad: none");
-            Assert.That(HeadLook.ShakeAmplitude(0.0, double.NaN, 0.3f, 4f, 35000f, false), Is.EqualTo(0f), "coasting in vacuum: none");
-            Assert.That(HeadLook.ShakeAmplitude(3.0, 17500.0, 0.3f, 4f, 35000f, false), Is.EqualTo(0.15f).Within(1e-6f), "half the full q");
-            Assert.That(HeadLook.ShakeAmplitude(12.0, 90000.0, 0.3f, 4f, 35000f, false), Is.EqualTo(0.3f), "entry peak: capped");
-            Assert.That(HeadLook.ShakeAmplitude(12.0, 90000.0, 0.3f, 4f, 35000f, true), Is.EqualTo(0f), "reduce motion");
+            Assert.That(HeadLook.ShakeAmplitude(1.0, 0.0, 0.3f, 4f, 35000f), Is.EqualTo(0f), "standing on the pad: none");
+            Assert.That(HeadLook.ShakeAmplitude(0.0, double.NaN, 0.3f, 4f, 35000f), Is.EqualTo(0f), "coasting in vacuum: none");
+            Assert.That(HeadLook.ShakeAmplitude(3.0, 17500.0, 0.3f, 4f, 35000f), Is.EqualTo(0.15f).Within(1e-6f), "half the full q");
+            Assert.That(HeadLook.ShakeAmplitude(12.0, 90000.0, 0.3f, 4f, 35000f), Is.EqualTo(0.3f), "entry peak: capped");
 
             for (int i = 0; i < 2000; i++)
             {

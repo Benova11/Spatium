@@ -103,7 +103,6 @@ namespace Spatium.EditorTools.Content
             WriteLaunchFacilities();
             BuildExhaustTrail();
             BuildSurfaceDust();
-            RecoveryFxBuilder.Build();
             AssetDatabase.SaveAssets();
             Debug.Log($"[ArtImportBuilder] Imported {count} art asset(s).");
         }
@@ -792,7 +791,7 @@ namespace Spatium.EditorTools.Content
             }
         }
 
-        internal static void MakeAddressable(GameObject prefab, string address)
+        internal static void MakeAddressable(UnityEngine.Object prefab, string address)
         {
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
             string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(prefab));
