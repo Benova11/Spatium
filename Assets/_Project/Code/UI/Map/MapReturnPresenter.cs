@@ -15,17 +15,15 @@ namespace Spatium.UI.Map
     {
         readonly MapPlanningView _view;
         readonly IReturnPlanningCommands _commands;
-        readonly IOutboundPlanningCommands _outbound;
         readonly IMapInteraction _interaction;
         readonly IViewMode _viewMode;
         ReturnOffer _offer = (ReturnOffer)(-1);
         bool _subscribed;
 
-        public MapReturnPresenter(MapPlanningView view, IReturnPlanningCommands commands, IOutboundPlanningCommands outbound, IMapInteraction interaction, IViewMode viewMode)
+        public MapReturnPresenter(MapPlanningView view, IReturnPlanningCommands commands, IMapInteraction interaction, IViewMode viewMode)
         {
             _view = view;
             _commands = commands;
-            _outbound = outbound;
             _interaction = interaction;
             _viewMode = viewMode;
         }
@@ -43,8 +41,7 @@ namespace Spatium.UI.Map
                 _view.ButtonClicked += OnButton;
             }
 
-            ReturnOffer offer = !_viewMode.MapOpen || !_interaction.HasSelectedBody ? ReturnOffer.None
-                : _outbound.OffersFreeReturn(_interaction.SelectedBody) ? ReturnOffer.FreeReturn : _commands.Offer(_interaction.SelectedBody);
+            ReturnOffer offer = _viewMode.MapOpen && _interaction.HasSelectedBody ? _commands.Offer(_interaction.SelectedBody) : ReturnOffer.None;
             if (offer == _offer)
             {
                 return;
@@ -81,7 +78,7 @@ namespace Spatium.UI.Map
             }
             else if (_offer == ReturnOffer.FreeReturn)
             {
-                _outbound.PlanFreeReturn(_interaction.SelectedBody);
+                _commands.PlanFreeReturn(_interaction.SelectedBody);
             }
         }
     }

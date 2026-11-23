@@ -156,7 +156,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new EntryNavigation(Conditions, Frames, Catalog), Catalog, new IEntryPhase[]
                 {
                     new EntryPrepPhase(ParachuteReadouts, EntrySettings), new EntryArmedPhase(EntrySettings), new EntryCapturePhase(estimator, EntryModel, EntrySettings),
-                    new EntryGuidedPhase(EntryGuidance, estimator, EntrySettings), new EntryFinalPhase(ParachuteReadouts), new EntryChutesPhase(),
+                    new EntryGuidedPhase(EntryGuidance, estimator, EntrySettings, Catalog, OrbitMath), new EntryFinalPhase(ParachuteReadouts), new EntryChutesPhase(),
                     new EntrySplashdownPhase(EntryReadouts),
                 }, new EntryModeTable(new IEntryMode[]
                 {

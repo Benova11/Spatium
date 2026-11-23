@@ -11,8 +11,9 @@ namespace Spatium.Core.Planning
     {
         public OutboundPlanningSettings(double freeReturnGuess, double periselene, double returnPerigee, double descentPeriapsis, double deorbitLead,
             double insertionDelay, double insertionArc, double parkingAltitude, double minimumCoast, double minimumStay, double maximumStay,
-            double sunLow, double sunAim, double sunHigh)
+            double sunLow, double sunAim, double sunHigh, double parkingShare = 0.5)
         {
+            ParkingShare = parkingShare;
             if (!(freeReturnGuess > 0) || !(periselene > 0) || !(descentPeriapsis > 0) || !(deorbitLead > 0) || !(insertionDelay > 0) || !(parkingAltitude > 0)
                 || !(minimumCoast >= 0) || !(maximumStay > minimumStay) || !(sunHigh > sunLow) || !(sunAim >= sunLow) || !(sunAim <= sunHigh))
             {
@@ -80,5 +81,8 @@ namespace Spatium.Core.Planning
 
         public double SunAim { get; }
         public double SunHigh { get; }
+
+        /// <summary>A parking orbit for the free-return offer: bound, its apoapsis inside this share of the target's distance (S5 T8).</summary>
+        public double ParkingShare { get; }
     }
 }

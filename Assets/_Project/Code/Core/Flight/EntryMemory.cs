@@ -129,5 +129,8 @@ namespace Spatium.Core.Flight
         public bool ExitPredicted;
 
         public double ExitSpeed, ExitFlightPathAngle, ExitIn;
+
+        /// <summary>From now to the next entry after the predicted exit (the coast back, <see cref="EntryExit"/>), s; NaN with no return.</summary>
+        public double NextEntryIn;
     }
 }

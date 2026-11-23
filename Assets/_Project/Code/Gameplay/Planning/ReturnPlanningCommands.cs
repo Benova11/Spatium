@@ -34,6 +34,9 @@ namespace Spatium.Gameplay.Planning
 
         /// <summary>A mid-course correction node an hour on (Core's correction planner). False when none was found.</summary>
         bool PlanCorrection();
+
+        /// <summary>The free-return TLI to <paramref name="target"/> (<see cref="IOutboundPlanningCommands"/>; S5 T8). False when none was found.</summary>
+        bool PlanFreeReturn(BodyId target);
     }
 
     /// <summary>The return proposals' Core planners, the TEI budget line and the search (rules §1: one facade for related dependencies).</summary>
@@ -66,9 +69,12 @@ namespace Spatium.Gameplay.Planning
         readonly ReturnBudget _budget;
         readonly Spatium.Gameplay.Flight.ReturnSearch _search;
         readonly IAlertSink _alerts;
+        readonly IOutboundPlanningCommands _outbound;
 
-        public ReturnPlanningCommands(IUniverseReader universe, IBodyCatalog bodies, ReturnProposalSources sources, IPlanningCommands planning, IAlertSink alerts)
+        public ReturnPlanningCommands(IUniverseReader universe, IBodyCatalog bodies, ReturnProposalSources sources, IPlanningCommands planning, IAlertSink alerts,
+            IOutboundPlanningCommands outbound)
         {
+            _outbound = outbound;
             _universe = universe;
             _bodies = bodies;
             _tei = sources.Tei;
@@ -81,6 +87,12 @@ namespace Spatium.Gameplay.Planning
 
         public ReturnOffer Offer(BodyId selected)
         {
+            // The way out first: a moon of the parking orbit's body selected (its own rule, S5 T8).
+            if (_outbound.OffersFreeReturn(selected))
+            {
+                return ReturnOffer.FreeReturn;
+            }
+
             if (selected.IsNone || !_universe.TryGetActiveVehicle(out IVehicleReader vehicle) || vehicle.Situation == Situation.Landed
                 || !_bodies.Get(selected).Atmosphere.Entry.Exists)
             {
@@ -159,9 +171,16 @@ namespace Spatium.Gameplay.Planning
             return p.Found;
         }
 
+        public bool PlanFreeReturn(BodyId target) => _outbound.PlanFreeReturn(target);
+
         void Place(in ReturnProposal p)
         {
             PlanEditResult added = _planning.AddNode(p.NodeTime);
+            if (!added.Applied)
+            {
+                return;
+            }
+
             _planning.SetComponents(added.NodeId, p.Prograde, p.Normal, p.Radial);
             _planning.SelectNode(added.NodeId);
         }

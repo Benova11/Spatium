@@ -93,12 +93,15 @@ namespace Spatium.Gameplay.Planning
         [SerializeField] double _sunLow = Outbound.SunLow;
         [SerializeField] double _sunAim = Outbound.SunAim;
         [SerializeField] double _sunHigh = Outbound.SunHigh;
+        [Tooltip("The map offers the free-return TLI from an orbit whose apoapsis is inside this share of the target's distance.")]
+        [SerializeField] double _parkingShare = Outbound.ParkingShare;
 
         static OutboundPlanningSettings Outbound => OutboundPlanningSettings.Default;
 
         /// <summary>Core's outbound planners' tunables from this asset.</summary>
         public OutboundPlanningSettings ToOutboundPlanningSettings() => new OutboundPlanningSettings(_freeReturnGuess, _periselene, _returnPerigee, _descentPeriapsis,
-            _deorbitLead, _insertionDelay, _insertionArc, _parkingAltitude, _minimumCoast, _minimumStay, _maximumStay, _sunLow, _sunAim, _sunHigh);
+            _deorbitLead, _insertionDelay, _insertionArc, _parkingAltitude, _minimumCoast, _minimumStay, _maximumStay, _sunLow, _sunAim, _sunHigh,
+            _parkingShare);
 
         /// <summary>Core's prediction tunables from this asset.</summary>
         public PredictionSettings ToPredictionSettings() => new PredictionSettings(_defaultPatchLimit, _maxPatchLimit, _maxHorizonSeconds,

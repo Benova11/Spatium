@@ -86,6 +86,7 @@ namespace Spatium.Core.Thermal
                 record.StagnationFlux = 0;
                 record.ConvectiveFlux = 0;
                 record.RadiativeFlux = 0;
+                SettleFaces(vehicle);
                 CloseCrewRun(vehicle, context.DeltaTime);
                 return;
             }
@@ -131,22 +132,10 @@ namespace Spatium.Core.Thermal
                     continue;
                 }
 
-                if (!(part.Temperature > 0))
-                {
-                    part.Temperature = ambient;
-                }
-
                 StagnationFlux reference = _heating.At(vehicle.ReferenceBody, density, _settings.FaceRadiusFactor * definition.Radius, speed);
-                double side = _inWake[i] ? 0 : 2 * definition.Radius * exposures[i].SideLength;
-                double heating = reference.Total * (windward + _settings.SideFluxFactor * side);
                 faceFlux = windward > 0 && reference.Total > faceFlux.Total ? reference : faceFlux;
-                PartThermal thermal = definition.Thermal;
-                double wetted = 2 * System.Math.PI * definition.Radius * (definition.Length + definition.Radius);
-                double t2 = part.Temperature * part.Temperature, a2 = ambient * ambient;
-                double cooling = thermal.Emissivity * PhysicalConstants.StefanBoltzmann * (t2 * t2 - a2 * a2) * wetted;
-                part.Temperature += (heating - cooling) * dt / (PartMass(part, definition) * thermal.HeatCapacity);
-                bool faceFailed = thermal.HasFace && windward > 0 && HeatFace(part, thermal, reference.Total, ambient, dt);
-                if ((part.Temperature > thermal.MaxTemperature || faceFailed) && failed < 0)
+                double side = _inWake[i] ? 0 : 2 * definition.Radius * exposures[i].SideLength;
+                if (HeatPart(part, definition, reference.Total, windward, side, ambient, dt) && failed < 0)
                 {
                     failed = i;
                     cause = DestructionCause.Overheated;
@@ -170,6 +159,48 @@ namespace Spatium.Core.Thermal
             if (failed >= 0)
             {
                 _loss.Destroy(universe, vehicle, vehicle.Parts[failed].InstanceId, cause, context.Time + dt);
+            }
+        }
+
+        /// <summary>
+        /// One structural part's step: its lumped temperature from the windward face and the exposed side, and — for a part with skin faces —
+        /// the windward face's own (or, out of the flow, relaxed to the part's). True when it passes its limit.
+        /// </summary>
+        bool HeatPart(PartState part, PartDefinition definition, double flux, double windward, double side, double ambient, double dt)
+        {
+            if (!(part.Temperature > 0))
+            {
+                part.Temperature = ambient;
+            }
+
+            PartThermal thermal = definition.Thermal;
+            double heating = flux * (windward + _settings.SideFluxFactor * side);
+            double wetted = 2 * System.Math.PI * definition.Radius * (definition.Length + definition.Radius);
+            double t2 = part.Temperature * part.Temperature, a2 = ambient * ambient;
+            double cooling = thermal.Emissivity * PhysicalConstants.StefanBoltzmann * (t2 * t2 - a2 * a2) * wetted;
+            part.Temperature += (heating - cooling) * dt / (PartMass(part, definition) * thermal.HeatCapacity);
+            bool faceFailed = false;
+            if (thermal.HasFace)
+            {
+                faceFailed = HeatFace(part, thermal, windward > 0 ? flux : 0.0, ambient, dt);
+            }
+
+            return part.Temperature > thermal.MaxTemperature || faceFailed;
+        }
+
+        /// <summary>
+        /// Out of the air a skin face takes its part's temperature again (conduction over the coast's hours; stated: no transient), so heat from
+        /// one exposure is not carried to the next (gate-4 B3).
+        /// </summary>
+        void SettleFaces(VehicleState vehicle)
+        {
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                PartState part = vehicle.Parts[i];
+                if (part.FaceTemperature > 0 && _parts.Get(part.DefinitionId).Thermal.HasFace)
+                {
+                    part.FaceTemperature = part.Temperature;
+                }
             }
         }
 

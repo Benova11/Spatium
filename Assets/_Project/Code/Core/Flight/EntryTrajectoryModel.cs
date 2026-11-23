@@ -56,8 +56,10 @@ namespace Spatium.Core.Flight
     public readonly struct EntryModelResult
     {
         public EntryModelResult(double range, double peakAcceleration, bool exited, int steps, double exitSpeed = double.NaN, double exitFlightPathAngle = double.NaN,
-            double duration = double.NaN)
+            double duration = double.NaN, double exitLatitude = double.NaN, double exitHeading = double.NaN)
         {
+            ExitLatitude = exitLatitude;
+            ExitHeading = exitHeading;
             Range = range;
             PeakAcceleration = peakAcceleration;
             Exited = exited;
@@ -75,6 +77,11 @@ namespace Spatium.Core.Flight
 
         /// <summary>The time the prediction flew, s.</summary>
         public double Duration { get; }
+
+        /// <summary>The exit's latitude and air-relative heading (clockwise from north), rad; NaN without an exit.</summary>
+        public double ExitLatitude { get; }
+
+        public double ExitHeading { get; }
 
         public double Range { get; }
         public double PeakAcceleration { get; }
@@ -150,7 +157,7 @@ namespace Spatium.Core.Flight
 
                 if (x.R > interfaceRadius && x.Gamma > 0)
                 {
-                    return new EntryModelResult(x.S + _settings.ExitPenalty, peak, true, steps + 1, x.V, x.Gamma, (steps + 1) * dt);
+                    return new EntryModelResult(x.S + _settings.ExitPenalty, peak, true, steps + 1, x.V, x.Gamma, (steps + 1) * dt, x.Latitude, x.Heading);
                 }
             }
 

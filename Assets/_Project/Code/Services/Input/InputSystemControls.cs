@@ -79,8 +79,8 @@ namespace Spatium.Services.Input
             _addNode = Button("AddNode", "<Keyboard>/b");
             _target = Button("Target", "<Keyboard>/y");
             _deleteNode = Button("DeleteNode", "<Keyboard>/delete");
-            // A Mac keyboard's "delete" is Backspace (first-session checklist): it deletes the selected node too. The sandbox has no camera
-            // reset to clash with (CameraReset is read by the assembly hall only).
+            // A Mac keyboard's "delete" is Backspace (first-session checklist): it deletes the selected node too. Backspace is also CameraReset,
+            // which the sandbox reads as well (the orbit camera's and the cockpit head's recentre): one press does both.
             _deleteNode.AddBinding("<Keyboard>/backspace");
             _nudges[(int)PlanningNudge.Prograde] = Button("NudgePrograde", "<Keyboard>/upArrow");
             _nudges[(int)PlanningNudge.Retrograde] = Button("NudgeRetrograde", "<Keyboard>/downArrow");

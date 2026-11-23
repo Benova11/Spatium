@@ -35,7 +35,11 @@ namespace Spatium.Core.Flight
             ExitSpeed = memory.ExitSpeed;
             ExitFlightPathAngle = memory.ExitFlightPathAngle;
             ExitIn = memory.ExitIn;
+            NextEntryIn = memory.NextEntryIn;
         }
+
+        /// <summary>From now to the next entry after the predicted exit, s (NaN with no return).</summary>
+        public double NextEntryIn { get; }
 
         /// <summary>Climbing, lift up would skip out (the skip cue, UX §9.2).</summary>
         public bool SkipPredicted { get; }

@@ -342,10 +342,25 @@ namespace Spatium.EditorTools.Dev
                     return;
                 }
 
-                bool planned = c.Container.Resolve<IReturnPlanningCommands>().PlanCorrection();
+                s_mccPlanned = c.Container.Resolve<IReturnPlanningCommands>().PlanCorrection();
+                s_mccWait = 0;
+                s_rtShots = 3;
+                return;
+            }
+
+            if (s_rtShots == 3)
+            {
+                // The read model shows the new node on its next re-prediction: half a second of frames, then the proposal's size.
+                if (s_mccWait++ < 30)
+                {
+                    return;
+                }
+
+                bool planned = s_mccPlanned;
                 IPlanningReadModel planning = Planning(c);
                 double dv = planning.Nodes.Count > 0 ? planning.Nodes[planning.Nodes.Count - 1].DeltaV : double.NaN;
                 string name = "MCC-" + (1 + (int)(s_return - ReturnStage.Mcc1));
+                RoundTrip(c, $"{name}: {planning.Nodes.Count} node(s) in the plan");
                 if (!planned || !(dv >= SmallestCorrection))
                 {
                     if (planning.Nodes.Count > 0 && planned)
@@ -381,7 +396,8 @@ namespace Spatium.EditorTools.Dev
             }
         }
 
-        static bool s_earthShot;
+        static bool s_earthShot, s_mccPlanned;
+        static int s_mccWait;
 
         /// <summary>The next correction's time (EI − 15 h, EI − 3 h), then the warp to ENTRY's engage.</summary>
         static void NextCorrection(Context c)

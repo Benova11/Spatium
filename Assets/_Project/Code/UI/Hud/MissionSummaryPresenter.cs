@@ -56,7 +56,7 @@ namespace Spatium.UI.Hud
             if (shown != _shown)
             {
                 _shown = shown;
-                _view.SetSummary(shown ? _text.Title(_model.VehicleName, _model.Crew) : null, shown ? _text.Body(_model.Record, _model.Crew) : null);
+                _view.SetSummary(shown ? _text.Title(_model.VehicleName, _model.Ending) : null, shown ? _text.Body(_model.Record, _model.Ending, _model.Crew) : null);
             }
 
             if (shown && _input.Read().Confirm)
@@ -99,13 +99,13 @@ namespace Spatium.UI.Hud
         }
 
         /// <summary><c>MISSION COMPLETE — LV-9</c>; after a crew-limit exceedance <c>MISSION ENDED — CREW LIMIT EXCEEDED — LV-9</c> (S5 T8, UX §12).</summary>
-        public string Title(string vehicle, in CrewLoadReadout crew) =>
-            (crew.Exceedances > 0 ? "MISSION ENDED  —  CREW LIMIT EXCEEDED  —  " : "MISSION COMPLETE  —  ") + vehicle;
+        public string Title(string vehicle, MissionEnding ending) =>
+            (ending == MissionEnding.CrewLimitExceeded ? "MISSION ENDED  —  CREW LIMIT EXCEEDED  —  " : "MISSION COMPLETE  —  ") + vehicle;
 
-        public string Body(MissionRecord record, in CrewLoadReadout crew)
+        public string Body(MissionRecord record, MissionEnding ending, in CrewLoadReadout crew)
         {
             var text = new StringBuilder(512);
-            if (crew.Exceedances > 0)
+            if (ending == MissionEnding.CrewLimitExceeded)
             {
                 text.Append("Crew limit exceeded - ").Append(EntryText.G(crew.LastExceedancePeak)).Append(" g for ")
                     .Append(System.Math.Round(crew.LastExceedanceDuration).ToString("0", Invariant)).Append("s (limit ")

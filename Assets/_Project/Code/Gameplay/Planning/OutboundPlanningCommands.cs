@@ -23,19 +23,18 @@ namespace Spatium.Gameplay.Planning
     /// <inheritdoc cref="IOutboundPlanningCommands"/>
     public sealed class OutboundPlanningCommands : IOutboundPlanningCommands
     {
-        /// <summary>A parking orbit: bound, its apoapsis inside this share of the target's distance from the parent.</summary>
-        const double ParkingShare = 0.5;
-
         readonly IUniverseReader _universe;
         readonly IBodyCatalog _bodies;
         readonly IEphemeris _ephemeris;
         readonly IFreeReturnPlanner _freeReturn;
         readonly IPlanningCommands _planning;
         readonly OutboundPlanningSettings _settings;
+        readonly IOrbitReader _orbits;
 
         public OutboundPlanningCommands(IUniverseReader universe, IBodyCatalog bodies, IEphemeris ephemeris, IFreeReturnPlanner freeReturn, IPlanningCommands planning,
-            OutboundPlanningSettings settings)
+            OutboundPlanningSettings settings, IOrbitReader orbits)
         {
+            _orbits = orbits;
             _universe = universe;
             _bodies = bodies;
             _ephemeris = ephemeris;
@@ -52,17 +51,14 @@ namespace Spatium.Gameplay.Planning
                 return false;
             }
 
-            double mu = _bodies.Get(vehicle.ReferenceBody).GravitationalParameter, r = vehicle.Position.Magnitude;
-            double inverseA = 2.0 / r - vehicle.Velocity.SqrMagnitude / mu;
-            if (!(inverseA > 0))
+            if (!_orbits.TryGet(vehicle.Id, out OrbitReadout orbit) || !(orbit.Orbit.Eccentricity < 1))
             {
                 return false;
             }
 
-            double h = Vector3d.Cross(vehicle.Position, vehicle.Velocity).Magnitude, a = 1.0 / inverseA;
-            double apoapsis = a * (1 + System.Math.Sqrt(System.Math.Max(0, 1 - h * h / (mu * a))));
+            double apoapsis = orbit.Orbit.ApoapsisAltitude + _bodies.Get(vehicle.ReferenceBody).Radius;
             double distance = _ephemeris.StateRelativeTo(selected, vehicle.ReferenceBody, _universe.Time).Position.Magnitude;
-            return apoapsis < ParkingShare * distance;
+            return apoapsis < _settings.ParkingShare * distance;
         }
 
         public bool PlanFreeReturn(BodyId target)
@@ -80,6 +76,11 @@ namespace Spatium.Gameplay.Planning
 
             _planning.SetTarget(target);
             PlanEditResult added = _planning.AddNode(nodeTime);
+            if (!added.Applied)
+            {
+                return false;
+            }
+
             _planning.SetComponents(added.NodeId, deltaV, 0, 0);
             _planning.SelectNode(added.NodeId);
             return true;
