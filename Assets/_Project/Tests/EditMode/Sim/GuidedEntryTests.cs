@@ -76,17 +76,114 @@ namespace Spatium.Tests.EditMode.Sim
         }
 
         /// <summary>
-        /// BALLISTIC spins the bank at the capsule's 10°/s from the interface: T3 measured the same spin, hand-commanded, at about 17 g (the roll
-        /// lags as q changes, so the lift does not average out) — worse than a true ballistic body's 14.1 g (RM β 611 row), the floor.
+        /// SPIN (S5 T9, astrodynamics review A1/A2): a 20°/s body-axis roll averages the lift out over the ~60 s pulse, so the capsule pulls the
+        /// lift-free floor — the astrodynamicist's L/D-0 reference at −6.5°, 14.6 ± 0.7 g — above the 12 g crew limit, as the mode states.
         /// </summary>
         [Test]
-        public void The_ballistic_fallback_flies_the_spin()
+        public void The_spin_mode_pulls_the_lift_free_floor()
         {
-            EntryMission mission = Fly(-6.5, EntryGuidanceMode.Ballistic);
-            double peak = mission.Vehicle.Entry.PeakAcceleration / G0;
+            EntryMission mission = Fly(-6.5, EntryGuidanceMode.Spin);
             Assert.That(mission.Vehicle.Program.Outcome, Is.EqualTo(ProgramOutcome.Completed));
-            Assert.That(peak, Is.GreaterThan(14.1 - 0.7), "no better than ballistic (RM β 611 row 14.1 g)");
-            Assert.That(peak, Is.EqualTo(17.0).Within(1.0), "T3's hand-spun 10°/s: about 17 g");
+            Assert.That(mission.Vehicle.Entry.PeakAcceleration / G0, Is.EqualTo(14.6).Within(0.7), "L/D-0 reference (A1)");
+        }
+
+        /// <summary>
+        /// BACKUP, the constant-bank EMS procedure (A2b): no target, survivable g — against the astrodynamicist's constant-65° references,
+        /// 8.0 g at −6.5° (± 0.5) and 11.9 g at −7.0° (asserted ≤ 12 g, the crew limit).
+        /// </summary>
+        [Test]
+        public void The_backup_mode_keeps_the_crew_under_twelve_g()
+        {
+            EntryMission nominal = Fly(-6.5, EntryGuidanceMode.Backup);
+            EntryMission steep = Fly(-7.0, EntryGuidanceMode.Backup);
+            Assert.That(nominal.Vehicle.Program.Outcome, Is.EqualTo(ProgramOutcome.Completed));
+            Assert.That(steep.Vehicle.Program.Outcome, Is.EqualTo(ProgramOutcome.Completed));
+            Assert.That(nominal.Vehicle.Entry.PeakAcceleration / G0, Is.EqualTo(8.0).Within(0.5), "−6.5°: the constant-65° reference");
+            Assert.That(steep.Vehicle.Entry.PeakAcceleration / G0, Is.LessThanOrEqualTo(12.0), "−7.0°: under the crew limit");
+        }
+
+        /// <summary>
+        /// Taking over at peak g and re-engaging 10 s later (S5 T9, review C6): the re-engage keeps the first run's aim, re-converges its
+        /// estimates in CAPTURE and flies on — the splashdown still within 5 km of that aim, the peak g no more than 0.5 g over an uninterrupted
+        /// run's.
+        /// </summary>
+        [Test]
+        public void A_take_over_at_peak_g_and_a_re_engage_keep_the_aim()
+        {
+            EntryMission straight = Fly(-6.5);
+            EntryMission mission = Engaged(-6.5, EntryGuidanceMode.Guided);
+            TestSimulation sim = mission.Sim;
+            VehicleState vehicle = mission.Vehicle;
+            double previous = 0;
+            sim.StepUntil(() =>
+            {
+                double now = vehicle.ProperAcceleration.Magnitude;
+                bool past = now < previous && now > 5 * G0;
+                previous = now;
+                return past;
+            }, 30000);
+            EntryMemory before = vehicle.Program.Entry;
+            sim.Inputs.TryRead(vehicle.Id, out ControlInput input);
+            sim.Inputs.Write(vehicle.Id, input.WithBank(before.FlownBank).DisengagedByPilot());
+            sim.Steps(1);
+            Assert.That(vehicle.Program.Engaged, Is.False, "taken over");
+            sim.Steps(499);
+            sim.Inputs.TryRead(vehicle.Id, out input);
+            sim.Inputs.Write(vehicle.Id, input.WithEntryMode(EntryGuidanceMode.Guided).WithProgram(FlightProgramId.Entry));
+            sim.Steps(1);
+            Assert.That(vehicle.Program.Entry.TargetLatitude, Is.EqualTo(before.TargetLatitude), "the aim kept");
+            Assert.That(vehicle.Program.Entry.TargetLongitude, Is.EqualTo(before.TargetLongitude));
+            mission.Fly();
+            for (int i = 0; i < 10 && vehicle.Program.Engaged; i++)
+            {
+                sim.Steps(1);
+            }
+
+            TestContext.WriteLine($"re-engaged: {vehicle.Program.Outcome}, miss {vehicle.Program.Report.Value1 / 1000:F2} km, peak {vehicle.Entry.PeakAcceleration / G0:F2} g " +
+                                  $"(straight {straight.Vehicle.Entry.PeakAcceleration / G0:F2} g)");
+            Assert.That(vehicle.Program.Outcome, Is.EqualTo(ProgramOutcome.Completed));
+            Assert.That(vehicle.Program.Report.Value1, Is.LessThanOrEqualTo(5000.0), "miss from the kept aim");
+            Assert.That(vehicle.Entry.PeakAcceleration, Is.LessThanOrEqualTo(straight.Vehicle.Entry.PeakAcceleration + 0.5 * G0), "peak g not raised by more than 0.5 g");
+        }
+
+        /// <summary>
+        /// MANUAL → GUIDED with the pilot's bank 180° from the guidance's (S5 T9, review C7): the bank flown never jumps — it moves at the bank
+        /// rate (15°/s) until it has caught the guidance (a step of at most 0.3° at 50 Hz), never in one step.
+        /// </summary>
+        [Test]
+        public void A_mode_switch_ramps_the_flown_bank_at_the_bank_rate()
+        {
+            EntryMission mission = Engaged(-6.5, EntryGuidanceMode.Guided);
+            TestSimulation sim = mission.Sim;
+            VehicleState vehicle = mission.Vehicle;
+            sim.StepUntil(() => vehicle.Program.Entry.Phase == ProgramPhase.EntryGuided && vehicle.Entry.PeakAcceleration > 2 * G0, 30000);
+            double rate = sim.EntrySettings.BankRate * sim.Settings.FixedStep;
+            double opposite = MathD.WrapPi(vehicle.Program.Entry.BankCommand + System.Math.PI);
+            double largest = 0, last = vehicle.Program.Entry.FlownBank;
+            for (int i = 0; i < 1000; i++)
+            {
+                // The pilot's input, written every frame as the engine side writes it (BANK MAN at the opposite bank).
+                sim.Inputs.TryRead(vehicle.Id, out ControlInput pilot);
+                sim.Inputs.Write(vehicle.Id, pilot.WithEntryMode(EntryGuidanceMode.Manual).WithBank(opposite));
+                sim.Steps(1);
+                largest = System.Math.Max(largest, System.Math.Abs(MathD.WrapPi(vehicle.Program.Entry.FlownBank - last)));
+                last = vehicle.Program.Entry.FlownBank;
+            }
+
+            Assert.That(System.Math.Abs(MathD.WrapPi(last - opposite)), Is.LessThan(1e-9), "MANUAL reached the pilot's bank");
+            sim.Inputs.TryRead(vehicle.Id, out ControlInput input);
+            sim.Inputs.Write(vehicle.Id, input.WithEntryMode(EntryGuidanceMode.Guided));
+            int steps = 0;
+            for (; steps < 2000 && !vehicle.Program.Entry.FollowingGuidance; steps++)
+            {
+                sim.Steps(1);
+                largest = System.Math.Max(largest, System.Math.Abs(MathD.WrapPi(vehicle.Program.Entry.FlownBank - last)));
+                last = vehicle.Program.Entry.FlownBank;
+            }
+
+            Assert.That(largest, Is.LessThanOrEqualTo(rate * (1 + 1e-9)), "no step of the flown bank beyond the bank rate");
+            Assert.That(steps, Is.GreaterThan(100), "the switch back ramps over seconds (the guidance's own command moves meanwhile), not in a step");
+            Assert.That(vehicle.Program.Entry.FollowingGuidance, Is.True, "GUIDED caught its command");
         }
 
         /// <summary>

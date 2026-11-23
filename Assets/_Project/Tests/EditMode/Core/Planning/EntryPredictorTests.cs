@@ -97,7 +97,7 @@ namespace Spatium.Tests.EditMode.Core.Planning
             {
                 var masks = new LandSeaMaskRegistry();
                 masks.Register(TestBodies.Earth, new LandSeaMask(8, 4, 67.5 * Deg, -157.5 * Deg, -45 * Deg, 45 * Deg, new byte[] { 0xFF, 0xFF, 0xFF, 0xFF }));
-                _predictor = new EntryPredictor(_sim.Catalog, _sim.OrbitMath, _sim.Frames, new LandSeaTerrain(_sim.Terrain, masks));
+                _predictor = new EntryPredictor(_sim.Catalog, _sim.OrbitMath, _sim.Frames, new LandSeaTerrain(_sim.Terrain, masks), _sim.Corridor);
             }
 
             public BodyCatalog Catalog => _sim.Catalog;

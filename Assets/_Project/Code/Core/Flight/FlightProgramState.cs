@@ -58,6 +58,12 @@ namespace Spatium.Core.Flight
         /// <summary>ENTRY's memory (phase, mode, target, bank solution, estimates …).</summary>
         public EntryMemory Entry { get; set; }
 
+        /// <summary>
+        /// The aim of the last ENTRY run in this pass through the air (S5 T9, review C6): kept across a take-over (engage and release do not
+        /// clear it), so a re-engage inside the interface flies to the same point; cleared when ENTRY completes or skips out.
+        /// </summary>
+        public EntryAim LastEntryAim { get; set; }
+
         /// <summary>The last <see cref="ControlInput.ProgramRequestCount"/> acted on (engage / disengage requests are counted, never lost or repeated).</summary>
         public int RequestsConsumed { get; set; }
 

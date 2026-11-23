@@ -66,13 +66,23 @@ namespace Spatium.App.Installers
             builder.Register<EntryFinalPhase>(Lifetime.Scoped);
             builder.Register<EntryChutesPhase>(Lifetime.Scoped);
             builder.Register<EntrySplashdownPhase>(Lifetime.Scoped);
+            builder.Register<EntryEstimator>(Lifetime.Scoped).As<IEntryEstimator>();
+            // The pilot's modes (UX §9.3; S5 T9): one strategy per mode id in the table.
+            builder.Register<IEntryModeTable>(resolver =>
+            {
+                EntryGuidanceSettings settings = resolver.Resolve<EntryGuidanceSettings>();
+                return new EntryModeTable(new IEntryMode[]
+                {
+                    new EntryGuidedMode(settings), new EntryManualMode(settings), new EntrySpinMode(settings), new EntryBackupMode(settings),
+                });
+            }, Lifetime.Scoped);
             builder.Register(resolver => new EntryProgram(resolver.Resolve<IEntryEngagement>(), resolver.Resolve<IEntryNavigation>(), resolver.Resolve<IBodyCatalog>(),
                 new IEntryPhase[]
                 {
                     resolver.Resolve<EntryPrepPhase>(), resolver.Resolve<EntryArmedPhase>(), resolver.Resolve<EntryCapturePhase>(),
                     resolver.Resolve<EntryGuidedPhase>(), resolver.Resolve<EntryFinalPhase>(), resolver.Resolve<EntryChutesPhase>(),
                     resolver.Resolve<EntrySplashdownPhase>(),
-                }, resolver.Resolve<EntryGuidanceSettings>()), Lifetime.Scoped);
+                }, resolver.Resolve<IEntryModeTable>(), resolver.Resolve<IEntryCorridorRule>(), resolver.Resolve<EntryGuidanceSettings>()), Lifetime.Scoped);
 
             // The mission record (UX §10.4) and the in-memory checkpoints (UX §12.1).
             builder.Register<MissionLegRules>(Lifetime.Scoped).As<IMissionLegRules>();
