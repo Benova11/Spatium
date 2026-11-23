@@ -35,11 +35,6 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>The game's start (the universe asset's start time: the epoch 2031-03-18 14:40 UTC plus TT − UTC), s since J2000.</summary>
         public const double GameStart = TestBodies.GameEpoch + 69.184;
 
-        /// <summary>Lighting at touchdown (brief §D): the Sun 7–15° up in the east; aimed at 11° (one home: Core's outbound planning settings).</summary>
-        static double SunLow => Outbound.SunLow;
-        static double SunAim => Outbound.SunAim;
-        static double SunHigh => Outbound.SunHigh;
-
         /// <summary>The ascent program is engaged this long before the window: the engines spool and the clamps release at T/W 1.2.</summary>
         const double EngageLead = 2.76;
 
@@ -135,6 +130,16 @@ namespace Spatium.Tests.EditMode.Sim
         public TouchdownReport Touchdown { get; private set; }
         public double DistanceFromSite { get; private set; } = double.NaN;
         public double SunAtTouchdown { get; private set; } = double.NaN;
+
+        /// <summary>The Sun's azimuth off the approach's tail at touchdown (the track of the orbit plane at PDI through the site), rad.</summary>
+        public double SunOffTailAtTouchdown { get; private set; } = double.NaN;
+
+        /// <summary>PDI (DESCENT's BRAKING begins): when, how far up-range of the site (along the surface), the Sun there and off the tail.</summary>
+        public double PdiTime { get; private set; } = double.NaN;
+
+        public double PdiRange { get; private set; } = double.NaN;
+        public double SunAtPdi { get; private set; } = double.NaN;
+        public double SunOffTailAtPdi { get; private set; } = double.NaN;
         public double ReturnStageDeltaV { get; private set; } = double.NaN;
         public double ReturnStackMass { get; private set; } = double.NaN;
 

@@ -15,8 +15,9 @@ namespace Spatium.EditorTools.Dev
     /// Dev-only start for the <c>descent</c> capture (Sprint 4 T4): the stock LV-9's lander stack — the spacecraft above the
     /// third stage (capsule, service module, lander and legs), the descent engine's stage next — in a 100 km circular lunar orbit
     /// through the Tranquillitatis site, as the LunarLandingMission LongRun flies it: the LOI propellant (912 m/s) drawn from the
-    /// descent stage, the epoch moved to the lunar morning with the Sun 11° over the site at the landing, the site targeted,
-    /// and a deorbit node (100 × 15 km) planned 900 s after the placement. Editor tooling only; never in a build.
+    /// descent stage, the orbit retrograde (east to west over the site, as the free return arrives: S6 T11) and the epoch moved to the
+    /// Sun's aim over the site behind that approach at the landing (Core's <see cref="ISitePassPlanner.SunCrossing"/>: the lunar morning), the
+    /// site targeted, and a deorbit node (100 × 15 km) planned 900 s after the placement. Editor tooling only; never in a build.
     /// </summary>
     static class LunarOrbitStart
     {
@@ -31,8 +32,8 @@ namespace Spatium.EditorTools.Dev
         /// <summary>The orbit and the deorbit: 100 km circular, periapsis 15 km, 16° (orbit angle) before the site; node 900 s on.</summary>
         const double Altitude = 100e3, Periapsis = 15e3, PeriapsisLead = 16.0 * MathD.DegreesToRadians, DeorbitAfter = 900.0;
 
-        /// <summary>Lunar orbit insertion's Δv, already spent from the descent stage (m/s), and the Sun at touchdown (rad).</summary>
-        const double LoiDeltaV = 912.0, SunAtTouchdown = 11.0 * MathD.DegreesToRadians;
+        /// <summary>Lunar orbit insertion's Δv, already spent from the descent stage (m/s).</summary>
+        const double LoiDeltaV = 912.0;
 
         /// <summary>The deorbit node's id, once planned.</summary>
         public static int DeorbitNode { get; private set; }
@@ -59,13 +60,21 @@ namespace Spatium.EditorTools.Dev
             double rp = radius + Periapsis, va = System.Math.Sqrt(mu * 2 * rp / (r * (r + rp)));
             double landing = DeorbitAfter + 0.5 * period + 700.0;
 
-            universe.Restore(MorningEpoch(container, universe.Time, landing), 0, universe.FixedStepSinceBase);
+            // Retrograde, as the free return arrives: the orbit normal against the Moon's spin, the track westward over the site.
+            Vector3d pole = frames.AngularVelocity(Moon).Normalized;
+            var target = new SurfaceSite(Moon, SiteLatitude, SiteLongitude);
+            double aim = container.Resolve<ISitePassPlanner>().SunCrossing(target, universe.Time + landing, container.Resolve<OutboundPlanningSettings>().SunAim, -pole);
+            if (double.IsNaN(aim))
+            {
+                Debug.LogWarning("PlayCapture: no Sun crossing behind a retrograde approach within 31 days; the epoch is left as it is.");
+            }
+
+            universe.Restore(double.IsNaN(aim) ? universe.Time : aim - landing, 0, universe.FixedStepSinceBase);
             double now = universe.Time;
 
             Vector3d site = frames.SurfacePosition(Moon, new GeodeticCoordinate(SiteLatitude, SiteLongitude, 0), now + landing).Normalized;
-            Vector3d pole = frames.AngularVelocity(Moon).Normalized;
             Vector3d east = Vector3d.Cross(pole, site).Normalized;
-            Vector3d normal = Vector3d.Cross(site, east).Normalized;
+            Vector3d normal = Vector3d.Cross(east, site).Normalized;
             Vector3d deorbitDirection = -QuaternionD.AxisAngle(normal, -PeriapsisLead).Rotate(site);
             Vector3d start = QuaternionD.AxisAngle(normal, -vc / r * DeorbitAfter).Rotate(deorbitDirection);
             Vector3d velocity = Vector3d.Cross(normal, start) * vc;
@@ -80,9 +89,11 @@ namespace Spatium.EditorTools.Dev
             DeorbitNode = editor.Add(vehicle.Id, now + DeorbitAfter).NodeId;
             editor.SetComponents(vehicle.Id, DeorbitNode, -(vc - va), 0, 0);
             double sun = container.Resolve<ILandingSiteReadouts>().SunElevation(Moon, SiteLatitude, SiteLongitude, now + landing);
+            var passes = container.Resolve<ISitePassPlanner>();
+            double tail = passes.SunOffTail(target, passes.TrackOver(target, normal, now + landing), now + landing);
             Debug.Log($"PlayCapture: placed '{vehicle.Name}' in a {Altitude / 1000:F0} km lunar orbit at t={now:F0} s, {built / 1000:F2} t built, " +
                       $"{spent / 1000:F2} t LOI propellant drawn; deorbit node {DeorbitNode} {vc - va:F2} m/s retrograde in {DeorbitAfter:F0} s; " +
-                      $"Sun {sun * 180 / System.Math.PI:F1} deg over the site at the planned landing (stages {vehicle.StageCount}, parts {vehicle.Parts.Count}).");
+                      $"Sun {sun * 180 / System.Math.PI:F1} deg over the site at the planned landing, {tail * 180 / System.Math.PI:F1} deg off the approach's tail (stages {vehicle.StageCount}, parts {vehicle.Parts.Count}).");
         }
 
         /// <summary>Draws the LOI's propellant from the descent stage's section (the lander engine's mixture); returns the mass drawn.</summary>
@@ -118,33 +129,6 @@ namespace Spatium.EditorTools.Dev
 
             vehicle.InvalidateMass();
             return total;
-        }
-
-        /// <summary>The first time from <paramref name="from"/> with the Sun at 11° and rising over the site <paramref name="landing"/> s later.</summary>
-        static double MorningEpoch(IObjectResolver container, double from, double landing)
-        {
-            var site = container.Resolve<ILandingSiteReadouts>();
-            double Elevation(double t) => site.SunElevation(Moon, SiteLatitude, SiteLongitude, t + landing) - SunAtTouchdown;
-            double a = from, fa = Elevation(a);
-            for (double b = from + 600.0; b < from + 31 * 86400.0; b += 600.0)
-            {
-                double fb = Elevation(b);
-                if (fa < 0 && fb >= 0)
-                {
-                    for (int i = 0; i < 40; i++)
-                    {
-                        double m = 0.5 * (a + b);
-                        if (Elevation(m) < 0) a = m; else b = m;
-                    }
-
-                    return b;
-                }
-
-                a = b;
-                fa = fb;
-            }
-
-            return from;
         }
     }
 }

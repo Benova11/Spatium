@@ -55,6 +55,10 @@ namespace Spatium.Core.Flight
             return Order[System.Math.Min(Order.Length - 1, at + 1)];
         }
 
+        public bool HoldsLandingAzimuth(ProgramPhase phase, in ControlInput command) =>
+            command.AttitudeMode == AttitudeMode.HoldDirection &&
+            (phase == ProgramPhase.DescentBraking || phase == ProgramPhase.DescentArmed && command.RequiresActiveControl);
+
         static int IndexOf(ProgramPhase phase)
         {
             for (int i = 0; i < Order.Length; i++)

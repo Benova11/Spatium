@@ -51,11 +51,12 @@ namespace Spatium.Core.Planning
     /// <summary>A pass over a surface site in orbit: when the vehicle is closest to it, how far off its ground track the site lies, the Sun there.</summary>
     public readonly struct SitePass
     {
-        public SitePass(double time, double crossrange, double sun)
+        public SitePass(double time, double crossrange, double sun, double sunOffTail)
         {
             Time = time;
             Crossrange = crossrange;
             Sun = sun;
+            SunOffTail = sunOffTail;
         }
 
         public double Time { get; }
@@ -65,6 +66,12 @@ namespace Spatium.Core.Planning
 
         /// <summary>The Sun's elevation over the site then, rad.</summary>
         public double Sun { get; }
+
+        /// <summary>
+        /// The Sun's azimuth over the site off the approach's tail then, rad in [0, π]: 0 with the Sun dead behind the vehicle (its ground track
+        /// heading reversed), π with it dead ahead (<see cref="ISitePassPlanner.SunOffTail"/>).
+        /// </summary>
+        public double SunOffTail { get; }
     }
 
     /// <summary>A surface site on a body (latitude and longitude, rad; the altitude unused).</summary>

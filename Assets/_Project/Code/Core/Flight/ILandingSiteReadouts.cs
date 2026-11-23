@@ -18,5 +18,8 @@ namespace Spatium.Core.Flight
 
         /// <summary>The Sun's elevation above the site's horizon at <paramref name="time"/>, rad (UX §7.4 "Sun 9° now, 21° in 1d").</summary>
         double SunElevation(BodyId body, double latitude, double longitude, double time);
+
+        /// <summary>The Sun's azimuth over the site at <paramref name="time"/>, rad from north through east in [0, 2π) (the site's east-north-up frame).</summary>
+        double SunAzimuth(BodyId body, double latitude, double longitude, double time);
     }
 }

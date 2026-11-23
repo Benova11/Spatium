@@ -40,6 +40,9 @@ namespace Spatium.EditorTools.Dev
         /// <summary>The LongRun's pilot: engage this long before lift-off and before a node's ignition; react this long at STAGE.</summary>
         const double MissionEngageLead = 2.76, MissionOrientLead = 1200.0, MissionReaction = 0.5, MissionCorrectionAfter = 86400.0;
 
+        /// <summary>Fixed steps after the session's clock base before the plan is made (12 s at 0.02 s: past any start-up delay of the driver).</summary>
+        const long MissionPlanAfterSteps = 600;
+
         static MissionStage s_mission;
         static LaunchWindow s_window;
         static EncounterArrival s_arrival;
@@ -97,7 +100,17 @@ namespace Spatium.EditorTools.Dev
             switch (s_mission)
             {
                 case MissionStage.Plan:
-                    PlanMission(c);
+                    // S6 T11, determinism: plan on the first frame a fixed number of steps after the session's clock base (the pad at
+                    // ×1 since the session opened), not at a scenario time — that counts from when this driver noticed the session,
+                    // a wall-clock-dependent number of frames after it opened, and shifted every later frame against the steps.
+                    var universe = c.Container.Resolve<UniverseState>();
+                    if (universe.FixedStepsSinceBase >= MissionPlanAfterSteps)
+                    {
+                        Mission(c, $"plan at step {universe.FixedStepsSinceBase} after the clock base (gate {MissionPlanAfterSteps}), " +
+                                   $"t={universe.Time.ToString("R", Inv)} hash {UniverseStateHash.Of(universe):X16}");
+                        PlanMission(c);
+                    }
+
                     break;
                 case MissionStage.PadWarp:
                     if (WarpToward(c, s_window.LaunchTime - MissionEngageLead))
@@ -487,7 +500,7 @@ namespace Spatium.EditorTools.Dev
             foreach (SitePass pass in passes.Passes(MoonSite, vehicle.State, now, outbound.MaximumStay))
             {
                 double deorbit = pass.Time - outbound.DeorbitLead / MathD.TwoPi * period;
-                if (deorbit < now + MissionOrientLead + 600.0 || pass.Sun < outbound.SunLow || pass.Sun > outbound.SunHigh)
+                if (deorbit < now + MissionOrientLead + 600.0 || !outbound.AcceptsLighting(pass))
                 {
                     continue;
                 }
@@ -502,7 +515,7 @@ namespace Spatium.EditorTools.Dev
 
             if (double.IsPositiveInfinity(best))
             {
-                throw new InvalidOperationException("PlayCapture: mission_moon found no landing pass with the Sun 7-15 deg up.");
+                throw new InvalidOperationException("PlayCapture: mission_moon found no landing pass with the Sun 7-15 deg up and behind the approach.");
             }
 
             double dv = passes.Deorbit(ParkingOrbitStart.Moon, vehicle.State, now, s_pass.Time, out double at);
@@ -512,7 +525,7 @@ namespace Spatium.EditorTools.Dev
             commands.EndDrag();
             s_planned = -dv;
             Mission(c, $"leg phasing: pass at {MissionMet(s_pass.Time)}, {(int)Math.Floor((s_pass.Time - now) / period)} orbits on, crossrange {s_pass.Crossrange / 1000:F2} km, " +
-                       $"Sun {s_pass.Sun * 180 / Math.PI:F1} deg; deorbit {dv:F2} m/s at {MissionMet(at)}");
+                       $"Sun {s_pass.Sun * 180 / Math.PI:F1} deg, {s_pass.SunOffTail * 180 / Math.PI:F0} deg off the tail; deorbit {dv:F2} m/s at {MissionMet(at)}");
             s_mission = MissionStage.WarpDeorbit;
         }
 
@@ -526,7 +539,17 @@ namespace Spatium.EditorTools.Dev
                 s_missionPhase = phase;
                 if (phase == ProgramPhase.DescentBraking)
                 {
+                    // S6 T11: the Sun over the ground below and against the track at PDI; the plane kept for the touchdown's.
+                    s_pdiAt = c.Universe.Time;
+                    s_pdiPlane = Vector3d.Cross(vehicle.Position, vehicle.Velocity).Normalized;
+                    s_midBrakingShot = false;
+                    Mission(c, $"PDI lighting: {Lighting(c, vehicle.Position, vehicle.Velocity)}");
                     Defer(d => { Capture(d, "16_pdi"); LogHud(d, "mission_moon PDI"); });
+                }
+                else if (phase == ProgramPhase.DescentApproach)
+                {
+                    Mission(c, $"high gate lighting: {Lighting(c, vehicle.Position, vehicle.Velocity)}");
+                    Defer(d => Capture(d, "16c_approach"));
                 }
                 else if (phase == ProgramPhase.DescentTerminal)
                 {
@@ -538,6 +561,13 @@ namespace Spatium.EditorTools.Dev
                 }
             }
 
+            if (phase == ProgramPhase.DescentBraking && !s_midBrakingShot && c.Universe.Time - s_pdiAt >= MidBraking)
+            {
+                s_midBrakingShot = true;
+                Mission(c, $"mid-braking lighting: {Lighting(c, vehicle.Position, vehicle.Velocity)}");
+                Defer(d => Capture(d, "16b_mid_braking"));
+            }
+
             c.Warp.SetRate(phase == ProgramPhase.DescentArmed ? 1000 : phase == ProgramPhase.DescentBraking || phase == ProgramPhase.DescentApproach ? 4 : 1);
             if (program.Outcome == ProgramOutcome.None || program.Report.Program != FlightProgramId.Descent)
             {
@@ -547,10 +577,17 @@ namespace Spatium.EditorTools.Dev
             c.Warp.SetRate(1);
             c.Container.Resolve<ITouchdownReader>().TryGetLastTouchdown(vehicle.Id, out TouchdownReport touchdown);
             double sun = c.Container.Resolve<ILandingSiteReadouts>().SunElevation(ParkingOrbitStart.Moon, LunarOrbitStart.SiteLatitude, LunarOrbitStart.SiteLongitude, c.Universe.Time);
+            // The approach over the site: the track of PDI's orbit plane there.
+            var sites = c.Container.Resolve<ISitePassPlanner>();
+            double tail = sites.SunOffTail(MoonSite, sites.TrackOver(MoonSite, s_pdiPlane, c.Universe.Time), c.Universe.Time);
+            double heading = LandedBoomAzimuth(c, vehicle);
             Mission(c, $"leg descent: {program.Outcome} at {MissionMet(c.Universe.Time)}, {program.Report.Value2:F1} m from the site, used {program.Report.Value1:F1} m/s from PDI; " +
                        (touchdown == null ? "no touchdown" : $"sink {touchdown.SinkRate:F2} horizontal {touchdown.HorizontalSpeed:F2} m/s slope {touchdown.Slope * 180 / Math.PI:F1} deg {touchdown.Outcome}") +
-                       $"; Sun {sun * 180 / Math.PI:F1} deg; {vehicle.Mass / 1000:F2} t; {StagePropellants(c, vehicle)}");
+                       $"; Sun {sun * 180 / Math.PI:F1} deg up, {tail * 180 / Math.PI:F1} deg off the tail; booms at azimuth {heading * 180 / Math.PI:F1} deg; " +
+                       $"{vehicle.Mass / 1000:F2} t; {StagePropellants(c, vehicle)}");
             SystemsLeg(c, "descent");
+            s_touchdownAt = c.Universe.Time;
+            s_touchdownStep = c.Container.Resolve<UniverseState>().StepCount;
             // Brief §8: deployed on the surface.
             DeployAll(c);
             Defer(d => { Capture(d, "19_landed"); LogHud(d, "mission_moon landed"); });
@@ -560,6 +597,36 @@ namespace Spatium.EditorTools.Dev
                 Mission(d, $"wall {(Time.realtimeSinceStartupAsDouble - s_wallStart) / 60:F1} min");
                 s_mission = MissionStage.Done;
             });
+        }
+
+        /// <summary>Mid-braking's frame this long after PDI (BRAKING lasts ≈ 520 s), s.</summary>
+        const double MidBraking = 260.0;
+
+        static double s_pdiAt, s_touchdownAt;
+        static long s_touchdownStep;
+        static Vector3d s_pdiPlane;
+        static bool s_midBrakingShot;
+
+        /// <summary>The Sun over the ground below <paramref name="position"/> and off the tail of the track along <paramref name="velocity"/> (Core's rule's read-out).</summary>
+        static string Lighting(Context c, Vector3d position, Vector3d velocity)
+        {
+            double now = c.Universe.Time;
+            GeodeticCoordinate below = c.Container.Resolve<IBodyFrames>().ToGeodetic(ParkingOrbitStart.Moon, position, now);
+            var ground = new SurfaceSite(ParkingOrbitStart.Moon, below.Latitude, below.Longitude);
+            double elevation = c.Container.Resolve<ILandingSiteReadouts>().SunElevation(ParkingOrbitStart.Moon, below.Latitude, below.Longitude, now);
+            double tail = c.Container.Resolve<ISitePassPlanner>().SunOffTail(ground, velocity, now);
+            double range = c.Container.Resolve<IBodyCatalog>().Get(ParkingOrbitStart.Moon).Radius *
+                           Vector3d.Angle(position, c.Container.Resolve<IBodyFrames>().SurfacePosition(ParkingOrbitStart.Moon, MoonSite.Coordinate, now));
+            return $"{MissionMet(now)} {range / 1000:F0} km up-range, Sun {elevation * 180 / Math.PI:F1} deg up, {tail * 180 / Math.PI:F1} deg off the tail";
+        }
+
+        /// <summary>The landed vehicle's +X (the wings' booms) as an azimuth at the site, rad from north through east.</summary>
+        static double LandedBoomAzimuth(Context c, IVehicleReader vehicle)
+        {
+            GeodeticCoordinate below = c.Container.Resolve<IBodyFrames>().ToGeodetic(ParkingOrbitStart.Moon, vehicle.Position, c.Universe.Time);
+            QuaternionD local = c.Container.Resolve<IBodyFrames>().LocalFrameToInertial(ParkingOrbitStart.Moon, below, c.Universe.Time);
+            Vector3d boom = local.Inverse.Rotate(vehicle.Attitude.Rotate(Vector3d.UnitX));
+            return MathD.WrapTwoPi(Math.Atan2(boom.X, boom.Y));
         }
 
         /// <summary>

@@ -427,14 +427,23 @@ At dt = 0.02 s the peak stroke is 2 % low against dt = 0.0002 s.
 - Throttle saturated < 5 % of BRAKE time.
 
 **As built (S4 T4/T10, DESCENT):** ZEM/ZEV uses the gravity model's free fall (constant g fails over the braking arc); the law is
-a = 6ZEM/t² − 2ZEV/t ("a_cmd − g" counts g twice). T4's ZEM/ZEV braking spent 2,158 m/s; T10's BRAKING: constant 0.90 throttle,
+a = 6ZEM/t² − 2ZEV/t ("a_cmd − g" counts g twice). T10's BRAKING: constant 0.90 throttle,
 UPFG linear-tangent to the gate's radius, plane and velocity, downrange free; PDI when the predicted cut-off reaches the gate; trim
 θ·D/(D + miss) until t_go 30 s. LongRun (LOLA site, 150 m redesignation): Δv from PDI **2,034** (braking 1,723, approach 228,
 terminal 83), 27.6 m, 3.99 t left, 0 % saturated. Contact: compliant tip read-out; two legs first → 2.5 m/s; hull 5 m/s (U).
-**As built (S4 T11):** `DescentProgram` dispatches to engage checks, site geometry, `PdiPredictor` (20 s coarse pass: first
-prediction 11.5 → 1.2 ms) and one strategy per phase. Re-engaging enters by radar altitude (< low gate TERMINAL, < high gate
+**As built (S4 T11):** `DescentProgram` dispatches to engage checks, site geometry, `PdiPredictor` and one strategy per phase. Re-engaging enters by radar altitude (< low gate TERMINAL, < high gate
 APPROACH, site within the gate's uprange); ARMED never coasts on a falling path. Redesignation adds up from the APPROACH site;
 other site edits are refused past ARMED. BRAKING gives up after 10 diverged cycles; EXEC cuts off on an SOI change (FrameChanged).
+**As built (S6 T11, lighting):** pass rule (`OutboundPlanningSettings`): Sun 7–15° up at the site (aim 11°) **and** its
+azimuth ≤ 30° off the approach's tail (`SitePass.SunOffTail`); the launch plan aims at the Sun's crossing behind the free return's
+approach. Geometry (0.70° N, 23.50° E): the free return arrives retrograde (LLO i 173.3°), the track east → west (heading
+270° ± 6°), and the 11° morning Sun (az 88.9°) is 6° off the tail. PDI is 484 km (16.0°) up-range (east),
+where the Sun is ≈ 11 + 16 = 26.8° up. Braking flies over sunlit ground, shadows ahead, as Apollo's
+(retrograde, morning). A prograde orbit on that date flies into the sunrise, with PDI at the Sun ≈ −5° (the old dev `descent` start,
+now retrograde). Its Sun-behind landing is the afternoon, (180° − 22°)/360° × 29.53 = 12.96 d later. The Sun climbs 0.51°/h: 12.0°
+at lift-off (2 h stay); sunset 13.9 d after touchdown. Landing azimuth (`DescentSettings.LandingBoomFromSun`, 90°): from ARMED's
+active hold (engine off) through BRAKING, the roll lays the wings' booms level and square to the Sun's azimuth. The pitch-up turns about
+them: sin ψ on the ground 0.37 → 1.00. Rolled under thrust, it diverged (30°/s, 235 kg of RCS).
 
 ---
 
@@ -591,28 +600,10 @@ step (measured: LongRun step-cost line).
 
 ---
 
-## I. Risks and what to cut first
+## I. Open questions (GM)
 
-**Risks:**
-1. Transcribing UPFG wrongly. Mitigate with the integral-vs-quadrature unit test and PEGAS as the reference.
-2. Free-return planning by dragging is fiddly: 1 s of TLI timing moves periselene 230 km. Give the node a **fine
-   time-nudge (±1 s)** and Δv handles at 0.01 m/s resolution.
-3. Contact chatter at DEM cell edges if the interpolation is not C¹.
-4. The tall lander (CoM 7.7 m) on real slopes: tip-overs that feel unfair. Show the static-margin gauge.
-5. The rails floor, without the band table (Blocker 2).
-6. Descent Δv above budget when PDI is late (+28 m/s per degree): the program must own the PDI timing.
+M4's risks and cut order: retired once shipped (git history).
 
-**Cut order if M4 runs long:**
-1. UPFG burn mode for nodes. Use the fixed vector + energy cut-off, and budget 62 m/s loss + 15 m/s MCC.
-2. Procedural sub-200 m detail. Use DEM only; fBm later.
-3. The `ViaApoapsis` insertion mode. Keep `Direct` + terminal freeze + the marker, which fix the known failure.
-4. Site redesignation in APPROACH. Keep terminal manual.
-5. LDEM_256 tile. Use LDEM_64 (474 m) near the site.
-
-**Never cut:** per-leg contact, the payload marker, terminal freeze, SOI events and closest approach, terrain-aware
-impact and the rails floor.
-
-**Open questions (GM):**
 - (1) Land at the Apollo 11 site itself or nearby?
 - (2) Should the ascent program offer the inclination/LAN target in M4, or only due east?
 - (3) Should the descent program's engine cut-off default be at contact (Apollo) or at a 1 m radar altitude?

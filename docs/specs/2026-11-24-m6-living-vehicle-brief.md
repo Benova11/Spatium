@@ -52,7 +52,7 @@
 | LEO 200 km, i 28.5°: \|β\| ≤ 28.5 + 23.44 = 51.9°, so no full-sun orbits (β* = 75.8°) | **37.3 min of 88.49** at β 0 (f 0.4213); 36.2 (β 30°), 33.3 (β 50°) | 1.05 kWh | 2.89 kW (sin ψ ≥ 0.69) |
 | LLO 100 km, β ≤ ~20° for the ≤ 15° LLO planes (β* = 71.0°) | **46.5 min of 117.79** at β 0 (f 0.3945); 45.6 (β 20°) | 1.30 kWh (12 % of 10.5 kWh) | 2.76 kW (sin ψ ≥ 0.66) |
 | Translunar / trans-Earth coast | none in the waxing window (the Earth's shadow is anti-Sun; the TLI point is ~100° from it). Computed by the same rule | — | 1.6 kW (sin ψ ≥ 0.39) |
-| Lunar surface, Sun 11° rising (+1° over the 2 h stay; +12.2°/d) | none: no lunar night inside the window (RM §4.4) | — | Booms horizontal: sin ψ = √(1 − cos²e·cos²Δaz) = **0.19** with the boom along the Sun's azimuth (0.79 kW, a deficit), 0.53 at 30°, **1.0** across it (4.16 kW). The landed heading matters: teach it |
+| Lunar surface, Sun 11° rising (+1° over the 2 h stay; +12.2°/d) | none: no lunar night inside the window (RM §4.4) | — | Booms horizontal: sin ψ = √(1 − cos²e·cos²Δaz) = **0.19** with the boom along the Sun's azimuth (0.79 kW, a deficit), 0.53 at 30°, **1.0** across it (4.16 kW). DESCENT lands across it (S6 T11, `DescentSettings.LandingBoomFromSun`) |
 
 Eclipse fraction, circular orbit: f = (1/π)·acos(√(h² + 2Rh) / ((R + h)·cos β)), and 0 for \|β\| ≥ asin(R/(R + h)) (Wertz, *SMAD* 3rd ed. §5.1). β = asin(ŝ·ĥ).
 

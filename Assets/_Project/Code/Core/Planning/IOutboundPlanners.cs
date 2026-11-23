@@ -53,8 +53,24 @@ namespace Spatium.Core.Planning
         /// <summary>The site's distance from an orbit plane (unit normal, body-centred inertial) at <paramref name="time"/>, along the surface, m.</summary>
         double Crossrange(in SurfaceSite site, Vector3d normal, double time);
 
-        /// <summary>The first time after <paramref name="from"/> the Sun rises through <paramref name="elevation"/> over the site; NaN within 31 days none.</summary>
-        double SunCrossing(in SurfaceSite site, double from, double elevation);
+        /// <summary>
+        /// The first time after <paramref name="from"/> the Sun crosses <paramref name="elevation"/> over the site (rising or setting) with its
+        /// azimuth within the settings' cone behind an approach in the orbit plane of unit normal <paramref name="approachNormal"/> (body-centred
+        /// inertial) — for a retrograde orbit near the equator the morning, for a prograde one the afternoon; NaN within 31 days none.
+        /// </summary>
+        double SunCrossing(in SurfaceSite site, double from, double elevation, Vector3d approachNormal);
+
+        /// <summary>
+        /// The Sun's azimuth over <paramref name="site"/> at <paramref name="time"/> off the tail of a ground track along <paramref name="velocity"/>
+        /// (body-centred inertial; the body's turn taken out), rad in [0, π]: 0 with the Sun dead behind, π dead ahead.
+        /// </summary>
+        double SunOffTail(in SurfaceSite site, Vector3d velocity, double time);
+
+        /// <summary>
+        /// The velocity over <paramref name="site"/> at <paramref name="time"/> of an orbit in the plane of unit normal <paramref name="planeNormal"/>
+        /// (BCI): n × r̂ at the body's surface circular speed — the approach's track there for <see cref="SunOffTail"/>.
+        /// </summary>
+        Vector3d TrackOver(in SurfaceSite site, Vector3d planeNormal, double time);
     }
 
     /// <summary>One launch window tried by <see cref="ILunarLaunchPlanner"/>: the window, the free return found from it (if any) and the landing it allows.</summary>
@@ -82,8 +98,9 @@ namespace Spatium.Core.Planning
         /// <summary>
         /// The Sun's aim over <paramref name="site"/> after <paramref name="from"/> fixes the landing; each launch window from
         /// <paramref name="pad"/> before it is refined by the closest pass of a TLI from the parking orbit it gives, then solved for the
-        /// free return; the one whose landing comes nearest the aim with the stay in range wins. Every window tried is added to
-        /// <paramref name="tried"/>. False when none.
+        /// free return; the one whose landing comes nearest the aim with the stay in range wins. The aim is the Sun's crossing behind the
+        /// approach, first sought for a retrograde arrival; if the window chosen arrives prograde, the search is made once more for that sense
+        /// and kept when it finds one. The kept search's windows are added to <paramref name="tried"/>. False when none.
         /// </summary>
         bool Plan(ILaunchSite pad, in SurfaceSite site, double from, List<LaunchCandidate> tried, out LaunchWindow chosen, out double sunAim, out double landing);
     }

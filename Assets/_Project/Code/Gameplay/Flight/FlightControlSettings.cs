@@ -173,6 +173,8 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _descentMinimumTimeToGo = CoreDescent.MinimumTimeToGo;
         [Tooltip("The PDI scan takes a bracket only with the predicted cut-off within this arc of the gate, degrees.")]
         [SerializeField] double _descentPdiBracketArcDegrees = CoreDescent.PdiBracketArc / Degree;
+        [Tooltip("The landing azimuth DESCENT holds: the wings' booms this far in azimuth from the Sun, deg (90: square to it, the best surface power).")]
+        [SerializeField] double _descentLandingBoomFromSunDegrees = CoreDescent.LandingBoomFromSun / Degree;
         [SerializeField] double _descentTerminalUpperRate = CoreDescent.Terminal.UpperRate;
         [SerializeField] double _descentTerminalLowerRate = CoreDescent.Terminal.LowerRate;
         [SerializeField] double _descentTerminalRateSwitchAltitude = CoreDescent.Terminal.RateSwitchAltitude;
@@ -241,7 +243,8 @@ namespace Spatium.Gameplay.Flight
                 _descentOpenOrbitHorizon, _descentTrackScanStep, _descentPdiCoarseScanStep),
             new BrakingGuidanceSettings(_descentBrakingConvergenceTolerance, _descentBrakingConvergedCycles, _descentBrakingSolveCycles,
                 _descentBrakingFreezeTime, _descentBrakingTrimUntil, _descentBrakingTrimRate, _descentBrakingDivergedCycles, CoreDescent.Braking.Tuning),
-            _descentRedesignationRange, _descentRedesignationFloor, _descentRealTimeBelow, _descentMinimumTimeToGo, _descentPdiBracketArcDegrees * Degree);
+            _descentRedesignationRange, _descentRedesignationFloor, _descentRealTimeBelow, _descentMinimumTimeToGo, _descentPdiBracketArcDegrees * Degree,
+            _descentLandingBoomFromSunDegrees * Degree);
 
         static readonly StagingSettings CoreStaging = StagingSettings.Default;
 

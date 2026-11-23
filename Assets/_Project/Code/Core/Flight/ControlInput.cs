@@ -51,8 +51,10 @@ namespace Spatium.Core.Flight
             double rollRate = 0,
             double deadBand = 0,
             DeployCommand wings = DeployCommand.None,
-            DeployCommand antenna = DeployCommand.None)
+            DeployCommand antenna = DeployCommand.None,
+            Vector3d rollReference = default)
         {
+            RollReference = rollReference;
             DeadBand = deadBand > 0 ? deadBand : 0;
             Wings = wings;
             Antenna = antenna;
@@ -189,6 +191,13 @@ namespace Spatium.Core.Flight
         /// <summary>The high-gain antenna's deploy / stow command this step; none by default.</summary>
         public DeployCommand Antenna { get; }
 
+        /// <summary>
+        /// The roll of a pointing hold (<see cref="AttitudeMode.HoldDirection"/>): the vehicle's +X (the stock wings' booms) turned toward this
+        /// direction square to the nose (BCI, unit; S6 T11; zero leaves the roll free (the shortest turn). A
+        /// program's command sets it after <see cref="Commanded(double, AttitudeMode, Vector3d)"/>, which clears it.
+        /// </summary>
+        public Vector3d RollReference { get; }
+
         /// <summary>True when any rotation axis is commanded.</summary>
         public bool HasRotationInput => Pitch != 0 || Yaw != 0 || Roll != 0;
 
@@ -211,7 +220,7 @@ namespace Spatium.Core.Flight
         /// </summary>
         public ControlInput WithRequestCounts(int programRequests, int trimClicks) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, FlightProgramId.None, programRequests, null,
-                trimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna);
+                trimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna, RollReference);
 
         /// <summary>
         /// This input with another stage-request count, sent by the pilot (SPACE; in EXEC's STAGE it passes to the program, UX §4.3):
@@ -219,17 +228,17 @@ namespace Spatium.Core.Flight
         /// </summary>
         public ControlInput WithStageRequestCount(int stageRequestCount) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, stageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageRequestSource.Pilot, EntryMode, RollRate, DeadBand, Wings, Antenna);
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageRequestSource.Pilot, EntryMode, RollRate, DeadBand, Wings, Antenna, RollReference);
 
         /// <summary>This input with <paramref name="clicks"/> more descent-rate trim clicks (+ = slower descent).</summary>
         public ControlInput WithDescentRateTrim(int clicks) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks + clicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna);
+                DescentTrimClicks + clicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna, RollReference);
 
         /// <summary>This input cutting the engines at <paramref name="time"/> (s) — inside the coming step, or now.</summary>
         public ControlInput WithShutdownAt(double time) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, time, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna);
+                DescentTrimClicks, time, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna, RollReference);
 
         /// <summary>
         /// A program's command for this step (no rotation input, the pilot's requests and stage count kept): <paramref name="throttle"/>,
@@ -250,7 +259,7 @@ namespace Spatium.Core.Flight
         public ControlInput StagedByProgram() =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
                 DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount,
-                StageRequestSource.Program, EntryMode, RollRate, DeadBand, Wings, Antenna);
+                StageRequestSource.Program, EntryMode, RollRate, DeadBand, Wings, Antenna, RollReference);
 
         /// <summary>
         /// This command flown with the attitude hold active: the vehicle stays off rails while the program needs its pointing
@@ -258,49 +267,55 @@ namespace Spatium.Core.Flight
         /// </summary>
         public ControlInput HoldingActively() =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, _shutdownTime, true, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna);
+                DescentTrimClicks, _shutdownTime, true, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna, RollReference);
 
         /// <summary>This input commanding bank angle <paramref name="bank"/> (rad) for the entry attitude mode.</summary>
         public ControlInput WithBank(double bank) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, bank, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna);
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, bank, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna, RollReference);
 
         /// <summary>This input commanding roll rate <paramref name="rate"/> (rad/s) for the entry spin mode.</summary>
         public ControlInput WithRollRate(double rate) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, rate, DeadBand, Wings, Antenna);
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, rate, DeadBand, Wings, Antenna, RollReference);
 
         /// <summary>This input with the parachute arm switch set to <paramref name="arming"/>.</summary>
         public ControlInput WithParachuteArming(ParachuteArming arming) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, arming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna);
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, arming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna, RollReference);
 
         /// <summary>This input with another parachute deploy-request count (each increase deploys the next set).</summary>
         public ControlInput WithParachuteDeployRequestCount(int count) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, count, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna);
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, count, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna, RollReference);
 
         /// <summary>This input with the ENTRY program's mode set to <paramref name="mode"/>.</summary>
         public ControlInput WithEntryMode(EntryGuidanceMode mode) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, mode, RollRate, DeadBand, Wings, Antenna);
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, mode, RollRate, DeadBand, Wings, Antenna, RollReference);
 
         /// <summary>This command with the landing gear commanded to <paramref name="gear"/>.</summary>
         public ControlInput WithGear(GearCommand gear) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, _shutdownTime, RequiresActiveControl, gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna);
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate, DeadBand, Wings, Antenna, RollReference);
 
         /// <summary>This input with the hold's dead-band set to <paramref name="deadBand"/> rad (0: AUTO).</summary>
         public ControlInput WithDeadBand(double deadBand) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
                 DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate,
-                deadBand, Wings, Antenna);
+                deadBand, Wings, Antenna, RollReference);
+
+        /// <summary>This command with the hold's roll toward <paramref name="reference"/> (<see cref="RollReference"/>; zero: roll free).</summary>
+        public ControlInput WithRollReference(Vector3d reference) =>
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate,
+                DeadBand, Wings, Antenna, reference);
 
         /// <summary>This input with the solar wings and the high-gain antenna commanded (<see cref="DeployCommand.None"/>: leave as they are).</summary>
         public ControlInput WithAppendages(DeployCommand wings, DeployCommand antenna) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
                 DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount, StageSource, EntryMode, RollRate,
-                DeadBand, wings, antenna);
+                DeadBand, wings, antenna, RollReference);
 
         ControlInput Requesting(FlightProgramId program, AscentParameters ascent) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, program, ProgramRequestCount + 1, ascent,

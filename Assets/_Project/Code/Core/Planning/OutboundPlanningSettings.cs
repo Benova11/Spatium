@@ -11,9 +11,14 @@ namespace Spatium.Core.Planning
     {
         public OutboundPlanningSettings(double freeReturnGuess, double periselene, double returnPerigee, double descentPeriapsis, double deorbitLead,
             double insertionDelay, double insertionArc, double parkingAltitude, double minimumCoast, double minimumStay, double maximumStay,
-            double sunLow, double sunAim, double sunHigh, double parkingShare = 0.5)
+            double sunLow, double sunAim, double sunHigh, double sunBehindCone, double parkingShare = 0.5)
         {
             ParkingShare = parkingShare;
+            if (!(sunBehindCone > 0) || !(sunBehindCone <= System.Math.PI))
+            {
+                throw new ArgumentOutOfRangeException(nameof(sunBehindCone));
+            }
+
             if (!(freeReturnGuess > 0) || !(periselene > 0) || !(descentPeriapsis > 0) || !(deorbitLead > 0) || !(insertionDelay > 0) || !(parkingAltitude > 0)
                 || !(minimumCoast >= 0) || !(maximumStay > minimumStay) || !(sunHigh > sunLow) || !(sunAim >= sunLow) || !(sunAim <= sunHigh))
             {
@@ -34,15 +39,19 @@ namespace Spatium.Core.Planning
             SunLow = sunLow;
             SunAim = sunAim;
             SunHigh = sunHigh;
+            SunBehindCone = sunBehindCone;
         }
 
         /// <summary>
         /// Brief §C (free return 3,158.7 m/s planar, periselene 110 km, return perigee 50 km), brief §D (descent orbit 100 × 15 km, deorbit 196°
         /// before the site), the LV-9 ascent as flown (insertion 404 s after lift-off, 0.201 rad downrange, 200 km), the first TLI ≥ 1,500 s
-        /// after insertion, 3–24 h in lunar orbit, the Sun 7–15° up at touchdown, aimed at 11°.
+        /// after insertion, 3–24 h in lunar orbit, the Sun 7–15° up at touchdown, aimed at 11°, and behind the approach: its azimuth within 30° of
+        /// the ground track's tail (S6 T11; the reference mission's retrograde orbit and morning Sun put it 5–6° off the tail, so 30° leaves room for an
+        /// orbit up to ~20° off the equator, and a Sun abeam or ahead fails).
         /// </summary>
         public static OutboundPlanningSettings Default => new OutboundPlanningSettings(3158.7, 110e3, 50e3, 15e3, 196.0 * MathD.DegreesToRadians,
-            404.0, 0.201, 200e3, 1500.0, 3 * 3600.0, 24 * 3600.0, 7.0 * MathD.DegreesToRadians, 11.0 * MathD.DegreesToRadians, 15.0 * MathD.DegreesToRadians);
+            404.0, 0.201, 200e3, 1500.0, 3 * 3600.0, 24 * 3600.0, 7.0 * MathD.DegreesToRadians, 11.0 * MathD.DegreesToRadians, 15.0 * MathD.DegreesToRadians,
+            30.0 * MathD.DegreesToRadians);
 
         /// <summary>The free return's prograde TLI first guess, m/s.</summary>
         public double FreeReturnGuess { get; }
@@ -81,6 +90,18 @@ namespace Spatium.Core.Planning
 
         public double SunAim { get; }
         public double SunHigh { get; }
+
+        /// <summary>
+        /// The Sun's azimuth at touchdown at most this far off the approach's tail (<see cref="SitePass.SunOffTail"/>), rad: the Sun behind the
+        /// vehicle, so the braking and approach are flown over sunlit ground and shadows give relief ahead (Apollo's geometry).
+        /// </summary>
+        public double SunBehindCone { get; }
+
+        /// <summary>The pass-selection lighting rule (one home): the Sun in the band at the site and behind the approach.</summary>
+        public bool AcceptsLighting(in SitePass pass) => pass.Sun >= SunLow && pass.Sun <= SunHigh && SunBehind(pass.SunOffTail);
+
+        /// <summary>The Sun behind the approach: <paramref name="offTail"/> (rad off the track's tail) within <see cref="SunBehindCone"/>.</summary>
+        public bool SunBehind(double offTail) => offTail <= SunBehindCone;
 
         /// <summary>A parking orbit for the free-return offer: bound, its apoapsis inside this share of the target's distance (S5 T8).</summary>
         public double ParkingShare { get; }

@@ -11,5 +11,12 @@ namespace Spatium.Core.Flight
 
         /// <summary>The phase that follows <paramref name="phase"/> when it is done.</summary>
         ProgramPhase Next(ProgramPhase phase);
+
+        /// <summary>
+        /// Whether <paramref name="phase"/>'s <paramref name="command"/> carries the landing azimuth's roll (S6 T11): ARMED's actively flown
+        /// hold before PDI (engine off) and BRAKING — the roll is made before ignition and kept through the burn; later phases turn the
+        /// shortest way, about the booms.
+        /// </summary>
+        bool HoldsLandingAzimuth(ProgramPhase phase, in ControlInput command);
     }
 }

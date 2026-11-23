@@ -71,6 +71,19 @@ namespace Spatium.Core.Flight
             return System.Math.Asin(MathD.Clamp(Vector3d.Dot(up, sun.Normalized), -1, 1));
         }
 
+        public double SunAzimuth(BodyId body, double latitude, double longitude, double time)
+        {
+            BodyId root = _catalog.Root;
+            if (body == root)
+            {
+                return double.NaN;
+            }
+
+            Vector3d sun = -_ephemeris.StateRelativeTo(body, root, time).Position;
+            Vector3d local = _frames.LocalFrameToInertial(body, new GeodeticCoordinate(latitude, longitude, 0), time).Inverse.Rotate(sun);
+            return MathD.WrapTwoPi(System.Math.Atan2(local.X, local.Y));
+        }
+
         public SiteReadout At(BodyId body, double latitude, double longitude, VehicleId vehicle, double time)
         {
             double radius = _catalog.Get(body).Radius;
