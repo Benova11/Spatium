@@ -19,7 +19,7 @@ namespace Spatium.UI.Hud
         readonly IUnitFormatter _format;
         readonly IWarpToEvent _warp;
         readonly FormattedValue _in = new FormattedValue(), _utc = new FormattedValue(), _plane = new FormattedValue();
-        bool _bound, _lastShown = true;
+        bool _bound, _lastShown; // the UXML starts with the block hidden
         string _lastTarget;
 
         public PadWindowPresenter(LandingHudView view, IPadWindowModel pad, IUnitFormatter format, IWarpToEvent warp)

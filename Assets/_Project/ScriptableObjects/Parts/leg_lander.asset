@@ -32,7 +32,7 @@ MonoBehaviour:
     directionZ: 0
     size: 0.5
   _modules:
-  - rid: 7227329047751032832
+  - rid: 7227329052952494080
   _designCompression: 0
   _aero:
     shape: stowed
@@ -44,7 +44,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227329047751032832
+    - rid: 7227329052952494080
       type: {class: LandingLegModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         springStiffness: 100000
