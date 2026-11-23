@@ -10,6 +10,7 @@ using Spatium.Core.Planning;
 using Spatium.Core.Simulation;
 using Spatium.Core.Terrain;
 using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Hud;
 using Spatium.Gameplay.Map;
 using Spatium.Gameplay.Planning;
 using Spatium.Gameplay.Session;
