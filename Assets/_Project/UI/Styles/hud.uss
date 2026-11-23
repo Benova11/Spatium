@@ -1353,6 +1353,7 @@
 .hud-root--splash .entry-prep,
 .hud-root--splash .entry-chute,
 .hud-root--splash .entry-corridor-host,
+.hud-root--splash #landed-line,
 .hud-root--splash #orbit-block {
     display: none;
 }

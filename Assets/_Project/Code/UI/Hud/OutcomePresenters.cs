@@ -168,7 +168,8 @@ namespace Spatium.UI.Hud
             var chutes = _entry.Chutes;
             for (int i = 0; i < chutes.Count; i++)
             {
-                if (chutes[i].State == ParachuteCanopyState.Reefed || chutes[i].State == ParachuteCanopyState.Full)
+                // Out, or cut free at contact (a set that flew): the last such set names the line.
+                if (chutes[i].State == ParachuteCanopyState.Reefed || chutes[i].State == ParachuteCanopyState.Full || chutes[i].State == ParachuteCanopyState.Cut)
                 {
                     last = i;
                 }
