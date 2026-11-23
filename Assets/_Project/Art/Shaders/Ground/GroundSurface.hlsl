@@ -57,8 +57,9 @@ void GroundAerial(float3 positionRWS, float3 V, out float3 inscatter, out float3
     [branch] if (_SpatiumGroundAerial > 0.5)
     {
         float3 origin = GetCameraPositionWS() - _PlanetCenterPosition;
-        // A negative distance flags a ray that ends on the ground, as the sky passes its own ground (its tables differ for those).
-        EvaluatePbrAtmosphere(origin, V, -length(positionRWS), false, inscatter, opacity);
+        // Measured against the sky's own ground round the patch: the plain segment matches it within a few sRGB levels from 5 to 25 km
+        // up; flagged as a ground hit (as the sky passes its own ground) it over-hazed the patch below 25 km.
+        EvaluatePbrAtmosphere(origin, V, length(positionRWS), false, inscatter, opacity);
         inscatter *= _IntensityMultiplier;
     }
 }
