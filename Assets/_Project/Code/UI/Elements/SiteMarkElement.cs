@@ -13,7 +13,7 @@ namespace Spatium.UI.Elements
     /// </summary>
     public sealed class SiteMarkElement : VisualElement
     {
-        const float MinimumRadius = 12f, RingWidth = 2f, HaloWidth = 6f, LabelGap = 6f, LabelHeight = 18f, LabelWidthGuess = 140f;
+        const float MinimumRadius = 12f, RingWidth = 2f, HaloWidth = 6f, LabelGap = 6f, LabelHeight = 18f, LabelWidthGuess = 140f, EdgeMargin = 4f;
 
         static readonly CustomStyleProperty<Color> ColourProperty = new CustomStyleProperty<Color>("--site-colour");
         static readonly CustomStyleProperty<Color> FootprintProperty = new CustomStyleProperty<Color>("--site-footprint");
@@ -96,7 +96,7 @@ namespace Spatium.UI.Elements
         /// <summary>The label beside the mark (<c>SITE 0.42 km</c>).</summary>
         public void SetLabel(string text) => _label.text = text;
 
-        /// <summary>Right of the mark, flipped to its left past the right bound, and lifted above the bottom bound.</summary>
+        /// <summary>Right of the mark, flipped to its left past the right bound, lifted above the bottom bound, and kept on screen.</summary>
         void PlaceLabel()
         {
             float width = _label.resolvedStyle.width > 0 ? _label.resolvedStyle.width : LabelWidthGuess;
@@ -106,7 +106,9 @@ namespace Spatium.UI.Elements
                 x = _at.x - _ring - LabelGap - width;
             }
 
-            float y = Mathf.Min(_at.y - 0.5f * LabelHeight, _bottom - LabelHeight);
+            // Review N3: never clipped by the screen edge — with the mark near or past an edge, the label slides back inside it.
+            x = Mathf.Max(EdgeMargin, Mathf.Min(x, _right - width));
+            float y = Mathf.Max(EdgeMargin, Mathf.Min(_at.y - 0.5f * LabelHeight, _bottom - LabelHeight));
             _label.style.left = x;
             _label.style.top = y;
         }

@@ -20,6 +20,8 @@ namespace Spatium.Gameplay.Map
         [SerializeField] Color _vehicleOrbitColour = new Color(0.357f, 0.761f, 0.812f);
         [SerializeField] Color _bodyOrbitColour = new Color(0.45f, 0.5f, 0.56f);
         [SerializeField] Color _vehicleColour = new Color(0.357f, 0.761f, 0.812f);
+        [Tooltip("A body carries its surface marks (entry interface, splash, ground track) only while its disc is at least this wide on screen, px (UX gate B6).")]
+        [SerializeField] float _minMarkedBodyPixels = 8f;
 
         [Header("Planning lines (planning UX §3.3)")]
         [Tooltip("text.primary: planned patches.")]
@@ -61,6 +63,7 @@ namespace Spatium.Gameplay.Map
         public float UnburntBrightness => _unburntBrightness;
         public float ThinWidthFraction => _thinWidthFraction;
         public Vector2 LongDash => _longDash;
+        public float MinMarkedBodyPixels => _minMarkedBodyPixels;
         public Vector2 ShortDash => _shortDash;
         public Vector2 Dots => _dots;
         public double FrameMargin => _frameMargin;
