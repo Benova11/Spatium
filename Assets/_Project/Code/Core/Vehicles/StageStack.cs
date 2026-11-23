@@ -131,17 +131,13 @@ namespace Spatium.Core.Vehicles
                 return false;
             }
 
+            // The released sections' engine first: only a release that leaves an engine behind is read as a lift-off view (a release of
+            // engineless sections changes nothing here — their mass stays in the figures).
             int activation = -1;
             string name = null;
-            for (int i = 0; i < vehicle.Parts.Count; i++)
+            for (int i = 0; i < vehicle.Parts.Count && activation < 0; i++)
             {
-                if (_dropAt[section[i]] != release && _dropAt[section[i]] != LeftBehind)
-                {
-                    continue;
-                }
-
-                _dropAt[section[i]] = LeftBehind;
-                if (activation < 0 && HasEngine(vehicle.Parts[i]))
+                if (_dropAt[section[i]] == release && HasEngine(vehicle.Parts[i]))
                 {
                     activation = ActivationOf(vehicle, vehicle.Parts[i].InstanceId);
                     name = _parts.Get(vehicle.Parts[i].DefinitionId).Name;
@@ -151,6 +147,14 @@ namespace Spatium.Core.Vehicles
             if (activation < 0)
             {
                 return false;
+            }
+
+            for (int i = 0; i < vehicle.Parts.Count; i++)
+            {
+                if (_dropAt[section[i]] == release)
+                {
+                    _dropAt[section[i]] = LeftBehind;
+                }
             }
 
             double amount = 0, capacity = 0;

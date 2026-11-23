@@ -98,7 +98,7 @@ namespace Spatium.UI.Hud
             return text.Append(" / ").Append(AlertText.WithUnit(_a)).ToString();
         }
 
-        /// <summary><c>Revert to checkpoint: entry prep (Earth)</c>; null without one (the button hides).</summary>
+        /// <summary><c>Revert to checkpoint - entry prep (Earth)</c>; null without one (the button hides).</summary>
         string CheckpointButton()
         {
             if (!_model.TryGetCheckpoint(out Checkpoint checkpoint))
@@ -106,8 +106,9 @@ namespace Spatium.UI.Hud
                 return null;
             }
 
-            string body = !checkpoint.Body.IsNone && _bodies.Contains(checkpoint.Body) ? " (" + _bodies.Get(checkpoint.Body).Name + ")" : string.Empty;
-            return "Revert to checkpoint: " + CheckpointText.Moment(checkpoint.Kind) + body;
+            // One wording for the action (the flight menu's, CheckpointText.Button).
+            string body = !checkpoint.Body.IsNone && _bodies.Contains(checkpoint.Body) ? _bodies.Get(checkpoint.Body).Name : string.Empty;
+            return CheckpointText.Button(checkpoint, body, string.Empty);
         }
 
         void RevertToCheckpoint() => _reverts.RevertToCheckpoint();
@@ -131,7 +132,8 @@ namespace Spatium.UI.Hud
         readonly ISplashMoment _moment;
         readonly IEntryHudModel _entry;
         bool _active;
-        string _chutes = string.Empty;
+        string _chutes = string.Empty, _chutesLine;
+        int _lastSet = -2;
 
         public SplashMomentPresenter(EntryHudView view, ISplashMoment moment, IEntryHudModel entry)
         {
@@ -162,16 +164,24 @@ namespace Spatium.UI.Hud
         /// <summary>The last set out, as the CHUTES row names it: <c>CHUTES · MAIN DEPLOYED</c>.</summary>
         string ChutesLine()
         {
-            string name = null;
-            foreach (ParachuteSetReadout set in _entry.Chutes)
+            int last = -1;
+            var chutes = _entry.Chutes;
+            for (int i = 0; i < chutes.Count; i++)
             {
-                if (set.State == ParachuteCanopyState.Reefed || set.State == ParachuteCanopyState.Full)
+                if (chutes[i].State == ParachuteCanopyState.Reefed || chutes[i].State == ParachuteCanopyState.Full)
                 {
-                    name = set.Name;
+                    last = i;
                 }
             }
 
-            return name == null ? "CHUTES · NONE OUT" : "CHUTES · " + name.ToUpperInvariant() + " DEPLOYED";
+            // Built only when the last set out changes (no string per frame).
+            if (last != _lastSet || _chutesLine == null)
+            {
+                _lastSet = last;
+                _chutesLine = last < 0 ? "CHUTES · NONE OUT" : "CHUTES · " + chutes[last].Name.ToUpperInvariant() + " DEPLOYED";
+            }
+
+            return _chutesLine;
         }
     }
 }

@@ -455,7 +455,7 @@ namespace Spatium.Gameplay.Hud
             if (!_labels.TryGetValue((activation, role), out string label))
             {
                 // "S9 DESCENT": the activation number, then the stage's role (Core's: authored, else from its parts).
-                label = role.Length > 0 ? "S" + (activation + 1) + " " + role : "S" + (activation + 1);
+                label = StageLabels.Of(activation, role);
                 _labels[(activation, role)] = label;
             }
 

@@ -74,9 +74,7 @@ namespace Spatium.Core.Mission
                     continue;
                 }
 
-                // The HUD's stage label (FlightHudModel.StageLabel's form): the activation number, then the stage's role.
-                string role = _roles.RoleOf(vehicle, stage.Activation);
-                string label = role.Length > 0 ? "S" + (stage.Activation + 1) + " " + role : "S" + (stage.Activation + 1);
+                string label = StageLabels.Of(stage.Activation, _roles.RoleOf(vehicle, stage.Activation));
                 if (!into.Contains(label))
                 {
                     into.Add(label);

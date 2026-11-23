@@ -1,4 +1,5 @@
 using Spatium.Core.Flight;
+using Spatium.Core.Math;
 using Spatium.UI.Formatting;
 
 namespace Spatium.UI.Hud
@@ -15,7 +16,8 @@ namespace Spatium.UI.Hud
         readonly FormattedValue _third = new FormattedValue();
         readonly System.Text.StringBuilder _compose = new System.Text.StringBuilder(96);
         ProgramStatusKind _lastKind = (ProgramStatusKind)(-1);
-        string _lastBank, _lastDrop;
+        long _lastBankKey = long.MinValue + 1;
+        string _lastDrop;
 
         /// <summary>The stage the next SPACE drops, by its label (<c>S11 RETURN</c>, gate S1) — the PREP line names it; empty when none.</summary>
         public string DropLabel { get; set; } = string.Empty;
@@ -215,12 +217,13 @@ namespace Spatium.UI.Hud
                 case ProgramStatusKind.EntryFlight:
                     // Gates B7/S6: the bank the program flies in the dial's own words and formatter (`cmd 49 L`, EntryText.Bank, + right);
                     // PRED, XR and RNG have one home, the entry column — not repeated here at another moment's value.
-                    string bank = EntryText.Bank(status.Value2);
-                    changed |= !string.Equals(bank, _lastBank, System.StringComparison.Ordinal) | status.Index != _lastIndex;
-                    _lastBank = bank;
+                    // Keyed on the whole degree shown and its side, so the label is formatted only when it changes (no string per frame).
+                    long bankKey = double.IsNaN(status.Value2) ? long.MinValue : (long)System.Math.Round(status.Value2 * MathD.RadiansToDegrees);
+                    changed |= bankKey != _lastBankKey | status.Index != _lastIndex;
+                    _lastBankKey = bankKey;
                     if (changed)
                     {
-                        StatusText = Compose().Append("cmd ").Append(bank)
+                        StatusText = Compose().Append("cmd ").Append(EntryText.Bank(status.Value2))
                             .Append(status.Index > 0 ? " · reversal " + status.Index.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)
                             .ToString();
                     }

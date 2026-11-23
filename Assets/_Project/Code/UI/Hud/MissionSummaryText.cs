@@ -20,7 +20,7 @@ namespace Spatium.UI.Hud
     public sealed class MissionSummaryText
     {
         static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
-        const double G0 = 9.80665;
+        const double G0 = Spatium.Core.Math.PhysicalConstants.StandardGravity;
 
         /// <summary>The table of endings' titles (one row per <see cref="MissionEnding"/>; the lost panel words its own).</summary>
         static readonly Dictionary<MissionEnding, string> Titles = new Dictionary<MissionEnding, string>

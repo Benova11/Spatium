@@ -108,7 +108,7 @@ namespace Spatium.UI.Hud
             }
         }
 
-        long _rowsKey = long.MinValue;
+        long _rowsKey = long.MinValue, _gammaKey = long.MinValue;
 
         static long Q(double value, double scale) => double.IsNaN(value) || double.IsInfinity(value) ? 0x5A5A : (long)System.Math.Round(value * scale);
 
@@ -119,8 +119,15 @@ namespace Spatium.UI.Hud
             // γ first, outside the key (gate S1: in PREP it reads the entry prediction's γ at EI, the gauge's own value — never a dash
             // beside a gauge that shows a number); Show itself skips an unchanged string.
             bool corridor = _entry.CorridorShown;
-            Show(EntryHudText.Gamma, _text.Gamma(corridor ? _entry.Prediction.FlightPathAngle : _entry.FlightPathAngle));
-            Show(EntryHudText.GammaTag, corridor ? "at EI · " + CorridorGaugeText.Verdict(_entry.Prediction.Fit) : string.Empty);
+            double gamma = corridor ? _entry.Prediction.FlightPathAngle : _entry.FlightPathAngle;
+            long gammaKey = Q(gamma * MathD.RadiansToDegrees, 100) ^ (corridor ? 1L << 40 : 0) ^ (long)_entry.Prediction.Fit << 44;
+            if (gammaKey != _gammaKey)
+            {
+                // Rebuilt only when the shown γ (0.01°), the corridor or its verdict moves (no strings per frame).
+                _gammaKey = gammaKey;
+                Show(EntryHudText.Gamma, _text.Gamma(gamma));
+                Show(EntryHudText.GammaTag, corridor ? "at EI · " + CorridorGaugeText.Verdict(_entry.Prediction.Fit) : string.Empty);
+            }
 
             // The rows' inputs at display precision: nothing is rebuilt while none moves (S5 review: no strings per tick for nothing).
             const double G0 = Spatium.Core.Math.PhysicalConstants.StandardGravity, Deg = MathD.RadiansToDegrees;
