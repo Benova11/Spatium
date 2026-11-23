@@ -374,6 +374,11 @@ latest save (never older than a checkpoint was). Revert to launch (`F10`) stays.
 |---|---|---|
 | QUICK | `F5`, anywhere in flight | newest + previous (F5 never asks; the previous survives) |
 | AUTO | orbit reached (Earth), TLI cut-off, lunar orbit insertion done, lunar touchdown, lunar orbit after ascent, TEI − 10 min, EI − 30 min; leaving the flight; every 10 min of wall time in a coast | last 10 milestone + last 3 periodic |
+
+As built (S6 T6b): Core's one table (`CheckpointRules`) takes launch, orbit reached, every program-engaged node burn's cut-off (TLI, LOI, also a
+course correction and TEI), 10 min before a burn from a closed orbit about another body than the launch's (TEI; not TLI, not LOI), touchdown on
+an airless body, orbit after ascent, ENTRY PREP (EI − 30 min). Periodic: 10 min of running (unpaused) wall time since the flight's last save, at
+the first coasting or landed frame. Leaving: EXIT and REVERT TO ASSEMBLY write it first. Quit from the OS is not caught.
 | NAMED | the save screen | until deleted |
 
 - **`F9` = load the newest save of this flight** (quick or auto), with a confirm: first press `F9 again to load
@@ -419,6 +424,16 @@ LOAD                                                        This flight [v] / Al
 
 Writes go to a temporary file, then replace (no half-written save).
 
+As built (S6 T6b): list columns KIND · NAME · VEHICLE · MET · SITUATION · SAVED · STATE (`other build`, `newer version`, `damaged`); autosave
+names are moments (`entry prep (Earth)`, `burn 3 done (Moon)`); situation `Orbit 108 x 112 km (Moon)`, `Leaving (Earth)`, `In flight (Earth)`,
+`Landed (Moon)` (no "translunar": the summary has no target). Damaged files list in both filters. Unknown part / changed parts name the first
+record (`… ("capsule_2m5" and others)`); a damaged file's details line gives the field, line and position; `Busy` and `NotFound` have their own
+line. Any load closes the menu and arrives paused; the advisory is `Loaded …` for the player's loads, `Restored - <moment>` for reverts (the
+loader records the route). CONTINUE starts a session whose start loads the save before the first frame (`ResumeFlightCommand`); its `launch`
+save section makes the loaded launch the session's request (revert to launch without the launch autosave rebuilds that pad; the hall reopens
+a copy of the blueprint). A failed CONTINUE opens LOAD over the paused pad; closing it returns to the entry screen. The checkpoint-taken
+advisory is gone: the `SAVED` indicator says it.
+
 ## 12. Settings (minimal for the slice)
 
 Entry screen and flight menu (paused). Everything applies at once. `[Reset to defaults]` per section.
@@ -437,6 +452,11 @@ CONTROLS   Key reference (read-only)   Pitch down / up  W / S  ...  Quicksave / 
 
 - Key reference: every binding, **physical names in the current layout**, grouped Flight / Map / Cockpit / Assembly.
   No remapping in the slice. Not offered: units (SI), time format (UTC), locale numbers.
+- As built (S6 T6b): one versioned JSON file (`Settings/settings.json` under the save root, so `SPATIUM_SAVE_ROOT` isolates headless runs);
+  defaults on a missing, damaged or newer file. HUD scale is the shared panel's scale (HUD, menu and pages together). Reduce motion: HUD
+  fades, the chase camera's ground swing, cockpit shake, plasma flicker, the splash ease. Quality Low/Medium/High are tier assets: shadows and
+  clouds change at once, terrain detail on the next flight. Volumes: master on the listener, effects on world + interface, ambience on cabin
+  (a headless run's mute still wins). `Show hints again` clears this flight's given hints.
 
 ## 13. Teaching (hint line, PL-§10 format; bound to the event; 20 s; cleared on phase change or loss; once per save)
 
@@ -466,7 +486,8 @@ Core: `IPowerReadouts` (+ `Shortfall`, the dead-cause rule), `ILifeSupportReadou
 `ISeparationPowerReadouts` (§6.2 verdict), `IPartStageReadouts` (an RCS tank's stage), `IVehicleSystemsAnalysis` (hall), mission record
 `Systems` + `EndCauseChain()`. Gameplay: `ISystemsReadModel` (graded by `SystemsLevelRules`, the one threshold table), `ISystemsPins`,
 `IWarpStopReason`, `ICrewLostModel`, `ISeparationVerdictModel`, `IMissionSystemsSummary`. Not in Core, so not shown: HGA `ACQUIRING`,
-entry blackout, the RCS `slewing` word. Saves and settings (§11–§12) are a later task; `F5`/`F9` stay unbound.
+entry blackout, the RCS `slewing` word. Saves and settings (§11–§12, S6 T6b): Meta `ISaveCatalogue`, `IFlightSaver`, `IFlightLoader` (+ `LastRoute`),
+`ISaveActivity`, `SaveSituation`, `AutosaveSchedule`; Services `IUserSettings`/`IUserSettingsWriter`, `IKeyReference`; Gameplay `IFlightResume`.
 
 ## 16. Edge cases
 
