@@ -51,5 +51,11 @@ namespace Spatium.Core.Flight
 
         /// <summary>In STAGE: the activation index of the stage that ran dry.</summary>
         public int DryStage;
+
+        /// <summary>The direction the burn steers along (unit, inertial): the remaining Δv's, zero before ignition.</summary>
+        public Vector3d Steering;
+
+        /// <summary>True once the steering is frozen for the cut-off (less than the freeze time of thrust left).</summary>
+        public bool SteeringFrozen;
     }
 }

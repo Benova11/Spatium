@@ -125,6 +125,12 @@ namespace Spatium.Core.Flight
             }
 
             StagingNext next = Describe(vehicle, input.Throttle, time);
+            if (next.Kind == StagingKind.None)
+            {
+                // Nothing a pilot's SPACE may fire (a parachute set is flown on its own key).
+                return;
+            }
+
             if (next.ReleasePending && !(input.Throttle > 0))
             {
                 // A lift-off waiting for thrust with the throttle closed: SPACE calls it off (the engines lit ahead shut down).
@@ -264,8 +270,9 @@ namespace Spatium.Core.Flight
         {
             int index = vehicle.CurrentStage;
             StageActivation next = _activations.Describe(vehicle, index);
-            if (next.Index < 0)
+            if (next.Index < 0 || (next.DeploysParachutes && !next.Ignites && !next.Separates && !next.Releases))
             {
+                // Nothing left — or only a parachute set, which is flown on its own key (UX return-and-entry §3: never by staging).
                 return StagingNext.None;
             }
 

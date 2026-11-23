@@ -22,8 +22,11 @@ namespace Spatium.Core.Flight
             double ignitionTimeout,
             double doneResidual,
             double coastMargin,
+            double steerFreezeTime,
             double engageMargin)
         {
+            if (!(steerFreezeTime >= 0)) throw new ArgumentOutOfRangeException(nameof(steerFreezeTime));
+            SteerFreezeTime = steerFreezeTime;
             if (!(readyAttitudeError > 0)) throw new ArgumentOutOfRangeException(nameof(readyAttitudeError));
             if (!(readyAngularRate > 0)) throw new ArgumentOutOfRangeException(nameof(readyAngularRate));
             if (!(coastAngularRate > 0) || coastAngularRate > readyAngularRate) throw new ArgumentOutOfRangeException(nameof(coastAngularRate));
@@ -60,12 +63,20 @@ namespace Spatium.Core.Flight
         /// past 1°; attitude lost past 10° under thrust; energy cut-off from 100 m/s when the burn is at
         /// least 60° along-track (cos 0.5); the last 2 s at minimum throttle (brief §B step 5, UX §4.3); no ullage yet (0 s:
         /// RCS lands later); the burn's g-limit 4 g (the ascent's); thrust within 5 s of opening the throttle; DONE below 0.5 m/s
-        /// (UX §3.5); WAIT coasts only while the spin carried to ignition stays within half the ready gate; EXEC is engaged at least
-        /// 60 s more than the turn takes before ignition (UX return-and-entry §4: engage by = ignition − orient − 60 s).
+        /// (UX §3.5); WAIT coasts only while the spin carried to ignition stays within half the ready gate; the burn steers along the
+        /// remaining Δv until 4 s of thrust are left, then holds that direction (M4 brief §A's terminal freeze, 4 s); EXEC is engaged at
+        /// least 60 s more than the turn takes before ignition (UX return-and-entry §4: engage by = ignition − orient − 60 s).
         /// </summary>
         public static NodeExecutionSettings Default => new NodeExecutionSettings(
             0.1 * Math.MathD.DegreesToRadians, 0.005, 2e-5, 1.0 * Math.MathD.DegreesToRadians, 10.0 * Math.MathD.DegreesToRadians,
-            100.0, 0.5, 2.0, 0.0, 4.0 * Math.PhysicalConstants.StandardGravity, 5.0, 0.5, 0.5, 60.0);
+            100.0, 0.5, 2.0, 0.0, 4.0 * Math.PhysicalConstants.StandardGravity, 5.0, 0.5, 0.5, 4.0, 60.0);
+
+        /// <summary>
+        /// The burn steers along the remaining Δv (velocity to be gained) until less than this much thrusting time is left, then holds
+        /// the last direction to cut-off, s: near zero the remaining vector is all noise and turning to chase it would cost more than it
+        /// gains (M5 brief finding 6).
+        /// </summary>
+        public double SteerFreezeTime { get; }
 
         /// <summary>ORIENT is done when the nose is within this of the node vector …, rad.</summary>
         public double ReadyAttitudeError { get; }

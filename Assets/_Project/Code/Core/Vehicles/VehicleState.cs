@@ -91,6 +91,12 @@ namespace Spatium.Core.Vehicles
         /// <summary>The target (saved; Sprint 4 T2): set through <c>Planning.ITargetEditor</c>.</summary>
         public Planning.PlanTarget Target { get; set; }
 
+        /// <summary>The parachutes' arm switch and pending deploy requests (saved; M5 T3). A split-off piece starts safe.</summary>
+        public RecoveryState Recovery { get; set; } = new RecoveryState();
+
+        /// <summary>The flight through the air so far: flux, heat load, peak g (saved; M5 T3, written by the thermal phase).</summary>
+        public EntryRecord Entry { get; set; } = new EntryRecord();
+
         public Vector3d PreviousReferencePosition { get; set; }
         public QuaternionD PreviousAttitude { get; set; } = QuaternionD.Identity;
         public Vector3d ProperAcceleration { get; set; }

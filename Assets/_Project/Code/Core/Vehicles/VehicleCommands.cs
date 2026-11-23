@@ -18,6 +18,9 @@ namespace Spatium.Core.Vehicles
         /// <summary>The attitude stability assist holds (captured on entering the mode or releasing manual input).</summary>
         public QuaternionD HoldAttitude { get; set; } = QuaternionD.Identity;
 
+        /// <summary>The bank angle the entry mode was last commanded, rad (<c>ControlInput.BankAngle</c>; read-outs show it).</summary>
+        public double BankAngle { get; set; }
+
         /// <summary>
         /// The shaped attitude command (<see cref="IAttitudeSlewLimiter"/>): direction, rate, acceleration and time, saved — a load
         /// continues the slew where it was; a step without a commanded attitude lets it lapse and the next starts from the nose.

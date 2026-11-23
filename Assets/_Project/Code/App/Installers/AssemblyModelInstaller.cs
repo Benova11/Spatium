@@ -66,11 +66,12 @@ namespace Spatium.App.Installers
             builder.Register<RigidStructuralModel>(Lifetime.Scoped).As<IStructuralModel>();
             builder.Register<LayeredAtmosphereModel>(Lifetime.Scoped).As<IAtmosphereModel>();
             builder.Register<StackShadowing>(Lifetime.Scoped).As<IStackShadowing>();
+            builder.Register<HeatShieldWake>(Lifetime.Scoped).As<IHeatShieldWake>();
             builder.Register<ReferenceFlightConditions>(Lifetime.Scoped).As<IReferenceFlightConditions>();
             // The aerodynamics phase on the reference conditions (its own instance; flight's runs in the sandbox scope).
             builder.Register(resolver => new ReferenceAerodynamics(
                     new AerodynamicsPhase(resolver.Resolve<IPartCatalog>(), resolver.Resolve<IMassProperties>(), resolver.Resolve<IStackShadowing>(),
-                        resolver.Resolve<IReferenceFlightConditions>()),
+                        resolver.Resolve<IReferenceFlightConditions>(), resolver.Resolve<IHeatShieldWake>()),
                     resolver.Resolve<IReferenceFlightConditions>(), resolver.Resolve<ReferenceLoadCases>()),
                 Lifetime.Scoped).As<IReferenceAerodynamics>();
         }

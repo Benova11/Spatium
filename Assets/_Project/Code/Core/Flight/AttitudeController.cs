@@ -17,6 +17,9 @@ namespace Spatium.Core.Flight
     /// closed on a braking curve at α_c without overshoot. The cap α_c bounds what the loop asks for to follow its command (the
     /// gimbals never slam); the torque the vehicle meets besides its control — air, thrust off the centre of mass — is estimated
     /// step to step (<see cref="DisturbanceEstimate"/>) and countered in full, so the cap never lets the air turn a launcher.
+    /// <para><b>About one axis</b> (<see cref="AttitudeCommand.IsAxisOnly"/>, the lifting entry): the error is the target's rotation
+    /// about that axis only, nothing is shaped or fed forward (the shaped command follows the nose), the rate is damped on every axis,
+    /// and the disturbance is countered about that axis only — the air's moment about the others is the vehicle's own trim.</para>
     /// The total is scaled down uniformly to the available torque (direction kept); an axis with no authority gets none. On rails
     /// (<see cref="Situation.Coasting"/>, torque-free) it commands nothing and keeps no memory. Writes the shaped command and the
     /// estimate to <c>VehicleCommands</c>.
@@ -32,7 +35,7 @@ namespace Spatium.Core.Flight
             _limiter = limiter;
         }
 
-        public Vector3d TorqueFor(VehicleState vehicle, QuaternionD target, in Matrix3d inertia, Vector3d availableTorque, in AttitudeLimits limits, in StepContext context)
+        public Vector3d TorqueFor(VehicleState vehicle, in AttitudeCommand command, in Matrix3d inertia, Vector3d availableTorque, in AttitudeLimits limits, in StepContext context)
         {
             SlewProfile profile = SlewProfile.For(_settings, availableTorque, in inertia, in limits);
             if (!profile.HasAuthority || vehicle.Situation == Situation.Coasting)
@@ -42,21 +45,30 @@ namespace Spatium.Core.Flight
 
             VehicleCommands commands = vehicle.Commands;
             QuaternionD attitude = vehicle.Attitude;
+            bool axisOnly = command.IsAxisOnly;
+            QuaternionD target = command.Target;
             Vector3d w = vehicle.AngularVelocity;
             double dt = context.DeltaTime;
-            Vector3d targetNose = target.Rotate(Vector3d.UnitZ);
+            // An axis-only command shapes nothing: the shaped command follows the nose, so a return to a full hold starts from it.
+            Vector3d targetNose = axisOnly ? attitude.Rotate(Vector3d.UnitZ) : target.Rotate(Vector3d.UnitZ);
             SlewCommand slew = _limiter.Step(commands.Slew, attitude.Rotate(Vector3d.UnitZ), attitude.Rotate(w), targetNose, in profile, in context);
             commands.Slew = slew;
 
             // The target turned so its nose lies on the shaped direction (its roll, where it holds one, kept).
             QuaternionD commanded = (QuaternionD.FromTo(targetNose, slew.Direction) * target).Normalized;
             QuaternionD toBody = attitude.Inverse;
-            Vector3d error = (toBody * commanded).ToRotationVector();
+            Vector3d error = (toBody * (axisOnly ? target : commanded)).ToRotationVector();
+            Vector3d axis = axisOnly ? toBody.Rotate(command.Axis) : Vector3d.Zero;
+            if (axisOnly)
+            {
+                error = axis * Vector3d.Dot(error, axis);
+            }
+
             // The command's closing rate at the step's start (the vehicle's ω is too); the feed-forward changes it over the step. A
             // target that turns by itself (prograde through a gravity turn) is carried, not fed forward: the loop follows it as a
             // plain loop does — the lag 2ω/ω_n the ascent programs are tuned with.
-            Vector3d commandRate = toBody.Rotate(slew.Rate - slew.Acceleration * dt);
-            Vector3d feedForward = toBody.Rotate(slew.Acceleration);
+            Vector3d commandRate = axisOnly ? Vector3d.Zero : toBody.Rotate(slew.Rate - slew.Acceleration * dt);
+            Vector3d feedForward = axisOnly ? Vector3d.Zero : toBody.Rotate(slew.Acceleration);
 
             double omegaN = profile.NaturalFrequency;
             double size = error.Magnitude;
@@ -81,7 +93,8 @@ namespace Spatium.Core.Flight
 
             Vector3d gyroscopic = Vector3d.Cross(w, inertia * w);
             Vector3d disturbance = Disturbance(commands.Disturbance, w, gyroscopic, in inertia, in context);
-            Vector3d torque = inertia * wanted + gyroscopic - disturbance;
+            Vector3d countered = axisOnly ? axis * Vector3d.Dot(disturbance, axis) : disturbance;
+            Vector3d torque = inertia * wanted + gyroscopic - countered;
             double scale = 1;
             scale = Limit(scale, torque.X, availableTorque.X);
             scale = Limit(scale, torque.Y, availableTorque.Y);

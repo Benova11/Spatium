@@ -46,6 +46,7 @@ namespace Spatium.UI.Hud
         public const string NoReturn = " - no return";
         public const string TooSteep = " - returns to atmosphere (too steep)";
         public const string TooShallow = " - returns to atmosphere (too shallow)";
+        public const string Captures = " - returns to atmosphere (captured)";
 
         /// <summary>The return row's verdict: "free return" only inside the entry corridor (brief §C, NASA TN D-6725).</summary>
         public static string ReturnFit(EntryCorridorFit fit) => fit switch
@@ -53,6 +54,7 @@ namespace Spatium.UI.Hud
             EntryCorridorFit.InCorridor => FreeReturn,
             EntryCorridorFit.TooSteep => TooSteep,
             EntryCorridorFit.TooShallow => TooShallow,
+            EntryCorridorFit.Captures => Captures,
             _ => NoReturn,
         };
         public const string Retrograde = " retrograde";

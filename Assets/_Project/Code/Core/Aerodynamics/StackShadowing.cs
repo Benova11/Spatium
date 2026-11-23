@@ -70,6 +70,25 @@ namespace Spatium.Core.Aerodynamics
             }
         }
 
+        public PartExposure[] Exposure(VehicleState vehicle)
+        {
+            StackExposureCache cache = vehicle.Exposure;
+            int n = vehicle.Parts.Count;
+            if (cache.Valid && cache.Parts.Length >= n)
+            {
+                return cache.Parts;
+            }
+
+            if (cache.Parts.Length < n)
+            {
+                cache.Parts = new PartExposure[n];
+            }
+
+            Compute(vehicle, cache.Parts);
+            cache.Valid = true;
+            return cache.Parts;
+        }
+
         const int Upward = 1, Downward = -1;
 
         /// <summary>

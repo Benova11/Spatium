@@ -19,6 +19,12 @@ namespace Spatium.Core.Vehicles
         public Vector3d Position { get; set; }
         public QuaternionD Rotation { get; set; } = QuaternionD.Identity;
 
+        /// <summary>
+        /// The part's lumped temperature, K (saved; <c>Thermal.ThermalPhase</c>); 0 until the thermal phase first meets it (it then
+        /// starts at the ambient air's temperature).
+        /// </summary>
+        public double Temperature { get; set; }
+
         /// <summary>Module states, parallel to <see cref="PartDefinition.Modules"/>.</summary>
         public List<IPartModuleState> Modules { get; set; } = new List<IPartModuleState>();
 

@@ -13,8 +13,10 @@ namespace Spatium.Core.Vehicles
         {
         }
 
-        public StageActivation(int index, bool ignites, bool separates, bool releases, bool dropsRunningEngine, int droppedStage, double ignitionSpoolTime)
+        public StageActivation(int index, bool ignites, bool separates, bool releases, bool dropsRunningEngine, int droppedStage, double ignitionSpoolTime,
+            bool deploysParachutes = false)
         {
+            DeploysParachutes = deploysParachutes;
             Index = index;
             Ignites = ignites;
             Separates = separates;
@@ -47,6 +49,9 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>The slowest spool time (0 to full throttle) of the engines the activation ignites, s; 0 when it ignites none.</summary>
         public double IgnitionSpoolTime { get; }
+
+        /// <summary>The activation asks for the next parachute set (chutes are flown on their own key, not by staging: UX return-and-entry §3).</summary>
+        public bool DeploysParachutes { get; }
 
         /// <summary>Separates something and nothing else: no ignition, no clamp release, no lit engine dropped (a fairing).</summary>
         public bool IsPureJettison => Index >= 0 && Separates && !Ignites && !Releases && !DropsRunningEngine;

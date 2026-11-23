@@ -15,12 +15,13 @@ namespace Spatium.EditorTools.Content
     /// The lander's four tanks (54 m³) and the service stage's are internal: their masses are the spec's, and they are not
     /// the parts' outer walls, so they preload no barrel (ullage pressure 0 for the structure rule).</item>
     /// <item><b>Fixed masses.</b> What no module consumes yet rides in the dry mass: the service stage's 400 kg of RCS
-    /// propellant and 176 kg of consumables, the capsule's 60 kg of RCS propellant and 15 kg reserve, the heat shield's
-    /// 170 kg of ablator (spec §2.3).</item>
+    /// propellant and 176 kg of consumables, the capsule's 60 kg of RCS propellant and 15 kg reserve (spec §2.3). The heat
+    /// shield's 170 kg of ablator is a tank the shield burns (M5 T3).</item>
     /// <item><b>Legs</b> carry their shock strut and pad from the art sidecar (<see cref="LegMechanismSidecar"/>).</item>
     /// <item><b>Behaviour still to come</b> (mass, nodes, aero and structure only): solar wings and the
-    /// antenna (power, comms, deploy), the RCS quads' and the capsule's propellant use and translation (their attitude torque is modelled), the heat shield (thermal, ablation), the
-    /// capsule's parachutes and life support. The folded appendages fly as <see cref="AeroShapeTable.Stowed"/>.</item>
+    /// antenna (power, comms, deploy), the RCS quads' and the capsule's propellant use and translation (their attitude torque is modelled)
+    /// and life support. The folded appendages fly as <see cref="AeroShapeTable.Stowed"/>. The heat shield ablates and the capsule's
+    /// parachutes fly (M5 T3: <see cref="Capsule"/>).</item>
     /// <item><b>Joints.</b> Every load-carrying part is sized to a design compression, the builders' one
     /// <see cref="VehicleContentBuilder.SizingMargin"/> × the load it carries in its sizing case (<see cref="SizingLoad"/>).</item>
     /// </list>
@@ -84,6 +85,78 @@ namespace Spatium.EditorTools.Content
 
             /// <summary>Capsule and heat shield: 3.9 t at a 15 g splashdown (spec §3.2 class D).</summary>
             public const double Capsule = 3.9e3 * 15 * G0;
+        }
+
+        /// <summary>
+        /// The capsule's entry and recovery data (M5 brief §D–§F; the home of these numbers — the test mirror <c>TestLv9</c> copies them).
+        /// </summary>
+        public static class Capsule
+        {
+            /// <summary>
+            /// The capsule part's centre of mass along its axis, m (−0.70: toward the shield, x_cg ≈ 0.74 m = 0.30 D from the shield
+            /// face for the capsule and shield together; Apollo 0.26–0.3 D (U); M5 brief §D).
+            /// </summary>
+            public const double AxialCentreOfMass = -0.70;
+
+            /// <summary>
+            /// The capsule part's lateral centre-of-mass offset, m (+Y): 0.0914 m on the part puts the capsule-and-shield's 0.078 m
+            /// (× 3,895/3,325 kg), the trim z_cg = (R_s − x_cg)·k·tan α_t for α_t = 20°, L/D 0.325 (M5 brief §D). The lift points to +Y.
+            /// </summary>
+            public const double LateralCentreOfMass = 0.0914;
+
+            /// <summary>The ablator resource and its mass on the shield, kg (spec §2.3: 170 kg).</summary>
+            public const string Ablator = "ablator";
+
+            public const double AblatorMass = 170;
+
+            /// <summary>The shield's surface limit, K, and effective heat of ablation, J/kg (RM: 3,300 K, 30 MJ/kg; M5 brief §E).</summary>
+            public const double ShieldMaxTemperature = 3300, HeatOfAblation = 3e7;
+
+            /// <summary>The risers' attach point: the capsule's apex, m (part frame; the capsule is 2.4 m long).</summary>
+            public const double RiserAttachZ = 1.2;
+
+            /// <summary>
+            /// Two drogues, D₀ 4.0 m, C_D 0.55 (C_D·S 6.91 m² each, 13.8 m² the pair): q ≤ 10 kPa, Mach ≤ 0.9, below 10 km; reefed to
+            /// 40 % for 6 s; deployed at 7 km by the barometric rule (M5 brief §F; RM).
+            /// </summary>
+            public static ParachuteModuleData Drogues() => new ParachuteModuleData
+            {
+                setName = "Drogue", order = 0, canopies = 2, dragAreaPerCanopy = 0.55 * System.Math.PI * 2.0 * 2.0, nominalDiameter = 4.0,
+                fillConstant = 8, reefFraction = 0.40, reefDuration = 6, maxDynamicPressure = 10_000, maxMach = 0.9, minAltitude = 0,
+                maxAltitude = 10_000, autoDeployAltitude = 7_000, attachZ = RiserAttachZ,
+            };
+
+            /// <summary>
+            /// Three mains, D₀ 21.3 m, cluster C_D 0.78 (C_D·S 277.9 m² each, 834 m² the three): q ≤ 4 kPa, Mach ≤ 0.9 (U), from 2 km to
+            /// 10 km; reefed to 10 % for 8 s; deployed at 3 km (M5 brief §F; Apollo's mains were reefed (U)).
+            /// </summary>
+            public static ParachuteModuleData Mains() => new ParachuteModuleData
+            {
+                setName = "Main", order = 1, canopies = 3, dragAreaPerCanopy = 0.78 * System.Math.PI * 10.65 * 10.65, nominalDiameter = 21.3,
+                fillConstant = 8, reefFraction = 0.10, reefDuration = 8, maxDynamicPressure = 4_000, maxMach = 0.9, minAltitude = 2_000,
+                maxAltitude = 10_000, autoDeployAltitude = 3_000, attachZ = RiserAttachZ,
+            };
+
+            /// <summary>
+            /// The capsule's hull limits (M5 brief §G, (U)): on land hard above 4 m/s, destroyed above 9 m/s (Soyuz fires soft-landing
+            /// rockets to cut ~7 m/s to ~2 m/s); on water hard above 11 m/s (Apollo ≈ 9–10.5 m/s under its mains), destroyed above 15.
+            /// </summary>
+            public static HullImpactModuleData Hull() => new HullImpactModuleData
+            {
+                landHardSpeed = 4, landDestructionSpeed = 9, waterHardSpeed = 11, waterDestructionSpeed = 15,
+            };
+        }
+
+        /// <summary>A part's centre of mass, m, part frame — authored when the part is created or forced, like its other data.</summary>
+        static PartAsset Centred(PartAsset part, double x, double y, double z)
+        {
+            if (ContentUtil.Force || (part.CentreOfMassX == 0 && part.CentreOfMassY == 0 && part.CentreOfMassZ == 0))
+            {
+                part.EditorSetCentreOfMass(x, y, z);
+                EditorUtility.SetDirty(part);
+            }
+
+            return part;
         }
 
         /// <summary>Design compressions (failure in compression), N: <see cref="VehicleContentBuilder.SizingMargin"/> × <see cref="SizingLoad"/>.</summary>
@@ -174,14 +247,23 @@ namespace Spatium.EditorTools.Content
                 Described(Part("service_3m7", "Service and return stage", "service", 2368 + 400 + 176, 1.85, 3.4, Stack(3.4, 2.5, 3.7),
                         Methalox(12228, 0), designCompression: DesignCompression.Service),
                     "Service and return stage, 3.7 m tapering to 2.5 m: 12.2 t of methalox for lunar ascent and the return burn, the crew's consumables, batteries and eight hard points for wings, antenna and RCS. Jettisoned before entry."),
-                Described(Part("capsule_2m5", "Crew capsule", "command", 3250 + 60 + 15, 1.25, 2.4, Stack(2.4, 1.25, 2.5),
-                        new List<PartModuleData> { new CommandModuleData { torquePitch = CapsulePitchYawTorque, torqueYaw = CapsulePitchYawTorque, torqueRoll = CapsuleRollTorque, crewSeats = 2, controlPriority = 20 } },
-                        AeroShapeTable.BluntNose, DesignCompression.Capsule),
+                Described(Centred(Part("capsule_2m5", "Crew capsule", "command", 3250 + 60 + 15, 1.25, 2.4, Stack(2.4, 1.25, 2.5),
+                        new List<PartModuleData>
+                        {
+                            new CommandModuleData { torquePitch = CapsulePitchYawTorque, torqueYaw = CapsulePitchYawTorque, torqueRoll = CapsuleRollTorque, crewSeats = 2, controlPriority = 20 },
+                            Capsule.Drogues(), Capsule.Mains(), Capsule.Hull(),
+                        },
+                        AeroShapeTable.BluntNose, DesignCompression.Capsule), 0, Capsule.LateralCentreOfMass, Capsule.AxialCentreOfMass),
                     "Two-crew capsule, 2.5 m base: flight control, twelve RCS thrusters, drogue and main parachutes, an entry trim of L/D 0.3. Its control torque ("
                     + Number(CapsulePitchYawTorque / 1000, "0.0") + " kN·m pitch and yaw, " + Number(CapsuleRollTorque / 1000, "0.0")
                     + " kN·m roll: 220 N pairs at about 1 m) stands in for the thrusters until the RCS model lands; it burns no propellant yet."),
-                Described(Part("heatshield_2m5", "Heat shield 2.5 m", "heatshield", 400 + 170, 1.25, 0.3, Stack(0.3, 2.5, 2.5),
-                        new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 2000, staysWithParent = true } },
+                Described(Part("heatshield_2m5", "Heat shield 2.5 m", "heatshield", 400, 1.25, 0.3, Stack(0.3, 2.5, 2.5),
+                        new List<PartModuleData>
+                        {
+                            new DecouplerModuleData { ejectionImpulse = 2000, staysWithParent = true },
+                            new TankModuleData { resource = Capsule.Ablator, capacity = Capsule.AblatorMass, ullagePressure = 0 },
+                            new HeatShieldModuleData { ablator = Capsule.Ablator, maxTemperature = Capsule.ShieldMaxTemperature, ablationHeat = Capsule.HeatOfAblation },
+                        },
                         AeroShapeTable.HeatShield, DesignCompression.Capsule),
                     "Ablative heat shield, 2.5 m, nose radius 3.0 m, 170 kg of ablator. Separates the return stage from the capsule at its rim and stays on the capsule for entry."),
                 Described(Part("solar_wing", "Solar wing", "power", 40, h, h, new List<AttachNodeData>(), new List<PartModuleData>(), AeroShapeTable.Stowed),

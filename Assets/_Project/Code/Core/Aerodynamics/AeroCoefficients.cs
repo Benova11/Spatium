@@ -44,11 +44,13 @@ namespace Spatium.Core.Aerodynamics
 
         /// <summary>
         /// A spherical-segment heat shield flying shield-first: axial-force coefficient ≈ 1.0 subsonic, rising through the
-        /// transonic to ≈ 1.45 at Mach 1.5–2, 1.30 hypersonic (reference catalogue #22; the shape of Apollo-class data,
-        /// uncertain ±10 %).
+        /// transonic to ≈ 1.45 at Mach 1.5, 1.55 hypersonic from Mach 5 (M5 brief finding 4: the Newtonian 1.68 of this cap at
+        /// C_p,max 1.84, less real-gas and shoulder effects, so that C_D at the 20° trim is C_A·cos²α·(cos α + k·tan α·sin α) =
+        /// 0.840·C_A ≈ 1.30 and the as-built capsule's ballistic coefficient ≈ 610 kg/m², the reference mission's 611; reference
+        /// catalogue #22 for the low-speed shape; uncertain ±10 %).
         /// </summary>
         public static readonly MachTable HeatShieldFace = new MachTable(
-            new[] { 0.0, 0.6, 0.9, 1.1, 1.5, 2.0, 3.0, 5.0, 10.0 }, new[] { 1.00, 1.00, 1.10, 1.30, 1.45, 1.45, 1.38, 1.32, 1.30 });
+            new[] { 0.0, 0.6, 0.9, 1.1, 1.5, 2.0, 3.0, 5.0, 10.0 }, new[] { 1.00, 1.00, 1.10, 1.30, 1.45, 1.48, 1.52, 1.55, 1.55 });
 
         /// <summary>Base drag of a blunt base: 0.12 subsonic, peaking at 0.25 near Mach 1.2, falling roughly as 1/M² beyond.</summary>
         public static readonly MachTable BluntBase = new MachTable(
@@ -93,6 +95,12 @@ namespace Spatium.Core.Aerodynamics
         /// <summary>A heat shield's sphere radius, calibres (Apollo-class: R ≈ 1.2 D; the sphere's centre is that far behind the shield).</summary>
         public const double HeatShieldSphereRadius = 1.2;
 
+        /// <summary>
+        /// The total angle of attack up to which a windward heat shield's wake covers the parts behind it, rad (40°, M5 brief §E,
+        /// (U): the Apollo afterbody cone's half-angle is 33°). Beyond it the backshell meets the flow (<c>HeatShieldWake</c>).
+        /// </summary>
+        public const double HeatShieldWakeAngle = 40.0 * System.Math.PI / 180.0;
+
         /// <summary>The default: a cylinder with flat ends (tanks, interstages, engines, structure).</summary>
         public static readonly AeroCoefficients Cylinder = new AeroCoefficients(new AeroEnd(FlatFace), new AeroEnd(FlatFace), BluntBase,
             DefaultSkinFriction, DefaultNormalForce);
@@ -109,10 +117,10 @@ namespace Spatium.Core.Aerodynamics
         /// A capsule's heat shield on its −Z end (a spherical segment of radius <see cref="HeatShieldSphereRadius"/> D whose
         /// resultant acts through the sphere's centre, so the capsule flies statically stable shield-first and its tilted axial
         /// force gives L/D ≈ tan α), its +Z end the blunt cone. No slender-body or cross-flow term: a blunt body is not
-        /// slender, and the capsule's side sits in the shield's wake.
+        /// slender, and the capsule's side sits in the shield's wake (up to <see cref="HeatShieldWakeAngle"/>, <c>HeatShieldWake</c>).
         /// </summary>
         public static readonly AeroCoefficients HeatShield = new AeroCoefficients(new AeroEnd(BluntFace, BluntNoseLength, ConeCentreOfPressure),
-            new AeroEnd(HeatShieldFace, 0, ConeCentreOfPressure, HeatShieldSphereRadius), BluntBase, DefaultSkinFriction, 0, 0);
+            new AeroEnd(HeatShieldFace, 0, ConeCentreOfPressure, HeatShieldSphereRadius, HeatShieldWakeAngle), BluntBase, DefaultSkinFriction, 0, 0);
 
         static readonly MachTable NoDrag = new MachTable(new[] { 0.0, 10.0 }, new[] { 0.0, 0.0 });
 

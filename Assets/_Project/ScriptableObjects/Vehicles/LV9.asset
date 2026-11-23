@@ -826,29 +826,18 @@ MonoBehaviour:
     spinDegrees: 0
   _stages:
   - partInstanceIds: 6400000065000000660000006700000068000000690000006a0000006b0000006c0000006d0000006e0000006f000000700000007100000072000000730000007400000075000000760000007700000078000000790000007a0000007b0000007c0000007d0000007e0000007f000000800000008100000082000000830000008400000085000000i
-    role: BOOST
   - partInstanceIds: 0f000000i
-    role: 
   - partInstanceIds: 0e000000i
-    role: 
   - partInstanceIds: 32000000330000003400000035000000360000003700000038000000i
-    role: CORE
   - partInstanceIds: 0c000000i
-    role: SHROUD
   - partInstanceIds: 0b000000i
-    role: 
   - partInstanceIds: 0a000000i
-    role: TLI
   - partInstanceIds: 07000000i
-    role: 
   - partInstanceIds: 06000000i
-    role: DESCENT
   - partInstanceIds: 05000000i
-    role: 
   - partInstanceIds: 04000000i
-    role: RETURN
   - partInstanceIds: 02000000i
-    role: CAPSULE
+  - partInstanceIds: 01000000i
   _ascentStageLimit: 6
   _ascentProgram:
     pitchOverSpeed: 30

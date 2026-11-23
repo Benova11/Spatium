@@ -9,7 +9,8 @@ namespace Spatium.Core.Flight
     /// staging (the staging rules, <see cref="IStagingRules"/>: pairs, lock-out, confirm-to-drop), and a torque demand (pilot rotation input, else the attitude mode's hold)
     /// shared over the fixed torque sources and gimbals. Every commanded attitude, whichever program or mode issued it, goes
     /// through the one controller, which limits it in rate and acceleration (<see cref="SlewProfile"/>) with the engaged program's
-    /// <see cref="FlightProgramState.AttitudeLimits"/>; a landing-gear command (<see cref="ControlInput.Gear"/>) moves the legs. A vehicle with no
+    /// <see cref="FlightProgramState.AttitudeLimits"/>; a landing-gear command (<see cref="ControlInput.Gear"/>) moves the legs; the parachutes' arm
+    /// switch and deploy requests go to the vehicle's <see cref="RecoveryState"/> (acted on by <c>Recovery.ParachutePhase</c>). A vehicle with no
     /// input written gets <c>default</c> input (throttle 0, Free).
     /// </summary>
     public sealed class ControlPhase : ISimulationPhase
@@ -58,6 +59,7 @@ namespace Spatium.Core.Flight
                 VehicleCommands commands = vehicle.Commands;
                 commands.Throttle = MathD.Clamp01(input.Throttle);
                 commands.ShutdownTime = input.HasShutdownTime ? input.ShutdownTime : double.NaN;
+                commands.BankAngle = input.BankAngle;
 
                 _staging.Apply(universe, vehicle, in input, context.Time);
 
@@ -69,6 +71,15 @@ namespace Spatium.Core.Flight
                 else if (input.Gear == GearCommand.Stow)
                 {
                     _gear.Stow(vehicle, context.Time);
+                }
+
+                // The parachutes' arm switch (idempotent) and counted deploy requests (one per step, as staging).
+                RecoveryState recovery = vehicle.Recovery;
+                recovery.Armed = input.ParachuteArming == ParachuteArming.Arm || (recovery.Armed && input.ParachuteArming != ParachuteArming.Disarm);
+                if (input.ParachuteDeployRequestCount > recovery.DeployRequestsConsumed)
+                {
+                    recovery.DeployRequestsConsumed++;
+                    recovery.PendingDeploys++;
                 }
 
                 if (input.AttitudeMode != commands.AttitudeMode || input.HasRotationInput)
@@ -87,9 +98,9 @@ namespace Spatium.Core.Flight
                         MathD.Clamp(input.Yaw, -1, 1) * available.Y,
                         -MathD.Clamp(input.Roll, -1, 1) * available.Z);
                 }
-                else if (_targets.For(input.AttitudeMode).TryGetTarget(vehicle, in input, out QuaternionD target))
+                else if (_targets.For(input.AttitudeMode).TryGetTarget(vehicle, in input, out AttitudeCommand command))
                 {
-                    torque = _controller.TorqueFor(vehicle, target, massProperties.Inertia, available, vehicle.Program.AttitudeLimits, in context);
+                    torque = _controller.TorqueFor(vehicle, in command, massProperties.Inertia, available, vehicle.Program.AttitudeLimits, in context);
                 }
 
                 _actuators.Apply(vehicle, in massProperties, torque, context.StepIndex);

@@ -205,6 +205,22 @@ namespace Spatium.Tests.EditMode.Core.Flight
             Assert.That(stack.Situation, Is.EqualTo(Situation.Landed));
         }
 
+        [Test]
+        public void A_parachute_set_is_never_the_pilots_next_stage()
+        {
+            // LV-9 with every activation but the last fired (UX return-and-entry §3: chutes are flown on their own key, never by SPACE).
+            TestSimulation sim = TestSimulation.Earth(TestLv9.Catalog());
+            VehicleState lv9 = sim.Factory.Create(TestLv9.Lv9(TestLv9.Catalog()), new VehiclePlacement(TestBodies.Earth,
+                new Spatium.Core.Orbits.StateVector(new Vector3d(TestBodies.EarthRadius + 300e3, 0, 0), new Vector3d(0, 7700, 0)), QuaternionD.Identity,
+                Vector3d.Zero, Situation.Flying));
+            lv9.CurrentStage = lv9.Stages.Count - 1;
+            sim.Input(lv9, 0, AttitudeMode.StabilityAssist, Vector3d.Zero, lv9.Commands.LastStageRequestCount);
+            sim.Steps(1);
+            Assert.That(sim.StagingRules.Next(lv9.Id).Kind, Is.EqualTo(StagingKind.None), "no prompt for the chutes");
+            sim.Press(lv9, 0);
+            Assert.That(lv9.CurrentStage, Is.EqualTo(lv9.Stages.Count - 1), "SPACE does not deploy them");
+        }
+
         /// <summary>LV-9's lander stack lowered onto the flat Moon until it stands on its legs, the descent engine shut down as DESCENT leaves it.</summary>
         static VehicleState Landed(TestSimulation sim)
         {

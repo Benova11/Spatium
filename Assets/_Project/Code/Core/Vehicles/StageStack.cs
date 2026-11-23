@@ -171,7 +171,7 @@ namespace Spatium.Core.Vehicles
             }
 
             int[] group = vehicle.Stages[activation];
-            bool ignites = false, separates = false, releases = false;
+            bool ignites = false, separates = false, releases = false, chutes = false;
             double spool = 0;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
@@ -193,12 +193,13 @@ namespace Spatium.Core.Vehicles
 
                     separates |= module is DecouplerModuleDefinition && part.Modules[m] is DecouplerModuleState d && !d.Fired;
                     releases |= module is LaunchClampModuleDefinition && part.Modules[m] is LaunchClampModuleState c && !c.Released;
+                    chutes |= module is ParachuteModuleDefinition;
                 }
             }
 
             int dropped = -1;
             bool running = separates && Dropped(vehicle, activation, out dropped);
-            return new StageActivation(activation, ignites, separates, releases, running, dropped, spool);
+            return new StageActivation(activation, ignites, separates, releases, running, dropped, spool, chutes);
         }
 
         /// <summary>

@@ -4,7 +4,8 @@ using Spatium.Core.Simulation;
 namespace Spatium.Core.Vehicles
 {
     /// <summary>
-    /// The one table of what a stage activation does per module kind: clamps release, engines ignite, decouplers fire.
+    /// The one table of what a stage activation does per module kind: clamps release, engines ignite, decouplers fire, a parachute
+    /// part asks for the next parachute set (one request per activation, acted on by <c>Recovery.ParachutePhase</c>).
     /// A module kind with no stage action is skipped. Decouplers fire last, so the stage's engines ignite on the
     /// whole vehicle first.
     /// </summary>
@@ -33,6 +34,7 @@ namespace Spatium.Core.Vehicles
             int[] group = vehicle.Stages[vehicle.CurrentStage];
             vehicle.CurrentStage++;
             var decouplers = new List<int>();
+            bool parachutes = false;
 
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
@@ -58,6 +60,10 @@ namespace Spatium.Core.Vehicles
                     {
                         decouplers.Add(part.InstanceId);
                     }
+                    else if (module is ParachuteModuleDefinition)
+                    {
+                        parachutes = true;
+                    }
                 }
             }
 
@@ -65,6 +71,11 @@ namespace Spatium.Core.Vehicles
             {
                 vehicle.Situation = Situation.Flying;
                 _events.Publish(new SituationChanged(universe.Time, vehicle.Id, Situation.Prelaunch, Situation.Flying));
+            }
+
+            if (parachutes)
+            {
+                vehicle.Recovery.PendingDeploys++;
             }
 
             for (int d = 0; d < decouplers.Count; d++)

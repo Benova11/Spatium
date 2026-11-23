@@ -1,3 +1,5 @@
+using Spatium.Core.Bodies;
+using Spatium.Core.Terrain;
 using System.Collections.Generic;
 
 namespace Spatium.Core.Vehicles
@@ -21,8 +23,14 @@ namespace Spatium.Core.Vehicles
             double tipLimit,
             TouchdownLimit exceeded,
             TouchdownOutcome outcome,
-            int firstPads = -1)
+            int firstPads = -1,
+            SurfaceKind surface = SurfaceKind.Land,
+            GeodeticCoordinate location = default,
+            double peakAcceleration = 0)
         {
+            Surface = surface;
+            Location = location;
+            PeakAcceleration = peakAcceleration;
             FirstPads = firstPads;
             Time = time;
             SinkRate = sinkRate;
@@ -77,6 +85,15 @@ namespace Spatium.Core.Vehicles
         public bool TwoLegsFirst => FirstPads >= 0 && FirstPads < 3;
 
         public TouchdownOutcome Outcome { get; }
+
+        /// <summary>What it came down on (water: a splashdown, UX §10.3 <c>splash.kind</c>).</summary>
+        public SurfaceKind Surface { get; }
+
+        /// <summary>Where it came down (body-fixed; altitude above the reference radius).</summary>
+        public GeodeticCoordinate Location { get; }
+
+        /// <summary>The peak sensed acceleration of the flight down through the air (its entry's), m/s² (0 when it never flew in air).</summary>
+        public double PeakAcceleration { get; }
 
         public bool WithinLimits => Exceeded == TouchdownLimit.None;
     }

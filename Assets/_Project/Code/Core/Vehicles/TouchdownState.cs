@@ -35,6 +35,12 @@ namespace Spatium.Core.Vehicles
         /// <summary>The largest normal load on any point in the touchdown in progress, N.</summary>
         public double PeakLoad { get; set; }
 
+        /// <summary>The surface under the vehicle at first contact.</summary>
+        public Terrain.SurfaceKind Surface { get; set; }
+
+        /// <summary>Where the vehicle was at first contact (body-fixed).</summary>
+        public Bodies.GeodeticCoordinate Location { get; set; }
+
         /// <summary>The last finished touchdown (null before the first).</summary>
         public TouchdownReport LastReport { get; set; }
 
