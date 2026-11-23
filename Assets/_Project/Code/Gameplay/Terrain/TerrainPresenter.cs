@@ -179,12 +179,15 @@ namespace Spatium.Gameplay.Terrain
             // Near-field ground casts into the Sun's shadow map (the vehicle on it, its shadow); beyond, the ground shades
             // itself from its baked horizon — a shadow map hundreds of kilometres across would only blot it.
             double castRange = System.Math.Min(_shadows.ShadowRange, _settings.ShadowCasterRange);
+            // From higher above the ground than that, no patch is near: kilometre-wide patches would otherwise pass the test by their
+            // extent and band the ground in coarse cascades at a low Sun (T10); the baked horizon shades it.
+            bool nearGround = cameraBody.Magnitude - radius < castRange;
             for (int i = 0; i < _draw.Count; i++)
             {
                 Entry entry = _built[_draw[i]];
                 entry.View.SetPose(_origin.ToScene(body, inertialFromBody.Rotate(entry.Centre)), sceneRotation);
                 // Only patches within the shadow range cast (their near side, the patch's half-diagonal ≈ its bounds' extent).
-                entry.View.SetCastsShadows((cameraBody - entry.Centre).Magnitude - entry.Extent < castRange);
+                entry.View.SetCastsShadows(nearGround && (cameraBody - entry.Centre).Magnitude - entry.Extent < castRange);
                 entry.LastDrawn = _frame;
                 if (!entry.Visible)
                 {

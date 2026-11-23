@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: SplashWater
-  m_Shader: {fileID: 4800000, guid: cdfe96f02770747dd950492c62cf05e2, type: 3}
+  m_Name: SprayWhiteWater
+  m_Shader: {fileID: 4800000, guid: 62b7c19c388c842e7a23ffdfcbe18f32, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -29,8 +29,11 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _DstBlend: 10
-    - _Radiance: 3000
+    - _Ambient: 0.28
+    - _Dense: 0.45
+    - _Forward: 0.5
+    - _Radiance: 10000
+    - _Thick: 4
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

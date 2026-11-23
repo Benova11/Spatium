@@ -1,7 +1,7 @@
 // A parachute's suspension lines and riser (Sprint 5 T10): drawn apart from the cloth so they can be anti-aliased. Each cord is one quad
 // on its centre line (uv.x the side, −1 … 1; uv.y its true width, m), moved exactly as the cloth's skirt moves (CanopyShape.hlsl: the
 // same inflation, reef, breathing and tears, from the same properties the canopy view sets) and turned to face the camera. A cord
-// thinner than a pixel and a half is drawn a pixel and a half wide with its true coverage as opacity: it fades with distance instead
+// thinner than the pixel floor (about a pixel) is drawn that wide with its true coverage as opacity: it fades with distance instead
 // of breaking into a crawling dotted line. Lit like a cylinder by the Sun (_CanopySunlight, lux per channel, and its direction) and a
 // little sky. Pre-exposed, premultiplied "over".
 Shader "Spatium/FX/Cord"
@@ -95,8 +95,8 @@ Shader "Spatium/FX/Cord"
                 float3 across = cross(axis, toEye / max(distance, 1e-4));
                 across = dot(across, across) > 1e-8 ? normalize(across) : normalize(cross(axis, float3(0.0, 1.0, 0.0)) + 1e-4);
                 // One pixel at this distance, m; the cord's true width in the world (the view scales the canopy uniformly).
-                float pixel = 2.0 * distance / max(UNITY_MATRIX_P[1][1] * _ScreenSize.y, 1e-4);
-                float width = input.uv.y * length(float3(UNITY_MATRIX_M[0].x, UNITY_MATRIX_M[1].x, UNITY_MATRIX_M[2].x));
+                float pixel = 2.0 * max(TransformWorldToHClip(centre).w, 1e-3) / max(abs(UNITY_MATRIX_P[1][1]) * _ScreenSize.y, 1e-4);
+                float width = input.uv.y * length(TransformObjectToWorldDir(float3(1.0, 0.0, 0.0), false));
                 float drawn = max(width, _CordPixelFloor * pixel);
                 float3 positionRWS = centre + across * (0.5 * drawn * input.uv.x);
                 output.positionCS = TransformWorldToHClip(positionRWS);

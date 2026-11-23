@@ -320,7 +320,7 @@ namespace Spatium.EditorTools.Content
             material.SetVector("_OceanDetailTiles", new Vector4(8f, 2f, 64f, 0f));
             material.SetVector("_OceanDetailRms", new Vector4(0.13f, 0.09f, 0f, 0f));
             material.SetVector("_OceanDetailDrift", new Vector4(1.1f, 0.5f, 0f, 0f));
-            material.SetVector("_OceanWhitecaps", new Vector4(0.86f, 0.07f, 0.3f, 0f));
+            material.SetVector("_OceanWhitecaps", new Vector4(0.9f, 0.06f, 0.12f, 0f));
             material.SetVector("_OceanScatter", new Vector4(1.25f, 0.5f, 1f, 0f));
             material.SetFloat("_OceanFoamAmount", 0.9f);
             CelestialBodyAsset earth = Earth();
@@ -469,9 +469,9 @@ namespace Spatium.EditorTools.Content
         static Material CordMaterial(string name, int gores, float riser, float skirtY, float apexY, bool drogue)
         {
             Material material = LoadOrCreateMaterial($"{Folder}/{name}.mat", "Spatium/FX/Cord");
-            material.SetVector("_CordColor", new Vector4(0.62f, 0.6f, 0.55f, 1f));
+            material.SetVector("_CordColor", new Vector4(0.45f, 0.44f, 0.41f, 1f));
             material.SetFloat("_CordConfluenceY", riser);
-            material.SetFloat("_CordPixelFloor", 1.5f);
+            material.SetFloat("_CordPixelFloor", 1.1f);
             material.SetFloat("_CanopyGores", gores);
             material.SetFloat("_CanopySkirtY", skirtY);
             material.SetFloat("_CanopyApexY", apexY);

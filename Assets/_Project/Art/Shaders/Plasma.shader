@@ -170,9 +170,9 @@ Shader "Spatium/FX/Plasma"
                 float shock = sqrt(max(0.0, 2.0 * ShockNose * ys + ShockFlare * ys * ys));
                 float rho = sqrt(rho2);
                 float s = shock - rho;                                   // depth behind the shock front, radii
-                float front = smoothstep(-0.035, 0.06, s);
+                float front = smoothstep(-0.06, 0.09, s);
                 // Brightest in the thin relaxation zone just behind the front, the whole layer glowing.
-                float layer = 0.4 + 0.6 * exp(-max(s, 0.0) / lerp(0.09, 0.05, _Dense));
+                float layer = 0.55 + 0.45 * exp(-max(s, 0.0) / lerp(0.09, 0.05, _Dense));
                 // The normal shock ahead of the shield's centre is the hottest; the oblique shock toward the shoulder weaker.
                 float hot = exp(-rho2 / 0.55);
                 float strength = 0.18 + 0.82 * hot;

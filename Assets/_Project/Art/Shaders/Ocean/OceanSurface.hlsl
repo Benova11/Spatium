@@ -49,7 +49,9 @@ float OceanSplashFoam(float3 positionScene, float2 p)
     float lace = smoothstep(0.55, 1.35, length(v1) + 0.6 * length(v2));
     float patches = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, p / 23.0).a;
     float body = max(ring, inside);
-    return strength * saturate(body * (0.35 + 1.4 * lace) * smoothstep(0.2, 0.6, patches + 0.35 * body));
+    // Torn round the ring too: the patch field at a smaller scale breaks it into arcs and islands.
+    float torn = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, p / 9.0 + float2(0.4, 0.8)).a;
+    return strength * saturate(body * (0.15 + 1.6 * lace) * smoothstep(0.3, 0.6, patches * 0.6 + torn * 0.6));
 }
 
 float OceanWaterFraction(float3 positionScene)
@@ -77,7 +79,11 @@ void OceanShortWaves(float2 p, out float2 slope, out float variance, out float p
     variance = max(0.0, d1.b - dot(d1.rg, d1.rg)) * _OceanDetailRms.x * _OceanDetailRms.x
              + max(0.0, d2.b - dot(d2.rg, d2.rg)) * _OceanDetailRms.y * _OceanDetailRms.y;
     float2 across = float2(-wind.y, wind.x);
-    patches = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, float2(dot(p, wind), dot(p, across)) / _OceanDetailTiles.z + float2(0.13, 0.29)).a;
+    // Two incommensurate scales multiplied: a cap needs both (rare, and no visible tile of rows).
+    float2 pw = float2(dot(p, wind), dot(p, across));
+    float a1 = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, pw / _OceanDetailTiles.z + float2(0.13, 0.29)).a;
+    float a2 = SAMPLE_TEXTURE2D(_OceanDetail, sampler_OceanDetail, float2(pw.y, -pw.x) / (_OceanDetailTiles.z * 2.37) + float2(0.61, 0.07)).a;
+    patches = a1 * a2;
 }
 
 void OceanSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, inout float alpha)
@@ -102,7 +108,7 @@ void OceanSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, ino
     // Whitecaps: where crests fold (the Jacobian), and where the patch field meets a crest — a sea-state-4 sea breaks on a few per
     // cent of its surface, each cap trailing a fading streak of foam downwind; lumpy, broken up by the short waves.
     float fold = saturate((_OceanFoamThreshold - s.jacobian) / 0.25);
-    float breaking = patches * 0.7 + s.crest * 0.55;
+    float breaking = patches * 1.0 + s.crest * 0.45;
     float cap = smoothstep(_OceanWhitecaps.x, _OceanWhitecaps.x + _OceanWhitecaps.y, breaking);
     float streak = _OceanWhitecaps.z * smoothstep(_OceanWhitecaps.x - 0.14, _OceanWhitecaps.x, breaking) * saturate(patches * 2.0 - 0.6);
     float lumps = saturate(0.55 + 0.6 * dot(shortSlope, float2(0.7, 1.0)) / max(_OceanDetailRms.x, 1e-3));

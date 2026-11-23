@@ -5,8 +5,8 @@ namespace Spatium.Gameplay.Recovery
     /// <summary>
     /// One parachute canopy's look (passive, rules §6; Sprint 5 T7): the parachute set view (Vehicles/ParachuteCanopyView, posed by T5's ParachutesPresenter) holds one per canopy: a generated
     /// ringsail mesh (drogue: conical ribbon proportions, main: ringsail) drawn by Spatium/FX/Canopy (a fork of HDRP Lit;
-    /// tools/art/fork-lit-shader.py), and its suspension lines and riser drawn by Spatium/FX/Cord (T10: never narrower than a pixel and
-    /// a half, faded by their true coverage, so they never shimmer); both vertex stages shape them from the setters below — no cloth
+    /// tools/art/fork-lit-shader.py), and its suspension lines and riser drawn by Spatium/FX/Cord (T10: never narrower than about a pixel,
+    /// faded by their true coverage, so they never shimmer); both vertex stages shape them from the setters below — no cloth
     /// simulation:
     /// <list type="bullet">
     /// <item><see cref="SetInflation"/> 0 (a streamer just out of the bag) … 1 (full dome); the crown fills before the mouth;</item>

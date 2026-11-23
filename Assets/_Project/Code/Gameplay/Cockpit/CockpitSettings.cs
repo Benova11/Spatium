@@ -96,7 +96,7 @@ namespace Spatium.Gameplay.Cockpit
         // (a linear 0.25 fell into the toe and read near black in Earth's shadow).
         [SerializeField] PanelLightLevel _day = new PanelLightLevel
         {
-            displayBrightness = 1f, lampBrightness = 1.6f, floodLumens = 900f, panelFloodLumens = 250f, minExposure = 11f, maxExposure = 13.5f,
+            displayBrightness = 1f, lampBrightness = 1.6f, floodLumens = 380f, panelFloodLumens = 250f, minExposure = 11f, maxExposure = 15f,
         };
 
         [SerializeField] PanelLightLevel _dim = new PanelLightLevel

@@ -282,7 +282,6 @@ namespace Spatium.EditorTools.Dev
                     At(0.3, c => HoverPaused(c, Lat, Lon, 15000));
                     At(0.35, c => c.Camera.SetOrbit(SunBearing(c) + 180f, 14f, 70f));
                     Shot(4.0, "01_pdi_sun_below_horizon");
-                    At(4.02, c => OceanRendering(true));
                     At(4.05, c => TerrainShadows(false));
                     Shot(5.5, "02_pdi_sun_below_horizon_no_terrain_casting");
                     At(5.55, c => TerrainShadows(true));

@@ -16,10 +16,10 @@ namespace Spatium.EditorTools.Content
         public static void Build(string folder, Texture2D puff, System.Action<GameObject> save)
         {
             Texture2D droplet = Droplet($"{folder}/SprayDroplet.asset");
-            Material drops = Spray(folder, "SprayDrops", droplet, dense: 0.35f, forward: 0.65f);
-            Material white = Spray(folder, "SprayWhiteWater", puff, dense: 1f, forward: 0.5f);
-            Material mist = Spray(folder, "SprayMist", puff, dense: 0f, forward: 0.7f);
-            Material foam = Spray(folder, "SprayFoam", puff, dense: 1f, forward: 0.3f);
+            Material drops = Spray(folder, "SprayDrops", droplet, dense: 0.1f, forward: 0.65f, thick: 3f);
+            Material white = Spray(folder, "SprayWhiteWater", puff, dense: 0.45f, forward: 0.5f, thick: 4f);
+            Material mist = Spray(folder, "SprayMist", puff, dense: 0f, forward: 0.7f, thick: 1f);
+            Material foam = Spray(folder, "SprayFoam", puff, dense: 1f, forward: 0.3f, thick: 2f);
             var root = new GameObject("Splash");
             try
             {
@@ -29,7 +29,7 @@ namespace Spatium.EditorTools.Content
                 ParticleSystem crown = Particles(root.transform, "Crown", drops, 5000, ParticleSystemRenderMode.Stretch);
                 ParticleSystem.MainModule main = crown.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 2.2f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.16f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.26f);
                 main.gravityModifier = 1f;
                 ParticleSystem.ShapeModule shape = crown.shape;
                 shape.shapeType = ParticleSystemShapeType.Cone;
@@ -45,7 +45,7 @@ namespace Spatium.EditorTools.Content
                 ParticleSystem column = Particles(root.transform, "Column", drops, 1500, ParticleSystemRenderMode.Stretch);
                 main = column.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.6f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.22f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.32f);
                 main.gravityModifier = 1f;
                 shape = column.shape;
                 shape.shapeType = ParticleSystemShapeType.Cone;
@@ -129,7 +129,7 @@ namespace Spatium.EditorTools.Content
             }
         }
 
-        static Material Spray(string folder, string name, Texture texture, float dense, float forward)
+        static Material Spray(string folder, string name, Texture texture, float dense, float forward, float thick)
         {
             string path = $"{folder}/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -147,6 +147,7 @@ namespace Spatium.EditorTools.Content
             material.SetTexture("_MainTex", texture);
             material.SetFloat("_Dense", dense);
             material.SetFloat("_Forward", forward);
+            material.SetFloat("_Thick", thick);
             material.SetFloat("_Ambient", 0.28f);
             material.SetFloat("_Radiance", 10000f);
             EditorUtility.SetDirty(material);
