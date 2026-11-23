@@ -66,8 +66,8 @@ namespace Spatium.Tests.EditMode.Core.AssemblyModel
             Assert.That(sums["descent"], Is.EqualTo(48213).Within(0.1).Percent, "descent stage");
             Assert.That(sums["S1"], Is.EqualTo(362 * Tonne + 4429 * Tonne).Within(0.1).Percent, "first stage (spec 362 + 4,429 t)");
             Assert.That(sums["S2"], Is.EqualTo(99 * Tonne + 1208 * Tonne).Within(0.1).Percent, "second stage (spec 99 + 1,208 t)");
-            Assert.That(sums["S3"], Is.EqualTo(13850 + TestVehicles.Lv1BoosterTankPropellant + TestVehicles.Lv1UpperPropellant).Within(0.01).Percent,
-                "third stage: LV-1's tanks at their geometric capacity, no payload adapter");
+            Assert.That(sums["S3"], Is.EqualTo(13850 + TestVehicles.Lv1BoosterTankPropellant + TestVehicles.Lv1UpperPropellant + TestSystems.S3Rcs).Within(0.01).Percent,
+                "third stage: LV-1's tanks at their geometric capacity, no payload adapter; M6: + 150 kg MMH/NTO");
             Assert.That(total, Is.EqualTo(6387 * Tonne).Within(0.5).Percent, "lift-off mass (spec 6,387 t)");
         }
 

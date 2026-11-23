@@ -83,6 +83,7 @@ MonoBehaviour:
   - rid: 7227328996136189952
   - rid: 7227328996136189953
   - rid: 7227328996136189954
+  - rid: 7227329100000000024
   _designCompression: 4950000
   _aero:
     shape: cylinder
@@ -111,3 +112,16 @@ MonoBehaviour:
       data:
         ejectionImpulse: 5000
         staysWithParent: 0
+    - rid: 7227329100000000024
+      type: {class: ElectricalLoadModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        loads:
+        - watts: 80
+          condition: 0
+          phase: 0
+        - watts: 150
+          condition: 4
+          phase: 0
+        - watts: 200
+          condition: 6
+          phase: 0

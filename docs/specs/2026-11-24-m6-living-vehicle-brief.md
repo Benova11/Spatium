@@ -223,6 +223,14 @@ Procedure (Rec.): wings and HGA stowed from lift-off to TLI cut-off (TLI ends at
 
 **Never cut:** closed forms on rails with resource jump boundaries (Finding 1); Earth and Moon shadow; the bus-dead consequences; the CO₂ clock; RCS propellant from torque; Moon occultation; save round-trip hashes.
 
+## As built (S6 T4, `sprint6/t4-living-vehicle-core`)
+Rules in `Core/VehicleSystems` (`IVehicleSystems.Advance` walking segments of the rule table — power, life support, attitude hold, comms — from the
+fixed-step phase and the rails jump alike; transitions split by sampling + bisection to 0.1 ms; warp stops forecast on a captured copy). Flux and
+ŝ from the reference body's centre at each segment's midpoint (parity 9e-7 over 10 LEO orbits). Mission as flown: TLI cut-off T+0.74 h (not 1.5 h);
+case 1 bus dead T+5.66 h, crew lost T+18.25 h; case 3 R empty 1.52 d at 206 kg/d. Differences: capsule hold 1.6 kg/h (not 3.3: ring geometry's
+arm); R uses ≈ 126 kg (S2 ORIENT shares with the quads); surface SoC falls with the landed heading (sin ψ ≈ 0.2). Cut: command delay (informational
+only), HGA lock-on time, ullage draws, thermal cooling under warp.
+
 ## Open questions (GM) — Rec. default in bold
 1. Signal delay: **delays commands to uncrewed vehicles, informational for crewed**, or informational only?
 2. Comms gating for crewed flight: **nothing**, or ground-planner proposals need a link?

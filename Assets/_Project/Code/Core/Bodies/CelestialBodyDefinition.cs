@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Spatium.Core.Math;
 using Spatium.Core.Orbits;
 
@@ -33,7 +34,7 @@ namespace Spatium.Core.Bodies
             OrbitalElements orbit,
             AtmosphereDefinition atmosphere)
             : this(id, name, parent, gravitationalParameter, radius, siderealRotationPeriod, rotationAngleAtEpoch,
-                rotationAxis, orbit, atmosphere, double.NaN)
+                rotationAxis, orbit, atmosphere, double.NaN, null)
         {
         }
 
@@ -48,7 +49,8 @@ namespace Spatium.Core.Bodies
             Vector3d rotationAxis,
             OrbitalElements orbit,
             AtmosphereDefinition atmosphere,
-            double sphereOfInfluenceRadius)
+            double sphereOfInfluenceRadius,
+            IReadOnlyList<GroundStationDefinition> groundStations)
         {
             if (id.IsNone)
             {
@@ -76,6 +78,7 @@ namespace Spatium.Core.Bodies
             Orbit = orbit;
             Atmosphere = atmosphere ?? AtmosphereDefinition.None;
             SphereOfInfluenceRadius = sphereOfInfluenceRadius;
+            GroundStations = groundStations ?? Array.Empty<GroundStationDefinition>();
         }
 
         /// <summary>Stable id.</summary>
@@ -115,8 +118,19 @@ namespace Spatium.Core.Bodies
         public bool IsRoot => Parent.IsNone;
 
         /// <summary>A copy carrying the catalog-derived sphere-of-influence radius.</summary>
+        /// <summary>
+        /// The ground stations on this body (M6 brief §3: the Earth's three DSN-like sites); empty for none. Set with
+        /// <see cref="WithGroundStations"/>.
+        /// </summary>
+        public IReadOnlyList<GroundStationDefinition> GroundStations { get; }
+
+        /// <summary>This body with <paramref name="stations"/> as its ground stations.</summary>
+        public CelestialBodyDefinition WithGroundStations(IReadOnlyList<GroundStationDefinition> stations) => new CelestialBodyDefinition(
+            Id, Name, Parent, GravitationalParameter, Radius, SiderealRotationPeriod, RotationAngleAtEpoch,
+            RotationAxis, Orbit, Atmosphere, SphereOfInfluenceRadius, stations);
+
         internal CelestialBodyDefinition WithSphereOfInfluenceRadius(double radius) => new CelestialBodyDefinition(
             Id, Name, Parent, GravitationalParameter, Radius, SiderealRotationPeriod, RotationAngleAtEpoch,
-            RotationAxis, Orbit, Atmosphere, radius);
+            RotationAxis, Orbit, Atmosphere, radius, GroundStations);
     }
 }

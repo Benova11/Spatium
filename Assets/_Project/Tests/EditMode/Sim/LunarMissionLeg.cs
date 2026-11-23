@@ -56,6 +56,20 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>The universe's state hash at the leg's end (<see cref="Core.Support.StateHash"/>).</summary>
         public ulong Hash { get; set; }
 
+        /// <summary>The bus state of charge's lowest and highest over the leg (0..1; NaN without batteries).</summary>
+        public double SocMin { get; set; } = double.NaN;
+
+        public double SocMax { get; set; } = double.NaN;
+
+        /// <summary>MMH/NTO left at the leg's end in S2's mount, S3's tank, the return stage and the capsule, kg (NaN once gone).</summary>
+        public double RcsS2 { get; set; } = double.NaN;
+
+        public double RcsS3 { get; set; } = double.NaN;
+
+        public double RcsR { get; set; } = double.NaN;
+
+        public double RcsC { get; set; } = double.NaN;
+
         /// <summary>What else the leg measured, for the report.</summary>
         public string Notes { get; set; } = "";
     }

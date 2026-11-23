@@ -14,7 +14,7 @@ namespace Spatium.Core.Flight
     {
         readonly IAttitudeTarget[] _targets;
 
-        public AttitudeTargetTable(IFlightConditions conditions, IMassProperties mass)
+        public AttitudeTargetTable(IFlightConditions conditions, IMassProperties mass, Simulation.UniverseState universe, VehicleSystems.ISunlight sunlight)
         {
             var prograde = new ProgradeDirection();
             var normal = new NormalDirection();
@@ -34,6 +34,7 @@ namespace Spatium.Core.Flight
             _targets[(int)AttitudeMode.HoldDirection] = new PointAlongAttitude(hold, 1);
             _targets[(int)AttitudeMode.Entry] = new EntryAttitude(conditions, mass);
             _targets[(int)AttitudeMode.EntrySpin] = new EntrySpinAttitude();
+            _targets[(int)AttitudeMode.Sun] = new SunAttitude(universe, sunlight);
 
             for (int i = 0; i < _targets.Length; i++)
             {

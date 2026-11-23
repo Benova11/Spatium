@@ -17,6 +17,10 @@ using Spatium.Core.Structure;
 using Spatium.Core.Terrain;
 using Spatium.Core.Thermal;
 using Spatium.Core.Vehicles;
+using Spatium.Core.VehicleSystems;
+using Spatium.Core.Power;
+using Spatium.Core.LifeSupport;
+using Spatium.Core.Comms;
 
 namespace Spatium.Tests.EditMode.Core.Support
 {
@@ -104,8 +108,11 @@ namespace Spatium.Tests.EditMode.Core.Support
             PlanReader = new FlightPlanReader(Universe);
             Burns = new NodeBurnCalculator(Stages, Planning);
             BurnTiming = new NodeBurnTiming(UniverseReader, PlanReader, Burns, Planning, NodeExecutionSettings.Default.MaxAcceleration);
-            Actuators = new TorqueActuators(Parts);
-            Authority = new AttitudeAuthority(Universe, Parts, Mass, Actuators, AttitudeControllerSettings.Default);
+            Power = new VehiclePower();
+            SystemLog = new VehicleSystemEventLog(Universe, Events);
+            Supply = new ThrusterSupply(Parts, Power, AttitudePropellantSettings.Default);
+            Actuators = new TorqueActuators(Parts, Supply, SystemLog);
+            Authority = new AttitudeAuthority(Universe, Parts, Mass, Actuators, AttitudeControllerSettings.Default, Supply);
             EngageTiming = new NodeEngageTiming(UniverseReader, PlanReader, Anchoring, BurnTiming, Authority, NodeExecutionSettings.Default);
             ExecSettings = NodeExecutionSettings.Default;
             var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority, EngageTiming);
@@ -169,14 +176,32 @@ namespace Spatium.Tests.EditMode.Core.Support
             Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
             Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain, Corridor);
 
-            var targets = new AttitudeTargetTable(Conditions, Mass);
+            Sunlight = new Sunlight(Catalog, Ephemeris, PowerSettings.Default);
+            var targets = new AttitudeTargetTable(Conditions, Mass, Universe, Sunlight);
+            PowerModel = new PowerModel(Parts, new LoadConditions(Parts, Catalog), PowerSettings.Default);
+            LifeSupport = new LifeSupportModel(Parts, Power, LifeSupportSettings.Default);
+            Links = new LinkModel(Parts, Catalog, Ephemeris, Frames, Power, CommsSettings.Default);
+            HoldRule = new AttitudeHoldRule(Parts, Mass, Supply, Inputs, AttitudePropellantSettings.Default);
+            Mechanisms = new VehicleMechanisms(Gear, Parts, Power, Shadowing);
+            Systems = new Spatium.Core.VehicleSystems.VehicleSystems(new VehicleSystemRules(
+                    new PowerRule(PowerModel, Sunlight, PowerSettings.Default, SystemsForecastSettings.Default),
+                    new LifeSupportRule(LifeSupport),
+                    HoldRule,
+                    new CommsRule(Links, Parts, CommsSettings.Default, SystemsForecastSettings.Default),
+                    new MechanismsRule(Inputs, Mechanisms)),
+                new VehiclePaths(gravity, Frames, Hold), SystemLog, SystemsForecastSettings.Default);
+            PowerReadouts = new PowerReadouts(Universe, PowerModel, Sunlight, Systems, new VehiclePaths(gravity, Frames, Hold), PowerSettings.Default,
+                SystemsForecastSettings.Default);
+            LifeSupportReadouts = new LifeSupportReadouts(Universe, LifeSupport);
+            RcsReadouts = new AttitudePropellantReadouts(Universe, Parts, Supply, HoldRule);
+            CommsReadouts = new CommsReadouts(Universe, Links, new VehiclePaths(gravity, Frames, Hold), Parts, CommsSettings.Default, SystemsForecastSettings.Default);
             Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);
             Handoff = new RailsHandoff(Inputs, targets, Modules, Floor, Hold, Events, RailsSettings.Default);
             ReferenceFrames = new ReferenceFrameHandoff(gravity, Mass, Events);
-            Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new WarpEventSchedules(new IWarpEventSchedule[]
+            Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new RailsEvents(new WarpEventSchedules(new IWarpEventSchedule[]
             {
                 new PlanWarpSchedule(UniverseReader, PlanReader, BurnTiming), new DescentWarpSchedule(UniverseReader, DescentSettings),
-            }));
+            }), Systems));
             WarpLimits = new WarpLimits(Universe, Handoff, Settings, new DescentWarpCeiling(Readouts, DescentSettings));
             StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Support);
             StructureReader = new StructureReader(Universe);
@@ -192,8 +217,10 @@ namespace Spatium.Tests.EditMode.Core.Support
 
             phases.AddRange(new ISimulationPhase[]
             {
-                new GuidancePhase(Inputs, UniverseReader, Programs, BurnRecorder),
-                new ControlPhase(Inputs, StagingRules, Mass, new AttitudeController(AttitudeControllerSettings.Default, new AttitudeSlewLimiter()), targets, Actuators, Gear),
+                new VehicleSystemsPhase(Systems, new AppendageLoads(Parts, new PartLoss(Separation, Events), SystemLog)),
+                new GuidancePhase(Inputs, UniverseReader, Programs, BurnRecorder, Power),
+                new ControlPhase(Inputs, StagingRules, new AttitudeControl(Mass, new AttitudeController(AttitudeControllerSettings.Default, new AttitudeSlewLimiter()), targets, Actuators),
+                    Mechanisms, Power),
                 new RailsHandoffPhase(Handoff),
                 new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
                 Aerodynamics,
@@ -209,11 +236,28 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new ReferenceFramePhase(ReferenceFrames),
                 new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules(), OrbitMath,
                     new Spatium.Core.Mission.MissionVehicleFacts(Stages, Roles, Parts, SiteReadouts)),
+                new Spatium.Core.Mission.MissionSystemsRecorderPhase(PowerReadouts, LifeSupportReadouts, RcsReadouts),
             });
             Coordinator = new SimulationCoordinator(Universe, phases.ToArray(), Settings, Clock, Rails, WarpLimits, Events);
         }
 
         public IGravityModel Gravity { get; }
+
+        // The vehicle systems (M6).
+        public VehiclePower Power { get; }
+        public VehicleSystemEventLog SystemLog { get; }
+        public ThrusterSupply Supply { get; }
+        public PowerModel PowerModel { get; }
+        public Sunlight Sunlight { get; }
+        public LifeSupportModel LifeSupport { get; }
+        public LinkModel Links { get; }
+        public AttitudeHoldRule HoldRule { get; }
+        public VehicleMechanisms Mechanisms { get; }
+        public PowerReadouts PowerReadouts { get; }
+        public LifeSupportReadouts LifeSupportReadouts { get; }
+        public AttitudePropellantReadouts RcsReadouts { get; }
+        public CommsReadouts CommsReadouts { get; }
+        public Spatium.Core.VehicleSystems.VehicleSystems Systems { get; }
         public KeplerEphemeris Ephemeris { get; }
 
         /// <summary>A landed vehicle's stay read-out (the SURFACE block).</summary>
@@ -356,6 +400,9 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         /// <summary>The real composition with the air taken away (tests whose analytic answer is a vacuum one).</summary>
         public static TestSimulation EarthWithoutAir() => Earth(_ => new VacuumAtmosphere(), null);
+
+        /// <summary>The real composition with the air taken away, flying <paramref name="parts"/>.</summary>
+        public static TestSimulation EarthWithoutAir(PartCatalog parts) => Earth(_ => new VacuumAtmosphere(), parts);
 
         static TestSimulation Earth(Func<BodyCatalog, IAtmosphereModel> air, PartCatalog parts, SimulationSettings settings = null)
         {

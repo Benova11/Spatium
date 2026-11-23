@@ -5,7 +5,7 @@ namespace Spatium.Core.Flight
 {
     /// <summary>
     /// The reference <see cref="IAttitudeAuthority"/>: the actuators <see cref="TorqueActuators"/> uses — any control-torque module
-    /// that can give torque (<see cref="IControlTorqueModule"/>: wheels, attitude thrusters), or an engine with a gimbal range that
+    /// that can give torque now (<see cref="IControlTorqueModule"/>: wheels, attitude thrusters, fed per <see cref="IThrusterSupply"/>), or an engine with a gimbal range that
     /// has not flamed out (its authority comes with thrust, which the program commands). The orient time is the shaped command's
     /// slew (<see cref="SlewProfile.TimeFor"/>) on the authority available now: the loop follows the shaped command with its motion
     /// fed forward, so it reaches EXEC's ready gate with the command (LongRun <c>OrientTimeTests</c>: within 2 % for the mission's
@@ -18,9 +18,12 @@ namespace Spatium.Core.Flight
         readonly IMassProperties _mass;
         readonly ITorqueActuators _actuators;
         readonly AttitudeControllerSettings _settings;
+        readonly IThrusterSupply _supply;
 
-        public AttitudeAuthority(UniverseState universe, IPartCatalog parts, IMassProperties mass, ITorqueActuators actuators, AttitudeControllerSettings settings)
+        public AttitudeAuthority(UniverseState universe, IPartCatalog parts, IMassProperties mass, ITorqueActuators actuators, AttitudeControllerSettings settings,
+            IThrusterSupply supply)
         {
+            _supply = supply;
             _universe = universe;
             _parts = parts;
             _mass = mass;
@@ -41,7 +44,7 @@ namespace Spatium.Core.Flight
                 PartDefinition definition = _parts.Get(part.DefinitionId);
                 for (int m = 0; m < definition.Modules.Count; m++)
                 {
-                    if (definition.Modules[m] is IControlTorqueModule source && source.HasControlTorque)
+                    if (definition.Modules[m] is IControlTorqueModule source && _supply.CanFire(vehicle, i, source))
                     {
                         return true;
                     }

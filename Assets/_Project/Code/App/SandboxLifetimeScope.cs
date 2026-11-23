@@ -175,12 +175,15 @@ namespace Spatium.App
             // Sprint 5 T4: ASCENT from a surface, ENTRY, the return planners, the mission record and the checkpoints.
             ReturnInstaller.Register(builder, _flightControl);
             FlightProgramInstaller.RegisterProgramTable(builder);
+            // Sprint 6 T4: the living vehicle — power, life support, attitude propellant, comms.
+            VehicleSystemsInstaller.Register(builder, _simulation);
 
             // The phase order, written out (rules §11.2). This list is the simulation step.
             builder.Register(
                 resolver => new SimulationPhaseOrder(
                     resolver.Resolve<CheckpointPhase>(),
                     resolver.Resolve<HeightFieldCommitPhase>(),
+                    resolver.Resolve<Spatium.Core.VehicleSystems.VehicleSystemsPhase>(),
                     resolver.Resolve<GuidancePhase>(),
                     resolver.Resolve<ControlPhase>(),
                     resolver.Resolve<RailsHandoffPhase>(),
@@ -194,7 +197,8 @@ namespace Spatium.App
                     resolver.Resolve<ThermalPhase>(),
                     resolver.Resolve<CoastPhase>(),
                     resolver.Resolve<ReferenceFramePhase>(),
-                    resolver.Resolve<Spatium.Core.Mission.MissionRecorderPhase>()),
+                    resolver.Resolve<Spatium.Core.Mission.MissionRecorderPhase>(),
+                    resolver.Resolve<Spatium.Core.Mission.MissionSystemsRecorderPhase>()),
                 Lifetime.Scoped);
 
             // Built here, not auto-wired: Core's coordinator takes its phases as a list, which comes from the named order.

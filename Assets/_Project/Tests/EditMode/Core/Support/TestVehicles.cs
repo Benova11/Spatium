@@ -137,7 +137,9 @@ namespace Spatium.Tests.EditMode.Core.Support
                 Sized("fairing_3m7", "Payload fairing", Lv1FairingDry, r, 9.0, Nodes(Bottom(-4.5), Top(-4.2)), AeroCoefficients.OgiveNose, Lv1FairingCompression,
                     new DecouplerModuleDefinition(3000, DecouplerSide.Child)),
                 Tank("tank_3m7_l6_upper", "Upper-stage tank", 4000, 6.6, Lv1UpperPropellant, Lv1UpperTankCompression,
-                    Nodes(Bottom(-2.7), Top(3.3), Engine("engine_0", 0, 0, -3.3)), new AttitudeThrusterModuleDefinition(4, 220, 1.85, -2.7)),
+                    Nodes(Bottom(-2.7), Top(3.3), Engine("engine_0", 0, 0, -3.3)),
+                    new AttitudeThrusterModuleDefinition(4, 220, 1.85, -2.7, TestSystems.Propulsion(SupplyOrder.Primary)),
+                    TestSystems.RcsTanks(TestSystems.S3Rcs)[0], TestSystems.RcsTanks(TestSystems.S3Rcs)[1]),
                 new PartDefinition("engine_vacuum", "Vacuum engine", 550, 1.32, 4.226, Vector3d.Zero, Nodes(Top(2.087)),
                     new IPartModuleDefinition[] { Lv1Engine(Lv1VacuumThrust, Lv1VacuumIsp, 100, 4, 2.0) }),
                 Sized("interstage_3m7", "Interstage", 1500, tank, 5.0, Nodes(Bottom(-2.5), Top(2.5)), null, Lv1InterstageCompression,
@@ -195,11 +197,12 @@ namespace Spatium.Tests.EditMode.Core.Support
         public const double Lv1VacuumThrust = 930000, Lv1VacuumIsp = 363;
 
         /// <summary>
-        /// Dry masses, kg. The payload is 15.5 t: what the stretched LV-1 carries to 200 × 200 km with its program
+        /// Dry masses, kg. The payload is 15.35 t (15.5 t before M6 gave the upper stage 150 kg of MMH/NTO, producer decision S6 T4): what the
+        /// stretched LV-1 carries to 200 × 200 km with its program
         /// (<c>AscentMission.Lv1Parameters</c>) and ≈ 180 m/s to spare (1.1 t of propellant left on a 21.05 t orbiter);
         /// 15 t leaves ≈ 250 m/s, 17 t does not reach orbit.
         /// </summary>
-        public const double Lv1AdapterDry = 1000, Lv1Payload = 15500, Lv1FairingDry = 1900;
+        public const double Lv1AdapterDry = 1000, Lv1Payload = 15350, Lv1FairingDry = 1900;
 
         // LV-1 blueprint instance ids (as the content builder assigns them).
         public const int Lv1Adapter = 1, Lv1Fairing = 2, Lv1UpperTank = 3, Lv1UpperEngine = 4, Lv1Interstage = 5, Lv1Mount = 8, Lv1FirstBooster = 9, Lv1PayloadId = 18, Lv1ThirdTank = 19;

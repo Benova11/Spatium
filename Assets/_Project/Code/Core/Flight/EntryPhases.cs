@@ -275,7 +275,10 @@ namespace Spatium.Core.Flight
         }
     }
 
-    /// <summary>CHUTES (UX §9.3, §10): the capsule's barometric rule deploys the drogues, then the mains; the program watches until contact.</summary>
+    /// <summary>
+    /// CHUTES (UX §9.3, §10): the capsule's barometric rule deploys the drogues, then the mains; the program watches until contact, the
+    /// attitude left to the canopy (RCS inhibited, M6).
+    /// </summary>
     public sealed class EntryChutesPhase : IEntryPhase
     {
         public ProgramPhase Phase => ProgramPhase.EntryChutes;
@@ -285,7 +288,9 @@ namespace Spatium.Core.Flight
         public bool Step(in EntryStep step, ref EntryMemory memory, out ControlInput command)
         {
             memory.BankCommand = 0;
-            command = EntryCommand.At(step.Input, 0.0);
+            // Under a canopy the attitude is the parachute's: the RCS is inhibited (Apollo practice; M6 brief §5 — rate damping under the
+            // chutes would burn the capsule's propellant fighting the pendulum).
+            command = step.Input.Commanded(0.0, AttitudeMode.Free, Vector3d.Zero).HoldingActively();
             Situation situation = step.Vehicle.Situation;
             return situation == Situation.Splashed || situation == Situation.Landed;
         }

@@ -1,4 +1,5 @@
 using Spatium.Core.Math;
+using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.Flight
@@ -11,8 +12,9 @@ namespace Spatium.Core.Flight
 
         /// <summary>
         /// Commands the actuators to produce <paramref name="torque"/> (N·m, vehicle frame): the fixed sources first (their
-        /// torque goes straight into the force accumulator), the remainder as engine gimbal commands (applied by propulsion).
+        /// torque goes straight into the force accumulator, and a thruster's burns its host's propellant over the step), the remainder as engine
+        /// gimbal commands (applied by propulsion).
         /// </summary>
-        void Apply(VehicleState vehicle, in MassProperties massProperties, Vector3d torque, long stepIndex);
+        void Apply(VehicleState vehicle, in MassProperties massProperties, Vector3d torque, in StepContext context);
     }
 }

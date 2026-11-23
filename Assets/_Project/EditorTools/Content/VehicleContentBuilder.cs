@@ -13,7 +13,8 @@ namespace Spatium.EditorTools.Content
     /// three 16 m tanks on nine boosters, lift-off thrust-to-weight 1.44). Propellant loads are what the tanks hold
     /// (<see cref="TankGeometry"/>: a 3.7 m barrel with √2:1 domes, less 3 % ullage) at the bulk density of LOX
     /// (1141 kg/m³) and liquid CH4 (422 kg/m³) at O/F 3.6, 832.6 kg/m³: a 16 m tank 131.4 t, the 8 m 61.9 t, the 6 m upper
-    /// 44.5 t. With them the reference payload is 15.5 t (it reaches 200 × 200 km with ≈ 180 m/s to spare). Tanks are
+    /// 44.5 t. With them the reference payload is 15.35 t (it reaches 200 × 200 km with ≈ 180 m/s to spare; 15.5 t before the upper stage's
+    /// 150 kg of MMH/NTO, M6). Tanks are
     /// held at 2.5 bar. Joint limits: each part on the load path is sized to a design compression (Core's
     /// <c>StructuralLimitRules.ForDesignCompression</c>), <see cref="SizingMargin"/> × its sizing load (the larger of its
     /// nominal-ascent peak and its load at a design qα of 3,500 Pa·rad at max-Q; the booster tanks also for full gimbal at
@@ -94,7 +95,7 @@ namespace Spatium.EditorTools.Content
                     new List<PartModuleData> { new CommandModuleData { torquePitch = 40000, torqueYaw = 40000, torqueRoll = 20000, crewSeats = 0, controlPriority = 10 } },
                     designCompression: DesignCompression.PayloadAdapter),
                 // The reference payload: a mass simulator inside the fairing (no art: drawn as a placeholder cylinder).
-                Part("payload_mass_sim", "Payload mass simulator", "payload", 15500, 1.25, 4.0, Stack(4.0, 2.5, 2.5), new List<PartModuleData>()),
+                Part("payload_mass_sim", "Payload mass simulator", "payload", 15350, 1.25, 4.0, Stack(4.0, 2.5, 2.5), new List<PartModuleData>()),
                 // Jettisoned in one piece for now: a decoupler that leaves with the fairing.
                 Part("fairing_3m7", "Payload fairing", "structure", 1900, 1.85, 9.0, Stack(9.0, 3.7, 3.7),
                     new List<PartModuleData> { new DecouplerModuleData { ejectionImpulse = 3000, staysWithParent = false } }, AeroShapeTable.OgiveNose,
@@ -268,15 +269,14 @@ namespace Spatium.EditorTools.Content
         /// (r 1.85 m, the tank's aft node 2.7 m below its centre on the measured art). Torque from geometry: roll 4·220·1.85 =
         /// 1.6 kN·m; pitch/yaw 2·220·(1.85 + L) with L the skirt's distance from the centre of mass (catalogue #9).
         /// </summary>
-        internal static AttitudeThrusterModuleData UpperStageThrusters => new AttitudeThrusterModuleData
-        {
-            blocks = 4, thrustPerNozzle = 220, ringRadius = 1.85, ringHeight = -2.7,
-        };
+        internal static AttitudeThrusterModuleData UpperStageThrusters =>
+            LivingVehicleContent.Thrusters(4, 220, 1.85, -2.7, SupplyOrder.Primary);
 
-        /// <summary><paramref name="modules"/> with <paramref name="thrusters"/> added.</summary>
+        /// <summary><paramref name="modules"/> with <paramref name="thrusters"/> added, and their MMH/NTO (M6: S3's 150 kg, producer decision).</summary>
         internal static List<PartModuleData> WithThrusters(List<PartModuleData> modules, AttitudeThrusterModuleData thrusters)
         {
             modules.Add(thrusters);
+            modules.AddRange(LivingVehicleContent.RcsTanks(LivingVehicleContent.S3Rcs));
             return modules;
         }
 

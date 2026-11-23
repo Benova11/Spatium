@@ -72,6 +72,7 @@ namespace Spatium.App
             builder.RegisterMessageBroker<PartBroken>(options);
             builder.RegisterMessageBroker<TouchedDown>(options);
             builder.RegisterMessageBroker<TouchdownAssessed>(options);
+            builder.RegisterMessageBroker<Spatium.Core.VehicleSystems.VehicleSystemEvent>(options);
         }
 
         static void RegisterServices(IContainerBuilder builder)

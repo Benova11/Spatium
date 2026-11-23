@@ -42,7 +42,10 @@ namespace Spatium.Tests.EditMode.Core.Support
             FirstWing = 20, Antenna = 22, FirstQuad = 23, FirstLeg = 30, FirstS2Tank = 40, FirstS2Engine = 50, FirstS1Tank = 60, FirstS1Engine = 100;
 
         /// <summary>The capsule's centre of mass on its part, m (<c>LunarCatalogueBuilder.Capsule</c>: toward the shield, and the lateral trim offset +Y).</summary>
-        public const double CapsuleAxialCentreOfMass = -0.70, CapsuleLateralCentreOfMass = 0.0914;
+        /// <para>M6: the 60 kg of RCS propellant left the dry mass for tanks (resources sit on the part's axis, at its centre when full), so the
+        /// dry centre moves to keep the loaded capsule's where it was (3,325 kg at −0.70 / 0.0914 m): −0.70 × 3,325 / 3,268.2 and
+        /// 0.0914 × 3,325 / 3,268.2 — the trim (L/D 0.30, brief §D) unchanged.</para>
+        public const double CapsuleAxialCentreOfMass = -0.70 * 3325 / CapsuleDry, CapsuleLateralCentreOfMass = 0.0914 * 3325 / CapsuleDry;
 
         /// <summary>The heat shield's ablator (<c>LunarCatalogueBuilder.Capsule</c>), kg.</summary>
         public static readonly ResourceId Ablator = new ResourceId("ablator");
@@ -53,13 +56,28 @@ namespace Spatium.Tests.EditMode.Core.Support
         public const double CrewLimitG = 12, CrewLimitTolerance = 1;
 
         /// <summary>The capsule's command module, its two parachute sets and its hull limits (<c>LunarCatalogueBuilder.Capsule.Drogues/Mains/Hull</c>).</summary>
-        public static IPartModuleDefinition[] CapsuleModules() => new IPartModuleDefinition[]
+        /// <summary>
+        /// The capsule's command module (no torque of its own since M6: its twelve thrusters replace the stand-in), its two parachute
+        /// sets, its hull limits and its systems (<see cref="TestSystems.CapsuleSystems"/>: sealed RCS, reserves, battery, cabin, loads, omni).
+        /// </summary>
+        public static IPartModuleDefinition[] CapsuleModules()
         {
-            new CommandModuleDefinition(new Vector3d(1000, 1000, 500), 2, 20, CrewLimitG * PhysicalConstants.StandardGravity, CrewLimitTolerance),
-            Drogues(2),
-            Mains(3),
-            new HullImpactModuleDefinition(4, 9, 11, 15),
-        };
+            var modules = new List<IPartModuleDefinition>
+            {
+                new CommandModuleDefinition(Vector3d.Zero, 2, 20, CrewLimitG * PhysicalConstants.StandardGravity, CrewLimitTolerance),
+                Drogues(2),
+                Mains(3),
+                new HullImpactModuleDefinition(4, 9, 11, 15),
+            };
+            modules.AddRange(TestSystems.CapsuleSystems());
+            return modules.ToArray();
+        }
+
+        /// <summary>
+        /// Dry masses, kg (RM §2.1, §9): the capsule's 3,325 less its 60 kg of RCS propellant (now in tanks) plus the 3.2 kg of LiOH the brief
+        /// adds (its stores' 15 + 3.2 kg stay in the dry mass: consumed mass is kept as waste); the service's 2,944 less 400 kg of RCS plus 4 kg of LiOH.
+        /// </summary>
+        public const double CapsuleDry = 3325 - TestSystems.CapsuleRcs + TestSystems.CapsuleLiOH, ServiceDry = 2944 - TestSystems.ServiceRcs + (TestSystems.ServiceLiOH - 38);
 
         /// <summary>Drogues: D₀ 4.0 m, C_D 0.55; q ≤ 10 kPa, Mach ≤ 0.9, below 10 km; reefed 40 % for 6 s; auto at 7 km; risers at the apex.</summary>
         public static ParachuteModuleDefinition Drogues(int canopies) => new ParachuteModuleDefinition("Drogue", 0, canopies, 0.55 * System.Math.PI * 2.0 * 2.0, 4.0, 8,
@@ -75,20 +93,23 @@ namespace Spatium.Tests.EditMode.Core.Support
             const double tank9 = 4.7178, mount9 = 4.9738;
             return new[]
             {
-                new PartDefinition("capsule_2m5", "capsule_2m5", 3325, 1.2761, 2.4, new Vector3d(0, CapsuleLateralCentreOfMass, CapsuleAxialCentreOfMass),
+                new PartDefinition("capsule_2m5", "capsule_2m5", CapsuleDry, 1.2761, 2.4, new Vector3d(0, CapsuleLateralCentreOfMass, CapsuleAxialCentreOfMass),
                     Nodes(Stack("stack_bottom", -1.2, -1, 2.5), Stack("stack_top", 1.2, 1, 1.25)), CapsuleModules(), AeroCoefficients.BluntNose,
                     StructuralLimitRules.ForDesignCompression(1.2761, 2.4, CapsuleModules(), Capsule)),
                 Sized("heatshield_2m5", 400, 1.25, 0.3387, Nodes(Stack("stack_bottom", 0.10935, -1, 2.5), Stack("stack_top", 0.16935, 1, 2.5)), AeroCoefficients.HeatShield, Capsule,
                     new DecouplerModuleDefinition(2000, DecouplerSide.Parent), new TankModuleDefinition(Ablator, AblatorMass, 0),
                     new HeatShieldModuleDefinition(Ablator, 3300, 3e7)),
-                Sized("service_3m7", 2944, 1.9271, 3.4, ServiceNodes(), null, Service, Methalox(ServicePropellant, 0)),
+                Sized("service_3m7", ServiceDry, 1.9271, 3.4, ServiceNodes(), null, Service, Methalox(ServicePropellant, 0, new List<IPartModuleDefinition>(TestSystems.ServiceSystems()).ToArray())),
                 Plain("engine_lander", 280, 0.566, 1.9241, Nodes(Stack("stack_top", 0.93795, 1, 1.25)), null,
-                    Engine(LanderThrust, LanderIspVac, LanderIspSl, 0.20, 6, 9, 1.0)),
-                Plain("solar_wing", 40, 6.72, 1.0, Nodes(Attach(0)), AeroCoefficients.Stowed),
-                Plain("antenna_hga", 25, 1.5003, 0.92, Nodes(Attach(0)), AeroCoefficients.Stowed),
-                Plain("rcs_quad", 20, 0.3511, 0.52, Nodes(Attach(0)), null, new AttitudeThrusterModuleDefinition(1, 220, 0, 0)),
+                    Engine(LanderThrust, LanderIspVac, LanderIspSl, 0.20, 6, 9, 1.0), TestSystems.Loads(new LoadEntry(800, LoadCondition.Firing, LoadPhase.Any))),
+                Plain("solar_wing", 40, 6.72, 1.0, Nodes(Attach(0)), AeroCoefficients.Stowed, TestSystems.Wing()),
+                Plain("antenna_hga", 25, 1.5003, 0.92, Nodes(Attach(0)), AeroCoefficients.Stowed, TestSystems.HighGain(),
+                    TestSystems.Loads(new LoadEntry(120, LoadCondition.Deployed, LoadPhase.Any))),
+                Plain("rcs_quad", 20, 0.3511, 0.52, Nodes(Attach(0)), null,
+                    new AttitudeThrusterModuleDefinition(1, TestSystems.RcsThrust, 0, 0, TestSystems.Propulsion(SupplyOrder.Primary))),
                 Sized("lander_descent_3m7", 4722, 2.523, 4.9, LanderNodes(), null, Spacecraft,
-                    Methalox(LanderPropellant, 0, new DecouplerModuleDefinition(5000, DecouplerSide.Child))),
+                    Methalox(LanderPropellant, 0, new DecouplerModuleDefinition(5000, DecouplerSide.Child), TestSystems.Loads(new LoadEntry(80, LoadCondition.Always, LoadPhase.Any),
+                        new LoadEntry(150, LoadCondition.Descent, LoadPhase.Any), new LoadEntry(200, LoadCondition.Surface, LoadPhase.Any)))),
                 Plain("leg_lander", 110, 3.72, 3.4815, Nodes(Attach(1.60075)), AeroCoefficients.Stowed,
                     // The sidecar's mechanism: k, c, stroke, strut axis; the pad 3.3415 m below the hinge at 3.27 m out
                     // (part frame: −3.3415 + 1.60075; with the hinge at r 2.23 the pads stand 5.5 m from the axis).
@@ -102,7 +123,8 @@ namespace Spatium.Tests.EditMode.Core.Support
                 Sized("tank_9m_l8", 26500, tank9, 8.0, Nodes(Stack("stack_bottom", -4.0, -1, 9.0), Stack("stack_top", 4.0, 1, 9.0)), null, NineMetreTank,
                     Methalox(NineMetreSectionPropellant, TankModuleDefinition.DefaultUllagePressure)),
                 Sized("mount_9m_7", 8000, mount9, 4.5, MountNodes(SecondStageEngineNodes), null, StageJoint,
-                    new AttitudeThrusterModuleDefinition(4, 2000, 4.5, -2.25)),
+                    Concat(new IPartModuleDefinition[] { new AttitudeThrusterModuleDefinition(4, 2000, 4.5, -2.25, TestSystems.Propulsion(SupplyOrder.Primary)) },
+                        TestSystems.RcsTanks(TestSystems.S2Rcs))),
                 new PartDefinition("mount_9m_34", "Thrust structure, 34 engines", 14000, mount9, 4.5, Vector3d.Zero, MountNodes(AllEngines()),
                     new IPartModuleDefinition[] { new LaunchClampModuleDefinition() }),
                 Sized("interstage_9m", 8000, tank9, 7.0, Nodes(Stack("stack_bottom", -3.5, -1, 9.0), Stack("stack_top", 3.5, 1, 9.0)), null, StageJoint,
@@ -288,6 +310,13 @@ namespace Spatium.Tests.EditMode.Core.Support
                 gimbalDegrees * MathD.DegreesToRadians, restarts, spool);
 
         static AttachNodeDefinition[] Nodes(params AttachNodeDefinition[] nodes) => nodes;
+
+        static IPartModuleDefinition[] Concat(IPartModuleDefinition[] a, IPartModuleDefinition[] b)
+        {
+            var all = new List<IPartModuleDefinition>(a);
+            all.AddRange(b);
+            return all.ToArray();
+        }
 
         static AttachNodeDefinition Stack(string id, double z, double direction, double size) =>
             new AttachNodeDefinition(id, new Vector3d(0, 0, z), new Vector3d(0, 0, direction), size);

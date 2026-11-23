@@ -9,7 +9,8 @@ namespace Spatium.Core.Simulation
     /// The reference <see cref="IRailsPolicy"/>. Everything is on rails when <see cref="IRailsHandoff.Assess"/> clears every
     /// vehicle. A jump is split at the earliest of: a coasting vehicle's next reference change
     /// (<see cref="IGravityModel.TryFindReferenceChange"/>), its entry below its coasting floor (time to the floor radius by
-    /// <see cref="IOrbitMath.TryGetTimeToRadius"/>), and the next scheduled event. A jump moves held vehicles with the hold
+    /// <see cref="IOrbitMath.TryGetTimeToRadius"/>), and the next scheduled event or vehicle-system stop (<see cref="IRailsEvents"/>). A jump
+    /// advances every vehicle's systems over its span (M6 brief Finding 1), then moves held vehicles with the hold
     /// and coasting vehicles analytically, then lets the handoff take off rails any vehicle that reached its floor — so a
     /// falling vehicle is integrated from the top of the atmosphere (or the terrain floor) and the contact phase lands or
     /// destroys it; nothing tunnels through a planet at warp.
@@ -22,7 +23,7 @@ namespace Spatium.Core.Simulation
         readonly IOrbitMath _orbitMath;
         readonly IBodyCatalog _catalog;
         readonly IVehicleHold _hold;
-        readonly IWarpEventSchedule _schedule;
+        readonly IRailsEvents _events;
 
         public RailsPolicy(
             IRailsHandoff handoff,
@@ -31,7 +32,7 @@ namespace Spatium.Core.Simulation
             IOrbitMath orbitMath,
             IBodyCatalog catalog,
             IVehicleHold hold,
-            IWarpEventSchedule schedule)
+            IRailsEvents events)
         {
             _handoff = handoff;
             _frames = frames;
@@ -39,7 +40,7 @@ namespace Spatium.Core.Simulation
             _orbitMath = orbitMath;
             _catalog = catalog;
             _hold = hold;
-            _schedule = schedule;
+            _events = events;
         }
 
         public bool AllOnRails(UniverseState universe)
@@ -84,7 +85,7 @@ namespace Spatium.Core.Simulation
                 }
             }
 
-            if (_schedule.TryGetNextEvent(time, out double scheduled) && (Shortens(scheduled - time, ref best) || scheduled - time == best))
+            if (_events.TryGetNextStop(universe, best, out double scheduled) && (Shortens(scheduled - time, ref best) || scheduled - time == best))
             {
                 drops = true;
             }
@@ -95,6 +96,7 @@ namespace Spatium.Core.Simulation
         public void Jump(UniverseState universe, in StepContext context)
         {
             _handoff.Update(universe, context.Time);
+            _events.Advance(universe, in context);
             for (int i = 0; i < universe.Vehicles.Count; i++)
             {
                 VehicleState vehicle = universe.Vehicles[i];

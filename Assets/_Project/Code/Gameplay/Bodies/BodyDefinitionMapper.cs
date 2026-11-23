@@ -87,7 +87,22 @@ namespace Spatium.Gameplay.Bodies
                 asset.RotationAngleAtEpochDegrees * deg,
                 new Vector3d(asset.PoleX, asset.PoleY, asset.PoleZ).Normalized,
                 orbit,
-                atmosphere);
+                atmosphere).WithGroundStations(ToStations(asset));
+        }
+
+        /// <summary>The body's ground stations (M6 brief §3), degrees to radians.</summary>
+        static GroundStationDefinition[] ToStations(CelestialBodyAsset asset)
+        {
+            const double deg = MathD.DegreesToRadians;
+            var stations = new GroundStationDefinition[asset.GroundStations.Count];
+            for (int i = 0; i < stations.Length; i++)
+            {
+                CelestialBodyAsset.GroundStationData s = asset.GroundStations[i];
+                stations[i] = new GroundStationDefinition(s.name, s.latitudeDegrees * deg, s.longitudeDegrees * deg, s.altitude, s.apertureDiameter,
+                    s.apertureEfficiency, s.elevationMaskDegrees * deg);
+            }
+
+            return stations;
         }
     }
 }

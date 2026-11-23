@@ -13,13 +13,15 @@ namespace Spatium.Core.Vehicles
     /// largest torque about each vehicle axis is Σ|b·e_i|. A ring of N ≥ 4 blocks of radius R at an axial distance L from c thus
     /// gives roll N·F·R and pitch or yaw F·(R·Σ|sin φ_k| + L·Σ|cos φ_k|) (2F(R + L) for four).</para>
     /// <para>Stated simplifications: the pairs fire as pure couples (the net force of the across-firing pairs and translation are
-    /// not modelled), each axis's limit is independent of the others, and the thrusters burn no propellant (RCS propellant is a
-    /// later module).</para>
+    /// not modelled), and each axis's limit is independent of the others.</para>
+    /// <para>Propellant (M6 brief §5, <see cref="Propulsion"/>): a torque τ about axis i takes thrust |τ|·(Nᵢ·F/τ_max,i) — Nᵢ the nozzles
+    /// whose columns reach that axis (<see cref="ThrustAbout"/>) — at the steady I_sp, from the host's tanks.</para>
     /// </summary>
     public sealed class AttitudeThrusterModuleDefinition : IControlTorqueModule
     {
-        public AttitudeThrusterModuleDefinition(int blocks, double thrust, double radius, double height)
+        public AttitudeThrusterModuleDefinition(int blocks, double thrust, double radius, double height, RcsPropulsion propulsion = null)
         {
+            Propulsion = propulsion ?? RcsPropulsion.Free;
             if (blocks < 1) throw new ArgumentOutOfRangeException(nameof(blocks));
             if (!(thrust >= 0)) throw new ArgumentOutOfRangeException(nameof(thrust));
             if (!(radius >= 0)) throw new ArgumentOutOfRangeException(nameof(radius));
@@ -44,6 +46,9 @@ namespace Spatium.Core.Vehicles
 
         public bool HasControlTorque => Thrust > 0;
 
+        /// <summary>What the thrusters burn and from which host order (<see cref="RcsPropulsion.Free"/>: nothing).</summary>
+        public RcsPropulsion Propulsion { get; }
+
         public Vector3d TorqueAbout(Vector3d partPosition, QuaternionD partRotation, Vector3d centreOfMass)
         {
             Vector3d axial = partRotation.Rotate(Vector3d.UnitZ);
@@ -67,6 +72,34 @@ namespace Spatium.Core.Vehicles
 
             return sum;
         }
+
+        /// <summary>
+        /// Per vehicle axis, Nᵢ·F: the summed thrust of every nozzle whose torque column reaches that axis (so a torque τ about it takes
+        /// thrust |τ|·Nᵢ·F/τ_max,i), N.
+        /// </summary>
+        public Vector3d ThrustAbout(Vector3d partPosition, QuaternionD partRotation, Vector3d centreOfMass)
+        {
+            Vector3d axial = partRotation.Rotate(Vector3d.UnitZ);
+            Vector3d sum = Vector3d.Zero;
+            for (int k = 0; k < Blocks; k++)
+            {
+                double angle = 2 * System.Math.PI * k / Blocks;
+                Vector3d local = new Vector3d(Radius * System.Math.Cos(angle), Radius * System.Math.Sin(angle), Height);
+                Vector3d r = partPosition + partRotation.Rotate(local) - centreOfMass;
+                sum += Reach(Vector3d.Cross(r, axial));
+                var lateral = new Vector3d(r.X, r.Y, 0);
+                double offset = lateral.Magnitude;
+                if (offset > 1e-9)
+                {
+                    sum += Reach(Vector3d.Cross(r, Vector3d.Cross(Vector3d.UnitZ, lateral) / offset));
+                }
+            }
+
+            return sum;
+        }
+
+        Vector3d Reach(Vector3d arm) => new Vector3d(System.Math.Abs(arm.X) > 1e-9 ? Thrust : 0, System.Math.Abs(arm.Y) > 1e-9 ? Thrust : 0,
+            System.Math.Abs(arm.Z) > 1e-9 ? Thrust : 0);
 
         public IPartModuleState CreateState() => PassiveModuleState.Instance;
 

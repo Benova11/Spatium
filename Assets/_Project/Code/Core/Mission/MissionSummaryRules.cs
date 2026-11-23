@@ -28,6 +28,12 @@ namespace Spatium.Core.Mission
 
         /// <summary>The vehicle was destroyed (MISSION ENDED; the vehicle-lost panel, not the summary).</summary>
         EndedVehicleLost = 4,
+
+        /// <summary>
+        /// The crew was incapacitated (M6: CO₂, O₂ or water; MISSION ENDED, the crew-lost panel, UX living-vehicle §6.4): the cause chain is
+        /// <see cref="MissionRecord.EndCauseChain"/>. A vehicle lost at the same time wins.
+        /// </summary>
+        EndedCrewLost = 5,
     }
 
     /// <summary>One row of the summary's leg table (UX gate B9): a leg flown, its plan and what was flown, and the stages that flew it.</summary>
@@ -144,6 +150,11 @@ namespace Spatium.Core.Mission
             if (record.TryGetFirst(MissionEventKind.VehicleLost, out _))
             {
                 return MissionEnding.EndedVehicleLost;
+            }
+
+            if (record.TryGetFirst(MissionEventKind.CrewLost, out _))
+            {
+                return MissionEnding.EndedCrewLost;
             }
 
             if (!record.TryGetFirst(MissionEventKind.Splashdown, out MissionEvent down))

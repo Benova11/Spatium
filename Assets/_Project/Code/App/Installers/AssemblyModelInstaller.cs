@@ -46,6 +46,10 @@ namespace Spatium.App.Installers
 
             RegisterFlightServices(builder);
             RegisterModel(builder);
+            // The SYSTEMS section (S6 T4, UX living-vehicle §8). The hall's scope does not hold the simulation settings asset: Core's design values
+            // until a scene rebuild gives it the asset (they are the asset's seeds; the producer's setup wires it).
+            builder.Register<IVehicleSystemsAnalysis>(resolver => new VehicleSystemsAnalysis(resolver.Resolve<IPartCatalog>(), resolver.Resolve<IBodyCatalog>(),
+                Spatium.Core.Power.PowerSettings.Default, Spatium.Core.Comms.CommsSettings.Default), Lifetime.Scoped);
             builder.Register<AssemblyModel>(Lifetime.Scoped).As<IAssemblyModel>();
         }
 

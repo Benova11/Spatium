@@ -1,5 +1,7 @@
 using Spatium.Core.Math;
+using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
+using Spatium.Core.VehicleSystems;
 
 namespace Spatium.Core.Flight
 {
@@ -15,6 +17,9 @@ namespace Spatium.Core.Flight
     /// everything; under thrust, roll on a single engine and any demand past the gimbals).</para>
     /// <para>The fixed sources' torque is recorded where it acts (a couple on each source's part, <see cref="PartForceSource.AttitudeControl"/>)
     /// for the structural model.</para>
+    /// <para>Supply (M6 brief §5): a source counts only while <see cref="IThrusterSupply.CanFire"/> (bus up; a thruster's host has propellant
+    /// and is not sealed). The torque a thruster source delivers burns its propellant over the step: per axis |τᵢ|·(Nᵢ·F/τ_max,i)/(I_sp·g₀)
+    /// (<see cref="AttitudeThrusterModuleDefinition.ThrustAbout"/>), drawn from its host.</para>
     /// <para><see cref="AvailableTorque"/> reports, per vehicle axis, the fixed sources' torque plus the largest torque the
     /// allocation delivers about that axis alone with no command beyond ±1: 1/‖P e_i‖∞ with P = Bᵀ(BBᵀ)⁺.</para>
     /// Allocation-free once warm.
@@ -25,6 +30,8 @@ namespace Spatium.Core.Flight
         const double RankTolerance = 1e-9;
 
         readonly IPartCatalog _parts;
+        readonly IThrusterSupply _supply;
+        readonly ISystemEventLog _log;
 
         // Scratch: gimbal torque columns (two per engine) and where each lives.
         Vector3d[] _columns = new Vector3d[32];
@@ -34,11 +41,14 @@ namespace Spatium.Core.Flight
         // Scratch: the fixed sources found by the last FixedTorque (part index, limits about the centre of mass).
         int[] _sourceParts = new int[8];
         Vector3d[] _sourceLimits = new Vector3d[8];
+        IControlTorqueModule[] _sourceModules = new IControlTorqueModule[8];
         int _sourceCount;
 
-        public TorqueActuators(IPartCatalog parts)
+        public TorqueActuators(IPartCatalog parts, IThrusterSupply supply, ISystemEventLog log)
         {
             _parts = parts;
+            _supply = supply;
+            _log = log;
         }
 
         public Vector3d AvailableTorque(VehicleState vehicle, in MassProperties massProperties)
@@ -56,8 +66,9 @@ namespace Spatium.Core.Flight
                 fixedTorque.Z + AxisAuthority(pseudo * Vector3d.UnitZ));
         }
 
-        public void Apply(VehicleState vehicle, in MassProperties massProperties, Vector3d torque, long stepIndex)
+        public void Apply(VehicleState vehicle, in MassProperties massProperties, Vector3d torque, in StepContext context)
         {
+            long stepIndex = context.StepIndex;
             Vector3d fixedTorque = FixedTorque(vehicle, massProperties.CentreOfMass);
             Vector3d delivered = Vector3d.Zero;
             Collect(vehicle, massProperties.CentreOfMass);
@@ -91,7 +102,36 @@ namespace Spatium.Core.Flight
                 MathD.Clamp(remainder.Z, -fixedTorque.Z, fixedTorque.Z));
             vehicle.Forces.Torque += fixedShare;
             RecordCouples(vehicle, fixedShare, fixedTorque, stepIndex);
+            Burn(vehicle, fixedShare, fixedTorque, massProperties.CentreOfMass, in context);
         }
+
+        /// <summary>Each thruster source's share of <paramref name="applied"/> burns its propellant over the step (brief §5 active control).</summary>
+        void Burn(VehicleState vehicle, Vector3d applied, Vector3d limits, Vector3d com, in StepContext context)
+        {
+            if (!(applied.SqrMagnitude > 0))
+            {
+                return;
+            }
+
+            for (int k = 0; k < _sourceCount; k++)
+            {
+                PartState part = vehicle.Parts[_sourceParts[k]];
+                if (!(_sourceModules[k] is AttitudeThrusterModuleDefinition thrusters) || thrusters.Propulsion.IsFree)
+                {
+                    continue;
+                }
+
+                Vector3d own = _sourceLimits[k];
+                Vector3d thrust = thrusters.ThrustAbout(part.Position, part.Rotation, com);
+                double force = Share(applied.X, own.X, limits.X, thrust.X) + Share(applied.Y, own.Y, limits.Y, thrust.Y) + Share(applied.Z, own.Z, limits.Z, thrust.Z);
+                double mass = force * context.DeltaTime / (thrusters.Propulsion.Isp * PhysicalConstants.StandardGravity);
+                _supply.Draw(vehicle, _supply.HostOf(vehicle, _sourceParts[k], thrusters.Propulsion), thrusters.Propulsion, mass, context.Time + context.DeltaTime, _log);
+            }
+        }
+
+        /// <summary>The thrust a source spends on one axis: its share |τ|·τ_k/Στ of the torque, at Nᵢ·F per τ_max of its own.</summary>
+        static double Share(double applied, double own, double total, double thrust) =>
+            total > 0 && own > 0 ? System.Math.Abs(applied) * (own / total) * (thrust / own) : 0;
 
         /// <summary>Gathers every firing engine's two gimbal columns about the centre of mass.</summary>
         void Collect(VehicleState vehicle, Vector3d com)
@@ -193,7 +233,7 @@ namespace Spatium.Core.Flight
                 PartDefinition definition = _parts.Get(part.DefinitionId);
                 for (int m = 0; m < definition.Modules.Count; m++)
                 {
-                    if (!(definition.Modules[m] is IControlTorqueModule source))
+                    if (!(definition.Modules[m] is IControlTorqueModule source) || !_supply.CanFire(vehicle, i, source))
                     {
                         continue;
                     }
@@ -204,8 +244,10 @@ namespace Spatium.Core.Flight
                     {
                         System.Array.Resize(ref _sourceParts, _sourceParts.Length * 2);
                         System.Array.Resize(ref _sourceLimits, _sourceLimits.Length * 2);
+                        System.Array.Resize(ref _sourceModules, _sourceModules.Length * 2);
                     }
 
+                    _sourceModules[_sourceCount] = source;
                     _sourceParts[_sourceCount] = i;
                     _sourceLimits[_sourceCount] = limits;
                     _sourceCount++;

@@ -16,8 +16,8 @@ namespace Spatium.Gameplay.Session
         const int InitialCapacity = 16;
 
         // Type tags of the order list; each indexes its own buffer.
-        const byte Created = 0, Destroyed = 1, Separated = 2, Engine = 3, Situation = 4, Warp = 5, Reference = 6, Broken = 7, Touched = 8, Assessed = 9;
-        const int Kinds = 10;
+        const byte Created = 0, Destroyed = 1, Separated = 2, Engine = 3, Situation = 4, Warp = 5, Reference = 6, Broken = 7, Touched = 8, Assessed = 9, Systems = 10;
+        const int Kinds = 11;
 
         readonly IPublisher<VehicleCreated> _vehicleCreated;
         readonly IPublisher<VehicleDestroyed> _vehicleDestroyed;
@@ -29,6 +29,7 @@ namespace Spatium.Gameplay.Session
         readonly IPublisher<PartBroken> _partBroken;
         readonly IPublisher<TouchedDown> _touchedDown;
         readonly IPublisher<TouchdownAssessed> _touchdownAssessed;
+        readonly IPublisher<Spatium.Core.VehicleSystems.VehicleSystemEvent> _vehicleSystems;
 
         readonly SimulationEventBuffer<VehicleCreated> _created = new SimulationEventBuffer<VehicleCreated>(InitialCapacity);
         readonly SimulationEventBuffer<VehicleDestroyed> _destroyed = new SimulationEventBuffer<VehicleDestroyed>(InitialCapacity);
@@ -40,6 +41,7 @@ namespace Spatium.Gameplay.Session
         readonly SimulationEventBuffer<PartBroken> _broken = new SimulationEventBuffer<PartBroken>(InitialCapacity);
         readonly SimulationEventBuffer<TouchedDown> _touched = new SimulationEventBuffer<TouchedDown>(InitialCapacity);
         readonly SimulationEventBuffer<TouchdownAssessed> _assessed = new SimulationEventBuffer<TouchdownAssessed>(InitialCapacity);
+        readonly SimulationEventBuffer<Spatium.Core.VehicleSystems.VehicleSystemEvent> _systems = new SimulationEventBuffer<Spatium.Core.VehicleSystems.VehicleSystemEvent>(InitialCapacity);
 
         readonly int[] _cursors = new int[Kinds];
         byte[] _order = new byte[InitialCapacity * 4];
@@ -55,8 +57,10 @@ namespace Spatium.Gameplay.Session
             IPublisher<ReferenceBodyChanged> referenceBodyChanged,
             IPublisher<PartBroken> partBroken,
             IPublisher<TouchedDown> touchedDown,
-            IPublisher<TouchdownAssessed> touchdownAssessed)
+            IPublisher<TouchdownAssessed> touchdownAssessed,
+            IPublisher<Spatium.Core.VehicleSystems.VehicleSystemEvent> vehicleSystems)
         {
+            _vehicleSystems = vehicleSystems;
             _vehicleCreated = vehicleCreated;
             _vehicleDestroyed = vehicleDestroyed;
             _stageSeparated = stageSeparated;
@@ -79,6 +83,7 @@ namespace Spatium.Gameplay.Session
         public void Publish(in PartBroken e) { _broken.Add(e); Append(Broken); }
         public void Publish(in TouchedDown e) { _touched.Add(e); Append(Touched); }
         public void Publish(in TouchdownAssessed e) { _assessed.Add(e); Append(Assessed); }
+        public void Publish(in Spatium.Core.VehicleSystems.VehicleSystemEvent e) { _systems.Add(e); Append(Systems); }
 
         public void Flush()
         {
@@ -101,6 +106,7 @@ namespace Spatium.Gameplay.Session
                         case Broken: _partBroken.Publish(_broken[index]); break;
                         case Touched: _touchedDown.Publish(_touched[index]); break;
                         case Assessed: _touchdownAssessed.Publish(_assessed[index]); break;
+                        case Systems: _vehicleSystems.Publish(_systems[index]); break;
                     }
                 }
             }
@@ -119,6 +125,7 @@ namespace Spatium.Gameplay.Session
                 _broken.Clear();
                 _touched.Clear();
                 _assessed.Clear();
+                _systems.Clear();
             }
         }
 

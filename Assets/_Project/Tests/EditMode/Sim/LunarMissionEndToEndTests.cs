@@ -5,6 +5,7 @@ using Spatium.Core.Contact;
 using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Vehicles;
+using Spatium.Core.VehicleSystems;
 using Spatium.Tests.EditMode.Core;
 using Spatium.Tests.EditMode.Core.Support;
 
@@ -58,10 +59,12 @@ namespace Spatium.Tests.EditMode.Sim
                 TestContext.WriteLine($"{(mission.Lola ? "LOLA" : "spherical (LOLA grids absent)")} Moon; first run {watch.Elapsed.TotalSeconds:F1} s wall");
                 TestContext.WriteLine(mission.Log.ToString());
                 TestContext.WriteLine(Report(mission));
+                TestContext.WriteLine(SystemsReport(mission));
             }
 
             AssertSeams(mission);
             AssertReturn(mission);
+            AssertSystems(mission);
 
             var again = new LunarMission();
             again.FlyThereAndBack();
@@ -197,6 +200,80 @@ namespace Spatium.Tests.EditMode.Sim
             {
                 Assert.That(record.TryGetFirst(kind, out _), Is.True, $"record: {kind}");
             }
+        }
+
+        /// <summary>
+        /// The living vehicle on the nominal procedure (M6 brief §8 acceptance; S6 T4): the bus never down and the crew nominal throughout;
+        /// the brief's margins where its procedure and ours agree (its own floors as the limits); everything else reported.
+        /// </summary>
+        static void AssertSystems(LunarMission m)
+        {
+            Assert.That(m.SystemEvents(VehicleSystemEventKind.BusDead), Is.Empty, "the bus never fails on the nominal procedure");
+            Assert.That(m.SystemEvents(VehicleSystemEventKind.CrewLost), Is.Empty, "the crew nominal throughout");
+            Assert.That(m.SystemEvents(VehicleSystemEventKind.AppendageLost), Is.Empty, "no wing or antenna torn off: stowed for every burn over its limit");
+            Assert.That(m.Leg("TLI").SocMin, Is.GreaterThanOrEqualTo(0.65), "brief §8: TLI cut-off, stowed throughout, min ≥ 65 %");
+            Assert.That(m.SplashStateOfCharge, Is.GreaterThanOrEqualTo(0.85), "brief §8: capsule ≥ 85 % at splashdown (calc. 88 %)");
+            Assert.That(m.RecoveryStateOfCharge, Is.GreaterThanOrEqualTo(0.40), "brief §8: ≥ 40 % after 4 h of recovery (calc. 45 %)");
+            // Brief §5: R uses ≈ 85–105 kg (inertias and slews (U ±50 %)), "≥ 290 left at jettison": held to its stated uncertainty, ≤ 1.5 × 105 kg used.
+            Assert.That(m.AtJettison["RCS R"], Is.GreaterThanOrEqualTo(TestSystems.ServiceRcs - 1.5 * 105), "brief §5: R RCS used within 1.5 × 105 kg");
+            Assert.That(m.AtSplashdown["RCS capsule"], Is.GreaterThanOrEqualTo(35.0), "brief §8: capsule RCS ≥ 35 kg at splashdown");
+            // The capsule's reserves are untouched at splashdown: the service's pools outlast the flight (brief §8: O2 5.0, water 10, LiOH 3.2 kg).
+            // The capsule's reserves open at the jettison (the service's left with it) and are drawn at the BVAD rates for 2 crew to splashdown.
+            // (1e-4 kg: the jettison is timed to the frame the pilot pressed, its step a few hundredths of a second later.)
+            double crewDays = 2 * (m.SplashTime - m.JettisonTime) / 86400;
+            Assert.That(m.AtSplashdown["O2"], Is.EqualTo(5.0 - 0.84 * crewDays).Within(1e-4), "brief §8: capsule O2 5.0 kg less the jettison → splash draw");
+            Assert.That(m.AtSplashdown["water"], Is.EqualTo(10.0 - 3.0 * crewDays).Within(1e-4), "brief §8: capsule water 10 kg less the draw");
+            Assert.That(m.AtSplashdown["LiOH"], Is.EqualTo(3.2 - 1.6 * crewDays).Within(1e-4), "brief §8: capsule LiOH 3.2 kg less the draw");
+        }
+
+        /// <summary>The systems report: per leg the state of charge's range, and the amounts the brief's §8 table lists.</summary>
+        static string SystemsReport(LunarMission m)
+        {
+            var text = new StringBuilder();
+            text.AppendLine("| Leg | SoC min | SoC max | RCS S2 kg | RCS S3 kg | RCS R kg | RCS capsule kg | MET at end |");
+            text.AppendLine("|---|---|---|---|---|---|---|---|");
+            foreach (LunarMissionLeg leg in m.Legs)
+            {
+                text.AppendLine($"| {leg.Name} | {Num(leg.SocMin * 100, "F1")} % | {Num(leg.SocMax * 100, "F1")} % | {Num(leg.RcsS2, "F1")} | {Num(leg.RcsS3, "F1")} | " +
+                                $"{Num(leg.RcsR, "F1")} | {Num(leg.RcsC, "F1")} | {m.Elapsed(leg.End)} |");
+            }
+
+            text.Append("at jettison:");
+            foreach (var pair in m.AtJettison)
+            {
+                text.Append($" {pair.Key} {pair.Value:F1} kg;");
+            }
+
+            text.AppendLine();
+            text.Append("at splashdown:");
+            foreach (var pair in m.AtSplashdown)
+            {
+                text.Append($" {pair.Key} {pair.Value:F1} kg;");
+            }
+
+            text.AppendLine($" SoC {m.SplashStateOfCharge:P1}, after 4 h {m.RecoveryStateOfCharge:P1}");
+            text.AppendLine($"lowest SoC flown by the capsule's bus {m.Vehicle.Systems.MinimumStateOfCharge:P1}");
+            var surface = m.SurfacePower;
+            text.AppendLine($"surface (landed heading): SoC {surface.StateOfCharge:P1}, wings {surface.Generation:F0} W (sin ψ {(surface.Wings != null && surface.Wings.Count > 0 ? surface.Wings[0].SinPsi : double.NaN):F2}), " +
+                            $"load {surface.Load:F0} W, bus empty in {surface.EmptyIn / 3600:F1} h (NaN: not within 48 h); edge-on {surface.WingsEdgeOn}");
+            int los = 0, moon = 0, aos = 0;
+            foreach (VehicleSystemEvent e in m.Sim.Events.Systems)
+            {
+                los += e.Kind == VehicleSystemEventKind.SignalLost ? 1 : 0;
+                moon += e.Kind == VehicleSystemEventKind.SignalLost && e.Body == LunarMission.Moon ? 1 : 0;
+                aos += e.Kind == VehicleSystemEventKind.SignalAcquired ? 1 : 0;
+            }
+
+            text.AppendLine($"LOS {los} (behind the Moon {moon}), AOS {aos}; coverage {m.FlightCoverage:P1} of MET");
+            foreach (VehicleSystemEvent e in m.Sim.Universe.Mission.SystemEvents)
+            {
+                if (e.Kind != VehicleSystemEventKind.SignalLost && e.Kind != VehicleSystemEventKind.SignalAcquired)
+                {
+                    text.AppendLine($"  record: {m.Elapsed(e.Time)} {e}");
+                }
+            }
+
+            return text.ToString();
         }
 
         /// <summary>The mission report: per leg the budget line, Δv planned and used, the margin, the propellant per stage and the mission time.</summary>

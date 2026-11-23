@@ -35,5 +35,11 @@ namespace Spatium.Core.Vehicles
         /// the Control phase every step from the input (a one-step command: not saved).
         /// </summary>
         public double ShutdownTime { get; set; } = double.NaN;
+
+        /// <summary>
+        /// The attitude hold's dead-band in force, rad (saved; M6 brief §5): 0 is AUTO (the settings' coasting or pointing value), else
+        /// the pilot's choice from <see cref="Flight.ControlInput.DeadBand"/>. Written by the vehicle-system rules from the latest input.
+        /// </summary>
+        public double DeadBand { get; set; }
     }
 }
