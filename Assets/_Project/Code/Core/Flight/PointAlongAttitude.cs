@@ -18,17 +18,17 @@ namespace Spatium.Core.Flight
             _sign = sign;
         }
 
-        public bool TryGetTarget(VehicleState vehicle, in ControlInput input, out QuaternionD target)
+        public bool TryGetTarget(VehicleState vehicle, in ControlInput input, out AttitudeCommand command)
         {
             Vector3d direction = _source.Direction(vehicle, in input) * _sign;
             if (direction.SqrMagnitude < 1e-24)
             {
-                target = vehicle.Attitude;
+                command = AttitudeCommand.Hold(vehicle.Attitude);
                 return false;
             }
 
             Vector3d nose = vehicle.Attitude.Rotate(Vector3d.UnitZ);
-            target = (QuaternionD.FromTo(nose, direction) * vehicle.Attitude).Normalized;
+            command = AttitudeCommand.Hold((QuaternionD.FromTo(nose, direction) * vehicle.Attitude).Normalized);
             return true;
         }
     }

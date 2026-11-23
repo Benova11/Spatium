@@ -21,5 +21,11 @@ namespace Spatium.Core.Flight
 
         /// <summary>Point along <see cref="ControlInput.HoldDirection"/>.</summary>
         HoldDirection,
+
+        /// <summary>
+        /// Lifting entry (<see cref="EntryAttitude"/>): heat shield into the air-relative flow, the aerodynamic trim sets the angle of
+        /// attack, the controller rolls the lift vector to <see cref="ControlInput.BankAngle"/> and damps rates.
+        /// </summary>
+        Entry,
     }
 }

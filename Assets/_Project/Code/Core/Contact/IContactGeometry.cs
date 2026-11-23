@@ -11,5 +11,11 @@ namespace Spatium.Core.Contact
     {
         /// <summary>Writes the vehicle's candidates at <paramref name="time"/> to <paramref name="into"/> (grown if needed); returns how many.</summary>
         int Collect(VehicleState vehicle, double time, ref ContactCandidate[] into);
+
+        /// <summary>
+        /// The hull's touchdown limits on <paramref name="surface"/>: those of a part's <see cref="HullImpactModuleDefinition"/> (the first
+        /// in part order), else <paramref name="defaults"/>' (the contact settings').
+        /// </summary>
+        SurfaceContactLimits HullLimits(VehicleState vehicle, Terrain.SurfaceKind surface, SurfaceContactTable defaults);
     }
 }

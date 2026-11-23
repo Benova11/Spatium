@@ -84,7 +84,9 @@ namespace Spatium.Tests.EditMode.Core
                 new AtmosphereTailNode(130_000, 469.268, 1.2503e-3, 8.1494e-9),
                 new AtmosphereTailNode(140_000, 559.627, 7.2029e-4, 3.8313e-9),
             },
-            new EntryCorridor(121_900.0, -7.4 * MathD.DegreesToRadians, -5.2 * MathD.DegreesToRadians));
+            new EntryCorridor(121_900.0, -7.4 * MathD.DegreesToRadians, -5.2 * MathD.DegreesToRadians,
+                new EntryFootprint(2_500_000.0, 1_400_000.0, 3_500_000.0, 850.0)),
+            Spatium.Core.Thermal.SuttonGraves.EarthAir);
 
         public static BodyCatalog CreateCatalog()
         {

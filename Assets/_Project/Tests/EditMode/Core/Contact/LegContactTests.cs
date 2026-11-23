@@ -1,3 +1,4 @@
+using Spatium.Core.Terrain;
 using System;
 using NUnit.Framework;
 using Spatium.Core.Bodies;
@@ -34,7 +35,7 @@ namespace Spatium.Tests.EditMode.Core.Contact
         static ContactSettings Unheld(double friction)
         {
             ContactLaws d = ContactLaws.Default;
-            return new ContactSettings(12, new ContactLaws(d.HullStiffness, d.HullDampingRatio, d.BumpStopStiffness, d.BumpStopDampingRatio, friction,
+            return new ContactSettings(new SurfaceContactTable(new[] { new SurfaceContactLimits(SurfaceKind.Land, 4, 12), new SurfaceContactLimits(SurfaceKind.Water, 11, 15), new SurfaceContactLimits(SurfaceKind.Pad, 4, 12) }), new ContactLaws(d.HullStiffness, d.HullDampingRatio, d.BumpStopStiffness, d.BumpStopDampingRatio, friction,
                 d.MaxContactFrequency, d.StickFrequency, d.StickDampingRatio), new SettlingRule(0.05, 0.005, 1e9, 2.0, 0.05), TouchdownLimits.Default, 100.0);
         }
 

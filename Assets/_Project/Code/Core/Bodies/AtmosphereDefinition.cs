@@ -37,6 +37,9 @@ namespace Spatium.Core.Bodies
         /// <param name="layeredTop">Geometric altitude where the layered model hands over to the tail, m.</param>
         /// <param name="tail">Tail nodes above <paramref name="layeredTop"/>, ascending; may be empty when the layers reach <paramref name="height"/>.</param>
         /// <param name="entry">The entry interface and corridor; <see cref="EntryCorridor.None"/> when omitted.</param>
+        /// <param name="stagnationHeatingConstant">
+        /// The Sutton–Graves constant k of this air, kg^½/m (q̇ = k·√(ρ/R_n)·V³); 0 when omitted: no convective heating is computed.
+        /// </param>
         public AtmosphereDefinition(
             double height,
             double seaLevelPressure,
@@ -47,8 +50,15 @@ namespace Spatium.Core.Bodies
             IReadOnlyList<AtmosphereLayer> layers,
             double layeredTop,
             IReadOnlyList<AtmosphereTailNode> tail,
-            EntryCorridor entry = null)
+            EntryCorridor entry = null,
+            double stagnationHeatingConstant = 0)
         {
+            if (!(stagnationHeatingConstant >= 0))
+            {
+                throw new ArgumentOutOfRangeException(nameof(stagnationHeatingConstant));
+            }
+
+            StagnationHeatingConstant = stagnationHeatingConstant;
             if (!(height > 0))
             {
                 throw new ArgumentOutOfRangeException(nameof(height), height, "An atmosphere needs a positive height; use AtmosphereDefinition.None for none.");
@@ -135,5 +145,11 @@ namespace Spatium.Core.Bodies
 
         /// <summary>The entry interface and corridor (<see cref="EntryCorridor.None"/> without one).</summary>
         public EntryCorridor Entry { get; }
+
+        /// <summary>
+        /// The Sutton–Graves stagnation-heating constant k of this air, kg^½/m (Earth air 1.7415e-4, Sutton &amp; Graves, NASA TR R-376,
+        /// 1971); 0 for none (and for <see cref="None"/>).
+        /// </summary>
+        public double StagnationHeatingConstant { get; }
     }
 }

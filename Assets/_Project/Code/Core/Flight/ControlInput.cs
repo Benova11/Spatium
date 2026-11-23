@@ -42,9 +42,15 @@ namespace Spatium.Core.Flight
             int descentTrimClicks,
             double shutdownTime,
             bool activeControl,
-            GearCommand gear = GearCommand.None)
+            GearCommand gear = GearCommand.None,
+            double bankAngle = 0,
+            ParachuteArming parachuteArming = ParachuteArming.None,
+            int parachuteDeployRequestCount = 0)
         {
             Gear = gear;
+            BankAngle = bankAngle;
+            ParachuteArming = parachuteArming;
+            ParachuteDeployRequestCount = parachuteDeployRequestCount;
             Throttle = throttle;
             Pitch = pitch;
             Yaw = yaw;
@@ -124,6 +130,22 @@ namespace Spatium.Core.Flight
         /// <summary>A landing-gear command for this step (the DESCENT program's deploy; the pilot's U later); none by default.</summary>
         public GearCommand Gear { get; }
 
+        /// <summary>
+        /// The commanded bank angle σ for <see cref="Flight.AttitudeMode.Entry"/>, rad: the lift vector's roll about the air-relative
+        /// velocity from lift-up, positive to the right (0 lift up, π lift down; M5 brief §C, UX §9.2). The pilot's and the ENTRY
+        /// program's command alike.
+        /// </summary>
+        public double BankAngle { get; }
+
+        /// <summary>The parachutes' arm switch this step (the capsule's barometric switch, UX §10.1 Alt+O): idempotent; none by default.</summary>
+        public ParachuteArming ParachuteArming { get; }
+
+        /// <summary>
+        /// How many times "deploy the next parachute set" has been requested for this vehicle (UX §10.1 O), counted from 0 like
+        /// <see cref="StageRequestCount"/>: each increase deploys one set (Core decides the outcome against its limits).
+        /// </summary>
+        public int ParachuteDeployRequestCount { get; }
+
         /// <summary>True when any rotation axis is commanded.</summary>
         public bool HasRotationInput => Pitch != 0 || Yaw != 0 || Roll != 0;
 
@@ -146,22 +168,22 @@ namespace Spatium.Core.Flight
         /// </summary>
         public ControlInput WithRequestCounts(int programRequests, int trimClicks) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, FlightProgramId.None, programRequests, null,
-                trimClicks, _shutdownTime, RequiresActiveControl, Gear);
+                trimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount);
 
         /// <summary>This input with another stage-request count (SPACE in EXEC's STAGE, UX §4.3, passes to the program).</summary>
         public ControlInput WithStageRequestCount(int stageRequestCount) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, stageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear);
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount);
 
         /// <summary>This input with <paramref name="clicks"/> more descent-rate trim clicks (+ = slower descent).</summary>
         public ControlInput WithDescentRateTrim(int clicks) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks + clicks, _shutdownTime, RequiresActiveControl, Gear);
+                DescentTrimClicks + clicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount);
 
         /// <summary>This input cutting the engines at <paramref name="time"/> (s) — inside the coming step, or now.</summary>
         public ControlInput WithShutdownAt(double time) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, time, RequiresActiveControl, Gear);
+                DescentTrimClicks, time, RequiresActiveControl, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount);
 
         /// <summary>
         /// A program's command for this step (no rotation input, the pilot's requests and stage count kept): <paramref name="throttle"/>,
@@ -169,7 +191,7 @@ namespace Spatium.Core.Flight
         /// </summary>
         public ControlInput Commanded(double throttle, AttitudeMode mode, Vector3d direction) =>
             new ControlInput(throttle, 0, 0, 0, mode, direction.SqrMagnitude > 0 ? direction.Normalized : HoldDirection, StageRequestCount, ProgramRequest,
-                ProgramRequestCount, Ascent, DescentTrimClicks, double.NaN, false);
+                ProgramRequestCount, Ascent, DescentTrimClicks, double.NaN, false, GearCommand.None, BankAngle, ParachuteArming, ParachuteDeployRequestCount);
 
         /// <summary>The ascent's command: throttle, a held direction and its own stage-request count.</summary>
         public ControlInput Commanded(double throttle, Vector3d direction, int stageRequestCount) =>
@@ -181,15 +203,30 @@ namespace Spatium.Core.Flight
         /// </summary>
         public ControlInput HoldingActively() =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, _shutdownTime, true, Gear);
+                DescentTrimClicks, _shutdownTime, true, Gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount);
+
+        /// <summary>This input commanding bank angle <paramref name="bank"/> (rad) for the entry attitude mode.</summary>
+        public ControlInput WithBank(double bank) =>
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, bank, ParachuteArming, ParachuteDeployRequestCount);
+
+        /// <summary>This input with the parachute arm switch set to <paramref name="arming"/>.</summary>
+        public ControlInput WithParachuteArming(ParachuteArming arming) =>
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, arming, ParachuteDeployRequestCount);
+
+        /// <summary>This input with another parachute deploy-request count (each increase deploys the next set).</summary>
+        public ControlInput WithParachuteDeployRequestCount(int count) =>
+            new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, Gear, BankAngle, ParachuteArming, count);
 
         /// <summary>This command with the landing gear commanded to <paramref name="gear"/>.</summary>
         public ControlInput WithGear(GearCommand gear) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, ProgramRequest, ProgramRequestCount, Ascent,
-                DescentTrimClicks, _shutdownTime, RequiresActiveControl, gear);
+                DescentTrimClicks, _shutdownTime, RequiresActiveControl, gear, BankAngle, ParachuteArming, ParachuteDeployRequestCount);
 
         ControlInput Requesting(FlightProgramId program, AscentParameters ascent) =>
             new ControlInput(Throttle, Pitch, Yaw, Roll, AttitudeMode, HoldDirection, StageRequestCount, program, ProgramRequestCount + 1, ascent,
-                DescentTrimClicks, double.NaN, false);
+                DescentTrimClicks, double.NaN, false, GearCommand.None, BankAngle, ParachuteArming, ParachuteDeployRequestCount);
     }
 }

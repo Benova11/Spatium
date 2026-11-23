@@ -74,6 +74,7 @@ namespace Spatium.EditorTools.Content
             ContentUtil.Write(earth, ("_mapTexture", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Planets/Earth/earth_day.jpg")));
             ContentUtil.Write(moon, ("_mapTexture", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "Planets/Moon/moon_color.jpg")));
             BuildMoonTerrain(moon);
+            BuildEarthSea(earth);
             LunarSurfaceBuilder.Build(moon, earth);
             BuildMapMaterials();
 
@@ -95,6 +96,31 @@ namespace Spatium.EditorTools.Content
             BuildSkyVolumeProfile();
             AssetDatabase.SaveAssets();
             Debug.Log("[UniverseContentBuilder] Universe content ready.");
+        }
+
+        /// <summary>
+        /// The Earth's sea (M5 brief §G): the NASA GPM IMERG land/sea mask at 0.1°, converted by <c>tools/art/fetch-landsea.sh</c>
+        /// (provenance: Art/Planets/PROVENANCE.md), made addressable and named on the body. Missing (Git LFS not checked out): left off
+        /// with a warning — the Earth is then all land.
+        /// </summary>
+        static void BuildEarthSea(CelestialBodyAsset earth)
+        {
+            const string file = Art + "Planets/Earth/earth_landsea_01deg.bytes", address = "Terrain/Earth/LandSea";
+            string guid = AssetDatabase.AssetPathToGUID(file);
+            if (string.IsNullOrEmpty(guid))
+            {
+                Debug.LogWarning($"[UniverseContentBuilder] {file} is missing (run tools/art/fetch-landsea.sh or check out Git LFS): the Earth is all land.");
+                earth.EditorAuthorLandSeaMask("");
+                EditorUtility.SetDirty(earth);
+                return;
+            }
+
+            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
+            AddressableAssetEntry entry = settings.CreateOrMoveEntry(guid, settings.DefaultGroup);
+            entry.address = address;
+            EditorUtility.SetDirty(settings);
+            earth.EditorAuthorLandSeaMask(address);
+            EditorUtility.SetDirty(earth);
         }
 
         /// <summary>

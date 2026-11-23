@@ -14,5 +14,11 @@ namespace Spatium.Core.Planning
 
         /// <summary>Shallower than the corridor, or the perigee inside the atmosphere but above the interface (overshoot: skip-out).</summary>
         TooShallow = 3,
+
+        /// <summary>
+        /// A sub-circular entry (v_EI below the local circular speed: a return from Earth orbit) whose perigee lies under the interface
+        /// and not too steep: it is captured — it cannot skip out (M5 brief finding 3).
+        /// </summary>
+        Captures = 4,
     }
 }

@@ -17,8 +17,18 @@ namespace Spatium.Core.Aerodynamics
         /// 0 for an ordinary end. For a spherical-segment heat shield: the sphere's radius in calibres — its centre lies this
         /// far behind the face on the axis, and the shield's resultant acts through it (<see cref="AeroCoefficients"/>).
         /// </param>
-        public AeroEnd(MachTable faceDrag, double noseLength = 0, double noseCentreOfPressure = AeroCoefficients.ConeCentreOfPressure, double shieldSphereDepth = 0)
+        /// <param name="shieldWakeAngle">
+        /// For a heat shield: the total angle of attack up to which its wake covers the parts behind it, rad (0 for an ordinary end).
+        /// </param>
+        public AeroEnd(MachTable faceDrag, double noseLength = 0, double noseCentreOfPressure = AeroCoefficients.ConeCentreOfPressure, double shieldSphereDepth = 0,
+            double shieldWakeAngle = 0)
         {
+            if (!(shieldWakeAngle >= 0 && shieldWakeAngle < 0.5 * System.Math.PI) || (shieldWakeAngle > 0 && !(shieldSphereDepth > 0)))
+            {
+                throw new ArgumentOutOfRangeException(nameof(shieldWakeAngle), "A wake angle (0..90°) belongs to a heat shield.");
+            }
+
+            ShieldWakeAngle = shieldWakeAngle;
             FaceDrag = faceDrag ?? throw new ArgumentNullException(nameof(faceDrag));
             if (!(noseLength >= 0))
             {
@@ -60,6 +70,15 @@ namespace Spatium.Core.Aerodynamics
 
         /// <summary>A heat shield's sphere radius, calibres (its centre this far behind the face); 0 for an ordinary end.</summary>
         public double ShieldSphereDepth { get; }
+
+        /// <summary>The total angle of attack up to which a heat shield's wake covers the parts behind it, rad; 0 otherwise.</summary>
+        public double ShieldWakeAngle { get; }
+
+        /// <summary>
+        /// A heat shield's nose (sphere) radius on a part of radius <paramref name="partRadius"/>, m: <see cref="ShieldSphereDepth"/>
+        /// × the diameter (the one home of R_n for the stagnation heating, M5 brief §E); 0 for an ordinary end.
+        /// </summary>
+        public double ShieldNoseRadius(double partRadius) => ShieldSphereDepth * 2 * partRadius;
 
         /// <summary>A heat shield's Newtonian I₂/I₁ (normal force = axial coefficient × I₂/I₁ × q·A·sin α cos α); 0 otherwise.</summary>
         public double ShieldNormalRatio { get; }

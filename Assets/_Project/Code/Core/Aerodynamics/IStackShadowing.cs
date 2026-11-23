@@ -13,5 +13,11 @@ namespace Spatium.Core.Aerodynamics
         /// <see cref="VehicleState.Parts"/>). The caller owns the buffer; it must hold at least the part count.
         /// </summary>
         void Compute(VehicleState vehicle, PartExposure[] into);
+
+        /// <summary>
+        /// The vehicle's exposure, computed once per part set and kept in <see cref="VehicleState.Exposure"/> (the one cache the
+        /// aerodynamics, parachute and thermal phases share). The returned array is the cache's; at least the part count long.
+        /// </summary>
+        PartExposure[] Exposure(VehicleState vehicle);
     }
 }

@@ -70,7 +70,7 @@ namespace Spatium.Gameplay.Vehicles.Data
                 ? StructuralLimitRules.ForDesignCompression(asset.Radius, asset.Length, modules, asset.DesignCompression)
                 : null;
             return new PartDefinition(asset.Id, asset.DisplayName, asset.DryMass, asset.Radius, asset.Length,
-                new Vector3d(0, 0, asset.CentreOfMassZ), nodes, modules, AeroShapeTable.Resolve(asset.Aero, asset.Id, asset.Radius, asset.Length), structure);
+                new Vector3d(asset.CentreOfMassX, asset.CentreOfMassY, asset.CentreOfMassZ), nodes, modules, AeroShapeTable.Resolve(asset.Aero, asset.Id, asset.Radius, asset.Length), structure);
         }
     }
 }

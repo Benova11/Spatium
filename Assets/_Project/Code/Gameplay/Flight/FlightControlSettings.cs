@@ -114,6 +114,8 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _execCoastAngularRate = CoreExec.CoastAngularRate;
         [Tooltip("... and only while the error plus the spin carried to ignition stays under this fraction of the ready gate (0-1).")]
         [SerializeField] double _execCoastMargin = CoreExec.CoastMargin;
+        [Tooltip("EXEC steers along the remaining Δv until this much thrusting time is left, then holds its direction to cut-off, s.")]
+        [SerializeField] double _execSteerFreezeTime = CoreExec.SteerFreezeTime;
         [Tooltip("In WAIT, back to ORIENT past this error, degrees.")]
         [SerializeField] double _execReorientErrorDegrees = CoreExec.ReorientError / Degree;
         [Tooltip("Under thrust, an error past this cuts the engine (attitude lost), degrees.")]
@@ -207,7 +209,7 @@ namespace Spatium.Gameplay.Flight
         public NodeExecutionSettings NodeExecution => new NodeExecutionSettings(
             _execReadyAttitudeErrorDegrees * Degree, _execReadyAngularRate, _execCoastAngularRate, _execReorientErrorDegrees * Degree,
             _execAttitudeLostDegrees * Degree, _execEnergyCutOffThreshold, _execEnergyCutOffAlignment, _execTrimTime, _execUllageTime,
-            _execMaxAccelerationG * G0, _execIgnitionTimeout, _execDoneResidual, _execCoastMargin);
+            _execMaxAccelerationG * G0, _execIgnitionTimeout, _execDoneResidual, _execCoastMargin, _execSteerFreezeTime);
 
         /// <summary>
         /// DESCENT's tunables (Core's <c>DescentSettings</c>). The braking corrector's tuning (unconverged timeout, growing-cycle latch,

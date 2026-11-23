@@ -6,9 +6,9 @@ namespace Spatium.Core.Flight
     /// <summary>Holds the attitude captured in <see cref="VehicleCommands.HoldAttitude"/>.</summary>
     public sealed class StabilityAssistAttitude : IAttitudeTarget
     {
-        public bool TryGetTarget(VehicleState vehicle, in ControlInput input, out QuaternionD target)
+        public bool TryGetTarget(VehicleState vehicle, in ControlInput input, out AttitudeCommand command)
         {
-            target = vehicle.Commands.HoldAttitude;
+            command = AttitudeCommand.Hold(vehicle.Commands.HoldAttitude);
             return true;
         }
     }

@@ -74,11 +74,11 @@ namespace Spatium.Tests.EditMode.Core.Flight
 
             var controller = new AttitudeController(AttitudeControllerSettings.Default, new AttitudeSlewLimiter());
             Vector3d goal = QuaternionD.AxisAngle(Vector3d.UnitY, 30 * Degree).Rotate(Vector3d.UnitZ);
-            QuaternionD target = QuaternionD.FromTo(Vector3d.UnitZ, goal);
+            AttitudeCommand target = AttitudeCommand.Hold(QuaternionD.FromTo(Vector3d.UnitZ, goal));
             double peak = 0, closest = double.PositiveInfinity, overshoot = 0;
             for (long k = 0; k < 6000; k++)
             {
-                Vector3d torque = controller.TorqueFor(pod, target, mass.Inertia, available, in limits, new StepContext(k * Dt, Dt, k));
+                Vector3d torque = controller.TorqueFor(pod, in target, mass.Inertia, available, in limits, new StepContext(k * Dt, Dt, k));
                 Vector3d alpha = mass.Inertia.Inverse * (torque - Vector3d.Cross(pod.AngularVelocity, mass.Inertia * pod.AngularVelocity));
                 peak = System.Math.Max(peak, alpha.Magnitude);
                 Vector3d mean = pod.AngularVelocity + alpha * (0.5 * Dt);

@@ -184,6 +184,45 @@ namespace Spatium.Tests.EditMode.Sim
                 Assert.That(other.DeployTime, Is.EqualTo(leg.DeployTime), part + " deploy time");
                 Assert.That(other.MaxLoad, Is.EqualTo(leg.MaxLoad), part + " rated load");
             }
+            else if (expected is ParachuteModuleDefinition chute)
+            {
+                var other = (ParachuteModuleDefinition)actual;
+                Assert.That(other.Name, Is.EqualTo(chute.Name), part + " chute name");
+                Assert.That(other.Order, Is.EqualTo(chute.Order), part + " chute order");
+                Assert.That(other.Canopies, Is.EqualTo(chute.Canopies), part + " canopies");
+                Assert.That(other.DragAreaPerCanopy, Is.EqualTo(chute.DragAreaPerCanopy).Within(1e-9).Percent, part + " canopy CdS");
+                Assert.That(other.NominalDiameter, Is.EqualTo(chute.NominalDiameter), part + " canopy D0");
+                Assert.That(other.FillConstant, Is.EqualTo(chute.FillConstant), part + " fill constant");
+                Assert.That(other.ReefFraction, Is.EqualTo(chute.ReefFraction), part + " reef fraction");
+                Assert.That(other.ReefDuration, Is.EqualTo(chute.ReefDuration), part + " reef time");
+                Assert.That(other.Limits.MaxDynamicPressure, Is.EqualTo(chute.Limits.MaxDynamicPressure), part + " chute q limit");
+                Assert.That(other.Limits.MaxMach, Is.EqualTo(chute.Limits.MaxMach), part + " chute Mach limit");
+                Assert.That(other.Limits.MinAltitude, Is.EqualTo(chute.Limits.MinAltitude), part + " chute band low");
+                Assert.That(other.Limits.MaxAltitude, Is.EqualTo(chute.Limits.MaxAltitude), part + " chute band high");
+                Assert.That(other.AutoDeployAltitude, Is.EqualTo(chute.AutoDeployAltitude), part + " chute auto altitude");
+                Assert.That(Vector3d.Distance(other.AttachPoint, chute.AttachPoint), Is.LessThan(1e-9), part + " riser attach");
+            }
+            else if (expected is HeatShieldModuleDefinition shield)
+            {
+                var other = (HeatShieldModuleDefinition)actual;
+                Assert.That(other.Ablator, Is.EqualTo(shield.Ablator), part + " ablator");
+                Assert.That(other.MaxTemperature, Is.EqualTo(shield.MaxTemperature), part + " shield limit");
+                Assert.That(other.AblationHeat, Is.EqualTo(shield.AblationHeat), part + " heat of ablation");
+                Assert.That(other.Emissivity, Is.EqualTo(shield.Emissivity), part + " emissivity");
+                Assert.That(other.MeanToStagnation, Is.EqualTo(shield.MeanToStagnation), part + " mean/stagnation");
+                Assert.That(other.WettedAreaFactor, Is.EqualTo(shield.WettedAreaFactor), part + " wetted area");
+                Assert.That(other.MinimumAblator, Is.EqualTo(shield.MinimumAblator), part + " minimum ablator");
+                Assert.That(other.OverLimitTolerance, Is.EqualTo(shield.OverLimitTolerance), part + " over-limit time");
+            }
+            else if (expected is HullImpactModuleDefinition hull)
+            {
+                var other = (HullImpactModuleDefinition)actual;
+                foreach (Spatium.Core.Terrain.SurfaceKind kind in new[] { Spatium.Core.Terrain.SurfaceKind.Land, Spatium.Core.Terrain.SurfaceKind.Water })
+                {
+                    Assert.That(other.Limits.For(kind).HardSpeed, Is.EqualTo(hull.Limits.For(kind).HardSpeed), part + " hull hard " + kind);
+                    Assert.That(other.Limits.For(kind).DestructionSpeed, Is.EqualTo(hull.Limits.For(kind).DestructionSpeed), part + " hull destroyed " + kind);
+                }
+            }
             else if (expected is CommandModuleDefinition command)
             {
                 var other = (CommandModuleDefinition)actual;

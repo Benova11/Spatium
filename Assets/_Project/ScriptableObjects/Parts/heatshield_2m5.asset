@@ -16,10 +16,12 @@ MonoBehaviour:
   _displayName: Heat shield 2.5 m
   _category: heatshield
   _description: Ablative heat shield, 2.5 m, nose radius 3.0 m, 170 kg of ablator. Separates the return stage from the capsule at its rim and stays on the capsule for entry.
-  _dryMass: 570
+  _dryMass: 400
   _radius: 1.25
   _length: 0.33869999647140503
   _centreOfMassZ: 0
+  _centreOfMassX: 0
+  _centreOfMassY: 0
   _attachNodes:
   - id: stack_bottom
     x: 0
@@ -38,7 +40,9 @@ MonoBehaviour:
     directionZ: 1
     size: 2.5
   _modules:
-  - rid: 7227328996136189974
+  - rid: 7227329038201126935
+  - rid: 7227329038201126936
+  - rid: 7227329038201126937
   _designCompression: 860533.5375000001
   _aero:
     shape: heat-shield
@@ -50,8 +54,25 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7227328996136189974
+    - rid: 7227329038201126935
       type: {class: DecouplerModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:
         ejectionImpulse: 2000
         staysWithParent: 1
+    - rid: 7227329038201126936
+      type: {class: TankModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        resource: ablator
+        capacity: 170
+        ullagePressure: 0
+    - rid: 7227329038201126937
+      type: {class: HeatShieldModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
+      data:
+        ablator: ablator
+        maxTemperature: 3300
+        ablationHeat: 30000000
+        emissivity: 0.85
+        meanToStagnation: 0.5
+        wettedAreaFactor: 1.04
+        minimumAblator: 0
+        overLimitTolerance: 1

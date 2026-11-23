@@ -30,6 +30,11 @@ MonoBehaviour:
     _entryInterfaceAltitude: 121900
     _corridorSteepDegrees: -7.4
     _corridorShallowDegrees: -5.2
+    _entryNominalRange: 2500000
+    _entryShortRange: 1400000
+    _entryLongRange: 3500000
+    _entryDuration: 850
+    _stagnationHeatingConstant: 0.00017415
   _siderealRotationPeriod: 2360591.889611759
   _rotationAngleAtEpochDegrees: 157.3546651
   _poleX: 0.023547143344316318
@@ -53,3 +58,4 @@ MonoBehaviour:
   - Terrain/Moon/Tranquillitatis256
   _heightGridBlendCells: 32
   _lowestGround: -9200
+  _landSeaMaskAddress: 

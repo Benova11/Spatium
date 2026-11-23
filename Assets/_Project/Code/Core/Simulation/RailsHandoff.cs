@@ -105,10 +105,12 @@ namespace Spatium.Core.Simulation
 
         bool Turning(VehicleState vehicle, in ControlInput input)
         {
-            if (!_targets.For(input.AttitudeMode).TryGetTarget(vehicle, in input, out QuaternionD target))
+            if (!_targets.For(input.AttitudeMode).TryGetTarget(vehicle, in input, out AttitudeCommand command))
             {
                 return false;
             }
+
+            QuaternionD target = command.Target;
 
             QuaternionD q = vehicle.Attitude;
             double dot = System.Math.Abs(q.X * target.X + q.Y * target.Y + q.Z * target.Z + q.W * target.W);

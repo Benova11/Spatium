@@ -37,6 +37,9 @@ namespace Spatium.Core.Aerodynamics
     /// spherical segment's Newtonian normal force −½ρ·C_A(M)·(I₂/I₁)·A·|v_z|·v⊥ through the sphere's centre, on the axis
     /// behind the shield — so a capsule flies statically stable shield-first and the tilted axial force gives
     /// L/D ≈ tan α.</item>
+    /// <item><b>Heat-shield wake</b> (<see cref="IHeatShieldWake"/>): a part in a windward shield's wake (the capsule behind its
+    /// shield up to 40° total angle of attack) meets no flow on its windward face or side — no face drag, slender-body,
+    /// cross-flow or friction term; its base drag stays.</item>
     /// </list>
     /// Every force does negative work on the local air-relative velocity at its point (the model is dissipative). The sum
     /// goes into <see cref="ForceAccumulator.Force"/> (BCI) and <see cref="ForceAccumulator.Torque"/> (vehicle frame); every
@@ -49,10 +52,13 @@ namespace Spatium.Core.Aerodynamics
         readonly IMassProperties _mass;
         readonly IStackShadowing _shadowing;
         readonly IFlightConditions _conditions;
+        readonly IHeatShieldWake _wake;
         bool[] _plume = new bool[32];
+        bool[] _inWake = new bool[32];
 
-        public AerodynamicsPhase(IPartCatalog parts, IMassProperties mass, IStackShadowing shadowing, IFlightConditions conditions)
+        public AerodynamicsPhase(IPartCatalog parts, IMassProperties mass, IStackShadowing shadowing, IFlightConditions conditions, IHeatShieldWake wake)
         {
+            _wake = wake;
             _parts = parts;
             _mass = mass;
             _shadowing = shadowing;
@@ -87,7 +93,7 @@ namespace Spatium.Core.Aerodynamics
             }
 
             int n = vehicle.Parts.Count;
-            PartExposure[] exposures = Exposure(vehicle);
+            PartExposure[] exposures = _shadowing.Exposure(vehicle);
 
             QuaternionD attitude = vehicle.Attitude;
             Vector3d air = attitude.Inverse.Rotate(flight.AirVelocity);
@@ -99,6 +105,12 @@ namespace Spatium.Core.Aerodynamics
             double axialPressure = 0.5 * density * air.Z * air.Z;
             double axialSign = noseFirst ? -1.0 : 1.0;
             MarkPlumeFilledBases(vehicle, air, in context);
+            if (_inWake.Length < n)
+            {
+                _inWake = new bool[System.Math.Max(n, _inWake.Length * 2)];
+            }
+
+            _wake.Compute(vehicle, exposures, air, _inWake);
 
             Vector3d force = Vector3d.Zero;
             Vector3d torque = Vector3d.Zero;
@@ -112,11 +124,13 @@ namespace Spatium.Core.Aerodynamics
                 AeroEnd end = noseFirst == partFacesUp ? aero.Top : aero.Bottom;
                 double half = HalfExtent(part, definition);
 
-                double windward = noseFirst ? exposure.UpperArea : exposure.LowerArea;
+                bool wake = _inWake[i];
+                double windward = wake ? 0 : noseFirst ? exposure.UpperArea : exposure.LowerArea;
                 double leeward = noseFirst ? exposure.LowerArea : exposure.UpperArea;
+                double sideLength = wake ? 0 : exposure.SideLength;
                 double axialArea = end.FaceDrag.At(mach) * windward
                                    + (_plume[i] ? 0 : aero.BaseDrag.At(mach) * leeward)
-                                   + aero.SkinFrictionAt(mach) * 2 * System.Math.PI * definition.Radius * exposure.SideLength;
+                                   + aero.SkinFrictionAt(mach) * 2 * System.Math.PI * definition.Radius * sideLength;
                 if (axialArea > 0 && axialPressure > 0)
                 {
                     var axial = new Vector3d(0, 0, axialSign * axialPressure * axialArea);
@@ -140,7 +154,7 @@ namespace Spatium.Core.Aerodynamics
                         ref force, ref torque, in context);
                 }
 
-                double side = 2 * definition.Radius * exposure.SideLength;
+                double side = 2 * definition.Radius * sideLength;
                 if (side > 0 && aero.NormalForce > 0)
                 {
                     // Cross-flow: −½ρ·C_n·2r·|v⊥|·v⊥ per unit length, integrated over the exposed side by 3-point Gauss–Legendre
@@ -164,26 +178,6 @@ namespace Spatium.Core.Aerodynamics
             ForceAccumulator forces = vehicle.Forces;
             forces.Force += attitude.Rotate(force);
             forces.Torque += torque;
-        }
-
-        /// <summary>The vehicle's stack exposure, computed once per part set (<see cref="VehicleState.Exposure"/>).</summary>
-        PartExposure[] Exposure(VehicleState vehicle)
-        {
-            StackExposureCache cache = vehicle.Exposure;
-            int n = vehicle.Parts.Count;
-            if (cache.Valid && cache.Parts.Length >= n)
-            {
-                return cache.Parts;
-            }
-
-            if (cache.Parts.Length < n)
-            {
-                cache.Parts = new PartExposure[n];
-            }
-
-            _shadowing.Compute(vehicle, cache.Parts);
-            cache.Valid = true;
-            return cache.Parts;
         }
 
         /// <summary>3-point Gauss–Legendre nodes on [−1, 1].</summary>

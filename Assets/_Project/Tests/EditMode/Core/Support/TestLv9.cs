@@ -41,16 +41,43 @@ namespace Spatium.Tests.EditMode.Core.Support
             S3TopTank = 8, S3Tank = 9, S3Engine = 10, Adapter = 11, ShroudId = 12, S2Mount = 13, Interstage = 14, S1Mount = 15,
             FirstWing = 20, Antenna = 22, FirstQuad = 23, FirstLeg = 30, FirstS2Tank = 40, FirstS2Engine = 50, FirstS1Tank = 60, FirstS1Engine = 100;
 
+        /// <summary>The capsule's centre of mass on its part, m (<c>LunarCatalogueBuilder.Capsule</c>: toward the shield, and the lateral trim offset +Y).</summary>
+        public const double CapsuleAxialCentreOfMass = -0.70, CapsuleLateralCentreOfMass = 0.0914;
+
+        /// <summary>The heat shield's ablator (<c>LunarCatalogueBuilder.Capsule</c>), kg.</summary>
+        public static readonly ResourceId Ablator = new ResourceId("ablator");
+
+        public const double AblatorMass = 170;
+
+        /// <summary>The capsule's command module, its two parachute sets and its hull limits (<c>LunarCatalogueBuilder.Capsule.Drogues/Mains/Hull</c>).</summary>
+        public static IPartModuleDefinition[] CapsuleModules() => new IPartModuleDefinition[]
+        {
+            new CommandModuleDefinition(new Vector3d(1000, 1000, 500), 2, 20),
+            Drogues(2),
+            Mains(3),
+            new HullImpactModuleDefinition(4, 9, 11, 15),
+        };
+
+        /// <summary>Drogues: D₀ 4.0 m, C_D 0.55; q ≤ 10 kPa, Mach ≤ 0.9, below 10 km; reefed 40 % for 6 s; auto at 7 km; risers at the apex.</summary>
+        public static ParachuteModuleDefinition Drogues(int canopies) => new ParachuteModuleDefinition("Drogue", 0, canopies, 0.55 * System.Math.PI * 2.0 * 2.0, 4.0, 8,
+            0.40, 6, new ParachuteDeployLimits(10_000, 0.9, 0, 10_000), 7_000, new Vector3d(0, 0, 1.2));
+
+        /// <summary>Mains: D₀ 21.3 m, cluster C_D 0.78; q ≤ 4 kPa, Mach ≤ 0.9, 2–10 km; reefed 10 % for 8 s; auto at 3 km; risers at the apex.</summary>
+        public static ParachuteModuleDefinition Mains(int canopies) => new ParachuteModuleDefinition("Main", 1, canopies, 0.78 * System.Math.PI * 10.65 * 10.65, 21.3, 8,
+            0.10, 8, new ParachuteDeployLimits(4_000, 0.9, 2_000, 10_000), 3_000, new Vector3d(0, 0, 1.2));
+
         /// <summary>The batch-2 parts as the content builder authors them on the measured art.</summary>
         public static PartDefinition[] Definitions()
         {
             const double tank9 = 4.7178, mount9 = 4.9738;
             return new[]
             {
-                Sized("capsule_2m5", 3325, 1.2761, 2.4, Nodes(Stack("stack_bottom", -1.2, -1, 2.5), Stack("stack_top", 1.2, 1, 1.25)), AeroCoefficients.BluntNose, Capsule,
-                    new CommandModuleDefinition(new Vector3d(1000, 1000, 500), 2, 20)),
-                Sized("heatshield_2m5", 570, 1.25, 0.3387, Nodes(Stack("stack_bottom", 0.10935, -1, 2.5), Stack("stack_top", 0.16935, 1, 2.5)), AeroCoefficients.HeatShield, Capsule,
-                    new DecouplerModuleDefinition(2000, DecouplerSide.Parent)),
+                new PartDefinition("capsule_2m5", "capsule_2m5", 3325, 1.2761, 2.4, new Vector3d(0, CapsuleLateralCentreOfMass, CapsuleAxialCentreOfMass),
+                    Nodes(Stack("stack_bottom", -1.2, -1, 2.5), Stack("stack_top", 1.2, 1, 1.25)), CapsuleModules(), AeroCoefficients.BluntNose,
+                    StructuralLimitRules.ForDesignCompression(1.2761, 2.4, CapsuleModules(), Capsule)),
+                Sized("heatshield_2m5", 400, 1.25, 0.3387, Nodes(Stack("stack_bottom", 0.10935, -1, 2.5), Stack("stack_top", 0.16935, 1, 2.5)), AeroCoefficients.HeatShield, Capsule,
+                    new DecouplerModuleDefinition(2000, DecouplerSide.Parent), new TankModuleDefinition(Ablator, AblatorMass, 0),
+                    new HeatShieldModuleDefinition(Ablator, 3300, 3e7)),
                 Sized("service_3m7", 2944, 1.9271, 3.4, ServiceNodes(), null, Service, Methalox(ServicePropellant, 0)),
                 Plain("engine_lander", 280, 0.566, 1.9241, Nodes(Stack("stack_top", 0.93795, 1, 1.25)), null,
                     Engine(LanderThrust, LanderIspVac, LanderIspSl, 0.20, 6, 9, 1.0)),
@@ -90,7 +117,10 @@ namespace Spatium.Tests.EditMode.Core.Support
             return new PartCatalog(all);
         }
 
-        /// <summary>LV-9 with the lunar stack, placed node to node, with its twelve stages (Lv9ContentBuilder).</summary>
+        /// <summary>
+        /// LV-9 with the lunar stack, placed node to node, with its thirteen stages (Lv9ContentBuilder): the last the capsule's parachutes
+        /// (its "deploy" stage action; the barometric rule deploys them anyway).
+        /// </summary>
         public static VehicleBlueprint Lv9(PartCatalog catalog)
         {
             var parts = new List<PartPlacement> { new PartPlacement(Capsule1, "capsule_2m5", -1, "", "", Vector3d.Zero, QuaternionD.Identity) };
@@ -154,7 +184,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new BlueprintStage(s1), new BlueprintStage(new[] { S1Mount }), new BlueprintStage(new[] { Interstage }), new BlueprintStage(s2),
                 new BlueprintStage(new[] { ShroudId }), new BlueprintStage(new[] { Adapter }), new BlueprintStage(new[] { S3Engine }),
                 new BlueprintStage(new[] { Decoupler }), new BlueprintStage(new[] { DescentEngine }), new BlueprintStage(new[] { Lander }),
-                new BlueprintStage(new[] { ReturnEngine }), new BlueprintStage(new[] { HeatShield }),
+                new BlueprintStage(new[] { ReturnEngine }), new BlueprintStage(new[] { HeatShield }), new BlueprintStage(new[] { Capsule1 }),
             }, ascentStageLimit: AscentStageLimit);
         }
 
@@ -187,6 +217,20 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new BlueprintStage(new[] { DescentEngine }), new BlueprintStage(new[] { Lander }), new BlueprintStage(new[] { ReturnEngine }),
                 new BlueprintStage(new[] { HeatShield }),
             }, VehicleBlueprint.AllStages);
+
+        /// <summary>The capsule and its heat shield alone, as they enter after the return stage's jettison (M5 brief §C).</summary>
+        public static VehicleBlueprint CapsuleStack(PartCatalog catalog) =>
+            Subset(Lv9(catalog), "LV-9 capsule", new List<int> { Capsule1, HeatShield }, new BlueprintStage[0], VehicleBlueprint.AllStages);
+
+        /// <summary>
+        /// The return stack: the capsule and shield on the service stage with its engine, wings, antenna and RCS quads, the last stage
+        /// the heat shield's separation (M5 brief §C: jettison at EI − 15 min).
+        /// </summary>
+        public static VehicleBlueprint ReturnStack(PartCatalog catalog) =>
+            Subset(Lv9(catalog), "LV-9 return stack", new List<int>
+            {
+                Capsule1, HeatShield, Service3, ReturnEngine, FirstWing, FirstWing + 1, Antenna, FirstQuad, FirstQuad + 1, FirstQuad + 2, FirstQuad + 3,
+            }, new[] { new BlueprintStage(new[] { HeatShield }) }, VehicleBlueprint.AllStages);
 
         static VehicleBlueprint Subset(VehicleBlueprint full, string name, List<int> keep, BlueprintStage[] stages, int ascentStageLimit)
         {

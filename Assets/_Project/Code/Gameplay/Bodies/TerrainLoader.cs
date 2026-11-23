@@ -16,8 +16,9 @@ namespace Spatium.Gameplay.Bodies
     /// a cancellation never leaks its handle — and decode on the thread pool (the main thread only copies the bytes; ≈ 1.3 s
     /// for LDEM_16); back on the main thread the blended field (<see cref="BodyHeightField"/>: the first grid global, the rest
     /// regional tiles over it) is registered with Core. A missing or bad address is logged through <see cref="ILogService"/> and
-    /// the body keeps its analytic sphere; the session carries on. One load per body per session; loads still running when the
-    /// session's scope ends are cancelled.
+    /// the body keeps its analytic sphere; the session carries on. A body's land/sea mask (<see cref="CelestialBodyAsset.LandSeaMaskAddress"/>,
+    /// SLM1 bytes) loads the same way: decoded on the thread pool, registered with Core on the main thread (M5 brief §G); a missing
+    /// mask leaves the body all land. One load per body per session; loads still running when the session's scope ends are cancelled.
     /// </summary>
     public sealed class TerrainLoader : ITerrainLoader, IDisposable
     {
@@ -27,13 +28,18 @@ namespace Spatium.Gameplay.Bodies
         readonly IBodyPresentationCatalog _bodies;
         readonly IHeightGridDecoder _decoder;
         readonly IHeightFieldRegistry _registry;
+        readonly ILandSeaMaskDecoder _maskDecoder;
+        readonly ILandSeaMaskRegistry _masks;
         readonly ILogService _log;
         readonly Dictionary<BodyId, UniTask> _loads = new Dictionary<BodyId, UniTask>();
         readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
         bool _disposed;
 
-        public TerrainLoader(IAssetService assets, IBodyPresentationCatalog bodies, IHeightGridDecoder decoder, IHeightFieldRegistry registry, ILogService log)
+        public TerrainLoader(IAssetService assets, IBodyPresentationCatalog bodies, IHeightGridDecoder decoder, IHeightFieldRegistry registry,
+            ILandSeaMaskDecoder maskDecoder, ILandSeaMaskRegistry masks, ILogService log)
         {
+            _maskDecoder = maskDecoder;
+            _masks = masks;
             _assets = assets;
             _bodies = bodies;
             _decoder = decoder;
@@ -75,14 +81,22 @@ namespace Spatium.Gameplay.Bodies
         UniTask Start(BodyId body)
         {
             CelestialBodyAsset asset = _bodies.Get(body);
-            UniTask load = asset == null || asset.HeightGridAddresses.Count == 0 ? UniTask.CompletedTask : Load(body, asset, _lifetime.Token).Preserve();
+            UniTask load = asset == null || (asset.HeightGridAddresses.Count == 0 && asset.LandSeaMaskAddress.Length == 0)
+                ? UniTask.CompletedTask
+                : Load(body, asset, _lifetime.Token).Preserve();
             _loads[body] = load;
             return load;
         }
 
         async UniTask Load(BodyId id, CelestialBodyAsset body, CancellationToken cancellationToken)
         {
+            await LoadMask(id, body, cancellationToken);
             IReadOnlyList<string> addresses = body.HeightGridAddresses;
+            if (addresses.Count == 0)
+            {
+                return;
+            }
+
             try
             {
                 var grids = new HeightGrid[addresses.Count];
@@ -114,6 +128,40 @@ namespace Spatium.Gameplay.Bodies
             catch (Exception exception)
             {
                 _log.Error(Source, $"{body.DisplayName} keeps its analytic sphere: its height data did not load ({exception.Message}).");
+            }
+        }
+
+        async UniTask LoadMask(BodyId id, CelestialBodyAsset body, CancellationToken cancellationToken)
+        {
+            string address = body.LandSeaMaskAddress;
+            if (address.Length == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                byte[] bytes;
+                try
+                {
+                    TextAsset data = await _assets.LoadAsync<TextAsset>(address, cancellationToken);
+                    bytes = data != null ? data.bytes : throw new InvalidOperationException("'" + address + "' loaded as nothing");
+                }
+                finally
+                {
+                    _assets.Release(address);
+                }
+
+                LandSeaMask mask = await UniTask.RunOnThreadPool(() => _maskDecoder.Decode(bytes), cancellationToken: cancellationToken);
+                _masks.Register(id, mask);
+            }
+            catch (OperationCanceledException)
+            {
+                // The session ended first.
+            }
+            catch (Exception exception)
+            {
+                _log.Error(Source, body.DisplayName + " is all land: its land/sea mask did not load (" + exception.Message + ").");
             }
         }
     }
