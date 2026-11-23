@@ -24,6 +24,7 @@ namespace Spatium.Gameplay.Hud
         VehicleId _vehicle;
         TouchdownReport _lastReport;
         float _siteAge = float.PositiveInfinity;
+        int _restores;
 
         public LandingHudModel(IUniverseReader universe, IFlightHudModel hud, LandingSources sources, HudSettings settings)
         {
@@ -46,6 +47,7 @@ namespace Spatium.Gameplay.Hud
         public double StopHeight { get; private set; }
         public double StopFraction { get; private set; }
         public ReadoutLevel StopLevel { get; private set; }
+        public bool PoweredTouchdown => StopShown && StopLevel != ReadoutLevel.Warning && _hud.Thrust > 0;
         public double IgnitionIn { get; private set; }
         public bool CrossPointer { get; private set; }
         public double ForwardSpeed { get; private set; }
@@ -79,8 +81,9 @@ namespace Spatium.Gameplay.Hud
                 return;
             }
 
-            if (vehicle.Id != _vehicle)
+            if (vehicle.Id != _vehicle || _sources.Restores.RestoreCount != _restores)
             {
+                _restores = _sources.Restores.RestoreCount;
                 _vehicle = vehicle.Id;
                 _siteAge = float.PositiveInfinity;
                 // A report from before this vehicle had focus is shown, not announced.
@@ -90,7 +93,7 @@ namespace Spatium.Gameplay.Hud
             }
 
             ProgramStatus program = _hud.Program;
-            bool running = program.State == ProgramState.Armed || program.State == ProgramState.Active || program.State == ProgramState.Hold;
+            bool running = program.IsRunning;
             DescentPhase = running && program.Program == FlightProgramId.Descent ? program.Phase : ProgramPhase.None;
             ReadLegs(vehicle);
             ReadSurface(vehicle);
@@ -134,7 +137,9 @@ namespace Spatium.Gameplay.Hud
             RadarPrimary = SurfaceColumn && SurfaceColumnRules.RadarPrimary(RadarAltitude, _settings.RadarPrimaryAltitude);
             VerticalSpeed = surface.VerticalSpeed;
             HorizontalSpeed = surface.HorizontalSpeed;
-            TimeToImpact = Landed || double.IsInfinity(surface.TimeToImpact) ? double.NaN : surface.TimeToImpact;
+            // Core's figure is a flat-ground drop; on an orbit whose periapsis clears the datum there is no impact to show (S5 T5: the
+            // lunar lift-off's cut-off at 15 km periapsis warned of one in 2m 21s).
+            TimeToImpact = Landed || !_hud.Suborbital || double.IsInfinity(surface.TimeToImpact) ? double.NaN : surface.TimeToImpact;
             ImpactSpeed = double.IsNaN(TimeToImpact) ? double.NaN : surface.ImpactSpeed;
             DescentRateCaution = SurfaceColumn && !Landed
                 && SurfaceColumnRules.DescentRateCaution(VerticalSpeed, RadarAltitude, _settings.CrossPointerBelow, _settings.DescentRateSeconds);

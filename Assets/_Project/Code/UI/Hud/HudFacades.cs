@@ -11,8 +11,9 @@ namespace Spatium.UI.Hud
     public sealed class HudInputs
     {
         public HudInputs(ISessionInput session, IFlightInput flight, IViewMode viewMode, IHudVisibility visibility, HudSettings settings,
-            IPlanningReadModel planning, PlanningSettingsAsset planningSettings)
+            IPlanningReadModel planning, PlanningSettingsAsset planningSettings, Spatium.Gameplay.Hud.IEntryHudModel entry)
         {
+            Entry = entry;
             Planning = planning;
             PlanningSettings = planningSettings;
             Session = session;
@@ -21,6 +22,9 @@ namespace Spatium.UI.Hud
             Visibility = visibility;
             Settings = settings;
         }
+
+        /// <summary>The entry read model (from the interface to splash the HUD holds full strength).</summary>
+        public Spatium.Gameplay.Hud.IEntryHudModel Entry { get; }
 
         public ISessionInput Session { get; }
         public IFlightInput Flight { get; }

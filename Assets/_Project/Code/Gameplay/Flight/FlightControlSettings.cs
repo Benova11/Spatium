@@ -18,6 +18,14 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _redesignationStep = 100.0;
         [Tooltip("… and this far with Alt held, m.")]
         [SerializeField] double _redesignationCoarseStep = 500.0;
+        [Tooltip("Bank keys (Q/E) in the entry hold: one press steps the commanded bank this far, deg (UX return-and-entry §9.3) …")]
+        [SerializeField] double _bankStepDegrees = 5.0;
+        [Tooltip("… and held longer than this, s …")]
+        [SerializeField] float _bankHoldDelay = 0.4f;
+        [Tooltip("… it rolls at this rate, deg/s.")]
+        [SerializeField] double _bankRateDegrees = 15.0;
+        [Tooltip("A parachute press outside the envelope asks again for this long, s (UX return-and-entry §10.1, the §3 rule-4 pattern).")]
+        [SerializeField] float _chuteConfirmSeconds = 2f;
 
         [Header("Ascent program (tuned for LV-1 through the 1976 atmosphere; Tests/EditMode/Sim/AscentMission.Lv1Parameters)")]
         [SerializeField] double _ascentTargetAltitude = 200000;
@@ -257,6 +265,10 @@ namespace Spatium.Gameplay.Flight
 
         public float ThrottleRatePerSecond => _throttleRatePerSecond;
         public float FineControlScale => _fineControlScale;
+        public double BankStep => _bankStepDegrees * System.Math.PI / 180.0;
+        public float BankHoldDelay => _bankHoldDelay;
+        public double BankRate => _bankRateDegrees * System.Math.PI / 180.0;
+        public float ChuteConfirmSeconds => _chuteConfirmSeconds;
         public double RedesignationStep => _redesignationStep;
         public double RedesignationCoarseStep => _redesignationCoarseStep;
 

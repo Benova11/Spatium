@@ -96,14 +96,23 @@ namespace Spatium.EditorTools.Dev
             // Where the game starts: flight scenarios on the pad with the default stock vehicle (LV-1), hall scenarios per AssemblyCapture.
             var start = new Spatium.Services.Runtime.StartupOptions(AssemblyCapture.StartFor(scenario));
             VContainer.Unity.LifetimeScope.Enqueue(builder => builder.RegisterInstance<Spatium.Services.Runtime.IStartupOptions>(start));
-            if (scenario.StartsWith("plan_", StringComparison.Ordinal) || scenario == "exec_tli" || scenario == "cockpit_orbit")
+            if ((scenario.StartsWith("plan_", StringComparison.Ordinal) && scenario != "plan_return") || scenario == "exec_tli" || scenario == "cockpit_orbit")
             {
                 // The planning captures start the LV-9 upper stack in a parking orbit (dev only): placed before the session opens.
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
                     builder.Register<ParkingOrbitStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>());
             }
 
-            if (scenario.StartsWith("descent", StringComparison.Ordinal) || scenario == "hard_landing" || scenario == "site_target")
+            if (scenario.StartsWith("entry", StringComparison.Ordinal) && scenario != "entry_ui")
+            {
+                // The entry captures start the LV-9 capsule at the interface (dev only): placed before the session opens.
+                EntryStart.FlightPathAngle = EntryFlightPathAngle(scenario);
+                VContainer.Unity.LifetimeScope.Enqueue(builder =>
+                    builder.Register<EntryStartCommand>(Lifetime.Scoped).As<ISandboxStartCommand>());
+            }
+
+            if (scenario.StartsWith("descent", StringComparison.Ordinal) || scenario == "hard_landing" || scenario == "site_target" || scenario == "plan_return"
+                || scenario == "checkpoint_revert")
             {
                 // The descent capture starts the LV-9 lander stack in lunar orbit (dev only): placed before the session opens.
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
@@ -742,6 +751,22 @@ namespace Spatium.EditorTools.Dev
                         break;
                     case "descent":
                         Descent(steps);
+                        break;
+                    case "lunar_liftoff":
+                        LunarLiftoff(steps);
+                        break;
+                    case "checkpoint_revert":
+                        CheckpointRevert(steps);
+                        break;
+                    case "plan_return":
+                        PlanReturn(steps);
+                        break;
+                    case "entry":
+                    case "entry_steep":
+                    case "entry_shallow":
+                    case "entry_guided":
+                        // The way home on screen (S5 T5): PlayCapture.Entry.cs.
+                        Entry(steps, name);
                         break;
                     case "hard_landing":
                         HardLanding(steps);

@@ -42,5 +42,25 @@
                 <ui:VisualElement name="orbit-sketch-host" class="orbit-sketch-host" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <!-- S5 T5: the ENTRY corridor page (EntryCorridorDisplayPage): γ at the interface on the HUD's corridor gauge, RNG and XR. -->
+        <ui:VisualElement name="page-entry-corridor" class="mfd-page">
+            <ui:VisualElement class="mfd-title">
+                <ui:Label text="ENTRY" />
+                <ui:Label name="entry-verdict" class="mfd-accent" text="—" />
+            </ui:VisualElement>
+            <ui:VisualElement class="mfd-row">
+                <ui:Label class="mfd-key" text="γ" />
+                <ui:Label name="entry-gamma" class="mfd-value" text="—" />
+            </ui:VisualElement>
+            <ui:VisualElement name="entry-corridor-host" class="mfd-corridor-host" />
+            <ui:VisualElement class="mfd-row">
+                <ui:Label class="mfd-key" text="RNG" />
+                <ui:Label name="entry-rng" class="mfd-value" text="—" />
+            </ui:VisualElement>
+            <ui:VisualElement class="mfd-row">
+                <ui:Label class="mfd-key" text="XR" />
+                <ui:Label name="entry-xr" class="mfd-value" text="—" />
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

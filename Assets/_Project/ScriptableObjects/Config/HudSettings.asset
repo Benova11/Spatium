@@ -35,3 +35,15 @@ MonoBehaviour:
   _slopeCautionDegrees: 8
   _legsStowedBelow: 1000
   _slowReadoutSeconds: 0.25
+  _entryPrepSeconds: 1800
+  _entryCaptureG: 0.05
+  _entryCautionFraction: 0.8
+  _bondWarningFraction: 0.95
+  _shieldCautionFraction: 0.25
+  _stageAttachedWarningSeconds: 600
+  _shieldAttitudeDynamicPressure: 100
+  _shieldAttitudeDegrees: 45
+  _liftOffFlatSpread: 20
+  _skipWordingMargin: 50000
+  _hintSeconds: 12
+  _returnCoastHintAhead: 21600

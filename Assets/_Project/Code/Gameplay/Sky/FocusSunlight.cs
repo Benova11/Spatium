@@ -17,6 +17,9 @@ namespace Spatium.Gameplay.Sky
         /// the twilight band (<see cref="SkySettings.TwilightDepth"/>).
         /// </summary>
         double Lit { get; }
+
+        /// <summary>The Sun's illuminance on a surface square to it at the focus, lux (above the air; in shadow, 0).</summary>
+        double Illuminance { get; }
     }
 
     /// <inheritdoc cref="IFocusSunlight"/>
@@ -36,6 +39,8 @@ namespace Spatium.Gameplay.Sky
         public Vector3d ToSun { get; private set; } = Vector3d.UnitZ;
 
         public double Lit { get; private set; } = 1.0;
+
+        public double Illuminance => _settings.SunIlluminance * Lit;
 
         public void Present(float frameSeconds)
         {

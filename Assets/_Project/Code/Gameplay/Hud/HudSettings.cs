@@ -62,6 +62,47 @@ namespace Spatium.Gameplay.Hud
         [Tooltip("Read-outs that cost a terrain sample or a list of refusals (the site's, the PROG list's) refresh this often, s.")]
         [SerializeField] float _slowReadoutSeconds = 0.25f;
 
+        [Header("Entry and recovery (UX return-and-entry §8–§10)")]
+        [Tooltip("The entry column shows from this long before the entry interface, s (EI − 30 min: the prep window, §8.1).")]
+        [SerializeField] double _entryPrepSeconds = 1800.0;
+        [Tooltip("Capture: the sensed acceleration from which the γ gauge gives way to the bank indicator, g (§9.3: 0.05 g).")]
+        [SerializeField] double _entryCaptureG = 0.05;
+        [Tooltip("G, HEAT and BOND turn caution at this fraction of their limit (§9.2: 80 %).")]
+        [SerializeField] double _entryCautionFraction = 0.8;
+        [Tooltip("BOND turns warning at this fraction of its limit (§9.2: 95 %).")]
+        [SerializeField] double _bondWarningFraction = 0.95;
+        [Tooltip("SHIELD turns caution below this fraction of its ablator left (§9.2: 25 %).")]
+        [SerializeField] double _shieldCautionFraction = 0.25;
+        [Tooltip("The stage-attached warning shows inside this time to the interface, s (§8.2: 10 min).")]
+        [SerializeField] double _stageAttachedWarningSeconds = 600.0;
+        [Tooltip("The heat-shield attitude warning: above this dynamic pressure, Pa (§8.2: 100 Pa) …")]
+        [SerializeField] double _shieldAttitudeDynamicPressure = 100.0;
+        [Tooltip("… with the shield further than this off the airflow, deg.")]
+        [SerializeField] double _shieldAttitudeDegrees = 45.0;
+
+        [Tooltip("The lunar ascent window reads flat (one line, any time) while its TEI Δv spreads less than this over 48 h, m/s (UX §5.2: 20).")]
+        [SerializeField] double _liftOffFlatSpread = 20.0;
+
+        [Tooltip("A skip-out is worded once the path shows the next entry, or this far above the interface without one, m.")]
+        [SerializeField] double _skipWordingMargin = 50_000.0;
+        [Tooltip("A hint stays on its line this long, s (UX §14).")]
+        [SerializeField] float _hintSeconds = 12f;
+        [Tooltip("The return-coast hint waits until the interface is at least this far ahead, s (UX §14: a day out).")]
+        [SerializeField] double _returnCoastHintAhead = 6 * 3600.0;
+
+        public double SkipWordingMargin => _skipWordingMargin;
+        public float HintSeconds => _hintSeconds;
+        public double ReturnCoastHintAhead => _returnCoastHintAhead;
+        public double LiftOffFlatSpread => _liftOffFlatSpread;
+        public double EntryPrepSeconds => _entryPrepSeconds;
+        public double EntryCaptureG => _entryCaptureG;
+        public double EntryCautionFraction => _entryCautionFraction;
+        public double BondWarningFraction => _bondWarningFraction;
+        public double ShieldCautionFraction => _shieldCautionFraction;
+        public double StageAttachedWarningSeconds => _stageAttachedWarningSeconds;
+        public double ShieldAttitudeDynamicPressure => _shieldAttitudeDynamicPressure;
+        public double ShieldAttitudeAngle => _shieldAttitudeDegrees * System.Math.PI / 180.0;
+
         public float SlowReadoutSeconds => _slowReadoutSeconds;
         public double LegsStowedBelow => _legsStowedBelow;
         public float ProgramLingerSeconds => _programLingerSeconds;

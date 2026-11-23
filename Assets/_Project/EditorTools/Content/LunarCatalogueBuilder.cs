@@ -104,6 +104,12 @@ namespace Spatium.EditorTools.Content
             /// </summary>
             public const double LateralCentreOfMass = 0.0914;
 
+            /// <summary>
+            /// The crew's sustained acceleration limit, g₀, and how long it may be exceeded, s (UX return-and-entry §20.1: 12 g sustained,
+            /// producer default; a spike shorter than the tolerance — a canopy's snatch — does not count).
+            /// </summary>
+            public const double CrewLimitG = 12, CrewLimitTolerance = 1;
+
             /// <summary>The ablator resource and its mass on the shield, kg (spec §2.3: 170 kg).</summary>
             public const string Ablator = "ablator";
 
@@ -250,7 +256,11 @@ namespace Spatium.EditorTools.Content
                 Described(Centred(Part("capsule_2m5", "Crew capsule", "command", 3250 + 60 + 15, 1.25, 2.4, Stack(2.4, 1.25, 2.5),
                         new List<PartModuleData>
                         {
-                            new CommandModuleData { torquePitch = CapsulePitchYawTorque, torqueYaw = CapsulePitchYawTorque, torqueRoll = CapsuleRollTorque, crewSeats = 2, controlPriority = 20 },
+                            new CommandModuleData
+                            {
+                                torquePitch = CapsulePitchYawTorque, torqueYaw = CapsulePitchYawTorque, torqueRoll = CapsuleRollTorque, crewSeats = 2, controlPriority = 20,
+                                crewLimitG = Capsule.CrewLimitG, crewLimitTolerance = Capsule.CrewLimitTolerance,
+                            },
                             Capsule.Drogues(), Capsule.Mains(), Capsule.Hull(),
                         },
                         AeroShapeTable.BluntNose, DesignCompression.Capsule), 0, Capsule.LateralCentreOfMass, Capsule.AxialCentreOfMass),

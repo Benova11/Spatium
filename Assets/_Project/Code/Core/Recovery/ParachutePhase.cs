@@ -75,7 +75,7 @@ namespace Spatium.Core.Recovery
         void StepVehicle(VehicleState vehicle, int count, in StepContext context)
         {
             RecoveryState recovery = vehicle.Recovery;
-            if (!recovery.AutoArmed && ShieldUncovered(vehicle))
+            if (!recovery.AutoArmed && ShieldCover.Read(vehicle, _parts, _shadowing) == ShieldCoverState.Uncovered)
             {
                 recovery.AutoArmed = true;
                 recovery.Armed = true;
@@ -226,30 +226,5 @@ namespace Spatium.Core.Recovery
             }
         }
 
-        /// <summary>True when a heat shield's shield face meets the air (nothing attached in front of it): the return stage is gone.</summary>
-        bool ShieldUncovered(VehicleState vehicle)
-        {
-            PartExposure[] exposures = null;
-            for (int i = 0; i < vehicle.Parts.Count; i++)
-            {
-                PartState part = vehicle.Parts[i];
-                PartDefinition definition = _parts.Get(part.DefinitionId);
-                bool shieldBelow = definition.Aero.Bottom.ShieldSphereDepth > 0;
-                if (!shieldBelow && !(definition.Aero.Top.ShieldSphereDepth > 0))
-                {
-                    continue;
-                }
-
-                exposures = exposures ?? _shadowing.Exposure(vehicle);
-                bool facesUp = part.Rotation.Rotate(Vector3d.UnitZ).Z >= 0;
-                double area = shieldBelow == facesUp ? exposures[i].LowerArea : exposures[i].UpperArea;
-                if (area > 0)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
     }
 }

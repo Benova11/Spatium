@@ -34,7 +34,7 @@ namespace Spatium.Gameplay.Entry
         readonly IFlightConditions _conditions;
         readonly IPartCatalog _parts;
         readonly EntryLook _look;
-        readonly ISimulationCoordinator _coordinator;
+        readonly Spatium.Gameplay.Cockpit.ICockpitInterior _cabin;
         readonly Dictionary<string, bool> _isShield = new Dictionary<string, bool>();
         readonly Dictionary<string, float> _radius = new Dictionary<string, float>();
         readonly Dictionary<int, EntryGlow> _glows = new Dictionary<int, EntryGlow>();
@@ -44,7 +44,7 @@ namespace Spatium.Gameplay.Entry
         readonly Color _sparkColour;
 
         public EntryEffectsPresenter(IUniverseReader universe, IVehicleViewLookup views, IEntryReadouts readouts, IFlightConditions conditions,
-            IPartCatalog parts, EntryLook look, ISimulationCoordinator coordinator)
+            IPartCatalog parts, EntryLook look, Spatium.Gameplay.Cockpit.ICockpitInterior cabin)
         {
             _universe = universe;
             _views = views;
@@ -52,7 +52,7 @@ namespace Spatium.Gameplay.Entry
             _conditions = conditions;
             _parts = parts;
             _look = look;
-            _coordinator = coordinator;
+            _cabin = cabin;
             // A char fleck: the blackbody's colour at its temperature, normalised (its luminance is the settings').
             Color fleck = look.Incandescence.Radiance(look.Settings.SparkTemperature, 1f);
             float peak = Mathf.Max(fleck.r, Mathf.Max(fleck.g, fleck.b));
@@ -72,7 +72,7 @@ namespace Spatium.Gameplay.Entry
             _glows.Clear();
             _drawn.Clear();
             EntryEffectsSettings settings = _look.Settings;
-            double time = _coordinator.RenderTime;
+            double time = _universe.Time;
             IReadOnlyList<IVehicleReader> vehicles = _universe.Vehicles;
             for (int i = 0; i < vehicles.Count; i++)
             {
@@ -109,7 +109,9 @@ namespace Spatium.Gameplay.Entry
                 view.Entry.SetWake(glow.WakeLuminance, glow.WakeColour, _look.Plasma.WakeLength(flight.AirSpeed, flight.Air.Density, radius), dense);
                 view.Entry.SetSparks(Mathf.Min(settings.MaxSparkRate, rate * settings.SparksPerKilogram), settings.SparkSpeed, _sparkColour,
                     settings.SparkLuminance);
-                view.Entry.SetLight(glow.ShockColour, glow.ShockLuminance * settings.LightLumensPerNit);
+                // Seen from the cockpit the capsule's shell is hidden: its outside light must not flood the cabin (the cabin has its own,
+                // through the windows: CockpitPlasmaLightPresenter).
+                view.Entry.SetLight(glow.ShockColour, _cabin.Shown ? 0f : glow.ShockLuminance * settings.LightLumensPerNit);
             }
 
             // Vehicles no longer drawn forget their ablation history.

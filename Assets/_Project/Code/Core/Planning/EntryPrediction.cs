@@ -73,6 +73,32 @@ namespace Spatium.Core.Planning
         /// <summary>The footprint's far end (full lift-up), body-fixed.</summary>
         public GeodeticCoordinate FootprintLong { get; set; }
 
+        /// <summary>Copies every field of <paramref name="from"/> (a reader keeping an entry across predictions; S5 T5).</summary>
+        public void CopyFrom(EntryPrediction from)
+        {
+            HasEntry = from.HasEntry;
+            Body = from.Body;
+            PatchIndex = from.PatchIndex;
+            InterfaceTime = from.InterfaceTime;
+            InterfaceState = from.InterfaceState;
+            InterfaceAltitude = from.InterfaceAltitude;
+            Speed = from.Speed;
+            FlightPathAngle = from.FlightPathAngle;
+            RelativeSpeed = from.RelativeSpeed;
+            RelativeFlightPathAngle = from.RelativeFlightPathAngle;
+            SuperCircular = from.SuperCircular;
+            Fit = from.Fit;
+            PeriapsisAltitude = from.PeriapsisAltitude;
+            InterfacePoint = from.InterfacePoint;
+            Heading = from.Heading;
+            HasLandingPoint = from.HasLandingPoint;
+            LandingPoint = from.LandingPoint;
+            LandingKind = from.LandingKind;
+            LandingTime = from.LandingTime;
+            FootprintShort = from.FootprintShort;
+            FootprintLong = from.FootprintLong;
+        }
+
         /// <summary>Resets to "no entry".</summary>
         public void Clear()
         {

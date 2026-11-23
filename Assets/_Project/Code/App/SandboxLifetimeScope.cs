@@ -89,6 +89,7 @@ namespace Spatium.App
         [SerializeField] MapPlanningView _mapPlanning;
         [SerializeField] ProgramHudView _programHud;
         [SerializeField] LandingHudView _landingHud;
+        [SerializeField] EntryHudView _entryHud;
         [SerializeField] CockpitPanelView _cockpitPanel;
 
         [Header("Audio")]
@@ -114,7 +115,7 @@ namespace Spatium.App
                 || _mapSettings == null || _planningSettings == null || _planningHud == null || _mapPlanning == null || _scenePresentation == null || _skySettings == null || _graphicsQuality == null || _launchFacilities == null
                 || _vehicleEffects == null || _terrain == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
                 || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _programHud == null || _landingHud == null || _flightAudioSettings == null || _audio == null
-                || _cockpit == null || _cockpitPanel == null || _entryEffects == null || _ocean == null)
+                || _cockpit == null || _cockpitPanel == null || _entryHud == null || _entryEffects == null || _ocean == null)
             {
                 throw new InvalidOperationException(
                     $"{nameof(SandboxLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
@@ -393,6 +394,7 @@ namespace Spatium.App
             CockpitInstaller.Register(builder, _cockpit, _cockpitPanel);
             PlanningInstaller.RegisterPresentation(builder, _planningHud, _mapPlanning);
             HudInstaller.Register(builder, _hudSettings, _hud, _mapOverlay);
+            EntryInstaller.Register(builder, _entryHud);
             FlightComputerInstaller.Register(builder, _programHud, _landingHud);
             // The flight menu (Esc): resume, the reverts, exit (vehicle-assembly UX §12).
             builder.RegisterComponent(_flightMenu);
@@ -423,13 +425,16 @@ namespace Spatium.App
                     resolver.Resolve<LaunchSitePresenter>(),
                     resolver.Resolve<VehiclesPresenter>(),
                     resolver.Resolve<Spatium.Gameplay.Sea.FloatingPresenter>(),
+                    resolver.Resolve<ParachutesPresenter>(),
                     resolver.Resolve<Spatium.Gameplay.Sea.SplashPresenter>(),
                     resolver.Resolve<Spatium.Gameplay.Entry.EntryEffectsPresenter>(),
                     resolver.Resolve<CockpitSeat>(),
                     resolver.Resolve<PlanningReadModel>(),
+                    resolver.Resolve<ReturnPlanModel>(),
                     resolver.Resolve<TerrainStreamingPresenter>(),
                     resolver.Resolve<MapPresenter>(),
                     resolver.Resolve<MapPlanDrawing>(),
+                    resolver.Resolve<MapEntryMarkers>(),
                     resolver.Resolve<MapSiteMarker>(),
                     resolver.Resolve<MapPlanInteraction>(),
                     resolver.Resolve<OrbitCameraPresenter>(),
@@ -441,23 +446,39 @@ namespace Spatium.App
                     resolver.Resolve<RockPresenter>(),
                     resolver.Resolve<FlightHudModel>(),
                     resolver.Resolve<LandingHudModel>(),
+                    resolver.Resolve<EntryHudModel>(),
+                    resolver.Resolve<MissionSummaryModel>(),
+                    resolver.Resolve<SurfaceWindowModel>(),
+                    resolver.Resolve<HintFeed>(),
                     resolver.Resolve<WorldSiteMarker>(),
                     resolver.Resolve<LandingAlerts>(),
                     resolver.Resolve<EngageAlerts>(),
+                    resolver.Resolve<EntryAlerts>(),
+                    resolver.Resolve<VehicleLossAlerts>(),
+                    resolver.Resolve<CheckpointAlerts>(),
                     resolver.Resolve<AlertFeed>(),
                     resolver.Resolve<CockpitInstrumentsPresenter>(),
                     resolver.Resolve<FlightHudPresenter>(),
+                    resolver.Resolve<OrbitBlockPresenter>(),
+                    resolver.Resolve<StageStackPresenter>(),
                     resolver.Resolve<PlanningHudPresenter>(),
                     resolver.Resolve<ProgramHudPresenter>(),
                     resolver.Resolve<LandingHudPresenter>(),
+                    resolver.Resolve<EntryHudPresenter>(),
+                    resolver.Resolve<MissionSummaryPresenter>(),
+                    resolver.Resolve<SurfaceWindowPresenter>(),
+                    resolver.Resolve<HintPresenter>(),
                     resolver.Resolve<CockpitDisplaysPresenter>(),
                     resolver.Resolve<CockpitOverlayPresenter>(),
                     resolver.Resolve<MapOverlayPresenter>(),
                     resolver.Resolve<MapHoverCardPresenter>(),
                     resolver.Resolve<MapNodeCardPresenter>(),
+                    resolver.Resolve<MapNodeEntryPresenter>(),
+                    resolver.Resolve<MapReturnPresenter>(),
                     resolver.Resolve<MapBurnStripPresenter>(),
                     resolver.Resolve<MapSiteCardPresenter>(),
                     resolver.Resolve<FlightMenuPresenter>(),
+                    resolver.Resolve<CheckpointMenuPresenter>(),
                     resolver.Resolve<FlightAudioPresenter>(),
                     resolver.Resolve<FlightAudioEvents>()),
                 Lifetime.Scoped);

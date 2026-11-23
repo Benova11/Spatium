@@ -114,15 +114,18 @@ Shader "Spatium/FX/Plasma"
                 if (_Wake > 0.5)
                 {
                     // A volume seen through: brightest along its axis (facing), its edge soft and torn by turbulence.
-                    float edge = saturate(facing * 1.6 - 0.15 + 0.5 * (Noise(float2(around * 7.0, along * 40.0 - flow)) - 0.5));
+                    // Optically thin glowing gas: the brightness follows the path through it (most along the axis), its outline soft and
+                    // torn by turbulence — never a solid tube.
+                    float torn = Noise(float2(around * 7.0, along * 40.0 - flow));
+                    float edge = pow(saturate(facing), 3.0) * (0.45 + 0.9 * torn);
                     // The bright head at the shoulder, fading down the trail; never a hard end; breaking into filaments downstream.
                     float head = 1.0 + 2.5 * exp(-along * 30.0);
                     float profile = head * exp(-along * lerp(2.2, 3.6, _Dense)) * (1.0 - smoothstep(0.6, 1.0, along));
                     float breakup = Noise(float2(around * 5.0, along * 30.0 - flow * 0.6));
                     profile *= lerp(1.0, 0.2 + 1.3 * breakup, saturate(along * 2.5));
-                    float hot = exp(-along * 12.0);
-                    float3 colour = lerp(_Color.rgb, float3(1.0, 0.95, 0.85), saturate(_CoreWhite * hot));
-                    radiance = colour * (_Intensity * edge * edge * profile * streak);
+                    float hot = exp(-along * 40.0);
+                    float3 colour = lerp(_Color.rgb, float3(1.0, 0.9, 0.75), saturate(0.6 * _CoreWhite * hot));
+                    radiance = colour * (_Intensity * edge * profile * streak);
                 }
                 else
                 {

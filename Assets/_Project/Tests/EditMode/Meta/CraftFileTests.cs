@@ -63,6 +63,38 @@ namespace Spatium.Tests.EditMode.Meta
             Assert.That(loaded.Document.Design.AscentStageLimit, Is.EqualTo(Spatium.Core.Vehicles.VehicleBlueprint.AllStages), "a version-1 craft has no payload marker");
         }
 
+        /// <summary>
+        /// The stage role label (UX return-and-entry §6.3): an authored role round-trips, a stage without one stays without, and an older file
+        /// whose stages carry no <c>role</c> reads as the default (null: derived from the parts).
+        /// </summary>
+        [Test]
+        public void StageRole_RoundTrips_AndAFileWithoutRolesReadsAsTheDefault()
+        {
+            var rig = new AssemblyRig();
+            CraftFileSerializer serializer = Serializer(rig);
+            VehicleDesign rich = RichDesign(rig);
+            var stages = new List<DesignStage>(rich.Stages);
+            stages[0] = new DesignStage(stages[0].PartInstanceIds, stages[0].Condition, "descent");
+            VehicleDesign design = rich.WithStages(stages, false);
+            string json = serializer.Serialize(new CraftDocument("c", "", Created, Edited, "", "none", default, design));
+
+            CraftLoadResult loaded = serializer.Deserialize(json);
+            Assert.That(loaded.Succeeded, Is.True, loaded.Error.ToString());
+            Assert.That(loaded.Document.Design.Stages[0].Role, Is.EqualTo("DESCENT"), "an authored role round-trips");
+            Assert.That(loaded.Document.Design.Stages[1].Role, Is.Null, "a stage without a role stays without");
+            Assert.That(loaded.Document.Design.Equals(design), Is.True);
+
+            JObject older = JObject.Parse(json);
+            foreach (JToken stage in (JArray)older["staging"]["stages"])
+            {
+                ((JObject)stage).Remove("role");
+            }
+
+            CraftLoadResult old = serializer.Deserialize(older.ToString());
+            Assert.That(old.Succeeded, Is.True, old.Error.ToString());
+            Assert.That(old.Document.Design.Stages[0].Role, Is.Null, "an older file reads as the default");
+        }
+
         [Test]
         public void UnknownFields_AreIgnored()
         {

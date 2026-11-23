@@ -63,6 +63,8 @@ MonoBehaviour:
         torqueRoll: 500
         crewSeats: 2
         controlPriority: 20
+        crewLimitG: 12
+        crewLimitTolerance: 1
     - rid: 7227329038201126922
       type: {class: ParachuteModuleData, ns: Spatium.Gameplay.Vehicles.Data, asm: Spatium.Gameplay}
       data:

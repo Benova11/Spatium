@@ -33,6 +33,10 @@
             <ui:VisualElement name="object-site-row" class="row card-buttons object-site-row--none">
                 <ui:Label name="object-site" class="chip card-button" text="Set landing site" tooltip="Target the named landing site on this body" />
             </ui:VisualElement>
+            <!-- UX return-and-entry §7.5: the way home - a TEI proposal (cheapest return time within the budget) or a mid-course correction. -->
+            <ui:VisualElement name="object-return-row" class="row card-buttons object-site-row--none">
+                <ui:Label name="object-return" class="chip card-button" text="Plan the return (TEI)" tooltip="Core's planner puts a node on the corridor's target, the shortest return within the budget" />
+            </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="map-safe" class="map-safe" picking-mode="Ignore">
 
@@ -98,6 +102,14 @@
                 <ui:Label name="node-result-2" class="t-mono-caption node-result" text="" />
                 <ui:Label name="node-result-3" class="t-mono-caption node-result" text="" />
                 <ui:Label name="node-result-4" class="t-mono-caption node-result" text="" />
+                <!-- UX return-and-entry §7.1: a plan whose path reaches an entry interface - the entry, its corridor gauge, the splash, the return. -->
+                <ui:VisualElement name="node-entry" class="node-entry node-entry--none">
+                    <ui:Label name="node-entry-1" class="t-mono-caption node-result" text="" />
+                    <ui:Label name="node-entry-2" class="t-mono-caption node-result" text="" />
+                    <ui:VisualElement name="node-corridor-host" class="node-corridor-host" tooltip="Entry angle: too shallow skips back to space, too steep overloads. Aim for the target." />
+                    <ui:Label name="node-entry-3" class="t-mono-caption node-result" text="" />
+                    <ui:Label name="node-entry-4" class="t-mono-caption node-result" text="" />
+                </ui:VisualElement>
                 <ui:VisualElement class="row node-buttons">
                     <ui:Label name="node-warp" class="chip node-button" text="Warp to node  ;" tooltip="Warp to the next event (;)" />
                     <ui:Label name="node-execute" class="chip node-button" text="Execute  G" tooltip="Fly this manoeuvre with the EXEC program (select EXEC, then G)" />

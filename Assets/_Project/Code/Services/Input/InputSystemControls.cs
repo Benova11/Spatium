@@ -13,10 +13,10 @@ namespace Spatium.Services.Input
     {
         readonly InputActionMap _map = new InputActionMap("Sandbox");
 
-        readonly InputAction _pitch, _yaw, _roll, _throttle, _throttleFull, _throttleCut, _stage, _stability, _fine, _ascent, _programSelect, _gear, _hint;
+        readonly InputAction _pitch, _yaw, _roll, _throttle, _throttleFull, _throttleCut, _stage, _stability, _fine, _ascent, _programSelect, _gear, _hint, _chutes;
         readonly InputAction[] _holds = new InputAction[9];
         readonly InputAction _warpUp, _warpDown, _warpReset, _map2, _pause, _hideHud, _frame, _cameraMode, _cameraReset;
-        readonly InputAction _focusNext, _focusPrevious, _revert, _menu, _panelLighting;
+        readonly InputAction _focusNext, _focusPrevious, _revert, _menu, _panelLighting, _confirm;
         readonly InputAction _orbitButton, _pointerDelta, _scroll, _fastZoom;
         readonly InputAction _addNode, _target, _deleteNode, _earlier, _later, _orbitEarlier, _orbitLater, _warpToEvent, _grid, _frameMap;
         readonly InputAction[] _nudges = new InputAction[6];
@@ -38,6 +38,8 @@ namespace Spatium.Services.Input
             _programSelect = Button("ProgramSelect", "<Keyboard>/c");
             _gear = Button("LandingGear", "<Keyboard>/u");
             _hint = Button("Hint", "<Keyboard>/f1");
+            // UX return-and-entry §13: O deploys the next parachute set, Alt+O arms / disarms (read with Alt below).
+            _chutes = Button("Parachutes", "<Keyboard>/o");
 
             for (int i = 0; i < _holds.Length; i++)
             {
@@ -63,6 +65,8 @@ namespace Spatium.Services.Input
             _menu = Button("Menu", "<Keyboard>/escape");
             // Return UX §13: F4 cycles the cockpit's panel lighting (right-drag, Backspace and the wheel are the camera's verbs).
             _panelLighting = Button("PanelLighting", "<Keyboard>/f4");
+            _confirm = Button("Confirm", "<Keyboard>/enter");
+            _confirm.AddBinding("<Keyboard>/numpadEnter");
 
             _orbitButton = Button("Orbit", "<Mouse>/rightButton");
             _pointerDelta = _map.AddAction("PointerDelta", InputActionType.Value, "<Mouse>/delta");
@@ -115,7 +119,8 @@ namespace Spatium.Services.Input
                 _throttleFull.WasPressedThisFrame(), _throttleCut.WasPressedThisFrame(), _stage.WasPressedThisFrame(),
                 _stability.WasPressedThisFrame(), _fine.IsPressed(), hold, _ascent.WasPressedThisFrame(), _programSelect.WasPressedThisFrame(),
                 _gear.WasPressedThisFrame(), Step(PlanningNudge.Prograde, PlanningNudge.Retrograde), Step(PlanningNudge.RadialIn, PlanningNudge.RadialOut),
-                _fastZoom.IsPressed(), _hint.WasPressedThisFrame());
+                _fastZoom.IsPressed(), _hint.WasPressedThisFrame(), _chutes.WasPressedThisFrame() && !_fastZoom.IsPressed(),
+                _chutes.WasPressedThisFrame() && _fastZoom.IsPressed());
         }
 
         /// <summary>
@@ -134,7 +139,7 @@ namespace Spatium.Services.Input
                 _map2.WasPressedThisFrame(), _pause.WasPressedThisFrame(), _hideHud.WasPressedThisFrame(),
                 _frame.WasPressedThisFrame(), _cameraMode.WasPressedThisFrame(), _cameraReset.WasPressedThisFrame(),
                 _focusNext.WasPressedThisFrame(), _focusPrevious.WasPressedThisFrame(), _revert.WasPressedThisFrame(), _menu.WasPressedThisFrame(),
-                _panelLighting.WasPressedThisFrame());
+                _panelLighting.WasPressedThisFrame(), _confirm.WasPressedThisFrame());
         }
 
         /// <summary>

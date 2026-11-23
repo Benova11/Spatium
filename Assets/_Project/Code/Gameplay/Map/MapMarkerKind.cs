@@ -35,5 +35,17 @@ namespace Spatium.Gameplay.Map
 
         /// <summary>The target landing site on its body (planning UX §7.3). Value: the site's range from the vehicle, m.</summary>
         Site,
+
+        /// <summary>
+        /// The entry interface on the planned path (UX return-and-entry §7.3: <c>EI −6.38 deg in 3d 02h</c>). Value: γ at the interface (rad); Id: the
+        /// corridor fit.
+        /// </summary>
+        EntryInterface,
+
+        /// <summary>
+        /// The predicted splash on the rotating body at landing time (<c>Splash 27.3 N 141.2 W ocean</c>). Value/Value2: latitude, longitude
+        /// (rad); Id: the surface kind; emphasised on land (caution).
+        /// </summary>
+        Splash,
     }
 }

@@ -24,13 +24,16 @@ namespace Spatium.Core.Bodies
             InterfaceAltitude = double.NaN;
             SteepLimit = double.NaN;
             ShallowLimit = double.NaN;
+            Target = double.NaN;
         }
 
         /// <param name="interfaceAltitude">Entry interface above the reference radius, m (&gt; 0).</param>
         /// <param name="steepLimit">The steepest flyable flight-path angle at the interface, rad (&lt; 0).</param>
         /// <param name="shallowLimit">The shallowest, rad (steepLimit &lt; shallowLimit &lt; 0).</param>
         /// <param name="footprint">The entry's reference ranges (the predicted landing point); none when omitted.</param>
-        public EntryCorridor(double interfaceAltitude, double steepLimit, double shallowLimit, EntryFootprint footprint = null)
+        /// <param name="target">The angle to aim for inside the corridor, rad (Earth −6.5°); the band's middle when NaN.</param>
+        public EntryCorridor(double interfaceAltitude, double steepLimit, double shallowLimit, EntryFootprint footprint = null,
+            double target = double.NaN)
         {
             Footprint = footprint;
             if (!(interfaceAltitude > 0)) throw new ArgumentOutOfRangeException(nameof(interfaceAltitude));
@@ -38,8 +41,13 @@ namespace Spatium.Core.Bodies
             InterfaceAltitude = interfaceAltitude;
             SteepLimit = steepLimit;
             ShallowLimit = shallowLimit;
+            Target = double.IsNaN(target) ? 0.5 * (steepLimit + shallowLimit) : target;
+            if (!(Target >= steepLimit && Target <= shallowLimit)) throw new ArgumentOutOfRangeException(nameof(target), "The target lies inside the corridor.");
             Exists = true;
         }
+
+        /// <summary>The angle to aim for at the interface, rad (Earth −6.5°; UX return-and-entry §7.2: the corridor gauge's target tick).</summary>
+        public double Target { get; }
 
         /// <summary>The entry's reference ranges and duration; null when the body has none (no landing point is predicted).</summary>
         public EntryFootprint Footprint { get; }

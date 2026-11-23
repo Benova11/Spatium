@@ -40,11 +40,18 @@ namespace Spatium.App.Installers
             builder.Register<OrbitDisplayPage>(Lifetime.Scoped);
             builder.Register<AttitudeDisplayPage>(Lifetime.Scoped);
             builder.Register<TelemetryDisplayPage>(Lifetime.Scoped);
+            // The entry pages (S5 T5): the HUD's corridor gauge, bank indicator and entry read-outs.
+            builder.Register<EntryCorridorDisplayPage>(Lifetime.Scoped);
+            builder.Register<EntryBankDisplayPage>(Lifetime.Scoped);
+            builder.Register<EntryTelemetryDisplayPage>(Lifetime.Scoped);
             builder.Register(
                 resolver => new CockpitDisplayPageTable(
                     resolver.Resolve<OrbitDisplayPage>(),
                     resolver.Resolve<AttitudeDisplayPage>(),
-                    resolver.Resolve<TelemetryDisplayPage>()),
+                    resolver.Resolve<TelemetryDisplayPage>(),
+                    resolver.Resolve<EntryCorridorDisplayPage>(),
+                    resolver.Resolve<EntryBankDisplayPage>(),
+                    resolver.Resolve<EntryTelemetryDisplayPage>()),
                 Lifetime.Scoped);
             builder.Register<CockpitDisplaysPresenter>(Lifetime.Scoped);
             builder.Register<CockpitOverlayPresenter>(Lifetime.Scoped);

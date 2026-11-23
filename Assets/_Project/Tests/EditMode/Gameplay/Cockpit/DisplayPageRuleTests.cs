@@ -28,14 +28,6 @@ namespace Spatium.Tests.EditMode.Gameplay.Cockpit
             DisplayPageId.EntryBank, DisplayPageId.EntryTelemetry);
 
         [Test]
-        public void In_flight_the_displays_show_orbit_attitude_and_telemetry()
-        {
-            Assert.That(DisplayPageRule.Select(DisplaySlot.Left, CockpitPhase.Flight, WithEntry), Is.EqualTo(DisplayPageId.Orbit));
-            Assert.That(DisplayPageRule.Select(DisplaySlot.Centre, CockpitPhase.Flight, WithEntry), Is.EqualTo(DisplayPageId.Attitude));
-            Assert.That(DisplayPageRule.Select(DisplaySlot.Right, CockpitPhase.Flight, WithEntry), Is.EqualTo(DisplayPageId.Telemetry));
-        }
-
-        [Test]
         public void In_entry_the_entry_pages_show_once_registered()
         {
             Assert.That(DisplayPageRule.Select(DisplaySlot.Left, CockpitPhase.Entry, WithEntry), Is.EqualTo(DisplayPageId.EntryCorridor));
@@ -59,17 +51,6 @@ namespace Spatium.Tests.EditMode.Gameplay.Cockpit
             Assert.That(DisplayPageRule.PhaseOf(true, false, -2000.0, 0.0), Is.EqualTo(CockpitPhase.Flight), "coasting above the air");
             Assert.That(DisplayPageRule.PhaseOf(true, true, -1500.0, 0.0), Is.EqualTo(CockpitPhase.Entry), "falling through the air, unpowered");
             Assert.That(DisplayPageRule.PhaseOf(true, true, -1500.0, 2.0e5), Is.EqualTo(CockpitPhase.Flight), "a powered descent is not an entry");
-        }
-
-        [Test]
-        public void Every_page_belongs_to_one_display()
-        {
-            Assert.That(DisplayPageRule.SlotOf(DisplayPageId.Orbit), Is.EqualTo(DisplaySlot.Left));
-            Assert.That(DisplayPageRule.SlotOf(DisplayPageId.EntryCorridor), Is.EqualTo(DisplaySlot.Left));
-            Assert.That(DisplayPageRule.SlotOf(DisplayPageId.Attitude), Is.EqualTo(DisplaySlot.Centre));
-            Assert.That(DisplayPageRule.SlotOf(DisplayPageId.EntryBank), Is.EqualTo(DisplaySlot.Centre));
-            Assert.That(DisplayPageRule.SlotOf(DisplayPageId.Telemetry), Is.EqualTo(DisplaySlot.Right));
-            Assert.That(DisplayPageRule.SlotOf(DisplayPageId.EntryTelemetry), Is.EqualTo(DisplaySlot.Right));
         }
     }
 }

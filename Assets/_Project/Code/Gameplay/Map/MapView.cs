@@ -87,7 +87,14 @@ namespace Spatium.Gameplay.Map
         public void SetLineCount(int count) => SetPoolCount(_lines, count, "Body Orbit");
 
         /// <summary>Shows <paramref name="count"/> plan-layer lines (building more when needed).</summary>
-        public void SetPatternLineCount(int count) => SetPoolCount(_patternLines, count, "Plan Line");
+        public void SetPatternLineCount(int count)
+        {
+            PatternLineCount = count;
+            SetPoolCount(_patternLines, count, "Plan Line");
+        }
+
+        /// <summary>How many plan-layer lines are shown this frame (a later layer appends after them).</summary>
+        public int PatternLineCount { get; private set; }
 
         void SetPoolCount(List<LineRenderer> pool, int count, string name)
         {

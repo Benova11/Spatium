@@ -34,8 +34,7 @@ namespace Spatium.EditorTools.Dev
     /// 11° Sun (the terrain-detail seam), each with the terrain's shadow casting on and off (the diagnosis).</item>
     /// <item><c>cockpit_stage</c> — review fix: the cockpit view kept across a staging (the capsule's shell stays hidden).</item>
     /// </list>
-    /// The parachutes are drawn by a capture-only stand-in (<see cref="CanopyStandIn"/>) until T5's parachute view lands: it poses the
-    /// look assets (<c>FX/CanopyDrogue</c>, <c>FX/CanopyMain</c>) from <see cref="IParachuteReadouts"/>.
+    /// The parachutes are the game's own (T5's ParachutesPresenter posing T7's canopy look from IParachuteReadouts).
     /// </summary>
     static partial class PlayCapture
     {
@@ -62,7 +61,6 @@ namespace Spatium.EditorTools.Dev
             {
                 case "entry_look":
                 {
-                    At(0.05, c => s_everyFrame = CanopyStandIn.Update);
                     // Day: from the morning side heading west, toward the dawn terminator: the peak in daylight, the splash with the Sun low.
                     At(0.1, c => FlyRequest(c, CapsuleRequest(c.Container, false)));
                     At(0.5, HideHud);
@@ -130,7 +128,6 @@ namespace Spatium.EditorTools.Dev
                     At(45.15, c => FastForward(c, x => false, 1.5, "after the break"));
                     At(45.2, c => c.Camera.SetOrbit(Heading(c) + 50f, 0f, 40f));
                     Shot(47.0, "15_stage_left_on_broken_off");
-                    At(47.1, c => s_everyFrame = null);
                     return true;
                 }
 
@@ -594,91 +591,5 @@ namespace Spatium.EditorTools.Dev
             }
         }
 
-        /// <summary>
-        /// Capture-only parachute drawing until T5's functional parachute view lands (its presenter will own this): for every set out of
-        /// its pack, its canopies (the look prefabs) at the capsule's apex, trailing downstream, clustered a few degrees apart, opened by
-        /// the set's state (reefed, full, torn), lit by the sea's sunlight; cut away on the water. Not shipped (EditorTools).
-        /// </summary>
-        static class CanopyStandIn
-        {
-            static readonly List<ParachuteCanopyView> s_drogues = new List<ParachuteCanopyView>();
-            static readonly List<ParachuteCanopyView> s_mains = new List<ParachuteCanopyView>();
-
-            public static void Update(Context c)
-            {
-                if (c.Container == null || !TryActive(c, out IVehicleReader v))
-                {
-                    Show(s_drogues, 0);
-                    Show(s_mains, 0);
-                    return;
-                }
-
-                int count = c.Container.Resolve<IParachuteReadouts>().Read(v.Id, s_chutes, out _);
-                var views = c.Container.Resolve<IVehicleViewLookup>();
-                if (v.Situation != Situation.Flying || !views.TryGetVehicle(v.Id.Value, out VehicleView view))
-                {
-                    Show(s_drogues, 0);
-                    Show(s_mains, 0);
-                    return;
-                }
-
-                Vector3 downstream = -Spatium.Gameplay.Space.SceneSpace.ToScene(Conditions(c, v).AirVelocity).normalized;
-                Vector3 apex = view.transform.TransformPoint(new Vector3(0f, 1.25f, 0f));
-                float sunlight = c.Container.Resolve<IOceanFrame>().Sunlight;
-                if (count < 2)
-                {
-                    Show(s_mains, 0);
-                }
-
-                for (int k = 0; k < count && k < 2; k++)
-                {
-                    ParachuteSetReadout set = s_chutes[k];
-                    List<ParachuteCanopyView> list = k == 0 ? s_drogues : s_mains;
-                    bool main = set.Name == "Main" || k == 1;
-                    // The drogues are released when the mains come out.
-                    bool active = set.State != ParachuteCanopyState.Packed && !(k == 0 && count > 1 && s_chutes[1].State != ParachuteCanopyState.Packed);
-                    Show(list, active ? set.Canopies : 0, main ? EntryLookAddress.Main : EntryLookAddress.Drogue);
-                    for (int i = 0; active && i < list.Count; i++)
-                    {
-                        float spread = set.Canopies > 1 ? (main ? 14f : 9f) : 0f;
-                        Vector3 side = Vector3.Cross(downstream, Mathf.Abs(downstream.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
-                        Quaternion around = Quaternion.AngleAxis(360f * i / Mathf.Max(1, set.Canopies), downstream);
-                        Vector3 axis = Quaternion.AngleAxis(spread, around * side) * downstream;
-                        ParachuteCanopyView canopy = list[i];
-                        canopy.SetPose(apex, axis);
-                        canopy.SetInflation(set.State == ParachuteCanopyState.Reefed ? 0.55f : 1f);
-                        canopy.SetReef(set.State == ParachuteCanopyState.Reefed ? 0.35f : 1f);
-                        canopy.SetTorn(set.State == ParachuteCanopyState.Torn);
-                        canopy.SetPhase(0.31f * i);
-                        canopy.SetSunlight(new Color(sunlight, sunlight * 0.98f, sunlight * 0.95f, 0f));
-                    }
-                }
-            }
-
-            static void Show(List<ParachuteCanopyView> list, int count, string path = null)
-            {
-                // A new session's scene took the old instances with it.
-                list.RemoveAll(view => view == null);
-                while (path != null && list.Count < count)
-                {
-                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                    list.Add(UnityEngine.Object.Instantiate(prefab).GetComponent<ParachuteCanopyView>());
-                }
-
-                for (int i = 0; i < list.Count; i++)
-                {
-                    if (list[i] != null)
-                    {
-                        list[i].gameObject.SetActive(i < count);
-                    }
-                }
-            }
-        }
-
-        static class EntryLookAddress
-        {
-            public const string Drogue = "Assets/_Project/Prefabs/FX/CanopyDrogue.prefab";
-            public const string Main = "Assets/_Project/Prefabs/FX/CanopyMain.prefab";
-        }
     }
 }

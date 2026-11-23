@@ -14,7 +14,7 @@ namespace Spatium.Gameplay.Sky
         [Tooltip("Exposure in an atmosphere's night low over the ground, EV100: dark-adapted like the airless night (the sky's stars, " +
                  "moonlight on cloud and sea, a lit capsule read; nothing is lit that is not). The planet's-shadow exposure above holds from " +
                  "orbit; this one takes over on the way down.")]
-        [SerializeField] double _nightLowExposure = -1.0;
+        [SerializeField] double _nightLowExposure = -3.5;
         [Tooltip("Altitude below which the low-night exposure is fully in force, m (it blends to the shadow exposure by twice it).")]
         [SerializeField] double _nightLowAltitude = 30000.0;
         [Tooltip("Half-width of the twilight band around the shadow edge, measured as the sun-ray's clearance above the surface, m.")]

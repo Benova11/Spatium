@@ -19,6 +19,10 @@ namespace Spatium.Gameplay.Vehicles.Data
         [SerializeField] string _splashAddress;
         [Tooltip("Addressable address of the ocean surface prefab (an OceanSurfaceView at its root).")]
         [SerializeField] string _oceanAddress;
+        [Tooltip("Addressable address of the parachute set prefab (a ParachuteCanopyView at its root: the canopy look per canopy).")]
+        [SerializeField] string _parachuteAddress;
+        [Tooltip("A canopy's distance from its attach point over its nominal diameter (suspension lines and riser; Knacke ≈ 1–1.5).")]
+        [SerializeField] float _riserLengthPerDiameter = 1.4f;
 
 #if UNITY_EDITOR
         /// <summary>Editor authoring entry point for the art import; not available in a player.</summary>
@@ -33,14 +37,18 @@ namespace Spatium.Gameplay.Vehicles.Data
             _surfaceDustAddress = surfaceDustAddress;
         }
 
-        /// <summary>Editor authoring entry point for the entry-look builder: the plasma, splash and ocean prefabs' addresses.</summary>
-        public void EditorAuthorReturn(string entryEffectsAddress, string splashAddress, string oceanAddress)
+        /// <summary>Editor authoring entry point for the entry-look builder: the plasma, splash, ocean and parachute prefabs' addresses.</summary>
+        public void EditorAuthorReturn(string entryEffectsAddress, string splashAddress, string oceanAddress, string parachuteAddress)
         {
             _entryEffectsAddress = entryEffectsAddress;
             _splashAddress = splashAddress;
             _oceanAddress = oceanAddress;
+            _parachuteAddress = parachuteAddress;
         }
 #endif
+
+        public string ParachuteAddress => _parachuteAddress;
+        public float RiserLengthPerDiameter => _riserLengthPerDiameter;
 
         public string ExhaustTrailAddress => _exhaustTrailAddress;
 

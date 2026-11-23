@@ -13,8 +13,9 @@ namespace Spatium.Gameplay.Hud
     public sealed class LandingSources
     {
         public LandingSources(ISurfaceReadouts surface, ITouchdownReader touchdowns, ILandingGearReader gear, ILandingSiteReadouts sites,
-            ContactSettings contact, IBodyPresentationCatalog bodies, ISurfaceStay stay)
+            ContactSettings contact, IBodyPresentationCatalog bodies, ISurfaceStay stay, Spatium.Core.Simulation.ISimulationCheckpoints restores)
         {
+            Restores = restores;
             Stay = stay;
             Surface = surface;
             Touchdowns = touchdowns;
@@ -36,5 +37,8 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>A landed vehicle's stay (the SURFACE block, UX return-and-entry §5.1).</summary>
         public ISurfaceStay Stay { get; }
+
+        /// <summary>Checkpoint restores: the touchdown report re-seeds on one (shown, not announced).</summary>
+        public Spatium.Core.Simulation.ISimulationCheckpoints Restores { get; }
     }
 }

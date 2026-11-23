@@ -16,6 +16,10 @@ MonoBehaviour:
   _fineControlScale: 0.25
   _redesignationStep: 100
   _redesignationCoarseStep: 500
+  _bankStepDegrees: 5
+  _bankHoldDelay: 0.4
+  _bankRateDegrees: 15
+  _chuteConfirmSeconds: 2
   _ascentTargetAltitude: 200000
   _ascentPitchOverSpeed: 35
   _ascentPitchKickDegrees: 7

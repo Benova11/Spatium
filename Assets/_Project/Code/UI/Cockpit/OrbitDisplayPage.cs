@@ -46,20 +46,15 @@ namespace Spatium.UI.Cockpit
             IFlightHudModel model = _sources.Flight;
             IUnitFormatter format = _sources.Format;
             _body.SetText(model.ReferenceBodyName ?? string.Empty);
-            _ap.Show(format.Distance(model.ApoapsisAltitude, _ap.Field));
-            _apTime.Show(format.TimeTo(model.TimeToApoapsis, _apTime.Field));
-            _pe.Show(format.Distance(model.PeriapsisAltitude, _pe.Field));
-            _peTime.Show(format.TimeTo(model.TimeToPeriapsis, _peTime.Field));
+            // The HUD's rule (review N5): never a negative apsis — the read model's shown apsides.
+            _ap.Show(format.Distance(model.ShownApoapsis, _ap.Field));
+            _apTime.Show(format.TimeTo(model.ShownTimeToApoapsis, _apTime.Field));
+            _pe.Show(format.Distance(model.ShownPeriapsis, _pe.Field));
+            _peTime.Show(format.TimeTo(model.ShownTimeToPeriapsis, _peTime.Field));
             _inc.Show(format.Inclination(model.Inclination, _inc.Field));
             _period.Show(format.TimeTo(model.Period, _period.Field));
 
-            double radius = double.NaN;
-            if (_sources.Universe.TryGetActiveVehicle(out IVehicleReader vehicle))
-            {
-                radius = _sources.Bodies.Get(vehicle.ReferenceBody).Radius;
-            }
-
-            _sketch.SetOrbit(radius, model.ApoapsisAltitude, model.PeriapsisAltitude, model.Altitude, !(model.VerticalSpeed < 0));
+            _sketch.SetOrbit(model.ReferenceRadius, model.ApoapsisAltitude, model.PeriapsisAltitude, model.Altitude, !(model.VerticalSpeed < 0));
         }
     }
 }

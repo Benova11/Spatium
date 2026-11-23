@@ -21,7 +21,8 @@ namespace Spatium.EditorTools.Content
     /// <item>the splash prefab (<c>FX/Splash</c>, <see cref="SplashView"/>): droplet column, spray mist, foam ring;</item>
     /// <item>the ocean surface prefab (<c>FX/Ocean</c>, <see cref="OceanSurfaceView"/>): a polar grid reaching past any horizon it is
     /// drawn under, Spatium/Water/Ocean (transparent, specular-colour; the Earth's day map tells it where the sea is);</item>
-    /// <item>the parachute canopies (<c>FX/CanopyDrogue</c>, <c>FX/CanopyMain</c>, <see cref="ParachuteCanopyView"/>): ringsail meshes with
+    /// <item>the parachute set (<c>FX/Parachute</c>, <see cref="Spatium.Gameplay.Vehicles.ParachuteCanopyView"/> holding three drogue and three main
+    /// <see cref="CanopyView"/>s): ringsail meshes with
     /// their suspension lines and risers, Spatium/FX/Canopy;</item>
     /// <item>the tunables (<see cref="EntryEffectsSettings"/>, <see cref="OceanSettings"/>) and the effects' addresses.</item>
     /// </list>
@@ -35,7 +36,7 @@ namespace Spatium.EditorTools.Content
         public const string EntrySettingsPath = "Assets/_Project/ScriptableObjects/Config/EntryEffectsSettings.asset";
         public const string OceanSettingsPath = "Assets/_Project/ScriptableObjects/Config/OceanSettings.asset";
         const string EntryAddress = "FX/EntryEffects", SplashAddress = "FX/Splash", OceanAddress = "FX/Ocean";
-        public const string DrogueAddress = "FX/CanopyDrogue", MainAddress = "FX/CanopyMain";
+        public const string ParachuteAddress = "FX/Parachute";
 
         /// <summary>The plasma meshes are authored for this vehicle radius, m (the capsule's 1.25 m shield).</summary>
         const float AuthoredRadius = 1.25f;
@@ -57,11 +58,10 @@ namespace Spatium.EditorTools.Content
             BuildEntryEffects(puff);
             BuildSplash(puff);
             BuildOcean();
-            BuildCanopy("CanopyDrogue", DrogueAddress, nominalDiameter: 4f, riser: 12f, lines: 6f, gores: 24, rings: 14, drogue: true);
-            BuildCanopy("CanopyMain", MainAddress, nominalDiameter: 21.3f, riser: 8f, lines: 26f, gores: 48, rings: 22, drogue: false);
+            BuildParachuteSet();
 
             var effects = AssetDatabase.LoadAssetAtPath<VehicleEffectsAsset>(ArtImportBuilder.VehicleEffectsPath);
-            effects.EditorAuthorReturn(EntryAddress, SplashAddress, OceanAddress);
+            effects.EditorAuthorReturn(EntryAddress, SplashAddress, OceanAddress, ParachuteAddress);
             EditorUtility.SetDirty(effects);
             AssetDatabase.SaveAssets();
             Debug.Log("[EntryLookContentBuilder] Entry plasma, splash, ocean and canopies built.");
@@ -476,7 +476,7 @@ namespace Spatium.EditorTools.Content
             material.SetFloat("_OceanInnerSpacing", OceanInner);
             material.SetFloat("_OceanMeshRadius", OceanReach);
             // Open-ocean water-leaving colour (upwelling, a few per cent in the blue) and the crests' greener forward scatter.
-            material.SetColor("_OceanDeepColor", new Color(0.018f, 0.058f, 0.088f, 1f));
+            material.SetColor("_OceanDeepColor", new Color(0.014f, 0.07f, 0.14f, 1f));
             material.SetColor("_OceanShallowColor", new Color(0.03f, 0.13f, 0.12f, 1f));
             CelestialBodyAsset earth = Earth();
             if (earth != null && earth.SkyProfile != null && earth.SkyProfile.PlanetMaterial != null)
@@ -515,7 +515,31 @@ namespace Spatium.EditorTools.Content
         /// vent. Inflated diameter 0.68 D0 (a ringsail's projected/nominal ratio; the drogue's conical ribbon 0.6), dome height 0.42 of
         /// it. Every pass's vertex stage shapes it from inflation, reef, breathing and tears (CanopyShape.hlsl).
         /// </summary>
-        static void BuildCanopy(string name, string address, float nominalDiameter, float riser, float lines, int gores, int rings, bool drogue)
+        /// <summary>The parachute set prefab (T5's ParachutesPresenter poses it per set): three drogue and three main canopies, hidden.</summary>
+        static void BuildParachuteSet()
+        {
+            var root = new GameObject("Parachute");
+            try
+            {
+                var set = root.AddComponent<Spatium.Gameplay.Vehicles.ParachuteCanopyView>();
+                var drogues = new CanopyView[3];
+                var mains = new CanopyView[3];
+                for (int i = 0; i < 3; i++)
+                {
+                    drogues[i] = BuildCanopy(root.transform, "CanopyDrogue", nominalDiameter: 4f, riser: 12f, lines: 6f, gores: 24, rings: 14, drogue: true);
+                    mains[i] = BuildCanopy(root.transform, "CanopyMain", nominalDiameter: 21.3f, riser: 8f, lines: 26f, gores: 48, rings: 22, drogue: false);
+                }
+
+                set.EditorAuthor(drogues, mains, 8f);
+                SavePrefab(root, "Parachute", ParachuteAddress);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        static CanopyView BuildCanopy(Transform parent, string name, float nominalDiameter, float riser, float lines, int gores, int rings, bool drogue)
         {
             float projected = nominalDiameter * (drogue ? 0.6f : 0.68f);
             float radius = 0.5f * projected;
@@ -525,21 +549,16 @@ namespace Spatium.EditorTools.Content
             Mesh mesh = SaveMesh(CanopyMesh(riser, skirtY, radius, height, gores, rings), name);
             Material material = CanopyMaterial(name, gores, skirtY, apexY, drogue);
 
-            var root = new GameObject(name);
-            try
-            {
-                var view = root.AddComponent<ParachuteCanopyView>();
-                root.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var renderer = root.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = material;
-                renderer.shadowCastingMode = ShadowCastingMode.TwoSided;
-                view.EditorAuthor(renderer, nominalDiameter);
-                SavePrefab(root, name, address);
-            }
-            finally
-            {
-                Object.DestroyImmediate(root);
-            }
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var view = go.AddComponent<CanopyView>();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.TwoSided;
+            renderer.enabled = false;
+            view.EditorAuthor(renderer, nominalDiameter);
+            return view;
         }
 
         static Mesh CanopyMesh(float riser, float skirtY, float radius, float height, int gores, int rings)

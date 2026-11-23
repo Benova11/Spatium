@@ -14,8 +14,9 @@ namespace Spatium.Gameplay.Map
         }
 
         public MapMarker(MapMarkerKind kind, Vector2 screenPosition, bool onScreen, string label, double altitude, double timeTo,
-            string bodyName, bool planned, int id, double value, bool emphasised, int state = 0)
+            string bodyName, bool planned, int id, double value, bool emphasised, int state = 0, double value2 = double.NaN)
         {
+            Value2 = value2;
             State = state;
             Kind = kind;
             ScreenPosition = screenPosition;
@@ -66,5 +67,8 @@ namespace Spatium.Gameplay.Map
 
         /// <summary>A node's state (<see cref="Spatium.Core.Planning.ManoeuvreNodeState"/> as an int: styling PLANNED / NEXT / IMMINENT / MISSED / INVALID).</summary>
         public int State { get; }
+
+        /// <summary>A kind's second value (the splash marker's longitude, rad); NaN when unused.</summary>
+        public double Value2 { get; }
     }
 }

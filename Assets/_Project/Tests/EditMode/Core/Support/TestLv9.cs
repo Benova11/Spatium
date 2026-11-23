@@ -49,10 +49,13 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         public const double AblatorMass = 170;
 
+        /// <summary>The capsule crew's sustained limit, g₀, and its tolerance, s (<c>LunarCatalogueBuilder.Capsule.CrewLimitG</c>).</summary>
+        public const double CrewLimitG = 12, CrewLimitTolerance = 1;
+
         /// <summary>The capsule's command module, its two parachute sets and its hull limits (<c>LunarCatalogueBuilder.Capsule.Drogues/Mains/Hull</c>).</summary>
         public static IPartModuleDefinition[] CapsuleModules() => new IPartModuleDefinition[]
         {
-            new CommandModuleDefinition(new Vector3d(1000, 1000, 500), 2, 20),
+            new CommandModuleDefinition(new Vector3d(1000, 1000, 500), 2, 20, CrewLimitG * PhysicalConstants.StandardGravity, CrewLimitTolerance),
             Drogues(2),
             Mains(3),
             new HullImpactModuleDefinition(4, 9, 11, 15),

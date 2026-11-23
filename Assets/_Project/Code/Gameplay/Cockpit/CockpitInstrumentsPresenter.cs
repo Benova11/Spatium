@@ -9,8 +9,10 @@ namespace Spatium.Gameplay.Cockpit
     /// <summary>What the panel's instruments read, as one dependency (rules §1): the HUD's read models, the alert feed and the keys.</summary>
     public sealed class CockpitInstrumentSources
     {
-        public CockpitInstrumentSources(IFlightHudModel flight, ILandingHudModel landing, IAlertFeed alerts, IFlightInput keys, ISessionInput session)
+        public CockpitInstrumentSources(IFlightHudModel flight, ILandingHudModel landing, IAlertFeed alerts, IFlightInput keys, ISessionInput session,
+            Spatium.Core.Recovery.IParachuteReadouts chutes)
         {
+            Chutes = chutes;
             Flight = flight;
             Landing = landing;
             Alerts = alerts;
@@ -23,6 +25,7 @@ namespace Spatium.Gameplay.Cockpit
         public IAlertFeed Alerts { get; }
         public IFlightInput Keys { get; }
         public ISessionInput Session { get; }
+        public Spatium.Core.Recovery.IParachuteReadouts Chutes { get; }
     }
 
     /// <summary>
@@ -43,6 +46,7 @@ namespace Spatium.Gameplay.Cockpit
 
         CockpitInteriorView _lit;
         Spatium.Core.Vehicles.VehicleId _peakOf;
+        readonly Spatium.Core.Recovery.ParachuteSetReadout[] _chutes = new Spatium.Core.Recovery.ParachuteSetReadout[4];
         PanelLightMode _litMode;
         float _gShown;
         float _gPeak;
@@ -93,6 +97,14 @@ namespace Spatium.Gameplay.Cockpit
             view.SetLamp(CockpitLamp.Contact, _sources.Landing.Contact);
             view.SetLamp(CockpitLamp.Stage, CockpitLampRules.Stage(alerts.IsActive(AlertKind.PropellantDepleted), flight.Staging.Activation));
             view.SetGMeter(_gShown, _gPeak);
+
+            // DROGUE and MAIN out of their packs, and the chute-arm switch on the capsule's barometric arm (Core's read-out).
+            bool armed = false;
+            int sets = _seat.Available ? _sources.Chutes.Read(_seat.Vehicle, _chutes, out armed) : 0;
+            armed &= sets > 0;
+            view.SetLamp(CockpitLamp.Drogue, sets > 0 && CockpitLampRules.ChuteOut(_chutes[0].State));
+            view.SetLamp(CockpitLamp.Main, sets > 1 && CockpitLampRules.ChuteOut(_chutes[1].State));
+            view.SetChuteArm(armed);
 
             // W is nose down (stick forward), Q/E roll, A/D yaw (twist).
             FlightInputFrame keys = _sources.Keys.Read();
