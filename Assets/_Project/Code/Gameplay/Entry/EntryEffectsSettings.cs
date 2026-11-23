@@ -39,7 +39,7 @@ namespace Spatium.Gameplay.Entry
 
         [Header("Wake (the trail behind the capsule)")]
         [Tooltip("The wake's luminance next to the capsule at the reference convective flux, nits.")]
-        [SerializeField] float _wakeLuminance = 4.0e4f;
+        [SerializeField] float _wakeLuminance = 1.5e5f;
         [Tooltip("The wake's length per metre per second of air speed, s (how long the gas stays luminous).")]
         [SerializeField] float _wakeSeconds = 0.035f;
         [Tooltip("The wake never grows beyond this, m, nor shrinks below the capsule's size.")]
@@ -75,7 +75,7 @@ namespace Spatium.Gameplay.Entry
         [Tooltip("The heat shield's incandescence as seen from outside: the share of its surface radiance that comes through the shock " +
                  "layer's hot, ablation-laden gas (which absorbs and scatters it). A look choice: the shield reads as a white-hot core inside " +
                  "the orange shock layer instead of a disc a thousand times brighter than it.")]
-        [SerializeField] float _shieldVisibility = 0.06f;
+        [SerializeField] float _shieldVisibility = 0.025f;
         [Tooltip("A structural part's skin runs far hotter than its lumped (mass-averaged) temperature on its windward face: from this share " +
                  "of its thermal limit it glows as a skin at the onset temperature …")]
         [SerializeField] float _skinGlowStart = 0.55f;

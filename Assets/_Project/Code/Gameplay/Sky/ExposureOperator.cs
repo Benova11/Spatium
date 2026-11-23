@@ -68,7 +68,8 @@ namespace Spatium.Gameplay.Sky
                 double ground = _settings.AirlessGroundReflectance * _settings.SunIlluminance * gain / System.Math.PI;
                 double metered = System.Math.Log(ground / (1.2 * _settings.AirlessMeterTarget), 2.0);
                 // The highlight floor: the brightest ground squarely facing the Sun (μ0 = 1) stays below the tonemapper's white.
-                double highlightGain = 2.0 / (1.0 + _settings.AirlessMeterViewCosine);
+                // The worst case: lunar-Lambert's gain 2μ0/(μ0 + μ) tends to 2 for a sun-facing slope seen at grazing view (μ → 0).
+                double highlightGain = 2.0;
                 double highlight = _settings.AirlessHighlightReflectance * _settings.SunIlluminance * highlightGain / System.Math.PI;
                 metered = System.Math.Max(metered, System.Math.Log(highlight / (1.2 * _settings.AirlessHighlightTarget), 2.0));
                 // The meter stays on the ground under the focus at every altitude while the Sun is up there (the same sunlit

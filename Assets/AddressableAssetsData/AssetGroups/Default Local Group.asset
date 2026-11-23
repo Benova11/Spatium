@@ -50,6 +50,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 129eedb9cf12d4c39a2e6a8c98bc553c
+    m_Address: FX/Ocean
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 261f7d27eebee4603b2878a5c43d860b
     m_Address: FX/Parachute
     m_ReadOnly: 0
@@ -75,8 +80,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4423c9b9d5fc94959b2acfc1097f7382
+    m_Address: FX/EntryEffects
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 44d3e287126224aca91fe00858295db6
     m_Address: Parts/antenna_hga
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4a2cadaf72c614d4ba9a019eb1771d30
+    m_Address: FX/Splash
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -135,6 +150,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7a309464849e24eada6e341ef37e0e92
+    m_Address: Interiors/Displays/display_left
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 89576c9e3ba0949f0810b91769916d78
     m_Address: Parts/interstage_3m7
     m_ReadOnly: 0
@@ -185,13 +205,23 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: aaa2615e92ec5432f91d67ebec696f0f
+    m_Address: Interiors/Displays/display_timer
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b44338f016a274c3f813e329f947a963
     m_Address: Parts/mount_3m7_9
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: c59433c0b6d2d40e5b95c4a8d9f5c630
-    m_Address: FX/SeaPatch
+  - m_GUID: bf711d23795244b069adb911fd106ff1
+    m_Address: Interiors/Displays/display_centre
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c5fd501aa973847b5a72a78a6aae90be
+    m_Address: Interiors/Displays/display_right
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

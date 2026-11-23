@@ -116,7 +116,7 @@ namespace Spatium.EditorTools.Content
                 var sparkRenderer = sparkObject.GetComponent<ParticleSystemRenderer>();
                 sparkRenderer.sharedMaterial = spark;
                 sparkRenderer.renderMode = ParticleSystemRenderMode.Stretch;
-                sparkRenderer.velocityScale = 0.035f;
+                sparkRenderer.velocityScale = 0.008f;
                 sparkRenderer.lengthScale = 1.5f;
                 sparkRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
