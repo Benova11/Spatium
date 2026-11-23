@@ -96,7 +96,7 @@ namespace Spatium.EditorTools.Dev
             // Where the game starts: flight scenarios on the pad with the default stock vehicle (LV-1), hall scenarios per AssemblyCapture.
             var start = new Spatium.Services.Runtime.StartupOptions(AssemblyCapture.StartFor(scenario));
             VContainer.Unity.LifetimeScope.Enqueue(builder => builder.RegisterInstance<Spatium.Services.Runtime.IStartupOptions>(start));
-            if (scenario.StartsWith("plan_", StringComparison.Ordinal) || scenario == "exec_tli")
+            if (scenario.StartsWith("plan_", StringComparison.Ordinal) || scenario == "exec_tli" || scenario == "cockpit_orbit")
             {
                 // The planning captures start the LV-9 upper stack in a parking orbit (dev only): placed before the session opens.
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
@@ -320,15 +320,16 @@ namespace Spatium.EditorTools.Dev
         /// </summary>
         static void RouteUi(Context context)
         {
-            var document = UnityEngine.Object.FindAnyObjectByType<UnityEngine.UIElements.UIDocument>();
-            if (document == null || document.panelSettings == null)
+            // The HUD's panel, not a cockpit display's (those render into their own RenderTextures, which the interior shows).
+            var panel = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>(Spatium.EditorTools.Content.UiContentBuilder.PanelSettingsPath);
+            if (panel == null)
             {
-                Debug.Log("PlayCapture: no UI document in the scene; captures show the cameras only.");
+                Debug.Log("PlayCapture: no HUD panel settings; captures show the cameras only.");
                 return;
             }
 
             context.UiTarget = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            context.Panel = document.panelSettings;
+            context.Panel = panel;
             context.Panel.targetTexture = context.UiTarget;
             context.Panel.clearColor = true;
             context.Panel.colorClearValue = Color.clear;
@@ -765,8 +766,8 @@ namespace Spatium.EditorTools.Dev
                         Shot(2.0, "02_menu_closed");
                         break;
                     default:
-                        // The Moon's look captures (Sprint 4 T7) live in PlayCapture.Moon.cs.
-                        if (!BuildMoon(name, steps))
+                        // The Moon's look captures (Sprint 4 T7) live in PlayCapture.Moon.cs, the cockpit's (Sprint 5 T6) in PlayCapture.Cockpit.cs.
+                        if (!BuildCockpit(name, steps) && !BuildMoon(name, steps))
                         {
                             throw new ArgumentException("Unknown scenario: " + name);
                         }

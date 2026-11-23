@@ -4,8 +4,10 @@ namespace Spatium.Services.Input
     public readonly struct SessionInputFrame
     {
         public SessionInputFrame(bool warpUp, bool warpDown, bool warpReset, bool mapToggle, bool pause, bool hideHud,
-            bool frameToggle, bool cameraMode, bool cameraReset, bool focusNext, bool focusPrevious, bool revertToLaunch, bool menu = false)
+            bool frameToggle, bool cameraMode, bool cameraReset, bool focusNext, bool focusPrevious, bool revertToLaunch, bool menu = false,
+            bool panelLighting = false)
         {
+            PanelLighting = panelLighting;
             Menu = menu;
             WarpUp = warpUp;
             WarpDown = warpDown;
@@ -38,5 +40,8 @@ namespace Spatium.Services.Input
 
         /// <summary>The flight menu key pressed this frame (<c>Esc</c>): open or close the menu.</summary>
         public bool Menu { get; }
+
+        /// <summary>The cockpit's panel lighting key pressed this frame (<c>F4</c>, return UX §13): DAY / DIM / NIGHT.</summary>
+        public bool PanelLighting { get; }
     }
 }

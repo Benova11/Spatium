@@ -1,0 +1,30 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Cockpit centre display (return UX §11.2). AttitudeDisplayPage fills page-attitude; the entry bank page (a later task) joins as a sibling. -->
+    <Style src="../Styles/tokens.uss" />
+    <Style src="../Styles/cockpit.uss" />
+    <ui:VisualElement name="display-root" class="sp-root mfd" picking-mode="Ignore">
+        <ui:VisualElement name="page-attitude" class="mfd-page">
+            <ui:VisualElement class="mfd-title">
+                <ui:Label text="ATTITUDE" />
+                <ui:Label name="hold-value" class="mfd-accent" text="—" />
+            </ui:VisualElement>
+            <ui:VisualElement class="mfd-adi">
+                <ui:VisualElement name="adi-host" class="mfd-adi-host" />
+            </ui:VisualElement>
+            <ui:VisualElement class="mfd-angles">
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="HDG" />
+                    <ui:Label name="hdg-value" class="mfd-sub" text="—" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="PIT" />
+                    <ui:Label name="pit-value" class="mfd-sub" text="—" />
+                </ui:VisualElement>
+                <ui:VisualElement class="mfd-row">
+                    <ui:Label class="mfd-key" text="ROL" />
+                    <ui:Label name="rol-value" class="mfd-sub" text="—" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,46 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Cockpit left display (return UX §11.2). Layout only: CockpitDisplaysPresenter shows one page at a time, OrbitDisplayPage fills it.
+         The entry corridor page (a later task) joins as a sibling of page-orbit. -->
+    <Style src="../Styles/tokens.uss" />
+    <Style src="../Styles/cockpit.uss" />
+    <ui:VisualElement name="display-root" class="sp-root mfd" picking-mode="Ignore">
+        <ui:VisualElement name="page-orbit" class="mfd-page">
+            <ui:VisualElement class="mfd-title">
+                <ui:Label text="ORBIT" />
+                <ui:Label name="orbit-body" class="mfd-accent" text="—" />
+            </ui:VisualElement>
+            <ui:VisualElement class="mfd-body">
+                <ui:VisualElement class="mfd-rows">
+                    <ui:VisualElement class="mfd-row">
+                        <ui:Label class="mfd-key" text="Ap" />
+                        <ui:Label name="ap-value" class="mfd-value" text="—" />
+                        <ui:Label name="ap-unit" class="mfd-unit" text="" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="mfd-row">
+                        <ui:Label class="mfd-key" text="in" />
+                        <ui:Label name="ap-time" class="mfd-sub" text="—" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="mfd-row">
+                        <ui:Label class="mfd-key" text="Pe" />
+                        <ui:Label name="pe-value" class="mfd-value" text="—" />
+                        <ui:Label name="pe-unit" class="mfd-unit" text="" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="mfd-row">
+                        <ui:Label class="mfd-key" text="in" />
+                        <ui:Label name="pe-time" class="mfd-sub" text="—" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="mfd-row">
+                        <ui:Label class="mfd-key" text="Inc" />
+                        <ui:Label name="inc-value" class="mfd-value" text="—" />
+                        <ui:Label name="inc-unit" class="mfd-unit" text="" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="mfd-row">
+                        <ui:Label class="mfd-key" text="Per" />
+                        <ui:Label name="per-value" class="mfd-sub" text="—" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="orbit-sketch-host" class="orbit-sketch-host" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

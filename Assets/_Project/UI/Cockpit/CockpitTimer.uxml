@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Cockpit event timer (return UX §11.2): the mission clock, T+ MET, through the HUD's formatter (CockpitDisplaysPresenter). -->
+    <Style src="../Styles/tokens.uss" />
+    <Style src="../Styles/cockpit.uss" />
+    <ui:VisualElement name="display-root" class="sp-root mfd-timer" picking-mode="Ignore">
+        <ui:Label name="timer-text" class="mfd-timer-text" text="T+ —" />
+    </ui:VisualElement>
+</ui:UXML>

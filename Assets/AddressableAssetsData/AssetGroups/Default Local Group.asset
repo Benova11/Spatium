@@ -170,6 +170,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a652f33bef9e24da58c3ce82e85abf0e
+    m_Address: Interiors/cockpit_2m5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a99fa9ddcd5e840869935ba81413c998
     m_Address: FX/ExhaustTrail
     m_ReadOnly: 0

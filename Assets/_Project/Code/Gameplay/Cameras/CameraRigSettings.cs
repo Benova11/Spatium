@@ -17,6 +17,8 @@ namespace Spatium.Gameplay.Cameras
         [SerializeField] float _zoomDampingSeconds = 0.12f;
         [SerializeField] float _nearClip = 0.5f;
         [SerializeField] float _farClip = 3000000f;
+        [Tooltip("The external views' vertical field of view, degrees (the cockpit's is the cockpit settings').")]
+        [SerializeField] float _fieldOfView = 60f;
 
         [Header("Near the ground on an airless body (planning UX §7.7)")]
         [Tooltip("Below this radar altitude the chase follows the surface velocity's heading and V offers DOWN, m.")]
@@ -43,6 +45,7 @@ namespace Spatium.Gameplay.Cameras
         public float ZoomDampingSeconds => _zoomDampingSeconds;
         public float NearClip => _nearClip;
         public float FarClip => _farClip;
+        public float FieldOfView => _fieldOfView;
         public float GroundRelativeBelow => _groundRelativeBelow;
         public float GroundRelativeEaseSeconds => _groundRelativeEaseSeconds;
         public float DownLookSide => _downLookSide;

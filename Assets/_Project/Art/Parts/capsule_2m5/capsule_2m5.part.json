@@ -378,8 +378,8 @@
   "mechanism": null,
   "generator": {
     "script": "tools/blender/build_part.py",
-    "parts_sha256": "265dadf766a7b27e6e6d56722aa710e89a699b07d38feffeb747b775eef2f81c",
-    "library_sha256": "96f7986f0b7253e8ef745ada1b71d500030d8ec594865d1f61dbaa6b3c0470ff",
+    "parts_sha256": "498410738deef56f1b7f47068ff090d4db6936b803a1e66c531874ff39c628b8",
+    "library_sha256": "8c4a7ad286da773231c62ddfe33fa5c8966a494bed451c9ee2bf66cbbefaaa1d",
     "seed": 101,
     "blender": "5.2.2 LTS"
   }

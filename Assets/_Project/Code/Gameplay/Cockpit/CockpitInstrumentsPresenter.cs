@@ -1,0 +1,108 @@
+using Spatium.Core.Math;
+using Spatium.Gameplay.Hud;
+using Spatium.Gameplay.Session;
+using Spatium.Services.Input;
+using UnityEngine;
+
+namespace Spatium.Gameplay.Cockpit
+{
+    /// <summary>What the panel's instruments read, as one dependency (rules §1): the HUD's read models, the alert feed and the keys.</summary>
+    public sealed class CockpitInstrumentSources
+    {
+        public CockpitInstrumentSources(IFlightHudModel flight, ILandingHudModel landing, IAlertFeed alerts, IFlightInput keys, ISessionInput session)
+        {
+            Flight = flight;
+            Landing = landing;
+            Alerts = alerts;
+            Keys = keys;
+            Session = session;
+        }
+
+        public IFlightHudModel Flight { get; }
+        public ILandingHudModel Landing { get; }
+        public IAlertFeed Alerts { get; }
+        public IFlightInput Keys { get; }
+        public ISessionInput Session { get; }
+    }
+
+    /// <summary>
+    /// Drives the interior's instruments while it is shown (return UX §11.2, §11.4), through the view's setters only: the caution and
+    /// event lamps (<see cref="CockpitLampRules"/>), the G meter's needle (lagged like a damped movement) and its max-hold needle (the
+    /// flight's peak, tracked whether or not the cockpit is on screen), the hand controller deflected by the attitude keys, and the
+    /// panel lighting (<c>F4</c> in the cockpit: displays, lamps and floodlights from the settings' level for the mode). Runs after the
+    /// alert feed. The chute-arm switch and the plasma light have setters on the view and no source yet.
+    /// </summary>
+    public sealed class CockpitInstrumentsPresenter : IFramePresenter
+    {
+        readonly ICockpitInterior _interior;
+        readonly CockpitInstrumentSources _sources;
+        readonly CockpitSettings _settings;
+        readonly IPanelLighting _lighting;
+        readonly IPanelLightingCommands _lightingCommands;
+
+        CockpitInteriorView _lit;
+        PanelLightMode _litMode;
+        float _gShown;
+        float _gPeak;
+
+        public CockpitInstrumentsPresenter(ICockpitInterior interior, CockpitInstrumentSources sources, CockpitSettings settings,
+            IPanelLighting lighting, IPanelLightingCommands lightingCommands)
+        {
+            _interior = interior;
+            _sources = sources;
+            _settings = settings;
+            _lighting = lighting;
+            _lightingCommands = lightingCommands;
+        }
+
+        public void Present(float frameSeconds)
+        {
+            IFlightHudModel flight = _sources.Flight;
+            double felt = flight.HasVehicle && !flight.VehicleLost ? flight.ProperAcceleration / PhysicalConstants.StandardGravity : double.NaN;
+            float g = double.IsNaN(felt) ? 0f : (float)felt;
+            _gPeak = Mathf.Max(_gPeak, g);
+            float blend = 1f - Mathf.Exp(-frameSeconds / Mathf.Max(1e-3f, _settings.GNeedleSeconds));
+            _gShown = Mathf.Lerp(_gShown, g, blend);
+
+            if (!_interior.Shown)
+            {
+                _lit = null;
+                return;
+            }
+
+            if (_sources.Session.Read().PanelLighting)
+            {
+                _lightingCommands.Cycle();
+            }
+
+            CockpitInteriorView view = _interior.View;
+            ApplyLighting(view);
+            IAlertFeed alerts = _sources.Alerts;
+            view.SetLamp(CockpitLamp.MasterAlarm, CockpitLampRules.MasterAlarm(alerts.HasAlert, alerts.HighestLevel));
+            view.SetLamp(CockpitLamp.MasterCaution, CockpitLampRules.MasterCaution(alerts.HasAlert, alerts.HighestLevel));
+            view.SetLamp(CockpitLamp.Contact, _sources.Landing.Contact);
+            view.SetLamp(CockpitLamp.Stage, CockpitLampRules.Stage(alerts.IsActive(AlertKind.PropellantDepleted), flight.Staging.Activation));
+            view.SetGMeter(_gShown, _gPeak);
+
+            // W is nose down (stick forward), Q/E roll, A/D yaw (twist).
+            FlightInputFrame keys = _sources.Keys.Read();
+            view.SetHandController(-keys.Pitch, keys.Roll, keys.Yaw);
+        }
+
+        void ApplyLighting(CockpitInteriorView view)
+        {
+            PanelLightMode mode = _lighting.Mode;
+            if (view == _lit && mode == _litMode)
+            {
+                return;
+            }
+
+            _lit = view;
+            _litMode = mode;
+            PanelLightLevel level = _settings.Level(mode);
+            view.SetDisplayBrightness(level.displayBrightness);
+            view.SetLampBrightness(level.lampBrightness);
+            view.SetFloodlights(level.panelFloodLumens, level.floodLumens);
+        }
+    }
+}

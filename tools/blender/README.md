@@ -64,6 +64,16 @@ the Unity import step creates them. Review renders: `art-source/review/parts/<da
 - ≤ 2 material slots (`<id>_main`, `<id>_hot` where code drives emission); one texture set per part, 2K for
   small/medium parts, 4K for large tanks, engines with large extensions, structures and facilities.
 
+## Interiors (`stack_role="interior"`, e.g. `cockpit_2m5`)
+
+An interior is built in its **host part's frame** (no attach nodes; the game parents it to the host's art at identity) into
+`Art/Interiors/<id>/` (the content builder `CockpitContentBuilder` turns it into `Interiors/<id>`; the part importer ignores it).
+Window openings are real holes on the host's windows (`spacecraft.CAPSULE_WINDOWS`, one home), panes in slot 1 (`glass`).
+Extra markers: `eye_<who>` (direction = forward, `up`), `display_<name>` (RenderTexture quad: centre, direction = towards the eye,
+`up`, `size` in metres), `light_<kind>_<n>` (direction = beam). Moving pieces are children; their axes and ranges are in the
+sidecar's `mechanism` (right-handed, Blender part space), with the `host` part id. Review renders (`interior_preview.py`, from the
+eye, with mock display pages and a windows-alignment check against the host's exterior) go to `art-source/review/parts/<date>-<id>/`.
+
 ## Validator (`validate.py`)
 
 Re-imports the exported FBX (what Unity receives) and fails loudly on: sidecar completeness; texture presence,
