@@ -115,7 +115,7 @@ namespace Spatium.EditorTools.Dev
 
             if (scenario.StartsWith("descent", StringComparison.Ordinal) || scenario == "hard_landing" || scenario == "site_target" || scenario == "plan_return"
                 || scenario == "map_systems"
-                || scenario == "checkpoint_revert" || scenario == "systems_hud")
+                || scenario == "checkpoint_revert" || scenario == "systems_hud" || scenario == "save_load" || scenario == "load_failures")
             {
                 // The descent capture starts the LV-9 lander stack in lunar orbit (dev only): placed before the session opens.
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
@@ -832,7 +832,7 @@ namespace Spatium.EditorTools.Dev
                     default:
                         // The Moon's look captures (Sprint 4 T7) live in PlayCapture.Moon.cs, the cockpit's (Sprint 5 T6) in PlayCapture.Cockpit.cs.
                         if (!BuildCockpit(name, steps) && !BuildMoon(name, steps) && !BuildReturn(name, steps) && !BuildLaunch(name, steps)
-                            && !BuildLookPass(name, steps))
+                            && !BuildLookPass(name, steps) && !BuildSaves(name, steps))
                         {
                             throw new ArgumentException("Unknown scenario: " + name);
                         }

@@ -38,6 +38,34 @@ namespace Spatium.UI.Saves
         void ShowResumeFailure(SaveEntry entry, FlightLoadResult result);
     }
 
+    /// <summary>The save screen's verbs as commands (its keys and clicks, and scripted runs, press them the same way).</summary>
+    public interface ISaveScreenCommands
+    {
+        /// <summary>Selects the save <paramref name="slotId"/> in the list (a named save fills the name in SAVE).</summary>
+        void Select(string slotId);
+
+        /// <summary>The filter: every flight's saves, or this flight's.</summary>
+        void ShowAll(bool all);
+
+        /// <summary>Types <paramref name="name"/> into the name field (SAVE).</summary>
+        void SetName(string name);
+
+        /// <summary><c>Enter</c>: load the selection (LOAD) or save under the name (SAVE).</summary>
+        void Commit();
+
+        /// <summary><c>Del</c>: asks to delete the selection.</summary>
+        void Delete();
+
+        /// <summary>The message's first button (Overwrite, Delete, Load anyway, Close).</summary>
+        void AnswerPrimary();
+
+        /// <summary>The message's second button (Cancel, Close).</summary>
+        void AnswerSecondary();
+
+        /// <summary>The message shown now; empty when none (for logs).</summary>
+        string Message { get; }
+    }
+
     /// <summary>
     /// What the save screen does in its scene (S6 T6b): in flight it loads into the flight and saves it; on the entry screen it starts a session
     /// from the save and saves nothing.
@@ -50,7 +78,7 @@ namespace Spatium.UI.Saves
         /// <summary>Loads <paramref name="entry"/>; a failure is the loader's typed result.</summary>
         UniTask<FlightLoadResult> LoadAsync(SaveEntry entry, ContentPolicy policy, CancellationToken cancellationToken);
 
-        /// <summary>After a load: in flight the menu closes, leaving the flight paused (UX §11.2: a load arrives paused).</summary>
+        /// <summary>After a load the screen closed itself (in flight the menu follows any load on its own, leaving the flight paused).</summary>
         void Loaded();
 
         /// <summary>A session's own save failed to load and the player closed the message: back to the entry screen.</summary>

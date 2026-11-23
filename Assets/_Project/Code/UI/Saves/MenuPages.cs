@@ -4,7 +4,6 @@ using Spatium.Gameplay.Flow;
 using Spatium.Gameplay.Session;
 using Spatium.Meta.Saves;
 using Spatium.Services.Input;
-using Spatium.UI.Hud;
 using Spatium.UI.Settings;
 using VContainer.Unity;
 
@@ -73,19 +72,17 @@ namespace Spatium.UI.Saves
     }
 
     /// <summary>
-    /// The save screen in flight (S6 T6b): loads into the flight; after a load the flight menu closes and the flight stays paused (UX §11.2);
+    /// The save screen in flight (S6 T6b): loads into the flight (the flight menu closes on any load, leaving the flight paused: UX §11.2);
     /// a session whose own save failed to load leaves for the entry screen when the player closes the message.
     /// </summary>
     public sealed class FlightSaveHost : ISaveScreenHost
     {
         readonly SaveServices _saves;
-        readonly IFlightMenu _menu;
         readonly ISessionCommands _session;
 
-        public FlightSaveHost(SaveServices saves, IFlightMenu menu, ISessionCommands session)
+        public FlightSaveHost(SaveServices saves, ISessionCommands session)
         {
             _saves = saves;
-            _menu = menu;
             _session = session;
         }
 
@@ -94,7 +91,9 @@ namespace Spatium.UI.Saves
         public UniTask<FlightLoadResult> LoadAsync(SaveEntry entry, ContentPolicy policy, CancellationToken cancellationToken) =>
             _saves.Loader.LoadAsync(entry.SlotId, policy, cancellationToken);
 
-        public void Loaded() => _menu.CloseLeavingPaused();
+        public void Loaded()
+        {
+        }
 
         public void Abandon() => _session.ExitToEntry();
     }

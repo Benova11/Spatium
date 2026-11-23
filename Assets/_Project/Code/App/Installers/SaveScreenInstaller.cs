@@ -29,7 +29,7 @@ namespace Spatium.App.Installers
                 resolver => new KeyReference(resolver.Resolve<InputSystemControls>(), resolver.Resolve<InputSystemAssemblyControls>()), Lifetime.Scoped);
             builder.Register<SaveServices>(Lifetime.Scoped);
             builder.Register<SaveEntryWords>(Lifetime.Scoped);
-            builder.Register<SaveScreenPresenter>(Lifetime.Scoped).As<ISaveScreens>();
+            builder.Register<SaveScreenPresenter>(Lifetime.Scoped).As<ISaveScreens, ISaveScreenCommands>();
             builder.Register<SettingsScreenPresenter>(Lifetime.Scoped).As<ISettingsScreen>();
             builder.Register<MenuPages>(Lifetime.Scoped);
         }

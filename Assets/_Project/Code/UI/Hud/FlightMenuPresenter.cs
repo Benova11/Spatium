@@ -14,8 +14,9 @@ namespace Spatium.UI.Hud
     public sealed class FlightMenuActions
     {
         public FlightMenuActions(ISessionCommands session, IRevertCommands reverts, IWarpCommands warp, Spatium.Gameplay.Map.IEscapeStep escape,
-            IFlightSaver saver, MenuPages pages)
+            IFlightSaver saver, IFlightLoader loader, MenuPages pages)
         {
+            Loader = loader;
             Session = session;
             Reverts = reverts;
             Warp = warp;
@@ -29,6 +30,10 @@ namespace Spatium.UI.Hud
         public IWarpCommands Warp { get; }
         public Spatium.Gameplay.Map.IEscapeStep Escape { get; }
         public IFlightSaver Saver { get; }
+
+        /// <summary>The loader's count: any load closes the menu, leaving the flight paused (UX §11.2).</summary>
+        public IFlightLoader Loader { get; }
+
         public MenuPages Pages { get; }
     }
 
@@ -57,6 +62,7 @@ namespace Spatium.UI.Hud
         readonly IFlightHudModel _hud;
         readonly CancellationTokenSource _life = new CancellationTokenSource();
         bool _bound, _pausedByMenu, _leaving;
+        int _loads;
         Pending _pending;
 
         public FlightMenuPresenter(FlightMenuView view, ISessionInput input, FlightMenuActions actions, IFlightHudModel hud)
@@ -90,6 +96,13 @@ namespace Spatium.UI.Hud
                 _view.ConfirmClicked += OnConfirm;
                 _view.CancelClicked += OnCancel;
                 _view.SetOpen(false);
+            }
+
+            if (_actions.Loader.LoadCount != _loads)
+            {
+                // A load (F9, the load screen, a revert): back to the flight, paused — the load arrives paused (UX §11.2).
+                _loads = _actions.Loader.LoadCount;
+                CloseLeavingPaused();
             }
 
             if (_input.Read().Menu)
@@ -230,15 +243,15 @@ namespace Spatium.UI.Hud
             }
             else if (pending == Pending.Exit)
             {
-                Leave(_actions.Session.ExitToEntry).Forget();
+                ExitFlight();
             }
             else if (pending == Pending.RevertToLaunch)
             {
                 _actions.Reverts.RevertToLaunch();
             }
-            else if (pending == Pending.RevertToCheckpoint && _actions.Reverts.RevertToCheckpoint())
+            else if (pending == Pending.RevertToCheckpoint)
             {
-                CloseLeavingPaused();
+                _actions.Reverts.RevertToCheckpoint();
             }
         }
 
@@ -269,6 +282,8 @@ namespace Spatium.UI.Hud
 
             move();
         }
+
+        public void ExitFlight() => Leave(_actions.Session.ExitToEntry).Forget();
 
         void OnCancel()
         {

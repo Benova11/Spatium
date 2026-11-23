@@ -15,7 +15,7 @@ namespace Spatium.UI.Saves
     /// an existing name asks before overwriting); delete asks first. Keys: arrows, <c>Enter</c>, <c>Del</c>; <c>Esc</c> is the owner's
     /// (<see cref="TryStepBack"/>). Async work is cancelled with the scene. Decides nothing about saves: the services' rules and results.
     /// </summary>
-    public sealed class SaveScreenPresenter : ISaveScreens, IDisposable
+    public sealed class SaveScreenPresenter : ISaveScreens, ISaveScreenCommands, IDisposable
     {
         enum Pending
         {
@@ -41,6 +41,7 @@ namespace Spatium.UI.Saves
         Pending _pending;
         SaveEntry _subject;
         string _pendingName;
+        string _message = string.Empty;
 
         public SaveScreenPresenter(SaveScreenView view, SaveServices saves, ISaveScreenHost host, IMenuInput input, SaveEntryWords words)
         {
@@ -52,6 +53,29 @@ namespace Spatium.UI.Saves
         }
 
         public bool IsOpen { get; private set; }
+
+        public string Message => _message;
+
+        public void Select(string slotId)
+        {
+            SelectSlot(slotId);
+            if (_mode == SaveScreenMode.Save && Selected != null && Selected.Kind == SaveSlotKind.Named)
+            {
+                _view.SetName(Selected.Name);
+            }
+        }
+
+        public void ShowAll(bool all) => OnFilter(all);
+
+        public void SetName(string name) => _view.SetName(name);
+
+        public void Commit() => OnConfirm();
+
+        public void Delete() => OnDelete();
+
+        public void AnswerPrimary() => OnMessagePrimary();
+
+        public void AnswerSecondary() => OnMessageSecondary();
 
         /// <summary>One frame: binds once, follows the list, reads the screen's keys while open.</summary>
         public void Present()
@@ -78,8 +102,8 @@ namespace Spatium.UI.Saves
                 return;
             }
 
-            if (keys.Up) Select(Math.Max(0, _selected - 1));
-            if (keys.Down) Select(Math.Min(_shown.Count - 1, _selected + 1));
+            if (keys.Up) SelectRow(Math.Max(0, _selected - 1));
+            if (keys.Down) SelectRow(Math.Min(_shown.Count - 1, _selected + 1));
             if (keys.Confirm) OnConfirm();
             if (keys.Delete) OnDelete();
         }
@@ -214,7 +238,7 @@ namespace Spatium.UI.Saves
             _selected = -1;
             if (!SelectSlot(keep))
             {
-                Select(_shown.Count > 0 ? 0 : -1);
+                SelectRow(_shown.Count > 0 ? 0 : -1);
             }
         }
 
@@ -223,13 +247,13 @@ namespace Spatium.UI.Saves
             int index = slotId == null ? -1 : _shown.FindIndex(e => e.SlotId == slotId);
             if (index >= 0)
             {
-                Select(index);
+                SelectRow(index);
             }
 
             return index >= 0;
         }
 
-        void Select(int index)
+        void SelectRow(int index)
         {
             _selected = index;
             _view.SetSelected(index);
@@ -242,12 +266,14 @@ namespace Spatium.UI.Saves
 
         void OnRowClicked(int index)
         {
-            Select(index);
+            SelectRow(index);
             if (_mode == SaveScreenMode.Save && Selected != null && Selected.Kind == SaveSlotKind.Named)
             {
                 _view.SetName(Selected.Name);
             }
         }
+
+
 
         void OnRowChosen(int index)
         {
@@ -447,6 +473,7 @@ namespace Spatium.UI.Saves
         {
             _pending = pending;
             _subject = subject;
+            _message = text == null ? string.Empty : text + (string.IsNullOrEmpty(detail) ? string.Empty : " | " + detail);
             _view.SetMessage(text, detail, primary, secondary);
         }
 

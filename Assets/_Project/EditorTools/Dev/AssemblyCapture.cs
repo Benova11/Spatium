@@ -25,7 +25,7 @@ namespace Spatium.EditorTools.Dev
     /// game flow, across scene changes (hall → pad → hall). Steps run in order, each when its condition holds and the frames
     /// it waits for have passed; every capture logs the flow state and the design's part count.
     /// </summary>
-    static class AssemblyCapture
+    static partial class AssemblyCapture
     {
         const string Prefix = "assembly_";
         const string EntryUi = "entry_ui";
@@ -49,11 +49,13 @@ namespace Spatium.EditorTools.Dev
         static double s_waitStarted;
 
         /// <summary>True for the scenarios this driver runs.</summary>
-        public static bool Handles(string scenario) => scenario.StartsWith(Prefix, StringComparison.Ordinal) || scenario == EntryUi;
+        public static bool Handles(string scenario) =>
+            scenario.StartsWith(Prefix, StringComparison.Ordinal) || scenario == EntryUi || scenario == ContinueFromEntry || scenario == SettingsScenario;
 
         /// <summary>Where the game starts for <paramref name="scenario"/>: the entry screen, the hall, or (any flight scenario) the pad.</summary>
         public static Spatium.Services.Runtime.StartScreen StartFor(string scenario) =>
-            scenario == "assembly_entry" || scenario == EntryUi ? Spatium.Services.Runtime.StartScreen.Entry
+            scenario == "assembly_entry" || scenario == EntryUi || scenario == SettingsScenario ? Spatium.Services.Runtime.StartScreen.Entry
+            : scenario == ContinueFromEntry ? Spatium.Services.Runtime.StartScreen.Sandbox
             : Handles(scenario) ? Spatium.Services.Runtime.StartScreen.Assembly
             : Spatium.Services.Runtime.StartScreen.Sandbox;
 
@@ -236,6 +238,14 @@ namespace Spatium.EditorTools.Dev
                 case EntryUi:
                     Then(() => AssemblyUiCapture.LogEntry(Entry().Container), 30, () => Object.FindAnyObjectByType<EntryLifetimeScope>()?.Container != null);
                     Shot("01_entry_screen", 10);
+                    break;
+
+                case ContinueFromEntry:
+                    BuildContinue((action, settle, ready) => Then(action, settle, ready), name => Shot(name));
+                    break;
+
+                case SettingsScenario:
+                    BuildSettings((action, settle, ready) => Then(action, settle, ready), name => Shot(name));
                     break;
 
                 default:
