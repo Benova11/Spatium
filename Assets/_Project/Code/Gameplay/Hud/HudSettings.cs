@@ -93,8 +93,7 @@ namespace Spatium.Gameplay.Hud
         [SerializeField] double _returnCoastHintAhead = 6 * 3600.0;
         [Tooltip("No hint starts above this warp, and above it simulation time spends a hint's lifetime (lifetime x this in sim seconds): a warp or jump across a hint's moment ends it (S6 T6, UX gate B2).")]
         [SerializeField] float _hintWarpLimit = 4f;
-        [Tooltip("The systems hints re-read Core's read-outs this often, real seconds (they walk the path ahead).")]
-        [SerializeField] float _hintSystemsPeriod = 0.5f;
+
 
         [Tooltip("A CHUTES row gives the time until a set is safe to deploy only inside this, s; before it, the row names the condition (S5 T8: "
             + "the time extrapolates the descent rate and means nothing high in the entry).")]
@@ -119,7 +118,7 @@ namespace Spatium.Gameplay.Hud
         public float HintSeconds => _hintSeconds;
         public double ReturnCoastHintAhead => _returnCoastHintAhead;
         public float HintWarpLimit => _hintWarpLimit;
-        public float HintSystemsPeriod => _hintSystemsPeriod;
+
         public double LiftOffFlatSpread => _liftOffFlatSpread;
         public double EntryPrepSeconds => _entryPrepSeconds;
         public double OrbitCollapseAltitude => _orbitCollapseAltitude;

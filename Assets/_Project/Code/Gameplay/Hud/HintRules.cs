@@ -99,13 +99,21 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The deployed wings, sunlit, give under half their output (the Sun along their booms: sin ψ &lt; 0.5).</summary>
         public bool WingsUnderHalf;
+
+        /// <summary>The jettison confirm is armed on a drop that leaves the capsule's battery short of its recovery (Core's verdict).</summary>
+        public bool EarlyJettisonArmed;
+
+        /// <summary>The quoted numbers, each from its home: the tightest and the coasting dead-band (rad) and the tight one's cost in coasting
+        /// holds; the CO2 rise with nothing removing it (Pa/s); the capsule's recovery wait (s).</summary>
+        public double TightDeadBand, CoastingDeadBand, TightCostRatio, CarbonDioxideRise, RecoveryWait;
     }
 
     /// <summary>The numbers and body a hint quotes (Core's), chosen by its rule when it is shown.</summary>
     public readonly struct HintQuote
     {
-        public HintQuote(double value, double value2 = double.NaN, string body = "")
+        public HintQuote(double value, double value2 = double.NaN, string body = "", double value3 = double.NaN)
         {
+            Value3 = value3;
             Value = value;
             Value2 = value2;
             Body = body ?? string.Empty;
@@ -115,6 +123,7 @@ namespace Spatium.Gameplay.Hud
 
         public double Value { get; }
         public double Value2 { get; }
+        public double Value3 { get; }
         public string Body { get; }
     }
 
@@ -166,14 +175,17 @@ namespace Spatium.Gameplay.Hud
             new HintRule(HintKind.SkipCue, c => c.EntryRegime && c.SkipPredicted && !c.Down, c => c.EntryRegime && !c.Down),
             new HintRule(HintKind.DrogueSafe, c => c.EntryRegime && c.Captured && c.DrogueInEnvelope && !c.Down, c => c.DrogueInEnvelope && !c.Down,
                 c => new HintQuote(c.DrogueMaxMach, c.DrogueMaxDynamicPressure)),
-            // Living vehicle §13 (#7 autosave and #8 early jettison land with saves and the jettison verdict).
+            // Living vehicle §13 (#7 the autosave hint lands with the save screens).
             new HintRule(HintKind.WingsStowed, c => c.Systems.WingsStowedCoast, c => c.Systems.WingsStowedCoast),
             new HintRule(HintKind.FirstShadow, c => Has(c.Systems.ShadowBody), c => Has(c.Systems.ShadowBody), c => new HintQuote(double.NaN, double.NaN, c.Systems.ShadowBody)),
             new HintRule(HintKind.FirstLosBehindBody, c => Has(c.Systems.LosBehindBody), c => Has(c.Systems.LosBehindBody),
                 c => new HintQuote(double.NaN, double.NaN, c.Systems.LosBehindBody)),
-            new HintRule(HintKind.FirstDeadBand, c => c.Systems.DeadBandSet, c => true),
+            new HintRule(HintKind.FirstDeadBand, c => c.Systems.DeadBandSet, c => true,
+                c => new HintQuote(c.Systems.TightDeadBand, c.Systems.TightCostRatio, string.Empty, c.Systems.CoastingDeadBand)),
             new HintRule(HintKind.LandedWingsLow, c => c.LandedAirless && c.Systems.WingsUnderHalf, c => c.LandedAirless),
-            new HintRule(HintKind.CarbonDioxideRemovalStopped, c => c.Systems.RemovalStopped, c => c.Systems.RemovalStopped),
+            new HintRule(HintKind.CarbonDioxideRemovalStopped, c => c.Systems.RemovalStopped, c => c.Systems.RemovalStopped,
+                c => new HintQuote(c.Systems.CarbonDioxideRise)),
+            new HintRule(HintKind.EarlyJettison, c => c.Systems.EarlyJettisonArmed, c => !c.Down, c => new HintQuote(c.Systems.RecoveryWait)),
         };
 
         /// <summary>The rule for <paramref name="kind"/>.</summary>

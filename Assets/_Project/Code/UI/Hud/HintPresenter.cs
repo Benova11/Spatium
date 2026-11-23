@@ -2,6 +2,7 @@ using System.Globalization;
 using Spatium.Core.Math;
 using Spatium.Gameplay.Hud;
 using Spatium.Gameplay.Session;
+using Spatium.UI.Formatting;
 
 namespace Spatium.UI.Hud
 {
@@ -10,12 +11,14 @@ namespace Spatium.UI.Hud
     {
         readonly EntryHudView _view;
         readonly IHintFeed _hints;
+        readonly HintText _text;
         HintKind _last = (HintKind)(-1);
 
-        public HintPresenter(EntryHudView view, IHintFeed hints)
+        public HintPresenter(EntryHudView view, IHintFeed hints, IUnitFormatter format)
         {
             _view = view;
             _hints = hints;
+            _text = new HintText(format);
         }
 
         public void Present(float frameSeconds)
@@ -30,17 +33,27 @@ namespace Spatium.UI.Hud
             _view.SetRegionClass(EntryHudRegion.Hint, "hint-line--none", !shown);
             if (shown)
             {
-                _view.SetText(EntryHudText.Hint, HintText.Words(_last, _hints.Value, _hints.Value2, _hints.Body));
+                _view.SetText(EntryHudText.Hint, _text.Words(_last, _hints.Value, _hints.Value2, _hints.Value3, _hints.Body));
             }
         }
     }
 
-    /// <summary>The hints' words (UX return-and-entry §14; living vehicle §13), the one table: the numbers and bodies Core's (the corridor's target, the drogues' limits, the shadow's body).</summary>
-    public static class HintText
+    /// <summary>
+    /// The hints' words (UX return-and-entry §14; living vehicle §13), the one table: the numbers and bodies Core's (the corridor's target, the
+    /// drogues' limits, the shadow's body, the dead-band costs, the CO2 rise, the recovery wait), the systems ones through the one formatter.
+    /// </summary>
+    public sealed class HintText
     {
         static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+        readonly IUnitFormatter _format;
+        readonly FormattedValue _a = new FormattedValue(), _b = new FormattedValue(), _c = new FormattedValue();
 
-        public static string Words(HintKind kind, double value, double value2, string body)
+        public HintText(IUnitFormatter format)
+        {
+            _format = format;
+        }
+
+        public string Words(HintKind kind, double value, double value2, double value3, string body)
         {
             string target = double.IsNaN(value) ? "the target" : (value * MathD.RadiansToDegrees).ToString("0.0", Invariant).Replace("-", "−") + " deg";
             switch (kind)
@@ -61,9 +74,19 @@ namespace Spatium.UI.Hud
                 case HintKind.FirstShadow:
                     return "In the " + body + "'s shadow the wings give nothing. The battery carries the load until sunrise.";
                 case HintKind.FirstLosBehindBody: return "No line to Earth behind the " + body + ". The crew flies on; nothing on board needs the ground.";
-                case HintKind.FirstDeadBand: return "A tighter dead-band holds attitude closer and fires more often: 0.1 deg costs 20 times 2 deg.";
+                case HintKind.FirstDeadBand:
+                    _format.DeadBand(value, _a);
+                    _format.Count(System.Math.Round(value2), _b);
+                    _format.DeadBand(value3, _c);
+                    return "A tighter dead-band holds attitude closer and fires more often: " + AlertText.WithUnit(_a) + " costs " + _b.Text + " times "
+                           + AlertText.WithUnit(_c) + ".";
                 case HintKind.LandedWingsLow: return "The Sun is low. Wings along its direction see little; land with them across it.";
-                case HintKind.CarbonDioxideRemovalStopped: return "Without fans or LiOH, CO2 builds up about 0.6 kPa an hour. It is the first limit, not oxygen.";
+                case HintKind.CarbonDioxideRemovalStopped:
+                    _format.PartialPressure(value * 3600.0, _a);
+                    return "Without fans or LiOH, CO2 builds up about " + AlertText.WithUnit(_a) + " an hour. It is the first limit, not oxygen.";
+                case HintKind.EarlyJettison:
+                    _format.TimeToShort(value, _a);
+                    return "The capsule has no wings. On its battery alone it lasts about " + _a.Text + ".";
                 default: return string.Empty;
             }
         }

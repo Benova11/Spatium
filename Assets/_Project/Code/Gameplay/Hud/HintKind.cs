@@ -27,5 +27,7 @@ namespace Spatium.Gameplay.Hud
         LandedWingsLow,
         /// <summary>§13 #6: the first stop of CO2 removal.</summary>
         CarbonDioxideRemovalStopped,
+        /// <summary>§13 #8: the first jettison confirm that leaves the capsule short of its recovery (earlier than EI − 1h 50m).</summary>
+        EarlyJettison,
     }
 }

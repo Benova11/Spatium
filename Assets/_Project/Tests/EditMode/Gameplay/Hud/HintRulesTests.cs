@@ -258,6 +258,22 @@ namespace Spatium.Tests.EditMode.Gameplay.Hud
             HintConditions coastLow = Coasting();
             coastLow.Systems.WingsUnderHalf = true;
             Assert.That(Fires(HintKind.LandedWingsLow, coastLow), Is.False, "only landed");
+
+            // #8: an armed jettison confirm the capsule's power verdict says is short of the recovery; it quotes the timeline's wait.
+            HintConditions jettison = Coasting();
+            jettison.Systems.EarlyJettisonArmed = true;
+            jettison.Systems.RecoveryWait = 4 * 3600.0;
+            Assert.That(Fires(HintKind.EarlyJettison, jettison), Is.True);
+            Assert.That(HintRules.Of(HintKind.EarlyJettison).Quote(jettison).Value, Is.EqualTo(4 * 3600.0));
+
+            // The numbers come from their homes through the quote: the dead-band costs, the CO2 rise.
+            band.Systems.TightDeadBand = 0.1 * System.Math.PI / 180;
+            band.Systems.CoastingDeadBand = 2.0 * System.Math.PI / 180;
+            band.Systems.TightCostRatio = 20;
+            HintQuote cost = HintRules.Of(HintKind.FirstDeadBand).Quote(band);
+            Assert.That(cost.Value2, Is.EqualTo(20), "0.1 deg costs 20 times 2 deg (the limit cycle: rate ∝ 1/dead-band)");
+            scrubber.Systems.CarbonDioxideRise = 0.6e3 / 3600.0;
+            Assert.That(HintRules.Of(HintKind.CarbonDioxideRemovalStopped).Quote(scrubber).Value, Is.EqualTo(0.6e3 / 3600.0));
         }
 
         static void Step(HintScheduler scheduler, HintConditions c, float seconds)

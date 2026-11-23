@@ -14,8 +14,11 @@ namespace Spatium.Gameplay.Hud
         /// <summary>A number the hint quotes (the corridor's target γ, rad; the drogues' Mach limit; 1 when the pad has a window), NaN when none.</summary>
         double Value { get; }
 
-        /// <summary>A second number (the drogues' q limit, Pa).</summary>
+        /// <summary>A second number (the drogues' q limit, Pa; the tight dead-band's cost in coasting holds).</summary>
         double Value2 { get; }
+
+        /// <summary>A third number (the coasting dead-band, rad).</summary>
+        double Value3 { get; }
 
         /// <summary>The body the hint names (the shadow's, the one hiding the stations); empty when none.</summary>
         string Body { get; }
@@ -24,8 +27,10 @@ namespace Spatium.Gameplay.Hud
     /// <summary>The hint feed's supporting sources as one dependency: the pad, the F1 key, the tunables, the clock and the systems facts.</summary>
     public sealed class HintSources
     {
-        public HintSources(IPadWindowModel pad, IFlightInput input, HudSettings settings, ISimulationClock clock, HintSystemsFacts systems)
+        public HintSources(IPadWindowModel pad, IFlightInput input, HudSettings settings, ISimulationClock clock, HintSystemsFacts systems,
+            Spatium.Services.Storage.IFlightSaveSections saves)
         {
+            Saves = saves;
             Pad = pad;
             Input = input;
             Settings = settings;
@@ -38,6 +43,9 @@ namespace Spatium.Gameplay.Hud
         public HudSettings Settings { get; }
         public ISimulationClock Clock { get; }
         public HintSystemsFacts Systems { get; }
+
+        /// <summary>The flight save's sections: the hint flags ride in the save (<see cref="HintSaveSection"/>).</summary>
+        public Spatium.Services.Storage.IFlightSaveSections Saves { get; }
     }
 
     /// <summary>
@@ -66,15 +74,14 @@ namespace Spatium.Gameplay.Hud
             _return = returnPlan;
             _hud = hud;
             _sources = sources;
+            sources.Saves.Register(new HintSaveSection(_scheduler));
         }
 
         public HintKind Current => _scheduler.Current;
         public double Value => _scheduler.Quote.Value;
         public double Value2 => _scheduler.Quote.Value2;
         public string Body => _scheduler.Quote.Body;
-
-        /// <summary>The flight's hint flags (for a save).</summary>
-        public HintScheduler Scheduler => _scheduler;
+        public double Value3 => _scheduler.Quote.Value3;
 
         public void Present(float frameSeconds)
         {
@@ -83,7 +90,7 @@ namespace Spatium.Gameplay.Hud
             double simSeconds = double.IsNaN(_lastTime) ? 0 : System.Math.Max(0, now - _lastTime);
             _lastTime = now;
             bool launched = !double.IsNaN(_hud.MissionElapsed) && !_sources.Pad.OnPad;
-            _sources.Systems.Refresh(frameSeconds, settings.HintSystemsPeriod, _sources.Clock.WarpRate <= settings.HintWarpLimit, launched, _hud.Thrust > 0);
+            _sources.Systems.Refresh(launched);
             HintConditions conditions = Gather(launched);
             _scheduler.Update(in conditions, frameSeconds, simSeconds, _sources.Input.Read().Hint, settings.HintSeconds, settings.HintWarpLimit);
         }

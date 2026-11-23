@@ -91,6 +91,13 @@ namespace Spatium.Gameplay.Hud
         /// <summary>Marks <paramref name="kind"/> given (a loaded save's flags).</summary>
         public void MarkGiven(HintKind kind) => _given[(int)kind] = true;
 
+        /// <summary>No hint given yet and none up (a load puts the save's flags back after this).</summary>
+        public void ClearGiven()
+        {
+            System.Array.Clear(_given, 0, _given.Length);
+            Current = HintKind.None;
+        }
+
         void Show(HintRule rule, in HintConditions conditions, double lifetime)
         {
             Current = rule.Kind;
