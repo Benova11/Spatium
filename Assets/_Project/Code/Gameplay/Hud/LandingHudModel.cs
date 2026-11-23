@@ -137,7 +137,9 @@ namespace Spatium.Gameplay.Hud
             RadarPrimary = SurfaceColumn && SurfaceColumnRules.RadarPrimary(RadarAltitude, _settings.RadarPrimaryAltitude);
             VerticalSpeed = surface.VerticalSpeed;
             HorizontalSpeed = surface.HorizontalSpeed;
-            TimeToImpact = Landed || double.IsInfinity(surface.TimeToImpact) ? double.NaN : surface.TimeToImpact;
+            // Core's figure is a flat-ground drop; on an orbit whose periapsis clears the datum there is no impact to show (S5 T5: the
+            // lunar lift-off's cut-off at 15 km periapsis warned of one in 2m 21s).
+            TimeToImpact = Landed || !_hud.Suborbital || double.IsInfinity(surface.TimeToImpact) ? double.NaN : surface.TimeToImpact;
             ImpactSpeed = double.IsNaN(TimeToImpact) ? double.NaN : surface.ImpactSpeed;
             DescentRateCaution = SurfaceColumn && !Landed
                 && SurfaceColumnRules.DescentRateCaution(VerticalSpeed, RadarAltitude, _settings.CrossPointerBelow, _settings.DescentRateSeconds);
