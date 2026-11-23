@@ -57,7 +57,8 @@ void GroundAerial(float3 positionRWS, float3 V, out float3 inscatter, out float3
     [branch] if (_SpatiumGroundAerial > 0.5)
     {
         float3 origin = GetCameraPositionWS() - _PlanetCenterPosition;
-        EvaluatePbrAtmosphere(origin, V, length(positionRWS), false, inscatter, opacity);
+        // A negative distance flags a ray that ends on the ground, as the sky passes its own ground (its tables differ for those).
+        EvaluatePbrAtmosphere(origin, V, -length(positionRWS), false, inscatter, opacity);
         inscatter *= _IntensityMultiplier;
     }
 }

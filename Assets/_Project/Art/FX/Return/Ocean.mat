@@ -289,7 +289,7 @@ Material:
     - _EmissiveColorLDR: {r: 0, g: 0, b: 0, a: 1}
     - _InvPrimScale: {r: 1, g: 1, b: 0, a: 0}
     - _IridescenceThicknessRemap: {r: 0, g: 1, b: 0, a: 0}
-    - _OceanDeepColor: {r: 0.03876, g: 0.15170369, b: 0.33538878, a: 1}
+    - _OceanDeepColor: {r: 0.056025892, g: 0.16801828, b: 0.32272607, a: 1}
     - _OceanDetailDrift: {r: 1.1, g: 0.5, b: 0, a: 0}
     - _OceanDetailRms: {r: 0.12, g: 0.08, b: 0.07, a: 0}
     - _OceanDetailTiles: {r: 8, g: 2, b: 64, a: 29}
