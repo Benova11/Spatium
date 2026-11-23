@@ -284,6 +284,15 @@
     --glyph-color: #D8DEE4;
 }
 
+/* UX return-and-entry §7.3: a splash on land is a caution. */
+.marker--caution .marker-glyph {
+    --glyph-color: #E3A63B;
+}
+
+.marker--caution .marker-label {
+    color: #E3A63B;
+}
+
 .marker--ghost .marker-glyph,
 .marker--grid .marker-glyph {
     width: 0;
@@ -475,6 +484,57 @@
 }
 
 .node-result--warning {
+    color: var(--warning);
+}
+
+.node-result--caution {
+    color: var(--caution);
+}
+
+.node-entry--none {
+    display: none;
+}
+
+.node-corridor-host {
+    height: 40px;
+    margin: 4px 8px 4px 8px;
+}
+
+.corridor-gauge {
+    flex-grow: 1;
+    --corridor-band: #5A6775;
+    --corridor-dots: #5F6B78;
+    --corridor-diamond: #5BC2CF;
+    --corridor-caution: #E3A63B;
+    --corridor-warning: #E5554D;
+    --corridor-target: #E6EAEE;
+}
+
+.corridor-label,
+.corridor-word,
+.corridor-value {
+    font-size: var(--t-caption);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+    color: var(--text-secondary);
+    padding: 0;
+    margin: 0;
+}
+
+.corridor-word {
+    color: var(--text-tertiary);
+}
+
+.corridor-value {
+    color: var(--accent);
+}
+
+.corridor-word--lit-caution,
+.corridor-value--caution {
+    color: var(--caution);
+}
+
+.corridor-word--lit-warning,
+.corridor-value--warning {
     color: var(--warning);
 }
 

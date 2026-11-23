@@ -111,7 +111,7 @@ namespace Spatium.Gameplay.Hud
         {
             string body = _model.ReferenceBodyName;
             // Not on the ground, and not while climbing under thrust below the surface-frame ceiling (the model's rule).
-            bool inFlight = _model.HasVehicle && !_model.VehicleLost && _model.TrajectoryAlertsArmed;
+            bool inFlight = _model.HasVehicle && !_model.VehicleLost && _model.TrajectoryAlertsArmed && _vehicles.Entry.Column != HudColumn.Entry;
             double periapsis = _model.PeriapsisAltitude;
 
             bool impact = inFlight && periapsis < 0 && !double.IsNaN(_model.TimeToImpact);
@@ -134,7 +134,7 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The air's alerts (spec §2.7): the q·α caution while it holds, and max-Q passed once, with the marker.</summary>
         void EvaluateAtmosphere()
         {
-            bool live = _model.HasVehicle && !_model.VehicleLost && _model.InAir;
+            bool live = _model.HasVehicle && !_model.VehicleLost && _model.InAir && _vehicles.Entry.Column != HudColumn.Entry;
             _aeroLoad = live && AerodynamicLoadRule.Caution(_aeroLoad, _model.QAlpha, _settings.QAlphaCaution, _settings.QAlphaClearFraction);
             _board.Hold(AlertKind.AerodynamicLoad, AlertLevel.Caution, _aeroLoad, _model.ReferenceBodyName, string.Empty, _model.DynamicPressure,
                 _model.AngleOfAttack);

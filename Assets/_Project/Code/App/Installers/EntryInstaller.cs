@@ -2,6 +2,10 @@ using Spatium.Core.Recovery;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Flight;
 using Spatium.Gameplay.Hud;
+using Spatium.Gameplay.Map;
+using Spatium.Gameplay.Planning;
+using Spatium.Gameplay.Vehicles;
+using Spatium.UI.Map;
 using Spatium.UI.Hud;
 using VContainer;
 using VContainer.Unity;
@@ -29,10 +33,16 @@ namespace Spatium.App.Installers
             builder.Register<TouchdownLimitsReader>(Lifetime.Scoped).As<ITouchdownLimitsReader>();
             builder.Register<VehicleLossAlerts>(Lifetime.Scoped);
             builder.Register<EntryControls>(Lifetime.Scoped).As<IEntryPilotCommands, IEntryPilotState, IEntryControlInput>();
+            builder.Register<ReturnPlanModel>(Lifetime.Scoped).AsSelf().As<IReturnPlanModel>();
+            builder.Register<MapEntryMarkers>(Lifetime.Scoped);
+            builder.Register<ParachuteViewFactory>(Lifetime.Scoped).As<IParachuteViewFactory>();
+            builder.Register<ParachutesPresenter>(Lifetime.Scoped);
+            builder.Register<SeaPatchPresenter>(Lifetime.Scoped);
 
             // View and presenter (Spatium.UI).
             builder.RegisterComponent(entryHud);
             builder.Register<EntryHudPresenter>(Lifetime.Scoped);
+            builder.Register<MapNodeEntryPresenter>(Lifetime.Scoped);
         }
     }
 }

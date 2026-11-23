@@ -103,6 +103,7 @@ namespace Spatium.EditorTools.Content
             WriteLaunchFacilities();
             BuildExhaustTrail();
             BuildSurfaceDust();
+            RecoveryFxBuilder.Build();
             AssetDatabase.SaveAssets();
             Debug.Log($"[ArtImportBuilder] Imported {count} art asset(s).");
         }

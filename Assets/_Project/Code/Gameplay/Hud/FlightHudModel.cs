@@ -256,7 +256,10 @@ namespace Spatium.Gameplay.Hud
             InAir = InFlight && g.AirDensity > 0;
             DynamicPressure = InAir ? g.DynamicPressure : double.NaN;
             Mach = InAir && g.Mach >= settings.MinimumMach ? g.Mach : double.NaN;
-            AngleOfAttack = InAir && g.DynamicPressure > settings.AngleOfAttackMinimumDynamicPressure ? g.AngleOfAttack : double.NaN;
+            // Folded to the nearer end (UX return-and-entry §9.1: a capsule flying shield first reads its trim, ≈ 20°, not 160°).
+            AngleOfAttack = InAir && g.DynamicPressure > settings.AngleOfAttackMinimumDynamicPressure
+                ? System.Math.Min(g.AngleOfAttack, System.Math.PI - g.AngleOfAttack)
+                : double.NaN;
             QAlpha = AerodynamicLoadRule.QAlpha(DynamicPressure, AngleOfAttack);
             MaxDynamicPressure = g.MaxDynamicPressure;
             MaxQPassedThisFrame = _maxQ.Update(g.DynamicPressure, g.MaxDynamicPressure, settings.MaxQPassedDrop, settings.MaxQMinimumPeak);

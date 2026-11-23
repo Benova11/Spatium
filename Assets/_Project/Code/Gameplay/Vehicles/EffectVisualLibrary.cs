@@ -18,6 +18,8 @@ namespace Spatium.Gameplay.Vehicles
         readonly VehicleEffectsAsset _effects;
         string _loaded;
         string _loadedDust;
+        string _loadedParachute;
+        string _loadedSea;
 
         public EffectVisualLibrary(IAssetService assets, VehicleEffectsAsset effects)
         {
@@ -28,6 +30,10 @@ namespace Spatium.Gameplay.Vehicles
         public ExhaustTrailView ExhaustTrail { get; private set; }
 
         public SurfaceDustView SurfaceDust { get; private set; }
+
+        public ParachuteCanopyView Parachute { get; private set; }
+
+        public SeaPatchView SeaPatch { get; private set; }
 
         public async UniTask ExecuteAsync(CancellationToken cancellationToken = default)
         {
@@ -51,6 +57,22 @@ namespace Spatium.Gameplay.Vehicles
             }
 
             SurfaceDust = dustView;
+
+            _loadedParachute = _effects.ParachuteAddress;
+            Parachute = await Load<ParachuteCanopyView>(_loadedParachute, cancellationToken);
+            _loadedSea = _effects.SeaPatchAddress;
+            SeaPatch = await Load<SeaPatchView>(_loadedSea, cancellationToken);
+        }
+
+        async UniTask<T> Load<T>(string address, CancellationToken cancellationToken) where T : Component
+        {
+            GameObject prefab = await _assets.LoadAsync<GameObject>(address, cancellationToken);
+            if (!prefab.TryGetComponent(out T view))
+            {
+                throw new InvalidOperationException($"'{address}' has no {typeof(T).Name} at its root. Re-run the art import.");
+            }
+
+            return view;
         }
 
         public void Dispose()
@@ -67,6 +89,17 @@ namespace Spatium.Gameplay.Vehicles
                 _loadedDust = null;
             }
 
+            foreach (string loaded in new[] { _loadedParachute, _loadedSea })
+            {
+                if (loaded != null)
+                {
+                    _assets.Release(loaded);
+                }
+            }
+
+            _loadedParachute = _loadedSea = null;
+            Parachute = null;
+            SeaPatch = null;
             ExhaustTrail = null;
             SurfaceDust = null;
         }

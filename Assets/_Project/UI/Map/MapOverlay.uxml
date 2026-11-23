@@ -98,6 +98,14 @@
                 <ui:Label name="node-result-2" class="t-mono-caption node-result" text="" />
                 <ui:Label name="node-result-3" class="t-mono-caption node-result" text="" />
                 <ui:Label name="node-result-4" class="t-mono-caption node-result" text="" />
+                <!-- UX return-and-entry §7.1: a plan whose path reaches an entry interface - the entry, its corridor gauge, the splash, the return. -->
+                <ui:VisualElement name="node-entry" class="node-entry node-entry--none">
+                    <ui:Label name="node-entry-1" class="t-mono-caption node-result" text="" />
+                    <ui:Label name="node-entry-2" class="t-mono-caption node-result" text="" />
+                    <ui:VisualElement name="node-corridor-host" class="node-corridor-host" tooltip="Entry angle: too shallow skips back to space, too steep overloads. Aim for the target." />
+                    <ui:Label name="node-entry-3" class="t-mono-caption node-result" text="" />
+                    <ui:Label name="node-entry-4" class="t-mono-caption node-result" text="" />
+                </ui:VisualElement>
                 <ui:VisualElement class="row node-buttons">
                     <ui:Label name="node-warp" class="chip node-button" text="Warp to node  ;" tooltip="Warp to the next event (;)" />
                     <ui:Label name="node-execute" class="chip node-button" text="Execute  G" tooltip="Fly this manoeuvre with the EXEC program (select EXEC, then G)" />
