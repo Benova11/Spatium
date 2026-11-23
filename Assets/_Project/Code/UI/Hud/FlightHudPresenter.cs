@@ -355,6 +355,9 @@ namespace Spatium.UI.Hud
                 _view.SetRegionClass(HudRegion.MaxQRow, "maxq-row--none", !maxQ);
             }
 
+            // Gate S3: the entry's own peak, named for what it is (the launch's max-Q stays MAX-Q).
+            SetIfChanged(ref _lastMaxQKey, _model.PeakDynamicPressureInEntry ? "PEAK Q" : "MAX-Q", HudText.MaxQKey);
+
             Show(HudText.MaxQValue, _format.DynamicPressure(maxQ ? _model.MaxDynamicPressure : double.NaN, Field(HudText.MaxQValue)));
 
             bool caution = _alerts.IsActive(AlertKind.AerodynamicLoad);
@@ -373,6 +376,7 @@ namespace Spatium.UI.Hud
             }
         }
 
+        string _lastMaxQKey;
         bool _lastAir, _lastMaxQ, _lastAeroCaution, _lastThrottleLimited;
         bool _lastManoeuvreChip = true;
         StructuralLoadLevel? _lastLoadLevel;

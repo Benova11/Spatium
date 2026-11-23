@@ -35,6 +35,7 @@ namespace Spatium.Gameplay.Hud
 
         readonly SpeedFrameSelector _frame = new SpeedFrameSelector();
         readonly MaxDynamicPressureMarker _maxQ = new MaxDynamicPressureMarker();
+        readonly PassPeak _qPass = new PassPeak();
         readonly StageSummary[] _summaries = new StageSummary[MaxStages];
         readonly EngineCondition[] _stageEngines = new EngineCondition[MaxStages];
         readonly int[] _stageRestarts = new int[MaxStages];
@@ -119,6 +120,7 @@ namespace Spatium.Gameplay.Hud
         public double MaxDynamicPressure { get; private set; }
         public bool MaxQPassed => _maxQ.Passed && HasVehicle && !VehicleLost;
         public bool MaxQPassedThisFrame { get; private set; }
+        public bool PeakDynamicPressureInEntry { get; private set; }
         public bool StructureKnown { get; private set; }
         public double StructuralLoad { get; private set; }
         public double StructuralPeak { get; private set; }
@@ -163,6 +165,7 @@ namespace Spatium.Gameplay.Hud
                 _vehicle = vehicle.Id;
                 _frame.Reset();
                 _maxQ.Reset();
+                _qPass.Reset();
                 _labels.Clear();
             }
 
@@ -271,8 +274,16 @@ namespace Spatium.Gameplay.Hud
                 ? System.Math.Min(g.AngleOfAttack, System.Math.PI - g.AngleOfAttack)
                 : double.NaN;
             QAlpha = AerodynamicLoadRule.QAlpha(DynamicPressure, AngleOfAttack);
-            MaxDynamicPressure = g.MaxDynamicPressure;
-            MaxQPassedThisFrame = _maxQ.Update(g.DynamicPressure, g.MaxDynamicPressure, settings.MaxQPassedDrop, settings.MaxQMinimumPeak);
+            // Gate S3: the peak of this pass through the air — the launch's max-Q never carries into the entry (above the air, none).
+            _qPass.Update(!(g.Altitude < g.AtmosphereHeight), g.DynamicPressure, g.MaxDynamicPressure, g.MaxDynamicPressureTime, SimTime);
+            if (double.IsNaN(_qPass.Peak))
+            {
+                _maxQ.Reset();
+            }
+
+            MaxDynamicPressure = _qPass.Peak;
+            PeakDynamicPressureInEntry = _qPass.Entering;
+            MaxQPassedThisFrame = _maxQ.Update(g.DynamicPressure, _qPass.Peak, settings.MaxQPassedDrop, settings.MaxQMinimumPeak);
 
             // The ascent program's max-Q bucket (Core's GravityTurnGuidance) throttles down from the program's BucketStart of its limit.
             AscentParameters program = _sources.Vehicle.AscentProgram;

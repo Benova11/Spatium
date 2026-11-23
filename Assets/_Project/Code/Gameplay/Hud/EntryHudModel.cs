@@ -32,6 +32,7 @@ namespace Spatium.Gameplay.Hud
         readonly EntryPrediction _scratch = new EntryPrediction();
         readonly ParachuteSetReadout[] _buffer = new ParachuteSetReadout[8];
         readonly List<ParachuteSetReadout> _chutes = new List<ParachuteSetReadout>(8);
+        readonly PassPeak _gPass = new PassPeak();
 
         VehicleId _vehicle;
         int _version = -1, _partCount = -1, _restores;
@@ -110,6 +111,7 @@ namespace Spatium.Gameplay.Hud
                 _captured = false;
                 _entered = false;
                 _prediction.Clear();
+                _gPass.Reset();
                 _sources.Touchdowns.TryGetLastTouchdown(vehicle.Id, out _lastReport);
                 Splash = _lastReport;
             }
@@ -192,7 +194,9 @@ namespace Spatium.Gameplay.Hud
             _sources.Crew.TryGet(vehicle.Id, out CrewLoadReadout crew);
             double caution = _settings.EntryCautionFraction;
             Acceleration = entry.SensedAcceleration;
-            PeakAcceleration = entry.PeakAcceleration;
+            // Gate S3: the peak of this pass, from the interface down — the launch's g never carries into the entry.
+            _gPass.Update(!InsideInterface(vehicle), entry.SensedAcceleration, entry.PeakAcceleration, entry.PeakAccelerationTime, _universe.Time);
+            PeakAcceleration = _gPass.Peak;
             Crew = crew;
             CrewLimit = crew.Limit.Acceleration;
             AccelerationLevel = EntryColumnRules.Grade(Acceleration, CrewLimit, caution, 1.0);

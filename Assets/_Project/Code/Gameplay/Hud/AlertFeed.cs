@@ -149,8 +149,8 @@ namespace Spatium.Gameplay.Hud
 
             if (_model.MaxQPassedThisFrame)
             {
-                _board.Raise(AlertKind.MaxQPassed, AlertLevel.Advisory, false, _model.ReferenceBodyName, string.Empty, _model.MaxDynamicPressure, 0,
-                    _settings.AdvisorySeconds);
+                _board.Raise(AlertKind.MaxQPassed, AlertLevel.Advisory, false, _model.ReferenceBodyName, string.Empty, _model.MaxDynamicPressure,
+                    _model.PeakDynamicPressureInEntry ? 1 : 0, _settings.AdvisorySeconds);
             }
         }
 
