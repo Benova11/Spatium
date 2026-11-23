@@ -6,8 +6,9 @@ namespace Spatium.Core.Recovery
     public readonly struct ParachuteSetReadout
     {
         public ParachuteSetReadout(string name, int order, ParachuteCanopyState state, int canopies, double load, double fillTimeLeft,
-            ParachuteDeployLimits limits, double autoDeployAltitude, ParachuteLimit firstViolation, double timeToInside)
+            ParachuteDeployLimits limits, double autoDeployAltitude, ParachuteLimit firstViolation, double timeToInside, ParachuteSetShape shape = default)
         {
+            Shape = shape;
             Name = name;
             Order = order;
             State = state;
@@ -49,5 +50,8 @@ namespace Spatium.Core.Recovery
 
         /// <summary>Seconds until inside the envelope at the present rates (0 inside, +∞ not closing).</summary>
         public double TimeToInside { get; }
+
+        /// <summary>Where the set sits and how big it is now (the canopies' views; the deploy q for the torn alert).</summary>
+        public ParachuteSetShape Shape { get; }
     }
 }

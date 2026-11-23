@@ -164,6 +164,9 @@ namespace Spatium.Core.Thermal
                 record.PeakAccelerationTime = context.Time + dt;
             }
 
+            // The crew's limit (UX return-and-entry §12): the same sensed acceleration, against its command module's data.
+            CrewLoadRule.Step(vehicle.CrewLoad, sensed, CrewLoadRule.LimitOf(vehicle.Parts, _parts), dt);
+
             if (failed >= 0)
             {
                 _loss.Destroy(universe, vehicle, vehicle.Parts[failed].InstanceId, cause, context.Time + dt);

@@ -418,8 +418,10 @@ namespace Spatium.Core.Contact
                 : exceeded != TouchdownLimit.None ? TouchdownOutcome.HardLanding
                 : TouchdownOutcome.Landed;
 
+            SurfaceContactLimits hull = _geometry.HullLimits(vehicle, touchdown.Surface, _settings.Surfaces);
             var report = new TouchdownReport(touchdown.FirstContactTime, touchdown.SinkRate, touchdown.HorizontalSpeed, touchdown.Tilt, touchdown.Slope,
-                legs, touchdown.PeakLoad, tilt, tipLimit, exceeded, outcome, firstPads, touchdown.Surface, touchdown.Location, vehicle.Entry.PeakAcceleration);
+                legs, touchdown.PeakLoad, tilt, tipLimit, exceeded, outcome, firstPads, touchdown.Surface, touchdown.Location, vehicle.Entry.PeakAcceleration,
+                hull.HardSpeed, hull.DestructionSpeed);
             touchdown.LastReport = report;
             _events.Publish(new TouchdownAssessed(time, vehicle.Id, report));
         }

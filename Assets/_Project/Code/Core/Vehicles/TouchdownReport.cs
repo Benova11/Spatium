@@ -26,8 +26,12 @@ namespace Spatium.Core.Vehicles
             int firstPads = -1,
             SurfaceKind surface = SurfaceKind.Land,
             GeodeticCoordinate location = default,
-            double peakAcceleration = 0)
+            double peakAcceleration = 0,
+            double hullHardSpeed = double.NaN,
+            double hullDestructionSpeed = double.NaN)
         {
+            HullHardSpeed = hullHardSpeed;
+            HullDestructionSpeed = hullDestructionSpeed;
             Surface = surface;
             Location = location;
             PeakAcceleration = peakAcceleration;
@@ -96,5 +100,14 @@ namespace Spatium.Core.Vehicles
         public double PeakAcceleration { get; }
 
         public bool WithinLimits => Exceeded == TouchdownLimit.None;
+
+        /// <summary>
+        /// The hull's limits on <see cref="Surface"/> it was judged against, m/s (a capsule's own data, else the contact settings'; UX
+        /// return-and-entry §10.3 "the 12 m/s capsule limit"): hard above <see cref="HullHardSpeed"/>, destroyed above
+        /// <see cref="HullDestructionSpeed"/>. NaN when not recorded.
+        /// </summary>
+        public double HullHardSpeed { get; }
+
+        public double HullDestructionSpeed { get; }
     }
 }

@@ -7,7 +7,12 @@ namespace Spatium.Gameplay.Hud
     public interface IAlertSink
     {
         /// <summary>An event alert: shown for the feed's advisory, caution or warning time by <paramref name="level"/>.</summary>
-        void Raise(AlertKind kind, AlertLevel level, string subject, string subject2, double value, double value2, int code);
+        void Raise(AlertKind kind, AlertLevel level, string subject, string subject2, double value, double value2, int code,
+            double value3 = double.NaN, double value4 = double.NaN);
+
+        /// <summary>A sticky alert: it stays until the situation is resolved (the vehicle lost; a revert clears the session).</summary>
+        void RaiseSticky(AlertKind kind, AlertLevel level, string subject, string subject2, double value, double value2, int code,
+            double value3 = double.NaN, double value4 = double.NaN);
 
         /// <summary>A condition alert: present while <paramref name="active"/>, its values refreshed each call.</summary>
         void Hold(AlertKind kind, AlertLevel level, bool active, string subject, double value, double value2);
