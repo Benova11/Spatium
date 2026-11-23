@@ -1,0 +1,120 @@
+using NUnit.Framework;
+using Spatium.Core.Flight;
+using Spatium.Core.Math;
+using Spatium.Core.Simulation;
+using Spatium.Core.Terrain;
+using Spatium.Core.Vehicles;
+using Spatium.Tests.EditMode.Core;
+using Spatium.Tests.EditMode.Core.Support;
+
+namespace Spatium.Tests.EditMode.Sim
+{
+    /// <summary>
+    /// The ENTRY program flying the as-built capsule from the interface (M5 brief §D, acceptance §H; category LongRun): 10.98 km/s inertial at
+    /// 121.9 km heading north from the equator at 150° W over an all-water mask, ENTRY engaged at the interface (no recovery target: the
+    /// nominal 2,500 km), flown to splashdown.
+    /// <para><b>References.</b> The brief's guided numbers (7.6 / 5.2 / 9.1 g at −6.5 / −6.0 / −7.0°) are for β 728; the as-built capsule is
+    /// β ≈ 611 with L/D 0.327 (T3 as built), the reference mission's data row of the brief's table — <b>7.6 g</b> nominal for β 611, L/D 0.30.
+    /// The brief's sensitivity rows (β + 10 % → −0.2 g, L/D − 10 % → +0.1 g) put the as-built nominal at 7.6 ± 0.3 g, inside the
+    /// acceptance's ±0.5. For −6.0° and −7.0° the brief's unit acceptance is the bound itself: peak ≤ 9.5 g. The miss is measured at
+    /// splashdown on the full vehicle (the parachute descent included), so it is held to the LongRun's 5 km, not the point mass's 2 km at
+    /// 1 km/s.</para>
+    /// </summary>
+    [Category("LongRun")]
+    public sealed class GuidedEntryTests
+    {
+        const double Deg = MathD.DegreesToRadians, G0 = PhysicalConstants.StandardGravity, Speed = 10_980, Longitude = -150 * Deg;
+
+        static EntryMission Engaged(double gamma, EntryGuidanceMode mode)
+        {
+            LongRunGate.RequireRequest();
+            PartCatalog parts = TestLv9.Catalog();
+            TestSimulation sim = TestSimulation.Earth(parts);
+            sim.LandSea.Register(TestBodies.Earth, new LandSeaMask(8, 4, 67.5 * Deg, -157.5 * Deg, -45 * Deg, 45 * Deg, new byte[] { 0xFF, 0xFF, 0xFF, 0xFF }));
+            var mission = new EntryMission(sim, TestLv9.CapsuleStack(parts), Speed, gamma * Deg, 0, Longitude);
+            sim.Universe.ActiveVehicleId = mission.Vehicle.Id;
+            sim.Inputs.TryRead(mission.Vehicle.Id, out ControlInput input);
+            sim.Inputs.Write(mission.Vehicle.Id, input.WithEntryMode(mode).WithProgram(FlightProgramId.Entry));
+            return mission;
+        }
+
+        static EntryMission Fly(double gamma, EntryGuidanceMode mode = EntryGuidanceMode.Guided)
+        {
+            EntryMission mission = Engaged(gamma, mode).Fly();
+            // The capsule is down: SPLASHDOWN completes the program on the next step.
+            for (int i = 0; i < 10 && mission.Vehicle.Program.Engaged; i++)
+            {
+                mission.Sim.Steps(1);
+            }
+
+            FlightProgramState program = mission.Vehicle.Program;
+            TestContext.WriteLine($"γ {gamma}° {mode}: {program.Outcome}, miss {program.Report.Value1 / 1000:F2} km, peak {program.Report.Value2 / G0:F2} g");
+            TestContext.WriteLine(mission.Report());
+            return mission;
+        }
+
+        [Test]
+        public void The_nominal_guided_entry_lands_on_its_target_within_the_g_acceptance()
+        {
+            EntryMission mission = Fly(-6.5);
+            FlightProgramState program = mission.Vehicle.Program;
+            Assert.That(program.Outcome, Is.EqualTo(ProgramOutcome.Completed), program.Refusal.ToString());
+            Assert.That(mission.Vehicle.Situation, Is.EqualTo(Situation.Splashed));
+            Assert.That(program.Report.Value1, Is.LessThanOrEqualTo(5000.0), "miss at splashdown (brief §D LongRun: within 5 km of the target)");
+            Assert.That(mission.Vehicle.Entry.PeakAcceleration / G0, Is.EqualTo(7.6).Within(0.5), "peak g (RM β 611 row: 7.6)");
+        }
+
+        [TestCase(-6.0)]
+        [TestCase(-7.0)]
+        public void Shallow_and_steep_guided_entries_stay_inside_the_brief_bounds(double gamma)
+        {
+            EntryMission mission = Fly(gamma);
+            FlightProgramState program = mission.Vehicle.Program;
+            Assert.That(program.Outcome, Is.EqualTo(ProgramOutcome.Completed), program.Refusal.ToString());
+            Assert.That(program.Report.Value1, Is.LessThanOrEqualTo(5000.0), "miss at splashdown ≤ 5 km (brief §D LongRun; its 2 km is the point mass at 1 km/s)");
+            Assert.That(mission.Vehicle.Entry.PeakAcceleration / G0, Is.LessThanOrEqualTo(9.5), "peak ≤ 9.5 g (brief §D unit)");
+        }
+
+        /// <summary>
+        /// BALLISTIC spins the bank at the capsule's 10°/s from the interface: T3 measured the same spin, hand-commanded, at about 17 g (the roll
+        /// lags as q changes, so the lift does not average out) — worse than a true ballistic body's 14.1 g (RM β 611 row), the floor.
+        /// </summary>
+        [Test]
+        public void The_ballistic_fallback_flies_the_spin()
+        {
+            EntryMission mission = Fly(-6.5, EntryGuidanceMode.Ballistic);
+            double peak = mission.Vehicle.Entry.PeakAcceleration / G0;
+            Assert.That(mission.Vehicle.Program.Outcome, Is.EqualTo(ProgramOutcome.Completed));
+            Assert.That(peak, Is.GreaterThan(14.1 - 0.7), "no better than ballistic (RM β 611 row 14.1 g)");
+            Assert.That(peak, Is.EqualTo(17.0).Within(1.0), "T3's hand-spun 10°/s: about 17 g");
+        }
+
+        /// <summary>
+        /// The in-memory checkpoint across T2/T3 and T4 state (UX §12.1; S5 T4 item 6): snapshot at the interface with ENTRY engaged, 500 s of
+        /// entry (heating, ablation, the guidance's memory and estimates, the parachutes, the mission record), restore, the same 500 s again:
+        /// the universe bit-identical.
+        /// </summary>
+        [Test]
+        public void A_checkpoint_replays_a_guided_entry_bit_for_bit()
+        {
+            EntryMission mission = Engaged(-6.5, EntryGuidanceMode.Guided);
+            TestSimulation sim = mission.Sim;
+            sim.Steps(2);
+            sim.Checkpoints.Take(CheckpointKind.EntryPrep, TestBodies.Earth, -1);
+            int position = sim.Checkpoints.Checkpoints.Count - 1;
+            const int steps = 25000;
+            sim.Steps(steps);
+            ulong first = StateHash.Of(sim.Universe);
+            EntryMemory memory = mission.Vehicle.Program.Entry;
+            int events = sim.Universe.Mission.Events.Count;
+            TestContext.WriteLine($"after {steps * sim.Settings.FixedStep:F0} s: {mission.Vehicle.Program.Active} {memory.Phase}, bank {memory.BankCommand / Deg:F1}°, " +
+                                  $"{memory.Predictions} predictions, ablator {mission.Shield?.AblatorUsed:F2} kg, {events} mission events");
+            Assert.That(sim.Checkpoints.Restore(position), Is.True);
+            sim.Steps(steps);
+            VehicleState again = sim.Universe.Vehicles[0];
+            Assert.That(StateHash.Of(sim.Universe), Is.EqualTo(first), "bit-identical after the restore");
+            Assert.That(again.Program.Entry.Predictions, Is.EqualTo(memory.Predictions), "the guidance's memory replayed");
+            Assert.That(sim.Universe.Mission.Events.Count, Is.EqualTo(events), "the mission record replayed");
+        }
+    }
+}

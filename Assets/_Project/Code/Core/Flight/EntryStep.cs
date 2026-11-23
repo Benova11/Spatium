@@ -27,7 +27,7 @@ namespace Spatium.Core.Flight
     /// <summary>One phase of ENTRY (a strategy in the program's phase table).</summary>
     public interface IEntryPhase : IProgramPhaseStrategy
     {
-        /// <summary>True when the pilot's mode (BANK MAN, ballistic) governs the bank in this phase (CAPTURE, GUIDED).</summary>
+        /// <summary>True when the pilot's mode (BANK MAN, ballistic) governs the bank in this phase (ARMED, CAPTURE, GUIDED).</summary>
         bool FliesBank { get; }
 
         /// <summary>One step: sets the memory's <see cref="EntryMemory.BankCommand"/> and the command to fly; true when the phase is done.</summary>

@@ -11,7 +11,8 @@ namespace Spatium.Core.Flight
     /// <list type="bullet">
     /// <item><b>Modes</b> (<see cref="ControlInput.EntryMode"/>, the pilot's): GUIDED flies the guidance's bank; MANUAL (BANK MAN) flies the
     /// pilot's <see cref="ControlInput.BankAngle"/> while the guidance keeps computing the bank it would fly (the instruments); BALLISTIC
-    /// spins the bank at <see cref="EntryGuidanceSettings.SpinRate"/>. The modes govern CAPTURE and GUIDED; PREP, ARMED and FINAL fly lift up.</item>
+    /// spins the bank at <see cref="EntryGuidanceSettings.SpinRate"/>. The modes govern ARMED (before the air the entry attitude rolls the centre-of-mass offset to the bank: a spin starts
+    /// at the interface), CAPTURE and GUIDED; PREP and FINAL fly lift up.</item>
     /// <item><b>Skip-out</b>: having been captured, climbing out through the interface above circular speed, the program lets go
     /// (<see cref="ProgramOutcome.SkippedOut"/>, Value1 the speed).</item>
     /// <item>It never stages: the jettison is the pilot's (PREP waits for it); the chutes are the capsule's barometric rule (it watches).</item>

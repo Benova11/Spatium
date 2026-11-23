@@ -23,8 +23,8 @@ namespace Spatium.Tests.EditMode.Core.Support
     /// <summary>
     /// The tests' composition root: the whole Core loop wired as the engine side will wire it, around one body catalog
     /// (<see cref="TestBodies"/>), gravity model, atmosphere, ambient and terrain. The phase order, written out once:
-    /// Guidance → Control → RailsHandoff → Propulsion → Aerodynamics → Parachutes → Gravity → Contact → Structure → (test observer) →
-    /// Integration → Thermal → Coast → ReferenceFrame.
+    /// Checkpoint → Guidance → Control → RailsHandoff → Propulsion → Aerodynamics → Parachutes → Gravity → Contact → Structure → (test observer) →
+    /// Integration → Thermal → Coast → ReferenceFrame → MissionRecorder.
     /// <see cref="Earth"/> is the real thing (patched conics, the 1976 standard atmosphere, spherical terrain with the Cape
     /// pad); the other factories
     /// swap in test doubles for loop and free-space tests.
@@ -169,7 +169,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Support);
             StructureReader = new StructureReader(Universe);
 
-            var phases = new List<ISimulationPhase>();
+            Checkpoints = new SimulationCheckpoints(new object[] { Universe, Inputs }, new StateCopier(), Clock);
+            var phases = new List<ISimulationPhase> { new CheckpointPhase(Checkpoints, Catalog) };
             if (heightFields != null)
             {
                 phases.Add(new HeightFieldCommitPhase(heightFields, terrain, Frames, Catalog, HeightFieldCommitPhase.DefaultClearance));
@@ -191,6 +192,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 Thermal = new ThermalPhase(Parts, Shadowing, Wake, Conditions, Catalog, new PartLoss(Separation, Events), ThermalSettings.Default),
                 new CoastPhase(ReferenceFrames),
                 new ReferenceFramePhase(ReferenceFrames),
+                new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules()),
             });
             Coordinator = new SimulationCoordinator(Universe, phases.ToArray(), Settings, Clock, Rails, WarpLimits, Events);
         }
@@ -237,6 +239,7 @@ namespace Spatium.Tests.EditMode.Core.Support
         public EntryGuidance EntryGuidance { get; }
         public EntryProgram Entry { get; }
         public EntryProgramReadouts EntryProgramReadouts { get; }
+        public SimulationCheckpoints Checkpoints { get; }
         public ParachutePhase Parachutes { get; }
         public ParachuteReadouts ParachuteReadouts { get; }
         public EntryReadouts EntryReadouts { get; }

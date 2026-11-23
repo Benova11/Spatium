@@ -11,9 +11,9 @@ using Spatium.Tests.EditMode.Core.Support;
 namespace Spatium.Tests.EditMode.Sim
 {
     /// <summary>
-    /// The reference mission in one continuous run (Sprint 4 T8; category LongRun): the stock LV-9 on the Cape pad at the game's
-    /// start to standing on the Moon at SW Mare Tranquillitatis — every leg flown by the game's programs on the vehicle the previous
-    /// leg left (<see cref="LunarMission"/>), flown twice for determinism.
+    /// The reference mission in one continuous run (Sprint 4 T8, extended home in Sprint 5 T4; category LongRun): the stock LV-9 on the
+    /// Cape pad at the game's start to standing on the Moon at SW Mare Tranquillitatis and back to a splashdown in the ocean — every leg
+    /// flown by the game's programs on the vehicle the previous leg left (<see cref="LunarMission"/>), flown twice for determinism.
     /// <para>Acceptance at each seam, against the spec's numbers: the launch window's plane holds the Moon at the arrival
     /// (<see cref="Spatium.Core.Planning.ILaunchWindowCalculator"/>'s rule); ascent to 200 ± 5 km at i = 28.5 ± 0.05° on the second stage
     /// with Δv expended 8.95–9.10 km/s (brief §A) and the third stage full; TLI on the free return 3,159 ± 15 m/s (brief §C, non-planar),
@@ -21,8 +21,14 @@ namespace Spatium.Tests.EditMode.Sim
     /// pilot staging only where EXEC waits; MCC ≤ 30 m/s (RM row 3) leaving periselene 100–120 km on a free return; the SOI change at
     /// the predicted instant; LOI ≤ 940 m/s (RM row 4) into 100–130 km; the deorbit within 1 m/s of the Hohmann value for the orbit
     /// flown; DESCENT lands inside <see cref="TouchdownLimits"/> within 100 m of the site with ≤ 2,100 m/s from PDI and the Sun
-    /// 7–15° up; no structural break, no stage fired but the four the pilot pressed, warp within its limits; a bit-identical second run.
-    /// The report gives each leg's Δv planned and used, the propellant per stage, and what the return stage keeps for M5.</para>
+    /// 7–15° up; no structural break, no stage fired but the five the pilot pressed, warp within its limits; a bit-identical second run.
+    /// <para>The way home (M5 brief §A–§D, §J; S5 T4): ASCENT from the surface into 15 × 100 ± 0.5 km in the plane rule's plane (± 0.05°),
+    /// the descent stage left on the ground ≥ 5 m away by T+3 s, ascent + circularisation 1,840 ± 25 m/s leaving 11.5 ± 0.1 t; TEI from
+    /// Core's planner within its budget line, landing in the ocean; corrections ≤ 5 m/s to γ_EI −6.5 ± 0.1°; the guided entry at
+    /// −6.5 ± 0.2° measured, 7.6 ± 0.5 g, splashdown in water at 8.5 ± 0.3 m/s within 5 km of the target, heat load 27.5 kJ/cm² ± 10 % and
+    /// 20–35 kg of ablator (the RM β 611 row); every leg's Δv within its budget line (<c>MissionTargetCatalog</c>) and the return stage
+    /// closing with ≥ 10 % of its propellant in reserve (brief §J); Core's mission record agreeing with the legs flown.</para>
+    /// The report gives each leg's Δv planned and used, the propellant per stage, and the return's numbers.</para>
     /// </summary>
     [Category("LongRun")]
     public sealed class LunarMissionEndToEndTests
@@ -30,7 +36,7 @@ namespace Spatium.Tests.EditMode.Sim
         const double Degree = MathD.DegreesToRadians;
 
         /// <summary>M5's legs on the return stage (the budget lines, <c>MissionTargetCatalog</c>; M5 brief §J): lunar ascent 1,850, TEI 950, return corrections 30 m/s.</summary>
-        const double LunarAscent = 1850.0, Tei = 950.0, ReturnCorrections = 30.0;
+        static readonly double LunarAscent = LunarMission.BudgetOf("lunar_ascent"), Tei = LunarMission.BudgetOf("tei"), ReturnCorrections = LunarMission.BudgetOf("mcc_return");
 
         /// <summary>The 10 % propellant reserve every in-space stage carries over its listed Δv (RM §2.2).</summary>
         const double Reserve = 0.10;
@@ -39,13 +45,13 @@ namespace Spatium.Tests.EditMode.Sim
         public void OnlyWhenRequested() => LongRunGate.RequireRequest();
 
         [Test]
-        public void The_reference_mission_flies_from_the_Cape_pad_to_the_Tranquillitatis_site_in_one_run()
+        public void The_reference_mission_flies_from_the_Cape_pad_to_the_Moon_and_back_to_a_splashdown_in_one_run()
         {
             var watch = Stopwatch.StartNew();
             var mission = new LunarMission();
             try
             {
-                mission.Fly();
+                mission.FlyThereAndBack();
             }
             finally
             {
@@ -55,9 +61,10 @@ namespace Spatium.Tests.EditMode.Sim
             }
 
             AssertSeams(mission);
+            AssertReturn(mission);
 
             var again = new LunarMission();
-            again.Fly();
+            again.FlyThereAndBack();
             TestContext.WriteLine($"both runs {watch.Elapsed.TotalSeconds:F1} s wall");
             Assert.That(again.Legs.Count, Is.EqualTo(mission.Legs.Count));
             for (int i = 0; i < mission.Legs.Count; i++)
@@ -68,7 +75,7 @@ namespace Spatium.Tests.EditMode.Sim
 
         static void AssertSeams(LunarMission m)
         {
-            Assert.That(m.Legs.Count, Is.EqualTo(10), "every leg flown: " + m.Legs[m.Legs.Count - 1].Name + " — " + m.Legs[m.Legs.Count - 1].Outcome);
+            Assert.That(m.Legs.Count, Is.EqualTo(17), "every leg flown: " + m.Legs[m.Legs.Count - 1].Name + " — " + m.Legs[m.Legs.Count - 1].Outcome);
 
             LunarMissionLeg ascent = m.Leg("ascent"), tli = m.Leg("TLI"), mcc = m.Leg("MCC"), loi = m.Leg("LOI"), deorbit = m.Leg("deorbit"), descent = m.Leg("descent");
             // Launch window (the Core rule) and the ascent (brief §A).
@@ -121,9 +128,66 @@ namespace Spatium.Tests.EditMode.Sim
 
             // Whole-run seams.
             Assert.That(m.Sim.Events.Broken.FindAll(b => b.Vehicle == m.Vehicle.Id), Is.Empty, "no structural break on the vehicle");
-            Assert.That(m.StagePresses, Is.EqualTo(4), "staged only where the pilot pressed: the two STAGE prompts in TLI, the S3 disposal and the descent engine");
-            Assert.That(m.Vehicle.CurrentStage, Is.EqualTo(TestLv9.AscentStageLimit + 3), "no unplanned staging");
+            Assert.That(m.StagePresses, Is.EqualTo(5), "staged only where the pilot pressed: the two STAGE prompts in TLI, the S3 disposal, the descent engine and the return stage's jettison");
+            Assert.That(m.Vehicle.CurrentStage, Is.EqualTo(TestLv9.AscentStageLimit + 6), "no unplanned staging: the lift-off's release and ignition by ASCENT, the jettison by the pilot");
             Assert.That(m.WarpViolations, Is.Zero, "off rails only at physics warp");
+        }
+
+        static void AssertReturn(LunarMission m)
+        {
+            LunarMissionLeg ascent = m.Leg("lunar ascent"), circularise = m.Leg("circularise"), tei = m.Leg("TEI"), entry = m.Leg("entry");
+            // Lunar ascent (brief §A acceptance).
+            Assert.That(m.DescentStageSituation, Is.EqualTo(Situation.Landed), "the descent stage stays on the surface");
+            Assert.That(m.SeparationAt3s, Is.GreaterThanOrEqualTo(5.0), "separation ≥ 5 m by T+3 s (the release rule)");
+            Assert.That(m.InsertionPeriapsis, Is.EqualTo(15e3).Within(500.0), "insertion periapsis (cut-off at γ 0: ±0.5 km ≈ ±0.05°)");
+            Assert.That(m.InsertionApoapsis, Is.EqualTo(100e3).Within(500.0));
+            Assert.That(m.PlaneError, Is.LessThanOrEqualTo(0.05 * Degree), "the orbit in the program's plane");
+            Assert.That(m.PlaneRuleError, Is.LessThanOrEqualTo(0.05 * Degree), "the program's plane through the site and v̂∞ (the plane rule)");
+            Assert.That(ascent.Used + circularise.Used, Is.EqualTo(1840.0).Within(25.0), "ascent + circularisation (brief §A: 1,828 prograde)");
+            Assert.That(ascent.Used + circularise.Used, Is.LessThanOrEqualTo(LunarAscent), "within the lunar-ascent budget line");
+            Assert.That(m.MassAfterCircularisation, Is.EqualTo(11.5e3).Within(100.0), "mass after circularisation (brief §A)");
+
+            // TEI and the corrections (brief §B).
+            Assert.That(m.TeiProposal.Found, Is.True);
+            Assert.That(tei.Used, Is.LessThanOrEqualTo(Tei), "TEI within its budget line");
+            Assert.That(m.PredictedKind, Is.EqualTo(Spatium.Core.Terrain.SurfaceKind.Water), "the planned landing in the ocean");
+            Assert.That(m.CorrectionsTotal, Is.LessThanOrEqualTo(5.0), "return corrections ≤ 5 m/s (brief §B)");
+            Assert.That(m.GammaBeforeEntry, Is.EqualTo(-6.5 * Degree).Within(0.1 * Degree), "γ_EI after the corrections");
+
+            // Entry and splashdown (brief §D–§G).
+            Assert.That(m.EntryOutcome, Is.EqualTo(ProgramOutcome.Completed));
+            Assert.That(m.MeasuredInterfaceGamma, Is.EqualTo(-6.5 * Degree).Within(0.2 * Degree), "EI at −6.5 ± 0.2°");
+            Assert.That(m.PeakG, Is.EqualTo(7.6).Within(0.5), "peak g (RM β 611 row: 7.6)");
+            Assert.That(m.EntryMiss, Is.LessThanOrEqualTo(5000.0), "splashdown within 5 km of the target");
+            Assert.That(m.Splash, Is.Not.Null);
+            Assert.That(m.Splash.Surface, Is.EqualTo(Spatium.Core.Terrain.SurfaceKind.Water), "in the ocean");
+            Assert.That(m.Splash.Outcome, Is.EqualTo(TouchdownOutcome.Landed), "within the splashdown limits");
+            Assert.That(m.Splash.SinkRate, Is.EqualTo(8.5).Within(0.3), "splashdown speed (brief §F)");
+            Assert.That(m.HeatLoad / 1e7, Is.EqualTo(27.5).Within(10).Percent, "heat load (RM β 611 row)");
+            Assert.That(m.AblatorUsed, Is.InRange(20.0, 35.0), "ablator used (brief §E)");
+            Assert.That(m.Vehicle.Situation, Is.EqualTo(Situation.Splashed));
+
+            // The return stage closes (brief §J): ≥ 10 % of what it burnt left in reserve.
+            Assert.That(m.ReturnRemaining, Is.GreaterThanOrEqualTo(Reserve * m.ReturnUsed), "the return stage's reserve");
+
+            // Core's mission record agrees with the legs flown.
+            var record = m.Sim.Universe.Mission;
+            Assert.That(record.UsedOn("lunar_ascent"), Is.EqualTo(ascent.Used + circularise.Used).Within(1.0), "record: lunar ascent");
+            Assert.That(record.UsedOn("tei"), Is.EqualTo(tei.Used).Within(0.5), "record: TEI");
+            Assert.That(record.UsedOn("mcc_return"), Is.EqualTo(m.CorrectionsTotal).Within(0.1), "record: return corrections");
+            Assert.That(record.UsedOn("loi"), Is.EqualTo(m.Leg("LOI").Used).Within(0.5), "record: LOI");
+            Assert.That(record.UsedOn("tli"), Is.EqualTo(m.Leg("TLI").Used).Within(1.0), "record: TLI");
+            Assert.That(record.TryGetFirst(Spatium.Core.Mission.MissionEventKind.Splashdown, out var splash), Is.True);
+            Assert.That(splash.Surface, Is.EqualTo(Spatium.Core.Terrain.SurfaceKind.Water));
+            foreach (Spatium.Core.Mission.MissionEventKind kind in new[]
+                     {
+                         Spatium.Core.Mission.MissionEventKind.LiftOff, Spatium.Core.Mission.MissionEventKind.OrbitReached, Spatium.Core.Mission.MissionEventKind.Landing,
+                         Spatium.Core.Mission.MissionEventKind.SurfaceLiftOff, Spatium.Core.Mission.MissionEventKind.EntryInterface,
+                         Spatium.Core.Mission.MissionEventKind.Drogues, Spatium.Core.Mission.MissionEventKind.Mains,
+                     })
+            {
+                Assert.That(record.TryGetFirst(kind, out _), Is.True, $"record: {kind}");
+            }
         }
 
         /// <summary>The mission report: per leg the budget line, Δv planned and used, the margin, the propellant per stage and the mission time.</summary>
@@ -145,6 +209,23 @@ namespace Spatium.Tests.EditMode.Sim
             text.AppendLine($"return stage + capsule on the Moon: {m.ReturnStackMass / 1000:F2} t, {m.ReturnLoaded / 1000:F2} t propellant, Δv {m.ReturnStageDeltaV:F0} m/s; " +
                             $"M5 needs {m5:F0} m/s (ascent {LunarAscent:F0} + TEI {Tei:F0} + MCC {ReturnCorrections:F0}) = {needed / 1000:F2} t, {(1 + Reserve) * needed / 1000:F2} t with " +
                             $"the 10 % reserve → margin {(m.ReturnLoaded - (1 + Reserve) * needed) / 1000:+0.00;−0.00} t, {m.ReturnStageDeltaV - m5:+0;−0} m/s");
+            text.AppendLine($"lunar ascent: {m.InsertionApoapsis / 1000:F2} × {m.InsertionPeriapsis / 1000:F2} km, plane {m.PlaneError / Degree:F3}° (rule {m.PlaneRuleError / Degree:F3}°), " +
+                            $"Δv {m.AscentDeltaV:F1} + {m.Leg("circularise")?.Used:F1} m/s, {m.MassAfterCircularisation / 1000:F3} t; D separation {m.SeparationAt3s:F1} m at T+3 s");
+            text.AppendLine($"TEI: {m.TeiReturnTime / 86400:F1} d, {m.TeiRevolutionsWaited} revolutions waited; {m.TeiProposal}; γ_EI after TEI {m.FlownGammaAfterTei / Degree:F3}°, " +
+                            $"corrections {m.CorrectionsTotal:F2} m/s, γ_EI before entry {m.GammaBeforeEntry / Degree:F3}°, measured {m.MeasuredInterfaceGamma / Degree:F3}°");
+            text.AppendLine($"return stage: {m.ReturnUsed / 1000:F3} t burnt, {m.ReturnRemaining / 1000:F3} t left = {m.ReturnRemaining / m.ReturnUsed:P1} of what it burnt " +
+                            $"(margin over the 10 % reserve {(m.ReturnRemaining - Reserve * m.ReturnUsed) / 1000:+0.000;−0.000} t)");
+            text.AppendLine($"entry: peak {m.PeakG:F2} g, flux {m.PeakFlux / 1e6:F3} MW/m², load {m.HeatLoad / 1e7:F2} kJ/cm², ablator {m.AblatorUsed:F1} kg, miss {m.EntryMiss / 1000:F2} km, " +
+                            $"reversals {m.Reversals}, {m.EntryPredictions} predictions; splash " +
+                            (m.Splash == null ? "none" : $"{m.Splash.Surface} {m.Splash.SinkRate:F2} m/s at {m.Splash.Location.Latitude / Degree:F2}, {m.Splash.Location.Longitude / Degree:F2}") +
+                            $"; mission elapsed {m.Elapsed(m.Sim.Universe.Time)}");
+            text.AppendLine("mission record (Core): legs " + string.Join(", ", m.Sim.Universe.Mission.Legs.ConvertAll(l => $"{l.LegId} {l.Used:F1}/{l.Planned:F1} ({l.Burns})")));
+            foreach (var e in m.Sim.Universe.Mission.Events)
+            {
+                text.AppendLine($"  {m.Elapsed(e.Time)} {e}");
+            }
+
+            text.AppendLine($"checkpoints: {string.Join(", ", System.Linq.Enumerable.Select(m.Sim.Checkpoints.Checkpoints, c => $"{c.Kind}@{m.Elapsed(c.Time)}"))}");
             text.AppendLine($"launch window: lift-off {(m.Window.LaunchTime - LunarMission.GameStart) / 86400:F3} d after the game's start; Moon δ {m.Window.TargetDeclination / Degree:F2}°, " +
                             $"{m.MoonOutOfPlane / Degree:F2}° out of the parking plane at the arrival; landing pass {m.OrbitsWaited} orbits after LOI, crossrange " +
                             $"{m.LandingCrossrange / 1000:F2} km, plane change {m.PlaneChange:F1} m/s; TLI ORIENT {m.OrientTime:F0} s; capped frames {m.CappedFrames}");

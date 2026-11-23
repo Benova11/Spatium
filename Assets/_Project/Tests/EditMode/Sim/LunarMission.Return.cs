@@ -68,6 +68,10 @@ namespace Spatium.Tests.EditMode.Sim
         // The return's measures.
         public ReturnProposal TeiProposal { get; private set; }
         public int TeiRevolutionsWaited { get; private set; }
+        public double TeiReturnTime { get; private set; } = double.NaN;
+
+        /// <summary>The return times tried for TEI: the planning default (2.7 d) first, then longer (cheaper, brief §B table), d.</summary>
+        static readonly double[] ReturnTimes = { 2.7 * TestBodies.Day, 2.8 * TestBodies.Day, 2.9 * TestBodies.Day, 3.0 * TestBodies.Day, 3.1 * TestBodies.Day, 3.2 * TestBodies.Day };
         public double PlannedGamma { get; private set; } = double.NaN;
         public double FlownGammaAfterTei { get; private set; } = double.NaN;
         public double GammaBeforeEntry { get; private set; } = double.NaN;
@@ -186,20 +190,29 @@ namespace Spatium.Tests.EditMode.Sim
             double now = Sim.Universe.Time, mu = TestBodies.MoonMu, r = Vehicle.Position.Magnitude;
             double period = MathD.TwoPi * System.Math.Sqrt(r * r * r / mu);
             ReturnProposal proposal = default;
-            for (int k = 0; k < 6; k++)
+            double budget = BudgetOf("tei");
+            bool chosen = false;
+            Log.AppendLine($"    the Moon {Sim.Ephemeris.StateRelativeTo(Moon, Earth, now).Position.Magnitude / 1000:F0} km from the Earth");
+            // The player's search (UX §7.1/§7.3): the planning default return time first, longer ones while TEI is over its budget line;
+            // revolutions later while the landing is on land.
+            for (int t = 0; t < ReturnTimes.Length && !chosen; t++)
             {
-                proposal = Sim.ReturnPlanner.Propose(Moon, Vehicle.State, now, now + Sim.ReturnSettings.ProposalLead + k * period, Sim.ReturnSettings.ReturnTime);
-                Log.AppendLine($"    TEI proposal +{k} rev: {proposal}");
-                if (proposal.Found && LandingOf(Moon, Vehicle.State, now, proposal, out GeodeticCoordinate landing, out SurfaceKind kind))
+                for (int k = 0; k < 4 && !chosen; k++)
                 {
+                    ReturnProposal trial = Sim.ReturnPlanner.Propose(Moon, Vehicle.State, now, now + Sim.ReturnSettings.ProposalLead + k * period, ReturnTimes[t]);
+                    Log.AppendLine($"    TEI proposal {ReturnTimes[t] / TestBodies.Day:F1} d +{k} rev: {trial}");
+                    if (!trial.Found || trial.DeltaV > budget || !LandingOf(Moon, Vehicle.State, now, trial, out GeodeticCoordinate landing, out SurfaceKind kind))
+                    {
+                        continue;
+                    }
+
+                    Log.AppendLine($"      landing {landing.Latitude / Degree:F2}, {landing.Longitude / Degree:F2}: {kind}");
+                    proposal = trial;
                     PredictedLanding = landing;
                     PredictedKind = kind;
-                    Log.AppendLine($"      landing {landing.Latitude / Degree:F2}, {landing.Longitude / Degree:F2}: {kind}");
                     TeiRevolutionsWaited = k;
-                    if (kind == SurfaceKind.Water)
-                    {
-                        break;
-                    }
+                    TeiReturnTime = ReturnTimes[t];
+                    chosen = kind == SurfaceKind.Water;
                 }
             }
 
@@ -219,7 +232,7 @@ namespace Spatium.Tests.EditMode.Sim
             leg.Notes = $"proposal {proposal}; {TeiRevolutionsWaited} revolutions waited for an ocean landing ({PredictedKind} at {PredictedLanding.Latitude / Degree:F2}, " +
                         $"{PredictedLanding.Longitude / Degree:F2}); flown: γ_EI {gamma / Degree:F3}° at {Elapsed(ei)} ({(ei - Sim.Universe.Time) / 86400:F3} d); " +
                         $"R used {(before - StagePropellant(TestLv9.Service3)) / 1000:F3} t";
-            return End(leg, outcome == ProgramOutcome.Completed && proposal.Found);
+            return End(leg, outcome == ProgramOutcome.Completed && chosen);
         }
 
         /// <summary>A return correction at <paramref name="offset"/> after TEI (or before the interface, <paramref name="beforeInterface"/>), as Core proposes it.</summary>

@@ -83,7 +83,7 @@ namespace Spatium.Core.Flight
 
         public ProgramPhase Phase => ProgramPhase.EntryArmed;
 
-        public bool FliesBank => false;
+        public bool FliesBank => true;
 
         public bool Step(in EntryStep step, ref EntryMemory memory, out ControlInput command)
         {
