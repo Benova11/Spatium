@@ -11,6 +11,9 @@ namespace Spatium.Gameplay.Sea
         /// <summary>The origin's body has a sea and the waves are set this frame.</summary>
         bool Active { get; }
 
+        /// <summary>The simulation time the sea is drawn for, s.</summary>
+        double Time { get; }
+
         /// <summary>Scene unit vectors at the sea-level point under the focus.</summary>
         Vector3 Up { get; }
 

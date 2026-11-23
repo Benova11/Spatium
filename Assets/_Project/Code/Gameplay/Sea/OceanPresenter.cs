@@ -52,6 +52,8 @@ namespace Spatium.Gameplay.Sea
 
         public bool Active { get; private set; }
 
+        public double Time => _origin.Time;
+
         public Vector3 Up { get; private set; } = Vector3.up;
 
         public Vector3 East { get; private set; } = Vector3.right;

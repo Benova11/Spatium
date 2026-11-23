@@ -27,7 +27,7 @@ namespace Spatium.Gameplay.Sea
         [Tooltip("Sharpness of the crests (Gerstner Q summed over the waves, 0 round … 1 cusped).")]
         [SerializeField] float _steepness = 0.62f;
         [Tooltip("Slope of the capillary ripples drawn in the shader.")]
-        [SerializeField] float _capillarySlope = 0.045f;
+        [SerializeField] float _capillarySlope = 0.065f;
         [Tooltip("The pattern's tile, m: every wave is a whole number of cycles across it, so the body-fixed coordinates wrap seamlessly.")]
         [SerializeField] float _tilePeriod = 8192f;
         [Tooltip("Seed of the waves' directions and phases.")]

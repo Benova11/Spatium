@@ -25,12 +25,18 @@ namespace Spatium.Gameplay.Sea
         readonly IOceanFrame _sea;
         readonly OceanSettings _settings;
         readonly IOriginShift _shift;
+        readonly ISeaViews _seaViews;
         readonly Dictionary<int, double> _played = new Dictionary<int, double>();
         bool _primed;
+        // The latest splash's foam ring: where (scene; carried with the origin's shifts), when (simulation time), how big.
+        Vector3 _foamCentre;
+        double _foamTime = double.NaN;
+        float _foamSize;
 
         public SplashPresenter(IUniverseReader universe, ITouchdownReader touchdowns, IVehicleViewLookup views, IOceanFrame sea, OceanSettings settings,
-            IOriginShift shift)
+            IOriginShift shift, ISeaViews seaViews)
         {
+            _seaViews = seaViews;
             _universe = universe;
             _touchdowns = touchdowns;
             _views = views;
@@ -42,6 +48,7 @@ namespace Spatium.Gameplay.Sea
         public void Present(float frameSeconds)
         {
             Vector3 shift = _shift.ShiftThisFrame;
+            _foamCentre += shift;
             float radiance = _settings.FoamAlbedo * _sea.Sunlight / Mathf.PI;
             IReadOnlyList<IVehicleReader> vehicles = _universe.Vehicles;
             for (int i = 0; i < vehicles.Count; i++)
@@ -77,10 +84,30 @@ namespace Spatium.Gameplay.Sea
 
                 float speed = (float)(report.SinkRate / _settings.SplashReferenceSpeed);
                 float mass = Mathf.Pow((float)(vehicle.Mass / _settings.SplashReferenceMass), 1f / 3f);
-                view.Splash.Play(_sea.SeaLevelUnder(view.Position), _sea.Up, speed * mass, _settings.FoamLife);
+                _foamCentre = _sea.SeaLevelUnder(view.Position);
+                _foamTime = report.Time;
+                _foamSize = speed * mass;
+                view.Splash.Play(_foamCentre, _sea.Up, _foamSize, _settings.FoamLife);
             }
 
             _primed = true;
+            UpdateFoam();
+        }
+
+        /// <summary>The foam ring spreads (√age) and fades over the settings' life; drawn by the ocean shader, so lit like the sea.</summary>
+        void UpdateFoam()
+        {
+            double age = _sea.Time - _foamTime;
+            if (double.IsNaN(_foamTime) || !_sea.Active || age > 3.0 * _settings.FoamLife)
+            {
+                _seaViews.Ocean.SetFoam(Vector3.zero, 0f, 1f, 0f);
+                return;
+            }
+
+            float a = Mathf.Max(0f, (float)age);
+            float size = Mathf.Max(0.3f, _foamSize);
+            _seaViews.Ocean.SetFoam(_foamCentre, size * (1.6f + 1.8f * Mathf.Sqrt(a)), size * (0.8f + 0.25f * Mathf.Sqrt(a)),
+                Mathf.Exp(-a / Mathf.Max(1f, _settings.FoamLife)));
         }
     }
 }

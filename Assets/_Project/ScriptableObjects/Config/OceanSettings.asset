@@ -21,7 +21,7 @@ MonoBehaviour:
   _waveCount: 16
   _vertexWaves: 10
   _steepness: 0.62
-  _capillarySlope: 0.045
+  _capillarySlope: 0.065
   _tilePeriod: 8192
   _seed: 7
   _reanchorDistance: 400000

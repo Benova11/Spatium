@@ -13,16 +13,21 @@ namespace Spatium.Gameplay.Entry
         [Header("When it glows (stagnation flux, W/m²)")]
         [Tooltip("Below this stagnation flux nothing glows (a few W/cm²: the first faint glow near 90 km on a lunar return).")]
         [SerializeField] float _fluxOnset = 2.0e4f;
-        [Tooltip("The flux at which the shock layer reaches its reference luminance (a lunar return peaks near 4–5 MW/m²).")]
-        [SerializeField] float _fluxReference = 4.0e6f;
+        [Tooltip("The convective flux the wake's and the convective glow's luminances are given at (a lunar return peaks near 2.5–2.8 MW/m²).")]
+        [SerializeField] float _fluxReference = 2.7e6f;
+        [Tooltip("The radiative flux the shock layer's luminance is given at (a lunar return peaks near 1.4–2.5 MW/m²; S5 T9).")]
+        [SerializeField] float _radiativeReference = 2.0e6f;
 
         [Tooltip("The glow eases in over this many multiples of the onset flux (a soft start, not a switch).")]
         [SerializeField] float _onsetSoftness = 3f;
 
         [Header("Shock layer (the bow glow on the shield side)")]
-        [Tooltip("The shock layer's luminance at the reference flux, nits. It scales with the flux (radiance rises with the energy " +
-                 "the flow dumps per second).")]
+        [Tooltip("The shock layer's luminance at the reference radiative flux, nits (it radiates what the radiative read-out says).")]
         [SerializeField] float _shockLuminance = 2.5e5f;
+        [Tooltip("The shock layer's faint convective glow at the reference convective flux, nits (the first heating, before the gas radiates).")]
+        [SerializeField] float _shockConvectiveLuminance = 2.0e4f;
+        [Tooltip("The colour the radiating gas runs to with its share of the glow (N, O lines and the continuum: blue-white), linear.")]
+        [SerializeField] Color _shockRadiative = new Color(0.82f, 0.88f, 1.0f);
         [Tooltip("Colour at high density (equilibrium air and ablation products, sodium and carbon: orange-white), linear.")]
         [SerializeField] Color _shockDense = new Color(1.0f, 0.62f, 0.30f);
         [Tooltip("Colour at low density (non-equilibrium N₂⁺ and O lines high in the air: violet-pink), linear.")]
@@ -33,8 +38,8 @@ namespace Spatium.Gameplay.Entry
         [SerializeField] float _shockCoreWhite = 0.55f;
 
         [Header("Wake (the trail behind the capsule)")]
-        [Tooltip("The wake's luminance next to the capsule, a fraction of the shock layer's.")]
-        [SerializeField] float _wakeFraction = 0.22f;
+        [Tooltip("The wake's luminance next to the capsule at the reference convective flux, nits.")]
+        [SerializeField] float _wakeLuminance = 4.0e4f;
         [Tooltip("The wake's length per metre per second of air speed, s (how long the gas stays luminous).")]
         [SerializeField] float _wakeSeconds = 0.035f;
         [Tooltip("The wake never grows beyond this, m, nor shrinks below the capsule's size.")]
@@ -70,7 +75,7 @@ namespace Spatium.Gameplay.Entry
         [Tooltip("The heat shield's incandescence as seen from outside: the share of its surface radiance that comes through the shock " +
                  "layer's hot, ablation-laden gas (which absorbs and scatters it). A look choice: the shield reads as a white-hot core inside " +
                  "the orange shock layer instead of a disc a thousand times brighter than it.")]
-        [SerializeField] float _shieldVisibility = 0.03f;
+        [SerializeField] float _shieldVisibility = 0.06f;
         [Tooltip("A structural part's skin runs far hotter than its lumped (mass-averaged) temperature on its windward face: from this share " +
                  "of its thermal limit it glows as a skin at the onset temperature …")]
         [SerializeField] float _skinGlowStart = 0.55f;
@@ -93,6 +98,10 @@ namespace Spatium.Gameplay.Entry
 
         public float FluxOnset => _fluxOnset;
         public float FluxReference => _fluxReference;
+        public float RadiativeReference => _radiativeReference;
+        public float ShockConvectiveLuminance => _shockConvectiveLuminance;
+        public Color ShockRadiative => _shockRadiative;
+        public float WakeLuminance => _wakeLuminance;
         public float OnsetSoftness => _onsetSoftness;
         public float WakeThinTint => _wakeThinTint;
         public float WakeMinRadii => _wakeMinRadii;
@@ -102,7 +111,6 @@ namespace Spatium.Gameplay.Entry
         public Color ShockThin => _shockThin;
         public float ColourDensity => _colourDensity;
         public float ShockCoreWhite => _shockCoreWhite;
-        public float WakeFraction => _wakeFraction;
         public float WakeSeconds => _wakeSeconds;
         public float WakeMaxLength => _wakeMaxLength;
         public Color WakeColour => _wakeColour;

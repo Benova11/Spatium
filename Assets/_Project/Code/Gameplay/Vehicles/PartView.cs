@@ -86,7 +86,9 @@ namespace Spatium.Gameplay.Vehicles
                 }
 
                 _block.Clear();
-                _block.SetColor(EmissiveColorId, radiance);
+                // A vector, not a colour: SetColor would treat the value as sRGB and raise it to the 2.2 power (S5 T7: a 10⁶-nit shield
+                // became 10¹³ and whited out every close entry shot). The radiance is linear nits already.
+                _block.SetVector(EmissiveColorId, new Vector4(radiance.r, radiance.g, radiance.b, 1f));
                 _exterior[i].SetPropertyBlock(_block);
             }
         }

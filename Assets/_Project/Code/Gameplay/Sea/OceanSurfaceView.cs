@@ -20,6 +20,8 @@ namespace Spatium.Gameplay.Sea
         static readonly int BodyFromSceneId = Shader.PropertyToID("_OceanBodyFromScene");
         static readonly int RadiusId = Shader.PropertyToID("_OceanRadius");
         static readonly int LandMapId = Shader.PropertyToID("_OceanLandMap");
+        static readonly int FoamRingId = Shader.PropertyToID("_SpatiumFoamRing");
+        static readonly int FoamParamsId = Shader.PropertyToID("_SpatiumFoamParams");
 
         [SerializeField] MeshRenderer _renderer;
         [Tooltip("The mesh's reach, m (written by the content builder with the mesh).")]
@@ -75,6 +77,16 @@ namespace Spatium.Gameplay.Sea
             Shader.SetGlobalVector(Frame0Id, new Vector4(east.x, east.y, east.z, originPattern.x));
             Shader.SetGlobalVector(Frame1Id, new Vector4(north.x, north.y, north.z, originPattern.y));
             Shader.SetGlobalVector(ParamsId, parameters);
+        }
+
+        /// <summary>
+        /// The latest splash's foam on the water (drawn by the ocean shader, lit like the sea): its centre (scene), the ring's radius and
+        /// width (m) and its strength (0..1, 0 = none).
+        /// </summary>
+        public void SetFoam(Vector3 centre, float radius, float width, float strength)
+        {
+            Shader.SetGlobalVector(FoamRingId, new Vector4(centre.x, centre.y, centre.z, radius));
+            Shader.SetGlobalVector(FoamParamsId, new Vector4(strength, width, 0f, 0f));
         }
 
 #if UNITY_EDITOR

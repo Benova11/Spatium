@@ -89,7 +89,7 @@ namespace Spatium.Gameplay.Entry
                 FlightConditions flight = flying
                     ? _conditions.For(vehicle.ReferenceBody, vehicle.Position, vehicle.Velocity, vehicle.Attitude)
                     : default;
-                EntryGlow glow = hasReadout && flight.Air.HasAir ? _look.Plasma.Glow(readout.StagnationFlux, flight.Air.Density) : default;
+                EntryGlow glow = hasReadout && flight.Air.HasAir ? _look.Plasma.Glow(readout.ConvectiveFlux, readout.RadiativeFlux, flight.Air.Density) : default;
                 GlowParts(view, vehicle, hasReadout ? readout.ShieldSurfaceTemperature : 0.0);
                 float rate = AblationRate(vehicle.Id.Value, time, hasReadout ? readout.Ablator : double.NaN);
 

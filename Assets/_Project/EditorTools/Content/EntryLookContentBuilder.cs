@@ -82,8 +82,8 @@ namespace Spatium.EditorTools.Content
             {
                 var view = root.AddComponent<EntryEffectsView>();
                 MeshRenderer shockRenderer = MeshChild(root.transform, "Shock", shockMesh, shock, Vector3.zero);
-                // The wake starts at the capsule's base: its authored length is one unit, stretched by the shader.
-                MeshRenderer wakeRenderer = MeshChild(root.transform, "Wake", wakeMesh, wake, new Vector3(0f, 2.2f * AuthoredRadius, 0f));
+                // The wake starts at the shoulder: its authored length is one unit, stretched by the shader.
+                MeshRenderer wakeRenderer = MeshChild(root.transform, "Wake", wakeMesh, wake, new Vector3(0f, 0.3f * AuthoredRadius, 0f));
 
                 var sparkObject = new GameObject("Sparks");
                 sparkObject.transform.SetParent(root.transform, false);
@@ -153,24 +153,28 @@ namespace Spatium.EditorTools.Content
         {
             const int around = 48, along = 28;
             float R = AuthoredRadius;
+            // The bow shock: a cap standing off the shield, wrapping the shoulder and opening slightly aft of it (the wake takes over).
             return Revolve(around, along, v =>
             {
-                if (v <= 0.45f)
+                if (v <= 0.6f)
                 {
-                    float t = v / 0.45f * Mathf.PI * 0.5f;
-                    return new Vector2(1.18f * R * Mathf.Sin(t), -0.16f * R + 0.38f * R * (1f - Mathf.Cos(t)));
+                    float t = v / 0.6f * Mathf.PI * 0.5f;
+                    return new Vector2(1.16f * R * Mathf.Sin(t), -0.16f * R + 0.42f * R * (1f - Mathf.Cos(t)));
                 }
 
-                float s = (v - 0.45f) / 0.55f;
-                return new Vector2(1.18f * R + 0.95f * R * s, 0.22f * R + 2.6f * R * s);
+                float s = (v - 0.6f) / 0.4f;
+                return new Vector2(1.16f * R + 0.3f * R * s, 0.26f * R + 0.9f * R * s);
             });
         }
 
-        /// <summary>The wake: a cone one unit long (stretched by the shader), from 0.9 R just behind the capsule to 2.6 R.</summary>
+        /// <summary>
+        /// The wake: one unit long (stretched by the shader) from the shoulder, where it leaves the shock layer at the capsule's width,
+        /// necking in behind the afterbody, then widening down the trail.
+        /// </summary>
         static Mesh WakeMesh()
         {
             float R = AuthoredRadius;
-            return Revolve(32, 40, v => new Vector2(R * (0.9f + 1.7f * Mathf.Sqrt(v)), v));
+            return Revolve(32, 48, v => new Vector2(R * (1.15f - 0.4f * Mathf.SmoothStep(0f, 1f, v / 0.02f) + 1.5f * Mathf.Sqrt(v)), v));
         }
 
         /// <summary>A surface of revolution about +Y from a profile (radius, height) over v in 0..1; uv = (around, v).</summary>
@@ -240,6 +244,8 @@ namespace Spatium.EditorTools.Content
         static void BuildSplash(Texture2D puff)
         {
             Material water = Glow("SplashWater", puff, 3000f);
+            // Spray scatters the light it is given and hides what is behind it: drawn over the scene, not added to it.
+            water.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
             var root = new GameObject("Splash");
             try
             {
@@ -256,7 +262,7 @@ namespace Spatium.EditorTools.Content
                 shape.radius = 1.4f;
                 shape.radiusThickness = 0.3f;
                 shape.rotation = new Vector3(-90f, 0f, 0f);
-                Fade(column, 0.6f, 0.8f);
+                Fade(column, 0.9f, 0.8f);
                 var columnRenderer = column.GetComponent<ParticleSystemRenderer>();
                 columnRenderer.velocityScale = 0.05f;
                 columnRenderer.lengthScale = 1.2f;
@@ -280,7 +286,7 @@ namespace Spatium.EditorTools.Content
                 drag.enabled = true;
                 drag.dampen = 0.15f;
                 drag.limit = 0.8f;
-                Fade(spray, 0.1f, 0.3f);
+                Fade(spray, 0.4f, 0.4f);
 
                 // The foam: flat patches on the water spreading out from the hull in a ring and fading (their life is the settings').
                 ParticleSystem foam = Particles(root.transform, "Foam", water, 900, ParticleSystemRenderMode.HorizontalBillboard);
@@ -302,9 +308,11 @@ namespace Spatium.EditorTools.Content
                 grow = foam.sizeOverLifetime;
                 grow.enabled = true;
                 grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.8f, 1f, 2.2f));
-                Fade(foam, 0.16f, 0.6f);
+                Fade(foam, 0.5f, 0.6f);
 
-                ContentUtil.Write(view, ("_column", column), ("_spray", spray), ("_foam", foam));
+                // The foam on the water is the ocean shader's (lit like the sea, on the waves); the foam particles stay for a few
+                // flecks thrown on the surface only.
+                ContentUtil.Write(view, ("_column", column), ("_spray", spray), ("_foam", foam), ("_foamCount", 40));
                 ContentUtil.WriteList(view, "_renderers", new Object[]
                 {
                     columnRenderer, spray.GetComponent<ParticleSystemRenderer>(), foam.GetComponent<ParticleSystemRenderer>(),
@@ -467,6 +475,9 @@ namespace Spatium.EditorTools.Content
             material.SetFloat("_OceanArcPerRadius", 2f * Mathf.PI / OceanSegments);
             material.SetFloat("_OceanInnerSpacing", OceanInner);
             material.SetFloat("_OceanMeshRadius", OceanReach);
+            // Open-ocean water-leaving colour (upwelling, a few per cent in the blue) and the crests' greener forward scatter.
+            material.SetColor("_OceanDeepColor", new Color(0.018f, 0.058f, 0.088f, 1f));
+            material.SetColor("_OceanShallowColor", new Color(0.03f, 0.13f, 0.12f, 1f));
             CelestialBodyAsset earth = Earth();
             if (earth != null && earth.SkyProfile != null && earth.SkyProfile.PlanetMaterial != null)
             {

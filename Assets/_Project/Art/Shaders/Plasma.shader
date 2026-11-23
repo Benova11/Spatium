@@ -102,37 +102,43 @@ Shader "Spatium/FX/Plasma"
             {
                 float along = input.uv.y;
                 float around = input.uv.x;
-                // A thin glowing shell reads as a volume: brightest seen edge-on (the longest path through the gas).
                 float facing = abs(dot(normalize(input.normalWS), input.viewWS));
-                float body = pow(saturate(1.0 - facing), _Softness);
+                float flow = _Time.y * lerp(1.5, 4.0, _Dense);
 
                 // Streaks along the flow, rippling slowly downstream; coarser and softer in thin air.
                 float scale = lerp(9.0, 22.0, _Dense);
-                float flow = _Time.y * lerp(1.5, 4.0, _Dense);
                 float n = Noise(float2(around * scale, along * 6.0 - flow)) * 0.6 + Noise(float2(around * scale * 2.3, along * 14.0 - flow * 1.7)) * 0.4;
                 float streak = lerp(1.0, 0.35 + 1.3 * n, _Streaks);
 
-                float profile;
-                float hot;
+                float3 radiance;
                 if (_Wake > 0.5)
                 {
-                    // Bright right behind the capsule, fading down the trail; never a hard end.
-                    profile = exp(-along * lerp(2.2, 3.6, _Dense)) * smoothstep(0.0, 0.04, along) * (1.0 - smoothstep(0.6, 1.0, along));
-                    // Downstream the wake breaks into filaments and puffs.
+                    // A volume seen through: brightest along its axis (facing), its edge soft and torn by turbulence.
+                    float edge = saturate(facing * 1.6 - 0.15 + 0.5 * (Noise(float2(around * 7.0, along * 40.0 - flow)) - 0.5));
+                    // The bright head at the shoulder, fading down the trail; never a hard end; breaking into filaments downstream.
+                    float head = 1.0 + 2.5 * exp(-along * 30.0);
+                    float profile = head * exp(-along * lerp(2.2, 3.6, _Dense)) * (1.0 - smoothstep(0.6, 1.0, along));
                     float breakup = Noise(float2(around * 5.0, along * 30.0 - flow * 0.6));
-                    profile *= lerp(1.0, 0.25 + 1.2 * breakup, saturate(along * 2.5));
-                    hot = exp(-along * 8.0);
+                    profile *= lerp(1.0, 0.2 + 1.3 * breakup, saturate(along * 2.5));
+                    float hot = exp(-along * 12.0);
+                    float3 colour = lerp(_Color.rgb, float3(1.0, 0.95, 0.85), saturate(_CoreWhite * hot));
+                    radiance = colour * (_Intensity * edge * edge * profile * streak);
                 }
                 else
                 {
-                    // The stagnation region and the shoulder glow; the aft edge fades into the wake.
-                    // The stagnation region and the shoulder glow; aft of the shoulder the layer thins into the wake.
-                    profile = lerp(1.0, 0.6, smoothstep(0.0, 0.45, along)) * exp(-4.0 * saturate(along - 0.45)) * (1.0 - smoothstep(0.75, 1.0, along));
-                    hot = 1.0 - smoothstep(0.0, 0.35, along);
+                    // The bow shock: a thin luminous shell standing off the shield, seen as a bright rim where the line of sight runs along
+                    // it (Fresnel-like: the path through a thin shell grows as 1/cos). Thicker (softer rim) in dense air.
+                    float thickness = lerp(0.06, 0.2, _Dense);
+                    float rim = saturate(thickness / max(facing, thickness)) ;
+                    rim = rim * rim;
+                    // The gas behind the stagnation point is the hottest and fills the shell faintly face-on too.
+                    float hot = 1.0 - smoothstep(0.0, 0.4, along);
+                    float fill = 0.12 + 0.35 * hot;
+                    float profile = (1.0 - smoothstep(0.55, 1.0, along));
+                    float3 colour = lerp(_Color.rgb, float3(1.0, 0.97, 0.93), saturate(_CoreWhite * hot));
+                    radiance = colour * (_Intensity * (rim + fill) * profile * streak);
                 }
 
-                float3 colour = lerp(_Color.rgb, float3(1.0, 0.97, 0.92), saturate(_CoreWhite * hot));
-                float3 radiance = colour * (_Intensity * body * profile * streak);
                 return float4(radiance * GetCurrentExposureMultiplier(), 1.0);
             }
             ENDHLSL

@@ -484,6 +484,7 @@ namespace Spatium.App
                     resolver.Resolve<ApplyGraphicsQualityCommand>(),
                     resolver.Resolve<PartVisualLibrary>(),
                     resolver.Resolve<CockpitInteriorLibrary>(),
+                    resolver.Resolve<WarmCockpitInteriorsCommand>(),
                     resolver.Resolve<EffectVisualLibrary>(),
                     resolver.Resolve<LoadTerrainCommand>(),
                     resolver.Resolve<LaunchSiteViewFactory>(),

@@ -62,7 +62,7 @@ namespace Spatium.Gameplay.Entry
             _block ??= new MaterialPropertyBlock();
             _block.Clear();
             _block.SetFloat(IntensityId, luminance);
-            _block.SetColor(ColourId, colour);
+            _block.SetVector(ColourId, new Vector4(colour.r, colour.g, colour.b, 1f)); // linear (SetColor would linearise it again)
             _block.SetFloat(CoreId, coreWhite);
             _block.SetFloat(DensityId, dense);
             _shock.SetPropertyBlock(_block);
@@ -75,7 +75,7 @@ namespace Spatium.Gameplay.Entry
             _block ??= new MaterialPropertyBlock();
             _block.Clear();
             _block.SetFloat(IntensityId, luminance);
-            _block.SetColor(ColourId, colour);
+            _block.SetVector(ColourId, new Vector4(colour.r, colour.g, colour.b, 1f)); // linear (SetColor would linearise it again)
             _block.SetFloat(LengthId, length);
             _block.SetFloat(DensityId, dense);
             _wake.SetPropertyBlock(_block);

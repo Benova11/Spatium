@@ -91,7 +91,11 @@ namespace Spatium.Gameplay.Sky
             Vector3d travel = (up + (sunAcross.SqrMagnitude > 1e-12 ? sunAcross.Normalized : Vector3d.Zero)).Normalized;
             _sky.SetGroundBounce(SceneSpace.ToScene(travel), bounce);
 
-            double target = MathD.Lerp(_planet.Airless ? _settings.AirlessShadowExposure : _settings.ShadowExposure, sunlit, lit);
+            // In an atmosphere's night the eye adapts further the lower it is (the night side seen from orbit keeps the shadow exposure).
+            double altitude = position.Magnitude - radius;
+            double low = MathD.Clamp01((altitude - _settings.NightLowAltitude) / System.Math.Max(1.0, _settings.NightLowAltitude));
+            double shadow = _planet.Airless ? _settings.AirlessShadowExposure : MathD.Lerp(_settings.NightLowExposure, _settings.ShadowExposure, low);
+            double target = MathD.Lerp(shadow, sunlit, lit);
             if (_band.Active)
             {
                 target = MathD.Clamp(target, _band.Min, _band.Max);

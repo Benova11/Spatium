@@ -20,6 +20,7 @@ namespace Spatium.App.Installers
             // Gameplay: interiors (a startup step), the seat on the active vehicle, the interior on screen, its instruments.
             builder.Register<CockpitInteriorLibrary>(Lifetime.Scoped).AsSelf().As<ICockpitInteriorLibrary>();
             builder.Register<CockpitInteriorFactory>(Lifetime.Scoped).As<ICockpitInteriorFactory>();
+            builder.Register<WarmCockpitInteriorsCommand>(Lifetime.Scoped);
             builder.Register<CockpitSeat>(Lifetime.Scoped).AsSelf().As<ICockpitSeat>();
             builder.Register<CockpitInteriorPresenter>(Lifetime.Scoped).AsSelf().As<ICockpitInterior>();
             builder.Register<PanelLighting>(Lifetime.Scoped).As<IPanelLighting, IPanelLightingCommands>();
