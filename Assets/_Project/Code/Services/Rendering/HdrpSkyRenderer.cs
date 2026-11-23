@@ -34,6 +34,7 @@ namespace Spatium.Services.Rendering
         static readonly int CompanionDirectionId = Shader.PropertyToID("_CompanionDirection");
         static readonly int CompanionFromSceneId = Shader.PropertyToID("_CompanionFromScene");
         static readonly int CompanionIrradianceId = Shader.PropertyToID("_CompanionIrradiance");
+        static readonly int CompanionLightColourId = Shader.PropertyToID("_CompanionLightColour");
         static readonly int SurfaceDayId = Shader.PropertyToID("_SurfaceDay");
         static readonly int SurfaceNormalId = Shader.PropertyToID("_SurfaceNormal");
         static readonly int HasSurfaceNormalId = Shader.PropertyToID("_HasSurfaceNormal");
@@ -384,6 +385,10 @@ namespace Spatium.Services.Rendering
             // Illuminance from the companion: its geometric albedo × the Sun's illuminance × (R/d)²·Φ(α) (the caller's fraction).
             float lux = albedo * _sunIlluminance * reflectedSunFraction;
             _companion.intensity = lux;
+            // Earthshine is bluer than sunlight (S6 T10): the companion's light and the sky shader's night-side fill take its colour.
+            Color colour = _companionProfile != null ? _companionProfile.ReflectedColour : Color.white;
+            _companion.color = colour;
+            _material.SetVector(CompanionLightColourId, new Vector4(colour.r, colour.g, colour.b, 1f));
             _material.SetVector(CompanionDirectionId, new Vector4(directionToBody.x, directionToBody.y, directionToBody.z,
                 Mathf.Sin(0.5f * angularDiameterDegrees * Mathf.Deg2Rad)));
             _material.SetMatrix(CompanionFromSceneId, bodyFromScene);

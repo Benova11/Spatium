@@ -58,6 +58,7 @@ Shader "Spatium/Sky/PlanetSky"
         _CompanionAtmosphere("Companion air (0 airless, 1 Earth)", Float) = 0
         _CompanionLunar("Companion lunar photometry", Float) = 0
         _CompanionIrradiance("Companion light on the night side (lux)", Float) = 0
+        _CompanionLightColour("Companion light colour (linear)", Vector) = (1, 1, 1, 1)
     }
 
     HLSLINCLUDE
@@ -158,6 +159,7 @@ Shader "Spatium/Sky/PlanetSky"
     float _CompanionAtmosphere;
     float _CompanionLunar;
     float _CompanionIrradiance;
+    float4 _CompanionLightColour;
     float4 _CompanionDirection;     // xyz: unit direction to its centre (scene); w: sin of its angular radius
     float4x4 _CompanionFromScene;   // scene direction -> the companion's body-fixed direction
 
@@ -352,7 +354,7 @@ Shader "Spatium/Sky/PlanetSky"
         radiance *= _Airless > 0.5 ? _SkyRadianceCalibration : 1.0;
 
         // The companion's light on this body (earthshine on the Moon's night side): a faint second light, Lambert.
-        radiance += INV_PI * albedo * _CompanionIrradiance * saturate(dot(sN, _CompanionDirection.xyz)) * _HasCompanion * (1.0 - cloud);
+        radiance += INV_PI * albedo * _CompanionLightColour.rgb * _CompanionIrradiance * saturate(dot(sN, _CompanionDirection.xyz)) * _HasCompanion * (1.0 - cloud);
 
         // City lights: only on the night side, hidden under cloud.
         float night = smoothstep(0.08, -0.12, NdotL0);

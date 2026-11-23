@@ -108,7 +108,8 @@ namespace Spatium.EditorTools.Content
             ContentUtil.Write(moonSky, ("_surfaceMaterial", regolith), ("_geometricAlbedo", MoonGeometricAlbedo),
                 ("_rockMaterial", RockMaterial()), ("_bloomIntensity", 0.015f), ("_bloomScatter", 0.35f));
             WriteRockMeshes(moonSky);
-            ContentUtil.Write(earth.SkyProfile, ("_geometricAlbedo", EarthGeometricAlbedo));
+            // Earthshine's colour: the Earth's reflectance is blue-heavy (Rayleigh, the oceans) — about 0.8 : 0.9 : 1.15 of sunlight's.
+            ContentUtil.Write(earth.SkyProfile, ("_geometricAlbedo", EarthGeometricAlbedo), ("_reflectedColour", new Color(0.80f, 0.92f, 1.18f)));
             // The Earth's sky draws the Moon as its companion: the same calibration (its own ground keeps its look).
             earth.SkyProfile.PlanetMaterial.SetFloat("_SkyRadianceCalibration", SkyRadianceCalibration);
             EditorUtility.SetDirty(earth.SkyProfile.PlanetMaterial);

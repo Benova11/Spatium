@@ -438,6 +438,7 @@ namespace Spatium.EditorTools.Dev
             telemetry += " | " + AirTelemetry(context, model, alerts);
             telemetry += " | " + FramingTelemetry(context);
             telemetry += " | " + AudioTelemetry(context.Container.Resolve<Spatium.Services.Audio.IAudioDiagnostics>());
+            telemetry += $" | ev={UnityEngine.Rendering.VolumeManager.instance.stack.GetComponent<UnityEngine.Rendering.HighDefinition.Exposure>().fixedExposure.value:F2}";
 
             Debug.Log($"PlayCapture: captured {name} — {telemetry}");
         }
