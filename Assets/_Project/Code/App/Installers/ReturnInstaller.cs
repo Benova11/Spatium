@@ -11,7 +11,7 @@ namespace Spatium.App.Installers
 {
     /// <summary>
     /// The way home in Core (Sprint 5 T4; M5 brief §A–§D, UX §6.2, §8–§10, §12.1): ASCENT from a surface and its window, the return planners
-    /// and read-outs, ENTRY with its guidance, the mission record and the in-memory checkpoints. The two programs join the flight-program
+    /// and read-outs, ENTRY with its guidance, the mission record and the checkpoint phase (its checkpoints are disk autosaves: SaveInstaller). The two programs join the flight-program
     /// table and the recorder and checkpoint phases the step order in <see cref="SandboxLifetimeScope"/>; the tunables come from the
     /// flight-control asset (one home).
     /// </summary>
@@ -89,8 +89,9 @@ namespace Spatium.App.Installers
             builder.Register<MissionLegRules>(Lifetime.Scoped).As<IMissionLegRules>();
             builder.Register<MissionVehicleFacts>(Lifetime.Scoped).As<IMissionVehicleFacts>();
             builder.Register<MissionRecorderPhase>(Lifetime.Scoped);
+            builder.Register<StateShape>(Lifetime.Scoped).As<IStateShape>();
             builder.Register<StateCopier>(Lifetime.Scoped).As<IStateCopier>();
-            builder.Register<ISimulationCheckpoints>(resolver => new SimulationCheckpoints(
+            builder.Register<ISimulationRestore>(resolver => new SimulationRestore(
                 new object[] { resolver.Resolve<UniverseState>(), resolver.Resolve<ControlInputBuffer>() }, resolver.Resolve<IStateCopier>(),
                 resolver.Resolve<ISimulationClockControl>(), resolver.Resolve<System.Collections.Generic.IReadOnlyList<ICheckpointRestoreListener>>()),
                 Lifetime.Scoped);
