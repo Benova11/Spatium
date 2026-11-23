@@ -66,6 +66,9 @@ namespace Spatium.Core.Simulation
         /// <summary>Every vehicle in the universe, in creation order.</summary>
         public List<VehicleState> Vehicles { get; set; } = new List<VehicleState>();
 
+        /// <summary>The mission record of the active vehicle from its lift-off (saved; <see cref="Mission.MissionRecorderPhase"/>).</summary>
+        public Mission.MissionRecord Mission { get; set; } = new Mission.MissionRecord();
+
         /// <summary>The vehicle the player controls; <see cref="VehicleId.None"/> for none.</summary>
         public VehicleId ActiveVehicleId { get; set; }
 

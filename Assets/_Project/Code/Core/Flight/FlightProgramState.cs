@@ -18,6 +18,7 @@ namespace Spatium.Core.Flight
     /// <c>PdiTime</c>/<c>PdiCheckedAt</c>, <c>SaturatedSince</c>, <c>SensedAtPdi</c>, <c>SensedLast</c>, <c>DeltaVUsed</c>,
     /// <c>RateTrim</c>, <c>ContactTime</c>/<c>SinkAtContact</c>, the step counters (<c>BrakingSteps</c>, <c>SaturatedSteps</c>,
     /// <c>DivergedSteps</c>).</item>
+    /// <item>All of <see cref="SurfaceAscentMemory"/> (<see cref="SurfaceAscent"/>) and of <see cref="EntryMemory"/> (<see cref="Entry"/>; S5 T4).</item>
     /// <item><see cref="RequestsConsumed"/>, <see cref="TrimClicksConsumed"/> (the engine side reseeds its counters from them),
     /// <see cref="Outcome"/>, <see cref="Report"/>, <see cref="Refusal"/>.</item>
     /// </list>
@@ -50,6 +51,12 @@ namespace Spatium.Core.Flight
 
         /// <summary>DESCENT's memory (phase, site, gates, trim …).</summary>
         public DescentMemory Descent { get; set; }
+
+        /// <summary>ASCENT-from-a-surface's memory (phase, plane, lift-off staging needs …); its guidance solution is <see cref="Guidance"/>.</summary>
+        public SurfaceAscentMemory SurfaceAscent { get; set; }
+
+        /// <summary>ENTRY's memory (phase, mode, target, bank solution, estimates …).</summary>
+        public EntryMemory Entry { get; set; }
 
         /// <summary>The last <see cref="ControlInput.ProgramRequestCount"/> acted on (engage / disengage requests are counted, never lost or repeated).</summary>
         public int RequestsConsumed { get; set; }
@@ -84,6 +91,8 @@ namespace Spatium.Core.Flight
             Guidance = default;
             Execution = default;
             Descent = default;
+            SurfaceAscent = default;
+            Entry = default;
             Outcome = ProgramOutcome.None;
             Report = default;
             Refusal = default;
@@ -99,6 +108,8 @@ namespace Spatium.Core.Flight
             Guidance = default;
             Execution = default;
             Descent = default;
+            SurfaceAscent = default;
+            Entry = default;
             Outcome = outcome;
             Refusal = default;
         }

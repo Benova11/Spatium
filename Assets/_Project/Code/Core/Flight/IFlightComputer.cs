@@ -27,8 +27,8 @@ namespace Spatium.Core.Flight
         ProgramStatus Status(VehicleId vehicle);
 
         /// <summary>
-        /// The UX §6.1 default selection, re-evaluated while no program runs: a future node → EXEC; else DESCENT where it is
-        /// available; else ASCENT.
+        /// The UX §6.1 default selection, re-evaluated while no program runs: a future node → EXEC; else ENTRY, DESCENT or ASCENT from a
+        /// surface, the first available (S5 T4); else ASCENT.
         /// </summary>
         FlightProgramId DefaultSelection(VehicleId vehicle);
     }

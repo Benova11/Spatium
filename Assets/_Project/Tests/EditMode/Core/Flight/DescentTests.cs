@@ -203,6 +203,34 @@ namespace Spatium.Tests.EditMode.Core.Flight
             Assert.That(sim.Targets.Check(lander.Id, map), Is.EqualTo(Spatium.Core.Planning.TargetEditRefusal.SiteFlownByDescent));
         }
 
+        /// <summary>
+        /// S4 review (routed to S5 T4): re-engaging below the high gate (APPROACH) with 300 m/s of horizontal speed, the site 150 m ahead —
+        /// stopping at the approach's tilt limit takes v_h²/(2·g·tan θ_max) ≈ 300²/(2 × 1.62 × tan θ_max), far beyond the distance plus
+        /// the high gate's uprange: refused SiteOutOfReach with that stopping distance (closed form, g = μ/r² at the vehicle); at rest
+        /// the same site is accepted.
+        /// </summary>
+        [Test]
+        public void Re_engaging_in_APPROACH_too_fast_to_stop_is_refused_as_out_of_reach()
+        {
+            TestSimulation sim = TestSimulation.OverTerrain(new PlaneTerrain(Moon, TestBodies.MoonRadius, Site, 0.0), TestLander.Catalog());
+            QuaternionD local = sim.Frames.LocalFrameToInertial(Moon, Site, sim.Universe.Time);
+            Vector3d east = local.Rotate(Vector3d.UnitX);
+            VehicleState fast = TestLander.Place(sim, TestLander.Powered(0), Moon, Site, QuaternionD.Identity, 300.0, east * 300.0);
+            VehicleState still = TestLander.Place(sim, TestLander.Powered(0), Moon, new GeodeticCoordinate(Site.Latitude + 0.01, Site.Longitude, 0),
+                QuaternionD.Identity, 300.0, Vector3d.Zero);
+            double ahead = 150.0 / TestBodies.MoonRadius;
+            sim.Targets.SetTarget(fast.Id, Spatium.Core.Planning.PlanTarget.ForSite(Moon, Site.Latitude, Site.Longitude + ahead));
+            sim.Targets.SetTarget(still.Id, Spatium.Core.Planning.PlanTarget.ForSite(Moon, Site.Latitude + 0.01, Site.Longitude + ahead));
+
+            ProgramRefusal refusal = sim.Computer.Availability(fast.Id, FlightProgramId.Descent);
+            double r = fast.Position.Magnitude, g = TestBodies.MoonMu / (r * r);
+            double expected = 300.0 * 300.0 / (2.0 * g * System.Math.Tan(sim.DescentSettings.LowGate.MaxTilt));
+            TestContext.WriteLine($"{refusal}: stopping {refusal.Value1:F0} m against {refusal.Value2:F0} m (closed form {expected:F0} m)");
+            Assert.That(refusal.Kind, Is.EqualTo(ProgramRefusalKind.SiteOutOfReach));
+            Assert.That(refusal.Value1, Is.EqualTo(expected).Within(0.5).Percent, "v_h²/(2·g·tan θ_max)");
+            Assert.That(sim.Computer.Availability(still.Id, FlightProgramId.Descent).IsAvailable, Is.True, "at rest the same geometry is accepted");
+        }
+
         [Test]
         public void Descent_refuses_with_its_reason()
         {

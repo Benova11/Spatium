@@ -261,6 +261,44 @@ namespace Spatium.Tests.EditMode.Core.Flight
         }
 
         /// <summary>
+        /// S4 review (routed to S5 T4): a hand-flown node's credit closes at t_n + t½ + the imminent window. A short burn by hand at
+        /// ignition, then — past the window — thrust again (the powered descent after a hand-flown deorbit): the record is closed, the
+        /// node's remaining Δv stays what the hand-flown burn left (Δv_node − the first burn's sensed Δv, exactly), and the node does not
+        /// read BURNING.
+        /// </summary>
+        [Test]
+        public void Later_thrust_is_never_credited_to_a_hand_flown_node()
+        {
+            TestSimulation sim = TestSimulation.EarthWithoutAir();
+            VehicleState vehicle = InOrbit(sim, TestParts.SingleStage());
+            double nodeTime = sim.Universe.Time + NodeDelay;
+            PlanEditResult added = sim.PlanEditor.Add(vehicle.Id, nodeTime);
+            sim.PlanEditor.SetComponents(vehicle.Id, added.NodeId, DeltaV, 0, 0);
+            double ignition = sim.BurnTiming.IgnitionTime(vehicle.Id, 0);
+            sim.StepUntil(() => sim.Universe.Time >= ignition, (int)((ignition - sim.Universe.Time) / sim.Settings.FixedStep) + 2);
+            Vector3d node = vehicle.FlightPlan.Nodes[0].DeltaVIn(sim.Anchoring.TryAnchor(vehicle.Id, vehicle.FlightPlan, nodeTime,
+                Spatium.Core.Prediction.PredictionPrecision.Fine, out ManoeuvreAnchor anchor) ? anchor.Basis : default);
+            sim.Input(vehicle, 1, AttitudeMode.StabilityAssist, Vector3d.UnitZ, 1);
+            sim.Steps(50);
+            sim.Input(vehicle, 0, AttitudeMode.StabilityAssist, Vector3d.UnitZ, 1);
+            sim.Steps(100);
+            Vector3d first = vehicle.SensedDeltaV - vehicle.BurnRecord.SensedAtStart;
+            double close = vehicle.BurnRecord.CreditUntil;
+            Assert.That(close, Is.EqualTo(nodeTime + (nodeTime - ignition) + sim.Planning.ImminentWindow).Within(0.01), "t_n + t½ + the imminent window");
+
+            sim.StepUntil(() => sim.Universe.Time > close + 1.0, (int)((close + 2.0 - sim.Universe.Time) / sim.Settings.FixedStep) + 2);
+            sim.Input(vehicle, 1, AttitudeMode.StabilityAssist, Vector3d.UnitZ, 1);
+            sim.Steps(50);
+
+            NodeBurnRecord record = vehicle.BurnRecord;
+            Vector3d left = BurnRemaining.SinceStart(added.NodeId, node, vehicle.SensedDeltaV, in record);
+            TestContext.WriteLine($"first burn {first.Magnitude:F3} m/s; later thrust {(vehicle.SensedDeltaV - record.SensedAtStart - first).Magnitude:F3} m/s; left {left.Magnitude:F3} m/s");
+            Assert.That(record.Covers(added.NodeId) && record.IsClosed, Is.True, "the record is the node's, closed");
+            Assert.That((left - (node - first)).Magnitude, Is.LessThan(1e-9), "only the burn inside the window is credited");
+            Assert.That(sim.ExecStatus.PhaseOf(vehicle.Id, added.NodeId), Is.Not.EqualTo(NodeExecutionPhase.Burning), "later thrust is not the node's burn");
+        }
+
+        /// <summary>
         /// S4 T11 item 6: a reference-body change under thrust (the frame handoff's re-expression, done here directly — Earth → Moon,
         /// positions and velocities shifted by the Moon's state) cuts the engine that step and releases
         /// <see cref="ProgramOutcome.FrameChanged"/> with Δv_go along the burn (sensed Δv is frame-free: 100 m/s less what was flown);

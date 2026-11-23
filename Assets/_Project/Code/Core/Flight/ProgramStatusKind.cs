@@ -39,5 +39,23 @@ namespace Spatium.Core.Flight
 
         /// <summary>ASCENT: the as-built HUD shows its own ascent lines; Value1 the guidance time-to-go once guided (s).</summary>
         Ascending = 20,
+
+        /// <summary>
+        /// ASCENT from a surface, LIFT-OFF: Value1 the departing stage's thrust-to-weight now, Value2 the release T/W, Index the activation it
+        /// lit ahead (−1 before ignition).
+        /// </summary>
+        LiftOff = 30,
+
+        /// <summary>ASCENT from a surface, RISE … CUT-OFF: Value1 the guidance's time-to-go (s), Value2 altitude (m), Value3 Δv used (m/s).</summary>
+        Climbing = 31,
+
+        /// <summary>ENTRY PREP: Value1 time to the interface (s), Index the first checklist step not done (<see cref="EntryPrepStep"/>).</summary>
+        EntryPrep = 40,
+
+        /// <summary>ENTRY ARMED … FINAL: Value1 range error (m, + long), Value2 the bank command (rad), Value3 crossrange (m); Index the reversals.</summary>
+        EntryFlight = 41,
+
+        /// <summary>ENTRY CHUTES/SPLASHDOWN: Value1 the vertical speed (m/s), Value2 altitude (m).</summary>
+        EntryDescent = 42,
     }
 }

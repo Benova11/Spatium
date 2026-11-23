@@ -8,7 +8,7 @@ namespace Spatium.Core.Flight
     /// <summary>
     /// The real <see cref="INodeExecutionStatus"/>, read off the vehicle's saved program state (<see cref="IVehicleReader.Program"/>):
     /// BURNING while EXEC is engaged on the node from BURN to CUT-OFF, or — flown by hand — while the vehicle's burn record
-    /// (<see cref="VehicleState.BurnRecord"/>) covers the node and the engines give thrust; DONE when EXEC's last run on the node completed with a
+    /// (<see cref="VehicleState.BurnRecord"/>) covers the node inside its credit window and the engines give thrust; DONE when EXEC's last run on the node completed with a
     /// residual within <see cref="NodeExecutionSettings.DoneResidual"/> (that node has then left the plan; a UI still holding
     /// its id shows DONE with the report's residual). The burn read-out uses <see cref="BurnRemaining"/>, the program's own measure.
     /// </summary>
@@ -38,8 +38,11 @@ namespace Spatium.Core.Flight
                 return program.Execution.NodeId == nodeId && BurnRemaining.IsIgnited(program.Execution) ? NodeExecutionPhase.Burning : NodeExecutionPhase.None;
             }
 
-            // Flown by hand (or taken over from EXEC mid-burn): its burn record covers it and the engines give thrust.
-            if (reader.BurnRecord.Covers(nodeId) && _telemetry.TryGet(vehicle, out VehicleTelemetrySnapshot telemetry) && telemetry.Thrust > 0)
+            // Flown by hand (or taken over from EXEC mid-burn): its burn record covers it, its credit window is open (a later burn — the
+            // powered descent after a hand-flown deorbit — is not this node's) and the engines give thrust.
+            NodeBurnRecord record = reader.BurnRecord;
+            if (record.Covers(nodeId) && !record.IsClosed && _universe.Time <= record.CreditUntil
+                && _telemetry.TryGet(vehicle, out VehicleTelemetrySnapshot telemetry) && telemetry.Thrust > 0)
             {
                 return NodeExecutionPhase.Burning;
             }

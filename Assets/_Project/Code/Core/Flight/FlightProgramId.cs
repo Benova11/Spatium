@@ -17,5 +17,14 @@ namespace Spatium.Core.Flight
 
         /// <summary>DESCENT: powered descent from a low periapsis to touchdown on an airless body (brief §D).</summary>
         Descent = 3,
+
+        /// <summary>
+        /// ASCENT from an airless surface (M5 brief §A, UX §6.2): lift-off from the descent stage (ignite attached, release at the
+        /// release thrust-to-weight), vertical rise, pitch-over and guided insertion to the low insertion orbit in the return plane.
+        /// </summary>
+        SurfaceAscent = 4,
+
+        /// <summary>ENTRY (M5 brief §C–§D, UX §8.1, §9.3): prep, the guided entry on bank, the parachute sequence and splashdown.</summary>
+        Entry = 5,
     }
 }
