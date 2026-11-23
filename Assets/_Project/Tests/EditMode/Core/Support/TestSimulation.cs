@@ -481,6 +481,12 @@ namespace Spatium.Tests.EditMode.Core.Support
         public VehicleState SpawnOnPad(VehicleBlueprint blueprint, ILaunchSite site) =>
             Factory.Create(blueprint, Pads.OnPad(blueprint, site, Universe.Time));
 
+        /// <summary>Runs between frames, after each frame's <c>Advance</c> in the frame-driven missions (S6 T5: a save point); no-op unless set.</summary>
+        public Action AfterFrame { get; set; }
+
+        /// <summary>A frame-driven mission's frame has ended (between frames: where a save is taken).</summary>
+        public void FrameDone() => AfterFrame?.Invoke();
+
         /// <summary>Takes exactly <paramref name="steps"/> fixed steps (one per frame of one fixed step at ×1).</summary>
         public void Steps(int steps)
         {

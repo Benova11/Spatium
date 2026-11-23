@@ -1,0 +1,67 @@
+using System.Collections.Generic;
+using Spatium.App.Storage;
+using Spatium.Core.Bodies;
+using Spatium.Core.Comms;
+using Spatium.Core.Contact;
+using Spatium.Core.Flight;
+using Spatium.Core.LifeSupport;
+using Spatium.Core.Planning;
+using Spatium.Core.Power;
+using Spatium.Core.Prediction;
+using Spatium.Core.Simulation;
+using Spatium.Core.Thermal;
+using Spatium.Core.Vehicles;
+using Spatium.Core.VehicleSystems;
+using Spatium.Meta.Saves;
+using Spatium.Services.Runtime;
+using Spatium.Services.Storage;
+using VContainer;
+
+namespace Spatium.App.Installers
+{
+    /// <summary>
+    /// Flight saves (S6 T5; living-vehicle UX §11): the format, the saves folder, the catalogue, the saver and loader, and the checkpoints as
+    /// autosaves on disk (replacing the in-memory ones). The content a save is checked against is the session's part catalogue, bodies and
+    /// the simulation's settings records, listed here by name (one list).
+    /// </summary>
+    static class SaveInstaller
+    {
+        public static void Register(IContainerBuilder builder)
+        {
+            builder.RegisterInstance(SaveMigrationTable.Default);
+            builder.Register<FlightSaveCodec>(Lifetime.Scoped).As<IFlightSaveCodec>();
+            builder.Register<ISaveStorage>(
+                resolver => new FileSaveStorage(new FileTextStore(resolver.Resolve<IStoragePaths>().SaveDirectory, SaveFormat.Extension)), Lifetime.Scoped);
+            builder.Register<ContentHasher>(Lifetime.Scoped);
+            builder.Register(resolver => new SaveContentSources(resolver.Resolve<IPartCatalog>(), resolver.Resolve<IBodyCatalog>(), Settings(resolver)),
+                Lifetime.Scoped);
+            builder.Register<SaveContent>(Lifetime.Scoped);
+            builder.Register<SaveSlotPolicy>(Lifetime.Scoped);
+
+            builder.Register<FlightIdentity>(Lifetime.Scoped).As<IFlightIdentity>();
+            builder.Register<SaveEnvironment>(Lifetime.Scoped);
+            builder.Register<FlightSaveSections>(Lifetime.Scoped).As<IFlightSaveSections>();
+            builder.Register<FlightSnapshots>(Lifetime.Scoped).As<IFlightSnapshots>();
+            builder.Register<SaveCatalogue>(Lifetime.Scoped).As<ISaveCatalogue, ISaveCatalogueIndex>();
+            builder.Register<SaveWriter>(Lifetime.Scoped).As<IFlightSaveWriter>();
+            builder.Register<FlightSaver>(Lifetime.Scoped).As<IFlightSaver>();
+            builder.Register<FlightSwap>(Lifetime.Scoped).As<IFlightSwap>();
+            builder.Register<FlightLoader>(Lifetime.Scoped).As<IFlightLoader, IFlightLoadNow>();
+            // The checkpoint phase takes through the taker alone (no path from a step's phase to the loader and the coordinator).
+            builder.Register<AutosaveTaker>(Lifetime.Scoped).As<IAutosaveTaker, ICheckpointTaker>();
+            builder.Register<AutosaveCheckpoints>(Lifetime.Scoped).As<ISimulationCheckpoints>();
+        }
+
+        /// <summary>The settings records a flight depends on, by name (a save made under other values is ContentChanged).</summary>
+        static IReadOnlyList<KeyValuePair<string, object>> Settings(IObjectResolver resolver) => new[]
+        {
+            Entry<SimulationSettings>(resolver), Entry<RailsSettings>(resolver), Entry<ContactSettings>(resolver), Entry<ThermalSettings>(resolver),
+            Entry<AttitudeControllerSettings>(resolver), Entry<NodeExecutionSettings>(resolver), Entry<DescentSettings>(resolver),
+            Entry<SurfaceAscentSettings>(resolver), Entry<EntryGuidanceSettings>(resolver), Entry<StagingSettings>(resolver), Entry<PowerSettings>(resolver),
+            Entry<LifeSupportSettings>(resolver), Entry<CommsSettings>(resolver), Entry<AttitudePropellantSettings>(resolver),
+            Entry<SystemsForecastSettings>(resolver), Entry<PredictionSettings>(resolver), Entry<PlanningSettings>(resolver),
+        };
+
+        static KeyValuePair<string, object> Entry<T>(IObjectResolver resolver) => new KeyValuePair<string, object>(typeof(T).Name, resolver.Resolve<T>());
+    }
+}

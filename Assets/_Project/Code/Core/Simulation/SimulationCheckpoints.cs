@@ -23,6 +23,16 @@ namespace Spatium.Core.Simulation
         EntryPrep = 4,
     }
 
+    /// <summary>
+    /// Takes a checkpoint (what <see cref="CheckpointPhase"/> needs; S6 T5, ISP: taking one needs no restore path, so the step's phase does
+    /// not depend on the loader).
+    /// </summary>
+    public interface ICheckpointTaker
+    {
+        /// <summary>Snapshots the simulation now as <paramref name="kind"/>.</summary>
+        void Take(CheckpointKind kind, BodyId body, int index);
+    }
+
     /// <summary>One checkpoint as the menu lists it (§17 <c>checkpoints[] {kind, time_s, label}</c>): kind, time, body, node.</summary>
     public readonly struct Checkpoint
     {
@@ -47,7 +57,7 @@ namespace Spatium.Core.Simulation
     /// player's "Revert to checkpoint" / "Revert to launch". Since S6 T5 (living-vehicle UX §11.1) the game keeps them on disk as autosaves;
     /// the contract is the same. Restore only between frames (never inside a step).
     /// </summary>
-    public interface ISimulationCheckpoints
+    public interface ISimulationCheckpoints : ICheckpointTaker
     {
         /// <summary>The checkpoints held, oldest first (the launch one first while held).</summary>
         IReadOnlyList<Checkpoint> Checkpoints { get; }
@@ -58,9 +68,6 @@ namespace Spatium.Core.Simulation
         /// program requests, trim clicks, parachute deploys) poll it and re-seed when it changes, as after a load.
         /// </summary>
         int RestoreCount { get; }
-
-        /// <summary>Snapshots the simulation now as <paramref name="kind"/>.</summary>
-        void Take(CheckpointKind kind, BodyId body, int index);
 
         /// <summary>Restores checkpoint <paramref name="position"/> (in <see cref="Checkpoints"/>); false when there is none. Later ones stay.</summary>
         bool Restore(int position);
