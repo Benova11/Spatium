@@ -156,7 +156,10 @@ namespace Spatium.UI.Hud
                 PresentPhases(status.Program, running ? status.Phase : ProgramPhase.None, status.State == ProgramState.Done);
             }
 
-            if (running && _text.Status(in status))
+            // Gate B5: the lift-off's status names the stage it leaves (Core's staging read-out, the one home of what the release drops).
+            StagingNext staging = _hud.Staging;
+            string leaving = staging.ReleasePending && staging.DroppedStage >= 0 ? _hud.StageLabel(staging.DroppedStage) : string.Empty;
+            if (running && _text.Status(in status, leaving))
             {
                 _view.SetText(ProgramHudText.Status, _text.StatusText);
             }

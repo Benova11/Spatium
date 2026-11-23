@@ -95,9 +95,16 @@ namespace Spatium.UI.Hud
         /// The running program's status line (UX §6.1 third row) from Core's status kind and numbers, e.g. <c>PDI in 4m 12s · site 412 km</c>.
         /// Updates <see cref="StatusText"/>; true when it changed (formatted values at display precision).
         /// </summary>
-        public bool Status(in ProgramStatus status)
+        public bool Status(in ProgramStatus status) => Status(in status, string.Empty);
+
+        /// <summary>
+        /// As <see cref="Status(in ProgramStatus)"/>, naming the stage a lift-off leaves on the ground (<paramref name="leaving"/>, e.g.
+        /// <c>S9 DESCENT</c>; gate B5: <c>releasing S9 DESCENT at T/W 1.20</c>).
+        /// </summary>
+        public bool Status(in ProgramStatus status, string leaving)
         {
-            bool changed = status.Kind != _lastKind;
+            bool changed = status.Kind != _lastKind || !string.Equals(leaving, _lastLeaving, System.StringComparison.Ordinal);
+            _lastLeaving = leaving;
             _lastKind = status.Kind;
             switch (status.Kind)
             {
@@ -170,7 +177,9 @@ namespace Spatium.UI.Hud
                     {
                         StatusText = status.Index < 0
                             ? "lift-off: igniting - release at T/W " + _second.Text
-                            : Compose().Append("lift-off: T/W ").Append(_first.Text).Append(" · release at ").Append(_second.Text).ToString();
+                            : string.IsNullOrEmpty(leaving)
+                                ? Compose().Append("lift-off: T/W ").Append(_first.Text).Append(" · release at ").Append(_second.Text).ToString()
+                                : Compose().Append("releasing ").Append(leaving).Append(" at T/W ").Append(_second.Text).Append(" · T/W ").Append(_first.Text).ToString();
                     }
 
                     break;
@@ -229,6 +238,8 @@ namespace Spatium.UI.Hud
 
         /// <summary>The last status line built by <see cref="Status"/>.</summary>
         public string StatusText { get; private set; } = string.Empty;
+
+        string _lastLeaving = string.Empty;
 
         System.Text.StringBuilder Compose()
         {
