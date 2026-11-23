@@ -89,6 +89,11 @@ namespace Spatium.Gameplay.Sites
             {
                 _view.AddLamps(lamps);
             }
+
+            if (piece.TryGetComponent(out SiteVegetationView vegetation))
+            {
+                _view.SetVegetation(vegetation);
+            }
         }
 
         public void Dispose()

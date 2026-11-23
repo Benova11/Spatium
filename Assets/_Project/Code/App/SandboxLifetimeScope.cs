@@ -288,6 +288,7 @@ namespace Spatium.App
                     resolver.Resolve<CockpitDaylightPresenter>(),
                     resolver.Resolve<CockpitPlasmaLightPresenter>(),
                     resolver.Resolve<TerrainPresenter>(),
+                    resolver.Resolve<SiteVegetationPresenter>(),
                     resolver.Resolve<RockPresenter>(),
                     resolver.Resolve<FlightHudModel>(),
                     resolver.Resolve<LandingHudModel>(),

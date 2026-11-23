@@ -27,6 +27,7 @@ namespace Spatium.App.Installers
             builder.RegisterInstance(settings.ExhaustColumn);
             builder.Register<ExhaustColumnViews>(Lifetime.Scoped).As<IExhaustColumnViews>();
             builder.Register<ExhaustColumnPresenter>(Lifetime.Scoped);
+            builder.Register<SiteVegetationPresenter>(Lifetime.Scoped);
             builder.Register<PadNightExposureBand>(Lifetime.Scoped);
         }
     }

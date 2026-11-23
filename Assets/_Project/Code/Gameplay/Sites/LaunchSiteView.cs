@@ -32,6 +32,14 @@ namespace Spatium.Gameplay.Sites
             _floodlights.Add(floodlights);
         }
 
+        /// <summary>The site's vegetation (none until the session's start has attached it).</summary>
+        public SiteVegetationView Vegetation { get; private set; }
+
+        public void SetVegetation(SiteVegetationView vegetation)
+        {
+            Vegetation = vegetation;
+        }
+
         public void AddLamps(SiteLampsView lamps)
         {
             _lamps.Add(lamps);

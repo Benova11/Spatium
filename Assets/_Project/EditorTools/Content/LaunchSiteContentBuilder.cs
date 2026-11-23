@@ -72,6 +72,8 @@ namespace Spatium.EditorTools.Content
             Material ground = GroundMaterial(map, planetRadius);
             BuildGroundPrefab(layout, coastOffset, ground);
             BuildLamps(layout, coastOffset);
+            // The vegetation keeps clear of the larger pad set's apron (LV-9's, 150 m half size); the smaller pad sits inside it.
+            BuildVegetation(layout, coastOffset, 150f);
             LaunchCloudContent.Build(CloudAddress);
             BeamMaterial();
 

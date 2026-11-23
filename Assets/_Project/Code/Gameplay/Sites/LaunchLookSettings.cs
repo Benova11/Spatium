@@ -75,6 +75,19 @@ namespace Spatium.Gameplay.Sites
         [Tooltip("The trench's feed above which the deluge wets the ground (0–1).")]
         [SerializeField] float _wettingFeed = 0.15f;
 
+        [Header("Vegetation (round the camera)")]
+        [Tooltip("Plants are scattered within this distance of the camera, m, and only below the ceiling's height over the site (m).")]
+        [SerializeField] float _vegetationRadius = 520f;
+        [SerializeField] float _vegetationCeiling = 1500f;
+        [Tooltip("Tile size, m; full density within the near distance, the mid share of the plants out to the mid distance, the far share beyond (m).")]
+        [SerializeField] float _vegetationTile = 40f;
+        [SerializeField] float _vegetationNear = 110f;
+        [SerializeField] float _vegetationMid = 260f;
+        [SerializeField] float _vegetationMidShare = 0.4f;
+        [SerializeField] float _vegetationFarShare = 0.15f;
+        [Tooltip("Tiles built a frame at most (the nearest missing first).")]
+        [SerializeField] int _vegetationBuildsPerFrame = 6;
+
         [Header("The exhaust column")]
         [Tooltip("The climbing vehicle's exhaust column's own tunables (S6 T10).")]
         [SerializeField] Spatium.Gameplay.Vehicles.ExhaustColumnSettings _exhaustColumn;
@@ -117,6 +130,14 @@ namespace Spatium.Gameplay.Sites
         public float WetnessRise => _wetnessRise;
         public float WetnessDecay => _wetnessDecay;
         public float WettingFeed => _wettingFeed;
+        public float VegetationRadius => _vegetationRadius;
+        public float VegetationCeiling => _vegetationCeiling;
+        public float VegetationTile => _vegetationTile;
+        public float VegetationNear => _vegetationNear;
+        public float VegetationMid => _vegetationMid;
+        public float VegetationMidShare => _vegetationMidShare;
+        public float VegetationFarShare => _vegetationFarShare;
+        public int VegetationBuildsPerFrame => _vegetationBuildsPerFrame;
         public Spatium.Gameplay.Vehicles.ExhaustColumnSettings ExhaustColumn => _exhaustColumn;
     }
 }
