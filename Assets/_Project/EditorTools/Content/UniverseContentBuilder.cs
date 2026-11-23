@@ -437,6 +437,14 @@ namespace Spatium.EditorTools.Content
             fog.maxFogDistance.Override(5e6f);
             EditorUtility.SetDirty(fog);
 
+            // The volumetric clouds over geometry (S6 T10): their half-resolution checkerboard, composited with perceptual blending against
+            // the depth of the ground under them, stayed a stipple along the cloud bases over the site's patch in a still frame.
+            if (profile.TryGet(out VolumetricClouds clouds))
+            {
+                clouds.perceptualBlending.Override(0f);
+                EditorUtility.SetDirty(clouds);
+            }
+
             blur.intensity.Override(0f);
             blur.maximumVelocity.Override(96f);
             blur.cameraMotionBlur.Override(false);
