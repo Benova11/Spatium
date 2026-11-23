@@ -118,7 +118,8 @@ namespace Spatium.UI.Hud
         {
             // γ first, outside the key (gate S1: in PREP it reads the entry prediction's γ at EI, the gauge's own value — never a dash
             // beside a gauge that shows a number); Show itself skips an unchanged string.
-            bool corridor = _entry.CorridorShown;
+            // S6 T6 (gate S1 leftover): also before the air, on rails in PREP (γ now unknown, no gauge yet) — the prediction's γ at EI, not a dash.
+            bool corridor = _entry.CorridorShown || double.IsNaN(_entry.FlightPathAngle) && _entry.Prediction.HasEntry;
             double gamma = corridor ? _entry.Prediction.FlightPathAngle : _entry.FlightPathAngle;
             long gammaKey = Q(gamma * MathD.RadiansToDegrees, 100) ^ (corridor ? 1L << 40 : 0) ^ (long)_entry.Prediction.Fit << 44;
             if (gammaKey != _gammaKey)

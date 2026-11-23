@@ -49,6 +49,8 @@ namespace Spatium.App.Installers
             builder.Register<MapReturnPresenter>(Lifetime.Scoped);
             builder.Register<SurfaceWindowModel>(Lifetime.Scoped).AsSelf().As<ISurfaceWindowModel>();
             builder.Register<SurfaceWindowPresenter>(Lifetime.Scoped);
+            builder.Register<HintSystemsFacts>(Lifetime.Scoped);
+            builder.Register<HintSources>(Lifetime.Scoped);
             builder.Register<HintFeed>(Lifetime.Scoped).AsSelf().As<IHintFeed>();
             builder.Register<HintPresenter>(Lifetime.Scoped);
             builder.Register<Spatium.Core.Mission.MissionRecordReader>(Lifetime.Scoped).As<Spatium.Core.Mission.IMissionRecordReader>();

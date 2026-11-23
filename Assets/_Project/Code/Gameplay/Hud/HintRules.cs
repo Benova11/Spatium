@@ -9,11 +9,17 @@ namespace Spatium.Gameplay.Hud
     /// </summary>
     public struct HintConditions
     {
-        /// <summary>The active vehicle was destroyed (every hint clears; none starts).</summary>
+        /// <summary>The active vehicle was destroyed or its crew lost (every hint clears; none starts).</summary>
         public bool VehicleLost;
+
+        /// <summary>The warp rate now (a hint starts only at or below the hint warp limit, UX gate B2 as built in S6 T6).</summary>
+        public double WarpRate;
 
         /// <summary>Standing on the pad, not launched.</summary>
         public bool OnPad;
+
+        /// <summary>The pad's TARGET block has a launch window (the pad hint names <c>;</c>).</summary>
+        public bool PadHasWindow;
 
         /// <summary>Landed after launch on a body without air (the Moon).</summary>
         public bool LandedAirless;
@@ -42,6 +48,12 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The corridor gauge shows (the entry column's, or the node panel's for a node with an entry).</summary>
         public bool CorridorShown;
 
+        /// <summary>The target γ of the corridor the gauge shows (the entry column's, else the node's), rad; NaN for none.</summary>
+        public double GaugeCorridorTarget;
+
+        /// <summary>The target γ of the current path's corridor, rad; NaN for none.</summary>
+        public double PathCorridorTarget;
+
         /// <summary>The PREP checklist shows (EI − 30 min).</summary>
         public bool PrepShown;
 
@@ -59,48 +71,109 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The drogues are packed and inside their envelope now.</summary>
         public bool DrogueInEnvelope;
+
+        /// <summary>The drogues' Mach and dynamic-pressure (Pa) limits; NaN without drogues.</summary>
+        public double DrogueMaxMach, DrogueMaxDynamicPressure;
+
+        /// <summary>The vehicle's systems (<see cref="HintSystemsFacts"/>, Core's read-outs).</summary>
+        public HintSystemsState Systems;
     }
 
-    /// <summary>One hint's rule: the event that shows it, and the phase it belongs to (it clears when that ends).</summary>
+    /// <summary>The living vehicle's facts the §13 hints read (Core's read-outs, gathered by <see cref="HintSystemsFacts"/>).</summary>
+    public struct HintSystemsState
+    {
+        /// <summary>After lift-off, coasting, with solar wings aboard all stowed and the sensed acceleration under their load limit (they could deploy now).</summary>
+        public bool WingsStowedCoast;
+
+        /// <summary>The body whose shadow the vehicle is in; empty when sunlit.</summary>
+        public string ShadowBody;
+
+        /// <summary>The body hiding every station (loss of signal behind it); empty with a link or no occulter.</summary>
+        public string LosBehindBody;
+
+        /// <summary>The dead-band is no longer AUTO (the player changed it).</summary>
+        public bool DeadBandSet;
+
+        /// <summary>CO2 removal has stopped with a crew aboard.</summary>
+        public bool RemovalStopped;
+
+        /// <summary>The deployed wings, sunlit, give under half their output (the Sun along their booms: sin ψ &lt; 0.5).</summary>
+        public bool WingsUnderHalf;
+    }
+
+    /// <summary>The numbers and body a hint quotes (Core's), chosen by its rule when it is shown.</summary>
+    public readonly struct HintQuote
+    {
+        public HintQuote(double value, double value2 = double.NaN, string body = "")
+        {
+            Value = value;
+            Value2 = value2;
+            Body = body ?? string.Empty;
+        }
+
+        public static HintQuote None => new HintQuote(double.NaN);
+
+        public double Value { get; }
+        public double Value2 { get; }
+        public string Body { get; }
+    }
+
+    /// <summary>One hint's rule: the event that shows it, the phase it belongs to (it clears when that ends) and what it quotes.</summary>
     public readonly struct HintRule
     {
-        public HintRule(HintKind kind, Func<HintConditions, bool> trigger, Func<HintConditions, bool> holds)
+        public HintRule(HintKind kind, Func<HintConditions, bool> trigger, Func<HintConditions, bool> holds, Func<HintConditions, HintQuote> quote = null)
         {
             Kind = kind;
             Trigger = trigger;
             Holds = holds;
+            Quote = quote ?? (_ => HintQuote.None);
         }
 
         public HintKind Kind { get; }
 
-        /// <summary>The explicit event or condition that shows the hint (once per save).</summary>
+        /// <summary>The explicit event or condition that shows the hint (once per flight).</summary>
         public Func<HintConditions, bool> Trigger { get; }
 
         /// <summary>While true the hint may stay (up to its lifetime); false is the phase change that clears it.</summary>
         public Func<HintConditions, bool> Holds { get; }
+
+        /// <summary>The numbers and body the hint quotes, taken when it is shown.</summary>
+        public Func<HintConditions, HintQuote> Quote { get; }
     }
 
     /// <summary>
-    /// The hint triggers (UX return-and-entry §14; UX gate B2), one table in the spec's order: each hint keyed on its exact event, never
-    /// on "first shown" — the TEI hint on a node whose RESULT leaves one body for another's air (not the TLI plan's free return), the
-    /// return coast once Earth-bound after orbiting another body (not at the Moon's SOI on the way in), 0.05 g at ENTRY's capture (never
-    /// at lift-off or after a burn-up), the drogues inside their envelope under ENTRY (never on the pad). No hint starts with the vehicle
-    /// lost. Pure: the facts arrive as <see cref="HintConditions"/>.
+    /// The hint triggers (UX return-and-entry §14; UX gate B2; living vehicle §13), one table in the spec's order: each hint keyed on its exact
+    /// event, never on "first shown" — the TEI hint on a node whose RESULT leaves one body for another's air (not the TLI plan's free return),
+    /// the return coast once Earth-bound after orbiting another body (not at the Moon's SOI on the way in), 0.05 g at ENTRY's capture (never
+    /// at lift-off or after a burn-up), the drogues inside their envelope under ENTRY (never on the pad); the systems hints on Core's read-outs
+    /// (wings stowed on a coast, in a body's shadow, LOS behind a body, the dead-band off AUTO, CO2 removal stopped, landed with the wings
+    /// along the Sun). No hint starts with the vehicle lost. Each rule also names what its hint quotes (the one table of both). Pure: the
+    /// facts arrive as <see cref="HintConditions"/>.
     /// </summary>
     public static class HintRules
     {
         /// <summary>The table, in the spec's order (the first to fire in a frame wins).</summary>
         public static readonly IReadOnlyList<HintRule> All = new[]
         {
-            new HintRule(HintKind.Pad, c => c.OnPad, c => c.OnPad),
+            new HintRule(HintKind.Pad, c => c.OnPad, c => c.OnPad, c => new HintQuote(c.PadHasWindow ? 1 : 0)),
             new HintRule(HintKind.FirstLanded, c => c.LandedAirless, c => c.LandedAirless),
             new HintRule(HintKind.FirstReturnNode, ReturnNode, ReturnNode),
-            new HintRule(HintKind.FirstCorridorGauge, c => c.CorridorShown && !c.Down, c => c.CorridorShown && !c.Down),
-            new HintRule(HintKind.FirstReturnCoast, ReturnCoast, c => Has(c.PathEntryBody) && !c.Thrusting),
+            new HintRule(HintKind.FirstCorridorGauge, c => c.CorridorShown && !c.Down, c => c.CorridorShown && !c.Down,
+                c => new HintQuote(c.GaugeCorridorTarget)),
+            new HintRule(HintKind.FirstReturnCoast, ReturnCoast, c => Has(c.PathEntryBody) && !c.Thrusting, c => new HintQuote(c.PathCorridorTarget)),
             new HintRule(HintKind.EntryPrep, c => c.PrepShown, c => c.PrepShown),
             new HintRule(HintKind.Capture, c => c.EntryRegime && c.Captured && !c.Thrusting && !c.Down, c => c.EntryRegime && c.Captured && !c.Down),
             new HintRule(HintKind.SkipCue, c => c.EntryRegime && c.SkipPredicted && !c.Down, c => c.EntryRegime && !c.Down),
-            new HintRule(HintKind.DrogueSafe, c => c.EntryRegime && c.Captured && c.DrogueInEnvelope && !c.Down, c => c.DrogueInEnvelope && !c.Down),
+            new HintRule(HintKind.DrogueSafe, c => c.EntryRegime && c.Captured && c.DrogueInEnvelope && !c.Down, c => c.DrogueInEnvelope && !c.Down,
+                c => new HintQuote(c.DrogueMaxMach, c.DrogueMaxDynamicPressure)),
+            // Living vehicle §13 (#7 autosave and #8 early jettison land with saves and the jettison verdict).
+            new HintRule(HintKind.WingsStowed, c => c.Systems.WingsStowedCoast, c => c.Systems.WingsStowedCoast),
+            new HintRule(HintKind.FirstShadow, c => Has(c.Systems.ShadowBody), c => Has(c.Systems.ShadowBody), c => new HintQuote(double.NaN, double.NaN, c.Systems.ShadowBody)),
+            new HintRule(HintKind.FirstLosBehindBody, c => Has(c.Systems.LosBehindBody), c => Has(c.Systems.LosBehindBody),
+                c => new HintQuote(double.NaN, double.NaN, c.Systems.LosBehindBody)),
+            new HintRule(HintKind.FirstDeadBand, c => c.Systems.DeadBandSet, c => true),
+            new HintRule(HintKind.LandedWingsLow, c => c.LandedAirless && c.Systems.WingsUnderHalf, c => c.LandedAirless),
+            new HintRule(HintKind.CarbonDioxideRemovalStopped, c => c.Systems.RemovalStopped, c => c.Systems.RemovalStopped),
         };
 
         /// <summary>The rule for <paramref name="kind"/>.</summary>

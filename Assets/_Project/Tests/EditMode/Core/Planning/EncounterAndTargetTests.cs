@@ -206,6 +206,14 @@ namespace Spatium.Tests.EditMode.Core.Planning
             Assert.That(t.PlaneChangeAtAscendingNode, Is.EqualTo(2 * System.Math.Sqrt(Mu / Parking) * System.Math.Sin(i / 2)).Within(1e-6));
             Assert.That(t.Distance, Is.EqualTo((r - _rig.Ephemeris.StateRelativeToParent(PlanarTestBodies.Moon, 0).Position).Magnitude).Within(1e-6));
 
+            // On the pad (S6 T6, the gate's `REL AN dv 163 962 m/s`): the ground's 465 m/s is a conic through the Earth — no relative nodes.
+            Vector3d pad = r.Normalized * TestBodies.EarthRadius;
+            TargetReadout onPad = _rig.TargetReadouts.Compute(PlanarTestBodies.Earth, new StateVector(pad, Vector3d.Cross(normal, pad.Normalized) * 465.0), 0.0,
+                PlanTarget.ForBody(PlanarTestBodies.Moon));
+            Assert.That(onPad.RelativeInclination, Is.EqualTo(i).Within(1e-12), "the plane is still the pad's");
+            Assert.That(double.IsNaN(onPad.TimeToAscendingNode) && double.IsNaN(onPad.PlaneChangeAtAscendingNode), Is.True, "no node on the pad");
+            Assert.That(double.IsNaN(onPad.TimeToDescendingNode) && double.IsNaN(onPad.PlaneChangeAtDescendingNode), Is.True);
+
             // Coplanar, the Moon 132.83° ahead.
             double lead = 132.83 * MathD.DegreesToRadians;
             TargetReadout phase = _rig.TargetReadouts.Compute(PlanarTestBodies.Earth, Parking_(lead, 5_000.0), 5_000.0, PlanTarget.ForBody(PlanarTestBodies.Moon));

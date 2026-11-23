@@ -11,14 +11,13 @@ namespace Spatium.Gameplay.Hud
     /// <summary>
     /// Keeps the active alerts: raised by simulation events (MessagePipe) and by per-frame conditions read from the HUD
     /// model. Advisories expire, event cautions expire or clear when their stage separates, condition alerts hold while
-    /// true, the loss warning is sticky (raised by VehicleLossAlerts). The store is AlertBoard. Engine events are queued and worded in <see cref="Present"/>, after the model, so
-    /// they quote the engine's state after the event. Fixed capacity, allocation-free except when an event names a new subject.
+    /// true, the loss warning is sticky (raised by VehicleLossAlerts). The store is AlertBoard; the vehicle's events (engines, separations,
+    /// breaks, SOI changes) are <see cref="VehicleEventAlerts"/>', worded in <see cref="Present"/> after the model; the programs' are
+    /// <see cref="ProgramAlerts"/>'. Fixed capacity, allocation-free except when an event names a new subject.
     /// Runs after <see cref="FlightHudModel"/> in the presenter order.
     /// </summary>
     public sealed class AlertFeed : IFramePresenter, IAlertFeed, IAlertSink, IDisposable
     {
-        const int PendingCapacity = 16;
-
         readonly IFlightHudModel _model;
         readonly AlertVehicleSources _vehicles;
         readonly ISimulationClockControl _clock;
@@ -27,13 +26,9 @@ namespace Spatium.Gameplay.Hud
         readonly IDisposable _subscriptions;
         readonly AlertBoard _board = new AlertBoard();
         readonly ProgramAlerts _programs;
-        readonly int[] _pendingPart = new int[PendingCapacity];
-        readonly EngineEvent[] _pendingChange = new EngineEvent[PendingCapacity];
+        readonly VehicleEventAlerts _events;
 
-        int _pendingCount;
         double _lastRequestedWarp = 1;
-        double _lastBreakTime = double.NaN;
-        string _lastBreakLabel = string.Empty;
         bool _checkWarpRefusal;
         bool _aeroLoad;
         int _restores;
@@ -47,14 +42,8 @@ namespace Spatium.Gameplay.Hud
             _bodies = bodies;
             _settings = settings;
             _programs = new ProgramAlerts(_board, model, settings);
-
-            DisposableBagBuilder bag = DisposableBag.CreateBuilder();
-            channels.Engines.Subscribe(OnEngine).AddTo(bag);
-            channels.Separations.Subscribe(OnSeparated).AddTo(bag);
-            channels.ReferenceChanges.Subscribe(OnReferenceChanged).AddTo(bag);
-            channels.Warp.Subscribe(OnWarp).AddTo(bag);
-            channels.Broken.Subscribe(OnBroken).AddTo(bag);
-            _subscriptions = bag.Build();
+            _events = new VehicleEventAlerts(_board, model, vehicles, bodies, settings, channels);
+            _subscriptions = channels.Warp.Subscribe(OnWarp);
         }
 
         public bool HasAlert => _board.HasAlert;
@@ -62,9 +51,11 @@ namespace Spatium.Gameplay.Hud
         public int OthersCount => _board.OthersCount;
         public AlertLevel HighestLevel => _board.HighestLevel;
 
-        IUniverseReader Universe => _vehicles.Universe;
-
-        public void Dispose() => _subscriptions.Dispose();
+        public void Dispose()
+        {
+            _subscriptions.Dispose();
+            _events.Dispose();
+        }
 
         public bool IsActive(AlertKind kind) => _board.IsActive(kind);
 
@@ -84,8 +75,8 @@ namespace Spatium.Gameplay.Hud
 
         bool IAlertSink.TryTakeStructuralFailure(double since, out string part)
         {
-            part = _lastBreakLabel;
-            if (!(_lastBreakTime >= since))
+            part = _events.LastBreakLabel;
+            if (!(_events.LastBreakTime >= since))
             {
                 return false;
             }
@@ -102,14 +93,14 @@ namespace Spatium.Gameplay.Hud
                 // A checkpoint restore keeps the vehicle id: nothing on the line is true of the restored state.
                 _restores = _vehicles.Restores.RestoreCount;
                 _board.ClearAll();
-                _pendingCount = 0;
+                _events.Reset();
             }
 
             _board.Expire(frameSeconds);
             EvaluateConditions();
             EvaluateAtmosphere();
             EvaluateStructure();
-            EvaluateEngineEvents();
+            _events.Evaluate();
             EvaluateWarpRefusal();
             _programs.Evaluate();
             _board.SelectCurrent();
@@ -162,70 +153,6 @@ namespace Spatium.Gameplay.Hud
             _board.Hold(AlertKind.StructuralLoad, level, active, _model.LoadConnection, _model.LoadComponent, _model.StructuralLoad, double.NaN);
         }
 
-        /// <summary>Words the queued engine events now that the model has read the engines' new state.</summary>
-        void EvaluateEngineEvents()
-        {
-            if (_pendingCount == 0)
-            {
-                return;
-            }
-
-            if (Universe.TryGetActiveVehicle(out IVehicleReader vehicle))
-            {
-                for (int i = 0; i < _pendingCount; i++)
-                {
-                    WordEngineEvent(vehicle, _pendingPart[i], _pendingChange[i]);
-                }
-            }
-
-            _pendingCount = 0;
-        }
-
-        void WordEngineEvent(IVehicleReader vehicle, int partInstanceId, EngineEvent change)
-        {
-            IPartReader part = FindPart(vehicle, partInstanceId);
-            if (part == null)
-            {
-                // The engine left with a separated stage: its shutdown is not news.
-                return;
-            }
-
-            EngineStatus engine = _vehicles.Parts.Engine(part);
-            string stage = StageName(vehicle.Id, partInstanceId);
-            switch (change)
-            {
-                case EngineEvent.Shutdown:
-                    _board.Raise(AlertKind.EngineShutdown, AlertLevel.Advisory, false, stage, string.Empty, engine.RestartsLeft, 0, _settings.AdvisorySeconds);
-                    break;
-                case EngineEvent.Ignited when engine.Ignitions > 1:
-                    _board.ClearKind(AlertKind.EngineShutdown);
-                    _board.Raise(AlertKind.EngineRelit, AlertLevel.Advisory, false, stage, string.Empty, engine.RestartsLeft, 0, _settings.AdvisorySeconds);
-                    break;
-                case EngineEvent.RestartUnavailable:
-                    _board.Raise(AlertKind.EngineRestartUnavailable, AlertLevel.Caution, false, stage, string.Empty, 0, 0, _settings.CautionSeconds);
-                    break;
-            }
-        }
-
-        string StageName(VehicleId vehicle, int partInstanceId)
-        {
-            int activation = _vehicles.Stages.ActivationOf(vehicle, partInstanceId);
-            return activation >= 0 ? "S" + (activation + 1) : "Engine";
-        }
-
-        static IPartReader FindPart(IVehicleReader vehicle, int partInstanceId)
-        {
-            for (int i = 0; i < vehicle.Parts.Count; i++)
-            {
-                if (vehicle.Parts[i].InstanceId == partInstanceId)
-                {
-                    return vehicle.Parts[i];
-                }
-            }
-
-            return null;
-        }
-
         void EvaluateWarpRefusal()
         {
             // A press is judged a frame later, once the coordinator has applied (or capped) it.
@@ -257,128 +184,6 @@ namespace Spatium.Gameplay.Hud
         {
             _board.Raise(AlertKind.WarpLimited, AlertLevel.Advisory, false, _model.WarpLimitBody, string.Empty, rate, _model.WarpLimitAltitude,
                 _settings.AdvisorySeconds, (int)_model.WarpLimitReason);
-        }
-
-        void OnEngine(EngineStateChanged e)
-        {
-            if (e.Vehicle != Universe.ActiveVehicleId)
-            {
-                return;
-            }
-
-            if (e.Change == EngineEvent.FlamedOut)
-            {
-                int activation = _vehicles.Stages.ActivationOf(e.Vehicle, e.PartInstanceId);
-                string stage = activation >= 0 ? "S" + (activation + 1) : "Engine";
-                if (!_board.IsActive(AlertKind.PropellantDepleted, stage))
-                {
-                    _board.Raise(AlertKind.PropellantDepleted, AlertLevel.Caution, false, stage, string.Empty, _model.Thrust, 0, _settings.CautionSeconds);
-                }
-
-                return;
-            }
-
-            // Shutdown, relight, restart refused: worded after the model has read the engines (Present).
-            if (_pendingCount < PendingCapacity)
-            {
-                _pendingPart[_pendingCount] = e.PartInstanceId;
-                _pendingChange[_pendingCount] = e.Change;
-                _pendingCount++;
-            }
-        }
-
-        void OnSeparated(StageSeparated e)
-        {
-            if (e.Vehicle != Universe.ActiveVehicleId)
-            {
-                return;
-            }
-
-            // A spent stage gone is the depletion resolved.
-            _board.ClearKind(AlertKind.PropellantDepleted);
-
-            // A piece without engines going away on purpose is a jettison (a fairing); a break-up says so itself.
-            if (e.Time == _lastBreakTime || !Universe.TryGetVehicle(e.Separated, out IVehicleReader piece) || HasEngine(piece))
-            {
-                return;
-            }
-
-            IPartReader part = FindPart(piece, e.PartInstanceId);
-            if (part == null && piece.Parts.Count > 0)
-            {
-                part = piece.Parts[0];
-            }
-
-            if (part != null)
-            {
-                _board.Raise(AlertKind.Jettisoned, AlertLevel.Advisory, false, _vehicles.Parts.Name(part), string.Empty, 0, 0, _settings.AdvisorySeconds);
-            }
-        }
-
-        bool HasEngine(IVehicleReader vehicle)
-        {
-            for (int i = 0; i < vehicle.Parts.Count; i++)
-            {
-                if (_vehicles.Parts.Engine(vehicle.Parts[i]).HasEngine)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        void OnBroken(PartBroken e)
-        {
-            if (e.Vehicle != Universe.ActiveVehicleId)
-            {
-                return;
-            }
-
-            _lastBreakTime = e.Time;
-            IPartReader part = FindPartAnywhere(e.Vehicle, e.PartInstanceId);
-            string label = part != null ? _vehicles.Parts.Label(part) : "structure";
-            _lastBreakLabel = label;
-            _board.Raise(AlertKind.StructuralFailure, AlertLevel.Warning, false, label, LoadComponentLabels.For(e.Component), 0, 0, _settings.EventWarningSeconds);
-        }
-
-        /// <summary>The part on the vehicle that broke, or (once the pieces have separated) on whichever vehicle holds it now.</summary>
-        IPartReader FindPartAnywhere(VehicleId vehicle, int partInstanceId)
-        {
-            if (Universe.TryGetVehicle(vehicle, out IVehicleReader owner))
-            {
-                IPartReader part = FindPart(owner, partInstanceId);
-                if (part != null)
-                {
-                    return part;
-                }
-            }
-
-            System.Collections.Generic.IReadOnlyList<IVehicleReader> vehicles = Universe.Vehicles;
-            for (int i = 0; i < vehicles.Count; i++)
-            {
-                IPartReader part = FindPart(vehicles[i], partInstanceId);
-                if (part != null)
-                {
-                    return part;
-                }
-            }
-
-            return null;
-        }
-
-        void OnReferenceChanged(ReferenceBodyChanged e)
-        {
-            if (e.Vehicle != Universe.ActiveVehicleId)
-            {
-                return;
-            }
-
-            CelestialBodyAsset to = _bodies.Get(e.To);
-            CelestialBodyAsset from = _bodies.Get(e.From);
-            bool entered = to.Parent == from;
-            _board.Raise(entered ? AlertKind.SphereOfInfluenceEntered : AlertKind.SphereOfInfluenceLeft, AlertLevel.Advisory, false,
-                to.DisplayName, from.DisplayName, 0, 0, _settings.AdvisorySeconds);
         }
 
         void OnWarp(WarpRateChanged e)

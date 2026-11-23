@@ -99,11 +99,12 @@ namespace Spatium.Core.Thermal
                 _inWake = new bool[System.Math.Max(n, _inWake.Length * 2)];
             }
 
-            _wake.Compute(vehicle, exposures, air, _inWake);
+            int wakeShield = _wake.Compute(vehicle, exposures, air, _inWake);
             bool noseFirst = air.Z >= 0;
             double density = flight.Air.Density, speed = flight.AirSpeed, ambient = flight.Air.Temperature, dt = context.DeltaTime;
             StagnationFlux shieldFlux = default, faceFlux = default;
             int failed = -1;
+            bool hasShield = false;
             DestructionCause cause = DestructionCause.Overheated;
             for (int i = 0; i < n; i++)
             {
@@ -119,6 +120,7 @@ namespace Spatium.Core.Thermal
                 double windward = _inWake[i] ? 0 : noseFirst ? exposures[i].UpperArea : exposures[i].LowerArea;
                 if (TryShield(part, definition, out HeatShieldModuleDefinition shield, out HeatShieldModuleState state, out int tank))
                 {
+                    hasShield = true;
                     StagnationFlux flux = end.ShieldSphereDepth > 0 && windward > 0
                         ? _heating.At(vehicle.ReferenceBody, density, end.ShieldNoseRadius(definition.Radius), speed)
                         : default;
@@ -158,7 +160,10 @@ namespace Spatium.Core.Thermal
 
             if (failed >= 0)
             {
-                _loss.Destroy(universe, vehicle, vehicle.Parts[failed].InstanceId, cause, context.Time + dt);
+                // Burned up with a heat shield aboard but none facing the flow within its wake angle: the shield was off the airflow (UX gate B8,
+                // "entered apex-first"), its angle as the entry read-out measures it.
+                double shieldAngle = hasShield && wakeShield < 0 && cause == DestructionCause.Overheated ? System.Math.PI - flight.AngleOfAttack : double.NaN;
+                _loss.Destroy(universe, vehicle, vehicle.Parts[failed].InstanceId, cause, context.Time + dt, shieldAngle);
             }
         }
 
