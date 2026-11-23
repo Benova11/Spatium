@@ -25,7 +25,7 @@ namespace Spatium.UI.Cockpit
         readonly int[] _shown = { -1, -1, -1 };
         readonly FormattedValue _clock = new FormattedValue();
         bool _visible = true;
-        bool _pagesBound;
+        bool _pagesBound, _dark;
 
         public CockpitDisplaysPresenter(CockpitPanelView view, ICockpitInterior interior, CockpitDisplayPageTable pages, IFlightHudModel flight,
             IUnitFormatter format)
@@ -57,7 +57,16 @@ namespace Spatium.UI.Cockpit
                 BindPages();
             }
 
-            CockpitPhase phase = DisplayPageRule.PhaseOf(!double.IsNaN(_flight.MissionElapsed), _flight.InAir, _flight.VerticalSpeed, _flight.Thrust);
+            // UX living-vehicle §9: on a dead bus the three displays and the event timer go dark; only the windows remain.
+            ISystemsReadModel systems = _pages.Systems;
+            bool dead = systems != null && systems.BusDead;
+            if (dead != _dark)
+            {
+                _dark = dead;
+                _view.SetDark(dead);
+            }
+
+            CockpitPhase phase = DisplayPageRule.PhaseOf(!double.IsNaN(_flight.MissionElapsed) || _flight.InFlight, _flight.InAir, _flight.VerticalSpeed, _flight.Thrust);
             for (int slot = 0; slot < Slots; slot++)
             {
                 int page = _pages.IndexOf(DisplayPageRule.Select((DisplaySlot)slot, phase, _pages));

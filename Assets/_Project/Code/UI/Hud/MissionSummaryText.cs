@@ -56,12 +56,19 @@ namespace Spatium.UI.Hud
             _format = format;
         }
 
+        MissionSystemsText _systemsText;
+
+        MissionSystemsText _systems => _systemsText ?? (_systemsText = new MissionSystemsText(_format));
+
         public string Title(MissionEnding ending) => Titles.TryGetValue(ending, out string title) ? title : "MISSION";
 
         /// <summary><c>LV-9 · capsule, 2 crew</c> (the crew is implied, ADR-0017).</summary>
         public string Subtitle(string vehicle, int crew) => crew > 0 ? vehicle + " · capsule, " + crew + " crew" : vehicle;
 
-        public string Body(IMissionSummaryModel model, Func<BodyId, string> bodyName)
+        public string Body(IMissionSummaryModel model, Func<BodyId, string> bodyName) => Body(model, bodyName, null);
+
+        /// <summary>As <see cref="Body(IMissionSummaryModel, Func{BodyId, string})"/>, with the living vehicle's lines after EARTH (UX living-vehicle §10).</summary>
+        public string Body(IMissionSummaryModel model, Func<BodyId, string> bodyName, IMissionSystemsSummary systems)
         {
             MissionRecord record = model.Record;
             var text = new StringBuilder(1024);
@@ -78,6 +85,11 @@ namespace Spatium.UI.Hud
             Moon(text, record, bodyName);
             Entry(text, record, model);
             Earth(text, record, model.Ending, bodyName);
+            if (systems != null)
+            {
+                _systems.Append(text, systems, record.TryGetFirst(MissionEventKind.Splashdown, out _));
+            }
+
             return text.ToString();
         }
 

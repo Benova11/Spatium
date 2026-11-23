@@ -50,10 +50,15 @@
 
 /* ---------- Top left: time and warp ---------- */
 
-.time-block {
+.left-column {
     position: absolute;
     left: 0;
     top: 0;
+    align-items: flex-start;
+}
+
+.time-block {
+    position: relative;
 }
 
 .met {
@@ -505,6 +510,10 @@
 
 .stage-action--caution #stage-action-text {
     color: #E3A63B;
+}
+
+.stage-action--warning #stage-action-text {
+    color: var(--warning);
 }
 
 .stage-action--locked #stage-action-text {
@@ -1233,7 +1242,7 @@
     bottom: 40px;
     translate: -50% 0;
     width: 1040px;
-    max-height: 520px;
+    max-height: 600px;
     padding: 16px 24px;
     background-color: var(--bg-panel-strong);
 }
@@ -1282,7 +1291,8 @@
 }
 
 .hud-root--summary .hud-safe,
-.hud-root--lost .hud-safe {
+.hud-root--lost .hud-safe,
+.hud-root--crew-lost .hud-safe {
     display: none;
 }
 
@@ -1566,4 +1576,143 @@
 /* Gate S9: `CLR 424 m in 14s` — the range keeps its gap after the unit (a label's leading space is not drawn). */
 #clr-range {
     margin-left: 4px;
+}
+
+/* ---------- SYSTEMS block (UX living-vehicle §2): left column, under the clock/warp block ---------- */
+.systems-block {
+    margin-top: var(--space-3);
+    width: 396px;
+}
+
+.systems-block--none,
+.sys-row--none,
+.sys-field--none,
+.nopower-chip--none,
+.db-chip--none {
+    display: none;
+}
+
+.sys-header {
+    min-height: 14px;
+}
+
+.sys-title {
+    margin-right: var(--space-2);
+}
+
+.sys-field {
+    margin-right: var(--space-2);
+}
+
+.sys-f6 {
+    display: none;
+}
+
+.systems-block--expanded .sys-f6 {
+    display: flex;
+}
+
+.sys-row {
+    margin-top: 2px;
+}
+
+.sys-rows2 {
+    flex-direction: column;
+}
+
+.sys-key {
+    width: 52px;
+}
+
+.sys-value {
+    flex-shrink: 1;
+}
+
+.sys-bar-host {
+    width: 80px;
+    height: 8px;
+    margin-right: var(--space-2);
+}
+
+/* A field or row at caution / warning: its colour and its shape (diamond / square), never colour alone (HUD §2.5). */
+.sys-glyph {
+    width: 7px;
+    height: 7px;
+    margin-right: 4px;
+}
+
+.sys--caution > .sys-glyph,
+.sys--caution > .row > .sys-glyph {
+    background-color: var(--caution);
+    rotate: 45deg;
+}
+
+.sys--warning > .sys-glyph,
+.sys--warning > .row > .sys-glyph {
+    background-color: var(--warning);
+}
+
+.sys--caution > .sys-glyph--spacer,
+.sys--caution > .row > .sys-glyph--spacer,
+.sys--warning > .sys-glyph--spacer,
+.sys--warning > .row > .sys-glyph--spacer {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.sys--caution Label {
+    color: var(--caution);
+}
+
+.sys--warning Label {
+    color: var(--warning);
+}
+
+/* Quiet (HUD §2.4): the healthy collapsed line recedes to 40 %; a graded field never does. */
+.systems-block--quiet .sys-header {
+    opacity: 0.4;
+}
+
+.db-chip--caution {
+    color: var(--caution);
+    border-color: var(--caution);
+}
+
+.nopower-chip {
+    color: var(--warning);
+    border-color: var(--warning);
+}
+
+.hold-chips--nopower {
+    opacity: 0.35;
+}
+
+/* The cockpit: hidden unless the bus is dead or a warning is on (§2.5). */
+.hud--cockpit-minimal .systems-block {
+    display: none;
+}
+
+.hud--cockpit-minimal .systems-block--forced {
+    display: flex;
+}
+
+.warp-next--caution {
+    color: var(--caution);
+}
+
+.warp-next--warning {
+    color: var(--warning);
+}
+
+.warp-next--advisory {
+    color: var(--accent);
+}
+
+/* UX living-vehicle §6.4: the crew-lost panel's header — the title and, at its right, the vehicle and crew. */
+.crew-lost-head {
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.crew-lost-vehicle {
+    margin-top: 6px;
 }

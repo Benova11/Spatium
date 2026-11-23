@@ -26,6 +26,8 @@ namespace Spatium.Gameplay.Flight
         [SerializeField] double _bankRateDegrees = 15.0;
         [Tooltip("A parachute press outside the envelope asks again for this long, s (UX return-and-entry §10.1, the §3 rule-4 pattern).")]
         [SerializeField] float _chuteConfirmSeconds = 2f;
+        [Tooltip("Alt+B steps the dead-band through these after AUTO, deg, then back to AUTO (UX living-vehicle §4: 0.5, 0.1 TIGHT, 5.0 WIDE).")]
+        [SerializeField] double[] _deadBandStepsDegrees = { 0.5, 0.1, 5.0 };
 
         [Header("Ascent program (tuned for LV-1 through the 1976 atmosphere; Tests/EditMode/Sim/AscentMission.Lv1Parameters)")]
         [SerializeField] double _ascentTargetAltitude = 200000;
@@ -264,6 +266,11 @@ namespace Spatium.Gameplay.Flight
         public double SiteFootprintRadius => _siteFootprintRadius;
 
         public float ThrottleRatePerSecond => _throttleRatePerSecond;
+
+        /// <summary>The dead-bands Alt+B steps through after AUTO, rad.</summary>
+        public double DeadBandStep(int index) => _deadBandStepsDegrees[index] * System.Math.PI / 180.0;
+
+        public int DeadBandSteps => _deadBandStepsDegrees?.Length ?? 0;
         public float FineControlScale => _fineControlScale;
         public double BankStep => _bankStepDegrees * System.Math.PI / 180.0;
         public float BankHoldDelay => _bankHoldDelay;

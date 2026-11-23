@@ -13,7 +13,7 @@ namespace Spatium.Services.Input
     {
         readonly InputActionMap _map = new InputActionMap("Sandbox");
 
-        readonly InputAction _pitch, _yaw, _roll, _throttle, _throttleFull, _throttleCut, _stage, _stability, _fine, _ascent, _programSelect, _gear, _hint, _chutes;
+        readonly InputAction _pitch, _yaw, _roll, _throttle, _throttleFull, _throttleCut, _stage, _stability, _fine, _ascent, _programSelect, _gear, _hint, _chutes, _antenna, _systems;
         readonly InputAction[] _holds = new InputAction[9];
         readonly InputAction _warpUp, _warpDown, _warpReset, _map2, _pause, _hideHud, _frame, _cameraMode, _cameraReset;
         readonly InputAction _focusNext, _focusPrevious, _revert, _menu, _panelLighting, _confirm;
@@ -40,6 +40,10 @@ namespace Spatium.Services.Input
             _hint = Button("Hint", "<Keyboard>/f1");
             // UX return-and-entry §13: O deploys the next parachute set, Alt+O arms / disarms (read with Alt below).
             _chutes = Button("Parachutes", "<Keyboard>/o");
+            // UX living-vehicle §4: Alt+U the solar wings (U alone the legs), Alt+H the high-gain antenna (H stays reserved), Alt+B the
+            // dead-band (B alone adds a node on the map), F6 the SYSTEMS block. Read with Alt below.
+            _antenna = Button("HighGainAntenna", "<Keyboard>/h");
+            _systems = Button("SystemsBlock", "<Keyboard>/f6");
 
             for (int i = 0; i < _holds.Length; i++)
             {
@@ -106,6 +110,7 @@ namespace Spatium.Services.Input
         FlightInputFrame IFlightInput.Read()
         {
             int hold = -1;
+            bool alt = _fastZoom.IsPressed();
             for (int i = 0; i < _holds.Length; i++)
             {
                 if (_holds[i].WasPressedThisFrame())
@@ -118,9 +123,10 @@ namespace Spatium.Services.Input
                 _pitch.ReadValue<float>(), _yaw.ReadValue<float>(), _roll.ReadValue<float>(), _throttle.ReadValue<float>(),
                 _throttleFull.WasPressedThisFrame(), _throttleCut.WasPressedThisFrame(), _stage.WasPressedThisFrame(),
                 _stability.WasPressedThisFrame(), _fine.IsPressed(), hold, _ascent.WasPressedThisFrame(), _programSelect.WasPressedThisFrame(),
-                _gear.WasPressedThisFrame(), Step(PlanningNudge.Prograde, PlanningNudge.Retrograde), Step(PlanningNudge.RadialIn, PlanningNudge.RadialOut),
-                _fastZoom.IsPressed(), _hint.WasPressedThisFrame(), _chutes.WasPressedThisFrame() && !_fastZoom.IsPressed(),
-                _chutes.WasPressedThisFrame() && _fastZoom.IsPressed());
+                _gear.WasPressedThisFrame() && !alt, Step(PlanningNudge.Prograde, PlanningNudge.Retrograde), Step(PlanningNudge.RadialIn, PlanningNudge.RadialOut),
+                alt, _hint.WasPressedThisFrame(), _chutes.WasPressedThisFrame() && !alt,
+                _chutes.WasPressedThisFrame() && alt, _gear.WasPressedThisFrame() && alt, _antenna.WasPressedThisFrame() && alt,
+                _addNode.WasPressedThisFrame() && alt, _systems.WasPressedThisFrame());
         }
 
         /// <summary>
@@ -177,7 +183,7 @@ namespace Spatium.Services.Input
             }
 
             return new PlanningInputFrame(
-                _addNode.WasPressedThisFrame(), _target.WasPressedThisFrame(), _deleteNode.WasPressedThisFrame(), pressed, held,
+                _addNode.WasPressedThisFrame() && !_fastZoom.IsPressed(), _target.WasPressedThisFrame(), _deleteNode.WasPressedThisFrame(), pressed, held,
                 _earlier.WasPressedThisFrame(), _later.WasPressedThisFrame(), _orbitEarlier.WasPressedThisFrame(), _orbitLater.WasPressedThisFrame(),
                 _warpToEvent.WasPressedThisFrame(), _grid.WasPressedThisFrame(), _frameMap.WasPressedThisFrame(), _fastZoom.IsPressed(), _fine.IsPressed());
         }

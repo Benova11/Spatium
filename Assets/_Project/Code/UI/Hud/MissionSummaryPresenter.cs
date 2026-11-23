@@ -22,13 +22,16 @@ namespace Spatium.UI.Hud
         readonly IViewModeCommands _viewMode;
         readonly IBodyCatalog _bodies;
         readonly MissionSummaryText _text;
+        readonly IMissionSystemsSummary _systems;
         bool _bound, _shown;
 
-        public MissionSummaryPresenter(EntryHudView view, IMissionSummaryModel model, ISessionInput input, ISessionCommands session,
-            IViewModeCommands viewMode, IUnitFormatter format, IBodyCatalog bodies)
+        public MissionSummaryPresenter(EntryHudView view, MissionSummarySources sources, ISessionInput input, ISessionCommands session,
+            IViewModeCommands viewMode, IUnitFormatter format)
         {
             _view = view;
-            _model = model;
+            _model = sources.Model;
+            _systems = sources.Systems;
+            IBodyCatalog bodies = sources.Bodies;
             _input = input;
             _session = session;
             _viewMode = viewMode;
@@ -56,7 +59,7 @@ namespace Spatium.UI.Hud
                 _shown = shown;
                 if (shown)
                 {
-                    _view.SetSummary(_text.Title(_model.Ending), _text.Subtitle(_model.VehicleName, _model.Record.CrewSeats), _text.Body(_model, Name));
+                    _view.SetSummary(_text.Title(_model.Ending), _text.Subtitle(_model.VehicleName, _model.Record.CrewSeats), _text.Body(_model, Name, _systems));
                 }
                 else
                 {
@@ -91,5 +94,20 @@ namespace Spatium.UI.Hud
             _model.Dismiss();
             _viewMode.SetMapOpen(true);
         }
+    }
+
+    /// <summary>What the summary reads, as one dependency (rules §1): the summary's model, the living vehicle's lines (§10), the bodies.</summary>
+    public sealed class MissionSummarySources
+    {
+        public MissionSummarySources(IMissionSummaryModel model, IMissionSystemsSummary systems, IBodyCatalog bodies)
+        {
+            Model = model;
+            Systems = systems;
+            Bodies = bodies;
+        }
+
+        public IMissionSummaryModel Model { get; }
+        public IMissionSystemsSummary Systems { get; }
+        public IBodyCatalog Bodies { get; }
     }
 }

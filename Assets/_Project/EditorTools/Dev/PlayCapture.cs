@@ -114,7 +114,8 @@ namespace Spatium.EditorTools.Dev
             }
 
             if (scenario.StartsWith("descent", StringComparison.Ordinal) || scenario == "hard_landing" || scenario == "site_target" || scenario == "plan_return"
-                || scenario == "checkpoint_revert")
+                || scenario == "map_systems"
+                || scenario == "checkpoint_revert" || scenario == "systems_hud")
             {
                 // The descent capture starts the LV-9 lander stack in lunar orbit (dev only): placed before the session opens.
                 VContainer.Unity.LifetimeScope.Enqueue(builder =>
@@ -766,6 +767,9 @@ namespace Spatium.EditorTools.Dev
                     case "plan_return":
                         PlanReturn(steps);
                         break;
+                    case "map_systems":
+                        MapSystems(steps);
+                        break;
                     case "entry":
                     case "entry_steep":
                     case "entry_shallow":
@@ -794,6 +798,22 @@ namespace Spatium.EditorTools.Dev
                     case "mission_round_trip":
                         // mission_moon and the way home to a splashdown (S5 T8): PlayCapture.RoundTrip.cs.
                         MissionRoundTrip(steps);
+                        break;
+                    case "systems_hud":
+                        // S6 T6, UX living-vehicle §2-§4, §9: the SYSTEMS block in lunar orbit.
+                        SystemsHud(steps);
+                        break;
+                    case "systems_wings_stowed":
+                        // S6 T6, UX living-vehicle §6.1: the wings left stowed after TLI, the coast to the crew lost.
+                        SystemsWingsStowed(steps);
+                        break;
+                    case "systems_early_separation":
+                        // §6.2: the return stage dropped at EI - 5 h.
+                        SystemsEarlySeparation(steps);
+                        break;
+                    case "systems_tight_deadband":
+                        // §6.3: the dead-band at 0.1 deg on the return coast.
+                        SystemsTightDeadBand(steps);
                         break;
                     case "flight_menu":
                         // Esc menu on the pad: open (the flight pauses), shown with Revert to assembly when launched from the hall.

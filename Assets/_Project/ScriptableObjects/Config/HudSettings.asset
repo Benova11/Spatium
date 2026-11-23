@@ -55,3 +55,7 @@ MonoBehaviour:
   _clearanceStepSeconds: 2
   _clearanceCaution: 500
   _clearanceWarning: 150
+  _systemsPinSeconds: 10
+  _systemsPinMaxWarp: 100
+  _systemsOrbitMinimumWarp: 1000
+  _warpStopReasonSeconds: 5

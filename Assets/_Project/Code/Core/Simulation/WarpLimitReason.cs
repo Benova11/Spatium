@@ -23,5 +23,17 @@ namespace Spatium.Core.Simulation
 
         /// <summary>DESCENT near the ground: real time only (an <see cref="IWarpCeiling"/>, not the rails rule).</summary>
         Landing,
+
+        /// <summary>Solar wings deploying: physics warp at most (UX living-vehicle §7, an <see cref="IWarpCeiling"/>).</summary>
+        WingsDeploying,
+
+        /// <summary>Solar wings stowing: physics warp at most.</summary>
+        WingsStowing,
+
+        /// <summary>The high-gain antenna deploying: physics warp at most.</summary>
+        AntennaDeploying,
+
+        /// <summary>The high-gain antenna stowing: physics warp at most.</summary>
+        AntennaStowing,
     }
 }

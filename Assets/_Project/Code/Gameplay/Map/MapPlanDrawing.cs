@@ -16,7 +16,7 @@ namespace Spatium.Gameplay.Map
     /// markers (Ap/Pe per patch with their body, SOI points, impact, nodes, relative AN/DN) and the reference grid (<c>F3</c>).
     /// Lines come from the view's pool; samples are re-taken only when the prediction or the frame changes.
     /// </summary>
-    public sealed class MapPlanDrawing : IFramePresenter, IMapPathPicking
+    public sealed class MapPlanDrawing : IFramePresenter, IMapPathPicking, IMapDrawnPaths
     {
         const int CirclePoints = 96;
         const int MaxGridRings = 6;
@@ -51,6 +51,10 @@ namespace Spatium.Gameplay.Map
         }
 
         IPlanningReadModel Planning => _sources.Planning;
+
+        public MapPathSamples Plan => _plan;
+
+        public MapPathSamples Unburnt => _path;
 
         public bool TryPickPlan(Vector2 cursor, float maxPixels, out double time, out Vector2 at) =>
             _plan.TryPick(cursor, maxPixels, 0, _plan.PatchCount, out time, out at, out _);

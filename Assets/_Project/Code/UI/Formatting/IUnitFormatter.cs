@@ -117,5 +117,44 @@ namespace Spatium.UI.Formatting
 
         /// <summary>A warp ladder rung's short label (<c>1k</c>, <c>1M</c>). Allocates; for building the ladder once.</summary>
         string WarpRung(double rate);
+
+        // The living vehicle (S6 T6; UX living-vehicle §2.6).
+        /// <summary>Electrical power, kW 2 dp (<c>4.16 kW</c>).</summary>
+        bool Power(double watts, FormattedValue into);
+
+        /// <summary>Net electrical power, kW 2 dp signed (<c>+1.24 kW</c>, <c>−1.30 kW</c>).</summary>
+        bool PowerSigned(double watts, FormattedValue into);
+
+        /// <summary>A cabin partial pressure, kPa 1 dp.</summary>
+        bool PartialPressure(double pascals, FormattedValue into);
+
+        /// <summary>A consumable's or attitude propellant's mass: kg, 1 dp under 100 kg, whole above.</summary>
+        bool Consumable(double kilograms, FormattedValue into);
+
+        /// <summary>A slow propellant rate: kg/d 1 dp; kg/h 1 dp from 24 kg/d.</summary>
+        bool PropellantRate(double kilogramsPerSecond, FormattedValue into);
+
+        /// <summary>A dead-band, deg 1 dp.</summary>
+        bool DeadBand(double radians, FormattedValue into);
+
+        /// <summary>One-way light time, s 2 dp.</summary>
+        bool LightTime(double seconds, FormattedValue into);
+
+        /// <summary>The time-to family's short form, the two largest units (<c>4d 23h</c>, <c>3h 40m</c>, <c>42m</c>, <c>35s</c>).</summary>
+        bool TimeToShort(double seconds, FormattedValue into);
+
+        // Hall systems (S6 T6): UX living-vehicle §2.6, §8.1.
+
+        /// <summary>A rated power, kW, 2 dp, unsigned (<c>4.16 kW</c>).</summary>
+        bool RatedPower(double watts, FormattedValue into);
+
+        /// <summary>Energy, kWh, 1 dp (<c>10.5 kWh</c>).</summary>
+        bool Energy(double joules, FormattedValue into);
+
+        /// <summary>A design endurance in days, 1 dp, unit <c>d</c> (<c>12.2 d</c>; hall only).</summary>
+        bool EnduranceDays(double days, FormattedValue into);
+
+        /// <summary>A design duration to the whole minute, floored: <c>1d 06h</c>, <c>5h 36m</c>, <c>46m</c> (hall only).</summary>
+        bool EnduranceTime(double seconds, FormattedValue into);
     }
 }

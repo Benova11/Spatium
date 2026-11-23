@@ -57,5 +57,15 @@ namespace Spatium.Core.Power
 
         /// <summary>The one rule for "wings edge-on": sunlit, wings out, the load above their output, the best sin ψ under <paramref name="edgeOnSine"/>.</summary>
         public bool EdgeOn(bool sunlit, double edgeOnSine) => sunlit && WingsDeployed > 0 && Generation < Load && BestSine < edgeOnSine;
+
+        /// <summary>
+        /// The one rule for why this balance would kill the bus (the dead bus's cause, and the read-out's for the caution before it, UX §5.2): no
+        /// wings at all (the battery alone), none deployed (stowed), no output or under the edge-on sine (edge-on), else the load above generation.
+        /// </summary>
+        public Vehicles.PowerShortfall Shortfall(double edgeOnSine) =>
+            Wings == 0 ? Vehicles.PowerShortfall.BatteryAlone
+            : WingsDeployed == 0 ? Vehicles.PowerShortfall.WingsStowed
+            : Generation <= 0 || BestSine < edgeOnSine ? Vehicles.PowerShortfall.WingsEdgeOn
+            : Vehicles.PowerShortfall.LoadAboveGeneration;
     }
 }

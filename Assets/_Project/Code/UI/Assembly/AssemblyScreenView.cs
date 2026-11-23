@@ -20,6 +20,7 @@ namespace Spatium.UI.Assembly
         public PartPanelView PartPanel { get; private set; }
         public PartPanelView HoverCard { get; private set; }
         public EngineeringView Engineering { get; private set; }
+        public SystemsHallView Systems { get; private set; }
         public StageStackView Stages { get; private set; }
         public ChecklistView Checklist { get; private set; }
         public OverlayView Overlay { get; private set; }
@@ -50,6 +51,7 @@ namespace Spatium.UI.Assembly
             PartPanel = new PartPanelView(UiFactory.Require<VisualElement>(screen, "part-panel"), true);
             HoverCard = new PartPanelView(UiFactory.Require<VisualElement>(screen, "hover-card"), false);
             Engineering = new EngineeringView(screen);
+            Systems = new SystemsHallView(screen);
             Stages = new StageStackView(screen);
             Checklist = new ChecklistView(screen);
             Overlay = new OverlayView(screen);

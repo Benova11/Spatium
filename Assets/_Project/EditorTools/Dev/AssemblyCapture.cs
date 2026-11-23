@@ -219,6 +219,16 @@ namespace Spatium.EditorTools.Dev
                     Shot("11_back_in_hall");
                     break;
 
+                case "assembly_systems":
+                    AssemblySystemsCapture.Build((action, settle) => Then(action, settle), name => Shot(name), () =>
+                    {
+                        Then(() => Leave(() => Root().Resolve<IGameFlowService>().EnterAssemblyAsync(
+                            Root().Resolve<IFlowRequests>().StockCopy(Lv9()), System.Threading.CancellationToken.None).Forget()),
+                            2, () => Hall() != null);
+                        Then(() => Camera().ResetView(), 2, ArrivedInHall);
+                    }, () => Hall().Container);
+                    break;
+
                 case "assembly_ui":
                     AssemblyUiCapture.Build((action, settle) => Then(action, settle), name => Shot(name), OpenLv1Copy, () => Hall().Container);
                     break;

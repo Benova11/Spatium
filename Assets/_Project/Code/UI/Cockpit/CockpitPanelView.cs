@@ -69,6 +69,17 @@ namespace Spatium.UI.Cockpit
             _timerText.text = text;
         }
 
+        /// <summary>The displays and the event timer dark (UX living-vehicle §9: a dead bus), still drawing so their textures go black.</summary>
+        public void SetDark(bool dark)
+        {
+            for (int i = 0; i < _roots.Length; i++)
+            {
+                _roots[i].EnableInClassList("mfd--dark", dark);
+            }
+
+            _timerRoot.EnableInClassList("mfd--dark", dark);
+        }
+
         /// <summary>The displays draw only while the cockpit is on screen.</summary>
         public void SetVisible(bool visible)
         {
