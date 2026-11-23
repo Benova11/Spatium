@@ -1209,7 +1209,8 @@
 
 .summary-body {
     color: var(--text-primary);
-    white-space: nowrap;
+    /* The legs' columns are spaces in a mono font: kept as written. */
+    white-space: pre;
     -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
     font-size: var(--t-value);
 }
