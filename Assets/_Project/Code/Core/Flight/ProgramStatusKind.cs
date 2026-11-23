@@ -52,7 +52,7 @@ namespace Spatium.Core.Flight
         /// <summary>ENTRY PREP: Value1 time to the interface (s), Index the first checklist step not done (<see cref="EntryPrepStep"/>).</summary>
         EntryPrep = 40,
 
-        /// <summary>ENTRY ARMED … FINAL: Value1 range error (m, + long), Value2 the bank command (rad), Value3 crossrange (m); Index the reversals.</summary>
+        /// <summary>ENTRY ARMED … FINAL: Value1 range error (m, + long), Value2 the bank flown — the vehicle's command, not guidance's (rad), Value3 crossrange (m); Index the reversals.</summary>
         EntryFlight = 41,
 
         /// <summary>ENTRY CHUTES/SPLASHDOWN: Value1 the vertical speed (m/s), Value2 altitude (m).</summary>

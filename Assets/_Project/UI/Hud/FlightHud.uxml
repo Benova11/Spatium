@@ -219,7 +219,7 @@
                                 <ui:Label name="aoa-unit" class="t-caption unit" text="" />
                             </ui:VisualElement>
                             <ui:VisualElement name="maxq-row" class="row small-row maxq-row maxq-row--none">
-                                <ui:Label class="t-caption key maxq-key" text="MAX-Q" />
+                                <ui:Label name="maxq-key" class="t-caption key maxq-key" text="MAX-Q" />
                                 <ui:Label name="maxq-value" class="t-value small-num maxq-value" text="—" />
                                 <ui:Label class="t-caption unit" text="kPa" />
                             </ui:VisualElement>

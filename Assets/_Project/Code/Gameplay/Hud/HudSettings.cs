@@ -65,6 +65,8 @@ namespace Spatium.Gameplay.Hud
         [Header("Entry and recovery (UX return-and-entry §8–§10)")]
         [Tooltip("The entry column shows from this long before the entry interface, s (EI − 30 min: the prep window, §8.1).")]
         [SerializeField] double _entryPrepSeconds = 1800.0;
+        [Tooltip("Under a canopy and below this altitude in the air the ORBIT block collapses to its header (gate S8: 20 km), m.")]
+        [SerializeField] double _orbitCollapseAltitude = 20000.0;
         [Tooltip("Capture: the sensed acceleration from which the γ gauge gives way to the bank indicator, g (§9.3: 0.05 g).")]
         [SerializeField] double _entryCaptureG = 0.05;
         [Tooltip("G, HEAT and BOND turn caution at this fraction of their limit (§9.2: 80 %).")]
@@ -114,6 +116,7 @@ namespace Spatium.Gameplay.Hud
         public double ReturnCoastHintAhead => _returnCoastHintAhead;
         public double LiftOffFlatSpread => _liftOffFlatSpread;
         public double EntryPrepSeconds => _entryPrepSeconds;
+        public double OrbitCollapseAltitude => _orbitCollapseAltitude;
         public double EntryCaptureG => _entryCaptureG;
         public double EntryCautionFraction => _entryCautionFraction;
         public double BondWarningFraction => _bondWarningFraction;

@@ -512,7 +512,8 @@
 
 .cluster-row {
     flex-direction: row;
-    align-items: center;
+    /* Gate S2: the blocks are anchored to the cluster's foot - a taller entry column grows upward, nothing beside it moves. */
+    align-items: flex-end;
     align-self: stretch;
 }
 
@@ -520,7 +521,7 @@
     flex-grow: 1;
     flex-basis: 0;
     flex-direction: row;
-    align-items: center;
+    align-items: flex-end;
 }
 
 .cluster-left {
@@ -608,6 +609,8 @@
 }
 
 .adi-column {
+    /* Gate S2: a fixed 440 px centre - the ball or bank dial and its two-line label - so the side columns never move with a mode. */
+    width: 440px;
     align-items: center;
     margin: 0 4px;
 }
@@ -1242,7 +1245,8 @@
 
 /* UX return-and-entry §9–§10: the entry column, the bank indicator, the corridor gauge, the splash line. */
 .entry-block {
-    width: 268px;
+    /* Gate S5: a chute row of 44 monospace characters on one line at the 12 px caption. */
+    width: 352px;
     margin-left: var(--space-2);
     padding-top: 4px;
     padding-bottom: 4px;
@@ -1317,8 +1321,14 @@
 
 .entry-chute {
     color: var(--text-primary);
-    white-space: normal;
+    white-space: nowrap;
+    overflow: hidden;
     margin-left: 8px;
+}
+
+/* Gate S5: a packed set outside only for want of air is not a fault - the auto line in the tertiary tone. */
+.entry-chute--quiet {
+    color: var(--text-tertiary);
 }
 
 .entry-chute--torn {
@@ -1344,7 +1354,11 @@
 
 .bank-label {
     color: var(--text-primary);
-    -unity-text-align: middle-center;
+    -unity-text-align: upper-center;
+    white-space: normal;
+    width: 440px;
+    height: 32px;
+    overflow: hidden;
     margin-top: 2px;
 }
 
@@ -1411,4 +1425,9 @@
 .corridor-word--lit-warning,
 .corridor-value--warning {
     color: var(--warning);
+}
+
+/* Gate S8: under a canopy low in the air the ORBIT block keeps only its header. */
+.orbit-block--collapsed > .orbit-row {
+    display: none;
 }

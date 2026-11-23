@@ -32,6 +32,7 @@ namespace Spatium.Gameplay.Hud
         readonly EntryPrediction _scratch = new EntryPrediction();
         readonly ParachuteSetReadout[] _buffer = new ParachuteSetReadout[8];
         readonly List<ParachuteSetReadout> _chutes = new List<ParachuteSetReadout>(8);
+        readonly PassPeak _gPass = new PassPeak();
 
         VehicleId _vehicle;
         int _version = -1, _partCount = -1, _restores;
@@ -88,6 +89,8 @@ namespace Spatium.Gameplay.Hud
         public bool StageAttached { get; private set; }
         public EntryPrepList Prep { get; private set; }
         public bool Down { get; private set; }
+        public bool PeriapsisIsEntry { get; private set; }
+        public bool OrbitCollapsed { get; private set; }
         public TouchdownReport Splash { get; private set; }
         public int SplashSerial { get; private set; }
 
@@ -110,6 +113,7 @@ namespace Spatium.Gameplay.Hud
                 _captured = false;
                 _entered = false;
                 _prediction.Clear();
+                _gPass.Reset();
                 _sources.Touchdowns.TryGetLastTouchdown(vehicle.Id, out _lastReport);
                 Splash = _lastReport;
             }
@@ -133,6 +137,8 @@ namespace Spatium.Gameplay.Hud
             HoldsPresence = entry && (InsideInterface(vehicle) || Down);
             ReadPrep(entry);
             BodyName = _hud.ReferenceBodyName;
+            PeriapsisIsEntry = EntryColumnRules.PeriapsisIsEntry(_prediction.HasEntry && _prediction.Body == vehicle.ReferenceBody, _prediction.Fit);
+            OrbitCollapsed = EntryColumnRules.OrbitCollapsed(AnyChuteOut(), _hud.InAir, _hud.Altitude, _settings.OrbitCollapseAltitude);
         }
 
         /// <summary>Per part set: the shield's flux limit (εσT_max⁴, Core's) — the first heat shield's.</summary>
@@ -192,7 +198,9 @@ namespace Spatium.Gameplay.Hud
             _sources.Crew.TryGet(vehicle.Id, out CrewLoadReadout crew);
             double caution = _settings.EntryCautionFraction;
             Acceleration = entry.SensedAcceleration;
-            PeakAcceleration = entry.PeakAcceleration;
+            // Gate S3: the peak of this pass, from the interface down — the launch's g never carries into the entry.
+            _gPass.Update(!InsideInterface(vehicle), entry.SensedAcceleration, entry.PeakAcceleration, entry.PeakAccelerationTime, _universe.Time);
+            PeakAcceleration = _gPass.Peak;
             Crew = crew;
             CrewLimit = crew.Limit.Acceleration;
             AccelerationLevel = EntryColumnRules.Grade(Acceleration, CrewLimit, caution, 1.0);
@@ -233,8 +241,10 @@ namespace Spatium.Gameplay.Hud
             bool pastPrep = flying && program.Phase != ProgramPhase.EntryPrep;
             AttitudeMode hold = _hud.HoldMode;
             bool shown = entry && TimeToInterface > 0 && TimeToInterface < _settings.EntryPrepSeconds;
+            StagingNext drop = _hud.Staging;
+            string stage = StageAttached && drop.DroppedStage >= 0 ? _hud.StageLabel(drop.DroppedStage) : string.Empty;
             Prep = new EntryPrepList(shown, flying || hold == AttitudeMode.Retrograde || hold == AttitudeMode.Entry, !StageAttached,
-                pastPrep || (hold == AttitudeMode.Entry && !StageAttached), ChutesArmed);
+                pastPrep || (hold == AttitudeMode.Entry && !StageAttached), ChutesArmed, stage);
         }
 
         bool AnyChuteOut()
@@ -282,7 +292,7 @@ namespace Spatium.Gameplay.Hud
             FluxLimit = Ablator = AblatorInitial = BondTemperature = BondLimit = Bank = BankCommand = FlightPathAngle = ShieldAngle = double.NaN;
             RangeToGo = TimeToInterface = double.NaN;
             AccelerationLevel = HeatLevel = ShieldLevel = BondLevel = ReadoutLevel.None;
-            HasShield = ChutesArmed = StageAttached = Down = CorridorShown = BankIndicatorShown = false;
+            HasShield = ChutesArmed = StageAttached = Down = CorridorShown = BankIndicatorShown = PeriapsisIsEntry = OrbitCollapsed = false;
             Guidance = EntryGuidanceCue.None;
             Prep = default;
             Corridor = EntryCorridor.None;

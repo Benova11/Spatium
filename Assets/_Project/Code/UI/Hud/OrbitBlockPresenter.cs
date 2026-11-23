@@ -17,12 +17,14 @@ namespace Spatium.UI.Hud
         readonly FlightHudView _view;
         readonly IFlightHudModel _model;
         readonly IUnitFormatter _format;
+        readonly IEntryHudModel _entry;
         readonly FormattedValue[] _fields = new FormattedValue[System.Enum.GetValues(typeof(HudText)).Length];
         string _lastBody;
-        bool _lastSuborbital, _lastPeWarning, _lastPeCaution;
+        bool _lastSuborbital, _lastPeWarning, _lastPeCaution, _lastPeEntry, _lastCollapsed;
 
-        public OrbitBlockPresenter(FlightHudView view, IFlightHudModel model, IUnitFormatter format)
+        public OrbitBlockPresenter(FlightHudView view, IFlightHudModel model, IUnitFormatter format, IEntryHudModel entry)
         {
+            _entry = entry;
             _view = view;
             _model = model;
             _format = format;
@@ -71,21 +73,32 @@ namespace Spatium.UI.Hud
             _lastSuborbital = suborbital;
             Show(HudText.ApValue, _format.Distance(_model.ShownApoapsis, Field(HudText.ApValue)) | flipped, HudText.ApUnit);
             Show(HudText.ApTime, _format.TimeTo(_model.ShownTimeToApoapsis, Field(HudText.ApTime)));
-            Show(HudText.PeValue, _format.Distance(_model.ShownPeriapsis, Field(HudText.PeValue)) | flipped, HudText.PeUnit);
-            Show(HudText.PeTime, _format.TimeTo(_model.ShownTimeToPeriapsis, Field(HudText.PeTime)));
-            if (flipped && suborbital)
+            // Gate S8: a periapsis that is the planned entry says so (`37.8 km (entry)`) instead of turning caution.
+            bool peEntry = _entry.PeriapsisIsEntry && !suborbital;
+            bool entryFlipped = peEntry != _lastPeEntry;
+            _lastPeEntry = peEntry;
+            FormattedValue pe = Field(HudText.PeValue);
+            if (_format.Distance(_model.ShownPeriapsis, pe) | flipped | entryFlipped)
             {
-                _view.SetText(HudText.PeUnit, "(suborbital)");
+                _view.SetText(HudText.PeValue, pe.Text);
+                _view.SetText(HudText.PeUnit, suborbital ? "(suborbital)" : peEntry ? pe.Unit + " (entry)" : pe.Unit);
+            }
+            Show(HudText.PeTime, _format.TimeTo(_model.ShownTimeToPeriapsis, Field(HudText.PeTime)));
+            bool collapsed = _entry.OrbitCollapsed;
+            if (collapsed != _lastCollapsed)
+            {
+                _lastCollapsed = collapsed;
+                _view.SetRegionClass(HudRegion.OrbitBlock, "orbit-block--collapsed", collapsed);
             }
             Show(HudText.IncValue, _format.Inclination(_model.Inclination, Field(HudText.IncValue)), HudText.IncUnit);
             Show(HudText.PerValue, _format.TimeTo(_model.Period, Field(HudText.PerValue)));
 
             // Periapsis in caution colour inside the atmosphere, warning below the surface (with the alert's word).
-            double pe = _model.PeriapsisAltitude;
+            double periapsis = _model.PeriapsisAltitude;
             // Coloured only when the alert rule fires: an underground periapsis is expected while climbing under thrust.
             bool armed = _model.TrajectoryAlertsArmed;
-            bool warning = armed && pe < 0;
-            bool caution = armed && !warning && pe < _model.AtmosphereHeight;
+            bool warning = armed && periapsis < 0;
+            bool caution = armed && !warning && !peEntry && periapsis < _model.AtmosphereHeight;
             if (warning != _lastPeWarning || caution != _lastPeCaution)
             {
                 _lastPeWarning = warning;

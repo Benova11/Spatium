@@ -241,8 +241,14 @@ namespace Spatium.Gameplay.Hud
         /// <summary>q·α, kPa·deg (<see cref="AerodynamicLoadRule.QAlpha"/>); 0 when either is unknown.</summary>
         double QAlpha { get; }
 
-        /// <summary>The flight's highest dynamic pressure so far, Pa (Core's peak-hold); NaN with no vehicle.</summary>
+        /// <summary>
+        /// The highest dynamic pressure of this pass through the air, Pa (<see cref="PassPeak"/> over Core's peak-hold: reset each time the
+        /// vehicle comes down into the air, UX gate S3); NaN above the air or with no vehicle.
+        /// </summary>
         double MaxDynamicPressure { get; }
+
+        /// <summary>The pass began by coming down into the air (an entry): the speed block says PEAK Q and the advisory names the entry.</summary>
+        bool PeakDynamicPressureInEntry { get; }
 
         /// <summary>Max-Q has passed (<see cref="MaxDynamicPressureMarker"/>): the speed block shows its marker.</summary>
         bool MaxQPassed { get; }

@@ -17,14 +17,14 @@ namespace Spatium.UI.Hud
         ThrValue, TwrValue, AccValue,
         HdgValue, PitValue, RolValue,
         AlertLevel, AlertText, AlertBadge,
-        MachValue, QValue, AoaValue, AoaUnit, MaxQValue, ThrReason, LoadValue, LoadUnit,
+        MachValue, QValue, AoaValue, AoaUnit, MaxQValue, ThrReason, LoadValue, LoadUnit, MaxQKey,
     }
 
     /// <summary>The flight HUD's styled regions (for state classes).</summary>
     public enum HudRegion
     {
         Root, AlertLine, AlertBadge, WarpReason, StageAction, SpeedFrameTag, AscentChip, AlertAction,
-        AirRows, MaxQRow, ThrReason,
+        AirRows, MaxQRow, ThrReason, OrbitBlock,
     }
 
     /// <summary>
@@ -44,13 +44,13 @@ namespace Spatium.UI.Hud
             "thr-value", "twr-value", "acc-value",
             "hdg-value", "pit-value", "rol-value",
             "alert-level", "alert-text", "alert-badge",
-            "mach-value", "q-value", "aoa-value", "aoa-unit", "maxq-value", "thr-reason", "load-value", "load-unit",
+            "mach-value", "q-value", "aoa-value", "aoa-unit", "maxq-value", "thr-reason", "load-value", "load-unit", "maxq-key",
         };
 
         static readonly string[] RegionNames =
         {
             "hud-root", "alert-line", "alert-badge", "warp-reason", "stage-action", "speed-frame", "ascent-chip", "alert-action",
-            "air-rows", "maxq-row", "thr-reason",
+            "air-rows", "maxq-row", "thr-reason", "orbit-block",
         };
 
         [SerializeField] UIDocument _document;
