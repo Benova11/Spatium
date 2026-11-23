@@ -59,6 +59,10 @@ namespace Spatium.EditorTools.Dev
                 // One orbit later (UX §7.3 teaching): the planner's next TEI opportunity, the splash further west as the Earth turns.
                 IPlanningCommands commands = Commands(c);
                 double previous = c.Container.Resolve<IReturnPlanModel>().NodeTime;
+                // The node the proposal put (the read model has it by now).
+                IPlanningReadModel plan = Planning(c);
+                s_teiNode = plan.Nodes.Count > 0 ? plan.Nodes[0].Id : s_teiNode;
+                Debug.Log($"PlayCapture: plan_return first TEI node {s_teiNode} dv {(plan.Nodes.Count > 0 ? plan.Nodes[0].DeltaV : double.NaN):F1} m/s");
                 commands.DeleteNode(s_teiNode);
                 c.Universe.TryGetActiveVehicle(out IVehicleReader vehicle);
                 ReturnProposal p = c.Container.Resolve<ITransEarthPlanner>().Propose(vehicle.ReferenceBody, vehicle.State, c.Universe.Time, previous + 600.0,

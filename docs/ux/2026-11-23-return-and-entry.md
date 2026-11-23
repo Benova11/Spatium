@@ -514,20 +514,14 @@ Reserved still: `R`, `I J K L H N`, `1`–`9`, `F5`/`F9`.
 | First skip cue | `Lift up while climbing will carry you out of the air. Roll the lift down.` |
 | Drogue safe | `Drogues open below Mach 0.9 and 10 kPa. Faster, they tear.` |
 
-## 15. M4 debts that M5 needs
+## 15–16. M4 debts; as built (S5 T5)
 
-**Now:** a minimal hint system (§14); glossary lines for the new labels (γ, EI, BOND, XR); click-to-pick a surface
-point, built once for both bodies (Earth recovery target; lunar site picking comes free); the entry footprint on
-the map; site-marker contrast; the stop point. **Later:** phase arc, descent footprint on the map, impact marker.
-
-## 16. M4 landing fixes carried in M5
-
-- **STOP in braking:** Core computes `stop_height_m`/`stop_point` in any regime by a short forward integration of a
-  full-thrust surface-retrograde burn from now (PL-§7.2's definition never needed vertical flight). BRAKING shows
-  the gauge, the stop point on the terrain and the guidance margin `dv margin +412 m/s · throttle 92%`. HVR from
-  APPROACH only.
-- **Site marker:** 2 px `accent` ring with a 2 px `#0B0F14` 70 % halo, label on a `bg.panel` plate, min 24 px,
-  a drop line from 30 m above the site below 2 km RDR, label kept clear of HUD blocks.
+Open: surface point picking, glossary for γ/EI/BOND/XR, phase arc, descent footprint, impact marker, stop point on the
+ground. **T5:** one column table (`HudColumn`), entry from EI − 30 min; BOND = Core's hottest part; one corridor gauge
+(HUD, node panel, cockpit), steep end `STEEP - overload` (no g in Core), `was` only for time drags; map splash on its
+ground point as drawn; crew g 12 g > 1 s, recorded only; splash limits the capsule's (land hard > 4 m/s); `Q`/`E` BANK
+MAN, `C` GUIDED ↔ MAN, no BALLISTIC key; TEI button takes the shortest return in budget. Not built: `Main 2 failed`,
+RCS 18 %, skip cue, `est. splash`.
 
 ## 17. Read models engineering must supply
 
