@@ -1,5 +1,5 @@
-/* Cockpit displays (return UX §11.2). Panel pixels are RenderTexture pixels: a display is 640 × 480, the event timer 512 × 128.
-   At the default field of view a display spans about 470 screen pixels, so 26 px text here reads at about 19 px on a 1080p screen
+/* Cockpit displays (return UX §11.2). Panel pixels are RenderTexture pixels: a display is 560 × 420, the event timer 512 × 128.
+   At the default field of view a display spans about 400 screen pixels, so 27 px text here reads at about 19 px on a 1080p screen
    (the spec's 18 px floor). Colours are the HUD's tokens; the background is the screen's off-black. */
 
 .mfd {
@@ -8,7 +8,7 @@
     top: 0;
     right: 0;
     bottom: 0;
-    padding: 18px 24px;
+    padding: 14px 18px;
     background-color: #05080B;
     color: var(--text-primary);
 }
@@ -27,7 +27,7 @@
 }
 
 .mfd-title > Label {
-    font-size: 26px;
+    font-size: 27px;
     letter-spacing: 1px;
     color: var(--text-secondary);
     margin-right: 16px;
@@ -46,44 +46,44 @@
 .mfd-rows {
     flex-direction: column;
     justify-content: space-around;
-    width: 300px;
+    width: 262px;
 }
 
 .mfd-row {
     flex-direction: row;
     align-items: flex-end;
-    height: 52px;
+    height: 46px;
 }
 
 .mfd-key {
     width: 96px;
-    font-size: 26px;
+    font-size: 27px;
     color: var(--text-secondary);
     -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
 }
 
 .mfd-tag {
     width: 86px;
-    font-size: 25px;
+    font-size: 27px;
     color: var(--accent);
     -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
 }
 
 .mfd-value {
-    font-size: 34px;
+    font-size: 32px;
     color: var(--text-primary);
     -unity-font-definition: url("../Fonts/IBMPlexMono-Medium.ttf");
 }
 
 .mfd-sub {
-    font-size: 26px;
+    font-size: 27px;
     color: var(--text-secondary);
     -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
 }
 
 .mfd-unit {
     margin-left: 8px;
-    font-size: 25px;
+    font-size: 27px;
     color: var(--text-secondary);
 }
 
@@ -106,8 +106,8 @@
 }
 
 .mfd-adi-host {
-    width: 300px;
-    height: 300px;
+    width: 236px;
+    height: 236px;
 }
 
 .mfd-adi-host > .attitude-ball {
@@ -125,7 +125,7 @@
 .mfd .adi-ring-label {
     left: 0;
     top: 0;
-    font-size: 25px;
+    font-size: 27px;
     color: rgba(230, 234, 238, 0.7);
     -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
 }
@@ -133,7 +133,7 @@
 .mfd-angles {
     flex-direction: row;
     justify-content: space-around;
-    height: 52px;
+    height: 46px;
 }
 
 .mfd-angles > .mfd-row > .mfd-key {
@@ -146,7 +146,7 @@
 }
 
 .mfd-program {
-    font-size: 26px;
+    font-size: 27px;
     color: var(--accent);
     -unity-font-definition: url("../Fonts/IBMPlexMono-Medium.ttf");
 }

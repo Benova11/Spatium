@@ -33,14 +33,22 @@ namespace Spatium.Gameplay.Cockpit
     [Serializable]
     public struct PanelLightLevel
     {
-        [Tooltip("The displays' luminance, nits (physical part of their emission).")]
-        public float displayNits;
+        [Tooltip("The displays' brightness, post-exposure (1 = a white page reads bright white; the one cheat, below).")]
+        public float displayBrightness;
 
-        [Tooltip("A lit lamp's luminance, nits.")]
-        public float lampNits;
+        [Tooltip("A lit lamp's brightness, post-exposure.")]
+        public float lampBrightness;
 
-        [Tooltip("Each panel floodlight, lumens (0 = off).")]
+        [Tooltip("Each cabin floodlight (over the couches), lumens (0 = off).")]
         public float floodLumens;
+
+        [Tooltip("Each panel floodlight (under the hood), lumens (0 = off).")]
+        public float panelFloodLumens;
+
+        [Tooltip("The scene exposure's band while in the cockpit, EV100: the camera meters on the cabin, not the sunlit world outside.")]
+        public float minExposure;
+
+        public float maxExposure;
     }
 
     /// <summary>
@@ -84,17 +92,26 @@ namespace Spatium.Gameplay.Cockpit
         [SerializeField] CockpitOverlay _overlay = CockpitOverlay.Minimal;
 
         [Header("Panel lighting (return UX §11.4; F4 cycles DAY / DIM / NIGHT)")]
-        [SerializeField] PanelLightLevel _day = new PanelLightLevel { displayNits = 220f, lampNits = 300f, floodLumens = 60f };
-        [SerializeField] PanelLightLevel _dim = new PanelLightLevel { displayNits = 120f, lampNits = 160f, floodLumens = 20f };
-        [Tooltip("Dark-adapted: displays at 25 %, floodlights off.")]
-        [SerializeField] PanelLightLevel _night = new PanelLightLevel { displayNits = 55f, lampNits = 60f, floodLumens = 0f };
+        // The one deliberate cheat (return UX §11.4): the displays and lamps glow at a set brightness on screen (HDRP emission with
+        // exposure weight 0), not at a physical luminance, so the panel stays readable with the sunlit Earth in the window. It is tied
+        // to exposure through the mode's band: the cockpit holds the scene exposure inside it, so the cabin around the displays keeps
+        // its place; NIGHT dims the displays to a quarter and opens the exposure up (the window overexposes, as it would).
+        // HDRP has no bounce light here, so the floods are the cabin's daylight; in NIGHT they are off.
+        [SerializeField] PanelLightLevel _day = new PanelLightLevel
+        {
+            displayBrightness = 1f, lampBrightness = 1.6f, floodLumens = 2500f, panelFloodLumens = 250f, minExposure = 11f, maxExposure = 13.5f,
+        };
 
-        // The one deliberate cheat (return UX §11.4): a display's emission is only partly physical. HDRP shows an emission E with
-        // exposure weight w as E(1 - w) + E·w·exposure on screen, so the part E(1 - w) does not dim with exposure: a floor that keeps
-        // the panel readable with the sunlit Earth in the window, while in a dark cabin the physical part dominates. The floor is
-        // this post-exposure brightness; the view sets w = 1 - floor / E. Lamps use the same floor.
-        [Tooltip("Displays' and lamps' brightness that does not follow exposure (post-exposure units; 0 = fully physical).")]
-        [SerializeField] float _readabilityFloor = 0.6f;
+        [SerializeField] PanelLightLevel _dim = new PanelLightLevel
+        {
+            displayBrightness = 0.55f, lampBrightness = 0.9f, floodLumens = 500f, panelFloodLumens = 80f, minExposure = 8.5f, maxExposure = 13.5f,
+        };
+
+        [Tooltip("Dark-adapted: displays at 25 %, floodlights off; the eye opens up and the window's world overexposes.")]
+        [SerializeField] PanelLightLevel _night = new PanelLightLevel
+        {
+            displayBrightness = 0.25f, lampBrightness = 0.35f, floodLumens = 0f, panelFloodLumens = 0f, minExposure = 6f, maxExposure = 13.5f,
+        };
 
         [Header("Instruments")]
         [Tooltip("The G needle's lag, s (a damped mechanical movement).")]
@@ -115,7 +132,6 @@ namespace Spatium.Gameplay.Cockpit
         public float ShakeFullDynamicPressure => _shakeFullDynamicPressure;
         public bool ReduceMotion => _reduceMotion;
         public CockpitOverlay Overlay => _overlay;
-        public float ReadabilityFloor => _readabilityFloor;
         public float GNeedleSeconds => _gNeedleSeconds;
 
         public PanelLightLevel Level(PanelLightMode mode) => mode == PanelLightMode.Night ? _night : mode == PanelLightMode.Dim ? _dim : _day;

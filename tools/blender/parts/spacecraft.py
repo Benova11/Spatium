@@ -46,7 +46,9 @@ CAP_R = 1.25
 CAP_TOP_R = 0.625
 # Windows (two forward, one in the hatch): (centre angle from +X, centre z, frame width along the wall, frame height).
 # The interior (cockpit.py) cuts its openings on these: one home for where the windows are.
-CAPSULE_WINDOWS = ((math.radians(90 - 38), 1.38, 0.26, 0.20), (math.radians(90 + 38), 1.38, 0.26, 0.20),
+# The two forward (rendezvous) windows sit either side of the hatch, ahead of each couch, clear of the RCS pods at 45 / 135 deg;
+# the commander's (110 deg) fills the upper third of the cockpit's default view.
+CAPSULE_WINDOWS = ((math.radians(70), 1.44, 0.44, 0.40), (math.radians(110), 1.44, 0.44, 0.40),
                    (math.radians(90), 1.05, 0.18, 0.18))
 
 

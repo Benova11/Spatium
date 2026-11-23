@@ -100,9 +100,9 @@ namespace Spatium.Gameplay.Cockpit
             _lit = view;
             _litMode = mode;
             PanelLightLevel level = _settings.Level(mode);
-            view.SetDisplayBrightness(level.displayNits, _settings.ReadabilityFloor);
-            view.SetLampBrightness(level.lampNits, _settings.ReadabilityFloor);
-            view.SetFloodlights(level.floodLumens);
+            view.SetDisplayBrightness(level.displayBrightness);
+            view.SetLampBrightness(level.lampBrightness);
+            view.SetFloodlights(level.panelFloodLumens, level.floodLumens);
         }
     }
 }

@@ -23,6 +23,7 @@ namespace Spatium.App.Installers
             builder.Register<CockpitSeat>(Lifetime.Scoped).AsSelf().As<ICockpitSeat>();
             builder.Register<CockpitInteriorPresenter>(Lifetime.Scoped).AsSelf().As<ICockpitInterior>();
             builder.Register<PanelLighting>(Lifetime.Scoped).As<IPanelLighting, IPanelLightingCommands>();
+            builder.Register<CockpitExposureBand>(Lifetime.Scoped).As<Spatium.Gameplay.Sky.IExposureBand>();
             builder.Register<CockpitInstrumentSources>(Lifetime.Scoped);
             builder.Register<CockpitInstrumentsPresenter>(Lifetime.Scoped);
 

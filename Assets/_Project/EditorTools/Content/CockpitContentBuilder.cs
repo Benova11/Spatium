@@ -32,9 +32,9 @@ namespace Spatium.EditorTools.Content
         /// <summary>The displays, left to right, then the event timer: marker, document, RenderTexture size.</summary>
         public static readonly (string Marker, string Uxml, int Width, int Height)[] Displays =
         {
-            ("display_left", CockpitUi + "CockpitDisplayLeft.uxml", 640, 480),
-            ("display_centre", CockpitUi + "CockpitDisplayCentre.uxml", 640, 480),
-            ("display_right", CockpitUi + "CockpitDisplayRight.uxml", 640, 480),
+            ("display_left", CockpitUi + "CockpitDisplayLeft.uxml", 560, 420),
+            ("display_centre", CockpitUi + "CockpitDisplayCentre.uxml", 560, 420),
+            ("display_right", CockpitUi + "CockpitDisplayRight.uxml", 560, 420),
             ("display_timer", CockpitUi + "CockpitTimer.uxml", 512, 128),
         };
 
@@ -178,8 +178,10 @@ namespace Spatium.EditorTools.Content
                 float[] dialScale = { (float)dial["min_g"], (float)dial["max_g"], (float)dial["start_deg"], (float)dial["sweep_deg"] };
                 Renderer[] displays = BuildDisplays(root.transform, markers, textures);
                 Light[] floods = BuildFloods(root.transform, markers);
+                Light[] panelFloods = System.Array.FindAll(floods, l => l.name.StartsWith("Panel", StringComparison.Ordinal));
+                Light[] cabinFloods = System.Array.FindAll(floods, l => l.name.StartsWith("Cabin", StringComparison.Ordinal));
                 Light plasma = BuildPlasmaLight(root.transform, eyePosition);
-                view.EditorAuthor(eyePosition, eyeRotation, lampRenderers, lampOf, dialScale, displays, floods, plasma);
+                view.EditorAuthor(eyePosition, eyeRotation, lampRenderers, lampOf, dialScale, displays, panelFloods, cabinFloods, plasma);
 
                 JObject chute = (JObject)mechanism["chute_arm"];
                 JObject stick = (JObject)mechanism["hand_controller"];
@@ -321,7 +323,7 @@ namespace Spatium.EditorTools.Content
             Material material = LoadOrCreateMaterial(DisplayMaterialPath(display), "HDRP/Lit");
             material.SetColor("_BaseColor", new Color(0.012f, 0.014f, 0.016f, 1f));
             material.SetFloat("_Metallic", 0f);
-            material.SetFloat("_Smoothness", 0.88f);
+            material.SetFloat("_Smoothness", 0.6f);
             material.SetTexture("_EmissiveColorMap", texture);
             material.SetFloat("_UseEmissiveIntensity", 0f);
             material.SetColor("_EmissiveColor", Color.white);
@@ -336,15 +338,20 @@ namespace Spatium.EditorTools.Content
             var floods = new List<Light>();
             for (int k = 0; markers.TryGetValue($"light_flood_{k}", out JObject marker); k++)
             {
-                var go = new GameObject($"Flood {k}");
+                var go = new GameObject(k < 3 ? $"Panel Flood {k}" : $"Cabin Flood {k}");
                 go.transform.SetParent(root, false);
                 go.transform.localPosition = Point(marker["position"]);
                 go.transform.localRotation = Quaternion.LookRotation(Direction(marker["direction"]), Vector3.up);
                 Light light = AddLight(go, LightType.Spot);
                 light.spotAngle = k < 3 ? 100f : 115f;
                 light.range = 2.5f;
-                light.colorTemperature = 3800f;
+                light.colorTemperature = k < 3 ? 3800f : 4500f;
                 light.intensity = 0f;
+                if (k >= 3)
+                {
+                    // The cabin floods light the room: the couches and the crew's shadows fall on the panel.
+                    go.GetComponent<HDAdditionalLightData>().EnableShadows(true);
+                }
                 floods.Add(light);
             }
 

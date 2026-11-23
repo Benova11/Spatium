@@ -51,6 +51,7 @@ namespace Spatium.Gameplay.Cockpit
         [Header("Displays (left, centre, right, timer) and lights")]
         [SerializeField] Renderer[] _displays = System.Array.Empty<Renderer>();
         [SerializeField] Light[] _floods = System.Array.Empty<Light>();
+        [SerializeField] Light[] _cabinFloods = System.Array.Empty<Light>();
         [SerializeField] Light _plasma;
 
         /// <summary>A moving piece on one LOD: its transform, rest rotation and hinge axis (in its parent's space).</summary>
@@ -64,7 +65,7 @@ namespace Spatium.Gameplay.Cockpit
 
         MaterialPropertyBlock _block;
         readonly bool[] _lit = new bool[6];
-        float _lampNits = 1f, _lampWeight = 1f;
+        float _lampBrightness = 1f;
 
         /// <summary>The commander's eye in the interior root's space (position, and forward/up as a rotation).</summary>
         public Vector3 EyePosition => _eyePosition;
@@ -99,29 +100,27 @@ namespace Spatium.Gameplay.Cockpit
             {
                 if (_lampOf[i] == index)
                 {
-                    Glow(_lampRenderers[i], lit ? _lampNits : 0f, _lampWeight);
+                    Glow(_lampRenderers[i], lit ? _lampBrightness : 0f);
                 }
             }
         }
 
-        /// <summary>A lit lamp's luminance (nits) and its readability floor (post-exposure, see <see cref="CockpitSettings"/>).</summary>
-        public void SetLampBrightness(float nits, float floor)
+        /// <summary>A lit lamp's brightness, post-exposure (see <see cref="CockpitSettings"/>: the one cheat).</summary>
+        public void SetLampBrightness(float brightness)
         {
-            _lampNits = nits;
-            _lampWeight = WeightFor(nits, floor);
+            _lampBrightness = brightness;
             for (int i = 0; i < _lampRenderers.Length; i++)
             {
-                Glow(_lampRenderers[i], _lit[_lampOf[i]] ? _lampNits : 0f, _lampWeight);
+                Glow(_lampRenderers[i], _lit[_lampOf[i]] ? _lampBrightness : 0f);
             }
         }
 
-        /// <summary>The displays' luminance (nits) and readability floor.</summary>
-        public void SetDisplayBrightness(float nits, float floor)
+        /// <summary>The displays' brightness, post-exposure (see <see cref="CockpitSettings"/>: the one cheat).</summary>
+        public void SetDisplayBrightness(float brightness)
         {
-            float weight = WeightFor(nits, floor);
             for (int i = 0; i < _displays.Length; i++)
             {
-                Glow(_displays[i], nits, weight);
+                Glow(_displays[i], brightness);
             }
         }
 
@@ -149,13 +148,19 @@ namespace Spatium.Gameplay.Cockpit
             }
         }
 
-        /// <summary>Each floodlight's output, lumens (0 turns them off).</summary>
-        public void SetFloodlights(float lumens)
+        /// <summary>Each panel floodlight's and each cabin floodlight's output, lumens (0 turns them off).</summary>
+        public void SetFloodlights(float panelLumens, float cabinLumens)
         {
-            for (int i = 0; i < _floods.Length; i++)
+            Flood(_floods, panelLumens);
+            Flood(_cabinFloods, cabinLumens);
+        }
+
+        static void Flood(Light[] lights, float lumens)
+        {
+            for (int i = 0; i < lights.Length; i++)
             {
-                _floods[i].enabled = lumens > 0f;
-                _floods[i].intensity = lumens;
+                lights[i].enabled = lumens > 0f;
+                lights[i].intensity = lumens;
             }
         }
 
@@ -186,21 +191,23 @@ namespace Spatium.Gameplay.Cockpit
             }
         }
 
-        static float WeightFor(float nits, float floor) => nits > 0f ? Mathf.Clamp01(1f - floor / nits) : 1f;
-
-        void Glow(Renderer target, float nits, float weight)
+        /// <summary>
+        /// Emission at a post-exposure brightness: exposure weight 0, so HDRP shows the colour as it is whatever the scene exposure.
+        /// (A weight near 1 with a physical luminance overflows HDRP's half-precision emission under a daylight exposure.)
+        /// </summary>
+        void Glow(Renderer target, float brightness)
         {
             _block ??= new MaterialPropertyBlock();
             target.GetPropertyBlock(_block);
-            _block.SetColor(EmissiveColorId, new Color(nits, nits, nits, 1f));
-            _block.SetFloat(EmissiveWeightId, weight);
+            _block.SetColor(EmissiveColorId, new Color(brightness, brightness, brightness, 1f));
+            _block.SetFloat(EmissiveWeightId, 0f);
             target.SetPropertyBlock(_block);
         }
 
 #if UNITY_EDITOR
         /// <summary>Content builder only: the eye, lamps, dial scale and the displays.</summary>
         public void EditorAuthor(Vector3 eyePosition, Quaternion eyeRotation, Renderer[] lampRenderers, int[] lampOf, float[] dial, Renderer[] displays,
-            Light[] floods, Light plasma)
+            Light[] floods, Light[] cabinFloods, Light plasma)
         {
             _eyePosition = eyePosition;
             _eyeRotation = eyeRotation;
@@ -212,6 +219,7 @@ namespace Spatium.Gameplay.Cockpit
             _dialSweepDegrees = dial[3];
             _displays = displays;
             _floods = floods;
+            _cabinFloods = cabinFloods;
             _plasma = plasma;
         }
 

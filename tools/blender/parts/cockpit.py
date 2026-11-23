@@ -59,12 +59,12 @@ def window_openings():
 
 # ---- the commander's eye and the main panel (three facets facing the eye)
 EYE = np.array([-0.30, -0.33, 1.10])
-EYE_PITCH = math.radians(-3.0)           # the default look: down onto the panel, the windows above it
-PANEL_DIST = 0.48
+EYE_PITCH = math.radians(-5.0)           # the default look: down onto the panel, the windows above it
+PANEL_DIST = 0.50
 PANEL_PITCH = math.radians(-11.0)
-FACET_YAW = math.radians(36.9)           # adjacent 0.32 m facets meet at 0.48 m: 2 atan(0.16 / 0.48)
-FACET_W, FACET_TOP, FACET_BOT = 0.32, 0.16, -0.37
-DISPLAY_W, DISPLAY_H = 0.29, 0.2175      # 4:3 screens; Unity's RenderTexture quads take this size
+FACET_YAW = 2 * math.atan(0.145 / 0.50)   # adjacent 0.29 m facets meet at 0.50 m (32.3 deg): all three in a 70 deg view
+FACET_W, FACET_TOP, FACET_BOT = 0.29, 0.135, -0.37
+DISPLAY_W, DISPLAY_H = 0.26, 0.195       # 4:3 screens; Unity's RenderTexture quads take this size
 
 
 def _dir(yaw, pitch):
@@ -121,7 +121,7 @@ CHUTE_ON_DEG = 50.0
 KNOBS = [("right", 0.075, -0.205, "DISPLAY"), ("right", 0.075, -0.300, "FLOOD"), ("centre", 0.105, -0.250, "TIMER")]
 
 # hand controller: on a pedestal by the commander's right hand
-CTRL_PIVOT = np.array([-0.05, -0.03, 0.68])
+CTRL_PIVOT = np.array([0.0, -0.02, 0.70])
 CTRL_MAX_DEG = 15.0
 
 

@@ -264,11 +264,16 @@ namespace Spatium.EditorTools.Content
         internal static void ConfigureModel(string path)
         {
             var importer = (ModelImporter)AssetImporter.GetAtPath(path);
-            bool changed = importer.bakeAxisConversion || importer.materialImportMode != ModelImporterMaterialImportMode.ImportStandard
+            // The FBX carries metres (Blender exports at unit scale): without the file's scale a fresh importer reads them as centimetres
+            // and the model arrives 100 times too big.
+            bool changed = !importer.useFileScale || importer.globalScale != 1f
+                || importer.bakeAxisConversion || importer.materialImportMode != ModelImporterMaterialImportMode.ImportStandard
                 || importer.importTangents != ModelImporterTangents.CalculateMikk || importer.importNormals != ModelImporterNormals.Import
                 || importer.importCameras || importer.importLights || importer.animationType != ModelImporterAnimationType.None;
             if (changed)
             {
+                importer.useFileScale = true;
+                importer.globalScale = 1f;
                 importer.bakeAxisConversion = false;
                 importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
                 importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
