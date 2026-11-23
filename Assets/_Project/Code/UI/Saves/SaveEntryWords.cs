@@ -107,7 +107,7 @@ namespace Spatium.UI.Saves
             return _saved.Text;
         }
 
-        /// <summary>The flight time between a save and now, s (NaN when either is unknown).</summary>
-        public static double Since(SaveEntry entry, double missionElapsedNow) => missionElapsedNow - entry.MissionElapsed;
+        /// <summary>The flight time between a save and <paramref name="simulationTimeNow"/>, s (NaN when the save's time is unknown).</summary>
+        public static double Since(SaveEntry entry, double simulationTimeNow) => simulationTimeNow - entry.Summary.SimulationTime;
     }
 }

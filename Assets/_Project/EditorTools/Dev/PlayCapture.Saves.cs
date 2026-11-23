@@ -67,11 +67,11 @@ namespace Spatium.EditorTools.Dev
                                            + $"; paused {R<IFlightHudModel>(c).Paused}"));
                     Shot(8.35, "06_loaded_paused_advisory");
                     // Identical continuation (§18 item 10): from the load, 2 s at 10×, twice — the same state both times.
-                    At(8.5, c => c.Warp.SetRate(10));
+                    At(8.5, Resume10x);
                     At(10.5, c => { s_firstRun = Fingerprint(c); c.Warp.SetRate(1); });
                     At(10.7, c => R<IQuickSaveKeys>(c).PressQuickload());
                     At(10.75, c => R<IQuickSaveKeys>(c).PressQuickload());
-                    At(11.5, c => c.Warp.SetRate(10));
+                    At(11.5, Resume10x);
                     At(13.5, c =>
                     {
                         string second = Fingerprint(c);
@@ -187,6 +187,17 @@ namespace Spatium.EditorTools.Dev
         }
 
         static T R<T>(Context c) => c.Container.Resolve<T>();
+
+        /// <summary>Out of the load's pause, at 10×.</summary>
+        static void Resume10x(Context c)
+        {
+            if (R<IFlightHudModel>(c).Paused)
+            {
+                c.Warp.TogglePause();
+            }
+
+            c.Warp.SetRate(10);
+        }
 
         /// <summary>This flight's newest quicksave.</summary>
         static SaveEntry Quicksave(Context c)

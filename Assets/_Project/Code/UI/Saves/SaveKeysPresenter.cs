@@ -76,7 +76,7 @@ namespace Spatium.UI.Saves
                 }
             }
 
-            double since = _armed != null ? SaveEntryWords.Since(_armed, _sources.Hud.MissionElapsed) : double.NaN;
+            double since = _armed != null ? SaveEntryWords.Since(_armed, _sources.Universe.Time) : double.NaN;
             _alerts.Hold(AlertKind.QuickloadArmed, AlertLevel.Caution, _armed != null, _armedName, _armed?.MissionElapsed ?? double.NaN, since);
         }
 
@@ -176,8 +176,10 @@ namespace Spatium.UI.Saves
     /// <summary>The quick keys' read models and screens, as one dependency.</summary>
     public sealed class SaveKeysSources
     {
-        public SaveKeysSources(IFlightHudModel hud, Spatium.Gameplay.Hud.ICrewLostModel crewLost, SaveEntryWords words, IFlightMenu menu, ISaveScreens screens)
+        public SaveKeysSources(IFlightHudModel hud, Spatium.Gameplay.Hud.ICrewLostModel crewLost, SaveEntryWords words, IFlightMenu menu, ISaveScreens screens,
+            Spatium.Core.Simulation.IUniverseReader universe)
         {
+            Universe = universe;
             Hud = hud;
             CrewLost = crewLost;
             Words = words;
@@ -190,5 +192,8 @@ namespace Spatium.UI.Saves
         public SaveEntryWords Words { get; }
         public IFlightMenu Menu { get; }
         public ISaveScreens Screens { get; }
+
+        /// <summary>The simulation's time (the flight since the save, whether or not the mission clock runs).</summary>
+        public Spatium.Core.Simulation.IUniverseReader Universe { get; }
     }
 }
