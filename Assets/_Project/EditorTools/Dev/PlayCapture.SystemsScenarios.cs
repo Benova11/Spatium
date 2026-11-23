@@ -224,6 +224,8 @@ namespace Spatium.EditorTools.Dev
                 s_holdAt = 0.6;
                 s_hold = SystemsHudFrame;
             } });
+            // A step after the hold keeps the scenario open while the hold runs (its time stands still meanwhile).
+            steps.Add(new Step { At = 0.7, Do = c => Debug.Log($"PlayCapture: systems_hud end at {SystemsMet(c)}") });
         }
 
         static bool SystemsHudFrame(Context c)
