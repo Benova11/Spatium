@@ -53,8 +53,24 @@ namespace Spatium.Tests.EditMode.Core.VehicleSystems
             Assert.That(lost[0].Duration, Is.EqualTo(46.47 * 60).Within(30.0));
         }
 
+        /// <summary>With the change budget spent inside the shadow (one change: the entry), the shadow is still returned, open to the window's end (review).</summary>
+        [Test]
+        public void A_walk_out_of_changes_inside_a_span_keeps_it_cut_at_the_end()
+        {
+            var rig = new SystemsRig(TestSystems.Omni(5));
+            double t0 = rig.Sim.Universe.Time;
+            Vector3d sun = rig.Sim.Ephemeris.StateRelativeTo(TestBodies.Sun, TestBodies.Moon, t0).Position.Normalized;
+            var d = SystemsForecastSettings.Default;
+            var oneChange = new SystemsForecastSettings(new[] { 3600.0, 86400.0 }, d.SamplesPerRevolution, d.Tolerance, d.MaxSampleStep, 1, d.ReadoutHorizon);
+            List<SystemsSpan> spans = SpansOn(rig, sun, out double period, oneChange);
+            var shadows = spans.FindAll(s => s.Kind == SystemsSpanKind.Shadow);
+            Assert.That(shadows.Count, Is.EqualTo(1));
+            Assert.That(shadows[0].CutEnd, Is.True, "cut, not an exit");
+            Assert.That(shadows[0].End, Is.EqualTo(t0 + period).Within(1e-6), "to the window's end");
+        }
+
         /// <summary>The box on a 100 km circular lunar orbit starting over <paramref name="toward"/>, the plane holding it and the ecliptic pole's cross; one revolution's spans.</summary>
-        static List<SystemsSpan> SpansOn(SystemsRig rig, Vector3d toward, out double period)
+        static List<SystemsSpan> SpansOn(SystemsRig rig, Vector3d toward, out double period, SystemsForecastSettings search = null)
         {
             double t0 = rig.Sim.Universe.Time, r = TestBodies.MoonRadius + Altitude, mu = TestBodies.MoonMu;
             Vector3d side = Vector3d.Cross(toward, Vector3d.UnitZ).Normalized;
@@ -64,7 +80,7 @@ namespace Spatium.Tests.EditMode.Core.VehicleSystems
             period = 2 * System.Math.PI * System.Math.Sqrt(r * r * r / mu);
             var patch = new TrajectoryPatch(TestBodies.Moon, t0, t0 + period, state, state, default, default, default, default, -1);
             var query = new PathSystemsSpans(rig.Sim.Universe, rig.Sim.Gravity, rig.Sim.Sunlight, rig.Sim.Links,
-                new VehiclePaths(rig.Sim.Gravity, rig.Sim.Frames, rig.Sim.Hold), CommsSettings.Default, SystemsForecastSettings.Default);
+                new VehiclePaths(rig.Sim.Gravity, rig.Sim.Frames, rig.Sim.Hold), CommsSettings.Default, search ?? SystemsForecastSettings.Default);
             var spans = new List<SystemsSpan>();
             query.Spans(v.Id, in patch, t0, t0 + period, spans);
             return spans;

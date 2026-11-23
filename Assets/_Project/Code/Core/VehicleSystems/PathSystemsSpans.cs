@@ -90,6 +90,12 @@ namespace Spatium.Core.VehicleSystems
                 open = at;
                 t = at;
             }
+
+            // The change budget ran out inside a span: it is open from its last change on, cut where the window ends (not an exit).
+            if (state == 1)
+            {
+                into.Add(new SystemsSpan(kind, open, b, signal.BodyAt(open), open == a, true));
+            }
         }
 
         interface IBodySignal : ITimeSignal
