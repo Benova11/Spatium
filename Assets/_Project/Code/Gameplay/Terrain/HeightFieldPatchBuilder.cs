@@ -14,6 +14,11 @@ namespace Spatium.Gameplay.Terrain
     /// </remarks>
     public sealed class HeightFieldPatchBuilder : ITerrainPatchBuilder
     {
+        /// <summary>
+        /// The widest span, in cells, between vertices whose horizon is marched (the rest interpolated). 8 drew the interpolation's
+        /// triangles as hexagonal steps under a low Sun (S6 T2); 2 keeps them below the shading's own softness.
+        /// </summary>
+        const int MaxHorizonStride = 2;
 
         public void Build(TerrainPatchData patch, in TerrainMeshShape shape)
         {
@@ -62,10 +67,10 @@ namespace Spatium.Gameplay.Terrain
             double reachAngle = 0.75 * size + shape.HorizonReach / radius;
             double reachTop = horizon ? field.MaxHeightInBand(centreLat - reachAngle, centreLat + reachAngle) : 0.0;
             // Where the cells are finer than the data, the horizon cannot change faster than the data do: march every stride-th
-            // vertex (the largest power of two, at most 8, whose span stays within the data's spacing) and interpolate between.
+            // vertex (the largest power of two, at most MaxHorizonStride, whose span stays within the data's spacing) and interpolate between.
             int stride = 1;
             double spacing = field.SampleSpacingAt(centreLat, centreLon) * radius;
-            while (stride < 8 && n % (2 * stride) == 0 && 2 * stride * cell <= spacing)
+            while (stride < MaxHorizonStride && n % (2 * stride) == 0 && 2 * stride * cell <= spacing)
             {
                 stride *= 2;
             }

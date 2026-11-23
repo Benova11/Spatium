@@ -817,6 +817,7 @@ def cockpit_geo(lod):
 # ----------------------------------------------------------------------------------------------- surface
 LIGHT_INK = tuple(s2l((0.80, 0.80, 0.76)))
 DIM_INK = tuple(s2l((0.55, 0.55, 0.52)))
+TITLE_INK = tuple(s2l((0.90, 0.90, 0.86)))
 SCREEN = tuple(s2l((0.018, 0.020, 0.024)))
 
 
@@ -1020,8 +1021,6 @@ def cockpit_surface(s):
         name = fc["name"]
         s.text(a, b - (FACET_BOT + 0.016), {"left": "CAUTION - WARNING - RECOVERY", "centre": "EVENTS - TIMING",
                                              "right": "ACCELERATION - LIGHTING"}[name], 0.0085, front, DIM_INK)
-        s.text(a, b - (DISPLAY_H / 2 + 0.026), {"left": "ORBIT", "centre": "ATTITUDE", "right": "SYSTEMS"}[name],
-               0.0085, front, LIGHT_INK)
         if name == "left":
             for (sa, sb), lab in zip(SWITCHES, SWITCH_LABELS):
                 s.text(a - sa, b - (sb - 0.031), lab, 0.0065, front, LIGHT_INK)
@@ -1052,6 +1051,10 @@ def cockpit_surface(s):
         bz = s.t("bezel") & (np.abs(c - 0.010) < 0.002) & (np.abs(b) < DISPLAY_H / 2 + 0.02) & (np.abs(a) < DISPLAY_W / 2 + 0.03)
         s.rough = np.where(bz, 0.45, s.rough)
         s.dots(np.hypot(np.abs(a) - (DISPLAY_W / 2 + 0.011), np.abs(b) - (DISPLAY_H / 2 + 0.011)), 0.0022, 0.0005, bz)
+        # the display's title, engraved into the bezel's top band and filled near white (legible in the cabin's dim light)
+        band = bz & (b > DISPLAY_H / 2 + 0.003) & (np.abs(a) < DISPLAY_W / 2 - 0.02)
+        title = {"left": "ORBIT", "centre": "ATTITUDE", "right": "TELEMETRY"}[name]
+        s.text(a, b - (DISPLAY_H / 2 + 0.0095), title, 0.0082, band, TITLE_INK, rough=0.7)
     # switch wings: border, corner screws, legends, a yellow-black hazard frame round each guarded pair
     for side, wf in WINGS.items():
         a, b, c = facet_coords(s, wf)

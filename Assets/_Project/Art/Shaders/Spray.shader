@@ -42,6 +42,8 @@ Shader "Spatium/FX/Spray"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
             float4 _SpatiumSunDirection;
+            // The sky's diffuse light at the focus, rgb lux (AirLightPresenter): spray in twilight is lit by the sky, not black.
+            float4 _SpatiumAirSky;
 
             CBUFFER_START(UnityPerMaterial)
             float _Radiance;
@@ -92,11 +94,22 @@ Shader "Spatium/FX/Spray"
                 // Whichever carries more: the forward scatter of the drops (backlit: it blazes) or the sunlit face of the cloud (front-lit:
                 // white); a dense sheet leans on the latter, a thin mist on the former.
                 float frontLit = 0.35 + 0.65 * saturate(dot(toSun, toEye) * 0.5 + 0.5);
-                float lit = max(0.25 + 0.6 * min(phase, 6.0), frontLit * lerp(0.7, 1.0, _Dense));
+                // White water multiply-scatters: even its shaded side is bright (S6 T2: the crown read as grey).
+                float lit = max(0.45 + 0.6 * min(phase, 6.0), frontLit * lerp(0.95, 1.2, _Dense));
                 // The Sun reddens and dims toward the horizon (its elevation from the global's own frame is not known here: the view sets
                 // the radiance from the sea's sunlight, which already follows it).
-                float3 colour = input.color.rgb * sheet.rgb * (_Ambient * float3(0.82, 0.9, 1.0) + (1.0 - _Ambient) * lit);
-                return float4(colour * coverage * _Radiance * GetCurrentExposureMultiplier(), coverage);
+                // The sheet's red channel is its shading (grey puffs and droplets are equal in all three; the billow sheet carries its
+                // top-lit shading there and its thickness in green).
+                float3 colour = input.color.rgb * sheet.rrr * (_Ambient * float3(0.82, 0.9, 1.0) + (1.0 - _Ambient) * lit) * _Radiance;
+                // Never darker than the sky makes white water (S6 T2: at dawn and dusk the sunlight term goes to nothing and the splash
+                // and its foam drew as black blots over the bright, sky-mirroring sea): albedo ~0.75 lit by the sky's diffuse light.
+                // (The diffuse model understates a low Sun's bright horizon sky the spray faces: a factor of three.)
+                colour = max(colour, input.color.rgb * sheet.rrr * 0.75 * 3.0 * INV_PI * _SpatiumAirSky.rgb);
+                float3 exposed = colour * GetCurrentExposureMultiplier();
+                // Spray dimmer than about a twentieth of white scatters too little to hide the bright, sky-mirroring sea behind it: it
+                // thins out rather than blotting it (fine drops forward-scatter the background's light through).
+                coverage *= saturate(dot(exposed, float3(0.2126, 0.7152, 0.0722)) / 0.05 + 0.1);
+                return float4(exposed * coverage, coverage);
             }
             ENDHLSL
         }

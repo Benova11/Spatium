@@ -17,8 +17,10 @@ namespace Spatium.EditorTools.Content
         {
             Texture2D droplet = Droplet($"{folder}/SprayDroplet.asset");
             Material drops = Spray(folder, "SprayDrops", droplet, dense: 0.1f, forward: 0.65f, thick: 3f);
-            Material white = Spray(folder, "SprayWhiteWater", puff, dense: 0.45f, forward: 0.5f, thick: 4f);
-            Material mist = Spray(folder, "SprayMist", puff, dense: 0f, forward: 0.7f, thick: 1f);
+            // Churned water and its mist in the billow sheet (tools/art/gen_billow.py): cauliflower shapes, not soft blobs.
+            var billow = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtImportBuilder.BillowTexturePath);
+            Material white = Spray(folder, "SprayWhiteWater", billow != null ? billow : puff, dense: 0.7f, forward: 0.5f, thick: 4f);
+            Material mist = Spray(folder, "SprayMist", billow != null ? billow : puff, dense: 0f, forward: 0.7f, thick: 1f);
             Material foam = Spray(folder, "SprayFoam", puff, dense: 1f, forward: 0.3f, thick: 2f);
             var root = new GameObject("Splash");
             try
@@ -26,10 +28,10 @@ namespace Spatium.EditorTools.Content
                 var view = root.AddComponent<SplashView>();
 
                 // The crown: a ring of water thrown up and out from the rim at 50–70° (a cone round the hull), falling back.
-                ParticleSystem crown = Particles(root.transform, "Crown", drops, 5000, ParticleSystemRenderMode.Stretch);
+                ParticleSystem crown = Particles(root.transform, "Crown", drops, 7000, ParticleSystemRenderMode.Stretch);
                 ParticleSystem.MainModule main = crown.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 2.2f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.26f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.3f);
                 main.gravityModifier = 1f;
                 ParticleSystem.ShapeModule shape = crown.shape;
                 shape.shapeType = ParticleSystemShapeType.Cone;
@@ -39,28 +41,32 @@ namespace Spatium.EditorTools.Content
                 shape.arc = 360f;
                 shape.rotation = new Vector3(-90f, 0f, 0f);
                 Fade(crown, 1f, 0.9f);
-                Stretch(crown, 0.06f, 1.4f);
+                // A sheet at launch (fragments long and wide enough to overlap), drops by the top of their flight.
+                Grow(crown, 1.25f, 0.3f);
+                Stretch(crown, 0.07f, 1.8f);
 
                 // The jets: water squeezed straight up beside the hull, the tallest of the splash.
                 ParticleSystem column = Particles(root.transform, "Column", drops, 1500, ParticleSystemRenderMode.Stretch);
                 main = column.main;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.6f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.32f);
+                main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.8f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.36f);
                 main.gravityModifier = 1f;
                 shape = column.shape;
                 shape.shapeType = ParticleSystemShapeType.Cone;
-                shape.angle = 9f;
+                shape.angle = 5f;
                 shape.radius = 1.2f;
                 shape.radiusThickness = 0.15f;
                 shape.rotation = new Vector3(-90f, 0f, 0f);
                 Fade(column, 1f, 0.9f);
-                Stretch(column, 0.05f, 1.3f);
+                Grow(column, 1.3f, 0.5f);
+                Stretch(column, 0.08f, 1.8f);
 
                 // White water at the foot: dense puffs heaving out of the impact, sinking back within a few seconds.
-                ParticleSystem skirt = Particles(root.transform, "WhiteWater", white, 200, ParticleSystemRenderMode.Billboard);
+                ParticleSystem skirt = Particles(root.transform, "WhiteWater", white, 400, ParticleSystemRenderMode.Billboard);
+                Sheet(skirt);
                 main = skirt.main;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 3.2f);
-                main.startSize = new ParticleSystem.MinMaxCurve(1.2f, 2.8f);
+                main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 3.6f);
+                main.startSize = new ParticleSystem.MinMaxCurve(1.4f, 3.4f);
                 main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 4.5f);
                 main.gravityModifier = 0.35f;
                 main.startRotation = new ParticleSystem.MinMaxCurve(0f, 2f * Mathf.PI);
@@ -75,6 +81,7 @@ namespace Spatium.EditorTools.Content
 
                 // The mist: fine spray drifting off, spreading, settling back toward the sea.
                 ParticleSystem spray = Particles(root.transform, "Mist", mist, 600, ParticleSystemRenderMode.Billboard);
+                Sheet(spray);
                 main = spray.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(3f, 7f);
                 main.startSize = new ParticleSystem.MinMaxCurve(1.5f, 4f);
@@ -114,7 +121,7 @@ namespace Spatium.EditorTools.Content
                 Fade(flecks, 0.75f, 0.7f);
 
                 ContentUtil.Write(view, ("_crown", crown), ("_column", column), ("_skirt", skirt), ("_spray", spray), ("_foam", flecks),
-                    ("_crownCount", 1800), ("_columnCount", 500), ("_skirtCount", 60), ("_sprayCount", 120), ("_foamCount", 160),
+                    ("_crownCount", 2000), ("_columnCount", 600), ("_skirtCount", 110), ("_sprayCount", 140), ("_foamCount", 160),
                     ("_crownSpeed", 9f), ("_columnSpeed", 13f));
                 ContentUtil.WriteList(view, "_renderers", new Object[]
                 {
@@ -204,6 +211,19 @@ namespace Spatium.EditorTools.Content
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.sortMode = ParticleSystemSortMode.Distance;
             return particles;
+        }
+
+        /// <summary>The billow sheet's four shapes: each particle takes one (the sheet is 2 × 2).</summary>
+        static void Sheet(ParticleSystem particles)
+        {
+            ParticleSystem.TextureSheetAnimationModule sheet = particles.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.numTilesX = 2;
+            sheet.numTilesY = 2;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 3.999f);
+            sheet.cycleCount = 1;
         }
 
         static void Stretch(ParticleSystem particles, float velocityScale, float lengthScale)

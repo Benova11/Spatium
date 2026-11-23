@@ -41,7 +41,7 @@ class PartSpec:
 
 
 REGISTRY = {}
-_MODULES = ("tanks", "engines", "structures", "facility", "lv9", "spacecraft", "facility9", "cockpit")
+_MODULES = ("tanks", "engines", "structures", "facility", "lv9", "spacecraft", "facility9", "cockpit", "site")
 
 
 def register(spec):

@@ -14,6 +14,7 @@
 #define SPATIUM_OCEAN_SURFACE
 
 #include "Assets/_Project/Art/Shaders/Ocean/OceanWaves.hlsl"
+#include "Assets/_Project/Art/Shaders/SiteCoast.hlsl"
 
 TEXTURE2D(_OceanLandMap);
 SAMPLER(sampler_OceanLandMap);
@@ -27,6 +28,8 @@ float4 _SpatiumSunDirection;
 // (0..1), y the ring's width (m).
 float4 _SpatiumFoamRing;
 float4 _SpatiumFoamParams;
+// The sky's diffuse light at the focus (rgb lux; AirLightPresenter): the sky the sea mirrors.
+float4 _SpatiumAirSky;
 
 // Foam that a splash left: a spreading ring and the patchy, streaky churn inside it, on the water and moving with the waves' pattern.
 float OceanSplashFoam(float3 positionScene, float2 p)
@@ -61,7 +64,11 @@ float OceanWaterFraction(float3 positionScene)
     float3 albedo = SAMPLE_TEXTURE2D_LOD(_OceanLandMap, sampler_OceanLandMap, uv, 0).rgb;
     float lum = dot(albedo, float3(0.3, 0.5, 0.2));
     // Open water is fully opaque (a partly transparent sea let the sky planet's dark ground grey it); only bright, unblue ground is land.
-    return saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.6 - lum * 4.0);
+    float water = saturate((albedo.b - max(albedo.r, albedo.g)) * 12.0 + 0.2) * saturate(1.6 - lum * 4.0);
+    // Near the launch site its own coast decides (SiteCoast.hlsl, as the sky planet's ground does): the sea starts a few metres past the
+    // line, where the site's ground patch has dipped under it, so the shore is where the two meet.
+    float2 site = SpatiumSiteMetres(positionScene);
+    return lerp(water, smoothstep(-40.0, -10.0, SpatiumSeaward(site)), SpatiumCoastWeight(site));
 }
 
 // The short waves the Gerstner sum leaves out (OceanDetailContent: a generated LEAN slope field) at two scales drifting with the wind:
@@ -124,7 +131,9 @@ void OceanSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, ino
     albedo = lerp(albedo, _OceanFoamColor.rgb, foam);
 
     float a0 = (1.0 - _OceanSmoothness) * (1.0 - _OceanSmoothness);
-    float roughness = sqrt(a0 * a0 + 2.0 * s.variance);
+    // Capped (S6 T2): a lobe wider than this samples the sky's prefiltered reflection half below the horizon (black there), and the
+    // grazing sea toward the horizon turned a dead navy instead of mirroring the pale sky above it.
+    float roughness = min(sqrt(a0 * a0 + 2.0 * s.variance), 0.18);
     float perceptual = sqrt(saturate(roughness));
     surfaceData.perceptualSmoothness = lerp(1.0 - perceptual, 0.35, foam);
     surfaceData.normalWS = n;
@@ -139,6 +148,26 @@ void OceanSurface(FragInputs input, float3 V, inout SurfaceData surfaceData, ino
     float r = length(input.positionRWS - TransformObjectToWorld(float3(0.0, 0.0, 0.0)));
     float rim = saturate((_OceanMeshRadius - r) / (0.05 * _OceanMeshRadius));
     alpha = _OceanOpacity * rim * OceanWaterFraction(positionScene);
+}
+
+// The sky the sea mirrors (S6 T2): the reflection HDRP gives a grazing, filtered sea came out a dead navy toward the horizon. Its
+// Fresnel share of the sky's radiance — pale near the horizon, deeper overhead; below the horizon only the sea's own dark — added as
+// emission, the foam excepted. Pre-exposure nits; none at night (the sky's light is then nil).
+void OceanBuiltin(FragInputs input, float3 V, SurfaceData surfaceData, inout BuiltinData builtinData)
+{
+    float3 positionScene = GetAbsolutePositionWS(input.positionRWS);
+    float3 up = normalize(positionScene - _SpatiumPlanetCentre.xyz);
+    float3 n = surfaceData.normalWS;
+    float ndv = saturate(dot(n, V));
+    float fresnel = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+    float3 r = reflect(-V, n);
+    float elevation = dot(r, up);
+    float3 skyLux = _SpatiumAirSky.rgb;
+    float3 horizon = skyLux * INV_PI * float3(1.35, 1.35, 1.3);
+    float3 zenith = skyLux * INV_PI * float3(0.55, 0.75, 1.15);
+    float3 sky = elevation > 0.0 ? lerp(horizon, zenith, sqrt(saturate(elevation))) : horizon * 0.15;
+    float foam = saturate(dot(surfaceData.baseColor, float3(0.3, 0.5, 0.2)) * 3.0 - 0.15);
+    builtinData.emissiveColor += fresnel * sky * (1.0 - foam) * 0.8;
 }
 
 #endif

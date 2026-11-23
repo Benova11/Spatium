@@ -163,12 +163,12 @@ namespace Spatium.Gameplay.Vehicles
             UpdateDust(view, vehicle, firing, totalLevel, nozzles);
             if (firing == 0 || air <= 0f)
             {
-                view.Trail.SetEmission(scenePosition, 0f);
+                view.Trail.SetEmission(scenePosition, Vector3.down, 0f);
                 return;
             }
 
             Vector3 nozzleCentre = scenePosition + sceneRotation * (nozzles / firing);
-            view.Trail.SetEmission(nozzleCentre, Mathf.Clamp01(totalLevel / firing) * air);
+            view.Trail.SetEmission(nozzleCentre, sceneRotation * Vector3.down, Mathf.Clamp01(totalLevel / firing) * air);
         }
 
         /// <summary>Dust blown off airless ground under the firing engines (their mean nozzle), by engine level and height.</summary>

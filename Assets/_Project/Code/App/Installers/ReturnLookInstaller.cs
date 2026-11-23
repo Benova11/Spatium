@@ -1,7 +1,9 @@
 using Spatium.Gameplay.Cockpit;
 using Spatium.Gameplay.Entry;
 using Spatium.Gameplay.Sea;
+using Spatium.Gameplay.Sites;
 using Spatium.Gameplay.Sky;
+using Spatium.Gameplay.Vehicles;
 using VContainer;
 
 namespace Spatium.App.Installers
@@ -29,11 +31,13 @@ namespace Spatium.App.Installers
             builder.Register<FloatingPresenter>(Lifetime.Scoped);
             builder.Register<SplashPresenter>(Lifetime.Scoped);
 
-            // The camera operator, and the viewpoints' say in its exposure: the cockpit first (it meters on the cabin), then the plasma.
+            // The camera operator, and the viewpoints' say in its exposure: the cockpit first (it meters on the cabin), then the plasma,
+            // then a bright plume (it stops down for it), then the floodlit pad at night (LaunchLookInstaller registers the last two).
             builder.Register<FocusSunlight>(Lifetime.Scoped).AsSelf().As<IFocusSunlight>();
             builder.Register<ExposureOperator>(Lifetime.Scoped);
             builder.Register<IExposureBand>(
-                resolver => new ExposureBandChain(resolver.Resolve<CockpitExposureBand>(), resolver.Resolve<EntryExposureBand>()),
+                resolver => new ExposureBandChain(resolver.Resolve<CockpitExposureBand>(), resolver.Resolve<EntryExposureBand>(),
+                    resolver.Resolve<PlumeExposureBand>(), resolver.Resolve<PadNightExposureBand>()),
                 Lifetime.Scoped);
         }
     }

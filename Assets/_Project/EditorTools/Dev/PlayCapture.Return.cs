@@ -258,6 +258,11 @@ namespace Spatium.EditorTools.Dev
                             string shot = $"{n:D2}_{sun}_{label}";
                             At(t, c => HoldOverSea(c, h, a));
                             At(t + 0.05, c => c.Camera.SetOrbit(SunBearing(c) + 150f, e, d));
+                            if (sun == "noon" && label == "surface")
+                            {
+                                Frames(t + 0.9, t + 2.4, "sea surface at noon, 1.5 m");
+                            }
+
                             Shot(t + 2.5, shot);
                             t += 2.7;
                             n++;

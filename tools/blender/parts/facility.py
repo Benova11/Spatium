@@ -341,7 +341,8 @@ def pad_apron_geo(lod):
             prism(m, rail, 9.0, S, f"rail{k}", "galvanised", "rail",
                   M=geom.chain(geom.mat_t(x, 0, 0.12), geom.mat_rx(math.pi / 2)), max_w=20.0, density=0.3)
     nodes = []
-    return Geo(root=m, nodes=nodes)
+    from .facility9 import apron_markers
+    return Geo(root=m, nodes=nodes, markers=apron_markers(S, tw, depth, 6.0, 24.4, 0.6, (0.0, 0.0, 30.0), 1.2))
 
 
 def pad_apron_surface(s):
