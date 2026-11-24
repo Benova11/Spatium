@@ -49,7 +49,7 @@ namespace Spatium.Tests.EditMode.UI
             Assert.That(text.Miss(-812), Is.EqualTo("−812\u00A0m short"));
             Assert.That(text.Crossrange(-30800), Is.EqualTo("30.8\u00A0km L"));
             Assert.That(text.Crossrange(4106), Is.EqualTo("4.1\u00A0km R"), "no hysteresis carried from another read-out's unit");
-            Assert.That(text.Range(1_412_000), Is.EqualTo("1" + UnitFormatter.GroupSeparator + "412.0 km"));
+            Assert.That(text.Range(1_412_000), Is.EqualTo("1" + UnitFormatter.GroupSeparator + "412.0\u00A0km"));
         }
 
         [Test]
