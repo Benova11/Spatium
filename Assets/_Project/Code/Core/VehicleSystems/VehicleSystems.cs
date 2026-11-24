@@ -10,7 +10,9 @@ namespace Spatium.Core.VehicleSystems
     /// smallest <see cref="IVehicleSystemRule.NextBreak"/>) — advancing the rules in table order over each. A forecast captures the rules'
     /// numbers (<see cref="ISystemStateCapture"/>: batteries, stores, cabins, tanks, the systems memory), walks ahead with the stop-making
     /// rules into a <see cref="SystemForecast"/> until the earliest stop is settled, and restores them: the same code as the advance, so
-    /// the stop falls where the advance will meet the event. An advance always walks to the span's end; only a forecast is capped at
+    /// the stop falls where the advance will meet the event. A forecast is a read: it puts the vehicle's mass cache back as it found it too
+    /// (the walk drains tanks and refills the cache from forecast amounts; left behind, that future mass would be what
+    /// <see cref="IMassProperties.AsBuilt"/> answers next, so a read-out's call — the HUD, a test's probe — would change the flight; T16). An advance always walks to the span's end; only a forecast is capped at
     /// <see cref="SystemsForecastSettings.MaxSegments"/>. Parity of a 10⁶× jump with 0.02 s steps is to rounding (summation order),
     /// not bit-exact (brief §9 numerics).
     /// </summary>
@@ -23,6 +25,7 @@ namespace Spatium.Core.VehicleSystems
         readonly SystemsForecastSettings _settings;
         readonly SystemForecast _forecast;
         readonly KindWatch _watch = new KindWatch();
+        readonly MassPropertiesCache _mass = new MassPropertiesCache();
         double[] _buffer = new double[64];
 
         public VehicleSystems(VehicleSystemRules rules, IVehiclePaths paths, ISystemEventLog log, SystemsForecastSettings settings)
@@ -126,6 +129,7 @@ namespace Spatium.Core.VehicleSystems
 
         int Capture(VehicleState vehicle)
         {
+            _mass.CopyFrom(vehicle.MassCache);
             int at = vehicle.Systems.Capture(Ensure(vehicle.Systems.CaptureLength), 0);
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
@@ -158,7 +162,8 @@ namespace Spatium.Core.VehicleSystems
                 }
             }
 
-            vehicle.InvalidateMass();
+            // The numbers are back bit for bit, so the cache as it was before the walk is exact again (valid or stale alike).
+            vehicle.MassCache.CopyFrom(_mass);
         }
 
         sealed class KindWatch : ISystemEventLog
