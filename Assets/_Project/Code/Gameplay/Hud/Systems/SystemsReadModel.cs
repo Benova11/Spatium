@@ -205,7 +205,7 @@ namespace Spatium.Gameplay.Hud
             double downAt = downAfterEntry ? _entry.Splash.Time : double.NaN;
             double toInterface = _entry.TimeToInterface;
             ConsequenceHorizon = EntryConsequenceHorizon.Of(now, toInterface, _timeline.EntryDuration, _timeline.RecoveryWait,
-                _sources.Settings.EntryRelevanceLead, downAt);
+                _sources.Settings.EntryPrepSeconds, downAt);
             PowerEmptyIn = HasPower ? Power.EmptyIn : double.NaN;
             if (!HasPower || !EntryConsequenceHorizon.Applies(ConsequenceHorizon) || Power.Ground || !Power.BusUp)
             {

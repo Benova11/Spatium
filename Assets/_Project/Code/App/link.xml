@@ -4,10 +4,14 @@
   Activator.CreateInstance(type, capacity, comparer). No code calls either directly, so the linker stripped them from mscorlib: in the
   player every flight snapshot that held a dictionary (the launch and orbit autosaves, F5, the checkpoints) failed with a
   NullReferenceException in CopyDictionary. Kept here, in the composition root's assembly, because Core's link.xml is Core's own.
+  List<T> likewise: StateCopier.CopyList builds the copy through Activator.CreateInstance(type, capacity), reaching List<T>'s capacity
+  constructor only by reflection. Code elsewhere calls it today, so it survives, but nothing guarantees that: kept explicitly.
 -->
 <linker>
   <assembly fullname="mscorlib">
     <!-- Whole type: the property getter and the (capacity, comparer) constructor, without a fragile generic method signature. -->
     <type fullname="System.Collections.Generic.Dictionary`2" preserve="all" />
+    <!-- The (capacity) constructor the copier's CopyList calls by reflection. -->
+    <type fullname="System.Collections.Generic.List`1" preserve="all" />
   </assembly>
 </linker>

@@ -17,7 +17,7 @@ namespace Spatium.App.Installers
     {
         public static void Register(IContainerBuilder builder, FlightControlSettings flight)
         {
-            builder.Register<MassPropertiesCalculator>(Lifetime.Scoped).As<IMassProperties, IPartMassDistribution>();
+            builder.Register<MassPropertiesCalculator>(Lifetime.Scoped).As<IMassProperties, IMassPropertiesRecorder, IPartMassDistribution>();
             builder.Register<VehicleTopology>(Lifetime.Scoped).As<IVehicleTopology>();
             builder.Register<PropellantSource>(Lifetime.Scoped).As<IPropellantSource>();
             builder.Register<StatePointRecentring>(Lifetime.Scoped).As<IStatePointRecentring>();

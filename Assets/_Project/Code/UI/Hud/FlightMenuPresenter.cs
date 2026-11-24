@@ -10,18 +10,18 @@ using Spatium.UI.Saves;
 
 namespace Spatium.UI.Hud
 {
-    /// <summary>The flight menu's verbs and the pages it opens, as one dependency.</summary>
+    /// <summary>The flight menu's verbs, the saves it reads and the pages it opens, as one dependency.</summary>
     public sealed class FlightMenuActions
     {
         public FlightMenuActions(ISessionCommands session, IRevertCommands reverts, IWarpCommands warp, Spatium.Gameplay.Map.IEscapeStep escape,
-            IFlightSaver saver, IFlightLoader loader, MenuPages pages)
+            SaveServices saves, SaveEntryWords saveWords, MenuPages pages)
         {
-            Loader = loader;
+            Saves = saves;
+            SaveWords = saveWords;
             Session = session;
             Reverts = reverts;
             Warp = warp;
             Escape = escape;
-            Saver = saver;
             Pages = pages;
         }
 
@@ -29,10 +29,15 @@ namespace Spatium.UI.Hud
         public IRevertCommands Reverts { get; }
         public IWarpCommands Warp { get; }
         public Spatium.Gameplay.Map.IEscapeStep Escape { get; }
-        public IFlightSaver Saver { get; }
+        public SaveServices Saves { get; }
+
+        /// <summary>A save's name and MET in the save screen's words (the failed leave's "the last save is …").</summary>
+        public SaveEntryWords SaveWords { get; }
+
+        public IFlightSaver Saver => Saves.Saver;
 
         /// <summary>The loader's count: any load closes the menu, leaving the flight paused (UX §11.2).</summary>
-        public IFlightLoader Loader { get; }
+        public IFlightLoader Loader => Saves.Loader;
 
         public MenuPages Pages { get; }
     }
@@ -44,8 +49,8 @@ namespace Spatium.UI.Hud
     /// offered when the flight was launched from the hall — Revert to checkpoint, each after its question (S5 T8, <see cref="IRevertCommands"/>),
     /// and Exit. Leaving the flight (exit, revert to assembly) autosaves it first (UX §11.3: <c>Leave this flight? It is saved; CONTINUE
     /// resumes it.</c> — worded from <see cref="IFlightSaver.CanSave"/>, so it never promises a save that cannot happen); the move waits for
-    /// the write, and a write that fails asks again with its reason (<c>LEAVE ANYWAY</c> / <c>STAY</c>). After a load the menu closes and the
-    /// flight stays paused (UX §11.2).
+    /// the write, and a write that fails asks again with its reason and the last save (<c>LEAVE WITHOUT SAVING</c> / <c>STAY</c>; STAY is the
+    /// default: <c>Enter</c> and <c>Esc</c> both answer STAY, only the click leaves). After a load the menu closes and the flight stays paused (UX §11.2).
     /// </summary>
     public sealed class FlightMenuPresenter : IFlightMenu, IFramePresenter, IDisposable
     {
@@ -61,6 +66,7 @@ namespace Spatium.UI.Hud
 
         readonly FlightMenuView _view;
         readonly ISessionInput _input;
+        readonly IMenuInput _keys;
         readonly FlightMenuActions _actions;
         readonly IFlightHudModel _hud;
         readonly CancellationTokenSource _life = new CancellationTokenSource();
@@ -69,10 +75,11 @@ namespace Spatium.UI.Hud
         Pending _pending;
         Action _unsavedMove;
 
-        public FlightMenuPresenter(FlightMenuView view, ISessionInput input, FlightMenuActions actions, IFlightHudModel hud)
+        public FlightMenuPresenter(FlightMenuView view, ISessionInput input, IMenuInput keys, FlightMenuActions actions, IFlightHudModel hud)
         {
             _view = view;
             _input = input;
+            _keys = keys;
             _actions = actions;
             _hud = hud;
         }
@@ -109,7 +116,15 @@ namespace Spatium.UI.Hud
                 CloseLeavingPaused();
             }
 
-            if (_input.Read().Menu)
+            bool menuKey = _input.Read().Menu;
+            if (_pending == Pending.LeaveUnsaved && IsOpen && !_actions.Pages.IsOpen && (menuKey || _keys.Read().Confirm))
+            {
+                // The failed leave's default is STAY (UX gate re-run, S6): Enter and Esc both answer it; leaving takes the click.
+                OnCancel();
+                menuKey = false;
+            }
+
+            if (menuKey)
             {
                 if (_actions.Pages.TryStepBack())
                 {
@@ -291,7 +306,7 @@ namespace Spatium.UI.Hud
             if (result != null && !result.Succeeded)
             {
                 Open();
-                Ask(Pending.LeaveUnsaved, SaveText.LeaveUnsavedPrompt(result.Refusal), SaveText.LeaveAnywayButton, SaveText.StayButton);
+                Ask(Pending.LeaveUnsaved, LeaveUnsavedQuestion(result.Refusal), SaveText.LeaveWithoutSavingButton, SaveText.StayButton);
                 _unsavedMove = move;
                 return;
             }
@@ -300,6 +315,15 @@ namespace Spatium.UI.Hud
         }
 
         public void ExitFlight() => Leave(_actions.Session.ExitToEntry).Forget();
+
+        /// <summary>The failed leave's question: the refusal's cause and, when this flight has a save on disk, the newest one to come back to.</summary>
+        string LeaveUnsavedQuestion(SaveRefusal refusal)
+        {
+            SaveServices saves = _actions.Saves;
+            return saves.Catalogue.TryGetNewest(saves.Flight.FlightId, out SaveEntry last) && last.Compatibility != SaveCompatibility.Damaged
+                ? SaveText.LeaveUnsavedPrompt(refusal, _actions.SaveWords.Name(last), _actions.SaveWords.Met(last))
+                : SaveText.LeaveUnsavedPrompt(refusal, string.Empty, string.Empty);
+        }
 
         /// <summary>The confirm line: what confirming does, its question and its buttons' words; <see cref="Pending.None"/> hides it.</summary>
         void Ask(Pending pending, string question, string confirmWord, string cancelWord = AssemblyText.CancelButton)

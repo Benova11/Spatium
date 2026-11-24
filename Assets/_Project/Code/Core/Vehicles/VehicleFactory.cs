@@ -12,10 +12,10 @@ namespace Spatium.Core.Vehicles
     {
         readonly UniverseState _universe;
         readonly IPartCatalog _parts;
-        readonly IMassProperties _mass;
+        readonly IMassPropertiesRecorder _mass;
         readonly ISimulationEventSink _events;
 
-        public VehicleFactory(UniverseState universe, IPartCatalog parts, IMassProperties mass, ISimulationEventSink events)
+        public VehicleFactory(UniverseState universe, IPartCatalog parts, IMassPropertiesRecorder mass, ISimulationEventSink events)
         {
             _universe = universe;
             _parts = parts;
@@ -32,8 +32,8 @@ namespace Spatium.Core.Vehicles
             vehicle.AngularVelocity = placement.AngularVelocity;
             vehicle.Situation = placement.Situation;
 
-            // The placement gives the vehicle-frame origin; the state is the centre of mass.
-            Vector3d com = _mass.Get(vehicle).CentreOfMass;
+            // The placement gives the vehicle-frame origin; the state is the centre of mass (recorded as built).
+            Vector3d com = _mass.Record(vehicle).CentreOfMass;
             Vector3d comOffset = vehicle.Attitude.Rotate(com);
             Vector3d omegaInertial = vehicle.Attitude.Rotate(placement.AngularVelocity);
             vehicle.Position = placement.State.Position + comOffset;

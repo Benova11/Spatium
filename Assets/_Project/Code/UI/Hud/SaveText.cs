@@ -14,7 +14,7 @@ namespace Spatium.UI.Hud
         public const string NoSaves = "No saves yet. F5 saves the flight; the game saves at its milestones.";
         public const string NoSavesThisFlight = "No saves of this flight yet. F5 saves it.";
         public const string Footer = "Saves are kept on disk.";
-        public const string LeaveAnywayButton = "LEAVE ANYWAY";
+        public const string LeaveWithoutSavingButton = "LEAVE WITHOUT SAVING";
         public const string StayButton = "STAY";
         public static readonly string NameInvalid = "Name the save: 1 to " + SaveSlotPolicy.MaxNameLength.ToString(CultureInfo.InvariantCulture) + " characters.";
         public const string MacFunctionKeys = "On a Mac laptop, hold fn for the F-keys (F5, F9, F10).";
@@ -150,8 +150,19 @@ namespace Spatium.UI.Hud
             ? "Leave this flight? It is saved; CONTINUE resumes it."
             : "Leave this flight? " + Refusal(canSave) + ".";
 
-        /// <summary>The leaving autosave failed: its reason, then whether to leave all the same (<c>LEAVE ANYWAY</c> / <c>STAY</c>).</summary>
-        public static string LeaveUnsavedPrompt(SaveRefusal refusal) => Refusal(refusal) + ". Leave this flight without saving it?";
+        /// <summary>
+        /// The leaving autosave failed (UX gate re-run, S6): its cause from the refusal table, then whether to leave all the same
+        /// (<see cref="LeaveWithoutSavingButton"/> / <see cref="StayButton"/>), and the save there is to come back to —
+        /// <c>Could not save - disk full. Nothing was overwritten. Leave without saving? The last save is quicksave, T+ 0d 00:12.</c>
+        /// <paramref name="lastSave"/> and <paramref name="lastSaveMet"/> are the flight's newest save's name and MET; an empty name (no save of
+        /// this flight) drops the last sentence.
+        /// </summary>
+        public static string LeaveUnsavedPrompt(SaveRefusal refusal, string lastSave, string lastSaveMet)
+        {
+            RefusalWords words = Words(refusal);
+            return words.Cause + (words.NothingOverwritten ? ". Nothing was overwritten" : string.Empty) + ". Leave without saving?"
+                   + (string.IsNullOrEmpty(lastSave) ? string.Empty : " The last save is " + lastSave + ", " + lastSaveMet + ".");
+        }
 
         public static string OverwritePrompt(string name, string met) => "Overwrite \"" + name + "\" (" + met + ")?";
 
@@ -159,18 +170,39 @@ namespace Spatium.UI.Hud
             ? "Delete this damaged file? This cannot be undone."
             : "Delete \"" + entry.Name + "\"? This cannot be undone.";
 
-        /// <summary>A save the player asked for, not written (UX §11.2).</summary>
+        /// <summary>A save the player asked for, not written (UX §11.2): <c>Could not save - disk full; the flight continues, nothing was overwritten</c>.</summary>
         public static string Refusal(SaveRefusal refusal)
+        {
+            RefusalWords words = Words(refusal);
+            return words.Cause + words.InFlight;
+        }
+
+        /// <summary>The refusal table (UX §11.2), the one home of each refusal's words: its cause, what the in-flight line adds, and whether a failed write left the old file as it was.</summary>
+        static RefusalWords Words(SaveRefusal refusal)
         {
             switch (refusal)
             {
-                case SaveRefusal.FlightEnded: return "Nothing to save - the flight has ended";
-                case SaveRefusal.NoFlight: return "Nothing to save - no flight";
-                case SaveRefusal.StorageFailed: return "Could not save - disk full; the flight continues, nothing was overwritten";
-                case SaveRefusal.InvalidName: return NameInvalid;
-                case SaveRefusal.Unwritable: return "Could not save - the flight could not be written; nothing was overwritten";
-                default: return string.Empty;
+                case SaveRefusal.FlightEnded: return new RefusalWords("Nothing to save - the flight has ended", string.Empty, false);
+                case SaveRefusal.NoFlight: return new RefusalWords("Nothing to save - no flight", string.Empty, false);
+                case SaveRefusal.StorageFailed: return new RefusalWords("Could not save - disk full", "; the flight continues, nothing was overwritten", true);
+                case SaveRefusal.InvalidName: return new RefusalWords(NameInvalid, string.Empty, false);
+                case SaveRefusal.Unwritable: return new RefusalWords("Could not save - the flight could not be written", "; nothing was overwritten", true);
+                default: return new RefusalWords(string.Empty, string.Empty, false);
             }
+        }
+
+        readonly struct RefusalWords
+        {
+            public RefusalWords(string cause, string inFlight, bool nothingOverwritten)
+            {
+                Cause = cause;
+                InFlight = inFlight;
+                NothingOverwritten = nothingOverwritten;
+            }
+
+            public string Cause { get; }
+            public string InFlight { get; }
+            public bool NothingOverwritten { get; }
         }
 
         /// <summary>The content record's kind in words: <c>part:capsule_2m5</c> → part, <c>body:Moon</c> → body, <c>settings:…</c> → setting.</summary>
