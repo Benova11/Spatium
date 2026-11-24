@@ -10,9 +10,9 @@ namespace Spatium.Core.VehicleSystems
     /// smallest <see cref="IVehicleSystemRule.NextBreak"/>) — advancing the rules in table order over each. A forecast captures the rules'
     /// numbers (<see cref="ISystemStateCapture"/>: batteries, stores, cabins, tanks, the systems memory), walks ahead with the stop-making
     /// rules into a <see cref="SystemForecast"/> until the earliest stop is settled, and restores them: the same code as the advance, so
-    /// the stop falls where the advance will meet the event. A forecast is a read: it puts the vehicle's mass cache back as it found it too
-    /// (the walk drains tanks and refills the cache from forecast amounts; left behind, that future mass would be what
-    /// <see cref="IMassProperties.AsBuilt"/> answers next, so a read-out's call — the HUD, a test's probe — would change the flight; T16). An advance always walks to the span's end; only a forecast is capped at
+    /// the stop falls where the advance will meet the event. A forecast is a read: it puts the vehicle's recorded mass properties back as it
+    /// found them too (the walk's drains mark them stale; reads never refill them — S6 fix-batch gate-4 S1 — so only that flag moves, but a
+    /// stale flag left behind would be state a read-out's call — the HUD, a test's probe — had changed; T16). An advance always walks to the span's end; only a forecast is capped at
     /// <see cref="SystemsForecastSettings.MaxSegments"/>. Parity of a 10⁶× jump with 0.02 s steps is to rounding (summation order),
     /// not bit-exact (brief §9 numerics).
     /// </summary>

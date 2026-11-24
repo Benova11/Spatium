@@ -18,7 +18,7 @@ namespace Spatium.Core.Propulsion
     public sealed class PropulsionPhase : ISimulationPhase
     {
         readonly IPartCatalog _parts;
-        readonly IMassProperties _mass;
+        readonly IMassPropertiesRecorder _mass;
         readonly IVehicleTopology _topology;
         readonly IPropellantSource _propellant;
         readonly IAmbientConditions _ambient;
@@ -27,7 +27,7 @@ namespace Spatium.Core.Propulsion
 
         public PropulsionPhase(
             IPartCatalog parts,
-            IMassProperties mass,
+            IMassPropertiesRecorder mass,
             IVehicleTopology topology,
             IPropellantSource propellant,
             IAmbientConditions ambient,
@@ -59,7 +59,9 @@ namespace Spatium.Core.Propulsion
 
         void StepVehicle(VehicleState vehicle, in StepContext context)
         {
-            Vector3d centreOfMass = _mass.Get(vehicle).CentreOfMass;
+            // The step's forces are built on the mass properties as they stand now (after the systems' drains): recorded as built
+            // (IMassProperties.AsBuilt) for contact and integration — the step's one write of them (S6 fix-batch gate-4 S1).
+            Vector3d centreOfMass = _mass.Record(vehicle).CentreOfMass;
             int[] sections = _topology.Get(vehicle).Section;
             double pressure = _ambient.PressureAt(vehicle.ReferenceBody, vehicle.Position, context.Time);
             double run = EnginePerformance.RunFraction(vehicle.Commands.ShutdownTime, context.Time, context.DeltaTime);

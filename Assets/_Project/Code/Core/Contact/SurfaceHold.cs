@@ -16,9 +16,9 @@ namespace Spatium.Core.Contact
     public sealed class SurfaceHold : IVehicleHold
     {
         readonly IBodyFrames _frames;
-        readonly IMassProperties _mass;
+        readonly IMassPropertiesRecorder _mass;
 
-        public SurfaceHold(IBodyFrames frames, IMassProperties mass)
+        public SurfaceHold(IBodyFrames frames, IMassPropertiesRecorder mass)
         {
             _frames = frames;
             _mass = mass;
@@ -45,7 +45,8 @@ namespace Spatium.Core.Contact
             QuaternionD toInertial = _frames.BodyFixedToInertial(body, context.Time + context.DeltaTime);
             QuaternionD attitude = (toInertial * anchor.BodyFixedAttitude).Normalized;
             Vector3d reference = toInertial.Rotate(anchor.BodyFixedReferencePosition);
-            Vector3d centreOfMass = _mass.Get(vehicle).CentreOfMass;
+            // The state is rebuilt on the current centre of mass: recorded as built.
+            Vector3d centreOfMass = _mass.Record(vehicle).CentreOfMass;
 
             vehicle.Attitude = attitude;
             vehicle.Position = reference + attitude.Rotate(centreOfMass);

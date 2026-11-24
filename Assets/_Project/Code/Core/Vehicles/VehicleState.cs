@@ -11,10 +11,11 @@ namespace Spatium.Core.Vehicles
     /// One rigid vehicle (ADR-0018), plain data. <see cref="Position"/>/<see cref="Velocity"/> are the centre of mass in
     /// the reference body's BCI frame; the vehicle frame's origin is the blueprint's reference point (part placements are
     /// measured from it), so the centre of mass moves within the vehicle frame as propellant drains.
-    /// <see cref="Forces"/>, <see cref="MassCache"/>, <see cref="Topology"/>, <see cref="Exposure"/>, <see cref="Structure"/> and <see cref="GroundContact"/> are derived, per-step data the save
-    /// mapper skips (<see cref="Touchdown"/>, the touchdown in progress, is saved). Mass-derived figures (mass, centre of mass, inertia, reference position) are not on the state: they
-    /// come from <see cref="IMassProperties"/> (or, for read-only consumers, <see cref="VehicleReader"/>), which refills the
-    /// cache when it is stale — so a state rebuilt from its saved fields alone reads correctly before any step.
+    /// <see cref="Forces"/>, <see cref="Topology"/>, <see cref="Exposure"/>, <see cref="Structure"/> and <see cref="GroundContact"/> are derived, per-step data (carried by checkpoints
+    /// and saves like the rest). <see cref="MassCache"/> is the mass properties the state point was last built on, written only by the step
+    /// (<see cref="IMassPropertiesRecorder"/>). Mass-derived figures (mass, centre of mass, inertia, reference position) come from
+    /// <see cref="IMassProperties"/> (or, for read-only consumers, <see cref="VehicleReader"/>), which computes past a stale record without
+    /// writing it — so a read never changes the state, and a state rebuilt from its saved fields alone reads correctly before any step.
     /// </summary>
     public sealed class VehicleState
     {

@@ -9,7 +9,12 @@ namespace Spatium.Core.Vehicles
     /// origin, I_transverse = m(3r² + (fL)²)/12, I_axial = m r²/2. Inertia is summed about the vehicle's centre of mass
     /// by the parallel-axis theorem, in the vehicle frame. <see cref="PartMass"/> gives the same model part by part.
     /// </summary>
-    public sealed class MassPropertiesCalculator : IMassProperties, IPartMassDistribution
+    /// <remarks>
+    /// Reads (<see cref="Get"/>, <see cref="AsBuilt"/>) never write the vehicle: a stale record is computed past, not refilled. Only
+    /// <see cref="Record"/> (the step) writes it. The computed value is a pure function of the parts, so a read's figure is bit-identical to
+    /// what a record would store.
+    /// </remarks>
+    public sealed class MassPropertiesCalculator : IMassPropertiesRecorder, IPartMassDistribution
     {
         readonly IPartCatalog _parts;
 
@@ -21,6 +26,14 @@ namespace Spatium.Core.Vehicles
         public MassProperties Get(VehicleState vehicle)
         {
             MassPropertiesCache cache = vehicle.MassCache;
+            return cache.Valid ? cache.Value : Compute(vehicle);
+        }
+
+        public MassProperties AsBuilt(VehicleState vehicle) => vehicle.MassCache.HasValue ? vehicle.MassCache.Value : Compute(vehicle);
+
+        public MassProperties Record(VehicleState vehicle)
+        {
+            MassPropertiesCache cache = vehicle.MassCache;
             if (!cache.Valid)
             {
                 cache.Value = Compute(vehicle);
@@ -30,8 +43,6 @@ namespace Spatium.Core.Vehicles
 
             return cache.Value;
         }
-
-        public MassProperties AsBuilt(VehicleState vehicle) => vehicle.MassCache.HasValue ? vehicle.MassCache.Value : Get(vehicle);
 
         public PartMass PartMass(VehicleState vehicle, int partIndex)
         {
