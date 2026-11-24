@@ -16,6 +16,15 @@ namespace Spatium.UI.Hud
         /// <summary>The STOP row's figure when full thrust cannot stop the fall (Core's stop height +∞).</summary>
         public const string CannotStop = "cannot stop";
 
+        /// <summary>The STOP row's caption under a positive clearance (UX gate S6 blocker 1: <c>STOP +9.8 km above terrain</c>).</summary>
+        public const string StopAbove = "above terrain";
+
+        /// <summary>…and under a negative one: the full-thrust stop ends below the ground.</summary>
+        public const string StopBelow = "below terrain";
+
+        /// <summary>The STOP row's caption while the engine is off with an impact ahead: the latest ignition, <c>IGN in 12s</c>.</summary>
+        public const string IgnitionIn = "IGN in ";
+
         readonly IUnitFormatter _format;
         readonly FormattedValue _first = new FormattedValue();
         readonly FormattedValue _second = new FormattedValue();
@@ -30,7 +39,7 @@ namespace Spatium.UI.Hud
         /// formatter's distance.
         /// </summary>
         public static string SiteRow(double range, string distance, string slopeDegrees) =>
-            (range >= 100e3 ? System.Math.Round(range / 1000.0).ToString("0", Invariant) + " km" : distance) + " · slope " + slopeDegrees + "°";
+            (range >= 100e3 ? System.Math.Round(range / 1000.0).ToString("0", Invariant) + "\u00A0km" : distance.Replace(' ', '\u00A0')) + " · slope\u00A0" + slopeDegrees + "°";
 
         /// <summary>
         /// The SURFACE block's position row (UX return-and-entry §5.1, gate S10): <c>0.71 N  23.47 E · elev −1 938 m</c> — the elevation is the

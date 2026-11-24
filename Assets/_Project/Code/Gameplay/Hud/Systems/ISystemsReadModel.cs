@@ -16,7 +16,7 @@ namespace Spatium.Gameplay.Hud
         Flight = 2,
         /// <summary>Landed on an airless body.</summary>
         Landed = 3,
-        /// <summary>EI − prep to splashdown: collapsed line only; only warnings pin.</summary>
+        /// <summary>EI − prep to splashdown (and down after it): collapsed line; a graded row pins.</summary>
         Entry = 4,
         /// <summary>The vehicle or the crew lost: nothing new posts.</summary>
         Lost = 5,
@@ -84,6 +84,22 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The Sun's elevation over the local horizon while landed, rad; NaN otherwise.</summary>
         double SunElevation { get; }
+
+        /// <summary>
+        /// The battery's time to the bus dropping, s from <see cref="ReadTime"/> (NaN: not within the walk's horizon): the systems walk in flight;
+        /// from the entry's lead on and once down, Core's capsule-alone forecast (flight load to splashdown, recovered load after) — the estimator
+        /// the mission summary reads (UX gate S6 blocker 3). The PWR row, its grade and the battery alert all read this.
+        /// </summary>
+        double PowerEmptyIn { get; }
+
+        /// <summary>
+        /// The time after which a consequence is not graded (Core's <see cref="EntryConsequenceHorizon"/>): splashdown plus the recovery wait from the
+        /// entry's lead on, else +∞, s.
+        /// </summary>
+        double ConsequenceHorizon { get; }
+
+        /// <summary>Stowed wings expected by plan (Core's <see cref="WingsStowedRule"/>): the phase, its peak and the wings' limit, its end.</summary>
+        StowedExpectation Stowed { get; }
 
         SystemsLevels Levels { get; }
     }

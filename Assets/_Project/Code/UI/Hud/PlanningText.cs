@@ -88,7 +88,7 @@ namespace Spatium.UI.Hud
         };
 
         /// <summary>The ladder's line on a powered landing (review N6), up to its time: <c>next: touchdown est. (Moon) in </c>.</summary>
-        static string TouchdownLead(string body) => Next + " touchdown est. (" + body + ") in ";
+        static string TouchdownLead(string body) => body.Length > 0 ? Next + " touchdown est. (" + body + ") in " : Next + " touchdown est. in ";
 
         /// <summary>The node panel's engage-by row (UX return-and-entry §4): <c>engage EXEC in 6m 10s - turning takes 18m at 0.17 deg/s</c>.</summary>
         public static string EngageBy(string inTime, string turn, string degreesPerSecond) =>
@@ -139,6 +139,9 @@ namespace Spatium.UI.Hud
             NextEventLineKind.Touchdown => TouchdownLead(body),
             NextEventLineKind.EntryInterface => Next + " entry interface in ",
             NextEventLineKind.Splashdown => Next + " splashdown est. in ",
+            // S6 UX gate SF4: the phase lines.
+            NextEventLineKind.Orbit => Next + " orbit in ",
+            NextEventLineKind.Drogue => Next + " drogue est. in ",
             NextEventLineKind.LaunchWindow => Next + " launch window (" + body + ") in ",
             // UX living-vehicle §3: the systems' pass-through events.
             NextEventLineKind.Eclipse => body.Length > 0 ? Next + " eclipse (" + body + ") in " : Next + " eclipse in ",

@@ -1,4 +1,5 @@
 using Spatium.Core.Flight;
+using Spatium.Core.Power;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Hud;
 using Spatium.UI.Formatting;
@@ -119,7 +120,7 @@ namespace Spatium.UI.Hud
                     return "Dead-band " + With(_c) + " empties " + a.Subject + " RCS in " + _a.Text + " - EI in " + _b.Text;
                 case AlertKind.SignalChange:
                     return a.Code == 0 ? "Loss of signal - Earth behind the " + a.Subject + "; AOS in " + _a.Text
-                        : a.Code == 1 ? "Loss of signal - no station in view; AOS in " + _a.Text
+                        : a.Code == 1 ? "Link none - DSN out of view; AOS in " + _a.Text
                         : "Signal acquired - " + a.Subject + ", light time " + With(_a);
                 default:
                     return string.Empty;
@@ -128,6 +129,11 @@ namespace Spatium.UI.Hud
 
         bool Detail(in HudAlert a)
         {
+            if (a.Code >= SystemsConditionAlerts.StowedCodeBase)
+            {
+                return _format.TimeToShort(a.Value2, _b);
+            }
+
             switch ((PowerShortfall)a.Code)
             {
                 case PowerShortfall.WingsEdgeOn: return _format.Degrees(a.Value2, _b);
@@ -143,6 +149,15 @@ namespace Spatium.UI.Hud
             if (a.Level == AlertLevel.Warning)
             {
                 return "Battery empty in " + _a.Text + " - then no RCS, engines or CO2 removal";
+            }
+
+            if (a.Code >= SystemsConditionAlerts.StowedCodeBase)
+            {
+                // Gate S6 B2: stowed by plan, and the bus drops before the phase ends plus the grace — deploy them once it is over.
+                string phase = SystemsText.StowedFor((StowedPhase)(a.Code - SystemsConditionAlerts.StowedCodeBase));
+                return _b.Text == FormattedValue.Unknown
+                    ? "Battery empty in " + _a.Text + " - wings stowed " + phase + "; deploy at cut-off (Alt+U)"
+                    : "Battery empty in " + _a.Text + " - wings stowed " + phase + "; deploy at cut-off in " + _b.Text;
             }
 
             switch ((PowerShortfall)a.Code)

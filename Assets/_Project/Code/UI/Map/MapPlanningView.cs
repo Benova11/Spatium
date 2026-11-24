@@ -177,6 +177,33 @@ namespace Spatium.UI.Map
 
         public void SetRegionClass(MapPlanningRegion region, string className, bool on) => _regions[(int)region].EnableInClassList(className, on);
 
+        float _nodePanelMaxHeight = float.NaN;
+
+        /// <summary>
+        /// Keeps the node panel's top edge no higher than <paramref name="top"/> (panel pixels from the top; NaN: no limit): the panel stays on
+        /// its bottom anchor with its height capped at the room above it, and its body scrolls (gate S6 blocker 4).
+        /// </summary>
+        public void SetNodePanelTopLimit(float top)
+        {
+            VisualElement panel = _regions[(int)MapPlanningRegion.NodePanel];
+            float room = float.NaN;
+            VisualElement parent = panel.parent;
+            if (!float.IsNaN(top) && parent != null && parent.layout.height > 0)
+            {
+                // The bottom anchor does not move with the cap; world pixels to the parent's own (the HUD scale may scale the overlay).
+                float scale = parent.worldBound.height / parent.layout.height;
+                room = Mathf.Max(0f, (panel.worldBound.yMax - top) / (scale > 0 ? scale : 1f));
+            }
+
+            if (float.IsNaN(room) ? float.IsNaN(_nodePanelMaxHeight) : Mathf.Abs(room - _nodePanelMaxHeight) < 0.5f)
+            {
+                return;
+            }
+
+            _nodePanelMaxHeight = room;
+            panel.style.maxHeight = float.IsNaN(room) ? new StyleLength(StyleKeyword.None) : new StyleLength(room);
+        }
+
         /// <summary>Places a card's top-left corner at <paramref name="panelPosition"/>.</summary>
         public void SetRegionPosition(MapPlanningRegion region, Vector2 panelPosition) =>
             _regions[(int)region].style.translate = new Translate(panelPosition.x, panelPosition.y);

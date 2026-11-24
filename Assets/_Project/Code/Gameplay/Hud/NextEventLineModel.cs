@@ -17,9 +17,12 @@ namespace Spatium.Gameplay.Hud
         readonly ILandingHudModel _landing;
         readonly IEntryHudModel _entry;
         readonly ISystemsReadModel _systems;
+        readonly HudSettings _settings;
 
-        public NextEventLineModel(IPlanningReadModel planning, IFlightHudModel hud, ILandingHudModel landing, IEntryHudModel entry, ISystemsReadModel systems)
+        public NextEventLineModel(IPlanningReadModel planning, IFlightHudModel hud, ILandingHudModel landing, IEntryHudModel entry, ISystemsReadModel systems,
+            HudSettings settings)
         {
+            _settings = settings;
             _systems = systems;
             _planning = planning;
             _hud = hud;
@@ -40,8 +43,41 @@ namespace Spatium.Gameplay.Hud
             ProgramStatus program = _hud.Program;
             bool ascent = program.IsEngaged(FlightProgramId.Ascent) || program.IsEngaged(FlightProgramId.SurfaceAscent);
             var inputs = new NextEventLineInputs(_planning.HasNextEvent, _planning.NextEvent, _planning.Now, _hud.Thrust > 0, ascent,
-                _landing.PoweredTouchdown, _entry.TimeToInterface, UnderCanopy(), _landing.RadarAltitude, _landing.VerticalSpeed, Systems());
+                _landing.PoweredTouchdown, _entry.TimeToInterface, UnderCanopy(), _landing.RadarAltitude, _landing.VerticalSpeed, Systems(),
+                Phase(in program));
             Line = NextEventLineRule.Select(in inputs);
+        }
+
+        /// <summary>
+        /// The phase's facts (S6 UX gate SF4): ASCENT's guidance time-to-go (Core's status: <see cref="ProgramStatusKind.Ascending"/>,
+        /// <see cref="ProgramStatusKind.Climbing"/>; none once cut off), DESCENT engaged, the next packed parachute set's barometric altitude,
+        /// down after an entry, and the stop clause's grace after a phase's end (HUD tunable, one home).
+        /// </summary>
+        PhaseAhead Phase(in ProgramStatus program)
+        {
+            bool guided = (program.Kind == ProgramStatusKind.Ascending || program.Kind == ProgramStatusKind.Climbing)
+                          && program.Phase != ProgramPhase.AscentCutOff;
+            double toGo = guided ? program.Value1 : double.NaN;
+            return new PhaseAhead(toGo, program.IsEngaged(FlightProgramId.Descent), NextChuteAltitude(), _hud.Altitude, _entry.Down,
+                _settings.PhaseEndGrace);
+        }
+
+        /// <summary>The first packed parachute set's barometric deploy altitude, m; NaN with none packed.</summary>
+        double NextChuteAltitude()
+        {
+            var chutes = _entry.Chutes;
+            int order = int.MaxValue;
+            double altitude = double.NaN;
+            for (int i = 0; i < chutes.Count; i++)
+            {
+                if (chutes[i].State == ParachuteCanopyState.Packed && chutes[i].Order < order)
+                {
+                    order = chutes[i].Order;
+                    altitude = chutes[i].AutoDeployAltitude;
+                }
+            }
+
+            return altitude;
         }
 
         /// <summary>

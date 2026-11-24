@@ -40,8 +40,8 @@ namespace Spatium.Gameplay.Hud
     /// The pinning rule (UX living-vehicle §2.4): collapsed by default; a row pins while it is at caution or warning (never recedes), for
     /// <see cref="HudSettings.SystemsPinSeconds"/> after a shadow entry / exit (the source row) or a LOS / AOS (the COMMS row) at warp up to
     /// <see cref="HudSettings.SystemsPinMaxWarp"/>, while the wings (source) or the antenna (COMMS) move, and for the pin time after a dead-band
-    /// change (RCS). <c>F6</c> expands all; collapsing leaves the pins. A dead bus pins PWR and CABIN. Inside the entry only warnings pin; on the
-    /// pad nothing does.
+    /// change (RCS). <c>F6</c> expands all; collapsing leaves the pins. A dead bus pins PWR and CABIN. Inside the entry a graded row pins too
+    /// (its grade already relevance-filtered); on the pad nothing does.
     /// </summary>
     public sealed class SystemsPins : ISystemsPins, IFramePresenter, IDisposable
     {
@@ -55,7 +55,7 @@ namespace Spatium.Gameplay.Hud
         readonly float[] _timers = new float[Rows];
         readonly bool[] _shown = new bool[Rows];
         double _deadBand = double.NaN;
-        bool _deadBandAuto;
+        bool _deadBandAuto, _occulted;
 
         public SystemsPins(ISystemsReadModel model, ISystemsControls controls, IFlightHudModel hud, HudSettings settings, ISubscriber<VehicleSystemEvent> events)
         {
@@ -90,18 +90,21 @@ namespace Spatium.Gameplay.Hud
             bool moving = _model.HasAppendages && _model.Appendages.Wings.Moving;
             bool dishMoving = _model.HasAppendages && _model.Appendages.Antenna.Moving;
             bool expanded = on && !entry && _controls.Expanded;
-            Set(SystemsRow.Power, expanded || (on && (Pin(levels.Power, entry) || dead)));
+            Set(SystemsRow.Power, expanded || (on && (Pin(levels.Power) || dead)));
             Set(SystemsRow.Source, expanded || (on && !entry && (_timers[(int)SystemsRow.Source] > 0 || moving)));
-            Set(SystemsRow.Cabin, expanded || (on && (Pin(levels.Cabin, entry) || dead)));
-            Set(SystemsRow.Pools, expanded || (on && Pin(levels.Pools, entry)));
-            Set(SystemsRow.Rcs, expanded || (on && (Pin(levels.Rcs, entry) || (!entry && _timers[(int)SystemsRow.Rcs] > 0))));
+            Set(SystemsRow.Cabin, expanded || (on && (Pin(levels.Cabin) || dead)));
+            Set(SystemsRow.Pools, expanded || (on && Pin(levels.Pools)));
+            Set(SystemsRow.Rcs, expanded || (on && (Pin(levels.Rcs) || (!entry && _timers[(int)SystemsRow.Rcs] > 0))));
             Set(SystemsRow.Comms, expanded || (on && !entry && (_timers[(int)SystemsRow.Comms] > 0 || dishMoving)));
         }
 
         public void Dispose() => _subscription.Dispose();
 
-        /// <summary>A graded row pins; inside the entry only a warning does.</summary>
-        static bool Pin(ReadoutLevel level, bool entry) => entry ? level == ReadoutLevel.Warning : level != ReadoutLevel.None;
+        /// <summary>
+        /// A graded row pins, inside the entry too (UX gate S6 should-fix 8: a caution is never colour alone). What is not relevant there — a
+        /// consequence after splashdown plus the recovery wait — is graded neutral by the read model, so it does not pin.
+        /// </summary>
+        static bool Pin(ReadoutLevel level) => level != ReadoutLevel.None;
 
         void Set(SystemsRow row, bool shown)
         {
@@ -146,8 +149,22 @@ namespace Spatium.Gameplay.Hud
                     _timers[(int)SystemsRow.Source] = _settings.SystemsPinSeconds;
                     break;
                 case VehicleSystemEventKind.SignalLost:
+                    // S6 UX gate SF3: only an occultation (a body between the vehicle and the stations) pins LOS; no station in view (Earth
+                    // orbit, the ascent) is the network's coverage and stays in the collapsed line, unpinned.
+                    _occulted = !e.Body.IsNone;
+                    if (_occulted)
+                    {
+                        _timers[(int)SystemsRow.Comms] = _settings.SystemsPinSeconds;
+                    }
+
+                    break;
                 case VehicleSystemEventKind.SignalAcquired:
-                    _timers[(int)SystemsRow.Comms] = _settings.SystemsPinSeconds;
+                    if (_occulted)
+                    {
+                        _timers[(int)SystemsRow.Comms] = _settings.SystemsPinSeconds;
+                    }
+
+                    _occulted = false;
                     break;
             }
         }

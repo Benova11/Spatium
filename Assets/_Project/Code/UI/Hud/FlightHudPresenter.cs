@@ -331,6 +331,8 @@ namespace Spatium.UI.Hud
             }
         }
 
+        bool _lastQuietPrompts;
+
         void PresentRecede(float frameSeconds, in FlightInputFrame flight)
         {
             _flash -= frameSeconds;
@@ -345,6 +347,14 @@ namespace Spatium.UI.Hud
             {
                 _lastPresence = presence;
                 _view.SetRegionClass(HudRegion.Root, "hud--quiet", presence == HudPresence.Quiet);
+            }
+
+            // Gate S6 should-fix 5: the prompt a program or hint waits on never fades (hud.uss .hud--quiet-prompts).
+            bool quietPrompts = presence == HudPresence.Quiet && !HudPresenceRules.WaitingOnKey(_model.Program, _model.Staging, _inputs.Hints.Current);
+            if (quietPrompts != _lastQuietPrompts)
+            {
+                _lastQuietPrompts = quietPrompts;
+                _view.SetRegionClass(HudRegion.Root, "hud--quiet-prompts", quietPrompts);
             }
         }
     }

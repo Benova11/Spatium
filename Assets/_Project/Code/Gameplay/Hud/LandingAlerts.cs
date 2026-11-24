@@ -32,8 +32,11 @@ namespace Spatium.Gameplay.Hud
         {
             bool live = _hud.HasVehicle && !_hud.VehicleLost && _landing.SurfaceColumn && !_landing.Landed;
             string body = _hud.ReferenceBodyName;
-            bool unsafeStop = live && _landing.StopShown && _landing.StopLevel == ReadoutLevel.Warning && !double.IsNaN(_landing.TimeToImpact);
-            _sink.Hold(AlertKind.StopUnsafe, AlertLevel.Warning, unsafeStop, body, _landing.TimeToImpact, _landing.ImpactSpeed);
+            // S6 UX gate blocker 1: only when the full-thrust stop (Core's, the thrust carrying the weight) ends below the terrain; its numbers are
+            // that path's meeting with the ground, not a ballistic fall.
+            bool unsafeStop = live && _landing.StopShown && _landing.StopLevel == ReadoutLevel.Warning && !double.IsNaN(_landing.TimeToImpact)
+                && !double.IsNaN(_landing.StopImpactTime);
+            _sink.Hold(AlertKind.StopUnsafe, AlertLevel.Warning, unsafeStop, body, _landing.StopImpactTime, _landing.StopImpactSpeed);
 
             bool stowed = live && _landing.Legs.Count > 0 && _landing.LegsSummary <= LegState.Stowing && _landing.RadarAltitude < _settings.LegsStowedBelow;
             _sink.Hold(AlertKind.LegsStowed, AlertLevel.Caution, stowed, body, _landing.RadarAltitude, double.NaN);

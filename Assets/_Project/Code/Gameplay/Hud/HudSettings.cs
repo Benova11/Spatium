@@ -164,10 +164,19 @@ namespace Spatium.Gameplay.Hud
         [SerializeField] double _systemsOrbitMinimumWarp = 1000.0;
         [Tooltip("The warp stop's reason stays under the ladder this long, s (§7).")]
         [SerializeField] float _warpStopReasonSeconds = 5f;
+        [Tooltip("A plan node igniting within this, s, whose burn peaks above the wings' g limit makes stowed wings expected (UX gate S6 B2).")]
+        [SerializeField] double _stowedBurnLookAhead = 1800.0;
+        [Tooltip("Consequences later than a phase's end plus this are not cautions or stop clauses during the phase, s (UX gate S6 B2, SF4).")]
+        [SerializeField] double _phaseEndGrace = 3600.0;
+        [Tooltip("From this long before the entry interface, a consequence after splashdown plus the recovery wait is neutral, s (UX gate S6 B3).")]
+        [SerializeField] double _entryRelevanceLead = 1800.0;
 
         public float SystemsPinSeconds => _systemsPinSeconds;
         public double SystemsPinMaxWarp => _systemsPinMaxWarp;
         public double SystemsOrbitMinimumWarp => _systemsOrbitMinimumWarp;
         public float WarpStopReasonSeconds => _warpStopReasonSeconds;
+        public double StowedBurnLookAhead => _stowedBurnLookAhead;
+        public double PhaseEndGrace => _phaseEndGrace;
+        public double EntryRelevanceLead => _entryRelevanceLead;
     }
 }

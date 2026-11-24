@@ -13,7 +13,9 @@ namespace Spatium.Core.Power
         /// <summary>
         /// The capsule's power if the parts <paramref name="partInstanceIds"/> flew alone from <paramref name="separation"/> (UX §6.2, the jettison
         /// confirm): its endurance on its own battery at its flight load (s), whether the bus dies before <paramref name="interfaceTime"/>, and its
-        /// state of charge at <paramref name="splashTime"/> and after <paramref name="recoveryWait"/> s more on its recovery load.
+        /// state of charge at <paramref name="splashTime"/> and after <paramref name="recoveryWait"/> s more on its recovery load
+        /// (<see cref="CapsuleAloneForecast"/>, the one estimator). With every part kept, the flight load is what the vehicle draws now (its
+        /// entry loads included), not the parts' standing list.
         /// </summary>
         CapsuleAlonePower CapsuleAlone(VehicleId vehicle, IReadOnlyList<int> partInstanceIds, double separation, double interfaceTime, double splashTime, double recoveryWait);
     }
@@ -21,8 +23,10 @@ namespace Spatium.Core.Power
     /// <summary>The capsule-alone forecast (UX §15 <c>capsule_alone.*</c>).</summary>
     public readonly struct CapsuleAlonePower
     {
-        public CapsuleAlonePower(double endurance, bool busDeadBeforeInterface, double splashStateOfCharge, double recoveryStateOfCharge)
+        public CapsuleAlonePower(double endurance, bool busDeadBeforeInterface, double splashStateOfCharge, double recoveryStateOfCharge,
+            double emptyAt = double.PositiveInfinity)
         {
+            EmptyAt = emptyAt;
             Endurance = endurance;
             BusDeadBeforeInterface = busDeadBeforeInterface;
             SplashStateOfCharge = splashStateOfCharge;
@@ -35,6 +39,9 @@ namespace Spatium.Core.Power
         public bool BusDeadBeforeInterface { get; }
         public double SplashStateOfCharge { get; }
         public double RecoveryStateOfCharge { get; }
+
+        /// <summary>When the bus drops on the flight load to splashdown and the recovered load after it, s (simulation time; +∞: never).</summary>
+        public double EmptyAt { get; }
     }
 
     /// <summary>
@@ -105,17 +112,25 @@ namespace Spatium.Core.Power
             }
 
             var dark = new SunState(false, Bodies.BodyId.None, Math.Vector3d.UnitX, 0);
-            double soc = _model.Balance(vehicle, _universe.Time, in dark).StateOfCharge;
+            PowerBalance balance = _model.Balance(vehicle, _universe.Time, in dark);
+            double soc = balance.StateOfCharge;
             _model.PartsAlone(vehicle, partInstanceIds, out double capacity, out double flight, out double recovered);
+            if (partInstanceIds.Count >= vehicle.Parts.Count && balance.Load > 0)
+            {
+                flight = balance.Load;
+            }
+
             if (!(capacity > 0) || !(flight > 0))
             {
                 return new CapsuleAlonePower(double.PositiveInfinity, false, soc, soc);
             }
 
-            double endurance = (soc - _settings.Floor) * capacity * _settings.DischargeEfficiency / flight;
-            double atSplash = soc - flight * (splashTime - separation) / _settings.DischargeEfficiency / capacity;
-            double afterRecovery = atSplash - recovered * recoveryWait / _settings.DischargeEfficiency / capacity;
-            return new CapsuleAlonePower(endurance, separation + endurance < interfaceTime, atSplash, afterRecovery);
+            double eta = _settings.DischargeEfficiency;
+            double endurance = CapsuleAloneForecast.Endurance(soc, _settings.Floor, capacity, eta, flight);
+            double atSplash = CapsuleAloneForecast.StateOfChargeAfter(soc, flight, splashTime - separation, capacity, eta);
+            double afterRecovery = CapsuleAloneForecast.StateOfChargeAfter(atSplash, recovered, recoveryWait, capacity, eta);
+            double emptyAt = CapsuleAloneForecast.EmptyAt(soc, _settings.Floor, capacity, eta, separation, splashTime, flight, recovered);
+            return new CapsuleAlonePower(endurance, separation + endurance < interfaceTime, atSplash, afterRecovery, emptyAt);
         }
 
         /// <summary>The bank's lowest point over the coming revolution: the end of the next shadow (or of this one), at the rates of light and shadow now.</summary>

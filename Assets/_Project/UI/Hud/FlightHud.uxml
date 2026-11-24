@@ -85,11 +85,11 @@
             <ui:VisualElement name="right-column" class="hud-group right-column" picking-mode="Ignore">
             <!-- UX return-and-entry §5.1: the SURFACE block replaces the ORBIT block while landed. -->
             <ui:VisualElement name="surface-block" class="panel orbit-block surface-block surface-block--none fade">
-                <ui:VisualElement class="row block-title">
+                <ui:VisualElement class="row block-title surface-title">
                     <ui:Label class="t-label" text="SURFACE" />
                     <ui:Label name="surface-body" class="t-label c-accent orbit-body" text="—" />
                     <ui:VisualElement class="spacer" />
-                    <ui:Label name="surface-landed" class="t-mono-caption" text="" />
+                    <ui:Label name="surface-landed" class="t-mono-caption surface-landed" text="" />
                 </ui:VisualElement>
                 <ui:Label name="surface-position" class="t-mono-caption surface-line" text="" />
                 <ui:Label name="surface-sun" class="t-mono-caption surface-line" text="" />
@@ -369,7 +369,7 @@
 
                     <!-- Planning UX §7.2: the landing instruments (surface column shown, or landed). -->
                     <ui:VisualElement name="landing-block" class="panel landing-block landing-block--none">
-                        <ui:VisualElement name="stop-row" class="row prop-row stop-row" tooltip="STOP: height lost stopping at full thrust from now; keep it below RDR">
+                        <ui:VisualElement name="stop-row" class="row prop-row stop-row" tooltip="STOP: how far above the terrain a full-thrust stop from now would end; red when it ends below">
                             <ui:Label class="t-caption key" text="STOP" />
                             <ui:Label name="stop-value" class="t-value prop-num stop-value" text="—" />
                             <ui:Label name="stop-unit" class="t-caption unit" text="m" />

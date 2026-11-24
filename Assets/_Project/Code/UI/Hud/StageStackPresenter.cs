@@ -114,18 +114,19 @@ namespace Spatium.UI.Hud
 
         /// <summary>
         /// Gate S7: no propulsive stage left — one row naming the vehicle, <c>S13 CAPSULE · no main engine · RCS 64 kg</c>, not an empty
-        /// block.
+        /// block. The RCS figure is the SYSTEMS block's (the active host's amount, UX gate S6 should-fix 2): one source.
         /// </summary>
         void PresentCraft()
         {
-            bool changed = _format.Mass(_model.OnboardPropellant, _onboard) | !ReferenceEquals(_lastCraft, _model.CraftLabel);
+            double rcs = _systems.HasRcs && _systems.ActiveHost >= 0 ? _systems.Rcs.Hosts[_systems.ActiveHost].Amount : double.NaN;
+            bool changed = _format.Consumable(rcs, _onboard) | !ReferenceEquals(_lastCraft, _model.CraftLabel);
             if (!changed)
             {
                 return;
             }
 
             _lastCraft = _model.CraftLabel;
-            string text = _model.OnboardPropellant > 0
+            string text = rcs > 0
                 ? _model.CraftLabel + " · no main engine · RCS " + AlertText.WithUnit(_onboard)
                 : _model.CraftLabel + " · no main engine";
             _view.SetStageRow(0, text, string.Empty, string.Empty, string.Empty, string.Empty);

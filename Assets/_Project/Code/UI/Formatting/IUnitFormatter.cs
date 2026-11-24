@@ -10,6 +10,9 @@ namespace Spatium.UI.Formatting
         /// <summary>Distance or altitude: m (0 dp) below 10 km, km (1 dp; 0 dp from 10 000 km), Mm (1 dp) from 100 000 km.</summary>
         bool Distance(double metres, FormattedValue into);
 
+        /// <summary>A signed distance (the STOP clearance, UX gate S6 blocker 1): as <see cref="Distance"/> with an explicit <c>+</c>.</summary>
+        bool SignedDistance(double metres, FormattedValue into);
+
         /// <summary>
         /// An entry distance (RNG, XR, PRED, the chutes' heights — UX gate S6): m (0 dp) below 1 km, km (1 dp) from 1 km, no hysteresis — the
         /// same metres read the same on every panel.

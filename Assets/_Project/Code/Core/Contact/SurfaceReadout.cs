@@ -34,8 +34,12 @@ namespace Spatium.Core.Contact
             double stopDownrange = double.NaN,
             double stopLatitude = double.NaN,
             double stopLongitude = double.NaN,
-            double stopDeltaVMargin = double.NaN)
+            double stopDeltaVMargin = double.NaN,
+            double stopGroundTime = double.NaN,
+            double stopGroundSpeed = double.NaN)
         {
+            StopGroundTime = stopGroundTime;
+            StopGroundSpeed = stopGroundSpeed;
             StopDeltaVMargin = stopDeltaVMargin;
             StopDownrange = stopDownrange;
             StopLatitude = stopLatitude;
@@ -73,6 +77,21 @@ namespace Spatium.Core.Contact
         /// </summary>
         public double StopDeltaVMargin { get; }
 
+        /// <summary>
+        /// Seconds until the full-thrust stop's path reaches the ground still moving (S6 UX gate blocker 1: the warning's "impact in"); NaN when
+        /// the stop ends above the ground or the path was not followed that far.
+        /// </summary>
+        public double StopGroundTime { get; }
+
+        /// <summary>The surface speed at <see cref="StopGroundTime"/>, m/s (NaN with it).</summary>
+        public double StopGroundSpeed { get; }
+
+        /// <summary>
+        /// How far above the ground below it the full-thrust stop ends: RDR − <see cref="StopHeight"/>, m (UX gate blocker 1: <c>STOP +9.8 km
+        /// above terrain</c>); negative when full thrust cannot stop above the terrain (the one rule of the STOP warning), −∞ when it cannot stop.
+        /// </summary>
+        public double StopClearance => RadarAltitude - StopHeight;
+
         /// <summary>The lowest contact point (a deployed pad, else the hull) above the ground directly below it, m.</summary>
         public double RadarAltitude { get; }
 
@@ -92,8 +111,9 @@ namespace Spatium.Core.Contact
         public double TimeToImpact { get; }
 
         /// <summary>
-        /// Height lost nulling the surface velocity at full thrust from now, held surface-retrograde, with the mass falling as it burns
-        /// (<see cref="StopTrajectory"/>, UX return-and-entry §16: any regime, braking included); +∞ when full thrust cannot stop it;
+        /// Height lost nulling the surface velocity at full thrust from now, the net deceleration held against the surface velocity (the
+        /// thrust carrying the weight), with the mass falling as it burns (<see cref="StopTrajectory"/>, UX return-and-entry §16: any regime,
+        /// braking included); +∞ when full thrust cannot stop it;
         /// 0 when the stop ends no lower than now, m.
         /// </summary>
         public double StopHeight { get; }

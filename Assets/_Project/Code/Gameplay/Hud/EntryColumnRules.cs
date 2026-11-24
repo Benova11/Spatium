@@ -66,10 +66,13 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>
         /// Gate S8: the periapsis is the planned entry — the current path enters this body's atmosphere inside the corridor (or is already
-        /// captured) — so it reads <c>(entry)</c>, not a periapsis-in-the-atmosphere caution, which stays for every other low periapsis.
+        /// captured) — so it reads <c>(entry)</c>, not a periapsis-in-the-atmosphere caution, which stays for every other low periapsis. Only a
+        /// periapsis below the entry interface <paramref name="interfaceAltitude"/> (m) is the entry (S6 UX gate SF7: the outbound coast's
+        /// 755.7 km periapsis read <c>(entry)</c> because the free return's later entry was predicted).
         /// </summary>
-        public static bool PeriapsisIsEntry(bool entersThisBody, Spatium.Core.Planning.EntryCorridorFit fit) =>
-            entersThisBody && (fit == Spatium.Core.Planning.EntryCorridorFit.InCorridor || fit == Spatium.Core.Planning.EntryCorridorFit.Captures);
+        public static bool PeriapsisIsEntry(bool entersThisBody, Spatium.Core.Planning.EntryCorridorFit fit, double periapsisAltitude, double interfaceAltitude) =>
+            entersThisBody && periapsisAltitude < interfaceAltitude
+            && (fit == Spatium.Core.Planning.EntryCorridorFit.InCorridor || fit == Spatium.Core.Planning.EntryCorridorFit.Captures);
 
         /// <summary>Gate S8: under a canopy in the air below <paramref name="collapseBelow"/> (m) the ORBIT block shows only its header.</summary>
         public static bool OrbitCollapsed(bool canopyOut, bool inAir, double altitude, double collapseBelow) => canopyOut && inAir && altitude < collapseBelow;

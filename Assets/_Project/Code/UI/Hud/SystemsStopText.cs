@@ -65,6 +65,6 @@ namespace Spatium.UI.Hud
 
         /// <summary>The <c>stop:</c> clause's time: to the consequence itself (a lead's subject lies its lead later), s from <paramref name="now"/>.</summary>
         public static double TimeToConsequence(in SystemStop stop, double now) =>
-            stop.Time - now + (stop.Reason.Kind == VehicleSystemEventKind.ConsequenceAhead ? stop.Reason.Value : 0);
+            stop.ConsequenceTime - now;
     }
 }

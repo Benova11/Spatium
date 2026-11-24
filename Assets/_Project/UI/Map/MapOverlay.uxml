@@ -71,48 +71,51 @@
                     <ui:Label name="node-next" class="chip node-button" text="&gt;" tooltip="Next manoeuvre" />
                     <ui:Label name="node-close" class="chip node-button" text="×" tooltip="Deselect" />
                 </ui:VisualElement>
-                <ui:VisualElement class="row node-row">
-                    <ui:Label name="node-at" class="t-mono-caption node-at" text="" />
-                    <ui:VisualElement class="spacer" />
-                    <ui:Label name="node-orbit-earlier" class="chip node-button" text="−1 orbit" tooltip="One orbit earlier (-)" />
-                    <ui:Label name="node-orbit-later" class="chip node-button" text="+1 orbit" tooltip="One orbit later (=)" />
-                </ui:VisualElement>
-                <ui:VisualElement class="row node-row node-components">
-                    <ui:Label class="t-caption key" text="PRO" />
-                    <ui:TextField name="node-pro" class="node-field" />
-                    <ui:Label class="t-caption key node-key" text="RAD" />
-                    <ui:TextField name="node-rad" class="node-field" />
-                    <ui:Label class="t-caption key node-key" text="NRM" />
-                    <ui:TextField name="node-nrm" class="node-field" />
-                </ui:VisualElement>
-                <ui:Label name="node-keys" class="t-caption node-keys node-keys--none" text="KEYS TO FIELD" />
-                <ui:Label name="node-dv" class="t-mono-caption node-line" text="" />
-                <ui:Label name="node-burn" class="t-mono-caption node-line" text="" />
-                <ui:Label name="node-ignition" class="t-mono-caption node-line" text="" />
-                <ui:Label name="node-engage" class="t-mono-caption node-line" text="" />
-                <ui:Label name="node-loss" class="t-mono-caption node-line" text="" />
-                <ui:Label name="node-alert" class="t-caption node-alert node-alert--none" text="" />
-                <ui:Label name="node-advisory" class="t-caption node-advisory node-alert--none" text="" />
-                <!-- UX living-vehicle §3: the ignition falls in a shadow or LOS arc. -->
-                <ui:Label name="node-systems" class="t-caption node-alert node-advisory node-alert--none" text="" />
-                <ui:VisualElement class="row node-result-title">
-                    <ui:Label class="t-label" text="RESULT" />
-                    <ui:Label name="node-chain" class="t-mono-caption node-chain" text="" />
-                    <ui:VisualElement class="spacer" />
-                    <ui:Label name="node-result-tag" class="t-caption key-chip" text="PLAN" />
-                </ui:VisualElement>
-                <ui:Label name="node-result-1" class="t-mono-caption node-result" text="" />
-                <ui:Label name="node-result-2" class="t-mono-caption node-result" text="" />
-                <ui:Label name="node-result-3" class="t-mono-caption node-result" text="" />
-                <ui:Label name="node-result-4" class="t-mono-caption node-result" text="" />
-                <!-- UX return-and-entry §7.1: a plan whose path reaches an entry interface - the entry, its corridor gauge, the splash, the return. -->
-                <ui:VisualElement name="node-entry" class="node-entry node-entry--none">
-                    <ui:Label name="node-entry-1" class="t-mono-caption node-result" text="" />
-                    <ui:Label name="node-entry-2" class="t-mono-caption node-result" text="" />
-                    <ui:VisualElement name="node-corridor-host" class="node-corridor-host" tooltip="Entry angle: too shallow skips back to space, too steep overloads. Aim for the target." />
-                    <ui:Label name="node-entry-3" class="t-mono-caption node-result" text="" />
-                    <ui:Label name="node-entry-4" class="t-mono-caption node-result" text="" />
-                </ui:VisualElement>
+                <!-- Gate S6 blocker 4: the body scrolls when the panel is held below the right column (the presenter limits its height). -->
+                <ui:ScrollView name="node-scroll" class="node-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+                    <ui:VisualElement class="row node-row">
+                        <ui:Label name="node-at" class="t-mono-caption node-at" text="" />
+                        <ui:VisualElement class="spacer" />
+                        <ui:Label name="node-orbit-earlier" class="chip node-button" text="−1 orbit" tooltip="One orbit earlier (-)" />
+                        <ui:Label name="node-orbit-later" class="chip node-button" text="+1 orbit" tooltip="One orbit later (=)" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="row node-row node-components">
+                        <ui:Label class="t-caption key" text="PRO" />
+                        <ui:TextField name="node-pro" class="node-field" />
+                        <ui:Label class="t-caption key node-key" text="RAD" />
+                        <ui:TextField name="node-rad" class="node-field" />
+                        <ui:Label class="t-caption key node-key" text="NRM" />
+                        <ui:TextField name="node-nrm" class="node-field" />
+                    </ui:VisualElement>
+                    <ui:Label name="node-keys" class="t-caption node-keys node-keys--none" text="KEYS TO FIELD" />
+                    <ui:Label name="node-dv" class="t-mono-caption node-line" text="" />
+                    <ui:Label name="node-burn" class="t-mono-caption node-line" text="" />
+                    <ui:Label name="node-ignition" class="t-mono-caption node-line" text="" />
+                    <ui:Label name="node-engage" class="t-mono-caption node-line" text="" />
+                    <ui:Label name="node-loss" class="t-mono-caption node-line" text="" />
+                    <ui:Label name="node-alert" class="t-caption node-alert node-alert--none" text="" />
+                    <ui:Label name="node-advisory" class="t-caption node-advisory node-alert--none" text="" />
+                    <!-- UX living-vehicle §3: the ignition falls in a shadow or LOS arc. -->
+                    <ui:Label name="node-systems" class="t-caption node-alert node-advisory node-alert--none" text="" />
+                    <ui:VisualElement class="row node-result-title">
+                        <ui:Label class="t-label" text="RESULT" />
+                        <ui:Label name="node-chain" class="t-mono-caption node-chain" text="" />
+                        <ui:VisualElement class="spacer" />
+                        <ui:Label name="node-result-tag" class="t-caption key-chip" text="PLAN" />
+                    </ui:VisualElement>
+                    <ui:Label name="node-result-1" class="t-mono-caption node-result" text="" />
+                    <ui:Label name="node-result-2" class="t-mono-caption node-result" text="" />
+                    <ui:Label name="node-result-3" class="t-mono-caption node-result" text="" />
+                    <ui:Label name="node-result-4" class="t-mono-caption node-result" text="" />
+                    <!-- UX return-and-entry §7.1: a plan whose path reaches an entry interface - the entry, its corridor gauge, the splash, the return. -->
+                    <ui:VisualElement name="node-entry" class="node-entry node-entry--none">
+                        <ui:Label name="node-entry-1" class="t-mono-caption node-result" text="" />
+                        <ui:Label name="node-entry-2" class="t-mono-caption node-result" text="" />
+                        <ui:VisualElement name="node-corridor-host" class="node-corridor-host" tooltip="Entry angle: too shallow skips back to space, too steep overloads. Aim for the target." />
+                        <ui:Label name="node-entry-3" class="t-mono-caption node-result" text="" />
+                        <ui:Label name="node-entry-4" class="t-mono-caption node-result" text="" />
+                    </ui:VisualElement>
+                </ui:ScrollView>
                 <ui:VisualElement class="row node-buttons">
                     <ui:Label name="node-warp" class="chip node-button" text="Warp to node  ;" tooltip="Warp to the next event (;)" />
                     <ui:Label name="node-execute" class="chip node-button" text="Execute  G" tooltip="Fly this manoeuvre with the EXEC program (select EXEC, then G)" />

@@ -5,13 +5,14 @@ using Spatium.Gameplay.Bodies;
 namespace Spatium.UI.Formatting
 {
     /// <summary>
-    /// UX spec §7, exactly: thousands grouped with U+202F (narrow no-break space), decimal point, true minus U+2212,
+    /// UX spec §7: thousands grouped with U+00A0 (no-break space; S6 UX gate SF10 - the HUD font has no U+202F, which the text engine drew as a
+    /// plain, breakable space: `ALT 6 / 987 m` wrapped mid-number), decimal point, true minus U+2212,
     /// <c>+</c> only on signed rates, units switching up at the threshold and back down below 95 % of it. Strings are
     /// built in a reused buffer, and only when the quantised value (or unit) changed.
     /// </summary>
     public sealed class UnitFormatter : IUnitFormatter
     {
-        public const char GroupSeparator = ' ';
+        public const char GroupSeparator = '\u00A0';
         public const char Minus = '−';
         const double DownSwitch = 0.95;
 
@@ -60,6 +61,9 @@ namespace Spatium.UI.Formatting
 
         public bool Distance(double metres, FormattedValue into) =>
             Stepped(metres, into, DistanceFrom, DistanceDivisor, DistanceDecimals, DistanceUnit, false);
+
+        public bool SignedDistance(double metres, FormattedValue into) =>
+            Stepped(metres, into, DistanceFrom, DistanceDivisor, DistanceDecimals, DistanceUnit, true);
 
         public bool EntryDistance(double metres, FormattedValue into)
         {

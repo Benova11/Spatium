@@ -76,8 +76,9 @@ namespace Spatium.Gameplay.Hud
         StructuralFailure,
 
         /// <summary>
-        /// Airless descent (planning UX §7.3): full thrust cannot stop above the terrain (STOP ≥ RDR). Subject: body. Values: time to
-        /// impact (s), ballistic impact speed (m/s). Replaces the impact warning below the surface-frame ceiling.
+        /// Airless descent (planning UX §7.3): full thrust cannot stop above the terrain (STOP ≥ RDR). Subject: body. Values: time until the
+        /// full-thrust path meets the ground (s) and its speed there (m/s) — S6 UX gate blocker 1. Replaces the impact warning below the
+        /// surface-frame ceiling.
         /// </summary>
         StopUnsafe,
 
