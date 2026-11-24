@@ -164,7 +164,7 @@ namespace Spatium.EditorTools.Build
             foreach (AnalyzeRule rule in new AnalyzeRule[] { new CheckBundleDupeDependencies(), new CheckSceneDupeDependencies(), new CheckResourcesDupeDependencies() })
             {
                 List<AnalyzeRule.AnalyzeResult> results = rule.RefreshAnalysis(settings);
-                List<AnalyzeRule.AnalyzeResult> found = results.Where(r => !r.resultName.EndsWith("No issues found", StringComparison.Ordinal)).ToList();
+                List<AnalyzeRule.AnalyzeResult> found = results.Where(r => !r.resultName.Contains("No issues found")).ToList();
                 text.AppendLine($"== {rule.ruleName}: {found.Count} result(s)");
                 foreach (AnalyzeRule.AnalyzeResult result in found)
                 {
