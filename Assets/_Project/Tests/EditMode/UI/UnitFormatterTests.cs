@@ -7,7 +7,7 @@ namespace Spatium.Tests.EditMode.UI
     /// <summary>The formatter against UX spec §7's own examples and rules.</summary>
     public sealed class UnitFormatterTests
     {
-        const string G = " "; // narrow no-break space
+        static readonly string G = UnitFormatter.GroupSeparator.ToString(); // no-break space: a value never breaks inside its digits
         const string Minus = "−";
         const double Deg = System.Math.PI / 180.0;
 

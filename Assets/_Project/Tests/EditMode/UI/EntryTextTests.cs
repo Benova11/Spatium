@@ -45,7 +45,7 @@ namespace Spatium.Tests.EditMode.UI
         public void Entry_distances_read_metres_below_one_kilometre_and_kilometres_to_one_decimal_above_on_every_panel()
         {
             var text = new EntryText(new UnitFormatter());
-            Assert.That(text.Miss(6443), Is.EqualTo("+6.4 km long"));
+            Assert.That(text.Miss(6443), Is.EqualTo("+6.4\u00A0km long"));
             Assert.That(text.Miss(-812), Is.EqualTo("−812 m short"));
             Assert.That(text.Crossrange(-30800), Is.EqualTo("30.8 km L"));
             Assert.That(text.Crossrange(4106), Is.EqualTo("4.1 km R"), "no hysteresis carried from another read-out's unit");
@@ -59,7 +59,7 @@ namespace Spatium.Tests.EditMode.UI
             var limits = new ParachuteDeployLimits(10_000, 0.9, 2_000, 10_000);
             var vacuum = new ParachuteSetReadout("Drogue", 0, ParachuteCanopyState.Packed, 2, 0, 0, limits, 7_000, ParachuteLimit.NoAir, double.NaN);
             string row = text.ChuteRow(in vacuum, double.NaN, double.NaN, true, 120);
-            Assert.That(row, Is.EqualTo("DROGUE  auto 7.0 km · safe < 10 kPa, M 0.9"));
+            Assert.That(row, Is.EqualTo("DROGUE  auto 7.0\u00A0km · safe < 10\u00A0kPa, M 0.9"));
             Assert.That(row.Length, Is.LessThanOrEqualTo(44));
             Assert.That(row, Does.Not.Contain("OUTSIDE"), "no air is not a fault");
             Assert.That(EntryText.ChuteRowQuiet(in vacuum), Is.True);

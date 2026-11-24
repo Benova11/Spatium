@@ -17,7 +17,7 @@ namespace Spatium.Tests.EditMode.UI
         {
             var value = new FormattedValue();
             format(value);
-            return value.Unit.Length > 0 ? value.Text + " " + value.Unit : value.Text;
+            return value.Unit.Length > 0 ? value.Text + "\u00A0" + value.Unit : value.Text;
         }
 
         [Test]
