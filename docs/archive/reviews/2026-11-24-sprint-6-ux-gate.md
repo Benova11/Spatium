@@ -85,3 +85,49 @@ player's path (night scripted run is a look debt) · 4 margins run, undermined b
 10. Quit from the menu → CONTINUE; quit from the OS → no autosave expected.
 11. Lose the vehicle and the crew: panel buttons say `Load latest save … F9` and act on one press.
 12. Coast 10 min unpaused for the periodic autosave; switch quality tiers.
+
+---
+
+# Second re-run, on the fix batch's frames (2026-11-24)
+
+**Verdict: pass with conditions.** Blockers 1–5 fixed (4 with a residual: the node panel still touches the collapsed
+PROGRAM header in RT 06 and clips `NRM` and the staging line). Should-fixes 2, 3, 5, 7, 8 fixed; 4, 6, 10 partly.
+
+## Conditions before the GM's session
+
+- **C1 No power caution on the lunar surface** (RT 18 → 19/20): landed with wings stowed, `battery empty in 2h 22m`,
+  and after touchdown no caution, no pinned row, no next line — the stowed-expected rule stays on once DESCENT is done.
+  Rule: landed, no ascent engaged or armed within 30 min, stowed, empty < 24 h → caution `Battery empty in 2h 22m -
+  solar wings stowed; deploy them (Alt+U), stow before lift-off`.
+- **C2 Entry and descent `next:` times are altitude ÷ vertical speed** (RT 32 `drogue est. in 1m 31s` at 121.8 km, real
+  ≈ 8 min; RT 34 `26m 07s`; RT 35 `splashdown est. in 0m 45s`, real ≈ 6 min). Use the predictor / guidance time-to-go, or
+  no time: `next: drogue at 7.0 km`, `next: mains at 3.0 km`, a time only under mains and from APPROACH.
+
+## New findings
+
+N3 STOP layout (`STOP  +11.9 km RDR` on one line; SITE and SLOPE as two rows; check STOP = RDR at the start of braking) ·
+N4 TTI shown under thrust (RT 16b, 17, 24) — only when coasting and falling · N5 node panel anchor and clipping ·
+N6 `stop: battery empty` noise on the next line during burns (RT 05, 07, 08, 27) · N7 three staging texts at TLI
+(RT 07) and the RT 09 lock text · N8 polish: `HGA STOWED TRACKED` (RT 27), `CHUTES · MAIN DEPLOYED` after splash,
+`jettison S11 RETURN` vs `jettison return stage`, `RCS RCS 13.7`, `T+ –` in SL 04 · capsule `LINK NONE` from separation
+to splash (verify the omni link).
+
+Leave question: state what is lost, STAY as the default, `LEAVE WITHOUT SAVING`, key hints —
+`Could not save - <cause>. Nothing was overwritten. Leave without saving? The last save is quicksave, T+ 00:00:32.`
+
+## Remaining, re-ranked
+
+C1 · C2 · N3 · N4 · next line at PDI start and during LOI · N5 · remaining wraps (RT 16c, SL 04) · 130 % HUD overlap
+(ST 05; 150 % untested) · jettison wording where the capsule alone cannot return (RT 25, 11) · N7 · N6 · two site
+distances (RT 16c) · wings hint #1 · summary totals and `CREW 2 recovered` · splash camera · settings panel see-through
+· capsule link. Polish carried: bare `;`, `CA … in –`, `cmd 0`, `DROGUE FILLING 0.00`, `TEI budget`, `burn 5 done` vs
+`BURN 1`, warp reason wording, pins at high warp, map lines over panels, corridor marker, save list, CONTINUE in mono,
+RCS draining on the pad.
+
+## By-hand checklist — changes
+
+5 becomes: fly PDI by hand — does STOP fall steadily from the start of braking, does TTI go away under thrust? ·
+4 becomes: at the TLI plan click `< > ×` under the PROGRAM header; any field clipped? · 13 land with wings stowed and
+warp: a caution within seconds, warp stops at 1 h · 14 at TEI cut-off with wings stowed a caution posts · 15 during
+entry compare `next: drogue / splashdown` with what happens · 16 force a save failure and exit: Esc and Enter mean STAY,
+the text names the last save.
