@@ -63,7 +63,7 @@ namespace Spatium.Gameplay.Hud
         [SerializeField] float _slowReadoutSeconds = 0.25f;
 
         [Header("Entry and recovery (UX return-and-entry §8–§10)")]
-        [Tooltip("The entry column shows from this long before the entry interface, s (EI − 30 min: the prep window, §8.1).")]
+        [Tooltip("The entry's lead, s (EI − 30 min: the prep window, §8.1): the entry column shows from this long before the entry interface, and from then a consequence after splashdown plus the recovery wait is neutral (UX gate S6 B3).")]
         [SerializeField] double _entryPrepSeconds = 1800.0;
         [Tooltip("Under a canopy and below this altitude in the air the ORBIT block collapses to its header (gate S8: 20 km), m.")]
         [SerializeField] double _orbitCollapseAltitude = 20000.0;
@@ -168,8 +168,6 @@ namespace Spatium.Gameplay.Hud
         [SerializeField] double _stowedBurnLookAhead = 1800.0;
         [Tooltip("Consequences later than a phase's end plus this are not cautions or stop clauses during the phase, s (UX gate S6 B2, SF4).")]
         [SerializeField] double _phaseEndGrace = 3600.0;
-        [Tooltip("From this long before the entry interface, a consequence after splashdown plus the recovery wait is neutral, s (UX gate S6 B3).")]
-        [SerializeField] double _entryRelevanceLead = 1800.0;
 
         public float SystemsPinSeconds => _systemsPinSeconds;
         public double SystemsPinMaxWarp => _systemsPinMaxWarp;
@@ -177,6 +175,5 @@ namespace Spatium.Gameplay.Hud
         public float WarpStopReasonSeconds => _warpStopReasonSeconds;
         public double StowedBurnLookAhead => _stowedBurnLookAhead;
         public double PhaseEndGrace => _phaseEndGrace;
-        public double EntryRelevanceLead => _entryRelevanceLead;
     }
 }

@@ -60,4 +60,3 @@ MonoBehaviour:
   _warpStopReasonSeconds: 5
   _stowedBurnLookAhead: 1800
   _phaseEndGrace: 3600
-  _entryRelevanceLead: 1800
