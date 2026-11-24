@@ -83,14 +83,14 @@ namespace Spatium.EditorTools.Dev
 
         /// <summary>
         /// One <c>PlayCapture: systems leg</c> line, then a fresh range for the next leg. It carries the leg's end as simulation time (round-trip
-        /// digits), step count and the universe's state hash — the LongRun's (Core's <see cref="Spatium.Core.Simulation.UniverseStateHash"/>): two
+        /// digits), step count and the universe's state hash — the LongRun's (Core's <see cref="Spatium.Core.Simulation.IStateHasher"/> over the universe state): two
         /// runs of a scripted mission reproduce when every leg's hash agrees (S6 T11).
         /// </summary>
         static void SystemsLeg(Context c, string leg)
         {
             var universe = c.Container.Resolve<Spatium.Core.Simulation.UniverseState>();
             Debug.Log($"PlayCapture: systems leg {leg}: t={universe.Time.ToString("R", Inv)} step {universe.StepCount} hash " +
-                      $"{Spatium.Core.Simulation.UniverseStateHash.Of(universe):X16}; SoC min {s_legSocMin:P1} max {s_legSocMax:P1}; {SystemsState(c)}");
+                      $"{c.Container.Resolve<Spatium.Core.Simulation.IStateHasher>().Hash(universe):X16}; SoC min {s_legSocMin:P1} max {s_legSocMax:P1}; {SystemsState(c)}");
             s_legSocMin = s_legSocMax = double.NaN;
         }
 

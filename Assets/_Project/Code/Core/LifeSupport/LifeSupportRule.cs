@@ -6,7 +6,7 @@ namespace Spatium.Core.LifeSupport
     /// <summary>
     /// Life support as a closed form (M6 brief §2: every pool linear, exact across warp): over a segment the rates of
     /// <see cref="LifeSupportModel.Rates"/> hold; the segment ends where a store (primary, then the reserve) empties, the cabin's CO₂ meets
-    /// its next warning level, the incapacitation level or the nominal level it is scrubbed down to, the cabin's O₂ meets the impaired or
+    /// its next warning level, the impairment level, the incapacitation level or the nominal level it is scrubbed down to, the cabin's O₂ meets the impaired or
     /// the incapacitation level, or the time without water reaches a day or three. The crew lost (CO₂ 8 kPa, O₂ 10 kPa, 3 days dry) ends
     /// the mission (<see cref="VehicleSystemEventKind.CrewLost"/>); food has no consequence within a slice mission.
     /// </summary>
@@ -41,22 +41,23 @@ namespace Spatium.Core.LifeSupport
             next = System.Math.Min(next, ToEmpty(vehicle, LifeSupportResources.Food, r.FoodDraw));
             if (r.CabinOxygen < 0)
             {
-                next = System.Math.Min(next, ToLevel(s.OxygenMass, LifeSupportModel.OxygenMass(d, Settings.OxygenImpaired), r.CabinOxygen));
-                next = System.Math.Min(next, ToLevel(s.OxygenMass, LifeSupportModel.OxygenMass(d, Settings.OxygenLost), r.CabinOxygen));
+                next = System.Math.Min(next, ToLevel(cabin.OxygenMass, LifeSupportModel.OxygenMass(d, Settings.OxygenImpaired), r.CabinOxygen));
+                next = System.Math.Min(next, ToLevel(cabin.OxygenMass, LifeSupportModel.OxygenMass(d, Settings.OxygenLost), r.CabinOxygen));
             }
 
             if (r.CabinCarbonDioxide > 0)
             {
                 for (int i = 0; i < Settings.CarbonDioxideWarnings.Count; i++)
                 {
-                    next = System.Math.Min(next, ToLevel(s.CarbonDioxideMass, LifeSupportModel.CarbonDioxideMass(d, Settings.CarbonDioxideWarnings[i]), r.CabinCarbonDioxide));
+                    next = System.Math.Min(next, ToLevel(cabin.CarbonDioxideMass, LifeSupportModel.CarbonDioxideMass(d, Settings.CarbonDioxideWarnings[i]), r.CabinCarbonDioxide));
                 }
 
-                next = System.Math.Min(next, ToLevel(s.CarbonDioxideMass, LifeSupportModel.CarbonDioxideMass(d, Settings.CarbonDioxideLost), r.CabinCarbonDioxide));
+                next = System.Math.Min(next, ToLevel(cabin.CarbonDioxideMass, LifeSupportModel.CarbonDioxideMass(d, Settings.CarbonDioxideImpaired), r.CabinCarbonDioxide));
+                next = System.Math.Min(next, ToLevel(cabin.CarbonDioxideMass, LifeSupportModel.CarbonDioxideMass(d, Settings.CarbonDioxideLost), r.CabinCarbonDioxide));
             }
             else if (r.CabinCarbonDioxide < 0)
             {
-                next = System.Math.Min(next, ToLevel(s.CarbonDioxideMass, LifeSupportModel.CarbonDioxideMass(d, Settings.NominalCarbonDioxide), r.CabinCarbonDioxide));
+                next = System.Math.Min(next, ToLevel(cabin.CarbonDioxideMass, LifeSupportModel.CarbonDioxideMass(d, Settings.NominalCarbonDioxide), r.CabinCarbonDioxide));
             }
 
             if (Dry(in r, in cabin, vehicle))
@@ -71,7 +72,14 @@ namespace Spatium.Core.LifeSupport
         public void Advance(in SystemSegment segment, double dt, ISystemEventLog log)
         {
             VehicleState vehicle = segment.Vehicle;
-            if (!_model.TryGetCabin(vehicle, out Cabin cabin) || cabin.State.Condition == CrewCondition.Lost)
+            if (!_model.TryGetCabin(vehicle, out Cabin cabin))
+            {
+                return;
+            }
+
+            // The cabin is filled at its first advance (here only: reading never writes it).
+            LifeSupportModel.Fill(in cabin);
+            if (cabin.State.Condition == CrewCondition.Lost)
             {
                 return;
             }
@@ -146,7 +154,7 @@ namespace Spatium.Core.LifeSupport
                 return;
             }
 
-            CrewLossCause impaired = co2 >= Settings.CarbonDioxideWarnings[System.Math.Min(1, Settings.CarbonDioxideWarnings.Count - 1)] ? CrewLossCause.CarbonDioxide
+            CrewLossCause impaired = co2 >= Settings.CarbonDioxideImpaired ? CrewLossCause.CarbonDioxide
                 : o2 <= Settings.OxygenImpaired ? CrewLossCause.Hypoxia
                 : dry >= Settings.WaterImpaired ? CrewLossCause.Dehydration : CrewLossCause.None;
             if (impaired != CrewLossCause.None && s.Condition == CrewCondition.Nominal)

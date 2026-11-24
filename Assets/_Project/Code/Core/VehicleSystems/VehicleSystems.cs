@@ -10,7 +10,8 @@ namespace Spatium.Core.VehicleSystems
     /// smallest <see cref="IVehicleSystemRule.NextBreak"/>) — advancing the rules in table order over each. A forecast captures the rules'
     /// numbers (<see cref="ISystemStateCapture"/>: batteries, stores, cabins, tanks, the systems memory), walks ahead with the stop-making
     /// rules into a <see cref="SystemForecast"/> until the earliest stop is settled, and restores them: the same code as the advance, so
-    /// the stop falls where the advance will meet the event. Parity of a 10⁶× jump with 0.02 s steps is to rounding (summation order),
+    /// the stop falls where the advance will meet the event. An advance always walks to the span's end; only a forecast is capped at
+    /// <see cref="SystemsForecastSettings.MaxSegments"/>. Parity of a 10⁶× jump with 0.02 s steps is to rounding (summation order),
     /// not bit-exact (brief §9 numerics).
     /// </summary>
     public sealed class VehicleSystems : IVehicleSystems
@@ -42,9 +43,11 @@ namespace Spatium.Core.VehicleSystems
                 return;
             }
 
+            // No segment cap here (S6 gate-4 S5): the advance always reaches the span's end — the state may never be left short of the
+            // time it is stamped with. Every segment is at least a sliver long, so the walk ends; the cap bounds forecasts only.
             IVehiclePath path = _paths.For(vehicle, time);
             double t = time, end = time + span;
-            for (int n = 0; n < _settings.MaxSegments && t < end; n++)
+            while (t < end)
             {
                 t += Segment(_rules, vehicle, path, t, end - t, _log);
             }
@@ -123,7 +126,7 @@ namespace Spatium.Core.VehicleSystems
 
         int Capture(VehicleState vehicle)
         {
-            int at = vehicle.Systems.Capture(Ensure(16), 0);
+            int at = vehicle.Systems.Capture(Ensure(vehicle.Systems.CaptureLength), 0);
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
                 List<IPartModuleState> modules = vehicle.Parts[i].Modules;
@@ -131,7 +134,7 @@ namespace Spatium.Core.VehicleSystems
                 {
                     if (modules[m] is ISystemStateCapture capture)
                     {
-                        Ensure(at + 16);
+                        Ensure(at + capture.CaptureLength);
                         at = capture.Capture(_buffer, at);
                     }
                 }

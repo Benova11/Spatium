@@ -29,7 +29,8 @@ namespace Spatium.Meta.Saves
     /// all roots and sections; <see cref="StateGraphWriter"/>). Reading: a newer <c>format_version</c> is refused before anything else; an
     /// older one is parsed to a tree, migrated (<see cref="SaveMigrationTable"/>) and read from the tree; the current one streams. JSON
     /// damage or a broken graph is <see cref="LoadFailure.Corrupt"/> with the field path and line/position once the head was valid,
-    /// <see cref="LoadFailure.Unreadable"/> before. No culture is involved anywhere (invariant formatting, doubles as bits).
+    /// <see cref="LoadFailure.Unreadable"/> before; so is a file naming a type outside what the roots and the registered sections reach
+    /// (<see cref="StateTypeReach"/>). No culture is involved anywhere (invariant formatting, doubles as bits).
     /// </summary>
     public sealed class FlightSaveCodec : IFlightSaveCodec
     {
@@ -37,13 +38,18 @@ namespace Spatium.Meta.Saves
         readonly StateTypeNames _names;
         readonly StateFieldMap _fields;
         readonly SaveMigrationTable _migrations;
+        readonly SaveSectionTypes _sections;
+        readonly StateTypeReach _reach;
 
-        public FlightSaveCodec(IStateShape shape, SaveMigrationTable migrations)
+        /// <param name="sections">The engine-side sections' value types: with the roots, the only Spatium types a file may name (S6 gate-4 N3).</param>
+        public FlightSaveCodec(IStateShape shape, SaveMigrationTable migrations, SaveSectionTypes sections)
         {
             _shape = shape;
             _names = new StateTypeNames(shape);
             _fields = new StateFieldMap(shape, _names);
             _migrations = migrations;
+            _sections = sections ?? throw new ArgumentNullException(nameof(sections));
+            _reach = new StateTypeReach(shape);
         }
 
         public EncodedSave Encode(FlightSaveDocument document)
@@ -166,7 +172,7 @@ namespace Spatium.Meta.Saves
             CoordinatorCarry carry = CoordinatorCarry.None;
             var sections = new List<KeyValuePair<string, object>>();
             object[] roots = null;
-            StateGraphReader graph = rootTypes == null ? null : new StateGraphReader(_shape, _names, _fields, reader);
+            StateGraphReader graph = rootTypes == null ? null : new StateGraphReader(_shape, _names, _fields, reader, Allowed(rootTypes));
             while (SaveEnvelope.Next(reader) == JsonToken.PropertyName)
             {
                 string name = (string)reader.Value;
@@ -351,6 +357,14 @@ namespace Spatium.Meta.Saves
             }
 
             return hash.ToString("x16", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>The types a file read into <paramref name="rootTypes"/> may name: those the roots and the sections' types reach.</summary>
+        HashSet<Type> Allowed(IReadOnlyList<Type> rootTypes)
+        {
+            var roots = new List<Type>(rootTypes);
+            roots.AddRange(_sections.Types);
+            return _reach.From(roots);
         }
 
         static void Scan(StateGraphWriter graph, string where, IReadOnlyList<object> values)

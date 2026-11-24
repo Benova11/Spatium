@@ -4,20 +4,31 @@ using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.LifeSupport
 {
-    /// <summary>A vehicle's crew cabin as the life-support model sees it.</summary>
+    /// <summary>
+    /// A vehicle's crew cabin as the life-support model sees it: the cabin's O₂ and CO₂ masses as in force — the state's, or, before the rule
+    /// first advanced over the cabin (the state's NaN), the nominal fill (S6 gate-4 N1: reading never writes the state).
+    /// </summary>
     public readonly struct Cabin
     {
-        public Cabin(int partIndex, LifeSupportModuleDefinition definition, CabinModuleState state, int crew)
+        public Cabin(int partIndex, LifeSupportModuleDefinition definition, CabinModuleState state, int crew, double oxygenMass, double carbonDioxideMass)
         {
             PartIndex = partIndex;
             Definition = definition;
             State = state;
             Crew = crew;
+            OxygenMass = oxygenMass;
+            CarbonDioxideMass = carbonDioxideMass;
         }
 
         public int PartIndex { get; }
         public LifeSupportModuleDefinition Definition { get; }
         public CabinModuleState State { get; }
+
+        /// <summary>The cabin's O₂ mass in force, kg.</summary>
+        public double OxygenMass { get; }
+
+        /// <summary>The cabin's CO₂ mass in force, kg.</summary>
+        public double CarbonDioxideMass { get; }
 
         /// <summary>Crew aboard: the seats of the command module on the cabin's part.</summary>
         public int Crew { get; }
@@ -69,7 +80,7 @@ namespace Spatium.Core.LifeSupport
 
         public LifeSupportSettings Settings => _settings;
 
-        /// <summary>The vehicle's (first) cabin with a crew; false when it carries none.</summary>
+        /// <summary>The vehicle's (first) cabin with a crew; false when it carries none. Pure: an unfilled cabin reads at the nominal fill.</summary>
         public bool TryGetCabin(VehicleState vehicle, out Cabin cabin)
         {
             for (int i = 0; i < vehicle.Parts.Count; i++)
@@ -94,19 +105,22 @@ namespace Spatium.Core.LifeSupport
 
                 if (definition != null && crew > 0)
                 {
-                    cabin = new Cabin(i, definition, state, crew);
-                    if (double.IsNaN(state.OxygenMass) || double.IsNaN(state.CarbonDioxideMass))
-                    {
-                        state.OxygenMass = OxygenMass(definition, _settings.NominalOxygen);
-                        state.CarbonDioxideMass = CarbonDioxideMass(definition, _settings.NominalCarbonDioxide);
-                    }
-
+                    bool unfilled = double.IsNaN(state.OxygenMass) || double.IsNaN(state.CarbonDioxideMass);
+                    cabin = new Cabin(i, definition, state, crew, unfilled ? OxygenMass(definition, _settings.NominalOxygen) : state.OxygenMass,
+                        unfilled ? CarbonDioxideMass(definition, _settings.NominalCarbonDioxide) : state.CarbonDioxideMass);
                     return true;
                 }
             }
 
             cabin = default;
             return false;
+        }
+
+        /// <summary>Fills an unfilled cabin at the nominal partial pressures (the rule's advance only: the one writer).</summary>
+        public static void Fill(in Cabin cabin)
+        {
+            cabin.State.OxygenMass = cabin.OxygenMass;
+            cabin.State.CarbonDioxideMass = cabin.CarbonDioxideMass;
         }
 
         /// <summary>The primary and reserve amounts of <paramref name="resource"/> on the vehicle, kg.</summary>
@@ -163,7 +177,7 @@ namespace Spatium.Core.LifeSupport
             bool scrubbing = _power.IsPowered(vehicle) && Total(vehicle, LifeSupportResources.LithiumHydroxide) > 0;
             double produced = n * d.CarbonDioxideRate;
             double nominal = CarbonDioxideMass(d, _settings.NominalCarbonDioxide);
-            double removed = !scrubbing ? 0 : cabin.State.CarbonDioxideMass > nominal * (1 + 1e-12) ? n * d.ScrubRate : produced;
+            double removed = !scrubbing ? 0 : cabin.CarbonDioxideMass > nominal * (1 + 1e-12) ? n * d.ScrubRate : produced;
             return new LifeRates(oxygen ? n * d.OxygenSupplyRate : 0, oxygen ? 0 : -n * d.OxygenMetabolicRate, produced - removed,
                 removed * d.LithiumHydroxidePerCarbonDioxide, Total(vehicle, LifeSupportResources.Water) > 0 ? n * d.WaterRate : 0,
                 Total(vehicle, LifeSupportResources.Food) > 0 ? n * d.FoodRate : 0, scrubbing);
