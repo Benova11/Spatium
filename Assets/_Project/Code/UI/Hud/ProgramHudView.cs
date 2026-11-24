@@ -68,6 +68,9 @@ namespace Spatium.UI.Hud
 
         public void SetBlockVisible(bool visible) => _block.EnableInClassList("program-block--none", !visible);
 
+        /// <summary>The block shows its header only (program, state, key): its phases, status and note fold away (gate S6 blocker 4).</summary>
+        public void SetBlockCollapsed(bool collapsed) => _block.EnableInClassList("program-block--collapsed", collapsed);
+
         public void SetNoteVisible(bool visible) => _note.EnableInClassList("program-note--none", !visible);
 
         public void SetListVisible(bool visible) => _list.EnableInClassList("prog-list--none", !visible);

@@ -24,11 +24,13 @@ namespace Spatium.UI.Hud
         readonly IFlightComputer _computer;
         readonly IUniverseReader _universe;
         readonly ITakeoverNotes _takeover;
+        readonly Spatium.Gameplay.Planning.IPlanningReadModel _planning;
+        readonly Spatium.Gameplay.Map.IViewMode _viewMode;
         readonly HudSettings _settings;
         readonly ProgramText _text;
         readonly ProgramText _listText;
 
-        bool _subscribed, _listOpen, _lastVisible, _lastNote, _lastRefused;
+        bool _subscribed, _listOpen, _lastVisible, _lastNote, _lastRefused, _lastCollapsed;
         float _linger;
         ProgramState _lastState = (ProgramState)(-1);
         ProgramPhase _lastHeaderPhase = (ProgramPhase)(-1);
@@ -47,6 +49,8 @@ namespace Spatium.UI.Hud
             _computer = sources.Computer;
             _universe = sources.Universe;
             _takeover = sources.Takeover;
+            _planning = sources.Planning;
+            _viewMode = sources.ViewMode;
             _settings = settings;
             // Each ProgramText is a per-owner wording buffer (its formatted values remember what they last showed): one for the
             // block, one for the list, so neither rebuilds the other's strings.
@@ -152,6 +156,14 @@ namespace Spatium.UI.Hud
                 return;
             }
 
+            // Gate S6 blocker 4: a DONE block beside the open node panel folds to its header (it only says the program finished).
+            bool collapsed = status.State == ProgramState.Done && _viewMode.MapOpen && _planning.SelectedIndex >= 0;
+            if (collapsed != _lastCollapsed)
+            {
+                _lastCollapsed = collapsed;
+                _view.SetBlockCollapsed(collapsed);
+            }
+
             if (status.Phase != _lastPhase)
             {
                 _lastPhase = status.Phase;
@@ -163,6 +175,9 @@ namespace Spatium.UI.Hud
             string leaving = status.Kind == ProgramStatusKind.Climbing ? _hud.ReferenceBodyName
                 : staging.ReleasePending && staging.DroppedStage >= 0 ? _hud.StageLabel(staging.DroppedStage) : string.Empty;
             _text.DropLabel = staging.DroppedStage >= 0 ? _hud.StageLabel(staging.DroppedStage) : string.Empty;
+            // Gate S6 blocker 5: the BURNING line's time is the BURN block's (one read-out), never a second estimate.
+            Spatium.Gameplay.Planning.BurnReadout burn = _planning.Burn;
+            _text.BurnTimeLeft = burn.HasNode && burn.IsExecuted ? burn.TimeLeft : double.NaN;
             if (running && _text.Status(in status, leaving))
             {
                 _view.SetText(ProgramHudText.Status, _text.StatusText);

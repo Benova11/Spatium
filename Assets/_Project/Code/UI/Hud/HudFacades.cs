@@ -11,8 +11,10 @@ namespace Spatium.UI.Hud
     public sealed class HudInputs
     {
         public HudInputs(ISessionInput session, IFlightInput flight, IViewMode viewMode, IHudVisibility visibility, HudSettings settings,
-            IPlanningReadModel planning, PlanningSettingsAsset planningSettings, Spatium.Gameplay.Hud.IEntryHudModel entry, IPadWindowModel pad)
+            IPlanningReadModel planning, PlanningSettingsAsset planningSettings, Spatium.Gameplay.Hud.IEntryHudModel entry, IPadWindowModel pad,
+            Spatium.Gameplay.Hud.IHintFeed hints)
         {
+            Hints = hints;
             Pad = pad;
             Entry = entry;
             Planning = planning;
@@ -29,6 +31,9 @@ namespace Spatium.UI.Hud
 
         /// <summary>The pad's launch window (the clock reads <c>PAD · T− …</c> on the pad, UX gate first 30 seconds).</summary>
         public IPadWindowModel Pad { get; }
+
+        /// <summary>The hint on screen (a hint waiting on a key keeps the stage prompt and HOLD row from fading).</summary>
+        public Spatium.Gameplay.Hud.IHintFeed Hints { get; }
 
         public ISessionInput Session { get; }
         public IFlightInput Flight { get; }

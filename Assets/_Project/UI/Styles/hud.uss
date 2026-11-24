@@ -883,12 +883,14 @@
     opacity: 0.4;
 }
 
-.hud--quiet .hold-row {
+/* Gate S6 should-fix 5: the stage prompt and the HOLD row recede only when no program or hint waits on a key (the presenter sets
+   hud--quiet-prompts = quiet and nothing waiting). */
+.hud--quiet-prompts .hold-row {
     opacity: 0;
 }
 
 .hud--quiet .stage-row--other,
-.hud--quiet .stage-action {
+.hud--quiet-prompts .stage-action {
     display: none;
 }
 
@@ -984,6 +986,13 @@
 /* Review N9: "G disengage" is wider than "G off": the title row wraps the chip rather than overflow the column. */
 .program-block > .block-title {
     flex-wrap: wrap;
+}
+
+/* Gate S6 blocker 4: a DONE block beside the open node panel shows its header only. */
+.program-block--collapsed .program-phases,
+.program-block--collapsed .program-status,
+.program-block--collapsed .program-note {
+    display: none;
 }
 
 .program-state--refused {

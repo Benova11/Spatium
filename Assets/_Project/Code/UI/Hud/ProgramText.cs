@@ -22,6 +22,12 @@ namespace Spatium.UI.Hud
         /// <summary>The stage the next SPACE drops, by its label (<c>S11 RETURN</c>, gate S1) — the PREP line names it; empty when none.</summary>
         public string DropLabel { get; set; } = string.Empty;
 
+        /// <summary>
+        /// The burn's time left, s — the BURN block's (the burn read-out's staged estimate, <c>BurnReadout.TimeLeft</c>; UX gate S6 blocker 5:
+        /// one figure for both blocks); NaN when unknown. The BURNING line quotes it.
+        /// </summary>
+        public double BurnTimeLeft { get; set; } = double.NaN;
+
         public ProgramText(IUnitFormatter format)
         {
             _format = format;
@@ -135,7 +141,7 @@ namespace Spatium.UI.Hud
 
                     break;
                 case ProgramStatusKind.Burning:
-                    changed |= _format.DeltaV(status.Value1, _first) | _format.TimeTo(status.Value2, _second) | _format.Degrees(status.Value3, _third);
+                    changed |= _format.DeltaV(status.Value1, _first) | _format.TimeTo(BurnTimeLeft, _second) | _format.Degrees(status.Value3, _third);
                     if (changed)
                     {
                         StatusText = Compose().Append("rem ").Append(AlertText.WithUnit(_first)).Append(" · ").Append(_second.Text)
