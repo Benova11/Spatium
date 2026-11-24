@@ -134,17 +134,27 @@ if [ "$PLAYMODE" -eq 1 ]; then
   PLAY_RC=$?
 fi
 
+# Gate 1's other half (S6 fix-batch gate-4 S2): the smoke player's scripts. The editor never compiles the SPATIUM_SMOKE code
+# (Spatium.Diagnostics, the smoke installer blocks), so the EditMode run above cannot see an error in it. PlayerBuild -smoke
+# -scriptsOnly compiles the player scripts with the smoke define and checks the assembly list; build-player.sh waits for the shared
+# Unity slot itself (tools/art/unity-wait.sh) and runs after the suites' editor has quit. Its log: Library/build-player-smoke.log.
+echo "gauntlet: compiling the smoke player's scripts…"
+SMOKE_OUT="$("$ROOT/tools/player/build-player.sh" --smoke --scripts-only 2>&1)"
+SMOKE_RC=$?
+printf '%s\n' "$SMOKE_OUT" > "$OUT/smoke-scripts.log"
+
 # Gate 7's mechanical half: the context docs must stay inside their budget. Cheap, needs no
 # editor, and catches the failure mode that let PROJECT-STATUS.md reach 93 KB unnoticed.
 DOC_BUDGET_OUT="$("$ROOT/tools/docs/check-doc-budget.sh" --quiet 2>&1)"
 DOC_BUDGET_RC=$?
 
-python3 - "$ROOT" "$EDIT_XML" "$EDIT_LOG" "$EDIT_RC" "$PLAY_XML" "${PLAY_RC:-none}" <<'PY' "$DOC_BUDGET_RC" "$DOC_BUDGET_OUT"
+python3 - "$ROOT" "$EDIT_XML" "$EDIT_LOG" "$EDIT_RC" "$PLAY_XML" "${PLAY_RC:-none}" <<'PY' "$DOC_BUDGET_RC" "$DOC_BUDGET_OUT" "$SMOKE_RC" "$SMOKE_OUT"
 import os, re, sys, glob
 import xml.etree.ElementTree as ET
 
 root, edit_xml, edit_log, edit_rc, play_xml, play_rc = sys.argv[1:7]
 doc_budget_rc, doc_budget_out = int(sys.argv[7]), sys.argv[8]
+smoke_rc, smoke_out = int(sys.argv[9]), sys.argv[10]
 edit_rc = int(edit_rc)
 
 PASS, FAIL, PEND = "✅", "❌", "⬜"
@@ -176,11 +186,20 @@ def compile_errors():
             pass
     return sorted(errs)
 
+# The smoke player's scripts (build-player.sh --smoke --scripts-only): a failure fails the gate whatever the editor's compile says.
+smoke_errs = sorted(set(l.strip() for l in smoke_out.splitlines() if re.search(r"error CS\d{4}", l)))
+if smoke_rc == 0:
+    smoke_note = ""
+else:
+    failed = True
+    smoke_note = "; smoke player scripts FAILED: " + (" ‖ ".join(e[:150] for e in smoke_errs[:3]) if smoke_errs
+        else f"build-player.sh --smoke --scripts-only exit {smoke_rc} (Library/build-player-smoke.log)")
+
 errs = compile_errors()
 if errs:
     failed = True
     shown = " ‖ ".join(e[:150] for e in errs[:3])
-    rows.append((1, "Compiles clean", FAIL, f"{len(errs)} C# error(s): {shown}"))
+    rows.append((1, "Compiles clean", FAIL, f"{len(errs)} C# error(s): {shown}{smoke_note}"))
 elif not os.path.exists(edit_xml):
     failed = True
     tail = ""
@@ -190,9 +209,11 @@ elif not os.path.exists(edit_xml):
     except OSError:
         pass
     why = "timed out and was killed" if edit_rc == 124 else f"unity test exit {edit_rc}"
-    rows.append((1, "Compiles clean", FAIL, f"no results file ({why}). Log tail: {tail[:200]}"))
+    rows.append((1, "Compiles clean", FAIL, f"no results file ({why}). Log tail: {tail[:200]}{smoke_note}"))
+elif smoke_note:
+    rows.append((1, "Compiles clean", FAIL, f"0 C# errors in _Project in the editor{smoke_note}"))
 else:
-    rows.append((1, "Compiles clean", PASS, "0 C# errors in _Project"))
+    rows.append((1, "Compiles clean", PASS, "0 C# errors in _Project, incl. smoke player scripts"))
 
 # ---- Parse NUnit results -----------------------------------------------------
 def cases(path):

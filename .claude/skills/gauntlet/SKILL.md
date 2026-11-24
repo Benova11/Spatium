@@ -17,7 +17,7 @@ Do not run the gauntlet on a task while other tasks of the same batch are still 
 
 | # | Gate | Who |
 |---|------|-----|
-| 1 | Compiles clean — 0 C# errors in `_Project` | script |
+| 1 | Compiles clean — 0 C# errors in `_Project`, incl. the smoke player scripts (`build-player.sh --smoke --scripts-only`) | script |
 | 2 | `ArchitectureGuardTests` all green | script |
 | 3 | Every `Spatium.Tests.EditMode.*` fixture green, guards aside | script |
 | 4 | `unity-reviewer` pass on the step's diff | you, via the agent |
