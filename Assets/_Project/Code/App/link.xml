@@ -1,0 +1,13 @@
+<!--
+  IL2CPP managed-code stripping, the BCL members the state copier reaches only by reflection (S6 T7, found by the player smoke flight).
+  Spatium.Core.Simulation.StateCopier.CopyDictionary reads Dictionary<K,V>.Comparer through Type.GetProperty and builds the copy through
+  Activator.CreateInstance(type, capacity, comparer). No code calls either directly, so the linker stripped them from mscorlib: in the
+  player every flight snapshot that held a dictionary (the launch and orbit autosaves, F5, the checkpoints) failed with a
+  NullReferenceException in CopyDictionary. Kept here, in the composition root's assembly, because Core's link.xml is Core's own.
+-->
+<linker>
+  <assembly fullname="mscorlib">
+    <!-- Whole type: the property getter and the (capacity, comparer) constructor, without a fragile generic method signature. -->
+    <type fullname="System.Collections.Generic.Dictionary`2" preserve="all" />
+  </assembly>
+</linker>

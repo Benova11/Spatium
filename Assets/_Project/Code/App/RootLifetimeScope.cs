@@ -45,6 +45,9 @@ namespace Spatium.App
             RegisterBootSequence(builder);
 
             builder.RegisterEntryPoint<ApplicationController>();
+#if SPATIUM_SMOKE
+            Installers.SmokeInstaller.RegisterRoot(builder);
+#endif
         }
 
         void RequireReferences()

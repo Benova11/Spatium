@@ -32,10 +32,13 @@ namespace Spatium.App
             builder.Register<EntryCommands>(Lifetime.Scoped).As<IEntryCommands>();
             SaveScreenInstaller.RegisterEntry(builder, _saveScreen, _settingsScreen);
             builder.Register<EntrySaves>(Lifetime.Scoped);
-            builder.RegisterEntryPoint<EntryScreenPresenter>().AsSelf();
+            builder.RegisterEntryPoint<EntryScreenPresenter>().AsSelf().As<IEntryContinue>();
             builder.RegisterEntryPoint<EntryPagesTicker>();
             builder.RegisterEntryPoint<DisplaySettingsPresenter>(
                 resolver => new DisplaySettingsPresenter(resolver.Resolve<EntryScreenView>(), resolver.Resolve<IUserSettings>()), Lifetime.Scoped);
+#if SPATIUM_SMOKE
+            SmokeInstaller.RegisterEntry(builder);
+#endif
         }
     }
 }

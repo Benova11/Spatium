@@ -216,10 +216,32 @@ namespace Spatium.EditorTools.Setup
                 entry.address = address;
             }
 
+            // Used by both the scene bundle and the content bundle (Addressables' duplicate-dependency analysis, S6 T7): addressable once, so
+            // the scenes reference the content bundle's copy instead of carrying their own (the 16k Earth map, HDRP Lit's variants).
+            foreach ((string path, string address) in SharedDependencies)
+            {
+                var guid = AssetDatabase.AssetPathToGUID(path);
+                if (string.IsNullOrEmpty(guid))
+                {
+                    throw new System.InvalidOperationException($"{path} is not imported; cannot make it addressable.");
+                }
+
+                settings.CreateOrMoveEntry(guid, settings.DefaultGroup).address = address;
+            }
+
             EditorUtility.SetDirty(settings);
         }
 
-        static void ApplyPlayerSettings()
+        static readonly (string path, string address)[] SharedDependencies =
+        {
+            (Root + "/Art/Planets/Earth/earth_day.jpg", "Shared/earth_day"),
+            ("Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/Lit.shader", "Shared/HDRP_Lit"),
+            ("Packages/com.unity.render-pipelines.high-definition/Runtime/Material/FallbackError.shader", "Shared/HDRP_FallbackError"),
+            ("Packages/com.unity.render-pipelines.core/Runtime/RenderPipelineResources/FallbackShader.shader", "Shared/SRP_FallbackShader"),
+        };
+
+        /// <summary>The desktop player settings this builder owns; the player build (<c>PlayerBuild</c>) re-asserts them before it builds.</summary>
+        public static void ApplyPlayerSettings()
         {
             var standalone = UnityEditor.Build.NamedBuildTarget.Standalone;
             PlayerSettings.companyName = "benefrat";
@@ -228,6 +250,9 @@ namespace Spatium.EditorTools.Setup
             PlayerSettings.SetScriptingBackend(standalone, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetApiCompatibilityLevel(standalone, ApiCompatibilityLevel.NET_Standard);
             PlayerSettings.colorSpace = ColorSpace.Linear; // HDRP requires linear
+            // macOS renders through Metal only (ADR-0004): pinned, not the editor's default list.
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneOSX, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneOSX, new[] { GraphicsDeviceType.Metal });
         }
     }
 }

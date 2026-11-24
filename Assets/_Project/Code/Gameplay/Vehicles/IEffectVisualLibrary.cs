@@ -23,5 +23,8 @@ namespace Spatium.Gameplay.Vehicles
 
         /// <summary>The parachute set prefab (one instance per deployed set, pooled): the canopy look's set view.</summary>
         ParachuteCanopyView Parachute { get; }
+
+        /// <summary>The material a part with no art is drawn with (a plain HDRP/Lit white).</summary>
+        UnityEngine.Material PartPlaceholder { get; }
     }
 }

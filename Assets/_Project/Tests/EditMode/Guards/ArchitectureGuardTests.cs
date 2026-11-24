@@ -109,6 +109,25 @@ namespace Spatium.Tests.EditMode.Guards
             Assert.That(sideways, Is.Empty, "Meta (saves, craft files) sits beside Gameplay and below UI (rules Sec.12). Found: " + string.Join(", ", sideways));
         }
 
+        [System.Serializable]
+        sealed class AssemblyDefinition
+        {
+            public string[] references = System.Array.Empty<string>();
+            public string[] defineConstraints = System.Array.Empty<string>();
+        }
+
+        [Test]
+        public void Diagnostics_ships_only_in_the_smoke_build()
+        {
+            // Rules Sec.12: diagnostics live in their own assembly, out of shipping builds. The smoke build adds the define it is constrained to.
+            var asmdef = UnityEngine.JsonUtility.FromJson<AssemblyDefinition>(
+                System.IO.File.ReadAllText("Assets/_Project/Code/Diagnostics/Spatium.Diagnostics.asmdef"));
+
+            Assert.That(asmdef.defineConstraints, Has.Member("SPATIUM_SMOKE"), "Spatium.Diagnostics must compile only in the smoke build variant.");
+            Assert.That(Shipped().Select(a => a.name), Has.No.Member("Spatium.Diagnostics"), "A shipping (non-smoke) build must not contain Spatium.Diagnostics.");
+            Assert.That(asmdef.references, Has.No.Member(App), "Spatium.Diagnostics is composed by Spatium.App, never the other way (rules Sec.1).");
+        }
+
         [Test]
         public void UI_never_references_the_composition_root()
         {

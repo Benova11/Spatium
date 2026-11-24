@@ -115,6 +115,7 @@ namespace Spatium.EditorTools.Content
             WriteLaunchFacilities();
             BuildExhaustTrail();
             ExhaustColumnContent.Build();
+            PartPlaceholderContent.Build();
             BuildSurfaceDust();
             AssetDatabase.SaveAssets();
             Debug.Log($"[ArtImportBuilder] Imported {count} art asset(s).");

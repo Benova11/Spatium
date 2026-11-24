@@ -112,6 +112,9 @@ namespace Spatium.App
 
             builder.RegisterEntryPoint<SandboxLoop>();
             builder.RegisterEntryPoint<SandboxSessionController>();
+#if SPATIUM_SMOKE
+            SmokeInstaller.RegisterSandbox(builder);
+#endif
         }
 
         void RequireReferences()

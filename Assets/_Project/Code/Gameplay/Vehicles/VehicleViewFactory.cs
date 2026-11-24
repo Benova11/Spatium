@@ -6,9 +6,9 @@ namespace Spatium.Gameplay.Vehicles
 {
     /// <summary>
     /// Builds vehicle views under one scene root and pools part views per part id. A part with no prefab gets
-    /// a plain cylinder of its bounding size, so a missing asset is visible rather than fatal.
+    /// a plain cylinder of its bounding size in the effects library's placeholder material, so a missing asset is visible rather than fatal.
     /// </summary>
-    public sealed class VehicleViewFactory : IVehicleViewFactory, System.IDisposable
+    public sealed class VehicleViewFactory : IVehicleViewFactory
     {
         readonly IPartVisualLibrary _visuals;
         readonly IEffectVisualLibrary _effects;
@@ -100,31 +100,6 @@ namespace Spatium.Gameplay.Vehicles
             _vehiclePool.Push(vehicle);
         }
 
-        Material _placeholder;
-
-        /// <summary>The views are scene objects and go with the scene; the placeholder material is ours to destroy.</summary>
-        public void Dispose()
-        {
-            if (_placeholder != null)
-            {
-                Object.Destroy(_placeholder);
-                _placeholder = null;
-            }
-        }
-
-        /// <summary>A plain white HDRP material for parts whose art is missing (the built-in default is not an HDRP shader).</summary>
-        Material PlaceholderMaterial()
-        {
-            if (_placeholder == null)
-            {
-                _placeholder = new Material(Shader.Find("HDRP/Lit")) { name = "Part placeholder" };
-                _placeholder.SetColor("_BaseColor", new Color(0.82f, 0.82f, 0.8f));
-                _placeholder.SetFloat("_Smoothness", 0.35f);
-            }
-
-            return _placeholder;
-        }
-
         /// <summary>The art's shell renderers, without the plumes (their views drive their own renderers).</summary>
         static Renderer[] ExteriorRenderers(GameObject instance)
         {
@@ -167,7 +142,7 @@ namespace Spatium.Gameplay.Vehicles
                 visual.SetParent(holder.transform, false);
                 GameObject cylinder = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 Object.Destroy(cylinder.GetComponent<Collider>());
-                cylinder.GetComponent<Renderer>().sharedMaterial = PlaceholderMaterial();
+                cylinder.GetComponent<Renderer>().sharedMaterial = _effects.PartPlaceholder;
                 cylinder.transform.SetParent(visual, false);
                 // Unity's cylinder is 2 units tall and 1 wide, centred: size it and lift its base to the pivot.
                 cylinder.transform.localScale = new Vector3((float)definition.Radius * 2f, (float)definition.Length * 0.5f, (float)definition.Radius * 2f);
