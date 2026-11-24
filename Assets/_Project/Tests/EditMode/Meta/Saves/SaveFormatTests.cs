@@ -85,6 +85,28 @@ namespace Spatium.Tests.EditMode.Meta.Saves
             Assert.That(Fly(kit.Sim), Is.EqualTo(uninterrupted), "the loaded flight continues bit-identically (steps, then rails jumps, systems running)");
         }
 
+        /// <summary>
+        /// T16 (the LongRun mission's 'coast' hash): the power read-out's forecasts walk the systems ahead on the live vehicle — tanks drain,
+        /// the mass cache refills from the forecast amounts — and restore the numbers; they left that future mass in the cache, so a flight
+        /// whose read-outs were read (the HUD; the mission test's eclipse probe after a load) differed from one whose were not.
+        /// </summary>
+        [Test]
+        public void A_loaded_flight_whose_power_readouts_are_read_continues_bit_identically_to_the_unread_uninterrupted_one()
+        {
+            var kit = new SaveTestKit(LeoReturnStack());
+            string saved = kit.Save();
+            ulong uninterrupted = Fly(kit.Sim);
+
+            kit.Load(saved);
+            VehicleId id = kit.Sim.Universe.ActiveVehicleId;
+            ulong before = StateHash.Of(new object[] { kit.Sim.Universe, kit.Sim.Inputs });
+            Assert.That(kit.Sim.PowerReadouts.TryGet(id, out _), Is.True, "the stack has a power read-out");
+            Assert.That(StateHash.Of(new object[] { kit.Sim.Universe, kit.Sim.Inputs }), Is.EqualTo(before), "reading the power read-out leaves the state as it was");
+
+            Assert.That(Fly(kit.Sim, () => kit.Sim.PowerReadouts.TryGet(id, out _)), Is.EqualTo(uninterrupted),
+                "the loaded flight, read every frame, continues bit-identically (steps, then rails jumps, systems running)");
+        }
+
         [Test]
         public void Every_field_type_reachable_from_the_state_is_one_the_save_writes()
         {
@@ -241,18 +263,21 @@ namespace Spatium.Tests.EditMode.Meta.Saves
             return sim;
         }
 
-        static ulong Fly(TestSimulation sim)
+        /// <summary>2000 frames at 1×, then 300 at 1000× (rails jumps), calling <paramref name="read"/> after each frame as a HUD would.</summary>
+        static ulong Fly(TestSimulation sim, Action read = null)
         {
             for (int i = 0; i < 2000; i++)
             {
                 sim.Clock.RequestWarpRate(1);
                 sim.Coordinator.Advance(1.0 / 60);
+                read?.Invoke();
             }
 
             for (int i = 0; i < 300; i++)
             {
                 sim.Clock.RequestWarpRate(1000);
                 sim.Coordinator.Advance(1.0 / 60);
+                read?.Invoke();
             }
 
             return StateHash.Of(new object[] { sim.Universe, sim.Inputs });

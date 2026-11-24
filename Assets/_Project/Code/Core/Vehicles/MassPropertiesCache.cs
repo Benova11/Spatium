@@ -12,5 +12,13 @@ namespace Spatium.Core.Vehicles
         public bool HasValue { get; set; }
 
         public MassProperties Value { get; set; }
+
+        /// <summary>Takes <paramref name="other"/>'s three fields, bit for bit (a forecast puts the cache back as it found it).</summary>
+        public void CopyFrom(MassPropertiesCache other)
+        {
+            Valid = other.Valid;
+            HasValue = other.HasValue;
+            Value = other.Value;
+        }
     }
 }
