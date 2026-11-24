@@ -35,7 +35,6 @@ namespace Spatium.UI.Hud
         bool _lastColumn, _lastLanded, _lastBlock, _lastIgn, _lastSite, _lastContact, _lastRadar, _lastCross, _lastVs, _lastStopRow = true;
         bool _lastMark;
         ReadoutLevel _lastStopLevel, _lastSlopeLevel;
-        int _lastStopSide;
         LegState _lastLegs = (LegState)(-1);
         int _lastLegCount = -1, _lastTouchdown = -1;
         string _lastBody;
@@ -153,7 +152,7 @@ namespace Spatium.UI.Hud
                 _view.SetText(LandingHudText.HsUnit, _hs.Unit);
             }
 
-            if (_format.TimeTo(_landing.TimeToImpact, _tti))
+            if (_format.TimeTo(_landing.TimeToImpactShown, _tti))
             {
                 _view.SetText(LandingHudText.TtiValue, _tti.Text);
             }
@@ -236,49 +235,41 @@ namespace Spatium.UI.Hud
                 _view.SetRegionClass(LandingHudRegion.StopRow, "stop-row--none", !stopRow);
             }
 
-            // UX gate S6 blocker 1: the row reads the clearance the full-thrust stop leaves above the terrain (RDR − STOP), signed —
-            // `STOP +9.8 km above terrain`; red only when negative (the model's grade).
+            // UX gate S6 blocker 1, re-run N3: one line — the clearance the full-thrust stop leaves above the terrain (RDR − STOP), signed, in
+            // its own column, then the unit and the frame word the ALT block teaches: `STOP  +11.9 km RDR`; red with its shape when negative.
             if (_format.SignedDistance(_landing.StopClearance, _stop))
             {
                 // Full thrust cannot stop the fall: the full gauge says it with a word, not a dash (S5 T8).
                 bool beyond = double.IsNegativeInfinity(_landing.StopClearance);
                 _view.SetText(LandingHudText.StopValue, beyond ? LandingText.CannotStop : _stop.Text);
                 _view.SetText(LandingHudText.StopUnit, beyond ? string.Empty : _stop.Unit);
+                _view.SetText(LandingHudText.StopFrame, beyond ? string.Empty : LandingText.StopFrame);
+                _view.SetTextClass(LandingHudText.StopValue, "stop-value--word", beyond);
             }
 
-            _view.SetStopGauge(stopRow ? (float)Math.Min(1.0, _landing.StopFraction) : 0f);
+            _view.SetStopGauge(stopRow ? (float)Math.Max(0.0, Math.Min(1.0, _landing.StopFraction)) : 0f);
             ReadoutLevel level = _landing.StopLevel;
             if (level != _lastStopLevel)
             {
                 _lastStopLevel = level;
                 _view.SetTextClass(LandingHudText.StopValue, "stop-value--caution", level == ReadoutLevel.Caution);
                 _view.SetTextClass(LandingHudText.StopValue, "stop-value--warning", level == ReadoutLevel.Warning);
+                _view.SetRegionClass(LandingHudRegion.StopGlyph, "stop-glyph--caution", level == ReadoutLevel.Caution);
+                _view.SetRegionClass(LandingHudRegion.StopGlyph, "stop-glyph--warning", level == ReadoutLevel.Warning);
                 _view.SetStopGaugeClass("stop-gauge--caution", level == ReadoutLevel.Caution);
                 _view.SetStopGaugeClass("stop-gauge--warning", level == ReadoutLevel.Warning);
             }
 
-            // The caption under the row: the latest ignition while the engine is off with an impact ahead, else where the stop ends.
+            // The caption under the row: the latest ignition while the engine is off with an impact ahead.
             bool ign = !double.IsNaN(_landing.IgnitionIn);
-            int side = !stopRow || double.IsNaN(_landing.StopClearance) || double.IsInfinity(_landing.StopClearance) ? 0
-                : _landing.StopClearance >= 0 ? 1 : -1;
-            bool caption = ign || side != 0;
-            if (Changed(ref _lastIgn, caption))
+            if (Changed(ref _lastIgn, ign))
             {
-                _view.SetRegionClass(LandingHudRegion.StopIgnition, "stop-ign--none", !caption);
+                _view.SetRegionClass(LandingHudRegion.StopIgnition, "stop-ign--none", !ign);
             }
 
-            if (ign)
+            if (ign && _format.TimeTo(_landing.IgnitionIn, _ign))
             {
-                if (_format.TimeTo(_landing.IgnitionIn, _ign) || _lastStopSide != 2)
-                {
-                    _lastStopSide = 2;
-                    _view.SetText(LandingHudText.StopIgnition, LandingText.IgnitionIn + _ign.Text);
-                }
-            }
-            else if (side != _lastStopSide)
-            {
-                _lastStopSide = side;
-                _view.SetText(LandingHudText.StopIgnition, side > 0 ? LandingText.StopAbove : side < 0 ? LandingText.StopBelow : string.Empty);
+                _view.SetText(LandingHudText.StopIgnition, LandingText.IgnitionIn + _ign.Text);
             }
 
             if (_format.TimeTo(_landing.HoverTime, _hvr))
@@ -290,19 +281,26 @@ namespace Spatium.UI.Hud
             if (Changed(ref _lastSite, site))
             {
                 _view.SetRegionClass(LandingHudRegion.SiteRow, "site-row--none", !site);
+                _view.SetRegionClass(LandingHudRegion.SlopeRow, "site-row--none", !site);
             }
 
-            if (site && (_format.Distance(_landing.Site.Range, _siteRange) | _format.Degrees(_landing.Site.Slope, _siteSlope)))
+            // Re-run N3: SITE and SLOPE on their own rows (`SITE  140 km`, `SLOPE  1.2°`).
+            if (site && _format.Distance(_landing.Site.Range, _siteRange))
             {
-                _view.SetText(LandingHudText.SiteValue, LandingText.SiteRow(_landing.Site.Range, AlertText.WithUnit(_siteRange), _siteSlope.Text));
+                _view.SetText(LandingHudText.SiteValue, LandingText.SiteRange(_landing.Site.Range, AlertText.WithUnit(_siteRange)));
+            }
+
+            if (site && _format.Degrees(_landing.Site.Slope, _siteSlope))
+            {
+                _view.SetText(LandingHudText.SlopeValue, LandingText.Slope(_siteSlope.Text));
             }
 
             ReadoutLevel slope = _landing.SiteSlopeLevel;
             if (slope != _lastSlopeLevel)
             {
                 _lastSlopeLevel = slope;
-                _view.SetTextClass(LandingHudText.SiteValue, "site-value--caution", slope == ReadoutLevel.Caution);
-                _view.SetTextClass(LandingHudText.SiteValue, "site-value--warning", slope == ReadoutLevel.Warning);
+                _view.SetTextClass(LandingHudText.SlopeValue, "site-value--caution", slope == ReadoutLevel.Caution);
+                _view.SetTextClass(LandingHudText.SlopeValue, "site-value--warning", slope == ReadoutLevel.Warning);
             }
 
             bool contact = _landing.Contact || _landing.Landed;

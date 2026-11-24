@@ -10,11 +10,13 @@ using Spatium.Gameplay.Session;
 namespace Spatium.Gameplay.Hud
 {
     /// <summary>What the systems alerts read besides the systems model, as one dependency: the flight's timeline (entry duration, recovery wait —
-    /// Core's target data), the HUD's tunables, the universe's clock, the threshold table.</summary>
+    /// Core's target data), the HUD's tunables, the universe's clock, the threshold table, the landing (its touchdown's moment).</summary>
     public sealed class SystemsAlertContext
     {
-        public SystemsAlertContext(MissionTimeline timeline, HudSettings settings, Spatium.Core.Simulation.IUniverseReader universe, SystemsLevelRules levels)
+        public SystemsAlertContext(MissionTimeline timeline, HudSettings settings, Spatium.Core.Simulation.IUniverseReader universe, SystemsLevelRules levels,
+            ILandingHudModel landing)
         {
+            Landing = landing;
             Levels = levels;
             Timeline = timeline;
             Settings = settings;
@@ -27,6 +29,9 @@ namespace Spatium.Gameplay.Hud
 
         /// <summary>The one threshold table (Core's leads and levels).</summary>
         public SystemsLevelRules Levels { get; }
+
+        /// <summary>The landing read model: a touchdown's moment (the landed power caution waits for its advisory).</summary>
+        public ILandingHudModel Landing { get; }
     }
 
     /// <summary>
@@ -45,7 +50,8 @@ namespace Spatium.Gameplay.Hud
         readonly IEntryHudModel _entry;
         readonly SystemsLevelRules _levels;
         readonly SystemsAlertContext _context;
-        int _revision = -1;
+        int _revision = -1, _touchdownSerial;
+        float _sinceTouchdown = float.PositiveInfinity;
         double _deadBand = double.NaN, _deadBandRate;
         bool _deadBandAuto = true, _foodPosted;
 
@@ -66,6 +72,12 @@ namespace Spatium.Gameplay.Hud
         /// </summary>
         public const int StowedCodeBase = 100;
 
+        /// <summary>
+        /// The battery alert's code landed with the wings stowed and no lift-off within the look-ahead (UX gate S6 re-run C1): deploy them,
+        /// stow before lift-off. Between <see cref="PowerShortfall"/>'s codes and <see cref="StowedCodeBase"/>.
+        /// </summary>
+        public const int LandedStowedCode = 90;
+
         public void Present(float frameSeconds)
         {
             SystemsRegime regime = _model.Regime;
@@ -74,6 +86,17 @@ namespace Spatium.Gameplay.Hud
             double now = _context.Universe.Time;
             // §5.1 rule 2: around the entry, a consequence after splashdown + the recovery wait is not posted (the read model's horizon, Core's rule).
             double relevantUntil = _model.ConsequenceHorizon;
+            ILandingHudModel landing = _context.Landing;
+            if (landing.TouchdownSerial != _touchdownSerial)
+            {
+                _touchdownSerial = landing.TouchdownSerial;
+                _sinceTouchdown = 0f;
+            }
+            else
+            {
+                _sinceTouchdown += frameSeconds;
+            }
+
             Power(on && _model.HasPower, age, now);
             Life(on && _model.HasLife, age, now, relevantUntil, regime);
             Rcs(on && _model.HasRcs, regime);
@@ -97,13 +120,19 @@ namespace Spatium.Gameplay.Hud
             bool actionable = expected || wings.Count == 0 || wings.Deployed > 0 || (!(_hud.Thrust > 0) && _model.Appendages.SensedAcceleration < wings.LoadLimit);
             // The read model's grade carries the entry horizon and the stowed-by-plan rule: no caution there, no post.
             bool graded = _model.Levels.Power != ReadoutLevel.None;
-            bool post = level == ReadoutLevel.Warning || (level == ReadoutLevel.Caution && graded && actionable);
+            // Landed (C1): the caution follows the touchdown's advisory — it waits out the advisory's time on the line (one home: the HUD's
+            // advisory seconds), so the landing's own line is read first.
+            bool settled = !stowed.Landed || _sinceTouchdown >= _context.Settings.AdvisorySeconds;
+            // Wings stowed but already commanded out (deploying): the player has acted — no `deploy them` caution over the motion.
+            bool deploying = cause == PowerShortfall.WingsStowed && wings.Target == DeployTarget.Deployed;
+            bool post = level == ReadoutLevel.Warning || (level == ReadoutLevel.Caution && graded && actionable && settled && !deploying);
+            bool landedStowed = stowed.Landed && cause == PowerShortfall.WingsStowed;
             double detail = expected ? stowed.PhaseEnd - now
                 : cause == PowerShortfall.WingsEdgeOn ? EdgeAngle(power)
                 : cause == PowerShortfall.LoadAboveGeneration ? power.Load
                 : cause == PowerShortfall.BatteryAlone ? _entry.TimeToInterface
                 : double.NaN;
-            int code = expected ? StowedCodeBase + (int)stowed.Phase : (int)cause;
+            int code = expected ? StowedCodeBase + (int)stowed.Phase : landedStowed ? LandedStowedCode : (int)cause;
             _alerts.Hold(AlertKind.BatteryLow, level == ReadoutLevel.Warning ? AlertLevel.Warning : AlertLevel.Caution, post, string.Empty, emptyIn, detail,
                 code, power.Generation);
         }

@@ -33,7 +33,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flight
             {
                 var programs = new FlightProgramControls(sim.Computer, ProgramTakeoverRules.Default, new NoAscent(), new ProgramSelection(), sim.Gear, new NoRestores(), NullSystemsControlInput.Instance);
                 var presenter = new FlightControlPresenter(new NoKeys(), sim.Inputs, sim.UniverseReader, settings, programs, new NoNode(),
-                    new EntryControls(new Spatium.Core.Recovery.ParachuteReadouts(sim.Universe, sim.Parts, sim.Conditions, sim.Atmosphere), settings, new EntryProgramReadouts(sim.UniverseReader)));
+                    new EntryControls(new Spatium.Core.Recovery.ParachuteReadouts(sim.Universe, sim.Parts, sim.Conditions, sim.Atmosphere, sim.Mass), settings, new EntryProgramReadouts(sim.UniverseReader)));
                 presenter.Present(1f / 60f);
 
                 Assert.That(sim.Inputs.TryRead(lander.Id, out ControlInput written), Is.True);
@@ -78,7 +78,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flight
                 var restores = new NoRestores();
                 var programs = new FlightProgramControls(sim.Computer, ProgramTakeoverRules.Default, new NoAscent(), new ProgramSelection(), sim.Gear, restores, NullSystemsControlInput.Instance);
                 var presenter = new FlightControlPresenter(new NoKeys(), sim.Inputs, sim.UniverseReader, settings, programs, new NoNode(),
-                    new EntryControls(new Spatium.Core.Recovery.ParachuteReadouts(sim.Universe, sim.Parts, sim.Conditions, sim.Atmosphere), settings, new EntryProgramReadouts(sim.UniverseReader)));
+                    new EntryControls(new Spatium.Core.Recovery.ParachuteReadouts(sim.Universe, sim.Parts, sim.Conditions, sim.Atmosphere, sim.Mass), settings, new EntryProgramReadouts(sim.UniverseReader)));
                 presenter.Present(1f / 60f);
                 lander.Commands.LastStageRequestCount = 2;
                 restores.RestoreCount = 1;

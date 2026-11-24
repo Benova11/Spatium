@@ -369,10 +369,13 @@
 
                     <!-- Planning UX §7.2: the landing instruments (surface column shown, or landed). -->
                     <ui:VisualElement name="landing-block" class="panel landing-block landing-block--none">
-                        <ui:VisualElement name="stop-row" class="row prop-row stop-row" tooltip="STOP: how far above the terrain a full-thrust stop from now would end; red when it ends below">
+                        <!-- UX gate S6 re-run N3: one line, the value right-aligned in its own column, the frame word the ALT block teaches (RDR). -->
+                        <ui:VisualElement name="stop-row" class="row prop-row stop-row" tooltip="STOP: how far above the terrain (RDR) a full-thrust stop from now would end; red when it ends below">
                             <ui:Label class="t-caption key" text="STOP" />
-                            <ui:Label name="stop-value" class="t-value prop-num stop-value" text="—" />
-                            <ui:Label name="stop-unit" class="t-caption unit" text="m" />
+                            <ui:VisualElement name="stop-glyph" class="stop-glyph" />
+                            <ui:Label name="stop-value" class="t-value stop-value" text="—" />
+                            <ui:Label name="stop-unit" class="t-caption unit stop-unit" text="m" />
+                            <ui:Label name="stop-frame" class="t-caption stop-frame" text="RDR" />
                             <ui:VisualElement name="stop-gauge-host" class="stop-gauge-host" />
                         </ui:VisualElement>
                         <ui:Label name="stop-ign" class="t-mono-caption stop-ign stop-ign--none" text="" tooltip="Latest ignition: coasting time left before a full-thrust stop ends at the ground" />
@@ -381,9 +384,13 @@
                             <ui:Label name="hvr-value" class="t-value prop-num" text="—" />
                             <ui:Label class="t-caption unit" text="" />
                         </ui:VisualElement>
-                        <ui:VisualElement name="site-row" class="row prop-row site-row site-row--none" tooltip="Landing site: range along the surface and slope over the footprint">
+                        <ui:VisualElement name="site-row" class="row prop-row site-row site-row--none" tooltip="Landing site: range along the surface">
                             <ui:Label class="t-caption key" text="SITE" />
                             <ui:Label name="site-value" class="t-value site-value" text="—" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="slope-row" class="row prop-row site-row site-row--none" tooltip="Landing site: slope over the lander's footprint">
+                            <ui:Label class="t-caption key" text="SLOPE" />
+                            <ui:Label name="slope-value" class="t-value site-value" text="—" />
                         </ui:VisualElement>
                         <ui:VisualElement class="row prop-row legs-row">
                             <ui:Label class="t-caption key" text="LEGS" />

@@ -112,6 +112,13 @@ namespace Spatium.Core.Contact
         public double TimeToImpact { get; }
 
         /// <summary>
+        /// <c>TTI</c> as shown (UX gate S6 re-run N4): the ballistic <paramref name="timeToImpact"/> only means something coasting down — no
+        /// engine firing and the vertical speed <paramref name="verticalSpeed"/> (m/s, + up) negative; NaN (a dash) otherwise.
+        /// </summary>
+        public static double ShownTimeToImpact(double timeToImpact, bool engineFiring, double verticalSpeed) =>
+            !engineFiring && verticalSpeed < 0 ? timeToImpact : double.NaN;
+
+        /// <summary>
         /// Height lost nulling the surface velocity at full thrust from now, the net deceleration held against the surface velocity (the
         /// thrust carrying the weight), with the mass falling as it burns (<see cref="StopTrajectory"/>, UX return-and-entry §16: any regime,
         /// braking included); +∞ when full thrust cannot stop it; NaN when its integration ran out of steps (<see cref="StopTrajectory.Known"/>

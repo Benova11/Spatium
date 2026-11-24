@@ -16,5 +16,11 @@ namespace Spatium.Core.Recovery
 
         /// <summary>True when any of <paramref name="vehicle"/>'s sets is out of its pack (deploying, open or torn); the one home of that check (S5 T9).</summary>
         bool AnyOut(VehicleId vehicle);
+
+        /// <summary>
+        /// Under canopy: seconds for <paramref name="vehicle"/> to fall <paramref name="height"/> m to the ground at the open sets' equilibrium
+        /// descent rate (<see cref="ParachuteDescent"/>, their full drag area, the air from here to the ground); NaN with no set open or no air.
+        /// </summary>
+        double TimeToGround(VehicleId vehicle, double height);
     }
 }

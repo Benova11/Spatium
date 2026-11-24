@@ -160,6 +160,12 @@ namespace Spatium.UI.Hud
                     : "Battery empty in " + _a.Text + " - wings stowed " + phase + "; deploy at cut-off in " + _b.Text;
             }
 
+            if (a.Code == SystemsConditionAlerts.LandedStowedCode)
+            {
+                // UX gate S6 re-run C1: on the surface with no lift-off ahead — deploy them, and stow them again before lift-off.
+                return "Battery empty in " + _a.Text + " - solar wings stowed; deploy them (Alt+U), stow before lift-off";
+            }
+
             switch ((PowerShortfall)a.Code)
             {
                 case PowerShortfall.WingsStowed:
