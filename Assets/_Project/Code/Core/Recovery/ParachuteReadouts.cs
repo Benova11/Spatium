@@ -20,14 +20,47 @@ namespace Spatium.Core.Recovery
         readonly IPartCatalog _parts;
         readonly IFlightConditions _conditions;
         readonly IAtmosphereModel _atmosphere;
+        readonly IMassProperties _mass;
         ParachuteSet[] _sets = new ParachuteSet[4];
 
-        public ParachuteReadouts(UniverseState universe, IPartCatalog parts, IFlightConditions conditions, IAtmosphereModel atmosphere)
+        public ParachuteReadouts(UniverseState universe, IPartCatalog parts, IFlightConditions conditions, IAtmosphereModel atmosphere, IMassProperties mass)
         {
             _universe = universe;
             _parts = parts;
             _conditions = conditions;
             _atmosphere = atmosphere;
+            _mass = mass;
+        }
+
+        public double TimeToGround(VehicleId id, double height)
+        {
+            if (!_universe.TryGetVehicle(id, out VehicleState vehicle))
+            {
+                return double.NaN;
+            }
+
+            int count = ParachuteSets.Collect(vehicle, _parts, ref _sets);
+            double dragArea = 0;
+            for (int i = 0; i < count; i++)
+            {
+                // The full canopy's area: a reefed stage is disreefed within seconds of a descent lasting minutes.
+                dragArea += _sets[i].State.IsOut ? _sets[i].Definition.FullDragArea : 0.0;
+            }
+
+            if (!(dragArea > 0))
+            {
+                return double.NaN;
+            }
+
+            FlightConditions flight = _conditions.For(vehicle.ReferenceBody, vehicle.Position, vehicle.Velocity, vehicle.Attitude);
+            if (!flight.Air.HasAir)
+            {
+                return double.NaN;
+            }
+
+            double ground = _atmosphere.At(vehicle.ReferenceBody, flight.Altitude - System.Math.Max(0.0, height)).Density;
+            return ParachuteDescent.TimeToGround(height, _mass.Get(vehicle).Mass, vehicle.Forces.GravityAcceleration.Magnitude, dragArea,
+                flight.Air.Density, ground);
         }
 
         public bool AnyOut(VehicleId id)

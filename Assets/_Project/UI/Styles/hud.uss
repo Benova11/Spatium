@@ -1113,14 +1113,61 @@
 }
 
 .landing-block {
-    width: 186px;
+    width: 204px;
     margin-left: var(--space-2);
     padding-top: 4px;
     padding-bottom: 4px;
 }
 
+/* UX gate S6 re-run N3: the keys one column wide enough for SLOPE. */
+.landing-block .prop-row > .key {
+    width: 38px;
+    flex-shrink: 0;
+}
+
+/* STOP's value right-aligned in its own column (RT 16c: `STOP+1 820 m` ran into its key), then the unit and the frame word. */
+.stop-value {
+    width: 50px;
+    flex-shrink: 0;
+    -unity-text-align: middle-right;
+}
+
+/* `cannot stop`: a word, not a figure — as wide as it reads. */
+.stop-value--word {
+    width: auto;
+    -unity-text-align: middle-left;
+}
+
+.stop-unit {
+    flex-shrink: 0;
+}
+
+.stop-frame {
+    margin-left: var(--space-1);
+    color: var(--accent);
+    flex-shrink: 0;
+}
+
+/* The STOP row's level shape (never colour alone, HUD §2.5): diamond at caution, square at warning; empty space otherwise. */
+.stop-glyph {
+    width: 7px;
+    height: 7px;
+    margin-right: 3px;
+    flex-shrink: 0;
+}
+
+.stop-glyph--caution {
+    background-color: var(--caution);
+    rotate: 45deg;
+}
+
+.stop-glyph--warning {
+    background-color: var(--warning);
+}
+
 .stop-gauge-host {
-    width: 60px;
+    flex-grow: 1;
+    min-width: 16px;
     height: 8px;
     margin-left: 6px;
 }
@@ -1138,7 +1185,7 @@
 
 .stop-ign {
     color: var(--text-primary);
-    margin-left: 34px;
+    margin-left: 42px;
 }
 
 .site-value {

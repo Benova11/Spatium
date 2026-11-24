@@ -16,11 +16,8 @@ namespace Spatium.UI.Hud
         /// <summary>The STOP row's figure when full thrust cannot stop the fall (Core's stop height +∞).</summary>
         public const string CannotStop = "cannot stop";
 
-        /// <summary>The STOP row's caption under a positive clearance (UX gate S6 blocker 1: <c>STOP +9.8 km above terrain</c>).</summary>
-        public const string StopAbove = "above terrain";
-
-        /// <summary>…and under a negative one: the full-thrust stop ends below the ground.</summary>
-        public const string StopBelow = "below terrain";
+        /// <summary>The STOP row's frame word after its unit (UX gate S6 re-run N3: the ALT block's own word — <c>STOP  +11.9 km RDR</c>).</summary>
+        public const string StopFrame = "RDR";
 
         /// <summary>The STOP row's caption while the engine is off with an impact ahead: the latest ignition, <c>IGN in 12s</c>.</summary>
         public const string IgnitionIn = "IGN in ";
@@ -35,11 +32,17 @@ namespace Spatium.UI.Hud
         }
 
         /// <summary>
-        /// The SITE row (review N7): <c>650 km · slope 1.2°</c> — whole kilometres from 100 km (the decimals are noise there), else the
+        /// The SITE row (review N7; re-run N3 its own row): <c>140 km</c> — whole kilometres from 100 km (the decimals are noise there), else the
         /// formatter's distance.
         /// </summary>
-        public static string SiteRow(double range, string distance, string slopeDegrees) =>
-            (range >= 100e3 ? System.Math.Round(range / 1000.0).ToString("0", Invariant) + "\u00A0km" : distance.Replace(' ', '\u00A0')) + " · slope\u00A0" + slopeDegrees + "°";
+        public static string SiteRange(double range, string distance) =>
+            range >= 100e3 ? System.Math.Round(range / 1000.0).ToString("0", Invariant) + NoBreak + "km" : distance.Replace(' ', NoBreak);
+
+        /// <summary>The SLOPE row (re-run N3): <c>1.2°</c>.</summary>
+        public static string Slope(string slopeDegrees) => slopeDegrees + "°";
+
+        /// <summary>The value-unit join (SF10: U+00A0, the HUD font has no narrow no-break space).</summary>
+        const char NoBreak = (char)0x00A0;
 
         /// <summary>
         /// The SURFACE block's position row (UX return-and-entry §5.1, gate S10): <c>0.71 N  23.47 E · elev −1 938 m</c> — the elevation is the

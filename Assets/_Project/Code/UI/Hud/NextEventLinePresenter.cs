@@ -27,7 +27,8 @@ namespace Spatium.UI.Hud
         readonly IWarpStopReason _stopReason;
         readonly IBodyCatalog _bodies;
         readonly SystemsStopText _stopText;
-        readonly FormattedValue _nextIn = new FormattedValue(), _stopIn = new FormattedValue();
+        readonly FormattedValue _nextIn = new FormattedValue(), _nextAt = new FormattedValue(), _stopIn = new FormattedValue();
+        NextEventTail _lastTail = (NextEventTail)(-1);
         readonly System.Text.StringBuilder _compose = new System.Text.StringBuilder(96);
         string _lead = string.Empty, _stopLead;
         NextEventLineKind _lastKind = (NextEventLineKind)(-1);
@@ -92,7 +93,8 @@ namespace Spatium.UI.Hud
         void PresentNext()
         {
             NextEventLine line = _nextEvent.Line;
-            bool shown = line.Kind != NextEventLineKind.None;
+            // Landed (C1) the stop clause alone is the line.
+            bool shown = line.Kind != NextEventLineKind.None || line.HasStop;
             Shown(shown);
             if (!shown)
             {
@@ -104,14 +106,20 @@ namespace Spatium.UI.Hud
                 ? readout.Index + 1
                 : 0;
             BodyId body = line.Body.IsNone ? next.Body : line.Body;
-            bool changed = _format.TimeTo(line.TimeLeft, _nextIn);
+            // C2: a time when the simulation has one, else the altitude the event comes at, else the event alone.
+            NextEventTail tail = line.Kind == NextEventLineKind.None ? NextEventTail.None
+                : line.HasAltitude ? NextEventTail.At
+                : double.IsNaN(line.TimeLeft) ? NextEventTail.None
+                : NextEventTail.In;
+            bool changed = tail == NextEventTail.In ? _format.TimeTo(line.TimeLeft, _nextIn)
+                : tail == NextEventTail.At && _format.EntryDistance(line.Altitude, _nextAt);
             double stopTime = line.HasStop ? line.Stop.Time : double.NaN;
             if (line.HasStop)
             {
                 changed |= _format.TimeToShort(SystemsStopText.TimeToConsequence(line.Stop, _planning.Now), _stopIn);
             }
 
-            bool eventChanged = line.Kind != _lastKind || node != _lastNode || body != _lastBody;
+            bool eventChanged = line.Kind != _lastKind || node != _lastNode || body != _lastBody || tail != _lastTail;
             bool stopChanged = line.HasStop != _lastHasStop || !(stopTime == _lastStopTime || (double.IsNaN(stopTime) && double.IsNaN(_lastStopTime)));
             if (!changed && !eventChanged && !stopChanged)
             {
@@ -121,11 +129,12 @@ namespace Spatium.UI.Hud
             _lastKind = line.Kind;
             _lastNode = node;
             _lastBody = body;
+            _lastTail = tail;
             _lastHasStop = line.HasStop;
             _lastStopTime = stopTime;
             if (eventChanged)
             {
-                _lead = PlanningText.NextEventLead(line.Kind, BodyName(body), node);
+                _lead = PlanningText.NextEventLead(line.Kind, BodyName(body), node, tail);
             }
 
             if (stopChanged)
@@ -134,8 +143,9 @@ namespace Spatium.UI.Hud
                 _stopLead = line.HasStop ? PlanningText.StopLead(_stopText.Phrase(in reason, _systems.PartLabel(reason.Part))) : null;
             }
 
+            string value = tail == NextEventTail.In ? _nextIn.Text : tail == NextEventTail.At ? AlertText.WithUnit(_nextAt) : string.Empty;
             _compose.Clear();
-            PlanningText.AppendNextLine(_compose, _lead, _nextIn.Text, _stopLead, _stopIn.Text, MaxLength);
+            PlanningText.AppendNextLine(_compose, _lead, value, _stopLead, _stopIn.Text, MaxLength);
             _view.SetText(PlanningHudText.WarpNext, _compose.ToString());
         }
 

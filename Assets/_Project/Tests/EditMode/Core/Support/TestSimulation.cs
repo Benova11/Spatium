@@ -85,7 +85,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             Wake = new HeatShieldWake(Parts);
             Aerodynamics = new AerodynamicsPhase(Parts, Mass, Shadowing, Conditions, Wake);
             Parachutes = new ParachutePhase(Parts, Mass, Conditions, Shadowing);
-            ParachuteReadouts = new ParachuteReadouts(Universe, Parts, Conditions, atmosphere);
+            ParachuteReadouts = new ParachuteReadouts(Universe, Parts, Conditions, atmosphere, Mass);
             EntryReadouts = new EntryReadouts(Universe, Parts, Conditions);
             Orbits = new OrbitReader(UniverseReader, Catalog, Frames, OrbitMath, Conditions);
             Stages = new StageStack(Universe, Parts, Topology);

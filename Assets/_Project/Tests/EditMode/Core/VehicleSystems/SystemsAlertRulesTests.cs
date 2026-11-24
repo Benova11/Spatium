@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Power;
 using Spatium.Core.Vehicles;
@@ -100,31 +101,69 @@ namespace Spatium.Tests.EditMode.Core.VehicleSystems
             Assert.That(partial, Is.EqualTo((4000.0 - end) / (thrust / 3000.0)).Within(1e-9));
         }
 
+        const double Limit = 0.5 * G0, Peak = 0.81 * G0;
+
+        static StowedExpectation Expect(FlightProgramId program, double peak, double burn, bool live = true, bool landed = false,
+            double stowedUntil = double.NaN, double nodeIgnition = double.NaN, double nodePeak = 0, double nodeBurn = 0) =>
+            WingsStowedRule.Expect(new StowedInputs(program, live, landed, peak, burn, stowedUntil, nodeIgnition, nodePeak, nodeBurn, 0, 1800, Limit));
+
         [Test]
         public void StowedForAscentIsNeutralUnlessTheBusDropsBeforeThePhaseEndsPlusAnHour()
         {
-            double limit = 0.5 * G0, peak = 0.81 * G0;
-            StowedExpectation ascent = WingsStowedRule.Expect(StowedPhase.Ascent, peak, 300, double.NaN, double.NaN, 0, 0, 0, 1800, limit);
+            StowedExpectation ascent = Expect(FlightProgramId.Ascent, Peak, 300);
             Assert.That(ascent.Phase, Is.EqualTo(StowedPhase.Ascent));
             Assert.That(ascent.PhaseEnd, Is.EqualTo(300.0));
             Assert.That(WingsStowedRule.CautionWhileExpected(ascent, 5 * 3600 + 18 * 60, 3600), Is.False, "empty in 5h 18m: neutral row");
             Assert.That(WingsStowedRule.CautionWhileExpected(ascent, 3000, 3600), Is.True, "empty before cut-off + 1 h: caution");
 
             // After cut-off (nothing engaged, no burn ahead) nothing is expected: the ordinary rule posts at once (RT 19).
-            Assert.That(WingsStowedRule.Expect(StowedPhase.None, peak, 300, double.NaN, double.NaN, 0, 0, 0, 1800, limit).Expected, Is.False);
+            Assert.That(Expect(FlightProgramId.None, Peak, 300).Expected, Is.False);
             // Under the limit the phase does not need them stowed.
-            Assert.That(WingsStowedRule.Expect(StowedPhase.Ascent, 0.4 * G0, 300, double.NaN, double.NaN, 0, 0, 0, 1800, limit).Expected, Is.False);
+            Assert.That(Expect(FlightProgramId.Ascent, 0.4 * G0, 300).Expected, Is.False);
         }
 
         [Test]
         public void ABurnWithinTheLookAheadPeakingAboveTheLimitNeedsThemStowed()
         {
-            double limit = 0.5 * G0;
-            StowedExpectation burn = WingsStowedRule.Expect(StowedPhase.None, 0, 0, double.NaN, 1700, 0.6 * G0, 120, 0, 1800, limit);
+            StowedExpectation burn = Expect(FlightProgramId.None, 0, 0, nodeIgnition: 1700, nodePeak: 0.6 * G0, nodeBurn: 120);
             Assert.That(burn.Phase, Is.EqualTo(StowedPhase.Burn));
             Assert.That(burn.PhaseEnd, Is.EqualTo(1820.0));
-            Assert.That(WingsStowedRule.Expect(StowedPhase.None, 0, 0, double.NaN, 1900, 0.6 * G0, 120, 0, 1800, limit).Expected, Is.False, "beyond 30 min");
-            Assert.That(WingsStowedRule.Expect(StowedPhase.None, 0, 0, double.NaN, 1700, 0.3 * G0, 120, 0, 1800, limit).Expected, Is.False, "under the limit");
+            Assert.That(Expect(FlightProgramId.None, 0, 0, nodeIgnition: 1900, nodePeak: 0.6 * G0, nodeBurn: 120).Expected, Is.False, "beyond 30 min");
+            Assert.That(Expect(FlightProgramId.None, 0, 0, nodeIgnition: 1700, nodePeak: 0.3 * G0, nodeBurn: 120).Expected, Is.False, "under the limit");
+        }
+
+        /// <summary>
+        /// UX gate S6 re-run C1 (RT 18 → 19/20): landed with the wings stowed and no lift-off within the 30 min look-ahead, stowed is not expected —
+        /// the ordinary caution stands (`deploy them, stow before lift-off`); an engaged ASCENT (it lifts off on engagement) keeps it neutral; DESCENT
+        /// in flight keeps it neutral; after TLI cut-off coasting, and on a nominal entry, nothing is expected (unchanged).
+        /// </summary>
+        [Test]
+        public void LandedWithNoLiftOffAheadStowedIsNotExpected()
+        {
+            // RT 19: DESCENT finished (not live), ASCENT merely selected — landed.
+            StowedExpectation surface = Expect(FlightProgramId.Descent, Peak, 300, live: false, landed: true);
+            Assert.That(surface.Expected, Is.False, "landed, no lift-off ahead: the caution stands");
+            Assert.That(surface.Landed, Is.True, "its words: stow before lift-off");
+            Assert.That(Expect(FlightProgramId.Descent, Peak, 300, live: true, landed: true).Expected, Is.False, "a DESCENT on the ground is no phase");
+
+            StowedExpectation liftOff = Expect(FlightProgramId.SurfaceAscent, 2.1 * G0, 420, landed: true);
+            Assert.That(liftOff.Phase, Is.EqualTo(StowedPhase.Ascent), "ASCENT engaged on the surface: stowed expected (neutral)");
+            Assert.That(liftOff.PhaseEnd, Is.EqualTo(420.0));
+            Assert.That(Expect(FlightProgramId.None, Peak, 300, landed: true, nodeIgnition: 1700, nodePeak: 0.6 * G0, nodeBurn: 120).Phase,
+                Is.EqualTo(StowedPhase.Burn), "a lift-off node within the look-ahead");
+            Assert.That(Expect(FlightProgramId.None, Peak, 300, landed: true, nodeIgnition: 1900, nodePeak: 0.6 * G0, nodeBurn: 120).Expected,
+                Is.False, "beyond the look-ahead");
+
+            StowedExpectation descent = Expect(FlightProgramId.Descent, 0.6 * G0, 600);
+            Assert.That(descent.Phase, Is.EqualTo(StowedPhase.Descent), "DESCENT flying: stowed expected (neutral)");
+            Assert.That(descent.Landed, Is.False);
+
+            // RT 09: after TLI cut-off, coasting (the planned span from lift-off ended with the TLI leg flown: NaN), nothing engaged.
+            StowedExpectation coast = Expect(FlightProgramId.None, Peak, 300);
+            Assert.That(coast.Expected || coast.Landed, Is.False, "coasting stowed: the ordinary caution, unchanged");
+            // A nominal entry: nothing engaged that peaks above the limit, not landed — no stowed reason (its caution is the entry horizon's to drop).
+            StowedExpectation entry = Expect(FlightProgramId.Entry, 0, 0);
+            Assert.That(entry.Expected || entry.Landed, Is.False);
         }
     }
 }

@@ -221,9 +221,9 @@ namespace Spatium.Gameplay.Hud
         }
 
         /// <summary>
-        /// Whether the plan needs the wings stowed now (Core's <see cref="WingsStowedRule"/>): ASCENT or DESCENT engaged (or selected while landed),
-        /// the next plan node's burn, or the planned span from lift-off to TLI cut-off (§2.5: the record's <c>tli</c> leg not yet flown), each
-        /// peaking above the wings' load limit.
+        /// The facts Core's <see cref="WingsStowedRule"/> decides "stowed is expected" from: the program engaged and live, landed, the powered
+        /// phase's peak, the next plan node's burn, and the planned span from lift-off to TLI cut-off (§2.5: the record's <c>tli</c> leg not yet
+        /// flown).
         /// </summary>
         StowedExpectation Expectation(IVehicleReader vehicle)
         {
@@ -244,10 +244,6 @@ namespace Spatium.Gameplay.Hud
 
             ProgramStatus program = _hud.Program;
             bool live = program.State == ProgramState.Armed || program.State == ProgramState.Active || program.State == ProgramState.Hold;
-            FlightProgramId id = live ? program.Program : vehicle.Situation == Situation.Landed ? _hud.ProgramSelection : FlightProgramId.None;
-            // The lunar lift-off is its own program (SurfaceAscent): it stows the wings as the Earth ascent does.
-            StowedPhase engaged = id == FlightProgramId.Ascent || id == FlightProgramId.SurfaceAscent ? StowedPhase.Ascent
-                : id == FlightProgramId.Descent ? StowedPhase.Descent : StowedPhase.None;
 
             double nodeIgnition = double.NaN, nodePeak = 0, nodeBurn = 0;
             FlightPlan plan = _readouts.Plans.PlanOf(_vehicle);
@@ -269,8 +265,9 @@ namespace Spatium.Gameplay.Hud
             double launch = _sources.Mission.LaunchTime;
             bool beforeTli = !(_readouts.Mission.Record.UsedOn(TliLeg) > 0);
             double stowedUntil = beforeTli && launch <= now ? System.Math.Max(now, launch + _timeline.StowedFromLiftOff) : double.NaN;
-            return WingsStowedRule.Expect(engaged, phasePeak, phaseBurn, stowedUntil, nodeIgnition, nodePeak, nodeBurn, now,
-                _sources.Settings.StowedBurnLookAhead, limit);
+            var inputs = new StowedInputs(program.Program, live, vehicle.Situation == Situation.Landed, phasePeak, phaseBurn, stowedUntil, nodeIgnition,
+                nodePeak, nodeBurn, now, _sources.Settings.StowedBurnLookAhead, limit);
+            return WingsStowedRule.Expect(in inputs);
         }
 
         /// <summary>

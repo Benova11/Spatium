@@ -184,6 +184,14 @@ namespace Spatium.UI.Hud
                     if (changed) Text = "Structural failure - " + alert.Subject + " (" + alert.Subject2 + ")";
                     break;
                 case AlertKind.StopUnsafe:
+                    if (alert.Code == LandingAlerts.StopBelowCode)
+                    {
+                        // Re-run N3: the stop path's own depth below the terrain (the STOP row's figure, unsigned).
+                        changed |= _format.Distance(alert.Value, _first);
+                        if (changed) Text = "Full thrust stops " + WithUnit(_first) + " below the terrain";
+                        break;
+                    }
+
                     changed |= _format.TimeTo(alert.Value, _first);
                     changed |= _format.Speed(alert.Value2, _second);
                     if (changed) Text = "Full thrust cannot stop above the terrain - impact in " + _first.Text + " at " + WithUnit(_second) + " (" + alert.Subject + ")";

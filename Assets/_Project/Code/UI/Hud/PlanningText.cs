@@ -2,6 +2,14 @@ using Spatium.Core.Planning;
 
 namespace Spatium.UI.Hud
 {
+    /// <summary>What follows a <c>next:</c> line's event words: a time, an altitude, or nothing.</summary>
+    public enum NextEventTail
+    {
+        In = 0,
+        At = 1,
+        None = 2,
+    }
+
     /// <summary>
     /// The planning tools' words (planning UX §2–§5, §8), in one home: the map's labels, the node panel, the object card, the
     /// HUD's TARGET and BURN blocks, the ORBIT block's SOI row and the warp ladder's <c>next:</c> line. Numbers arrive already
@@ -87,8 +95,8 @@ namespace Spatium.UI.Hud
             _ => "marker--node",
         };
 
-        /// <summary>The ladder's line on a powered landing (review N6), up to its time: <c>next: touchdown est. (Moon) in </c>.</summary>
-        static string TouchdownLead(string body) => body.Length > 0 ? Next + " touchdown est. (" + body + ") in " : Next + " touchdown est. in ";
+        /// <summary>The ladder's line on a powered landing (review N6): <c>next: touchdown est. (Moon)</c>.</summary>
+        static string TouchdownWords(string body) => body.Length > 0 ? Next + " touchdown est. (" + body + ")" : Next + " touchdown est.";
 
         /// <summary>The node panel's engage-by row (UX return-and-entry §4): <c>engage EXEC in 6m 10s - turning takes 18m at 0.17 deg/s</c>.</summary>
         public static string EngageBy(string inTime, string turn, string degreesPerSecond) =>
@@ -129,25 +137,39 @@ namespace Spatium.UI.Hud
         /// <c>next: entry interface in </c>, <c>next: splashdown est. in </c> — built when the event changes; the countdown is appended to it
         /// (<see cref="AppendNextLine"/>), so a countdown ticking under warp builds one string a change, not one per clause.
         /// </summary>
-        public static string NextEventLead(NextEventLineKind kind, string body, int node) => kind switch
+        public static string NextEventLead(NextEventLineKind kind, string body, int node) => NextEventLead(kind, body, node, NextEventTail.In);
+
+        /// <summary>
+        /// The event's words with what follows them (UX gate S6 re-run C2): <c>… in </c> before a time, <c>… at </c> before an altitude
+        /// (<c>next: drogue at 7.0 km</c>), nothing when the simulation has no time for it (<c>next: touchdown est. (Moon)</c>).
+        /// </summary>
+        public static string NextEventLead(NextEventLineKind kind, string body, int node, NextEventTail tail)
         {
-            NextEventLineKind.Node => Next + " node " + node + " in ",
-            NextEventLineKind.ReferenceChange => Next + " SOI " + body + " in ",
-            NextEventLineKind.Periapsis => Next + " Pe (" + body + ") in ",
-            NextEventLineKind.Impact => Next + " impact (" + body + ") in ",
-            NextEventLineKind.EngageBy => Next + " engage EXEC (node " + node + ") in ",
-            NextEventLineKind.Touchdown => TouchdownLead(body),
-            NextEventLineKind.EntryInterface => Next + " entry interface in ",
-            NextEventLineKind.Splashdown => Next + " splashdown est. in ",
-            // S6 UX gate SF4: the phase lines.
-            NextEventLineKind.Orbit => Next + " orbit in ",
-            NextEventLineKind.Drogue => Next + " drogue est. in ",
-            NextEventLineKind.LaunchWindow => Next + " launch window (" + body + ") in ",
+            string words = NextEventWords(kind, body, node);
+            return words.Length == 0 ? words : tail == NextEventTail.In ? words + " in " : tail == NextEventTail.At ? words + " at " : words;
+        }
+
+        static string NextEventWords(NextEventLineKind kind, string body, int node) => kind switch
+        {
+            NextEventLineKind.Node => Next + " node " + node,
+            NextEventLineKind.ReferenceChange => Next + " SOI " + body,
+            NextEventLineKind.Periapsis => Next + " Pe (" + body + ")",
+            NextEventLineKind.Impact => Next + " impact (" + body + ")",
+            NextEventLineKind.EngageBy => Next + " engage EXEC (node " + node + ")",
+            NextEventLineKind.Touchdown => TouchdownWords(body),
+            NextEventLineKind.EntryInterface => Next + " entry interface",
+            NextEventLineKind.Splashdown => Next + " splashdown est.",
+            // S6 UX gate SF4 and its re-run (C2): the phase lines.
+            NextEventLineKind.Orbit => Next + " orbit",
+            NextEventLineKind.Drogue => Next + " drogue",
+            NextEventLineKind.Mains => Next + " mains",
+            NextEventLineKind.CutOff => Next + " cut-off",
+            NextEventLineKind.LaunchWindow => Next + " launch window (" + body + ")",
             // UX living-vehicle §3: the systems' pass-through events.
-            NextEventLineKind.Eclipse => body.Length > 0 ? Next + " eclipse (" + body + ") in " : Next + " eclipse in ",
-            NextEventLineKind.Sunrise => Next + " sunrise in ",
-            NextEventLineKind.SignalLoss => Next + " LOS in ",
-            NextEventLineKind.SignalAcquisition => Next + " AOS in ",
+            NextEventLineKind.Eclipse => body.Length > 0 ? Next + " eclipse (" + body + ")" : Next + " eclipse",
+            NextEventLineKind.Sunrise => Next + " sunrise",
+            NextEventLineKind.SignalLoss => Next + " LOS",
+            NextEventLineKind.SignalAcquisition => Next + " AOS",
             _ => string.Empty,
         };
 
@@ -167,7 +189,8 @@ namespace Spatium.UI.Hud
                 return;
             }
 
-            if (first + Separator.Length + stopLead.Length + stopIn.Length <= maxLength)
+            // With no event of its own (landed, C1) the stop clause is the line.
+            if (lead.Length > 0 && first + Separator.Length + stopLead.Length + stopIn.Length <= maxLength)
             {
                 text.Append(lead).Append(inTime).Append(Separator);
             }

@@ -144,6 +144,12 @@ namespace Spatium.Gameplay.Hud
         bool ChutesArmed { get; }
 
         /// <summary>
+        /// Under canopy: seconds to the ground below at the open sets' equilibrium descent rate (Core's <c>IParachuteReadouts.TimeToGround</c>,
+        /// UX gate S6 re-run C2); NaN with none open, or down.
+        /// </summary>
+        double CanopyTimeToGround { get; }
+
+        /// <summary>
         /// The PREP checklist (UX §8.1; by hand a passive list in the entry column while EI is under the prep window): shown, and each step's
         /// state — orient (retrograde or the entry hold, or ENTRY flying), jettison, heat shield forward (the entry hold or ENTRY past PREP),
         /// chutes armed. Ticked from state.

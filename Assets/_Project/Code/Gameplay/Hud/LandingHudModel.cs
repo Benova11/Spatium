@@ -42,6 +42,8 @@ namespace Spatium.Gameplay.Hud
         public bool DescentRateCaution { get; private set; }
         public double HorizontalSpeed { get; private set; }
         public double TimeToImpact { get; private set; }
+        public double TimeToImpactShown { get; private set; }
+        public double TouchdownIn { get; private set; }
         public double ImpactSpeed { get; private set; }
         public bool StopShown { get; private set; }
         public double StopHeight { get; private set; }
@@ -99,6 +101,7 @@ namespace Spatium.Gameplay.Hud
             ProgramStatus program = _hud.Program;
             bool running = program.IsRunning;
             DescentPhase = running && program.Program == FlightProgramId.Descent ? program.Phase : ProgramPhase.None;
+            TouchdownIn = DescentPhase != ProgramPhase.None ? DescentTimeToGo.Touchdown(in program, _sources.Descent) : double.NaN;
             Ascending = program.IsEngaged(FlightProgramId.SurfaceAscent) && vehicle.Situation != Situation.Landed;
             ReadLegs(vehicle);
             ReadSurface(vehicle);
@@ -146,6 +149,7 @@ namespace Spatium.Gameplay.Hud
             // lunar lift-off's cut-off at 15 km periapsis warned of one in 2m 21s).
             TimeToImpact = Landed || !_hud.Suborbital || double.IsInfinity(surface.TimeToImpact) ? double.NaN : surface.TimeToImpact;
             ImpactSpeed = double.IsNaN(TimeToImpact) ? double.NaN : surface.ImpactSpeed;
+            TimeToImpactShown = SurfaceReadout.ShownTimeToImpact(TimeToImpact, _hud.Thrust > 0, VerticalSpeed);
             DescentRateCaution = SurfaceColumn && !Landed
                 && SurfaceColumnRules.DescentRateCaution(VerticalSpeed, RadarAltitude, _settings.CrossPointerBelow, _settings.DescentRateSeconds);
 
@@ -257,7 +261,7 @@ namespace Spatium.Gameplay.Hud
         void ClearSurface()
         {
             RadarPrimary = StopShown = CrossPointer = CannotHover = DescentRateCaution = Tipping = false;
-            RadarAltitude = VerticalSpeed = HorizontalSpeed = TimeToImpact = ImpactSpeed = StopHeight = StopFraction = StopClearance = StopImpactTime = StopImpactSpeed = IgnitionIn = double.NaN;
+            RadarAltitude = VerticalSpeed = HorizontalSpeed = TimeToImpact = TimeToImpactShown = ImpactSpeed = StopHeight = StopFraction = StopClearance = StopImpactTime = StopImpactSpeed = IgnitionIn = double.NaN;
             ForwardSpeed = LateralSpeed = HoverTime = Tilt = TipAngleLimit = double.NaN;
             StopLevel = ReadoutLevel.None;
             SurfaceHeading = Vector3d.Zero;
@@ -267,6 +271,7 @@ namespace Spatium.Gameplay.Hud
         {
             SurfaceColumn = Landed = Ascending = Contact = HasSite = HasStay = false;
             DescentPhase = ProgramPhase.None;
+            TouchdownIn = double.NaN;
             ClearSurface();
             _legs.Clear();
             LegsSummary = LegState.Stowed;

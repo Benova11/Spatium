@@ -49,17 +49,24 @@ namespace Spatium.Gameplay.Hud
         }
 
         /// <summary>
-        /// The phase's facts (S6 UX gate SF4): ASCENT's guidance time-to-go (Core's status: <see cref="ProgramStatusKind.Ascending"/>,
-        /// <see cref="ProgramStatusKind.Climbing"/>; none once cut off), DESCENT engaged, the next packed parachute set's barometric altitude,
-        /// down after an entry, and the stop clause's grace after a phase's end (HUD tunable, one home).
+        /// The phase's facts (S6 UX gate SF4; re-run C1, C2): ASCENT's guidance time-to-go (Core's status: <see cref="ProgramStatusKind.Ascending"/>,
+        /// <see cref="ProgramStatusKind.Climbing"/>; none once cut off), DESCENT engaged and its time to touchdown (the landing model's, Core's
+        /// rule), the next packed parachute set's barometric altitude, the canopy's time to the ground (the entry model's, Core's chute model), a
+        /// planned burn executing and its time left (the BURN read-out), landed on a surface or down after an entry, and the stop clause's grace
+        /// after the planned event (HUD tunable, one home).
         /// </summary>
         PhaseAhead Phase(in ProgramStatus program)
         {
             bool guided = (program.Kind == ProgramStatusKind.Ascending || program.Kind == ProgramStatusKind.Climbing)
                           && program.Phase != ProgramPhase.AscentCutOff;
             double toGo = guided ? program.Value1 : double.NaN;
-            return new PhaseAhead(toGo, program.IsEngaged(FlightProgramId.Descent), NextChuteAltitude(), _hud.Altitude, _entry.Down,
-                _settings.PhaseEndGrace);
+            bool descent = program.IsEngaged(FlightProgramId.Descent);
+            BurnReadout burn = _planning.Burn;
+            // A plan node's burn in progress: EXEC reports it firing, or flown by hand past ignition with the engine lit and the burn sensed.
+            bool burning = !descent && burn.HasNode && (burn.IsFiring || (burn.IsSensed && burn.TimeToIgnition <= 0 && _hud.Thrust > 0));
+            bool afterEntry = _entry.Down && _entry.Column == HudColumn.Entry;
+            return new PhaseAhead(toGo, descent, NextChuteAltitude(), _hud.Altitude, afterEntry, _settings.PhaseEndGrace, _landing.TouchdownIn,
+                _entry.CanopyTimeToGround, burning, burning ? burn.TimeLeft : double.NaN, _entry.Down && !afterEntry);
         }
 
         /// <summary>The first packed parachute set's barometric deploy altitude, m; NaN with none packed.</summary>

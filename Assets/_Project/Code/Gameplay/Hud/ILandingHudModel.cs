@@ -34,6 +34,12 @@ namespace Spatium.Gameplay.Hud
         /// <summary><c>TTI</c>: ballistic time to the terrain, s; NaN when there is no impact on the path.</summary>
         double TimeToImpact { get; }
 
+        /// <summary><c>TTI</c> as the row shows it (UX gate S6 re-run N4; Core's <c>SurfaceReadout.ShownTimeToImpact</c>): only coasting down, NaN otherwise.</summary>
+        double TimeToImpactShown { get; }
+
+        /// <summary>DESCENT's own time to touchdown (Core's <c>DescentTimeToGo</c>), s; NaN where its guidance gives none (ARMED, BRAKING).</summary>
+        double TouchdownIn { get; }
+
         /// <summary>The ballistic speed at the terrain, m/s (the STOP warning's "at 64 m/s"); NaN with no impact.</summary>
         double ImpactSpeed { get; }
 

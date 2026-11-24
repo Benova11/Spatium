@@ -96,7 +96,9 @@ namespace Spatium.Core.Contact
             // stop or the ground below.
             StopTrajectory stop = StopTrajectory.Integrate(vertical, horizontal.Magnitude, telemetry.MaxThrust, telemetry.MaxMassFlow, telemetry.Mass, g, spoolTime,
                 r.Magnitude, telemetry.BurnTimeRemaining, h);
-            stopHeight = stop.CanStop ? System.Math.Max(0.0, stop.HeightLost) : double.PositiveInfinity;
+            // Signed (UX gate S6 re-run N3): a stop down a climbing velocity line ends higher than now, and STOP reads above RDR — the floor at
+            // zero made STOP equal RDR at the start of braking (VS +1.4 m/s at PDI: the line climbs ~0.4 km over its ~470 km).
+            stopHeight = stop.CanStop ? stop.HeightLost : double.PositiveInfinity;
             if (horizontal.Magnitude > System.Math.Abs(vertical))
             {
                 // Braking, mostly horizontal: the coast-then-stop ignition is a vertical question (the HUD shows it with the engine off only).

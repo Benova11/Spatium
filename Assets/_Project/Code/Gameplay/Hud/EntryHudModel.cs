@@ -91,6 +91,7 @@ namespace Spatium.Gameplay.Hud
         public bool StageAttached { get; private set; }
         public EntryPrepList Prep { get; private set; }
         public bool Down { get; private set; }
+        public double CanopyTimeToGround { get; private set; } = double.NaN;
         public bool PeriapsisIsEntry { get; private set; }
         public bool OrbitCollapsed { get; private set; }
         public TouchdownReport Splash { get; private set; }
@@ -125,6 +126,7 @@ namespace Spatium.Gameplay.Hud
             ReadEntry(vehicle);
             ReadChutes(vehicle);
             ReadSplash(vehicle);
+            CanopyTimeToGround = !Down && _sources.Chutes.AnyOut(vehicle.Id) ? _sources.Chutes.TimeToGround(vehicle.Id, _landing.RadarAltitude) : double.NaN;
 
             bool recoverable = HasShield || _chutes.Count > 0;
             CelestialBodyDefinition body = _sources.Bodies.Get(vehicle.ReferenceBody);
@@ -296,6 +298,7 @@ namespace Spatium.Gameplay.Hud
             RangeToGo = TimeToInterface = double.NaN;
             AccelerationLevel = HeatLevel = ShieldLevel = BondLevel = ReadoutLevel.None;
             HasShield = ChutesArmed = StageAttached = Down = CorridorShown = BankIndicatorShown = PeriapsisIsEntry = OrbitCollapsed = false;
+            CanopyTimeToGround = double.NaN;
             Guidance = EntryGuidanceCue.None;
             Prep = default;
             Corridor = EntryCorridor.None;
