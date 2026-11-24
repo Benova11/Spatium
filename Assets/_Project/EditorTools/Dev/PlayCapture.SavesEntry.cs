@@ -30,7 +30,7 @@ namespace Spatium.EditorTools.Dev
     /// The save screens' proof across scenes (S6 T6b; living-vehicle UX §11.3, §12, §18 item 12), in the scenario's own save root:
     /// <list type="bullet">
     /// <item><c>continue_from_entry</c>: LV-1 launched from the pad (the launch autosave), a quicksave in flight, EXIT with the saves folder
-    /// unwritable (the leaving autosave fails: the menu asks LEAVE ANYWAY / STAY; STAY keeps the flight), EXIT (the leaving autosave) →
+    /// unwritable (the leaving autosave fails: the menu asks LEAVE WITHOUT SAVING / STAY; STAY keeps the flight), EXIT (the leaving autosave) →
     /// the entry screen's CONTINUE → the flight resumes, paused, at the saved point, with its advisory → <c>F10</c> loads the launch autosave →
     /// with the launch autosave deleted, <c>F10</c> again rebuilds the pad from the save's launch section.</item>
     /// <item><c>settings</c>: the entry screen's SETTINGS at their defaults, every control changed (applied at once and written to the
@@ -58,7 +58,7 @@ namespace Spatium.EditorTools.Dev
             shot("01_in_flight_quicksaved");
 
             // T13 B1: with the saves folder unwritable, EXIT's leaving autosave fails — the flight stays and the menu asks, with the reason
-            // (LEAVE ANYWAY / STAY); STAY keeps the flight. The folder comes back and the exit below saves and leaves.
+            // (LEAVE WITHOUT SAVING / STAY); STAY keeps the flight. The folder comes back and the exit below saves and leaves.
             then(() =>
             {
                 BlockSaves(Pad().Container, true);
@@ -72,9 +72,10 @@ namespace Spatium.EditorTools.Dev
                 Debug.Log($"PlayCapture: continue_from_entry leave with a failing store: still in flight {Pad() != null}, menu open {open}, "
                           + $"asks {asks} \"{question}\" [{MenuText("menu-confirm-yes")} / {MenuText("menu-confirm-no")}]");
                 // 01b is the proof of B1: a run without the question on screen fails rather than filing a frame that shows nothing.
-                if (!open || !asks || !question.StartsWith("Could not save", StringComparison.Ordinal))
+                if (!open || !asks || !question.StartsWith("Could not save", StringComparison.Ordinal)
+                    || MenuText("menu-confirm-yes") != "LEAVE WITHOUT SAVING" || MenuText("menu-confirm-no") != "STAY")
                 {
-                    throw new InvalidOperationException("PlayCapture: continue_from_entry - EXIT with a failing store did not ask LEAVE ANYWAY / STAY.");
+                    throw new InvalidOperationException("PlayCapture: continue_from_entry - EXIT with a failing store did not ask LEAVE WITHOUT SAVING / STAY.");
                 }
             }, 10, null);
             shot("01b_leave_unsaved_asks");

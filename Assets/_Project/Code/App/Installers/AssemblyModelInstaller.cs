@@ -61,7 +61,7 @@ namespace Spatium.App.Installers
         /// <summary>The flight's services the read-outs reuse, so the hall's numbers are the ones that fly.</summary>
         static void RegisterFlightServices(IContainerBuilder builder)
         {
-            builder.Register<MassPropertiesCalculator>(Lifetime.Scoped).As<IMassProperties, IPartMassDistribution>();
+            builder.Register<MassPropertiesCalculator>(Lifetime.Scoped).As<IMassProperties, IMassPropertiesRecorder, IPartMassDistribution>();
             builder.Register<VehicleTopology>(Lifetime.Scoped).As<IVehicleTopology>();
             builder.Register<VehicleExtents>(Lifetime.Scoped).As<IVehicleExtents>();
             builder.Register<VehicleModuleQuery>(Lifetime.Scoped).As<IVehicleModuleQuery>();

@@ -4,8 +4,11 @@ using System.Diagnostics;
 using NUnit.Framework;
 using Spatium.Core.Flight;
 using Spatium.Core.Math;
+using Spatium.Core.Power;
+using Spatium.Core.Recovery;
 using Spatium.Core.Simulation;
 using Spatium.Core.Vehicles;
+using Spatium.Core.VehicleSystems;
 using Spatium.Meta.Saves;
 using Spatium.Tests.EditMode.Core;
 using Spatium.Tests.EditMode.Core.Support;
@@ -105,6 +108,57 @@ namespace Spatium.Tests.EditMode.Meta.Saves
 
             Assert.That(Fly(kit.Sim, () => kit.Sim.PowerReadouts.TryGet(id, out _)), Is.EqualTo(uninterrupted),
                 "the loaded flight, read every frame, continues bit-identically (steps, then rails jumps, systems running)");
+        }
+
+        /// <summary>
+        /// T17 (S6 fix-batch gate-4 S1): only the step writes state, a read never does. Every Core read-out the HUD reaches — power, separation
+        /// power, attitude propellant, life support, comms, appendages, crew load, system stops, surface/stop, telemetry, orbit, structure,
+        /// parachutes, entry and the vehicle reader's mass figures — read after every frame, at 1× and warped, leaves the loaded flight
+        /// bit-identical (the full continuity hash) to the uninterrupted one that read nothing.
+        /// </summary>
+        [Test]
+        public void A_loaded_flight_whose_every_hud_readout_is_read_continues_bit_identically_to_the_unread_uninterrupted_one()
+        {
+            var kit = new SaveTestKit(LeoReturnStack());
+            string saved = kit.Save();
+            ulong uninterrupted = Fly(kit.Sim);
+
+            kit.Load(saved);
+            TestSimulation sim = kit.Sim;
+            VehicleId id = sim.Universe.ActiveVehicleId;
+            var stops = new SystemStopReadouts(sim.Universe, sim.Systems, SystemsForecastSettings.Default);
+            var separation = new SeparationPowerReadouts(sim.Universe, sim.Stages, sim.PowerReadouts);
+            var appendages = new AppendageReadouts(sim.Universe, sim.Parts, sim.Mechanisms);
+            var crew = new CrewLoadReadouts(sim.Universe, sim.Parts);
+            var chutes = new ParachuteSetReadout[8];
+            void ReadAll()
+            {
+                sim.PowerReadouts.TryGet(id, out _);
+                separation.TryGetAfter(id, 0, sim.Universe.Time + 600, sim.Universe.Time + 1800, 3600, out _);
+                sim.RcsReadouts.TryGet(id, out _);
+                sim.LifeSupportReadouts.TryGet(id, out _);
+                sim.CommsReadouts.TryGet(id, out _);
+                appendages.TryGet(id, out _);
+                crew.TryGet(id, out _);
+                stops.TryGetNextStop(id, out _);
+                sim.Readouts.TryGet(id, 2.0, out _);
+                sim.Telemetry.TryGet(id, out _);
+                sim.Orbits.TryGet(id, out _);
+                sim.StructureReader.TryGet(id, out _);
+                sim.ParachuteReadouts.Read(id, chutes, out _);
+                sim.EntryReadouts.TryGet(id, out _);
+                if (sim.UniverseReader.TryGetActiveVehicle(out IVehicleReader vehicle))
+                {
+                    _ = vehicle.Mass + vehicle.ReferencePosition.X + vehicle.CentreOfMass.X + vehicle.Inertia.M00;
+                }
+            }
+
+            ulong before = StateHash.Of(new object[] { sim.Universe, sim.Inputs });
+            ReadAll();
+            Assert.That(StateHash.Of(new object[] { sim.Universe, sim.Inputs }), Is.EqualTo(before), "reading every read-out leaves the state as it was");
+
+            Assert.That(Fly(sim, ReadAll), Is.EqualTo(uninterrupted),
+                "the loaded flight, every read-out read every frame, continues bit-identically (steps, then rails jumps, systems running)");
         }
 
         [Test]

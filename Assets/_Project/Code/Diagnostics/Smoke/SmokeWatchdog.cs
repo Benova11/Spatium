@@ -1,20 +1,72 @@
 using System;
 using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 using System.Threading;
 using Spatium.Services.Diagnostics;
 
 namespace Spatium.Diagnostics.Smoke
 {
     /// <summary>
+    /// The smoke report as it stood at a step boundary (S6 fix-batch gate-4 S3): built on the main thread and immutable, so the watchdog's
+    /// timer thread can write it with its own reason while the main thread goes on appending steps and frame times.
+    /// </summary>
+    public sealed class SmokeReportSnapshot
+    {
+        readonly string _scenario;
+        readonly string _body;
+
+        /// <param name="scenario">The scenario's name.</param>
+        /// <param name="body">The report's members after <c>failure</c>, each led by a comma (JSON).</param>
+        public SmokeReportSnapshot(string scenario, string body)
+        {
+            _scenario = scenario;
+            _body = body;
+        }
+
+        /// <summary>The report's JSON for <paramref name="failure"/> (null: a pass).</summary>
+        public string Compose(string failure) =>
+            new StringBuilder("{\"scenario\":").Append(Quote(_scenario))
+                .Append(",\"passed\":").Append(failure == null ? "true" : "false")
+                .Append(",\"failure\":").Append(failure == null ? "null" : Quote(failure))
+                .Append(_body).Append('}').ToString();
+
+        /// <summary><paramref name="text"/> as a JSON string (the report's one escaping rule).</summary>
+        public static string Quote(string text)
+        {
+            var escaped = new StringBuilder("\"");
+            foreach (char c in text ?? string.Empty)
+            {
+                if (c == '"' || c == '\\')
+                {
+                    escaped.Append('\\').Append(c);
+                }
+                else if (c < ' ')
+                {
+                    escaped.Append("\\u").Append(((int)c).ToString("x4"));
+                }
+                else
+                {
+                    escaped.Append(c);
+                }
+            }
+
+            return escaped.Append('"').ToString();
+        }
+    }
+
+    /// <summary>
     /// Keeps the smoke flight from hanging silently: a heartbeat every 10 s (frames, step, scene, sim time) from its own thread, so it logs
-    /// even when no frame ticks; when frames stop for a minute or the run outlives its limit, it writes <c>smoke.json</c> with the step it was
-    /// in and ends the process with exit code 3.
+    /// even when no frame ticks; when frames stop for a minute or the run outlives its limit, it writes <c>smoke.json</c> — the last report
+    /// the main thread published, with the reason — and ends the process with exit code 3.
     /// </summary>
     public interface ISmokeWatchdog : IDisposable
     {
-        /// <summary>Starts the heartbeat; <paramref name="report"/> builds the report for a failure reason.</summary>
-        void Start(Func<string, string> report);
+        /// <summary>Starts the heartbeat with the report as it stands (<paramref name="report"/>; main thread).</summary>
+        void Start(SmokeReportSnapshot report);
+
+        /// <summary>The report as it stands at a step boundary (main thread): what a stall or the run limit writes.</summary>
+        void Publish(SmokeReportSnapshot report);
 
         /// <summary>A frame ticked (main thread): <paramref name="simTime"/> is the flight's time, NaN outside a flight.</summary>
         void Frame(double simTime);
@@ -36,7 +88,7 @@ namespace Spatium.Diagnostics.Smoke
         readonly ILogService _log;
         readonly Stopwatch _clock = new Stopwatch();
         Timer _timer;
-        Func<string, string> _report;
+        SmokeReportSnapshot _report;
         long _frames;
         long _framesAtLastBeat = -1;
         double _lastAdvance;
@@ -51,12 +103,14 @@ namespace Spatium.Diagnostics.Smoke
             _log = log;
         }
 
-        public void Start(Func<string, string> report)
+        public void Start(SmokeReportSnapshot report)
         {
-            _report = report;
+            Publish(report);
             _clock.Start();
             _timer = new Timer(_ => Beat(), null, HeartbeatMilliseconds, HeartbeatMilliseconds);
         }
+
+        public void Publish(SmokeReportSnapshot report) => Volatile.Write(ref _report, report);
 
         public void Frame(double simTime)
         {
@@ -106,7 +160,8 @@ namespace Spatium.Diagnostics.Smoke
             _log.Error(nameof(SmokeWatchdog), "SMOKE: FAIL " + reason);
             try
             {
-                _output.WriteReport(_report(reason));
+                // The main thread's last published snapshot (immutable: nothing it appends now can tear it; it may be a step behind).
+                _output.WriteReport(Volatile.Read(ref _report).Compose(reason));
             }
             finally
             {

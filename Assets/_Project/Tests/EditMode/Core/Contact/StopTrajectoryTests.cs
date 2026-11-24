@@ -74,13 +74,52 @@ namespace Spatium.Tests.EditMode.Core.Contact
             // UX gate blocker 1 (RT 16b): BRAKING at 13.9 km (RDR 16.1 km), VS −33.1 m/s, HS 953.7 m/s, full thrust 3.6 m/s² (ACC 0.33 g at
             // THR 90 %), Isp ≈ 311 s, radius 1 753 km. Thrust held plain retrograde sinks 24.5 km (the false warning); carrying the weight, the
             // stop ends ~4.2 km lower (a straight line at γ = −2.0° over ~122 km) — STOP ≈ +11.9 km above the terrain.
+            // The steering holds the net acceleration along −v̂, so the path is the straight line of the starting velocity: height lost over
+            // downrange is 33.1 / 953.7 exactly — here, on the curved Moon with the mass falling, because the centrifugal relief and the mass
+            // change only the deceleration's size, never its direction (to rounding).
             const double mass = 15000.0, thrust = 3.6 * mass, exhaust = 3050.0, radar = 16100.0;
             StopTrajectory stop = StopTrajectory.Integrate(-33.1, 953.7, thrust, thrust / exhaust, mass, MoonG, 0.0, 1753.4e3, double.PositiveInfinity, radar);
             TestContext.WriteLine($"lost {stop.HeightLost:F0} m over {stop.Downrange / 1000:F1} km in {stop.Time:F0} s");
             Assert.That(stop.CanStop, Is.True);
             Assert.That(stop.ReachesGround, Is.False);
-            Assert.That(stop.HeightLost, Is.EqualTo(4230.0).Within(150.0));
+            Assert.That(stop.HeightLost / stop.Downrange, Is.EqualTo(33.1 / 953.7).Within(1e-6 * 33.1 / 953.7), "down the starting velocity's line");
             Assert.That(radar - stop.HeightLost, Is.GreaterThan(10000.0), "no warning, with margin");
+        }
+
+        [Test]
+        public void A_level_stop_at_a_thrust_to_weight_of_1_02_is_sized_by_the_steered_deceleration_and_stops()
+        {
+            // S6 fix-batch gate-4 S4: level at 50 m/s over flat ground, T/W 1.02, constant mass, no spool. Holding the weight, the level
+            // deceleration is √(a_T² − g²) = 0.201 g — five times less than a_T, which the step budget used to be sized by (1,013 steps
+            // needed of 1,000: a false "cannot stop"). The stop: v²/(2√(a_T² − g²)) = 3,839 m downrange, none of it lost in height.
+            const double v = 50.0, g = MoonG, aT = 1.02 * g;
+            StopTrajectory stop = StopTrajectory.Integrate(0.0, v, aT * Mass, 0.0, Mass, g, 0.0);
+            double level = System.Math.Sqrt(aT * aT - g * g);
+            Assert.That(stop.Known, Is.True, "an answer within the budget");
+            Assert.That(stop.CanStop, Is.True);
+            Assert.That(stop.Downrange, Is.EqualTo(v * v / (2.0 * level)).Within(1e-6 * v * v / (2.0 * level)));
+            Assert.That(stop.Time, Is.EqualTo(v / level).Within(1e-6 * v / level));
+            Assert.That(stop.HeightLost, Is.EqualTo(0.0).Within(1e-9));
+        }
+
+        [TestCase(0.0)]
+        [TestCase(-2.0)]
+        public void At_PDI_the_stop_runs_down_the_near_level_line_and_loses_only_its_sink_share_of_the_downrange(double vertical)
+        {
+            // UX gate re-run (S6): STOP read +16.2 km with RDR 16.2 km at PDI. PDI is the descent orbit's periapsis: HS ≈ 1,690 m/s at 16.2 km,
+            // g 1.59 m/s² there, v²/r = 1.63 m/s² — the effective weight is about nil (slightly negative), and at 3.6 m/s² full thrust holds
+            // the line all the way down as the relief fades (√(a_T² − g²) > 0 throughout). The stop runs down the starting velocity's line:
+            // level at a level start, so nothing is lost and STOP = RDR is the model's answer, not a degenerate result; with a 2 m/s sink it
+            // loses downrange × 2/1690 (≈ 0.3 km over ~300 km). Neither runs out of steps.
+            const double mass = 15000.0, thrust = 3.6 * mass, exhaust = 3050.0, radar = 16200.0, horizontal = 1690.0;
+            const double radius = 1737.4e3 + radar, g = 1.62 * (1737.4e3 / radius) * (1737.4e3 / radius);
+            StopTrajectory stop = StopTrajectory.Integrate(vertical, horizontal, thrust, thrust / exhaust, mass, g, 0.0, radius, double.PositiveInfinity, radar);
+            TestContext.WriteLine($"sink {-vertical} m/s: lost {stop.HeightLost:F1} m over {stop.Downrange / 1000:F1} km in {stop.Time:F0} s");
+            Assert.That(stop.Known, Is.True);
+            Assert.That(stop.CanStop, Is.True);
+            Assert.That(stop.ReachesGround, Is.False);
+            Assert.That(stop.Downrange, Is.InRange(250e3, horizontal * horizontal / (2.0 * 3.6)), "between the mass-falling and constant-mass bounds");
+            Assert.That(stop.HeightLost, Is.EqualTo(-vertical / horizontal * stop.Downrange).Within(1e-6 * stop.Downrange), "the sink's share of the line");
         }
 
         [Test]

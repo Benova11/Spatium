@@ -44,6 +44,8 @@ namespace Spatium.EditorTools.Dev
         static RenderTexture s_target;
         static RenderTexture s_uiTarget;
         static UnityEngine.UIElements.PanelSettings s_panel;
+        static bool s_panelClearColor;
+        static Color s_panelClearValue;
         static UnityEngine.Camera s_bound;
         static LifetimeScope s_leaving;
         static double s_waitStarted;
@@ -380,6 +382,9 @@ namespace Spatium.EditorTools.Dev
                 throw new InvalidOperationException($"PlayCapture: the HUD panel already draws into '{s_panel.targetTexture.name}', not the screen.");
             }
 
+            // Kept to put back afterwards (gate-4 note: the capture left the asset's clear values changed).
+            s_panelClearColor = s_panel.clearColor;
+            s_panelClearValue = s_panel.colorClearValue;
             s_panel.targetTexture = s_uiTarget;
             s_panel.clearColor = true;
             s_panel.colorClearValue = Color.clear;
@@ -391,7 +396,8 @@ namespace Spatium.EditorTools.Dev
             if (s_panel != null)
             {
                 s_panel.targetTexture = null;
-                s_panel.clearColor = false;
+                s_panel.clearColor = s_panelClearColor;
+                s_panel.colorClearValue = s_panelClearValue;
                 s_panel = null;
             }
         }
