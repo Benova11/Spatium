@@ -26,6 +26,12 @@ namespace Spatium.App.Installers
     /// </summary>
     static class SaveInstaller
     {
+        /// <summary>
+        /// The engine-side sections' value types of Spatium's own (S6 gate-4 N3; one list): with the state roots, the only types a save file may
+        /// name. The hints section is a list of strings (no entry needed).
+        /// </summary>
+        public static SaveSectionTypes SectionTypes { get; } = new SaveSectionTypes(new[] { typeof(Spatium.Gameplay.Session.LaunchRecord) });
+
         public static void Register(IContainerBuilder builder)
         {
             RegisterSaveStack(builder);
@@ -62,6 +68,7 @@ namespace Spatium.App.Installers
         public static void RegisterSaveStack(IContainerBuilder builder)
         {
             builder.RegisterInstance(SaveMigrationTable.Default);
+            builder.RegisterInstance(SectionTypes);
             builder.Register<FlightSaveCodec>(Lifetime.Scoped).As<IFlightSaveCodec>();
             builder.Register<ISaveStorage>(
                 resolver => new FileSaveStorage(new FileTextStore(resolver.Resolve<IStoragePaths>().SaveDirectory, SaveFormat.Extension)), Lifetime.Scoped);

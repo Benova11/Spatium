@@ -188,7 +188,8 @@ namespace Spatium.Tests.EditMode.Core.Support
                     new LifeSupportRule(LifeSupport),
                     HoldRule,
                     new CommsRule(Links, Parts, CommsSettings.Default, SystemsForecastSettings.Default),
-                    new MechanismsRule(Inputs, Mechanisms)),
+                    new MechanismsRule(Inputs, Mechanisms),
+                    new DeadBandLatchRule(Inputs)),
                 new VehiclePaths(gravity, Frames, Hold), SystemLog, SystemsForecastSettings.Default);
             PowerReadouts = new PowerReadouts(Universe, PowerModel, Sunlight, Systems, new VehiclePaths(gravity, Frames, Hold), PowerSettings.Default,
                 SystemsForecastSettings.Default);
@@ -237,7 +238,7 @@ namespace Spatium.Tests.EditMode.Core.Support
                 new ReferenceFramePhase(ReferenceFrames),
                 new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules(), OrbitMath,
                     new Spatium.Core.Mission.MissionVehicleFacts(Stages, Roles, Parts, SiteReadouts)),
-                new Spatium.Core.Mission.MissionSystemsRecorderPhase(PowerReadouts, LifeSupportReadouts, RcsReadouts),
+                new Spatium.Core.Mission.MissionSystemsRecorderPhase(PowerModel, LifeSupport, Supply, Parts),
             });
             Coordinator = new SimulationCoordinator(Universe, phases.ToArray(), Settings, Clock, Rails, WarpLimits, Events);
         }

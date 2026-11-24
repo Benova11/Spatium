@@ -23,7 +23,7 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>
         /// Case 1, wings left stowed after TLI: the bus dies at 9.45 kWh × 0.95 / 1.6 kW = 5.61 h (brief: ≈ T+5 h 33 m); as flown the antenna is
         /// stowed until TLI's cut-off (1.48 kW until then), so t = t_TLI + (9.45 kWh − 1.48 kW·t_TLI/0.95)·0.95/1.6 kW. CO₂ removal stops with it,
-        /// and the cabin reaches 8 kPa 12.59 h later (≈ T+18 h): crew lost, the mission ended with the chain bus dead (wings stowed) → removal
+        /// and the cabin (3 m³ free) reaches 8 kPa 4.7203 h later (≈ T+10.39 h; S6 review W2): crew lost, the mission ended with the chain bus dead (wings stowed) → removal
         /// stopped → crew lost. The stowed wings cannot deploy once the bus is dead.
         /// </summary>
         [Test]
@@ -55,9 +55,9 @@ namespace Spatium.Tests.EditMode.Sim
 
             var lost = m.SystemEvents(VehicleSystemEventKind.CrewLost);
             Assert.That(lost.Count, Is.EqualTo(1), "crew lost");
-            Assert.That((lost[0].Time - dead[0].Time) / Hour, Is.EqualTo(12.59).Within(0.01), "brief: CO2 8 kPa 12.6 h after removal stopped");
+            Assert.That((lost[0].Time - dead[0].Time) / Hour, Is.EqualTo(4.7203).Within(0.01), "review W2: CO2 8 kPa 4.72 h after removal stopped (3 m³)");
             Assert.That(lost[0].Cause, Is.EqualTo((int)CrewLossCause.CarbonDioxide));
-            TestContext.WriteLine($"crew lost T+{(lost[0].Time - m.LiftOff) / Hour:F2} h (brief ≈ T+18 h)");
+            TestContext.WriteLine($"crew lost T+{(lost[0].Time - m.LiftOff) / Hour:F2} h (review W2 ≈ T+10.39 h)");
 
             MissionRecord record = m.Sim.Universe.Mission;
             Assert.That(record.TryGetFirst(MissionEventKind.CrewLost, out _), Is.True, "the mission ends: crew lost");
@@ -75,7 +75,7 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>
         /// Case 1, edge-on: the wings deployed after TLI but the vehicle held (stability assist) with the Sun along their booms — sin ψ ≈ 0, so they
         /// give nothing in full sunlight and the bus dies as if they were stowed (brief §8 case 1: ≈ 5.6 h; the Sun moves ≈ 1°/day, sin ψ stays
-        /// ≈ 0.02), the cause "edge-on", the read-out's edge-on fact raised; CO₂ then kills the crew 12.59 h later.
+        /// ≈ 0.02), the cause "edge-on", the read-out's edge-on fact raised; CO₂ then kills the crew 4.72 h later (3 m³ cabin).
         /// </summary>
         [Test]
         public void Wings_edge_on_to_the_Sun_kill_the_bus_then_the_crew()
@@ -105,7 +105,7 @@ namespace Spatium.Tests.EditMode.Sim
             Assert.That(busDead / Hour, Is.EqualTo(5.61).Within(0.3), "brief: ≈ 5.6 h, as stowed");
             Assert.That(dead[0].Cause, Is.EqualTo((int)PowerShortfall.WingsEdgeOn));
             Assert.That(m.SystemEvents(VehicleSystemEventKind.WingsEdgeOn).Count, Is.GreaterThanOrEqualTo(1));
-            Assert.That((lost[0].Time - dead[0].Time) / Hour, Is.EqualTo(12.59).Within(0.01), "CO2 8 kPa 12.6 h after removal stopped");
+            Assert.That((lost[0].Time - dead[0].Time) / Hour, Is.EqualTo(4.7203).Within(0.01), "CO2 8 kPa 4.72 h after removal stopped (3 m³)");
         }
 
         /// <summary>

@@ -8,9 +8,9 @@ namespace Spatium.Core.Vehicles
     /// </summary>
     public sealed class LifeSupportModuleDefinition : IPartModuleDefinition
     {
-        /// <param name="cabinVolume">Free cabin volume, m³ (8).</param>
+        /// <param name="cabinVolume">Free cabin volume, m³ (3 for the capsule: its whole outer frustum, 2.5 m base, 1.25 m top, 2.4 m long, is 6.87 m³).</param>
         /// <param name="cabinTemperature">Cabin temperature, K (295).</param>
-        /// <param name="oxygenSupplyRate">O₂ drawn from the supply per crew member, kg/s (0.84 kg/d: metabolic + 10 % leak allowance).</param>
+        /// <param name="oxygenSupplyRate">O₂ drawn from the supply per crew member, kg/s (0.84 kg/d: BVAD low nominal).</param>
         /// <param name="oxygenMetabolicRate">O₂ the crew breathes from the cabin when the supply is out, kg/s (0.82 kg/d).</param>
         /// <param name="carbonDioxideRate">CO₂ produced, kg/s (1.04 kg/d).</param>
         /// <param name="waterRate">Water, kg/s (3.0 kg/d).</param>

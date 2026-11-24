@@ -125,8 +125,8 @@ namespace Spatium.Core.LifeSupport
 
             CabinModuleState s = cabin.State;
             LifeSupportModuleDefinition d = cabin.Definition;
-            readout = new LifeSupportReadout(cabin.Crew, s.Condition, s.LossCause, pools, LifeSupportModel.OxygenPressure(d, s.OxygenMass),
-                LifeSupportModel.CarbonDioxidePressure(d, s.CarbonDioxideMass), rates.Scrubbing, first, firstIn, s.PeakCarbonDioxidePressure,
+            readout = new LifeSupportReadout(cabin.Crew, s.Condition, s.LossCause, pools, LifeSupportModel.OxygenPressure(d, cabin.OxygenMass),
+                LifeSupportModel.CarbonDioxidePressure(d, cabin.CarbonDioxideMass), rates.Scrubbing, first, firstIn, s.PeakCarbonDioxidePressure,
                 LifeSupportModel.CarbonDioxidePressure(d, rates.CabinCarbonDioxide), LifeSupportModel.OxygenPressure(d, rates.CabinOxygen),
                 LifeSupportModel.CarbonDioxidePressure(d, cabin.Crew * d.CarbonDioxideRate), LifeSupportModel.OxygenPressure(d, cabin.Crew * d.OxygenMetabolicRate));
             return true;

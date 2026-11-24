@@ -36,6 +36,8 @@ namespace Spatium.Core.Vehicles
         /// <summary>Last edge-on state seen (wings deployed, sunlit, load above generation for incidence): −1 unknown, 0 no, 1 yes.</summary>
         public int EdgeOn { get; set; } = -1;
 
+        public int CaptureLength => 10;
+
         public int Capture(double[] buffer, int at)
         {
             buffer[at] = BusUp ? 1 : 0;

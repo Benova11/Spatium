@@ -85,6 +85,12 @@ namespace Spatium.Meta.Saves
 
         public FlightLoadResult Load(SaveEntry entry, FlightSaveDocument document)
         {
+            // The same guard as the other loads (S6 gate-4 N4): never a swap while an asynchronous load is between its read and its swap.
+            if (_loading)
+            {
+                return FlightLoadResult.Failed(LoadFailure.Busy);
+            }
+
             _swap.Apply(document);
             return Loaded(FlightLoadResult.Loaded(entry, false, 0, null), LoadRoute.Revert);
         }

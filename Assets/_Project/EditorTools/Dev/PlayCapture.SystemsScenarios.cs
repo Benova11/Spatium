@@ -16,7 +16,7 @@ namespace Spatium.EditorTools.Dev
     /// <list type="bullet">
     /// <item><c>systems_wings_stowed</c>: <c>mission_moon</c> to TLI cut-off, the wings left stowed, then the coast at the highest warp the player
     /// asks for — every warp stop Core makes captured with its reason, the alert line and the systems; the bus dies (Core ≈ T+5.66 h), CO₂
-    /// climbs, the crew is lost (Core ≈ T+18.25 h): the crew-lost panel.</item>
+    /// climbs, the crew is lost (Core ≈ T+10.39 h with the 3 m³ cabin): the crew-lost panel.</item>
     /// <item><c>systems_early_separation</c>: <c>mission_round_trip</c> with the return stage dropped at EI − 5 h (the two presses and the §6.2
     /// warning), the capsule's bus dying before the interface.</item>
     /// <item><c>systems_tight_deadband</c>: <c>mission_round_trip</c> with the dead-band at 0.1° after TEI (<c>Alt+B</c> twice), warp to the RCS stops.</item>

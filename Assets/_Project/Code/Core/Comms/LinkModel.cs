@@ -62,7 +62,7 @@ namespace Spatium.Core.Comms
                         continue;
                     }
 
-                    BodyId blocked = Blocking(host.Id, site, vehicleAt, time);
+                    BodyId blocked = Blocking(host.Id, body, site, vehicleAt, time);
                     if (!blocked.IsNone)
                     {
                         occulter = blocked;
@@ -118,8 +118,13 @@ namespace Spatium.Core.Comms
             }
         }
 
-        /// <summary>The first body but the station's own (and the Sun) whose sphere cuts the segment station → vehicle; none if clear.</summary>
-        BodyId Blocking(BodyId host, Vector3d site, Vector3d vehicleAt, double time)
+        /// <summary>
+        /// The first body but the station's own (and the Sun) whose sphere cuts the segment station → vehicle; none if clear. The vehicle's
+        /// own reference body is tested against a sphere no larger than the vehicle's distance from its centre (S6 astrodynamics review W1):
+        /// a vehicle on terrain below the datum (a mare site ≈ 1.9 km under the Moon's 1,737.4 km sphere) is not inside its own body — the
+        /// test then asks only whether the line leaves through the body, i.e. the vehicle's local horizon.
+        /// </summary>
+        BodyId Blocking(BodyId host, BodyId vehicleBody, Vector3d site, Vector3d vehicleAt, double time)
         {
             var bodies = _bodies.Bodies;
             Vector3d d = vehicleAt - site;
@@ -133,8 +138,9 @@ namespace Spatium.Core.Comms
                 }
 
                 Vector3d centre = _ephemeris.StateRelativeTo(other.Id, host, time).Position;
+                double radius = other.Id == vehicleBody ? System.Math.Min(other.Radius, (vehicleAt - centre).Magnitude * (1 - 1e-9)) : other.Radius;
                 double u = MathD.Clamp01(Vector3d.Dot(centre - site, d) / length2);
-                if ((site + d * u - centre).SqrMagnitude < other.Radius * other.Radius)
+                if ((site + d * u - centre).SqrMagnitude < radius * radius)
                 {
                     return other.Id;
                 }

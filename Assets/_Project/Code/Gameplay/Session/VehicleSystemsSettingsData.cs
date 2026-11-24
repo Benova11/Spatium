@@ -33,6 +33,8 @@ namespace Spatium.Gameplay.Session
         public double nominalOxygenKilopascals = LifeSupportSettings.Default.NominalOxygen / 1000;
         public double nominalCarbonDioxideKilopascals = LifeSupportSettings.Default.NominalCarbonDioxide / 1000;
         public double[] carbonDioxideWarningsKilopascals = { 1, 2, 4 };
+        [Tooltip("CO₂ level at which the crew is impaired, kPa.")]
+        public double carbonDioxideImpairedKilopascals = LifeSupportSettings.Default.CarbonDioxideImpaired / 1000;
         public double carbonDioxideLostKilopascals = LifeSupportSettings.Default.CarbonDioxideLost / 1000;
         public double oxygenImpairedKilopascals = LifeSupportSettings.Default.OxygenImpaired / 1000;
         public double oxygenLostKilopascals = LifeSupportSettings.Default.OxygenLost / 1000;
@@ -66,7 +68,7 @@ namespace Spatium.Gameplay.Session
             busFloor, busRestart, edgeOnSine);
 
         public LifeSupportSettings ToLifeSupportSettings() => new LifeSupportSettings(nominalOxygenKilopascals * 1000, nominalCarbonDioxideKilopascals * 1000,
-            Scaled(carbonDioxideWarningsKilopascals, 1000), carbonDioxideLostKilopascals * 1000, oxygenImpairedKilopascals * 1000, oxygenLostKilopascals * 1000,
+            Scaled(carbonDioxideWarningsKilopascals, 1000), carbonDioxideImpairedKilopascals * 1000, carbonDioxideLostKilopascals * 1000, oxygenImpairedKilopascals * 1000, oxygenLostKilopascals * 1000,
             waterImpairedHours * 3600, waterLostHours * 3600);
 
         public CommsSettings ToCommsSettings() => new CommsSettings(systemNoiseTemperature, linkLossDecibels, requiredEbN0, highRate, lowCarrierToNoise, linkSampleStep);

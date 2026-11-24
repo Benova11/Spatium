@@ -11,7 +11,8 @@ namespace Spatium.Core.Flight
     /// dead-band in force — the pilot's, or AUTO: the coasting value, the pointing value while a flight program is engaged — shared over
     /// the sources that can fire in proportion to their authority on that axis, each from its host. A segment ends where a host crosses a
     /// warning fraction or empties (its thrusters go inert, the share moves). Active control (slews, ORIENT, entry) is burnt by the
-    /// actuators from the torque they deliver. The dead-band is written to the vehicle's commands here (saved).
+    /// actuators from the torque they deliver. Reads only: the dead-band is latched onto the vehicle's commands (saved) by
+    /// <see cref="DeadBandLatchRule"/>, never by a forecast (S6 gate-4 N1).
     /// </summary>
     public sealed class AttitudeHoldRule : IVehicleSystemRule
     {
@@ -33,9 +34,15 @@ namespace Spatium.Core.Flight
 
         public bool ForecastsStops => true;
 
-        /// <summary>The dead-band in force on <paramref name="vehicle"/>, rad.</summary>
-        public double DeadBand(VehicleState vehicle) => vehicle.Commands.DeadBand > 0 ? vehicle.Commands.DeadBand
-            : vehicle.Program.Engaged ? _settings.PointingDeadBand : _settings.CoastingDeadBand;
+        /// <summary>The dead-band in force on <paramref name="vehicle"/>, rad (pure: the pilot's from the input, else as latched on its commands).</summary>
+        public double DeadBand(VehicleState vehicle)
+        {
+            double pilot = PilotDeadBand(vehicle);
+            return pilot > 0 ? pilot : vehicle.Program.Engaged ? _settings.PointingDeadBand : _settings.CoastingDeadBand;
+        }
+
+        /// <summary>The pilot's dead-band, rad; 0 for AUTO. Read through the input (what <see cref="DeadBandLatchRule"/> latches onto the commands).</summary>
+        public double PilotDeadBand(VehicleState vehicle) => _inputs.TryRead(vehicle.Id, out ControlInput input) ? input.DeadBand : vehicle.Commands.DeadBand;
 
         /// <summary>The hold's propellant draws now, per host (empty when not holding on rails), kg/s.</summary>
         public IReadOnlyList<HoldDraw> Draws(VehicleState vehicle)
@@ -47,7 +54,6 @@ namespace Spatium.Core.Flight
         public double NextBreak(in SystemSegment segment, double horizon)
         {
             VehicleState vehicle = segment.Vehicle;
-            SyncDeadBand(vehicle);
             Collect(vehicle);
             double next = double.PositiveInfinity;
             for (int k = 0; k < _draws.Count; k++)
@@ -65,20 +71,11 @@ namespace Spatium.Core.Flight
         public void Advance(in SystemSegment segment, double dt, ISystemEventLog log)
         {
             VehicleState vehicle = segment.Vehicle;
-            SyncDeadBand(vehicle);
             Collect(vehicle);
             for (int k = 0; k < _draws.Count; k++)
             {
                 HoldDraw d = _draws[k];
                 _supply.Draw(vehicle, d.Host, d.Propulsion, d.Rate * dt, segment.Time + dt, log);
-            }
-        }
-
-        void SyncDeadBand(VehicleState vehicle)
-        {
-            if (_inputs.TryRead(vehicle.Id, out ControlInput input))
-            {
-                vehicle.Commands.DeadBand = input.DeadBand;
             }
         }
 

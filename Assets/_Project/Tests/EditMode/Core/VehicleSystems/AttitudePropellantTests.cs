@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using Spatium.Core.Flight;
 using Spatium.Core.Math;
@@ -22,11 +23,41 @@ namespace Spatium.Tests.EditMode.Core.VehicleSystems
             Assert.That(LimitCycle.MassRate(2, 220, 0.030, 1.14, 3000, 2 * Degree, 200) * 86400, Is.EqualTo(20.9).Within(0.05));
 
         /// <summary>
-        /// Brief §5 table, as flown by the rule: the capsule alone (3.9 t, its own inertia and geometry) holding at the AUTO 2° coasting band burns
-        /// ≈ 3.3 kg/h (the brief's inertias (U ±50 %)), and 0.1° twenty times as much (the 1/θ law).
+        /// The hold rule against the closed form on a rig of known inertia and arm (S6 astrodynamics review): a full 1,000 kg cylinder
+        /// (r 2 m, L √24 m: I 3,000 kg·m² about pitch and yaw, 2,000 about roll) with a ring of four 220 N blocks of radius 1.14 m through its
+        /// centre (arm 1.14 m about every axis), n 2, t 30 ms, I_sp,p 200 s, holding 2°: ṁ = (n·F·t)²·ℓ/(4·I·θ·I_sp,p·g₀) per axis — 20.889 kg/d
+        /// about pitch — summed over the three axes, 1e-9 relative; and 0.1° twenty times as much (the 1/θ law).
         /// </summary>
         [Test]
-        public void The_capsule_alone_holds_at_the_briefs_rate()
+        public void A_hold_on_a_known_rig_burns_the_closed_form_per_axis()
+        {
+            const double dry = 900, rcs = 100, radius = 2, arm = 1.14, theta = 2 * Degree;
+            var modules = new List<IPartModuleDefinition>(TestSystems.RcsTanks(rcs))
+            {
+                new AttitudeThrusterModuleDefinition(4, TestSystems.RcsThrust, arm, 0, TestSystems.Propulsion(SupplyOrder.Primary)),
+            };
+            var parts = new PartCatalog(new[] { new PartDefinition("rig", "rig", dry, radius, System.Math.Sqrt(24), Vector3d.Zero, new AttachNodeDefinition[0], modules) });
+            TestSimulation sim = TestSimulation.EarthWithoutAir(parts);
+            var blueprint = new VehicleBlueprint("rig", new[] { new PartPlacement(1, "rig", -1, "", "", Vector3d.Zero, QuaternionD.Identity) }, new BlueprintStage[0]);
+            VehicleState rig = sim.Spawn(blueprint, new Vector3d(TestBodies.EarthRadius + 400e3, 0, 0), new Vector3d(0, 7670, 0), QuaternionD.Identity, Situation.Coasting);
+            rig.Commands.AttitudeMode = AttitudeMode.StabilityAssist;
+            rig.Commands.DeadBand = theta;
+
+            double impulse = 2 * 220 * 0.030, perAxis = impulse * impulse * arm / (4 * theta * 200 * 9.80665);
+            Assert.That(perAxis / 3000 * 86400, Is.EqualTo(20.889).Within(5e-4), "review: 20.889 kg/d about pitch");
+            double expected = perAxis * (1 / 3000.0 + 1 / 3000.0 + 1 / 2000.0);
+            Assert.That(Rate(sim, rig), Is.EqualTo(expected).Within(1e-9 * expected), "ṁ = (nFt)²ℓ/(4Iθ I_sp,p g₀), summed over the axes");
+            rig.Commands.DeadBand = 0.1 * Degree;
+            Assert.That(Rate(sim, rig), Is.EqualTo(20 * expected).Within(1e-9 * 20 * expected), "the 1/θ law");
+        }
+
+        /// <summary>
+        /// The capsule alone as flown by the rule (3.9 t, its own inertia and twelve-thruster ring) at the AUTO 2° coasting band, reported against
+        /// the brief §5 table's ≈ 3.3 kg/h (whose ℓ and I carry U ±50 %; the closed form itself is asserted on a known rig above), and 0.1°
+        /// twenty times as much (the 1/θ law).
+        /// </summary>
+        [Test]
+        public void The_capsule_alone_holds_by_the_one_over_theta_law()
         {
             PartCatalog parts = TestLv9.Catalog();
             TestSimulation sim = TestSimulation.EarthWithoutAir(parts);
@@ -34,10 +65,8 @@ namespace Spatium.Tests.EditMode.Core.VehicleSystems
                 QuaternionD.Identity, Situation.Coasting);
             capsule.Commands.AttitudeMode = AttitudeMode.StabilityAssist;
             double auto = Rate(sim, capsule);
-            TestContext.WriteLine($"capsule alone at 2°: {auto * 3600:F2} kg/h");
-            // The rate goes as ℓ/I; the brief gives both (U ±50 %), so its 3.3 kg/h spans 3.3 × [0.5/1.5, 1.5/0.5] = 1.1 … 9.9 kg/h. Ours sits low:
-            // the capsule's twelve thrusters on their ring have a shorter mean arm per contributing nozzle than the brief's 1.14 m (reported).
-            Assert.That(auto * 3600, Is.InRange(3.3 / 3, 3.3 * 3), "brief §5: 3.3 kg/h within its stated uncertainty on ℓ and I");
+            TestContext.WriteLine($"capsule alone at 2°: {auto * 3600:F2} kg/h (brief §5 table ≈ 3.3 kg/h, U ±50 % on ℓ and I)");
+            Assert.That(auto, Is.GreaterThan(0));
             sim.Inputs.Write(capsule.Id, default(ControlInput).WithDeadBand(0.1 * Degree));
             capsule.Commands.DeadBand = 0.1 * Degree;
             Assert.That(Rate(sim, capsule), Is.EqualTo(20 * auto).Within(1e-9).Percent, "the 1/θ law");
