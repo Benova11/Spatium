@@ -11,10 +11,11 @@
   built, kept until their verdicts: [Sprint 5](plans/2026-11-24-sprint-5-and-back.md), [Sprint 4](plans/2026-11-23-sprint-4-to-the-moon.md),
   [Sprint 3](plans/2026-11-22-sprint-3-assembly.md), [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md),
   [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 6 — every build task merged and verified on `development` (T1–T6, T6b, T9–T11: UX gate
-  fixes, launch site and three look passes, living-vehicle systems and UI, save/load and settings screens, Sun-behind
-  landing rule; the in-game round trip is repeatable bit for bit). Left: T7 (player build), T8 (code, astrodynamics and
-  UX-gate reviews, audio list), sprint close. No agents in flight; the board's last Log line is the hand-over.
+- **Current focus:** Sprint 6 — every build task is merged and green (gauntlet 791 tests, 17 simulation guards,
+  LongRun 61/61; in-game round trip passes). The reviews ran (gate 4 twice, astrodynamics, UX gate) and their blockers
+  are fixed; a first macOS player builds and flies its smoke flight in batch mode. In flight: T17 (review should-fixes).
+  Open before the sprint closes: the UX gate re-run on fresh frames, a windowed player run for frame cost at 1440p
+  (needs the Mac unlocked), the audio listening list, Ben's verdicts.
 - **Overall health:** 🟢 The whole first-slice mission runs in the game in one continuous scripted flight: pick or
   assemble LV-9 → launch window → orbit → TLI → lunar orbit → landing → lunar lift-off → return burn → guided entry →
   parachutes → splashdown → mission summary, matching the Core mission (peak 7.4 g, splash 8.6 m/s, T+6 d 21 h 38 m).
