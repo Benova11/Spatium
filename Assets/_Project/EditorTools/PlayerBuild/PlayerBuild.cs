@@ -21,7 +21,7 @@ namespace Spatium.EditorTools.Build
     /// (duplicate dependencies), builds the Addressables content, then a macOS Standalone IL2CPP player (Apple silicon) from the build scenes.
     /// <c>-smoke</c> adds <c>SPATIUM_SMOKE</c> (the <c>Spatium.Diagnostics</c> assembly and its installer); <c>-development</c> makes a
     /// development player; <c>-buildOut &lt;Spatium.app&gt;</c> names the app (default <c>Builds/macOS/Spatium.app</c>, or
-    /// <c>Builds/macOS/Spatium-Smoke.app</c>). Exits non-zero on any error. Headless: <c>tools/build/build-player.sh</c>.
+    /// <c>Builds/macOS/Spatium-Smoke.app</c>). Exits non-zero on any error. Headless: <c>tools/player/build-player.sh</c>.
     /// </summary>
     public static class PlayerBuild
     {

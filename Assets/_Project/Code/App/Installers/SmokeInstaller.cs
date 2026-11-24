@@ -8,7 +8,7 @@ namespace Spatium.App.Installers
 {
     /// <summary>
     /// The player smoke flight (S6 T7; rules §12: diagnostics in their own assembly, out of shipping builds). Compiled only in the smoke build
-    /// variant (<c>tools/build/build-player.sh --smoke</c> sets <c>SPATIUM_SMOKE</c>, the define <c>Spatium.Diagnostics</c> is constrained
+    /// variant (<c>tools/player/build-player.sh --smoke</c> sets <c>SPATIUM_SMOKE</c>, the define <c>Spatium.Diagnostics</c> is constrained
     /// to), so a shipping build has neither this installer nor the assembly. The command line is read once, here (rules §10).
     /// </summary>
     static class SmokeInstaller
