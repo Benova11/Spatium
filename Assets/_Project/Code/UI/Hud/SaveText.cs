@@ -14,7 +14,7 @@ namespace Spatium.UI.Hud
         public const string NoSaves = "No saves yet. F5 saves the flight; the game saves at its milestones.";
         public const string NoSavesThisFlight = "No saves of this flight yet. F5 saves it.";
         public const string Footer = "Saves are kept on disk.";
-        public const string LeaveAnywayButton = "LEAVE ANYWAY";
+        public const string LeaveWithoutSavingButton = "LEAVE WITHOUT SAVING";
         public const string StayButton = "STAY";
         public static readonly string NameInvalid = "Name the save: 1 to " + SaveSlotPolicy.MaxNameLength.ToString(CultureInfo.InvariantCulture) + " characters.";
         public const string MacFunctionKeys = "On a Mac laptop, hold fn for the F-keys (F5, F9, F10).";
@@ -151,14 +151,17 @@ namespace Spatium.UI.Hud
             : "Leave this flight? " + Refusal(canSave) + ".";
 
         /// <summary>
-        /// The leaving autosave failed: its cause, then whether to leave all the same (<c>LEAVE ANYWAY</c> / <c>STAY</c>) — the leave path's own
-        /// words (S6 fix-batch gate-4 note: not "the flight continues"): <c>Could not save - disk full. Nothing was overwritten. Leave this flight
-        /// without saving it?</c>
+        /// The leaving autosave failed (UX gate re-run, S6): its cause from the refusal table, then whether to leave all the same
+        /// (<see cref="LeaveWithoutSavingButton"/> / <see cref="StayButton"/>), and the save there is to come back to —
+        /// <c>Could not save - disk full. Nothing was overwritten. Leave without saving? The last save is quicksave, T+ 0d 00:12.</c>
+        /// <paramref name="lastSave"/> and <paramref name="lastSaveMet"/> are the flight's newest save's name and MET; an empty name (no save of
+        /// this flight) drops the last sentence.
         /// </summary>
-        public static string LeaveUnsavedPrompt(SaveRefusal refusal)
+        public static string LeaveUnsavedPrompt(SaveRefusal refusal, string lastSave, string lastSaveMet)
         {
             RefusalWords words = Words(refusal);
-            return words.Cause + (words.NothingOverwritten ? ". Nothing was overwritten" : string.Empty) + ". Leave this flight without saving it?";
+            return words.Cause + (words.NothingOverwritten ? ". Nothing was overwritten" : string.Empty) + ". Leave without saving?"
+                   + (string.IsNullOrEmpty(lastSave) ? string.Empty : " The last save is " + lastSave + ", " + lastSaveMet + ".");
         }
 
         public static string OverwritePrompt(string name, string met) => "Overwrite \"" + name + "\" (" + met + ")?";
