@@ -17,11 +17,11 @@ namespace Spatium.Tests.EditMode.Meta.Saves
         /// <summary>A fixed save time: the same inputs give the same bytes.</summary>
         public static readonly DateTime SavedUtc = new DateTime(2031, 3, 20, 12, 0, 0, DateTimeKind.Utc);
 
-        public SaveTestKit(TestSimulation sim, IPartCatalog parts = null)
+        public SaveTestKit(TestSimulation sim, IPartCatalog parts = null, SaveSectionTypes sections = null)
         {
             Sim = sim;
             Shape = new StateShape();
-            Codec = new FlightSaveCodec(Shape, SaveMigrationTable.Default, SaveSectionTypes.None);
+            Codec = new FlightSaveCodec(Shape, SaveMigrationTable.Default, sections ?? SaveSectionTypes.None);
             Content = new SaveContent(new SaveContentSources(parts ?? sim.Parts, sim.Catalog,
                 new[] { new KeyValuePair<string, object>("simulation", sim.Settings) }), new ContentHasher(new StateHasher(Shape)));
         }

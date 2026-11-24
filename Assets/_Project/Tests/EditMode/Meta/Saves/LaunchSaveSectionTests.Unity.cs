@@ -43,7 +43,7 @@ namespace Spatium.Tests.EditMode.Meta.Saves
             var here = new Flow { CurrentSession = launched };
             var hereSections = new FlightSaveSections();
             new LaunchSaveSection(here, here, TestParts.Catalog(), hereSections);
-            var kit = new SaveTestKit(TestSimulation.EarthWithoutAir());
+            var kit = new SaveTestKit(TestSimulation.EarthWithoutAir(), sections: new SaveSectionTypes(new[] { typeof(LaunchRecord) }));
             kit.Sim.Spawn(TestParts.PodOnly(), new Vector3d(7e6, 0, 0), new Vector3d(0, 7546, 0), QuaternionD.Identity, Situation.Coasting);
             FlightSaveDocument plain = kit.Document();
             var sections = new List<KeyValuePair<string, object>>();
