@@ -134,7 +134,6 @@ namespace Spatium.Gameplay.Hud
         public string CraftLabel { get; private set; } = string.Empty;
         public bool Restored { get; private set; }
         int _restores;
-        public double OnboardPropellant { get; private set; } = double.NaN;
         public StagingNext Staging { get; private set; }
 
         public void ToggleSpeedFrame() => _togglePending = true;
@@ -369,11 +368,10 @@ namespace Spatium.Gameplay.Hud
             ReadCraft(vehicle, count);
         }
 
-        /// <summary>Gate S7: with no propulsive stage, the vehicle's role label and the propellant aboard (its RCS).</summary>
+        /// <summary>Gate S7: with no propulsive stage, the vehicle's role label (its RCS amount is the systems model's active host: one source).</summary>
         void ReadCraft(IVehicleReader vehicle, int count)
         {
             CraftLabel = string.Empty;
-            OnboardPropellant = double.NaN;
             if (count > 0)
             {
                 return;
@@ -387,17 +385,6 @@ namespace Spatium.Gameplay.Hud
                 }
             }
 
-            double propellant = 0;
-            for (int p = 0; p < vehicle.Parts.Count; p++)
-            {
-                IReadOnlyList<IPartModuleReader> modules = vehicle.Parts[p].Modules;
-                for (int m = 0; m < modules.Count; m++)
-                {
-                    propellant += modules[m] is ITankModuleReader tank ? tank.Amount : 0;
-                }
-            }
-
-            OnboardPropellant = propellant;
             CraftLabel = CraftLabel.Length > 0 ? CraftLabel : vehicle.Name;
         }
 
@@ -477,7 +464,6 @@ namespace Spatium.Gameplay.Hud
             LoadLevel = StructuralLoadLevel.None;
             TotalDeltaV = double.NaN;
             CraftLabel = string.Empty;
-            OnboardPropellant = double.NaN;
             _stages.Clear();
             Staging = StagingNext.None;
         }

@@ -3,6 +3,7 @@ using Spatium.Core.Assembly;
 using Spatium.Core.Flight;
 using Spatium.Core.LifeSupport;
 using Spatium.Core.Power;
+using Spatium.Core.VehicleSystems;
 using Spatium.Core.Vehicles;
 using Spatium.Gameplay.Session;
 
@@ -31,8 +32,8 @@ namespace Spatium.Gameplay.Hud
     /// <summary>
     /// The living vehicle's condition alerts (UX living-vehicle §5.2–§5.4, rules §5.1): held while true, graded by Core's leads and levels
     /// (<see cref="SystemsLevelRules"/>), their numbers refreshed each frame from the systems read model. Actionability (a power caution posts only
-    /// when the player can deploy the wings, or they are out), relevance (inside the entry, a caution whose consequence falls after splashdown plus
-    /// the recovery wait stays in the row) and the dead-band advisories. Nothing on the pad, nothing once lost.
+    /// when the player can deploy the wings, or they are out; stowed by plan only when the bus drops before the phase ends), relevance (from the entry's
+    /// lead on, a consequence after splashdown plus the recovery wait is neither graded nor posted) and the dead-band advisories. Nothing on the pad, nothing once lost.
     /// </summary>
     public sealed class SystemsConditionAlerts : IFramePresenter
     {
@@ -59,42 +60,52 @@ namespace Spatium.Gameplay.Hud
             _context = context;
         }
 
+        /// <summary>
+        /// The battery alert's code while the wings are stowed by plan and the caution still stands (the bus drops before the phase ends plus the
+        /// grace, gate S6 B2): this plus the <see cref="StowedPhase"/>; its second value is the time to the phase's end (deploy after it).
+        /// </summary>
+        public const int StowedCodeBase = 100;
+
         public void Present(float frameSeconds)
         {
             SystemsRegime regime = _model.Regime;
             bool on = _model.HasVehicle && (regime == SystemsRegime.Flight || regime == SystemsRegime.Landed || regime == SystemsRegime.Entry);
             double age = System.Math.Max(0, _context.Universe.Time - _model.ReadTime);
             double now = _context.Universe.Time;
-            // §5.1 rule 2: inside the entry, a caution whose consequence falls after splashdown + the recovery wait stays in the row.
-            double relevantUntil = regime == SystemsRegime.Entry
-                ? now + System.Math.Max(0, _entry.TimeToInterface) + _context.Timeline.EntryDuration + _context.Timeline.RecoveryWait
-                : double.PositiveInfinity;
-            Power(on && _model.HasPower, age, now, relevantUntil);
+            // §5.1 rule 2: around the entry, a consequence after splashdown + the recovery wait is not posted (the read model's horizon, Core's rule).
+            double relevantUntil = _model.ConsequenceHorizon;
+            Power(on && _model.HasPower, age, now);
             Life(on && _model.HasLife, age, now, relevantUntil, regime);
             Rcs(on && _model.HasRcs, regime);
             DeadBand(on && _model.HasRcs);
         }
 
-        void Power(bool on, double age, double now, double relevantUntil)
+        void Power(bool on, double age, double now)
         {
             PowerReadout power = _model.Power;
             bool live = on && !power.Ground;
             _alerts.Hold(AlertKind.BusDead, AlertLevel.Warning, live && !power.BusUp, string.Empty, power.Floor, double.NaN);
-            double emptyIn = power.EmptyIn - age;
+            // The one estimator (gate S6 B3): the walk in flight, the capsule-alone forecast around the entry — the row's and the summary's figure.
+            double emptyIn = _model.PowerEmptyIn - age;
             ReadoutLevel level = live && power.BusUp ? _levels.Lead(emptyIn) : ReadoutLevel.None;
             AppendageFamily wings = _model.HasAppendages ? _model.Appendages.Wings : default;
-            // §5.1 rule 1: the player can act — no thrust and under the wings' load limit — or the wings are out (or there are none to deploy).
-            bool actionable = wings.Count == 0 || wings.Deployed > 0 || (!(_hud.Thrust > 0) && _model.Appendages.SensedAcceleration < wings.LoadLimit);
-            // The read model's grade carries §2.5's exception (stowed by plan to TLI cut-off): no caution there, no post.
-            bool graded = _model.Levels.Power != ReadoutLevel.None;
-            bool post = level == ReadoutLevel.Warning || (level == ReadoutLevel.Caution && graded && actionable && now + emptyIn <= relevantUntil);
             PowerShortfall cause = power.Shortfall;
-            double detail = cause == PowerShortfall.WingsEdgeOn ? EdgeAngle(power)
+            StowedExpectation stowed = _model.Stowed;
+            bool expected = stowed.Expected && cause == PowerShortfall.WingsStowed;
+            // §5.1 rule 1: the player can act — no thrust and under the wings' load limit — or the wings are out (or there are none to deploy). Stowed
+            // by plan, a caution that still stands (the bus drops before the phase ends + the grace) posts and says when to deploy (B2).
+            bool actionable = expected || wings.Count == 0 || wings.Deployed > 0 || (!(_hud.Thrust > 0) && _model.Appendages.SensedAcceleration < wings.LoadLimit);
+            // The read model's grade carries the entry horizon and the stowed-by-plan rule: no caution there, no post.
+            bool graded = _model.Levels.Power != ReadoutLevel.None;
+            bool post = level == ReadoutLevel.Warning || (level == ReadoutLevel.Caution && graded && actionable);
+            double detail = expected ? stowed.PhaseEnd - now
+                : cause == PowerShortfall.WingsEdgeOn ? EdgeAngle(power)
                 : cause == PowerShortfall.LoadAboveGeneration ? power.Load
                 : cause == PowerShortfall.BatteryAlone ? _entry.TimeToInterface
                 : double.NaN;
+            int code = expected ? StowedCodeBase + (int)stowed.Phase : (int)cause;
             _alerts.Hold(AlertKind.BatteryLow, level == ReadoutLevel.Warning ? AlertLevel.Warning : AlertLevel.Caution, post, string.Empty, emptyIn, detail,
-                (int)cause, power.Generation);
+                code, power.Generation);
         }
 
         void Life(bool on, double age, double now, double relevantUntil, SystemsRegime regime)
@@ -107,7 +118,7 @@ namespace Spatium.Gameplay.Hud
             double emptyIn = life.FirstEmptyIn - age;
             ReadoutLevel level = crewed ? _levels.Lead(emptyIn) : ReadoutLevel.None;
             int supply = IndexOf(life.FirstEmpty);
-            bool post = level == ReadoutLevel.Warning || (level == ReadoutLevel.Caution && now + emptyIn <= relevantUntil);
+            bool post = level == ReadoutLevel.Warning || (level == ReadoutLevel.Caution && EntryConsequenceHorizon.Relevant(now + emptyIn, relevantUntil));
             double follows = supply == 0 ? life.OxygenFall : supply == 2 ? life.CarbonDioxideRise : consequences.WaterImpaired;
             _alerts.Hold(AlertKind.ConsumableLow, level == ReadoutLevel.Warning ? AlertLevel.Warning : AlertLevel.Caution, post && supply >= 0, string.Empty,
                 emptyIn, follows, supply);
