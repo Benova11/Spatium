@@ -93,6 +93,11 @@ namespace Spatium.Core.Mission
     /// <summary>A leg's totals (UX §10.4's PLANNED / USED; the budget is the mission target's, by <see cref="LegId"/>).</summary>
     public sealed class MissionLegTotal
     {
+        /// <summary>For a save's reader (S6 gate-4 S4): a field the file lacks keeps this default.</summary>
+        MissionLegTotal()
+        {
+        }
+
         public MissionLegTotal(string legId)
         {
             LegId = legId;

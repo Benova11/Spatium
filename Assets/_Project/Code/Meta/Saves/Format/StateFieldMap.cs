@@ -73,8 +73,9 @@ namespace Spatium.Meta.Saves
         }
 
         /// <summary>
-        /// A new instance of a state class or struct to read fields into: through its parameterless constructor when it has one (public or
-        /// not: a field a save lacks keeps the constructor's default), else uninitialised (every field then comes from the file).
+        /// A new instance of a state class or struct to read fields into, through its parameterless constructor (public or not), so a field a
+        /// save lacks keeps the constructor's default. Every state class has one (S6 gate-4 S4; the state-graph guard test fails on one
+        /// without); a class without is refused (<see cref="SaveFormatException"/>), never built uninitialised.
         /// </summary>
         public object NewInstance(Type type)
         {
@@ -93,7 +94,12 @@ namespace Spatium.Meta.Saves
                 }
             }
 
-            return constructor != null ? constructor.Invoke(null) : System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type);
+            if (constructor == null)
+            {
+                throw new SaveFormatException($"{type.Name} has no parameterless constructor to read into");
+            }
+
+            return constructor.Invoke(null);
         }
 
         /// <summary>The type's line in the schema fingerprint: <c>Name{field:type;…}</c>.</summary>

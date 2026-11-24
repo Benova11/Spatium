@@ -24,6 +24,11 @@ namespace Spatium.Core.Flight
     /// </summary>
     public sealed class AscentParameters
     {
+        /// <summary>For a save's reader (S6 gate-4 S4): a field the file lacks keeps this default.</summary>
+        AscentParameters()
+        {
+        }
+
         public AscentParameters(
             double targetAltitude,
             double pitchOverSpeed,

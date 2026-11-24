@@ -6,7 +6,7 @@ namespace Spatium.Core.VehicleSystems
     /// <summary>
     /// How the vehicle-system rules find their transitions and stop warp (M6 brief §1 step 4, §2 "warp drops at 24 h, 1 h"; one home,
     /// mapped from the simulation settings asset): the lead times before a consequence at which warp stops, the shadow samples per
-    /// revolution, the bisection tolerance, the longest sample step, and the most segments one advance may walk.
+    /// revolution, the bisection tolerance, the longest sample step, and the most segments one forecast may walk.
     /// </summary>
     public sealed class SystemsForecastSettings
     {
@@ -45,6 +45,7 @@ namespace Spatium.Core.VehicleSystems
         /// <summary>The longest sample step of a transition search, s.</summary>
         public double MaxSampleStep { get; }
 
+        /// <summary>The most segments a forecast (a stop or event search) walks; an advance is never capped (it always reaches its end).</summary>
         public int MaxSegments { get; }
 
         /// <summary>How far a read-out's "empty in" walk looks ahead, s (beyond it: more than this).</summary>

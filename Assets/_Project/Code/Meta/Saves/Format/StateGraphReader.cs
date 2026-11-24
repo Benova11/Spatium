@@ -10,8 +10,8 @@ namespace Spatium.Meta.Saves
 {
     /// <summary>
     /// Reads what <see cref="StateGraphWriter"/> wrote into fresh objects (S6 T5), one operation per instance over one JSON reader:
-    /// <c>$id</c>/<c>$ref</c> rebuild shared objects as one; <c>$t</c> names the runtime type (resolved only among types the state walker
-    /// accepts, and only if it fits the declared type); fields are matched by name — one this build lacks is skipped and counted, one the
+    /// <c>$id</c>/<c>$ref</c> rebuild shared objects as one; <c>$t</c> names the runtime type (resolved only among the types the roots
+    /// and sections reach, and only if it fits the declared type); fields are matched by name — one this build lacks is skipped and counted, one the
     /// file lacks keeps the constructor's default. Anything malformed throws <see cref="SaveFormatException"/> with the field path; the
     /// codec turns it into <see cref="LoadFailure.Corrupt"/>.
     /// </summary>
@@ -23,13 +23,16 @@ namespace Spatium.Meta.Saves
         readonly JsonReader _reader;
         readonly Dictionary<int, object> _ids = new Dictionary<int, object>();
         readonly HashSet<Type> _types = new HashSet<Type>();
+        readonly HashSet<Type> _allowed;
 
-        public StateGraphReader(IStateShape shape, StateTypeNames names, StateFieldMap fields, JsonReader reader)
+        /// <param name="allowed">The only Spatium types a <c>$t</c> may name (<see cref="StateTypeReach"/>): what the roots and sections reach.</param>
+        public StateGraphReader(IStateShape shape, StateTypeNames names, StateFieldMap fields, JsonReader reader, HashSet<Type> allowed)
         {
             _shape = shape;
             _names = names;
             _fields = fields;
             _reader = reader;
+            _allowed = allowed ?? throw new ArgumentNullException(nameof(allowed));
         }
 
         /// <summary>Every class and struct type read (the schema fingerprint's set).</summary>
@@ -309,12 +312,38 @@ namespace Spatium.Meta.Saves
                 throw new SaveFormatException($"unknown type {name}");
             }
 
+            if (!Allowed(type))
+            {
+                throw new SaveFormatException($"type {name} is not one the state holds");
+            }
+
             if (!declared.IsAssignableFrom(type))
             {
                 throw new SaveFormatException($"a {type.Name} where a {declared.Name} belongs");
             }
 
             return type;
+        }
+
+        /// <summary>True when every Spatium type in <paramref name="type"/> (itself, its elements, its type arguments) is one the state reaches.</summary>
+        bool Allowed(Type type)
+        {
+            if (type.IsArray)
+            {
+                return Allowed(type.GetElementType());
+            }
+
+            if (type.IsGenericType)
+            {
+                foreach (Type argument in type.GetGenericArguments())
+                {
+                    if (!Allowed(argument)) return false;
+                }
+
+                return true;
+            }
+
+            return type.IsPrimitive || type == typeof(string) || type == typeof(decimal) || _allowed.Contains(type);
         }
 
         StateKind Kind(Type type, Type declared)

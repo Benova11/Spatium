@@ -41,9 +41,9 @@ namespace Spatium.Tests.EditMode.Core.Support
             new TankModuleDefinition(Mmh, kg * MmhShare, 0), new TankModuleDefinition(Nto, kg * NtoShare, 0),
         };
 
-        /// <summary>The capsule's cabin (brief §2: 8 m³, 295 K, BVAD per crew-day 0.84 O₂ supply / 0.82 metabolic, 1.04 CO₂, 3.0 water, 1.8 food; LiOH 1.6/1.04).</summary>
+        /// <summary>The capsule's cabin (brief §2: 3 m³ free volume (S6 review W2), 295 K, BVAD per crew-day 0.84 O₂ supply / 0.82 metabolic, 1.04 CO₂, 3.0 water, 1.8 food; LiOH 1.6/1.04).</summary>
         public static LifeSupportModuleDefinition Cabin() =>
-            new LifeSupportModuleDefinition(8.0, 295.0, 0.84 / 86400, 0.82 / 86400, 1.04 / 86400, 3.0 / 86400, 1.8 / 86400, 1.6 / 1.04, 2 * 1.04 / 86400);
+            new LifeSupportModuleDefinition(3.0, 295.0, 0.84 / 86400, 0.82 / 86400, 1.04 / 86400, 3.0 / 86400, 1.8 / 86400, 1.6 / 1.04, 2 * 1.04 / 86400);
 
         /// <summary>S-band omni (0 dBi, all round) of <paramref name="watts"/> RF.</summary>
         public static AntennaModuleDefinition Omni(double watts) => new AntennaModuleDefinition(2.2e9, watts, 0, 0, System.Math.PI, Vector3d.UnitX, 0, 0);

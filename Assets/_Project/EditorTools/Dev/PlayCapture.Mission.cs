@@ -107,7 +107,7 @@ namespace Spatium.EditorTools.Dev
                     if (universe.FixedStepsSinceBase >= MissionPlanAfterSteps)
                     {
                         Mission(c, $"plan at step {universe.FixedStepsSinceBase} after the clock base (gate {MissionPlanAfterSteps}), " +
-                                   $"t={universe.Time.ToString("R", Inv)} hash {UniverseStateHash.Of(universe):X16}");
+                                   $"t={universe.Time.ToString("R", Inv)} hash {c.Container.Resolve<IStateHasher>().Hash(universe):X16}");
                         PlanMission(c);
                     }
 

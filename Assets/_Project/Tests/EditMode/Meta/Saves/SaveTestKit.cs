@@ -21,9 +21,9 @@ namespace Spatium.Tests.EditMode.Meta.Saves
         {
             Sim = sim;
             Shape = new StateShape();
-            Codec = new FlightSaveCodec(Shape, SaveMigrationTable.Default);
+            Codec = new FlightSaveCodec(Shape, SaveMigrationTable.Default, SaveSectionTypes.None);
             Content = new SaveContent(new SaveContentSources(parts ?? sim.Parts, sim.Catalog,
-                new[] { new KeyValuePair<string, object>("simulation", sim.Settings) }), new ContentHasher(Shape));
+                new[] { new KeyValuePair<string, object>("simulation", sim.Settings) }), new ContentHasher(new StateHasher(Shape)));
         }
 
         public TestSimulation Sim { get; }

@@ -99,7 +99,7 @@ namespace Spatium.Core.Flight
                 rate += draw.Rate;
             }
 
-            readout = new AttitudePropellantReadout(hosts, rate, _hold.DeadBand(vehicle), vehicle.Commands.DeadBand <= 0,
+            readout = new AttitudePropellantReadout(hosts, rate, _hold.DeadBand(vehicle), _hold.PilotDeadBand(vehicle) <= 0,
                 vehicle.Situation == Situation.Flying && vehicle.Commands.AttitudeMode != AttitudeMode.Free);
             return true;
         }

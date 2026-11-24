@@ -26,6 +26,8 @@ namespace Spatium.Core.Vehicles
         /// <summary>The highest cabin CO₂ partial pressure so far, Pa.</summary>
         public double PeakCarbonDioxidePressure { get; set; }
 
+        public int CaptureLength => 8;
+
         public int Capture(double[] buffer, int at)
         {
             buffer[at] = OxygenMass;

@@ -6,6 +6,9 @@ namespace Spatium.Core.Vehicles
     /// </summary>
     public interface ISystemStateCapture
     {
+        /// <summary>How many numbers <see cref="Capture"/> writes (the forecast sizes its buffer by it).</summary>
+        int CaptureLength { get; }
+
         /// <summary>Writes its numbers from <paramref name="at"/>; returns the next free index.</summary>
         int Capture(double[] buffer, int at);
 
