@@ -89,7 +89,7 @@ namespace Spatium.Diagnostics.Smoke
             _log.Info(nameof(SmokeFlight), $"SMOKE: '{_options.Scenario}' starting; output {_options.OutputDirectory}");
             string failure = null;
             _display = _output.DisplayJson();
-            _watchdog.Start(Report);
+            _watchdog.Start(Snapshot());
             try
             {
                 if (_options.Scenario != FlightScenario)
@@ -116,7 +116,7 @@ namespace Spatium.Diagnostics.Smoke
             _watchdog.Dispose();
             _output.SetFrameCap(true);
             _display = _output.DisplayJson();
-            _output.WriteReport(Report(failure));
+            _output.WriteReport(Snapshot().Compose(failure));
             _log.Info(nameof(SmokeFlight), failure == null ? "SMOKE: PASS" : "SMOKE: FAIL " + failure);
             // Let the last screenshot reach the disk.
             await UniTask.DelayFrame(3, cancellationToken: cancellation);
@@ -331,6 +331,7 @@ namespace Spatium.Diagnostics.Smoke
             _watchdog.Enter("measuring " + name);
             _recording = new FrameTimes(name);
             _stretches.Add(_recording);
+            _watchdog.Publish(Snapshot());
             return _recording;
         }
 
@@ -340,6 +341,7 @@ namespace Spatium.Diagnostics.Smoke
             {
                 _recording = null;
                 _output.SetFrameCap(true);
+                _watchdog.Publish(Snapshot());
             }
         }
 
@@ -394,15 +396,15 @@ namespace Spatium.Diagnostics.Smoke
             _steps.Append("{\"step\":").Append(Json(step)).Append(",\"wall_s\":").Append(_time.RealtimeSinceStartup.ToString("F2", Inv))
                 .Append(",\"sim_s\":").Append(Number(simTime)).Append('}');
             _log.Info(nameof(SmokeFlight), $"SMOKE: step {step} (wall {_time.RealtimeSinceStartup.ToString("F1", Inv)} s, sim {F(simTime)} s)");
+            // S6 fix-batch gate-4 S3: the report as of this step, for the watchdog's thread to write if the flight stalls from here.
+            _watchdog.Publish(Snapshot());
         }
 
-        string Report(string failure)
+        /// <summary>The report as it stands (main thread only): immutable, so the watchdog's thread may write it with its own reason.</summary>
+        SmokeReportSnapshot Snapshot()
         {
             var json = new StringBuilder();
-            json.Append("{\"scenario\":").Append(Json(_options.Scenario))
-                .Append(",\"passed\":").Append(failure == null ? "true" : "false")
-                .Append(",\"failure\":").Append(failure == null ? "null" : Json(failure))
-                .Append(",\"last_step\":").Append(Json(_lastStep))
+            json.Append(",\"last_step\":").Append(Json(_lastStep))
                 .Append(",\"sim_time_s\":").Append(Number(_simTime))
                 .Append(",\"orbit\":").Append(Json(_orbit))
                 .Append(",\"hash_at_save\":\"").Append(_hashAtSave.ToString("X16")).Append('"')
@@ -424,34 +426,14 @@ namespace Spatium.Diagnostics.Smoke
                     .Append(",\"p99_ms\":").Append(Number(stats.P99)).Append(",\"max_ms\":").Append(Number(stats.Max)).Append('}');
             }
 
-            return json.Append("}}").ToString();
+            return new SmokeReportSnapshot(_options.Scenario, json.Append('}').ToString());
         }
 
         static string F(double value) => value.ToString("F3", Inv);
 
         static string Number(double value) => double.IsNaN(value) || double.IsInfinity(value) ? "null" : value.ToString("R", Inv);
 
-        static string Json(string text)
-        {
-            var escaped = new StringBuilder("\"");
-            foreach (char c in text ?? string.Empty)
-            {
-                if (c == '"' || c == '\\')
-                {
-                    escaped.Append('\\').Append(c);
-                }
-                else if (c < ' ')
-                {
-                    escaped.Append("\\u").Append(((int)c).ToString("x4"));
-                }
-                else
-                {
-                    escaped.Append(c);
-                }
-            }
-
-            return escaped.Append('"').ToString();
-        }
+        static string Json(string text) => SmokeReportSnapshot.Quote(text);
 
         sealed class SmokeFailure : Exception
         {
