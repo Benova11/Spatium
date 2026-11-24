@@ -317,6 +317,8 @@
     border-color: var(--caution);
     border-radius: 2px;
     -unity-text-align: middle-center;
+    /* S6 UX gate SF10 (RT 07): the chip wraps inside the block rather than overflow both edges. */
+    white-space: normal;
 }
 
 .warp-next {
@@ -463,6 +465,13 @@
 
 .stage-action {
     margin-top: var(--space-1);
+}
+
+/* S6 UX gate SF10 (RT 22): a long prompt wraps under itself inside the STAGES panel. */
+#stage-action-text {
+    flex-shrink: 1;
+    min-width: 0;
+    white-space: normal;
 }
 
 .stage-action--none {
@@ -1648,6 +1657,9 @@
 
 .sys-value {
     flex-shrink: 1;
+    /* S6 UX gate SF10 (RT 14c): a detail row wraps inside the SYSTEMS panel rather than run past it. */
+    min-width: 0;
+    white-space: normal;
 }
 
 .sys-bar-host {
@@ -1737,4 +1749,13 @@
 
 .crew-lost-vehicle {
     margin-top: 6px;
+}
+
+/* S6 UX gate SF10 (RT 21, 22): the SURFACE title wraps the LANDED time to its own line rather than run off the column. */
+.surface-title {
+    flex-wrap: wrap;
+}
+
+.surface-landed {
+    white-space: nowrap;
 }

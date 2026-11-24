@@ -43,8 +43,8 @@ namespace Spatium.UI.Hud
 
         public static string LevelClass(AlertLevel level) => LevelClasses[(int)level];
 
-        /// <summary>The value with the unit the formatter chose ("12.4 km"); the bare dash when the value is unknown.</summary>
-        internal static string WithUnit(FormattedValue value) => value.Unit.Length == 0 ? value.Text : value.Text + " " + value.Unit;
+        /// <summary>The value with the unit the formatter chose ("12.4 km"), joined by a no-break space (S6 UX gate SF10: a row never wraps between a number and its unit); the bare dash when the value is unknown.</summary>
+        internal static string WithUnit(FormattedValue value) => value.Unit.Length == 0 ? value.Text : value.Text + "\u00A0" + value.Unit;
 
         public static int LevelCount => LevelClasses.Length;
 

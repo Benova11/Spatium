@@ -39,7 +39,7 @@ namespace Spatium.UI.Hud
         /// formatter's distance.
         /// </summary>
         public static string SiteRow(double range, string distance, string slopeDegrees) =>
-            (range >= 100e3 ? System.Math.Round(range / 1000.0).ToString("0", Invariant) + " km" : distance) + " · slope " + slopeDegrees + "°";
+            (range >= 100e3 ? System.Math.Round(range / 1000.0).ToString("0", Invariant) + "\u00A0km" : distance.Replace(' ', '\u00A0')) + " · slope\u00A0" + slopeDegrees + "°";
 
         /// <summary>
         /// The SURFACE block's position row (UX return-and-entry §5.1, gate S10): <c>0.71 N  23.47 E · elev −1 938 m</c> — the elevation is the
