@@ -8,8 +8,11 @@ namespace Spatium.Core.Contact
     /// linearly over the spool time, in the local gravity less the centrifugal relief v_h²/r on a spherical body of the vehicle's radius r
     /// (the radial equation of motion: the height is the height over that sphere, so the ground's curvature is in the relief and nowhere
     /// else; the Coriolis term and the turn of the vertical are left out) —
-    /// integrated forward (midpoint, a fixed <see cref="Steps"/> steps over the first-order stop time, at most <see cref="MaxSteps"/>:
-    /// bounded cost, ~10 µs) until the surface speed is gone. In vertical flight it reduces to <see cref="StopBurn"/>'s closed form.
+    /// integrated forward (midpoint, a fixed <see cref="Steps"/> steps over the first-order stop time — the speed over the steered
+    /// deceleration at full thrust after the spool-up, <see cref="Steer"/>, so a near-level stop at T/W ≈ 1 is sized by its √(a_T² − g²), not
+    /// by a_T — at most <see cref="MaxSteps"/>: bounded cost, ~10 µs) until the surface speed is gone. A budget spent before the stop or the
+    /// dry tank is no answer either way: <see cref="Known"/> false, never a "cannot stop" (S6 fix-batch gate-4 S4). In vertical flight it
+    /// reduces to <see cref="StopBurn"/>'s closed form.
     /// <para>
     /// Why not plain retrograde: braking from orbital speed nearly level, thrust held against the velocity has almost no vertical share, so
     /// the stop sinks under the Moon's gravity — 21 km from the reference descent's braking state (13.9 km, VS −33 m/s, HS 954 m/s, 3.6 m/s²),
@@ -29,8 +32,9 @@ namespace Spatium.Core.Contact
         /// <summary>The surface speed that counts as stopped, m/s.</summary>
         const double Stopped = 0.01;
 
-        StopTrajectory(bool canStop, double heightLost, double downrange, double time, double deltaV, double groundTime, double groundSpeed)
+        StopTrajectory(bool canStop, double heightLost, double downrange, double time, double deltaV, double groundTime, double groundSpeed, bool known = true)
         {
+            Known = known;
             DeltaV = deltaV;
             CanStop = canStop;
             HeightLost = heightLost;
@@ -43,8 +47,18 @@ namespace Spatium.Core.Contact
         static StopTrajectory Never(double groundTime = double.NaN, double groundSpeed = double.NaN) =>
             new StopTrajectory(false, double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity, 0.0, groundTime, groundSpeed);
 
+        /// <summary>The step budget ran out before the stop or the dry tank: no answer (every figure NaN).</summary>
+        static StopTrajectory Unknown() =>
+            new StopTrajectory(false, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, false);
+
         /// <summary>Full thrust brings the surface speed to zero.</summary>
         public bool CanStop { get; }
+
+        /// <summary>
+        /// The integration reached an answer — the stop, or that full thrust cannot make it (too little thrust, the tank dry first). False when
+        /// it ran out of steps first: then <see cref="CanStop"/> is false but means nothing, and every figure is NaN.
+        /// </summary>
+        public bool Known { get; }
 
         /// <summary>Height lost from now to the stop, m (negative when the stop ends higher).</summary>
         public double HeightLost { get; }
@@ -94,7 +108,13 @@ namespace Spatium.Core.Contact
                 return Never();
             }
 
-            double estimate = spoolTime + speed / System.Math.Max(thrust / mass - gravity * System.Math.Max(0.0, -vertical / speed), 1e-3);
+            // The first-order stop time: the spool-up, then the speed over the deceleration full thrust gives along the line (Steer; plain
+            // retrograde's a_T − g·max(0, −v̂_z) where it cannot hold the weight off the line).
+            double aT = thrust / mass;
+            double deceleration = Steer(vertical, horizontal, aT, gravity - horizontal * horizontal / radius, out double steered)
+                ? steered
+                : aT - gravity * System.Math.Max(0.0, -vertical / speed);
+            double estimate = spoolTime + speed / System.Math.Max(deceleration, 1e-3);
             double dt = estimate / Steps;
             double z = 0, x = 0, vz = vertical, vx = horizontal, t = 0, spent = 0;
             double groundTime = double.NaN, groundSpeed = double.NaN;
@@ -104,7 +124,7 @@ namespace Spatium.Core.Contact
                 if (t > burnTime)
                 {
                     // The stage runs dry before the stop.
-                    break;
+                    return Never(groundTime, groundSpeed);
                 }
 
                 if (s <= Stopped)
@@ -152,7 +172,8 @@ namespace Spatium.Core.Contact
                 t += dt;
             }
 
-            return Never(groundTime, groundSpeed);
+            // Out of steps with speed left and propellant to go: not a "cannot stop" — no answer.
+            return Unknown();
         }
 
         /// <summary>

@@ -96,7 +96,8 @@ namespace Spatium.Core.Contact
             // stop or the ground below.
             StopTrajectory stop = StopTrajectory.Integrate(vertical, horizontal.Magnitude, telemetry.MaxThrust, telemetry.MaxMassFlow, telemetry.Mass, g, spoolTime,
                 r.Magnitude, telemetry.BurnTimeRemaining, h);
-            stopHeight = stop.CanStop ? System.Math.Max(0.0, stop.HeightLost) : double.PositiveInfinity;
+            // An integration out of steps is no answer: no stop height (the HUD shows no STOP row and raises no warning), never "cannot stop".
+            stopHeight = !stop.Known ? double.NaN : stop.CanStop ? System.Math.Max(0.0, stop.HeightLost) : double.PositiveInfinity;
             if (horizontal.Magnitude > System.Math.Abs(vertical))
             {
                 // Braking, mostly horizontal: the coast-then-stop ignition is a vertical question (the HUD shows it with the engine off only).
@@ -147,7 +148,7 @@ namespace Spatium.Core.Contact
             readout = new SurfaceReadout(radar, vertical, horizontalSpeed, forwardSpeed, lateralSpeed, timeToImpact, stopHeight, ignition,
                 hoverThrottle, hoverTime, margin, tipAngle, impactSpeed, tilt, rigidTipLimit, heading,
                 stop.CanStop ? stop.Downrange : double.NaN, stopLatitude, stopLongitude,
-                stop.CanStop ? telemetry.StageDeltaV - stop.DeltaV : double.NegativeInfinity, stop.GroundTime, stop.GroundSpeed);
+                !stop.Known ? double.NaN : stop.CanStop ? telemetry.StageDeltaV - stop.DeltaV : double.NegativeInfinity, stop.GroundTime, stop.GroundSpeed);
             return true;
         }
     }

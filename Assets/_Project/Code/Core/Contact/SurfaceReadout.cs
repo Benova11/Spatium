@@ -73,7 +73,7 @@ namespace Spatium.Core.Contact
 
         /// <summary>
         /// The current stage's Δv left over the Δv the full-thrust stop expends, m/s (UX return-and-entry §16: BRAKING's
-        /// <c>dv margin</c>); −∞ when it cannot stop.
+        /// <c>dv margin</c>); −∞ when it cannot stop; NaN when the stop's integration gave no answer (<see cref="StopTrajectory.Known"/>).
         /// </summary>
         public double StopDeltaVMargin { get; }
 
@@ -88,7 +88,8 @@ namespace Spatium.Core.Contact
 
         /// <summary>
         /// How far above the ground below it the full-thrust stop ends: RDR − <see cref="StopHeight"/>, m (UX gate blocker 1: <c>STOP +9.8 km
-        /// above terrain</c>); negative when full thrust cannot stop above the terrain (the one rule of the STOP warning), −∞ when it cannot stop.
+        /// above terrain</c>); negative when full thrust cannot stop above the terrain (the one rule of the STOP warning), −∞ when it cannot stop;
+        /// NaN when the stop is unknown (<see cref="StopHeight"/> NaN): no clearance, no warning.
         /// </summary>
         public double StopClearance => RadarAltitude - StopHeight;
 
@@ -113,8 +114,8 @@ namespace Spatium.Core.Contact
         /// <summary>
         /// Height lost nulling the surface velocity at full thrust from now, the net deceleration held against the surface velocity (the
         /// thrust carrying the weight), with the mass falling as it burns (<see cref="StopTrajectory"/>, UX return-and-entry §16: any regime,
-        /// braking included); +∞ when full thrust cannot stop it;
-        /// 0 when the stop ends no lower than now, m.
+        /// braking included); +∞ when full thrust cannot stop it; NaN when its integration ran out of steps (<see cref="StopTrajectory.Known"/>
+        /// false: no answer, so no STOP row and no warning); 0 when the stop ends no lower than now, m.
         /// </summary>
         public double StopHeight { get; }
 
