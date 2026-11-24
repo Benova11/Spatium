@@ -346,7 +346,7 @@ namespace Spatium.EditorTools.Dev
 
         static IAssemblySessionCommands Session() => Hall().Container.Resolve<IAssemblySessionCommands>();
 
-        /// <summary>Points the capture target at whichever scene's camera is live, and the UI panel at its own target.</summary>
+        /// <summary>Points the capture target at whichever scene's camera is live, and the screen UI's panel at its own target.</summary>
         static void Rebind()
         {
             UnityEngine.Camera camera = UnityEngine.Camera.main;
@@ -361,18 +361,25 @@ namespace Spatium.EditorTools.Dev
         }
 
         /// <summary>
-        /// Renders the scenes' UI panel into its own transparent texture (every document shares the one panel asset), so captures
-        /// show the camera image with the UI composited over it, as a player sees it.
+        /// Renders the screen UI's panel (HudPanelSettings: the entry, hall and flight documents share it) into its own transparent
+        /// texture, so captures show the camera image with the UI composited over it, as a player sees it. Never a document found
+        /// by search: the flight scene's cockpit displays have their own panels drawing into the interior's RenderTextures, and
+        /// taking one over (S6 T15) put a cockpit page full-screen in the capture while the real HUD went unseen.
         /// </summary>
         static void RouteUi()
         {
-            var document = Object.FindAnyObjectByType<UnityEngine.UIElements.UIDocument>();
-            if (document == null || document.panelSettings == null || document.panelSettings == s_panel)
+            if (s_panel != null)
             {
                 return;
             }
 
-            s_panel = document.panelSettings;
+            s_panel = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>(Spatium.EditorTools.Content.UiContentBuilder.PanelSettingsPath)
+                      ?? throw new InvalidOperationException("PlayCapture: no HUD panel settings at " + Spatium.EditorTools.Content.UiContentBuilder.PanelSettingsPath);
+            if (s_panel.targetTexture != null)
+            {
+                throw new InvalidOperationException($"PlayCapture: the HUD panel already draws into '{s_panel.targetTexture.name}', not the screen.");
+            }
+
             s_panel.targetTexture = s_uiTarget;
             s_panel.clearColor = true;
             s_panel.colorClearValue = Color.clear;
