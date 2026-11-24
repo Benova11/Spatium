@@ -123,7 +123,9 @@ namespace Spatium.Gameplay.Hud
             // Landed (C1): the caution follows the touchdown's advisory — it waits out the advisory's time on the line (one home: the HUD's
             // advisory seconds), so the landing's own line is read first.
             bool settled = !stowed.Landed || _sinceTouchdown >= _context.Settings.AdvisorySeconds;
-            bool post = level == ReadoutLevel.Warning || (level == ReadoutLevel.Caution && graded && actionable && settled);
+            // Wings stowed but already commanded out (deploying): the player has acted — no `deploy them` caution over the motion.
+            bool deploying = cause == PowerShortfall.WingsStowed && wings.Target == DeployTarget.Deployed;
+            bool post = level == ReadoutLevel.Warning || (level == ReadoutLevel.Caution && graded && actionable && settled && !deploying);
             bool landedStowed = stowed.Landed && cause == PowerShortfall.WingsStowed;
             double detail = expected ? stowed.PhaseEnd - now
                 : cause == PowerShortfall.WingsEdgeOn ? EdgeAngle(power)

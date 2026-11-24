@@ -367,7 +367,13 @@ namespace Spatium.EditorTools.Dev
             // The touchdown report on the alert line and the LANDED line a moment later, then the end.
             s_programStage = 2;
             Defer(d => { Capture(d, s_scenario == "hard_landing" ? "02_hard_landing" : "06_landed"); LogHud(d, s_scenario + " landed"); LogPrompt(d, s_scenario + " landed (lift-off)"); });
-            Defer(d => { Capture(d, s_scenario == "hard_landing" ? "03_after" : "06b_landed_report"); LogHud(d, s_scenario + " after"); EndScenario(); });
+            Defer(d =>
+            {
+                Capture(d, s_scenario == "hard_landing" ? "03_after" : "06b_landed_report");
+                LogHud(d, s_scenario + " after");
+                // UX gate S6 re-run C1: the landed power caution follows the touchdown advisory (its 5 s on the line); a few seconds past it.
+                DeferUntil(d.Universe.Time + 8.0, e => { Capture(e, s_scenario == "hard_landing" ? "04_settled" : "06c_landed_caution"); LogHud(e, s_scenario + " settled"); EndScenario(); });
+            });
         }
 
         /// <summary>Ends the scenario after the running step (its remaining probes are not needed).</summary>

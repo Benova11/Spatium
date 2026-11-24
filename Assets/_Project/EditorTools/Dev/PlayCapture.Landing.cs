@@ -103,6 +103,9 @@ namespace Spatium.EditorTools.Dev
                       $"lat={Num(landing.LateralSpeed, "F2")} hvr={Num(landing.HoverTime)} legs={landing.Legs.Count}x{landing.LegsSummary} ({Num(landing.LegsSecondsLeft)} s) " +
                       $"contact={landing.Contact} landed={landing.Landed} site={(landing.HasSite ? Num(landing.Site.Range) + " m, slope " + Num(landing.Site.Slope * 180 / Math.PI) + " deg" : "none")} " +
                       $"| alert {(alerts.HasAlert ? alerts.Current.Level + ":" + alerts.Current.Kind + " code " + alerts.Current.Code + " " + Num(alerts.Current.Value, "F2") + "/" + Num(alerts.Current.Value2, "F2") : "none")}");
+            Spatium.Core.Planning.NextEventLine next = c.Container.Resolve<Spatium.Gameplay.Hud.INextEventLine>().Line;
+            Debug.Log($"PlayCapture: hud {tag} | next {next.Kind} in {Num(next.TimeLeft)} s at {(next.HasAltitude ? Num(next.Altitude, "F0") : "-")} m " +
+                      $"stop={next.HasStop} | tti shown={Num(landing.TimeToImpactShown)} touchdown in={Num(landing.TouchdownIn)} clearance={Num(landing.StopClearance)} m");
         }
 
         static void HardLanding(List<Step> steps)

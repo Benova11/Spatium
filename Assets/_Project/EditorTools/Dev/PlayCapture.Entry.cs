@@ -256,6 +256,10 @@ namespace Spatium.EditorTools.Dev
                 text.Append($"| program {Spatium.UI.Hud.ProgramText.Chip(in program, hud.ProgramSelection)} '{words.StatusText}' ");
             }
 
+            // UX gate S6 re-run C2: the next line as Core chose it, and the canopy descent's time (the splashdown estimate's source).
+            Spatium.Core.Planning.NextEventLine next = c.Container.Resolve<INextEventLine>().Line;
+            text.Append($"| next {next.Kind} in {Num(next.TimeLeft, "F1")} s at {(next.HasAltitude ? Num(next.Altitude, "F0") : "-")} m stop={next.HasStop} " +
+                        $"canopy={Num(entry.CanopyTimeToGround, "F1")} s ");
             text.Append($"| alert {(alerts.HasAlert ? alerts.Current.Level + ":" + alerts.Current.Kind + " code " + alerts.Current.Code : "none")}");
             if (alerts.HasAlert)
             {
