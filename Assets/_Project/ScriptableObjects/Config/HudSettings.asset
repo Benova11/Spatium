@@ -58,3 +58,6 @@ MonoBehaviour:
   _systemsPinMaxWarp: 100
   _systemsOrbitMinimumWarp: 1000
   _warpStopReasonSeconds: 5
+  _stowedBurnLookAhead: 1800
+  _phaseEndGrace: 3600
+  _entryRelevanceLead: 1800

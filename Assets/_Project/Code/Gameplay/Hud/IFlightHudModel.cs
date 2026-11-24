@@ -302,8 +302,6 @@ namespace Spatium.Gameplay.Hud
         /// </summary>
         string CraftLabel { get; }
 
-        /// <summary>With no propulsive stage left, the propellant still aboard (the capsule's RCS), kg; NaN otherwise.</summary>
-        double OnboardPropellant { get; }
 
         /// <summary>What the next SPACE does (Core's staging rules, UX return-and-entry §3): the prompt's read model.</summary>
         StagingNext Staging { get; }

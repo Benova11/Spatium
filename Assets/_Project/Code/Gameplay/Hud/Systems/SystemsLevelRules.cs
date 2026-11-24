@@ -84,8 +84,11 @@ namespace Spatium.Gameplay.Hud
             : ReadoutLevel.None;
 
         /// <summary>PWR: a dead bus is a warning; on ground power nothing; else the time to the bus's death by the leads.</summary>
-        public ReadoutLevel Power(in PowerReadout power) =>
-            power.Ground ? ReadoutLevel.None : !power.BusUp ? ReadoutLevel.Warning : Lead(power.EmptyIn);
+        public ReadoutLevel Power(in PowerReadout power) => Power(in power, power.EmptyIn);
+
+        /// <summary>The same on a given time to the bus's death (s; the read model's one estimator, <see cref="ISystemsReadModel.PowerEmptyIn"/>).</summary>
+        public ReadoutLevel Power(in PowerReadout power, double emptyIn) =>
+            power.Ground ? ReadoutLevel.None : !power.BusUp ? ReadoutLevel.Warning : Lead(emptyIn);
 
         /// <summary>CABIN: the worse of its CO₂ and its O₂.</summary>
         public ReadoutLevel Cabin(in LifeSupportReadout life)
