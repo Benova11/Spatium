@@ -41,3 +41,32 @@ integration uncached · `link.xml`: add ``List`1`` beside ``Dictionary`2`` to be
 Every `Capture`/`Restore` pair of the systems forecast (systems memory, cabin, tanks, stores, batteries, mass cache);
 its three callers; the pure read-outs; `StageStack`; checkpoint, swap and snapshot restores; `StopTrajectory.Steer`
 closed form and fallback; the Diagnostics assembly's constraint, guard and DI; the merge resolutions.
+
+---
+
+# Gate 4 on the last batch (T17, T18), 84c74f3e..70ec0536
+
+**Verdict: approve with nits** — no blocker; S1–S4, S6 and the UX conditions C1, C2, N3, N4, N6 verified in the code.
+The mass record audit found every mass change followed by a `Record` before any `AsBuilt` consumer in the step.
+
+## Should-fix
+
+- **SF1** After a load or restore while splashed down, the next line shows `stop: battery empty in …`
+  (`Gameplay/Hud/NextEventLineModel.cs:67-69`, `EntryHudModel.cs:117,138`): "down after an entry" comes from an unsaved
+  latch. Decide it from state (`Situation == Splashed`).
+- **SF2** `next: drogue at 7.0 km` names a deploy that will not happen when the chutes are disarmed
+  (`NextEventLineModel.cs:83`; `ParachutePhase.cs:98` deploys only when armed).
+- **SF3** The failed-leave question can name an older save than the newest (`UI/Hud/FlightMenuPresenter.cs:323`:
+  `TryGetNewest` skips named saves). Word it as what F9 loads, or scan all kinds.
+
+## Notes
+
+N1 a stale mass record makes every read recompute over all parts (stale at frame end on steps with ablation) — bounded;
+a non-state memo would make it explicit · N2 Topology and Exposure are still lazy caches in state that a read can
+rebuild between a break-up and the next step (`VehicleTopology.cs:17-28`, `StackShadowing.cs:75-84`) — the next step
+cannot change, a hash taken in that window can · N3 `SeparationService.cs:130` and `PropulsionPhase.cs:64` use the
+current centre of mass as the previous one (sub-millimetre per step; pre-existing) · N4 an Esc/Enter pressed on the
+frame the leave question is asked answers STAY unseen (`FlightMenuPresenter.cs:120`) · N5 the gauntlet's smoke compile
+still runs `ApplyPlayerSettings()`/`SaveAssets()` (`PlayerBuild.cs:63-65`) and reports a busy Unity slot as a compile
+failure · N6 `LandingSources` 9 parameters, `PhaseAhead` 11 positional · N7 "a planned burn executing" decided in
+`NextEventLineModel.cs:66`; `SystemsReadModel.cs:246` re-derives `ProgramStatus.IsRunning` · N8 `LandingAlerts.StopBelowCode = 0`.
