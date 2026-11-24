@@ -78,6 +78,7 @@ MonoBehaviour:
     - 1
     - 2
     - 4
+    carbonDioxideImpairedKilopascals: 2
     carbonDioxideLostKilopascals: 8
     oxygenImpairedKilopascals: 15
     oxygenLostKilopascals: 10
