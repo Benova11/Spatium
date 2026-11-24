@@ -102,6 +102,26 @@ namespace Spatium.Tests.EditMode.Core.Contact
             Assert.That(stop.HeightLost, Is.EqualTo(0.0).Within(1e-9));
         }
 
+        [TestCase(0.0)]
+        [TestCase(-2.0)]
+        public void At_PDI_the_stop_runs_down_the_near_level_line_and_loses_only_its_sink_share_of_the_downrange(double vertical)
+        {
+            // UX gate re-run (S6): STOP read +16.2 km with RDR 16.2 km at PDI. PDI is the descent orbit's periapsis: HS ≈ 1,690 m/s at 16.2 km,
+            // g 1.59 m/s² there, v²/r = 1.63 m/s² — the effective weight is about nil (slightly negative), and at 3.6 m/s² full thrust holds
+            // the line all the way down as the relief fades (√(a_T² − g²) > 0 throughout). The stop runs down the starting velocity's line:
+            // level at a level start, so nothing is lost and STOP = RDR is the model's answer, not a degenerate result; with a 2 m/s sink it
+            // loses downrange × 2/1690 (≈ 0.3 km over ~300 km). Neither runs out of steps.
+            const double mass = 15000.0, thrust = 3.6 * mass, exhaust = 3050.0, radar = 16200.0, horizontal = 1690.0;
+            const double radius = 1737.4e3 + radar, g = 1.62 * (1737.4e3 / radius) * (1737.4e3 / radius);
+            StopTrajectory stop = StopTrajectory.Integrate(vertical, horizontal, thrust, thrust / exhaust, mass, g, 0.0, radius, double.PositiveInfinity, radar);
+            TestContext.WriteLine($"sink {-vertical} m/s: lost {stop.HeightLost:F1} m over {stop.Downrange / 1000:F1} km in {stop.Time:F0} s");
+            Assert.That(stop.Known, Is.True);
+            Assert.That(stop.CanStop, Is.True);
+            Assert.That(stop.ReachesGround, Is.False);
+            Assert.That(stop.Downrange, Is.InRange(250e3, horizontal * horizontal / (2.0 * 3.6)), "between the mass-falling and constant-mass bounds");
+            Assert.That(stop.HeightLost, Is.EqualTo(-vertical / horizontal * stop.Downrange).Within(1e-6 * stop.Downrange), "the sink's share of the line");
+        }
+
         [Test]
         public void A_braking_stop_too_low_to_hold_the_line_warns()
         {
