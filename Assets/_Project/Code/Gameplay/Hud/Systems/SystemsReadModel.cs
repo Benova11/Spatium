@@ -245,7 +245,9 @@ namespace Spatium.Gameplay.Hud
             ProgramStatus program = _hud.Program;
             bool live = program.State == ProgramState.Armed || program.State == ProgramState.Active || program.State == ProgramState.Hold;
             FlightProgramId id = live ? program.Program : vehicle.Situation == Situation.Landed ? _hud.ProgramSelection : FlightProgramId.None;
-            StowedPhase engaged = id == FlightProgramId.Ascent ? StowedPhase.Ascent : id == FlightProgramId.Descent ? StowedPhase.Descent : StowedPhase.None;
+            // The lunar lift-off is its own program (SurfaceAscent): it stows the wings as the Earth ascent does.
+            StowedPhase engaged = id == FlightProgramId.Ascent || id == FlightProgramId.SurfaceAscent ? StowedPhase.Ascent
+                : id == FlightProgramId.Descent ? StowedPhase.Descent : StowedPhase.None;
 
             double nodeIgnition = double.NaN, nodePeak = 0, nodeBurn = 0;
             FlightPlan plan = _readouts.Plans.PlanOf(_vehicle);

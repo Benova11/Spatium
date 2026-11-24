@@ -542,6 +542,18 @@ namespace Spatium.EditorTools.Dev
                 text.Append(stage.Label.Split(' ')[0]).Append(':').Append(stage.Engines).Append("/R").Append(stage.RestartsLeft).Append(' ');
             }
 
+            // The power grade's inputs (S6 UX gate B2/B3: why PWR is or is not a caution).
+            var systems = context.Container.Resolve<Spatium.Gameplay.Hud.ISystemsReadModel>();
+            if (systems.HasPower)
+            {
+                Spatium.Core.Power.StowedExpectation stowed = systems.Stowed;
+                text.Append("pwr=").Append(systems.Levels.Power).Append(" cause=").Append(systems.Power.Shortfall)
+                    .Append(" emptyIn=").Append((systems.PowerEmptyIn / 3600).ToString("F2", inv)).Append("h wings=")
+                    .Append(systems.HasAppendages ? systems.Appendages.Wings.Deployed + "/" + systems.Appendages.Wings.Count + " lim " + systems.Appendages.Wings.LoadLimit.ToString("F2", inv) : "none")
+                    .Append(" stowed=").Append(stowed.Phase).Append(" peak ").Append(stowed.PeakAcceleration.ToString("F2", inv))
+                    .Append(" end+").Append((stowed.PhaseEnd - systems.ReadTime).ToString("F0", inv)).Append("s ");
+            }
+
             if (alerts.HasAlert)
             {
                 var words = new Spatium.UI.Hud.AlertText(context.Container.Resolve<Spatium.UI.Formatting.IUnitFormatter>());
