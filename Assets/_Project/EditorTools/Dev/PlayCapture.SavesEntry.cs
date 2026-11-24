@@ -64,16 +64,35 @@ namespace Spatium.EditorTools.Dev
                 BlockSaves(Pad().Container, true);
                 Pad().Container.Resolve<IFlightMenu>().ExitFlight();
             }, 60, null);
-            then(() => Debug.Log($"PlayCapture: continue_from_entry leave with a failing store: still in flight {Pad() != null}, "
-                                 + $"menu open {Pad().Container.Resolve<IFlightMenu>().IsOpen}, asks \"{MenuText("menu-confirm-text")}\" "
-                                 + $"[{MenuText("menu-confirm-yes")} / {MenuText("menu-confirm-no")}]"), 10, null);
+            then(() =>
+            {
+                bool open = Pad().Container.Resolve<IFlightMenu>().IsOpen;
+                bool asks = !MenuClosed("menu-confirm", "menu-confirm--closed");
+                string question = MenuText("menu-confirm-text");
+                Debug.Log($"PlayCapture: continue_from_entry leave with a failing store: still in flight {Pad() != null}, menu open {open}, "
+                          + $"asks {asks} \"{question}\" [{MenuText("menu-confirm-yes")} / {MenuText("menu-confirm-no")}]");
+                // 01b is the proof of B1: a run without the question on screen fails rather than filing a frame that shows nothing.
+                if (!open || !asks || !question.StartsWith("Could not save", StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException("PlayCapture: continue_from_entry - EXIT with a failing store did not ask LEAVE ANYWAY / STAY.");
+                }
+            }, 10, null);
             shot("01b_leave_unsaved_asks");
             then(() =>
             {
                 ClickMenu("menu-confirm-no");
                 BlockSaves(Pad().Container, false);
-                Debug.Log($"PlayCapture: continue_from_entry STAY: still in flight {Pad() != null}, question closed {MenuClosed("menu-confirm", "menu-confirm--closed")}");
             }, 2, null);
+            // A frame after the click, so the line proves the question closed and the flight stayed.
+            then(() =>
+            {
+                bool closed = MenuClosed("menu-confirm", "menu-confirm--closed");
+                Debug.Log($"PlayCapture: continue_from_entry STAY: still in flight {Pad() != null}, question closed {closed}");
+                if (!closed)
+                {
+                    throw new InvalidOperationException("PlayCapture: continue_from_entry - STAY did not close the question.");
+                }
+            }, 1, null);
             then(() =>
             {
                 LogSaveList(Pad().Container, "before leaving");
@@ -266,14 +285,14 @@ namespace Spatium.EditorTools.Dev
             UnityEngine.UIElements.VisualElement button = MenuRoot()?.Q(name);
             if (button == null)
             {
-                Debug.LogWarning($"PlayCapture: no menu element {name}");
-                return;
+                throw new InvalidOperationException($"PlayCapture: no menu element {name}");
             }
 
-            using (UnityEngine.UIElements.ClickEvent click = UnityEngine.UIElements.ClickEvent.GetPooled())
+            // A Button's clicked comes from its Clickable (pointer up) or a submit; a synthetic ClickEvent never reaches it (S6 T15).
+            using (UnityEngine.UIElements.NavigationSubmitEvent submit = UnityEngine.UIElements.NavigationSubmitEvent.GetPooled())
             {
-                click.target = button;
-                button.SendEvent(click);
+                submit.target = button;
+                button.SendEvent(submit);
             }
         }
 
