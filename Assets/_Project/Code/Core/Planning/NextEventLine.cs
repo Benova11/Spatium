@@ -59,6 +59,9 @@ namespace Spatium.Core.Planning
 
         /// <summary>A planned burn executing: its cut-off at the BURN read-out's time left (<c>next: cut-off in 4m 12s</c>; C2, RT 13).</summary>
         CutOff = 17,
+
+        /// <summary>A parachute set is still packed but the recovery system is disarmed: no deploy is promised (<c>next: chutes DISARMED</c>, T19 SF2).</summary>
+        ChutesDisarmed = 18,
     }
 
     /// <summary>
@@ -164,8 +167,9 @@ namespace Spatium.Core.Planning
     {
         public PhaseAhead(double ascentTimeToGo, bool descentEngaged, double nextChuteAltitude, double altitude, bool down, double stopGrace,
             double touchdownIn = double.NaN, double canopyTimeToGround = double.NaN, bool burning = false, double burnTimeLeft = double.NaN,
-            bool landed = false)
+            bool landed = false, bool chutesArmed = true)
         {
+            ChutesArmed = chutesArmed;
             AscentTimeToGo = ascentTimeToGo;
             DescentEngaged = descentEngaged;
             NextChuteAltitude = nextChuteAltitude;
@@ -203,6 +207,9 @@ namespace Spatium.Core.Planning
         /// unknown.
         /// </summary>
         public double CanopyTimeToGround { get; }
+
+        /// <summary>The recovery system is armed (the barometric switch deploys the next set only then; default true).</summary>
+        public bool ChutesArmed { get; }
 
         /// <summary>Altitude above the datum the barometric rule reads, m.</summary>
         public double Altitude { get; }
@@ -332,7 +339,7 @@ namespace Spatium.Core.Planning
         static bool Held(NextEventLineKind kind) =>
             kind == NextEventLineKind.Splashdown || kind == NextEventLineKind.EntryInterface || kind == NextEventLineKind.Orbit
             || kind == NextEventLineKind.Drogue || kind == NextEventLineKind.Touchdown || kind == NextEventLineKind.Mains
-            || kind == NextEventLineKind.CutOff;
+            || kind == NextEventLineKind.CutOff || kind == NextEventLineKind.ChutesDisarmed;
 
         /// <summary>A time worth naming: finite and not past; NaN otherwise (the line then names its event without one).</summary>
         static double Time(double seconds) => seconds >= 0 && !double.IsInfinity(seconds) ? seconds : double.NaN;
@@ -361,6 +368,11 @@ namespace Spatium.Core.Planning
             {
                 // C2 (b), (c): under the drogues the mains' altitude; under the mains the descent at the canopy's equilibrium rate.
                 phase = true;
+                if (!double.IsNaN(f.Phase.NextChuteAltitude) && !f.Phase.ChutesArmed)
+                {
+                    return new NextEventLine(NextEventLineKind.ChutesDisarmed, double.NaN, default);
+                }
+
                 return !double.IsNaN(f.Phase.NextChuteAltitude)
                     ? At(NextEventLineKind.Mains, f.Phase.NextChuteAltitude, f.Phase.Altitude)
                     : new NextEventLine(NextEventLineKind.Splashdown, Time(f.Phase.CanopyTimeToGround), default);
@@ -384,6 +396,11 @@ namespace Spatium.Core.Planning
             {
                 // C2 (a): past the interface, chutes not out — the first set's altitude (the entry predictor gives no time to it).
                 phase = true;
+                if (!double.IsNaN(f.Phase.NextChuteAltitude) && !f.Phase.ChutesArmed)
+                {
+                    return new NextEventLine(NextEventLineKind.ChutesDisarmed, double.NaN, default);
+                }
+
                 return At(NextEventLineKind.Drogue, f.Phase.NextChuteAltitude, f.Phase.Altitude);
             }
 

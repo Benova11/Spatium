@@ -22,6 +22,12 @@ namespace Spatium.Meta.Saves
             return false;
         }
 
+        public bool TryGetNewestLoadable(string flightId, out SaveEntry entry)
+        {
+            entry = null;
+            return false;
+        }
+
         public bool TryGetNamed(string name, out SaveEntry entry)
         {
             entry = null;

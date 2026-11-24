@@ -91,6 +91,7 @@ namespace Spatium.Gameplay.Hud
         public bool StageAttached { get; private set; }
         public EntryPrepList Prep { get; private set; }
         public bool Down { get; private set; }
+        public bool DownAfterEntry { get; private set; }
         public double CanopyTimeToGround { get; private set; } = double.NaN;
         public bool PeriapsisIsEntry { get; private set; }
         public bool OrbitCollapsed { get; private set; }
@@ -279,6 +280,8 @@ namespace Spatium.Gameplay.Hud
         void ReadSplash(IVehicleReader vehicle)
         {
             Down = vehicle.Situation == Situation.Splashed || vehicle.Situation == Situation.Landed;
+            // T19 SF1: a splashdown is always after an entry; a landing is, when a canopy was out (the entry column's latch is not saved).
+            DownAfterEntry = vehicle.Situation == Situation.Splashed || (Down && (Column == HudColumn.Entry || AnyChuteOut()));
             if (_sources.Touchdowns.TryGetLastTouchdown(vehicle.Id, out TouchdownReport report) && !ReferenceEquals(report, _lastReport))
             {
                 _lastReport = report;
@@ -297,7 +300,7 @@ namespace Spatium.Gameplay.Hud
             FluxLimit = Ablator = AblatorInitial = BondTemperature = BondLimit = Bank = BankCommand = FlightPathAngle = ShieldAngle = double.NaN;
             RangeToGo = TimeToInterface = double.NaN;
             AccelerationLevel = HeatLevel = ShieldLevel = BondLevel = ReadoutLevel.None;
-            HasShield = ChutesArmed = StageAttached = Down = CorridorShown = BankIndicatorShown = PeriapsisIsEntry = OrbitCollapsed = false;
+            HasShield = ChutesArmed = StageAttached = Down = DownAfterEntry = CorridorShown = BankIndicatorShown = PeriapsisIsEntry = OrbitCollapsed = false;
             CanopyTimeToGround = double.NaN;
             Guidance = EntryGuidanceCue.None;
             Prep = default;

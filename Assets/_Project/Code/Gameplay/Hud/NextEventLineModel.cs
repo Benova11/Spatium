@@ -64,9 +64,9 @@ namespace Spatium.Gameplay.Hud
             BurnReadout burn = _planning.Burn;
             // A plan node's burn in progress: EXEC reports it firing, or flown by hand past ignition with the engine lit and the burn sensed.
             bool burning = !descent && burn.HasNode && (burn.IsFiring || (burn.IsSensed && burn.TimeToIgnition <= 0 && _hud.Thrust > 0));
-            bool afterEntry = _entry.Down && _entry.Column == HudColumn.Entry;
+            bool afterEntry = _entry.DownAfterEntry;
             return new PhaseAhead(toGo, descent, NextChuteAltitude(), _hud.Altitude, afterEntry, _settings.PhaseEndGrace, _landing.TouchdownIn,
-                _entry.CanopyTimeToGround, burning, burning ? burn.TimeLeft : double.NaN, _entry.Down && !afterEntry);
+                _entry.CanopyTimeToGround, burning, burning ? burn.TimeLeft : double.NaN, _entry.Down && !afterEntry, _entry.ChutesArmed);
         }
 
         /// <summary>The first packed parachute set's barometric deploy altitude, m; NaN with none packed.</summary>

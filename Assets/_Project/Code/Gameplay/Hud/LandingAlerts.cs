@@ -20,10 +20,10 @@ namespace Spatium.Gameplay.Hud
         int _touchdownSerial;
 
         /// <summary><see cref="AlertKind.StopUnsafe"/>'s code: the full-thrust stop ends below the terrain (Value: how far below, m).</summary>
-        public const int StopBelowCode = 0;
+        public const int StopBelowCode = 1;
 
         /// <summary>…: full thrust cannot stop at all (Value: time to the impact, s; Value2: speed there, m/s).</summary>
-        public const int StopCannotCode = 1;
+        public const int StopCannotCode = 2;
 
         public LandingAlerts(ILandingHudModel landing, IFlightHudModel hud, IAlertSink sink, HudSettings settings, IEntryHudModel entry)
         {
@@ -40,8 +40,8 @@ namespace Spatium.Gameplay.Hud
             string body = _hud.ReferenceBodyName;
             // S6 UX gate blocker 1: only when the full-thrust stop (Core's, the thrust carrying the weight) ends below the terrain; its numbers are
             // that path's meeting with the ground, not a ballistic fall.
-            // Re-run N3: a stop that ends below the terrain says by how much (code 0, the depth — the row's own figure); one that cannot stop at
-            // all keeps the impact's time and speed (code 1).
+            // Re-run N3: a stop that ends below the terrain says by how much (code 1, the depth — the row's own figure); one that cannot stop at
+            // all keeps the impact's time and speed (code 2).
             bool warning = live && _landing.StopShown && _landing.StopLevel == ReadoutLevel.Warning;
             double clearance = _landing.StopClearance;
             bool below = warning && clearance < 0 && !double.IsInfinity(clearance);

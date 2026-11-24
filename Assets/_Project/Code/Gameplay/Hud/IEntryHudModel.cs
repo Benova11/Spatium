@@ -162,6 +162,12 @@ namespace Spatium.Gameplay.Hud
         /// <summary>The vehicle is down (splashed or landed) after this flight; <see cref="Splash"/> is its report.</summary>
         bool Down { get; }
 
+        /// <summary>
+        /// Down after an entry, from simulation state (not the column latch, which a restore resets): splashed, or landed with a canopy out or the
+        /// entry column held.
+        /// </summary>
+        bool DownAfterEntry { get; }
+
         /// <summary>The last touchdown's report (null before the first).</summary>
         TouchdownReport Splash { get; }
 

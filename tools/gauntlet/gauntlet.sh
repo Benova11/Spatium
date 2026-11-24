@@ -188,7 +188,8 @@ def compile_errors():
 
 # The smoke player's scripts (build-player.sh --smoke --scripts-only): a failure fails the gate whatever the editor's compile says.
 smoke_errs = sorted(set(l.strip() for l in smoke_out.splitlines() if re.search(r"error CS\d{4}", l)))
-if smoke_rc == 0:
+smoke_unrun = smoke_rc == 2   # build-player.sh exits 2 when the Unity slot stayed busy: the compile did not run, which is not a failure
+if smoke_rc == 0 or smoke_unrun:
     smoke_note = ""
 else:
     failed = True
@@ -212,6 +213,8 @@ elif not os.path.exists(edit_xml):
     rows.append((1, "Compiles clean", FAIL, f"no results file ({why}). Log tail: {tail[:200]}{smoke_note}"))
 elif smoke_note:
     rows.append((1, "Compiles clean", FAIL, f"0 C# errors in _Project in the editor{smoke_note}"))
+elif smoke_unrun:
+    rows.append((1, "Compiles clean", PEND, "0 C# errors in _Project in the editor; smoke player scripts COULD NOT RUN (Unity slot busy, build-player.sh exit 2) - rerun"))
 else:
     rows.append((1, "Compiles clean", PASS, "0 C# errors in _Project, incl. smoke player scripts"))
 
@@ -316,6 +319,6 @@ for g, l, s, d in rows:
     print(f"| {g} | {l} | {s} | {d} |")
 print()
 print(f"results: {edit_xml}" + (f", {play_xml}" if play_rc != "none" else ""))
-print("MECHANICAL GATES: " + ("FAILED" if failed else "PASSED (pending gates are not failures)"))
-sys.exit(1 if failed else 0)
+print("MECHANICAL GATES: " + ("FAILED" if failed else "COULD NOT RUN (the smoke compile; see gate 1)" if smoke_unrun else "PASSED (pending gates are not failures)"))
+sys.exit(1 if failed else (2 if smoke_unrun else 0))
 PY

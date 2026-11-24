@@ -112,6 +112,29 @@ namespace Spatium.Tests.EditMode.Core.Planning
             Assert.That(Phase(impact, in down, interfaceIn: -900.0, stopIn: 600.0, losIn: 30.0).Kind, Is.EqualTo(NextEventLineKind.None));
         }
 
+        /// <summary>T19 SF2: disarmed chutes promise no deploy (armed x drogue/mains); T19 SF1: down after an entry names nothing, even with a stop pending.</summary>
+        [Test]
+        public void Disarmed_chutes_are_named_not_promised_and_down_after_an_entry_has_no_line()
+        {
+            NextEvent impact = Event(NextEventKind.Impact, 3);
+            var drogueArmed = new PhaseAhead(double.NaN, false, 7000.0, 20e3, false, 3600.0, chutesArmed: true);
+            var drogueOff = new PhaseAhead(double.NaN, false, 7000.0, 20e3, false, 3600.0, chutesArmed: false);
+            Assert.That(Phase(impact, in drogueArmed, interfaceIn: -300.0, height: 20e3, vs: -150.0).Kind, Is.EqualTo(NextEventLineKind.Drogue));
+            NextEventLine off = Phase(impact, in drogueOff, interfaceIn: -300.0, height: 20e3, vs: -150.0);
+            Assert.That(off.Kind, Is.EqualTo(NextEventLineKind.ChutesDisarmed));
+            Assert.That(off.HasAltitude, Is.False);
+
+            var mainsArmed = new PhaseAhead(double.NaN, false, 3000.0, 6987.0, false, 3600.0, chutesArmed: true);
+            var mainsOff = new PhaseAhead(double.NaN, false, 3000.0, 2500.0, false, 3600.0, chutesArmed: false);
+            Assert.That(Phase(impact, in mainsArmed, interfaceIn: -600.0, canopy: true, height: 6987.0, vs: -50.0).Kind, Is.EqualTo(NextEventLineKind.Mains));
+            Assert.That(Phase(impact, in mainsOff, interfaceIn: -600.0, canopy: true, height: 2500.0, vs: -50.0).Kind, Is.EqualTo(NextEventLineKind.ChutesDisarmed),
+                "mains packed below their altitude, disarmed: still named");
+
+            var splashed = new PhaseAhead(double.NaN, false, 7000.0, 0.0, true, 3600.0, chutesArmed: false);
+            Assert.That(Phase(impact, in splashed, interfaceIn: -900.0, stopIn: 100.0).Kind, Is.EqualTo(NextEventLineKind.None));
+            Assert.That(Phase(impact, in splashed, interfaceIn: -900.0, stopIn: 100.0).HasStop, Is.False);
+        }
+
         /// <summary>Re-run C2 (b), (c): under the drogues the mains' altitude (RT 35, not `0m 45s`); under the mains the chute model's time.</summary>
         [Test]
         public void Under_canopy_the_line_names_the_mains_altitude_then_the_canopy_descent()
