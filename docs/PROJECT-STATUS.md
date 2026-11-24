@@ -5,22 +5,21 @@
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
 - **Last updated:** 2026-11-24
-- **Current phase:** Sprint 6 — M6 Living vehicle, and the slice made ready (in progress); M1–M5 built, awaiting
-  Ben's verdicts
+- **Current phase:** Sprint 6 — M6 Living vehicle, and the slice made ready: **built**, awaiting Ben's hands-on
+  session and verdicts (M1–M6)
 - **Current plan:** [`plans/2026-11-25-sprint-6-living-vehicle.md`](plans/2026-11-25-sprint-6-living-vehicle.md) ·
   built, kept until their verdicts: [Sprint 5](plans/2026-11-24-sprint-5-and-back.md), [Sprint 4](plans/2026-11-23-sprint-4-to-the-moon.md),
   [Sprint 3](plans/2026-11-22-sprint-3-assembly.md), [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md),
   [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 6 — every build task is merged and green (gauntlet 791 tests, 17 simulation guards,
-  LongRun 61/61; in-game round trip passes). The reviews ran (gate 4 twice, astrodynamics, UX gate) and their blockers
-  are fixed; a first macOS player builds and flies its smoke flight in batch mode. In flight: T17 (review should-fixes).
-  Open before the sprint closes: the UX gate re-run on fresh frames, a windowed player run for frame cost at 1440p
-  (needs the Mac unlocked), the audio listening list, Ben's verdicts.
+- **Current focus:** Ben's hands-on session — [`plans/2026-11-25-sprint-6-gm-hands-on.md`](plans/2026-11-25-sprint-6-gm-hands-on.md)
+  (fly, listen, a windowed player run for frame cost, decisions taken for him). Nothing is in flight. Sprint 6's reviews
+  ran (gate 4 three times, astrodynamics, the UX gate: pass with conditions, both conditions fixed) and a macOS player
+  builds and flies its smoke flight in batch mode. Debts: the plan's last Log line.
 - **Overall health:** 🟢 The whole first-slice mission runs in the game in one continuous scripted flight: pick or
   assemble LV-9 → launch window → orbit → TLI → lunar orbit → landing → lunar lift-off → return burn → guided entry →
   parachutes → splashdown → mission summary, matching the Core mission (peak 7.4 g, splash 8.6 m/s, T+6 d 21 h 38 m).
-  Verified by scripted headless captures only; nothing has been played by hand, and the UX gate says it is not yet
-  ready to be.
+  Power, life support, communications and attitude propellant run through it; a flight saves and resumes
+  bit-identically. Verified by scripted headless captures and reviews only; nothing has been played by hand yet.
 
 ---
 
@@ -76,10 +75,17 @@
 | 6 | Windows build module | Deferred by the GM (2026-11-20). |
 | 7 | Meshy commercial-use rights | Unverified; not used — all parts are procedural Blender. |
 | 8 | `IAssetService` refcount | No reference counting per address; add before a second consumer shares an address. |
-| 9 | First player build | Pin graphics APIs, IL2CPP `link.xml`, shader stripping (planet and plume shaders). |
+| 9 | Player build | Builds and smoke-flies in batch mode (`tools/player/`). Open: a windowed run for frame cost at 1440p (needs the Mac unlocked); the scripted round trip cannot run in a player. |
 | 10 | Untested by automation | Real key presses and clicks; anything audible. |
 
 ## Activity Log
+
+- **2026-11-24** — Sprint 6 (M6 Living vehicle, and the slice made ready) built: UX-gate fixes, launch site and look
+  passes, power / life support / communications / attitude propellant, save and load with their screens, settings, the
+  Sun-behind landing rule, a macOS IL2CPP player with a smoke flight. Reviews found and fixed, among others: read-outs
+  that wrote simulation state (a HUD forecast changed the vehicle's mass), a false terrain warning in nominal braking,
+  EXIT claiming a save that failed, a cabin larger than its capsule (8 → 3 m³), a landed vehicle reading as occulted.
+  Gauntlet 805 tests, 17 simulation guards, LongRun 61/61; `mission_round_trip` splash 8.6 m/s at T+6 d 21 h 38 m.
 
 - **2026-11-23** — Sprint 5 (M5 And back) built: staging rules, attitude-command limits, entry physics with radiative
   heating, parachutes and water contact, lunar ASCENT and ENTRY programs, return planning, checkpoints, mission record,
