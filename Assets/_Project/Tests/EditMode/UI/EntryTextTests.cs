@@ -47,8 +47,8 @@ namespace Spatium.Tests.EditMode.UI
             var text = new EntryText(new UnitFormatter());
             Assert.That(text.Miss(6443), Is.EqualTo("+6.4\u00A0km long"));
             Assert.That(text.Miss(-812), Is.EqualTo("−812\u00A0m short"));
-            Assert.That(text.Crossrange(-30800), Is.EqualTo("30.8 km L"));
-            Assert.That(text.Crossrange(4106), Is.EqualTo("4.1 km R"), "no hysteresis carried from another read-out's unit");
+            Assert.That(text.Crossrange(-30800), Is.EqualTo("30.8\u00A0km L"));
+            Assert.That(text.Crossrange(4106), Is.EqualTo("4.1\u00A0km R"), "no hysteresis carried from another read-out's unit");
             Assert.That(text.Range(1_412_000), Is.EqualTo("1" + UnitFormatter.GroupSeparator + "412.0 km"));
         }
 
@@ -67,7 +67,7 @@ namespace Spatium.Tests.EditMode.UI
             var fast = new ParachuteSetReadout("Main", 1, ParachuteCanopyState.Packed, 3, 0, 0, new ParachuteDeployLimits(4_000, 0.9, 2_000, 10_000), 3_000,
                 ParachuteLimit.DynamicPressure, double.NaN);
             string main = text.ChuteRow(in fast, 22_000, 2.0, true, 120);
-            Assert.That(main, Is.EqualTo("MAIN    auto 3.0 km · safe < 4 kPa, M 0.9"));
+            Assert.That(main, Is.EqualTo("MAIN    auto 3.0\u00A0km · safe < 4 kPa, M 0.9"));
             Assert.That(EntryText.ChuteRowQuiet(in fast), Is.False);
         }
 
