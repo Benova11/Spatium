@@ -13,7 +13,7 @@ namespace Spatium.Gameplay.Vehicles.Data
     {
         const double Day = 86400.0;
 
-        public double cabinVolume = 8.0;
+        public double cabinVolume = 3.0;
         public double cabinTemperature = 295.0;
         public double oxygenSupplyPerDay = 0.84;
         public double oxygenMetabolicPerDay = 0.82;
