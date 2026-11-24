@@ -18,6 +18,7 @@ namespace Spatium.App.Installers
             builder.Register<ISmokeOptions>(_ => SmokeOptionsParser.Parse(Environment.GetCommandLineArgs()), Lifetime.Singleton);
             builder.Register<SmokeScenes>(Lifetime.Singleton).As<ISmokeScenes, ISmokeSceneSink>();
             builder.Register<SmokeOutput>(Lifetime.Singleton).As<ISmokeOutput>();
+            builder.Register<SmokeWatchdog>(Lifetime.Singleton).As<ISmokeWatchdog>();
             builder.RegisterEntryPoint<SmokeFlight>();
         }
 

@@ -49,6 +49,7 @@ namespace Spatium.Diagnostics.Smoke
         readonly ISmokeOutput _output;
         readonly IApplicationLifetime _application;
         readonly ILogService _log;
+        readonly ISmokeWatchdog _watchdog;
 
         readonly StringBuilder _steps = new StringBuilder();
         readonly List<FrameTimes> _stretches = new List<FrameTimes>();
@@ -64,9 +65,12 @@ namespace Spatium.Diagnostics.Smoke
         double _timeAtExit = double.NaN;
         double _timeContinued = double.NaN;
         string _orbit = string.Empty;
+        string _display = "null";
 
-        public SmokeFlight(ISmokeOptions options, ISmokeScenes scenes, ITimeProvider time, ISmokeOutput output, IApplicationLifetime application, ILogService log)
+        public SmokeFlight(ISmokeOptions options, ISmokeScenes scenes, ITimeProvider time, ISmokeOutput output, IApplicationLifetime application, ILogService log,
+            ISmokeWatchdog watchdog)
         {
+            _watchdog = watchdog;
             _options = options;
             _scenes = scenes;
             _time = time;
@@ -84,6 +88,8 @@ namespace Spatium.Diagnostics.Smoke
 
             _log.Info(nameof(SmokeFlight), $"SMOKE: '{_options.Scenario}' starting; output {_options.OutputDirectory}");
             string failure = null;
+            _display = _output.DisplayJson();
+            _watchdog.Start(Report);
             try
             {
                 if (_options.Scenario != FlightScenario)
@@ -107,6 +113,9 @@ namespace Spatium.Diagnostics.Smoke
                 failure = $"{exception.GetType().Name} at '{_lastStep}': {exception.Message}";
             }
 
+            _watchdog.Dispose();
+            _output.SetFrameCap(true);
+            _display = _output.DisplayJson();
             _output.WriteReport(Report(failure));
             _log.Info(nameof(SmokeFlight), failure == null ? "SMOKE: PASS" : "SMOKE: FAIL " + failure);
             // Let the last screenshot reach the disk.
@@ -314,8 +323,12 @@ namespace Spatium.Diagnostics.Smoke
             Stop(stretch);
         }
 
+        /// <summary>Starts a measured stretch, with v-sync off so the frame cost is the frame's own, not the display's refresh.</summary>
         FrameTimes Record(string name)
         {
+            _output.SetFrameCap(false);
+            _display = _output.DisplayJson();
+            _watchdog.Enter("measuring " + name);
             _recording = new FrameTimes(name);
             _stretches.Add(_recording);
             return _recording;
@@ -326,6 +339,7 @@ namespace Spatium.Diagnostics.Smoke
             if (_recording == stretch)
             {
                 _recording = null;
+                _output.SetFrameCap(true);
             }
         }
 
@@ -341,6 +355,8 @@ namespace Spatium.Diagnostics.Smoke
         async UniTask Until(Func<bool> done, double timeout, string what, CancellationToken ct)
         {
             double start = _time.RealtimeSinceStartup;
+            _watchdog.Enter("waiting for " + what);
+            _log.Info(nameof(SmokeFlight), $"SMOKE: step '{what}' begin (timeout {timeout.ToString("F0", Inv)} s)");
             while (!done())
             {
                 if (_time.RealtimeSinceStartup - start > timeout)
@@ -350,17 +366,21 @@ namespace Spatium.Diagnostics.Smoke
 
                 await Frame(ct);
             }
+
+            _log.Info(nameof(SmokeFlight), $"SMOKE: step '{what}' end after {(_time.RealtimeSinceStartup - start).ToString("F1", Inv)} s");
         }
 
         async UniTask Frame(CancellationToken ct)
         {
             await UniTask.NextFrame(ct);
             _recording?.Add(_time.UnscaledDeltaTime);
+            _watchdog.Frame(_scenes.TryGetSandbox(out SandboxSmokeHandle sandbox) ? sandbox.Readouts.Universe.Time : double.NaN);
         }
 
         void Reached(string step, double simTime)
         {
             _lastStep = step;
+            _watchdog.Enter(step);
             if (!double.IsNaN(simTime))
             {
                 _simTime = simTime;
@@ -393,7 +413,8 @@ namespace Spatium.Diagnostics.Smoke
                 .Append(",\"time_after_load_s\":").Append(Number(_timeAfterLoad))
                 .Append(",\"time_at_exit_s\":").Append(Number(_timeAtExit))
                 .Append(",\"time_continued_s\":").Append(Number(_timeContinued))
-                .Append(",\"display\":").Append(_output.DisplayJson())
+                .Append(",\"display\":").Append(_display)
+                .Append(",\"vsync_off_in_stretches\":true")
                 .Append(",\"steps\":[").Append(_steps).Append("],\"frames\":{");
             for (int i = 0; i < _stretches.Count; i++)
             {

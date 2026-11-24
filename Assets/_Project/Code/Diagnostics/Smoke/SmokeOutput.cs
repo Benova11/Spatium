@@ -14,6 +14,12 @@ namespace Spatium.Diagnostics.Smoke
         /// <summary>The window, display refresh, v-sync and GPU, for the report.</summary>
         string DisplayJson();
 
+        /// <summary>
+        /// V-sync as the quality level set it (<paramref name="capped"/>), or off for a measured stretch: the frame cost is the frame's own, not
+        /// the display's refresh interval.
+        /// </summary>
+        void SetFrameCap(bool capped);
+
         /// <summary>Quits now with <paramref name="exitCode"/> (a failed run; a passed one quits through the game's own quit).</summary>
         void Fail(int exitCode);
     }
@@ -22,6 +28,7 @@ namespace Spatium.Diagnostics.Smoke
     public sealed class SmokeOutput : ISmokeOutput
     {
         readonly string _directory;
+        int _qualityVSync = -1;
 
         public SmokeOutput(ISmokeOptions options)
         {
@@ -45,9 +52,28 @@ namespace Spatium.Diagnostics.Smoke
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             return "{\"width\":" + Screen.width + ",\"height\":" + Screen.height + ",\"fullscreen\":" + (Screen.fullScreen ? "true" : "false")
                    + ",\"refreshHz\":" + Screen.currentResolution.refreshRateRatio.value.ToString("F2", inv)
-                   + ",\"vSyncCount\":" + QualitySettings.vSyncCount + ",\"qualityLevel\":\"" + QualitySettings.names[QualitySettings.GetQualityLevel()] + "\""
+                   + ",\"vSyncCount\":" + QualitySettings.vSyncCount + ",\"qualityVSyncCount\":" + (_qualityVSync >= 0 ? _qualityVSync : QualitySettings.vSyncCount) + ",\"qualityLevel\":\"" + QualitySettings.names[QualitySettings.GetQualityLevel()] + "\""
                    + ",\"gpu\":\"" + SystemInfo.graphicsDeviceName + "\",\"graphicsApi\":\"" + SystemInfo.graphicsDeviceType + "\""
                    + ",\"cpu\":\"" + SystemInfo.processorType + "\",\"batchMode\":" + (Application.isBatchMode ? "true" : "false") + "}";
+        }
+
+        public void SetFrameCap(bool capped)
+        {
+            if (!capped)
+            {
+                if (_qualityVSync < 0)
+                {
+                    _qualityVSync = QualitySettings.vSyncCount;
+                }
+
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = -1;
+            }
+            else if (_qualityVSync >= 0)
+            {
+                QualitySettings.vSyncCount = _qualityVSync;
+                _qualityVSync = -1;
+            }
         }
 
         public void Fail(int exitCode) => Application.Quit(exitCode);
