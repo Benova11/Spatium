@@ -44,6 +44,12 @@ namespace Spatium.Core.Planning
 
         /// <summary>Acquisition of signal (<c>next: AOS in …</c>).</summary>
         SignalAcquisition = 13,
+
+        /// <summary>ASCENT flying: orbit insertion at the guidance's time-to-go (<c>next: orbit in …</c>, S6 UX gate SF4).</summary>
+        Orbit = 14,
+
+        /// <summary>Inside the atmosphere after the interface, chutes not out: the next set's barometric altitude at the present sink rate (<c>next: drogue est. in …</c>).</summary>
+        Drogue = 15,
     }
 
     /// <summary>
@@ -86,8 +92,10 @@ namespace Spatium.Core.Planning
     public readonly struct NextEventLineInputs
     {
         public NextEventLineInputs(bool hasEvent, NextEvent next, double now, bool thrusting, bool ascentActive, bool poweredTouchdown,
-            double timeToInterface, bool underCanopy, double heightAboveSurface, double verticalSpeed, SystemsAhead systems = default)
+            double timeToInterface, bool underCanopy, double heightAboveSurface, double verticalSpeed, SystemsAhead systems = default,
+            in PhaseAhead phase = default)
         {
+            Phase = phase;
             Systems = systems;
             HasEvent = hasEvent;
             Next = next;
@@ -132,6 +140,48 @@ namespace Spatium.Core.Planning
 
         /// <summary>The vehicle systems' times ahead (M6); default: none.</summary>
         public SystemsAhead Systems { get; }
+
+        /// <summary>The flight phase's own end (S6 UX gate SF4); default: none known.</summary>
+        public PhaseAhead Phase { get; }
+    }
+
+    /// <summary>
+    /// What the phase lines need (S6 UX gate SF4: the <c>next:</c> line by phase): ASCENT's time to orbit, DESCENT engaged, the next parachute
+    /// set's deploy altitude, down (splashed or landed after an entry), and how long after a phase's end a resource stop still rides along.
+    /// </summary>
+    public readonly struct PhaseAhead
+    {
+        public PhaseAhead(double ascentTimeToGo, bool descentEngaged, double nextChuteAltitude, double altitude, bool down, double stopGrace)
+        {
+            AscentTimeToGo = ascentTimeToGo;
+            DescentEngaged = descentEngaged;
+            NextChuteAltitude = nextChuteAltitude;
+            Altitude = altitude;
+            Down = down;
+            StopGrace = stopGrace;
+            Known = true;
+        }
+
+        /// <summary>False for <c>default</c>: the rule's lines before SF4.</summary>
+        public bool Known { get; }
+
+        /// <summary>ASCENT's guidance time-to-go to insertion, s (NaN open loop or no ASCENT).</summary>
+        public double AscentTimeToGo { get; }
+
+        /// <summary>DESCENT is engaged (armed or flying).</summary>
+        public bool DescentEngaged { get; }
+
+        /// <summary>The next parachute set not yet out: its barometric deploy altitude, m (NaN: none left, or no chutes).</summary>
+        public double NextChuteAltitude { get; }
+
+        /// <summary>Altitude above the datum the barometric rule reads, m.</summary>
+        public double Altitude { get; }
+
+        /// <summary>Down after an entry (splashed or landed): no line.</summary>
+        public bool Down { get; }
+
+        /// <summary>During a phase line, a resource stop rides along only if its consequence comes before the phase's end plus this, s.</summary>
+        public double StopGrace { get; }
     }
 
     /// <summary>The <c>next:</c> line's choice: a kind and the time to it, s.</summary>
@@ -182,13 +232,27 @@ namespace Spatium.Core.Planning
     /// <item>Otherwise Core's event as it is.</item>
     /// <item>M6: a shadow entry, sunrise, LOS or AOS (<see cref="SystemsAhead"/>) earlier than that line takes its place (never the canopy's or the
     /// entry interface's); the next resource warp stop rides along as the second clause.</item>
+    /// <item>S6 UX gate SF4, by phase (<see cref="PhaseAhead"/>): nothing once down; ASCENT <c>orbit in</c> (its time-to-go); DESCENT
+    /// <c>touchdown est.</c> (height over sink rate); ENTRY <c>drogue est.</c> after the interface, then <c>splashdown est.</c> under canopy. A phase
+    /// line is never displaced by a systems event, and the stop clause rides along only when its consequence comes before the phase's end plus
+    /// <see cref="PhaseAhead.StopGrace"/>.</item>
     /// </list>
     /// </summary>
     public static class NextEventLineRule
     {
         public static NextEventLine Select(in NextEventLineInputs f)
         {
-            NextEventLine line = Core(in f);
+            if (f.Phase.Known && f.Phase.Down)
+            {
+                return NextEventLine.None;
+            }
+
+            NextEventLine line = PhaseLine(in f, out bool phase);
+            if (!phase)
+            {
+                line = Core(in f);
+            }
+
             if (!f.Systems.Known)
             {
                 return line;
@@ -198,13 +262,60 @@ namespace Spatium.Core.Planning
             line = Earlier(line, f.Systems.SunriseIn, NextEventLineKind.Sunrise, default);
             line = Earlier(line, f.Systems.LosIn, NextEventLineKind.SignalLoss, f.Systems.LosBody);
             line = Earlier(line, f.Systems.AosIn, NextEventLineKind.SignalAcquisition, default);
-            return f.Systems.HasStop ? new NextEventLine(line.Kind, line.TimeLeft, line.Source, line.Body, true, f.Systems.Stop) : line;
+            bool stop = f.Systems.HasStop;
+            if (stop && f.Phase.Known && Held(line.Kind))
+            {
+                // A phase line: the stop rides along only when its consequence comes before the phase's end plus the grace.
+                stop = f.Systems.Stop.ConsequenceTime - f.Now <= line.TimeLeft + f.Phase.StopGrace;
+            }
+
+            return stop ? new NextEventLine(line.Kind, line.TimeLeft, line.Source, line.Body, true, f.Systems.Stop) : line;
         }
 
-        /// <summary>A systems event (M6) replaces the line when it comes first; it never displaces the canopy or the entry lines.</summary>
+        /// <summary>The phase lines (SF4): never displaced by a systems event.</summary>
+        static bool Held(NextEventLineKind kind) =>
+            kind == NextEventLineKind.Splashdown || kind == NextEventLineKind.EntryInterface || kind == NextEventLineKind.Orbit
+            || kind == NextEventLineKind.Drogue || kind == NextEventLineKind.Touchdown;
+
+        /// <summary>SF4: the line a flight phase names; <paramref name="phase"/> false when no phase decides (Core's events then).</summary>
+        static NextEventLine PhaseLine(in NextEventLineInputs f, out bool phase)
+        {
+            phase = false;
+            if (!f.Phase.Known || f.UnderCanopy)
+            {
+                return NextEventLine.None;
+            }
+
+            if (f.AscentActive)
+            {
+                phase = true;
+                double toGo = f.Phase.AscentTimeToGo;
+                return toGo >= 0 && !double.IsInfinity(toGo) ? new NextEventLine(NextEventLineKind.Orbit, toGo, default) : NextEventLine.None;
+            }
+
+            if (f.TimeToInterface <= 0)
+            {
+                // Past the interface, chutes not out: the next set's barometric altitude at the present sink rate.
+                phase = true;
+                double above = f.Phase.Altitude - f.Phase.NextChuteAltitude;
+                return f.VerticalSpeed < 0 && above >= 0 ? new NextEventLine(NextEventLineKind.Drogue, above / -f.VerticalSpeed, default) : NextEventLine.None;
+            }
+
+            if (f.Phase.DescentEngaged && !(f.TimeToInterface > 0))
+            {
+                phase = true;
+                return f.VerticalSpeed < 0 && f.HeightAboveSurface >= 0
+                    ? new NextEventLine(NextEventLineKind.Touchdown, f.HeightAboveSurface / -f.VerticalSpeed, f.Next)
+                    : NextEventLine.None;
+            }
+
+            return NextEventLine.None;
+        }
+
+        /// <summary>A systems event (M6) replaces the line when it comes first; it never displaces the canopy, entry or phase lines.</summary>
         static NextEventLine Earlier(NextEventLine line, double timeLeft, NextEventLineKind kind, Bodies.BodyId body)
         {
-            bool held = line.Kind == NextEventLineKind.Splashdown || line.Kind == NextEventLineKind.EntryInterface;
+            bool held = Held(line.Kind);
             return !held && timeLeft >= 0 && (line.Kind == NextEventLineKind.None || timeLeft < line.TimeLeft)
                 ? new NextEventLine(kind, timeLeft, default, body)
                 : line;

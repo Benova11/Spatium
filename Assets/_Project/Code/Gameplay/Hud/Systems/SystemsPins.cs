@@ -55,7 +55,7 @@ namespace Spatium.Gameplay.Hud
         readonly float[] _timers = new float[Rows];
         readonly bool[] _shown = new bool[Rows];
         double _deadBand = double.NaN;
-        bool _deadBandAuto;
+        bool _deadBandAuto, _occulted;
 
         public SystemsPins(ISystemsReadModel model, ISystemsControls controls, IFlightHudModel hud, HudSettings settings, ISubscriber<VehicleSystemEvent> events)
         {
@@ -146,8 +146,22 @@ namespace Spatium.Gameplay.Hud
                     _timers[(int)SystemsRow.Source] = _settings.SystemsPinSeconds;
                     break;
                 case VehicleSystemEventKind.SignalLost:
+                    // S6 UX gate SF3: only an occultation (a body between the vehicle and the stations) pins LOS; no station in view (Earth
+                    // orbit, the ascent) is the network's coverage and stays in the collapsed line, unpinned.
+                    _occulted = !e.Body.IsNone;
+                    if (_occulted)
+                    {
+                        _timers[(int)SystemsRow.Comms] = _settings.SystemsPinSeconds;
+                    }
+
+                    break;
                 case VehicleSystemEventKind.SignalAcquired:
-                    _timers[(int)SystemsRow.Comms] = _settings.SystemsPinSeconds;
+                    if (_occulted)
+                    {
+                        _timers[(int)SystemsRow.Comms] = _settings.SystemsPinSeconds;
+                    }
+
+                    _occulted = false;
                     break;
             }
         }

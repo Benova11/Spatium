@@ -139,7 +139,8 @@ namespace Spatium.Gameplay.Hud
             HoldsPresence = entry && (InsideInterface(vehicle) || Down);
             ReadPrep(entry);
             BodyName = _hud.ReferenceBodyName;
-            PeriapsisIsEntry = EntryColumnRules.PeriapsisIsEntry(_prediction.HasEntry && _prediction.Body == vehicle.ReferenceBody, _prediction.Fit);
+            PeriapsisIsEntry = EntryColumnRules.PeriapsisIsEntry(_prediction.HasEntry && _prediction.Body == vehicle.ReferenceBody, _prediction.Fit,
+                _hud.PeriapsisAltitude, body.Atmosphere.Entry.InterfaceAltitude);
             OrbitCollapsed = EntryColumnRules.OrbitCollapsed(AnyChuteOut(), _hud.InAir, _hud.Altitude, _settings.OrbitCollapseAltitude);
         }
 

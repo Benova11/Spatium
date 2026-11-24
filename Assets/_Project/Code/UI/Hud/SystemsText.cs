@@ -54,21 +54,24 @@ namespace Spatium.UI.Hud
             return "RCS " + AlertText.WithUnit(_a);
         }
 
-        /// <summary><c>HIGH</c> / <c>LOW</c> / <c>PAD</c> / <c>LOS 32m</c> / <c>NONE</c>.</summary>
+        /// <summary>
+        /// <c>LINK HIGH</c> / <c>LINK LOW</c> / <c>LINK PAD</c> / <c>LINK LOS 32m</c> (a body between the vehicle and the stations) /
+        /// <c>LINK NONE</c> (no station in view — S6 UX gate SF3: named, so the collapsed line does not read as a fault).
+        /// </summary>
         public string LinkField(ISystemsReadModel m, double age)
         {
             if (!m.HasComms) return string.Empty;
             LinkState link = m.Comms.Link;
             switch (link.Tier)
             {
-                case LinkTier.High: return "HIGH";
-                case LinkTier.Low: return "LOW";
-                case LinkTier.Umbilical: return "PAD";
+                case LinkTier.High: return "LINK HIGH";
+                case LinkTier.Low: return "LINK LOW";
+                case LinkTier.Umbilical: return "LINK PAD";
             }
 
-            if (double.IsNaN(m.Comms.AosIn)) return "NONE";
+            if (m.OcculterName.Length == 0 || double.IsNaN(m.Comms.AosIn)) return "LINK NONE";
             _format.TimeToShort(m.Comms.AosIn - age, _a);
-            return "LOS " + _a.Text;
+            return "LINK LOS " + _a.Text;
         }
 
         /// <summary>
@@ -207,8 +210,9 @@ namespace Spatium.UI.Hud
         }
 
         /// <summary>
-        /// <c>LOW omni  Canberra  LOS in 46m</c> · <c>HIGH HGA  Madrid</c> · <c>LOS  behind the Moon  AOS in 32m</c> · <c>LOS  no station in view  AOS in 1h 12m</c> ·
-        /// <c>PAD umbilical</c>.
+        /// <c>LOW omni  Canberra  LOS in 46m</c> · <c>HIGH HGA  Madrid</c> · <c>LOS  behind the Moon  AOS in 32m</c> ·
+        /// <c>LINK none (DSN out of view)  AOS in 1h 12m</c> (S6 UX gate SF3: no station above the horizon is the network's coverage, not a
+        /// fault — interim until launch-range tracking) · <c>LOS  no power</c> · <c>PAD umbilical</c>.
         /// </summary>
         public string CommsRow(ISystemsReadModel m, double age)
         {
@@ -220,8 +224,13 @@ namespace Spatium.UI.Hud
                     return "PAD umbilical";
                 case LinkTier.None:
                     _format.TimeToShort(c.AosIn - age, _a);
-                    string why = link.Unpowered ? "no power" : m.OcculterName.Length > 0 ? "behind the " + m.OcculterName : "no station in view";
-                    return "LOS  " + why + (double.IsNaN(c.AosIn) ? string.Empty : "  AOS in " + _a.Text);
+                    string aos = double.IsNaN(c.AosIn) ? string.Empty : "  AOS in " + _a.Text;
+                    if (!link.Unpowered && m.OcculterName.Length == 0)
+                    {
+                        return "LINK none (DSN out of view)" + aos;
+                    }
+
+                    return "LOS  " + (link.Unpowered ? "no power" : "behind the " + m.OcculterName) + aos;
             }
 
             _format.TimeToShort(c.LosIn - age, _a);

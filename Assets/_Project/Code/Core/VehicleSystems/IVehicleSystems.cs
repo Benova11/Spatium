@@ -36,5 +36,8 @@ namespace Spatium.Core.VehicleSystems
 
         public double Time { get; }
         public VehicleSystemEvent Reason { get; }
+
+        /// <summary>When the stop's consequence itself comes, s: the stop's time, plus a <see cref="VehicleSystemEventKind.ConsequenceAhead"/> lead's (its Value).</summary>
+        public double ConsequenceTime => Time + (Reason.Kind == VehicleSystemEventKind.ConsequenceAhead ? Reason.Value : 0);
     }
 }

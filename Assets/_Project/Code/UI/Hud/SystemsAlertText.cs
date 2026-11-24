@@ -119,7 +119,7 @@ namespace Spatium.UI.Hud
                     return "Dead-band " + With(_c) + " empties " + a.Subject + " RCS in " + _a.Text + " - EI in " + _b.Text;
                 case AlertKind.SignalChange:
                     return a.Code == 0 ? "Loss of signal - Earth behind the " + a.Subject + "; AOS in " + _a.Text
-                        : a.Code == 1 ? "Loss of signal - no station in view; AOS in " + _a.Text
+                        : a.Code == 1 ? "Link none - DSN out of view; AOS in " + _a.Text
                         : "Signal acquired - " + a.Subject + ", light time " + With(_a);
                 default:
                     return string.Empty;
