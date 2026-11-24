@@ -243,7 +243,7 @@ namespace Spatium.Gameplay.Hud
             double phasePeak = WingsStowedRule.PeakAcceleration(_stages, count, double.PositiveInfinity, out double phaseBurn);
 
             ProgramStatus program = _hud.Program;
-            bool live = program.State == ProgramState.Armed || program.State == ProgramState.Active || program.State == ProgramState.Hold;
+            bool live = program.IsRunning;
 
             double nodeIgnition = double.NaN, nodePeak = 0, nodeBurn = 0;
             FlightPlan plan = _readouts.Plans.PlanOf(_vehicle);

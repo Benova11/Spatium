@@ -72,6 +72,22 @@ namespace Spatium.Meta.Saves
             return false;
         }
 
+        public bool TryGetNewestLoadable(string flightId, out SaveEntry entry)
+        {
+            // Entries are newest first.
+            foreach (SaveEntry candidate in _entries)
+            {
+                if (candidate.FlightId == flightId && candidate.Loadable)
+                {
+                    entry = candidate;
+                    return true;
+                }
+            }
+
+            entry = null;
+            return false;
+        }
+
         public bool TryGetNamed(string name, out SaveEntry entry)
         {
             foreach (SaveEntry candidate in _entries)

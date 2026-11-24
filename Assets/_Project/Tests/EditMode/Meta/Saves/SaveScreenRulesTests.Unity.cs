@@ -65,6 +65,24 @@ namespace Spatium.Tests.EditMode.Meta.Saves
             Assert.That(catalogue.EntryOf("q", kit.Codec.ReadHeader(text)).Compatibility, Is.EqualTo(SaveCompatibility.Identical));
         }
 
+        /// <summary>T19 SF3: the failed leave names the newest loadable save of any kind: a named save newer than the quicksave wins; damaged never.</summary>
+        [Test]
+        public void The_newest_loadable_save_includes_named_ones()
+        {
+            var catalogue = new SaveCatalogue(null, new SaveTestKit(Spatium.Tests.EditMode.Core.Support.TestSimulation.EarthWithoutAir()).Codec, new TestBuild());
+            catalogue.Put(Entry("q", SaveSlotKind.Quick, "quicksave", 10, SaveCompatibility.Identical));
+            catalogue.Put(Entry("n", SaveSlotKind.Named, "before the burn", 20, SaveCompatibility.Identical));
+            catalogue.Put(Entry("d", SaveSlotKind.Named, "broken", 30, SaveCompatibility.Damaged));
+            catalogue.Put(Entry("o", SaveSlotKind.Named, "other flight", 40, SaveCompatibility.Identical, "f2"));
+            Assert.That(catalogue.TryGetNewestLoadable("f1", out SaveEntry newest), Is.True);
+            Assert.That(newest.SlotId, Is.EqualTo("n"));
+            Assert.That(catalogue.TryGetNewest("f1", out SaveEntry fKey) && fKey.SlotId == "q", Is.True, "F9 still skips named saves");
+
+            static SaveEntry Entry(string slot, SaveSlotKind kind, string name, int minute, SaveCompatibility compatibility, string flight = "f1") =>
+                new SaveEntry(slot, new SaveHeader(SaveFormat.Version, "b", "p", "s", kind, name, flight, AutosaveMoment.None,
+                    new System.DateTime(2026, 1, 1, 0, minute, 0, System.DateTimeKind.Utc)), SaveSummary.Empty, compatibility);
+        }
+
         [Test]
         public void An_autosave_name_carries_its_node()
         {

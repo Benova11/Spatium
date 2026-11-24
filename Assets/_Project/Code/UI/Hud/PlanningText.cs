@@ -164,6 +164,7 @@ namespace Spatium.UI.Hud
             NextEventLineKind.Drogue => Next + " drogue",
             NextEventLineKind.Mains => Next + " mains",
             NextEventLineKind.CutOff => Next + " cut-off",
+            NextEventLineKind.ChutesDisarmed => Next + " chutes DISARMED",
             NextEventLineKind.LaunchWindow => Next + " launch window (" + body + ")",
             // UX living-vehicle §3: the systems' pass-through events.
             NextEventLineKind.Eclipse => body.Length > 0 ? Next + " eclipse (" + body + ")" : Next + " eclipse",

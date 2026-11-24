@@ -28,6 +28,9 @@ namespace Spatium.Meta.Saves
         /// <summary>The newest loadable quick or auto save of <paramref name="flightId"/> (what <c>F9</c> loads).</summary>
         bool TryGetNewest(string flightId, out SaveEntry entry);
 
+        /// <summary>The newest loadable save of <paramref name="flightId"/> of any kind, named ones included (what a failed leave points back to).</summary>
+        bool TryGetNewestLoadable(string flightId, out SaveEntry entry);
+
         /// <summary>The named save called <paramref name="name"/> (exact), for the overwrite question.</summary>
         bool TryGetNamed(string name, out SaveEntry entry);
     }

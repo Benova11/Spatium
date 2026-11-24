@@ -60,9 +60,14 @@ namespace Spatium.EditorTools.Build
                 return false;
             }
 
-            SpatiumProjectSetup.ApplyPlayerSettings();
-            UnityEditor.OSXStandalone.UserBuildSettings.architecture = UnityEditor.Build.OSArchitecture.ARM64;
-            AssetDatabase.SaveAssets();
+            // A scripts-only run is a compile check: it must not write project settings.
+            bool scriptsOnly = args.Contains("-scriptsOnly");
+            if (!scriptsOnly)
+            {
+                SpatiumProjectSetup.ApplyPlayerSettings();
+                UnityEditor.OSXStandalone.UserBuildSettings.architecture = UnityEditor.Build.OSArchitecture.ARM64;
+                AssetDatabase.SaveAssets();
+            }
 
             string[] defines = smoke ? new[] { SmokeDefine } : Array.Empty<string>();
             if (!CompilesForThePlayer(defines, smoke))
@@ -70,7 +75,7 @@ namespace Spatium.EditorTools.Build
                 return false;
             }
 
-            if (args.Contains("-scriptsOnly"))
+            if (scriptsOnly)
             {
                 return true;
             }

@@ -70,7 +70,7 @@ namespace Spatium.UI.Hud
         readonly FlightMenuActions _actions;
         readonly IFlightHudModel _hud;
         readonly CancellationTokenSource _life = new CancellationTokenSource();
-        bool _bound, _pausedByMenu, _leaving;
+        bool _bound, _pausedByMenu, _leaving, _leaveArmed;
         int _loads;
         Pending _pending;
         Action _unsavedMove;
@@ -117,11 +117,23 @@ namespace Spatium.UI.Hud
             }
 
             bool menuKey = _input.Read().Menu;
-            if (_pending == Pending.LeaveUnsaved && IsOpen && !_actions.Pages.IsOpen && (menuKey || _keys.Read().Confirm))
+            if (_pending == Pending.LeaveUnsaved && IsOpen && !_actions.Pages.IsOpen)
             {
-                // The failed leave's default is STAY (UX gate re-run, S6): Enter and Esc both answer it; leaving takes the click.
-                OnCancel();
-                menuKey = false;
+                // The failed leave's default is STAY (UX gate re-run, S6): Enter and Esc both answer it; leaving takes the click. Only a key
+                // pressed after the question was shown answers it (T19 N4): the press on the frame that asked it is ignored.
+                if (menuKey || _keys.Read().Confirm)
+                {
+                    if (_leaveArmed)
+                    {
+                        OnCancel();
+                    }
+
+                    menuKey = false;
+                }
+                else
+                {
+                    _leaveArmed = true;
+                }
             }
 
             if (menuKey)
@@ -320,7 +332,7 @@ namespace Spatium.UI.Hud
         string LeaveUnsavedQuestion(SaveRefusal refusal)
         {
             SaveServices saves = _actions.Saves;
-            return saves.Catalogue.TryGetNewest(saves.Flight.FlightId, out SaveEntry last) && last.Compatibility != SaveCompatibility.Damaged
+            return saves.Catalogue.TryGetNewestLoadable(saves.Flight.FlightId, out SaveEntry last)
                 ? SaveText.LeaveUnsavedPrompt(refusal, _actions.SaveWords.Name(last), _actions.SaveWords.Met(last))
                 : SaveText.LeaveUnsavedPrompt(refusal, string.Empty, string.Empty);
         }
@@ -329,6 +341,7 @@ namespace Spatium.UI.Hud
         void Ask(Pending pending, string question, string confirmWord, string cancelWord = AssemblyText.CancelButton)
         {
             _pending = pending;
+            _leaveArmed = false;
             _unsavedMove = null;
             _view.SetConfirm(question, confirmWord, cancelWord);
         }
