@@ -110,8 +110,20 @@ namespace Spatium.Diagnostics.Smoke
             }
             finally
             {
-                Environment.Exit(StalledExitCode);
+                // Environment.Exit waits for the player's shutdown on the main thread — the very thread that is stuck (S6 T7: a windowed
+                // Metal player that cannot present). End the process at once instead.
+                try
+                {
+                    ExitNow(StalledExitCode);
+                }
+                catch (Exception)
+                {
+                    Process.GetCurrentProcess().Kill();
+                }
             }
         }
+
+        [System.Runtime.InteropServices.DllImport("__Internal", EntryPoint = "_exit")]
+        static extern void ExitNow(int code);
     }
 }

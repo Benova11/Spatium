@@ -38,7 +38,39 @@ namespace Spatium.Diagnostics.Smoke
         public void Screenshot(string name)
         {
             Directory.CreateDirectory(_directory);
-            ScreenCapture.CaptureScreenshot(Path.Combine(_directory, name + ".png"));
+            string path = Path.Combine(_directory, name + ".png");
+            if (!Application.isBatchMode)
+            {
+                ScreenCapture.CaptureScreenshot(path);
+                return;
+            }
+
+            // A batch-mode player presents nothing to capture: render the main camera into a texture through the pipeline instead (the 3D
+            // world's materials — the pink/black check — without the UI overlay).
+            Camera camera = Camera.main;
+            if (camera == null)
+            {
+                return;
+            }
+
+            const int width = 2560;
+            const int height = 1440;
+            var target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var request = new UnityEngine.Rendering.RenderPipeline.StandardRequest { destination = target };
+            if (UnityEngine.Rendering.RenderPipeline.SupportsRenderRequest(camera, request))
+            {
+                UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camera, request);
+                RenderTexture previous = RenderTexture.active;
+                RenderTexture.active = target;
+                var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                texture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                texture.Apply();
+                RenderTexture.active = previous;
+                File.WriteAllBytes(path, texture.EncodeToPNG());
+                Object.Destroy(texture);
+            }
+
+            RenderTexture.ReleaseTemporary(target);
         }
 
         public void WriteReport(string json)
