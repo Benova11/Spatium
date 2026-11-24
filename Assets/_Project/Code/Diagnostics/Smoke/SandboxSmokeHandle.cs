@@ -35,9 +35,12 @@ namespace Spatium.Diagnostics.Smoke
     public sealed class SmokeFlightReadouts
     {
         readonly UniverseState _state;
+        readonly IStateHasher _hasher;
 
-        public SmokeFlightReadouts(ISessionGate gate, IUniverseReader universe, UniverseState state, IPadWindowModel pad, IFlightHudModel hud, IOrbitReader orbits)
+        public SmokeFlightReadouts(ISessionGate gate, IUniverseReader universe, UniverseState state, IStateHasher hasher, IPadWindowModel pad, IFlightHudModel hud,
+            IOrbitReader orbits)
         {
+            _hasher = hasher;
             Gate = gate;
             Universe = universe;
             _state = state;
@@ -52,8 +55,8 @@ namespace Spatium.Diagnostics.Smoke
         public IFlightHudModel Hud { get; }
         public IOrbitReader Orbits { get; }
 
-        /// <summary>The universe's state hash, through Core's public entry point only.</summary>
-        public ulong StateHash() => UniverseStateHash.Of(_state);
+        /// <summary>The universe's state hash, through Core's injected hasher (the one the scripted missions print).</summary>
+        public ulong StateHash() => _hasher.Hash(_state);
     }
 
     /// <summary>The flight's saves as the save keys see them: the catalogue, the loader's count, this flight's id.</summary>
