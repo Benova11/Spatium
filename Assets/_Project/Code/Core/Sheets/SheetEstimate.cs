@@ -6,6 +6,7 @@ using Spatium.Core.Bodies;
 using Spatium.Core.Flight;
 using Spatium.Core.Math;
 using Spatium.Core.Proving;
+using Spatium.Core.Vehicles;
 
 namespace Spatium.Core.Sheets
 {
@@ -167,7 +168,7 @@ namespace Spatium.Core.Sheets
             // The booster: its Δv with the back-pressure allowance; the speed it hands over.
             SheetStageMass booster = vehicle.Stages[0];
             double mass = vehicle.LiftOffMass;
-            run.LiftOffThrustToWeight = booster.SeaLevelThrust / (mass * ascent.PadGravity);
+            run.LiftOffThrustToWeight = LiftOff(booster, mass, ascent.PadGravity);
             double exhaust = g0 * (booster.VacuumIsp - s.BackPressureShare * (booster.VacuumIsp - booster.SeaLevelIsp));
             double boosterDeltaV = exhaust * System.Math.Log(mass / (mass - booster.Propellant));
             double speed = ascent.StartSpeed + boosterDeltaV - s.BoosterSpeedLoss;
@@ -244,6 +245,19 @@ namespace Spatium.Core.Sheets
                           / MathD.Clamp(secondStageThrustToWeight, s.MinimumSecondStageThrustToWeight, s.MaximumSecondStageThrustToWeight);
             run.Reserve = run.DeltaV - ascent.Ideal - loss;
             return run;
+        }
+
+        /// <summary>
+        /// The one lift-off rule (<see cref="LiftOffThrustToWeight"/>; gate-4 S1) on the statement's figures: the booster is the first
+        /// stage in firing order, its thrust the engines' at standard sea-level pressure (<see cref="SheetStageMass.SeaLevelThrust"/>),
+        /// the mass it lifts everything on the pad, under the gravity at the body's reference radius. A proof reads the same rule off
+        /// the built vehicle at the pad's own pressure and radius (<c>Proving.LaunchFacts</c>): the two agree within 0.1 % (tested).
+        /// </summary>
+        static double LiftOff(SheetStageMass booster, double liftOffMass, double padGravity)
+        {
+            var first = new StageSummary(0, string.Empty, false, 1.0, 0.0, 0.0, 0.0, StageEngineCondition.Ready, -1,
+                thrust: booster.SeaLevelThrust, massAtIgnition: liftOffMass);
+            return LiftOffThrustToWeight.Of(new[] { first }, 1, padGravity);
         }
 
         static double Tens(double value) => 10 * System.Math.Round(value / 10);
