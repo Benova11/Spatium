@@ -55,7 +55,7 @@ namespace Spatium.Tests.EditMode.Core.Support
             SimulationSettings settings)
             : base(new HeadlessWorldInputs(gravity, atmosphere, ambient, terrain,
                 parts ?? DefaultParts(),
-                catalog ?? TestBodies.CreateCatalog(), TestBodies.Earth, TestVehicles.Cape, contact, heightFields, landSea, settings, events, observer))
+                catalog ?? TestBodies.CreateCatalog(), TestBodies.Earth, TestVehicles.Cape, Tunables(settings, contact), heightFields, landSea, events, observer))
         {
             Observer = observer;
             Events = events;
@@ -81,7 +81,15 @@ namespace Spatium.Tests.EditMode.Core.Support
 
         /// <summary>The proofs' world source over the test catalog and the Cape (the world <see cref="Earth()"/> builds).</summary>
         public static HeadlessEarthFactory EarthFactory(SimulationSettings settings = null) =>
-            new HeadlessEarthFactory(TestBodies.CreateCatalog(), TestVehicles.Cape, new ILaunchSite[] { TestVehicles.Cape }, settings);
+            new HeadlessEarthFactory(TestBodies.CreateCatalog(), TestVehicles.Cape, new ILaunchSite[] { TestVehicles.Cape }, Tunables(settings, null));
+
+        /// <summary>Core's default settings bundle (what the headless world flies unless told otherwise), with a test's own step or contact settings.</summary>
+        static HeadlessWorldSettings Tunables(SimulationSettings settings, ContactSettings contact)
+        {
+            HeadlessWorldSettings tunables = HeadlessWorldSettings.Default;
+            tunables = settings == null ? tunables : tunables.With(settings);
+            return contact == null ? tunables : tunables.With(contact);
+        }
 
         /// <summary>The real composition with the air taken away (tests whose analytic answer is a vacuum one).</summary>
         public static TestSimulation EarthWithoutAir() => EarthWithoutAir(null);

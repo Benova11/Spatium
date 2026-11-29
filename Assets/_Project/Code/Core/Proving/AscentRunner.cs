@@ -12,7 +12,7 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Proving
 {
     /// <summary>
-    /// The reference <see cref="IAscentRunner"/>: a fresh <see cref="HeadlessWorld"/> per flight (<see cref="IHeadlessWorldFactory"/>), the
+    /// The reference <see cref="IAscentRunner"/>: a fresh world (<see cref="IFlightWorld"/>) per flight (<see cref="IHeadlessWorldFactory"/>), the
     /// vehicle built on the site's pad and the ascent program engaged once on its input — exactly as the game engages it — then one fixed step per
     /// frame (<see cref="ISimulationCoordinator.Advance"/> of one fixed step: the coordinator's step-per-frame limit never bites) until the program
     /// completes, lets go, the vehicle is lost or the time limit passes. The engine-out plan shuts one first-stage engine down between steps.
@@ -38,7 +38,7 @@ namespace Spatium.Core.Proving
         {
             var relay = new ProbeRelay();
             var events = new FlightEventLog();
-            HeadlessWorld world = _worlds.Create(flight.Vehicle.Parts, relay, events);
+            IFlightWorld world = _worlds.Create(flight.Vehicle.Parts, relay, events);
             VehicleBlueprint blueprint = flight.Vehicle.Blueprint;
             VehicleId id = world.Factory.Create(blueprint, world.Pads.OnPad(blueprint, flight.Site, world.Universe.Time)).Id;
             var recorder = new AscentRecorder(new AscentBudget(world.Mass, world.Frames, world.Parts), world.Conditions, id);
@@ -49,11 +49,11 @@ namespace Spatium.Core.Proving
             int engineOut = -1;
 
             world.Universe.TryGetVehicle(id, out VehicleState onPad);
-            LaunchFacts facts = LaunchFacts.Read(world, onPad, blueprint, flight.Site);
+            LaunchFacts facts = LaunchFacts.Read(world, onPad, flight.Site);
 
             AscentParameters program = flight.Program;
             world.Inputs.Write(id, new ControlInput(0, 0, 0, 0, AttitudeMode.StabilityAssist, Vector3d.UnitZ, 0).WithAscent(program));
-            double step = world.Settings.FixedStep;
+            double step = world.FixedStep;
             long limit = (long)System.Math.Ceiling(flight.TimeLimit / step);
             long padLimit = (long)System.Math.Ceiling(PadTimeout / step);
             long steps = 0;
@@ -133,7 +133,7 @@ namespace Spatium.Core.Proving
             }
         }
 
-        AscentOutcome Outcome(HeadlessWorld world, VehicleId id, AscentOutcomeKind kind, AscentRecorder recorder, FlightEventLog events,
+        AscentOutcome Outcome(IFlightWorld world, VehicleId id, AscentOutcomeKind kind, AscentRecorder recorder, FlightEventLog events,
             AscentParameters program, LaunchFacts facts, long steps, int engineOutPart)
         {
             world.Universe.TryGetVehicle(id, out VehicleState vehicle);
@@ -195,10 +195,10 @@ namespace Spatium.Core.Proving
         }
 
         /// <summary>The Δv left on the stages the ascent may still fire (up to the payload marker), m/s.</summary>
-        static double Residual(HeadlessWorld world, VehicleState vehicle)
+        static double Residual(IFlightWorld world, VehicleState vehicle)
         {
-            var stages = new StageSummary[16];
-            int count = world.Stages.Compute(vehicle.Id, stages);
+            var stages = new StageSummary[8];
+            int count = StageBuffer.Fill(world.Stages, vehicle.Id, ref stages);
             double sum = 0;
             for (int k = 0; k < count; k++)
             {
@@ -216,7 +216,7 @@ namespace Spatium.Core.Proving
         /// The Δv missing: the program's own figure when it gave up for want of Δv; else, with powered guidance running, |v_go| less what is
         /// left; else (before the hand-over) the circular speed at the target less the inertial speed now.
         /// </summary>
-        static double Shortfall(HeadlessWorld world, VehicleState vehicle, double residual, AscentParameters program)
+        static double Shortfall(IFlightWorld world, VehicleState vehicle, double residual, AscentParameters program)
         {
             if (vehicle.Program.Outcome == ProgramOutcome.InsufficientDeltaV)
             {
