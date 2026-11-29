@@ -45,6 +45,8 @@ namespace Spatium.Core.Headless
             IAmbientConditions ambient = inputs.Ambient;
             ITerrainModel terrain = Terrain = inputs.Terrain;
             IHeightFieldRegistry heightFields = inputs.HeightFields;
+            // The seed the sandbox scope gives a new universe (SandboxLifetimeScope.RegisterSimulation: Seed = 1), kept the same on purpose so
+            // a headless flight draws what the game's would; every world of a proof starts from it, which is what makes flights repeatable.
             Universe = new UniverseState { Seed = 1 };
             HeadlessWorldSettings tunables = inputs.Settings;
             Settings = tunables.Simulation;
