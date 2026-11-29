@@ -74,7 +74,7 @@ namespace Spatium.Company.Rules
         {
             var def = _scenario.Job(job.JobId);
             var fm = FlyMonth(state, def.DestinationId, month);
-            if (fm > 11 || !CanCarry(state, def.DestinationId, def.PayloadKg, fm))
+            if (fm > _calendar.LastMonth || !CanCarry(state, def.DestinationId, def.PayloadKg, fm))
                 return false;
             job.Status = JobStatus.RivalSigned;
             job.RivalFlyMonth = fm;
@@ -123,7 +123,7 @@ namespace Spatium.Company.Rules
                     foreach (var j in s.Jobs)
                         if (j.Status == JobStatus.RivalSigned && NeedsUpperStage(_scenario.Job(j.JobId).DestinationId))
                             j.RivalFlyMonth = Math.Max(j.RivalFlyMonth, s.Rival.UpperStageFromMonth);
-                    Say(s, m, NewsSender.Rival, Name + "'s high-orbit customers wait: next attempt not before " + _calendar.MonthName(Math.Min(11, s.Rival.UpperStageFromMonth)) + ".");
+                    Say(s, m, NewsSender.Rival, Name + "'s high-orbit customers wait: next attempt not before " + _calendar.MonthName(Math.Min(_calendar.LastMonth, s.Rival.UpperStageFromMonth)) + ".");
                 }
             }
         }
@@ -149,7 +149,7 @@ namespace Spatium.Company.Rules
                     j.Status = JobStatus.Open;
                     j.RivalBidMonth = -1;
                     j.RivalFlyMonth = -1;
-                    j.DeadlineMonth = Math.Min(11, Math.Max(j.DeadlineMonth, m + _scenario.Tunables.Jobs.ReflightExtraMonths));
+                    j.DeadlineMonth = Math.Min(_calendar.LastMonth, Math.Max(j.DeadlineMonth, m + _scenario.Tunables.Jobs.ReflightExtraMonths));
                     j.Reopened = true;
                     Say(s, m, NewsSender.Rival, Name + " lost " + def.Name + " on the way up. " + Rival.Quotes.OnFailure);
                     Say(s, m, NewsSender.Market, Capital(def.Customer) + " has a spare and is looking for a new ride, by the end of " + _calendar.MonthName(j.DeadlineMonth) + ".");

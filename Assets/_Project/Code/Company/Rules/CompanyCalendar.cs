@@ -15,6 +15,12 @@ namespace Spatium.Company.Rules
         int Year { get; }
         int DaysInYear { get; }
 
+        /// <summary>Months in the year (months are numbered from 0; a state whose month has reached this is past the year's end).</summary>
+        int MonthsInYear { get; }
+
+        /// <summary>The year's last month (December): nothing is dated, due or flown after it.</summary>
+        int LastMonth { get; }
+
         /// <summary>Day of the year (0 = 1 January) the month starts.</summary>
         int MonthStartDay(int month);
 
@@ -36,9 +42,12 @@ namespace Spatium.Company.Rules
 
     public sealed class CompanyCalendar : ICompanyCalendar
     {
+        /// <summary>The one home of the year's length (rules §9): every rule and reader asks the calendar.</summary>
+        const int Months = 12;
+
         static readonly string[] Names = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
 
-        readonly int[] _start = new int[13];
+        readonly int[] _start = new int[Months + 1];
         readonly PadTunables _pad;
 
         public CompanyCalendar(ScenarioDefinition scenario)
@@ -49,19 +58,21 @@ namespace Spatium.Company.Rules
             _pad = scenario.Tunables.Pad;
             var leap = DateTime.IsLeapYear(Year);
             int[] lengths = { 31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-            for (var m = 0; m < 12; m++)
+            for (var m = 0; m < Months; m++)
                 _start[m + 1] = _start[m] + lengths[m];
         }
 
         public int Year { get; }
-        public int DaysInYear => _start[12];
+        public int DaysInYear => _start[Months];
+        public int MonthsInYear => Months;
+        public int LastMonth => Months - 1;
 
         public int MonthStartDay(int month) => _start[Clamp(month)];
         public int MonthEndDay(int month) => _start[Clamp(month) + 1] - 1;
 
         public int Today(CompanyState state)
         {
-            if (state.Month >= 12)
+            if (state.Month >= Months)
                 return DaysInYear - 1;
             return Math.Min(MonthEndDay(state.Month), MonthStartDay(state.Month) + state.Pad.SlotsUsed * _pad.DaysPerSlot);
         }
@@ -71,8 +82,8 @@ namespace Spatium.Company.Rules
         public void ToDate(int dayOfYear, out int month, out int dayOfMonth)
         {
             var d = Math.Max(0, Math.Min(DaysInYear - 1, dayOfYear));
-            month = 11;
-            for (var m = 0; m < 12; m++)
+            month = LastMonth;
+            for (var m = 0; m < Months; m++)
                 if (d < _start[m + 1])
                 {
                     month = m;
@@ -84,6 +95,6 @@ namespace Spatium.Company.Rules
         public string MonthName(int month) => Names[Clamp(month)];
         public string ShortMonthName(int month) => Names[Clamp(month)].Substring(0, 3);
 
-        static int Clamp(int month) => Math.Max(0, Math.Min(11, month));
+        static int Clamp(int month) => Math.Max(0, Math.Min(Months - 1, month));
     }
 }

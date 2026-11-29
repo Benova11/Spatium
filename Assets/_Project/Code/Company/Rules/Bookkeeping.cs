@@ -42,6 +42,9 @@ namespace Spatium.Company.Rules
 
         public void Say(CompanyState state, int month, NewsSender sender, string text)
         {
+            // Kept from the paper game on purpose (its addNews draws from rngFor(seed, 'day' + news.length)): the stream is keyed on how
+            // many items the wire already holds, so an extra or missing news line moves every later item's day. The port must reproduce the
+            // paper year seed for seed (PaperPortTests), so the key stays; give news its own counter only together with the paper game.
             var r = _random.Sequence(_random.SeedOf(state.Seed, "day" + state.News.Count));
             var day = 1 + (int)Math.Floor(r.Next() * DaysDrawn);
             state.News.Add(new NewsItem { Month = month, Day = day, Sender = sender, Text = text });

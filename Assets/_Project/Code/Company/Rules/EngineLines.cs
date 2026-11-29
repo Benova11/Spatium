@@ -5,8 +5,8 @@ using Spatium.Company.State;
 
 namespace Spatium.Company.Rules
 {
-    /// <summary>Engine lines: unit cost on the learning curve, qualification, grounding.</summary>
-    public interface IEngineLines
+    /// <summary>The engine lines' figures: unit cost on the learning curve, what needs qualifying, what is grounded. Changes nothing (what a read model is given).</summary>
+    public interface IEngineLinesQuery
     {
         /// <summary>Cost of the n-th unit ever built (n ≥ 1): first unit × n^log2(learning rate).</summary>
         double UnitCostM(string engineId, int n);
@@ -18,7 +18,11 @@ namespace Spatium.Company.Rules
         IReadOnlyList<string> NeedingQualification(CompanyState state, DesignSheet sheet);
 
         bool IsGrounded(CompanyState state, string engineId, int month);
+    }
 
+    /// <summary>Engine lines: their figures (<see cref="IEngineLinesQuery"/>) and qualification as it is paid for and completed.</summary>
+    public interface IEngineLines : IEngineLinesQuery
+    {
         /// <summary>Start qualifying an engine: paid month by month over its qualification months.</summary>
         RuleResult Qualify(CompanyState state, string engineId);
 

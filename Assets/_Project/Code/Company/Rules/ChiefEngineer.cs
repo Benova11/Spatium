@@ -90,12 +90,12 @@ namespace Spatium.Company.Rules
         readonly IFlightProof _proof;
         readonly ISheetMapper _mapper;
         readonly IFlightCostModel _cost;
-        readonly IDesignOffice _office;
+        readonly IDesignOfficeQuery _office;
         readonly IReliability _reliability;
-        readonly IEngineLines _engines;
+        readonly IEngineLinesQuery _engines;
 
-        public ChiefEngineer(ScenarioDefinition scenario, IFlightProof proof, ISheetMapper mapper, IFlightCostModel cost, IDesignOffice office,
-            IReliability reliability, IEngineLines engines)
+        public ChiefEngineer(ScenarioDefinition scenario, IFlightProof proof, ISheetMapper mapper, IFlightCostModel cost, IDesignOfficeQuery office,
+            IReliability reliability, IEngineLinesQuery engines)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _proof = proof ?? throw new ArgumentNullException(nameof(proof));

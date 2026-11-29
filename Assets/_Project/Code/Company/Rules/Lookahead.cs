@@ -19,13 +19,13 @@ namespace Spatium.Company.Rules
 
         readonly ScenarioDefinition _scenario;
         readonly IFlightPlanner _planner;
-        readonly IManifest _manifest;
+        readonly IManifestQuery _manifest;
         readonly IFitRules _fit;
         readonly ICompanyEvents _events;
         readonly ICompanyFinance _finance;
         readonly ICompanyCalendar _calendar;
 
-        public Lookahead(ScenarioDefinition scenario, IFlightPlanner planner, IManifest manifest, IFitRules fit, ICompanyEvents events, ICompanyFinance finance,
+        public Lookahead(ScenarioDefinition scenario, IFlightPlanner planner, IManifestQuery manifest, IFitRules fit, ICompanyEvents events, ICompanyFinance finance,
             ICompanyCalendar calendar)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));

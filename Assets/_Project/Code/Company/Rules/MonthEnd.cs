@@ -136,10 +136,10 @@ namespace Spatium.Company.Rules
                 _events.RaiseOn(s, _calendar.MonthEndDay(endedMonth), CompanyEventType.Bankrupt, text, string.Empty);
                 return;
             }
-            if (s.Month >= 12)
+            if (s.Month >= _calendar.MonthsInYear)
             {
                 s.Outcome = CompanyOutcome.YearEnded;
-                _events.RaiseOn(s, _calendar.MonthEndDay(11), CompanyEventType.YearEnded, "December closes. The year is over.", string.Empty);
+                _events.RaiseOn(s, _calendar.MonthEndDay(_calendar.LastMonth), CompanyEventType.YearEnded, "December closes. The year is over.", string.Empty);
                 return;
             }
             _market.OpenNewJobs(s);

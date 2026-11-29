@@ -18,10 +18,10 @@ namespace Spatium.Company.Reading
     {
         readonly ScenarioDefinition _scenario;
         readonly ICompanyStateSource _source;
-        readonly IEngineLines _engines;
+        readonly IEngineLinesQuery _engines;
         readonly ICompanyCalendar _calendar;
 
-        public EngineLinesReader(ScenarioDefinition scenario, ICompanyStateSource source, IEngineLines engines, ICompanyCalendar calendar)
+        public EngineLinesReader(ScenarioDefinition scenario, ICompanyStateSource source, IEngineLinesQuery engines, ICompanyCalendar calendar)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _source = source ?? throw new ArgumentNullException(nameof(source));
@@ -46,7 +46,7 @@ namespace Spatium.Company.Reading
                     Id = def.Id, Name = def.Name, Kind = def.Kind, Blurb = def.Blurb, UpperStageOnly = def.UpperStageOnly, UnitsBuilt = line.UnitsBuilt,
                     NextUnitCostM = _engines.UnitCostM(def.Id, line.UnitsBuilt + 1), Failures = line.Failures, Qualified = line.Qualified, Qualifying = qualifying,
                     QualificationCostM = def.QualificationCostM, QualificationMonths = def.QualificationMonths, QualificationPaidM = line.QualificationPaidM,
-                    QualifiedFromDay = qualifying ? _calendar.MonthStartDay(Math.Min(11, line.QualificationReadyMonth)) : -1,
+                    QualifiedFromDay = qualifying ? _calendar.MonthStartDay(Math.Min(_calendar.LastMonth, line.QualificationReadyMonth)) : -1,
                     GroundedThroughDay = line.GroundedThroughMonth >= s.Month ? _calendar.MonthEndDay(line.GroundedThroughMonth) : -1, DesignsUsing = users,
                 });
             }
@@ -70,10 +70,10 @@ namespace Spatium.Company.Reading
         readonly ScenarioDefinition _scenario;
         readonly ICompanyStateSource _source;
         readonly ICompanyCalendar _calendar;
-        readonly IQuestionDesk _questions;
+        readonly IQuestionQuery _questions;
         readonly ICompanyStateCopier _copier;
 
-        public EventsReader(ScenarioDefinition scenario, ICompanyStateSource source, ICompanyCalendar calendar, IQuestionDesk questions, ICompanyStateCopier copier)
+        public EventsReader(ScenarioDefinition scenario, ICompanyStateSource source, ICompanyCalendar calendar, IQuestionQuery questions, ICompanyStateCopier copier)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _source = source ?? throw new ArgumentNullException(nameof(source));
@@ -107,16 +107,17 @@ namespace Spatium.Company.Reading
             foreach (var q in s.Questions)
             {
                 var v = new QuestionView { Id = q.Id, Kind = q.Kind, EngineId = q.EngineId, JobId = q.JobId, Options = _questions.Options(q.Kind), ExpediteCostM = t.ExpediteCostM, BreakFeeM = t.BreakFeeM };
+                // What each answer would do is the desk's to say (it applies the same figures); the reader only dates them.
+                var preview = _questions.Preview(s, q);
                 if (q.Kind == QuestionKind.ExpediteInvestigation)
                 {
-                    v.BackIfExpeditedDay = _calendar.MonthStartDay(Math.Min(11, s.Month + 1));
-                    v.BackAtNormalPaceDay = _calendar.MonthStartDay(Math.Min(11, s.EngineLine(q.EngineId).GroundedThroughMonth + 1));
+                    v.BackIfExpeditedDay = _calendar.MonthStartDay(Math.Min(_calendar.LastMonth, preview.GroundedThroughIfExpedited + 1));
+                    v.BackAtNormalPaceDay = _calendar.MonthStartDay(Math.Min(_calendar.LastMonth, preview.GroundedThroughAtNormalPace + 1));
                 }
                 else
                 {
-                    var j = s.Job(q.JobId);
-                    v.MatchedPayM = CompanyMath.Round2(j.PayM * (1 - t.UndercutFraction));
-                    v.PromisedDeadlineDay = _calendar.MonthEndDay(Math.Min(j.DeadlineMonth, s.Month + 1));
+                    v.MatchedPayM = preview.MatchedPayM;
+                    v.PromisedDeadlineDay = _calendar.MonthEndDay(preview.PromisedDeadlineMonth);
                 }
                 list.Add(v);
             }
@@ -137,12 +138,12 @@ namespace Spatium.Company.Reading
     {
         readonly ScenarioDefinition _scenario;
         readonly ICompanyStateSource _source;
-        readonly IConstellationRules _rules;
+        readonly IConstellationQuery _rules;
         readonly IFlightCostModel _cost;
         readonly IFlightProof _proof;
         readonly ISheetMapper _mapper;
 
-        public NetworkReader(ScenarioDefinition scenario, ICompanyStateSource source, IConstellationRules rules, IFlightCostModel cost, IFlightProof proof,
+        public NetworkReader(ScenarioDefinition scenario, ICompanyStateSource source, IConstellationQuery rules, IFlightCostModel cost, IFlightProof proof,
             ISheetMapper mapper)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));

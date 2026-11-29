@@ -56,6 +56,8 @@ namespace Spatium.Company.Rules
         {
             var design = state.Designs[0];
             var sheet = design.Sheet;
+            // Seeded from the scenario's own stream key, not the player's seed, on purpose: the opening flight is the scenario's set piece
+            // (OpeningFlightDefinition.StreamKey, chosen so that it succeeds) and every year, whatever its seed, opens on the same flight.
             var request = new FlightRequest(_mapper.ToFlight(sheet), opening.DestinationId, opening.PayloadKg,
                 new FlightRiskProfile(Array.Empty<FlightRisk>(), _reliability.RoutineParts(sheet)), _random.SeedOf(opening.StreamKey, "opening"));
             _outcome.BookOpening(state, opening, _resolver.Resolve(request));
@@ -173,7 +175,7 @@ namespace Spatium.Company.Rules
                 {
                     j.Reflown = true;
                     j.PayM = CompanyMath.Round2(j.PayM * jt.ReflightPayFraction);
-                    j.DeadlineMonth = Math.Min(11, Math.Max(j.DeadlineMonth, s.Month + jt.ReflightExtraMonths));
+                    j.DeadlineMonth = Math.Min(_calendar.LastMonth, Math.Max(j.DeadlineMonth, s.Month + jt.ReflightExtraMonths));
                     news.Add(Capital(def.Customer) + " has a spare satellite and will re-fly with you at " +
                              CompanyMath.Round0(jt.ReflightPayFraction * 100).ToString(CultureInfo.InvariantCulture) + " % of the price, by the end of " +
                              _calendar.MonthName(j.DeadlineMonth) + ".");
@@ -195,7 +197,7 @@ namespace Spatium.Company.Rules
                     if (x.Sheet.Uses(f.EngineId))
                         users.Add(x.Name);
                 news.Add("Every rocket with " + _scenario.Engine(f.EngineId).Name + " engines is grounded until the end of " +
-                         _calendar.MonthName(Math.Min(11, line.GroundedThroughMonth)) + " (" + string.Join(", ", users) + ").");
+                         _calendar.MonthName(Math.Min(_calendar.LastMonth, line.GroundedThroughMonth)) + " (" + string.Join(", ", users) + ").");
                 _questions.Raise(s, QuestionKind.ExpediteInvestigation, f.EngineId, string.Empty);
             }
             else if (f.Kind != FlightFailureKind.Shortfall)
