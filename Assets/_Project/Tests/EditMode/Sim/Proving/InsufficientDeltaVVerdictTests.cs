@@ -38,8 +38,8 @@ namespace Spatium.Tests.EditMode.Sim.Proving
         /// <summary>
         /// The same design 2.23 t heavier is short whatever the fairing does (gate-4 S1): by the test above's own figures, 213 m/s − 2.23 t × ~153 m/s
         /// per t ≈ −128 m/s. The verdict must come with its shortfall while the fairing is still on and most of the upper stage unburnt — not
-        /// wait for the jettison (110 km, T+≈189 s on this ascent) or for burnout (T+≈336 s). The figure is a lower bound (the fairing counted as
-        /// gone at once), so it sits a little under the estimate: ±30 m/s.
+        /// wait for the jettison (110 km, T+≈189 s on this ascent) or for burnout (T+≈336 s). The figure counts the fairing carried until the climb
+        /// reaches the jettison altitude (an estimate; the verdict itself rests on the bound "as if it went at once"): ±30 m/s.
         /// </summary>
         [Test]
         public void A_design_short_even_without_its_fairing_is_refused_with_a_shortfall_before_the_fairing_goes()
