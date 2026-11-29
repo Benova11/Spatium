@@ -16,7 +16,11 @@ namespace Spatium.Tests.EditMode.Company
         /// rule, a number or the draw order must be seen and owned. It says nothing about whether the year is right (PaperPortTests and
         /// CompanyRulesTests do). When a rule or a number changes on purpose, update this value in the same commit and say why.
         /// </summary>
-        const ulong GoldenFingerprint = 16207352471412015417UL;
+        /// <para>2026-11-29 (S8 T2): moved from 16207352471412015417 on purpose — the state gained <c>Factory.LastBuiltMonth</c> and
+        /// <c>CashWarningMonth</c>, the event table sends your own first-flight successes and firsts to the news wire, the idle-rocket and
+        /// cash warnings are raised once, and month-end stops are dated on the month turn. The year itself (cash, flights, decisions) is the
+        /// same; its stopping events went from 23 to 14, on 8 days.</para>
+        const ulong GoldenFingerprint = 16937149760067210556UL;
 
         [Test]
         public void The_same_seed_and_commands_give_the_same_state_hash()
@@ -73,7 +77,7 @@ namespace Spatium.Tests.EditMode.Company
             var rig = CompanyRig.YearOne();
             var s = new StrategyBot(YearOneStrategies.Rush()).Play(rig, "golden");
             var hash = rig.Walker.RoundedHash(s, 1e-6);
-            TestContext.WriteLine($"golden: {hash}UL, cash {s.CashM:0.000} M, {s.Flights.Count} flights, {s.Decisions.Count} decisions, {s.Events.Count(e => e.StopsByDefault)} stops of {s.Events.Count} events, outcome {s.Outcome}");
+            TestContext.WriteLine($"golden: {hash}UL, cash {s.CashM:0.000} M, {s.Flights.Count} flights, {s.Decisions.Count} decisions, {s.Events.Where(e => e.StopsByDefault).Select(e => e.DayOfYear).Distinct().Count()} stops ({s.Events.Count(e => e.StopsByDefault)} stopping events of {s.Events.Count}), outcome {s.Outcome}");
             Assert.That(s.Outcome, Is.EqualTo(CompanyOutcome.YearEnded));
             Assert.That(s.CashM, Is.EqualTo(35.550).Within(0.001));
             Assert.That(s.Flights.Count, Is.EqualTo(7));

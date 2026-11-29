@@ -17,7 +17,10 @@ namespace Spatium.Company.Rules
         /// <summary>The month it would fly a job it takes now.</summary>
         int FlyMonth(CompanyState state, string destinationId, int month);
 
-        /// <summary>Hands a job to the rival if it can fly it this year; false when it cannot.</summary>
+        /// <summary>Whether it could fly the job this year if it took it in <paramref name="month"/>: its rocket carries the payload there by the month it would fly. Changes nothing.</summary>
+        bool CouldTake(CompanyState state, JobState job, int month);
+
+        /// <summary>Hands a job to the rival if it can fly it this year (<see cref="CouldTake"/>); false when it cannot.</summary>
         bool TryTake(CompanyState state, JobState job, int month);
 
         void FlyOwnFlights(CompanyState state, int month);
@@ -70,14 +73,19 @@ namespace Spatium.Company.Rules
             return m;
         }
 
-        public bool TryTake(CompanyState state, JobState job, int month)
+        public bool CouldTake(CompanyState state, JobState job, int month)
         {
             var def = _scenario.Job(job.JobId);
             var fm = FlyMonth(state, def.DestinationId, month);
-            if (fm > _calendar.LastMonth || !CanCarry(state, def.DestinationId, def.PayloadKg, fm))
+            return fm <= _calendar.LastMonth && CanCarry(state, def.DestinationId, def.PayloadKg, fm);
+        }
+
+        public bool TryTake(CompanyState state, JobState job, int month)
+        {
+            if (!CouldTake(state, job, month))
                 return false;
             job.Status = JobStatus.RivalSigned;
-            job.RivalFlyMonth = fm;
+            job.RivalFlyMonth = FlyMonth(state, _scenario.Job(job.JobId).DestinationId, month);
             return true;
         }
 

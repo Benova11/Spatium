@@ -44,6 +44,7 @@ namespace Spatium.Company.Rules
             {
                 f.Progress -= 1;
                 f.RocketsReady += 1;
+                f.LastBuiltMonth = state.Month;
             }
             return RuleResult.Done;
         }
@@ -65,6 +66,7 @@ namespace Spatium.Company.Rules
             {
                 f.Progress -= 1;
                 f.RocketsReady += 1;
+                f.LastBuiltMonth = state.Month;
                 built++;
             }
             return built;

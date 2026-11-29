@@ -27,6 +27,12 @@ namespace Spatium.Company.Rules
         /// <summary>Day of the year of the month's last day (deadlines, bids and month ends fall on it).</summary>
         int MonthEndDay(int month);
 
+        /// <summary>
+        /// The day a month's end is reported on: the first day of the next month (the year's last day for December). What a month's
+        /// close finds (a qualification done, a deadline missed) and what the next month opens with are one stop, not two a day apart.
+        /// </summary>
+        int MonthTurnDay(int month);
+
         /// <summary>Today: the month's first day plus the pad slots already used this month.</summary>
         int Today(CompanyState state);
 
@@ -69,6 +75,7 @@ namespace Spatium.Company.Rules
 
         public int MonthStartDay(int month) => _start[Clamp(month)];
         public int MonthEndDay(int month) => _start[Clamp(month) + 1] - 1;
+        public int MonthTurnDay(int month) => Math.Min(DaysInYear - 1, _start[Clamp(month) + 1]);
 
         public int Today(CompanyState state)
         {

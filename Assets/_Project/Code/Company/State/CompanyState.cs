@@ -20,6 +20,9 @@ namespace Spatium.Company.State
 
         public CompanyOutcome Outcome;
         public double CashM;
+
+        /// <summary>The last month that opened with the cash warning; -1 = never (the warning is raised when the squeeze starts, not every month of it).</summary>
+        public int CashWarningMonth = -1;
         public List<LedgerEntry> Ledger = new List<LedgerEntry>();
         public List<EngineLineState> Engines = new List<EngineLineState>();
         public HeritageState Heritage = new HeritageState();
@@ -195,6 +198,9 @@ namespace Spatium.Company.State
 
         /// <summary>The month overtime was last worked; -1 = never.</summary>
         public int OvertimeMonth = -1;
+
+        /// <summary>The month a rocket last rolled out (at its end, or in it by overtime); -1 = none this year.</summary>
+        public int LastBuiltMonth = -1;
     }
 
     /// <summary>The pad's half-month slots used this month.</summary>

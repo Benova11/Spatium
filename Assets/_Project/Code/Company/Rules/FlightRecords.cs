@@ -63,7 +63,7 @@ namespace Spatium.Company.Rules
                 return;
             state.Firsts.Add(new FirstRecord { DestinationId = destinationId, By = by, Month = state.Month, Label = label ?? string.Empty });
             var who = by == Party.You ? state.Identity.Name : _scenario.Names.RivalShortName;
-            _events.Raise(state, CompanyEventType.FirstAchieved, who + " reaches " + _scenario.Destination(destinationId).Name.ToLowerInvariant() + " first.", destinationId);
+            _events.Raise(state, by == Party.You ? CompanyEventType.FirstAchieved : CompanyEventType.RivalFirstAchieved, who + " reaches " + _scenario.Destination(destinationId).Name.ToLowerInvariant() + " first.", destinationId);
         }
 
         public double CostPerKgLowOrbit(CompanyState state, DesignSheet sheet) => _cost.CostPerKg(state, sheet, _scenario.Destinations[0].Id) ?? 0;

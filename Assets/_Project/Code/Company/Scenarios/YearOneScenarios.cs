@@ -53,14 +53,15 @@ namespace Spatium.Company.Scenarios
                     secondShiftCostMPerMonth: 0.6, secondShiftBoost: 0.35),
                 new PadTunables(slotsPerMonth: 2, firstFlightSlots: 2, routeFlightSlots: 1, daysPerSlot: 14),
                 new DesignTunables(boosterMaxTankSteps: 12, upperMaxTankSteps: 10, boosterMaxEngines: 9, upperMaxEngines: 3, blockBaseM: 0.8,
-                    blockPerFieldM: 0.4, engineSwapM: 2.0, variantToolingM: 1.5, maxDesigns: 3, refitWeeks: 2, refitWeeksNewCount: 3, refitWeeksNewEngine: 4),
+                    blockPerFieldM: 0.4, engineSwapM: 2.0, variantToolingM: 1.5, maxDesigns: 3, refitWeeks: 2, refitWeeksNewCount: 3, refitWeeksNewEngine: 4,
+                    refitMonths: 0, refitMonthsNewCount: 0, refitMonthsNewEngine: 0),
                 new ReliabilityTunables(structureFailureChance: 0.004, boosterStretch: 0.02, upperStretch: 0.02, boosterNewCluster: 0.025,
                     upperNewArrangement: 0.02, groundingMonths: 1),
                 new JobTunables(reflightPayFraction: 0.75, reflightExtraMonths: 2, missPenaltyFraction: 0.2, expediteCostM: 2, undercutFraction: 0.2,
                     undercutMonth: 4, breakFeeM: 1.0),
                 new ChiefEngineerTunables(boosterMinTankSteps: 2, candidateMinMarginMs: 40, cheapMinMarginMs: 60, reliableMinMarginMs: 150,
                     cheapChangeDivisor: 3, reliableRiskWeight: 100, reliableChangeWeight: 0.2, reliableFlightCostWeight: 0.05, reliableMarginCapMs: 300,
-                    reliableMarginDivisor: 100, capableCostFactor: 1.6, capableCostAddM: 4),
+                    reliableMarginDivisor: 100, capableCostFactor: 1.6, capableCostAddM: 4, capableMeasure: CapableMeasure.PayloadOrSpeedToSpareAtTheTop),
                 new FitTunables(safeMarginMs: 110));
 
             var destinations = new[]
@@ -154,7 +155,7 @@ namespace Spatium.Company.Scenarios
 
             var markets = new[] { new MarketDefinition("leo", 5.5 * PerTonne, 4000), new MarketDefinition("polar", 7.0 * PerTonne, 2500) };
 
-            var wren = new StartingDesign("Wren", new DesignSheet(new StageDesign("torch", 5, 7), new StageDesign("torch", 1, 6), "std"), new[] { "leo" }, 4);
+            var wren = new StartingDesign("Wren", new DesignSheet(new StageDesign("torch", 5, 7), new StageDesign("torch", 1, 6), "std"), new[] { "leo" }, 4, null);
 
             var openings = opening == null ? new OpeningFlightDefinition[0] : new[] { opening };
             return new ScenarioDefinition(id, names, tunables, destinations, engines, fairings, jobs, rivalDef, constellation, markets, wren, openings);

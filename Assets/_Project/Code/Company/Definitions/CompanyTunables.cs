@@ -94,7 +94,7 @@ namespace Spatium.Company.Definitions
     {
         public DesignTunables(int boosterMaxTankSteps, int upperMaxTankSteps, int boosterMaxEngines, int upperMaxEngines, double blockBaseM,
             double blockPerFieldM, double engineSwapM, double variantToolingM, int maxDesigns, int refitWeeks, int refitWeeksNewCount,
-            int refitWeeksNewEngine)
+            int refitWeeksNewEngine, int refitMonths, int refitMonthsNewCount, int refitMonthsNewEngine)
         {
             BoosterMaxTankSteps = boosterMaxTankSteps;
             UpperMaxTankSteps = upperMaxTankSteps;
@@ -108,6 +108,9 @@ namespace Spatium.Company.Definitions
             RefitWeeks = refitWeeks;
             RefitWeeksNewCount = refitWeeksNewCount;
             RefitWeeksNewEngine = refitWeeksNewEngine;
+            RefitMonths = refitMonths;
+            RefitMonthsNewCount = refitMonthsNewCount;
+            RefitMonthsNewEngine = refitMonthsNewEngine;
         }
 
         public int BoosterMaxTankSteps { get; }
@@ -125,11 +128,21 @@ namespace Spatium.Company.Definitions
         /// <summary>Designs (the first rocket and its variants) the factory can tool for.</summary>
         public int MaxDesigns { get; }
 
-        /// <summary>Refit time shown for a change (a read-out; the paper game makes every change ready at once — see the port notes).</summary>
+        /// <summary>Refit time shown for a change: tanks or nose cover only, a new engine count, a new engine type (weeks).</summary>
         public int RefitWeeks { get; }
 
         public int RefitWeeksNewCount { get; }
         public int RefitWeeksNewEngine { get; }
+
+        /// <summary>
+        /// Whole months before a changed block can fly, by the same three classes of change. The paper game makes every change ready at
+        /// once (0, 0, 0: its weeks are only shown); the real-numbers year makes the factory wait (S8 T2), so an engine swap costs time as
+        /// well as money. A scenario states both from one table (weeks shown = the months the rule applies).
+        /// </summary>
+        public int RefitMonths { get; }
+
+        public int RefitMonthsNewCount { get; }
+        public int RefitMonthsNewEngine { get; }
     }
 
     /// <summary>First-time risks of a design (company heritage) and the routine structural risk.</summary>
@@ -218,7 +231,7 @@ namespace Spatium.Company.Definitions
     {
         public ChiefEngineerTunables(int boosterMinTankSteps, double candidateMinMarginMs, double cheapMinMarginMs, double reliableMinMarginMs,
             double cheapChangeDivisor, double reliableRiskWeight, double reliableChangeWeight, double reliableFlightCostWeight, double reliableMarginCapMs,
-            double reliableMarginDivisor, double capableCostFactor, double capableCostAddM)
+            double reliableMarginDivisor, double capableCostFactor, double capableCostAddM, CapableMeasure capableMeasure)
         {
             BoosterMinTankSteps = boosterMinTankSteps;
             CandidateMinMarginMs = candidateMinMarginMs;
@@ -232,6 +245,7 @@ namespace Spatium.Company.Definitions
             ReliableMarginDivisor = reliableMarginDivisor;
             CapableCostFactor = capableCostFactor;
             CapableCostAddM = capableCostAddM;
+            CapableMeasure = capableMeasure;
         }
 
         public int BoosterMinTankSteps { get; }
@@ -252,6 +266,23 @@ namespace Spatium.Company.Definitions
         public double CapableCostFactor { get; }
 
         public double CapableCostAddM { get; }
+
+        /// <summary>What "capable" is measured in when the target is already the top of the ladder.</summary>
+        public CapableMeasure CapableMeasure { get; }
+    }
+
+    /// <summary>
+    /// The unit of the chief engineer's "capable" score. Below the top of the ladder it is always the payload to the next destination
+    /// up, kg; at the top the paper game switches to speed to spare on the target, m/s (kept for the port), and the real-numbers year
+    /// stays in the one unit the player reads: payload to the destination, kg.
+    /// </summary>
+    public enum CapableMeasure
+    {
+        /// <summary>The paper game: kg to the next destination up, or m/s to spare on the target at the top.</summary>
+        PayloadOrSpeedToSpareAtTheTop = 0,
+
+        /// <summary>Always kg: to the next destination up, or to the target itself at the top.</summary>
+        Payload = 1,
     }
 
     /// <summary>

@@ -53,7 +53,10 @@ namespace Spatium.Company.Rules
 
     /// <summary>
     /// Whether each kind of event stops "run to the next event" by default (UX spec §2.6). One table; settings may turn stops off
-    /// per kind later (questions always stop).
+    /// per kind later (questions always stop). A year should stop about twelve times (UX spec §8), so the table keeps what needs the
+    /// player and sends the rest to the news wire (S8 T2): your own first flight's success and your own first are part of the flight
+    /// you gave the go to and watched (the Watch screen's result card and held shot), not a second stop; a flight lost, a first the
+    /// rival takes, and everything that asks for a decision still stop. Events on one day are one stop.
     /// </summary>
     public interface ICompanyEventTable
     {
@@ -66,8 +69,8 @@ namespace Spatium.Company.Rules
         {
             CompanyEventType.QuestionRaised, CompanyEventType.FirstFlightAwaitingGo, CompanyEventType.RocketReadyWithNothingManifested,
             CompanyEventType.RivalBidSoon, CompanyEventType.DeadlineSoon, CompanyEventType.NewJob, CompanyEventType.DesignReady,
-            CompanyEventType.QualificationDone, CompanyEventType.FlightSucceeded, CompanyEventType.FlightFailed, CompanyEventType.FirstAchieved,
-            CompanyEventType.CashLow, CompanyEventType.YearEnded, CompanyEventType.Bankrupt, CompanyEventType.DeadlineMissed,
+            CompanyEventType.QualificationDone, CompanyEventType.FlightFailed, CompanyEventType.RivalFirstAchieved, CompanyEventType.CashLow,
+            CompanyEventType.YearEnded, CompanyEventType.Bankrupt, CompanyEventType.DeadlineMissed,
         };
 
         public bool StopsByDefault(CompanyEventType type) => Stops.Contains(type);
