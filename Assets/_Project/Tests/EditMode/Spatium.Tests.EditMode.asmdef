@@ -3,6 +3,7 @@
     "rootNamespace": "Spatium.Tests.EditMode",
     "references": [
         "Spatium.Core",
+        "Spatium.Company",
         "Spatium.Services",
         "Spatium.Gameplay",
         "Spatium.UI",

@@ -42,6 +42,27 @@ namespace Spatium.Tests.EditMode.Guards
             Assert.That(refs, Is.Empty, $"{Core} must not depend on any other assembly (rules Sec.12). Found: " + string.Join(", ", refs));
         }
 
+        const string Company = "Spatium.Company";
+
+        [Test]
+        public void Company_is_pure_CSharp_and_never_sees_the_engine()
+        {
+            var engine = Find(Company).compiledAssemblyReferences
+                .Select(System.IO.Path.GetFileName)
+                .Where(f => f.StartsWith("UnityEngine") || f.StartsWith("UnityEditor"))
+                .ToArray();
+
+            Assert.That(engine, Is.Empty, $"{Company} is the pure company game (ADR-0025). Found: " + string.Join(", ", engine));
+        }
+
+        [Test]
+        public void Company_references_no_other_assembly()
+        {
+            // It sees the flight simulation only through its own contracts (Spatium.Company.Flight); adapters live in a composition root.
+            var refs = Find(Company).assemblyReferences.Select(r => r.name).ToArray();
+            Assert.That(refs, Is.Empty, $"{Company} must not reference Core or any other assembly (ADR-0025). Found: " + string.Join(", ", refs));
+        }
+
         [Test]
         public void Nothing_depends_on_the_composition_root()
         {

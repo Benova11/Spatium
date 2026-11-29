@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using Spatium.Company.Rules;
+using Spatium.Company.State;
+
+namespace Spatium.Company.Commands
+{
+    /// <summary>
+    /// A player action as data. Applied only through <see cref="ICompanyCommandProcessor"/>; a list of them from a seed replays a
+    /// game exactly (undo is replay). Each command delegates to one rule; none holds logic of its own.
+    /// </summary>
+    public interface ICompanyCommand
+    {
+        /// <summary>A short kind for the decision log and telemetry ("sign", "build", "go").</summary>
+        string Kind { get; }
+
+        /// <summary>The decision in words, for the log.</summary>
+        string Describe();
+
+        RuleResult Execute(CompanyState state, ICompanyRules rules);
+    }
+
+    public sealed class SignJob : ICompanyCommand
+    {
+        public SignJob(string jobId) => JobId = jobId;
+        public string JobId { get; }
+        public string Kind => "sign";
+        public string Describe() => "Sign " + JobId;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Jobs.Sign(s, JobId);
+    }
+
+    /// <summary>Build a new block of a design from a sheet.</summary>
+    public sealed class CommitDesignBlock : ICompanyCommand
+    {
+        public CommitDesignBlock(string designId, DesignSheet sheet)
+        {
+            DesignId = designId;
+            Sheet = sheet?.Copy();
+        }
+
+        public string DesignId { get; }
+        public DesignSheet Sheet { get; }
+        public string Kind => "build";
+        public string Describe() => "Build a new block of " + DesignId;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Engineering.Designs.CommitBlock(s, DesignId, Sheet);
+    }
+
+    public sealed class AddDesignVariant : ICompanyCommand
+    {
+        public AddDesignVariant(DesignSheet sheet, string name)
+        {
+            Sheet = sheet?.Copy();
+            Name = name;
+        }
+
+        public DesignSheet Sheet { get; }
+        public string Name { get; }
+        public string Kind => "variant";
+        public string Describe() => "Tool a variant " + Name;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Engineering.Designs.AddVariant(s, Sheet, Name);
+    }
+
+    public sealed class QualifyEngine : ICompanyCommand
+    {
+        public QualifyEngine(string engineId) => EngineId = engineId;
+        public string EngineId { get; }
+        public string Kind => "qualify";
+        public string Describe() => "Qualify " + EngineId;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Engineering.Engines.Qualify(s, EngineId);
+    }
+
+    /// <summary>Put a flight on the Manifest: a design to a destination with signed jobs and/or spare-room use. With no jobs on a proven route, this is "fly the route again".</summary>
+    public sealed class PlanFlight : ICompanyCommand
+    {
+        public PlanFlight(string designId, string destinationId, IReadOnlyList<string> jobIds, SpareRoomUse spareRoom)
+        {
+            DesignId = designId;
+            DestinationId = destinationId;
+            JobIds = jobIds ?? Array.Empty<string>();
+            SpareRoom = spareRoom;
+        }
+
+        public string DesignId { get; }
+        public string DestinationId { get; }
+        public IReadOnlyList<string> JobIds { get; }
+        public SpareRoomUse SpareRoom { get; }
+        public string Kind => "plan";
+        public string Describe() => "Plan " + DesignId + " to " + DestinationId + (JobIds.Count > 0 ? " with " + string.Join(", ", JobIds) : "") + " (" + SpareRoom + ")";
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Manifest.Plan(s, DesignId, DestinationId, JobIds, SpareRoom);
+    }
+
+    /// <summary>The go for a flight on the Manifest: it flies now.</summary>
+    public sealed class GoForLaunch : ICompanyCommand
+    {
+        public GoForLaunch(string entryId) => EntryId = entryId;
+        public string EntryId { get; }
+        public string Kind => "go";
+        public string Describe() => "Go for launch " + EntryId;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Launches.Go(s, EntryId);
+    }
+
+    public sealed class MoveManifestEntry : ICompanyCommand
+    {
+        public MoveManifestEntry(string entryId, ManifestMove move)
+        {
+            EntryId = entryId;
+            Move = move;
+        }
+
+        public string EntryId { get; }
+        public ManifestMove Move { get; }
+        public string Kind => "manifest order";
+        public string Describe() => "Move " + EntryId + " " + Move;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Manifest.Move(s, EntryId, Move);
+    }
+
+    public sealed class SetManifestHold : ICompanyCommand
+    {
+        public SetManifestHold(string entryId, ManifestHold hold)
+        {
+            EntryId = entryId;
+            Hold = hold;
+        }
+
+        public string EntryId { get; }
+        public ManifestHold Hold { get; }
+        public string Kind => "hold";
+        public string Describe() => Hold + " " + EntryId;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Manifest.SetHold(s, EntryId, Hold);
+    }
+
+    public sealed class SetSpareRoom : ICompanyCommand
+    {
+        public SetSpareRoom(string entryId, SpareRoomUse spareRoom)
+        {
+            EntryId = entryId;
+            SpareRoom = spareRoom;
+        }
+
+        public string EntryId { get; }
+        public SpareRoomUse SpareRoom { get; }
+        public string Kind => "spare room";
+        public string Describe() => "Spare room of " + EntryId + ": " + SpareRoom;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Manifest.SetSpareRoom(s, EntryId, SpareRoom);
+    }
+
+    public sealed class RemoveManifestEntry : ICompanyCommand
+    {
+        public RemoveManifestEntry(string entryId) => EntryId = entryId;
+        public string EntryId { get; }
+        public string Kind => "remove flight";
+        public string Describe() => "Remove " + EntryId;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Manifest.Remove(s, EntryId);
+    }
+
+    public sealed class WorkOvertime : ICompanyCommand
+    {
+        public string Kind => "overtime";
+        public string Describe() => "Overtime";
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Factory.Overtime(s);
+    }
+
+    public sealed class SetShift : ICompanyCommand
+    {
+        public SetShift(ShiftPattern shift) => Shift = shift;
+        public ShiftPattern Shift { get; }
+        public string Kind => "shift";
+        public string Describe() => Shift == ShiftPattern.Double ? "Start the second shift" : "Stop the second shift";
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Factory.SetShift(s, Shift);
+    }
+
+    public sealed class SetUpConstellation : ICompanyCommand
+    {
+        public SetUpConstellation(string shellId, int target)
+        {
+            ShellId = shellId;
+            Target = target;
+        }
+
+        public string ShellId { get; }
+        public int Target { get; }
+        public string Kind => "band";
+        public string Describe() => "Plan the band: " + Target + " on " + ShellId;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Constellation.SetUp(s, ShellId, Target);
+    }
+
+    public sealed class AnswerQuestion : ICompanyCommand
+    {
+        public AnswerQuestion(string questionId, QuestionAnswer answer)
+        {
+            QuestionId = questionId;
+            Answer = answer;
+        }
+
+        public string QuestionId { get; }
+        public QuestionAnswer Answer { get; }
+        public string Kind => "answer";
+        public string Describe() => "Answer " + QuestionId + ": " + Answer;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Questions.Answer(s, QuestionId, Answer);
+    }
+
+    public sealed class EndMonth : ICompanyCommand
+    {
+        public string Kind => "end month";
+        public string Describe() => "End the month";
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Calendar.EndMonth(s);
+    }
+}

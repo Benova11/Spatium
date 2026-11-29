@@ -1,0 +1,14 @@
+{
+    "name": "Spatium.Company",
+    "rootNamespace": "Spatium.Company",
+    "references": [],
+    "allowUnsafeCode": false,
+    "optionalUnityReferences": [],
+    "excludePlatforms": [],
+    "versionDefines": [],
+    "noEngineReferences": true,
+    "overrideReferences": true,
+    "precompiledReferences": [],
+    "includePlatforms": [],
+    "autoReferenced": true
+}

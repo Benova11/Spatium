@@ -1,0 +1,80 @@
+using System.Linq;
+using NUnit.Framework;
+using Spatium.Company.Commands;
+using Spatium.Company.State;
+using Spatium.Tests.EditMode.Company.Strategies;
+
+namespace Spatium.Tests.EditMode.Company
+{
+    /// <summary>Same seed and same commands give the same state, bit for bit; undo is replay; a golden year catches any change of rules or numbers.</summary>
+    public sealed class DeterminismTests
+    {
+        /// <summary>
+        /// The year-one scenario, seed "golden", played by the rush strategy: the state's fingerprint with doubles rounded to 1e-6 (so
+        /// Unity's runtime and .NET's agree). If a rule or a number changes on purpose, update this value in the same commit and say why.
+        /// </summary>
+        const ulong GoldenFingerprint = 16207352471412015417UL;
+
+        [Test]
+        public void The_same_seed_and_commands_give_the_same_state_hash()
+        {
+            var a = new StrategyBot(YearOneStrategies.Rush()).Play(CompanyRig.YearOne(), "42");
+            var rig = CompanyRig.YearOne();
+            var b = new StrategyBot(YearOneStrategies.Rush()).Play(rig, "42");
+            Assert.That(rig.Walker.Hash(b), Is.EqualTo(rig.Walker.Hash(a)));
+            var c = new StrategyBot(YearOneStrategies.Rush()).Play(rig, "43");
+            Assert.That(rig.Walker.Hash(c), Is.Not.EqualTo(rig.Walker.Hash(a)), "a different seed is a different year");
+        }
+
+        [Test]
+        public void Replaying_the_command_history_reproduces_the_year_and_undo_is_replay()
+        {
+            var rig = CompanyRig.YearOne();
+            var played = new StrategyBot(YearOneStrategies.PolarAndBand()).Play(rig, "7");
+            var history = rig.Session.History.ToList();
+            var hash = rig.Walker.Hash(played);
+
+            var replay = CompanyRig.YearOne();
+            replay.Start("7");
+            foreach (var c in history)
+                Assert.That(replay.Do(c).Accepted, c.Describe());
+            Assert.That(replay.Walker.Hash(replay.State), Is.EqualTo(hash));
+
+            var before = replay.Walker.Hash(replay.State);
+            var mid = CompanyRig.YearOne();
+            mid.Start("7");
+            foreach (var c in history.Take(history.Count / 2))
+                mid.Do(c);
+            var halfway = mid.Walker.Hash(mid.State);
+            mid.Do(history[history.Count / 2]);
+            Assert.That(mid.Session.Undo(), Is.True);
+            Assert.That(mid.Walker.Hash(mid.State), Is.EqualTo(halfway));
+            Assert.That(before, Is.EqualTo(hash));
+        }
+
+        [Test]
+        public void A_refused_command_leaves_the_state_untouched()
+        {
+            var rig = CompanyRig.YearOne();
+            rig.Start("1");
+            var hash = rig.Walker.Hash(rig.State);
+            var result = rig.Do(new SignJob("weather"));
+            Assert.That(result.Accepted, Is.False);
+            Assert.That(rig.Walker.Hash(rig.State), Is.EqualTo(hash));
+            Assert.That(rig.State.Decisions, Is.Empty);
+        }
+
+        [Test]
+        public void The_golden_year_is_unchanged()
+        {
+            var rig = CompanyRig.YearOne();
+            var s = new StrategyBot(YearOneStrategies.Rush()).Play(rig, "golden");
+            var hash = rig.Walker.RoundedHash(s, 1e-6);
+            TestContext.WriteLine($"golden: {hash}UL, cash {s.CashM:0.000} M, {s.Flights.Count} flights, {s.Decisions.Count} decisions, {s.Events.Count(e => e.StopsByDefault)} stops of {s.Events.Count} events, outcome {s.Outcome}");
+            Assert.That(s.Outcome, Is.EqualTo(CompanyOutcome.YearEnded));
+            Assert.That(s.CashM, Is.EqualTo(35.550).Within(0.001));
+            Assert.That(s.Flights.Count, Is.EqualTo(7));
+            Assert.That(hash, Is.EqualTo(GoldenFingerprint));
+        }
+    }
+}
