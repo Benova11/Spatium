@@ -9,10 +9,16 @@ namespace Spatium.Gameplay.Flow
     {
         readonly IDesignWorkspace _workspace;
 
-        public FlowRequests(IDesignWorkspace workspace)
+        readonly Spatium.Services.Time.IWallClock _clock;
+
+        public FlowRequests(IDesignWorkspace workspace, Spatium.Services.Time.IWallClock clock)
         {
             _workspace = workspace;
+            _clock = clock;
         }
+
+        /// <summary>The seed is the moment the company was founded: wall time names the year once, and is never an input to a rule after.</summary>
+        public CompanyRequest NewCompany() => CompanyRequest.New("y1-" + _clock.UtcNow.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         public AssemblyRequest LastOrNewDesign() => _workspace.HasLastEdited ? AssemblyRequest.Open(_workspace.LastEdited) : NewDesign();
 

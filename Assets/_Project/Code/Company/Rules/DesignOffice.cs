@@ -55,11 +55,12 @@ namespace Spatium.Company.Rules
         readonly ICompanyEvents _events;
         readonly IProofRequests _proofs;
         readonly IDesignPerformance _performance;
-        readonly ISheetMapper _mapper = new SheetMapper();
+        readonly ISheetMapper _mapper;
 
         public DesignOffice(ScenarioDefinition scenario, IEngineLinesQuery engines, ILedger ledger, ICompanyEvents events, IProofRequests proofs,
-            IDesignPerformance performance)
+            IDesignPerformance performance, ISheetMapper mapper)
         {
+            _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _performance = performance ?? throw new ArgumentNullException(nameof(performance));
             _proofs = proofs ?? throw new ArgumentNullException(nameof(proofs));
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));

@@ -28,7 +28,7 @@ namespace Spatium.Company.Rules
     /// <summary>What the proof service reads to know its work. Changes nothing.</summary>
     public interface IProofQueue
     {
-        /// <summary>The records still awaiting a proof, oldest first.</summary>
+        /// <summary>The records still awaiting a proof under the flight side's current data (a stale record is nobody's work), oldest first.</summary>
         IReadOnlyList<ProofTicket> Pending(CompanyState state);
 
         /// <summary>
@@ -64,6 +64,9 @@ namespace Spatium.Company.Rules
         readonly IProofFingerprint _fingerprint;
         readonly ISheetMapper _mapper;
 
+        /// <summary>The one refusal of <see cref="Request"/> that is no refusal of the player's: every record of the sheet is already there.</summary>
+        public const string AlreadyAskedFor = "That sheet's proofs are already asked for.";
+
         public ProofDesk(ScenarioDefinition scenario, IFlightEstimator estimator, IProofFingerprint fingerprint, ISheetMapper mapper)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
@@ -84,7 +87,7 @@ namespace Spatium.Company.Rules
             var design = state.Design(designId);
             // A draft is the design's next block; the block's own sheet asked again (stale records) is the block itself.
             var block = sheet.SameAs(design.Sheet) ? design.Block : design.Block + 1;
-            return Write(state, designId, block, sheet) > 0 ? RuleResult.Done : RuleResult.Refused("That sheet's proofs are already asked for.");
+            return Write(state, designId, block, sheet) > 0 ? RuleResult.Done : RuleResult.Refused(AlreadyAskedFor);
         }
 
         public RuleResult Accept(CompanyState state, ProofReport report)
@@ -120,8 +123,15 @@ namespace Spatium.Company.Rules
         {
             var list = new List<ProofTicket>();
             foreach (var p in state.Proofs)
-                if (p.Status == ProofStatus.Provisional)
-                    list.Add(new ProofTicket(p.Fingerprint, p.DestinationId, p.DesignId, p.Block, _mapper.ToFlight(p.Sheet)));
+            {
+                if (p.Status != ProofStatus.Provisional)
+                    continue;
+                // A record made on other flight-side data (a save from another build's parts) is not flown: its answer would be filed
+                // under a fingerprint nothing reads. DesignsToRequest has the design asked again under today's.
+                var flight = _mapper.ToFlight(p.Sheet);
+                if (_fingerprint.Of(flight, p.DestinationId) == p.Fingerprint)
+                    list.Add(new ProofTicket(p.Fingerprint, p.DestinationId, p.DesignId, p.Block, flight));
+            }
             return list;
         }
 

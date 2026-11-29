@@ -26,8 +26,9 @@ not only third-party wrappers.
 - Constructor injection, registered in a `LifetimeScope`. **No `static` logic singletons, no `Find` /
   `FindObjectOfType` for wiring, no `Resolve` outside composition roots.**
 - Scopes: `RootLifetimeScope` (app-wide; a prefab preloaded through `VContainerSettings`) →
-  `SandboxLifetimeScope` (the sandbox scene: simulation, floating origin, views, camera, controllers). Further
-  scenes (vehicle assembly, menus) get their own scope when they exist.
+  `SandboxLifetimeScope` (the sandbox scene: simulation, floating origin, views, camera, controllers). Every other
+  scene has its own scope: `EntryLifetimeScope`, `AssemblyLifetimeScope`, `CompanyLifetimeScope` (the company game:
+  its rules, the flight side behind its contracts, saves, screens).
 - Registration lives only in `Spatium.App`. Large scopes split into `Installers/` (one per feature).
 - One constructor per class; more than 7 dependencies is a split-or-justify trigger — group related deps
   behind a facade.
@@ -52,7 +53,8 @@ not only third-party wrappers.
 ## 4. State machines
 
 - Generic `IState { OnEnter, OnExit, Tick }` + `StateMachine`, ticked only by `StateMachineManager`.
-- Game flow: `Boot → Sandbox` (menus and other scenes join as they exist; not built empty).
+- Game flow: `Boot → Entry → Assembly ⇄ Sandbox` (the Test Range) and `Entry ⇄ Company`; inside the company scene its
+  own machine, `Board ⇄ Design ⇄ Watch → Record` (`ICompanyFlowStateMachine`).
 - Each machine has its own contract (`IGameFlowStateMachine`, …) and its states a marker interface
   (`IGameFlowState`). Never register a bare `IStateMachine`/`IState`.
 - States orchestrate only — **no physics or orbit math in a state.**
@@ -196,8 +198,8 @@ Spatium simulates from centimetres at a docking port to billions of metres betwe
 ## 12. Assemblies & testing
 
 ```
-Spatium.Core (pure C#, noEngineReferences)
-   ↑
+Spatium.Core (pure C#, noEngineReferences)        Spatium.Company (pure C#, references nothing)
+   ↑                                                 ↑ (Gameplay, UI and App only)
 Spatium.Services ← Spatium.Gameplay ← Spatium.UI
                 ← Spatium.Meta
                 ← Spatium.Platform
@@ -208,6 +210,17 @@ Editor-only: Spatium.EditorTools · Tests: Spatium.Tests.EditMode, Spatium.Tests
 
 - **Core never depends upward** and never sees UnityEngine. Gameplay never references UI/Meta/Platform.
   `ArchitectureGuardTests` enforce these.
+- **The company game is a second pure assembly** ([ADR-0025](../adr/0025-the-builder-a-launch-company-game.md)):
+  `Spatium.Company` references nothing — not Core — and sees the flight simulation only through its own contracts
+  (`Spatium.Company.Flight`: `IFlightEstimator`, `IFlightResolver`, `IDesignCostInputs`). Core never references it.
+- **Flight adapters live in `Spatium.Gameplay`** (`Gameplay/Company`): the classes that implement the company's flight
+  contracts over Core (the sheet mapping, the estimator on the hall estimate, the proof flights and the proof service),
+  and a scenario's table in parts terms. Gameplay is the one assembly that sees both. `Spatium.App` only registers them
+  (`CompanyFlightInstaller`) and fills their settings from the game's assets; no adapter logic in a composition root, none
+  in Company or Core. A contract returns a refusal in plain words; an adapter never throws for a sheet the parts cannot build.
+- Company state changes only by command through the session (`ICompanyCommands` for screens); a result that arrives from
+  the flight side (a proof) is itself a command, applied on the main thread. Screens read the company's read models
+  when its revision moves, never per frame.
 - Diagnostics and dev/test tooling live in their own assemblies, out of shipping builds. Editor tooling and
   test assemblies may reference `Spatium.App` and Addressables when they need to (the scaffold builds the scope
   prefabs); no shipped assembly may.

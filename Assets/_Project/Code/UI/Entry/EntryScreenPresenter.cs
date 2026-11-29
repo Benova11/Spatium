@@ -14,8 +14,9 @@ namespace Spatium.UI.Entry
     /// <summary>The entry screen's saves and pages, as one dependency.</summary>
     public sealed class EntrySaves
     {
-        public EntrySaves(ISaveCatalogue catalogue, SaveEntryWords words, MenuPages pages)
+        public EntrySaves(ISaveCatalogue catalogue, SaveEntryWords words, MenuPages pages, ICompanySaveList company)
         {
+            Company = company;
             Catalogue = catalogue;
             Words = words;
             Pages = pages;
@@ -24,6 +25,9 @@ namespace Spatium.UI.Entry
         public ISaveCatalogue Catalogue { get; }
         public SaveEntryWords Words { get; }
         public MenuPages Pages { get; }
+
+        /// <summary>The company saves on disk (year-one UX §10: the title screen's Continue).</summary>
+        public ICompanySaveList Company { get; }
     }
 
     /// <summary>
@@ -92,6 +96,10 @@ namespace Spatium.UI.Entry
             _view.SetMission(MissionLabel + (mission ? " - " + vehicle.Name : string.Empty), mission);
             _view.SetVersion(VersionPrefix + _version.Version);
             _view.SetContinue(null);
+            _view.SetCompanyContinue(Spatium.UI.Company.BoardText.TitleContinue, false);
+            _view.NewCompanyClicked += OnNewCompany;
+            _view.CompanyContinueClicked += OnCompanyContinue;
+            ListCompanySave().Forget();
             _view.MissionClicked += OnMission;
             _view.AssembleClicked += OnAssemble;
             _view.FlyClicked += OnFly;
@@ -112,6 +120,8 @@ namespace Spatium.UI.Entry
         {
             _life.Cancel();
             _life.Dispose();
+            _view.NewCompanyClicked -= OnNewCompany;
+            _view.CompanyContinueClicked -= OnCompanyContinue;
             _view.MissionClicked -= OnMission;
             _view.AssembleClicked -= OnAssemble;
             _view.FlyClicked -= OnFly;
@@ -133,6 +143,36 @@ namespace Spatium.UI.Entry
             }
 
             return null;
+        }
+
+        /// <summary>The company save Continue takes up; null while the folder is read or when there is none.</summary>
+        public string CompanyContinueSlot { get; private set; }
+
+        async UniTaskVoid ListCompanySave()
+        {
+            try
+            {
+                CompanySaveEntry newest = await _saves.Company.NewestAsync(_life.Token);
+                if (newest.Exists)
+                {
+                    CompanyContinueSlot = newest.SlotId;
+                    _view.SetCompanyContinue(Spatium.UI.Company.BoardText.TitleContinueOf(newest.Name), true);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // The screen was left while the folder was read.
+            }
+        }
+
+        void OnNewCompany()
+        {
+            if (!PageOpen) _commands.NewCompany();
+        }
+
+        void OnCompanyContinue()
+        {
+            if (!PageOpen && CompanyContinueSlot != null) _commands.ContinueCompany(CompanyContinueSlot);
         }
 
         bool PageOpen => _saves.Pages.IsOpen;

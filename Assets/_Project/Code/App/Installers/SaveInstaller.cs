@@ -30,7 +30,13 @@ namespace Spatium.App.Installers
         /// The engine-side sections' value types of Spatium's own (S6 gate-4 N3; one list): with the state roots, the only types a save file may
         /// name. The hints section is a list of strings (no entry needed).
         /// </summary>
-        public static SaveSectionTypes SectionTypes { get; } = new SaveSectionTypes(new[] { typeof(Spatium.Gameplay.Session.LaunchRecord) });
+        public static SaveSectionTypes SectionTypes { get; } = new SaveSectionTypes(new[]
+        {
+            typeof(Spatium.Gameplay.Session.LaunchRecord),
+            // S8 T3, a company save's sections: the company year (state, proofs) and the orbital asset registry.
+            typeof(Spatium.Company.Session.CompanySnapshot),
+            typeof(Spatium.Core.OrbitalAssets.OrbitalAssetRegistryState),
+        });
 
         public static void Register(IContainerBuilder builder)
         {
@@ -74,7 +80,27 @@ namespace Spatium.App.Installers
                 resolver => new FileSaveStorage(new FileTextStore(resolver.Resolve<IStoragePaths>().SaveDirectory, SaveFormat.Extension)), Lifetime.Scoped);
             builder.Register<SaveCatalogue>(Lifetime.Scoped).As<ISaveCatalogue, ISaveCatalogueIndex>();
             builder.Register<FlightIdentity>(Lifetime.Scoped).As<IFlightIdentity>();
+            // S8 T3: the company saves beside them, listed for the title screen's Continue.
+            RegisterCompanyStore(builder);
+            builder.Register<CompanySaveList>(Lifetime.Scoped).As<ICompanySaveList>();
         }
+
+        /// <summary>
+        /// The company scene's half of the save stack (S8 T3): the same format (migrations, allow-list, codec) and the company saves'
+        /// folder view. A company save is its own kind (<see cref="CompanySaveFormat"/>): no flight catalogue, no flight identity.
+        /// </summary>
+        public static void RegisterCompanySaveStack(IContainerBuilder builder)
+        {
+            builder.RegisterInstance(SaveMigrationTable.Default);
+            builder.RegisterInstance(SectionTypes);
+            builder.Register<FlightSaveCodec>(Lifetime.Scoped).As<IFlightSaveCodec>();
+            RegisterCompanyStore(builder);
+        }
+
+        /// <summary>The company saves on disk: the saves folder seen through the company save's extension, so neither list shows the other's files.</summary>
+        static void RegisterCompanyStore(IContainerBuilder builder) => builder.Register(
+            resolver => new CompanySaveStore(new FileSaveStorage(new FileTextStore(resolver.Resolve<IStoragePaths>().SaveDirectory, CompanySaveFormat.Extension))),
+            Lifetime.Scoped);
 
         /// <summary>The settings records a flight depends on, by name (a save made under other values is ContentChanged).</summary>
         static IReadOnlyList<KeyValuePair<string, object>> Settings(IObjectResolver resolver) => new[]

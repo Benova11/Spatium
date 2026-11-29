@@ -82,7 +82,8 @@ namespace Spatium.Gameplay.Company.Proving
             SheetVehicle vehicle = null;
             for (int i = 0; i < Draws; i++)
             {
-                if (!_builder.TryBuild(_mapping.ToRocketSheet(sheet, payload), out vehicle, out string problem))
+                // Gate-4 S1: a sheet the table cannot map (an engine the parts lack) is a problem in plain words, like one the builder refuses.
+                if (!_mapping.TryToRocketSheet(sheet, payload, out RocketSheet rocket, out string problem) || !_builder.TryBuild(rocket, out vehicle, out problem))
                 {
                     return new Drawn { Problem = problem };
                 }

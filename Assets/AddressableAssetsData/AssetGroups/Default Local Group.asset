@@ -300,6 +300,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: de18f3d62c03c4e18b76f59a725f584c
+    m_Address: Scenes/Company
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: df2f363604bf542d7a7dfe200fe16133
     m_Address: Terrain/Moon/LDEM16
     m_ReadOnly: 0

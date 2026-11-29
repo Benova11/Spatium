@@ -32,6 +32,12 @@ namespace Spatium.Gameplay.Flow
         /// <summary>Stands the stock vehicle <paramref name="stockVehicleId"/> on the pad.</summary>
         void FlyStock(string stockVehicleId);
 
+        /// <summary>Founds a new company: the company scene opens on its Board (UX year-one §10).</summary>
+        void NewCompany();
+
+        /// <summary>Takes up the company save <paramref name="slotId"/> on its Board.</summary>
+        void ContinueCompany(string slotId);
+
         /// <summary>Quits the game.</summary>
         void Quit();
     }

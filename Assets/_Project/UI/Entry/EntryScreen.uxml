@@ -9,9 +9,14 @@
             <ui:Label name="entry-title" class="entry-title" text="SPATIUM" />
             <ui:Label class="t-caption entry-subtitle" text="SPACE-FLIGHT SIMULATION · THE SOLAR SYSTEM AT TRUE SCALE" />
             <ui:VisualElement class="entry-rule" />
-            <!-- Living-vehicle UX §11.3: CONTINUE above the primary button when a save exists. -->
+            <!-- Year-one UX §10 (S8 T3): the company game first; Continue is greyed when there is no company save. -->
+            <ui:Button name="entry-new-company" class="entry-button entry-button--primary" text="NEW COMPANY" />
+            <ui:Button name="entry-company-continue" class="entry-button entry-button--continue" text="CONTINUE" />
+            <ui:Label class="t-label entry-section" text="TEST RANGE" />
+            <ui:Label name="entry-range-line" class="entry-mission-line" text="Build and fly by hand. Nothing here counts for the company." />
+            <!-- Living-vehicle UX §11.3: CONTINUE (a flight) above the mission when a flight save exists. -->
             <ui:Button name="entry-continue" class="entry-button entry-button--continue" text="CONTINUE" style="display: none;" />
-            <ui:Button name="entry-mission" class="entry-button entry-button--primary" text="FLY TO THE MOON AND BACK" />
+            <ui:Button name="entry-mission" class="entry-button" text="FLY TO THE MOON AND BACK" />
             <ui:Label name="entry-mission-line" class="entry-mission-line" text="A crewed lunar landing and return, about 30-40 minutes with time warp." />
             <ui:Button name="entry-assemble" class="entry-button" text="ASSEMBLE" tooltip="Open the assembly hall with the vehicle last edited" />
             <ui:Label class="t-label entry-section" text="FREE FLIGHT" />

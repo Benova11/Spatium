@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Boot the game headlessly in play mode, run a scripted scenario, write captures to Library/captures/<scenario>/.
+# Scenarios are PlayCapture's (flight), AssemblyCapture's (assembly_*, entry_ui) and CompanyCapture's: company_board — the title screen, New
+# company, the Board while the starting rocket is proven (frame times logged), stops, a job signed, a first flight, Continue (allow ~4 min).
 # Silent (BatchModeAudioMute). Needs the editor closed. Usage: tools/art/play-capture.sh <scenario> [timeout-seconds] [extra Unity args, e.g. -captureSize 2560x1440]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

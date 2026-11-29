@@ -1,0 +1,99 @@
+using Spatium.App.Saves;
+using Spatium.App.Storage;
+using Spatium.Company.Session;
+using Spatium.Core.Bodies;
+using Spatium.Core.OrbitalAssets;
+using Spatium.Core.Orbits;
+using Spatium.Core.Simulation;
+using Spatium.Gameplay.Company;
+using Spatium.Gameplay.Company.Flow;
+using Spatium.Gameplay.Company.Session;
+using Spatium.Meta.Saves;
+using Spatium.Services.Commands;
+using Spatium.Services.Input;
+using Spatium.Services.Runtime;
+using Spatium.Services.Storage;
+using Spatium.UI.Company;
+using Spatium.UI.Settings;
+using VContainer;
+using VContainer.Unity;
+
+namespace Spatium.App.Installers
+{
+    /// <summary>
+    /// A company year in the app (S8 T3): the tracked session and the run to the next stop, the proof service that flies what the year
+    /// awaits, the orbital asset registry, the company save (its two sections, in order), the machine of screens, the startup list and
+    /// the Board. The rules are <see cref="CompanyRulesInstaller"/>'s, the flight side <see cref="CompanyFlightInstaller"/>'s.
+    /// </summary>
+    static class CompanySessionInstaller
+    {
+        public static void Register(IContainerBuilder builder, BoardView board)
+        {
+            // The year: every writer goes through the tracked session; the screens through the commands.
+            builder.Register<TrackedCompanySession>(Lifetime.Scoped).As<ICompanySession, ICompanyRevision>();
+            builder.Register<YearRun>(Lifetime.Scoped).As<IYearRun, IYearRunReader>();
+            builder.Register<ProofService>(Lifetime.Scoped).As<IProofService, IProofActivityReader>();
+            builder.Register<ProofPump>(Lifetime.Scoped).As<IProofPump>();
+            builder.Register<CompanyCommands>(Lifetime.Scoped).As<ICompanyCommands>();
+
+            // What was launched stays, as light records (ADR-0025). Two-body for now: the bodies' oblateness has no asset yet, so no
+            // secular drift is modelled (the map's planes will not regress until it has one).
+            builder.Register<OrbitalAssetRegistryState>(Lifetime.Scoped);
+            builder.Register<OrbitalAssetRegistry>(Lifetime.Scoped).As<IOrbitalAssetRegistry, IOrbitalAssetReader>();
+            builder.Register<KeplerOrbitMath>(Lifetime.Scoped).As<IOrbitMath>();
+            builder.Register<BodyFrames>(Lifetime.Scoped).As<IBodyFrames>();
+            builder.Register<NoSecularDrift>(Lifetime.Scoped).As<ISecularDrift>();
+            builder.Register<AssetEphemeris>(Lifetime.Scoped).As<IAssetEphemeris>();
+            builder.Register<AssetRecorder>(Lifetime.Scoped).As<IAssetRecorder>();
+
+            // The company save: the save stack's codec over this scope's sections — the company first (a save without one is refused
+            // before anything else is restored), then the orbital assets.
+            builder.Register<StateShape>(Lifetime.Scoped).As<IStateShape>();
+            SaveInstaller.RegisterCompanySaveStack(builder);
+            builder.Register<CompanySaveSection>(Lifetime.Scoped);
+            builder.Register<OrbitalAssetsSaveSection>(Lifetime.Scoped);
+            builder.Register<IFlightSaveSections>(resolver =>
+            {
+                var sections = new FlightSaveSections();
+                sections.Register(resolver.Resolve<CompanySaveSection>());
+                sections.Register(resolver.Resolve<OrbitalAssetsSaveSection>());
+                return sections;
+            }, Lifetime.Scoped);
+            builder.Register<CompanySaves>(Lifetime.Scoped).As<ICompanySaves>();
+            builder.Register<CompanyAutosave>(Lifetime.Scoped).As<ICompanyAutosave>();
+            builder.Register<CompanyResume>(Lifetime.Scoped).As<ICompanyResume>();
+
+            // The screens: Board ⇄ Design ⇄ Watch → Record (rules §4), the Board built, the others placeholders until their tasks.
+            builder.Register<CompanyFlowStateMachine>(Lifetime.Scoped).As<ICompanyFlowStateMachine, ICompanyFlowStateMachineSetup>();
+            builder.Register<BoardFlowState>(Lifetime.Scoped).As<ICompanyFlowState>();
+            builder.Register<DesignFlowState>(Lifetime.Scoped).As<ICompanyFlowState>();
+            builder.Register<WatchFlowState>(Lifetime.Scoped).As<ICompanyFlowState>();
+            builder.Register<RecordFlowState>(Lifetime.Scoped).As<ICompanyFlowState>();
+            builder.Register<CompanyScreenBoard>(Lifetime.Scoped).As<ICompanyScreenReader, ICompanyScreenControl>();
+            builder.Register<CompanyFlow>(Lifetime.Scoped).As<ICompanyFlow>();
+            builder.Register<CompanyExit>(Lifetime.Scoped).As<ICompanyExit>();
+
+            // The startup list, written out: the year (new, or from its save), the screens, then the proofs the year awaits.
+            builder.Register<StartCompanyYearCommand>(Lifetime.Scoped);
+            builder.Register<BuildCompanyFlowCommand>(Lifetime.Scoped);
+            builder.Register<RequestProofsCommand>(Lifetime.Scoped);
+            builder.Register<ICompanyStartCommand>(resolver => new CompanyStartCommand(new IAsyncCommand[]
+            {
+                resolver.Resolve<StartCompanyYearCommand>(),
+                resolver.Resolve<BuildCompanyFlowCommand>(),
+                resolver.Resolve<RequestProofsCommand>(),
+            }), Lifetime.Scoped);
+
+            // The Board (Spatium.UI): a passive view and its presenter over the read models.
+            builder.RegisterComponent(board);
+            builder.Register<InputSystemCompanyControls>(Lifetime.Scoped).As<ICompanyInput>();
+            builder.Register<BoardNames>(Lifetime.Scoped);
+            builder.Register<BoardReaders>(Lifetime.Scoped);
+            builder.Register<BoardLive>(Lifetime.Scoped);
+            builder.Register<BoardActions>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<BoardPresenter>().AsSelf().As<IBoardCommands>();
+            builder.RegisterEntryPoint<DisplaySettingsPresenter>(
+                resolver => new DisplaySettingsPresenter(resolver.Resolve<BoardView>(), resolver.Resolve<Spatium.Services.Settings.IUserSettings>()), Lifetime.Scoped);
+        }
+    }
+}

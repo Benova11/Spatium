@@ -8,43 +8,107 @@ using Spatium.Core.Sheets;
 
 namespace Spatium.Gameplay.Company.Proving
 {
-    /// <summary>How one stage of the company's sheet is built from the parts (immutable, SI): its diameter and what a tank step is in metres.</summary>
+    /// <summary>
+    /// How one stage of the company's sheet is built from the parts (immutable, SI): its diameter and the tank length each step stands
+    /// for — either a base and a length a step (<see cref="Linear"/>), or the lengths the parts' sections make, step 1 first
+    /// (<see cref="Table"/>: 32, 38, 48, 54, 64 m).
+    /// </summary>
     public sealed class SheetStageRule
     {
-        public SheetStageRule(double diameter, double baseTankLength, double tankLengthPerStep)
+        readonly double[] _lengths;
+
+        SheetStageRule(double diameter, double baseTankLength, double tankLengthPerStep, double[] lengths)
         {
             if (!(diameter > 0)) throw new ArgumentOutOfRangeException(nameof(diameter));
-            if (!(tankLengthPerStep > 0)) throw new ArgumentOutOfRangeException(nameof(tankLengthPerStep));
             Diameter = diameter;
             BaseTankLength = baseTankLength;
             TankLengthPerStep = tankLengthPerStep;
+            _lengths = lengths;
+        }
+
+        /// <summary>Every whole step is a tank: <paramref name="baseTankLength"/> + steps × <paramref name="tankLengthPerStep"/> m.</summary>
+        public static SheetStageRule Linear(double diameter, double baseTankLength, double tankLengthPerStep)
+        {
+            if (!(tankLengthPerStep > 0)) throw new ArgumentOutOfRangeException(nameof(tankLengthPerStep));
+            return new SheetStageRule(diameter, baseTankLength, tankLengthPerStep, null);
+        }
+
+        /// <summary>Steps 1 … n are the tanks of <paramref name="tankLengths"/> m, ascending; no other step can be built.</summary>
+        public static SheetStageRule Table(double diameter, IReadOnlyList<double> tankLengths)
+        {
+            if (tankLengths == null || tankLengths.Count == 0) throw new ArgumentException("A stage has at least one tank.", nameof(tankLengths));
+            var lengths = new double[tankLengths.Count];
+            for (int i = 0; i < lengths.Length; i++)
+            {
+                lengths[i] = tankLengths[i];
+                if (!(lengths[i] > 0) || (i > 0 && lengths[i] <= lengths[i - 1])) throw new ArgumentException("Tank lengths ascend from above zero.", nameof(tankLengths));
+            }
+
+            return new SheetStageRule(diameter, 0, 0, lengths);
         }
 
         /// <summary>m (a family of the parts table).</summary>
         public double Diameter { get; }
 
-        /// <summary>The tank length at zero steps, m (may be negative when the first step is a shorter section).</summary>
+        /// <summary>A linear rule's tank length at zero steps, m (may be negative when the first step is a shorter section); 0 for a table.</summary>
         public double BaseTankLength { get; }
 
-        /// <summary>m a step.</summary>
+        /// <summary>A linear rule's m a step; 0 for a table.</summary>
         public double TankLengthPerStep { get; }
 
-        public double TankLength(int steps) => BaseTankLength + TankLengthPerStep * steps;
+        /// <summary>A table's lengths, step 1 first; empty for a linear rule.</summary>
+        public IReadOnlyList<double> TankLengths => _lengths ?? Array.Empty<double>();
 
-        /// <summary>The steps of a tank <paramref name="length"/> m long (the nearest whole step).</summary>
-        public int Steps(double length) => (int)System.Math.Round((length - BaseTankLength) / TankLengthPerStep);
+        /// <summary>False for a step the parts make no tank of (outside a table, or a linear rule's length of zero or less).</summary>
+        public bool TryTankLength(int steps, out double length)
+        {
+            if (_lengths == null)
+            {
+                length = BaseTankLength + TankLengthPerStep * steps;
+                return length > 0;
+            }
+
+            bool held = steps >= 1 && steps <= _lengths.Length;
+            length = held ? _lengths[steps - 1] : 0;
+            return held;
+        }
+
+        /// <summary>The steps of a tank <paramref name="length"/> m long (the nearest step).</summary>
+        public int Steps(double length)
+        {
+            if (_lengths == null)
+            {
+                return (int)System.Math.Round((length - BaseTankLength) / TankLengthPerStep);
+            }
+
+            int nearest = 0;
+            for (int i = 1; i < _lengths.Length; i++)
+            {
+                if (System.Math.Abs(_lengths[i] - length) < System.Math.Abs(_lengths[nearest] - length))
+                {
+                    nearest = i;
+                }
+            }
+
+            return nearest + 1;
+        }
     }
 
-    /// <summary>A company id (an engine, a nose cover) and the part it is in the catalogue.</summary>
+    /// <summary>
+    /// A company id (an engine, a nose cover), its name on screen and the part it is in the catalogue — <see cref="PartId"/> empty for
+    /// one the scenario offers and the parts do not have: a sheet with it cannot be built, and says so by name (gate-4 S1).
+    /// </summary>
     public sealed class SheetPart
     {
-        public SheetPart(string companyId, string partId)
+        public SheetPart(string companyId, string name, string partId)
         {
             CompanyId = companyId ?? string.Empty;
+            Name = string.IsNullOrEmpty(name) ? CompanyId : name;
             PartId = partId ?? string.Empty;
         }
 
         public string CompanyId { get; }
+        public string Name { get; }
         public string PartId { get; }
     }
 
@@ -135,10 +199,14 @@ namespace Spatium.Gameplay.Company.Proving
 
         SheetMappingSettings Settings { get; }
 
-        /// <summary>The rocket sheet of a company sheet drawn for <paramref name="payloadKg"/>. Throws for an id the table does not have.</summary>
-        RocketSheet ToRocketSheet(FlightSheet sheet, double payloadKg);
+        /// <summary>
+        /// The rocket sheet of a company sheet drawn for <paramref name="payloadKg"/>. False, with <paramref name="problem"/> in plain
+        /// words ("the parts have no Halcyon"), for a sheet the parts cannot make: an engine or nose cover they lack, a tank step no
+        /// section makes, more stages than the table has rules for.
+        /// </summary>
+        bool TryToRocketSheet(FlightSheet sheet, double payloadKg, out RocketSheet rocket, out string problem);
 
-        /// <summary>The company sheet of a rocket sheet made by <see cref="ToRocketSheet"/> (tank lengths to the nearest step).</summary>
+        /// <summary>The company sheet of a rocket sheet made by <see cref="TryToRocketSheet"/> (tank lengths to the nearest step).</summary>
         FlightSheet ToFlightSheet(IRocketSheet sheet);
 
         /// <summary>Throws for a destination the table does not have.</summary>
@@ -170,12 +238,14 @@ namespace Spatium.Gameplay.Company.Proving
         public SheetMappingSettings Settings { get; }
         public FlightDestination Reference { get; }
 
-        public RocketSheet ToRocketSheet(FlightSheet sheet, double payloadKg)
+        public bool TryToRocketSheet(FlightSheet sheet, double payloadKg, out RocketSheet rocket, out string problem)
         {
             if (sheet == null) throw new ArgumentNullException(nameof(sheet));
+            rocket = null;
             if (sheet.Stages.Count > Settings.Stages.Count)
             {
-                throw new ArgumentException($"The table has rules for {Settings.Stages.Count} stages, the sheet has {sheet.Stages.Count}.", nameof(sheet));
+                problem = $"the parts build {Count(Settings.Stages.Count)} stages, not {Count(sheet.Stages.Count)}";
+                return false;
             }
 
             var stages = new SheetStage[sheet.Stages.Count];
@@ -183,10 +253,28 @@ namespace Spatium.Gameplay.Company.Proving
             {
                 StageSheet s = sheet.Stages[k];
                 SheetStageRule rule = Settings.Stages[k];
-                stages[k] = new SheetStage(rule.Diameter, rule.TankLength(s.TankSteps), PartOf(Settings.Engines, s.EngineId, "engine"), s.EngineCount);
+                if (!TryPartOf(Settings.Engines, s.EngineId, "engine", out string engine, out problem))
+                {
+                    return false;
+                }
+
+                if (!rule.TryTankLength(s.TankSteps, out double length))
+                {
+                    problem = $"the parts make no tank of that length for stage {Count(k + 1)} (step {Count(s.TankSteps)})";
+                    return false;
+                }
+
+                stages[k] = new SheetStage(rule.Diameter, length, engine, s.EngineCount);
             }
 
-            return new RocketSheet(null, stages, payloadKg, PartOf(Settings.Fairings, sheet.FairingId, "nose cover"));
+            if (!TryPartOf(Settings.Fairings, sheet.FairingId, "nose cover", out string fairing, out problem))
+            {
+                return false;
+            }
+
+            rocket = new RocketSheet(null, stages, payloadKg, fairing);
+            problem = string.Empty;
+            return true;
         }
 
         public FlightSheet ToFlightSheet(IRocketSheet sheet)
@@ -215,24 +303,31 @@ namespace Spatium.Gameplay.Company.Proving
             throw new ArgumentException($"The flight side has no destination '{destinationId}'.", nameof(destinationId));
         }
 
-        static string PartOf(IReadOnlyList<SheetPart> parts, string companyId, string what)
+        static string Count(int n) => n.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>False with the reason when the table does not know the id, or knows it as something the parts do not have.</summary>
+        static bool TryPartOf(IReadOnlyList<SheetPart> parts, string companyId, string what, out string partId, out string problem)
         {
             foreach (SheetPart p in parts)
             {
                 if (p.CompanyId == companyId)
                 {
-                    return p.PartId;
+                    partId = p.PartId;
+                    problem = partId.Length > 0 ? string.Empty : "the parts have no " + p.Name;
+                    return partId.Length > 0;
                 }
             }
 
-            throw new ArgumentException($"The flight side has no {what} '{companyId}'.");
+            partId = string.Empty;
+            problem = $"the parts have no {what} '{companyId}'";
+            return false;
         }
 
         static string CompanyIdOf(IReadOnlyList<SheetPart> parts, string partId, string what)
         {
             foreach (SheetPart p in parts)
             {
-                if (p.PartId == partId)
+                if (p.PartId == partId && partId.Length > 0)
                 {
                     return p.CompanyId;
                 }
@@ -249,6 +344,10 @@ namespace Spatium.Gameplay.Company.Proving
             foreach (SheetStageRule r in s.Stages)
             {
                 text.Append(";s").Append(N(r.Diameter)).Append(',').Append(N(r.BaseTankLength)).Append(',').Append(N(r.TankLengthPerStep));
+                foreach (double length in r.TankLengths)
+                {
+                    text.Append('/').Append(N(length));
+                }
             }
 
             foreach (SheetPart p in s.Engines)

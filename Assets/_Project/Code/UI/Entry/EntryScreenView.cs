@@ -65,6 +65,9 @@ namespace Spatium.UI.Entry
             root.Q<Button>("entry-quit").clicked += () => QuitClicked?.Invoke();
             _continue = root.Q<Button>("entry-continue");
             _continue.clicked += () => ContinueClicked?.Invoke();
+            root.Q<Button>("entry-new-company").clicked += () => NewCompanyClicked?.Invoke();
+            _companyContinue = root.Q<Button>("entry-company-continue");
+            _companyContinue.clicked += () => CompanyContinueClicked?.Invoke();
             root.Q<Button>("entry-load").clicked += () => LoadClicked?.Invoke();
             root.Q<Button>("entry-settings").clicked += () => SettingsClicked?.Invoke();
             KeyboardSafety.ButtonsNonFocusable(root);
@@ -96,6 +99,21 @@ namespace Spatium.UI.Entry
         {
             _continue.style.display = text != null ? DisplayStyle.Flex : DisplayStyle.None;
             _continue.text = text ?? string.Empty;
+        }
+
+        /// <summary>New company pressed (year-one UX §10).</summary>
+        public event Action NewCompanyClicked;
+
+        /// <summary>The company's Continue pressed.</summary>
+        public event Action CompanyContinueClicked;
+
+        Button _companyContinue;
+
+        /// <summary>The company's Continue: its words, and greyed when there is no company save to take up.</summary>
+        public void SetCompanyContinue(string text, bool available)
+        {
+            _companyContinue.text = text;
+            _companyContinue.SetEnabled(available);
         }
 
         /// <summary>The mission button's words, and whether it is offered (hidden when its vehicle is missing).</summary>

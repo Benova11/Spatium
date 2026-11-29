@@ -101,7 +101,7 @@ namespace Spatium.Tests.EditMode.Company
             Cost = new FlightCostModel(s, CostInputs, Engines, Mapper, Performance);
             Reliability = new Reliability(s, CostInputs, Mapper);
             var heritage = new Heritage();
-            Office = new DesignOffice(s, Engines, ledger, events, proofs, Performance);
+            Office = new DesignOffice(s, Engines, ledger, events, proofs, Performance, Mapper);
             Planner = new FlightPlanner(s, Performance, Mapper, Cost, Reliability, Engines, Calendar);
             var records = new FlightRecords(s, Cost, events);
             Rival = new RivalScript(s, Random, news, events, records, Calendar);

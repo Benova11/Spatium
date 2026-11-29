@@ -109,10 +109,12 @@ namespace Spatium.App
             builder.Register<EntryFlowState>(Lifetime.Singleton).As<IGameFlowState>();
             builder.Register<AssemblyFlowState>(Lifetime.Singleton).As<IGameFlowState>();
             builder.Register<SandboxFlowState>(Lifetime.Singleton).As<IGameFlowState>();
+            builder.Register<CompanyFlowState>(Lifetime.Singleton).As<IGameFlowState>();
             builder.Register<IStockVehicles>(resolver => new StockVehicles(resolver.Resolve<GameFlowConfig>().StockVehicles), Lifetime.Singleton);
             builder.Register<DesignWorkspace>(Lifetime.Singleton).As<IDesignWorkspace>();
             builder.Register<FlowRequests>(Lifetime.Singleton).As<IFlowRequests>();
-            builder.Register<GameFlowService>(Lifetime.Singleton).As<IGameFlowService, ISessionRequestSource, IAssemblyRequestSource, ISessionRequestUpdate>();
+            builder.Register<GameFlowService>(Lifetime.Singleton).As<IGameFlowService, ISessionRequestSource, IAssemblyRequestSource, ISessionRequestUpdate>()
+                .As<ICompanyRequestSource>();
         }
 
         /// <summary>The boot sequence, written out. This list <i>is</i> the startup order.</summary>

@@ -12,7 +12,7 @@ namespace Spatium.Gameplay.Flow
     /// Holds the current session and assembly requests (plain data) that the next scene's scope reads through
     /// <see cref="ISessionRequestSource"/> / <see cref="IAssemblyRequestSource"/>. The start screen's switch lives here only.
     /// </remarks>
-    public sealed class GameFlowService : IGameFlowService, ISessionRequestSource, IAssemblyRequestSource, ISessionRequestUpdate
+    public sealed class GameFlowService : IGameFlowService, ISessionRequestSource, IAssemblyRequestSource, ISessionRequestUpdate, ICompanyRequestSource
     {
         readonly IGameFlowStateMachine _machine;
         readonly IAssetService _assets;
@@ -85,6 +85,25 @@ namespace Spatium.Gameplay.Flow
             SessionRequest previous = CurrentSession;
             CurrentSession = request;
             return LoadAsync(_config.SandboxSceneAddress, ChangeTo<SandboxFlowState>, () => CurrentSession = previous, cancellationToken);
+        }
+
+        public CompanyRequest CurrentCompany { get; private set; }
+
+        public UniTask<bool> EnterCompanyAsync(CompanyRequest request, CancellationToken cancellationToken)
+        {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            if (_loading)
+            {
+                return UniTask.FromResult(false);
+            }
+
+            CompanyRequest previous = CurrentCompany;
+            CurrentCompany = request;
+            return LoadAsync(_config.CompanySceneAddress, ChangeTo<CompanyFlowState>, () => CurrentCompany = previous, cancellationToken);
         }
 
         public void Adopt(SessionRequest launch)

@@ -1,0 +1,10 @@
+<!--
+  IL2CPP managed-code stripping (S8 T3). The company state (Spatium.Company.State.*, and Spatium.Company.Session.CompanySnapshot that a
+  company save holds) is plain data walked by reflection: the state copier and hasher (CompanyStateWalker: every public field, objects
+  created through Activator), and the save codec (Spatium.Meta.Saves: fields by name, types resolved by full name, enums by name, objects
+  through their parameterless constructors). No code reads many of those fields directly, so the linker must keep them. Spatium.Company is
+  pure C# and small: the whole assembly is preserved, as Spatium.Core is (see its link.xml for the codec's needs).
+-->
+<linker>
+  <assembly fullname="Spatium.Company" preserve="all" />
+</linker>

@@ -1,0 +1,66 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- The company's Board (year-one UX §2; S8 T3: a thin Board that proves the loop — no map yet). Layout only: BoardPresenter fills it through BoardView. -->
+    <Style src="../Styles/tokens.uss" />
+    <Style src="../Styles/company.uss" />
+    <ui:VisualElement name="board-root" class="sp-root board-root" picking-mode="Ignore">
+        <ui:VisualElement name="board-top" class="board-top">
+            <ui:Label name="board-company" class="board-company" />
+            <ui:Label name="board-cash" class="board-top-item" />
+            <ui:Label name="board-net" class="board-top-item" />
+            <ui:Label name="board-rockets" class="board-top-item" />
+            <ui:Label name="board-pad" class="board-top-item" />
+            <ui:VisualElement class="board-top-fill" />
+            <ui:Button name="board-tab-board" class="board-tab" />
+            <ui:Button name="board-tab-design" class="board-tab" />
+            <ui:Button name="board-tab-record" class="board-tab" />
+            <ui:Button name="board-tab-menu" class="board-tab" />
+            <ui:Label name="board-date" class="board-date" />
+        </ui:VisualElement>
+        <ui:VisualElement name="board-body" class="board-body">
+            <ui:VisualElement class="board-column board-column--left">
+                <ui:VisualElement name="board-halt" class="board-panel board-halt">
+                    <ui:Label name="board-halt-title" class="board-panel-title" />
+                    <ui:VisualElement name="board-halt-lines" />
+                    <ui:Label name="board-halt-hint" class="board-hint" />
+                </ui:VisualElement>
+                <ui:VisualElement name="board-questions" class="board-panel board-questions">
+                    <ui:Label name="board-questions-title" class="board-panel-title" />
+                    <ui:VisualElement name="board-question-list" />
+                </ui:VisualElement>
+                <ui:Label name="board-refusal" class="board-refusal" />
+                <ui:VisualElement class="board-panel">
+                    <ui:Label name="board-manifest-title" class="board-panel-title" />
+                    <ui:VisualElement name="board-manifest-list" />
+                </ui:VisualElement>
+                <ui:Label name="board-proof" class="board-proof" />
+            </ui:VisualElement>
+            <ui:VisualElement class="board-column board-column--right">
+                <ui:VisualElement class="board-panel board-jobs">
+                    <ui:Label name="board-jobs-title" class="board-panel-title" />
+                    <ui:ScrollView name="board-job-list" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="board-news" class="board-news">
+            <ui:Label name="board-news-title" class="board-news-title" />
+            <ui:Label name="board-news-line" class="board-news-line" />
+        </ui:VisualElement>
+        <ui:VisualElement name="board-calendar" class="board-calendar">
+            <ui:VisualElement class="board-next">
+                <ui:Label name="board-next-title" class="board-news-title" />
+                <ui:Label name="board-next-line" class="board-next-line" />
+                <ui:Button name="board-run" class="board-button board-button--primary" />
+            </ui:VisualElement>
+            <ui:VisualElement name="board-strip" class="board-strip">
+                <ui:VisualElement class="board-strip-line" />
+                <ui:VisualElement name="board-strip-marks" class="board-strip-marks" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="board-placeholder" class="board-placeholder">
+            <ui:VisualElement class="board-panel board-placeholder-panel">
+                <ui:Label name="board-placeholder-title" class="board-placeholder-title" />
+                <ui:Label name="board-placeholder-body" class="board-placeholder-body" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

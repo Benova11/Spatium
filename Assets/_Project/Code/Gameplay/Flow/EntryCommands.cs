@@ -80,6 +80,16 @@ namespace Spatium.Gameplay.Flow
             Move(_flow.EnterSandboxAsync(_requests.StockFlight(vehicle), CancellationToken.None)).Forget();
         }
 
+        public void NewCompany() => Move(_flow.EnterCompanyAsync(_requests.NewCompany(), CancellationToken.None)).Forget();
+
+        public void ContinueCompany(string slotId)
+        {
+            if (!string.IsNullOrEmpty(slotId))
+            {
+                Move(_flow.EnterCompanyAsync(CompanyRequest.Resume(slotId), CancellationToken.None)).Forget();
+            }
+        }
+
         public void Quit() => _application.Quit();
 
         async UniTaskVoid Move(UniTask move)
