@@ -14,8 +14,9 @@ namespace Spatium.Core.Vehicles
         }
 
         public StageActivation(int index, bool ignites, bool separates, bool releases, bool dropsRunningEngine, int droppedStage, double ignitionSpoolTime,
-            bool deploysParachutes = false)
+            bool deploysParachutes = false, double droppedMass = 0.0)
         {
+            DroppedMass = droppedMass;
             DeploysParachutes = deploysParachutes;
             Index = index;
             Ignites = ignites;
@@ -52,6 +53,12 @@ namespace Spatium.Core.Vehicles
 
         /// <summary>The activation asks for the next parachute set (chutes are flown on their own key, not by staging: UX return-and-entry §3).</summary>
         public bool DeploysParachutes { get; }
+
+        /// <summary>
+        /// The mass the activation cuts off as the vehicle stands now, kg: the dry mass and tank contents of every section it drops
+        /// (0 when it separates nothing). What a burn stops carrying when the activation fires.
+        /// </summary>
+        public double DroppedMass { get; }
 
         /// <summary>Separates something and nothing else: no ignition, no clamp release, no lit engine dropped (a fairing).</summary>
         public bool IsPureJettison => Index >= 0 && Separates && !Ignites && !Releases && !DropsRunningEngine;

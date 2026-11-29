@@ -18,10 +18,10 @@ namespace Spatium.Company.Reading
         readonly ScenarioDefinition _scenario;
         readonly ICompanyStateSource _source;
         readonly ICompanyCalendar _calendar;
-        readonly IConstellationRules _constellation;
+        readonly IConstellationQuery _constellation;
         readonly ICompanyFinance _finance;
 
-        public CompanyOverviewReader(ScenarioDefinition scenario, ICompanyStateSource source, ICompanyCalendar calendar, IConstellationRules constellation,
+        public CompanyOverviewReader(ScenarioDefinition scenario, ICompanyStateSource source, ICompanyCalendar calendar, IConstellationQuery constellation,
             ICompanyFinance finance)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
@@ -78,10 +78,10 @@ namespace Spatium.Company.Reading
             return new FactoryAndPadView
             {
                 RocketsReady = s.Factory.RocketsReady, Progress = s.Factory.Progress, RocketsPerMonth = rate,
-                NextReadyDay = _calendar.MonthEndDay(Math.Min(11, s.Month + Math.Max(0, months - 1))), ReadyRocketsRefittedOnBlockChange = true,
+                NextReadyDay = _calendar.MonthEndDay(Math.Min(_calendar.LastMonth, s.Month + Math.Max(0, months - 1))), ReadyRocketsRefittedOnBlockChange = true,
                 OvertimeCostM = f.OvertimeCostM, OvertimeBoost = f.OvertimeBoost, OvertimeWorkedThisMonth = s.Factory.OvertimeMonth == s.Month, Shift = s.Factory.Shift,
                 SecondShiftCostMPerMonth = f.SecondShiftCostMPerMonth, SecondShiftBoost = f.SecondShiftBoost, PadSlotsPerMonth = pad.SlotsPerMonth,
-                PadSlotsUsed = s.Pad.SlotsUsed, PadFreeFromDay = full ? _calendar.MonthStartDay(Math.Min(11, s.Month + 1)) : _calendar.Today(s),
+                PadSlotsUsed = s.Pad.SlotsUsed, PadFreeFromDay = full ? _calendar.MonthStartDay(Math.Min(_calendar.LastMonth, s.Month + 1)) : _calendar.Today(s),
                 PadBusyReason = full ? "The pad has flown all it can this month." : string.Empty, FirstFlightHoldsPadDays = pad.FirstFlightSlots * pad.DaysPerSlot,
                 RouteFlightHoldsPadDays = pad.RouteFlightSlots * pad.DaysPerSlot,
             };
@@ -155,12 +155,12 @@ namespace Spatium.Company.Reading
     public sealed class ManifestReader : IManifestReader
     {
         readonly ICompanyStateSource _source;
-        readonly IManifest _manifest;
+        readonly IManifestQuery _manifest;
         readonly IFlightPlanner _planner;
         readonly IFactory _factory;
         readonly ICompanyCalendar _calendar;
 
-        public ManifestReader(ICompanyStateSource source, IManifest manifest, IFlightPlanner planner, IFactory factory, ICompanyCalendar calendar)
+        public ManifestReader(ICompanyStateSource source, IManifestQuery manifest, IFlightPlanner planner, IFactory factory, ICompanyCalendar calendar)
         {
             _source = source ?? throw new ArgumentNullException(nameof(source));
             _manifest = manifest ?? throw new ArgumentNullException(nameof(manifest));
@@ -182,7 +182,7 @@ namespace Spatium.Company.Reading
                 // The i-th flight needs the (i+1)-th rocket: ready ones fly now, later ones when the factory finishes them.
                 var waiting = i + 1 - s.Factory.RocketsReady;
                 var months = waiting <= 0 ? 0 : (int)Math.Ceiling((waiting - s.Factory.Progress) / rate - 1e-9);
-                var day = months <= 0 ? _calendar.Today(s) : _calendar.MonthStartDay(Math.Min(11, s.Month + months));
+                var day = months <= 0 ? _calendar.Today(s) : _calendar.MonthStartDay(Math.Min(_calendar.LastMonth, s.Month + months));
                 rows.Add(new ManifestRowView
                 {
                     EntryId = e.Id, Position = i + 1, DesignId = d.Id, DesignName = d.Name, Block = d.Block, DestinationId = e.DestinationId, EstimatedDay = day,

@@ -58,11 +58,11 @@ namespace Spatium.Company.Rules
 
         readonly ScenarioDefinition _scenario;
         readonly IDesignCostInputs _inputs;
-        readonly IEngineLines _engines;
+        readonly IEngineLinesQuery _engines;
         readonly ISheetMapper _mapper;
         readonly IFlightProof _proof;
 
-        public FlightCostModel(ScenarioDefinition scenario, IDesignCostInputs inputs, IEngineLines engines, ISheetMapper mapper, IFlightProof proof)
+        public FlightCostModel(ScenarioDefinition scenario, IDesignCostInputs inputs, IEngineLinesQuery engines, ISheetMapper mapper, IFlightProof proof)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _inputs = inputs ?? throw new ArgumentNullException(nameof(inputs));

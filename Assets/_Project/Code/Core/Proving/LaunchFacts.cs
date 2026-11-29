@@ -8,8 +8,8 @@ using Spatium.Core.Vehicles;
 namespace Spatium.Core.Proving
 {
     /// <summary>
-    /// A vehicle's stages on the pad, as a proof quotes them (immutable, SI): the lift-off thrust-to-weight (the first stage's engines at full
-    /// limited throttle at the pad's pressure over the weight at the pad's gravity, μ/r² — the hall's figure), each ascent stage's ignition
+    /// A vehicle's stages on the pad, as a proof quotes them (immutable, SI): the lift-off thrust-to-weight (the hall's rule,
+    /// <see cref="Vehicles.LiftOffThrustToWeight"/>, on the pad's own pressure and gravity μ/r²), each ascent stage's ignition
     /// thrust-to-weight in firing order (vacuum thrust over the stage's mass at ignition × g₀, from the stage stack) and the last ascent
     /// stage's masses at ignition and burnout and exhaust velocity (the payload search's rocket equation); and the pad's latitude and eastward
     /// speed (the launch azimuth for an inclination).
@@ -76,10 +76,10 @@ namespace Spatium.Core.Proving
         }
 
         /// <summary>The facts of <paramref name="vehicle"/> standing on <paramref name="site"/>'s pad in <paramref name="world"/> (before it has stepped).</summary>
-        public static LaunchFacts Read(HeadlessWorld world, VehicleState vehicle, VehicleBlueprint blueprint, ILaunchSite site)
+        public static LaunchFacts Read(IFlightWorld world, VehicleState vehicle, ILaunchSite site)
         {
-            var stages = new StageSummary[16];
-            int count = world.Stages.Compute(vehicle.Id, stages);
+            var stages = new StageSummary[8];
+            int count = StageBuffer.Fill(world.Stages, vehicle.Id, ref stages);
             var twr = new List<double>();
             double ignition = double.NaN, burnout = double.NaN, exhaust = double.NaN;
             for (int k = 0; k < count; k++)
@@ -96,42 +96,31 @@ namespace Spatium.Core.Proving
                 exhaust = stage.ExhaustVelocity;
             }
 
-            return new LaunchFacts(LiftOff(world, vehicle, blueprint, site), twr.ToArray(), ignition, burnout, exhaust, site.Location.Latitude,
-                world.Frames.RotationVelocityAt(vehicle.ReferenceBody, vehicle.Position).Magnitude, world.Catalog.Get(site.Body).GravitationalParameter,
-                world.Catalog.Get(site.Body).Radius);
+            CelestialBodyDefinition body = world.Catalog.Get(site.Body);
+            return new LaunchFacts(LiftOff(world, vehicle, body, ref stages), twr.ToArray(), ignition, burnout, exhaust, site.Location.Latitude,
+                world.Frames.RotationVelocityAt(vehicle.ReferenceBody, vehicle.Position).Magnitude, body.GravitationalParameter, body.Radius);
         }
 
-        static double LiftOff(HeadlessWorld world, VehicleState vehicle, VehicleBlueprint blueprint, ILaunchSite site)
+        /// <summary>
+        /// The one lift-off rule (<see cref="Vehicles.LiftOffThrustToWeight"/>) on the pad's own conditions: the stage stack with every stage at the
+        /// ambient pressure where the vehicle stands, under the gravity there (μ/r²).
+        /// </summary>
+        static double LiftOff(IFlightWorld world, VehicleState vehicle, CelestialBodyDefinition body, ref StageSummary[] stages)
         {
-            if (blueprint.Stages.Count == 0)
-            {
-                return 0;
-            }
-
-            CelestialBodyDefinition body = world.Catalog.Get(site.Body);
             double r = vehicle.Position.Magnitude;
-            double gravity = body.GravitationalParameter / (r * r);
-            double pressure = world.Definition.Ambient.PressureAt(vehicle.ReferenceBody, vehicle.Position, world.Universe.Time);
-            var first = new HashSet<int>(blueprint.Stages[0].PartInstanceIds);
-            double thrust = 0;
-            foreach (PartState part in vehicle.Parts)
-            {
-                if (!first.Contains(part.InstanceId))
-                {
-                    continue;
-                }
+            double pressure = world.Ambient.PressureAt(vehicle.ReferenceBody, vehicle.Position, world.Universe.Time);
+            int count = StageBuffer.Fill(world.Stages, vehicle, new PadAmbient(pressure), ref stages);
+            return Vehicles.LiftOffThrustToWeight.Of(stages, count, body.GravitationalParameter / (r * r));
+        }
 
-                PartDefinition definition = world.Parts.Get(part.DefinitionId);
-                for (int m = 0; m < definition.Modules.Count; m++)
-                {
-                    if (definition.Modules[m] is EngineModuleDefinition engine && part.Modules[m] is EngineModuleState state)
-                    {
-                        thrust += EnginePerformance.Thrust(engine, EnginePerformance.LimitedThrottle(engine, 1.0, state.ThrustLimit), pressure);
-                    }
-                }
-            }
+        /// <summary>Every stage at the pad's pressure (the lift-off rule's input).</summary>
+        sealed class PadAmbient : IStageAmbient
+        {
+            readonly double _pressure;
 
-            return thrust / (world.Mass.Get(vehicle).Mass * gravity);
+            public PadAmbient(double pressure) => _pressure = pressure;
+
+            public double PressureFor(int activation) => _pressure;
         }
     }
 
@@ -153,9 +142,9 @@ namespace Spatium.Core.Proving
 
         public LaunchFacts Read(FlightVehicle vehicle, ILaunchSite site)
         {
-            HeadlessWorld world = _worlds.Create(vehicle.Parts, NullStepProbe.Instance, new Simulation.NullSimulationEventSink());
+            IFlightWorld world = _worlds.Create(vehicle.Parts, NullStepProbe.Instance, new Simulation.NullSimulationEventSink());
             VehicleState state = world.Factory.Create(vehicle.Blueprint, world.Pads.OnPad(vehicle.Blueprint, site, world.Universe.Time));
-            return LaunchFacts.Read(world, state, vehicle.Blueprint, site);
+            return LaunchFacts.Read(world, state, site);
         }
     }
 }

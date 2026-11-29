@@ -100,11 +100,11 @@ namespace Spatium.Company.Rules
         readonly ISheetMapper _mapper;
         readonly IFlightCostModel _cost;
         readonly IReliability _reliability;
-        readonly IEngineLines _engines;
+        readonly IEngineLinesQuery _engines;
         readonly ICompanyCalendar _calendar;
 
         public FlightPlanner(ScenarioDefinition scenario, IFlightProof proof, ISheetMapper mapper, IFlightCostModel cost, IReliability reliability,
-            IEngineLines engines, ICompanyCalendar calendar)
+            IEngineLinesQuery engines, ICompanyCalendar calendar)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _proof = proof ?? throw new ArgumentNullException(nameof(proof));
@@ -180,7 +180,7 @@ namespace Spatium.Company.Rules
             foreach (var engineId in Distinct(d.Sheet.Booster.EngineId, d.Sheet.Upper.EngineId))
                 if (_engines.IsGrounded(s, engineId, s.Month))
                     why.Add(_scenario.Engine(engineId).Name + " is grounded until the investigation ends (" +
-                            _calendar.MonthName(Math.Min(11, s.EngineLine(engineId).GroundedThroughMonth + 1)) + ").");
+                            _calendar.MonthName(Math.Min(_calendar.LastMonth, s.EngineLine(engineId).GroundedThroughMonth + 1)) + ").");
             foreach (var engineId in _engines.NeedingQualification(s, d.Sheet))
                 why.Add("This needs " + _scenario.Engine(engineId).Name + ", which is not qualified yet.");
             if (neededFairing.Length > 0)

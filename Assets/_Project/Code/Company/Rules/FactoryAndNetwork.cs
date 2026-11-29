@@ -71,8 +71,8 @@ namespace Spatium.Company.Rules
         }
     }
 
-    /// <summary>The constellation: coverage with saturation, income, setting up the band.</summary>
-    public interface IConstellationRules
+    /// <summary>The constellation's figures: coverage with saturation and income. Changes nothing (what a read model is given).</summary>
+    public interface IConstellationQuery
     {
         /// <summary>Income a month of <paramref name="satellites"/> on a shell (0 below the minimum for service).</summary>
         double IncomeMPerMonth(string shellId, int satellites);
@@ -80,14 +80,18 @@ namespace Spatium.Company.Rules
         /// <summary>Coverage of each band (scenario order), 0–1.</summary>
         IReadOnlyList<double> Coverage(string shellId, int satellites);
 
-        /// <summary>Choose the shell and target count; pays the ground stations the first time. Fixed once a satellite is up.</summary>
-        RuleResult SetUp(CompanyState state, string shellId, int target);
-
         /// <summary>This month's income from the band (own assets that joined it count towards it).</summary>
         double BandIncomeM(CompanyState state);
 
         /// <summary>This month's trial income from own assets not earning as part of a band.</summary>
         double TrialIncomeM(CompanyState state);
+    }
+
+    /// <summary>The constellation: its figures (<see cref="IConstellationQuery"/>) and setting up the band.</summary>
+    public interface IConstellationRules : IConstellationQuery
+    {
+        /// <summary>Choose the shell and target count; pays the ground stations the first time. Fixed once a satellite is up.</summary>
+        RuleResult SetUp(CompanyState state, string shellId, int target);
     }
 
     public sealed class ConstellationRules : IConstellationRules

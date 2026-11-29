@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Spatium.Company.Definitions;
 using Spatium.Company.State;
@@ -24,21 +25,56 @@ namespace Spatium.Company.Rules
         LetItGo = 4,
     }
 
+    /// <summary>
+    /// What the answers to an open question would do, worked out without doing it — the one home of those figures (rules §9):
+    /// <see cref="IQuestionDesk.Answer"/> applies exactly these, the screens show them.
+    /// </summary>
+    public sealed class QuestionPreview
+    {
+        public QuestionPreview(int groundedThroughIfExpedited, int groundedThroughAtNormalPace, double matchedPayM, int promisedDeadlineMonth)
+        {
+            GroundedThroughIfExpedited = groundedThroughIfExpedited;
+            GroundedThroughAtNormalPace = groundedThroughAtNormalPace;
+            MatchedPayM = matchedPayM;
+            PromisedDeadlineMonth = promisedDeadlineMonth;
+        }
+
+        /// <summary>Grounding: the last month the engine stays grounded if the investigation is expedited (back the month after); −1 for a price cut.</summary>
+        public int GroundedThroughIfExpedited { get; }
+
+        /// <summary>Grounding: the last month it stays grounded at normal pace (as the line stands); −1 for a price cut.</summary>
+        public int GroundedThroughAtNormalPace { get; }
+
+        /// <summary>Price cut: what the job pays if the rival's price is matched, M; 0 for a grounding.</summary>
+        public double MatchedPayM { get; }
+
+        /// <summary>Price cut: the deadline month if the job is promised earlier; −1 for a grounding.</summary>
+        public int PromisedDeadlineMonth { get; }
+    }
+
+    /// <summary>What the open questions offer. Changes nothing (what a read model is given).</summary>
+    public interface IQuestionQuery
+    {
+        /// <summary>The answers a kind of question accepts, in the order the screen offers them.</summary>
+        IReadOnlyList<QuestionAnswer> Options(QuestionKind kind);
+
+        /// <summary>What each answer to <paramref name="question"/> would do as <paramref name="state"/> stands.</summary>
+        QuestionPreview Preview(CompanyState state, OpenQuestion question);
+    }
+
     /// <summary>Questions that stop the year until answered (paper <c>events</c> and <c>resolveEvent</c>).</summary>
-    public interface IQuestionDesk
+    public interface IQuestionDesk : IQuestionQuery
     {
         void Raise(CompanyState state, QuestionKind kind, string engineId, string jobId);
-
-        /// <summary>The answers a kind of question accepts, in the order the screen offers them.</summary>
-        QuestionAnswer[] Options(QuestionKind kind);
 
         RuleResult Answer(CompanyState state, string questionId, QuestionAnswer answer);
     }
 
     public sealed class QuestionDesk : IQuestionDesk
     {
-        static readonly QuestionAnswer[] GroundingOptions = { QuestionAnswer.Expedite, QuestionAnswer.NormalPace };
-        static readonly QuestionAnswer[] UndercutOptions = { QuestionAnswer.MatchPrice, QuestionAnswer.PromiseEarlier, QuestionAnswer.LetItGo };
+        static readonly IReadOnlyList<QuestionAnswer> GroundingOptions = Array.AsReadOnly(new[] { QuestionAnswer.Expedite, QuestionAnswer.NormalPace });
+        static readonly IReadOnlyList<QuestionAnswer> UndercutOptions =
+            Array.AsReadOnly(new[] { QuestionAnswer.MatchPrice, QuestionAnswer.PromiseEarlier, QuestionAnswer.LetItGo });
 
         readonly ScenarioDefinition _scenario;
         readonly ILedger _ledger;
@@ -71,24 +107,33 @@ namespace Spatium.Company.Rules
             _events.Raise(state, CompanyEventType.QuestionRaised, text, q.Id);
         }
 
-        public QuestionAnswer[] Options(QuestionKind kind) => kind == QuestionKind.ExpediteInvestigation ? GroundingOptions : UndercutOptions;
+        public IReadOnlyList<QuestionAnswer> Options(QuestionKind kind) => kind == QuestionKind.ExpediteInvestigation ? GroundingOptions : UndercutOptions;
+
+        public QuestionPreview Preview(CompanyState s, OpenQuestion q)
+        {
+            if (q.Kind == QuestionKind.ExpediteInvestigation)
+                return new QuestionPreview(s.Month, s.EngineLine(q.EngineId).GroundedThroughMonth, 0, -1);
+            var j = s.Job(q.JobId);
+            return new QuestionPreview(-1, -1, CompanyMath.Round2(j.PayM * (1 - _scenario.Tunables.Jobs.UndercutFraction)), Math.Min(j.DeadlineMonth, s.Month + 1));
+        }
 
         public RuleResult Answer(CompanyState s, string questionId, QuestionAnswer answer)
         {
             var q = s.Questions.Find(x => x.Id == questionId);
             if (q == null)
                 return RuleResult.Refused("There is no such question.");
-            if (Array.IndexOf(Options(q.Kind), answer) < 0)
+            if (!Offers(Options(q.Kind), answer))
                 return RuleResult.Refused("That is not an answer to this question.");
             s.Questions.Remove(q);
             var t = _scenario.Tunables.Jobs;
+            var preview = Preview(s, q);
             if (q.Kind == QuestionKind.ExpediteInvestigation)
             {
                 var name = _scenario.Engine(q.EngineId).Name;
                 if (answer == QuestionAnswer.Expedite)
                 {
                     _ledger.Post(s, LedgerCategory.Expedite, -t.ExpediteCostM, "expedited " + name + " investigation");
-                    s.EngineLine(q.EngineId).GroundedThroughMonth = s.Month;
+                    s.EngineLine(q.EngineId).GroundedThroughMonth = preview.GroundedThroughIfExpedited;
                     _news.Say(s, s.Month, NewsSender.You, "Expedited " + name + " investigation: back in service next month.");
                 }
                 else
@@ -101,11 +146,11 @@ namespace Spatium.Company.Rules
             switch (answer)
             {
                 case QuestionAnswer.MatchPrice:
-                    j.PayM = CompanyMath.Round2(j.PayM * (1 - t.UndercutFraction));
+                    j.PayM = preview.MatchedPayM;
                     _news.Say(s, s.Month, NewsSender.You, "You matched " + _scenario.Names.RivalShortName + " on " + def.Name + ": it now pays " + Money(j.PayM) + ".");
                     break;
                 case QuestionAnswer.PromiseEarlier:
-                    j.DeadlineMonth = Math.Min(j.DeadlineMonth, s.Month + 1);
+                    j.DeadlineMonth = preview.PromisedDeadlineMonth;
                     j.PromisedEarly = true;
                     _news.Say(s, s.Month, NewsSender.You, "You kept your price on " + def.Name + " by promising it by the end of " + _calendar.MonthName(j.DeadlineMonth) + ".");
                     break;
@@ -120,6 +165,14 @@ namespace Spatium.Company.Rules
                     break;
             }
             return RuleResult.Done;
+        }
+
+        static bool Offers(IReadOnlyList<QuestionAnswer> options, QuestionAnswer answer)
+        {
+            foreach (var option in options)
+                if (option == answer)
+                    return true;
+            return false;
         }
 
         static string Money(double m) => m.ToString("0.0", CultureInfo.InvariantCulture) + " M";

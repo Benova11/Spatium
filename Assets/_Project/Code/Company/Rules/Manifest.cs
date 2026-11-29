@@ -17,7 +17,7 @@ namespace Spatium.Company.Rules
     /// The Manifest (UX spec §3, decision (c)): the ordered queue of planned flights. Signed jobs are placed on the first flight that
     /// can carry them; the player reorders, holds, adds route flights and gives the go for first flights.
     /// </summary>
-    public interface IManifest
+    public interface IManifest : IManifestQuery
     {
         /// <summary>Put every signed job that is on no flight onto one: an existing flight to its orbit with room, else a new one on the best design.</summary>
         void PlaceSignedJobs(CompanyState state);
@@ -31,7 +31,11 @@ namespace Spatium.Company.Rules
 
         /// <summary>Take a flight off the Manifest; its jobs go back to "not on a flight yet" and are placed again.</summary>
         RuleResult Remove(CompanyState state, string entryId);
+    }
 
+    /// <summary>What the Manifest's entries stand for. Changes nothing (what a read model is given).</summary>
+    public interface IManifestQuery
+    {
         /// <summary>The order a Manifest entry stands for.</summary>
         FlightOrder OrderOf(ManifestEntry entry);
     }
@@ -41,9 +45,9 @@ namespace Spatium.Company.Rules
         readonly ScenarioDefinition _scenario;
         readonly IFlightProof _proof;
         readonly ISheetMapper _mapper;
-        readonly IEngineLines _engines;
+        readonly IEngineLinesQuery _engines;
 
-        public Manifest(ScenarioDefinition scenario, IFlightProof proof, ISheetMapper mapper, IEngineLines engines)
+        public Manifest(ScenarioDefinition scenario, IFlightProof proof, ISheetMapper mapper, IEngineLinesQuery engines)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _proof = proof ?? throw new ArgumentNullException(nameof(proof));

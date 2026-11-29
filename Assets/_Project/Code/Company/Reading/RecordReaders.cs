@@ -51,14 +51,14 @@ namespace Spatium.Company.Reading
             var s = _source.Current;
             var list = new List<RivalFlightView>();
             foreach (var o in _scenario.Rival.OwnFlights)
-                if (o.Month >= s.Month && s.Month < 12)
+                if (o.Month >= s.Month && s.Month < _calendar.MonthsInYear)
                     list.Add(new RivalFlightView
                     {
                         Day = _calendar.MonthEndDay(o.Month), Label = o.Label, DestinationId = o.DestinationId,
                         Kind = o.TestsNewUpperStage ? RivalFlightKind.UpperStageTest : RivalFlightKind.Own, JobId = string.Empty,
                     });
             foreach (var j in s.Jobs)
-                if (j.Status == JobStatus.RivalSigned && j.RivalFlyMonth >= s.Month && j.RivalFlyMonth <= 11)
+                if (j.Status == JobStatus.RivalSigned && j.RivalFlyMonth >= s.Month && j.RivalFlyMonth <= _calendar.LastMonth)
                     list.Add(new RivalFlightView
                     {
                         Day = _calendar.MonthEndDay(j.RivalFlyMonth), Label = _scenario.Job(j.JobId).Name, DestinationId = _scenario.Job(j.JobId).DestinationId,
@@ -109,11 +109,11 @@ namespace Spatium.Company.Reading
         readonly ICompanyStateSource _source;
         readonly ICompanyStateCopier _copier;
         readonly IFlightCostModel _cost;
-        readonly IEngineLines _engines;
-        readonly IConstellationRules _constellation;
+        readonly IEngineLinesQuery _engines;
+        readonly IConstellationQuery _constellation;
 
-        public RecordReader(ScenarioDefinition scenario, ICompanyStateSource source, ICompanyStateCopier copier, IFlightCostModel cost, IEngineLines engines,
-            IConstellationRules constellation)
+        public RecordReader(ScenarioDefinition scenario, ICompanyStateSource source, ICompanyStateCopier copier, IFlightCostModel cost, IEngineLinesQuery engines,
+            IConstellationQuery constellation)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _source = source ?? throw new ArgumentNullException(nameof(source));
@@ -243,7 +243,7 @@ namespace Spatium.Company.Reading
             Add(f2.NextReadyDay, Party.You, TimelineMarkerKind.FactoryRocket, "Factory: next rocket", string.Empty);
             foreach (var e in s.Engines)
                 if (!e.Qualified && e.QualificationReadyMonth >= 0)
-                    Add(_calendar.MonthEndDay(Math.Min(11, e.QualificationReadyMonth - 1)), Party.You, TimelineMarkerKind.QualificationDone,
+                    Add(_calendar.MonthEndDay(Math.Min(_calendar.LastMonth, e.QualificationReadyMonth - 1)), Party.You, TimelineMarkerKind.QualificationDone,
                         _scenario.Engine(e.EngineId).Name + " qualified", e.EngineId);
             foreach (var r in s.Flights)
                 Add(r.DayOfYear, Party.You, TimelineMarkerKind.FlightFlown, "Flight " + r.Number, r.Number.ToString());

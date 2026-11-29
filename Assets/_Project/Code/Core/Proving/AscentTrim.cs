@@ -117,9 +117,7 @@ namespace Spatium.Core.Proving
                 flights.Add(new AscentFlight(vehicle, site, program, EngineOutPlan.None, _settings.TimeLimit));
             }
 
-            int done = 0;
-            AscentOutcome[] outcomes = FlightBatch.Fly(_runner, flights, _settings.Parallelism, cancellation,
-                () => flown?.Report(Interlocked.Increment(ref done)));
+            AscentOutcome[] outcomes = FlightBatch.Fly(_runner, flights, _settings.Parallelism, cancellation, finished => flown?.Report(finished));
             return Choose(candidates, outcomes, facts);
         }
 

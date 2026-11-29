@@ -6,12 +6,15 @@ using Spatium.Tests.EditMode.Company.Strategies;
 
 namespace Spatium.Tests.EditMode.Company
 {
-    /// <summary>Same seed and same commands give the same state, bit for bit; undo is replay; a golden year catches any change of rules or numbers.</summary>
+    /// <summary>Same seed and same commands give the same state, bit for bit; undo is replay; a golden year is the change detector for the rules and numbers.</summary>
     public sealed class DeterminismTests
     {
         /// <summary>
         /// The year-one scenario, seed "golden", played by the rush strategy: the state's fingerprint with doubles rounded to 1e-6 (so
-        /// Unity's runtime and .NET's agree). If a rule or a number changes on purpose, update this value in the same commit and say why.
+        /// Unity's runtime and .NET's agree). <b>A deliberate change detector, not a rule test</b> (gate-4 note): it asserts the code's own
+        /// output, which rules §12 otherwise forbids, because the company game's promise is that a seed replays the same year — any change of a
+        /// rule, a number or the draw order must be seen and owned. It says nothing about whether the year is right (PaperPortTests and
+        /// CompanyRulesTests do). When a rule or a number changes on purpose, update this value in the same commit and say why.
         /// </summary>
         const ulong GoldenFingerprint = 16207352471412015417UL;
 
@@ -74,7 +77,7 @@ namespace Spatium.Tests.EditMode.Company
             Assert.That(s.Outcome, Is.EqualTo(CompanyOutcome.YearEnded));
             Assert.That(s.CashM, Is.EqualTo(35.550).Within(0.001));
             Assert.That(s.Flights.Count, Is.EqualTo(7));
-            Assert.That(hash, Is.EqualTo(GoldenFingerprint));
+            Assert.That(hash, Is.EqualTo(GoldenFingerprint), "change detector: the year replayed differently — if a rule or number changed on purpose, update GoldenFingerprint in the same commit");
         }
     }
 }

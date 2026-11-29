@@ -118,12 +118,8 @@ namespace Spatium.Core.Assembly
                     OwnPropellant(vehicle, drops, s, hasNext ? next.Activation : int.MaxValue), burnoutPressure));
             }
 
-            double liftOffTwr = 0;
-            if (firstPropulsive >= 0)
-            {
-                int k = Find(_seaLevel, seaLevel, firstPropulsive);
-                liftOffTwr = k >= 0 ? _seaLevel[k].Thrust / (_seaLevel[k].MassAtIgnition * launch.SurfaceGravity) : 0;
-            }
+            // The one lift-off rule, on the launch condition's pressure (the sea-level run) and gravity.
+            double liftOffTwr = LiftOffThrustToWeight.Of(_seaLevel, seaLevel, launch.SurfaceGravity);
 
             double wet = _mass.Get(vehicle).Mass;
             List<int> unfed = _propellant.EnginesWithoutPropellant(vehicle);

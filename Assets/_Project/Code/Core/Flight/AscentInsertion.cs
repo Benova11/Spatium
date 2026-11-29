@@ -23,8 +23,9 @@ namespace Spatium.Core.Flight
     /// share and the spool-down give the v_go along the thrust; v_go behind the thrust direction (overshoot) cuts at once.</item>
     /// <item>Gives up: unconverged <see cref="GuidanceTuning.ConvergenceTimeout"/> after the hand-over or an ignition
     /// (<see cref="ProgramOutcome.GuidanceDidNotConverge"/>); converged, Direct, on the last stage up to the marker, and that
-    /// stage short of |v_go| for the same timeout once no jettison the ascent will fire is still ahead (the plan carries a fairing to
-    /// burnout; S7 T1) (<see cref="ProgramOutcome.InsufficientDeltaV"/>).</item>
+    /// stage short of |v_go| for the same timeout — with a jettison the ascent will still fire ahead (a fairing the plan carries to
+    /// burnout), short even as if it went at once (<see cref="BurnPlan.Capacity(BurnStage[], int, double, double)"/>) —
+    /// (<see cref="ProgramOutcome.InsufficientDeltaV"/>; the shortfall reported counts it carried until the jettison altitude is reached).</item>
     /// </list>
     /// Allocation-free once warm (the stage buffers grow, never truncate); one thread.
     /// </summary>
@@ -114,26 +115,47 @@ namespace Spatium.Core.Flight
             }
             else if (next.HasConverged && next.Mode == InsertionMode.Direct && next.Status != PoweredGuidanceStatus.Frozen && _planCount == 1)
             {
-                // On the last stage only, and only when it stays short (a transient v_go after a re-convergence is not a verdict) — and
-                // only once the capacity is final: the plan carries every part still attached to burnout, so while a jettison the ascent
-                // will still fire lies ahead (a fairing, dropped above the jettison altitude mid-burn) the capacity is short by what dropping
-                // it gives (S7 T1: the autopilot spike's design #4 at 12.27 t was refused "24 m/s short" before its 3.4 t fairing went, which
-                // gives 240 m/s; at 12.09 t it reaches orbit with 241 m/s left).
+                // On the last stage only, and only when it stays short (a transient v_go after a re-convergence is not a verdict). The plan
+                // carries every part still attached to burnout, so while a jettison the ascent will still fire lies ahead (a fairing, dropped
+                // above the jettison altitude mid-burn) the capacity is judged without that mass. When it goes is not known exactly here (it
+                // waits on altitude and dynamic pressure), so the verdict uses the bound that refuses least: as if it went this step. A design
+                // short even of that cannot make it (gate-4 S1). S7 T1: the autopilot spike's design #4 at 12.27 t was refused "24 m/s short"
+                // before its 3.4 t fairing went, which gives 240 m/s; it reaches orbit.
                 StageActivation pending = _stages.Next(vehicle.Id);
-                bool final = !(pending.IsPureJettison && pending.Index <= vehicle.AscentStageLimit);
-                double capacity = BurnPlan.Capacity(_plan, _planCount);
+                double shed = pending.IsPureJettison && pending.Index <= vehicle.AscentStageLimit ? pending.DroppedMass : 0.0;
+                double capacity = BurnPlan.Capacity(_plan, _planCount, shed, 0.0);
                 double need = next.VelocityToGo.Magnitude;
                 bool wasShort = next.IsShort;
-                next.IsShort = final && capacity < need;
+                next.IsShort = capacity < need;
                 next.ShortSince = next.IsShort && !wasShort ? time : next.ShortSince;
                 if (next.IsShort && time - next.ShortSince > parameters.Tuning.ConvergenceTimeout)
                 {
+                    // The figure reported is the best estimate, not the bound (a proof sizes its lighter payload from it): the mass carried
+                    // until the climb reaches the jettison altitude at the present rate — to burnout when it is not climbing.
                     verdict = ProgramOutcome.InsufficientDeltaV;
-                    shortfall = need - capacity;
+                    shortfall = need - BurnPlan.Capacity(_plan, _planCount, shed, shed > 0 ? TimeToJettison(vehicle, parameters) : 0.0);
                 }
             }
 
             return new InsertionStep(in next, steers, direction, double.NaN, verdict, shortfall);
+        }
+
+        /// <summary>
+        /// An estimate of how long a pending jettison is still carried, s: the time to climb to the program's jettison altitude at the present
+        /// radial speed (0 at or above it; +∞ when not climbing). Up here the dynamic-pressure condition is long met, and the thrust's
+        /// vertical share is left out, so it is an estimate — the verdict does not rest on it.
+        /// </summary>
+        double TimeToJettison(IVehicleReader vehicle, AscentParameters parameters)
+        {
+            double r = vehicle.Position.Magnitude;
+            double below = parameters.JettisonAltitude - (r - _bodies.Get(vehicle.ReferenceBody).Radius);
+            if (below <= 0)
+            {
+                return 0.0;
+            }
+
+            double climb = Vector3d.Dot(vehicle.Position, vehicle.Velocity) / r;
+            return climb > 0 ? below / climb : double.PositiveInfinity;
         }
 
         public Vector3d LaunchPlane(IVehicleReader vehicle, AscentParameters parameters, double time)

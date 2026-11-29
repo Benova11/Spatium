@@ -74,7 +74,7 @@ namespace Spatium.Tests.EditMode.Company
             Jobs = new JobsBoardReader(s, session, Calendar, Fit);
             ManifestRows = new ManifestReader(session, Manifest, Planner, Factory, Calendar);
             var facts = new DesignFacts(Office, Engines, Reliability, Cost, Proof, Mapper, new StageReader(s, CostInputs, Mapper));
-            Desk = new DesignDeskReader(s, session, facts, new PerformanceReader(s, Proof, Mapper, Cost), Chief, Fit);
+            Desk = new DesignDeskReader(s, session, facts, new PerformanceReader(s, Proof, Mapper, Cost, Calendar), Chief, Fit);
             EngineLines = new EngineLinesReader(s, session, Engines, Calendar);
             Events = new EventsReader(s, session, Calendar, Questions, Walker);
             Network = new NetworkReader(s, session, Constellation, Cost, Proof, Mapper);

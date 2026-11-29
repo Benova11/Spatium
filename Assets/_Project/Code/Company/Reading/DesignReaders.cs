@@ -20,9 +20,11 @@ namespace Spatium.Company.Reading
         readonly IFlightProof _proof;
         readonly ISheetMapper _mapper;
         readonly IFlightCostModel _cost;
+        readonly ICompanyCalendar _calendar;
 
-        public PerformanceReader(ScenarioDefinition scenario, IFlightProof proof, ISheetMapper mapper, IFlightCostModel cost)
+        public PerformanceReader(ScenarioDefinition scenario, IFlightProof proof, ISheetMapper mapper, IFlightCostModel cost, ICompanyCalendar calendar)
         {
+            _calendar = calendar ?? throw new ArgumentNullException(nameof(calendar));
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _proof = proof ?? throw new ArgumentNullException(nameof(proof));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
@@ -37,7 +39,7 @@ namespace Spatium.Company.Reading
             var rivalPrice = s.Rival.PriceCutMonth >= 0 ? _scenario.Rival.PriceMPerKg * (1 - _scenario.Tunables.Jobs.UndercutFraction) : _scenario.Rival.PriceMPerKg;
             foreach (var d in _scenario.Destinations)
             {
-                if (d.OpenFromMonth > 11)
+                if (d.OpenFromMonth > _calendar.LastMonth)
                     continue;
                 var rivalFlies = false;
                 foreach (var r in _scenario.Rival.Reach)
@@ -184,8 +186,8 @@ namespace Spatium.Company.Reading
     /// <summary>The design rules the desk reads from, grouped (the desk's facade).</summary>
     public interface IDesignFacts
     {
-        IDesignOffice Office { get; }
-        IEngineLines Engines { get; }
+        IDesignOfficeQuery Office { get; }
+        IEngineLinesQuery Engines { get; }
         IReliability Reliability { get; }
         IFlightCostModel Cost { get; }
         IFlightProof Proof { get; }
@@ -195,7 +197,7 @@ namespace Spatium.Company.Reading
 
     public sealed class DesignFacts : IDesignFacts
     {
-        public DesignFacts(IDesignOffice office, IEngineLines engines, IReliability reliability, IFlightCostModel cost, IFlightProof proof, ISheetMapper mapper,
+        public DesignFacts(IDesignOfficeQuery office, IEngineLinesQuery engines, IReliability reliability, IFlightCostModel cost, IFlightProof proof, ISheetMapper mapper,
             IStageReader stages)
         {
             Office = office ?? throw new ArgumentNullException(nameof(office));
@@ -207,8 +209,8 @@ namespace Spatium.Company.Reading
             Stages = stages ?? throw new ArgumentNullException(nameof(stages));
         }
 
-        public IDesignOffice Office { get; }
-        public IEngineLines Engines { get; }
+        public IDesignOfficeQuery Office { get; }
+        public IEngineLinesQuery Engines { get; }
         public IReliability Reliability { get; }
         public IFlightCostModel Cost { get; }
         public IFlightProof Proof { get; }

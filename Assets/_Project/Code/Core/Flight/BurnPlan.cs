@@ -74,15 +74,36 @@ namespace Spatium.Core.Flight
         }
 
         /// <summary>The whole Δv the stages can give (rocket equation per stage), m/s: what the plan has before it runs short.</summary>
-        public static double Capacity(BurnStage[] stages, int count)
+        public static double Capacity(BurnStage[] stages, int count) => Capacity(stages, count, 0.0, 0.0);
+
+        /// <summary>
+        /// <see cref="Capacity(BurnStage[], int)"/> when <paramref name="shedMass"/> kg is still to be jettisoned inside the plan (a fairing):
+        /// the first stage that can burn carries it for <paramref name="carriedFor"/> s at full thrust (ṁ = F/v_e), then it and every later
+        /// stage go without it. With <paramref name="carriedFor"/> 0 this is the most the plan can give — an upper bound, reached only if the
+        /// mass goes at once; each second it is carried gives less, down to <see cref="Capacity(BurnStage[], int)"/> when it is carried to
+        /// that stage's burnout. A stage the shed mass would leave without dry mass gives nothing for its lightened part.
+        /// </summary>
+        public static double Capacity(BurnStage[] stages, int count, double shedMass, double carriedFor)
         {
             double capacity = 0;
+            bool first = true;
             for (int i = 0; i < count; i++)
             {
                 BurnStage stage = stages[i];
-                if (stage.CanBurn)
+                if (!stage.CanBurn)
                 {
-                    capacity += stage.ExhaustVelocity * System.Math.Log(stage.StartMass / (stage.StartMass - stage.Propellant));
+                    continue;
+                }
+
+                double ve = stage.ExhaustVelocity;
+                double end = stage.StartMass - stage.Propellant;
+                double carried = first && carriedFor > 0 ? System.Math.Min(stage.Propellant, stage.Thrust / ve * carriedFor) : 0.0;
+                first = false;
+                double atJettison = stage.StartMass - carried;
+                capacity += ve * System.Math.Log(stage.StartMass / atJettison);
+                if (atJettison > end && end > shedMass)
+                {
+                    capacity += ve * System.Math.Log((atJettison - shedMass) / (end - shedMass));
                 }
             }
 

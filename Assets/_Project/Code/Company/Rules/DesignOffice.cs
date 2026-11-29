@@ -24,14 +24,18 @@ namespace Spatium.Company.Rules
         public IReadOnlyList<string> ChangedFields { get; }
     }
 
-    /// <summary>The design office: sheet limits, change costs, new blocks and variants.</summary>
-    public interface IDesignOffice
+    /// <summary>The design office's answers: sheet limits and change costs. Changes nothing (what a read model is given).</summary>
+    public interface IDesignOfficeQuery
     {
         /// <summary>Why a sheet cannot be built at all (out of range, an upper-stage engine on the booster); empty when it can.</summary>
         IReadOnlyList<string> CheckSheet(DesignSheet sheet);
 
         DesignChangeCost ChangeCost(DesignSheet from, DesignSheet to);
+    }
 
+    /// <summary>The design office: its answers (<see cref="IDesignOfficeQuery"/>), new blocks and variants.</summary>
+    public interface IDesignOffice : IDesignOfficeQuery
+    {
         /// <summary>Commit a new block of a design: pays the change, resets its proven routes (its next flights are first flights).</summary>
         RuleResult CommitBlock(CompanyState state, string designId, DesignSheet sheet);
 
@@ -42,11 +46,11 @@ namespace Spatium.Company.Rules
     public sealed class DesignOffice : IDesignOffice
     {
         readonly ScenarioDefinition _scenario;
-        readonly IEngineLines _engines;
+        readonly IEngineLinesQuery _engines;
         readonly ILedger _ledger;
         readonly ICompanyEvents _events;
 
-        public DesignOffice(ScenarioDefinition scenario, IEngineLines engines, ILedger ledger, ICompanyEvents events)
+        public DesignOffice(ScenarioDefinition scenario, IEngineLinesQuery engines, ILedger ledger, ICompanyEvents events)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _engines = engines ?? throw new ArgumentNullException(nameof(engines));

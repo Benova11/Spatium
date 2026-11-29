@@ -261,20 +261,23 @@ namespace Spatium.Core.Vehicles
             }
 
             int dropped = -1;
-            bool running = separates && Dropped(vehicle, activation, out dropped);
-            return new StageActivation(activation, ignites, separates, releases, running, dropped, spool, chutes);
+            double droppedMass = 0;
+            bool running = separates && Dropped(vehicle, activation, out dropped, out droppedMass);
+            return new StageActivation(activation, ignites, separates, releases, running, dropped, spool, chutes, droppedMass);
         }
 
         /// <summary>
         /// The propulsive stage <paramref name="activation"/> drops (<paramref name="stage"/>: the activation of an engine in a
-        /// section it cuts off; −1 for none) and whether an engine it drops is lit now.
+        /// section it cuts off; −1 for none), the mass it cuts off (<paramref name="mass"/>: dry plus tank contents, kg) and whether an
+        /// engine it drops is lit now.
         /// </summary>
-        bool Dropped(VehicleState vehicle, int activation, out int stage)
+        bool Dropped(VehicleState vehicle, int activation, out int stage, out double mass)
         {
             VehicleTopologyCache topology = _topology.Get(vehicle);
             Ensure(ref _dropAt, vehicle.Parts.Count);
             ComputeDrops(vehicle, topology);
             stage = -1;
+            mass = 0;
             bool lit = false;
             for (int i = 0; i < vehicle.Parts.Count; i++)
             {
@@ -283,8 +286,14 @@ namespace Spatium.Core.Vehicles
                     continue;
                 }
 
+                mass += _parts.Get(vehicle.Parts[i].DefinitionId).DryMass;
                 for (int m = 0; m < vehicle.Parts[i].Modules.Count; m++)
                 {
+                    if (vehicle.Parts[i].Modules[m] is TankModuleState tank)
+                    {
+                        mass += tank.Amount;
+                    }
+
                     if (vehicle.Parts[i].Modules[m] is EngineModuleState engine)
                     {
                         lit |= engine.Ignited;

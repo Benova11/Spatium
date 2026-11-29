@@ -133,12 +133,15 @@ namespace Spatium.Core.Proving
         /// <summary>The "first flight" reserve at the design payload: the Δv left, m/s; negative (the shortfall) when it falls short there.</summary>
         public double Reserve => DesignTrim.Flies ? DesignTrim.Flight.ResidualDeltaV : -(DesignTrim.Flight?.Shortfall ?? 0);
 
-        /// <summary>The reserve as a share of the last ascent stage's whole Δv (v_e ln(m_i/m_b)).</summary>
+        /// <summary>
+        /// The reserve as a share of the last ascent stage's whole Δv (v_e ln(m_i/m_b)) at the design payload — the facts of the trim the
+        /// reserve comes from (<see cref="DesignTrim"/>), not of a lighter retrim.
+        /// </summary>
         public double ReserveShare
         {
             get
             {
-                LaunchFacts f = Trim.Facts;
+                LaunchFacts f = DesignTrim.Facts;
                 double stage = f.UpperStageExhaustVelocity * System.Math.Log(f.UpperStageIgnitionMass / f.UpperStageBurnoutMass);
                 return stage > 0 ? Reserve / stage : 0;
             }
@@ -268,12 +271,10 @@ namespace Spatium.Core.Proving
                     batch.Add(new AscentFlight(design.At(trimPayload), options.Site, trim.Program, new EngineOutPlan(time), _settings.TimeLimit));
                 }
 
+                int before = flights;
                 AscentOutcome[] outcomes = FlightBatch.Fly(_runner, batch, _settings.Parallelism, cancellation,
-                    () =>
-                    {
-                        int count = Interlocked.Increment(ref flights);
-                        progress?.Report(new ProofProgress("engine out", count));
-                    });
+                    finished => progress?.Report(new ProofProgress("engine out", before + finished)));
+                flights += outcomes.Length;
                 for (int i = 0; i < outcomes.Length; i++)
                 {
                     engineOut.Add(new EngineOutFlight(options.EngineOutTimes[i], outcomes[i]));
