@@ -7,9 +7,10 @@
 - **Last updated:** 2026-11-29
 - **Current phase:** **Change of direction ([ADR-0025](adr/0025-the-builder-a-launch-company-game.md)).** The GM
   played the flight slice: watching is fun, operating is not. Spatium becomes a launch-company **builder** —
-  concept: [`specs/2026-11-25-company-game-concept.md`](specs/2026-11-25-company-game-concept.md). Sprint 7 builds
-  the foundations of the year-one prototype.
-- **Current plan:** [`plans/2026-11-29-sprint-7-year-one-foundations.md`](plans/2026-11-29-sprint-7-year-one-foundations.md) ·
+  concept: [`specs/2026-11-25-company-game-concept.md`](specs/2026-11-25-company-game-concept.md). Sprint 7 built
+  the foundations of the year-one prototype; Sprint 8 puts it on screen.
+- **Current plan:** [`plans/2026-11-30-sprint-8-year-one-on-screen.md`](plans/2026-11-30-sprint-8-year-one-on-screen.md) (drafted) ·
+  foundations: [7](plans/2026-11-29-sprint-7-year-one-foundations.md) ·
   Sprints 1–6 are built and kept as the Test Range's content: [6](plans/2026-11-25-sprint-6-living-vehicle.md),
   [5](plans/2026-11-24-sprint-5-and-back.md), [4](plans/2026-11-23-sprint-4-to-the-moon.md),
   [3](plans/2026-11-22-sprint-3-assembly.md), [2](plans/2026-11-21-sprint-2-atmosphere.md), [1](plans/2026-11-20-sprint-1-orbit.md)
@@ -80,6 +81,12 @@
 | 10 | Untested by automation | Real key presses and clicks; anything audible. |
 
 ## Activity Log
+
+- **2026-11-29** — Sprint 7 foundations built and merged (gauntlet 920 tests, LongRun 72 + 8): Prove (`Core/Headless`,
+  `Core/Proving` — 24 of 49 sheet designs fly, 25 refused with a reason), sheet → vehicle with load-sized structure and
+  an instant estimate that agrees with Prove on 47 of 49 (`Core/Sheets`), orbital asset records and ephemeris
+  (`Core/OrbitalAssets`), the pure company game of year one (`Spatium.Company`), the UX spec. None of it is on screen
+  or registered in App yet. Sprint 8 drafted.
 
 - **2026-11-29** — Direction changed to a launch-company builder (ADR-0025) after the GM's hands-on verdict on the
   flight slice and two design rounds with red-team reviews. A spike showed the ascent autopilot flies 3–6 of 49
