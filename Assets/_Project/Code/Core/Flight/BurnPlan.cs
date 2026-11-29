@@ -74,15 +74,23 @@ namespace Spatium.Core.Flight
         }
 
         /// <summary>The whole Δv the stages can give (rocket equation per stage), m/s: what the plan has before it runs short.</summary>
-        public static double Capacity(BurnStage[] stages, int count)
+        public static double Capacity(BurnStage[] stages, int count) => Capacity(stages, count, 0.0);
+
+        /// <summary>
+        /// <see cref="Capacity(BurnStage[], int)"/> had every stage been <paramref name="shedMass"/> kg lighter from its start: the most the
+        /// plan can give when that much is still to be jettisoned inside it (a fairing) — an upper bound, reached only if it goes at once;
+        /// each second it is carried gives less. A stage the shed mass would leave without dry mass gives nothing.
+        /// </summary>
+        public static double Capacity(BurnStage[] stages, int count, double shedMass)
         {
             double capacity = 0;
             for (int i = 0; i < count; i++)
             {
                 BurnStage stage = stages[i];
-                if (stage.CanBurn)
+                double start = stage.StartMass - shedMass;
+                if (stage.CanBurn && start > stage.Propellant)
                 {
-                    capacity += stage.ExhaustVelocity * System.Math.Log(stage.StartMass / (stage.StartMass - stage.Propellant));
+                    capacity += stage.ExhaustVelocity * System.Math.Log(start / (start - stage.Propellant));
                 }
             }
 
