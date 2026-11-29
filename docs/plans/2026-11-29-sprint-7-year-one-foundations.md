@@ -23,7 +23,7 @@ it on screen.
 |---|------|-------|-------|-------|-------|
 | T1 | Headless flight: a shipped world builder and ascent runner; per-design trim search; the early "not enough Δv" verdict fixed; `IFlightProof.Prove` (payload by flying) | engineer (opus) | in progress | | `sprint7/t1-prove`; builds on `spike/autopilot-design-sweep` |
 | T2 | `Spatium.Company`: pure assembly — calendar, cash, jobs and deadlines, scripted rival, pad and factory, engine lines (learning curve, grounding), designs as sheets, routes, the year-one scenario; tests | engineer (opus) | in progress | | `sprint7/t2-company`; numbers from `tools/paper/year-one.html` |
-| T3 | UX spec: the prototype's screens and flow (`docs/ux/2026-11-29-year-one.md`) | ux (opus) | in progress | | from `tools/paper/screens/` |
+| T3 | UX spec: the prototype's screens and flow (`docs/ux/2026-11-29-year-one.md`) | ux (opus) | done | 7✅ | from `tools/paper/screens/` |
 | T4 | Hall estimate knows upper stages; sheet → `VehicleDesign` generator from existing parts; structure that sizes to its load | engineer | todo | | after T1 |
 | T5 | Asset records and analytic ephemeris (`IAssetEphemeris`) | engineer | todo | | parallel-safe |
 | T6 | Gate 4 on the batch; gauntlet | reviewer / producer | todo | | |
@@ -43,3 +43,4 @@ the current parts build is about 206 t), with the playtest's "Wren" numbers as t
 
 - 2026-11-29 — GM go-ahead on the hybrid builder after the screen mock-up (`tools/paper/screens/`). ADR-0025 filed;
   Sprint 6 closed as built with the GM's verdict (watching fun, operating not). T1–T3 dispatched.
+- 2026-11-29 — T3 filed: `docs/ux/2026-11-29-year-one.md` (five screens, wording, the Manifest on the Jobs screen, telemetry, 23 acceptance checks, 19 needs from the model — sent to T2). It cuts from the mock-up what year one cannot fill: recovery, the network tab, locked tech chips. Its nine GM decisions are recommendations the producer adopts for the prototype unless overturned (opening flight seeded to succeed; route flights launch themselves, first flights wait for a go; no Moon prize in year one; named voices; no hand-editing in the hall).
