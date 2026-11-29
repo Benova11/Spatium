@@ -1,16 +1,14 @@
 using System.Collections.Generic;
 using System.Globalization;
-using Spatium.Core.Math;
-using Spatium.Core.Structure;
-using Spatium.Core.Vehicles;
 using Spatium.Core.Proving;
+using Spatium.Core.Sheets;
 
 namespace Spatium.Tests.EditMode.Core.Support.Sheets
 {
     /// <summary>
-    /// A "rocket sheet" design built from the existing part catalogue (the LV-1 and LV-9 hand copies, <see cref="TestLv9"/>): per stage a
-    /// diameter family, tank segments, an engine type and count, and a payload mass (the payload mass simulator). Test data, ported from the
-    /// autopilot spike (2026-11-28, <c>spike/autopilot-design-sweep</c>): the seed of the future rocket sheet (S7 T4 makes it a design).
+    /// One of the autopilot spike's designs in the spike's own shorthand (2026-11-28; test data): per stage a diameter family, tank
+    /// segments, an engine type and count, and a payload mass. <see cref="ToSheet"/> is the rocket sheet the shipped generator builds
+    /// (<see cref="TestSheets"/>).
     /// </summary>
     public sealed class SheetDesign
     {
@@ -39,6 +37,29 @@ namespace Spatium.Tests.EditMode.Core.Support.Sheets
         public string S3Engine = "engine_vacuum";
         public double Payload;
 
+        /// <summary>The design as a rocket sheet: the stages bottom-up with their tank lengths in metres (16 m and 8 m sections, the 6 m engine tank).</summary>
+        public RocketSheet ToSheet()
+        {
+            var stages = new List<SheetStage>();
+            if (Family == 37)
+            {
+                stages.Add(new SheetStage(3.7, 16.0 * S1Tanks + (S1Short ? 6.0 : 0.0), "engine_booster", S1Engines));
+                stages.Add(new SheetStage(3.7, 16.0 * S2Tanks + 6.0, S2Engine, S2Engines));
+            }
+            else
+            {
+                stages.Add(new SheetStage(9.0, 8.0 * S1Tanks, "engine_heavy", S1Engines));
+                stages.Add(new SheetStage(9.0, 8.0 * S2Tanks, "engine_heavy", S2Engines));
+            }
+
+            if (StageCount == 3)
+            {
+                stages.Add(new SheetStage(3.7, 16.0 * S3Tanks + 6.0, S3Engine, 1));
+            }
+
+            return new RocketSheet(Name ?? ToString(), stages, Payload, TestSheets.Fairing);
+        }
+
         public SheetDesign With(double payload)
         {
             var copy = (SheetDesign)MemberwiseClone();
@@ -57,232 +78,65 @@ namespace Spatium.Tests.EditMode.Core.Support.Sheets
         static string Short(string engine) => engine == "engine_vacuum" ? "V" : engine == "engine_booster" ? "B" : engine == "engine_heavy" ? "H" : "L";
     }
 
-    /// <summary>Builds a <see cref="SheetDesign"/>'s catalogue and blueprint (test code; the content builders' node-to-node rule), and the proof's view of it.</summary>
-    public static class SheetBuilder
+    /// <summary>
+    /// The spike's designs through the shipped generator (<see cref="SheetVehicleBuilder"/> over the LV-1 and LV-9 hand copies,
+    /// <see cref="TestLv9"/>, and the stock parts table): with structure that sizes to its load (what ships), or on the stock parts as the
+    /// spike built them (the designs' payloads were solved on those).
+    /// </summary>
+    public static class TestSheets
     {
-        public const int PayloadId = 2, AdapterId = 1, FairingId = 3;
-
-        /// <summary>The payload part: its dry mass is the payload.</summary>
-        public const string PayloadPart = "payload_mass_sim";
+        /// <summary>The fairing every spike design carries.</summary>
+        public const string Fairing = "fairing_3m7";
 
         /// <summary>
-        /// The design as a proof flies it (<see cref="IProofDesign"/>): the payload mass simulator's dry mass is the payload, the parts named in
-        /// <paramref name="strength"/> sized to their loads at the design's payload (kept at every payload).
+        /// The sizing rule for the program the proofs fly (its home: <see cref="Spatium.Tests.EditMode.Sim.AscentMission.Lv1Parameters"/>' acceleration limit
+        /// and the trim grid's highest max-Q setting).
         /// </summary>
-        public static IProofDesign Proof(SheetDesign d, IReadOnlyDictionary<string, double> strength = null)
+        public static SheetStructureSettings StructureSettings
         {
-            PartCatalog catalog = Catalog(d.Payload, strength);
-            return new PayloadPartDesign(d.Name ?? d.ToString(), catalog, Build(d, catalog), PayloadPart);
+            get
+            {
+                Spatium.Core.Flight.AscentParameters program = Spatium.Tests.EditMode.Sim.AscentMission.Lv1Parameters;
+                double maxQ = 0;
+                foreach (double limit in AscentTrimSettings.Default(program, 1).DynamicPressureLimits)
+                {
+                    maxQ = System.Math.Max(maxQ, limit);
+                }
+
+                return SheetStructureSettings.For(program.MaxAcceleration, maxQ);
+            }
         }
+
+        /// <summary>The shipped builder over the test catalogue with load-sized structure.</summary>
+        public static SheetVehicleBuilder Builder() => new SheetVehicleBuilder(TestLv9.Catalog(), SheetPartsTable.Stock(), new LoadSizedStructure(StructureSettings));
+
+        /// <summary>The shipped builder over the test catalogue on the stock parts.</summary>
+        public static SheetVehicleBuilder StockBuilder() => new SheetVehicleBuilder(TestLv9.Catalog(), SheetPartsTable.Stock(), new StockSheetStructure());
+
+        /// <summary>The design as it ships: structure sized to its load.</summary>
+        public static SheetVehicle Build(SheetDesign d) => Build(Builder(), d.ToSheet());
+
+        /// <summary>The design on the stock parts (the spike's generator, exactly).</summary>
+        public static SheetVehicle BuildStock(SheetDesign d) => Build(StockBuilder(), d.ToSheet());
 
         /// <summary>
-        /// LV-9's and LV-1's parts with the payload mass simulator at <paramref name="payload"/> kg; the parts named in
-        /// <paramref name="strength"/> get their structural limits scaled by the factor (a sheet that sizes its own structure).
+        /// The shipped hall estimate over the test bodies, with the proof's own weak-stage figure (its home: <see cref="AscentTrimSettings"/>).
         /// </summary>
-        public static PartCatalog Catalog(double payload, IReadOnlyDictionary<string, double> strength = null)
-        {
-            var all = new List<PartDefinition>();
-            foreach (PartDefinition part in TestLv9.Catalog().Parts)
-            {
-                PartDefinition p = part.Id == PayloadPart
-                    ? new PartDefinition(PayloadPart, "Payload mass simulator", System.Math.Max(1.0, payload), 1.25, 4.0, Vector3d.Zero,
-                        new[] { Stack("stack_top", 2.0, 1, 3.7), Stack("stack_bottom", -2.0, -1, 3.7) }, null)
-                    : part;
-                if (strength != null && strength.TryGetValue(p.Id, out double k) && k > 1)
-                {
-                    StructuralLimits s = p.Structure;
-                    p = new PartDefinition(p.Id, p.Name, p.DryMass, p.Radius, p.Length, p.CentreOfMassOffset, p.AttachNodes, p.Modules, p.Aero,
-                        new StructuralLimits(s.MaxCompression * k, s.MaxTension * k, s.MaxShear * k, s.MaxBending * k, s.MaxTorsion * k, s.PressurePreload),
-                        p.Thermal);
-                }
+        public static SheetEstimate Estimate() => new SheetEstimate(TestBodies.CreateCatalog(), SheetEstimateSettings.Default,
+            AscentTrimSettings.Default(Spatium.Tests.EditMode.Sim.AscentMission.Lv1Parameters, 1).WeakStageThrustToWeight);
 
-                all.Add(p);
+        /// <summary>200 km due east from the Cape: the orbit the spike's designs were drawn for.</summary>
+        public static AscentTarget LowOrbit => AscentTarget.DueEast(TestVehicles.Cape, Spatium.Tests.EditMode.Sim.AscentMission.TargetAltitude);
+
+        public static SheetVehicle Build(ISheetVehicleBuilder builder, IRocketSheet sheet)
+        {
+            if (!builder.TryBuild(sheet, out SheetVehicle vehicle, out string problem))
+            {
+                throw new System.ArgumentException(problem);
             }
 
-            return new PartCatalog(all);
+            return vehicle;
         }
-
-        public static VehicleBlueprint Build(SheetDesign d, PartCatalog catalog)
-        {
-            var parts = new List<PartPlacement> { new PartPlacement(AdapterId, "adapter_payload_3m7", -1, "", "", Vector3d.Zero, QuaternionD.Identity) };
-            Mount(catalog, parts, FairingId, "fairing_3m7", "stack_bottom", AdapterId, "stack_bottom");
-            Mount(catalog, parts, PayloadId, PayloadPart, "stack_bottom", AdapterId, "stack_top");
-            int next = 10;
-            int above = AdapterId;
-            var stages = new List<BlueprintStage>();
-            List<int> s3Engines = null;
-            int upperSeparator = -1;
-
-            // The 3.7 m upper stage(s): S3 (if three stages) then, for the 3.7 m family, S2.
-            if (d.StageCount == 3)
-            {
-                s3Engines = UpperStage(catalog, parts, ref next, ref above, d.S3Tanks, d.S3Engine);
-                upperSeparator = next++;
-                Mount(catalog, parts, upperSeparator, d.Family == 37 ? "interstage_3m7" : "adapter_9m_3m7", "stack_top", above, "stack_bottom");
-                above = upperSeparator;
-            }
-            else if (d.Family == 90)
-            {
-                // The payload stack on the 9 m upper stage through the 9 m → 3.7 m adapter (never staged: it stays).
-                int adapter = next++;
-                Mount(catalog, parts, adapter, "adapter_9m_3m7", "stack_top", above, "stack_bottom");
-                above = adapter;
-            }
-
-            List<int> s2Engines;
-            int interstage;
-            if (d.Family == 37)
-            {
-                s2Engines = UpperStage(catalog, parts, ref next, ref above, d.S2Tanks, d.S2Engine);
-                interstage = next++;
-                Mount(catalog, parts, interstage, "interstage_3m7", "stack_top", above, "stack_bottom");
-                above = interstage;
-            }
-            else
-            {
-                for (int i = 0; i < d.S2Tanks; i++)
-                {
-                    int t = next++;
-                    Mount(catalog, parts, t, "tank_9m_l8", "stack_top", above, "stack_bottom");
-                    above = t;
-                }
-
-                int mount2 = next++;
-                Mount(catalog, parts, mount2, "mount_9m_7", "stack_top", above, "stack_bottom");
-                s2Engines = new List<int>();
-                foreach (int node in NineMetreUpperNodes(d.S2Engines))
-                {
-                    int e = next++;
-                    Mount(catalog, parts, e, "engine_heavy", "stack_top", mount2, "engine_" + node);
-                    s2Engines.Add(e);
-                }
-
-                interstage = next++;
-                Mount(catalog, parts, interstage, "interstage_9m", "stack_top", mount2, "stack_bottom");
-                above = interstage;
-            }
-
-            // S1.
-            string tank1 = d.Family == 37 ? "tank_3m7_l16" : "tank_9m_l8";
-            if (d.Family == 37 && d.S1Short)
-            {
-                int t = next++;
-                Mount(catalog, parts, t, "tank_3m7_l6_upper", "stack_top", above, "stack_bottom");
-                above = t;
-            }
-
-            for (int i = 0; i < d.S1Tanks; i++)
-            {
-                int t = next++;
-                Mount(catalog, parts, t, tank1, "stack_top", above, "stack_bottom");
-                above = t;
-            }
-
-            int mount1 = next++;
-            Mount(catalog, parts, mount1, d.Family == 37 ? "mount_3m7_9" : "mount_9m_34", "stack_top", above, "stack_bottom");
-            var s1Engines = new List<int>();
-            foreach (int node in d.Family == 37 ? ThreeSevenNodes(d.S1Engines) : NineMetreBoosterNodes(d.S1Engines))
-            {
-                int e = next++;
-                Mount(catalog, parts, e, d.Family == 37 ? "engine_booster" : "engine_heavy", "stack_top", mount1, "engine_" + node);
-                s1Engines.Add(e);
-            }
-
-            stages.Add(new BlueprintStage(s1Engines));
-            stages.Add(new BlueprintStage(new[] { mount1 }));
-            stages.Add(new BlueprintStage(new[] { interstage }));
-            stages.Add(new BlueprintStage(s2Engines));
-            stages.Add(new BlueprintStage(new[] { FairingId }));
-            if (d.StageCount == 3)
-            {
-                stages.Add(new BlueprintStage(new[] { upperSeparator }));
-                stages.Add(new BlueprintStage(s3Engines));
-            }
-
-            return new VehicleBlueprint(d.Name ?? d.ToString(), parts, stages);
-        }
-
-        /// <summary>A 3.7 m upper stage under <paramref name="above"/>: l16 tanks, the 6 m engine tank, one engine; returns its engine ids.</summary>
-        static List<int> UpperStage(PartCatalog catalog, List<PartPlacement> parts, ref int next, ref int above, int tanks, string engine)
-        {
-            for (int i = 0; i < tanks; i++)
-            {
-                int t = next++;
-                Mount(catalog, parts, t, "tank_3m7_l16", "stack_top", above, "stack_bottom");
-                above = t;
-            }
-
-            int upper = next++;
-            Mount(catalog, parts, upper, "tank_3m7_l6_upper", "stack_top", above, "stack_bottom");
-            int e = next++;
-            Mount(catalog, parts, e, engine, "stack_top", upper, "engine_0");
-            above = upper;
-            return new List<int> { e };
-        }
-
-        /// <summary>The 3.7 m thrust structure's symmetric patterns: centre (0) and the ring of eight (1–8).</summary>
-        public static int[] ThreeSevenNodes(int count) => count switch
-        {
-            1 => new[] { 0 },
-            4 => new[] { 1, 3, 5, 7 },
-            5 => new[] { 0, 1, 3, 5, 7 },
-            8 => new[] { 1, 2, 3, 4, 5, 6, 7, 8 },
-            9 => new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 },
-            _ => throw new System.ArgumentException("3.7 m mount: 1, 4, 5, 8 or 9 engines"),
-        };
-
-        /// <summary>The 9 m 34-engine structure's patterns: inner 4 (0–3), ring of 12 (4–15), ring of 18 (16–33).</summary>
-        public static int[] NineMetreBoosterNodes(int count)
-        {
-            var nodes = new List<int>();
-            void Range(int from, int to, int stride)
-            {
-                for (int i = from; i <= to; i += stride) nodes.Add(i);
-            }
-
-            switch (count)
-            {
-                case 4: Range(0, 3, 1); break;
-                case 6: Range(4, 15, 2); break;
-                case 9: Range(16, 33, 2); break;
-                case 10: Range(0, 3, 1); Range(4, 15, 2); break;
-                case 12: Range(4, 15, 1); break;
-                case 13: Range(0, 3, 1); Range(16, 33, 2); break;
-                case 16: Range(0, 3, 1); Range(4, 15, 1); break;
-                case 18: Range(16, 33, 1); break;
-                case 22: Range(0, 3, 1); Range(16, 33, 1); break;
-                case 30: Range(4, 33, 1); break;
-                case 34: Range(0, 33, 1); break;
-                default: throw new System.ArgumentException("9 m booster mount: 4, 6, 9, 10, 12, 13, 16, 18, 22, 30 or 34 engines");
-            }
-
-            return nodes.ToArray();
-        }
-
-        /// <summary>The 9 m 7-engine structure (nodes 0–3 inner, 4/8/12 the three of the ring).</summary>
-        public static int[] NineMetreUpperNodes(int count) => count switch
-        {
-            3 => new[] { 4, 8, 12 },
-            4 => new[] { 0, 1, 2, 3 },
-            7 => new[] { 0, 1, 2, 3, 4, 8, 12 },
-            _ => throw new System.ArgumentException("9 m upper mount: 3, 4 or 7 engines"),
-        };
-
-        /// <summary>TestLv9's rule: node meets node (stack parts unrotated).</summary>
-        static void Mount(PartCatalog catalog, List<PartPlacement> parts, int id, string partId, string node, int parentId, string parentNode)
-        {
-            PartPlacement parent = parts.Find(p => p.InstanceId == parentId);
-            if (!catalog.Get(partId).TryGetAttachNode(node, out AttachNodeDefinition mine) ||
-                !catalog.Get(parent.PartId).TryGetAttachNode(parentNode, out AttachNodeDefinition theirs))
-            {
-                throw new System.ArgumentException($"no node {partId}.{node} or {parent.PartId}.{parentNode}");
-            }
-
-            parts.Add(new PartPlacement(id, partId, parentId, node, parentNode, parent.Position + theirs.Position - mine.Position, QuaternionD.Identity));
-        }
-
-        static AttachNodeDefinition Stack(string id, double z, double direction, double size) =>
-            new AttachNodeDefinition(id, new Vector3d(0, 0, z), new Vector3d(0, 0, direction), size);
 
         public static string F(double v, int digits = 0) => v.ToString("F" + digits, CultureInfo.InvariantCulture);
     }

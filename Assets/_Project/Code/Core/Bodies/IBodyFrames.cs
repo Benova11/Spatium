@@ -11,6 +11,13 @@ namespace Spatium.Core.Bodies
     /// </summary>
     public interface IBodyFrames
     {
+        /// <summary>
+        /// The rotation from the body's <b>inertial equatorial</b> axes to the shared inertial axes: Z the north pole, X where body-fixed X
+        /// points at rotation angle 0 (for the Earth: the vernal equinox, so a node measured from this X is a right ascension).
+        /// Constant in time; <see cref="BodyFixedToInertial"/> is this turned by the rotation angle about Z.
+        /// </summary>
+        QuaternionD EquatorToInertial(BodyId body);
+
         /// <summary>The rotation body-fixed → inertial axes at <paramref name="time"/>.</summary>
         QuaternionD BodyFixedToInertial(BodyId body, double time);
 

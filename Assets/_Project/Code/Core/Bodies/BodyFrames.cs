@@ -19,6 +19,8 @@ namespace Spatium.Core.Bodies
             }
         }
 
+        public QuaternionD EquatorToInertial(BodyId body) => _equatorAtZeroAngle[body];
+
         public QuaternionD BodyFixedToInertial(BodyId body, double time)
         {
             CelestialBodyDefinition definition = _catalog.Get(body);
