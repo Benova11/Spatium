@@ -4,16 +4,41 @@ using Spatium.Company.State;
 
 namespace Spatium.Company.Definitions
 {
+    /// <summary>What the flight simulation says a design carries to a destination, recorded as scenario data with where the figure comes from.</summary>
+    public sealed class ReferencePayload
+    {
+        public ReferencePayload(string destinationId, double payloadKg, string source)
+        {
+            DestinationId = destinationId;
+            PayloadKg = payloadKg;
+            Source = source ?? string.Empty;
+        }
+
+        public string DestinationId { get; }
+        public double PayloadKg { get; }
+
+        /// <summary>How it was found ("proven by flying, 200 km due east from 28.5° N ...").</summary>
+        public string Source { get; }
+    }
+
     /// <summary>The company's first rocket: its sheet, the orbits it has proven and its flights before the year.</summary>
     public sealed class StartingDesign
     {
-        public StartingDesign(string name, DesignSheet sheet, IReadOnlyList<string> provenDestinations, int flightsBefore)
+        public StartingDesign(string name, DesignSheet sheet, IReadOnlyList<string> provenDestinations, int flightsBefore,
+            IReadOnlyList<ReferencePayload> referencePayloads)
         {
             Name = name;
             Sheet = sheet;
             ProvenDestinations = provenDestinations ?? Array.Empty<string>();
             FlightsBefore = flightsBefore;
+            ReferencePayloads = referencePayloads ?? Array.Empty<ReferencePayload>();
         }
+
+        /// <summary>
+        /// The payloads the scenario's jobs are sized on, where the flight simulation has proven them (empty in the paper game, whose
+        /// rocket is its own arithmetic). The one home of those figures: a flight side under test is checked against them.
+        /// </summary>
+        public IReadOnlyList<ReferencePayload> ReferencePayloads { get; }
 
         public string Name { get; }
         public DesignSheet Sheet { get; }

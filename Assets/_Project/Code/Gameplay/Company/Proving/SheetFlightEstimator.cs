@@ -146,6 +146,8 @@ namespace Spatium.Gameplay.Company.Proving
 
         public bool Proves(string destinationId) => _mapping.Destination(destinationId).Proven;
 
+        public string BuildProblem(FlightSheet sheet) => _designs.TryDraw(sheet, out _, out string problem) ? string.Empty : problem;
+
         public FlightEstimate Estimate(FlightSheet sheet, string destinationId, double payloadKg)
         {
             FlightDestination destination = _mapping.Destination(destinationId);

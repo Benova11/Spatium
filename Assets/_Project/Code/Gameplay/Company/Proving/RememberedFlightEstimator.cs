@@ -31,6 +31,8 @@ namespace Spatium.Gameplay.Company.Proving
 
         public bool Proves(string destinationId) => _inner.Proves(destinationId);
 
+        public string BuildProblem(FlightSheet sheet) => _inner.BuildProblem(sheet);
+
         public FlightEstimate Estimate(FlightSheet sheet, string destinationId, double payloadKg)
         {
             string key = Key(sheet, destinationId, payloadKg);

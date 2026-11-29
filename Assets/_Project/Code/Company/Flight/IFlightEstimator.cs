@@ -51,6 +51,12 @@ namespace Spatium.Company.Flight
         /// </summary>
         bool Proves(string destinationId);
 
+        /// <summary>
+        /// Why the flight side's parts cannot build the sheet, in plain words ("the 3.7 m thrust structure takes 1, 4, 5, 8 or 9 engines,
+        /// not 7"); empty when they can. A sheet with a problem carries nothing and is not to be built.
+        /// </summary>
+        string BuildProblem(FlightSheet sheet);
+
         /// <summary>Nominal performance carrying <paramref name="payloadKg"/> to the destination.</summary>
         FlightEstimate Estimate(FlightSheet sheet, string destinationId, double payloadKg);
 

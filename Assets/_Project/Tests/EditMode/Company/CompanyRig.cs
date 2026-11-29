@@ -9,12 +9,56 @@ using Spatium.Company.Rules;
 using Spatium.Company.Scenarios;
 using Spatium.Company.Session;
 using Spatium.Company.State;
+using Spatium.Tests.EditMode.Company.Support.RealNumbers;
 
 namespace Spatium.Tests.EditMode.Company
 {
+    /// <summary>The three implementations behind the flight contract that a rig is wired with.</summary>
+    public sealed class FlightSide
+    {
+        public FlightSide(IFlightEstimator estimator, IFlightResolver resolver, IDesignCostInputs costInputs)
+        {
+            Estimator = estimator;
+            Resolver = resolver;
+            CostInputs = costInputs;
+        }
+
+        public IFlightEstimator Estimator { get; }
+        public IFlightResolver Resolver { get; }
+        public IDesignCostInputs CostInputs { get; }
+
+        /// <summary>The paper game's rocket equation (<c>Flight/StandIn/Paper*</c>); <paramref name="resolver"/> replaces its resolver when given.</summary>
+        public static FlightSide Paper(IKeyedRandom random, IFlightResolver resolver) => Paper(random, resolver, null);
+
+        /// <summary>The paper stand-in with <paramref name="wrap"/> around its estimator (a test's flight side with other data); null = as it is.</summary>
+        public static FlightSide Paper(IKeyedRandom random, IFlightResolver resolver, Func<IFlightEstimator, IFlightEstimator> wrap)
+        {
+            var paper = new PaperRocketData().Load();
+            var model = new PaperRocketModel(paper);
+            IFlightEstimator estimator = new PaperFlightEstimator(model, paper, random);
+            estimator = wrap != null ? wrap(estimator) : estimator;
+            return new FlightSide(estimator, resolver ?? new PaperFlightResolver(model, estimator, random), new PaperDesignCostInputs(paper));
+        }
+
+        /// <summary>
+        /// The simulation's recorded numbers (<c>Support/RealNumbers</c>), calibrated on the scenario's starting rocket;
+        /// <paramref name="resolver"/> replaces its resolver when given.
+        /// </summary>
+        public static FlightSide Recorded(ScenarioDefinition scenario, IKeyedRandom random, IFlightResolver resolver)
+        {
+            var recorded = new RecordedRocketData().Load();
+            var model = new RecordedRocketModel(recorded, scenario.StartingDesign);
+            var variation = new TriangularVariation(recorded);
+            return new FlightSide(new RecordedFlightEstimator(model, recorded, variation, random), resolver ?? new RecordedFlightResolver(model, variation, random),
+                new RecordedDesignCostInputs(recorded));
+        }
+    }
+
     /// <summary>
-    /// The tests' composition root for the company game: the whole graph wired by hand with the paper stand-in behind the flight
-    /// contracts (the estimator, the proof source, the resolver). Sprint 8 registers the same graph in a VContainer installer; nothing here is a service locator.
+    /// The tests' composition root for the company game: the whole graph wired by hand with a stand-in behind the flight contracts
+    /// (the estimator, the proof source, the resolver) — the paper game's (<see cref="Paper"/>, <see cref="YearOne"/>) or the
+    /// simulation's recorded numbers (<see cref="Real"/>). Sprint 8 registers the same graph in a VContainer installer; nothing here is
+    /// a service locator.
     /// </summary>
     public sealed class CompanyRig
     {
@@ -28,18 +72,21 @@ namespace Spatium.Tests.EditMode.Company
         }
 
         /// <summary>With <paramref name="estimator"/> wrapping the paper estimator (a test's flight side with other data); null = the paper one.</summary>
-        public CompanyRig(IScenarioSource scenarioSource, IFlightResolver resolver, Func<IFlightEstimator, IFlightEstimator> estimator)
+        public CompanyRig(IScenarioSource scenarioSource, IFlightResolver resolver, Func<IFlightEstimator, IFlightEstimator> estimator) : this(scenarioSource.Load(),
+            new KeyedRandom(), (scenario, random) => FlightSide.Paper(random, resolver, estimator))
         {
-            Scenario = scenarioSource.Load();
+        }
+
+        CompanyRig(ScenarioDefinition scenario, IKeyedRandom keyedRandom, System.Func<ScenarioDefinition, IKeyedRandom, FlightSide> flightSide)
+        {
+            Scenario = scenario;
             var s = Scenario;
-            Random = new KeyedRandom();
-            var paper = new PaperRocketData().Load();
-            var model = new PaperRocketModel(paper);
-            var paperEstimator = new PaperFlightEstimator(model, paper, Random);
-            Estimator = estimator != null ? estimator(paperEstimator) : paperEstimator;
-            Resolver = resolver ?? new PaperFlightResolver(model, Estimator, Random);
+            Random = keyedRandom;
+            var flight = flightSide(s, Random);
+            Estimator = flight.Estimator;
             ProofSource = new EstimateProofSource(Estimator);
-            CostInputs = new PaperDesignCostInputs(paper);
+            Resolver = flight.Resolver;
+            CostInputs = flight.CostInputs;
 
             Calendar = new CompanyCalendar(s);
             var ledger = new Ledger();
@@ -54,7 +101,7 @@ namespace Spatium.Tests.EditMode.Company
             Cost = new FlightCostModel(s, CostInputs, Engines, Mapper, Performance);
             Reliability = new Reliability(s, CostInputs, Mapper);
             var heritage = new Heritage();
-            Office = new DesignOffice(s, Engines, ledger, events, proofs);
+            Office = new DesignOffice(s, Engines, ledger, events, proofs, Performance);
             Planner = new FlightPlanner(s, Performance, Mapper, Cost, Reliability, Engines, Calendar);
             var records = new FlightRecords(s, Cost, events);
             Rival = new RivalScript(s, Random, news, events, records, Calendar);
@@ -147,6 +194,13 @@ namespace Spatium.Tests.EditMode.Company
 
         public static CompanyRig Paper() => new CompanyRig(new PaperYearOneScenario());
         public static CompanyRig YearOne() => new CompanyRig(new YearOneScenario());
+
+        /// <summary>The real-numbers year on the recorded stand-in.</summary>
+        public static CompanyRig Real() => Real(null);
+
+        /// <summary>The real-numbers year with <paramref name="resolver"/> deciding its flights (a test's scripted outcomes); null = the recorded stand-in's.</summary>
+        public static CompanyRig Real(IFlightResolver resolver) => new CompanyRig(new RealYearOneScenario().Load(), new KeyedRandom(),
+            (scenario, random) => FlightSide.Recorded(scenario, random, resolver));
 
         public CompanyState Start(string seed)
         {

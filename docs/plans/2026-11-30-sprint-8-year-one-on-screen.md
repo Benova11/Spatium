@@ -22,12 +22,13 @@ real simulation's numbers. Plain screens are fine; the look is Sprint 9. Directi
 | # | Task | Owner | State | Gates | Notes |
 |---|------|-------|-------|-------|-------|
 | T1 | Proofs in company state: a proof record per design, made off the main thread when a block is committed; the company's performance contract reads the record (gate-4 S5; rename one `IFlightProof`); `AscentOutcome` carries the final state vector; a lighter-payload retry and honest wording for a near miss | engineer | in progress | | `sprint8/t1-proof-records`; pure + Gameplay adapter (`FlightSheet` → `RocketSheet` → Prove) |
-| T2 | The year on real numbers: scenario from ScriptableObjects (rocket, engines, jobs, rival) with LV-1-class masses and prices; site 28.5° N; about 12 stops in the golden year; a late-year prize; paper quirks fixed (engine swap takes time, the rival cannot take what it cannot carry) | engineer | in progress | | `sprint8/t2-year-on-real-numbers`; strategy bots re-run; three strategies within a band, none dominant |
+| T2 | The year on real numbers: scenario from ScriptableObjects (rocket, engines, jobs, rival) with LV-1-class masses and prices; site 28.5° N; about 12 stops in the golden year; a late-year prize; paper quirks fixed (engine swap takes time, the rival cannot take what it cannot carry) | engineer | integrating | 1⬜2⬜3⬜ (plain .NET: 645 + 39) | `sprint8/t2-year-on-real-numbers` merged; strategy bots re-run; three strategies within a band, none dominant |
 | T3 | Composition and saves: a company lifetime scope from `CompanyRig`, company and asset-registry save sections, flow state Menu → Board ↔ Design ↔ Watch → Record | engineer | todo | | editor work — serial |
 | T4 | Screens I: Board (map, assets, calendar strip, news wire, stops) and Jobs + Manifest | engineer | todo | | UI Toolkit; passive views over the read models |
 | T5 | Screens II: Design desk (sheet, the engineer's three proposals, instant estimate, Prove with its rehearsal stream) and Record | engineer | todo | | hall estimate switched to `ISheetEstimate` |
 | T6 | Watch: a first flight from the Board — the launch scene flown by `VehicleAscentProgram.Trimmed`, director camera, webcast strip with the margins; sized parts mapped to art by template | engineer | todo | | editor work — serial |
 | T7 | Playtest telemetry and the GM's playtest sheet | ux | todo | | |
+| T9 | Second gate-4 fixes on `Core/Sheets` and `Core/OrbitalAssets` (review of 2026-11-29, second half) | engineer | in progress | | `sprint8/t9-gate4-fixes-2` |
 | T8 | Gate 4, UX gate against the 23 acceptance checks, gauntlet, the GM's year | reviewer / ux / producer | todo | | |
 
 Order: T1 and T2 off-editor in parallel first; T3 next (everything on screen stands on it); T4 and T5 share the
@@ -44,10 +45,14 @@ editor in turns; T6 last. T7 any time.
 
 ## Decisions needed from the GM
 
-None to start. At the playtest: whether the year is worth another (the concept's fallback is challenge flights with
+Recommendations the producer adopts unless overturned (T2): `year-one-real` is the prototype's year; bankruptcy
+for sensible play stays rare (1–8 %) so that "cash for two failures" holds; the second engine line (Halcyon) does not
+pay back inside year one as tuned — it gets one job only it can reach, or becomes the year-two hook (decide at the
+playtest). At the playtest: whether the year is worth another (the concept's fallback is challenge flights with
 a light company).
 
 ## Log
 
 - 2026-11-29 — Drafted by the producer while Sprint 7's fix batch finishes.
 - 2026-11-29 — Opened: Sprint 7's gauntlet is green on the whole sprint (920 tests). T1 and T2 dispatched off-editor.
+- 2026-11-29 — T2 merged: `RealYearOneScenario`. Wren is 400 t (Torch ×9 on 38 m, Torch ×1 on 6 m) — the smallest design with a useful payload, not the ~206 t first assumed; proven 11.44 t to low orbit and 8.58 t polar by flying. Money is the paper's ×6 (start 120 M, 42.7 M a flight). Refits take 1–2 months; the rival takes only what it can carry; stops per year 9–13; the Aurora prize (3.6 t to high orbit, 96 M, July–December) needs both a stretch and a better upper engine. 200 seeds × 6 strategies: engineering-led 239 M, cautious 195, bold 167, network 162, passive 114, new-engine-line 87; rival share 21–30 %. Not from the simulation yet: high orbit (arithmetic on a transfer burn; no coast-and-restart proof), the Halcyon engine (an invented variant), flight-to-flight variation. T9 dispatched for the second review's fixes.

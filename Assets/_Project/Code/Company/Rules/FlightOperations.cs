@@ -113,7 +113,6 @@ namespace Spatium.Company.Rules
             if (plan.SatellitesCostM > 0)
                 _ledger.Post(s, LedgerCategory.SatelliteCost, -plan.SatellitesCostM, plan.OwnSatellites + " satellites");
             s.Factory.RocketsReady -= 1;
-            s.Pad.SlotsUsed += plan.PadSlots;
             AddUnits(s, sheet.Booster);
             AddUnits(s, sheet.Upper);
             d.Flights++;
@@ -163,6 +162,8 @@ namespace Spatium.Company.Rules
             }, res);
             foreach (var line in news)
                 _news.Say(s, s.Month, NewsSender.You, line);
+            // Last: the pad's slots move today's date on, and everything this flight raised (a first, a grounding question) is dated the flight's day.
+            s.Pad.SlotsUsed += plan.PadSlots;
         }
 
         void BookLoss(CompanyState s, FlightPlan plan, FlightResolution res, DesignState d, string label, List<string> news)

@@ -28,6 +28,9 @@ namespace Spatium.Company.Flight.StandIn
 
         public bool Proves(string destinationId) => true;
 
+        /// <summary>The paper rocket builds any sheet in the scenario's ranges.</summary>
+        public string BuildProblem(FlightSheet sheet) => string.Empty;
+
         public FlightEstimate Estimate(FlightSheet sheet, string destinationId, double payloadKg)
         {
             var p = _model.Perform(sheet, payloadKg / KgPerT, destinationId, PaperDispersion.Nominal);

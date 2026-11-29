@@ -25,6 +25,8 @@ namespace Spatium.Tests.EditMode.Company
             public string Label = "paper-1";
             public string ModelId => Label;
             public bool Proves(string destinationId) => _inner.Proves(destinationId);
+            public string Problem = string.Empty;
+            public string BuildProblem(FlightSheet sheet) => Problem;
             public FlightEstimate Estimate(FlightSheet sheet, string destinationId, double payloadKg) => _inner.Estimate(sheet, destinationId, payloadKg);
             public double MaxPayloadKg(FlightSheet sheet, string destinationId) => _inner.MaxPayloadKg(sheet, destinationId);
             public double PayloadWithMarginKg(FlightSheet sheet, string destinationId, double speedToSpareMs) => _inner.PayloadWithMarginKg(sheet, destinationId, speedToSpareMs);
@@ -150,6 +152,21 @@ namespace Spatium.Tests.EditMode.Company
             Assert.That(rig.ProofQueue.DesignsToRequest(rig.State), Is.EqualTo(new[] { "d1" }));
             Assert.That(rig.Do(new RequestProof("d1", d1.Sheet)).Accepted);
             Assert.That(rig.Performance.StandingOf(rig.State, rig.State.Designs[0], "polar").Basis, Is.EqualTo(PerformanceBasis.Proven), "the rig proved it again at once");
+        }
+
+        [Test]
+        public void A_sheet_the_parts_cannot_build_is_refused_with_the_flight_sides_reason()
+        {
+            Relabelled flightSide = null;
+            var rig = new CompanyRig(new PaperYearOneScenario(), null, inner => flightSide = new Relabelled(inner));
+            rig.Start("5");
+            flightSide.Problem = "the thrust structure takes 1, 4, 5, 8 or 9 engines, not 7";
+            var cash = rig.State.CashM;
+            var result = rig.Do(new CommitDesignBlock("d1", Stretched(rig.State.Designs[0].Sheet)));
+            Assert.That(result.Accepted, Is.False);
+            Assert.That(result.Reasons, Has.Some.Contains("cannot be built").And.Contains("not 7"));
+            Assert.That(rig.State.CashM, Is.EqualTo(cash), "nothing was paid");
+            Assert.That(rig.Desk.Draft("d1", Stretched(rig.State.Designs[0].Sheet), null).SheetProblems, Has.Some.Contains("cannot be built"));
         }
 
         [Test]

@@ -8,17 +8,21 @@ namespace Spatium.Company.Rules
     /// <summary>What a change from one sheet to another costs: money, the refit time shown, and the fields changed.</summary>
     public sealed class DesignChangeCost
     {
-        public static readonly DesignChangeCost Nothing = new DesignChangeCost(0, 0, Array.Empty<string>());
+        public static readonly DesignChangeCost Nothing = new DesignChangeCost(0, 0, 0, Array.Empty<string>());
 
-        public DesignChangeCost(double costM, int refitWeeks, IReadOnlyList<string> changedFields)
+        public DesignChangeCost(double costM, int refitWeeks, int refitMonths, IReadOnlyList<string> changedFields)
         {
             CostM = costM;
             RefitWeeks = refitWeeks;
+            RefitMonths = refitMonths;
             ChangedFields = changedFields;
         }
 
         public double CostM { get; }
         public int RefitWeeks { get; }
+
+        /// <summary>Whole months before the changed block can fly (0: at once, the paper game).</summary>
+        public int RefitMonths { get; }
 
         /// <summary>Paper field keys: s1, s2, n1, n2, f, e1, e2.</summary>
         public IReadOnlyList<string> ChangedFields { get; }
@@ -50,9 +54,13 @@ namespace Spatium.Company.Rules
         readonly ILedger _ledger;
         readonly ICompanyEvents _events;
         readonly IProofRequests _proofs;
+        readonly IDesignPerformance _performance;
+        readonly ISheetMapper _mapper = new SheetMapper();
 
-        public DesignOffice(ScenarioDefinition scenario, IEngineLinesQuery engines, ILedger ledger, ICompanyEvents events, IProofRequests proofs)
+        public DesignOffice(ScenarioDefinition scenario, IEngineLinesQuery engines, ILedger ledger, ICompanyEvents events, IProofRequests proofs,
+            IDesignPerformance performance)
         {
+            _performance = performance ?? throw new ArgumentNullException(nameof(performance));
             _proofs = proofs ?? throw new ArgumentNullException(nameof(proofs));
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _engines = engines ?? throw new ArgumentNullException(nameof(engines));
@@ -78,6 +86,13 @@ namespace Spatium.Company.Rules
             if (sheet.Booster.TankSteps < 1 || sheet.Booster.TankSteps > d.BoosterMaxTankSteps || sheet.Upper.TankSteps < 1 || sheet.Upper.TankSteps > d.UpperMaxTankSteps ||
                 sheet.Booster.EngineCount < 1 || sheet.Booster.EngineCount > d.BoosterMaxEngines || sheet.Upper.EngineCount < 1 || sheet.Upper.EngineCount > d.UpperMaxEngines)
                 why.Add("Out of range.");
+            if (why.Count == 0)
+            {
+                // The scenario's ranges are the company's; whether the parts take this many engines or this tank is the flight side's to say.
+                var problem = _performance.BuildProblem(_mapper.ToFlight(sheet));
+                if (problem.Length > 0)
+                    why.Add("It cannot be built: " + problem + ".");
+            }
             return why;
         }
 
@@ -113,10 +128,10 @@ namespace Spatium.Company.Rules
                 fields.Add("e2");
                 newEngine = true;
             }
-            var weeks = newEngine ? d.RefitWeeksNewEngine
-                : from.Booster.EngineCount != to.Booster.EngineCount || from.Upper.EngineCount != to.Upper.EngineCount ? d.RefitWeeksNewCount
-                : d.RefitWeeks;
-            return new DesignChangeCost(cost, weeks, fields);
+            var newCount = from.Booster.EngineCount != to.Booster.EngineCount || from.Upper.EngineCount != to.Upper.EngineCount;
+            var weeks = newEngine ? d.RefitWeeksNewEngine : newCount ? d.RefitWeeksNewCount : d.RefitWeeks;
+            var months = newEngine ? d.RefitMonthsNewEngine : newCount ? d.RefitMonthsNewCount : d.RefitMonths;
+            return new DesignChangeCost(cost, weeks, months, fields);
         }
 
         public RuleResult CommitBlock(CompanyState state, string designId, DesignSheet sheet)
@@ -142,10 +157,15 @@ namespace Spatium.Company.Rules
             design.Sheet = sheet.Copy();
             design.Proven.Clear();
             design.BuiltMonth = state.Month;
-            design.ReadyMonth = state.Month;
+            design.ReadyMonth = state.Month + change.RefitMonths;
             _proofs.RequestFor(state, design);
-            _events.Raise(state, CompanyEventType.DesignReady, design.Name + " Block " + design.Block + " is ready. Its first flight to each orbit waits for your go.",
-                design.Id);
+            // Ready at once (the paper game): say so now. Otherwise the month it is ready opens with the event (Lookahead).
+            if (change.RefitMonths == 0)
+                _events.Raise(state, CompanyEventType.DesignReady, design.Name + " Block " + design.Block + " is ready. Its first flight to each orbit waits for your go.",
+                    design.Id);
+            else
+                _events.Raise(state, CompanyEventType.DesignOrdered, design.Name + " Block " + design.Block + " is ordered: the refit takes " + change.RefitWeeks +
+                                                                     " weeks.", design.Id);
             return RuleResult.Done;
         }
 
@@ -159,13 +179,15 @@ namespace Spatium.Company.Rules
             if (why.Count > 0)
                 return RuleResult.Refused(why);
             var baseDesign = state.Designs[0];
-            var cost = ChangeCost(baseDesign.Sheet, sheet).CostM + _scenario.Tunables.Design.VariantToolingM;
+            var change = ChangeCost(baseDesign.Sheet, sheet);
+            var cost = change.CostM + _scenario.Tunables.Design.VariantToolingM;
             var id = "d" + state.NextDesignNumber++;
             var label = string.IsNullOrEmpty(name) ? baseDesign.Name + " " + id : name;
             _ledger.Post(state, LedgerCategory.DesignChange, -cost, label + " tooling");
             var variant = new DesignState
             {
-                Id = id, Name = label, Block = 1, Sheet = sheet.Copy(), ReadyMonth = state.Month + 1, BuiltMonth = state.Month, VariantOf = baseDesign.Id,
+                Id = id, Name = label, Block = 1, Sheet = sheet.Copy(), ReadyMonth = state.Month + Math.Max(1, change.RefitMonths), BuiltMonth = state.Month,
+                VariantOf = baseDesign.Id,
             };
             state.Designs.Add(variant);
             _proofs.RequestFor(state, variant);

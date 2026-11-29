@@ -155,6 +155,8 @@ namespace Spatium.Tests.EditMode.Gameplay.Company
             FlightSheet seven = rig.SheetMapper.ToFlight(new DesignSheet(new StageDesign("torch", 7, 3), new StageDesign("vela", 1, 1), "std"));
             Assert.That(rig.Estimator.MaxPayloadKg(seven, "leo"), Is.EqualTo(0));
             Assert.That(rig.Estimator.Estimate(seven, "leo", 1000).ClearsLiftoffFloor, Is.False);
+            Assert.That(rig.Estimator.BuildProblem(seven), Does.Contain("engines"), "and the reason reaches the company in plain words");
+            Assert.That(rig.Estimator.BuildProblem(sheet), Is.Empty);
         }
 
         [Test]

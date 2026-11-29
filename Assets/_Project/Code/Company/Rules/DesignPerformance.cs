@@ -109,6 +109,9 @@ namespace Spatium.Company.Rules
     /// </summary>
     public interface IDesignPerformance
     {
+        /// <summary>Why the flight side's parts cannot build the sheet, in plain words; empty when they can.</summary>
+        string BuildProblem(FlightSheet sheet);
+
         /// <summary>Nominal performance carrying <paramref name="payloadKg"/> to the destination.</summary>
         FlightEstimate Estimate(CompanyState state, FlightSheet sheet, string destinationId, double payloadKg);
 
@@ -143,6 +146,8 @@ namespace Spatium.Company.Rules
             _fingerprint = fingerprint ?? throw new ArgumentNullException(nameof(fingerprint));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
         }
+
+        public string BuildProblem(FlightSheet sheet) => _estimator.BuildProblem(sheet);
 
         public FlightEstimate Estimate(CompanyState state, FlightSheet sheet, string destinationId, double payloadKg)
         {
