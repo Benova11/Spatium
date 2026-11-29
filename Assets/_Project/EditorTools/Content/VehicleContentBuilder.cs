@@ -43,12 +43,11 @@ namespace Spatium.EditorTools.Content
         const double BarrelRadius = 1.85;
 
         /// <summary>
-        /// The one sizing margin: a part's design compression (failure) over its sizing load. It is Core's ultimate factor
-        /// (<c>StructuralLimitRules.UltimateFactor</c>, 1.4: failure over design limit) times ≈ 1.07 of headroom, so a part's
-        /// design limit sits ≈ 7 % above the load it was sized for — the nominal ascent and the design-qα case stay just
-        /// under the HUD's design-limit caution, and failure is 1.5 × away. The lunar parts use it too (<see cref="LunarCatalogueBuilder"/>).
+        /// The one sizing margin, read from its home in Core (<see cref="Spatium.Core.Sheets.SheetStructureSettings.SizingMargin"/>: a
+        /// part's design compression over its sizing load, the ultimate factor with ≈ 7 % of headroom), so the catalogue's parts and
+        /// the parts a sheet sizes carry the same margin. The lunar parts use it too (<see cref="LunarCatalogueBuilder"/>).
         /// </summary>
-        internal const double SizingMargin = 1.5;
+        internal const double SizingMargin = Spatium.Core.Sheets.SheetStructureSettings.SizingMargin;
 
         /// <summary>
         /// Sizing loads, N: the larger of the part's nominal-ascent peak equivalent compression (N − P + M·N_c/M_b) and its
