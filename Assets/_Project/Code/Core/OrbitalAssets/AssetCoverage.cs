@@ -8,19 +8,21 @@ namespace Spatium.Core.OrbitalAssets
 {
     /// <summary>
     /// The reference <see cref="IAssetCoverage"/>. For a ground point at g (unit up û = g/|g|) and an asset at r, both in the body's
-    /// inertial frame, the elevation ε satisfies sin ε = (r − g)·û / |r − g|. One <see cref="IAssetEphemeris.StatesAt"/> per call, then
+    /// inertial frame, the elevation ε satisfies sin ε = (r − g)·û / |r − g|. One <see cref="IAssetEphemeris.StatesAt"/> and one
+    /// <see cref="IBodyFrames.SurfacePositions"/> per call (where a ground point stands is the frames' rule, not restated here), then
     /// points × assets dot products.
     /// </summary>
     public sealed class AssetCoverage : IAssetCoverage
     {
         readonly IAssetEphemeris _ephemeris;
-        readonly IBodyCatalog _catalog;
         readonly IBodyFrames _frames;
 
-        public AssetCoverage(IAssetEphemeris ephemeris, IBodyCatalog catalog, IBodyFrames frames)
+        /// <summary>The ground points' positions of the last batch (scratch, never state: overwritten by every call; grown, never shrunk).</summary>
+        Vector3d[] _ground = Array.Empty<Vector3d>();
+
+        public AssetCoverage(IAssetEphemeris ephemeris, IBodyFrames frames)
         {
             _ephemeris = ephemeris ?? throw new ArgumentNullException(nameof(ephemeris));
-            _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _frames = frames ?? throw new ArgumentNullException(nameof(frames));
         }
 
@@ -51,24 +53,24 @@ namespace Spatium.Core.OrbitalAssets
                 }
             }
 
-            double radius = _catalog.Get(body).Radius;
-            QuaternionD toInertial = _frames.BodyFixedToInertial(body, time);
+            if (_ground.Length < pointCount)
+            {
+                _ground = new Vector3d[pointCount];
+            }
+
+            _frames.SurfacePositions(body, points, time, _ground);
             double sinMinimum = System.Math.Sin(minimumElevation);
             int covered = 0;
             for (int p = 0; p < pointCount; p++)
             {
-                GeodeticCoordinate point = points[p];
-                double cosLatitude = System.Math.Cos(point.Latitude);
-                Vector3d up = toInertial.Rotate(new Vector3d(
-                    cosLatitude * System.Math.Cos(point.Longitude),
-                    cosLatitude * System.Math.Sin(point.Longitude),
-                    System.Math.Sin(point.Latitude)));
-                Vector3d ground = up * (radius + point.Altitude);
+                // sin ε ≥ sin ε_min, both sides times |g|: (r − g)·g ≥ sin ε_min · |r − g| · |g|.
+                Vector3d ground = _ground[p];
+                double distance = ground.Magnitude;
                 for (int a = 0; a < assets; a++)
                 {
                     Vector3d line = scratch[a].Position - ground;
-                    double rise = Vector3d.Dot(line, up);
-                    if (rise >= sinMinimum * line.Magnitude)
+                    double rise = Vector3d.Dot(line, ground);
+                    if (rise >= sinMinimum * line.Magnitude * distance)
                     {
                         covered++;
                         break;

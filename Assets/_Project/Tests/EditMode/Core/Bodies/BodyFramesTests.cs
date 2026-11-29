@@ -84,5 +84,34 @@ namespace Spatium.Tests.EditMode.Core.Bodies
             Vector3d pole = _frames.BodyFixedToInertial(TestBodies.Earth, time).Rotate(Vector3d.UnitZ);
             return System.Math.Asin(Vector3d.Dot(toSun.Normalized, pole));
         }
+
+        /// <summary>The batch form (gate-4 S5) is the single query for every point, bit for bit, leaves the rest of the buffer alone and allocates nothing.</summary>
+        [Test]
+        public void A_batch_of_surface_positions_is_the_single_query_and_allocates_nothing()
+        {
+            const double time = TestBodies.GameEpoch + 12345.0;
+            var points = new System.Collections.Generic.List<GeodeticCoordinate>
+            {
+                new GeodeticCoordinate(0, 0, 0), new GeodeticCoordinate(0.5, -1.3, 120.0), new GeodeticCoordinate(-1.2, 3.0, 550e3),
+                new GeodeticCoordinate(System.Math.PI / 2, 0.7, 0),
+            };
+            var positions = new Vector3d[points.Count + 1];
+            var untouched = new Vector3d(1, 2, 3);
+            positions[points.Count] = untouched;
+            _frames.SurfacePositions(TestBodies.Earth, points, time, positions);
+            _frames.SurfacePositions(TestBodies.Earth, points, time, positions);
+
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            _frames.SurfacePositions(TestBodies.Earth, points, time, positions);
+            Assert.That(System.GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
+
+            for (int i = 0; i < points.Count; i++)
+            {
+                Assert.That(positions[i], Is.EqualTo(_frames.SurfacePosition(TestBodies.Earth, points[i], time)), $"point {i}");
+            }
+
+            Assert.That(positions[points.Count], Is.EqualTo(untouched));
+            Assert.That(() => _frames.SurfacePositions(TestBodies.Earth, points, time, new Vector3d[points.Count - 1]), Throws.ArgumentException);
+        }
     }
 }

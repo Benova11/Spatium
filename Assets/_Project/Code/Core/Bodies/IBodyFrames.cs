@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Spatium.Core.Math;
 
 namespace Spatium.Core.Bodies
@@ -23,6 +24,13 @@ namespace Spatium.Core.Bodies
 
         /// <summary>The BCI position of a geodetic coordinate at <paramref name="time"/>.</summary>
         Vector3d SurfacePosition(BodyId body, GeodeticCoordinate where, double time);
+
+        /// <summary>
+        /// The batch form of <see cref="SurfacePosition"/>: the BCI position of each of <paramref name="where"/> at <paramref name="time"/>
+        /// into <paramref name="positions"/> (the caller's, at least as long as <paramref name="where"/>; entries past its count are
+        /// left alone). The body's rotation is worked out once; it allocates nothing.
+        /// </summary>
+        void SurfacePositions(BodyId body, IReadOnlyList<GeodeticCoordinate> where, double time, Vector3d[] positions);
 
         /// <summary>Latitude, longitude and altitude (above the reference radius) of a BCI position at <paramref name="time"/>.</summary>
         GeodeticCoordinate ToGeodetic(BodyId body, Vector3d bciPosition, double time);
