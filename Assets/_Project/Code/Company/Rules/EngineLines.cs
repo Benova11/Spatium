@@ -98,7 +98,7 @@ namespace Spatium.Company.Rules
                     var text = def.Name + " is qualified. It can go on a design from " + _calendar.MonthName(month + 1) +
                                ". Its first flight still carries first-flight risk.";
                     _news.Say(state, month, NewsSender.You, text);
-                    _events.RaiseOn(state, _calendar.MonthEndDay(month), CompanyEventType.QualificationDone, text, def.Id);
+                    _events.RaiseOn(state, _calendar.MonthTurnDay(month), CompanyEventType.QualificationDone, text, def.Id);
                 }
             }
         }

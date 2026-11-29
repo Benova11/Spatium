@@ -178,6 +178,12 @@ namespace Spatium.Company.State
         DeadlineMissed = 18,
         Bankrupt = 19,
         RocketBuilt = 20,
+
+        /// <summary>The rival reaches a destination before you (yours is <see cref="FirstAchieved"/>).</summary>
+        RivalFirstAchieved = 21,
+
+        /// <summary>A new block was ordered and is being refitted (it is <see cref="DesignReady"/> when the refit ends).</summary>
+        DesignOrdered = 22,
     }
 
     /// <summary>One accepted player decision, for the decision log and later telemetry: what, when, in words.</summary>

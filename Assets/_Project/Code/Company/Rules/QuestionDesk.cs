@@ -124,6 +124,8 @@ namespace Spatium.Company.Rules
                 return RuleResult.Refused("There is no such question.");
             if (!Offers(Options(q.Kind), answer))
                 return RuleResult.Refused("That is not an answer to this question.");
+            if (answer == QuestionAnswer.LetItGo && !_rival.CouldTake(s, s.Job(q.JobId), s.Month))
+                return RuleResult.Refused(_scenario.Names.RivalShortName + " cannot carry " + _scenario.Job(q.JobId).Name + ": the customer stays.");
             s.Questions.Remove(q);
             var t = _scenario.Tunables.Jobs;
             var preview = Preview(s, q);
@@ -155,9 +157,8 @@ namespace Spatium.Company.Rules
                     _news.Say(s, s.Month, NewsSender.You, "You kept your price on " + def.Name + " by promising it by the end of " + _calendar.MonthName(j.DeadlineMonth) + ".");
                     break;
                 default:
-                    // The paper game moves the job to the rival without checking it can carry it; kept as it is.
-                    j.Status = JobStatus.RivalSigned;
-                    j.RivalFlyMonth = _rival.FlyMonth(s, def.DestinationId, s.Month);
+                    // Checked above: the rival takes only what its rocket can carry (the paper game does not check; its jobs all fit).
+                    _rival.TryTake(s, j, s.Month);
                     _ledger.Post(s, LedgerCategory.BreakFee, t.BreakFeeM, def.Name + " break fee");
                     _news.Say(s, s.Month, NewsSender.Rival, Capital(def.Customer) + " moves " + def.Name + " to " + _scenario.Names.RivalShortName + ". You keep a " +
                                                             Money(t.BreakFeeM) + " break fee.");
