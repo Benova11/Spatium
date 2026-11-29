@@ -43,19 +43,47 @@ namespace Spatium.Core.Proving
         public int MaxPayloadFlights { get; }
     }
 
-    /// <summary>A proof's progress: what it is doing and the flights flown so far.</summary>
+    /// <summary>
+    /// A proof's progress after each flight (a rehearsal): what it is doing, the flights flown of those planned so far (a retrim or a
+    /// widened search adds to the plan), the payload aboard, the flight just finished with its program, and the best of the stage so far —
+    /// the most Δv left of a trim, the heaviest payload carried of a payload search (null until a flight reaches the orbit).
+    /// </summary>
     public readonly struct ProofProgress
     {
-        public ProofProgress(string stage, int flights)
+        public const string TrimStage = "trim", PayloadStage = "payload", EngineOutStage = "engine out";
+
+        public ProofProgress(string stage, int flights, int planned, double payload, AscentOutcome last, AscentParameters lastProgram, AscentOutcome best,
+            double bestPayload)
         {
             Stage = stage;
             Flights = flights;
+            Planned = planned;
+            Payload = payload;
+            Last = last;
+            LastProgram = lastProgram;
+            Best = best;
+            BestPayload = bestPayload;
         }
 
-        /// <summary>"trim", "payload" or "engine out".</summary>
+        /// <summary><see cref="TrimStage"/>, <see cref="PayloadStage"/> or <see cref="EngineOutStage"/>.</summary>
         public string Stage { get; }
 
         public int Flights { get; }
+
+        /// <summary>Flights flown and asked for so far (at least <see cref="Flights"/>).</summary>
+        public int Planned { get; }
+
+        /// <summary>The payload aboard the flight just finished, kg.</summary>
+        public double Payload { get; }
+
+        public AscentOutcome Last { get; }
+        public AscentParameters LastProgram { get; }
+
+        /// <summary>The best flight of the stage so far; null until one reaches the orbit.</summary>
+        public AscentOutcome Best { get; }
+
+        /// <summary>The payload aboard <see cref="Best"/>, kg (0 with none).</summary>
+        public double BestPayload { get; }
     }
 
     /// <summary>One engine-out flight: when the engine went and how the flight ended.</summary>
@@ -114,6 +142,52 @@ namespace Spatium.Core.Proving
 
         /// <summary>Why it does not fly (the trim's dominant reason), or the chosen program's line.</summary>
         public string Reason => Trim.Reason;
+
+        /// <summary>
+        /// A near miss: the design payload does not reach the target, a lighter one does — the design flies, carrying
+        /// <see cref="Payload"/> instead of what it was drawn for.
+        /// </summary>
+        public bool JustShort => Flies && !DesignTrim.Flies;
+
+        /// <summary>
+        /// The verdict in plain words, for a player: "flies: carries 12.30 t" · "just short: carries 9.60 t, not 10.00 t (3 m/s short at
+        /// 10.00 t)" · "upper stage too weak: thrust-to-weight 0.45 at ignition (stage 2 of 2)" · "not enough speed: the best climb fell
+        /// short by 240 m/s" · the trim's own reason for the rest (never leaves the pad, breaks up, guidance, an orbit not reached directly).
+        /// A weak upper stage that only just misses is "just short" — the lighter payload flies; "too weak" is kept for a stage that
+        /// cannot do it at any useful payload.
+        /// </summary>
+        public string Verdict
+        {
+            get
+            {
+                string T(double kg) => (kg / 1000).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " t";
+                if (JustShort)
+                {
+                    double shortBy = DesignTrim.Flight?.Shortfall ?? 0;
+                    return $"just short: carries {T(Payload)}, not {T(Design.DesignPayload)}" +
+                           (shortBy > 0 ? $" ({shortBy.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)} m/s short at {T(Design.DesignPayload)})" : string.Empty);
+                }
+
+                if (Flies)
+                {
+                    return $"flies: carries {T(Payload)}";
+                }
+
+                switch (DesignTrim.Refusal)
+                {
+                    case TrimRefusal.WeakUpperStage:
+                        int weak = DesignTrim.Facts.WeakestUpperStage(out double twr);
+                        return $"upper stage too weak: thrust-to-weight {twr.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)} at ignition (stage {weak + 1} of {DesignTrim.Facts.StageCount})";
+                    case TrimRefusal.NotEnoughDeltaV:
+                        double missing = DesignTrim.Flight?.Shortfall ?? 0;
+                        return missing > 0
+                            ? $"not enough speed: the best climb fell short by {missing.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)} m/s"
+                            : "not enough speed: no climb reached orbit";
+                    default:
+                        return DesignTrim.Reason;
+                }
+            }
+        }
 
         /// <summary>The program chosen; null when nothing flies.</summary>
         public AscentParameters Program => Trim.Program;
@@ -185,8 +259,8 @@ namespace Spatium.Core.Proving
         public TimeSpan WallTime { get; }
 
         public override string ToString() => !Flies
-            ? $"{Design.Name}: cannot fly to {Target} — {Reason} ({Flights} flights, {WallTime.TotalSeconds:F1} s)"
-            : $"{Design.Name}: {Payload / 1000:F2} t to {Target} (designed {Design.DesignPayload / 1000:F2} t, {PayloadMargin:P1}); first-flight reserve {Reserve:F0} m/s " +
+            ? $"{Design.Name}: cannot fly to {Target} — {Verdict}; {Reason} ({Flights} flights, {WallTime.TotalSeconds:F1} s)"
+            : $"{Design.Name}: {(JustShort ? Verdict + "; " : string.Empty)}{Payload / 1000:F2} t to {Target} (designed {Design.DesignPayload / 1000:F2} t, {PayloadMargin:P1}); first-flight reserve {Reserve:F0} m/s " +
               $"({ReserveShare:P1} of the upper stage); {Trim.Reason}; {Losses}; max q {Trim.Flight.MaxDynamicPressure / 1000:F1} kPa, peak joint " +
               $"{Trim.Flight.MaxUtilisation:P0} ({Trim.Flight.WorstJoint}){(TrimPayload != Design.DesignPayload ? $"; trimmed at {TrimPayload / 1000:F2} t" : "")}; engine out: {EngineOutVerdict}; {Flights} flights, {WallTime.TotalSeconds:F1} s";
     }
@@ -194,7 +268,9 @@ namespace Spatium.Core.Proving
     /// <summary>
     /// Proves a design to a target (S7 T1): the trim at the design payload picks the program — when no setting gets the design payload there for
     /// want of Δv, the trim runs again at a payload lighter by what the shortfall is worth (the rocket equation on the last ascent stage, half
-    /// again for the stages below), at most <see cref="LighterTrims"/> times; the payload search flies the program at other payloads for the
+    /// again for the stages below), at most <see cref="LighterTrims"/> times; a design refused for a weak upper stage is tried lighter the same
+    /// way when it is a near miss (S8 T1: the lighter payload is at least <see cref="NearMissPayloadShare"/> of the design's — a stage that
+    /// misses by a few m/s carries a little less; one that cannot hold itself up is not flown three times over); the payload search flies the program at other payloads for the
     /// payload it really carries; the optional engine-out flights lose one first-stage engine at each time given. Async (a
     /// <see cref="Task"/> on the thread pool, its flights on worker threads), cancellable, safe from any thread; the result's simulation figures
     /// do not depend on threads or timing.
@@ -212,6 +288,19 @@ namespace Spatium.Core.Proving
 
         /// <summary>The lighter payload takes this many times what the shortfall is worth on the last ascent stage alone.</summary>
         const double LighterFactor = 1.5;
+
+        /// <summary>
+        /// A lighter trim sheds at least this share of the payload (S8 T1): the Δv a weak stage reports missing understates what it loses
+        /// holding altitude, so a step worth only those few m/s falls short again (the spike's #33: 6 m/s short at 58.8 t, flies at 57.0 t).
+        /// The payload search then flies the program heavier again, up to what it really carries.
+        /// </summary>
+        public const double LighterMinimumShare = 0.03;
+
+        /// <summary>
+        /// A weak upper stage is a near miss — tried again lighter — when the lighter payload is at least this share of the payload it fell
+        /// short with (below it the stage is plainly too weak, and the refusal says so).
+        /// </summary>
+        public const double NearMissPayloadShare = 0.5;
 
         readonly IAscentTrim _trim;
         readonly IAscentRunner _runner;
@@ -231,20 +320,24 @@ namespace Spatium.Core.Proving
         {
             Stopwatch clock = Stopwatch.StartNew();
             int flights = 0;
-            var counter = new Counter(n => progress?.Report(new ProofProgress("trim", flights + n)));
+            double aboard = design.DesignPayload;
+            var counter = new Counter(p => progress?.Report(new ProofProgress(ProofProgress.TrimStage, flights + p.Flown, flights + p.Total, aboard, p.Last, p.LastProgram,
+                p.Best, p.Best != null ? aboard : 0)));
             AscentTrimResult designTrim = _trim.Search(design.At(design.DesignPayload), options.Site, target, cancellation, counter);
             flights += designTrim.Flights;
             AscentTrimResult trim = designTrim;
             double trimPayload = design.DesignPayload;
-            for (int retry = 0; retry < LighterTrims && trim.Refusal == TrimRefusal.NotEnoughDeltaV && trim.Flight != null && trim.Flight.Shortfall > 0; retry++)
+            for (int retry = 0; retry < LighterTrims && FellShort(trim); retry++)
             {
-                double lighter = trimPayload + LighterFactor * PayloadSearch.PayloadFor(trim.Flight.Facts, -trim.Flight.Shortfall);
-                if (!(lighter > PayloadPartDesign.MinimumPayload))
+                double lighter = System.Math.Min(trimPayload + LighterFactor * PayloadSearch.PayloadFor(trim.Flight.Facts, -trim.Flight.Shortfall),
+                    (1 - LighterMinimumShare) * trimPayload);
+                if (!(lighter > PayloadPartDesign.MinimumPayload) || (trim.Refusal == TrimRefusal.WeakUpperStage && lighter < NearMissPayloadShare * trimPayload))
                 {
                     break;
                 }
 
                 trimPayload = lighter;
+                aboard = lighter;
                 trim = _trim.Search(design.At(trimPayload), options.Site, target, cancellation, counter);
                 flights += trim.Flights;
             }
@@ -254,10 +347,20 @@ namespace Spatium.Core.Proving
                 return new ProofResult(design, target, designTrim, designTrim, design.DesignPayload, null, null, null, flights, clock.Elapsed);
             }
 
-            var trials = new Trials(_runner, design, options.Site, trim, trimPayload, _settings.TimeLimit, cancellation, () =>
+            AscentOutcome heaviest = trim.Flight;
+            double heaviestPayload = trimPayload;
+            int planned = flights + options.MaxPayloadFlights - 1;
+            var trials = new Trials(_runner, design, options.Site, trim, trimPayload, _settings.TimeLimit, cancellation, (payload, outcome) =>
             {
                 flights++;
-                progress?.Report(new ProofProgress("payload", flights));
+                if (outcome.ReachedOrbit && payload > heaviestPayload)
+                {
+                    heaviest = outcome;
+                    heaviestPayload = payload;
+                }
+
+                progress?.Report(new ProofProgress(ProofProgress.PayloadStage, flights, System.Math.Max(planned, flights), payload, outcome, trim.Program, heaviest,
+                    heaviestPayload));
             });
             PayloadSearchResult payload = PayloadSearch.Run(trials, trimPayload, options.Tolerance, options.MaxPayloadFlights);
             AscentOutcome payloadFlight = trials.Outcome(payload.Best.Payload);
@@ -273,7 +376,8 @@ namespace Spatium.Core.Proving
 
                 int before = flights;
                 AscentOutcome[] outcomes = FlightBatch.Fly(_runner, batch, _settings.Parallelism, cancellation,
-                    finished => progress?.Report(new ProofProgress("engine out", before + finished)));
+                    (finished, index, outcome) => progress?.Report(new ProofProgress(ProofProgress.EngineOutStage, before + finished, before + batch.Count, trimPayload,
+                        outcome, trim.Program, heaviest, heaviestPayload)));
                 flights += outcomes.Length;
                 for (int i = 0; i < outcomes.Length; i++)
                 {
@@ -284,6 +388,10 @@ namespace Spatium.Core.Proving
             return new ProofResult(design, target, designTrim, trim, trimPayload, payload, payloadFlight, engineOut, flights, clock.Elapsed);
         }
 
+        /// <summary>A trim that found no program because its closest flight ran out of Δv (refused for that, or for the weak stage that caused it).</summary>
+        static bool FellShort(AscentTrimResult trim) =>
+            (trim.Refusal == TrimRefusal.NotEnoughDeltaV || trim.Refusal == TrimRefusal.WeakUpperStage) && trim.Flight != null && trim.Flight.Shortfall > 0;
+
         /// <summary>The payload search's flights: the trim's program at each payload; the trim's own payload's flight is the trim's, not flown again.</summary>
         sealed class Trials : IPayloadTrials
         {
@@ -293,11 +401,11 @@ namespace Spatium.Core.Proving
             readonly AscentTrimResult _trim;
             readonly double _timeLimit;
             readonly CancellationToken _cancellation;
-            readonly Action _flown;
+            readonly Action<double, AscentOutcome> _flown;
             readonly Dictionary<double, AscentOutcome> _outcomes = new Dictionary<double, AscentOutcome>();
 
             public Trials(IAscentRunner runner, IProofDesign design, ILaunchSite site, AscentTrimResult trim, double trimPayload, double timeLimit,
-                CancellationToken cancellation, Action flown)
+                CancellationToken cancellation, Action<double, AscentOutcome> flown)
             {
                 _runner = runner;
                 _design = design;
@@ -315,7 +423,7 @@ namespace Spatium.Core.Proving
                 {
                     outcome = _runner.Fly(new AscentFlight(_design.At(payload), _site, _trim.Program, EngineOutPlan.None, _timeLimit), _cancellation);
                     _outcomes[payload] = outcome;
-                    _flown();
+                    _flown(payload, outcome);
                 }
 
                 LaunchFacts f = outcome.Facts;
@@ -325,14 +433,14 @@ namespace Spatium.Core.Proving
             public AscentOutcome Outcome(double payload) => _outcomes.TryGetValue(payload, out AscentOutcome outcome) ? outcome : null;
         }
 
-        /// <summary>Forwards a count to a callback (the trim's progress, re-worded as the proof's).</summary>
-        sealed class Counter : IProgress<int>
+        /// <summary>Forwards a trim's progress to a callback (re-worded as the proof's).</summary>
+        sealed class Counter : IProgress<TrimProgress>
         {
-            readonly Action<int> _report;
+            readonly Action<TrimProgress> _report;
 
-            public Counter(Action<int> report) => _report = report;
+            public Counter(Action<TrimProgress> report) => _report = report;
 
-            public void Report(int value) => _report(value);
+            public void Report(TrimProgress value) => _report(value);
         }
     }
 }

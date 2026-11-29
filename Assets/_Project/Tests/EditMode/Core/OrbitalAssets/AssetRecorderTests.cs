@@ -81,7 +81,7 @@ namespace Spatium.Tests.EditMode.Core.OrbitalAssets
         {
             var rig = new AssetRig();
             AscentOutcome Outcome(AscentOutcomeKind kind) => new AscentOutcome(kind, "test", 210e3, 200e3, 28.5 * Deg, 0, 0, 0, 0, 0, string.Empty, null,
-                default, 0, 540, null, -1);
+                default, 0, 540, null, -1, default);
 
             Assert.That(rig.Recorder.TryFromAscent(rig.Registry.Reserve(1), "upper-stage", TestBodies.Earth, Outcome(AscentOutcomeKind.ReachedOrbit),
                 new OrbitPlacement(1.2, 0, 0), Epoch, out OrbitalAssetRecord record), Is.True);
@@ -93,6 +93,29 @@ namespace Spatium.Tests.EditMode.Core.OrbitalAssets
             Assert.That(rig.Recorder.TryFromAscent(rig.Registry.Reserve(1), "upper-stage", TestBodies.Earth, Outcome(AscentOutcomeKind.FellShort),
                 new OrbitPlacement(1.2, 0, 0), Epoch, out record), Is.False);
             Assert.That(record, Is.Null);
+        }
+
+        [Test]
+        public void An_ascents_end_state_is_recorded_as_the_orbit_it_was_left_on()
+        {
+            // Cut-off 200 km up at the circular speed, heading 30° north of east over the equinox: a circular orbit of that radius whose
+            // period is 2π√(r³/μ), found again where it was left a whole period later and a quarter of the way round a quarter period later.
+            var rig = new AssetRig();
+            double r = TestBodies.EarthRadius + 200e3, v = System.Math.Sqrt(Mu / r), period = MathD.TwoPi * System.Math.Sqrt(r * r * r / Mu);
+            var end = new StateVector(new Vector3d(r, 0, 0), new Vector3d(0, v * System.Math.Cos(30 * Deg), v * System.Math.Sin(30 * Deg)));
+            double cutOff = Epoch + 512;
+            var reached = new AscentOutcome(AscentOutcomeKind.ReachedOrbit, "test", 200e3, 200e3, 0, 0, 0, 0, 0, 0, string.Empty, null, default, 0, 512, null, -1,
+                new AscentEndState(TestBodies.Earth, end, cutOff));
+
+            Assert.That(rig.Recorder.TryFromAscent(rig.Registry.Reserve(1), "upper-stage", reached, out OrbitalAssetRecord record), Is.True);
+            Assert.That(record.Elements.SemiMajorAxis, Is.EqualTo(r).Within(1e-3));
+            Assert.That(Vector3d.Distance(rig.Ephemeris.StateOf(record, cutOff).Position, end.Position), Is.LessThan(1e-3));
+            Assert.That(Vector3d.Distance(rig.Ephemeris.StateOf(record, cutOff + period).Position, end.Position), Is.LessThan(1.0));
+            Vector3d quarter = rig.Ephemeris.StateOf(record, cutOff + period / 4).Position;
+            Assert.That(Vector3d.Distance(quarter, end.Velocity * (r / v)), Is.LessThan(1.0), "a quarter turn on: where the velocity pointed");
+
+            var lost = new AscentOutcome(AscentOutcomeKind.ReachedOrbit, "test", 200e3, 200e3, 0, 0, 0, 0, 0, 0, string.Empty, null, default, 0, 512, null, -1, default);
+            Assert.That(rig.Recorder.TryFromAscent(rig.Registry.Reserve(1), "upper-stage", lost, out record), Is.False, "no end state, no record");
         }
     }
 }

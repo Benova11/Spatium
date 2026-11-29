@@ -51,6 +51,29 @@ namespace Spatium.Core.Proving
     }
 
     /// <summary>
+    /// Where a headless ascent ended (immutable, SI): the vehicle's state vector in <see cref="Body"/>'s inertial frame at
+    /// <see cref="Time"/> (simulation time, s) — what <c>IAssetRecorder.FromState</c> takes to record the orbit it was left on.
+    /// <see cref="Known"/> is false when there was no vehicle left to read (it broke up).
+    /// </summary>
+    public readonly struct AscentEndState
+    {
+        public AscentEndState(Bodies.BodyId body, Orbits.StateVector state, double time)
+        {
+            Body = body;
+            State = state;
+            Time = time;
+            Known = true;
+        }
+
+        public bool Known { get; }
+        public Bodies.BodyId Body { get; }
+        public Orbits.StateVector State { get; }
+
+        /// <summary>Simulation time of <see cref="State"/>, s.</summary>
+        public double Time { get; }
+    }
+
+    /// <summary>
     /// What one headless ascent did (immutable, SI; no wall-clock figure: the same flight gives the same record on any thread), with the
     /// vehicle's <see cref="LaunchFacts"/> the reasons quote.
     /// </summary>
@@ -58,8 +81,9 @@ namespace Spatium.Core.Proving
     {
         public AscentOutcome(AscentOutcomeKind kind, string reason, double apoapsisAltitude, double periapsisAltitude, double inclination,
             double residualDeltaV, double shortfall, double maxDynamicPressure, double maxDynamicPressureAltitude, double maxUtilisation,
-            string worstJoint, AscentBreak? breakup, AscentLosses losses, long steps, double flightTime, LaunchFacts facts, int engineOutPart)
+            string worstJoint, AscentBreak? breakup, AscentLosses losses, long steps, double flightTime, LaunchFacts facts, int engineOutPart, AscentEndState end)
         {
+            End = end;
             Kind = kind;
             Reason = reason;
             ApoapsisAltitude = apoapsisAltitude;
@@ -125,6 +149,9 @@ namespace Spatium.Core.Proving
 
         /// <summary>The part whose engine was shut down (an engine-out flight); −1 for none.</summary>
         public int EngineOutPart { get; }
+
+        /// <summary>The vehicle's body-relative state vector and the time when the flight ended (the true orbit it was left on, node and phase included).</summary>
+        public AscentEndState End { get; }
 
         public override string ToString() => $"{Kind}: {Reason}";
     }

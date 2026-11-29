@@ -28,6 +28,13 @@ namespace Spatium.Core.OrbitalAssets
         bool TryFromAscent(OrbitalAssetId id, string kind, BodyId body, AscentOutcome outcome, OrbitPlacement placement, double epoch, out OrbitalAssetRecord record);
 
         /// <summary>
+        /// The record of what a headless ascent left in orbit, from the state vector it ended on (<see cref="AscentOutcome.End"/>): the true
+        /// orbit, its node and where in it the flight ended included; the end time is the record's epoch. False, with no record, when the
+        /// flight did not reach orbit or left no state.
+        /// </summary>
+        bool TryFromAscent(OrbitalAssetId id, string kind, AscentOutcome outcome, out OrbitalAssetRecord record);
+
+        /// <summary>
         /// A constellation on the shell of <paramref name="seed"/>: <see cref="ConstellationLayout.Count"/> records appended to
         /// <paramref name="into"/>, plane by plane then satellite by satellite, with consecutive ids from <paramref name="firstId"/>.
         /// The seed is the first satellite of the first plane; the others differ only in node and mean anomaly.
