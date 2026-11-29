@@ -10,13 +10,18 @@ namespace Spatium.Tests.EditMode.Core.OrbitalAssets
 {
     /// <summary>
     /// The cost of placing every asset once (the map does it each frame): one batch call for 300 and for 3 000 records, two-body and
-    /// with J₂, and one coverage evaluation. The time is <b>reported</b>, never asserted (a wall-clock figure does not belong in the
-    /// fast suite); the rule that is asserted is the one that makes the cost predictable: a batch allocates nothing.
+    /// with J₂, and one coverage evaluation. The time is <b>reported</b>, never asserted; the rule that is asserted is the one that
+    /// makes the cost predictable: a batch allocates nothing. LongRun (perf, non-gating: its warm-ups cost over a second, so it is out
+    /// of the fast suite; <c>AssetEphemerisTests</c> and <c>AssetCoverageTests</c> hold the allocation rule there).
     /// Read it with <c>tools/sim/core-test.sh --filter "FullyQualifiedName~AssetEphemerisCostReport" --logger "console;verbosity=detailed"</c>.
     /// </summary>
+    [Category("LongRun")]
     public sealed class AssetEphemerisCostReport
     {
         const double Epoch = TestBodies.GameEpoch;
+
+        [SetUp]
+        public void OnlyWhenRequested() => Spatium.Tests.EditMode.Sim.LongRunGate.RequireRequest();
 
         [Test]
         public void One_batch_of_300_and_of_3000_records_allocates_nothing_and_reports_its_time()

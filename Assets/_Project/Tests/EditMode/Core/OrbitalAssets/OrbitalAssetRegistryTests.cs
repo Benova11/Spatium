@@ -76,5 +76,21 @@ namespace Spatium.Tests.EditMode.Core.OrbitalAssets
             OrbitalAssetId id = rig.State.Records[3].Id;
             Assert.That(other.WithJ2.StateAt(id, time), Is.EqualTo(rig.WithJ2.StateAt(id, time)));
         }
+
+        /// <summary>A record is held only under an id the registry issued: positive (a record cannot be made with none), reserved, and not held already.</summary>
+        [Test]
+        public void Only_an_id_the_registry_issued_is_added_and_only_once()
+        {
+            var rig = new AssetRig();
+            OrbitalAssetId issued = rig.Registry.Reserve(1);
+            OrbitalAssetRecord At(int id) =>
+                rig.Recorder.FromOrbit(new OrbitalAssetId(id), "satellite", TestBodies.Earth, EquatorialOrbit.Circular(550e3, 53 * AssetRig.Deg, 0, 0), Epoch);
+
+            Assert.That(() => rig.Registry.Add(At(-3)), Throws.ArgumentException.With.Message.Contains("positive"));
+            Assert.That(() => rig.Registry.Add(At(issued.Value + 1)), Throws.ArgumentException.With.Message.Contains("never issued"));
+            rig.Registry.Add(At(issued.Value));
+            Assert.That(() => rig.Registry.Add(At(issued.Value)), Throws.ArgumentException.With.Message.Contains("already held"));
+            Assert.That(rig.Registry.Records.Count, Is.EqualTo(1));
+        }
     }
 }

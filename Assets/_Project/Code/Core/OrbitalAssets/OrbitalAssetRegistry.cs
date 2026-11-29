@@ -44,6 +44,11 @@ namespace Spatium.Core.OrbitalAssets
                 throw new ArgumentNullException(nameof(record));
             }
 
+            if (record.Id.Value < 1)
+            {
+                throw new ArgumentException($"An asset's id is positive, not {record.Id.Value} (Reserve issues them).", nameof(record));
+            }
+
             if (record.Id.Value >= _state.NextId)
             {
                 throw new ArgumentException($"{record.Id} was never issued (Reserve first).", nameof(record));
