@@ -1,0 +1,45 @@
+# Sprint 7 — Year one: foundations     (2026-11-29 → ; GM go-ahead 2026-11-29)
+
+Goal: everything the year-one prototype stands on exists and is proven without the editor — **a rocket described
+on a sheet can be flown to orbit unattended and its real payload found ("Prove"); a pure company game plays a whole
+year of jobs, rival, factory and engine lines in tests; and the prototype's screens are specified.** Sprint 8 puts
+it on screen.
+
+## Goal and done-when
+
+1. `Prove` for any sheet design from existing parts: a headless flight finds a working ascent program and the
+   payload to low and polar orbit, in seconds, off the main thread; the 25 flyable spike designs fly, the 24 bad ones
+   are refused with a plain reason.
+2. `Spatium.Company` plays year one deterministically from a seed in edit-mode tests: three opening jobs with
+   deadlines, a rival that bids, flies and fails, one pad, a factory rate, engine lines with a learning curve and
+   grounding, routes after a first success, cash.
+3. A UX spec for the prototype's five screens (board, jobs, design desk, watch, record), from the approved mock-up.
+4. Gate 6 for this sprint is light: the GM sees a test log of one played year and a Prove report; the feel verdict
+   belongs to Sprint 8.
+
+## Board
+
+| # | Task | Owner | State | Gates | Notes |
+|---|------|-------|-------|-------|-------|
+| T1 | Headless flight: a shipped world builder and ascent runner; per-design trim search; the early "not enough Δv" verdict fixed; `IFlightProof.Prove` (payload by flying) | engineer (opus) | in progress | | `sprint7/t1-prove`; builds on `spike/autopilot-design-sweep` |
+| T2 | `Spatium.Company`: pure assembly — calendar, cash, jobs and deadlines, scripted rival, pad and factory, engine lines (learning curve, grounding), designs as sheets, routes, the year-one scenario; tests | engineer (opus) | in progress | | `sprint7/t2-company`; numbers from `tools/paper/year-one.html` |
+| T3 | UX spec: the prototype's screens and flow (`docs/ux/2026-11-29-year-one.md`) | ux (opus) | in progress | | from `tools/paper/screens/` |
+| T4 | Hall estimate knows upper stages; sheet → `VehicleDesign` generator from existing parts; structure that sizes to its load | engineer | todo | | after T1 |
+| T5 | Asset records and analytic ephemeris (`IAssetEphemeris`) | engineer | todo | | parallel-safe |
+| T6 | Gate 4 on the batch; gauntlet | reviewer / producer | todo | | |
+
+## Briefs
+
+T1–T3: dispatched with the producer's briefs (kept in the session; summarised in the Board notes). T4–T6 are
+briefed when T1 lands.
+
+## Decisions needed from the GM
+
+None blocking. Carried in the concept §8 for later sprints: docking back in scope; parachute recovery first; named
+voices; the summit. Taken by the producer for the prototype: year one starts on an LV-1-class rocket (the smallest
+the current parts build is about 206 t), with the playtest's "Wren" numbers as the scenario's economy.
+
+## Log
+
+- 2026-11-29 — GM go-ahead on the hybrid builder after the screen mock-up (`tools/paper/screens/`). ADR-0025 filed;
+  Sprint 6 closed as built with the GM's verdict (watching fun, operating not). T1–T3 dispatched.

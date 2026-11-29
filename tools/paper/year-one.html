@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spatium: year one (paper playtest)</title>
+<style>
+:root{
+  --bg:#0a0c0f; --panel:#11151a; --panel2:#161b21; --line:#242b33; --text:#d5dbe2; --dim:#8a96a3; --faint:#5a6572;
+  --acc:#e8a33d; --acc2:#f3c47a; --ok:#79b98a; --bad:#d9736b; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:5px 11px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc);color:#fff}
+button:disabled{opacity:.38;cursor:default}
+button.primary{background:var(--acc);border-color:var(--acc);color:#16110a;font-weight:600}
+button.primary:hover:not(:disabled){background:var(--acc2);color:#16110a}
+button.small{padding:2px 8px;font-size:12px}
+button.link{background:none;border:none;color:var(--acc);padding:0;text-decoration:underline;text-underline-offset:3px}
+.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.dim{color:var(--dim)} .faint{color:var(--faint)} .acc{color:var(--acc)} .ok{color:var(--ok)} .bad{color:var(--bad)}
+h1,h2,h3{font-weight:600;margin:0 0 8px} h2{font-size:17px} h3{font-size:14px;color:var(--acc2)}
+[data-tip]{text-decoration:underline dotted var(--faint);text-underline-offset:3px;cursor:help}
+button[data-tip]{text-decoration:none}
+#tip{position:fixed;z-index:99;max-width:320px;background:#1d242c;border:1px solid var(--acc);color:var(--text);padding:7px 9px;border-radius:4px;font-size:12.5px;pointer-events:none;display:none;box-shadow:0 6px 20px #0009}
+/* layout */
+#app{height:100%;display:flex;flex-direction:column}
+.strip{display:flex;gap:0;border-bottom:1px solid var(--line);background:#0d1014;flex:0 0 auto;align-items:stretch}
+.strip .cell{padding:7px 14px;border-right:1px solid var(--line);white-space:nowrap}
+.strip .lab{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.strip .val{font-family:var(--mono);font-size:15px}
+.strip .jobs{flex:1;overflow:hidden;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chip{font-size:11.5px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;white-space:nowrap}
+.chip.signed{border-color:var(--acc);color:var(--acc2)} .chip.urgent{border-color:var(--bad);color:var(--bad)}
+.strip .acts{display:flex;gap:8px;align-items:center;padding:0 12px}
+.body{flex:1;display:grid;grid-template-columns:150px 1fr 300px;min-height:0}
+nav{border-right:1px solid var(--line);padding:10px 0;background:#0c0f13}
+nav button{display:block;width:100%;text-align:left;border:none;border-left:3px solid transparent;background:none;border-radius:0;padding:9px 14px;color:var(--dim)}
+nav button.on{border-left-color:var(--acc);color:#fff;background:var(--panel)}
+nav .badge{font-family:var(--mono);font-size:11px;color:var(--acc);margin-left:4px}
+main{overflow:auto;padding:14px 18px;min-width:0}
+aside{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:#0c0f13}
+.engineer{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.engineer .who{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.wire{flex:1;overflow:auto;padding:10px 14px;font-size:12.5px}
+.wire .who{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+.wire .item{padding:5px 0;border-bottom:1px solid #1a2027}
+.wire .date{font-family:var(--mono);color:var(--faint);margin-right:6px}
+.wire .k{color:var(--acc2)}
+.timeline{flex:0 0 auto;border-top:1px solid var(--line);background:#0c0f13;padding:6px 12px 8px}
+/* panels */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:12px}
+.card.signed{border-color:#6b5124}
+.card.gone{opacity:.5}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px}
+.kv .k{color:var(--dim)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{padding:4px 8px;border-bottom:1px solid #1c232a;text-align:left;vertical-align:top}
+th{color:var(--faint);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+td.n,th.n{text-align:right;font-family:var(--mono)}
+.bar{height:8px;background:#1b2128;border-radius:4px;overflow:hidden;position:relative}
+.bar>i{position:absolute;left:0;top:0;bottom:0;background:var(--acc)}
+.bar>b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--text)}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:3px;border:1px solid var(--line);color:var(--dim)}
+.tag.first{border-color:var(--acc);color:var(--acc2)}
+.tag.ok{border-color:#3f6a4b;color:var(--ok)} .tag.bad{border-color:#7a3d38;color:var(--bad)}
+/* desk */
+.desk{display:grid;grid-template-columns:170px 1fr 330px;gap:14px}
+.stagebox{border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:10px;background:var(--panel)}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.stepper .num{min-width:28px;text-align:center}
+.eng{display:flex;gap:6px;margin:6px 0;flex-wrap:wrap}
+.eng button{padding:4px 8px;font-size:12.5px}
+.eng button.on{border-color:var(--acc);color:#fff;background:#2a2217}
+.readout td{padding:3px 6px}
+.proposal{border:1px solid var(--line);border-radius:6px;padding:9px 11px;margin-bottom:8px;background:var(--panel)}
+.proposal .t{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+/* overlays */
+.overlay{position:fixed;inset:0;background:#05070acc;display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px;max-width:640px;width:92%;max-height:90vh;overflow:auto;box-shadow:0 20px 60px #000c}
+.modal.wide{max-width:1060px}
+.choices{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.choices button{text-align:left;padding:9px 12px}
+.flightwrap{display:grid;grid-template-columns:1fr 280px;gap:14px}
+.beats div{padding:4px 0;color:var(--faint);font-size:13px}
+.beats div.now{color:#fff} .beats div.done{color:var(--dim)}
+.big{font-family:var(--mono);font-size:30px;color:var(--acc2)}
+.intro{max-width:640px;margin:12vh auto;padding:0 20px}
+.intro p{font-size:16px;color:var(--dim)}
+textarea{width:100%;background:#0b0e12;color:var(--text);border:1px solid var(--line);border-radius:4px;font:12px/1.4 var(--mono);padding:8px}
+input[type=range]{accent-color:var(--acc);width:180px}
+label{cursor:pointer}
+.hl{outline:1px solid var(--acc);outline-offset:3px;border-radius:4px}
+.toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#1d242c;border:1px solid var(--acc);padding:8px 14px;border-radius:5px;z-index:60;font-size:13px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="tip"></div>
+<script>
+/*LOGIC-BEGIN*/
+var Sim = (function () {
+'use strict';
+var G0 = 9.80665;
+var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var MON3 = MONTHS.map(function (m) { return m.slice(0, 3); });
+
+// ---- destinations (requirements include gravity and air losses at a lift-off thrust-to-weight of 1.4) ----
+var DEST = {
+  leo:   { key:'leo',   name:'Low orbit',     req:9400,  tip:'A circular orbit about 550 km up. Getting there takes about 9.4 km/s of speed change, of which about 1.6 km/s is lost to gravity and air on the way up.' },
+  polar: { key:'polar', name:'Polar orbit',   req:9800,  tip:'An orbit over both poles, 600 km up (sun-synchronous: it passes overhead at the same local time every day, which imaging customers want). Your site is at 35° north, so you cannot borrow the Earth\'s spin: about 0.4 km/s more than low orbit.' },
+  high:  { key:'high',  name:'High orbit',    req:11850, tip:'A transfer orbit that climbs to 36,000 km, where communications satellites live. About 2.45 km/s more than low orbit.' },
+  moon:  { key:'moon',  name:'Moon transfer', req:12550, from:6, tip:'A path that reaches the Moon in about four days. About 3.15 km/s more than low orbit.' }
+};
+var DEST_ORDER = ['leo', 'polar', 'high', 'moon'];
+
+// ---- engines ----
+var ENGINES = {
+  torch: { key:'torch', name:'Torch', kind:'gas-generator kerosene', thrustSL:200, thrustVac:222, isp1:300, isp2:325, mass:0.30, c1:1.30, pFail:0.003,
+           heritage:24, qualified:true, upperOnly:false, qualCost:0, qualMonths:0, firstRisk:0,
+           causes:['a turbopump bearing wore through','a gas-generator valve stuck half open','an igniter cable chafed through'],
+           blurb:'Your workhorse. Simple and cheap, 24 built so far. Burns some fuel just to drive its pumps, so it is the least efficient of the three.' },
+  hal:   { key:'hal', name:'Halcyon', kind:'staged-combustion kerosene', thrustSL:300, thrustVac:330, isp1:318, isp2:345, mass:0.45, c1:1.60, pFail:0.005,
+           heritage:0, qualified:false, upperOnly:false, qualCost:9, qualMonths:3, firstRisk:0.08, firstCause:'a turbopump seal leaked and the engine shut itself down',
+           causes:['a preburner ran hot and the engine shut down','a turbopump seal leaked'],
+           blurb:'Burns all its fuel through the main chamber: about 6 % more push per kilogram of fuel, and more thrust. New: costs 9 M and 3 months to qualify. Dear at first; with one engine type on both stages its units get cheap fastest.' },
+  vela:  { key:'vela', name:'Vela', kind:'vacuum upper-stage kerosene', thrustSL:0, thrustVac:75, isp1:0, isp2:350, mass:0.11, c1:1.20, pFail:0.004,
+           heritage:0, qualified:false, upperOnly:true, qualCost:6, qualMonths:3, firstRisk:0.06, firstCause:'it failed to ignite in vacuum',
+           causes:['the nozzle extension cracked','an ignition valve failed to open'],
+           blurb:'A small engine with a very large nozzle, for the upper stage only. The most efficient in vacuum and light, but weak. A second engine line: 6 M and 3 months to qualify.' }
+};
+var ENGINE_ORDER = ['torch', 'hal', 'vela'];
+
+// ---- tunables: every number lives here once ----
+var T = {
+  s1Step:8, s2Step:2, s1DryFrac:0.048, s1Fixed:0.25, s2DryFrac:0.058, s2Fixed:0.15,
+  s1Max:12, s2Max:10, n1Max:9, n2Max:3,
+  fairing:{ std:{ key:'std', name:'Standard', mass:0.30, cost:0.30 }, wide:{ key:'wide', name:'Wide', mass:0.60, cost:0.50 } },
+  twFloor:1.2, twRef:1.4, lossPerTw:600, gainPerTw:150, gainCap:0.4, upperTwRef:0.6, upperLossPerTw:500,
+  tankCost1:0.025, tankCost2:0.06, fixedPerFlight:1.0, learning:0.85,
+  monthlyFixed:1.3, startCash:20, overdraft:-15, interest:0.03,
+  factoryRate:0.5, factoryStart:0.2, startReady:1, overtimeCost:2.5, overtimeBoost:0.5, shiftCost:0.6, shiftBoost:0.35,
+  padSlots:2, firstSlots:2, repeatSlots:1,
+  blockBase:0.8, blockPerField:0.4, engineSwap:2.0, variantTooling:1.5, maxDesigns:3,
+  structPFail:0.004,
+  disp:{ thrust:0.02, isp:0.01, mass:0.015 },
+  risk:{ s1Stretch:0.02, s2Stretch:0.02, n1New:0.025, n2New:0.02, wide:0.03 },
+  reflightPay:0.75, missPenalty:0.2, expediteCost:2,
+  sat:{ mass:0.08, cost:0.30, setup:2, minService:4, maxTarget:30 },
+  market:{ leo:{ price:5.5, demand:4.0 }, polar:{ price:7.0, demand:2.5 } },
+  undercut:0.2, breakFee:1.0, safeMargin:110
+};
+
+// ---- constellation ----
+var BANDS = [
+  { key:'trop',  name:'Tropics (0 to 23°)',          lat:[0, 23],  demand:0.60, tip:'Many people, fewer paying customers.' },
+  { key:'mid',   name:'Mid-latitudes (23 to 50°)',   lat:[23, 50], demand:1.30, tip:'Most of your paying customers: cities, farms, shipping lanes.' },
+  { key:'high',  name:'High latitudes (50 to 66°)',  lat:[50, 66], demand:0.50, tip:'Northern Europe, Canada, fisheries.' },
+  { key:'polar', name:'Polar (66 to 90°)',           lat:[66, 90], demand:0.35, tip:'Arctic shipping, research stations, oil fields. Few, but they pay well.' }
+];
+var SHELLS = {
+  mid:   { key:'mid',   name:'Mid-latitude shell', incl:53, alt:550, dest:'leo',   k:{ trop:0.07,  mid:0.10,  high:0.08, polar:0 },
+           tip:'Tilted 53° to the equator, 550 km up. Satellites spend most time over the mid-latitudes, where most customers are. Never covers the poles.' },
+  low:   { key:'low',   name:'Low shell at 35°',   incl:35, alt:500, dest:'leo',   k:{ trop:0.11,  mid:0.085, high:0,    polar:0 },
+           tip:'Tilted 35°, your site\'s own latitude, the cheapest to reach. Dense over the tropics and the southern mid-latitudes. Nothing above 40°.' },
+  polar: { key:'polar', name:'Polar shell',        incl:97, alt:600, dest:'polar', k:{ trop:0.035, mid:0.045, high:0.06, polar:0.12 },
+           tip:'Over the poles, 600 km up. Covers the whole Earth thinly, the poles well. Costs polar-orbit payload to deploy.' }
+};
+
+// ---- jobs ----
+var JOB_DEFS = [
+  { id:'lattice1', name:'Lattice swarm', customer:'Lattice Networks', what:'12 small data satellites', dest:'leo', mass:0.9, fairing:'std', pay:10,
+    appear:0, deadline:1, rivalBid:0, blurb:'Easy. Your rocket does this today with room to spare. Pays little.' },
+  { id:'meridian', name:'Meridian imaging satellite', customer:'Meridian Earthwatch', what:'one Earth-imaging satellite', dest:'polar', mass:1.15, fairing:'std', pay:18,
+    appear:0, deadline:3, rivalBid:1, blurb:'Polar orbit. Your site\'s latitude makes this expensive: your rocket only just reaches it with this load.' },
+  { id:'halo', name:'Halo-7 comsat', customer:'Halo Telecom', what:'a small communications satellite', dest:'high', mass:0.6, fairing:'wide', pay:28,
+    appear:0, deadline:3, rivalBid:1, blurb:'High orbit, and a wide fairing. Beyond your rocket: it needs a much better upper stage.' },
+  { id:'ride', name:'Polar rideshare', customer:'four university and start-up teams', what:'four small satellites', dest:'polar', mass:0.4, fairing:'std', pay:7,
+    appear:3, deadline:8, rivalBid:5, blurb:'Small, and it can share a flight with another polar payload if the rocket has room.' },
+  { id:'weather', name:'Weather satellite', customer:'the national weather service', what:'a polar weather satellite', dest:'polar', mass:1.4, fairing:'std', pay:22,
+    appear:4, deadline:9, rivalBid:6, blurb:'Heavier than anything you have put in polar orbit.' },
+  { id:'lattice2', name:'Lattice swarm, batch 2', customer:'Lattice Networks', what:'15 small data satellites', dest:'leo', mass:1.2, fairing:'std', pay:12,
+    appear:5, deadline:8, rivalBid:7, repeatOf:'lattice1', blurb:'A repeat customer. They go back to whoever flew batch 1.' },
+  { id:'probe', name:'First private probe to the Moon', customer:'the national science foundation (prize)', what:'a small lunar probe', dest:'moon', mass:0.35, fairing:'wide', pay:28,
+    appear:6, deadline:11, prize:true, rivalAttempt:10, blurb:'A prize for the first company to send a probe to the Moon. No contract: the first to fly it wins. Kestrel has announced an attempt in November.' }
+];
+
+// ---- the rival ----
+var RIVAL = { name:'Kestrel Orbital', founder:'Ilse Marr', rocket:'Talon', cap:{ leo:2.2, polar:1.6, high:0.9, moon:0.4 }, highFrom:7, pFail:0.12,
+  own:[ { month:1, label:'its own satellites to low orbit', dest:'leo' },
+        { month:3, label:'a government cargo to polar orbit', dest:'polar' },
+        { month:6, label:'the first flight of its new Talon upper stage, to high orbit', dest:'high', pFail:0.35, test:true },
+        { month:8, label:'its own satellites to low orbit', dest:'leo' } ],
+  quotes:{ start:'Ilse Marr, Kestrel founder: "Three good jobs on the table. We will take whatever is left."',
+           sign:['Marr: "Thank you for leaving it for us."','Marr: "We were hoping nobody would bid."','Marr: "Another one for the Talon."'],
+           fail:'Marr: "We will find it, fix it and fly."',
+           undercut:'Marr: "Launch should not cost what it costs. We are proving it."' },
+  priceKg:4.2 };
+
+// ---- random numbers: seeded, keyed, so a repeat of the same decisions repeats the same outcomes ----
+function hashStr(s) { var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function mulberry(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function rngFor(seed, key) { return mulberry(hashStr(seed + '|' + key)); }
+function tri(r) { return r() + r() - 1; } // -1..1, peaked at 0
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function round(x, d) { var p = Math.pow(10, d || 0); return Math.round(x * p) / p; }
+
+// ---- new game ----
+function newGame(seed) {
+  var s = {
+    seed: String(seed), month: 0, cash: T.startCash, over: false, overReason: '',
+    engines: {}, heritage: { flown:{ torch:true }, s1Max:7, s2Max:6, n1:{ torch:[5] }, n2:{ torch:[1] }, wide:false },
+    designs: [ { id:'d1', name:'Wren', block:1, spec:{ s1:7, n1:5, e1:'torch', s2:6, n2:1, e2:'torch', f:'std' }, proven:{ leo:true }, flights:4, failures:0,
+                 readyMonth:0, standDown:-1, history:[] } ],
+    nextDesign: 2,
+    factory: { ready:T.startReady, progress:T.factoryStart, shift:false, overtimeMonth:-1 },
+    pad: { used:0 },
+    jobs: JOB_DEFS.map(function (d) { var j = clone(d); j.status = d.appear === 0 ? 'open' : 'hidden'; j.basePay = d.pay; j.reflown = false; j.rivalFly = null; j.by = null; return j; }),
+    rival: { highFrom: RIVAL.highFrom, flights: [], wins: 0, fails: 0 },
+    constellation: null,
+    market: { leo:0, polar:0 },
+    flights: [], flightCounter: 0, events: [], news: [], firsts: {}, start: null,
+    spend: { qual:0, change:0, flights:0, fixed:0, sats:0, other:0 }, income: { jobs:0, market:0, sats:0 }
+  };
+  ENGINE_ORDER.forEach(function (k) { var e = ENGINES[k]; s.engines[k] = { built:e.heritage, qualified:e.qualified, qualReady:null, grounded:-1 }; });
+  s.start = { costKg: costPerKg(s, s.designs[0].spec, 'leo') };
+  addNews(s, 0, 'kestrel', RIVAL.quotes.start);
+  addNews(s, 0, 'you', 'Three jobs open: Lattice (low orbit), Meridian (polar), Halo-7 (high orbit). Kestrel bids on whatever is unsigned at its bid date.');
+  return s;
+}
+
+function addNews(s, month, who, text) {
+  var r = rngFor(s.seed, 'day' + s.news.length);
+  s.news.push({ month: month, day: 1 + Math.floor(r() * 27), who: who, text: text });
+}
+
+// ---- performance: rocket equation per stage ----
+var NO_DISP = { t1:1, i1:1, m1:1, t2:1, i2:1, m2:1 };
+function perf(spec, payload, dest, disp) {
+  disp = disp || NO_DISP;
+  var e1 = ENGINES[spec.e1], e2 = ENGINES[spec.e2];
+  var p1 = spec.s1 * T.s1Step, p2 = spec.s2 * T.s2Step;
+  var dry1 = (p1 * T.s1DryFrac + T.s1Fixed + e1.mass * spec.n1) * disp.m1;
+  var dry2 = (p2 * T.s2DryFrac + T.s2Fixed + e2.mass * spec.n2) * disp.m2;
+  var fair = T.fairing[spec.f].mass;
+  var m2 = dry2 + p2 + payload;
+  var m0 = dry1 + p1 + m2 + fair;
+  var tw = e1.thrustSL * spec.n1 * disp.t1 / (m0 * G0);
+  var tw2 = e2.thrustVac * spec.n2 * disp.t2 / (m2 * G0);
+  var isp1 = e1.isp1 * disp.i1, isp2 = e2.isp2 * disp.i2;
+  var dv1 = isp1 > 0 ? isp1 * G0 * Math.log(m0 / (m0 - p1)) : 0;
+  var dv2 = isp2 * G0 * Math.log(m2 / (m2 - p2));
+  var loss1 = tw < T.twRef ? (T.twRef - tw) * T.lossPerTw : -Math.min(T.gainCap, tw - T.twRef) * T.gainPerTw;
+  var loss2 = tw2 < T.upperTwRef ? (T.upperTwRef - tw2) * T.upperLossPerTw : 0;
+  var req = DEST[dest].req + loss1 + loss2;
+  var dv = dv1 + dv2, margin = dv - req;
+  var need2 = req - dv1;
+  var mEnd = m2 / Math.exp(need2 / (isp2 * G0));
+  var reserve = (mEnd - dry2 - payload) / p2;
+  return { m0:m0, m2:m2, dry1:dry1, dry2:dry2, p1:p1, p2:p2, tw:tw, tw2:tw2, dv1:dv1, dv2:dv2, dv:dv, req:req, margin:margin, reserve:reserve, loss1:loss1, loss2:loss2, need2:need2 };
+}
+// most payload a design can take somewhere, limited by reaching it and by the lift-off thrust floor
+function maxPayload(spec, dest) {
+  if (perf(spec, 0, dest).margin < 0) return 0;
+  var lo = 0, hi = 30;
+  for (var i = 0; i < 36; i++) { var m = (lo + hi) / 2; if (perf(spec, m, dest).margin > 0) lo = m; else hi = m; }
+  var p0 = perf(spec, 0, dest);
+  var twLimit = ENGINES[spec.e1].thrustSL * spec.n1 / (T.twFloor * G0) - p0.m0;
+  return Math.max(0, Math.min(lo, twLimit));
+}
+// load that keeps a margin beyond the dispersions: what brokers and the 'fill' buttons load to
+function safePayload(spec, dest) {
+  var cap = maxPayload(spec, dest); if (cap <= 0) return 0;
+  var lo = 0, hi = cap;
+  if (perf(spec, cap, dest).margin >= T.safeMargin) return cap;
+  for (var i = 0; i < 30; i++) { var m = (lo + hi) / 2; if (perf(spec, m, dest).margin >= T.safeMargin) lo = m; else hi = m; }
+  return lo;
+}
+function liftoffTw(spec, payload) { return perf(spec, payload, 'leo').tw; }
+
+// ---- cost: engines on a learning curve (each doubling of units built: x0.85) ----
+var LEARN_B = Math.log(T.learning) / Math.log(2);
+function unitCost(key, n) { return ENGINES[key].c1 * Math.pow(n, LEARN_B); }
+function engineCost(key, built, count) { var c = 0; for (var k = 1; k <= count; k++) c += unitCost(key, built + k); return c; }
+function engineCounts(spec) { var c = {}; c[spec.e1] = (c[spec.e1] || 0) + spec.n1; c[spec.e2] = (c[spec.e2] || 0) + spec.n2; return c; }
+function flightCost(s, spec) {
+  var c = engineCounts(spec), eng = 0, parts = {};
+  Object.keys(c).forEach(function (k) { var v = engineCost(k, s.engines[k].built, c[k]); parts[k] = v; eng += v; });
+  var tanks = spec.s1 * T.s1Step * T.tankCost1 + spec.s2 * T.s2Step * T.tankCost2;
+  var fair = T.fairing[spec.f].cost;
+  return { total: eng + tanks + fair + T.fixedPerFlight, engines: eng, engineParts: parts, tanks: tanks, fairing: fair, fixed: T.fixedPerFlight };
+}
+function costPerKg(s, spec, dest) { var p = maxPayload(spec, dest); return p > 0.01 ? flightCost(s, spec).total / p : null; } // M per tonne = k per kg
+
+// ---- what is new on this design (company heritage) ----
+function firstItems(s, spec) {
+  var h = s.heritage, out = [];
+  [spec.e1, spec.e2].forEach(function (k, idx) {
+    if (!h.flown[k] && !out.some(function (o) { return o.engine === k; })) {
+      var stageOfFirstUse = spec.e1 === k ? 1 : 2;
+      out.push({ key:'eng:' + k, label: ENGINES[k].name + ' engine: first flight ever', p: ENGINES[k].firstRisk, beat: stageOfFirstUse === 1 ? 'liftoff' : 'upper',
+                 part: ENGINES[k].name + ' engine (stage ' + stageOfFirstUse + ')', cause: ENGINES[k].firstCause, engine:k });
+    }
+  });
+  if (spec.s1 > h.s1Max) out.push({ key:'s1', label:'First stage stretched to ' + spec.s1 * T.s1Step + ' t (longest flown: ' + h.s1Max * T.s1Step + ' t)', p:T.risk.s1Stretch, beat:'maxq',
+    part:'stretched first-stage tank', cause:'propellant sloshing in the longer tank starved an engine, which shut down' });
+  if (spec.s2 > h.s2Max) out.push({ key:'s2', label:'Upper stage stretched to ' + spec.s2 * T.s2Step + ' t (longest flown: ' + h.s2Max * T.s2Step + ' t)', p:T.risk.s2Stretch, beat:'staging',
+    part:'stretched upper-stage tank', cause:'the longer tank wall buckled under the load at staging' });
+  if (h.flown[spec.e1] && (h.n1[spec.e1] || []).indexOf(spec.n1) < 0) out.push({ key:'n1', label: spec.n1 + ' ' + ENGINES[spec.e1].name + ' engines on the first stage: new cluster', p:T.risk.n1New, beat:'maxq',
+    part:'first-stage engine cluster', cause:'heat between the engines in the new cluster burned through a fuel line' });
+  if (h.flown[spec.e2] && (h.n2[spec.e2] || []).indexOf(spec.n2) < 0) out.push({ key:'n2', label: spec.n2 + ' ' + ENGINES[spec.e2].name + ' on the upper stage: new arrangement', p:T.risk.n2New, beat:'upper',
+    part:'upper-stage engine mount', cause:'the shutdown sequence for the new engine arrangement misfired' });
+  if (spec.f === 'wide' && !h.wide) out.push({ key:'wide', label:'Wide fairing: first flight', p:T.risk.wide, beat:'staging',
+    part:'wide fairing', cause:'one fairing half did not separate, and the extra mass used up the reserve' });
+  return out;
+}
+function riskOfItems(items) { var q = 1; items.forEach(function (i) { q *= 1 - i.p; }); return 1 - q; }
+// chance a proven design fails on a routine flight: each engine and the structure
+function routineRisk(spec) {
+  var parts = [];
+  parts.push({ label: spec.n1 + ' x ' + ENGINES[spec.e1].name + ' (stage 1)', p: 1 - Math.pow(1 - ENGINES[spec.e1].pFail, spec.n1), engine: spec.e1, stage: 1 });
+  parts.push({ label: spec.n2 + ' x ' + ENGINES[spec.e2].name + ' (upper stage)', p: 1 - Math.pow(1 - ENGINES[spec.e2].pFail, spec.n2), engine: spec.e2, stage: 2 });
+  parts.push({ label: 'tanks, valves, avionics', p: T.structPFail, engine: null, stage: 2 });
+  var q = 1; parts.forEach(function (x) { q *= 1 - x.p; });
+  return { p: 1 - q, parts: parts };
+}
+// chance the dispersions alone leave you short, from the stated bands (quick fixed-sample estimate)
+function shortfallChance(spec, payload, dest) {
+  var r = mulberry(12345), n = 300, fails = 0;
+  for (var i = 0; i < n; i++) { var d = drawDisp(r); if (perf(spec, payload, dest, d).margin < 0) fails++; }
+  return fails / n;
+}
+function drawDisp(r) {
+  return { t1: 1 + tri(r) * T.disp.thrust, i1: 1 + tri(r) * T.disp.isp, m1: 1 + tri(r) * T.disp.mass,
+           t2: 1 + tri(r) * T.disp.thrust, i2: 1 + tri(r) * T.disp.isp, m2: 1 + tri(r) * T.disp.mass };
+}
+
+// ---- design changes ----
+function specEq(a, b) { return ['s1','n1','e1','s2','n2','e2','f'].every(function (k) { return a[k] === b[k]; }); }
+function specCheck(s, spec) {
+  var why = [];
+  if (ENGINES[spec.e1].upperOnly) why.push(ENGINES[spec.e1].name + ' is for the upper stage only.');
+  if (spec.s1 < 1 || spec.s1 > T.s1Max || spec.s2 < 1 || spec.s2 > T.s2Max || spec.n1 < 1 || spec.n1 > T.n1Max || spec.n2 < 1 || spec.n2 > T.n2Max) why.push('Out of range.');
+  return why;
+}
+function changeCost(s, from, to) {
+  if (specEq(from, to)) return { cost:0, weeks:0, nextMonth:false, items:[] };
+  var cost = T.blockBase, items = [], nextMonth = false;
+  ['s1','s2','n1','n2','f'].forEach(function (k) { if (from[k] !== to[k]) { cost += T.blockPerField; items.push(k); } });
+  if (from.e1 !== to.e1) { cost += T.engineSwap; items.push('e1'); nextMonth = true; }
+  if (from.e2 !== to.e2) { cost += T.engineSwap; items.push('e2'); nextMonth = true; }
+  var weeks = nextMonth ? 4 : (from.n1 !== to.n1 || from.n2 !== to.n2) ? 3 : 2;
+  return { cost: cost, weeks: weeks, nextMonth: false, items: items };
+}
+function engineUsable(s, key, monthOffset) { var e = s.engines[key]; return e.qualified || (e.qualReady !== null && e.qualReady <= s.month + (monthOffset || 0)); }
+function needsQual(s, spec) { return [spec.e1, spec.e2].filter(function (k, i, a) { return a.indexOf(k) === i && !s.engines[k].qualified; }); }
+
+function commitDesign(s, designId, spec) {
+  var d = getDesign(s, designId); var why = specCheck(s, spec);
+  if (needsQual(s, spec).length) why.push('Qualify ' + needsQual(s, spec).map(function (k) { return ENGINES[k].name; }).join(' and ') + ' first.');
+  if (why.length) return { ok:false, why:why };
+  var c = changeCost(s, d.spec, spec);
+  if (c.cost === 0) return { ok:false, why:['Nothing changed.'] };
+  s.cash -= c.cost; s.spend.change += c.cost;
+  d.history.push({ block:d.block, spec:clone(d.spec), flights:d.flights, failures:d.failures });
+  d.block += 1; d.spec = clone(spec); d.proven = {}; d.readyMonth = s.month + (c.nextMonth ? 1 : 0);
+  return { ok:true, cost:c.cost, readyMonth:d.readyMonth };
+}
+function addVariant(s, spec, name) {
+  var why = specCheck(s, spec);
+  if (needsQual(s, spec).length) why.push('Qualify ' + needsQual(s, spec).map(function (k) { return ENGINES[k].name; }).join(' and ') + ' first.');
+  if (s.designs.length >= T.maxDesigns) why.push('Three variants is all the factory can tool for.');
+  if (why.length) return { ok:false, why:why };
+  var base = s.designs[0];
+  var c = changeCost(s, base.spec, spec).cost + T.variantTooling;
+  s.cash -= c; s.spend.change += c;
+  var d = { id:'d' + s.nextDesign++, name:name, block:1, spec:clone(spec), proven:{}, flights:0, failures:0, readyMonth:s.month + 1, standDown:-1, history:[] };
+  s.designs.push(d);
+  return { ok:true, cost:c, id:d.id, readyMonth:d.readyMonth };
+}
+function qualify(s, key) {
+  var e = s.engines[key], E = ENGINES[key];
+  if (e.qualified || e.qualReady !== null) return { ok:false, why:['Already under way.'] };
+  e.qualReady = s.month + E.qualMonths; e.qualPaid = 0;
+  return { ok:true, readyMonth:e.qualReady, cost:E.qualCost };
+}
+function getDesign(s, id) { for (var i = 0; i < s.designs.length; i++) if (s.designs[i].id === id) return s.designs[i]; return null; }
+function getJob(s, id) { for (var i = 0; i < s.jobs.length; i++) if (s.jobs[i].id === id) return s.jobs[i]; return null; }
+
+// ---- chief engineer: three proposals for a target (payload to a destination) ----
+function proposals(s, designId, target) {
+  var d = getDesign(s, designId), cur = d.spec, best = { cheap:null, capable:null, reliable:null };
+  var next = { leo:'polar', polar:'high', high:'moon', moon:'moon' }[target.dest];
+  var cands = [];
+  ['torch','hal'].forEach(function (e1) { ['torch','hal','vela'].forEach(function (e2) {
+    for (var s1 = 2; s1 <= T.s1Max; s1++) for (var n1 = 1; n1 <= T.n1Max; n1++) for (var s2 = 1; s2 <= T.s2Max; s2++) for (var n2 = 1; n2 <= T.n2Max; n2++) {
+      var spec = { s1:s1, n1:n1, e1:e1, s2:s2, n2:n2, e2:e2, f: target.fairing === 'wide' ? 'wide' : cur.f };
+      if (target.fairing !== 'wide' && cur.f === 'wide') spec.f = 'wide';
+      var p = perf(spec, target.mass, target.dest);
+      if (p.tw < T.twFloor || p.margin < 40) continue;
+      cands.push({ spec:spec, p:p });
+    }
+  }); });
+  // cheap and reliable fields were also scored against the standard fairing when allowed
+  cands.forEach(function (c) {
+    var qual = needsQual(s, c.spec);
+    var fc = flightCost(s, c.spec).total, ch = changeCost(s, cur, c.spec);
+    var items = firstItems(s, c.spec), risk = riskOfItems(items) + routineRisk(c.spec).p;
+    c.fc = fc; c.ch = ch; c.items = items; c.risk = risk; c.qual = qual;
+    c.score = { cheap: fc + ch.cost / 3, reliable: risk * 100 + ch.cost * 0.2 + fc * 0.05 - Math.min(c.p.margin, 300) / 100 };
+    if (!qual.length) {
+      if (c.p.margin >= 60 && (!best.cheap || c.score.cheap < best.cheap.score.cheap)) best.cheap = c;
+      if (c.p.margin >= 150 && (!best.reliable || c.score.reliable < best.reliable.score.reliable)) best.reliable = c;
+    }
+  });
+  // nothing flyable with qualified engines: show the cheapest and safest ways with a new engine
+  cands.forEach(function (c) {
+    if (!c.qual.length) return;
+    var qc = c.qual.reduce(function (a, k) { return a + ENGINES[k].qualCost; }, 0);
+    if (!best.cheap || best.cheap.qual.length) { if (c.p.margin >= 60 && (!best.cheap || c.score.cheap + qc / 3 < best.cheap.score.cheap + best.cheap.qual.reduce(function (a, k) { return a + ENGINES[k].qualCost; }, 0) / 3)) best.cheap = c; }
+    if (!best.reliable || best.reliable.qual.length) { if (c.p.margin >= 150 && (!best.reliable || c.score.reliable < best.reliable.score.reliable)) best.reliable = c; }
+  });
+  var cheapCost = best.cheap ? best.cheap.fc : Infinity;
+  cands.forEach(function (c) {
+    if (c.p.margin < 150) return;
+    if (best.cheap && c.fc > Math.max(cheapCost * 1.6, cheapCost + 4)) return;
+    c.nextPay = next === target.dest ? c.p.margin : maxPayload(c.spec, next);
+    if (!best.capable || c.nextPay > best.capable.nextPay + 1e-9 || (Math.abs(c.nextPay - best.capable.nextPay) < 1e-9 && c.fc < best.capable.fc)) best.capable = c;
+  });
+  return ['cheap','capable','reliable'].map(function (k) { var c = best[k]; return c ? { tag:k, spec:c.spec, perf:c.p, flightCost:c.fc, change:c.ch, items:c.items, risk:c.risk, qual:c.qual, nextDest:next, nextPay:c.nextPay } : { tag:k, none:true }; });
+}
+function describeChange(from, to) {
+  var out = [];
+  var e = function (k) { return ENGINES[k].name; };
+  if (from.e1 !== to.e1) out.push('first-stage engines ' + e(from.e1) + ' to ' + e(to.e1));
+  if (from.n1 !== to.n1) out.push((to.n1 > from.n1 ? 'add ' : 'remove ') + Math.abs(to.n1 - from.n1) + ' first-stage engine' + (Math.abs(to.n1 - from.n1) > 1 ? 's' : '') + ' (' + from.n1 + ' to ' + to.n1 + ')');
+  if (from.s1 !== to.s1) out.push((to.s1 > from.s1 ? 'stretch' : 'shorten') + ' the first-stage tank ' + from.s1 * T.s1Step + ' t to ' + to.s1 * T.s1Step + ' t');
+  if (from.e2 !== to.e2) out.push('upper engine ' + e(from.e2) + ' to ' + e(to.e2));
+  if (from.n2 !== to.n2) out.push((to.n2 > from.n2 ? 'add ' : 'remove ') + Math.abs(to.n2 - from.n2) + ' upper engine' + (Math.abs(to.n2 - from.n2) > 1 ? 's' : '') + ' (' + from.n2 + ' to ' + to.n2 + ')');
+  if (from.s2 !== to.s2) out.push((to.s2 > from.s2 ? 'stretch' : 'shorten') + ' the upper tank ' + from.s2 * T.s2Step + ' t to ' + to.s2 * T.s2Step + ' t');
+  if (from.f !== to.f) out.push(T.fairing[to.f].name.toLowerCase() + ' fairing');
+  return out;
+}
+
+// ---- jobs ----
+function signJob(s, id) {
+  var j = getJob(s, id);
+  if (!j || j.status !== 'open' || j.prize) return { ok:false, why:['Not open.'] };
+  j.status = 'signed'; j.signedMonth = s.month;
+  return { ok:true };
+}
+
+// ---- flights ----
+function routeMarketRoom(s, dest) { var m = T.market[dest]; return m ? Math.max(0, m.demand - s.market[dest]) : 0; }
+function planFlight(s, req) {
+  var d = getDesign(s, req.designId), why = [];
+  if (!d) return { ok:false, why:['No rocket.'] };
+  var dest = req.dest, first = !d.proven[dest];
+  var jobs = (req.jobIds || []).map(function (id) { return getJob(s, id); }).filter(function (j) { return j && j.dest === dest && (j.status === 'signed' || (j.prize && j.status === 'open')); });
+  var sats = 0;
+  if (req.sats && s.constellation && SHELLS[s.constellation.shell].dest === dest) sats = Math.max(0, Math.min(req.sats, s.constellation.target - s.constellation.up));
+  var jobMass = jobs.reduce(function (a, j) { return a + j.mass; }, 0);
+  var mass = jobMass + sats * T.sat.mass;
+  var cap = maxPayload(d.spec, dest);
+  var market = 0;
+  if (req.market && !first && T.market[dest]) market = Math.max(0, Math.min(routeMarketRoom(s, dest), safePayload(d.spec, dest) - mass));
+  mass += market;
+  var p = perf(d.spec, mass, dest);
+  if (s.factory.ready < 1) why.push('No rocket is ready in the factory.');
+  var newBlock = Object.keys(d.proven).length === 0;
+  var slots = first && newBlock ? T.firstSlots : T.repeatSlots;
+  if (T.padSlots - s.pad.used < slots) why.push(slots === T.firstSlots ? 'The first flight of a new block needs the pad for the whole month, and the pad has already flown this month.' : 'The pad is booked up this month.');
+  if (d.readyMonth > s.month) why.push(d.name + ' Block ' + d.block + ' is still being refitted (ready in ' + MONTHS[d.readyMonth] + ').');
+  if (d.standDown >= s.month) why.push(d.name + ' is standing down while the last failure is investigated.');
+  [d.spec.e1, d.spec.e2].forEach(function (k) { if (s.engines[k].grounded >= s.month) why.push(ENGINES[k].name + ' is grounded until the investigation ends (' + MONTHS[Math.min(11, s.engines[k].grounded + 1)] + ').'); });
+  if (jobs.some(function (j) { return j.fairing === 'wide'; }) && d.spec.f !== 'wide') why.push('A payload needs the wide fairing.');
+  if (mass <= 0) why.push('Nothing to carry: pick a job, your own satellites or market cargo.');
+  if (p.tw < T.twFloor) why.push('Lift-off thrust-to-weight ' + p.tw.toFixed(2) + ' is below the floor of ' + T.twFloor + ': the rocket would barely leave the pad.');
+  if (p.margin < 0) why.push('Not enough push: ' + Math.round(-p.margin) + ' m/s short even on a perfect day.');
+  if (DEST[dest].from && s.month < DEST[dest].from) why.push('No customer for that yet.');
+  var cost = flightCost(s, d.spec).total + sats * T.sat.cost;
+  var pay = jobs.reduce(function (a, j) { return a + j.pay; }, 0) + market * (T.market[dest] ? T.market[dest].price : 0);
+  var items = first ? firstItems(s, d.spec) : [];
+  return { ok: why.length === 0, why: why, design: d, dest: dest, first: first, jobs: jobs, sats: sats, market: market, mass: mass, cap: cap, perf: p,
+           cost: cost, pay: pay, items: items, itemRisk: riskOfItems(items), newBlock: newBlock, routine: routineRisk(d.spec), shortfall: shortfallChance(d.spec, mass, dest), slots: slots };
+}
+
+var BEAT_ORDER = ['liftoff', 'maxq', 'staging', 'upper', 'orbit'];
+function fly(s, req) {
+  var plan = planFlight(s, req);
+  if (!plan.ok) return { ok:false, why:plan.why };
+  var d = plan.design, spec = d.spec, dest = plan.dest;
+  var r = rngFor(s.seed, 'flight' + s.flightCounter);
+  s.flightCounter++;
+  var disp = drawDisp(r);
+  var actual = perf(spec, plan.mass, dest, disp);
+  var nominal = plan.perf;
+  // partial knowledge for the webcast read-out
+  var afterLiftoff = perf(spec, plan.mass, dest, { t1:disp.t1, i1:1, m1:1, t2:1, i2:1, m2:1 });
+  var afterStaging = perf(spec, plan.mass, dest, { t1:disp.t1, i1:disp.i1, m1:disp.m1, t2:1, i2:1, m2:1 });
+  var failure = null;
+  // named first-time risks, in flight order
+  var items = plan.items.slice().sort(function (a, b) { return BEAT_ORDER.indexOf(a.beat) - BEAT_ORDER.indexOf(b.beat); });
+  for (var i = 0; i < items.length; i++) { var x = r(); if (!failure && x < items[i].p) failure = { kind:'named', beat:items[i].beat, part:items[i].part, cause:items[i].cause, engine:items[i].engine || null, item:items[i].key }; }
+  // routine reliability draw
+  var rr = routineRisk(spec), x2 = r(), x3 = r();
+  if (!failure && x2 < rr.p) {
+    var acc = 0, pick = rr.parts[rr.parts.length - 1];
+    for (var k = 0; k < rr.parts.length; k++) { acc += rr.parts[k].p; if (x3 * rr.p < acc) { pick = rr.parts[k]; break; } }
+    if (pick.engine) { var E = ENGINES[pick.engine]; failure = { kind:'routine', beat: pick.stage === 1 ? 'maxq' : 'upper', part: E.name + ' engine (stage ' + pick.stage + ')', cause: E.causes[Math.floor(r() * E.causes.length)], engine: pick.engine }; }
+    else failure = { kind:'routine', beat:'upper', part:'upper-stage pressurisation valve', cause:'a valve stuck open and the tank lost pressure', engine:null };
+  }
+  if (!failure && actual.margin < 0) failure = { kind:'shortfall', beat:'orbit', part:'upper stage', cause:'it ran out of propellant ' + Math.round(-actual.margin) + ' m/s short of the orbit', engine:null };
+  var success = !failure;
+  // money and records
+  s.cash -= plan.cost; s.spend.flights += flightCost(s, spec).total; s.spend.sats += plan.sats * T.sat.cost;
+  s.factory.ready -= 1; s.pad.used += plan.slots;
+  var counts = engineCounts(spec); Object.keys(counts).forEach(function (k) { s.engines[k].built += counts[k]; });
+  d.flights++; if (!success) d.failures++;
+  // heritage: everything that flew past the point of its own risk is now flown
+  var reached = success ? 99 : BEAT_ORDER.indexOf(failure.beat);
+  var h = s.heritage;
+  if (reached > 0 || (failure && failure.engine !== spec.e1)) { h.flown[spec.e1] = true; }
+  if (reached >= 1 && !(failure && failure.item === 's1')) h.s1Max = Math.max(h.s1Max, spec.s1);
+  if (reached >= 1 && !(failure && failure.item === 'n1')) { h.n1[spec.e1] = h.n1[spec.e1] || []; if (h.n1[spec.e1].indexOf(spec.n1) < 0) h.n1[spec.e1].push(spec.n1); }
+  if (reached >= 3 && !(failure && failure.item === 's2')) h.s2Max = Math.max(h.s2Max, spec.s2);
+  if (reached >= 3 && !(failure && failure.item === 'wide') && spec.f === 'wide') h.wide = true;
+  if (reached >= 4 || (reached === 3 && failure && failure.engine !== spec.e2)) h.flown[spec.e2] = true;
+  if (reached >= 4 && !(failure && failure.item === 'n2')) { h.n2[spec.e2] = h.n2[spec.e2] || []; if (h.n2[spec.e2].indexOf(spec.n2) < 0) h.n2[spec.e2].push(spec.n2); }
+  var news = [], pay = 0, events = [];
+  if (success) {
+    d.proven[dest] = true;
+    plan.jobs.forEach(function (j) { j.status = 'done'; j.by = 'you'; j.doneMonth = s.month; pay += j.pay; s.income.jobs += j.pay; });
+    if (plan.market) { var mp = plan.market * T.market[dest].price; pay += mp; s.income.market += mp; s.market[dest] += plan.market; }
+    if (plan.sats) { s.constellation.up += plan.sats; }
+    s.cash += pay;
+    if (!s.firsts[dest]) s.firsts[dest] = { by:'you', month:s.month };
+    news.push(d.name + ' B' + d.block + ' reached ' + DEST[dest].name.toLowerCase() + (plan.jobs.length ? ' with ' + plan.jobs.map(function (j) { return j.name; }).join(' and ') : '') + '.');
+  } else {
+    plan.jobs.forEach(function (j) {
+      if (j.prize) return;
+      if (!j.reflown && j.deadline >= s.month) { j.reflown = true; j.pay = round(j.pay * T.reflightPay, 2); j.deadline = Math.min(11, Math.max(j.deadline, s.month + 2)); news.push(j.customer + ' has a spare satellite and will re-fly with you at ' + Math.round(T.reflightPay * 100) + ' % of the price, by the end of ' + MONTHS[j.deadline] + '.'); }
+      else { j.status = 'lost'; j.by = null; news.push(j.customer + ' has gone elsewhere.'); }
+    });
+    if (failure.engine) {
+      s.engines[failure.engine].grounded = s.month + 1;
+      var users = s.designs.filter(function (x) { return x.spec.e1 === failure.engine || x.spec.e2 === failure.engine; }).map(function (x) { return x.name; });
+      news.push('Every rocket with ' + ENGINES[failure.engine].name + ' engines is grounded until the end of ' + MONTHS[Math.min(11, s.month + 1)] + ' (' + users.join(', ') + ').');
+      events.push({ id:'ground' + s.flightCounter, kind:'expedite', engine:failure.engine, month:s.month });
+    } else if (failure.kind !== 'shortfall') { d.standDown = s.month; news.push(d.name + ' stands down for the rest of the month.'); }
+    news.push(d.name + ' B' + d.block + ' was lost: ' + failure.part + ', ' + failure.cause + '.');
+  }
+  events.forEach(function (e) { s.events.push(e); });
+  var rec = { n:s.flightCounter, month:s.month, design:d.name, designId:d.id, block:d.block, spec:clone(spec), dest:dest, first:plan.first, jobs:plan.jobs.map(function (j) { return j.id; }),
+              jobNames:plan.jobs.map(function (j) { return j.name; }), sats:plan.sats, market:round(plan.market, 2), mass:round(plan.mass, 3), cost:round(plan.cost, 2), pay:round(pay, 2), success:success,
+              failure:failure, nominal:{ margin:nominal.margin, reserve:nominal.reserve, tw:nominal.tw, dv1:nominal.dv1, req:nominal.req },
+              actual:{ margin:actual.margin, reserve:actual.reserve, tw:actual.tw, dv1:actual.dv1, dv2:actual.dv2, req:actual.req, need2:actual.need2 },
+              partial:{ liftoff:afterLiftoff.reserve, staging:afterStaging.reserve, liftoffM:afterLiftoff.margin, stagingM:afterStaging.margin }, disp:disp, items:plan.items.map(function (i) { return { label:i.label, p:i.p }; }) };
+  s.flights.push(rec);
+  news.forEach(function (t) { addNews(s, s.month, 'you', t); });
+  return { ok:true, rec:rec, news:news };
+}
+
+function resolveEvent(s, evId, choice) {
+  var ev = null, idx = -1;
+  s.events.forEach(function (e, i) { if (e.id === evId) { ev = e; idx = i; } });
+  if (!ev) return { ok:false };
+  s.events.splice(idx, 1);
+  if (ev.kind === 'expedite') {
+    if (choice === 'pay') { s.cash -= T.expediteCost; s.spend.other += T.expediteCost; s.engines[ev.engine].grounded = s.month; addNews(s, s.month, 'you', 'Expedited ' + ENGINES[ev.engine].name + ' investigation: back in service next month.'); }
+    else addNews(s, s.month, 'you', ENGINES[ev.engine].name + ' investigation at normal pace.');
+  } else if (ev.kind === 'undercut') {
+    var j = getJob(s, ev.job);
+    if (choice === 'match') { j.pay = round(j.pay * (1 - T.undercut), 2); addNews(s, s.month, 'you', 'You matched Kestrel on ' + j.name + ': it now pays ' + j.pay.toFixed(1) + ' M.'); }
+    else if (choice === 'early') { j.deadline = Math.min(j.deadline, s.month + 1); j.undercutEarly = true; addNews(s, s.month, 'you', 'You kept your price on ' + j.name + ' by promising it by the end of ' + MONTHS[j.deadline] + '.'); }
+    else { j.status = 'rival'; j.rivalFly = rivalFlyMonth(s, j, s.month); s.cash += T.breakFee; s.income.jobs += T.breakFee; addNews(s, s.month, 'kestrel', j.customer + ' moves ' + j.name + ' to Kestrel. You keep a ' + T.breakFee + ' M break fee.'); }
+  }
+  return { ok:true };
+}
+
+// ---- factory ----
+function overtime(s) {
+  if (s.factory.overtimeMonth === s.month) return { ok:false, why:['Already on overtime this month.'] };
+  s.factory.overtimeMonth = s.month; s.cash -= T.overtimeCost; s.spend.other += T.overtimeCost;
+  s.factory.progress += T.overtimeBoost;
+  if (s.factory.progress >= 1) { s.factory.progress -= 1; s.factory.ready += 1; }
+  return { ok:true };
+}
+function setShift(s, on) { s.factory.shift = !!on; return { ok:true }; }
+function factoryRate(s) { return T.factoryRate + (s.factory.shift ? T.shiftBoost : 0); }
+
+// ---- constellation ----
+function shellIncome(shellKey, n) {
+  if (n < T.sat.minService) return 0;
+  var sh = SHELLS[shellKey], tot = 0;
+  BANDS.forEach(function (b) { tot += b.demand * (1 - Math.exp(-sh.k[b.key] * n)); });
+  return tot;
+}
+function bandCoverage(shellKey, n) { var sh = SHELLS[shellKey]; return BANDS.map(function (b) { return 1 - Math.exp(-sh.k[b.key] * n); }); }
+function planConstellation(s, shell, target) {
+  if (s.constellation && s.constellation.up > 0) return { ok:false, why:['Satellites are already up: the orbit is fixed for this year.'] };
+  if (!s.constellation) { s.cash -= T.sat.setup; s.spend.other += T.sat.setup; }
+  s.constellation = { shell:shell, target:Math.max(T.sat.minService, Math.min(T.sat.maxTarget, target)), up:0 };
+  return { ok:true };
+}
+
+// ---- the rival ----
+function rivalCan(s, dest, mass, month) {
+  if (dest === 'high') return month >= s.rival.highFrom && mass <= RIVAL.cap.high;
+  if (dest === 'moon') return false;
+  return mass <= RIVAL.cap[dest];
+}
+function rivalFlyMonth(s, j, month) {
+  var m = month + 1;
+  if (j.dest === 'high') m = Math.max(m, s.rival.highFrom);
+  return m;
+}
+function rivalFlight(s, label, pFail, key) {
+  var r = rngFor(s.seed, 'rival' + key);
+  var ok = r() >= pFail;
+  s.rival.flights.push({ month:s.month, label:label, ok:ok });
+  if (ok) s.rival.wins++; else s.rival.fails++;
+  return ok;
+}
+
+// ---- end of month ----
+function endMonth(s) {
+  if (s.events.length) return { ok:false, why:['Answer the open question first.'] };
+  var m = s.month, news = [];
+  function say(who, t) { addNews(s, m, who, t); news.push({ who:who, text:t }); }
+  // rival flights this month
+  RIVAL.own.forEach(function (o, i) {
+    if (o.month !== m) return;
+    var ok = rivalFlight(s, o.label, o.pFail || RIVAL.pFail, 'own' + i);
+    if (o.test) { if (ok) { s.rival.highFrom = m + 1; if (!s.firsts.high) s.firsts.high = { by:'kestrel', month:m }; } else s.rival.highFrom = m + 3; }
+    if (ok && !s.firsts[o.dest]) s.firsts[o.dest] = { by:'kestrel', month:m };
+    say('kestrel', 'Kestrel flew ' + o.label + (ok ? '. Clean flight.' : '. It failed. ' + RIVAL.quotes.fail));
+    if (o.test && !ok) {
+      s.jobs.forEach(function (j) { if (j.status === 'rival' && j.dest === 'high') j.rivalFly = Math.max(j.rivalFly, s.rival.highFrom); });
+      say('kestrel', 'Kestrel\'s high-orbit customers wait: next attempt not before ' + MONTHS[Math.min(11, s.rival.highFrom)] + '.');
+    }
+  });
+  s.jobs.forEach(function (j) {
+    if (j.status === 'rival' && j.rivalFly === m) {
+      var ok = rivalFlight(s, j.name, RIVAL.pFail, 'job' + j.id + m);
+      if (ok) { j.status = 'rivalDone'; j.by = 'kestrel'; j.doneMonth = m; if (!s.firsts[j.dest]) s.firsts[j.dest] = { by:'kestrel', month:m }; say('kestrel', 'Kestrel delivered ' + j.name + ' for ' + j.customer + '.'); }
+      else { j.status = 'open'; j.rivalBid = null; j.deadline = Math.min(11, Math.max(j.deadline, m + 2)); j.reopened = true;
+             say('kestrel', 'Kestrel lost ' + j.name + ' on the way up. ' + RIVAL.quotes.fail);
+             say('market', j.customer + ' has a spare and is looking for a new ride, by the end of ' + MONTHS[j.deadline] + '.'); }
+    }
+  });
+  var probe = getJob(s, 'probe');
+  if (probe.status === 'open' && probe.rivalAttempt === m) {
+    var okp = rivalFlight(s, 'its Moon probe', 0.45, 'probe');
+    if (okp) { probe.status = 'rivalDone'; probe.by = 'kestrel'; s.firsts.moon = { by:'kestrel', month:m }; say('kestrel', 'Kestrel\'s probe is on its way to the Moon. The prize is theirs.'); }
+    else say('kestrel', 'Kestrel\'s Moon probe was lost in the upper-stage burn. The prize is still open, to the end of December.');
+  }
+  // rival bids on what you left unsigned
+  s.jobs.forEach(function (j) {
+    if (j.status === 'open' && !j.prize && j.rivalBid === m) {
+      var fm = rivalFlyMonth(s, j, m);
+      if (fm <= 11 && rivalCan(s, j.dest, j.mass, fm)) {
+        j.status = 'rival'; j.rivalFly = fm;
+        var qs = RIVAL.quotes.sign; say('kestrel', 'Kestrel signed ' + j.name + ', to fly in ' + MONTHS[fm] + '. ' + qs[s.rival.flights.length % qs.length]);
+      }
+    }
+  });
+  // your deadlines
+  s.jobs.forEach(function (j) {
+    if (j.deadline !== m) return;
+    if (j.status === 'signed') {
+      var pen = round(j.basePay * T.missPenalty, 2); s.cash -= pen; s.spend.other += pen;
+      var fm = rivalFlyMonth(s, j, m);
+      if (fm <= 11 && rivalCan(s, j.dest, j.mass, fm)) { j.status = 'rival'; j.rivalFly = fm; say('market', 'You missed the ' + j.name + ' deadline: ' + pen.toFixed(1) + ' M penalty, and the customer moves to Kestrel.'); }
+      else { j.status = 'lost'; say('market', 'You missed the ' + j.name + ' deadline: ' + pen.toFixed(1) + ' M penalty. The customer walks away.'); }
+    } else if (j.status === 'open') { j.status = 'expired'; say('market', j.name + ' closed without a launch provider.'); }
+  });
+  // money
+  var fixed = T.monthlyFixed + (s.factory.shift ? T.shiftCost : 0);
+  s.cash -= fixed; s.spend.fixed += fixed;
+  ENGINE_ORDER.forEach(function (k) {
+    var e = s.engines[k], E = ENGINES[k];
+    if (!e.qualified && e.qualReady !== null) {
+      var per = E.qualCost / E.qualMonths; s.cash -= per; s.spend.qual += per; e.qualPaid = (e.qualPaid || 0) + per;
+      if (e.qualReady <= m + 1) { e.qualified = true; say('you', E.name + ' is qualified. It can go on a design from ' + MONTHS[Math.min(11, m + 1)] + '. Its first flight still carries first-flight risk.'); }
+    }
+  });
+  if (s.constellation && s.constellation.up > 0) { var inc = shellIncome(s.constellation.shell, s.constellation.up); s.cash += inc; s.income.sats += inc; }
+  if (s.cash < 0) { var int = -s.cash * T.interest; s.cash -= int; s.spend.other += int; }
+  // factory
+  s.factory.progress += factoryRate(s);
+  while (s.factory.progress >= 1) { s.factory.progress -= 1; s.factory.ready += 1; }
+  // next month
+  s.month = m + 1; s.pad.used = 0;
+  if (s.cash < T.overdraft) { s.over = true; s.overReason = 'bankrupt'; say('market', 'The bank closed your credit line. The company stops here.'); return { ok:true, news:news }; }
+  if (s.month >= 12) { s.over = true; s.overReason = 'year'; return { ok:true, news:news }; }
+  s.jobs.forEach(function (j) {
+    if (j.status !== 'hidden' || j.appear !== s.month) return;
+    if (j.repeatOf) {
+      var prev = getJob(s, j.repeatOf);
+      if (prev.by === 'kestrel') { j.status = 'rival'; j.rivalFly = s.month + 1; say('market', j.customer + ' gave batch 2 straight to Kestrel, who flew batch 1.'); return; }
+      j.status = 'open'; if (prev.by === 'you') { j.rivalBid = Math.max(j.rivalBid, s.month + 2); say('market', j.customer + ' offers you batch 2 first: ' + j.mass + ' t to low orbit, ' + j.pay + ' M.'); return; }
+    }
+    j.status = 'open';
+    say('market', 'New job: ' + j.name + ' for ' + j.customer + '. ' + j.mass + ' t to ' + DEST[j.dest].name.toLowerCase() + ', ' + j.pay + ' M' + (j.prize ? ', first to fly wins.' : ', by the end of ' + MONTHS[j.deadline] + '.'));
+  });
+  if (s.month === 4) undercut(s, say);
+  return { ok:true, news:news };
+}
+function undercut(s, say) {
+  var mine = s.jobs.filter(function (j) { return j.status === 'signed' && !j.prize; }).sort(function (a, b) { return b.pay - a.pay; });
+  say('kestrel', 'Kestrel cut its prices by ' + Math.round(T.undercut * 100) + ' %. ' + RIVAL.quotes.undercut);
+  if (mine.length) { s.events.push({ id:'undercut', kind:'undercut', job:mine[0].id, month:s.month }); }
+  else s.jobs.forEach(function (j) { if (j.status === 'open' && !j.prize) j.pay = round(j.pay * (1 - T.undercut), 2); });
+}
+
+// ---- year summary ----
+function bestCostKg(s, dest) { var b = null; s.designs.forEach(function (d) { if (needsQual(s, d.spec).length) return; var c = costPerKg(s, d.spec, dest); if (c !== null && (b === null || c < b.c)) b = { c:c, d:d }; }); return b; }
+function summary(s) {
+  var mine = s.flights, ok = mine.filter(function (f) { return f.success; }).length;
+  return { cash:s.cash, flights:mine.length, ok:ok, failed:mine.length - ok,
+           jobsWon:s.jobs.filter(function (j) { return j.by === 'you'; }).map(function (j) { return j.name; }),
+           jobsRival:s.jobs.filter(function (j) { return j.by === 'kestrel'; }).map(function (j) { return j.name; }),
+           firsts:s.firsts, startKg:s.start.costKg, nowKg: bestCostKg(s, 'leo'), sats: s.constellation ? s.constellation.up : 0,
+           satIncome: s.constellation ? shellIncome(s.constellation.shell, s.constellation.up) : 0, rival:s.rival };
+}
+
+return { G0:G0, MONTHS:MONTHS, MON3:MON3, DEST:DEST, DEST_ORDER:DEST_ORDER, ENGINES:ENGINES, ENGINE_ORDER:ENGINE_ORDER, T:T, BANDS:BANDS, SHELLS:SHELLS, RIVAL:RIVAL, JOB_DEFS:JOB_DEFS,
+  newGame:newGame, perf:perf, maxPayload:maxPayload, safePayload:safePayload, liftoffTw:liftoffTw, flightCost:flightCost, costPerKg:costPerKg, unitCost:unitCost, engineCounts:engineCounts,
+  firstItems:firstItems, riskOfItems:riskOfItems, routineRisk:routineRisk, shortfallChance:shortfallChance, changeCost:changeCost, specCheck:specCheck, specEq:specEq, needsQual:needsQual, engineUsable:engineUsable,
+  commitDesign:commitDesign, addVariant:addVariant, qualify:qualify, getDesign:getDesign, getJob:getJob, proposals:proposals, describeChange:describeChange,
+  signJob:signJob, planFlight:planFlight, fly:fly, resolveEvent:resolveEvent, overtime:overtime, setShift:setShift, factoryRate:factoryRate,
+  shellIncome:shellIncome, bandCoverage:bandCoverage, planConstellation:planConstellation, endMonth:endMonth, summary:summary, bestCostKg:bestCostKg, clone:clone, rngFor:rngFor, routeMarketRoom:routeMarketRoom };
+})();
+if (typeof module !== 'undefined') module.exports = Sim;
+/*LOGIC-END*/
+</script>
+<script>
+/*UI-BEGIN*/
+(function () {
+'use strict';
+var S = Sim, T = S.T;
+var state = null, undo = [], view = 'intro', ui = {}, meta = null;
+var app = document.getElementById('app'), tipEl = document.getElementById('tip');
+
+// ---------- formatting ----------
+function M(x) { return (x < 0 ? '−' : '') + Math.abs(x).toFixed(1) + ' M'; }
+function t(x) { return x.toFixed(2) + ' t'; }
+function pct(x, d) { return (x * 100).toFixed(d === undefined ? 1 : d) + ' %'; }
+function kgc(x) { return x === null || x === undefined ? '—' : x.toFixed(1) + ' k/kg'; }
+function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+function tip(text) { return ' data-tip="' + esc(text) + '"'; }
+function shortPct(spec, mass, dest) { var c = S.shortfallChance(spec, mass, dest); return '<span class="' + (c > 0.2 ? 'bad' : c > 0 ? 'acc' : 'ok') + '">' + (c > 0 && c < 0.01 ? 'under 1 %' : Math.round(c * 100) + ' %') + '</span>'; }
+function shortTxt(spec, mass, dest) { var c = S.shortfallChance(spec, mass, dest); return c <= 0 ? 'No realistic chance of running short.' : 'Chance of running short: ' + shortPct(spec, mass, dest) + '.'; }
+function mon(m) { return S.MONTHS[Math.max(0, Math.min(11, m))]; }
+function endOf(m) { return 'end of ' + S.MON3[Math.max(0, Math.min(11, m))]; }
+
+// ---------- measurement: every decision and screen, with time ----------
+function now() { return Date.now(); }
+function newMeta(seed) { return { seed:seed, start:now(), lastDecision:now(), viewSince:now(), viewTimes:{}, log:[], deskOpens:{ asked:0, unasked:0 }, watched:[], answers:null }; }
+function logDecision(text) {
+  var tn = now(), dt = (tn - meta.lastDecision) / 1000; meta.lastDecision = tn;
+  meta.log.push({ at:(tn - meta.start) / 1000, dt:dt, month:state ? state.month : 0, view:view, text:text });
+}
+function setView(v, asked) {
+  var tn = now();
+  meta.viewTimes[view] = (meta.viewTimes[view] || 0) + (tn - meta.viewSince) / 1000; meta.viewSince = tn;
+  if (v === 'desk' && view !== 'desk') { if (asked) meta.deskOpens.asked++; else meta.deskOpens.unasked++; meta.log.push({ at:(tn - meta.start) / 1000, dt:0, month:state.month, view:v, text:'(opened the design desk' + (asked ? ' from a prompt' : ' unprompted') + ')', screen:true }); }
+  view = v; render();
+}
+function decide(text, fn, opts) {
+  var snap = S.clone(state);
+  var res = fn();
+  if (res && res.ok === false) { toast((res.why || ['Not possible.']).join(' ')); state = snap; render(); return res; }
+  if (!(opts && opts.noUndo)) undo.push({ snap:snap, text:text }); else undo = [];
+  logDecision(text);
+  render();
+  return res;
+}
+
+// ---------- tooltips ----------
+document.addEventListener('mouseover', function (e) {
+  var el = e.target.closest && e.target.closest('[data-tip]');
+  if (!el) { tipEl.style.display = 'none'; return; }
+  tipEl.textContent = el.getAttribute('data-tip'); tipEl.style.display = 'block';
+});
+document.addEventListener('mousemove', function (e) {
+  if (tipEl.style.display !== 'block') return;
+  var x = e.clientX + 14, y = e.clientY + 14, w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 10; if (y + h > innerHeight - 8) y = e.clientY - h - 10;
+  tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+});
+var toastTimer = null;
+function toast(msg) {
+  var el = document.querySelector('.toast'); if (el) el.remove();
+  el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; document.body.appendChild(el);
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.remove(); }, 4200);
+}
+
+// ---------- start / restart ----------
+function start(seed) {
+  state = S.newGame(seed); undo = []; meta = newMeta(seed);
+  ui = { draft:null, deskDesign:'d1', target:null, fly:{ designId:'d1', dest:'leo', jobs:{}, sats:0, market:true }, shell:'mid', satTarget:12, hint:0, monthNews:null };
+  view = 'jobs'; render();
+}
+function restart(sameSeed) {
+  var old = meta;
+  var seed = sameSeed ? state.seed : String(Math.floor(Math.random() * 90000) + 10000);
+  start(seed);
+  meta.previous = old;
+}
+
+// ---------- rendering ----------
+function render() {
+  if (view === 'intro') { app.innerHTML = renderIntro(); return; }
+  if (state.over && view !== 'end') { view = 'end'; }
+  if (view === 'end') { app.innerHTML = renderEnd(); return; }
+  var html = renderStrip() + '<div class="body">' + renderNav() + '<main>' + renderMain() + '</main>' + renderAside() + '</div>' + renderTimeline();
+  app.innerHTML = html;
+  if (state.events.length && !ui.flight) app.insertAdjacentHTML('beforeend', renderEvent(state.events[0]));
+  else if (ui.monthNews) app.insertAdjacentHTML('beforeend', renderMonthNews());
+  if (ui.flight) app.insertAdjacentHTML('beforeend', renderFlightShell());
+  if (ui.flight) mountFlight();
+}
+
+function renderIntro() {
+  return '<div class="intro"><div class="dim" style="letter-spacing:.12em;font-size:12px">SPATIUM · YEAR ONE · PAPER PLAYTEST</div>' +
+    '<h1 style="font-size:28px;margin:10px 0 14px">You run a small launch company.</h1>' +
+    '<p>You have one two-stage rocket, one pad, a factory that finishes a rocket about every two months, and money for about two failures. Three customers want rides this year, and a rival called Kestrel Orbital wants the same customers.</p>' +
+    '<p style="margin-top:22px"><button class="primary" data-act="begin">Open January</button> <span class="faint" style="margin-left:12px;font-size:12px">About 25 minutes. Hover any dotted word or number for what it means.</span></p></div>';
+}
+
+function stripJobs() {
+  return state.jobs.filter(function (j) { return j.status === 'open' || j.status === 'signed'; }).map(function (j) {
+    var left = j.deadline - state.month, cls = 'chip' + (j.status === 'signed' ? ' signed' : '') + (left <= 0 && j.status === 'signed' ? ' urgent' : '');
+    var bid = j.status === 'open' && j.rivalBid !== null && j.rivalBid !== undefined && !j.prize ? ' · Kestrel bids ' + S.MON3[j.rivalBid] : '';
+    return '<span class="' + cls + '"' + tip((j.status === 'signed' ? 'Signed. ' : j.prize ? 'Prize: first to fly wins. ' : 'Open, not signed. ') + j.mass + ' t to ' + S.DEST[j.dest].name.toLowerCase() + ', ' + j.pay + ' M. Due by the ' + endOf(j.deadline) + '.' + (bid ? ' Kestrel signs it at the ' + endOf(j.rivalBid) + ' if you have not.' : '')) + '>' + esc(j.name.split(' ')[0]) + ' <span class="mono">' + S.MON3[j.deadline] + '</span>' + bid + '</span>';
+  }).join('');
+}
+function renderStrip() {
+  var f = state.factory, padFree = T.padSlots - state.pad.used;
+  var grounded = S.ENGINE_ORDER.filter(function (k) { return state.engines[k].grounded >= state.month; });
+  var padTxt = ui.flight && ui.flight.pre ? '<span class="acc">flight under way</span>' : grounded.length ? '<span class="bad">' + grounded.map(function (k) { return S.ENGINES[k].name; }).join(', ') + ' grounded</span>' : padFree === 2 ? 'free' : padFree === 1 ? '1 slot left' : '<span class="dim">done this month</span>';
+  var rate = S.factoryRate(state), nextIn = f.progress >= 1 ? 0 : Math.ceil((1 - f.progress) / rate - 1e-9);
+  return '<div class="strip">' +
+    '<div class="cell"><div class="lab">Month</div><div class="val">' + mon(state.month) + '</div></div>' +
+    '<div class="cell"' + tip('Money in the bank, in millions. Fixed costs of ' + T.monthlyFixed + ' M come off at the end of every month. You can go down to ' + T.overdraft + ' M on credit (' + T.interest * 100 + ' % a month); below that the company folds.') + '><div class="lab">Cash</div><div class="val ' + (state.cash < 0 ? 'bad' : '') + '">' + M(ui.flight && ui.flight.pre ? ui.flight.pre.cash : state.cash) + '</div></div>' +
+    '<div class="cell"' + tip('One pad. A repeat flight takes it for two weeks, so two repeats a month. The first flight of a new design or block takes it for the whole month: checks, rehearsals, a long countdown.') + '><div class="lab">Pad</div><div class="val" style="font-size:13px;padding-top:2px">' + padTxt + '</div></div>' +
+    '<div class="cell"' + tip('Rockets ready to fly, and progress on the next one. The factory finishes about ' + (rate * 12).toFixed(0) + ' rockets a year. Each rocket is fitted to the current design when it flies; you pay for it then.') + '><div class="lab">Factory</div><div class="val">' + f.ready + ' ready <span class="dim" style="font-size:12px">· next ' + (nextIn <= 0 ? 'now' : 'in ' + nextIn + ' mo') + '</span></div></div>' +
+    '<div class="cell jobs">' + stripJobs() + '</div>' +
+    '<div class="acts"><button class="small" data-act="undo" ' + (undo.length ? '' : 'disabled') + tip(undo.length ? 'Undo: ' + undo[undo.length - 1].text + '. (Flights and month ends cannot be undone.)' : 'Nothing to undo. Flights and month ends cannot be undone.') + '>Undo</button>' +
+    '<button class="primary" data-act="endMonth" ' + (state.events.length ? 'disabled' : '') + '>End ' + S.MON3[state.month] + ' →</button></div></div>';
+}
+function renderNav() {
+  var openJobs = state.jobs.filter(function (j) { return j.status === 'open'; }).length;
+  var tabs = [['jobs', 'Jobs', openJobs ? openJobs + ' open' : ''], ['desk', 'Design desk', ''], ['fly', 'Fly', state.factory.ready ? state.factory.ready + ' ready' : ''], ['net', 'Constellation', state.constellation ? state.constellation.up + ' up' : ''], ['record', 'Record', '']];
+  return '<nav>' + tabs.map(function (x) { return '<button class="' + (view === x[0] ? 'on' : '') + '" data-act="view" data-v="' + x[0] + '">' + x[1] + (x[2] ? '<span class="badge">' + x[2] + '</span>' : '') + '</button>'; }).join('') +
+    '<div style="padding:18px 14px 0" class="faint"><div style="font-size:11px">Seed <span class="mono">' + esc(state.seed) + '</span></div>' +
+    '<div style="margin-top:8px"><button class="small" data-act="restart" data-same="1">Restart, same seed</button></div><div style="margin-top:6px"><button class="small" data-act="restart">Restart, new seed</button></div></div></nav>';
+}
+function renderMain() {
+  if (view === 'jobs') return renderJobs();
+  if (view === 'desk') return renderDesk();
+  if (view === 'fly') return renderFly();
+  if (view === 'net') return renderNet();
+  if (view === 'record') return renderRecord();
+  return '';
+}
+
+// ---------- the chief engineer's one line ----------
+function engineerLine() {
+  var s = state, d0 = s.designs[0];
+  var signed = s.jobs.filter(function (j) { return j.status === 'signed'; });
+  var open = s.jobs.filter(function (j) { return j.status === 'open' && !j.prize; });
+  if (s.month === 0 && !signed.length) return 'Kestrel signs whatever you have not signed by its bid date. Wren does the Lattice swarm today. Meridian is a stretch, and Halo-7 is out of reach without a better upper stage. What do we chase?';
+  var g = S.ENGINE_ORDER.filter(function (k) { return s.engines[k].grounded >= s.month; });
+  if (g.length) return S.ENGINES[g[0]].name + ' is grounded. Anything with it waits. This is the price of one engine line.';
+  var due = signed.filter(function (j) { return j.deadline <= s.month + 1; });
+  if (due.length) {
+    var j = due[0], best = null;
+    s.designs.forEach(function (d) { var p = S.maxPayload(d.spec, j.dest); if (!best || p > best.p) best = { d:d, p:p }; });
+    if (best.p < j.mass) return j.name + ' is due by the ' + endOf(j.deadline) + ', and nothing we have can lift ' + j.mass + ' t to ' + S.DEST[j.dest].name.toLowerCase() + '. <button class="link" data-act="deskFor" data-job="' + j.id + '">Open the desk for it</button>';
+    return j.name + ' is due by the ' + endOf(j.deadline) + '. ' + best.d.name + ' can lift ' + t(best.p) + ' there. <button class="link" data-act="flyFor" data-job="' + j.id + '">Plan the flight</button>';
+  }
+  if (s.factory.ready === 0) return 'No rocket on the floor this month. Overtime gets one out sooner, at a price.';
+  if (signed.length) return signed.length + ' signed job' + (signed.length > 1 ? 's' : '') + ' waiting. ' + s.factory.ready + ' rocket' + (s.factory.ready > 1 ? 's' : '') + ' ready.';
+  if (open.length) return open.length + ' job' + (open.length > 1 ? 's' : '') + ' open. Anything we do not sign, Kestrel will.';
+  return 'No contracts in hand. A proven route with market cargo or our own satellites keeps the pad earning.';
+}
+function renderAside() {
+  var news = ui.flight && ui.flight.pre ? state.news.slice(0, ui.flight.pre.news) : state.news;
+  var items = news.slice().reverse().slice(0, 40).map(function (n) {
+    return '<div class="item"><span class="date">' + String(n.day).padStart(2, '0') + ' ' + S.MON3[n.month] + '</span>' + (n.who === 'kestrel' ? '<span class="k">Kestrel </span>' : n.who === 'market' ? '<span class="dim">Market </span>' : '') + esc(n.text) + '</div>';
+  }).join('');
+  return '<aside><div class="engineer"><div class="who">Chief engineer</div>' + engineerLine() + '</div><div class="wire"><div class="who">News wire</div>' + items + '</div></aside>';
+}
+
+// ---------- timeline ----------
+function renderTimeline() {
+  var W = 1000, colW = W / 12, H = 64;
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" preserveAspectRatio="none" style="display:block">';
+  for (var m = 0; m < 12; m++) {
+    var x = m * colW;
+    svg += '<rect x="' + x + '" y="0" width="' + colW + '" height="' + H + '" fill="' + (m === state.month ? '#1a1f26' : 'transparent') + '" stroke="#1c232a"/>';
+    svg += '<text x="' + (x + 4) + '" y="11" font-size="9" fill="' + (m === state.month ? '#e8a33d' : '#5a6572') + '" font-family="monospace">' + S.MON3[m].toUpperCase() + '</text>';
+  }
+  svg += '<text x="' + (W - 4) + '" y="28" font-size="8" fill="#5a6572" text-anchor="end" font-family="monospace">YOU</text><text x="' + (W - 4) + '" y="52" font-size="8" fill="#5a6572" text-anchor="end" font-family="monospace">KESTREL</text>';
+  var perMonth = {};
+  state.flights.forEach(function (f) { if (ui.flight && ui.flight.pre && f.n > ui.flight.pre.flights) return; var i = perMonth['y' + f.month] = (perMonth['y' + f.month] || 0) + 1; var x = f.month * colW + 10 + (i - 1) * 14; svg += mark(x, 28, f.success, true); });
+  state.rival.flights.forEach(function (f) { var i = perMonth['k' + f.month] = (perMonth['k' + f.month] || 0) + 1; var x = f.month * colW + 10 + (i - 1) * 14; svg += mark(x, 50, f.ok, true); });
+  // Kestrel plans
+  state.jobs.forEach(function (j) { if (j.status === 'rival' && j.rivalFly !== null && j.rivalFly >= state.month) { var i = perMonth['k' + j.rivalFly] = (perMonth['k' + j.rivalFly] || 0) + 1; svg += mark(j.rivalFly * colW + 10 + (i - 1) * 14, 50, null, false); } });
+  S.RIVAL.own.forEach(function (o) { if (o.month >= state.month) { var i = perMonth['k' + o.month] = (perMonth['k' + o.month] || 0) + 1; svg += mark(o.month * colW + 10 + (i - 1) * 14, 50, null, false); } });
+  var probe = S.getJob(state, 'probe'); if (probe.status === 'open' && probe.rivalAttempt >= state.month) { var ii = perMonth['k' + probe.rivalAttempt] = (perMonth['k' + probe.rivalAttempt] || 0) + 1; svg += mark(probe.rivalAttempt * colW + 10 + (ii - 1) * 14, 50, null, false, true); }
+  // deadlines of jobs you signed
+  var dl = {};
+  state.jobs.forEach(function (j) { if (j.status === 'signed') { var k = dl[j.deadline] = (dl[j.deadline] || 0) + 1; var x = (j.deadline + 1) * colW - 3; svg += '<line x1="' + x + '" y1="16" x2="' + x + '" y2="44" stroke="#e8a33d" stroke-width="2"/><text x="' + (x - 3) + '" y="' + (22 + k * 9) + '" font-size="8" fill="#e8a33d" text-anchor="end" font-family="monospace">' + esc(j.name.split(' ')[0]) + '</text>'; } });
+  svg += '</svg>';
+  return '<div class="timeline"><div class="faint" style="font-size:11px;margin-bottom:2px"><span' + tip('Filled: flown and reached orbit. Cross: failed. Hollow: Kestrel has announced it. Amber lines: deadlines of jobs you signed.') + '>Year one</span></div>' + svg + '</div>';
+  function mark(x, y, ok, done, star) {
+    if (!done) return '<circle cx="' + x + '" cy="' + y + '" r="4.5" fill="none" stroke="' + (star ? '#e8a33d' : '#8a96a3') + '" stroke-width="1.3"/>';
+    if (ok) return '<circle cx="' + x + '" cy="' + y + '" r="4.5" fill="' + (y < 40 ? '#e8a33d' : '#8a96a3') + '"/>';
+    return '<path d="M' + (x - 4) + ' ' + (y - 4) + 'L' + (x + 4) + ' ' + (y + 4) + 'M' + (x + 4) + ' ' + (y - 4) + 'L' + (x - 4) + ' ' + (y + 4) + '" stroke="#d9736b" stroke-width="2"/>';
+  }
+}
+
+// ---------- jobs ----------
+function bestFit(j) {
+  var best = null;
+  state.designs.forEach(function (d) { var p = S.perf(d.spec, j.mass, j.dest), cap = S.maxPayload(d.spec, j.dest); if (!best || cap > best.cap) best = { d:d, p:p, cap:cap }; });
+  return best;
+}
+function renderJobs() {
+  var vis = state.jobs.filter(function (j) { return j.status !== 'hidden'; });
+  var order = { open:0, signed:1, rival:2, done:3, rivalDone:4, lost:5, expired:6 };
+  vis.sort(function (a, b) { return order[a.status] - order[b.status] || a.deadline - b.deadline; });
+  var html = '<h2>Jobs</h2><p class="dim" style="margin-top:-4px">Sign what you mean to fly. Signing is free, but missing a deadline costs ' + T.missPenalty * 100 + ' % of the price and the customer goes to Kestrel. Kestrel signs whatever is still open at its bid date.</p>';
+  html += vis.map(function (j) {
+    var fit = bestFit(j), st = j.status, live = st === 'open' || st === 'signed';
+    var statusTxt = { open: j.prize ? '<span class="tag first">Prize: no contract</span>' : '<span class="tag">Open</span>', signed:'<span class="tag first">Signed</span>', rival:'<span class="tag">Kestrel, flying ' + S.MON3[j.rivalFly] + '</span>', done:'<span class="tag ok">Delivered by you</span>', rivalDone:'<span class="tag">Delivered by Kestrel</span>', lost:'<span class="tag bad">Lost</span>', expired:'<span class="tag">Closed</span>' }[st];
+    var fitTxt = '';
+    if (live) {
+      var ok = fit.cap >= j.mass, wide = j.fairing === 'wide';
+      fitTxt = '<div style="margin-top:8px;font-size:13px">' + (ok
+        ? '<span class="ok">Fits.</span> ' + fit.d.name + ' B' + fit.d.block + ' lifts ' + t(fit.cap) + ' to ' + S.DEST[j.dest].name.toLowerCase() + '. With this load the upper stage keeps <span class="mono"' + tip('Reserve: propellant left in the upper stage when it reaches the orbit, as a share of its load. Real flights vary: engines push ±2 %, burn ±1 % more or less efficiently, and parts weigh ±1.5 %. Together that is worth up to about ±100 m/s.') + '>' + pct(fit.p.reserve) + '</span> in reserve (' + Math.round(fit.p.margin) + ' m/s to spare). ' + shortTxt(fit.d.spec, j.mass, j.dest)
+        : '<span class="bad">Out of reach today.</span> Your best rocket lifts ' + t(fit.cap) + ' there; this needs ' + t(j.mass) + '.') + (wide && !state.designs.some(function (d) { return d.spec.f === 'wide'; }) ? ' <span class="acc">Needs the wide fairing.</span>' : '') + ' <button class="link" data-act="deskFor" data-job="' + j.id + '">Design for this</button></div>';
+    }
+    var bid = st === 'open' && !j.prize ? (j.rivalBid !== null && j.rivalBid !== undefined ? 'Kestrel bids at the ' + endOf(j.rivalBid) + '.' : 'Kestrel is out of this one.') : '';
+    if (j.prize && st === 'open') bid = 'Kestrel attempts it in ' + mon(j.rivalAttempt) + '.';
+    return '<div class="card ' + (st === 'signed' ? 'signed' : '') + (live ? '' : ' gone') + '"><div class="row" style="justify-content:space-between"><div><b>' + esc(j.name) + '</b> <span class="dim">for ' + esc(j.customer) + '</span></div>' + statusTxt + '</div>' +
+      '<div class="row" style="margin-top:6px;gap:18px;font-size:13px"><span>' + esc(j.what) + '</span><span class="mono">' + t(j.mass) + '</span><span' + tip(S.DEST[j.dest].tip) + '>' + S.DEST[j.dest].name + '</span>' + (j.fairing === 'wide' ? '<span' + tip('The payload is too wide for the standard fairing (the nose cone that protects it). The wide fairing weighs 0.3 t more.') + '>wide fairing</span>' : '') +
+      '<span class="mono acc">' + j.pay.toFixed(1) + ' M</span><span>due by the ' + endOf(j.deadline) + '</span>' + (j.reflown ? '<span class="dim">(re-flight price)</span>' : '') + '</div>' +
+      '<div class="dim" style="font-size:13px;margin-top:4px">' + esc(j.blurb) + ' ' + bid + '</div>' + fitTxt +
+      (st === 'open' && !j.prize ? '<div style="margin-top:9px"><button class="primary small" data-act="sign" data-job="' + j.id + '">Sign ' + esc(j.name) + '</button></div>' : '') +
+      (st === 'signed' || (st === 'open' && j.prize) ? '<div style="margin-top:9px"><button class="small" data-act="flyFor" data-job="' + j.id + '">Plan the flight</button></div>' : '') + '</div>';
+  }).join('');
+  return html;
+}
+
+// ---------- design desk ----------
+function deskDesign() { return S.getDesign(state, ui.deskDesign) || state.designs[0]; }
+function ensureDraft() { var d = deskDesign(); if (!ui.draft || ui.draft.of !== d.id + ':' + d.block) ui.draft = { of:d.id + ':' + d.block, spec:S.clone(d.spec) }; return ui.draft.spec; }
+function deskTarget() {
+  var list = targetList();
+  if (ui.target && list.some(function (x) { return x.id === ui.target; })) return list.filter(function (x) { return x.id === ui.target; })[0];
+  return list[0];
+}
+function targetList() {
+  var out = [];
+  state.jobs.forEach(function (j) { if (j.status === 'signed' || j.status === 'open') out.push({ id:j.id, label:j.name + ' · ' + j.mass + ' t to ' + S.DEST[j.dest].name.toLowerCase() + (j.status === 'signed' ? ' (signed)' : ''), dest:j.dest, mass:j.mass, fairing:j.fairing }); });
+  out.sort(function (a, b) { return (b.label.indexOf('(signed)') >= 0) - (a.label.indexOf('(signed)') >= 0); });
+  out.push({ id:'free-leo', label:'Most payload to low orbit (1.5 t)', dest:'leo', mass:1.5, fairing:'std' });
+  out.push({ id:'free-high', label:'1 t to high orbit', dest:'high', mass:1.0, fairing:'wide' });
+  return out;
+}
+function rocketSvg(spec, w, h) {
+  var s1h = spec.s1 * 13, s2h = spec.s2 * 9 + 8, fh = 34, ih = 6, total = s1h + s2h + fh + ih + 22;
+  var scale = Math.min(1, (h - 10) / total), cx = w / 2, bw = 30, y = h - 6;
+  var g = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><g transform="translate(' + cx + ',' + y + ') scale(' + scale + ') translate(' + (-cx) + ',' + (-y) + ')">';
+  // engines stage 1
+  var n1 = spec.n1, ew = Math.min(9, (bw + 6) / n1);
+  for (var i = 0; i < n1; i++) { var ex = cx - (n1 * ew) / 2 + i * ew; g += '<path d="M' + (ex + ew * 0.2) + ' ' + (y - 14) + 'L' + (ex + ew * 0.8) + ' ' + (y - 14) + 'L' + (ex + ew) + ' ' + y + 'L' + ex + ' ' + y + 'Z" fill="' + (spec.e1 === 'hal' ? '#c9b48a' : '#7d858f') + '"/>'; }
+  y -= 14;
+  g += '<rect x="' + (cx - bw / 2) + '" y="' + (y - s1h) + '" width="' + bw + '" height="' + s1h + '" fill="#d8dde3"/>';
+  for (var k = 1; k < spec.s1; k++) g += '<line x1="' + (cx - bw / 2) + '" x2="' + (cx + bw / 2) + '" y1="' + (y - k * 13) + '" y2="' + (y - k * 13) + '" stroke="#b6bdc5" stroke-width="0.6"/>';
+  y -= s1h;
+  g += '<rect x="' + (cx - bw / 2) + '" y="' + (y - ih) + '" width="' + bw + '" height="' + ih + '" fill="#2b3138"/>'; y -= ih;
+  var n2 = spec.n2;
+  for (var q = 0; q < n2; q++) { var ex2 = cx - n2 * 7 + q * 14; g += '<path d="M' + (ex2 + 3) + ' ' + y + 'L' + (ex2 + 11) + ' ' + y + 'L' + (ex2 + (spec.e2 === 'vela' ? 14 : 12)) + ' ' + (y + (spec.e2 === 'vela' ? 12 : 6)) + 'L' + (ex2 + (spec.e2 === 'vela' ? 0 : 2)) + ' ' + (y + (spec.e2 === 'vela' ? 12 : 6)) + 'Z" fill="' + (spec.e2 === 'vela' ? '#9aa3ad' : spec.e2 === 'hal' ? '#c9b48a' : '#7d858f') + '" opacity="0.55"/>'; }
+  var bw2 = bw - 2;
+  g += '<rect x="' + (cx - bw2 / 2) + '" y="' + (y - s2h) + '" width="' + bw2 + '" height="' + s2h + '" fill="#c3c9d0"/>'; y -= s2h;
+  var fw = spec.f === 'wide' ? 44 : bw2;
+  g += '<path d="M' + (cx - fw / 2) + ' ' + y + 'L' + (cx - fw / 2) + ' ' + (y - fh * 0.45) + 'Q' + (cx - fw / 2) + ' ' + (y - fh) + ' ' + cx + ' ' + (y - fh - 4) + 'Q' + (cx + fw / 2) + ' ' + (y - fh) + ' ' + (cx + fw / 2) + ' ' + (y - fh * 0.45) + 'L' + (cx + fw / 2) + ' ' + y + 'Z" fill="#e8a33d" opacity="0.85"/>';
+  g += '</g></svg>';
+  return g;
+}
+function engineButtons(stage, spec) {
+  var key = stage === 1 ? 'e1' : 'e2';
+  return '<div class="eng">' + S.ENGINE_ORDER.map(function (k) {
+    var E = S.ENGINES[k], e = state.engines[k];
+    if (stage === 1 && E.upperOnly) return '';
+    var avail = e.qualified, info = E.name + ' · ' + E.kind + '. ' + (stage === 1 ? 'Thrust ' + E.thrustSL + ' kN at sea level, efficiency ' + E.isp1 + ' s on the way up.' : 'Thrust ' + E.thrustVac + ' kN in vacuum, efficiency ' + E.isp2 + ' s.') + ' Mass ' + E.mass + ' t. ' + E.blurb + (avail ? ' Next unit costs ' + S.unitCost(k, e.built + 1).toFixed(2) + ' M (' + e.built + ' built).' : '');
+    return '<button class="' + (spec[key] === k ? 'on' : '') + '" data-act="setEng" data-stage="' + stage + '" data-eng="' + k + '"' + (avail ? '' : ' disabled') + tip(info + ' "Efficiency" (specific impulse, in seconds) is how much push each kilogram of fuel gives: higher is better.') + '>' + E.name + '</button>';
+  }).join('') + '</div>';
+}
+function stepper(act, val, label, tipText) { return '<span class="stepper"><button class="small" data-act="' + act + '" data-d="-1">−</button><span class="num"' + (tipText ? tip(tipText) : '') + '>' + val + '</span><button class="small" data-act="' + act + '" data-d="1">+</button></span> <span class="dim" style="font-size:12px">' + label + '</span>'; }
+function renderDesk() {
+  var d = deskDesign(), spec = ensureDraft(), tg = deskTarget();
+  var cur = d.spec, changed = !S.specEq(cur, spec);
+  var p = S.perf(spec, tg.mass, tg.dest), fc = S.flightCost(state, spec), items = S.firstItems(state, spec), cc = S.changeCost(state, cur, spec);
+  var qualNeeded = S.needsQual(state, spec);
+  var dests = S.DEST_ORDER.filter(function (k) { return !S.DEST[k].from || state.month >= S.DEST[k].from; });
+  var html = '<div class="row" style="justify-content:space-between"><h2>Design desk</h2><div class="row">' +
+    state.designs.map(function (x) { return '<button class="small' + (x.id === d.id ? ' primary' : '') + '" data-act="deskDesign" data-id="' + x.id + '">' + esc(x.name) + ' B' + x.block + '</button>'; }).join('') + '</div></div>';
+  html += '<div class="row" style="margin-bottom:10px;font-size:13px"><span class="dim">Design for</span> <select data-act="target" style="background:#0b0e12;color:var(--text);border:1px solid var(--line);padding:3px 6px;border-radius:4px">' + targetList().map(function (x) { return '<option value="' + x.id + '"' + (x.id === tg.id ? ' selected' : '') + '>' + esc(x.label) + '</option>'; }).join('') + '</select></div>';
+  html += '<div class="desk"><div>' + rocketSvg(spec, 170, 380) + '<div class="faint" style="font-size:11px;text-align:center">' + (changed ? 'draft' : esc(d.name) + ' Block ' + d.block) + '</div></div><div>';
+  html += '<div class="stagebox"><h3>Upper stage</h3>' + engineButtons(2, spec) +
+    '<div style="margin:6px 0">' + stepper('n2', spec.n2, 'engines') + '</div>' +
+    '<div>' + stepper('s2', spec.s2 * T.s2Step, 't of propellant', 'Tank length, in steps of ' + T.s2Step + ' t of propellant. A longer tank carries more fuel but is heavier and makes the whole rocket heavier at lift-off.') + '</div>' +
+    '<div style="margin-top:6px;font-size:12.5px">Fairing: <button class="small' + (spec.f === 'std' ? ' primary' : '') + '" data-act="fair" data-f="std">Standard</button> <button class="small' + (spec.f === 'wide' ? ' primary' : '') + '" data-act="fair" data-f="wide"' + tip('The nose cone that shields the payload on the way up. Wide fits larger satellites (Halo-7, the Moon probe) and weighs 0.6 t instead of 0.3 t.') + '>Wide</button></div></div>';
+  html += '<div class="stagebox"><h3>First stage</h3>' + engineButtons(1, spec) +
+    '<div style="margin:6px 0">' + stepper('n1', spec.n1, 'engines') + '</div>' +
+    '<div>' + stepper('s1', spec.s1 * T.s1Step, 't of propellant', 'Tank length, in steps of ' + T.s1Step + ' t of propellant.') + '</div></div>';
+  // engines needing qualification
+  html += '<div class="stagebox"><h3>Engine lines</h3>' + S.ENGINE_ORDER.map(function (k) {
+    var e = state.engines[k], E = S.ENGINES[k], users = state.designs.filter(function (x) { return x.spec.e1 === k || x.spec.e2 === k; }).length;
+    var stat = e.qualified ? '<span class="ok">qualified</span> · ' + e.built + ' built · next unit <span class="mono">' + S.unitCost(k, e.built + 1).toFixed(2) + ' M</span>' + (users ? ' · on ' + users + ' design' + (users > 1 ? 's' : '') : '')
+      : e.qualReady !== null ? '<span class="acc">qualifying, ready ' + mon(e.qualReady) + '</span>' : '<button class="small" data-act="qualify" data-eng="' + k + '"' + tip('Qualification: build test engines, fire them on the stand until they are trusted. ' + E.qualCost + ' M spread over ' + E.qualMonths + ' months. A new engine line also means a second learning curve and a second thing that can ground you.') + '>Qualify ' + E.name + ': ' + E.qualCost + ' M, ' + E.qualMonths + ' months</button>';
+    return '<div style="font-size:12.5px;margin:3px 0"><b>' + E.name + '</b> <span class="dim">' + E.kind + '</span> · ' + stat + '</div>';
+  }).join('') + '<div class="faint" style="font-size:12px;margin-top:4px"' + tip('Each time the number of units built doubles, the next one costs 15 % less. One engine type on everything builds units fastest. But when an engine type fails, every rocket using it is grounded for about five weeks.') + '>One engine on everything: cheaper units, one point of failure.</div></div>';
+  html += '</div><div>';
+  // readouts
+  html += '<div class="stagebox readout"><h3>Read-outs' + (changed ? ' <span class="faint" style="font-weight:400">(draft vs now)</span>' : '') + '</h3><table><tr><th></th><th class="n"' + tip('The most payload this rocket can put there, in tonnes.') + '>Payload</th><th class="n"' + tip('Cost per kilogram at full load, in thousands per kg. Kestrel quotes about ' + S.RIVAL.priceKg + ' k/kg to low orbit.') + '>Cost/kg</th></tr>' +
+    dests.map(function (k) { var a = S.maxPayload(spec, k), b = S.maxPayload(cur, k); return '<tr><td' + tip(S.DEST[k].tip) + '>' + S.DEST[k].name + '</td><td class="n">' + t(a) + (changed ? ' <span class="faint">' + b.toFixed(2) + '</span>' : '') + '</td><td class="n">' + kgc(a > 0.01 ? fc.total / a : null) + '</td></tr>'; }).join('') + '</table>' +
+    '<div class="kv" style="margin-top:8px"><span class="k"' + tip('What one flight of this rocket costs: engines (on their learning curves), tanks, fairing and ' + T.fixedPerFlight + ' M of range, propellant and integration.') + '>Cost per flight</span><span class="mono">' + M(fc.total) + (changed ? ' <span class="faint">' + S.flightCost(state, cur).total.toFixed(1) + '</span>' : '') + '</span>' +
+    '<span class="k">· of which engines</span><span class="mono">' + M(fc.engines) + '</span>' +
+    '<span class="k"' + tip('Lift-off thrust divided by weight, with the target payload. Below ' + T.twFloor + ' the rocket climbs too slowly to be safe. Under 1.4 it also loses extra speed to gravity on the way up.') + '>Lift-off thrust/weight</span><span class="mono ' + (p.tw < T.twFloor ? 'bad' : '') + '">' + p.tw.toFixed(2) + ' <span class="faint">floor ' + T.twFloor + '</span></span>' +
+    '<span class="k"' + tip('Δv: the total change of speed the two stages can give with the target payload, against what the orbit needs (including losses).') + '>Δv with target</span><span class="mono">' + (p.dv / 1000).toFixed(2) + ' / ' + (p.req / 1000).toFixed(2) + ' km/s</span>' +
+    '<span class="k"' + tip('Propellant left in the upper stage at the orbit, as a share of its load, on a perfect day, and the speed it is worth. Real flights vary by up to about ±100 m/s.') + '>Reserve with target</span><span class="mono ' + (p.margin < 0 ? 'bad' : 'ok') + '">' + (p.margin < 0 ? 'short ' + Math.round(-p.margin) + ' m/s' : pct(p.reserve) + ' (' + Math.round(p.margin) + ' m/s)') + '</span>' +
+    '<span class="k"' + tip('How often the stated variations (thrust ±2 %, efficiency ±1 %, mass ±1.5 %) would leave this load short of the orbit, from 300 imagined flights.') + '>Chance of running short</span><span class="mono">' + (p.margin < 0 ? '<span class="bad">100 %</span>' : shortPct(spec, tg.mass, tg.dest)) + '</span>' +
+    '<span class="k"' + tip('Chance a routine flight of this design fails: each engine and the structure.') + '>Routine risk</span><span class="mono">' + pct(S.routineRisk(spec).p) + '</span></div>' +
+    '<div style="margin-top:8px;font-size:12.5px"><b class="acc">First time on this design</b>' + (items.length ? items.map(function (i) { return '<div' + tip('If this goes wrong on the first flight: ' + i.part + ': ' + i.cause + '.') + '>· ' + esc(i.label) + ' <span class="mono acc">' + pct(i.p) + '</span></div>'; }).join('') : '<div class="dim">nothing new: only flown parts</div>') + '</div>';
+  if (changed) {
+    html += '<div style="margin-top:10px;font-size:12.5px;border-top:1px solid var(--line);padding-top:8px">' + (qualNeeded.length ? '<div class="bad">Needs ' + qualNeeded.map(function (k) { return S.ENGINES[k].name; }).join(' and ') + ' qualified first.</div>' :
+      '<div>Change: <span class="mono">' + M(cc.cost) + '</span>, ' + '<span' + tip('The refit happens inside this month: tanks and fairing about two weeks, engine count three, an engine swap four. Rockets already built are refitted too. The money pays for it.') + '>about ' + cc.weeks + ' weeks, ready this month</span>. The first flight of the new block takes the pad for the whole month. Its first trip to each orbit is watched live.</div>') +
+      '<div class="row" style="margin-top:8px"><button class="primary small" data-act="commit"' + (qualNeeded.length ? ' disabled' : '') + '>Make it ' + esc(d.name) + ' Block ' + (d.block + 1) + '</button>' +
+      '<button class="small" data-act="variant"' + (qualNeeded.length || state.designs.length >= T.maxDesigns ? ' disabled' : '') + tip('Keep ' + d.name + ' as it is and tool for a second rocket alongside it. Costs the change plus ' + T.variantTooling + ' M of tooling, ready next month. The factory builds either one.') + '>New variant</button>' +
+      '<button class="small" data-act="discard">Discard</button></div></div>';
+  }
+  html += '</div>';
+  // engineer proposals
+  html += '<div class="stagebox"><h3>Chief engineer: three ways to do it</h3><div class="dim" style="font-size:12px;margin-bottom:6px">For ' + esc(tg.label) + '</div>' + renderProposals(d, tg) + '</div>';
+  html += '</div></div>';
+  return html;
+}
+var propCache = {};
+function renderProposals(d, tg) {
+  var key = state.month + '|' + d.id + '|' + d.block + '|' + JSON.stringify(d.spec) + '|' + tg.id + '|' + JSON.stringify(state.heritage) + '|' + S.ENGINE_ORDER.map(function (k) { return state.engines[k].qualified + ':' + state.engines[k].built; }).join(',');
+  if (!propCache[key]) propCache[key] = S.proposals(state, d.id, tg);
+  var props = propCache[key];
+  var names = { cheap:'Cheap', capable:'Capable', reliable:'Reliable' };
+  return props.map(function (pr, i) {
+    if (pr.none) return '<div class="proposal"><div class="t">' + names[pr.tag] + '</div><div class="dim" style="font-size:12.5px">' + (pr.tag === 'capable' ? 'Nothing with real margin, at a sensible cost.' : 'Nothing we can build with our qualified engines does this with margin.') + (S.ENGINE_ORDER.some(function (k) { return !state.engines[k].qualified; }) ? ' A new engine would change that.' : '') + '</div></div>';
+    var ch = S.describeChange(d.spec, pr.spec);
+    var words = ch.length ? ch.join('; ') : 'fly it as it is';
+    var what = { cheap:'Lowest cost per flight that still makes it.', capable:'More rocket: room for the next, harder orbit.', reliable:'The fewest new things to go wrong, and a fat reserve.' }[pr.tag];
+    return '<div class="proposal"><div class="row" style="justify-content:space-between"><span class="t">' + names[pr.tag] + '</span><button class="small" data-act="useProp" data-i="' + i + '">Put on the desk</button></div>' +
+      '<div style="font-size:12.5px;margin-top:3px">' + esc(words.charAt(0).toUpperCase() + words.slice(1)) + '.</div>' +
+      '<div class="dim" style="font-size:12px;margin-top:3px">' + what + ' Reserve ' + pct(pr.perf.reserve) + ', flight ' + M(pr.flightCost) + (pr.change.cost ? ', change ' + M(pr.change.cost) : '') +
+      (pr.items.length ? ', new: ' + pr.items.map(function (x) { return x.label.split(':')[0].split(' (')[0]; }).join('; ') : ', nothing new') + '.' +
+      (pr.tag === 'capable' && pr.nextDest !== tg.dest ? ' Lifts ' + t(pr.nextPay) + ' to ' + S.DEST[pr.nextDest].name.toLowerCase() + '.' : '') +
+      (pr.qual.length ? ' <span class="acc">Needs ' + pr.qual.map(function (k) { return S.ENGINES[k].name; }).join(' and ') + ' qualified.</span>' : '') + '</div></div>';
+  }).join('');
+}
+
+// ---------- fly ----------
+function flyCands() { return state.jobs.filter(function (j) { return j.dest === ui.fly.dest && (j.status === 'signed' || (j.prize && j.status === 'open')); }); }
+function flyChecked(j) { return ui.fly.jobs[j.id] !== undefined ? ui.fly.jobs[j.id] : j.status === 'signed'; }
+function flyReq() { return { designId:ui.fly.designId, dest:ui.fly.dest, jobIds:flyCands().filter(flyChecked).map(function (j) { return j.id; }), sats:ui.fly.sats, market:ui.fly.market }; }
+function renderFly() {
+  if (!S.getDesign(state, ui.fly.designId)) ui.fly.designId = state.designs[0].id;
+  var f = state.factory, rate = S.factoryRate(state);
+  var html = '<h2>Fly</h2>';
+  html += '<div class="card"><div class="row" style="justify-content:space-between"><div><b>Factory</b> <span class="mono">' + f.ready + '</span> ready · next rocket <span class="mono">' + Math.round(f.progress * 100) + ' %</span> built <span class="dim">(' + Math.round(rate * 100) + ' % a month)</span></div>' +
+    '<div class="row"><button class="small" data-act="overtime"' + (f.overtimeMonth === state.month ? ' disabled' : '') + tip('Pay ' + T.overtimeCost + ' M for weekend shifts this month: half a rocket of progress now. Once a month.') + '>Overtime: ' + T.overtimeCost + ' M</button>' +
+    '<label class="small" style="font-size:12.5px"' + tip('A second shift adds ' + Math.round(T.shiftBoost * 100) + ' % of a rocket per month for ' + T.shiftCost + ' M a month, from the end of this month.') + '><input type="checkbox" data-act="shift"' + (f.shift ? ' checked' : '') + '> second shift (' + T.shiftCost + ' M/month)</label></div></div></div>';
+  // routes
+  var routes = [];
+  state.designs.forEach(function (d) { S.DEST_ORDER.forEach(function (k) { if (d.proven[k]) routes.push({ d:d, dest:k }); }); });
+  html += '<div class="card"><b' + tip('A route is a rocket that has reached an orbit at least once. Flying it again is a repeat: two weeks of pad time, no webcast, and a small chance of failure from its record.') + '>Proven routes</b>' + (routes.length ? '<table style="margin-top:6px"><tr><th>Rocket</th><th>To</th><th class="n">Payload</th><th class="n">Cost/kg</th><th>Record</th><th></th></tr>' + routes.map(function (r) {
+    var cap = S.maxPayload(r.d.spec, r.dest), c = S.flightCost(state, r.d.spec).total;
+    return '<tr><td>' + esc(r.d.name) + ' B' + r.d.block + '</td><td>' + S.DEST[r.dest].name + '</td><td class="n">' + t(cap) + '</td><td class="n">' + kgc(c / cap) + '</td><td' + tip('Flights and failures of this design so far, all blocks. Engineers\' estimate of a routine failure: ' + pct(S.routineRisk(r.d.spec).p) + '.') + '>' + r.d.flights + ' flights, ' + r.d.failures + ' failure' + (r.d.failures === 1 ? '' : 's') + '</td><td><button class="small" data-act="flyAgain" data-id="' + r.d.id + '" data-dest="' + r.dest + '"' + tip('Fill this rocket with every signed job for this orbit, then your own satellites, then market cargo, and fly it now.') + '>Fly again</button></td></tr>';
+  }).join('') + '</table>' : '<div class="dim">None yet.</div>') + '</div>';
+  // planner
+  var req = flyReq(), plan = S.planFlight(state, req), d = plan.design;
+  var dests = S.DEST_ORDER.filter(function (k) { return !S.DEST[k].from || state.month >= S.DEST[k].from; });
+  html += '<div class="card"><b>Plan a flight</b><div class="row" style="margin-top:8px;font-size:13px"><span class="dim">Rocket</span>' + state.designs.map(function (x) { return '<button class="small' + (x.id === d.id ? ' primary' : '') + '" data-act="flyDesign" data-id="' + x.id + '">' + esc(x.name) + ' B' + x.block + '</button>'; }).join('') +
+    '<span class="dim" style="margin-left:14px">To</span>' + dests.map(function (k) { return '<button class="small' + (k === ui.fly.dest ? ' primary' : '') + '" data-act="flyDest" data-dest="' + k + '"' + tip(S.DEST[k].tip) + '>' + S.DEST[k].name + (d.proven[k] ? '' : ' (first)') + '</button>'; }).join('') + '</div>';
+  var cands = flyCands();
+  html += '<div style="margin-top:10px;font-size:13px"><div class="dim">Payload</div>' + (cands.length ? cands.map(function (j) { return '<label style="display:block;margin:3px 0"><input type="checkbox" data-act="flyJob" data-job="' + j.id + '"' + (flyChecked(j) ? ' checked' : '') + '> ' + esc(j.name) + ' <span class="mono">' + t(j.mass) + '</span> <span class="mono acc">' + j.pay.toFixed(1) + ' M</span> <span class="dim">due ' + endOf(j.deadline) + '</span></label>'; }).join('') : '<div class="faint">No signed job for ' + S.DEST[ui.fly.dest].name.toLowerCase() + '.</div>');
+  var con = state.constellation;
+  if (con && S.SHELLS[con.shell].dest === ui.fly.dest && con.up < con.target) {
+    var maxS = con.target - con.up;
+    html += '<div style="margin:6px 0">Your own satellites <input type="range" min="0" max="' + maxS + '" value="' + Math.min(ui.fly.sats, maxS) + '" data-act="flySats"> <span class="mono">' + Math.min(ui.fly.sats, maxS) + '</span> <span class="dim">(' + T.sat.mass * 1000 + ' kg and ' + T.sat.cost + ' M each, ' + maxS + ' still to launch)</span></div>';
+  }
+  if (S.T.market[ui.fly.dest]) html += '<label style="display:block;margin:3px 0"' + tip('Brokers book spare room on proven routes only: ' + T.market[ui.fly.dest].price + ' M per tonne to ' + S.DEST[ui.fly.dest].name.toLowerCase() + ', about ' + T.market[ui.fly.dest].demand + ' t this year in all. ' + S.routeMarketRoom(state, ui.fly.dest).toFixed(2) + ' t of demand left.') + '><input type="checkbox" data-act="flyMarket"' + (ui.fly.market ? ' checked' : '') + '> fill spare room with market cargo' + (plan.first ? ' <span class="faint">(not on a first flight)</span>' : '') + '</label>';
+  html += '</div>';
+  var mass = plan.mass, cap = plan.cap;
+  html += '<div style="margin-top:10px"><div class="row" style="font-size:12.5px;justify-content:space-between"><span>Load <span class="mono">' + t(mass) + '</span> of <span class="mono">' + t(cap) + '</span></span>' +
+    '<span' + tip('Propellant left in the upper stage at the orbit, as a share of its load, on a perfect day. The real flight varies within the bands: engine thrust ±2 %, efficiency ±1 %, mass ±1.5 %, worth up to about ±100 m/s.') + '>Reserve <span class="mono ' + (plan.perf.margin < 0 ? 'bad' : plan.shortfall > 0 ? 'acc' : 'ok') + '">' + (plan.perf.margin < 0 ? 'short' : pct(plan.perf.reserve)) + '</span> (' + Math.round(plan.perf.margin) + ' m/s)</span></div>' +
+    '<div class="bar" style="margin-top:4px"><i style="width:' + Math.min(100, cap > 0 ? mass / cap * 100 : 100) + '%"></i></div></div>';
+  html += '<div class="grid2" style="margin-top:10px;font-size:12.5px"><div><div class="dim">Risk</div>' +
+    (plan.first ? (plan.newBlock ? '<div><span class="tag first">First flight</span> of this block: takes the pad for the month</div>' : '<div><span class="tag first">First time to this orbit</span> two weeks of pad</div>') + plan.items.map(function (i) { return '<div>· ' + esc(i.label) + ' <span class="mono acc">' + pct(i.p) + '</span></div>'; }).join('') : '<div><span class="tag ok">Repeat</span> two weeks of pad</div>') +
+    '<div' + tip('Engines and structure failing on any flight, from the parts on this design.') + '>· routine failure <span class="mono">' + pct(plan.routine.p) + '</span></div>' +
+    '<div' + tip('How often the dispersions alone would leave this load short of the orbit (estimated from 300 imagined flights).') + '>· running short <span class="mono">' + pct(plan.shortfall, 0) + '</span></div></div>' +
+    '<div><div class="dim">Money</div><div>Rocket ' + M(S.flightCost(state, d.spec).total) + (plan.sats ? ', satellites ' + M(plan.sats * T.sat.cost) : '') + '</div><div>Pays on success <span class="mono acc">' + M(plan.pay) + '</span></div><div>Net <span class="mono">' + M(plan.pay - plan.cost) + '</span></div></div></div>';
+  html += '<div style="margin-top:12px" class="row"><button class="primary" data-act="fly"' + (plan.ok ? '' : ' disabled') + '>' + (plan.first ? 'Prove it: first flight' : 'Fly') + '</button>' + (plan.ok ? '' : '<span class="bad" style="font-size:12.5px">' + esc(plan.why[0]) + '</span>') + '</div></div>';
+  return html;
+}
+
+// ---------- constellation ----------
+function renderNet() {
+  var con = state.constellation, shell = con ? con.shell : ui.shell, n = con ? con.target : ui.satTarget;
+  var html = '<h2>Constellation</h2><p class="dim" style="margin-top:-4px">Your own network of small data satellites. Customers pay monthly for coverage over where they are. More satellites cover more, with diminishing returns. You choose the orbit once.</p>';
+  // map
+  var W = 640, H = 230;
+  var svg = '<svg width="100%" viewBox="0 0 ' + W + ' ' + H + '" style="background:#0d1116;border:1px solid var(--line);border-radius:6px">';
+  function yLat(l) { return H / 2 - l / 90 * (H / 2 - 6); }
+  S.BANDS.forEach(function (b) { [1, -1].forEach(function (sg) { var y1 = yLat(sg * b.lat[0]), y2 = yLat(sg * b.lat[1]); svg += '<rect x="0" y="' + Math.min(y1, y2) + '" width="' + W + '" height="' + Math.abs(y2 - y1) + '" fill="#e8a33d" opacity="' + (b.demand / 1.3 * 0.16) + '"/>'; }); });
+  var r = S.rngFor('map', 'customers');
+  var land = [[60, 200, 10, 70], [190, 260, -55, 12], [300, 380, 35, 70], [300, 400, -35, 35], [380, 560, 10, 75], [520, 600, -40, -12]];
+  land.forEach(function (L) { svg += '<rect x="' + L[0] + '" y="' + yLat(L[3]) + '" width="' + (L[1] - L[0]) + '" height="' + (yLat(L[2]) - yLat(L[3])) + '" fill="#1d252e" rx="14"/>'; });
+  for (var i = 0; i < 160; i++) {
+    var bi = r(), lat; var cum = 0, tot = S.BANDS.reduce(function (a, b) { return a + b.demand; }, 0), pick = S.BANDS[0];
+    for (var k = 0; k < S.BANDS.length; k++) { cum += S.BANDS[k].demand / tot; if (bi < cum) { pick = S.BANDS[k]; break; } }
+    lat = (pick.lat[0] + r() * (pick.lat[1] - pick.lat[0])) * (r() < 0.75 ? 1 : -1);
+    svg += '<circle cx="' + (r() * W) + '" cy="' + yLat(lat) + '" r="1.6" fill="#f3c47a" opacity="0.8"/>';
+  }
+  var inc = S.SHELLS[shell].incl, effective = inc > 90 ? 180 - inc : inc;
+  for (var q = 0; q < Math.min(n, 30); q++) {
+    var ph = q / Math.min(n, 30) * W, path = '';
+    for (var x = 0; x <= W; x += 8) { var lat2 = effective * Math.sin((x + ph) / W * Math.PI * 2); path += (x ? 'L' : 'M') + x + ' ' + yLat(lat2); }
+    svg += '<path d="' + path + '" stroke="#9fc3e0" stroke-width="0.7" fill="none" opacity="' + (con && q >= con.up ? 0.18 : 0.55) + '"/>';
+  }
+  [66, 50, 23, 0, -23, -50, -66].forEach(function (l) { svg += '<line x1="0" x2="' + W + '" y1="' + yLat(l) + '" y2="' + yLat(l) + '" stroke="#222a33" stroke-dasharray="2 4"/><text x="4" y="' + (yLat(l) - 2) + '" font-size="8" fill="#5a6572" font-family="monospace">' + l + '°</text>'; });
+  svg += '</svg>';
+  html += svg + '<div class="faint" style="font-size:11.5px;margin:4px 0 10px">Dots: customers. Shading: what they pay. Blue: satellite ground tracks' + (con ? ' (faint: not launched yet)' : '') + '.</div>';
+  var up = con ? con.up : 0, cov = S.bandCoverage(shell, con ? Math.max(up, 0) : n), covFull = S.bandCoverage(shell, n);
+  html += '<div class="grid2"><div class="card">';
+  if (!con) {
+    html += '<b>Choose the orbit</b>' + Object.keys(S.SHELLS).map(function (k) { var sh = S.SHELLS[k]; return '<label style="display:block;margin:6px 0;font-size:13px"' + tip(sh.tip) + '><input type="radio" name="shell" data-act="shell" data-shell="' + k + '"' + (k === shell ? ' checked' : '') + '> ' + sh.name + ' <span class="dim">· ' + sh.incl + '°, ' + sh.alt + ' km, deploys to ' + S.DEST[sh.dest].name.toLowerCase() + '</span> <span class="mono acc">' + S.shellIncome(k, n).toFixed(2) + ' M/mo</span></label>'; }).join('') +
+      '<div style="margin-top:8px;font-size:13px">How many: <input type="range" min="' + T.sat.minService + '" max="' + T.sat.maxTarget + '" value="' + n + '" data-act="satTarget"> <span class="mono">' + n + '</span></div>' +
+      '<div class="dim" style="font-size:12.5px;margin-top:4px">' + n + ' satellites weigh ' + t(n * T.sat.mass) + ' and cost ' + M(n * T.sat.cost) + ' to build (paid as they fly). Service starts at ' + T.sat.minService + ' up. Ground stations: ' + M(T.sat.setup) + ' now.</div>' +
+      '<div style="margin-top:10px"><button class="primary small" data-act="startCon">Start the programme: ' + M(T.sat.setup) + '</button></div>';
+  } else {
+    var sh = S.SHELLS[con.shell];
+    html += '<b>' + sh.name + '</b> <span class="dim">' + sh.incl + '°, ' + sh.alt + ' km</span><div style="margin-top:6px;font-size:13px">Up: <span class="mono">' + con.up + ' / ' + con.target + '</span> · earning <span class="mono acc">' + S.shellIncome(con.shell, con.up).toFixed(2) + ' M/month</span> · at full strength <span class="mono">' + S.shellIncome(con.shell, con.target).toFixed(2) + ' M/month</span></div>' +
+      '<div class="dim" style="font-size:12.5px;margin-top:6px">Add satellites to any flight to ' + S.DEST[sh.dest].name.toLowerCase() + ' on the Fly page, or fly a rocket full of them.</div>' +
+      (con.up === 0 ? '<div style="margin-top:8px"><button class="small" data-act="resetCon">Change orbit or count (no satellites up yet)</button></div>' : '');
+  }
+  html += '</div><div class="card"><b>Coverage by band</b>' + S.BANDS.map(function (b, i) { return '<div style="margin:6px 0;font-size:12.5px"' + tip(b.tip + ' Pays up to ' + b.demand + ' M a month at full coverage.') + '>' + b.name + ' <span class="faint">' + b.demand + ' M/mo</span><div class="bar"><i style="width:' + (cov[i] * 100) + '%"></i>' + (con ? '<b style="left:' + (covFull[i] * 100) + '%"></b>' : '') + '</div></div>'; }).join('') + '</div></div>';
+  return html;
+}
+
+// ---------- record ----------
+function renderRecord() {
+  var html = '<h2>Record</h2><div class="card"><b>Fleet</b><table style="margin-top:6px"><tr><th>Design</th><th>Stages</th><th class="n">Flights</th><th class="n">Failures</th><th class="n">Low orbit</th><th class="n">Cost/kg</th></tr>' +
+    state.designs.map(function (d) { var sp = d.spec, cap = S.maxPayload(sp, 'leo'); return '<tr><td>' + esc(d.name) + ' B' + d.block + '</td><td class="dim">' + sp.n1 + '×' + S.ENGINES[sp.e1].name + ' / ' + sp.s1 * T.s1Step + ' t · ' + sp.n2 + '×' + S.ENGINES[sp.e2].name + ' / ' + sp.s2 * T.s2Step + ' t · ' + T.fairing[sp.f].name + '</td><td class="n">' + d.flights + '</td><td class="n">' + d.failures + '</td><td class="n">' + t(cap) + '</td><td class="n">' + kgc(S.costPerKg(state, sp, 'leo')) + '</td></tr>'; }).join('') + '</table>' +
+    '<div class="dim" style="font-size:12.5px;margin-top:6px">Cost per kg to low orbit in January: <span class="mono">' + kgc(state.start.costKg) + '</span>. Kestrel quotes <span class="mono">' + S.RIVAL.priceKg + ' k/kg</span>.</div></div>';
+  html += '<div class="card"><b>Engines</b><table style="margin-top:6px"><tr><th>Engine</th><th>Status</th><th class="n">Built</th><th class="n">Next unit</th><th class="n" ' + tip('What a unit will cost once the count doubles.') + '>At 2×</th></tr>' + S.ENGINE_ORDER.map(function (k) { var e = state.engines[k]; return '<tr><td>' + S.ENGINES[k].name + '</td><td>' + (e.grounded >= state.month ? '<span class="bad">grounded</span>' : e.qualified ? 'qualified' : e.qualReady !== null ? 'ready ' + mon(e.qualReady) : 'not qualified') + '</td><td class="n">' + e.built + '</td><td class="n">' + S.unitCost(k, e.built + 1).toFixed(2) + ' M</td><td class="n">' + S.unitCost(k, Math.max(2, e.built * 2)).toFixed(2) + ' M</td></tr>'; }).join('') + '</table></div>';
+  html += '<div class="card"><b>Your flights</b>' + (state.flights.length ? '<table style="margin-top:6px"><tr><th>Month</th><th>Rocket</th><th>To</th><th>Carried</th><th class="n">Reserve</th><th>Result</th></tr>' + state.flights.map(function (f) { return '<tr><td>' + S.MON3[f.month] + '</td><td>' + esc(f.design) + ' B' + f.block + (f.first ? ' <span class="tag first">first</span>' : '') + '</td><td>' + S.DEST[f.dest].name + '</td><td class="dim">' + esc([].concat(f.jobNames, f.sats ? [f.sats + ' own sats'] : [], f.market ? [f.market.toFixed(2) + ' t market'] : []).join(', ')) + '</td><td class="n">' + (f.actual.margin >= 0 ? pct(f.actual.reserve) : 'short') + '</td><td>' + (f.success ? '<span class="ok">orbit</span>' : '<span class="bad">' + esc(f.failure.part) + '</span>') + '</td></tr>'; }).join('') + '</table>' : '<div class="dim">No flights yet.</div>') + '</div>';
+  html += '<div class="card"><b>Kestrel</b><div style="font-size:13px;margin-top:4px">' + state.rival.wins + ' successes, ' + state.rival.fails + ' failures. Talon lifts about ' + S.RIVAL.cap.leo + ' t to low orbit, ' + S.RIVAL.cap.polar + ' t to polar orbit' + (state.rival.highFrom <= state.month ? ', ' + S.RIVAL.cap.high + ' t to high orbit' : '; high orbit not before ' + mon(state.rival.highFrom)) + '.</div></div>';
+  return html;
+}
+
+// ---------- events (questions that need an answer) ----------
+function renderEvent(ev) {
+  var html = '<div class="overlay"><div class="modal">';
+  if (ev.kind === 'expedite') {
+    var E = S.ENGINES[ev.engine];
+    html += '<h2>' + E.name + ' is grounded</h2><p>Every rocket using ' + E.name + ' engines waits until the investigation ends. At normal pace that is the end of ' + mon(state.month + 1) + ': no ' + E.name + ' flights this month or next.</p>' +
+      '<div class="choices"><button data-act="ev" data-id="' + ev.id + '" data-c="pay">Expedite: ' + T.expediteCost + ' M. Engineers on double shifts, back in service from ' + mon(state.month + 1) + '.</button>' +
+      '<button data-act="ev" data-id="' + ev.id + '" data-c="wait">Normal pace. Keep the money; lose a month of ' + E.name + ' flights.</button></div>';
+  } else if (ev.kind === 'undercut') {
+    var j = S.getJob(state, ev.job);
+    html += '<h2>Kestrel undercuts you</h2><p>Kestrel has offered ' + esc(j.customer) + ' a ' + T.undercut * 100 + ' % lower price for ' + esc(j.name) + '. The customer will stay with you if you match, or if you fly it sooner.</p>' +
+      '<div class="choices"><button data-act="ev" data-id="' + ev.id + '" data-c="match">Match: the job now pays ' + (j.pay * (1 - T.undercut)).toFixed(1) + ' M instead of ' + j.pay.toFixed(1) + ' M.</button>' +
+      '<button data-act="ev" data-id="' + ev.id + '" data-c="early">Keep the price, and promise it by the end of ' + mon(Math.min(j.deadline, state.month + 1)) + ' (now due ' + endOf(j.deadline) + ').</button>' +
+      '<button data-act="ev" data-id="' + ev.id + '" data-c="release">Let them go. Kestrel flies it; you keep a ' + T.breakFee + ' M break fee.</button></div>';
+  }
+  return html + '</div></div>';
+}
+function renderMonthNews() {
+  var mn = ui.monthNews;
+  return '<div class="overlay"><div class="modal"><h2>' + mon(mn.month) + ' closed</h2>' + (mn.items.length ? mn.items.map(function (n) { return '<div style="padding:4px 0;border-bottom:1px solid #1c232a;font-size:13.5px">' + (n.who === 'kestrel' ? '<span class="k acc">Kestrel </span>' : '') + esc(n.text) + '</div>'; }).join('') : '<div class="dim">A quiet month.</div>') +
+    '<div class="kv" style="margin-top:10px"><span class="k">Cash</span><span class="mono">' + M(mn.cashFrom) + ' → ' + M(state.cash) + '</span></div>' +
+    '<div style="margin-top:14px"><button class="primary" data-act="closeNews">Open ' + mon(state.month) + '</button></div></div></div>';
+}
+
+// ---------- the flight webcast ----------
+var anim = null;
+function renderFlightShell() {
+  var fr = ui.flight.rec;
+  return '<div class="overlay" id="flightOverlay"><div class="modal wide"><div class="row" style="justify-content:space-between"><h2>' + esc(fr.design) + ' Block ' + fr.block + ' · first flight to ' + S.DEST[fr.dest].name.toLowerCase() + '</h2>' +
+    '<button class="small" data-act="skip" id="skipBtn">Skip to the report</button></div><div class="dim" style="font-size:12.5px;margin:-4px 0 8px">' + esc(fr.jobNames.concat(fr.sats ? [fr.sats + ' of your satellites'] : []).join(', ') || 'test load') + ' · ' + t(fr.mass) + '</div>' +
+    '<div class="flightwrap"><canvas id="fcv" width="720" height="360" style="width:100%;background:#05070a;border-radius:6px"></canvas><div>' +
+    '<div class="beats" id="beats"></div><div style="margin-top:14px" class="dim">Predicted reserve at cut-off</div><div class="big" id="resv">—</div><div class="dim mono" id="resm" style="font-size:12.5px"></div>' +
+    '<div style="margin-top:10px" class="dim">Upper-stage propellant</div><div class="bar" style="height:12px"><i id="propbar" style="width:100%"></i></div>' +
+    '<div class="kv" style="margin-top:12px;font-size:12.5px"><span class="k">Mission time</span><span class="mono" id="mt">T+0 s</span><span class="k">Altitude</span><span class="mono" id="alt">0 km</span><span class="k">Δv so far</span><span class="mono" id="dvs">0.00 km/s</span></div>' +
+    '</div></div><div id="report"></div></div></div>';
+}
+var BEATS = [
+  { key:'liftoff', at:0.0, mt:0, label:'Lift-off' },
+  { key:'maxq', at:0.17, mt:70, label:'Max-q: the hardest push of the air' },
+  { key:'staging', at:0.34, mt:165, label:'Staging: first stage falls away' },
+  { key:'upper', at:0.42, mt:200, label:'Upper-stage burn' },
+  { key:'orbit', at:0.9, mt:560, label:'Cut-off' }
+];
+function mountFlight() {
+  var fr = ui.flight.rec, cv = document.getElementById('fcv');
+  if (!cv) return;
+  if (anim && anim.rec === fr && anim.done) { drawFrame(cv, fr, 1); fillBeats(fr, 1); showReport(); return; }
+  if (anim && anim.rec === fr) { anim.cv = cv; return; }
+  var D = 13000, fbeat = fr.failure ? BEATS.filter(function (b) { return b.key === fr.failure.beat; })[0] : null;
+  var endAt = fr.failure && fr.failure.kind !== 'shortfall' ? fbeat.at + 0.05 : 1;
+  anim = { rec:fr, t0:performance.now(), D:D, endAt:endAt, done:false, cv:cv };
+  var stars = []; var r = S.rngFor('stars', 's'); for (var i = 0; i < 140; i++) stars.push([r() * 720, r() * 360, r()]);
+  anim.stars = stars;
+  function step(nowT) {
+    if (!anim || anim.rec !== fr || anim.done) return;
+    var u = Math.min(anim.endAt, (nowT - anim.t0) / D);
+    var c = document.getElementById('fcv'); if (c) { drawFrame(c, fr, u); fillBeats(fr, u); }
+    if (u >= anim.endAt) { anim.done = true; meta.watched.push({ flight:fr.n, watchedTo:'end', seconds:Math.round((nowT - anim.t0) / 100) / 10 }); showReport(); return; }
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function flightState(fr, u) {
+  // returns altitude km, dv so far, reserve prediction, propellant fraction
+  var a = fr.actual, n = fr.nominal, res;
+  var fail = fr.failure, fbeatAt = fail ? BEATS.filter(function (b) { return b.key === fail.beat; })[0].at : 2;
+  var stagingAt = 0.34, cutAt = 0.9;
+  var dv, prop, alt, resM;
+  if (u < stagingAt) { dv = a.dv1 * Math.pow(u / stagingAt, 1.3); prop = 1; alt = 80 * Math.pow(u / stagingAt, 1.5); }
+  else if (u < cutAt) { var k = (u - stagingAt) / (cutAt - stagingAt); dv = a.dv1 + (a.need2) * k; prop = 1 - (1 - Math.max(0, a.reserve)) * k; alt = 80 + (DEST_ALT(fr.dest) - 80) * (1 - Math.pow(1 - k, 2)); }
+  else { dv = a.dv1 + a.need2; prop = Math.max(0, a.reserve); alt = DEST_ALT(fr.dest); }
+  if (fail && fail.kind === 'shortfall' && u >= stagingAt) {
+    // runs dry before the cut-off
+    var avail = a.dv2, k2 = Math.min(1, (u - stagingAt) / (cutAt - stagingAt));
+    dv = a.dv1 + Math.min(avail, a.need2 * k2); prop = Math.max(0, 1 - a.need2 * k2 / avail);
+  }
+  var P = fr.partial, w;
+  if (u < 0.06) { res = n.reserve; resM = n.margin; }
+  else if (u < stagingAt) { w = Math.min(1, (u - 0.06) / 0.1); res = n.reserve + (P.liftoff - n.reserve) * w; resM = n.margin + (P.liftoffM - n.margin) * w; }
+  else if (u < 0.45) { w = Math.min(1, (u - stagingAt) / 0.08); res = P.liftoff + (P.staging - P.liftoff) * w; resM = P.liftoffM + (P.stagingM - P.liftoffM) * w; }
+  else { w = Math.min(1, (u - 0.45) / 0.4); res = P.staging + (a.reserve - P.staging) * w; resM = P.stagingM + (a.margin - P.stagingM) * w; }
+  var mt = u < cutAt ? u / cutAt * 560 : 560;
+  return { dv:dv, prop:prop, alt:alt, res:res, resM:resM, mt:mt };
+}
+function DEST_ALT(d) { return { leo:550, polar:600, high:250, moon:200 }[d]; }
+function fillBeats(fr, u) {
+  var el = document.getElementById('beats'); if (!el) return;
+  var fail = fr.failure, html = '';
+  BEATS.forEach(function (b, i) {
+    var next = BEATS[i + 1], isNow = u >= b.at && (!next || u < next.at), done = next && u >= next.at;
+    if (u < b.at) { html += '<div>' + b.label + '</div>'; return; }
+    var extra = '';
+    if (b.key === 'liftoff') extra = ' · thrust ' + (fr.disp.t1 * 100).toFixed(1) + ' %, thrust/weight ' + fr.actual.tw.toFixed(2);
+    if (b.key === 'staging' && u >= b.at) extra = ' · stage 1 gave ' + (fr.actual.dv1 / 1000).toFixed(2) + ' km/s (planned ' + (fr.nominal.dv1 / 1000).toFixed(2) + ')';
+    if (b.key === 'orbit' && u >= b.at) extra = fr.success ? ' · <span class="ok">in orbit</span>' : '';
+    if (fail && fail.beat === b.key && u >= b.at + 0.02) extra += ' · <span class="bad">' + esc(fail.part) + '</span>';
+    html += '<div class="' + (isNow ? 'now' : done ? 'done' : '') + '">' + (done ? '✓ ' : '› ') + b.label + extra + '</div>';
+  });
+  el.innerHTML = html;
+  var st = flightState(fr, u);
+  var rv = document.getElementById('resv');
+  if (rv) { rv.textContent = (fail && fail.kind === 'shortfall' && u > 0.6 && st.prop <= 0.001) ? 'dry' : pct(st.res, 1); rv.style.color = st.res < 0 ? '#d9736b' : st.res < 0.005 ? '#e8a33d' : '#79b98a'; }
+  var rm = document.getElementById('resm'); if (rm) rm.textContent = st.resM >= 0 ? '≈ ' + Math.round(st.resM) + ' m/s to spare' : '≈ ' + Math.round(-st.resM) + ' m/s short';
+  var pb = document.getElementById('propbar'); if (pb) pb.style.width = (st.prop * 100).toFixed(1) + '%';
+  var mt = document.getElementById('mt'); if (mt) mt.textContent = 'T+' + Math.round(st.mt) + ' s';
+  var al = document.getElementById('alt'); if (al) al.textContent = Math.round(st.alt) + ' km';
+  var dvs = document.getElementById('dvs'); if (dvs) dvs.textContent = (st.dv / 1000).toFixed(2) + ' km/s';
+}
+function drawFrame(cv, fr, u) {
+  var g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  var sky = g.createLinearGradient(0, 0, 0, H); var hi = Math.min(1, u * 3);
+  sky.addColorStop(0, 'rgb(' + Math.round(10 - hi * 6) + ',' + Math.round(18 - hi * 10) + ',' + Math.round(34 - hi * 22) + ')'); sky.addColorStop(1, 'rgb(' + Math.round(30 - hi * 22) + ',' + Math.round(50 - hi * 36) + ',' + Math.round(80 - hi * 60) + ')');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  (anim && anim.stars || []).forEach(function (s) { g.fillStyle = 'rgba(220,230,240,' + (s[2] * hi * 0.7) + ')'; g.fillRect(s[0], s[1], 1.2, 1.2); });
+  // earth
+  g.beginPath(); g.arc(W / 2, H + 1500, 1580, 0, Math.PI * 2); g.fillStyle = '#0f1a24'; g.fill();
+  g.strokeStyle = 'rgba(120,170,220,0.35)'; g.lineWidth = 3; g.stroke();
+  // trajectory
+  function pos(v) { var x = 40 + v * (W - 90); var y = H - 30 - (H - 110) * (1 - Math.pow(1 - Math.min(1, v * 1.15), 2.4)); return [x, y]; }
+  var fail = fr.failure, failAt = fail && fail.kind !== 'shortfall' ? BEATS.filter(function (b) { return b.key === fail.beat; })[0].at + 0.02 : 2;
+  var shortAt = fail && fail.kind === 'shortfall' ? 0.34 + (0.9 - 0.34) * Math.min(1, fr.actual.dv2 / fr.actual.need2) : 2;
+  var uu = Math.min(u, failAt, shortAt + 0.01);
+  g.beginPath(); for (var v = 0; v <= uu; v += 0.005) { var p = pos(v); if (v === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); }
+  g.strokeStyle = '#e8a33d'; g.lineWidth = 2; g.stroke();
+  // planned path, faint
+  g.beginPath(); for (var w = uu; w <= 1; w += 0.01) { var p2 = pos(w); if (w === uu) g.moveTo(p2[0], p2[1]); else g.lineTo(p2[0], p2[1]); } g.strokeStyle = 'rgba(232,163,61,0.18)'; g.setLineDash([4, 5]); g.stroke(); g.setLineDash([]);
+  // falling first stage
+  if (u > 0.34 && failAt > 0.34) { var sp = pos(0.34), k = Math.min(1, (u - 0.34) / 0.3); g.fillStyle = 'rgba(200,205,212,' + (1 - k) + ')'; g.fillRect(sp[0] - 8 + k * 20, sp[1] + k * k * 120, 4, 12); }
+  var rp = pos(uu);
+  if (u >= failAt) {
+    var k2 = Math.min(1, (u - failAt) / 0.04 + 0.3);
+    for (var i = 0; i < 18; i++) { var a = i / 18 * Math.PI * 2; g.fillStyle = 'rgba(217,115,107,' + (1 - k2 * 0.6) + ')'; g.fillRect(rp[0] + Math.cos(a) * 14 * k2, rp[1] + Math.sin(a) * 14 * k2, 2.5, 2.5); }
+  } else {
+    var ang = Math.atan2(pos(Math.min(1, uu + 0.01))[1] - rp[1], pos(Math.min(1, uu + 0.01))[0] - rp[0]);
+    g.save(); g.translate(rp[0], rp[1]); g.rotate(ang + Math.PI / 2);
+    var burning = uu < 0.9 && uu < shortAt;
+    if (burning) { var fl = 10 + Math.random() * 6 + (uu < 0.34 ? 8 : 0); g.fillStyle = 'rgba(255,190,90,0.9)'; g.beginPath(); g.moveTo(-3, 6); g.lineTo(3, 6); g.lineTo(0, 6 + fl); g.fill(); }
+    g.fillStyle = '#e6eaee'; g.fillRect(-3, -10, 6, uu < 0.34 ? 16 : 10); g.fillStyle = '#e8a33d'; g.beginPath(); g.moveTo(-3, -10); g.lineTo(3, -10); g.lineTo(0, -16); g.fill();
+    g.restore();
+  }
+  g.fillStyle = '#8a96a3'; g.font = '11px ui-monospace,Menlo,monospace';
+  g.fillText(S.DEST[fr.dest].name.toUpperCase(), W - 140, 40);
+  if (u >= 0.9 && fr.success) { g.fillStyle = '#79b98a'; g.font = '600 20px ui-monospace,Menlo,monospace'; g.fillText('ORBIT', W / 2 - 30, 60); }
+  if (fail && u >= Math.min(failAt, shortAt + 0.01)) { g.fillStyle = '#d9736b'; g.font = '600 18px ui-monospace,Menlo,monospace'; g.fillText(fail.kind === 'shortfall' ? 'SHORTFALL' : 'VEHICLE LOST', W / 2 - 60, 60); }
+}
+function showReport() {
+  var fr = ui.flight.rec, el = document.getElementById('report'); if (!el) return;
+  if (ui.flight.pre) { ui.flight.pre = null; var reveal = document.querySelector('aside'); if (reveal) reveal.outerHTML = renderAside(); }
+  var sb = document.getElementById('skipBtn'); if (sb) sb.style.display = 'none';
+  var a = fr.actual, n = fr.nominal, html = '<div class="card" style="margin-top:12px">';
+  html += '<h3>Chief engineer\'s report</h3>';
+  if (fr.success) html += '<p style="margin:4px 0">' + esc(fr.design) + ' Block ' + fr.block + ' is in ' + S.DEST[fr.dest].name.toLowerCase() + (fr.jobNames.length ? ' with ' + esc(fr.jobNames.join(' and ')) : '') + '. ' + (a.reserve < 0.01 ? 'That was close.' : a.reserve < 0.02 ? 'Tighter than I like.' : 'Comfortable.') + ' ' + (fr.pay ? 'Paid: ' + M(fr.pay) + '.' : '') + '</p>';
+  else html += '<p style="margin:4px 0" class="bad">We lost it. ' + esc(fr.failure.part.charAt(0).toUpperCase() + fr.failure.part.slice(1)) + ': ' + esc(fr.failure.cause) + '.</p>';
+  html += '<table style="margin-top:6px"><tr><th>Margin</th><th class="n">Planned</th><th class="n">Flown</th><th></th></tr>' +
+    '<tr><td' + tip('Lift-off thrust divided by weight. Floor ' + T.twFloor + '.') + '>Lift-off thrust/weight</td><td class="n">' + n.tw.toFixed(2) + '</td><td class="n">' + a.tw.toFixed(2) + '</td><td class="dim">engines at ' + (fr.disp.t1 * 100).toFixed(1) + ' % of rated thrust</td></tr>' +
+    '<tr><td>First stage Δv</td><td class="n">' + (n.dv1 / 1000).toFixed(3) + '</td><td class="n">' + (a.dv1 / 1000).toFixed(3) + '</td><td class="dim">km/s · efficiency ' + sgn(fr.disp.i1 - 1) + ', dry mass ' + sgn(fr.disp.m1 - 1) + '</td></tr>' +
+    '<tr><td>Orbit needed</td><td class="n">' + (n.req / 1000).toFixed(3) + '</td><td class="n">' + (a.req / 1000).toFixed(3) + '</td><td class="dim">km/s, including losses</td></tr>' +
+    '<tr><td' + tip('Propellant left in the upper stage at cut-off, as a share of its load.') + '>Upper-stage reserve' + (fr.failure && fr.failure.kind !== 'shortfall' ? ' <span class="faint">(had it got there)</span>' : '') + '</td><td class="n">' + pct(n.reserve) + '</td><td class="n ' + (a.margin < 0 ? 'bad' : '') + '">' + (a.margin < 0 ? 'short' : pct(a.reserve)) + '</td><td class="dim">' + (a.margin >= 0 ? Math.round(a.margin) + ' m/s to spare' : Math.round(-a.margin) + ' m/s short') + ' · upper efficiency ' + sgn(fr.disp.i2 - 1) + ', dry mass ' + sgn(fr.disp.m2 - 1) + '</td></tr></table>';
+  if (fr.items.length) html += '<div style="font-size:12.5px;margin-top:8px"><span class="dim">First-time items:</span> ' + fr.items.map(function (i) { var bad = fr.failure && fr.failure.kind === 'named' && i.label.toLowerCase().indexOf(fr.failure.part.split(' ')[0].toLowerCase()) >= 0; return esc(i.label.split(':')[0]) + ' <span class="mono ' + (bad ? 'bad' : 'ok') + '">' + (bad ? 'failed' : 'flown') + '</span>'; }).join(' · ') + '</div>';
+  html += '<div style="margin-top:12px"><button class="primary" data-act="closeFlight">Back to the company</button></div></div>';
+  el.innerHTML = html;
+}
+function sgn(x) { return (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1) + ' %'; }
+
+// ---------- end of year ----------
+function renderEnd() {
+  var sm = S.summary(state), fl = state.flights;
+  var firsts = Object.keys(sm.firsts).filter(function (k) { return k !== 'leo'; }).map(function (k) { return S.DEST[k].name + ': ' + (sm.firsts[k].by === 'you' ? '<span class="acc">you</span>' : 'Kestrel') + ' (' + S.MON3[sm.firsts[k].month] + ')'; });
+  var html = '<div style="flex:1;overflow:auto;min-height:0"><div style="max-width:980px;margin:30px auto;padding:0 20px 40px">';
+  html += '<div class="dim" style="letter-spacing:.12em;font-size:12px">' + (state.overReason === 'bankrupt' ? 'THE YEAR ENDS EARLY' : 'END OF YEAR ONE') + '</div><h1 style="font-size:26px;margin:6px 0 16px">' + (state.overReason === 'bankrupt' ? 'The company ran out of money in ' + mon(state.month - 1) + '.' : 'December closes. ' + (sm.cash >= T.startCash ? 'You end the year with more than you started.' : 'You end the year with less than you started.')) + '</h1>';
+  html += '<div class="grid2"><div class="card"><div class="kv" style="font-size:14px"><span class="k">Cash</span><span class="mono">' + M(T.startCash) + ' → ' + M(sm.cash) + '</span>' +
+    '<span class="k">Your flights</span><span class="mono">' + sm.flights + ' (' + sm.ok + ' reached orbit, ' + sm.failed + ' lost)</span>' +
+    '<span class="k">Jobs you delivered</span><span>' + (sm.jobsWon.join(', ') || 'none') + '</span>' +
+    '<span class="k">Jobs Kestrel delivered</span><span>' + (sm.jobsRival.join(', ') || 'none') + '</span>' +
+    '<span class="k">Firsts</span><span>' + (firsts.join(' · ') || 'none yet') + '</span>' +
+    '<span class="k">Constellation</span><span>' + (state.constellation ? sm.sats + ' satellites up, earning ' + sm.satIncome.toFixed(2) + ' M a month' : 'not started') + '</span>' +
+    '<span class="k">Cost per kg, low orbit</span><span class="mono">' + kgc(sm.startKg) + ' → ' + kgc(sm.nowKg ? sm.nowKg.c : null) + (sm.nowKg ? ' <span class="dim">(' + esc(sm.nowKg.d.name) + ')</span>' : '') + ' · Kestrel ' + S.RIVAL.priceKg + '</span>' +
+    '<span class="k">Kestrel</span><span>' + sm.rival.wins + ' flights reached orbit, ' + sm.rival.fails + ' lost</span></div></div>';
+  html += '<div class="card"><b>The fleet</b>' + state.designs.map(function (d) { return '<div style="font-size:13px;margin-top:4px">' + esc(d.name) + ' Block ' + d.block + ': ' + d.flights + ' flights, ' + d.failures + ' failure' + (d.failures === 1 ? '' : 's') + ' · ' + d.spec.n1 + '×' + S.ENGINES[d.spec.e1].name + ' / ' + d.spec.n2 + '×' + S.ENGINES[d.spec.e2].name + '</div>'; }).join('') +
+    '<div style="margin-top:12px"><b>Next year would open</b><div class="dim" style="font-size:13px;margin-top:4px">A station contract: the first unattended docking, and the first customer that needs resupply every few months. Booster recovery: bring the first stage back under parachutes, turn it round, fly it again. A second pad. And Kestrel will have a full year of your record to read.</div></div></div></div>';
+  // questions
+  var a = meta.answers || {};
+  if (!a.done) {
+    var decs = hesitationChoices();
+    html += '<div class="card"><h3>Two questions</h3><div style="font-size:13.5px;margin:6px 0">1. Which three choices made you hesitate most? Tick up to three, or write your own.</div><div style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:4px;padding:6px 10px">' +
+      decs.map(function (l, i) { return '<label style="display:block;font-size:12.5px;margin:2px 0"><input type="checkbox" class="hes" value="' + i + '"> <span class="mono faint">' + S.MON3[Math.min(11, l.month)] + ' ' + Math.round(l.dt) + ' s</span> ' + esc(l.text) + '</label>'; }).join('') + '</div>' +
+      '<textarea id="hesText" rows="2" placeholder="Or in your own words" style="margin-top:6px"></textarea>' +
+      '<div style="font-size:13.5px;margin:12px 0 6px">2. Do you want to play year two?</div><div class="row"><label><input type="radio" name="y2" value="Yes"> Yes</label><label><input type="radio" name="y2" value="Not sure"> Not sure</label><label><input type="radio" name="y2" value="No"> No</label></div>' +
+      '<textarea id="y2Text" rows="2" placeholder="Why? (optional)" style="margin-top:6px"></textarea>' +
+      '<div style="margin-top:10px"><button class="primary" data-act="answer">Done: show the run summary</button></div></div>';
+  } else {
+    html += '<div class="card"><h3>Run summary</h3><div class="dim" style="font-size:12.5px;margin-bottom:6px">Every decision, with the seconds since the one before, and time on each screen. Copy it and send it back.</div><textarea id="sumText" rows="18" readonly>' + esc(buildSummary()) + '</textarea>' +
+      '<div class="row" style="margin-top:8px"><button class="primary" data-act="copy">Copy</button><button data-act="restart" data-same="1">Play again, same seed</button><button data-act="restart">Play again, new seed</button></div></div>';
+  }
+  html += '</div></div>';
+  return html;
+}
+function hesitationChoices() { return meta.log.filter(function (l) { return !l.screen && l.text.indexOf('Undo') !== 0 && l.text.indexOf('End ') !== 0; }); }
+function buildSummary() {
+  var sm = S.summary(state), L = [], a = meta.answers || {};
+  var tn = now(); meta.viewTimes[view] = (meta.viewTimes[view] || 0) + (tn - meta.viewSince) / 1000; meta.viewSince = tn;
+  L.push('SPATIUM YEAR ONE: PAPER PLAYTEST RUN');
+  L.push('Seed ' + state.seed + ' · played ' + new Date(meta.start).toISOString().slice(0, 16).replace('T', ' ') + ' · total ' + Math.round((tn - meta.start) / 60000) + ' min');
+  L.push('Result: ' + (state.overReason === 'bankrupt' ? 'BANKRUPT in ' + mon(state.month - 1) : 'full year') + ' · cash ' + T.startCash + ' -> ' + sm.cash.toFixed(1) + ' M · flights ' + sm.flights + ' (' + sm.failed + ' lost)');
+  L.push('Delivered: ' + (sm.jobsWon.join(', ') || 'none') + ' · Kestrel delivered: ' + (sm.jobsRival.join(', ') || 'none'));
+  L.push('Firsts: ' + Object.keys(sm.firsts).map(function (k) { return k + '=' + sm.firsts[k].by + '@' + S.MON3[sm.firsts[k].month]; }).join(', '));
+  L.push('Cost/kg LEO: ' + sm.startKg.toFixed(2) + ' -> ' + (sm.nowKg ? sm.nowKg.c.toFixed(2) : '-') + ' k/kg · constellation: ' + (state.constellation ? state.constellation.shell + ' ' + sm.sats + '/' + state.constellation.target : 'none'));
+  L.push('Design desk opened: ' + meta.deskOpens.unasked + ' times unprompted, ' + meta.deskOpens.asked + ' from a prompt');
+  L.push('First-flight webcasts: ' + meta.watched.map(function (w) { return '#' + w.flight + ' ' + (w.watchedTo === 'end' ? 'watched to the end' : 'skipped at ' + w.seconds + ' s'); }).join('; '));
+  L.push('');
+  L.push('Q1 hesitated most: ' + (a.hes || []).join(' | ') + (a.hesText ? ' | own words: ' + a.hesText : ''));
+  L.push('Q2 year two: ' + (a.y2 || '-') + (a.y2Text ? ' (' + a.y2Text + ')' : ''));
+  L.push('');
+  L.push('Time on screens (s): ' + Object.keys(meta.viewTimes).map(function (k) { return k + ' ' + Math.round(meta.viewTimes[k]); }).join(', '));
+  L.push('');
+  L.push('DECISIONS  (clock · month · screen · seconds since previous decision · what)');
+  meta.log.forEach(function (l) { L.push(fmtClock(l.at) + '  ' + S.MON3[Math.min(11, l.month)] + '  ' + (l.view + '      ').slice(0, 7) + (l.screen ? '      ' : ('     ' + Math.round(l.dt)).slice(-5) + 's ') + ' ' + l.text); });
+  L.push('');
+  L.push('FLIGHTS');
+  state.flights.forEach(function (f) { L.push(S.MON3[f.month] + ' ' + f.design + ' B' + f.block + ' -> ' + f.dest + (f.first ? ' FIRST' : '') + ' ' + f.mass.toFixed(2) + 't planned reserve ' + (f.nominal.reserve * 100).toFixed(1) + '% flown ' + (f.actual.margin >= 0 ? (f.actual.reserve * 100).toFixed(1) + '%' : 'short ' + Math.round(-f.actual.margin) + ' m/s') + ' : ' + (f.success ? 'orbit' : 'LOST (' + f.failure.part + ': ' + f.failure.cause + ')')); });
+  if (meta.previous) L.push('', '(This was a restart; the earlier attempt logged ' + meta.previous.log.length + ' decisions.)');
+  return L.join('\n');
+}
+function fmtClock(s) { var m = Math.floor(s / 60), x = Math.round(s % 60); return String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); }
+
+// ---------- actions ----------
+function draftSpec() { return ensureDraft(); }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+var ACT = {
+  begin: function () { var q = /[?&]seed=([^&]+)/.exec(location.search); start(q ? decodeURIComponent(q[1]) : String(Math.floor(Math.random() * 90000) + 10000)); },
+  view: function (ds) { setView(ds.v, false); },
+  restart: function (ds) { if (!confirm(ds.same ? 'Restart from January with the same seed?' : 'Restart from January with a new seed?')) return; meta.log.push({ at:(now() - meta.start) / 1000, dt:0, month:state.month, view:view, text:'(restart' + (ds.same ? ', same seed' : ', new seed') + ')', screen:true }); restart(!!ds.same); },
+  undo: function () { var u = undo.pop(); if (!u) return; state = u.snap; ui.draft = null; logDecision('Undo: ' + u.text); render(); },
+  endMonth: function () {
+    var from = state.cash, m = state.month;
+    var res = decide('End ' + S.MONTHS[m], function () { return S.endMonth(state); }, { noUndo:true });
+    if (res && res.ok) { ui.monthNews = { month:m, items:res.news, cashFrom:from }; ui.fly.jobs = {}; ui.draft = null; render(); }
+  },
+  closeNews: function () { ui.monthNews = null; render(); },
+  sign: function (ds) { var j = S.getJob(state, ds.job); decide('Signed ' + j.name + ' (' + j.mass + ' t to ' + j.dest + ', ' + j.pay + ' M, due ' + S.MON3[j.deadline] + ')', function () { return S.signJob(state, ds.job); }); },
+  deskFor: function (ds) { ui.target = ds.job; setView('desk', true); },
+  flyFor: function (ds) { var j = S.getJob(state, ds.job); ui.fly.dest = j.dest; ui.fly.jobs = {}; flyCands().forEach(function (x) { ui.fly.jobs[x.id] = false; }); ui.fly.jobs[j.id] = true; var best = null; state.designs.forEach(function (d) { var c = S.maxPayload(d.spec, j.dest); if (!best || c > best.c) best = { d:d, c:c }; }); ui.fly.designId = best.d.id; setView('fly', true); },
+  deskDesign: function (ds) { ui.deskDesign = ds.id; ui.draft = null; render(); },
+  setEng: function (ds) { var sp = draftSpec(); sp[ds.stage === '1' ? 'e1' : 'e2'] = ds.eng; render(); },
+  n1: function (ds) { var sp = draftSpec(); sp.n1 = clamp(sp.n1 + +ds.d, 1, T.n1Max); render(); },
+  n2: function (ds) { var sp = draftSpec(); sp.n2 = clamp(sp.n2 + +ds.d, 1, T.n2Max); render(); },
+  s1: function (ds) { var sp = draftSpec(); sp.s1 = clamp(sp.s1 + +ds.d, 1, T.s1Max); render(); },
+  s2: function (ds) { var sp = draftSpec(); sp.s2 = clamp(sp.s2 + +ds.d, 1, T.s2Max); render(); },
+  fair: function (ds) { var sp = draftSpec(); sp.f = ds.f; render(); },
+  discard: function () { ui.draft = null; render(); },
+  useProp: function (ds) { var d = deskDesign(), tg = deskTarget(); var key = Object.keys(propCache).filter(function (k) { return k.indexOf(state.month + '|' + d.id + '|' + d.block + '|') === 0 && k.indexOf('|' + tg.id + '|') > 0; }); var props = propCache[key[key.length - 1]] || S.proposals(state, d.id, tg); var pr = props[+ds.i]; if (!pr || pr.none) return; ensureDraft(); ui.draft.spec = S.clone(pr.spec); meta.log.push({ at:(now() - meta.start) / 1000, dt:0, month:state.month, view:view, text:'(put the "' + pr.tag + '" proposal on the desk)', screen:true }); render(); },
+  commit: function () { var d = deskDesign(), sp = S.clone(draftSpec()), cc = S.changeCost(state, d.spec, sp); decide('Changed ' + d.name + ' to Block ' + (d.block + 1) + ': ' + S.describeChange(d.spec, sp).join('; ') + ' (' + cc.cost.toFixed(1) + ' M)', function () { return S.commitDesign(state, d.id, sp); }); ui.draft = null; render(); },
+  variant: function () { var sp = S.clone(draftSpec()); var names = ['Heron', 'Osprey', 'Swift']; var name = names.filter(function (n) { return !state.designs.some(function (d) { return d.name === n; }); })[0]; decide('New variant ' + name + ': ' + sp.n1 + 'x' + sp.e1 + ' / ' + sp.n2 + 'x' + sp.e2 + ', tanks ' + sp.s1 + '/' + sp.s2 + ', ' + sp.f, function () { var r = S.addVariant(state, sp, name); if (r.ok) { ui.deskDesign = r.id; } return r; }); ui.draft = null; render(); },
+  qualify: function (ds) { var E = S.ENGINES[ds.eng]; decide('Started qualifying ' + E.name + ' (' + E.qualCost + ' M over ' + E.qualMonths + ' months)', function () { return S.qualify(state, ds.eng); }); },
+  overtime: function () { decide('Factory overtime (' + T.overtimeCost + ' M)', function () { return S.overtime(state); }); },
+  flyDesign: function (ds) { ui.fly.designId = ds.id; render(); },
+  flyDest: function (ds) { ui.fly.dest = ds.dest; ui.fly.jobs = {}; render(); },
+  flyAgain: function (ds) {
+    ui.fly.designId = ds.id; ui.fly.dest = ds.dest; ui.fly.jobs = {};
+    var d = S.getDesign(state, ds.id), cap = S.maxPayload(d.spec, ds.dest), safe = S.safePayload(d.spec, ds.dest), used = 0;
+    flyCands().forEach(function (x) { ui.fly.jobs[x.id] = false; });
+    state.jobs.forEach(function (j) { if (j.dest === ds.dest && (j.status === 'signed' || (j.prize && j.status === 'open')) && used + j.mass <= cap && (j.fairing !== 'wide' || d.spec.f === 'wide')) { ui.fly.jobs[j.id] = true; used += j.mass; } });
+    var con = state.constellation;
+    ui.fly.sats = con && S.SHELLS[con.shell].dest === ds.dest ? Math.max(0, Math.min(con.target - con.up, Math.floor((safe - used) / T.sat.mass))) : 0;
+    ui.fly.market = true;
+    ACT.fly();
+  },
+  fly: function () {
+    var req = flyReq(), plan = S.planFlight(state, req);
+    if (!plan.ok) { toast(plan.why[0]); render(); return; }
+    var text = (plan.first ? 'PROVE: first flight of ' : 'Flew ') + plan.design.name + ' B' + plan.design.block + ' to ' + plan.dest + ' carrying ' + ([].concat(plan.jobs.map(function (j) { return j.name; }), plan.sats ? [plan.sats + ' own sats'] : [], plan.market ? [plan.market.toFixed(2) + ' t market'] : []).join(', ') || 'nothing') + ' (planned reserve ' + (plan.perf.reserve * 100).toFixed(1) + '%, first-time risk ' + (plan.itemRisk * 100).toFixed(1) + '%)';
+    var pre = { cash: state.cash, news: state.news.length, flights: state.flightCounter };
+    var res = decide(text, function () { return S.fly(state, req); }, { noUndo:true });
+    if (!res || !res.ok) return;
+    ui.fly.jobs = {}; ui.fly.sats = 0;
+    if (res.rec.first || !res.rec.success) { ui.flight = { rec:res.rec, pre: res.rec.first ? pre : null }; anim = null; if (!res.rec.first) { anim = { rec:res.rec, done:true }; } render(); }
+    else { toast(res.rec.design + ' to ' + S.DEST[res.rec.dest].name.toLowerCase() + ': in orbit, reserve ' + pct(res.rec.actual.reserve) + (res.rec.pay ? ', +' + res.rec.pay.toFixed(1) + ' M' : '') + '.'); }
+  },
+  skip: function () { if (anim && !anim.done) { meta.watched.push({ flight:anim.rec.n, watchedTo:'skip', seconds:Math.round((performance.now() - anim.t0) / 100) / 10 }); anim.done = true; var c = document.getElementById('fcv'); if (c) drawFrame(c, anim.rec, 1); fillBeats(anim.rec, 1); showReport(); } },
+  closeFlight: function () { ui.flight = null; anim = null; render(); },
+  ev: function (ds) { var ev = state.events.filter(function (e) { return e.id === ds.id; })[0]; var label = ev.kind === 'expedite' ? { pay:'Expedite the ' + S.ENGINES[ev.engine].name + ' investigation (2 M)', wait:'Let the ' + S.ENGINES[ev.engine].name + ' investigation run its course' }[ds.c] : { match:'Matched Kestrel\'s price cut on ' + S.getJob(state, ev.job).name, early:'Kept the price on ' + S.getJob(state, ev.job).name + ' by promising it sooner', release:'Let ' + S.getJob(state, ev.job).name + ' go to Kestrel' }[ds.c]; decide(label, function () { return S.resolveEvent(state, ds.id, ds.c); }); },
+  shell: function (ds) { ui.shell = ds.shell; render(); },
+  startCon: function () { var sh = S.SHELLS[ui.shell]; decide('Started the constellation: ' + sh.name + ', ' + ui.satTarget + ' satellites', function () { return S.planConstellation(state, ui.shell, ui.satTarget); }); },
+  resetCon: function () { ui.shell = state.constellation.shell; ui.satTarget = state.constellation.target; decide('Re-planning the constellation (no cost)', function () { state.constellation = null; state.cash += T.sat.setup; state.spend.other -= T.sat.setup; return { ok:true }; }); },
+  answer: function () {
+    var decs = hesitationChoices();
+    var hes = Array.prototype.slice.call(document.querySelectorAll('.hes:checked')).slice(0, 3).map(function (c) { return decs[+c.value].text; });
+    var y2 = document.querySelector('input[name=y2]:checked');
+    meta.answers = { done:true, hes:hes, hesText:document.getElementById('hesText').value.trim(), y2:y2 ? y2.value : '', y2Text:document.getElementById('y2Text').value.trim() };
+    render();
+  },
+  copy: function () {
+    var ta = document.getElementById('sumText'); ta.focus(); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(function () { toast('Copied.'); }, function () { toast(ok ? 'Copied.' : 'Select the text and press Cmd+C.'); });
+    else toast(ok ? 'Copied.' : 'Select the text and press Cmd+C.');
+  }
+};
+document.addEventListener('click', function (e) {
+  var el = e.target.closest('[data-act]'); if (!el) return;
+  var act = el.getAttribute('data-act');
+  if (el.tagName === 'INPUT' || el.tagName === 'SELECT') {
+    if (act === 'shift') { e.preventDefault(); var on = !state.factory.shift; decide((on ? 'Started' : 'Stopped') + ' the second shift', function () { return S.setShift(state, on); }); return; }
+    if (act === 'flyJob') { ui.fly.jobs[el.getAttribute('data-job')] = el.checked; render(); return; }
+    if (act === 'flyMarket') { ui.fly.market = el.checked; render(); return; }
+    if (act === 'shell') { ACT.shell(el.dataset); return; }
+    return;
+  }
+  if (el.disabled) return;
+  if (ACT[act]) ACT[act](el.dataset, el);
+});
+document.addEventListener('input', function (e) {
+  var el = e.target, act = el.getAttribute && el.getAttribute('data-act');
+  if (act === 'flySats') { ui.fly.sats = +el.value; el.nextElementSibling.textContent = el.value; }
+  if (act === 'satTarget') { ui.satTarget = +el.value; el.nextElementSibling.textContent = el.value; }
+});
+document.addEventListener('change', function (e) {
+  var el = e.target, act = el.getAttribute && el.getAttribute('data-act');
+  if (act === 'flySats' || act === 'satTarget') render();
+  if (act === 'target') { ui.target = el.value; render(); }
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && anim && !anim.done) ACT.skip(); });
+render();
+})();
+/*UI-END*/
+</script>
+</body>
+</html>

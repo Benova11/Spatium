@@ -43,3 +43,4 @@ routine, easily reversed choices.
 | [0022](0022-ui-toolkit.md) | The UI is UI Toolkit | Accepted |
 | [0023](0023-single-launch-lunar-mission-on-a-9m-super-heavy.md) | The slice's Moon mission is single-launch on a 9 m super-heavy launcher | Accepted (flagged for GM) |
 | [0024](0024-the-moon-terrain-patches-and-regolith.md) | The Moon: terrain patches from the Core height field, a regolith shader, detail in the shader only | Accepted |
+| [0025](0025-the-builder-a-launch-company-game.md) | The game is a launch-company builder; flights are watched, not piloted; company rules in a pure `Spatium.Company` | Accepted (direction) |

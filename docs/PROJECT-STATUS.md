@@ -4,17 +4,18 @@
 > milestone or task changes state, and add a dated Activity Log entry. It carries only what is **currently true**;
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
-- **Last updated:** 2026-11-24
-- **Current phase:** Sprint 6 — M6 Living vehicle, and the slice made ready: **built**, awaiting Ben's hands-on
-  session and verdicts (M1–M6)
-- **Current plan:** [`plans/2026-11-25-sprint-6-living-vehicle.md`](plans/2026-11-25-sprint-6-living-vehicle.md) ·
-  built, kept until their verdicts: [Sprint 5](plans/2026-11-24-sprint-5-and-back.md), [Sprint 4](plans/2026-11-23-sprint-4-to-the-moon.md),
-  [Sprint 3](plans/2026-11-22-sprint-3-assembly.md), [Sprint 2](plans/2026-11-21-sprint-2-atmosphere.md),
-  [Sprint 1](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Ben's hands-on session — [`plans/2026-11-25-sprint-6-gm-hands-on.md`](plans/2026-11-25-sprint-6-gm-hands-on.md)
-  (fly, listen, a windowed player run for frame cost, decisions taken for him). Nothing is in flight. Sprint 6's reviews
-  ran (gate 4 three times, astrodynamics, the UX gate: pass with conditions, both conditions fixed) and a macOS player
-  builds and flies its smoke flight in batch mode. Debts: the plan's last Log line.
+- **Last updated:** 2026-11-29
+- **Current phase:** **Change of direction ([ADR-0025](adr/0025-the-builder-a-launch-company-game.md)).** The GM
+  played the flight slice: watching is fun, operating is not. Spatium becomes a launch-company **builder** —
+  concept: [`specs/2026-11-25-company-game-concept.md`](specs/2026-11-25-company-game-concept.md). Sprint 7 builds
+  the foundations of the year-one prototype.
+- **Current plan:** [`plans/2026-11-29-sprint-7-year-one-foundations.md`](plans/2026-11-29-sprint-7-year-one-foundations.md) ·
+  Sprints 1–6 are built and kept as the Test Range's content: [6](plans/2026-11-25-sprint-6-living-vehicle.md),
+  [5](plans/2026-11-24-sprint-5-and-back.md), [4](plans/2026-11-23-sprint-4-to-the-moon.md),
+  [3](plans/2026-11-22-sprint-3-assembly.md), [2](plans/2026-11-21-sprint-2-atmosphere.md), [1](plans/2026-11-20-sprint-1-orbit.md)
+- **Current focus:** Sprint 7 — Prove (fly any sheet design unattended and find its payload), the pure company
+  game, and the prototype's UX spec. Mock-ups the GM approved: `tools/paper/screens/index.html`; the decisions
+  playtest: `tools/paper/year-one.html`.
 - **Overall health:** 🟢 The whole first-slice mission runs in the game in one continuous scripted flight: pick or
   assemble LV-9 → launch window → orbit → TLI → lunar orbit → landing → lunar lift-off → return burn → guided entry →
   parachutes → splashdown → mission summary, matching the Core mission (peak 7.4 g, splash 8.6 m/s, T+6 d 21 h 38 m).
@@ -79,6 +80,10 @@
 | 10 | Untested by automation | Real key presses and clicks; anything audible. |
 
 ## Activity Log
+
+- **2026-11-29** — Direction changed to a launch-company builder (ADR-0025) after the GM's hands-on verdict on the
+  flight slice and two design rounds with red-team reviews. A spike showed the ascent autopilot flies 3–6 of 49
+  generated designs as it is and all 25 flyable ones with a short per-design search. Sprint 7 opened.
 
 - **2026-11-24** — Sprint 6 (M6 Living vehicle, and the slice made ready) built: UX-gate fixes, launch site and look
   passes, power / life support / communications / attitude propellant, save and load with their screens, settings, the
