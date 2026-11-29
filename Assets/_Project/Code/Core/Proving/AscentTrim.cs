@@ -169,9 +169,9 @@ namespace Spatium.Core.Proving
         }
 
         /// <summary>
-        /// The dominant reason nothing flies, and the candidate closest to orbit: no lift-off; every setting broken up (the seed's break quoted);
-        /// with any setting that did not break, a weak upper stage when one is under the weak-stage figure, else powered guidance never converging
-        /// when that is what most settings did, else not enough Δv (the smallest shortfall quoted).
+        /// The dominant reason nothing flies, and the candidate closest to orbit: no lift-off; a weak upper stage when one is under the weak-stage
+        /// figure (whatever ended its flights); every setting broken up (the seed's break quoted); powered guidance never converging when that is
+        /// what most settings did; else not enough Δv (the smallest shortfall quoted).
         /// </summary>
         TrimRefusal Refuse(AscentOutcome[] outcomes, LaunchFacts facts, out string reason, out int closest)
         {
@@ -194,18 +194,20 @@ namespace Spatium.Core.Proving
                 }
             }
 
-            if (broke == outcomes.Length)
-            {
-                reason = "every setting breaks it up; the seed's: " + outcomes[0].Reason;
-                return TrimRefusal.BreaksUp;
-            }
-
             closest = shortest >= 0 ? shortest : 0;
             int weak = facts.WeakestUpperStage(out double weakTwr);
             if (weak >= 0 && weakTwr < _settings.WeakStageThrustToWeight)
             {
+                // First: a stage that cannot hold itself up falls back into the air while it burns, so what ends the flight — a shortfall, or a
+                // fairing that breaks as it sinks into thicker air (the spike's #22) — follows from it.
                 reason = $"the upper stage is too weak to hold altitude after staging: thrust-to-weight {weakTwr:F2} at ignition (stage {weak + 1} of {facts.StageCount})";
                 return TrimRefusal.WeakUpperStage;
+            }
+
+            if (broke == outcomes.Length)
+            {
+                reason = "every setting breaks it up; the seed's: " + outcomes[0].Reason;
+                return TrimRefusal.BreaksUp;
             }
 
             if (2 * unconverged > outcomes.Length)
