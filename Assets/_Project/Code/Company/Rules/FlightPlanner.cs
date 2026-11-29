@@ -91,6 +91,9 @@ namespace Spatium.Company.Rules
     public interface IFlightPlanner
     {
         FlightPlan Plan(CompanyState state, FlightOrder order);
+
+        /// <summary>The nominal performance of a design carrying a payload to a destination, as a plan reads it (a scripted flight has no plan).</summary>
+        FlightEstimate Nominal(CompanyState state, DesignState design, string destinationId, double payloadKg);
     }
 
     public sealed class FlightPlanner : IFlightPlanner
@@ -114,6 +117,9 @@ namespace Spatium.Company.Rules
             _engines = engines ?? throw new ArgumentNullException(nameof(engines));
             _calendar = calendar ?? throw new ArgumentNullException(nameof(calendar));
         }
+
+        public FlightEstimate Nominal(CompanyState state, DesignState design, string destinationId, double payloadKg) =>
+            _performance.Estimate(state, _mapper.ToFlight(design.Sheet), destinationId, payloadKg);
 
         public FlightPlan Plan(CompanyState s, FlightOrder order)
         {

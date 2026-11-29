@@ -57,11 +57,15 @@ namespace Spatium.Company.Flight
         public IReadOnlyList<FlightRisk> Routine { get; }
     }
 
-    /// <summary>A committed flight: the sheet, where, how much, its risks, and the 32-bit seed of its own random stream.</summary>
+    /// <summary>
+    /// A committed flight: the sheet, where, how much, its risks, the 32-bit seed of its own random stream, and the nominal performance
+    /// the company planned it on (its proof record's curve at this payload, or the instant estimate where there is no proof).
+    /// </summary>
     public sealed class FlightRequest
     {
-        public FlightRequest(FlightSheet sheet, string destinationId, double payloadKg, FlightRiskProfile risks, uint seed)
+        public FlightRequest(FlightSheet sheet, string destinationId, double payloadKg, FlightRiskProfile risks, uint seed, FlightEstimate nominal)
         {
+            Nominal = nominal ?? throw new ArgumentNullException(nameof(nominal));
             Sheet = sheet;
             DestinationId = destinationId;
             PayloadKg = payloadKg;
@@ -74,6 +78,9 @@ namespace Spatium.Company.Flight
         public double PayloadKg { get; }
         public FlightRiskProfile Risks { get; }
         public uint Seed { get; }
+
+        /// <summary>What the flight is expected to do with nothing varying: the numbers it was given its go on.</summary>
+        public FlightEstimate Nominal { get; }
     }
 
     public enum FlightFailureKind
@@ -143,8 +150,8 @@ namespace Spatium.Company.Flight
     }
 
     /// <summary>
-    /// Flies a committed flight once from its seed. Deterministic: the same request gives the same resolution. The stand-in is
-    /// <c>PaperFlightResolver</c>; the flight simulation replaces it behind this interface.
+    /// Flies a committed flight once from its seed. Deterministic: the same request gives the same resolution. <c>ProvenFlightResolver</c>
+    /// resolves it from the proven nominal and the flight's own variation; <c>PaperFlightResolver</c> is the paper game's stand-in.
     /// </summary>
     public interface IFlightResolver
     {

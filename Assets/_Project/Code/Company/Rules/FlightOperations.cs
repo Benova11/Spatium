@@ -49,7 +49,7 @@ namespace Spatium.Company.Rules
             var seed = _random.SeedOf(state.Seed, "flight" + state.CommittedFlights.ToString(CultureInfo.InvariantCulture));
             state.CommittedFlights++;
             var request = new FlightRequest(_mapper.ToFlight(design.Sheet), order.DestinationId, plan.PayloadKg,
-                new FlightRiskProfile(plan.FirstTimeItems, plan.RoutineParts), seed);
+                new FlightRiskProfile(plan.FirstTimeItems, plan.RoutineParts), seed, plan.Estimate);
             var resolution = _resolver.Resolve(request);
             _outcome.Book(state, plan, resolution);
             if (resolution.Succeeded)
@@ -64,7 +64,8 @@ namespace Spatium.Company.Rules
             // Seeded from the scenario's own stream key, not the player's seed, on purpose: the opening flight is the scenario's set piece
             // (OpeningFlightDefinition.StreamKey, chosen so that it succeeds) and every year, whatever its seed, opens on the same flight.
             var request = new FlightRequest(_mapper.ToFlight(sheet), opening.DestinationId, opening.PayloadKg,
-                new FlightRiskProfile(Array.Empty<FlightRisk>(), _reliability.RoutineParts(sheet)), _random.SeedOf(opening.StreamKey, "opening"));
+                new FlightRiskProfile(Array.Empty<FlightRisk>(), _reliability.RoutineParts(sheet)), _random.SeedOf(opening.StreamKey, "opening"),
+                _planner.Nominal(state, design, opening.DestinationId, opening.PayloadKg));
             _outcome.BookOpening(state, opening, _resolver.Resolve(request));
         }
     }
