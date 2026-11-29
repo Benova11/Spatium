@@ -7,7 +7,9 @@ namespace Spatium.Core.Sheets
 {
     /// <summary>
     /// Reads each part's load case off the laid-out stack and has the injected <see cref="ISheetStructure"/> size it
-    /// (<see cref="SheetVehicleBuilder"/>'s second step), top-down, so every load is the mass really above the part.
+    /// (<see cref="SheetVehicleBuilder"/>'s second step), top-down, so every load is the mass really above the part. Then the parts that
+    /// are this design's own — the payload's carrier at the sheet's payload, and every part the rule changed — are named under the
+    /// design's key (<see cref="SheetDesignKey"/>): the catalogue's parts keep their ids.
     /// </summary>
     sealed class SheetLoadSizer
     {
@@ -22,8 +24,32 @@ namespace Spatium.Core.Sheets
             _structure = structure ?? throw new ArgumentNullException(nameof(structure));
         }
 
-        /// <summary>Sizes every part top-down: the payload and the fairing (they carry themselves), the adapter under them, then the stack.</summary>
+        /// <summary>Sizes every part and names the design's own (see the class).</summary>
         public void Size(IRocketSheet sheet, SheetPlan plan)
+        {
+            SizeTopDown(sheet, plan);
+            string key = SheetDesignKey.Of(sheet, plan);
+            foreach (SheetSlot slot in plan.Slots)
+            {
+                SheetStructureEntry sized = slot.Sized;
+                if (slot.Role != SheetPartRole.Payload && sized.IsStock)
+                {
+                    continue;
+                }
+
+                PartDefinition part = sized.Part;
+                var named = new PartDefinition(SheetDesignKey.PartId(sized.TemplateId, key, slot.Id), part.Name, part.DryMass, part.Radius, part.Length,
+                    part.CentreOfMassOffset, part.AttachNodes, part.Modules, part.Aero, part.Structure, part.Thermal);
+                slot.Sized = new SheetStructureEntry(sized.InstanceId, sized.Role, sized.TemplateId, named, sized.Load, sized.PeakLoad, sized.AxialLoad,
+                    sized.BendingMoment, sized.DesignCompression, sized.Wall, sized.StockWall, sized.StockDryMass);
+            }
+        }
+
+        /// <summary>
+        /// Top-down: the payload and the fairing (they carry themselves), the adapter under them, then the stack. A part is sized under
+        /// its instance's working name; <see cref="Size"/> gives it the id it flies under once the whole design is known.
+        /// </summary>
+        void SizeTopDown(IRocketSheet sheet, SheetPlan plan)
         {
             SheetSlot fairing = plan.Find(SheetVehicleBuilder.FairingInstance);
             double noseZ = fairing.Position.Z + 0.5 * fairing.Template.Length;

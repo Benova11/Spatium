@@ -124,6 +124,12 @@ namespace Spatium.Core.Sheets
                 return false;
             }
 
+            if (!SheetParts.Burns(SheetParts.EngineOf(engine)))
+            {
+                problem = $"the engine '{stage.EngineId}' lists no propellants";
+                return false;
+            }
+
             SheetMount mount = k == 0 ? family.BoosterMount : family.UpperMount;
             bool onEngineTank = !mount.Exists;
             if (onEngineTank && !family.EngineTank.Exists)

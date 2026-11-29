@@ -48,10 +48,15 @@ namespace Spatium.Core.Sheets
                     }
                 }
 
+                // The mixture's scarcest propellant ends the burn. A listed propellant the engine draws none of limits nothing (the
+                // planner has refused an engine that draws none at all, so the burnable mass is finite).
                 double burnable = double.PositiveInfinity;
                 for (int p = 0; p < held.Length; p++)
                 {
-                    burnable = System.Math.Min(burnable, held[p] / engine.Propellants[p].MassFraction);
+                    if (engine.Propellants[p].MassFraction > 0)
+                    {
+                        burnable = System.Math.Min(burnable, held[p] / engine.Propellants[p].MassFraction);
+                    }
                 }
 
                 int count = sheet.Stages[k].EngineCount;

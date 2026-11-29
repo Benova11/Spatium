@@ -56,6 +56,20 @@ namespace Spatium.Core.Sheets
             throw new System.ArgumentException($"'{part.Id}' is not an engine.");
         }
 
+        /// <summary>Whether the engine's mixture names a propellant it draws (a positive share of its mass flow).</summary>
+        public static bool Burns(EngineModuleDefinition engine)
+        {
+            for (int p = 0; p < engine.Propellants.Count; p++)
+            {
+                if (engine.Propellants[p].MassFraction > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static bool Has<T>(PartDefinition part)
         {
             for (int m = 0; m < part.Modules.Count; m++)

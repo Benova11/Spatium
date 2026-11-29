@@ -18,7 +18,11 @@ namespace Spatium.Core.Sheets
     /// the engines, with the fairing after the second stage's ignition (it goes above the program's jettison altitude).</item>
     /// </list>
     /// Then each part gets its structure from the injected <see cref="ISheetStructure"/>, top-down, so every load is the mass really
-    /// above it. Which parts those are is the <see cref="SheetPartsTable"/>'s; a sized part flies under "<c>template@instance</c>".
+    /// above it. Which parts those are is the <see cref="SheetPartsTable"/>'s. The parts that are this design's own — the payload's
+    /// carrier at the sheet's payload, and every sized part — fly under "<c>template@key-instance</c>", the key a stable hash of the
+    /// sheet and of the sized masses and limits (<see cref="SheetDesignKey"/>): the same sheet gives the same ids, and no two designs
+    /// share an id with different properties, so their catalogues can be merged or saved together. The catalogue's own parts are
+    /// passed through untouched.
     /// </summary>
     public sealed class SheetVehicleBuilder : ISheetVehicleBuilder
     {
@@ -59,7 +63,7 @@ namespace Spatium.Core.Sheets
             PartDefinition payload = plan.Find(PayloadInstance).Sized.Part;
             for (int i = 0; i < _parts.Parts.Count; i++)
             {
-                definitions.Add(_parts.Parts[i].Id == payload.Id ? payload : _parts.Parts[i]);
+                definitions.Add(_parts.Parts[i]);
             }
 
             foreach (SheetSlot slot in plan.Slots)
