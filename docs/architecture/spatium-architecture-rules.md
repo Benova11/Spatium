@@ -206,6 +206,9 @@ Spatium.App (composition roots; nothing references it)
 Editor-only: Spatium.EditorTools · Tests: Spatium.Tests.EditMode, Spatium.Tests.PlayMode
 ```
 
+- **`Spatium.Company`** (the company game, ADR-0025) is pure C# and references nothing — not even Core. It asks the flight side
+  through its own contracts (`Spatium.Company.Flight`); the adapter over Core (sheet mapping, the instant estimate, the proof
+  service) lives in `Spatium.Gameplay/Company`, which references both. Proofs reach the company only as commands.
 - **Core never depends upward** and never sees UnityEngine. Gameplay never references UI/Meta/Platform.
   `ArchitectureGuardTests` enforce these.
 - Diagnostics and dev/test tooling live in their own assemblies, out of shipping builds. Editor tooling and
