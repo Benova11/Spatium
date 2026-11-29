@@ -3,6 +3,7 @@ using System.Text;
 using Spatium.Core.Aerodynamics;
 using Spatium.Core.Flight;
 using Spatium.Core.Math;
+using Spatium.Core.Proving;
 using Spatium.Core.Propulsion;
 using Spatium.Core.Simulation;
 using Spatium.Core.Structure;
@@ -49,6 +50,7 @@ namespace Spatium.Tests.EditMode.Sim
             _vehicle = Sim.SpawnOnPad(blueprint, TestVehicles.Cape).Id;
             StartMass = Sim.Mass.Get(Vehicle).Mass;
             StartSpeed = Vehicle.Velocity.Magnitude;
+            Budget = new AscentBudget(Sim.Mass, Sim.Frames, Sim.Parts);
             Sim.Observer.OnStep = Observe;
         }
 
@@ -136,18 +138,21 @@ namespace Spatium.Tests.EditMode.Sim
         /// <summary>Peak loads per connection of the vehicle flown (on the pad, in flight), from the structure phase.</summary>
         public StructurePeaks Structure { get; } = new StructurePeaks();
 
-        // The Δv budget (m/s), integrated by the observer against the Earth-relative velocity.
-        public double DeltaVExpended { get; private set; }
-        public double GravityLoss { get; private set; }
-        public double DragLoss { get; private set; }
-        public double PressureLoss { get; private set; }
-        public double SteeringLoss { get; private set; }
+        /// <summary>The Δv budget, integrated by the observer against the Earth-relative velocity (Core's <see cref="AscentBudget"/>).</summary>
+        public AscentBudget Budget { get; }
+
+        // The Δv budget (m/s).
+        public double DeltaVExpended => Budget.DeltaVExpended;
+        public double GravityLoss => Budget.GravityLoss;
+        public double DragLoss => Budget.DragLoss;
+        public double PressureLoss => Budget.PressureLoss;
+        public double SteeringLoss => Budget.SteeringLoss;
 
         /// <summary>∫(ω × v)·û dt, m/s: the rotating frame's term of the Earth-relative budget.</summary>
-        public double FrameTerm { get; private set; }
+        public double FrameTerm => Budget.FrameTerm;
 
         /// <summary>The Earth-relative speed at launch (≈ 0 on the pad), m/s.</summary>
-        public double StartRelativeSpeed { get; private set; } = double.NaN;
+        public double StartRelativeSpeed => Budget.StartRelativeSpeed;
 
         /// <summary>The Earth-relative speed now, m/s.</summary>
         public double RelativeSpeed => (Vehicle.Velocity - Sim.Frames.RotationVelocityAt(Vehicle.ReferenceBody, Vehicle.Position)).Magnitude;
@@ -181,7 +186,7 @@ namespace Spatium.Tests.EditMode.Sim
         readonly List<BurnSegment> _burns = new List<BurnSegment>();
         double _segmentDeltaV, _segmentStartMass, _segmentEndMass, _segmentIsp = double.NaN;
 
-        public double MaxAcceleration { get; private set; }
+        public double MaxAcceleration => Budget.MaxAcceleration;
 
         /// <summary>The spans without thrust between powered flight (staging: separation to first thrust), s.</summary>
         public List<double> UnpoweredSpans { get; } = new List<double>();
@@ -376,7 +381,7 @@ namespace Spatium.Tests.EditMode.Sim
                 TraceLoads(vehicle, context.Time - _launchTime, in context);
             }
 
-            if (vehicle.Situation == Situation.Prelaunch || vehicle.Situation == Situation.Destroyed || vehicle.Situation == Situation.Coasting)
+            if (!Budget.Fold(vehicle, in context))
             {
                 return;
             }
@@ -387,34 +392,9 @@ namespace Spatium.Tests.EditMode.Sim
             }
 
             double dt = context.DeltaTime;
-            ForceAccumulator forces = vehicle.Forces;
-            double endMass = Sim.Mass.Get(vehicle).Mass;
-            double mass = endMass + 0.5 * forces.MassExpelled;
+            double vacuum = Budget.StepVacuumThrust;
+            double endMass = Budget.StepEndMass;
             Vector3d velocity = vehicle.Velocity;
-            Vector3d omega = Sim.Frames.AngularVelocity(vehicle.ReferenceBody);
-            Vector3d relative = velocity - Vector3d.Cross(omega, vehicle.Position);
-            Vector3d along = relative.Magnitude > 0.1 ? relative.Normalized : vehicle.Position.Normalized;
-            if (double.IsNaN(StartRelativeSpeed))
-            {
-                StartRelativeSpeed = relative.Magnitude;
-            }
-
-            Vector3d thrust = Vector3d.Zero;
-            Vector3d aero = Vector3d.Zero;
-            PartForceRecords records = forces.Parts;
-            if (records.StepIndex == context.StepIndex)
-            {
-                for (int k = 0; k < records.Count; k++)
-                {
-                    PartForceRecord record = records[k];
-                    if (record.Source == PartForceSource.Thrust) thrust += record.Force; else if (record.Source == PartForceSource.Aerodynamic) aero += record.Force;
-                }
-            }
-
-            thrust = vehicle.Attitude.Rotate(thrust);
-            aero = vehicle.Attitude.Rotate(aero);
-            double vacuum = VacuumThrust(vehicle, out double actual, out double massFlow);
-
             if (!(vacuum > 0))
             {
                 _unpowered += dt;
@@ -425,14 +405,7 @@ namespace Spatium.Tests.EditMode.Sim
                 _unpowered = 0;
             }
 
-            DeltaVExpended += vacuum / mass * dt;
-            PressureLoss += (vacuum - actual) / mass * dt;
-            SteeringLoss += (thrust.Magnitude - Vector3d.Dot(thrust, along)) / mass * dt;
-            DragLoss += -Vector3d.Dot(aero, along) / mass * dt;
-            GravityLoss += -Vector3d.Dot(forces.GravityAcceleration, along) * dt;
-            FrameTerm += Vector3d.Dot(Vector3d.Cross(omega, velocity), along) * dt;
-            MaxAcceleration = System.Math.Max(MaxAcceleration, forces.Force.Magnitude / mass);
-            Segment(vacuum, massFlow, mass, endMass + forces.MassExpelled, endMass, dt);
+            Segment(vacuum, Budget.StepMassFlow, Budget.StepMeanMass, endMass + vehicle.Forces.MassExpelled, endMass, dt);
 
             FlightConditions air = Sim.Conditions.For(vehicle.ReferenceBody, vehicle.Position, velocity, vehicle.Attitude);
             double gimbal = Gimbal(vehicle);
@@ -514,32 +487,6 @@ namespace Spatium.Tests.EditMode.Sim
             }
 
             _segmentIsp = double.NaN;
-        }
-
-        /// <summary>
-        /// The running engines' thrust at their throttle in vacuum, and (out) what they actually give, N, and their propellant
-        /// mass flow, kg/s.
-        /// </summary>
-        double VacuumThrust(VehicleState vehicle, out double actual, out double massFlow)
-        {
-            double vacuum = 0;
-            actual = 0;
-            massFlow = 0;
-            foreach (PartState part in vehicle.Parts)
-            {
-                PartDefinition definition = Sim.Parts.Get(part.DefinitionId);
-                for (int m = 0; m < definition.Modules.Count; m++)
-                {
-                    if (definition.Modules[m] is EngineModuleDefinition engine && part.Modules[m] is EngineModuleState state && state.CurrentThrust > 0)
-                    {
-                        vacuum += EnginePerformance.Thrust(engine, state.Throttle, 0);
-                        actual += state.CurrentThrust;
-                        massFlow += EnginePerformance.MassFlow(engine, state.Throttle);
-                    }
-                }
-            }
-
-            return vacuum;
         }
 
         void WriteHeader() =>

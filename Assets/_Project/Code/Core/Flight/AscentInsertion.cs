@@ -23,7 +23,8 @@ namespace Spatium.Core.Flight
     /// share and the spool-down give the v_go along the thrust; v_go behind the thrust direction (overshoot) cuts at once.</item>
     /// <item>Gives up: unconverged <see cref="GuidanceTuning.ConvergenceTimeout"/> after the hand-over or an ignition
     /// (<see cref="ProgramOutcome.GuidanceDidNotConverge"/>); converged, Direct, on the last stage up to the marker, and that
-    /// stage short of |v_go| for the same timeout (<see cref="ProgramOutcome.InsufficientDeltaV"/>).</item>
+    /// stage short of |v_go| for the same timeout once no jettison the ascent will fire is still ahead (the plan carries a fairing to
+    /// burnout; S7 T1) (<see cref="ProgramOutcome.InsufficientDeltaV"/>).</item>
     /// </list>
     /// Allocation-free once warm (the stage buffers grow, never truncate); one thread.
     /// </summary>
@@ -113,11 +114,17 @@ namespace Spatium.Core.Flight
             }
             else if (next.HasConverged && next.Mode == InsertionMode.Direct && next.Status != PoweredGuidanceStatus.Frozen && _planCount == 1)
             {
-                // On the last stage only, and only when it stays short (a transient v_go after a re-convergence is not a verdict).
+                // On the last stage only, and only when it stays short (a transient v_go after a re-convergence is not a verdict) — and
+                // only once the capacity is final: the plan carries every part still attached to burnout, so while a jettison the ascent
+                // will still fire lies ahead (a fairing, dropped above the jettison altitude mid-burn) the capacity is short by what dropping
+                // it gives (S7 T1: the autopilot spike's design #4 at 12.27 t was refused "24 m/s short" before its 3.4 t fairing went, which
+                // gives 240 m/s; at 12.09 t it reaches orbit with 241 m/s left).
+                StageActivation pending = _stages.Next(vehicle.Id);
+                bool final = !(pending.IsPureJettison && pending.Index <= vehicle.AscentStageLimit);
                 double capacity = BurnPlan.Capacity(_plan, _planCount);
                 double need = next.VelocityToGo.Magnitude;
                 bool wasShort = next.IsShort;
-                next.IsShort = capacity < need;
+                next.IsShort = final && capacity < need;
                 next.ShortSince = next.IsShort && !wasShort ? time : next.ShortSince;
                 if (next.IsShort && time - next.ShortSince > parameters.Tuning.ConvergenceTimeout)
                 {

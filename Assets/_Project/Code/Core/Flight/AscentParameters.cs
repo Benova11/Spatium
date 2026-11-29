@@ -93,6 +93,19 @@ namespace Spatium.Core.Flight
             AttitudeLimits = attitudeLimits;
         }
 
+        /// <summary>This program with another open loop: pitch-over speed (m/s), kick (rad) and max-Q bucket limit (Pa) — a trim's choice.</summary>
+        public AscentParameters WithOpenLoop(double pitchOverSpeed, double pitchKick, double maxDynamicPressure) =>
+            Copy(TargetAltitude, LaunchAzimuth, pitchOverSpeed, pitchKick, maxDynamicPressure);
+
+        /// <summary>This program flown to another circular altitude (m) on another launch azimuth (rad clockwise from north, surface-relative).</summary>
+        public AscentParameters WithTarget(double targetAltitude, double launchAzimuth) =>
+            Copy(targetAltitude, launchAzimuth, PitchOverSpeed, PitchKick, MaxDynamicPressure);
+
+        AscentParameters Copy(double targetAltitude, double launchAzimuth, double pitchOverSpeed, double pitchKick, double maxDynamicPressure) =>
+            new AscentParameters(targetAltitude, pitchOverSpeed, pitchKick, HandoverDynamicPressure, HandoverAltitude, launchAzimuth, MaxAcceleration,
+                maxDynamicPressure, JettisonAltitude, JettisonDynamicPressure, OrbitTolerance, SteeringErrorLimit, ReleaseThrustToWeight, BucketStart, InsertionMode,
+                SafeAltitude, FreezeTime, ConvergenceTolerance, ConvergedCycles, Tuning, AttitudeLimits);
+
         /// <summary>Altitude of the circular orbit flown to, m.</summary>
         public double TargetAltitude { get; }
 
