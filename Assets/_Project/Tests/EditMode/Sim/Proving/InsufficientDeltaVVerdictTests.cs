@@ -36,8 +36,8 @@ namespace Spatium.Tests.EditMode.Sim.Proving
 
         static AscentOutcome Fly(SheetDesign design, AscentParameters program)
         {
-            HallNumbers hall = SheetAnalysis.Analyse(design);
-            FlightVehicle vehicle = SheetBuilder.Proof(design, hall.Strength).At(design.Payload);
+            // On the stock parts: the bug was found, and its numbers taken, on those (these 3.7 m designs hold on them).
+            FlightVehicle vehicle = TestSheets.BuildStock(design).AsDrawn;
             return new AscentRunner(TestSimulation.EarthFactory()).Fly(new AscentFlight(vehicle, TestVehicles.Cape, program, EngineOutPlan.None), CancellationToken.None);
         }
     }

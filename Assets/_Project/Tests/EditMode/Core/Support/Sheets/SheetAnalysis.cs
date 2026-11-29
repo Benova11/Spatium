@@ -11,22 +11,17 @@ namespace Spatium.Tests.EditMode.Core.Support.Sheets
         public double LiftOffMass, LiftOffTwr, DeltaV, Required, Margin, WorstPredicted, HallPayload = double.NaN;
         public string WorstJoint = "";
         public readonly List<double> StageTwr = new List<double>(), StageDv = new List<double>(), StageMass = new List<double>(), StageBurnoutMass = new List<double>();
-
-        /// <summary>Per-part-id strength factors that bring every predicted joint to the design limit (empty: the stock parts hold).</summary>
-        public readonly Dictionary<string, double> Strength = new Dictionary<string, double>();
     }
 
-    /// <summary>The hall's analysis of sheet designs (the test assembly rig), and the payload at a given hall margin.</summary>
+    /// <summary>The hall's analysis of sheet designs on the stock parts (the test assembly rig), and the payload at a given hall margin.</summary>
     public static class SheetAnalysis
     {
-        /// <summary>The design limit a sized structure is brought to (1 / the ultimate factor 1.4).</summary>
-        public const double DesignLimit = 1.0 / 1.4;
-
         public static HallNumbers Analyse(SheetDesign d)
         {
-            PartCatalog catalog = SheetBuilder.Catalog(d.Payload);
-            var rig = new AssemblyRig(catalog);
-            VehicleBlueprint blueprint = SheetBuilder.Build(d, catalog);
+            // On the stock parts, as the spike analysed them (the designs' payloads are solved by these numbers).
+            Spatium.Core.Sheets.SheetVehicle vehicle = TestSheets.BuildStock(d);
+            var rig = new AssemblyRig(vehicle.Parts);
+            VehicleBlueprint blueprint = vehicle.Blueprint;
             DesignReadout readout = rig.Analysis.Analyse(rig.Converter.FromBlueprint(blueprint), rig.Targets.LowOrbit);
             var n = new HallNumbers
             {
@@ -59,15 +54,6 @@ namespace Spatium.Tests.EditMode.Core.Support.Sheets
                 {
                     n.WorstPredicted = c.WorstUtilisation;
                     n.WorstJoint = byId[c.ParentInstanceId] + "→" + byId[c.ChildInstanceId];
-                }
-
-                if (c.WorstUtilisation > 0.9 * DesignLimit)
-                {
-                    double k = 1.1 * c.WorstUtilisation / DesignLimit;
-                    foreach (string id in new[] { byId[c.ParentInstanceId], byId[c.ChildInstanceId] })
-                    {
-                        n.Strength[id] = System.Math.Max(k, n.Strength.TryGetValue(id, out double was) ? was : 1.0);
-                    }
                 }
             }
 
