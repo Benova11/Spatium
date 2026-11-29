@@ -341,6 +341,14 @@
     padding-left: 4px;
 }
 
+.board-mark--left {
+    border-left-width: 0;
+    border-right-width: 1px;
+    padding-left: 0;
+    padding-right: 4px;
+    -unity-text-align: upper-right;
+}
+
 .board-mark--yours {
     top: 46px;
     height: 20px;
@@ -367,8 +375,6 @@
 }
 
 .board-mark--due {
-    top: 46px;
-    height: 20px;
     color: var(--caution);
     border-color: var(--caution);
 }

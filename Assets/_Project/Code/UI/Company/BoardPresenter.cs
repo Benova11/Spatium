@@ -243,6 +243,14 @@ namespace Spatium.UI.Company
 
         public void Run()
         {
+            if (_report.Count > 0)
+            {
+                // A flight's result is a stop of its own: Enter reads past it before anything else moves.
+                _report.Clear();
+                _revision = -1;
+                return;
+            }
+
             RunResult result = _actions.Commands.Run();
             Refused(result.Reasons);
             // The year's end opens the Record on its own (UX §6) once its last halt has been read.
@@ -254,7 +262,26 @@ namespace Spatium.UI.Company
 
         public void Sign(string jobId) => Refused(_actions.Commands.Do(new SignJob(jobId)).Reasons);
 
-        public void Go(string manifestEntryId) => Refused(_actions.Commands.Do(new GoForLaunch(manifestEntryId)).Reasons);
+        /// <summary>
+        /// The go: the flight is resolved at once (no scene yet; S8 T6 watches it) and what it raised — delivered or lost, the money, a
+        /// first — is shown as a stop, whether or not the model would halt a run for it (a success does not, by its table).
+        /// </summary>
+        public void Go(string manifestEntryId)
+        {
+            int before = _readers.Events.EventsAfter(0).Count;
+            CommandResult result = _actions.Commands.Do(new GoForLaunch(manifestEntryId));
+            Refused(result.Reasons);
+            _report.Clear();
+            if (result.Accepted)
+            {
+                foreach (CompanyEvent raised in _readers.Events.EventsAfter(before))
+                {
+                    _report.Add(raised.Text);
+                }
+            }
+        }
+
+        readonly List<string> _report = new List<string>();
 
         /// <summary>A job the player passes over leaves the Board for this sitting (the model has no decline: the job stays open to the rival's bid).</summary>
         void OnDecline(string jobId)
@@ -311,13 +338,19 @@ namespace Spatium.UI.Company
             ShowJobs(company, calendar, today);
             IReadOnlyList<NewsView> news = _readers.Events.News();
             _view.SetNews(news.Count > 0 ? BoardText.News(news[news.Count - 1], calendar, company.RivalShortName) : BoardText.NoNews);
-            ShowCalendar(calendar, today, company.YearEndDay);
+            ShowCalendar(calendar, today, company);
             ShowScreen(company);
             ShowProof();
         }
 
         void ShowHalt(CompanyView company, ICompanyCalendar calendar)
         {
+            if (_report.Count > 0)
+            {
+                _view.SetHalt(BoardText.FlightResult, _report, BoardText.HaltHint, true);
+                return;
+            }
+
             StopHalt halt = _live.Run.Current;
             var lines = new List<string>();
             if (!halt.Waits)
@@ -401,10 +434,10 @@ namespace Spatium.UI.Company
             _view.SetJobs(cards, BoardText.NoJobs);
         }
 
-        void ShowCalendar(ICompanyCalendar calendar, int today, int yearEndDay)
+        void ShowCalendar(ICompanyCalendar calendar, int today, CompanyView company)
         {
             var marks = new List<CalendarMark>();
-            for (int day = today + TickDays; day <= today + CalendarDays && day <= yearEndDay; day += TickDays)
+            for (int day = today + TickDays; day <= today + CalendarDays && day <= company.YearEndDay; day += TickDays)
             {
                 marks.Add(new CalendarMark((day - today) / (float)CalendarDays, BoardText.Date(calendar, day), CalendarMarkKind.Tick));
             }
@@ -417,13 +450,14 @@ namespace Spatium.UI.Company
                     continue;
                 }
 
-                next = next == null || marker.Day < next.Day ? marker : next;
+                // What is next is still to come: a flight already flown today is on the strip, not in the chip.
+                next = marker.Kind != TimelineMarkerKind.FlightFlown && (next == null || marker.Day < next.Day) ? marker : next;
                 marks.Add(new CalendarMark((marker.Day - today) / (float)CalendarDays, marker.Label,
                     marker.Kind == TimelineMarkerKind.Deadline ? CalendarMarkKind.Due : marker.Owner == Party.Rival ? CalendarMarkKind.Rival : CalendarMarkKind.Yours));
             }
 
             _view.SetCalendar(marks);
-            _view.SetNext(next != null ? BoardText.NextLine(calendar, next, today) : BoardText.RunningToNextStop);
+            _view.SetNext(next != null ? BoardText.NextLine(calendar, next, today, company.RivalShortName) : BoardText.RunningToNextStop);
         }
 
         void ShowScreen(CompanyView company)

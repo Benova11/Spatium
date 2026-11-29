@@ -94,7 +94,8 @@ namespace Spatium.EditorTools.Dev
 
             s_stubsInstalled = true;
             // Where the game starts: flight scenarios on the pad with the default stock vehicle (LV-1), hall scenarios per AssemblyCapture.
-            var start = new Spatium.Services.Runtime.StartupOptions(AssemblyCapture.StartFor(scenario));
+            var start = new Spatium.Services.Runtime.StartupOptions(
+                CompanyCapture.Handles(scenario) ? Spatium.Services.Runtime.StartScreen.Entry : AssemblyCapture.StartFor(scenario));
             VContainer.Unity.LifetimeScope.Enqueue(builder => builder.RegisterInstance<Spatium.Services.Runtime.IStartupOptions>(start));
             if ((scenario.StartsWith("plan_", StringComparison.Ordinal) && scenario != "plan_return") || scenario == "exec_tli" || scenario == "cockpit_orbit")
             {
@@ -174,6 +175,17 @@ namespace Spatium.EditorTools.Dev
             try
             {
                 string scenario = SessionState.GetString(ScenarioKey, "orbit");
+                if (CompanyCapture.Handles(scenario))
+                {
+                    // S8 T3: the company's Board (its own driver: title screen, company scene, back).
+                    if (CompanyCapture.Drive(Width, Height))
+                    {
+                        Finish(0);
+                    }
+
+                    return;
+                }
+
                 if (AssemblyCapture.Handles(scenario))
                 {
                     if (AssemblyCapture.Drive(scenario, Width, Height))
@@ -300,6 +312,7 @@ namespace Spatium.EditorTools.Dev
         static void Finish(int code)
         {
             AssemblyCapture.RestorePanel();
+            CompanyCapture.RestorePanel();
             if (s_context?.Panel != null)
             {
                 // The panel settings are an asset: leave them as the scene builder wrote them.

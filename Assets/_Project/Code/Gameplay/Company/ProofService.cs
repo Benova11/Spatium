@@ -176,7 +176,10 @@ namespace Spatium.Gameplay.Company
                 ProofReport report;
                 try
                 {
-                    report = await _flights.Prove(next, cancellation, _latest).AsUniTask();
+                    // The whole proof off the main thread, its preparation included (drawing the vehicle and searching the estimate's payload
+                    // before the first flight cost a frame of a quarter of a second when they ran here: S8 T3's capture).
+                    ProofTicket ticket = next;
+                    report = await UniTask.RunOnThreadPool(() => _flights.Prove(ticket, cancellation, _latest).AsUniTask(false), cancellationToken: cancellation);
                 }
                 catch (OperationCanceledException)
                 {

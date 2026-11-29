@@ -58,7 +58,8 @@ namespace Spatium.Tests.EditMode.Guards
         [Test]
         public void Company_references_no_other_assembly()
         {
-            // It sees the flight simulation only through its own contracts (Spatium.Company.Flight); adapters live in a composition root.
+            // It sees the flight simulation only through its own contracts (Spatium.Company.Flight); the adapters that implement them over
+            // Core live in Spatium.Gameplay (Gameplay/Company; rules Sec.12), and Spatium.App registers them.
             var refs = Find(Company).assemblyReferences.Select(r => r.name).ToArray();
             Assert.That(refs, Is.Empty, $"{Company} must not reference Core or any other assembly (ADR-0025). Found: " + string.Join(", ", refs));
         }

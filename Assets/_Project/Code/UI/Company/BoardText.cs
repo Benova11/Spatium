@@ -29,6 +29,7 @@ namespace Spatium.UI.Company
         public const string NoNews = "—";
         public const string RunHint = "Nothing needs you today. Press Enter to let time run. It stops when something needs you.";
         public const string HaltHint = "Enter to go on";
+        public const string FlightResult = "THE FLIGHT";
         public const string YearOverHint = "The year is over. Press R for the Record.";
         public const string FlightWaitsForGo = "waits for your go";
         public const string RunningToNextStop = "Enter to run";
@@ -74,8 +75,8 @@ namespace Spatium.UI.Company
             Date(calendar, dayOfYear) + " " + calendar.Year.ToString(CultureInfo.InvariantCulture) + " · " +
             (events == 1 ? "one thing needs you" : events.ToString(CultureInfo.InvariantCulture) + " things need you");
 
-        public static string NextLine(ICompanyCalendar calendar, TimelineMarker marker, int today) =>
-            marker.Label + " · " + Date(calendar, marker.Day) + " · in " + Days(System.Math.Max(0, marker.Day - today)) + " · " + RunningToNextStop;
+        public static string NextLine(ICompanyCalendar calendar, TimelineMarker marker, int today, string rivalShortName) =>
+            (marker.Owner == Party.Rival ? rivalShortName + ": " : string.Empty) + marker.Label + " · " + Date(calendar, marker.Day) + " · in " + Days(System.Math.Max(0, marker.Day - today)) + " · " + RunningToNextStop;
 
         // ---- Jobs ----------------------------------------------------------------------------------------------------------------
 

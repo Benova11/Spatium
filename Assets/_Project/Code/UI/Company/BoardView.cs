@@ -337,6 +337,9 @@ namespace Spatium.UI.Company
 
         public void SetNext(string line) => _next.text = line;
 
+        /// <summary>Marks past this share of the strip hang to the left of their day (layout: a label is 220 px of a strip about 1 450 px wide).</summary>
+        const float RightHangFrom = 0.82f;
+
         public void SetCalendar(IReadOnlyList<CalendarMark> marks)
         {
             _marks.Clear();
@@ -347,10 +350,21 @@ namespace Spatium.UI.Company
                 Label label = Line(mark.Label, "board-mark");
                 // Neighbouring marks alternate between two heights so their words do not overprint.
                 label.AddToClassList(mark.Kind == CalendarMarkKind.Tick ? "board-mark--tick"
-                    : mark.Kind == CalendarMarkKind.Due ? "board-mark--due"
                     : mark.Kind == CalendarMarkKind.Rival ? (rival++ % 2 == 0 ? "board-mark--rival" : "board-mark--rival-high")
                     : (yours++ % 2 == 0 ? "board-mark--yours" : "board-mark--yours-low"));
-                label.style.left = Length.Percent(100f * Mathf.Clamp01(mark.Position));
+                label.EnableInClassList("board-mark--due", mark.Kind == CalendarMarkKind.Due);
+                // Near the strip's far end a mark hangs to the left of its day, so its words stay on the strip.
+                float position = Mathf.Clamp01(mark.Position);
+                bool hangsLeft = position > RightHangFrom && mark.Kind != CalendarMarkKind.Tick;
+                label.EnableInClassList("board-mark--left", hangsLeft);
+                if (hangsLeft)
+                {
+                    label.style.right = Length.Percent(100f * (1f - position));
+                }
+                else
+                {
+                    label.style.left = Length.Percent(100f * position);
+                }
                 _marks.Add(label);
             }
         }

@@ -3,6 +3,7 @@
     "rootNamespace": "Spatium.EditorTools",
     "references": [
         "Spatium.Core",
+        "Spatium.Company",
         "Spatium.Services",
         "Spatium.Gameplay",
         "Spatium.UI",
