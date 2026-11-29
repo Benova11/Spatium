@@ -21,19 +21,17 @@ using Spatium.Core.VehicleSystems;
 using Spatium.Core.Power;
 using Spatium.Core.LifeSupport;
 using Spatium.Core.Comms;
+using Spatium.Core.Headless;
 
 namespace Spatium.Tests.EditMode.Core.Support
 {
     /// <summary>
-    /// The tests' composition root: the whole Core loop wired as the engine side will wire it, around one body catalog
-    /// (<see cref="TestBodies"/>), gravity model, atmosphere, ambient and terrain. The phase order, written out once:
-    /// Checkpoint → Guidance → Control → RailsHandoff → Propulsion → Aerodynamics → Parachutes → Gravity → Contact → Structure → (test observer) →
-    /// Integration → Thermal → Coast → ReferenceFrame → MissionRecorder.
-    /// <see cref="Earth"/> is the real thing (patched conics, the 1976 standard atmosphere, spherical terrain with the Cape
-    /// pad); the other factories
-    /// swap in test doubles for loop and free-space tests.
+    /// The tests' world: Core's <see cref="HeadlessWorld"/> (the one headless composition of the step, the order written out there) around
+    /// one body catalog (<see cref="TestBodies"/>, home the Cape), gravity model, atmosphere, ambient and terrain, with the tests' event
+    /// recorder and step observer, and the tests' stepping helpers. <see cref="Earth()"/> is the real thing (patched conics, the 1976 standard
+    /// atmosphere, spherical terrain with the Cape pad); the other factories swap in test doubles for loop and free-space tests.
     /// </summary>
-    public sealed class TestSimulation
+    public sealed class TestSimulation : HeadlessWorld
     {
         public static readonly BodyId Body = TestBodies.Earth;
 
@@ -48,368 +46,48 @@ namespace Spatium.Tests.EditMode.Core.Support
         public TestSimulation(IGravityModel gravity, IAtmosphereModel atmosphere, IAmbientConditions ambient, ITerrainModel terrain, PartCatalog parts = null,
             ContactSettings contact = null, BodyCatalog catalog = null, IHeightFieldRegistry heightFields = null, LandSeaMaskRegistry landSea = null,
             SimulationSettings settings = null)
+            : this(new ObserverPhase(), new RecordingEventSink(), gravity, atmosphere, ambient, terrain, parts, contact, catalog, heightFields, landSea, settings)
         {
-            LandSea = landSea ?? new LandSeaMaskRegistry();
-            Gravity = gravity;
-            Atmosphere = atmosphere;
-            Terrain = terrain;
-            Universe = new UniverseState { Seed = 1 };
-            Settings = settings ?? SimulationSettings.Default;
-            Catalog = catalog ?? TestBodies.CreateCatalog();
-            OrbitMath = new KeplerOrbitMath();
-            Frames = new BodyFrames(Catalog);
-            Parts = parts ?? new PartCatalog(Concat(Concat(TestParts.Definitions(), TestVehicles.Definitions()), TestVehicles.Lv1Definitions()));
-            Events = new RecordingEventSink();
-            Mass = new MassPropertiesCalculator(Parts);
-            UniverseReader = new UniverseReader(Universe, Mass);
-            Modules = new VehicleModuleQuery(Parts);
-            Topology = new VehicleTopology(Parts);
-            Extents = new VehicleExtents(Parts);
-            Propellant = new PropellantSource(Parts, Topology);
-            Hold = new SurfaceHold(Frames, Mass);
-            Support = new VehicleSupport(Modules, Extents);
-            Gear = new LandingGear(Parts);
-            ContactGeometry = new ContactGeometry(Gear, Extents, Parts);
-            Stability = new StaticStability(Gear, Mass, Catalog);
-            Recentring = new StatePointRecentring(Mass);
-            Separation = new SeparationService(Parts, Mass, Topology, Events, Hold, Support, Recentring);
-            Staging = new StagingService(Parts, Separation, Modules, Events);
-            Inputs = new ControlInputBuffer();
-            Factory = new VehicleFactory(Universe, Parts, Mass, Events);
-            Pads = new PadPlacement(Frames, Extents);
-            Telemetry = new VehicleTelemetry(Universe, Parts, Mass, Topology, Propellant, Modules);
-            Readouts = new SurfaceReadouts(Universe, Frames, terrain, ContactGeometry, Mass, Telemetry, Stability);
-            Touchdowns = new TouchdownReader(Universe);
-            Conditions = new FlightConditionsCalculator(Catalog, Frames, atmosphere);
-            Shadowing = new StackShadowing(Parts);
-            Wake = new HeatShieldWake(Parts);
-            Aerodynamics = new AerodynamicsPhase(Parts, Mass, Shadowing, Conditions, Wake);
-            Parachutes = new ParachutePhase(Parts, Mass, Conditions, Shadowing);
-            ParachuteReadouts = new ParachuteReadouts(Universe, Parts, Conditions, atmosphere, Mass);
-            EntryReadouts = new EntryReadouts(Universe, Parts, Conditions);
-            Orbits = new OrbitReader(UniverseReader, Catalog, Frames, OrbitMath, Conditions);
-            Stages = new StageStack(Universe, Parts, Topology);
-            CutOff = new CutOffForecaster(Universe, Parts, Mass, ambient);
-            Insertion = new AscentInsertion(new PoweredExplicitGuidance(gravity), Stages, Catalog, CutOff, Frames);
-            Guidance = new GravityTurnGuidance(UniverseReader, Orbits, Telemetry, Frames, Modules, Stages, Insertion);
-            Departing = new DepartingStage(Universe, Stages, Parts, Catalog);
-            StagingRules = new StagingRules(Universe, Staging, Stages, Stages, Modules, Departing, StagingSettings.Default);
-            Roles = new StageRoles(Universe, Parts, Topology);
-            Clock = new SimulationClock(Universe, Settings);
-
-            Ephemeris = new KeplerEphemeris(Catalog, OrbitMath);
-            Stay = new SurfaceStay(Universe, Frames, Ephemeris, Catalog, terrain);
-            PredictionSettings = PredictionSettings.Default;
-            Planning = PlanningSettings.Default;
-            Predictor = new TrajectoryPredictor(gravity, OrbitMath, Catalog, Ephemeris, new ImpactSearch(Catalog, Frames, terrain, OrbitMath, PredictionSettings),
-                new ClosestApproachSearch(Catalog, Ephemeris, OrbitMath, PredictionSettings), PredictionSettings);
-            Anchoring = new ManoeuvreAnchoring(Universe, Predictor, OrbitMath, Catalog, PredictionSettings);
-            PlanEditor = new FlightPlanEditor(Universe, Anchoring, Planning);
-            PlanReader = new FlightPlanReader(Universe);
-            Burns = new NodeBurnCalculator(Stages, Planning);
-            BurnTiming = new NodeBurnTiming(UniverseReader, PlanReader, Burns, Planning, NodeExecutionSettings.Default.MaxAcceleration);
-            Power = new VehiclePower();
-            SystemLog = new VehicleSystemEventLog(Universe, Events);
-            Supply = new ThrusterSupply(Parts, Power, AttitudePropellantSettings.Default);
-            Actuators = new TorqueActuators(Parts, Supply, SystemLog);
-            Authority = new AttitudeAuthority(Universe, Parts, Mass, Actuators, AttitudeControllerSettings.Default, Supply);
-            EngageTiming = new NodeEngageTiming(UniverseReader, PlanReader, Anchoring, BurnTiming, Authority, NodeExecutionSettings.Default);
-            ExecSettings = NodeExecutionSettings.Default;
-            var programServices = new ProgramVehicleServices(Telemetry, Modules, CutOff, Authority, EngageTiming);
-            Exec = new NodeExecutionProgram(UniverseReader, PlanReader, PlanEditor, Anchoring, BurnTiming, programServices, ExecSettings);
-            ExecStatus = new NodeExecutionStatus(UniverseReader, Telemetry, ExecSettings, Burns);
-            DescentSettings = DescentSettings.Default;
-            var descentWorld = new DescentEnvironment(gravity, Frames, Catalog, terrain, Readouts, Touchdowns, Gear, Stages, OrbitMath);
-            BrakingGuidance = new BrakingGuidance(new PoweredExplicitGuidance(gravity), Catalog, DescentSettings);
-            DescentThrust = new DescentThrust(Stages, programServices);
-            DescentGeometry = new DescentSiteGeometry(descentWorld, DescentSettings);
-            Pdi = new PdiPredictor(descentWorld, BrakingGuidance, DescentGeometry, DescentThrust, DescentSettings);
-            DescentPhases = new DescentPhaseTable(new IDescentPhase[]
-            {
-                new DescentArmedPhase(Pdi, BrakingGuidance, DescentGeometry, DescentThrust, descentWorld, DescentSettings),
-                new DescentBrakingPhase(BrakingGuidance, DescentGeometry, DescentThrust, Readouts, DescentSettings),
-                new DescentApproachPhase(descentWorld, DescentGeometry, DescentThrust, DescentSettings),
-                new DescentTerminalPhase(descentWorld, DescentGeometry, DescentThrust, DescentSettings),
-                new DescentContactPhase(descentWorld, DescentGeometry),
-                new DescentLandedPhase(),
-            });
-            var engagement = new DescentEngagement(PlanReader, DescentGeometry, Pdi, descentWorld, DescentSettings);
-            Sunlight = new Sunlight(Catalog, Ephemeris, PowerSettings.Default);
-            Descent = new DescentProgram(UniverseReader,
-                new DescentAvailability(PlanReader, descentWorld, programServices, DescentThrust, DescentGeometry, engagement, DescentSettings),
-                engagement, DescentPhases, DescentThrust, new LandingAzimuth(Sunlight, DescentSettings), DescentSettings);
-            EntryPredictor = new EntryPredictor(Catalog, OrbitMath, Frames, terrain, Corridor);
-            ReturnSettings = ReturnPlanningSettings.Default;
-            Asymptote = new ReturnAsymptote(Catalog, Ephemeris, ReturnSettings);
-            ReturnPlanner = new ReturnPlanner(Predictor, Catalog, OrbitMath, Asymptote, ReturnSettings);
-            SurfaceAscentSettings = SurfaceAscentSettings.Default;
-            LiftOff = new LiftOffStageReader(Stages);
-            PlaneRule = new AscentPlaneRule(Asymptote, Frames, ReturnSettings, SurfaceAscentSettings);
-            var surfaceGuidance = new SurfaceAscentGuidance(new PoweredExplicitGuidance(gravity), Catalog, LiftOff, CutOff, SurfaceAscentSettings);
-            SurfaceAscent = new SurfaceAscentProgram(LiftOff, Catalog, Authority, Departing, new ISurfaceAscentPhase[]
-            {
-                new SurfaceLiftOffPhase(LiftOff, PlaneRule, Departing, StagingSettings.Default), new SurfaceRisePhase(surfaceGuidance, SurfaceAscentSettings),
-                new SurfacePitchPhase(surfaceGuidance, SurfaceAscentSettings), new SurfaceGuidedPhase(surfaceGuidance),
-                new SurfaceCutOffPhase(LiftOff, PlanEditor, OrbitMath, Catalog),
-            }, StagingSettings.Default, SurfaceAscentSettings);
-            SurfaceWindow = new SurfaceLaunchWindow(PlaneRule, Asymptote, Frames, Catalog, Ephemeris, SurfaceAscentSettings, ReturnSettings);
-            ReturnReadouts = new ReturnReadouts(Universe, EntryPredictor, Ephemeris, Frames, Catalog, new EntryMass(Stages, Parts), ReturnBudget.From(
-                Spatium.Core.Assembly.MissionTargetCatalog.For(Catalog.Get(TestBodies.Earth), TestVehicles.Cape, 0.5 * System.Math.PI, 200e3).LunarLandingAndReturn));
-            EntrySettings = EntryGuidanceSettings.Default;
-            EntryModel = new EntryTrajectoryModel(Catalog, atmosphere, EntrySettings);
-            EntryGuidance = new EntryGuidance(EntryModel, EntrySettings);
-            EntryProgramReadouts = new EntryProgramReadouts(UniverseReader);
-            var estimator = new EntryEstimator(EntrySettings);
-            Entry = new EntryProgram(new EntryEngagement(Predictor, EntryPredictor, PlanReader, Catalog, OrbitMath, EntryReadouts, Authority),
-                new EntryNavigation(Conditions, Frames, Catalog), Catalog, new IEntryPhase[]
-                {
-                    new EntryPrepPhase(ParachuteReadouts, EntrySettings), new EntryArmedPhase(EntrySettings), new EntryCapturePhase(estimator, EntryModel, EntrySettings),
-                    new EntryGuidedPhase(EntryGuidance, estimator, EntrySettings, Catalog, OrbitMath), new EntryFinalPhase(ParachuteReadouts), new EntryChutesPhase(),
-                    new EntrySplashdownPhase(EntryReadouts),
-                }, new EntryModeTable(new IEntryMode[]
-                {
-                    new EntryGuidedMode(EntrySettings), new EntryManualMode(EntrySettings), new EntrySpinMode(EntrySettings), new EntryBackupMode(EntrySettings),
-                }), Corridor, EntrySettings);
-            Programs = new FlightProgramTable(new IFlightProgram[] { new AscentProgram(Guidance), Exec, Descent, SurfaceAscent, Entry });
-            Targets = new TargetEditor(Universe, Catalog);
-            SiteReadouts = new LandingSiteReadouts(Catalog, Ephemeris, Frames, terrain, UniverseReader, PlanReader, 5.5);
-            DescentCommands = new DescentCommands(UniverseReader, Targets, PlanReader, Readouts, Telemetry, DescentGeometry, DescentSettings);
-            Computer = new FlightComputer(Programs, Inputs, UniverseReader, PlanReader);
-            Encounters = new EncounterAnalysis(Catalog, Ephemeris, OrbitMath, Frames, terrain, Corridor);
-
-            var targets = new AttitudeTargetTable(Conditions, Mass, Universe, Sunlight);
-            PowerModel = new PowerModel(Parts, new LoadConditions(Parts, Catalog), PowerSettings.Default);
-            LifeSupport = new LifeSupportModel(Parts, Power, LifeSupportSettings.Default);
-            Links = new LinkModel(Parts, Catalog, Ephemeris, Frames, Power, CommsSettings.Default);
-            HoldRule = new AttitudeHoldRule(Parts, Mass, Supply, Inputs, AttitudePropellantSettings.Default);
-            Mechanisms = new VehicleMechanisms(Gear, Parts, Power, Shadowing);
-            Systems = new Spatium.Core.VehicleSystems.VehicleSystems(new VehicleSystemRules(
-                    new PowerRule(PowerModel, Sunlight, PowerSettings.Default, SystemsForecastSettings.Default),
-                    new LifeSupportRule(LifeSupport),
-                    HoldRule,
-                    new CommsRule(Links, Parts, CommsSettings.Default, SystemsForecastSettings.Default),
-                    new MechanismsRule(Inputs, Mechanisms),
-                    new DeadBandLatchRule(Inputs)),
-                new VehiclePaths(gravity, Frames, Hold), SystemLog, SystemsForecastSettings.Default);
-            PowerReadouts = new PowerReadouts(Universe, PowerModel, Sunlight, Systems, new VehiclePaths(gravity, Frames, Hold), PowerSettings.Default,
-                SystemsForecastSettings.Default);
-            LifeSupportReadouts = new LifeSupportReadouts(Universe, LifeSupport);
-            RcsReadouts = new AttitudePropellantReadouts(Universe, Parts, Supply, HoldRule);
-            CommsReadouts = new CommsReadouts(Universe, Links, new VehiclePaths(gravity, Frames, Hold), Parts, CommsSettings.Default, SystemsForecastSettings.Default);
-            Floor = new RailsFloor(Catalog, terrain, RailsSettings.Default);
-            Handoff = new RailsHandoff(Inputs, targets, Modules, Floor, Hold, Events, RailsSettings.Default);
-            ReferenceFrames = new ReferenceFrameHandoff(gravity, Mass, Events);
-            Rails = new RailsPolicy(Handoff, ReferenceFrames, gravity, OrbitMath, Catalog, Hold, new RailsEvents(new WarpEventSchedules(new IWarpEventSchedule[]
-            {
-                new PlanWarpSchedule(UniverseReader, PlanReader, BurnTiming), new DescentWarpSchedule(UniverseReader, DescentSettings),
-            }), Systems));
-            WarpLimits = new WarpLimits(Universe, Handoff, Settings, new DescentWarpCeiling(Readouts, DescentSettings));
-            StructuralModel = new RigidStructuralModel(Parts, Mass, Mass, Topology, Hold, Support);
-            StructureReader = new StructureReader(Universe);
-
-            BurnRecorder = new NodeBurnRecorder(BurnTiming, Telemetry, Planning);
-            Restore = new SimulationRestore(new object[] { Universe, Inputs }, new StateCopier(new StateShape()), Clock,
-                new ICheckpointRestoreListener[] { BurnRecorder, EngageTiming });
-            Checkpoints = new SimulationCheckpoints(Restore);
-            var phases = new List<ISimulationPhase> { new CheckpointPhase(Checkpoints, Catalog) };
-            if (heightFields != null)
-            {
-                phases.Add(new HeightFieldCommitPhase(heightFields, terrain, Frames, Catalog, HeightFieldCommitPhase.DefaultClearance));
-            }
-
-            phases.AddRange(new ISimulationPhase[]
-            {
-                new VehicleSystemsPhase(Systems, new AppendageLoads(Parts, new PartLoss(Separation, Events), SystemLog)),
-                new GuidancePhase(Inputs, UniverseReader, Programs, BurnRecorder, Power),
-                new ControlPhase(Inputs, StagingRules, new AttitudeControl(Mass, new AttitudeController(AttitudeControllerSettings.Default, new AttitudeSlewLimiter()), targets, Actuators),
-                    Mechanisms, Power),
-                new RailsHandoffPhase(Handoff),
-                new PropulsionPhase(Parts, Mass, Topology, Propellant, ambient, Events, Recentring),
-                Aerodynamics,
-                Parachutes,
-                new GravityPhase(gravity),
-                new ContactPhase(Frames, terrain, ContactGeometry, Mass, Stability, Events, contact ?? ContactSettings.Default),
-                new StructurePhase(StructuralModel, Separation, Mass, Events),
-                Observer,
-                new IntegrationPhase(gravity, Mass, Hold),
-                Thermal = new ThermalPhase(Parts, Shadowing, Wake, Conditions, Heating = new StagnationHeating(Catalog, ThermalSettings.Default), new PartLoss(Separation, Events),
-                    ThermalSettings.Default),
-                new CoastPhase(ReferenceFrames),
-                new ReferenceFramePhase(ReferenceFrames),
-                new Spatium.Core.Mission.MissionRecorderPhase(Catalog, Frames, ParachuteReadouts, new Spatium.Core.Mission.MissionLegRules(), OrbitMath,
-                    new Spatium.Core.Mission.MissionVehicleFacts(Stages, Roles, Parts, SiteReadouts)),
-                new Spatium.Core.Mission.MissionSystemsRecorderPhase(PowerModel, LifeSupport, Supply, Parts),
-            });
-            Coordinator = new SimulationCoordinator(Universe, phases.ToArray(), Settings, Clock, Rails, WarpLimits, Events);
         }
 
-        public IGravityModel Gravity { get; }
+        TestSimulation(ObserverPhase observer, RecordingEventSink events, IGravityModel gravity, IAtmosphereModel atmosphere, IAmbientConditions ambient,
+            ITerrainModel terrain, PartCatalog parts, ContactSettings contact, BodyCatalog catalog, IHeightFieldRegistry heightFields, LandSeaMaskRegistry landSea,
+            SimulationSettings settings)
+            : base(new HeadlessWorldInputs(gravity, atmosphere, ambient, terrain,
+                parts ?? DefaultParts(),
+                catalog ?? TestBodies.CreateCatalog(), TestBodies.Earth, TestVehicles.Cape, contact, heightFields, landSea, settings, events, observer))
+        {
+            Observer = observer;
+            Events = events;
+        }
 
-        // The vehicle systems (M6).
-        public VehiclePower Power { get; }
-        public VehicleSystemEventLog SystemLog { get; }
-        public ThrusterSupply Supply { get; }
-        public PowerModel PowerModel { get; }
-        public Sunlight Sunlight { get; }
-        public LifeSupportModel LifeSupport { get; }
-        public LinkModel Links { get; }
-        public AttitudeHoldRule HoldRule { get; }
-        public VehicleMechanisms Mechanisms { get; }
-        public PowerReadouts PowerReadouts { get; }
-        public LifeSupportReadouts LifeSupportReadouts { get; }
-        public AttitudePropellantReadouts RcsReadouts { get; }
-        public CommsReadouts CommsReadouts { get; }
-        public Spatium.Core.VehicleSystems.VehicleSystems Systems { get; }
-        public KeplerEphemeris Ephemeris { get; }
+        /// <summary>Runs right before Integration each step (test instrumentation; no-op unless set): the world's step probe.</summary>
+        public ObserverPhase Observer { get; }
 
-        /// <summary>A landed vehicle's stay read-out (the SURFACE block).</summary>
-        public SurfaceStay Stay { get; }
-        public PredictionSettings PredictionSettings { get; }
-        public PlanningSettings Planning { get; }
-        public TrajectoryPredictor Predictor { get; }
-        public ManoeuvreAnchoring Anchoring { get; }
-        public FlightPlanEditor PlanEditor { get; }
-        public FlightPlanReader PlanReader { get; }
-        public NodeBurnCalculator Burns { get; }
-        public NodeBurnTiming BurnTiming { get; }
-        public CutOffForecaster CutOff { get; }
-        public AttitudeAuthority Authority { get; }
-        public TorqueActuators Actuators { get; }
-
-        /// <summary>A node's engage-by (EXEC's turn time and margin).</summary>
-        public NodeEngageTiming EngageTiming { get; }
-        public NodeExecutionSettings ExecSettings { get; }
-        public NodeExecutionProgram Exec { get; }
-        public NodeExecutionStatus ExecStatus { get; }
-        public FlightProgramTable Programs { get; }
-        public FlightComputer Computer { get; }
-        public DescentSettings DescentSettings { get; }
-        public DescentProgram Descent { get; }
-        public BrakingGuidance BrakingGuidance { get; }
-        public DescentThrust DescentThrust { get; }
-        public DescentSiteGeometry DescentGeometry { get; }
-        public PdiPredictor Pdi { get; }
-        public DescentPhaseTable DescentPhases { get; }
-        public TargetEditor Targets { get; }
-        public LandingSiteReadouts SiteReadouts { get; }
-        public DescentCommands DescentCommands { get; }
-        public EncounterAnalysis Encounters { get; }
-        public EntryPredictor EntryPredictor { get; }
-
-        /// <summary>The entry-corridor rule.</summary>
-        public EntryFitRule Corridor { get; } = new EntryFitRule();
-        public ReturnPlanningSettings ReturnSettings { get; }
-        public ReturnAsymptote Asymptote { get; }
-        public ReturnPlanner ReturnPlanner { get; }
-        public SurfaceAscentSettings SurfaceAscentSettings { get; }
-        public LiftOffStageReader LiftOff { get; }
-        public AscentPlaneRule PlaneRule { get; }
-        public SurfaceAscentProgram SurfaceAscent { get; }
-        public EntryGuidanceSettings EntrySettings { get; }
-        public EntryTrajectoryModel EntryModel { get; }
-        public EntryGuidance EntryGuidance { get; }
-        public EntryProgram Entry { get; }
-        public EntryProgramReadouts EntryProgramReadouts { get; }
-        public SimulationCheckpoints Checkpoints { get; }
-
-        /// <summary>The one snapshot/restore path (checkpoints and loaded saves; S6 T5).</summary>
-        public SimulationRestore Restore { get; }
-
-        /// <summary>The node burn recorder (a checkpoint-restore listener).</summary>
-        public NodeBurnRecorder BurnRecorder { get; }
-        public SurfaceLaunchWindow SurfaceWindow { get; }
-
-        /// <summary>The return read-outs, with the catalogue's TEI and return-correction lines (<c>MissionTargetCatalog</c>'s).</summary>
-        public ReturnReadouts ReturnReadouts { get; }
-        public ParachutePhase Parachutes { get; }
-        public ParachuteReadouts ParachuteReadouts { get; }
-        public EntryReadouts EntryReadouts { get; }
-        public ThermalPhase Thermal { get; private set; }
-
-        /// <summary>The stagnation heating (convective + radiative).</summary>
-        public StagnationHeating Heating { get; private set; }
-        public LandSeaMaskRegistry LandSea { get; }
-
-        /// <summary>Runs right before Integration each step (test instrumentation; no-op unless set).</summary>
-        public ObserverPhase Observer { get; } = new ObserverPhase();
-        public IAtmosphereModel Atmosphere { get; }
-        public FlightConditionsCalculator Conditions { get; }
-        public StackShadowing Shadowing { get; }
-        public HeatShieldWake Wake { get; }
-        public AerodynamicsPhase Aerodynamics { get; }
-        public ITerrainModel Terrain { get; }
-        public UniverseState Universe { get; }
-        public UniverseReader UniverseReader { get; }
-        public SimulationSettings Settings { get; }
-        public BodyCatalog Catalog { get; }
-        public KeplerOrbitMath OrbitMath { get; }
-        public BodyFrames Frames { get; }
-        public PartCatalog Parts { get; }
+        /// <summary>Every event of the step, in order (the world's event sink).</summary>
         public RecordingEventSink Events { get; }
-        public MassPropertiesCalculator Mass { get; }
-        public VehicleModuleQuery Modules { get; }
-        public StageStack Stages { get; }
-        public RailsFloor Floor { get; }
-        public VehicleTopology Topology { get; }
-        public VehicleExtents Extents { get; }
-        public VehicleSupport Support { get; }
-        public LandingGear Gear { get; }
-        public ContactGeometry ContactGeometry { get; }
-        public StaticStability Stability { get; }
-        public SurfaceReadouts Readouts { get; }
-        public TouchdownReader Touchdowns { get; }
-        public PropellantSource Propellant { get; }
-        public StatePointRecentring Recentring { get; }
-        public SeparationService Separation { get; }
-        public StagingService Staging { get; }
-
-        /// <summary>The staging rules (pair, lock-out, confirm-to-drop) and the next-request read model.</summary>
-        public StagingRules StagingRules { get; }
-
-        /// <summary>The departing stage of a surface lift-off (release T/W, engines held).</summary>
-        public DepartingStage Departing { get; }
-
-        public StageRoles Roles { get; }
-        public ControlInputBuffer Inputs { get; }
-        public VehicleFactory Factory { get; }
-        public PadPlacement Pads { get; }
-        public VehicleTelemetry Telemetry { get; }
-        public OrbitReader Orbits { get; }
-        public GravityTurnGuidance Guidance { get; }
-        public AscentInsertion Insertion { get; }
-        public SimulationClock Clock { get; }
-        public SurfaceHold Hold { get; }
-        public RailsHandoff Handoff { get; }
-        public ReferenceFrameHandoff ReferenceFrames { get; }
-        public RailsPolicy Rails { get; }
-        public WarpLimits WarpLimits { get; }
-        public SimulationCoordinator Coordinator { get; }
-        public RigidStructuralModel StructuralModel { get; }
-        public StructureReader StructureReader { get; }
-
-        /// <summary>The read-only view of <paramref name="vehicle"/> (mass-derived figures through <see cref="Mass"/>).</summary>
-        public IVehicleReader Reader(VehicleState vehicle)
-        {
-            UniverseReader.TryGetVehicle(vehicle.Id, out IVehicleReader reader);
-            return reader;
-        }
-
-        /// <summary>The real composition: patched conics over the test catalog, the 1976 standard atmosphere, spherical terrain (0 m) with the Cape pad.</summary>
-        public static TestSimulation Earth() => Earth(catalog => new LayeredAtmosphereModel(catalog), null);
+        /// <summary>The real composition (Core's <see cref="HeadlessEarthFactory"/>): patched conics over the test catalog, the 1976 standard atmosphere, spherical terrain (0 m) with the Cape pad.</summary>
+        public static TestSimulation Earth() => Earth(null, null);
 
         /// <summary>The real composition flying the parts of <paramref name="parts"/> (e.g. the shipping assets, mapped).</summary>
-        public static TestSimulation Earth(PartCatalog parts) => Earth(catalog => new LayeredAtmosphereModel(catalog), parts);
+        public static TestSimulation Earth(PartCatalog parts) => Earth(parts, null);
 
         /// <summary>The real composition flying <paramref name="parts"/> at another fixed step (step-size checks).</summary>
-        public static TestSimulation Earth(PartCatalog parts, SimulationSettings settings) => Earth(catalog => new LayeredAtmosphereModel(catalog), parts, settings);
+        public static TestSimulation Earth(PartCatalog parts, SimulationSettings settings)
+        {
+            HeadlessWorldInputs real = EarthFactory(settings).Inputs(parts ?? DefaultParts(), NullStepProbe.Instance, null);
+            return new TestSimulation(real.Gravity, real.Atmosphere, real.Ambient, real.Terrain, parts, null, real.Catalog, null, real.LandSea, settings);
+        }
+
+        /// <summary>The proofs' world source over the test catalog and the Cape (the world <see cref="Earth()"/> builds).</summary>
+        public static HeadlessEarthFactory EarthFactory(SimulationSettings settings = null) =>
+            new HeadlessEarthFactory(TestBodies.CreateCatalog(), TestVehicles.Cape, new ILaunchSite[] { TestVehicles.Cape }, settings);
 
         /// <summary>The real composition with the air taken away (tests whose analytic answer is a vacuum one).</summary>
-        public static TestSimulation EarthWithoutAir() => Earth(_ => new VacuumAtmosphere(), null);
+        public static TestSimulation EarthWithoutAir() => EarthWithoutAir(null);
 
         /// <summary>The real composition with the air taken away, flying <paramref name="parts"/>.</summary>
-        public static TestSimulation EarthWithoutAir(PartCatalog parts) => Earth(_ => new VacuumAtmosphere(), parts);
-
-        static TestSimulation Earth(Func<BodyCatalog, IAtmosphereModel> air, PartCatalog parts, SimulationSettings settings = null)
+        public static TestSimulation EarthWithoutAir(PartCatalog parts)
         {
             BodyCatalog catalog = TestBodies.CreateCatalog();
             var orbitMath = new KeplerOrbitMath();
@@ -417,8 +95,8 @@ namespace Spatium.Tests.EditMode.Core.Support
             var landSea = new LandSeaMaskRegistry();
             var terrain = new LandSeaTerrain(new SphericalTerrain(catalog,
                 new[] { new BodySurfaceHeight(TestBodies.Earth, 0), new BodySurfaceHeight(TestBodies.Moon, 0) }, new ILaunchSite[] { TestVehicles.Cape }, 200.0), landSea);
-            IAtmosphereModel atmosphere = air(catalog);
-            return new TestSimulation(gravity, atmosphere, new AtmosphericAmbient(catalog, atmosphere), terrain, parts, null, null, null, landSea, settings);
+            var vacuum = new VacuumAtmosphere();
+            return new TestSimulation(gravity, vacuum, new AtmosphericAmbient(catalog, vacuum), terrain, parts, null, null, null, landSea);
         }
 
         /// <summary>
@@ -546,6 +224,9 @@ namespace Spatium.Tests.EditMode.Core.Support
         /// <summary>A barely-there roll command: keeps a vehicle off rails (integrated) without disturbing its path.</summary>
         public void KeepOffRails(VehicleState vehicle) =>
             Inputs.Write(vehicle.Id, new ControlInput(0, 0, 0, 1e-12, AttitudeMode.Free, Vector3d.Zero, vehicle.Commands.LastStageRequestCount));
+
+        /// <summary>The test parts and both launchers' mirrors.</summary>
+        public static PartCatalog DefaultParts() => new PartCatalog(Concat(Concat(TestParts.Definitions(), TestVehicles.Definitions()), TestVehicles.Lv1Definitions()));
 
         static PartDefinition[] Concat(PartDefinition[] a, PartDefinition[] b)
         {

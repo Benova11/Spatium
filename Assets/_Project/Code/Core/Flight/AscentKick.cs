@@ -34,5 +34,31 @@ namespace Spatium.Core.Flight
 
             return defaultKick * System.Math.Max(MinShare, System.Math.Min(MaxShare, share));
         }
+
+        /// <summary>The fitted rule's scale: kick = <see cref="FittedScale"/>·(T/W − 1)^<see cref="FittedExponent"/>, degrees.</summary>
+        public const double FittedScale = 20.8;
+
+        /// <summary>The fitted rule's exponent (see <see cref="FittedScale"/>).</summary>
+        public const double FittedExponent = 1.44;
+
+        /// <summary>The fitted rule's kick is never under this, degrees (a vehicle barely over T/W 1 still turns) …</summary>
+        public const double FittedMinimumDegrees = 0.5;
+
+        /// <summary>… and never over this, degrees.</summary>
+        public const double FittedMaximumDegrees = 30.0;
+
+        /// <summary>
+        /// The seed a trim search starts from (S7 T1; the autopilot spike's fit, 2026-11-28): the kick that kept the most Δv over 49 generated
+        /// designs flown at a pitch-over of 35 m/s and a 40 kPa bucket, as a function of the lift-off thrust-to-weight alone —
+        /// <see cref="FittedScale"/>·(T/W − 1)^<see cref="FittedExponent"/> degrees within [<see cref="FittedMinimumDegrees"/>,
+        /// <see cref="FittedMaximumDegrees"/>], rad. A T/W at or below 1 (or NaN) gets the minimum. The linear <see cref="Derived"/> rule flies 3–6 of
+        /// those designs; this one 15 alone, and it is only the search's first guess.
+        /// </summary>
+        public static double Fitted(double liftOffThrustToWeight)
+        {
+            double excess = liftOffThrustToWeight - 1.0;
+            double degrees = excess > 0 ? FittedScale * System.Math.Pow(excess, FittedExponent) : FittedMinimumDegrees;
+            return System.Math.Max(FittedMinimumDegrees, System.Math.Min(FittedMaximumDegrees, degrees)) * Math.MathD.DegreesToRadians;
+        }
     }
 }

@@ -47,6 +47,15 @@ namespace Spatium.Tests.EditMode.Guards
         {
             IReadOnlyList<ICheckpointRestoreListener> listeners = scope.Resolve<IReadOnlyList<ICheckpointRestoreListener>>();
             Assert.That(listeners.Count, Is.GreaterThanOrEqualTo(2), "the checkpoints reach every restore listener (the burn recorder and the engage timing)");
+            // S7 T1: the headless world (tests, proofs) runs the scope's step, phase for phase, in its order.
+            var resolved = new List<string>();
+            foreach (ISimulationPhase phase in scope.Resolve<Spatium.Gameplay.Session.SimulationPhaseOrder>().Phases)
+            {
+                resolved.Add(phase.GetType().Name);
+            }
+
+            Assert.That(Spatium.Tests.EditMode.Core.Headless.HeadlessPhaseOrderGuardTests.HeadlessPhaseOrder(), Is.EqualTo(resolved),
+                "HeadlessWorld's phases against the sandbox scope's resolved SimulationPhaseOrder");
         });
 
         /// <summary>The entry screen's scope (S6 T6b: its saves, CONTINUE and the pages) resolves the same way.</summary>
