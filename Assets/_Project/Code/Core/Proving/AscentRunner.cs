@@ -24,6 +24,9 @@ namespace Spatium.Core.Proving
         /// <summary>Cancellation is checked this often, steps.</summary>
         const int CancellationStride = 256;
 
+        /// <summary>A vehicle still on the pad this long after the program engaged never leaves it, s (LV-1's clamps release within 5 s).</summary>
+        public const double PadTimeout = 60.0;
+
         readonly IHeadlessWorldFactory _worlds;
 
         public AscentRunner(IHeadlessWorldFactory worlds)
@@ -52,6 +55,7 @@ namespace Spatium.Core.Proving
             world.Inputs.Write(id, new ControlInput(0, 0, 0, 0, AttitudeMode.StabilityAssist, Vector3d.UnitZ, 0).WithAscent(program));
             double step = world.Settings.FixedStep;
             long limit = (long)System.Math.Ceiling(flight.TimeLimit / step);
+            long padLimit = (long)System.Math.Ceiling(PadTimeout / step);
             long steps = 0;
             AscentOutcomeKind? end = null;
             for (; steps < limit; steps++)
@@ -94,6 +98,13 @@ namespace Spatium.Core.Proving
                 {
                     steps++;
                     end = Kind(state.Outcome, vehicle, events, program);
+                    break;
+                }
+
+                if (vehicle.Situation == Situation.Prelaunch && steps >= padLimit)
+                {
+                    steps++;
+                    end = AscentOutcomeKind.NeverLeftPad;
                     break;
                 }
             }

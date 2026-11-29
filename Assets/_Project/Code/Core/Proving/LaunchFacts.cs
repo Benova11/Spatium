@@ -11,14 +11,20 @@ namespace Spatium.Core.Proving
     /// A vehicle's stages on the pad, as a proof quotes them (immutable, SI): the lift-off thrust-to-weight (the first stage's engines at full
     /// limited throttle at the pad's pressure over the weight at the pad's gravity, μ/r² — the hall's figure), each ascent stage's ignition
     /// thrust-to-weight in firing order (vacuum thrust over the stage's mass at ignition × g₀, from the stage stack) and the last ascent
-    /// stage's masses at ignition and burnout and exhaust velocity (the payload search's rocket equation).
+    /// stage's masses at ignition and burnout and exhaust velocity (the payload search's rocket equation); and the pad's latitude and eastward
+    /// speed (the launch azimuth for an inclination).
     /// </summary>
     public sealed class LaunchFacts
     {
         readonly double[] _stageThrustToWeight;
 
-        LaunchFacts(double liftOff, double[] stages, double upperIgnition, double upperBurnout, double upperExhaust)
+        LaunchFacts(double liftOff, double[] stages, double upperIgnition, double upperBurnout, double upperExhaust, double latitude, double padEastSpeed,
+            double mu, double radius)
         {
+            BodyGravitationalParameter = mu;
+            BodyRadius = radius;
+            Latitude = latitude;
+            PadEastSpeed = padEastSpeed;
             LiftOffThrustToWeight = liftOff;
             _stageThrustToWeight = stages;
             UpperStageIgnitionMass = upperIgnition;
@@ -27,6 +33,20 @@ namespace Spatium.Core.Proving
         }
 
         public double LiftOffThrustToWeight { get; }
+
+        /// <summary>The pad's latitude, rad.</summary>
+        public double Latitude { get; }
+
+        /// <summary>The pad's speed with the body's rotation (eastward), m/s.</summary>
+        public double PadEastSpeed { get; }
+
+        /// <summary>The site body's μ, m³/s², and reference radius, m (a target orbit's speed).</summary>
+        public double BodyGravitationalParameter { get; }
+
+        public double BodyRadius { get; }
+
+        /// <summary>The circular speed at <paramref name="altitude"/> over the site body, m/s.</summary>
+        public double CircularSpeed(double altitude) => System.Math.Sqrt(BodyGravitationalParameter / (BodyRadius + altitude));
 
         /// <summary>The ascent's propulsive stages (up to the payload marker).</summary>
         public int StageCount => _stageThrustToWeight.Length;
@@ -76,7 +96,9 @@ namespace Spatium.Core.Proving
                 exhaust = stage.ExhaustVelocity;
             }
 
-            return new LaunchFacts(LiftOff(world, vehicle, blueprint, site), twr.ToArray(), ignition, burnout, exhaust);
+            return new LaunchFacts(LiftOff(world, vehicle, blueprint, site), twr.ToArray(), ignition, burnout, exhaust, site.Location.Latitude,
+                world.Frames.RotationVelocityAt(vehicle.ReferenceBody, vehicle.Position).Magnitude, world.Catalog.Get(site.Body).GravitationalParameter,
+                world.Catalog.Get(site.Body).Radius);
         }
 
         static double LiftOff(HeadlessWorld world, VehicleState vehicle, VehicleBlueprint blueprint, ILaunchSite site)

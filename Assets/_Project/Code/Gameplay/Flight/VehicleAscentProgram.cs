@@ -32,6 +32,14 @@ namespace Spatium.Gameplay.Flight
         public static VehicleAscentProgram Derived(double liftOffThrustToWeight) =>
             new VehicleAscentProgram(double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, liftOffThrustToWeight);
 
+        /// <summary>
+        /// A design's program as the trim search chose it (S7 T1: <c>Spatium.Core.Proving.IAscentTrim</c>, its <c>AscentTrimResult.Program</c>): the
+        /// open loop it flew — pitch-over speed, kick, max-Q limit — over the defaults. The seam the hall's launch moves to once it waits for a trim
+        /// (it still sends <see cref="Derived"/>).
+        /// </summary>
+        public static VehicleAscentProgram Trimmed(double pitchOverSpeed, double pitchKick, double maxDynamicPressure) =>
+            new VehicleAscentProgram(pitchOverSpeed, pitchKick, double.NaN, maxDynamicPressure, double.NaN, double.NaN, double.NaN);
+
         /// <summary>A program as a save's launch section recorded it (S6 T6b): every value as it was, NaN where it was not given.</summary>
         public static VehicleAscentProgram Recorded(double pitchOverSpeed, double pitchKick, double maxAcceleration, double maxDynamicPressure,
             double handoverDynamicPressure, double handoverAltitude, double liftOffThrustToWeight) =>
