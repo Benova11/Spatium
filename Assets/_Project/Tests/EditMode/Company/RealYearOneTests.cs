@@ -27,10 +27,10 @@ namespace Spatium.Tests.EditMode.Company
             var wren = rig.Mapper.ToFlight(s.Designs[0].Sheet);
             Assert.That(rig.Scenario.Names.LaunchSiteLatitudeDeg, Is.EqualTo(28.5), "the built site's latitude");
             // Flown proofs, 200 km circular from 28.5° N: 11.44 t due east, 8.58 t polar. The stand-in is anchored on them.
-            Assert.That(rig.Proof.MaxPayloadKg(wren, "leo"), Is.EqualTo(11440).Within(0.01 * 11440));
-            Assert.That(rig.Proof.MaxPayloadKg(wren, "polar"), Is.EqualTo(8580).Within(0.01 * 8580));
+            Assert.That(rig.Estimator.MaxPayloadKg(wren, "leo"), Is.EqualTo(11440).Within(0.01 * 11440));
+            Assert.That(rig.Estimator.MaxPayloadKg(wren, "polar"), Is.EqualTo(8580).Within(0.01 * 8580));
             // 400 t on the pad on nine 850 kN engines at 300/327 of their vacuum thrust: thrust-to-weight 1.79 empty of payload.
-            Assert.That(rig.Proof.Estimate(wren, "leo", 0).LiftoffThrustToWeight, Is.EqualTo(9 * 850000.0 * 300 / 327 / (390000 * 9.82)).Within(0.01));
+            Assert.That(rig.Estimator.Estimate(wren, "leo", 0).LiftoffThrustToWeight, Is.EqualTo(9 * 850000.0 * 300 / 327 / (390000 * 9.82)).Within(0.01));
         }
 
         /// <summary>
@@ -42,8 +42,8 @@ namespace Spatium.Tests.EditMode.Company
         {
             var rig = CompanyRig.Real();
             var stretched = Sheet("torch", 3, "vela", 2);
-            Assert.That(rig.Proof.MaxPayloadKg(stretched, "leo"), Is.EqualTo(18940).Within(0.10 * 18940));
-            Assert.That(rig.Proof.MaxPayloadKg(stretched, "polar"), Is.EqualTo(14950).Within(0.10 * 14950));
+            Assert.That(rig.Estimator.MaxPayloadKg(stretched, "leo"), Is.EqualTo(18940).Within(0.10 * 18940));
+            Assert.That(rig.Estimator.MaxPayloadKg(stretched, "polar"), Is.EqualTo(14950).Within(0.10 * 14950));
         }
 
         [Test]
@@ -52,7 +52,7 @@ namespace Spatium.Tests.EditMode.Company
             var rig = CompanyRig.Real();
             var wren = Sheet("torch", 2, "torch", 1);
             // Vis-viva by hand: 200 km circular 7 788 m/s; perigee of a 200 × 35 786 km orbit 10 245 m/s.
-            var burn = rig.Proof.Estimate(wren, "leo", 2000).SpeedToSpareMs - rig.Proof.Estimate(wren, "high", 2000).SpeedToSpareMs;
+            var burn = rig.Estimator.Estimate(wren, "leo", 2000).SpeedToSpareMs - rig.Estimator.Estimate(wren, "high", 2000).SpeedToSpareMs;
             Assert.That(burn, Is.EqualTo(10245 - 7788).Within(3));
         }
 
@@ -64,7 +64,7 @@ namespace Spatium.Tests.EditMode.Company
             FitReadout Fit(string jobId)
             {
                 var j = rig.Scenario.Job(jobId);
-                return rig.Fit.Fit(s.Designs[0], j.DestinationId, j.PayloadKg, j.FairingId);
+                return rig.Fit.Fit(s, s.Designs[0], j.DestinationId, j.PayloadKg, j.FairingId);
             }
 
             Assert.That(Fit("lattice1").State, Is.EqualTo(FitState.Fits), "easy");
@@ -72,7 +72,7 @@ namespace Spatium.Tests.EditMode.Company
             Assert.That(rig.Scenario.Job("lattice1").PayM, Is.LessThan(rig.Scenario.Job("meridian").PayM), "and it pays least");
             Assert.That(Fit("meridian").State, Is.EqualTo(FitState.Marginal), "the site's latitude makes the polar job marginal");
             var meridian = rig.Scenario.Job("meridian");
-            Assert.That(rig.Fit.Fit(s.Designs[0], "leo", meridian.PayloadKg, meridian.FairingId).State, Is.EqualTo(FitState.Fits), "the same load due east would fit");
+            Assert.That(rig.Fit.Fit(s, s.Designs[0], "leo", meridian.PayloadKg, meridian.FairingId).State, Is.EqualTo(FitState.Fits), "the same load due east would fit");
             Assert.That(Fit("halo").State, Is.EqualTo(FitState.CannotReach), "just beyond the rocket as built");
             Assert.That(rig.Chief.Propose(s, "d1", new ProposalTarget("high", rig.Scenario.Job("halo").PayloadKg, "std")).Any(p => p.Found), "but within the sheet");
         }
@@ -173,7 +173,7 @@ namespace Spatium.Tests.EditMode.Company
             var capable = rig.Chief.Propose(s, "d1", new ProposalTarget("high", 2900, "std")).First(p => p.Tag == ProposalTag.Capable);
             Assert.That(capable.Found);
             Assert.That(capable.NextDestinationId, Is.EqualTo("high"));
-            Assert.That(capable.NextValue, Is.EqualTo(rig.Proof.MaxPayloadKg(rig.Mapper.ToFlight(capable.Sheet), "high")).Within(1e-6), "kilograms to high orbit");
+            Assert.That(capable.NextValue, Is.EqualTo(rig.Estimator.MaxPayloadKg(rig.Mapper.ToFlight(capable.Sheet), "high")).Within(1e-6), "kilograms to high orbit");
             Assert.That(capable.NextValue, Is.GreaterThan(2900), "not the few hundred m/s of speed to spare the paper game scores here");
         }
 
@@ -193,7 +193,9 @@ namespace Spatium.Tests.EditMode.Company
         /// deliberate change detector (update it with the rule or number that moved it) — and the stop budget: the UX spec asks for
         /// about twelve stops in a year; this one must stay between 9 and 15.
         /// </summary>
-        const ulong RealGoldenFingerprint = 13702223189823881529UL;
+        /// <para>S8 T1: moved from 13702223189823881529 on purpose — the state gained its proof records (<c>CompanyState.Proofs</c>). Hashed
+        /// without that one field the year is the old fingerprint exactly: nothing else moved.</para>
+        const ulong RealGoldenFingerprint = 9718638446987285669UL;
 
         [Test]
         public void The_real_numbers_golden_year_is_unchanged_and_stops_about_twelve_times()

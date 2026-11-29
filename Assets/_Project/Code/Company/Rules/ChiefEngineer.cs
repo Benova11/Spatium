@@ -88,18 +88,18 @@ namespace Spatium.Company.Rules
     public sealed class ChiefEngineer : IChiefEngineer
     {
         readonly ScenarioDefinition _scenario;
-        readonly IFlightProof _proof;
+        readonly IDesignPerformance _performance;
         readonly ISheetMapper _mapper;
         readonly IFlightCostModel _cost;
         readonly IDesignOfficeQuery _office;
         readonly IReliability _reliability;
         readonly IEngineLinesQuery _engines;
 
-        public ChiefEngineer(ScenarioDefinition scenario, IFlightProof proof, ISheetMapper mapper, IFlightCostModel cost, IDesignOfficeQuery office,
+        public ChiefEngineer(ScenarioDefinition scenario, IDesignPerformance performance, ISheetMapper mapper, IFlightCostModel cost, IDesignOfficeQuery office,
             IReliability reliability, IEngineLinesQuery engines)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
-            _proof = proof ?? throw new ArgumentNullException(nameof(proof));
+            _performance = performance ?? throw new ArgumentNullException(nameof(performance));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _cost = cost ?? throw new ArgumentNullException(nameof(cost));
             _office = office ?? throw new ArgumentNullException(nameof(office));
@@ -142,7 +142,7 @@ namespace Spatium.Company.Rules
                     for (var n2 = 1; n2 <= dt.UpperMaxEngines; n2++)
                     {
                         var sheet = new DesignSheet(new StageDesign(e1.Id, n1, s1), new StageDesign(e2.Id, n2, s2), fairing);
-                        var est = _proof.Estimate(_mapper.ToFlight(sheet), target.DestinationId, target.PayloadKg);
+                        var est = _performance.Estimate(state, _mapper.ToFlight(sheet), target.DestinationId, target.PayloadKg);
                         // The paper keeps candidates from 40 m/s, but no pick takes one under the cheap floor: skip scoring them.
                         if (!est.ClearsLiftoffFloor || est.SpeedToSpareMs < Math.Max(ce.CandidateMinMarginMs, Math.Min(ce.CheapMinMarginMs, ce.ReliableMinMarginMs)))
                             continue;
@@ -180,7 +180,7 @@ namespace Spatium.Company.Rules
                 if (cheap != null && c.FlightCost > Math.Max(cheapCost * ce.CapableCostFactor, cheapCost + ce.CapableCostAddM))
                     continue;
                 c.NextValue = next != target.DestinationId || ce.CapableMeasure == CapableMeasure.Payload
-                    ? _proof.MaxPayloadKg(_mapper.ToFlight(c.Sheet), next)
+                    ? _performance.MaxPayloadKg(state, _mapper.ToFlight(c.Sheet), next)
                     : c.Estimate.SpeedToSpareMs;
                 if (capable == null || c.NextValue > capable.NextValue + 1e-6 || (Math.Abs(c.NextValue - capable.NextValue) < 1e-6 && c.FlightCost < capable.FlightCost))
                     capable = c;

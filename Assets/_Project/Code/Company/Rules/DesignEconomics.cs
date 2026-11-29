@@ -60,15 +60,15 @@ namespace Spatium.Company.Rules
         readonly IDesignCostInputs _inputs;
         readonly IEngineLinesQuery _engines;
         readonly ISheetMapper _mapper;
-        readonly IFlightProof _proof;
+        readonly IDesignPerformance _performance;
 
-        public FlightCostModel(ScenarioDefinition scenario, IDesignCostInputs inputs, IEngineLinesQuery engines, ISheetMapper mapper, IFlightProof proof)
+        public FlightCostModel(ScenarioDefinition scenario, IDesignCostInputs inputs, IEngineLinesQuery engines, ISheetMapper mapper, IDesignPerformance performance)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _inputs = inputs ?? throw new ArgumentNullException(nameof(inputs));
             _engines = engines ?? throw new ArgumentNullException(nameof(engines));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
-            _proof = proof ?? throw new ArgumentNullException(nameof(proof));
+            _performance = performance ?? throw new ArgumentNullException(nameof(performance));
         }
 
         public FlightCostBreakdown Cost(CompanyState state, DesignSheet sheet)
@@ -91,7 +91,7 @@ namespace Spatium.Company.Rules
 
         public double? CostPerKg(CompanyState state, DesignSheet sheet, string destinationId)
         {
-            var kg = _proof.MaxPayloadKg(_mapper.ToFlight(sheet), destinationId);
+            var kg = _performance.MaxPayloadKg(state, _mapper.ToFlight(sheet), destinationId);
             if (kg <= MinimumPayloadKg)
                 return null;
             return Cost(state, sheet).TotalM / (kg / 1000.0);

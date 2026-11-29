@@ -309,16 +309,17 @@ namespace Spatium.Tests.EditMode.Company.Support.RealNumbers
     }
 
     /// <summary>
-    /// <b>Test/support composition:</b> the stand-in <see cref="IFlightProof"/> that speaks the simulation's numbers — payloads from the
+    /// <b>Test/support composition:</b> the stand-in <see cref="IFlightEstimator"/> that speaks the simulation's numbers — payloads from the
     /// recorded hall-estimate table calibrated to the flown proofs (<see cref="RecordedRocketModel"/>), not the paper game's rocket
-    /// equation. The game itself gets Prove behind this contract (S8 T1).
+    /// equation. It "proves" every destination (the rig's <c>EstimateProofSource</c> reports it as the proof); the game itself gets the
+    /// simulation's hall estimate and Prove behind the same contracts (S8 T1).
     /// </summary>
-    public sealed class RecordedFlightProof : IFlightProof
+    public sealed class RecordedFlightEstimator : IFlightEstimator
     {
         readonly IRecordedRocketModel _model;
         readonly double[] _sample;
 
-        public RecordedFlightProof(IRecordedRocketModel model, RecordedRocketTunables tunables, IRecordedVariation variation, IKeyedRandom random)
+        public RecordedFlightEstimator(IRecordedRocketModel model, RecordedRocketTunables tunables, IRecordedVariation variation, IKeyedRandom random)
         {
             _model = model ?? throw new ArgumentNullException(nameof(model));
             if (tunables == null)
@@ -330,6 +331,12 @@ namespace Spatium.Tests.EditMode.Company.Support.RealNumbers
                 _sample[i] = variation.Draw(r).Total;
         }
 
+        public string ModelId => "recorded-1";
+
+        public bool Proves(string destinationId) => true;
+
+        public string BuildProblem(FlightSheet sheet) => string.Empty;
+
         public FlightEstimate Estimate(FlightSheet sheet, string destinationId, double payloadKg) => _model.Estimate(sheet, destinationId, payloadKg, 0);
 
         public double MaxPayloadKg(FlightSheet sheet, string destinationId) => _model.MaxPayloadKg(sheet, destinationId, 0);
@@ -337,12 +344,12 @@ namespace Spatium.Tests.EditMode.Company.Support.RealNumbers
         public double PayloadWithMarginKg(FlightSheet sheet, string destinationId, double speedToSpareMs) =>
             Math.Min(_model.MaxPayloadKg(sheet, destinationId, 0), _model.MaxPayloadKg(sheet, destinationId, speedToSpareMs));
 
-        public double ShortfallChance(FlightSheet sheet, string destinationId, double payloadKg)
+        public double ShortfallChance(FlightSheet sheet, string destinationId, double payloadKg, double neededSpeedToSpareMs)
         {
             var nominal = _model.Estimate(sheet, destinationId, payloadKg, 0).SpeedToSpareMs;
             var fails = 0;
             foreach (var v in _sample)
-                if (nominal + v < 0)
+                if (nominal + v < neededSpeedToSpareMs)
                     fails++;
             return (double)fails / _sample.Length;
         }

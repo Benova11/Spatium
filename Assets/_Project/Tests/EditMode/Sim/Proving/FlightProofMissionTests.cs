@@ -136,10 +136,10 @@ namespace Spatium.Tests.EditMode.Sim.Proving
             }
 
             public System.Threading.Tasks.Task<AscentTrimResult> Trim(FlightVehicle vehicle, Spatium.Core.Bodies.ILaunchSite site, AscentTarget target,
-                CancellationToken cancellation, IProgress<int> flown = null) =>
+                CancellationToken cancellation, IProgress<TrimProgress> flown = null) =>
                 System.Threading.Tasks.Task.FromResult(Search(vehicle, site, target, cancellation, flown));
 
-            public AscentTrimResult Search(FlightVehicle vehicle, Spatium.Core.Bodies.ILaunchSite site, AscentTarget target, CancellationToken cancellation, IProgress<int> flown)
+            public AscentTrimResult Search(FlightVehicle vehicle, Spatium.Core.Bodies.ILaunchSite site, AscentTarget target, CancellationToken cancellation, IProgress<TrimProgress> flown)
             {
                 AscentOutcome o = _runner.Fly(new AscentFlight(vehicle, site, _program, EngineOutPlan.None), cancellation);
                 return new AscentTrimResult(o.ReachedOrbit ? TrimRefusal.None : TrimRefusal.NotEnoughDeltaV, o.Reason, _program, o, o.Facts, 1, o.ReachedOrbit ? 1 : 0);

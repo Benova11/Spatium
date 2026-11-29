@@ -28,7 +28,7 @@ namespace Spatium.Tests.EditMode.Company.Strategies
                 foreach (var j in rig.State.Jobs.ToArray())
                 {
                     var def = rig.Scenario.Job(j.JobId);
-                    if (j.Status == JobStatus.Open && !def.IsPrize && rig.Fit.Fit(rig.State.Designs[0], def.DestinationId, def.PayloadKg, def.FairingId).State == FitState.Fits)
+                    if (j.Status == JobStatus.Open && !def.IsPrize && rig.Fit.Fit(rig.State, rig.State.Designs[0], def.DestinationId, def.PayloadKg, def.FairingId).State == FitState.Fits)
                         rig.Do(new SignJob(def.Id));
                 }
             },

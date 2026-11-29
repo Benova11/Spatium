@@ -20,7 +20,9 @@ namespace Spatium.Tests.EditMode.Company
         /// <c>CashWarningMonth</c>, the event table sends your own first-flight successes and firsts to the news wire, the idle-rocket and
         /// cash warnings are raised once, and month-end stops are dated on the month turn. The year itself (cash, flights, decisions) is the
         /// same; its stopping events went from 23 to 14, on 8 days.</para>
-        const ulong GoldenFingerprint = 16937149760067210556UL;
+        /// <para>S8 T1: moved from 16937149760067210556 on purpose — the state gained its proof records (<c>CompanyState.Proofs</c>). Hashed
+        /// without that one field the year is the old fingerprint exactly: nothing else moved.</para>
+        const ulong GoldenFingerprint = 853304356043426481UL;
 
         [Test]
         public void The_same_seed_and_commands_give_the_same_state_hash()
@@ -40,15 +42,17 @@ namespace Spatium.Tests.EditMode.Company
             var played = new StrategyBot(YearOneStrategies.PolarAndBand()).Play(rig, "7");
             var history = rig.Session.History.ToList();
             var hash = rig.Walker.Hash(played);
+            Assert.That(history.OfType<AcceptProof>().Count(), Is.GreaterThan(3), "the year's proofs came in as commands");
 
-            var replay = CompanyRig.YearOne();
+            // The log alone replays the year: the replaying rig proves nothing itself — every proof is an AcceptProof command in the history.
+            var replay = new CompanyRig(new Spatium.Company.Scenarios.YearOneScenario()) { ProvesAtOnce = false };
             replay.Start("7");
             foreach (var c in history)
                 Assert.That(replay.Do(c).Accepted, c.Describe());
             Assert.That(replay.Walker.Hash(replay.State), Is.EqualTo(hash));
 
             var before = replay.Walker.Hash(replay.State);
-            var mid = CompanyRig.YearOne();
+            var mid = new CompanyRig(new Spatium.Company.Scenarios.YearOneScenario()) { ProvesAtOnce = false };
             mid.Start("7");
             foreach (var c in history.Take(history.Count / 2))
                 mid.Do(c);

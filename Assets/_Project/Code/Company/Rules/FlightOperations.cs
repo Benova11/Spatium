@@ -26,10 +26,12 @@ namespace Spatium.Company.Rules
         readonly ISheetMapper _mapper;
         readonly IFlightOutcome _outcome;
         readonly IReliability _reliability;
+        readonly IRouteBook _routes;
 
         public FlightOperations(IFlightPlanner planner, IFlightResolver resolver, IKeyedRandom random, ISheetMapper mapper, IFlightOutcome outcome,
-            IReliability reliability)
+            IReliability reliability, IRouteBook routes)
         {
+            _routes = routes ?? throw new ArgumentNullException(nameof(routes));
             _planner = planner ?? throw new ArgumentNullException(nameof(planner));
             _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
             _random = random ?? throw new ArgumentNullException(nameof(random));
@@ -47,8 +49,11 @@ namespace Spatium.Company.Rules
             var seed = _random.SeedOf(state.Seed, "flight" + state.CommittedFlights.ToString(CultureInfo.InvariantCulture));
             state.CommittedFlights++;
             var request = new FlightRequest(_mapper.ToFlight(design.Sheet), order.DestinationId, plan.PayloadKg,
-                new FlightRiskProfile(plan.FirstTimeItems, plan.RoutineParts), seed);
-            _outcome.Book(state, plan, _resolver.Resolve(request));
+                new FlightRiskProfile(plan.FirstTimeItems, plan.RoutineParts), seed, plan.Estimate);
+            var resolution = _resolver.Resolve(request);
+            _outcome.Book(state, plan, resolution);
+            if (resolution.Succeeded)
+                _routes.Open(state, design, order.DestinationId);
             return RuleResult.Done;
         }
 
@@ -59,12 +64,13 @@ namespace Spatium.Company.Rules
             // Seeded from the scenario's own stream key, not the player's seed, on purpose: the opening flight is the scenario's set piece
             // (OpeningFlightDefinition.StreamKey, chosen so that it succeeds) and every year, whatever its seed, opens on the same flight.
             var request = new FlightRequest(_mapper.ToFlight(sheet), opening.DestinationId, opening.PayloadKg,
-                new FlightRiskProfile(Array.Empty<FlightRisk>(), _reliability.RoutineParts(sheet)), _random.SeedOf(opening.StreamKey, "opening"));
+                new FlightRiskProfile(Array.Empty<FlightRisk>(), _reliability.RoutineParts(sheet)), _random.SeedOf(opening.StreamKey, "opening"),
+                _planner.Nominal(state, design, opening.DestinationId, opening.PayloadKg));
             _outcome.BookOpening(state, opening, _resolver.Resolve(request));
         }
     }
 
-    /// <summary>Books a resolved flight: money, the factory and pad, engine units, heritage, jobs, grounding, the record and the news.</summary>
+    /// <summary>Books a resolved flight: money, the factory and pad, engine units, heritage, jobs, grounding, the record and the news (the route is <see cref="IRouteBook"/>'s).</summary>
     public interface IFlightOutcome
     {
         void Book(CompanyState state, FlightPlan plan, FlightResolution resolution);
@@ -118,8 +124,6 @@ namespace Spatium.Company.Rules
             var paid = 0.0;
             if (res.Succeeded)
             {
-                if (!d.Proven.Contains(dest))
-                    d.Proven.Add(dest);
                 var names = new List<string>();
                 foreach (var id in plan.JobIds)
                 {

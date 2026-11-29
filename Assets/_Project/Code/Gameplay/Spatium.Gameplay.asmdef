@@ -3,6 +3,7 @@
     "rootNamespace": "Spatium.Gameplay",
     "references": [
         "Spatium.Core",
+        "Spatium.Company",
         "Spatium.Services",
         "VContainer",
         "MessagePipe",

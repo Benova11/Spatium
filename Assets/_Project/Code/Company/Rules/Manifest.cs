@@ -43,14 +43,14 @@ namespace Spatium.Company.Rules
     public sealed class Manifest : IManifest
     {
         readonly ScenarioDefinition _scenario;
-        readonly IFlightProof _proof;
+        readonly IDesignPerformance _performance;
         readonly ISheetMapper _mapper;
         readonly IEngineLinesQuery _engines;
 
-        public Manifest(ScenarioDefinition scenario, IFlightProof proof, ISheetMapper mapper, IEngineLinesQuery engines)
+        public Manifest(ScenarioDefinition scenario, IDesignPerformance performance, ISheetMapper mapper, IEngineLinesQuery engines)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
-            _proof = proof ?? throw new ArgumentNullException(nameof(proof));
+            _performance = performance ?? throw new ArgumentNullException(nameof(performance));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _engines = engines ?? throw new ArgumentNullException(nameof(engines));
         }
@@ -173,7 +173,7 @@ namespace Spatium.Company.Rules
                 var mass = def.PayloadKg;
                 foreach (var id in e.JobIds)
                     mass += _scenario.Job(id).PayloadKg;
-                if (mass <= _proof.PayloadWithMarginKg(_mapper.ToFlight(d.Sheet), def.DestinationId, _scenario.Tunables.Fit.SafeMarginMs))
+                if (mass <= _performance.PayloadWithMarginKg(s, _mapper.ToFlight(d.Sheet), def.DestinationId, _scenario.Tunables.Fit.SafeMarginMs))
                     return e;
             }
             return null;
@@ -189,9 +189,9 @@ namespace Spatium.Company.Rules
                 if (!Fits(d.Sheet.FairingId, def.FairingId) || _engines.NeedingQualification(s, d.Sheet).Count > 0)
                     continue;
                 var sheet = _mapper.ToFlight(d.Sheet);
-                if (_proof.MaxPayloadKg(sheet, def.DestinationId) < def.PayloadKg)
+                if (_performance.MaxPayloadKg(s, sheet, def.DestinationId) < def.PayloadKg)
                     continue;
-                var score = (def.PayloadKg <= _proof.PayloadWithMarginKg(sheet, def.DestinationId, _scenario.Tunables.Fit.SafeMarginMs) ? 2 : 0) +
+                var score = (def.PayloadKg <= _performance.PayloadWithMarginKg(s, sheet, def.DestinationId, _scenario.Tunables.Fit.SafeMarginMs) ? 2 : 0) +
                             (d.Proven.Contains(def.DestinationId) ? 1 : 0);
                 if (score > bestScore)
                 {

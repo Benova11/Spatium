@@ -27,6 +27,9 @@ namespace Spatium.Company.State
         public List<EngineLineState> Engines = new List<EngineLineState>();
         public HeritageState Heritage = new HeritageState();
         public List<DesignState> Designs = new List<DesignState>();
+
+        /// <summary>What each sheet can do to each destination: the instant estimate until its proof is accepted (gate-4 S5), in request order.</summary>
+        public List<DesignProof> Proofs = new List<DesignProof>();
         public int NextDesignNumber;
         public FactoryState Factory = new FactoryState();
         public PadState Pad = new PadState();

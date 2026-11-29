@@ -140,17 +140,17 @@ namespace Spatium.Company.Reading
         readonly ICompanyStateSource _source;
         readonly IConstellationQuery _rules;
         readonly IFlightCostModel _cost;
-        readonly IFlightProof _proof;
+        readonly IDesignPerformance _performance;
         readonly ISheetMapper _mapper;
 
-        public NetworkReader(ScenarioDefinition scenario, ICompanyStateSource source, IConstellationQuery rules, IFlightCostModel cost, IFlightProof proof,
+        public NetworkReader(ScenarioDefinition scenario, ICompanyStateSource source, IConstellationQuery rules, IFlightCostModel cost, IDesignPerformance performance,
             ISheetMapper mapper)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _source = source ?? throw new ArgumentNullException(nameof(source));
             _rules = rules ?? throw new ArgumentNullException(nameof(rules));
             _cost = cost ?? throw new ArgumentNullException(nameof(cost));
-            _proof = proof ?? throw new ArgumentNullException(nameof(proof));
+            _performance = performance ?? throw new ArgumentNullException(nameof(performance));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
         }
 
@@ -229,7 +229,7 @@ namespace Spatium.Company.Reading
                     list.Add(new RouteView
                     {
                         DesignId = d.Id, DesignName = d.Name, Block = d.Block, DestinationId = dest, CostPerKg = _cost.CostPerKg(s, d.Sheet, dest),
-                        PayloadKg = _proof.MaxPayloadKg(_mapper.ToFlight(d.Sheet), dest), Flights = flights,
+                        PayloadKg = _performance.MaxPayloadKg(s, _mapper.ToFlight(d.Sheet), dest), Flights = flights,
                         MarketRoomKg = market == null ? 0 : Math.Max(0, market.DemandKg - s.MarketDeliveredKg(dest)),
                     });
                 }

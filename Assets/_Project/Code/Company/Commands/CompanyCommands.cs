@@ -1,16 +1,29 @@
 using System;
 using System.Collections.Generic;
+using Spatium.Company.Flight;
 using Spatium.Company.Rules;
 using Spatium.Company.State;
 
 namespace Spatium.Company.Commands
 {
+    /// <summary>Who a command comes from.</summary>
+    public enum CommandSource
+    {
+        Player = 0,
+
+        /// <summary>The flight side reporting a result (a finished proof): part of the command log, not a decision of the player's.</summary>
+        FlightSide = 1,
+    }
+
     /// <summary>
     /// A player action as data. Applied only through <see cref="ICompanyCommandProcessor"/>; a list of them from a seed replays a
     /// game exactly (undo is replay). Each command delegates to one rule; none holds logic of its own.
     /// </summary>
     public interface ICompanyCommand
     {
+        /// <summary>Who issued it: the player's are decisions and go in the decision log; the flight side's (a proof coming in) are not.</summary>
+        CommandSource Source { get; }
+
         /// <summary>A short kind for the decision log and telemetry ("sign", "build", "go").</summary>
         string Kind { get; }
 
@@ -25,6 +38,7 @@ namespace Spatium.Company.Commands
         public SignJob(string jobId) => JobId = jobId;
         public string JobId { get; }
         public string Kind => "sign";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => "Sign " + JobId;
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Jobs.Sign(s, JobId);
     }
@@ -41,6 +55,7 @@ namespace Spatium.Company.Commands
         public string DesignId { get; }
         public DesignSheet Sheet { get; }
         public string Kind => "build";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => "Build a new block of " + DesignId;
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Engineering.Designs.CommitBlock(s, DesignId, Sheet);
     }
@@ -56,8 +71,43 @@ namespace Spatium.Company.Commands
         public DesignSheet Sheet { get; }
         public string Name { get; }
         public string Kind => "variant";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => "Tool a variant " + Name;
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Engineering.Designs.AddVariant(s, Sheet, Name);
+    }
+
+    /// <summary>
+    /// Ask for the proofs of a sheet drawn from a design (the desk's Prove, before anything is built): one provisional record per
+    /// destination, holding the instant estimate. Building a block or tooling a variant asks for its own.
+    /// </summary>
+    public sealed class RequestProof : ICompanyCommand
+    {
+        public RequestProof(string designId, DesignSheet sheet)
+        {
+            DesignId = designId;
+            Sheet = sheet?.Copy();
+        }
+
+        public string DesignId { get; }
+        public DesignSheet Sheet { get; }
+        public string Kind => "prove";
+        public CommandSource Source => CommandSource.Player;
+        public string Describe() => "Prove a sheet of " + DesignId;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Engineering.Proofs.Request(s, DesignId, Sheet);
+    }
+
+    /// <summary>
+    /// A finished proof, carried in as data: the company never flies anything itself, so the same command log replays to the same state.
+    /// Issued by the proof service when the simulation's Prove (or the stand-in) has answered.
+    /// </summary>
+    public sealed class AcceptProof : ICompanyCommand
+    {
+        public AcceptProof(ProofReport report) => Report = report;
+        public ProofReport Report { get; }
+        public string Kind => "proof";
+        public CommandSource Source => CommandSource.FlightSide;
+        public string Describe() => "Proof in: " + (Report?.Fingerprint ?? string.Empty);
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Engineering.Proofs.Accept(s, Report);
     }
 
     public sealed class QualifyEngine : ICompanyCommand
@@ -65,6 +115,7 @@ namespace Spatium.Company.Commands
         public QualifyEngine(string engineId) => EngineId = engineId;
         public string EngineId { get; }
         public string Kind => "qualify";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => "Qualify " + EngineId;
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Engineering.Engines.Qualify(s, EngineId);
     }
@@ -85,6 +136,7 @@ namespace Spatium.Company.Commands
         public IReadOnlyList<string> JobIds { get; }
         public SpareRoomUse SpareRoom { get; }
         public string Kind => "plan";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => "Plan " + DesignId + " to " + DestinationId + (JobIds.Count > 0 ? " with " + string.Join(", ", JobIds) : "") + " (" + SpareRoom + ")";
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Manifest.Plan(s, DesignId, DestinationId, JobIds, SpareRoom);
     }
@@ -95,6 +147,7 @@ namespace Spatium.Company.Commands
         public GoForLaunch(string entryId) => EntryId = entryId;
         public string EntryId { get; }
         public string Kind => "go";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => "Go for launch " + EntryId;
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Launches.Go(s, EntryId);
     }
@@ -110,6 +163,7 @@ namespace Spatium.Company.Commands
         public string EntryId { get; }
         public ManifestMove Move { get; }
         public string Kind => "manifest order";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => "Move " + EntryId + " " + Move;
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Manifest.Move(s, EntryId, Move);
     }
@@ -125,6 +179,7 @@ namespace Spatium.Company.Commands
         public string EntryId { get; }
         public ManifestHold Hold { get; }
         public string Kind => "hold";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => Hold + " " + EntryId;
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Manifest.SetHold(s, EntryId, Hold);
     }
@@ -140,6 +195,7 @@ namespace Spatium.Company.Commands
         public string EntryId { get; }
         public SpareRoomUse SpareRoom { get; }
         public string Kind => "spare room";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => "Spare room of " + EntryId + ": " + SpareRoom;
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Manifest.SetSpareRoom(s, EntryId, SpareRoom);
     }
@@ -149,6 +205,7 @@ namespace Spatium.Company.Commands
         public RemoveManifestEntry(string entryId) => EntryId = entryId;
         public string EntryId { get; }
         public string Kind => "remove flight";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => "Remove " + EntryId;
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Manifest.Remove(s, EntryId);
     }
@@ -156,6 +213,7 @@ namespace Spatium.Company.Commands
     public sealed class WorkOvertime : ICompanyCommand
     {
         public string Kind => "overtime";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => "Overtime";
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Factory.Overtime(s);
     }
@@ -165,6 +223,7 @@ namespace Spatium.Company.Commands
         public SetShift(ShiftPattern shift) => Shift = shift;
         public ShiftPattern Shift { get; }
         public string Kind => "shift";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => Shift == ShiftPattern.Double ? "Start the second shift" : "Stop the second shift";
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Factory.SetShift(s, Shift);
     }
@@ -180,6 +239,7 @@ namespace Spatium.Company.Commands
         public string ShellId { get; }
         public int Target { get; }
         public string Kind => "band";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => "Plan the band: " + Target + " on " + ShellId;
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Constellation.SetUp(s, ShellId, Target);
     }
@@ -195,6 +255,7 @@ namespace Spatium.Company.Commands
         public string QuestionId { get; }
         public QuestionAnswer Answer { get; }
         public string Kind => "answer";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => "Answer " + QuestionId + ": " + Answer;
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Questions.Answer(s, QuestionId, Answer);
     }
@@ -202,6 +263,7 @@ namespace Spatium.Company.Commands
     public sealed class EndMonth : ICompanyCommand
     {
         public string Kind => "end month";
+        public CommandSource Source => CommandSource.Player;
         public string Describe() => "End the month";
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Calendar.EndMonth(s);
     }

@@ -17,9 +17,11 @@ namespace Spatium.Company.Rules
         readonly INewsWire _news;
         readonly IFlightOperations _flights;
         readonly ILookahead _lookahead;
+        readonly IProofRequests _proofs;
 
-        public NewGame(ScenarioDefinition scenario, IFlightCostModel cost, INewsWire news, IFlightOperations flights, ILookahead lookahead)
+        public NewGame(ScenarioDefinition scenario, IFlightCostModel cost, INewsWire news, IFlightOperations flights, ILookahead lookahead, IProofRequests proofs)
         {
+            _proofs = proofs ?? throw new ArgumentNullException(nameof(proofs));
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _cost = cost ?? throw new ArgumentNullException(nameof(cost));
             _news = news ?? throw new ArgumentNullException(nameof(news));
@@ -53,6 +55,8 @@ namespace Spatium.Company.Rules
                 if (f.FlownAtStart)
                     s.Heritage.FlownFairings.Add(f.Id);
             s.Designs.Add(new DesignState { Id = "d1", Name = start.Name, Block = 1, Sheet = start.Sheet.Copy(), Proven = new System.Collections.Generic.List<string>(start.ProvenDestinations), Flights = start.FlightsBefore });
+            // The first rocket's numbers are the instant estimate until its proofs are accepted (the proof service flies them as the year opens).
+            _proofs.RequestFor(s, s.Designs[0]);
             s.Factory.RocketsReady = t.Factory.StartReady;
             s.Factory.Progress = t.Factory.StartProgress;
             foreach (var j in _scenario.Jobs)
