@@ -44,7 +44,7 @@ namespace Spatium.Tests.EditMode.Company
 
         /// <summary>A proof that found the design carries <paramref name="payloadKg"/> to the ticket's destination, with a program to fly again.</summary>
         static ProofReport Found(ProofTicket ticket, double payloadKg) => new ProofReport(ticket.Fingerprint, ticket.DestinationId, true, payloadKg, 1000, 42, 0.012,
-            3500, new ProofProgramSettings(35, 0.07, 40000, 200000, 1.5708, 1000), string.Empty, 86);
+            3500, new ProofProgramSettings(35, 0.07, 40000, 200000, 1.5708, 1000), ProofVerdict.Flies, 86);
 
         static ProofTicket Ticket(CompanyRig rig, string destinationId) => rig.ProofQueue.Pending(rig.State).Single(t => t.DestinationId == destinationId);
 
@@ -197,14 +197,37 @@ namespace Spatium.Tests.EditMode.Company
             Assert.That(go.Reasons, Has.Some.Contains("still being proven"));
 
             var refusal = new ProofReport(Ticket(rig, "polar").Fingerprint, "polar", false, 0, 1000, -120, -0.03, 3500, ProofProgramSettings.None,
-                "not enough speed: the best climb fell short by 120 m/s", 78);
+                new ProofVerdict(ProofVerdictKind.NotEnoughSpeed, 120, 0, 0, 2, string.Empty), 78);
             Assert.That(rig.Do(new AcceptProof(refusal)).Accepted);
             go = rig.Do(new GoForLaunch(rig.State.Manifest.FirstOrDefault(e => e.JobIds.Contains("meridian"))?.Id ?? entry));
             Assert.That(go.Accepted, Is.False);
             var wren = rig.Mapper.ToFlight(rig.State.Designs[0].Sheet);
             Assert.That(rig.Performance.MaxPayloadKg(rig.State, wren, "polar"), Is.EqualTo(0));
             Assert.That(rig.Fit.Fit(rig.State, rig.State.Designs[0], "polar", 1150, "std").State, Is.EqualTo(FitState.CannotReach));
-            Assert.That(rig.Performance.Standing(rig.State, wren, "polar").Reason, Does.Contain("120 m/s"));
+            // The verdict is kept as a kind and its numbers (gate-4 S8): the screens word it, the save holds no sentence.
+            var verdict = rig.Performance.Standing(rig.State, wren, "polar").Verdict;
+            Assert.That(verdict.Kind, Is.EqualTo(ProofVerdictKind.NotEnoughSpeed));
+            Assert.That(verdict.ShortByMs, Is.EqualTo(120));
+            Assert.That(rig.State.Proofs.Single(p => p.DestinationId == "polar" && p.Status == ProofStatus.Refused).Reason, Is.Empty);
+        }
+
+        [Test]
+        public void A_draft_whose_proof_is_withdrawn_is_nobodys_work_and_a_built_blocks_proof_cannot_be_withdrawn()
+        {
+            var rig = Unproven();
+            rig.Start("5");
+            var draft = Stretched(rig.State.Designs[0].Sheet);
+            Assert.That(rig.Do(new RequestProof("d1", draft)).Accepted);
+            Assert.That(rig.ProofQueue.Pending(rig.State).Count(t => t.Block == 2), Is.GreaterThan(0));
+
+            Assert.That(rig.Do(new WithdrawProof("d1", draft)).Accepted);
+            Assert.That(rig.ProofQueue.Pending(rig.State).Any(t => t.Block == 2), Is.False, "nobody flies a draft the player took back");
+            Assert.That(rig.Do(new WithdrawProof("d1", draft)).Accepted, Is.False, "nothing is awaited any more");
+
+            var built = rig.ProofQueue.Pending(rig.State).Count;
+            Assert.That(built, Is.GreaterThan(0), "the block as built still awaits its own proofs");
+            Assert.That(rig.Do(new WithdrawProof("d1", rig.State.Designs[0].Sheet)).Accepted, Is.False);
+            Assert.That(rig.ProofQueue.Pending(rig.State).Count, Is.EqualTo(built));
         }
 
         [Test]

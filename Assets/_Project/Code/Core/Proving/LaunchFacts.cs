@@ -58,6 +58,14 @@ namespace Spatium.Core.Proving
         public double UpperStageBurnoutMass { get; }
         public double UpperStageExhaustVelocity { get; }
 
+        /// <summary>
+        /// The last ascent stage's whole Δv, m/s: v_e ln(m_i / m_b) — its one home (gate-4 S6): a reserve as a share of the stage is a
+        /// speed over this. 0 when the stage holds no propellant.
+        /// </summary>
+        public double UpperStageDeltaV => UpperStageBurnoutMass > 0 && UpperStageIgnitionMass > UpperStageBurnoutMass
+            ? UpperStageExhaustVelocity * System.Math.Log(UpperStageIgnitionMass / UpperStageBurnoutMass)
+            : 0;
+
         /// <summary>The weakest stage after the first: its index (−1 for a single stage) and thrust-to-weight at ignition.</summary>
         public int WeakestUpperStage(out double thrustToWeight)
         {

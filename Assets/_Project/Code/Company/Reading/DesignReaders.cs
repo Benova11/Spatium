@@ -45,13 +45,16 @@ namespace Spatium.Company.Reading
                 foreach (var r in _scenario.Rival.Reach)
                     rivalFlies |= r.DestinationId == d.Id;
                 var standing = _performance.Standing(s, flight, d.Id);
+                var built = _performance.Standing(s, before, d.Id);
                 rows.Add(new PerformanceRow
                 {
+                    Verdict = standing.Verdict, ProofFlights = standing.Flights, PreviousBasis = built.Basis,
+                    SpeedToSpareAtPreviousMs = _performance.Estimate(s, flight, d.Id, built.PayloadKg).SpeedToSpareMs,
                     DestinationId = d.Id, DestinationName = d.Name, PayloadKg = standing.PayloadKg, CostPerKg = _cost.CostPerKg(s, sheet, d.Id),
-                    PreviousPayloadKg = _performance.MaxPayloadKg(s, before, d.Id), PreviousCostPerKg = _cost.CostPerKg(s, previous, d.Id),
+                    PreviousPayloadKg = built.PayloadKg, PreviousCostPerKg = _cost.CostPerKg(s, previous, d.Id),
                     RivalCostPerKg = rivalFlies ? rivalPrice * 1000.0 : (double?)null, Proven = proven != null && Contains(proven, d.Id),
                     Basis = standing.Basis, EstimatePayloadKg = standing.EstimatePayloadKg, ReserveMs = standing.ReserveMs,
-                    ReserveFraction = standing.ReserveFraction, DesignPayloadKg = standing.DesignPayloadKg, Reason = standing.Reason,
+                    ReserveFraction = standing.ReserveFraction, DesignPayloadKg = standing.DesignPayloadKg,
                 });
             }
             return rows;
@@ -75,6 +78,18 @@ namespace Spatium.Company.Reading
         DraftReadout Draft(string designId, DesignSheet draft, ProposalTarget target);
 
         IReadOnlyList<DesignProposal> Proposals(string designId, ProposalTarget target);
+
+        /// <summary>
+        /// <see cref="Draft(string,DesignSheet,ProposalTarget)"/> on a state the caller holds — a copy, for the desk's worker: the estimate's
+        /// payload searches cost tens of milliseconds a sheet, too much for the frame in which a stepper is pressed. Touches nothing shared.
+        /// </summary>
+        DraftReadout Draft(CompanyState state, string designId, DesignSheet draft, ProposalTarget target);
+
+        /// <summary><see cref="Proposals(string,ProposalTarget)"/> on a state the caller holds (the search is hundreds of sheets).</summary>
+        IReadOnlyList<DesignProposal> Proposals(CompanyState state, string designId, ProposalTarget target);
+
+        /// <summary>What the sheet's rows may be set to. Fixed for a year.</summary>
+        SheetOptions Options();
     }
 
     public sealed class DesignDeskReader : IDesignDeskReader
@@ -116,9 +131,10 @@ namespace Spatium.Company.Reading
             return list;
         }
 
-        public DraftReadout Draft(string designId, DesignSheet draft, ProposalTarget target)
+        public DraftReadout Draft(string designId, DesignSheet draft, ProposalTarget target) => Draft(_source.Current, designId, draft, target);
+
+        public DraftReadout Draft(CompanyState s, string designId, DesignSheet draft, ProposalTarget target)
         {
-            var s = _source.Current;
             var d = s.Design(designId);
             var problems = _facts.Office.CheckSheet(draft);
             var refusals = new List<string>(problems);
@@ -136,7 +152,8 @@ namespace Spatium.Company.Reading
                 return new DraftReadout
                 {
                     SheetProblems = problems, NeedsQualification = qualify, BuildRefusals = refusals, Change = change, FirstTimeItems = Array.Empty<FlightRisk>(),
-                    RoutineParts = Array.Empty<FlightRisk>(), Performance = Array.Empty<PerformanceRow>(),
+                    RoutineParts = Array.Empty<FlightRisk>(), Performance = Array.Empty<PerformanceRow>(), JobFits = Array.Empty<DraftJobFit>(),
+                    PreviousCostToBuild = _facts.Cost.Cost(s, d.Sheet),
                 };
             var flight = _facts.Mapper.ToFlight(draft);
             var est = _facts.Performance.Estimate(s, flight, _scenario.Destinations[0].Id, 0);
@@ -149,16 +166,64 @@ namespace Spatium.Company.Reading
                 LiftoffFloor = est.LiftoffFloor, Performance = _performance.Performance(s, draft, d.Sheet, draft.SameAs(d.Sheet) ? d.Proven : null),
                 TargetFit = target != null ? _fit.Fit(s, probe, target.DestinationId, target.PayloadKg, target.FairingId) : null,
                 OneEngineOnEverything = draft.Booster.EngineId == draft.Upper.EngineId,
+                UpperThrustToWeight = (target != null ? _facts.Performance.Estimate(s, flight, target.DestinationId, target.PayloadKg) : est).UpperThrustToWeight,
+                PreviousCostToBuild = _facts.Cost.Cost(s, d.Sheet), JobFits = JobFits(s, d, probe),
             };
         }
 
+        /// <summary>Every job open or signed, on the draft and on the block as built.</summary>
+        IReadOnlyList<DraftJobFit> JobFits(CompanyState s, DesignState built, DesignState probe)
+        {
+            var list = new List<DraftJobFit>();
+            foreach (var j in s.Jobs)
+            {
+                if (j.Status != JobStatus.Open && j.Status != JobStatus.Signed)
+                    continue;
+                var def = _scenario.Job(j.JobId);
+                list.Add(new DraftJobFit
+                {
+                    JobId = def.Id, Title = def.Name, DestinationId = def.DestinationId, PayloadKg = def.PayloadKg, FairingId = def.FairingId, Status = j.Status,
+                    Fit = _fit.Fit(s, probe, def.DestinationId, def.PayloadKg, def.FairingId),
+                    CurrentFit = _fit.Fit(s, built, def.DestinationId, def.PayloadKg, def.FairingId),
+                });
+            }
+            return list;
+        }
+
         public IReadOnlyList<DesignProposal> Proposals(string designId, ProposalTarget target) => _chief.Propose(_source.Current, designId, target);
+
+        public IReadOnlyList<DesignProposal> Proposals(CompanyState state, string designId, ProposalTarget target) => _chief.Propose(state, designId, target);
+
+        public SheetOptions Options()
+        {
+            var t = _scenario.Tunables.Design;
+            var booster = new List<string>();
+            var upper = new List<string>();
+            foreach (var e in _scenario.Engines)
+            {
+                if (!e.UpperStageOnly)
+                    booster.Add(e.Id);
+                upper.Add(e.Id);
+            }
+            var fairings = new List<string>();
+            foreach (var f in _scenario.Fairings)
+                fairings.Add(f.Id);
+            return new SheetOptions
+            {
+                Booster = new StageOptions { EngineIds = booster, MaxEngines = t.BoosterMaxEngines, TankLengthsM = _facts.Stages.TankLengths(0, t.BoosterMaxTankSteps) },
+                Upper = new StageOptions { EngineIds = upper, MaxEngines = t.UpperMaxEngines, TankLengthsM = _facts.Stages.TankLengths(1, t.UpperMaxTankSteps) },
+                FairingIds = fairings,
+            };
+        }
     }
 
     /// <summary>A stage as the sheet shows it: engine, count, tank steps in metres and tonnes, recovery locked.</summary>
     public interface IStageReader
     {
         StageView Stage(DesignSheet sheet, int stage);
+
+        /// <summary>The length of each tank step of a stage (0 = the booster), m: index 0 is step 1.</summary>
+        IReadOnlyList<double> TankLengths(int stage, int maxSteps);
     }
 
     public sealed class StageReader : IStageReader
@@ -183,6 +248,19 @@ namespace Spatium.Company.Reading
                 EngineId = st.EngineId, EngineName = _scenario.Engine(st.EngineId).Name, EngineCount = st.EngineCount, TankSteps = st.TankSteps,
                 TankLengthM = tanks.LengthM, PropellantKg = tanks.PropellantKg, RecoveryLocked = true,
             };
+        }
+
+        public IReadOnlyList<double> TankLengths(int stage, int maxSteps)
+        {
+            var lengths = new double[Math.Max(0, maxSteps)];
+            for (var step = 1; step <= maxSteps; step++)
+            {
+                // The starting rocket with this one tank changed: the bill's length is the step's, whatever the rest of the sheet.
+                var sheet = _scenario.StartingDesign.Sheet.Copy();
+                (stage == 0 ? sheet.Booster : sheet.Upper).TankSteps = step;
+                lengths[step - 1] = _inputs.Bill(_mapper.ToFlight(sheet)).Stages[stage].LengthM;
+            }
+            return lengths;
         }
     }
 

@@ -1,4 +1,5 @@
 using System;
+using Spatium.Company.Flight;
 
 namespace Spatium.Company.State
 {
@@ -14,7 +15,7 @@ namespace Spatium.Company.State
         /// <summary>Flown in the simulation: the payload and the reserve are the proof's.</summary>
         Proven = 2,
 
-        /// <summary>The proof found no way to fly the design there (<see cref="DesignProof.Reason"/> says why).</summary>
+        /// <summary>The proof found no way to fly the design there (<see cref="DesignProof.Verdict"/> says why).</summary>
         Refused = 3,
     }
 
@@ -95,8 +96,21 @@ namespace Spatium.Company.State
         /// <summary>The trimmed program, to fly the proven flight again; default until proven.</summary>
         public ProofProgram Program = new ProofProgram();
 
-        /// <summary>In plain words: why it was refused, or what a near miss carries; empty otherwise.</summary>
+        /// <summary>
+        /// The flight side's own plain words where the verdict needs them (the part that cannot be built). In a save made before verdicts
+        /// had kinds (S8 T5) it holds the whole verdict in words and <see cref="Verdict"/> is unstated: the screens show it as it is.
+        /// </summary>
         public string Reason = string.Empty;
+
+        /// <summary>What the proof found, as a kind (gate-4 S8; the screens word it); unstated until the proof is in.</summary>
+        public ProofVerdictKind Verdict;
+
+        /// <summary>The verdict's numbers: speed missing, m/s; the thrust-to-weight it speaks of; the weak stage (1 = the booster) of how many.</summary>
+        public double VerdictShortByMs;
+
+        public double VerdictThrustToWeight;
+        public int VerdictStage;
+        public int VerdictStageCount;
 
         /// <summary>Flights the proof flew (0 until it is in).</summary>
         public int Flights;

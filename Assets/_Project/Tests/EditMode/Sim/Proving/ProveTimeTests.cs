@@ -39,7 +39,7 @@ namespace Spatium.Tests.EditMode.Sim.Proving
             SpikeDesigns.Entry e = SpikeDesigns.Get(index);
             ProofResult result = Prove(Proof(AscentTrimSettings.Default(AscentMission.Lv1Parameters, Threads)), index);
             TestContext.WriteLine(result.ToString());
-            TestContext.WriteLine(result.Verdict);
+            TestContext.WriteLine(result.FindingLine);
             Assert.That(result.DesignTrim.Refusal, Is.EqualTo(TrimRefusal.WeakUpperStage), "at the payload it was drawn for the verdict stands");
             Assert.That(result.DesignTrim.Flight.Shortfall, Is.GreaterThan(0).And.LessThan(60), "a near miss");
             Assert.That(result.Flies, Is.True, result.Reason);
@@ -47,7 +47,8 @@ namespace Spatium.Tests.EditMode.Sim.Proving
             Assert.That(result.Payload, Is.LessThan(e.Design.Payload).And.GreaterThan(0.94 * e.Design.Payload), "a few m/s are worth a few per cent of the payload");
             Assert.That(result.PayloadFlight.PeriapsisAltitude, Is.EqualTo(AscentMission.TargetAltitude).Within(5000));
             Assert.That(result.Reserve, Is.LessThan(0), "the reserve at the design payload is the shortfall");
-            Assert.That(result.Verdict, Does.StartWith("just short: carries "));
+            Assert.That(result.Finding, Is.EqualTo(ProofFinding.JustShort));
+            Assert.That(result.ShortBy, Is.EqualTo(result.DesignTrim.Flight.Shortfall), "the kind's number: what the drawn payload was short by");
         }
 
         [Test]
@@ -57,7 +58,9 @@ namespace Spatium.Tests.EditMode.Sim.Proving
             ProofResult result = Prove(Proof(AscentTrimSettings.Default(AscentMission.Lv1Parameters, Threads)), 20);
             TestContext.WriteLine(result.ToString());
             Assert.That(result.Flies, Is.False);
-            Assert.That(result.Verdict, Does.StartWith("upper stage too weak: thrust-to-weight 0."));
+            Assert.That(result.Finding, Is.EqualTo(ProofFinding.UpperStageTooWeak));
+            Assert.That(result.WeakStage(out double thrustToWeight), Is.EqualTo(1), "the upper stage of two");
+            Assert.That(thrustToWeight, Is.GreaterThan(0.3).And.LessThan(0.6));
             Assert.That(result.Flights, Is.EqualTo(result.DesignTrim.Flights), "not flown again lighter");
         }
 
