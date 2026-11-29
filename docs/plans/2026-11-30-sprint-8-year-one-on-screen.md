@@ -1,0 +1,52 @@
+# Sprint 8 — Year one on screen     (planned 2026-11-29; opens when Sprint 7's last gauntlet is green)
+
+Goal: **the GM can sit down and play year one from the Board to the Record** — take jobs, change a rocket on the
+sheet, Prove it, give a first flight its go and watch it, let routes fly themselves, and see the rival act — on the
+real simulation's numbers. Plain screens are fine; the look is Sprint 9. Direction: ADR-0025; screens:
+`docs/ux/2026-11-29-year-one.md`; foundations: Sprint 7.
+
+## Done-when
+
+1. From the main menu, **New company** opens the Board; Enter runs time to the next stop; a whole year plays to the
+   Record without the editor's help, and saves and loads at any stop.
+2. Every payload, reserve and price the company shows comes from a stored proof of the design (Sprint 7's Prove),
+   never from the paper stand-in.
+3. A first flight is flown live by the trimmed program and can be watched; a route flight resolves without a scene.
+4. What was launched is on the Board's map all year (asset records).
+5. Gate 6: the GM plays a year. Measured against the concept's bar — ten or more choices he hesitates over in half an
+   hour, he chooses to watch the second and third first flights, he opens the design desk unprompted, he asks for
+   another year. Telemetry (JSONL) records stops, choices and time on each screen.
+
+## Board
+
+| # | Task | Owner | State | Gates | Notes |
+|---|------|-------|-------|-------|-------|
+| T1 | Proofs in company state: a proof record per design, made off the main thread when a block is committed; the company's performance contract reads the record (gate-4 S5; rename one `IFlightProof`); `AscentOutcome` carries the final state vector; a lighter-payload retry and honest wording for a near miss | engineer | todo | | pure + Gameplay adapter (`FlightSheet` → `RocketSheet` → Prove) |
+| T2 | The year on real numbers: scenario from ScriptableObjects (rocket, engines, jobs, rival) with LV-1-class masses and prices; site 28.5° N; about 12 stops in the golden year; a late-year prize; paper quirks fixed (engine swap takes time, the rival cannot take what it cannot carry) | engineer + ux | todo | | strategy bots re-run; three strategies within a band, none dominant |
+| T3 | Composition and saves: a company lifetime scope from `CompanyRig`, company and asset-registry save sections, flow state Menu → Board ↔ Design ↔ Watch → Record | engineer | todo | | editor work — serial |
+| T4 | Screens I: Board (map, assets, calendar strip, news wire, stops) and Jobs + Manifest | engineer | todo | | UI Toolkit; passive views over the read models |
+| T5 | Screens II: Design desk (sheet, the engineer's three proposals, instant estimate, Prove with its rehearsal stream) and Record | engineer | todo | | hall estimate switched to `ISheetEstimate` |
+| T6 | Watch: a first flight from the Board — the launch scene flown by `VehicleAscentProgram.Trimmed`, director camera, webcast strip with the margins; sized parts mapped to art by template | engineer | todo | | editor work — serial |
+| T7 | Playtest telemetry and the GM's playtest sheet | ux | todo | | |
+| T8 | Gate 4, UX gate against the 23 acceptance checks, gauntlet, the GM's year | reviewer / ux / producer | todo | | |
+
+Order: T1 and T2 off-editor in parallel first; T3 next (everything on screen stands on it); T4 and T5 share the
+editor in turns; T6 last. T7 any time.
+
+## Risks
+
+- **Prove time.** 30–80 s on a loaded machine against a target of seconds. Measure on a quiet one in T1; if it stays
+  above about 15 s, shrink the grid around the estimate's seed and show the rehearsal as it runs.
+- **The estimate off its calibration** (polar, other altitudes): the desk shows the estimate as provisional and the
+  proof as the fact.
+- **Too much for one sprint.** If it is, T6 slips to Sprint 9 and first flights resolve with a map view and the
+  webcast strip only; the year is still playable.
+
+## Decisions needed from the GM
+
+None to start. At the playtest: whether the year is worth another (the concept's fallback is challenge flights with
+a light company).
+
+## Log
+
+- 2026-11-29 — Drafted by the producer while Sprint 7's fix batch finishes.
