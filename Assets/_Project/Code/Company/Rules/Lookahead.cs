@@ -69,7 +69,7 @@ namespace Spatium.Company.Rules
         {
             foreach (var d in s.Designs)
             {
-                var f = _fit.Fit(d, def.DestinationId, def.PayloadKg, def.FairingId).State;
+                var f = _fit.Fit(s, d, def.DestinationId, def.PayloadKg, def.FairingId).State;
                 if (f == FitState.Fits || f == FitState.Marginal)
                     return true;
             }

@@ -31,11 +31,11 @@ namespace Spatium.Tests.EditMode.Company
             var s = rig.Start("1");
             var wren = rig.Mapper.ToFlight(s.Designs[0].Sheet);
             // Paper: 1.52 t low orbit, 1.18 t polar, 0.03 t high; 7.0 M a flight; thrust-to-weight 1.36 with the Lattice swarm (0.9 t).
-            Assert.That(rig.Proof.MaxPayloadKg(wren, "leo"), Is.EqualTo(1520).Within(5));
-            Assert.That(rig.Proof.MaxPayloadKg(wren, "polar"), Is.EqualTo(1180).Within(5));
-            Assert.That(rig.Proof.MaxPayloadKg(wren, "high"), Is.EqualTo(30).Within(5));
+            Assert.That(rig.Performance.MaxPayloadKg(s, wren, "leo"), Is.EqualTo(1520).Within(5));
+            Assert.That(rig.Performance.MaxPayloadKg(s, wren, "polar"), Is.EqualTo(1180).Within(5));
+            Assert.That(rig.Performance.MaxPayloadKg(s, wren, "high"), Is.EqualTo(30).Within(5));
             Assert.That(rig.Cost.Cost(s, s.Designs[0].Sheet).TotalM, Is.EqualTo(7.0).Within(0.05));
-            Assert.That(rig.Proof.Estimate(wren, "leo", 900).LiftoffThrustToWeight, Is.EqualTo(1.36).Within(0.005));
+            Assert.That(rig.Performance.Estimate(s, wren, "leo", 900).LiftoffThrustToWeight, Is.EqualTo(1.36).Within(0.005));
         }
 
         [Test]

@@ -15,8 +15,9 @@ namespace Spatium.Tests.EditMode.Company
         /// output, which rules §12 otherwise forbids, because the company game's promise is that a seed replays the same year — any change of a
         /// rule, a number or the draw order must be seen and owned. It says nothing about whether the year is right (PaperPortTests and
         /// CompanyRulesTests do). When a rule or a number changes on purpose, update this value in the same commit and say why.
+        /// S8 T1: the state gained its proof records (<c>CompanyState.Proofs</c>); cash, flights, decisions, stops and events are as before.
         /// </summary>
-        const ulong GoldenFingerprint = 16207352471412015417UL;
+        const ulong GoldenFingerprint = 2982802122860365552UL;
 
         [Test]
         public void The_same_seed_and_commands_give_the_same_state_hash()
@@ -36,15 +37,17 @@ namespace Spatium.Tests.EditMode.Company
             var played = new StrategyBot(YearOneStrategies.PolarAndBand()).Play(rig, "7");
             var history = rig.Session.History.ToList();
             var hash = rig.Walker.Hash(played);
+            Assert.That(history.OfType<AcceptProof>().Count(), Is.GreaterThan(3), "the year's proofs came in as commands");
 
-            var replay = CompanyRig.YearOne();
+            // The log alone replays the year: the replaying rig proves nothing itself — every proof is an AcceptProof command in the history.
+            var replay = new CompanyRig(new Spatium.Company.Scenarios.YearOneScenario()) { ProvesAtOnce = false };
             replay.Start("7");
             foreach (var c in history)
                 Assert.That(replay.Do(c).Accepted, c.Describe());
             Assert.That(replay.Walker.Hash(replay.State), Is.EqualTo(hash));
 
             var before = replay.Walker.Hash(replay.State);
-            var mid = CompanyRig.YearOne();
+            var mid = new CompanyRig(new Spatium.Company.Scenarios.YearOneScenario()) { ProvesAtOnce = false };
             mid.Start("7");
             foreach (var c in history.Take(history.Count / 2))
                 mid.Do(c);

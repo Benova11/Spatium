@@ -96,18 +96,18 @@ namespace Spatium.Company.Rules
     public sealed class FlightPlanner : IFlightPlanner
     {
         readonly ScenarioDefinition _scenario;
-        readonly IFlightProof _proof;
+        readonly IDesignPerformance _performance;
         readonly ISheetMapper _mapper;
         readonly IFlightCostModel _cost;
         readonly IReliability _reliability;
         readonly IEngineLinesQuery _engines;
         readonly ICompanyCalendar _calendar;
 
-        public FlightPlanner(ScenarioDefinition scenario, IFlightProof proof, ISheetMapper mapper, IFlightCostModel cost, IReliability reliability,
+        public FlightPlanner(ScenarioDefinition scenario, IDesignPerformance performance, ISheetMapper mapper, IFlightCostModel cost, IReliability reliability,
             IEngineLinesQuery engines, ICompanyCalendar calendar)
         {
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
-            _proof = proof ?? throw new ArgumentNullException(nameof(proof));
+            _performance = performance ?? throw new ArgumentNullException(nameof(performance));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _cost = cost ?? throw new ArgumentNullException(nameof(cost));
             _reliability = reliability ?? throw new ArgumentNullException(nameof(reliability));
@@ -148,7 +148,7 @@ namespace Spatium.Company.Rules
                     neededFairing = def.FairingId;
             }
 
-            var safeKg = _proof.PayloadWithMarginKg(sheet, dest, t.Fit.SafeMarginMs);
+            var safeKg = _performance.PayloadWithMarginKg(s, sheet, dest, t.Fit.SafeMarginMs);
             var sats = 0;
             var c = s.Constellation;
             var satKg = _scenario.Constellation.Tunables.SatelliteMassKg;
@@ -162,8 +162,9 @@ namespace Spatium.Company.Rules
                 market = Math.Max(0, Math.Min(Math.Max(0, marketDef.DemandKg - s.MarketDeliveredKg(dest)), safeKg - mass));
             mass += market;
 
-            var capKg = _proof.MaxPayloadKg(sheet, dest);
-            var estimate = _proof.Estimate(sheet, dest, mass);
+            var capKg = _performance.MaxPayloadKg(s, sheet, dest);
+            var estimate = _performance.Estimate(s, sheet, dest, mass);
+            var standing = _performance.StandingOf(s, d, dest);
             var newBlock = d.Proven.Count == 0;
             var slots = first && newBlock ? t.Pad.FirstFlightSlots : t.Pad.RouteFlightSlots;
 
@@ -190,7 +191,14 @@ namespace Spatium.Company.Rules
             if (!estimate.ClearsLiftoffFloor)
                 why.Add("Lift-off thrust-to-weight " + estimate.LiftoffThrustToWeight.ToString("0.00", CultureInfo.InvariantCulture) + " is below the floor of " +
                         estimate.LiftoffFloor.ToString("0.0#", CultureInfo.InvariantCulture) + ": the rocket would barely leave the pad.");
-            if (estimate.SpeedToSpareMs < 0)
+            // Money on a flight and the numbers it rests on: a flight may be planned on the estimate, but a block's first flight to an orbit
+            // gets its go only when the proof is in (the proof is also the program it flies); a design the proof refused does not fly there.
+            if (standing.Basis == PerformanceBasis.Refused)
+                why.Add(d.Name + " Block " + d.Block + " cannot fly to " + _scenario.Destination(dest).Name.ToLowerInvariant() + ": " + standing.Reason + ".");
+            else if (first && standing.AwaitsProof)
+                why.Add(d.Name + " Block " + d.Block + " is still being proven to " + _scenario.Destination(dest).Name.ToLowerInvariant() +
+                        ": its first flight there waits for the proof.");
+            if (estimate.SpeedToSpareMs < 0 && standing.Basis != PerformanceBasis.Refused)
                 why.Add("Not enough push: " + CompanyMath.Round0(-estimate.SpeedToSpareMs).ToString(CultureInfo.InvariantCulture) + " m/s short even on a perfect day.");
             if (s.Month < _scenario.Destination(dest).OpenFromMonth)
                 why.Add("No customer for that yet.");
@@ -200,7 +208,7 @@ namespace Spatium.Company.Rules
             var items = first ? _reliability.FirstTimeItems(s.Heritage, d.Sheet) : Array.Empty<FlightRisk>();
             var routine = _reliability.RoutineParts(d.Sheet);
             return new FlightPlan(order, why, first, newBlock, slots, jobs, sats, market, mass, capKg, estimate, _cost.Cost(s, d.Sheet).TotalM, satCost, pay,
-                items, _reliability.CombinedChance(items), routine, _reliability.CombinedChance(routine), _proof.ShortfallChance(sheet, dest, mass));
+                items, _reliability.CombinedChance(items), routine, _reliability.CombinedChance(routine), _performance.ShortfallChance(s, sheet, dest, mass));
         }
 
         /// <summary>Nose covers are listed smallest first: a payload fits any cover at or above its own.</summary>

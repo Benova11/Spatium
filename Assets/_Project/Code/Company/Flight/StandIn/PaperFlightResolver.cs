@@ -16,13 +16,13 @@ namespace Spatium.Company.Flight.StandIn
         const double KgPerT = 1000.0;
 
         readonly IPaperRocketModel _model;
-        readonly IFlightProof _proof;
+        readonly IFlightEstimator _estimator;
         readonly IKeyedRandom _random;
 
-        public PaperFlightResolver(IPaperRocketModel model, IFlightProof proof, IKeyedRandom random)
+        public PaperFlightResolver(IPaperRocketModel model, IFlightEstimator estimator, IKeyedRandom random)
         {
             _model = model ?? throw new ArgumentNullException(nameof(model));
-            _proof = proof ?? throw new ArgumentNullException(nameof(proof));
+            _estimator = estimator ?? throw new ArgumentNullException(nameof(estimator));
             _random = random ?? throw new ArgumentNullException(nameof(random));
         }
 
@@ -33,7 +33,7 @@ namespace Spatium.Company.Flight.StandIn
             var payloadT = request.PayloadKg / KgPerT;
             var disp = _model.DrawDispersion(r);
             var actual = _model.Perform(sheet, payloadT, request.DestinationId, disp);
-            var nominal = _proof.Estimate(sheet, request.DestinationId, request.PayloadKg);
+            var nominal = _estimator.Estimate(sheet, request.DestinationId, request.PayloadKg);
             var afterLiftoff = _model.Perform(sheet, payloadT, request.DestinationId, new PaperDispersion(disp.Thrust1, 1, 1, 1, 1, 1));
             var afterStaging = _model.Perform(sheet, payloadT, request.DestinationId, new PaperDispersion(disp.Thrust1, disp.Isp1, disp.Mass1, 1, 1, 1));
 

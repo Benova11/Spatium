@@ -19,6 +19,10 @@ namespace Spatium.Company.Rules
         public static DesignState Design(this CompanyState s, string id) => Find(s.Designs, d => d.Id == id, "design", id);
         public static EngineLineState EngineLine(this CompanyState s, string id) => Find(s.Engines, e => e.EngineId == id, "engine line", id);
 
+        /// <summary>The proof record with this fingerprint for the destination, or null when nobody asked for one.</summary>
+        public static DesignProof Proof(this CompanyState s, string fingerprint, string destinationId) =>
+            s.Proofs.Find(p => p.DestinationId == destinationId && p.Fingerprint == fingerprint);
+
         public static bool HasDesign(this CompanyState s, string id) => s.Designs.Exists(d => d.Id == id);
         public static bool HasJob(this CompanyState s, string id) => s.Jobs.Exists(j => j.JobId == id);
 

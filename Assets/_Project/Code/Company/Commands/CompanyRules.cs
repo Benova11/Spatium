@@ -8,6 +8,7 @@ namespace Spatium.Company.Commands
     {
         IDesignOffice Designs { get; }
         IEngineLines Engines { get; }
+        IProofDesk Proofs { get; }
     }
 
     /// <summary>The operations side: the Manifest and launches, the factory, the constellation.</summary>
@@ -31,14 +32,16 @@ namespace Spatium.Company.Commands
 
     public sealed class Engineering : IEngineering
     {
-        public Engineering(IDesignOffice designs, IEngineLines engines)
+        public Engineering(IDesignOffice designs, IEngineLines engines, IProofDesk proofs)
         {
             Designs = designs ?? throw new ArgumentNullException(nameof(designs));
             Engines = engines ?? throw new ArgumentNullException(nameof(engines));
+            Proofs = proofs ?? throw new ArgumentNullException(nameof(proofs));
         }
 
         public IDesignOffice Designs { get; }
         public IEngineLines Engines { get; }
+        public IProofDesk Proofs { get; }
     }
 
     public sealed class Operations : IOperations

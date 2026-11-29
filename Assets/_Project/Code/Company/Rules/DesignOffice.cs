@@ -36,7 +36,7 @@ namespace Spatium.Company.Rules
     /// <summary>The design office: its answers (<see cref="IDesignOfficeQuery"/>), new blocks and variants.</summary>
     public interface IDesignOffice : IDesignOfficeQuery
     {
-        /// <summary>Commit a new block of a design: pays the change, resets its proven routes (its next flights are first flights).</summary>
+        /// <summary>Commit a new block of a design: pays the change, resets its proven routes (its next flights are first flights), asks for its proofs.</summary>
         RuleResult CommitBlock(CompanyState state, string designId, DesignSheet sheet);
 
         /// <summary>Tool a variant of the first rocket: pays the change from it plus tooling; ready next month.</summary>
@@ -49,9 +49,11 @@ namespace Spatium.Company.Rules
         readonly IEngineLinesQuery _engines;
         readonly ILedger _ledger;
         readonly ICompanyEvents _events;
+        readonly IProofRequests _proofs;
 
-        public DesignOffice(ScenarioDefinition scenario, IEngineLinesQuery engines, ILedger ledger, ICompanyEvents events)
+        public DesignOffice(ScenarioDefinition scenario, IEngineLinesQuery engines, ILedger ledger, ICompanyEvents events, IProofRequests proofs)
         {
+            _proofs = proofs ?? throw new ArgumentNullException(nameof(proofs));
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _engines = engines ?? throw new ArgumentNullException(nameof(engines));
             _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
@@ -141,6 +143,7 @@ namespace Spatium.Company.Rules
             design.Proven.Clear();
             design.BuiltMonth = state.Month;
             design.ReadyMonth = state.Month;
+            _proofs.RequestFor(state, design);
             _events.Raise(state, CompanyEventType.DesignReady, design.Name + " Block " + design.Block + " is ready. Its first flight to each orbit waits for your go.",
                 design.Id);
             return RuleResult.Done;
@@ -160,10 +163,12 @@ namespace Spatium.Company.Rules
             var id = "d" + state.NextDesignNumber++;
             var label = string.IsNullOrEmpty(name) ? baseDesign.Name + " " + id : name;
             _ledger.Post(state, LedgerCategory.DesignChange, -cost, label + " tooling");
-            state.Designs.Add(new DesignState
+            var variant = new DesignState
             {
                 Id = id, Name = label, Block = 1, Sheet = sheet.Copy(), ReadyMonth = state.Month + 1, BuiltMonth = state.Month, VariantOf = baseDesign.Id,
-            });
+            };
+            state.Designs.Add(variant);
+            _proofs.RequestFor(state, variant);
             return RuleResult.Done;
         }
 

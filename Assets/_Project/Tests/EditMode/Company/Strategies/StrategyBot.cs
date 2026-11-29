@@ -98,7 +98,7 @@ namespace Spatium.Tests.EditMode.Company.Strategies
                     continue;
                 if (!_rules.AcceptsMarginal)
                 {
-                    var fit = rig.Fit.Fit(rig.State.Design(entry.DesignId), def.DestinationId, Load(rig, entry), def.FairingId).State;
+                    var fit = rig.Fit.Fit(rig.State, rig.State.Design(entry.DesignId), def.DestinationId, Load(rig, entry), def.FairingId).State;
                     if (fit != FitState.Fits)
                     {
                         if (EnsureDesign(rig, def, entry.DesignId) == null)
@@ -165,7 +165,7 @@ namespace Spatium.Tests.EditMode.Company.Strategies
             {
                 if (rig.Engines.NeedingQualification(rig.State, d.Sheet).Count > 0)
                     continue;
-                var fit = rig.Fit.Fit(d, job.DestinationId, job.PayloadKg, job.FairingId).State;
+                var fit = rig.Fit.Fit(rig.State, d, job.DestinationId, job.PayloadKg, job.FairingId).State;
                 if (fit == FitState.Fits || (fit == FitState.Marginal && _rules.AcceptsMarginal))
                     return d;
             }
