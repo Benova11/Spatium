@@ -19,6 +19,9 @@ namespace Spatium.Gameplay.Flow
         [Tooltip("Addressable address of the assembly hall's scene.")]
         [SerializeField] string _assemblySceneAddress = "Scenes/Assembly";
 
+        [Tooltip("Addressable address of the company game's scene (the Board).")]
+        [SerializeField] string _companySceneAddress = "Scenes/Company";
+
         [Tooltip("The stock vehicles: flown from the entry screen, opened as copies in the hall. The first is the default.")]
         [SerializeField] StockVehicleLibraryAsset _stockVehicles;
 
@@ -31,6 +34,7 @@ namespace Spatium.Gameplay.Flow
         public string SandboxSceneAddress => _sandboxSceneAddress;
         public string EntrySceneAddress => _entrySceneAddress;
         public string AssemblySceneAddress => _assemblySceneAddress;
+        public string CompanySceneAddress => _companySceneAddress;
         public StockVehicleLibraryAsset StockVehicles => _stockVehicles;
         public string MissionVehicleId => _missionVehicleId;
         public string MissionTargetBody => _missionTargetBody;

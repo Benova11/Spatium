@@ -67,7 +67,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flight
                 pitchOverSpeed = 30, pitchKickDegrees = 3.5, maxAccelerationG = 3.5, maxDynamicPressure = 35000, handoverDynamicPressure = 800, handoverAltitude = 90000,
             };
             var stock = new StockVehicle("lv9", "LV-9", Empty(), VehicleDefinitionMapper.ToAscentProgram(data));
-            SessionRequest session = new FlowRequests(new DesignWorkspace()).StockFlight(stock);
+            SessionRequest session = new FlowRequests(new DesignWorkspace(), new Spatium.Services.Time.SystemWallClock()).StockFlight(stock);
 
             AscentParameters program = new AscentProgramSource(_settings, new Request { CurrentSession = session }, new OneStock(stock)).Program;
             AscentParameters defaults = _settings.AscentProgram;

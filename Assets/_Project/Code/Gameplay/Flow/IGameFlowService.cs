@@ -4,7 +4,7 @@ using Cysharp.Threading.Tasks;
 namespace Spatium.Gameplay.Flow
 {
     /// <summary>
-    /// Moves the app between its top-level states — <c>Boot → Entry → Assembly ⇄ Sandbox</c> (rules §4) — by loading each
+    /// Moves the app between its top-level states — <c>Boot → Entry → Assembly ⇄ Sandbox</c> (the Test Range) and <c>Entry ⇄ Company</c> (rules §4) — by loading each
     /// state's scene in single mode (the previous scene and its scope are torn down) after recording the request the new
     /// scene's scope reads. One move at a time: a request while a scene loads is refused — its task completes at once with
     /// false, and the current request is left as it was. Each move completes with true once the new state is entered; a load
@@ -23,6 +23,9 @@ namespace Spatium.Gameplay.Flow
 
         /// <summary>→ Sandbox: a session starts on the pad with <paramref name="request"/>'s vehicle.</summary>
         UniTask<bool> EnterSandboxAsync(SessionRequest request, CancellationToken cancellationToken);
+
+        /// <summary>→ Company: the company scene opens on its Board with <paramref name="request"/> (a new company, or a save taken up).</summary>
+        UniTask<bool> EnterCompanyAsync(CompanyRequest request, CancellationToken cancellationToken);
 
         /// <summary>
         /// Sandbox → Sandbox (revert to launch): loads the sandbox scene afresh with the same request, replacing the running

@@ -1,0 +1,414 @@
+/* The company's Board (year-one UX §2; S8 T3). Plain styling: the tokens' colours and type, the approved mock-up's panels
+   (tools/paper/screens/screens.css) and its one extra token, the rival's violet. The look is Sprint 9's. */
+
+.board-root {
+    --rival: #A98BC4;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+    background-color: #05070A;
+}
+
+.board-top {
+    flex-direction: row;
+    align-items: center;
+    height: 44px;
+    padding: 0 16px;
+    background-color: var(--bg-panel-strong);
+    border-bottom-width: 1px;
+    border-color: var(--line-subtle);
+}
+
+.board-company {
+    margin-right: 28px;
+    font-size: 14px;
+    letter-spacing: 1.2px;
+    -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
+}
+
+.board-top-item {
+    margin-right: 24px;
+    font-size: var(--t-value);
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.board-top-fill {
+    flex-grow: 1;
+}
+
+.board-root .board-tab {
+    height: 28px;
+    margin: 0 4px;
+    padding: 0 12px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 1px;
+    border-color: var(--line-subtle);
+    border-radius: 2px;
+    color: var(--text-secondary);
+    font-size: var(--t-label);
+}
+
+.board-root .board-tab:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.board-root .board-tab--on {
+    border-color: var(--accent);
+    color: var(--accent);
+    background-color: var(--accent-wash);
+}
+
+.board-date {
+    margin-left: 16px;
+    font-size: var(--t-clock);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.board-body {
+    flex-grow: 1;
+    flex-direction: row;
+    padding: 20px 24px 8px 24px;
+}
+
+.board-column {
+    flex-direction: column;
+}
+
+.board-column--left {
+    flex-grow: 1;
+    margin-right: 20px;
+}
+
+.board-column--right {
+    width: 620px;
+}
+
+.board-panel {
+    margin-bottom: 14px;
+    padding: 12px 16px;
+    background-color: var(--bg-panel);
+    border-width: 1px;
+    border-color: rgba(90, 103, 117, 0.35);
+    border-radius: 2px;
+}
+
+.board-panel-title {
+    margin-bottom: 8px;
+    font-size: var(--t-label);
+    letter-spacing: 1px;
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+}
+
+.board-halt {
+    border-color: var(--accent);
+}
+
+.board-halt--quiet {
+    border-color: rgba(90, 103, 117, 0.35);
+}
+
+.board-line {
+    margin: 3px 0;
+    font-size: 15px;
+    white-space: normal;
+}
+
+.board-hint {
+    margin-top: 8px;
+    font-size: var(--t-label);
+    color: var(--text-tertiary);
+    white-space: normal;
+}
+
+.board-questions {
+    border-color: var(--caution);
+}
+
+.board-questions--none {
+    display: none;
+}
+
+.board-refusal {
+    margin: 0 0 12px 2px;
+    font-size: var(--t-value);
+    color: var(--caution);
+    white-space: normal;
+}
+
+.board-proof {
+    margin: 0 0 0 2px;
+    font-size: var(--t-value);
+    color: var(--accent);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.board-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 34px;
+    border-top-width: 1px;
+    border-color: var(--line-subtle);
+}
+
+.board-row-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: var(--t-value);
+    white-space: normal;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.board-row-status {
+    margin: 0 12px;
+    max-width: 520px;
+    font-size: var(--t-label);
+    color: var(--text-secondary);
+    white-space: normal;
+}
+
+.board-row-status--first {
+    color: var(--caution);
+}
+
+.board-root .board-button {
+    height: 30px;
+    margin: 4px 8px 4px 0;
+    padding: 0 12px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 1px;
+    border-color: var(--line-strong);
+    border-radius: 2px;
+    color: var(--text-primary);
+    font-size: var(--t-label);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+}
+
+.board-root .board-button:hover {
+    border-color: var(--accent);
+    background-color: var(--accent-wash);
+    color: var(--accent);
+}
+
+.board-root .board-button--primary {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.board-jobs {
+    flex-grow: 1;
+}
+
+.board-job {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border-width: 1px;
+    border-color: var(--line-subtle);
+    border-radius: 2px;
+}
+
+.board-job--signed {
+    border-color: var(--accent);
+}
+
+.board-job-heading {
+    font-size: var(--t-caption);
+    letter-spacing: 0.8px;
+    color: var(--text-secondary);
+}
+
+.board-job-title {
+    margin: 2px 0;
+    font-size: 16px;
+    -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
+}
+
+.board-job-line {
+    font-size: var(--t-value);
+    color: var(--text-secondary);
+    white-space: normal;
+}
+
+.board-job-rival {
+    font-size: var(--t-value);
+    color: var(--rival);
+}
+
+.board-fit {
+    margin: 6px 0 2px 0;
+    padding: 4px 8px;
+    border-width: 1px;
+    border-radius: 2px;
+    font-size: var(--t-value);
+    white-space: normal;
+}
+
+.board-fit--fits {
+    border-color: var(--nominal);
+    color: var(--nominal);
+}
+
+.board-fit--marginal {
+    border-color: var(--caution);
+    color: var(--caution);
+}
+
+.board-fit--short {
+    border-color: var(--warning);
+    color: var(--warning);
+}
+
+.board-job-buttons {
+    flex-direction: row;
+}
+
+.board-news {
+    flex-direction: row;
+    align-items: center;
+    height: 32px;
+    padding: 0 24px;
+}
+
+.board-news-title {
+    margin-right: 14px;
+    font-size: var(--t-caption);
+    letter-spacing: 1px;
+    color: var(--text-tertiary);
+}
+
+.board-news-line {
+    flex-shrink: 1;
+    font-size: var(--t-value);
+    color: var(--text-secondary);
+}
+
+.board-calendar {
+    flex-direction: row;
+    height: 92px;
+    background-color: var(--bg-panel-strong);
+    border-top-width: 1px;
+    border-color: var(--line-subtle);
+}
+
+.board-next {
+    width: 420px;
+    padding: 10px 16px;
+    border-right-width: 1px;
+    border-color: var(--line-subtle);
+}
+
+.board-next-line {
+    margin: 2px 0;
+    font-size: var(--t-value);
+    white-space: normal;
+}
+
+.board-strip {
+    flex-grow: 1;
+    margin: 0 24px;
+}
+
+.board-strip-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 46px;
+    height: 1px;
+    background-color: var(--line-strong);
+}
+
+.board-strip-marks {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.board-mark {
+    position: absolute;
+    width: 220px;
+    font-size: var(--t-caption);
+    color: var(--accent);
+    white-space: nowrap;
+    border-left-width: 1px;
+    border-color: var(--accent);
+    padding-left: 4px;
+}
+
+.board-mark--yours {
+    top: 46px;
+    height: 20px;
+}
+
+.board-mark--yours-low {
+    top: 46px;
+    height: 38px;
+    -unity-text-align: lower-left;
+}
+
+.board-mark--rival {
+    top: 24px;
+    height: 22px;
+    color: var(--rival);
+    border-color: var(--rival);
+}
+
+.board-mark--rival-high {
+    top: 6px;
+    height: 40px;
+    color: var(--rival);
+    border-color: var(--rival);
+}
+
+.board-mark--due {
+    top: 46px;
+    height: 20px;
+    color: var(--caution);
+    border-color: var(--caution);
+}
+
+.board-mark--tick {
+    top: 42px;
+    height: 8px;
+    color: var(--text-tertiary);
+    border-color: var(--line-strong);
+}
+
+.board-placeholder {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 44px;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(5, 7, 10, 0.86);
+}
+
+.board-placeholder--none {
+    display: none;
+}
+
+.board-placeholder-panel {
+    width: 720px;
+    padding: 28px 32px;
+}
+
+.board-placeholder-title {
+    margin-bottom: 10px;
+    font-size: 20px;
+    letter-spacing: 2px;
+    -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
+}
+
+.board-placeholder-body {
+    font-size: 15px;
+    color: var(--text-secondary);
+    white-space: normal;
+}

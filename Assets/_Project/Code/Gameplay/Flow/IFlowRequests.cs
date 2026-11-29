@@ -19,5 +19,8 @@ namespace Spatium.Gameplay.Flow
 
         /// <summary>The stock flight of <paramref name="vehicle"/> standing targeted at <paramref name="target"/> (the entry screen's mission).</summary>
         SessionRequest MissionFlight(StockVehicle vehicle, Spatium.Core.Bodies.BodyId target);
+
+        /// <summary>A new company: a year on a seed of its own (no two new companies play the same year).</summary>
+        CompanyRequest NewCompany();
     }
 }

@@ -62,59 +62,96 @@ namespace Spatium.Tests.EditMode.Guards
         [Test]
         public void Every_type_the_entry_scope_registers_resolves() => ResolveAll<EntryLifetimeScope>(EntryScene, _ => { });
 
+        /// <summary>The company scene's scope (S8 T3: the company game, the real flight side behind it, saves, screens and the Board) resolves the same way.</summary>
+        [Test]
+        public void Every_type_the_company_scope_registers_resolves() => ResolveAll<CompanyLifetimeScope>(CompanyScene, scope =>
+        {
+            // The real adapter stands behind the company's flight contract (no stand-in), on the real-numbers year.
+            Assert.That(scope.Resolve<Spatium.Company.Flight.IFlightEstimator>().ModelId, Does.StartWith("sim:"));
+            Assert.That(scope.Resolve<Spatium.Company.Flight.IFlightResolver>(), Is.InstanceOf<Spatium.Company.Flight.ProvenFlightResolver>());
+            Assert.That(scope.Resolve<Spatium.Company.Definitions.ScenarioDefinition>().Id, Is.EqualTo("year-one-real"));
+            Assert.That(scope.Resolve<IReadOnlyList<Spatium.Gameplay.Company.Flow.ICompanyFlowState>>().Count, Is.EqualTo(4), "Board, Design, Watch, Record");
+            Assert.That(scope.Resolve<Spatium.Services.Storage.IFlightSaveSections>().All[0].Key, Is.EqualTo(Spatium.Gameplay.Company.Session.CompanySaveSection.SectionKey),
+                "the company is the first section restored");
+        });
+
+        public const string CompanyScene = "Assets/_Project/Scenes/Company.unity";
+
         static void ResolveAll<TScope>(string scenePath, Action<IObjectResolver> more) where TScope : VContainer.Unity.LifetimeScope
         {
-            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
-            var before = new HashSet<GameObject>(SceneManager.GetActiveScene().GetRootGameObjects());
-            try
+            using (var harness = new ScopeHarness<TScope>(scenePath))
             {
-                TScope sandbox = Find<TScope>(scene);
+                var failures = new List<string>();
+                foreach (Type type in harness.Types)
+                {
+                    try
+                    {
+                        harness.Scope.Resolve(type);
+                    }
+                    catch (Exception exception)
+                    {
+                        failures.Add($"{type.Name}: {exception.GetBaseException().Message}");
+                    }
+                }
+
+                Assert.That(failures, Is.Empty, $"{failures.Count} of {harness.Types.Count} registrations do not resolve:\n" + string.Join("\n", failures));
+                more(harness.Scope);
+            }
+        }
+
+        /// <summary>
+        /// A scene's scope configured into a container exactly as at run time — the root from its prefab, the scene's scope as its child —
+        /// with the build callbacks held back, so no entry point starts. Disposing closes the scene and the containers.
+        /// </summary>
+        public sealed class ScopeHarness<TScope> : IDisposable where TScope : VContainer.Unity.LifetimeScope
+        {
+            readonly Scene _scene;
+            readonly HashSet<GameObject> _before;
+            readonly IObjectResolver _root;
+
+            public ScopeHarness(string scenePath)
+            {
+                _scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+                _before = new HashSet<GameObject>(SceneManager.GetActiveScene().GetRootGameObjects());
+                TScope sceneScope = Find<TScope>(_scene);
                 var root = AssetDatabase.LoadAssetAtPath<GameObject>(RootPrefab).GetComponent<RootLifetimeScope>();
-                Assert.That(sandbox, Is.Not.Null, "the scene holds its lifetime scope");
+                Assert.That(sceneScope, Is.Not.Null, "the scene holds its lifetime scope");
                 Assert.That(root, Is.Not.Null, "the root scope prefab");
 
                 var rootBuilder = new ContainerBuilder();
                 Configure(root, new WithoutCallbacks(rootBuilder));
+                _root = rootBuilder.Build();
                 var types = new List<Type>();
-                using (IObjectResolver rootContainer = rootBuilder.Build())
-                using (IScopedObjectResolver scope = rootContainer.CreateScope(builder =>
-                       {
-                           var held = new WithoutCallbacks(builder);
-                           Configure(sandbox, held);
-                           for (int i = 0; i < held.Count; i++)
-                           {
-                               types.Add(Registered(held[i]));
-                           }
-                       }))
+                Scope = _root.CreateScope(builder =>
                 {
-                    var failures = new List<string>();
-                    foreach (Type type in types)
+                    var held = new WithoutCallbacks(builder);
+                    Configure(sceneScope, held);
+                    for (int i = 0; i < held.Count; i++)
                     {
-                        try
-                        {
-                            scope.Resolve(type);
-                        }
-                        catch (Exception exception)
-                        {
-                            failures.Add($"{type.Name}: {exception.GetBaseException().Message}");
-                        }
+                        types.Add(Registered(held[i]));
                     }
-
-                    Assert.That(failures, Is.Empty, $"{failures.Count} of {types.Count} registrations do not resolve:\n" + string.Join("\n", failures));
-                    more(scope);
-                }
+                });
+                Types = types;
             }
-            finally
+
+            public IScopedObjectResolver Scope { get; }
+
+            /// <summary>The type each registration of the scene's scope answers to.</summary>
+            public IReadOnlyList<Type> Types { get; }
+
+            public void Dispose()
             {
+                Scope.Dispose();
+                _root.Dispose();
                 foreach (GameObject made in SceneManager.GetActiveScene().GetRootGameObjects())
                 {
-                    if (!before.Contains(made))
+                    if (!_before.Contains(made))
                     {
                         UnityEngine.Object.DestroyImmediate(made);
                     }
                 }
 
-                EditorSceneManager.CloseScene(scene, true);
+                EditorSceneManager.CloseScene(_scene, true);
             }
         }
 

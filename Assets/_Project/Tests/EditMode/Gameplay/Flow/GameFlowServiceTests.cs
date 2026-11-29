@@ -97,7 +97,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flow
             _assets = new RecordingAssets();
             _lv1 = new StockVehicle("lv1", "LV-1", Blueprint("LV-1"), VehicleAscentProgram.Defaults);
             _flow = new GameFlowService(_machine, _assets, _config, new StartupOptions(StartScreen.Entry), new OneStockVehicle(_lv1),
-                new FlowRequests(new DesignWorkspace()));
+                new FlowRequests(new DesignWorkspace(), new Spatium.Services.Time.SystemWallClock()));
         }
 
         [TearDown]
@@ -143,12 +143,34 @@ namespace Spatium.Tests.EditMode.Gameplay.Flow
             }));
         }
 
+        /// <summary>S8 T3: the title screen's New company and Continue enter the company scene with their request, and the menu is one move back.</summary>
+        [Test]
+        public void The_menu_enters_the_company_with_a_new_year_or_a_save_and_comes_back()
+        {
+            _machine.Register(new CompanyFlowState());
+            Run(_flow.EnterStartScreenAsync(CancellationToken.None));
+
+            CompanyRequest founded = new FlowRequests(new DesignWorkspace(), new Spatium.Services.Time.SystemWallClock()).NewCompany();
+            Assert.That(founded.Resumes, Is.False);
+            Assert.That(founded.Seed, Is.Not.Empty);
+            Run(_flow.EnterCompanyAsync(founded, CancellationToken.None));
+            Assert.That(_machine.Current, Is.TypeOf<CompanyFlowState>());
+            Assert.That(_flow.CurrentCompany, Is.SameAs(founded));
+
+            Run(_flow.EnterEntryAsync(CancellationToken.None));
+            Assert.That(_machine.Current, Is.TypeOf<EntryFlowState>());
+
+            Run(_flow.EnterCompanyAsync(CompanyRequest.Resume("company"), CancellationToken.None));
+            Assert.That(_flow.CurrentCompany.ResumeSlotId, Is.EqualTo("company"));
+            Assert.That(_assets.Scenes, Is.EqualTo(new[] { _config.EntrySceneAddress, _config.CompanySceneAddress, _config.EntrySceneAddress, _config.CompanySceneAddress }));
+        }
+
         [Test]
         public void A_move_during_a_load_is_refused_and_a_failed_load_puts_the_request_back()
         {
             var assets = new GatedAssets();
             var flow = new GameFlowService(_machine, assets, _config, new StartupOptions(StartScreen.Entry), new OneStockVehicle(_lv1),
-                new FlowRequests(new DesignWorkspace()));
+                new FlowRequests(new DesignWorkspace(), new Spatium.Services.Time.SystemWallClock()));
             var first = new SessionRequest(Blueprint("First"), VehicleAscentProgram.Defaults, AssemblyRequest.NewDesign("First"), string.Empty);
 
             UniTask<bool> loading = flow.EnterSandboxAsync(first, CancellationToken.None);
@@ -174,7 +196,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Flow
         public void A_stock_flight_flies_the_stock_blueprint_and_reverts_to_a_copy_of_it()
         {
             _flow = new GameFlowService(_machine, _assets, _config, new StartupOptions(StartScreen.Sandbox), new OneStockVehicle(_lv1),
-                new FlowRequests(new DesignWorkspace()));
+                new FlowRequests(new DesignWorkspace(), new Spatium.Services.Time.SystemWallClock()));
 
             Run(_flow.EnterStartScreenAsync(CancellationToken.None));
             Assert.That(_machine.Current, Is.TypeOf<SandboxFlowState>());
