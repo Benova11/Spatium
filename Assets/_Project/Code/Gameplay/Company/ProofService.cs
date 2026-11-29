@@ -8,6 +8,7 @@ using Spatium.Company.Session;
 using Spatium.Company.State;
 using Spatium.Company.Flight;
 using Spatium.Gameplay.Company.Proving;
+using Spatium.Services.Diagnostics;
 
 namespace Spatium.Gameplay.Company
 {
@@ -19,15 +20,16 @@ namespace Spatium.Gameplay.Company
     public interface IProofService
     {
         /// <summary>
-        /// Proves everything the company awaits — call it after a new game, a load, and any command that commits a sheet. Designs whose
-        /// records are stale are asked for again first. Completes when nothing is awaited; while a run is under way a second call joins
-        /// it. Cancelled, the unfinished records stay provisional (the estimate) and the next call takes them up.
+        /// Proves everything the company awaits — call it after a new game, a load, an undo, and any command that commits a sheet. Designs
+        /// whose records are stale are asked for again first. Completes when nothing is awaited that can be proven; while a run is under
+        /// way a second call joins it and ends as the run does (done, cancelled or failed). Cancelled — by the caller that started the
+        /// run, or with the service's scope — the unfinished records stay provisional (the estimate) and the next call takes them up.
         /// </summary>
         UniTask ProvePending(CancellationToken cancellation);
 
         /// <summary>
         /// The desk's Prove: asks for the proofs of a sheet drawn from a design (nothing is built) and proves them. Returns why the
-        /// request was refused, in plain words; empty when the proofs are in.
+        /// request was refused, in plain words; empty when the proofs are in (asked for now, or already asked for).
         /// </summary>
         UniTask<IReadOnlyList<string>> Prove(string designId, DesignSheet sheet, CancellationToken cancellation);
     }
@@ -38,29 +40,46 @@ namespace Spatium.Gameplay.Company
         ProofActivity Current { get; }
     }
 
-    public sealed class ProofService : IProofService, IProofActivityReader
+    public sealed class ProofService : IProofService, IProofActivityReader, IDisposable
     {
         readonly ICompanySession _session;
         readonly ICompanyStateSource _source;
         readonly IProofQueue _queue;
         readonly IProofFlights _flights;
+        readonly ILogService _log;
         readonly Latest _latest = new Latest();
+        readonly CancellationTokenSource _life = new CancellationTokenSource();
         UniTaskCompletionSource _run;
+        int _joined;
 
-        public ProofService(ICompanySession session, ICompanyStateSource source, IProofQueue queue, IProofFlights flights)
+        public ProofService(ICompanySession session, ICompanyStateSource source, IProofQueue queue, IProofFlights flights, ILogService log)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _source = source ?? throw new ArgumentNullException(nameof(source));
             _queue = queue ?? throw new ArgumentNullException(nameof(queue));
             _flights = flights ?? throw new ArgumentNullException(nameof(flights));
+            _log = log ?? throw new ArgumentNullException(nameof(log));
         }
 
         public ProofActivity Current => _latest.Value;
 
+        /// <summary>The scope is going: the run under way is cancelled (its flights stop at their next step) and nothing is accepted after.</summary>
+        public void Dispose()
+        {
+            if (!_life.IsCancellationRequested)
+            {
+                _life.Cancel();
+            }
+
+            _life.Dispose();
+        }
+
         public async UniTask<IReadOnlyList<string>> Prove(string designId, DesignSheet sheet, CancellationToken cancellation)
         {
             CommandResult asked = _session.Apply(new RequestProof(designId, sheet));
-            if (!asked.Accepted && _queue.Pending(_source.Current).Count == 0)
+            // Gate-4 S4: a refusal is the answer ("No rocket.", "The sheet is incomplete.") — unless it only says the records are already
+            // there, which is no refusal of the player's: what is still awaited of them is proven below.
+            if (!asked.Accepted && !(asked.Reasons.Count == 1 && asked.Reasons[0] == ProofDesk.AlreadyAskedFor))
             {
                 return asked.Reasons;
             }
@@ -73,22 +92,55 @@ namespace Spatium.Gameplay.Company
         {
             if (_run != null)
             {
+                // Joins the run and ends as it does: done, cancelled or failed (gate-4 S3) — or stops waiting when its own token says so.
+                _joined++;
                 await _run.Task.AttachExternalCancellation(cancellation);
                 return;
             }
 
             var run = new UniTaskCompletionSource();
             _run = run;
-            try
+            _joined = 0;
+            using (CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, _life.Token))
             {
-                await Run(cancellation);
+                try
+                {
+                    await Run(linked.Token);
+                    End(run);
+                    run.TrySetResult();
+                }
+                catch (OperationCanceledException cancelled)
+                {
+                    if (End(run))
+                    {
+                        run.TrySetCanceled(cancelled.CancellationToken);
+                    }
+
+                    throw;
+                }
+                catch (Exception failure)
+                {
+                    if (End(run))
+                    {
+                        run.TrySetException(failure);
+                    }
+
+                    throw;
+                }
             }
-            finally
+        }
+
+        /// <summary>The run is over before its waiters hear of it: one of them calling again starts a new run.</summary>
+        /// <returns>True when callers joined it (they are told how it ended; with none, an outcome nobody awaits is not raised).</returns>
+        bool End(UniTaskCompletionSource run)
+        {
+            _latest.Value = ProofActivity.Idle;
+            if (ReferenceEquals(_run, run))
             {
-                _latest.Value = ProofActivity.Idle;
                 _run = null;
-                run.TrySetResult();
             }
+
+            return _joined > 0;
         }
 
         async UniTask Run(CancellationToken cancellation)
@@ -98,15 +150,18 @@ namespace Spatium.Gameplay.Company
                 _session.Apply(new RequestProof(designId, _source.Current.Design(designId).Sheet));
             }
 
-            // One proof at a time (each uses every core). The queue is read again after each: a sheet committed meanwhile joins it, a
-            // superseded draft leaves it. A ticket is tried once a run, so a result the company refuses cannot loop.
-            var tried = new HashSet<string>();
+            // One proof at a time (each uses every core), until nothing is awaited. The queue is read again after each: a sheet committed
+            // meanwhile joins it, a superseded draft leaves it, and one dropped and asked again is proven again (it is awaited again).
+            // Only a ticket that failed in this run — its flight threw, or the company refused its report and still awaits it — is left
+            // for the next run, so neither can loop.
+            var failed = new HashSet<string>();
             while (true)
             {
+                cancellation.ThrowIfCancellationRequested();
                 ProofTicket next = null;
                 foreach (ProofTicket ticket in _queue.Pending(_source.Current))
                 {
-                    if (!tried.Contains(ticket.Fingerprint))
+                    if (!failed.Contains(Key(ticket)))
                     {
                         next = ticket;
                         break;
@@ -118,12 +173,37 @@ namespace Spatium.Gameplay.Company
                     return;
                 }
 
-                tried.Add(next.Fingerprint);
-                ProofReport report = await _flights.Prove(next, cancellation, _latest).AsUniTask();
+                ProofReport report;
+                try
+                {
+                    report = await _flights.Prove(next, cancellation, _latest).AsUniTask();
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    // One proof that cannot be flown does not end the others' (gate-4 S3): its record stays the estimate.
+                    _log.Exception(nameof(ProofService), exception);
+                    failed.Add(Key(next));
+                    await UniTask.SwitchToMainThread(cancellation);
+                    continue;
+                }
+
                 await UniTask.SwitchToMainThread(cancellation);
-                _session.Apply(new AcceptProof(report));
+                cancellation.ThrowIfCancellationRequested();
+                _latest.Value = ProofActivity.Idle;
+                CommandResult accepted = _session.Apply(new AcceptProof(report));
+                if (!accepted.Accepted)
+                {
+                    // Dropped or answered while it flew: nothing to do unless it is somehow still awaited.
+                    failed.Add(Key(next));
+                }
             }
         }
+
+        static string Key(ProofTicket ticket) => ticket.DestinationId + "|" + ticket.Fingerprint;
 
         /// <summary>The newest activity, written from worker threads and read on the main thread (a reference swap).</summary>
         sealed class Latest : IProgress<ProofActivity>

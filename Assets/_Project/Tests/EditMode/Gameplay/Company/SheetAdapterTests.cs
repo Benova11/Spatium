@@ -29,9 +29,9 @@ namespace Spatium.Tests.EditMode.Gameplay.Company
         {
             Scenario = new YearOneScenario().Load();
             Mapping = new SheetMapping(new SheetMappingSettings("test-parts-1",
-                new[] { new SheetStageRule(3.7, 0, 16), new SheetStageRule(3.7, -10, 16) },
-                new[] { new SheetPart("torch", "engine_booster"), new SheetPart("vela", "engine_vacuum") },
-                new[] { new SheetPart("std", TestSheets.Fairing) },
+                new[] { SheetStageRule.Linear(3.7, 0, 16), SheetStageRule.Linear(3.7, -10, 16) },
+                new[] { new SheetPart("torch", "Torch", "engine_booster"), new SheetPart("vela", "Vela", "engine_vacuum"), new SheetPart("hal", "Halcyon", "") },
+                new[] { new SheetPart("std", "Standard nose cover", TestSheets.Fairing) },
                 new[]
                 {
                     new FlightDestination("leo", AscentMission.TargetAltitude, System.Math.Abs(TestVehicles.Cape.Location.Latitude), 0, true),
@@ -80,7 +80,7 @@ namespace Spatium.Tests.EditMode.Gameplay.Company
         {
             AdapterRig rig = AdapterRig.Fast();
             var sheet = new FlightSheet(new[] { new StageSheet("torch", 8, 2), new StageSheet("vela", 1, 2) }, "std");
-            RocketSheet rocket = rig.Mapping.ToRocketSheet(sheet, 12345);
+            Assert.That(rig.Mapping.TryToRocketSheet(sheet, 12345, out RocketSheet rocket, out string mapProblem), Is.True, mapProblem);
 
             Assert.That(rocket.PayloadMass, Is.EqualTo(12345));
             Assert.That(rocket.FairingId, Is.EqualTo(TestSheets.Fairing));
@@ -103,8 +103,25 @@ namespace Spatium.Tests.EditMode.Gameplay.Company
                 Assert.That(back.Stages[k].TankSteps, Is.EqualTo(sheet.Stages[k].TankSteps));
             }
 
-            Assert.Throws<ArgumentException>(() => rig.Mapping.ToRocketSheet(new FlightSheet(new[] { new StageSheet("hal", 5, 2), new StageSheet("vela", 1, 1) }, "std"), 1000),
-                "an engine the table does not have is refused, not guessed");
+            // Gate-4 S1: an engine the scenario offers and the parts lack is a plain problem through the contract, never an exception.
+            var halcyon = new FlightSheet(new[] { new StageSheet("hal", 5, 2), new StageSheet("vela", 1, 1) }, "std");
+            Assert.That(rig.Mapping.TryToRocketSheet(halcyon, 1000, out _, out string why), Is.False);
+            Assert.That(why, Is.EqualTo("the parts have no Halcyon"));
+            Assert.That(rig.Estimator.BuildProblem(halcyon), Is.EqualTo("the parts have no Halcyon"));
+            Assert.That(rig.Estimator.MaxPayloadKg(halcyon, "leo"), Is.EqualTo(0));
+            Assert.That(rig.Estimator.Estimate(halcyon, "leo", 1000).ClearsLiftoffFloor, Is.False);
+            var state = new CompanyState();
+            state.Designs.Add(new DesignState { Id = "d1", Name = "Wren", Block = 1, Sheet = new DesignSheet(new StageDesign("hal", 5, 2), new StageDesign("vela", 1, 1), "std") });
+            Assert.DoesNotThrow(() => rig.Desk.RequestFor(state, state.Designs[0]), "asking for its proofs writes records that carry nothing");
+            Assert.That(rig.Mapping.TryToRocketSheet(new FlightSheet(new[] { new StageSheet("nova", 5, 2), new StageSheet("vela", 1, 1) }, "std"), 1000, out _, out why), Is.False);
+            Assert.That(why, Does.Contain("nova"));
+
+            // A table rule builds only the tanks the sections make (the real year's booster: 32, 38, 48, 54, 64 m).
+            SheetStageRule table = SheetStageRule.Table(3.7, new[] { 32.0, 38, 48, 54, 64 });
+            Assert.That(table.TryTankLength(2, out double length) && length == 38);
+            Assert.That(table.TryTankLength(6, out _), Is.False);
+            Assert.That(table.TryTankLength(0, out _), Is.False);
+            Assert.That(table.Steps(54.2), Is.EqualTo(4));
         }
 
         [Test]
