@@ -15,8 +15,8 @@ namespace Spatium.Tests.EditMode.Core.Support
     /// </summary>
     public static class TestLv9
     {
-        /// <summary>The content builders' one sizing margin (<c>VehicleContentBuilder.SizingMargin</c>).</summary>
-        const double G0 = PhysicalConstants.StandardGravity, Margin = 1.5, SizingG = 4.0;
+        /// <summary>The one sizing margin, from its home (the content builders read the same constant).</summary>
+        const double G0 = PhysicalConstants.StandardGravity, Margin = Spatium.Core.Sheets.SheetStructureSettings.SizingMargin, SizingG = 4.0;
 
         /// <summary>Design compressions, N (the builder's <c>LunarCatalogueBuilder.DesignCompression</c>: margin × sizing load).</summary>
         public const double NineMetreTank = Margin * 34 * 2.60e6, StageJoint = Margin * 1.6e6 * SizingG * G0, ThirdStage = Margin * 11.8e6,

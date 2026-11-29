@@ -155,7 +155,8 @@ namespace Spatium.Core.Sheets
     {
         /// <summary>
         /// The part instance <paramref name="instanceId"/> flies in place of <paramref name="template"/> under <paramref name="load"/>:
-        /// the template itself, or a copy named <paramref name="sizedId"/> with its own limits and dry mass.
+        /// the template itself, or a copy named <paramref name="sizedId"/> with its own limits and dry mass. <paramref name="sizedId"/>
+        /// is a working name inside one build: the builder renames the design's own parts under its design key once all are sized.
         /// </summary>
         SheetStructureEntry Size(int instanceId, SheetPartRole role, PartDefinition template, string sizedId, in SheetPartLoad load);
     }

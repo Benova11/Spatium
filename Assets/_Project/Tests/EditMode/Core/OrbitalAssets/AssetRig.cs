@@ -28,7 +28,7 @@ namespace Spatium.Tests.EditMode.Core.OrbitalAssets
             Ephemeris = new AssetEphemeris(Registry, Catalog, Orbits, Frames, new NoSecularDrift());
             WithJ2 = new AssetEphemeris(Registry, Catalog, Orbits, Frames,
                 new J2SecularDrift(new[] { new BodyOblateness(TestBodies.Earth, EarthJ2, EarthJ2Radius) }));
-            Coverage = new AssetCoverage(Ephemeris, Catalog, Frames);
+            Coverage = new AssetCoverage(Ephemeris, Frames);
         }
 
         public BodyCatalog Catalog { get; }

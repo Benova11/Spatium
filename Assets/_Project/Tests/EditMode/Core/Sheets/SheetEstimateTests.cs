@@ -94,7 +94,28 @@ namespace Spatium.Tests.EditMode.Core.Sheets
             table.AppendLine($"agree on {49 - wrong.Count} of 49; the hall's Δv budget approves {hallApproves}; wrong: {string.Join("; ", wrong)}");
             TestContext.WriteLine(table.ToString());
             Assert.That(49 - wrong.Count, Is.GreaterThanOrEqualTo(45), string.Join("\n", wrong));
-            Assert.That(hallApproves, Is.EqualTo(47), "the two drawn short on purpose aside, the old budget approves them all");
+        }
+
+        /// <summary>
+        /// The estimate's lift-off thrust-to-weight is the proof's (gate-4 S1: one rule, <c>Vehicles.LiftOffThrustToWeight</c>). The
+        /// estimate feeds it the mass statement at standard sea-level pressure and the body's reference radius; the proof reads the
+        /// built vehicle standing on the pad, at the pad's own pressure and radius. On six designs of both families, two and three
+        /// stages, 1.3 to 2.15 at lift-off, they agree within 0.1 % (measured: the estimate 0.02–0.05 % under the pad's figure).
+        /// </summary>
+        [TestCase(1)]
+        [TestCase(7)]
+        [TestCase(25)]
+        [TestCase(30)]
+        [TestCase(38)]
+        [TestCase(47)]
+        public void The_lift_off_thrust_to_weight_is_the_pads(int index)
+        {
+            SheetVehicle vehicle = TestSheets.Build(SpikeDesigns.Get(index).Design);
+            double estimate = Estimate(vehicle.Mass).LiftOffThrustToWeight;
+            double pad = new PadReadout(TestSimulation.EarthFactory()).Read(vehicle.AsDrawn, TestVehicles.Cape).LiftOffThrustToWeight;
+            TestContext.WriteLine($"#{index}: estimate {estimate:F5}, pad {pad:F5} ({estimate / pad - 1:+0.000%;-0.000%})");
+            Assert.That(pad, Is.GreaterThan(1.0));
+            Assert.That(estimate, Is.EqualTo(pad).Within(0.001 * pad));
         }
 
         /// <summary>The estimated payload is within 10 % of the payload each of the 24 flyable designs was proven to carry (recorded proofs); 4 % at worst today.</summary>

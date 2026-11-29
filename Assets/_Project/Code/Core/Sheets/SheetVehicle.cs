@@ -7,7 +7,8 @@ namespace Spatium.Core.Sheets
 {
     /// <summary>
     /// A sheet built into a vehicle (immutable; S7 T4): the blueprint and the catalogue its parts come from (the catalogue the builder
-    /// was given, the payload's carrier at the sheet's payload, and the parts sized for this design under their own ids), the mass
+    /// was given, untouched, plus this design's own parts — the payload's carrier at the sheet's payload and the parts sized for it —
+    /// under ids that carry the design's key, <see cref="SheetVehicleBuilder"/>), the mass
     /// statement an estimate reads, and how each structural part was sized. It is the design a proof flies
     /// (<see cref="IProofDesign"/>: another payload is the same vehicle with the payload part's mass replaced, its structure as built).
     /// The hall's editable design is <c>IDesignBlueprintConverter.FromBlueprint</c> of <see cref="Blueprint"/> over <see cref="Parts"/>.

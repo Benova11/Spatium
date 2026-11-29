@@ -29,15 +29,34 @@ namespace Spatium.Core.Bodies
             return _equatorAtZeroAngle[body] * QuaternionD.AxisAngle(Vector3d.UnitZ, angle);
         }
 
-        public Vector3d SurfacePosition(BodyId body, GeodeticCoordinate where, double time)
+        public Vector3d SurfacePosition(BodyId body, GeodeticCoordinate where, double time) =>
+            BodyFixedToInertial(body, time).Rotate(BodyFixed(_catalog.Get(body).Radius, where));
+
+        public void SurfacePositions(BodyId body, IReadOnlyList<GeodeticCoordinate> where, double time, Vector3d[] positions)
         {
-            double radius = _catalog.Get(body).Radius + where.Altitude;
+            int count = where.Count;
+            if (positions == null || positions.Length < count)
+            {
+                throw new System.ArgumentException("The buffer is shorter than the list of coordinates.", nameof(positions));
+            }
+
+            double radius = _catalog.Get(body).Radius;
+            QuaternionD toInertial = BodyFixedToInertial(body, time);
+            for (int i = 0; i < count; i++)
+            {
+                positions[i] = toInertial.Rotate(BodyFixed(radius, where[i]));
+            }
+        }
+
+        /// <summary>A geodetic coordinate's position in the body-fixed axes (a sphere of <paramref name="bodyRadius"/>).</summary>
+        static Vector3d BodyFixed(double bodyRadius, GeodeticCoordinate where)
+        {
+            double radius = bodyRadius + where.Altitude;
             double cosLat = System.Math.Cos(where.Latitude);
-            var local = new Vector3d(
+            return new Vector3d(
                 radius * cosLat * System.Math.Cos(where.Longitude),
                 radius * cosLat * System.Math.Sin(where.Longitude),
                 radius * System.Math.Sin(where.Latitude));
-            return BodyFixedToInertial(body, time).Rotate(local);
         }
 
         public GeodeticCoordinate ToGeodetic(BodyId body, Vector3d bciPosition, double time)

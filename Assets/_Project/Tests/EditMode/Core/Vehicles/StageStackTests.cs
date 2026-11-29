@@ -188,5 +188,29 @@ namespace Spatium.Tests.EditMode.Core.Vehicles
             Assert.That(stages[0].CanFire, Is.False);
             Assert.That(stack.TotalDeltaV(vehicle.Id), Is.EqualTo(0));
         }
+
+        /// <summary>
+        /// Gate-4 S6: a buffer of no length (or none yet) is grown like any other — doubling 0 never got there — and a vehicle with more
+        /// stages than the first length is still read whole.
+        /// </summary>
+        [Test]
+        public void A_stage_buffer_of_no_length_grows_until_every_stage_fits()
+        {
+            var stages = new StageSummary[StageBuffer.FirstLength + 3];
+            for (int k = 0; k < stages.Length; k++)
+            {
+                stages[k] = new StageSummary(k, "engine", false, 1, 1000 + k, 60);
+            }
+
+            var stack = new FixedStageStack(stages);
+            foreach (StageSummary[] start in new[] { System.Array.Empty<StageSummary>(), null, new StageSummary[1] })
+            {
+                StageSummary[] buffer = start;
+                int count = StageBuffer.Fill(stack, new VehicleId(1), ref buffer);
+                Assert.That(count, Is.EqualTo(stages.Length));
+                Assert.That(buffer.Length, Is.GreaterThan(count));
+                Assert.That(buffer[count - 1].DeltaV, Is.EqualTo(1000 + count - 1));
+            }
+        }
     }
 }

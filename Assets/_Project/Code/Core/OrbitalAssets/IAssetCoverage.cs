@@ -19,7 +19,9 @@ namespace Spatium.Core.OrbitalAssets
         /// <summary>
         /// The fraction (0 … 1) of <paramref name="points"/> on <paramref name="body"/> with at least one of <paramref name="records"/> at or
         /// above <paramref name="minimumElevation"/> (rad) at <paramref name="time"/>. Records about another body are ignored; no points
-        /// gives 0. No allocation: <paramref name="scratch"/> is the caller's, at least as long as <paramref name="records"/>, and is overwritten.
+        /// gives 0. No allocation: <paramref name="scratch"/> is the caller's, at least as long as <paramref name="records"/>, and is
+        /// overwritten; the points' positions are kept in a buffer of the service's own, which grows only when a call brings more points
+        /// than any before it (so one instance serves one caller at a time).
         /// </summary>
         double CoveredFraction(BodyId body, IReadOnlyList<OrbitalAssetRecord> records, IReadOnlyList<GeodeticCoordinate> points,
             double minimumElevation, double time, StateVector[] scratch);

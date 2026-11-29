@@ -23,8 +23,8 @@ namespace Spatium.Core.Sheets
     /// The equivalent axial load is N_eq = max(N_A, N_B + 2B/r), r the narrower joint's radius (the equivalent load of
     /// <c>StructuralLimitRules</c>), and the part's <b>design compression</b> N_d = <see cref="Margin"/> × (N_eq − P), P its own
     /// pressure preload (a tank's wall carries its pressure in tension — the structural model's own relief; never under
-    /// <see cref="MinimumLoadShare"/> of N_eq); <see cref="Margin"/> 1.5 is the ultimate factor 1.4 with ≈ 7 % headroom, the content
-    /// builders' own. The wall is the one that buckles at N_d. The dry mass follows the wall: m = m_stock + μ·(t − t_stock),
+    /// <see cref="MinimumLoadShare"/> of N_eq); <see cref="Margin"/> is <see cref="SizingMargin"/>, the one the content builders
+    /// size the catalogue's parts with. The wall is the one that buckles at N_d. The dry mass follows the wall: m = m_stock + μ·(t − t_stock),
     /// μ = min(<see cref="FittingsFactor"/> × <see cref="WallDensity"/> × shell area, m_stock / t_stock) — the metal a wall gains or
     /// sheds with its frames and fittings, but never more per millimetre than the stock part's own mass per millimetre of its wall (a
     /// stock shell lighter than its smeared wall is not solid metal).
@@ -33,6 +33,15 @@ namespace Spatium.Core.Sheets
     {
         /// <summary>The acceleration at max q the rule is stated at: 2.5 g (no design of the parts lifts off above 2.2, and the program throttles through max q).</summary>
         public const double DefaultMaxQAcceleration = 2.5 * PhysicalConstants.StandardGravity;
+
+        /// <summary>
+        /// The one sizing margin (its home; gate-4 S2): a part's design compression (failure) over its sizing load. It is the ultimate
+        /// factor (<c>StructuralLimitRules.UltimateFactor</c>, 1.4: failure over design limit) times ≈ 1.07 of headroom, so a part's
+        /// design limit sits ≈ 7 % above the load it was sized for — the nominal ascent and the design case stay just under the HUD's
+        /// design-limit caution, and failure is 1.5 × away. The sheet's rule (<see cref="For"/>) and the content builders that size
+        /// the catalogue's parts (<c>VehicleContentBuilder.SizingMargin</c>, the lunar parts with it) both read it here.
+        /// </summary>
+        public const double SizingMargin = 1.5;
 
         public SheetStructureSettings(double peakAcceleration, double maxQAcceleration, double maxDynamicPressure, double angleOfAttack, double noseNormalForceSlope,
             double dragCoefficient, double margin, double minimumLoadShare, double wallDensity, double fittingsFactor)
@@ -59,11 +68,11 @@ namespace Spatium.Core.Sheets
         /// <summary>
         /// The rule for a program that holds <paramref name="peakAcceleration"/> m/s² and flies through at most
         /// <paramref name="maxDynamicPressure"/> Pa (the ascent program's limit and the trim's highest max-Q setting: their homes are
-        /// there): <see cref="DefaultMaxQAcceleration"/> and 3° at max q, slender-body slope 2, drag coefficient 0.5, margin 1.5, at
+        /// there): <see cref="DefaultMaxQAcceleration"/> and 3° at max q, slender-body slope 2, drag coefficient 0.5, <see cref="SizingMargin"/>, at
         /// least a tenth of the load whatever a tank's pressure relieves, aluminium-lithium 2,700 kg/m³, 30 % for frames and fittings.
         /// </summary>
         public static SheetStructureSettings For(double peakAcceleration, double maxDynamicPressure) => new SheetStructureSettings(
-            peakAcceleration, DefaultMaxQAcceleration, maxDynamicPressure, 3.0 * MathD.DegreesToRadians, AeroCoefficients.SlenderBodyNormalForceSlope, 0.5, 1.5,
+            peakAcceleration, DefaultMaxQAcceleration, maxDynamicPressure, 3.0 * MathD.DegreesToRadians, AeroCoefficients.SlenderBodyNormalForceSlope, 0.5, SizingMargin,
             0.1, 2700.0, 1.3);
 
         /// <summary>The sensed acceleration the ascent program holds a burn under, m/s².</summary>

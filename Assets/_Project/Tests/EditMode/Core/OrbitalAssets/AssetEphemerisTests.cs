@@ -138,5 +138,33 @@ namespace Spatium.Tests.EditMode.Core.OrbitalAssets
             System.BitConverter.DoubleToInt64Bits(s.Position.X), System.BitConverter.DoubleToInt64Bits(s.Position.Y),
             System.BitConverter.DoubleToInt64Bits(s.Position.Z), System.BitConverter.DoubleToInt64Bits(s.Velocity.X),
             System.BitConverter.DoubleToInt64Bits(s.Velocity.Y), System.BitConverter.DoubleToInt64Bits(s.Velocity.Z));
+
+        /// <summary>
+        /// The rule that makes the map's per-frame cost predictable: a batch of states or of sub-points allocates nothing, two-body or with
+        /// J₂ (300 slightly eccentric records, so Kepler's equation is really solved). Its timing is the LongRun <c>AssetEphemerisCostReport</c>.
+        /// </summary>
+        [Test]
+        public void A_batch_allocates_nothing()
+        {
+            var rig = new AssetRig();
+            var records = new List<OrbitalAssetRecord>();
+            rig.Recorder.Constellation(new OrbitalAssetId(1), "satellite", TestBodies.Earth,
+                new EquatorialOrbit(600e3, 500e3, 53 * Deg, new OrbitPlacement(0, 1, 0)), new ConstellationLayout(30, 10, 0.01), Epoch, records);
+            var states = new StateVector[records.Count];
+            var points = new GeodeticCoordinate[records.Count];
+            foreach (IAssetEphemeris ephemeris in new[] { rig.Ephemeris, rig.WithJ2 })
+            {
+                for (int warm = 0; warm < 2; warm++)
+                {
+                    ephemeris.StatesAt(records, Epoch + 1e6, states);
+                    ephemeris.SubPointsAt(records, Epoch + 1e6, points);
+                }
+
+                long before = System.GC.GetAllocatedBytesForCurrentThread();
+                ephemeris.StatesAt(records, Epoch + 2e6, states);
+                ephemeris.SubPointsAt(records, Epoch + 2e6, points);
+                Assert.That(System.GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
+            }
+        }
     }
 }
