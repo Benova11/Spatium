@@ -49,8 +49,12 @@ namespace Spatium.Company.Rules
                         "A first flight is ready on the pad: " + s.Design(e.DesignId).Name + " to " + _scenario.Destination(e.DestinationId).Name.ToLowerInvariant() +
                         ". It waits for your go.", e.Id);
             }
-            if (s.Factory.RocketsReady > 0 && s.Manifest.Count == 0)
-                _events.Raise(s, CompanyEventType.RocketReadyWithNothingManifested, "A rocket is ready and nothing is on the Manifest for it.", string.Empty);
+            // Once, as it rolls out (the month just ended built it) — not every month it then stands idle.
+            if (s.Factory.RocketsReady > 0 && s.Manifest.Count == 0 && m > 0 && s.Factory.LastBuiltMonth == m - 1)
+                _events.Raise(s, CompanyEventType.RocketReadyWithNothingManifested, "A rocket came out of the factory and nothing is on the Manifest for it.", string.Empty);
+            foreach (var d in s.Designs)
+                if (d.ReadyMonth == m && d.BuiltMonth >= 0 && d.BuiltMonth < m)
+                    _events.Raise(s, CompanyEventType.DesignReady, d.Name + " Block " + d.Block + " is ready. Its first flight to each orbit waits for your go.", d.Id);
             foreach (var j in s.Jobs)
             {
                 var def = _scenario.Job(j.JobId);
@@ -62,14 +66,19 @@ namespace Spatium.Company.Rules
                         def.Name + " is due by the end of " + _calendar.MonthName(m) + " and is not on a flight.", def.Id);
             }
             if (s.CashM - _finance.FixedCostsM(s) < 0)
-                _events.Raise(s, CompanyEventType.CashLow, "Cash goes below zero within 30 days at this rate.", string.Empty);
+            {
+                // Once, when the squeeze starts — not every month it lasts.
+                if (s.CashWarningMonth != m - 1)
+                    _events.Raise(s, CompanyEventType.CashLow, "Cash goes below zero within 30 days at this rate.", string.Empty);
+                s.CashWarningMonth = m;
+            }
         }
 
         bool CouldFly(CompanyState s, JobDefinition def)
         {
             foreach (var d in s.Designs)
             {
-                var f = _fit.Fit(d, def.DestinationId, def.PayloadKg, def.FairingId).State;
+                var f = _fit.Fit(s, d, def.DestinationId, def.PayloadKg, def.FairingId).State;
                 if (f == FitState.Fits || f == FitState.Marginal)
                     return true;
             }

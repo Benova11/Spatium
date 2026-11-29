@@ -132,7 +132,7 @@ namespace Spatium.Company.Reading
                     RivalFlyDay = j.RivalFlyMonth >= 0 ? _calendar.MonthStartDay(j.RivalFlyMonth) : -1, Status = j.Status, IsPrize = def.IsPrize,
                     Rideshare = def.Rideshare, FollowOnOf = def.FollowOnOf, PenaltyM = CompanyMath.Round2(j.BasePayM * t.MissPenaltyFraction), BreakFeeM = t.BreakFeeM,
                     ReflightPayFraction = t.ReflightPayFraction, ReflightUsed = j.Reflown, ManifestEntryId = entry?.Id ?? string.Empty,
-                    Fit = _fit.Fit(s.Designs[0], def.DestinationId, def.PayloadKg, def.FairingId), Blurb = def.Blurb,
+                    Fit = _fit.Fit(s, s.Designs[0], def.DestinationId, def.PayloadKg, def.FairingId), Blurb = def.Blurb,
                 });
             }
             return list;
@@ -142,7 +142,7 @@ namespace Spatium.Company.Reading
         {
             var s = _source.Current;
             var def = _scenario.Job(jobId);
-            return _fit.Fit(s.Design(designId), def.DestinationId, def.PayloadKg, def.FairingId);
+            return _fit.Fit(s, s.Design(designId), def.DestinationId, def.PayloadKg, def.FairingId);
         }
     }
 

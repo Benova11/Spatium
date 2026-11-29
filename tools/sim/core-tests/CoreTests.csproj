@@ -22,6 +22,12 @@
     <!-- The flight save format (S6 T5): engine-free (Core + Newtonsoft), so its round trips run here; the Meta services around it need Unity. -->
     <Compile Include="$(Repo)Assets/_Project/Code/Meta/Saves/Format/**/*.cs" />
     <Compile Include="$(Repo)Assets/_Project/Tests/EditMode/Meta/Saves/**/*.cs" Exclude="$(Repo)Assets/_Project/Tests/EditMode/Meta/Saves/**/*.Unity.cs" />
+    <!-- The company's flight adapter (S8 T1): the engine-free part of Spatium.Gameplay that turns a company sheet into the simulation's
+         and flies its proofs (Core + Company, no Unity types). Company is compiled in for it; the boundary that Company itself compiles
+         without Core stays the sibling project's (company-tests). The UniTask proof service beside it needs Unity: engine-check compiles it. -->
+    <Compile Include="$(Repo)Assets/_Project/Code/Company/**/*.cs" />
+    <Compile Include="$(Repo)Assets/_Project/Code/Gameplay/Company/Proving/**/*.cs" />
+    <Compile Include="$(Repo)Assets/_Project/Tests/EditMode/Gameplay/Company/**/*.cs" Exclude="$(Repo)Assets/_Project/Tests/EditMode/Gameplay/Company/**/*.Unity.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />

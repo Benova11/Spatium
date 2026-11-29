@@ -27,6 +27,7 @@ namespace Spatium.Core.Proving
             PitchOverSpeeds = Copy(pitchOverSpeeds);
             Kicks = Copy(kicks);
             DynamicPressureLimits = Copy(dynamicPressureLimits);
+            NarrowKickSteps = 0;
             SeedPitchOverSpeed = seedPitchOverSpeed;
             SeedDynamicPressureLimit = seedDynamicPressureLimit;
             WeakStageThrustToWeight = weakStageThrustToWeight;
@@ -41,6 +42,25 @@ namespace Spatium.Core.Proving
             new[] { 40000.0, 55000.0 },
             35.0, 40000.0, 1.0, parallelism, AscentFlight.DefaultTimeLimit);
 
+        AscentTrimSettings(AscentTrimSettings from, int narrowKickSteps) : this(from.Template, from.PitchOverSpeeds, from.Kicks, from.DynamicPressureLimits,
+            from.SeedPitchOverSpeed, from.SeedDynamicPressureLimit, from.WeakStageThrustToWeight, from.Parallelism, from.TimeLimit)
+        {
+            NarrowKickSteps = narrowKickSteps;
+        }
+
+        /// <summary>
+        /// The same settings searched from the seed outwards (S8 T1): first the seed and, at every pitch-over speed and max-Q limit, the
+        /// kicks within <paramref name="kickSteps"/> places of the grid's kick nearest the fitted one; then, wherever the best kick of a
+        /// row lies on the edge of what was flown, <paramref name="kickSteps"/> kicks further that way, until no row's best is on an edge;
+        /// the whole grid only when nothing reached the orbit. Fewer flights for nearly the same program (each row is climbed to its own
+        /// best kick, as long as the Δv left has one peak along the kicks).
+        /// </summary>
+        public AscentTrimSettings SearchedFromTheSeed(int kickSteps)
+        {
+            if (kickSteps < 1) throw new ArgumentOutOfRangeException(nameof(kickSteps));
+            return new AscentTrimSettings(this, kickSteps);
+        }
+
         /// <summary>The program every candidate is a variant of.</summary>
         public AscentParameters Template { get; }
 
@@ -52,6 +72,9 @@ namespace Spatium.Core.Proving
 
         /// <summary>The grid's max-Q bucket limits, Pa.</summary>
         public IReadOnlyList<double> DynamicPressureLimits { get; }
+
+        /// <summary>0: the whole grid is flown at once. Otherwise the kicks either side of the fitted one flown first (<see cref="SearchedFromTheSeed"/>).</summary>
+        public int NarrowKickSteps { get; }
 
         /// <summary>The seed candidate's pitch-over speed, m/s, and …</summary>
         public double SeedPitchOverSpeed { get; }

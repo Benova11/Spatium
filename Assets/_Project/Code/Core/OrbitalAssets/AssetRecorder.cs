@@ -66,6 +66,18 @@ namespace Spatium.Core.OrbitalAssets
             return true;
         }
 
+        public bool TryFromAscent(OrbitalAssetId id, string kind, AscentOutcome outcome, out OrbitalAssetRecord record)
+        {
+            if (outcome == null || !outcome.ReachedOrbit || !outcome.End.Known)
+            {
+                record = null;
+                return false;
+            }
+
+            record = FromState(id, kind, outcome.End.Body, outcome.End.State, outcome.End.Time);
+            return true;
+        }
+
         public void Constellation(OrbitalAssetId firstId, string kind, BodyId body, EquatorialOrbit seed, ConstellationLayout layout, double epoch, List<OrbitalAssetRecord> into)
         {
             if (into == null)

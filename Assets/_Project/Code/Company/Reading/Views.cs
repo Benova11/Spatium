@@ -193,7 +193,23 @@ namespace Spatium.Company.Reading
         /// <summary>The rival's advertised price per kg (low orbit price for every destination it serves); null where it does not fly.</summary>
         public double? RivalCostPerKg { get; internal set; }
 
+        /// <summary>The block has flown there: the route is open.</summary>
         public bool Proven { get; internal set; }
+
+        /// <summary>What <see cref="PayloadKg"/> rests on: the instant estimate ("est."), awaited or for good, or the simulation's proof.</summary>
+        public PerformanceBasis Basis { get; internal set; }
+
+        /// <summary>The instant estimate's payload, kg (the result card's "the hall estimated 1.40 t; the flight found 1.45 t").</summary>
+        public double EstimatePayloadKg { get; internal set; }
+
+        /// <summary>The proof's reserve at the payload its vehicle was drawn for: m/s left at orbit and the share of the upper stage's Δv; 0 until proven.</summary>
+        public double ReserveMs { get; internal set; }
+
+        public double ReserveFraction { get; internal set; }
+        public double DesignPayloadKg { get; internal set; }
+
+        /// <summary>Why the proof refused the design, or what a near miss carries; empty otherwise.</summary>
+        public string Reason { get; internal set; }
     }
 
     /// <summary>The design desk's live read-outs for a draft sheet.</summary>

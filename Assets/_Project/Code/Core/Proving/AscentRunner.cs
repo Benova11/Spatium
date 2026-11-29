@@ -165,7 +165,8 @@ namespace Spatium.Core.Proving
             DynamicPressurePeak maxQ = vehicle?.MaxDynamicPressure ?? default;
             string reason = Reason(kind, apoapsis, periapsis, inclination, residual, shortfall, breakup, vehicle, facts, flightTime);
             return new AscentOutcome(kind, reason, apoapsis, periapsis, inclination, residual, shortfall, maxQ.DynamicPressure, maxQ.Altitude,
-                recorder.MaxUtilisation, recorder.WorstJoint, breakup, recorder.Budget.Losses, steps, flightTime, facts, engineOutPart);
+                recorder.MaxUtilisation, recorder.WorstJoint, breakup, recorder.Budget.Losses, steps, flightTime, facts, engineOutPart,
+                vehicle != null && vehicle.Situation != Situation.Destroyed ? new AscentEndState(vehicle.ReferenceBody, vehicle.State, world.Universe.Time) : default);
         }
 
         static string Reason(AscentOutcomeKind kind, double apoapsis, double periapsis, double inclination, double residual, double shortfall,

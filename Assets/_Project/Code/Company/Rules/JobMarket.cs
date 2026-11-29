@@ -47,7 +47,10 @@ namespace Spatium.Company.Rules
         /// <summary>A new month: jobs due to appear open (a follow-on goes to whoever flew its predecessor).</summary>
         void OpenNewJobs(CompanyState state);
 
-        /// <summary>The rival's price cut as its month opens: a question on your best-paid signed job, or every open job's pay falls.</summary>
+        /// <summary>
+        /// The rival's price cut as its month opens: a question on your best-paid signed job that the rival could fly, or — when you hold
+        /// none — the pay of every open job it could fly falls.
+        /// </summary>
         void AnnounceUndercut(CompanyState state, int announcedInMonth);
     }
 
@@ -94,7 +97,7 @@ namespace Spatium.Company.Rules
                         text = "You missed the " + def.Name + " deadline: " + Money(pen) + " penalty. The customer walks away.";
                     }
                     _news.Say(s, m, NewsSender.Market, text);
-                    _events.RaiseOn(s, _calendar.MonthEndDay(m), CompanyEventType.DeadlineMissed, text, def.Id);
+                    _events.RaiseOn(s, _calendar.MonthTurnDay(m), CompanyEventType.DeadlineMissed, text, def.Id);
                 }
                 else if (j.Status == JobStatus.Open)
                 {
@@ -114,10 +117,9 @@ namespace Spatium.Company.Rules
                 if (def.FollowOnOf.Length > 0)
                 {
                     var prev = s.Job(def.FollowOnOf);
-                    if (prev.DeliveredBy == Party.Rival)
+                    // To whoever flew the first batch — if the rival's rocket can carry this one (S8 T2); otherwise it opens to everyone.
+                    if (prev.DeliveredBy == Party.Rival && _rival.TryTake(s, j, s.Month))
                     {
-                        j.Status = JobStatus.RivalSigned;
-                        j.RivalFlyMonth = s.Month + 1;
                         _news.Say(s, s.Month, NewsSender.Market, Capital(def.Customer) + " gave " + def.Name + " straight to " + _scenario.Names.RivalShortName +
                                                                  ", who flew the first batch.");
                         continue;
@@ -143,8 +145,9 @@ namespace Spatium.Company.Rules
             var t = _scenario.Tunables.Jobs;
             s.Rival.PriceCutMonth = s.Month;
             var mine = new List<JobState>();
+            // A price cut only tempts a customer the rival could actually fly (S8 T2: it bids only for what its rocket can carry).
             foreach (var j in s.Jobs)
-                if (j.Status == JobStatus.Signed && !_scenario.Job(j.JobId).IsPrize)
+                if (j.Status == JobStatus.Signed && !_scenario.Job(j.JobId).IsPrize && _rival.CouldTake(s, j, s.Month))
                     mine.Add(j);
             StableSortByPayDescending(mine);
             _news.Say(s, announcedInMonth, NewsSender.Rival, _scenario.Names.RivalShortName + " cut its prices by " +
@@ -154,7 +157,7 @@ namespace Spatium.Company.Rules
                 _questions.Raise(s, QuestionKind.RivalUndercut, string.Empty, mine[0].JobId);
             else
                 foreach (var j in s.Jobs)
-                    if (j.Status == JobStatus.Open && !_scenario.Job(j.JobId).IsPrize)
+                    if (j.Status == JobStatus.Open && !_scenario.Job(j.JobId).IsPrize && _rival.CouldTake(s, j, s.Month))
                         j.PayM = CompanyMath.Round2(j.PayM * (1 - t.UndercutFraction));
         }
 

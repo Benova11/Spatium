@@ -22,11 +22,20 @@ namespace Spatium.Tests.EditMode.Company.Strategies
         /// <summary>The chief engineer's proposal it builds when nothing it has can carry a signed job.</summary>
         public ProposalTag Proposal = ProposalTag.Reliable;
 
+        /// <summary>Changes the rocket at all when nothing it has can carry a signed job (false: flies only the rocket as built).</summary>
+        public bool Redesigns = true;
+
         /// <summary>Builds proposals that need a new engine (qualifying it first).</summary>
         public bool QualifiesForProposals = true;
 
         /// <summary>Works overtime when no rocket is ready and a signed job is due within this many months; -1 = never.</summary>
         public int OvertimeLeadMonths = -1;
+
+        /// <summary>Overtime only for a job that pays at least this much, M (0 = for any job).</summary>
+        public double OvertimeMinimumPayM;
+
+        /// <summary>Overtime only in a month where it rolls a rocket out at once (the paper strategies work it whenever a job is due).</summary>
+        public bool OvertimeOnlyToFinishARocket;
 
         /// <summary>What its job flights carry in their spare room.</summary>
         public SpareRoomUse SpareRoom = SpareRoomUse.MarketCargo;
@@ -98,7 +107,7 @@ namespace Spatium.Tests.EditMode.Company.Strategies
                     continue;
                 if (!_rules.AcceptsMarginal)
                 {
-                    var fit = rig.Fit.Fit(rig.State.Design(entry.DesignId), def.DestinationId, Load(rig, entry), def.FairingId).State;
+                    var fit = rig.Fit.Fit(rig.State, rig.State.Design(entry.DesignId), def.DestinationId, Load(rig, entry), def.FairingId).State;
                     if (fit != FitState.Fits)
                     {
                         if (EnsureDesign(rig, def, entry.DesignId) == null)
@@ -111,7 +120,8 @@ namespace Spatium.Tests.EditMode.Company.Strategies
                 if (entry.SpareRoom != _rules.SpareRoom)
                     rig.Do(new SetSpareRoom(entry.Id, _rules.SpareRoom));
                 if (rig.State.Factory.RocketsReady < 1 && _rules.OvertimeLeadMonths >= 0 && rig.State.Factory.OvertimeMonth != rig.State.Month &&
-                    j.DeadlineMonth <= rig.State.Month + _rules.OvertimeLeadMonths)
+                    j.DeadlineMonth <= rig.State.Month + _rules.OvertimeLeadMonths && j.PayM >= _rules.OvertimeMinimumPayM &&
+                    (!_rules.OvertimeOnlyToFinishARocket || rig.State.Factory.Progress + rig.Scenario.Tunables.Factory.OvertimeBoost >= 1))
                     rig.Do(new WorkOvertime());
                 if (rig.Do(new GoForLaunch(entry.Id)).Accepted)
                     return true;
@@ -127,6 +137,8 @@ namespace Spatium.Tests.EditMode.Company.Strategies
             var have = Carrier(rig, job);
             if (have != null)
                 return have;
+            if (!_rules.Redesigns)
+                return null;
             var proposal = Propose(rig, onDesign ?? "d1", job);
             if (!proposal.Found)
                 return null;
@@ -165,7 +177,7 @@ namespace Spatium.Tests.EditMode.Company.Strategies
             {
                 if (rig.Engines.NeedingQualification(rig.State, d.Sheet).Count > 0)
                     continue;
-                var fit = rig.Fit.Fit(d, job.DestinationId, job.PayloadKg, job.FairingId).State;
+                var fit = rig.Fit.Fit(rig.State, d, job.DestinationId, job.PayloadKg, job.FairingId).State;
                 if (fit == FitState.Fits || (fit == FitState.Marginal && _rules.AcceptsMarginal))
                     return d;
             }

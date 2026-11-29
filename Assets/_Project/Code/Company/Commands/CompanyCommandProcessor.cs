@@ -58,7 +58,8 @@ namespace Spatium.Company.Commands
             // Upkeep after every decision: a signed job on no flight goes on the first that can carry it (a new block or variant may now).
             if (!next.IsOver())
                 _rules.Operations.Manifest.PlaceSignedJobs(next);
-            next.Decisions.Add(new DecisionRecord { Index = next.Decisions.Count + 1, Month = month, DayOfYear = day, Kind = command.Kind, Text = command.Describe() });
+            if (command.Source == CommandSource.Player)
+                next.Decisions.Add(new DecisionRecord { Index = next.Decisions.Count + 1, Month = month, DayOfYear = day, Kind = command.Kind, Text = command.Describe() });
             return CommandResult.Done(next);
         }
     }

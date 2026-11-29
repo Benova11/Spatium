@@ -17,16 +17,16 @@ namespace Spatium.Company.Reading
     public sealed class PerformanceReader : IPerformanceReader
     {
         readonly ScenarioDefinition _scenario;
-        readonly IFlightProof _proof;
+        readonly IDesignPerformance _performance;
         readonly ISheetMapper _mapper;
         readonly IFlightCostModel _cost;
         readonly ICompanyCalendar _calendar;
 
-        public PerformanceReader(ScenarioDefinition scenario, IFlightProof proof, ISheetMapper mapper, IFlightCostModel cost, ICompanyCalendar calendar)
+        public PerformanceReader(ScenarioDefinition scenario, IDesignPerformance performance, ISheetMapper mapper, IFlightCostModel cost, ICompanyCalendar calendar)
         {
             _calendar = calendar ?? throw new ArgumentNullException(nameof(calendar));
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
-            _proof = proof ?? throw new ArgumentNullException(nameof(proof));
+            _performance = performance ?? throw new ArgumentNullException(nameof(performance));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _cost = cost ?? throw new ArgumentNullException(nameof(cost));
         }
@@ -44,11 +44,14 @@ namespace Spatium.Company.Reading
                 var rivalFlies = false;
                 foreach (var r in _scenario.Rival.Reach)
                     rivalFlies |= r.DestinationId == d.Id;
+                var standing = _performance.Standing(s, flight, d.Id);
                 rows.Add(new PerformanceRow
                 {
-                    DestinationId = d.Id, DestinationName = d.Name, PayloadKg = _proof.MaxPayloadKg(flight, d.Id), CostPerKg = _cost.CostPerKg(s, sheet, d.Id),
-                    PreviousPayloadKg = _proof.MaxPayloadKg(before, d.Id), PreviousCostPerKg = _cost.CostPerKg(s, previous, d.Id),
+                    DestinationId = d.Id, DestinationName = d.Name, PayloadKg = standing.PayloadKg, CostPerKg = _cost.CostPerKg(s, sheet, d.Id),
+                    PreviousPayloadKg = _performance.MaxPayloadKg(s, before, d.Id), PreviousCostPerKg = _cost.CostPerKg(s, previous, d.Id),
                     RivalCostPerKg = rivalFlies ? rivalPrice * 1000.0 : (double?)null, Proven = proven != null && Contains(proven, d.Id),
+                    Basis = standing.Basis, EstimatePayloadKg = standing.EstimatePayloadKg, ReserveMs = standing.ReserveMs,
+                    ReserveFraction = standing.ReserveFraction, DesignPayloadKg = standing.DesignPayloadKg, Reason = standing.Reason,
                 });
             }
             return rows;
@@ -136,15 +139,15 @@ namespace Spatium.Company.Reading
                     RoutineParts = Array.Empty<FlightRisk>(), Performance = Array.Empty<PerformanceRow>(),
                 };
             var flight = _facts.Mapper.ToFlight(draft);
-            var est = _facts.Proof.Estimate(flight, _scenario.Destinations[0].Id, 0);
+            var est = _facts.Performance.Estimate(s, flight, _scenario.Destinations[0].Id, 0);
             var probe = new DesignState { Sheet = draft };
             return new DraftReadout
             {
                 SheetProblems = problems, NeedsQualification = qualify, BuildRefusals = refusals, Change = change, CostToBuild = _facts.Cost.Cost(s, draft),
                 FirstTimeItems = _facts.Reliability.FirstTimeItems(s.Heritage, draft), RoutineParts = _facts.Reliability.RoutineParts(draft),
-                LiftoffThrustToWeight = target != null ? _facts.Proof.Estimate(flight, target.DestinationId, target.PayloadKg).LiftoffThrustToWeight : est.LiftoffThrustToWeight,
+                LiftoffThrustToWeight = target != null ? _facts.Performance.Estimate(s, flight, target.DestinationId, target.PayloadKg).LiftoffThrustToWeight : est.LiftoffThrustToWeight,
                 LiftoffFloor = est.LiftoffFloor, Performance = _performance.Performance(s, draft, d.Sheet, draft.SameAs(d.Sheet) ? d.Proven : null),
-                TargetFit = target != null ? _fit.Fit(probe, target.DestinationId, target.PayloadKg, target.FairingId) : null,
+                TargetFit = target != null ? _fit.Fit(s, probe, target.DestinationId, target.PayloadKg, target.FairingId) : null,
                 OneEngineOnEverything = draft.Booster.EngineId == draft.Upper.EngineId,
             };
         }
@@ -190,21 +193,21 @@ namespace Spatium.Company.Reading
         IEngineLinesQuery Engines { get; }
         IReliability Reliability { get; }
         IFlightCostModel Cost { get; }
-        IFlightProof Proof { get; }
+        IDesignPerformance Performance { get; }
         ISheetMapper Mapper { get; }
         IStageReader Stages { get; }
     }
 
     public sealed class DesignFacts : IDesignFacts
     {
-        public DesignFacts(IDesignOfficeQuery office, IEngineLinesQuery engines, IReliability reliability, IFlightCostModel cost, IFlightProof proof, ISheetMapper mapper,
+        public DesignFacts(IDesignOfficeQuery office, IEngineLinesQuery engines, IReliability reliability, IFlightCostModel cost, IDesignPerformance performance, ISheetMapper mapper,
             IStageReader stages)
         {
             Office = office ?? throw new ArgumentNullException(nameof(office));
             Engines = engines ?? throw new ArgumentNullException(nameof(engines));
             Reliability = reliability ?? throw new ArgumentNullException(nameof(reliability));
             Cost = cost ?? throw new ArgumentNullException(nameof(cost));
-            Proof = proof ?? throw new ArgumentNullException(nameof(proof));
+            Performance = performance ?? throw new ArgumentNullException(nameof(performance));
             Mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             Stages = stages ?? throw new ArgumentNullException(nameof(stages));
         }
@@ -213,7 +216,7 @@ namespace Spatium.Company.Reading
         public IEngineLinesQuery Engines { get; }
         public IReliability Reliability { get; }
         public IFlightCostModel Cost { get; }
-        public IFlightProof Proof { get; }
+        public IDesignPerformance Performance { get; }
         public ISheetMapper Mapper { get; }
         public IStageReader Stages { get; }
     }

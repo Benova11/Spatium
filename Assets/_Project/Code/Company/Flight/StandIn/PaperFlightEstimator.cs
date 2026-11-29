@@ -4,10 +4,11 @@ using Spatium.Company.Random;
 namespace Spatium.Company.Flight.StandIn
 {
     /// <summary>
-    /// The stand-in <see cref="IFlightProof"/>: the paper game's rocket equation (<c>perf</c>, <c>maxPayload</c>, <c>safePayload</c>,
-    /// <c>shortfallChance</c>). Kilograms at the contract, tonnes inside. Registered nowhere yet (Sprint 8 chooses it or the real Prove).
+    /// The stand-in <see cref="IFlightEstimator"/>: the paper game's rocket equation (<c>perf</c>, <c>maxPayload</c>, <c>safePayload</c>,
+    /// <c>shortfallChance</c>). Kilograms at the contract, tonnes inside. It "proves" every destination (<see cref="EstimateProofSource"/>
+    /// reports the estimate as the proof), so a paper year plays on records exactly as it played on the estimate.
     /// </summary>
-    public sealed class PaperFlightProof : IFlightProof
+    public sealed class PaperFlightEstimator : IFlightEstimator
     {
         const double KgPerT = 1000.0;
 
@@ -15,12 +16,20 @@ namespace Spatium.Company.Flight.StandIn
         readonly PaperRocketTunables _tunables;
         readonly IKeyedRandom _random;
 
-        public PaperFlightProof(IPaperRocketModel model, PaperRocketTunables tunables, IKeyedRandom random)
+        public PaperFlightEstimator(IPaperRocketModel model, PaperRocketTunables tunables, IKeyedRandom random)
         {
             _model = model ?? throw new ArgumentNullException(nameof(model));
             _tunables = tunables ?? throw new ArgumentNullException(nameof(tunables));
             _random = random ?? throw new ArgumentNullException(nameof(random));
         }
+
+        /// <summary>The paper rocket's data is fixed in code: one identity.</summary>
+        public string ModelId => "paper-1";
+
+        public bool Proves(string destinationId) => true;
+
+        /// <summary>The paper rocket builds any sheet in the scenario's ranges.</summary>
+        public string BuildProblem(FlightSheet sheet) => string.Empty;
 
         public FlightEstimate Estimate(FlightSheet sheet, string destinationId, double payloadKg)
         {
@@ -33,7 +42,7 @@ namespace Spatium.Company.Flight.StandIn
         public double PayloadWithMarginKg(FlightSheet sheet, string destinationId, double speedToSpareMs) =>
             _model.PayloadWithMarginT(sheet, destinationId, speedToSpareMs) * KgPerT;
 
-        public double ShortfallChance(FlightSheet sheet, string destinationId, double payloadKg)
+        public double ShortfallChance(FlightSheet sheet, string destinationId, double payloadKg, double neededSpeedToSpareMs)
         {
             // The paper's quick estimate: a fixed sample, so the read-out does not flicker between calls.
             var r = _random.Sequence(_tunables.ShortfallSampleSeed);
@@ -42,7 +51,7 @@ namespace Spatium.Company.Flight.StandIn
             for (var i = 0; i < _tunables.ShortfallSamples; i++)
             {
                 var d = _model.DrawDispersion(r);
-                if (_model.Perform(sheet, payloadT, destinationId, d).MarginMs < 0)
+                if (_model.Perform(sheet, payloadT, destinationId, d).MarginMs < neededSpeedToSpareMs)
                     fails++;
             }
             return (double)fails / _tunables.ShortfallSamples;
