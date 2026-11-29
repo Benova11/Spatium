@@ -1,4 +1,4 @@
-# Sprint 8 — Year one on screen     (planned 2026-11-29; opens when Sprint 7's last gauntlet is green)
+# Sprint 8 — Year one on screen     (2026-11-29 → )
 
 Goal: **the GM can sit down and play year one from the Board to the Record** — take jobs, change a rocket on the
 sheet, Prove it, give a first flight its go and watch it, let routes fly themselves, and see the rival act — on the
@@ -21,8 +21,8 @@ real simulation's numbers. Plain screens are fine; the look is Sprint 9. Directi
 
 | # | Task | Owner | State | Gates | Notes |
 |---|------|-------|-------|-------|-------|
-| T1 | Proofs in company state: a proof record per design, made off the main thread when a block is committed; the company's performance contract reads the record (gate-4 S5; rename one `IFlightProof`); `AscentOutcome` carries the final state vector; a lighter-payload retry and honest wording for a near miss | engineer | todo | | pure + Gameplay adapter (`FlightSheet` → `RocketSheet` → Prove) |
-| T2 | The year on real numbers: scenario from ScriptableObjects (rocket, engines, jobs, rival) with LV-1-class masses and prices; site 28.5° N; about 12 stops in the golden year; a late-year prize; paper quirks fixed (engine swap takes time, the rival cannot take what it cannot carry) | engineer + ux | todo | | strategy bots re-run; three strategies within a band, none dominant |
+| T1 | Proofs in company state: a proof record per design, made off the main thread when a block is committed; the company's performance contract reads the record (gate-4 S5; rename one `IFlightProof`); `AscentOutcome` carries the final state vector; a lighter-payload retry and honest wording for a near miss | engineer | in progress | | `sprint8/t1-proof-records`; pure + Gameplay adapter (`FlightSheet` → `RocketSheet` → Prove) |
+| T2 | The year on real numbers: scenario from ScriptableObjects (rocket, engines, jobs, rival) with LV-1-class masses and prices; site 28.5° N; about 12 stops in the golden year; a late-year prize; paper quirks fixed (engine swap takes time, the rival cannot take what it cannot carry) | engineer | in progress | | `sprint8/t2-year-on-real-numbers`; strategy bots re-run; three strategies within a band, none dominant |
 | T3 | Composition and saves: a company lifetime scope from `CompanyRig`, company and asset-registry save sections, flow state Menu → Board ↔ Design ↔ Watch → Record | engineer | todo | | editor work — serial |
 | T4 | Screens I: Board (map, assets, calendar strip, news wire, stops) and Jobs + Manifest | engineer | todo | | UI Toolkit; passive views over the read models |
 | T5 | Screens II: Design desk (sheet, the engineer's three proposals, instant estimate, Prove with its rehearsal stream) and Record | engineer | todo | | hall estimate switched to `ISheetEstimate` |
@@ -50,3 +50,4 @@ a light company).
 ## Log
 
 - 2026-11-29 — Drafted by the producer while Sprint 7's fix batch finishes.
+- 2026-11-29 — Opened: Sprint 7's gauntlet is green on the whole sprint (920 tests). T1 and T2 dispatched off-editor.
