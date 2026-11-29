@@ -5,10 +5,12 @@ namespace Spatium.Tests.EditMode.Core.Support.Sheets
 {
     /// <summary>
     /// The autopilot spike's 49 designs (2026-11-28, <c>spike/autopilot-design-sweep</c>; test data): stack configurations from the existing
-    /// parts, each at one or two hall margins (the payload solved so the hall's LEO margin is that many m/s; −200 = short by the hall's own
-    /// estimate), with the spike's verdicts — which fly (some open-loop setting of 225 reached 200 km with every joint holding) and why the
-    /// others cannot (<see cref="Refusal"/>: an upper stage that cannot hold itself up, ignition thrust-to-weight under 1, or plainly not
-    /// enough Δv). Computed once per process (the hall analyses take a few seconds).
+    /// parts, each at one or two hall margins (the payload solved so the hall's LEO margin on the stock parts is that many m/s; −200 = short by
+    /// the hall's own estimate), with the proof's verdicts on the designs as the shipped generator builds them (S7 T4: structure sized to its
+    /// load) — which fly (the trim finds a program that reaches 200 km with every joint holding) and why the others cannot
+    /// (<see cref="Refusal"/>: an upper stage that lights at a thrust-to-weight under 1, or plainly not enough Δv). The spike itself flew them on
+    /// stock joints strengthened at no mass: one verdict differs — #29 flew there with 300 m/s of hall margin; carrying the mass of its own
+    /// structure it is 3 m/s short. Computed once per process (the hall analyses take a few seconds).
     /// </summary>
     public static class SpikeDesigns
     {
@@ -32,11 +34,62 @@ namespace Spatium.Tests.EditMode.Core.Support.Sheets
             public override string ToString() => $"#{Index} {Design}";
         }
 
-        /// <summary>The 25 the spike flew (any of its 225 settings reached orbit with every joint holding).</summary>
-        public static readonly int[] Flyable = { 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 25, 26, 27, 29, 30, 32, 34, 36, 37, 38, 39, 46 };
+        /// <summary>The 24 that fly (a setting of the trim's reaches orbit with every joint holding).</summary>
+        public static readonly int[] Flyable = { 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 25, 26, 27, 30, 32, 34, 36, 37, 38, 39, 46 };
 
-        /// <summary>Of the 24 others, those whose weakest upper stage lights at a thrust-to-weight under 1 (0.22–0.85).</summary>
-        public static readonly int[] WeakUpper = { 17, 18, 19, 20, 21, 22, 23, 24, 28, 33, 40, 41, 42, 43, 44, 45, 47, 49 };
+        /// <summary>Of the 25 others, those whose weakest upper stage lights at a thrust-to-weight under 1 (0.22–0.85).</summary>
+        public static readonly int[] WeakUpper = { 17, 18, 19, 20, 21, 22, 23, 24, 28, 29, 33, 40, 41, 42, 43, 44, 45, 47, 49 };
+
+        /// <summary>
+        /// A flown proof's record (S7 T4, 2026-11-29, the shipped proof on the full trim grid; the LongRun <c>SheetEstimateMissionTests</c>
+        /// re-fly it): the program the trim chose and the payload proven to 200 km due east.
+        /// </summary>
+        public readonly struct ProofRecord
+        {
+            public ProofRecord(int index, double pitchOverSpeed, double kickDegrees, double maxDynamicPressure, double payload)
+            {
+                Index = index;
+                PitchOverSpeed = pitchOverSpeed;
+                KickDegrees = kickDegrees;
+                MaxDynamicPressure = maxDynamicPressure;
+                Payload = payload;
+            }
+
+            public int Index { get; }
+            public double PitchOverSpeed { get; }
+            public double KickDegrees { get; }
+            public double MaxDynamicPressure { get; }
+
+            /// <summary>kg.</summary>
+            public double Payload { get; }
+        }
+
+        /// <summary>The proofs of the 24 that fly.</summary>
+        public static readonly ProofRecord[] Proven =
+        {
+            new ProofRecord(1, 15, 18, 40000, 12338), new ProofRecord(3, 15, 15, 55000, 12464), new ProofRecord(4, 35, 15, 55000, 13825),
+            new ProofRecord(5, 15, 7, 55000, 13795), new ProofRecord(6, 15, 15, 55000, 14244), new ProofRecord(7, 35, 8.5, 55000, 17153),
+            new ProofRecord(8, 35, 8.5, 55000, 17137), new ProofRecord(9, 75, 12, 55000, 15996), new ProofRecord(10, 75, 15, 55000, 17637),
+            new ProofRecord(11, 75, 8.5, 40000, 15772), new ProofRecord(12, 75, 10, 40000, 15774), new ProofRecord(13, 75, 10, 40000, 17614),
+            new ProofRecord(14, 35, 8.5, 55000, 14242), new ProofRecord(25, 75, 15, 55000, 19501), new ProofRecord(26, 75, 12, 40000, 19664),
+            new ProofRecord(27, 15, 15, 55000, 16920), new ProofRecord(30, 15, 15, 40000, 42014), new ProofRecord(32, 15, 7, 55000, 67435),
+            new ProofRecord(34, 15, 10, 55000, 77738), new ProofRecord(36, 75, 15, 55000, 94234), new ProofRecord(37, 75, 10, 40000, 76304),
+            new ProofRecord(38, 35, 10, 55000, 155594), new ProofRecord(39, 75, 8.5, 40000, 129391), new ProofRecord(46, 15, 15, 40000, 113849),
+        };
+
+        /// <summary>The recorded proof of flyable design #<paramref name="index"/>.</summary>
+        public static ProofRecord ProofOf(int index)
+        {
+            foreach (ProofRecord record in Proven)
+            {
+                if (record.Index == index)
+                {
+                    return record;
+                }
+            }
+
+            throw new ArgumentException($"Design #{index} has no recorded proof.");
+        }
 
         static SheetDesign D37(int s1, bool s1Short, int e1, int s2, string engine2, int stages = 2, int s3 = 0, string engine3 = V) =>
             new SheetDesign

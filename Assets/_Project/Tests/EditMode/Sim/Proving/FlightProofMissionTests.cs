@@ -35,7 +35,7 @@ namespace Spatium.Tests.EditMode.Sim.Proving
 
         static AscentTarget LowOrbit => AscentTarget.DueEast(TestVehicles.Cape, AscentMission.TargetAltitude);
 
-        static IProofDesign Design(SpikeDesigns.Entry e) => SheetBuilder.Proof(e.Design, e.Numbers.Strength);
+        static IProofDesign Design(SpikeDesigns.Entry e) => TestSheets.Build(e.Design);
 
         [Test]
         public void The_spike_designs_fly_on_the_trimmed_program_or_are_refused_for_the_spikes_reason()
