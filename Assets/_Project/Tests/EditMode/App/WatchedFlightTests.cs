@@ -235,6 +235,7 @@ namespace Spatium.Tests.EditMode.App
 
                 Assert.That(entry, Is.Not.Null, "a first flight is offered its go within the year");
                 ulong before = hasher.Hash(source.Current);
+                int eventsBefore = source.Current.Events.Count;
                 CommandResult unwatched = scope.Resolve<ICompanyCommandProcessor>().Apply(source.Current, new GoForLaunch(entry));
                 Assert.That(unwatched.Accepted, Is.True);
                 ulong unwatchedHash = hasher.Hash(unwatched.State);
@@ -270,8 +271,9 @@ namespace Spatium.Tests.EditMode.App
                     Assert.That(registry.Count, Is.EqualTo(records), "a lost flight leaves nothing in orbit");
                 }
 
-                StopHalt halt = scope.Resolve<IYearRun>().Current;
-                Assert.That(halt.Waits && halt.Events.Any(e => e.Type == CompanyEventType.FlightSucceeded || e.Type == CompanyEventType.FlightFailed), Is.True,
+                // The result is a stop of the model's own (UX §2.6 stop 9): the flight's event halts a run, delivered or lost.
+                Assert.That(source.Current.Events.Any(e => e.Number > eventsBefore && e.StopsByDefault &&
+                                                           (e.Type == CompanyEventType.FlightSucceeded || e.Type == CompanyEventType.FlightFailed)), Is.True,
                     "the flight's result is a stop of the model's own");
             }
         }

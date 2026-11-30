@@ -46,6 +46,8 @@ namespace Spatium.App
             CompanyRulesInstaller.Register(builder);
             CompanyFlightInstaller.Register(builder, new CompanyFlightAssets(_universe, _partLibrary, _simulation, _planningSettings, _flightControl));
             CompanySessionInstaller.Register(builder, _board, _backdrop);
+            // The Watch scene's scope is a child of this one (WatchSceneStage parents it).
+            builder.RegisterInstance(new WatchSceneParent(this));
             CompanyDeskInstaller.Register(builder, _desk);
 
             builder.RegisterEntryPoint<CompanySessionController>();

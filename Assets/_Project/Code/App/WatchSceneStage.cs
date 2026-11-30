@@ -15,6 +15,20 @@ namespace Spatium.App
     /// the company's commands — turns the company scene's own picture off while it is up, and takes the scene away again. Opening and
     /// closing are queued one behind the other: a close asked for while the scene still loads waits for the load.
     /// </summary>
+    /// <summary>
+    /// The scope the Watch scene's own is parented to: the company scene's, handed over by that scope itself (a plain instance in its
+    /// registrations, so a container built from them without the scope's own build — the resolve guard's — has it too).
+    /// </summary>
+    public sealed class WatchSceneParent
+    {
+        public WatchSceneParent(LifetimeScope scope)
+        {
+            Scope = scope != null ? scope : throw new ArgumentNullException(nameof(scope));
+        }
+
+        public LifetimeScope Scope { get; }
+    }
+
     public sealed class WatchSceneStage : IWatchStage, IDisposable
     {
         readonly IAdditiveScenes _scenes;
@@ -25,11 +39,11 @@ namespace Spatium.App
         UniTask _last = UniTask.CompletedTask;
         bool _disposed;
 
-        public WatchSceneStage(IAdditiveScenes scenes, GameFlowConfig config, LifetimeScope company, CompanyBackdropView backdrop, ILogService log)
+        public WatchSceneStage(IAdditiveScenes scenes, GameFlowConfig config, WatchSceneParent company, CompanyBackdropView backdrop, ILogService log)
         {
             _scenes = scenes ?? throw new ArgumentNullException(nameof(scenes));
             _config = config ?? throw new ArgumentNullException(nameof(config));
-            _company = company ?? throw new ArgumentNullException(nameof(company));
+            _company = (company ?? throw new ArgumentNullException(nameof(company))).Scope;
             _backdrop = backdrop;
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
