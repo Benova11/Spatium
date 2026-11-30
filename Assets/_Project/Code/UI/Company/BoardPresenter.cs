@@ -19,7 +19,9 @@ namespace Spatium.UI.Company
     /// <summary>
     /// Fills the Board from the company's read models (year-one UX §2; S8 T3) and turns its keys and buttons into commands. The read
     /// models are read again only when the company changed (<see cref="ICompanyRevision"/>), the halt on screen moved or another screen
-    /// came up — never every frame; the proof line follows the proof's own stream, which costs nothing to read. Words are
+    /// came up — never every frame, and only for what shows: nothing while a flight is watched (the Board is hidden; it is filled when
+    /// it comes back), the top bar alone under the design desk. The proof line follows the proof's own stream, which costs nothing to
+    /// read: a rehearsal re-words that line and the one Manifest status that names it, and builds nothing. Words are
     /// <see cref="BoardText"/>'s. Unsubscribes with the scope.
     /// </summary>
     public sealed class BoardPresenter : ITickable, IDisposable, IBoardCommands
@@ -27,7 +29,7 @@ namespace Spatium.UI.Company
         /// <summary>The calendar strip's span, days (UX §2.6), its ticks, and the Manifest rows and wire items the thin Board shows.</summary>
         const int CalendarDays = 60, TickDays = 10, ManifestRows = 5;
 
-        readonly BoardView _view;
+        readonly IBoardView _view;
         readonly BoardReaders _readers;
         readonly BoardLive _live;
         readonly BoardActions _actions;
@@ -35,13 +37,13 @@ namespace Spatium.UI.Company
         readonly HashSet<string> _declined = new HashSet<string>(StringComparer.Ordinal);
         readonly List<ManifestRowView> _manifest = new List<ManifestRowView>();
         readonly Dictionary<string, string> _designs = new Dictionary<string, string>(StringComparer.Ordinal);
-        bool _bound;
+        bool _bound, _screenMoved = true;
         int _revision = -1, _shown = -1;
         CompanyScreen _screen;
         ProofActivity _activity;
         string _refusal = string.Empty;
 
-        public BoardPresenter(BoardView view, BoardReaders readers, BoardLive live, BoardActions actions, ICompanyInput input)
+        public BoardPresenter(IBoardView view, BoardReaders readers, BoardLive live, BoardActions actions, ICompanyInput input)
         {
             _view = view;
             _readers = readers;
@@ -72,11 +74,30 @@ namespace Spatium.UI.Company
                 screen = _live.Screens.Screen;
             }
 
-            if (_live.Revision.Revision != _revision || _live.Run.EventsShown != _shown || screen != _screen)
+            if (screen != _screen)
             {
+                _screen = screen;
+                _screenMoved = true;
+            }
+
+            if (_screen == CompanyScreen.Watch)
+            {
+                // Hidden (gate-4 A-S7): no read model is read and nothing is worded until the Board shows again — the screen coming
+                // back fills it, so whatever moved meanwhile (the watched flight's own result) is read then, once.
+                if (_screenMoved)
+                {
+                    _screenMoved = false;
+                    _view.SetShown(false);
+                }
+
+                return;
+            }
+
+            if (_screenMoved || _live.Revision.Revision != _revision || _live.Run.EventsShown != _shown)
+            {
+                _screenMoved = false;
                 _revision = _live.Revision.Revision;
                 _shown = _live.Run.EventsShown;
-                _screen = screen;
                 Refresh();
             }
 
@@ -85,6 +106,10 @@ namespace Spatium.UI.Company
             {
                 _activity = activity;
                 ShowProof();
+                if (_screen == CompanyScreen.Board)
+                {
+                    ShowManifestStatus();
+                }
             }
         }
 
@@ -223,6 +248,22 @@ namespace Spatium.UI.Company
                 BoardText.Rockets + " " + BoardText.RocketsLine(calendar, factory), BoardText.Pad + " " + BoardText.PadLine(calendar, factory, today),
                 calendar.IsoDate(today));
 
+            _designs.Clear();
+            foreach (DesignView design in _readers.Names.Desk.Designs())
+            {
+                _designs[design.Id] = design.Name;
+            }
+
+            ShowScreen(company);
+            _activity = _live.Proofs.Current;
+            ShowProof();
+            if (_screen == CompanyScreen.Design)
+            {
+                // Under the design desk only the top bar shows (UX §1.1): the Board's body is read when the Board comes back
+                // (gate-4 A-S7 — a screen change always fills it).
+                return;
+            }
+
             ShowHalt(company, calendar);
             ShowQuestions(calendar);
             _manifest.Clear();
@@ -234,18 +275,11 @@ namespace Spatium.UI.Company
                 }
             }
 
-            _designs.Clear();
-            foreach (DesignView design in _readers.Names.Desk.Designs())
-            {
-                _designs[design.Id] = design.Name;
-            }
-
             ShowJobs(company, calendar, today);
             IReadOnlyList<NewsView> news = _readers.Events.News();
             _view.SetNews(news.Count > 0 ? BoardText.News(calendar, news[news.Count - 1], company.RivalShortName) : BoardText.NoNews);
             ShowCalendar(calendar, today, company);
-            ShowScreen(company);
-            ShowProof();
+            ShowManifest();
         }
 
         void ShowHalt(CompanyView company, ICompanyFormatter calendar)
@@ -286,7 +320,7 @@ namespace Spatium.UI.Company
             _view.SetQuestions(cards);
         }
 
-        /// <summary>From the rows read at the last refresh: the proof's stream re-words them without asking the read models again.</summary>
+        /// <summary>The Manifest's list, built from the rows read at this refresh.</summary>
         void ShowManifest()
         {
             ICompanyFormatter calendar = _readers.Names.Format;
@@ -294,17 +328,40 @@ namespace Spatium.UI.Company
             var lines = new List<ManifestLine>(_manifest.Count);
             foreach (ManifestRowView row in _manifest)
             {
-                // A flight that has its go offered is proven already: a proof under way for the same rocket is a draft's on the desk.
-                bool proving = !row.CanFlyNow && activity.Running && activity.DesignId == row.DesignId && activity.DestinationId == row.DestinationId;
-                string status = row.FirstFlight
-                    ? BoardText.FirstFlight + " · " + (proving ? BoardText.Proving(calendar, activity) : row.CanFlyNow ? BoardText.FlightWaitsForGo : First(row.Reasons))
-                    : BoardText.RouteFlight + (row.Hold == ManifestHold.Held ? " · " + BoardText.Held : string.Empty) +
-                      (row.CanFlyNow || row.Reasons.Count == 0 ? string.Empty : " · " + First(row.Reasons));
-                lines.Add(new ManifestLine(row.EntryId, BoardText.ManifestRow(calendar, row, _readers.Names.Destination(row.DestinationId)), status, row.FirstFlight,
-                    row.FirstFlight && row.CanFlyNow));
+                lines.Add(new ManifestLine(row.EntryId, BoardText.ManifestRow(calendar, row, _readers.Names.Destination(row.DestinationId)), Status(row, activity, calendar),
+                    row.FirstFlight, row.FirstFlight && row.CanFlyNow));
             }
 
             _view.SetManifest(lines, BoardText.NoFlights);
+        }
+
+        /// <summary>
+        /// A rehearsal landed (gate-4 A-S5): the status words of the rows read at the last refresh are worded again in place — only the
+        /// row the proof is of says anything new — without asking the read models and without building a row.
+        /// </summary>
+        void ShowManifestStatus()
+        {
+            ICompanyFormatter calendar = _readers.Names.Format;
+            ProofActivity activity = _live.Proofs.Current;
+            for (int i = 0; i < _manifest.Count; i++)
+            {
+                ManifestRowView row = _manifest[i];
+                // Only a first flight still waiting for its proof names the proof under way.
+                if (row.FirstFlight && !row.CanFlyNow)
+                {
+                    _view.SetManifestStatus(i, Status(row, activity, calendar));
+                }
+            }
+        }
+
+        static string Status(ManifestRowView row, ProofActivity activity, ICompanyFormatter calendar)
+        {
+            // A flight that has its go offered is proven already: a proof under way for the same rocket is a draft's on the desk.
+            bool proving = !row.CanFlyNow && activity.Running && activity.DesignId == row.DesignId && activity.DestinationId == row.DestinationId;
+            return row.FirstFlight
+                ? BoardText.FirstFlight + " · " + (proving ? BoardText.Proving(calendar, activity) : row.CanFlyNow ? BoardText.FlightWaitsForGo : First(row.Reasons))
+                : BoardText.RouteFlight + (row.Hold == ManifestHold.Held ? " · " + BoardText.Held : string.Empty) +
+                  (row.CanFlyNow || row.Reasons.Count == 0 ? string.Empty : " · " + First(row.Reasons));
         }
 
         static string First(IReadOnlyList<string> reasons) => reasons.Count > 0 ? reasons[0] : string.Empty;
@@ -362,12 +419,7 @@ namespace Spatium.UI.Company
 
         void ShowScreen(CompanyView company)
         {
-            _view.SetShown(_screen != CompanyScreen.Watch);
-            if (_screen == CompanyScreen.Watch)
-            {
-                return;
-            }
-
+            _view.SetShown(true);
             if (_screen == CompanyScreen.Board)
             {
                 _view.SetScreen(0, string.Empty, string.Empty);
@@ -405,8 +457,6 @@ namespace Spatium.UI.Company
                 design += " Block " + _readers.Names.Format.Count(activity.Block);
                 _view.SetProof(BoardText.ProofLine(_readers.Names.Format, activity, design, _readers.Names.Destination(activity.DestinationId)));
             }
-
-            ShowManifest();
         }
     }
 }

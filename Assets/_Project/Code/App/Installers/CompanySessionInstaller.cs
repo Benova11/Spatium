@@ -101,7 +101,7 @@ namespace Spatium.App.Installers
             }), Lifetime.Scoped);
 
             // The Board (Spatium.UI): a passive view and its presenter over the read models.
-            builder.RegisterComponent(board);
+            builder.RegisterComponent(board).As<IBoardView>().AsSelf();
             builder.Register<InputSystemCompanyControls>(Lifetime.Scoped).As<ICompanyInput>();
             // The company screens' numbers as words: one formatter for the Board and the design desk.
             builder.Register<Spatium.UI.Formatting.CompanyFormatter>(Lifetime.Scoped).As<Spatium.UI.Formatting.ICompanyFormatter>();

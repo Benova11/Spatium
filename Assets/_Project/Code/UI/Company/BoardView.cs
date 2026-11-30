@@ -107,7 +107,7 @@ namespace Spatium.UI.Company
     /// news wire, the calendar strip; no map yet), and the placeholder the screens not built yet show over it. Passive (rules §6): binds
     /// to <c>Board.uxml</c> once its tree is built, takes words from the presenter, raises the player's choices as events.
     /// </summary>
-    public sealed class BoardView : MonoBehaviour, Spatium.UI.Settings.IDisplayPanel
+    public sealed class BoardView : MonoBehaviour, IBoardView, Spatium.UI.Settings.IDisplayPanel
     {
         [SerializeField] UIDocument _document;
 
@@ -115,6 +115,7 @@ namespace Spatium.UI.Company
         Label _company, _cash, _net, _rockets, _pad, _date, _haltTitle, _haltHint, _refusal, _proof, _news, _next, _placeholderTitle, _placeholderBody;
         Button _tabBoard, _tabDesign, _tabRecord;
         ScaledBox _scaled;
+        readonly List<Label> _manifestStatus = new List<Label>();
 
         /// <summary>Run pressed (the calendar chip's button; Enter is the presenter's).</summary>
         public event Action RunClicked;
@@ -251,6 +252,7 @@ namespace Spatium.UI.Company
         public void SetManifest(IReadOnlyList<ManifestLine> rows, string none)
         {
             _manifestList.Clear();
+            _manifestStatus.Clear();
             if (rows.Count == 0)
             {
                 _manifestList.Add(Line(none, "board-job-line"));
@@ -264,6 +266,7 @@ namespace Spatium.UI.Company
                 row.Add(Line(line.Text, "board-row-text"));
                 Label status = Line(line.Status, "board-row-status");
                 status.EnableInClassList("board-row-status--first", line.FirstFlight);
+                _manifestStatus.Add(status);
                 row.Add(status);
                 if (line.OffersGo)
                 {
@@ -271,6 +274,14 @@ namespace Spatium.UI.Company
                 }
 
                 _manifestList.Add(row);
+            }
+        }
+
+        public void SetManifestStatus(int row, string status)
+        {
+            if (row >= 0 && row < _manifestStatus.Count && !string.Equals(_manifestStatus[row].text, status, StringComparison.Ordinal))
+            {
+                _manifestStatus[row].text = status;
             }
         }
 
