@@ -151,8 +151,8 @@ namespace Spatium.Gameplay.Company.Watch
             {
                 if (Phase == WatchPhase.Result && Skipped)
                 {
-                    // Skipped: the record's flight, whole.
-                    return _plan.Record.ReachedOrbit ? _beats.Count : Math.Max(0, LostAtBeat);
+                    // Skipped: the record's flight, whole (before its plan is in: what the company's resolution says).
+                    return (_plan != null ? _plan.Record.ReachedOrbit : _desk.Ticket == null || _desk.Ticket.Record.Succeeded) ? _beats.Count : Math.Max(0, LostAtBeat);
                 }
 
                 if (double.IsNaN(_liftOff))
@@ -203,13 +203,13 @@ namespace Spatium.Gameplay.Company.Watch
 
         public void SkipToResult()
         {
-            if (_plan == null || Phase == WatchPhase.Result)
+            if (Phase == WatchPhase.Result)
             {
                 return;
             }
 
             Skipped = Phase != WatchPhase.Released && Phase != WatchPhase.Lost;
-            if (Skipped && !_plan.Record.ReachedOrbit && LostAtBeat < 0)
+            if (Skipped && _plan != null && !_plan.Record.ReachedOrbit && LostAtBeat < 0)
             {
                 LostAtBeat = BeatAt(_plan.Record.Timeline.EndTime);
             }
@@ -231,6 +231,11 @@ namespace Spatium.Gameplay.Company.Watch
 
         public void Present(float frameSeconds)
         {
+            if (Phase == WatchPhase.Result)
+            {
+                return;
+            }
+
             if (_plan == null)
             {
                 if (_desk.Stage != WatchStage.Ready)

@@ -17,8 +17,11 @@ namespace Spatium.Gameplay.Company.Watch
     /// </summary>
     public sealed class WatchTicket
     {
-        public WatchTicket(string manifestEntryId, FlightRecord record, string title, string cargo, string destinationName, string assetKey)
+        public WatchTicket(string manifestEntryId, FlightRecord record, string title, string cargo, string destinationName, string assetKey,
+            double monthlyIncomeM = 0, string note = null)
         {
+            MonthlyIncomeM = monthlyIncomeM;
+            Note = note ?? string.Empty;
             ManifestEntryId = manifestEntryId ?? string.Empty;
             Record = record ?? throw new ArgumentNullException(nameof(record));
             Title = title ?? string.Empty;
@@ -45,6 +48,12 @@ namespace Spatium.Gameplay.Company.Watch
 
         /// <summary>The company's key for what the flight leaves in orbit (an own asset's id, or "flight-3"): the orbital records carry it in their kind.</summary>
         public string AssetKey { get; }
+
+        /// <summary>What the cargo earns a month once it is up, $ M (the opening flight's own satellite); 0 for a delivery paid on the day.</summary>
+        public double MonthlyIncomeM { get; }
+
+        /// <summary>The scenario's line about the flight (the opening flight's); empty for none.</summary>
+        public string Note { get; }
 
         /// <summary>True when a part fails on the way (the draw's failure is not a mere shortfall).</summary>
         public bool PartFails => Record.FailureKind == FlightFailureKind.FirstTimeItem || Record.FailureKind == FlightFailureKind.Routine;
@@ -133,5 +142,11 @@ namespace Spatium.Gameplay.Company.Watch
 
         /// <summary>The flight cannot be shown (<see cref="IWatchDeskReader.Problem"/>): it resolves without a scene.</summary>
         Refused = 4,
+
+        /// <summary>
+        /// The spectator left before the day's flight was planned: the company has its result already; the flight of record is still
+        /// being flown, for the orbital records it leaves.
+        /// </summary>
+        Filing = 5,
     }
 }

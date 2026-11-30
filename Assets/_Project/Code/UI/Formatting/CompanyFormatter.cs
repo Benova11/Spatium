@@ -50,6 +50,23 @@ namespace Spatium.UI.Formatting
         /// <summary>A whole number: <c>12</c>.</summary>
         string Count(int value);
 
+        /// <summary>A mission clock: <c>T+ 00:07:41</c>, <c>T− 00:00:10</c> (seconds from lift-off; negative before it).</summary>
+        string MissionClock(double seconds);
+
+        /// <summary>A height above sea level: <c>184 km</c>; metres below 10 km (<c>312 m</c>).</summary>
+        string Altitude(double metres);
+
+        /// <summary>A flight speed, grouped: <c>7 412 m/s</c>; and the bare number of one (<c>7 560</c>).</summary>
+        string FlightSpeed(double metresPerSecond);
+
+        string SpeedNumber(double metresPerSecond);
+
+        /// <summary>An orbit: <c>548 × 553 km, 53.0°</c> (low point × high point over the surface, tilt to the equator).</summary>
+        string Orbit(double periapsisAltitude, double apoapsisAltitude, double inclination);
+
+        /// <summary>A playback rate: <c>×8</c>.</summary>
+        string Rate(double rate);
+
         /// <summary><c>2 Jul</c>.</summary>
         string Date(int dayOfYear);
 
@@ -99,6 +116,26 @@ namespace Spatium.UI.Formatting
         public string Weeks(int weeks) => weeks.ToString(Invariant) + (weeks == 1 ? " week" : " weeks");
 
         public string Count(int value) => value.ToString(Invariant);
+
+        public string MissionClock(double seconds)
+        {
+            // Whole seconds, rounded away from the lift-off so the count reads 10 … 1 and the clock starts at 00:00:00.
+            long whole = seconds < 0 ? (long)Math.Ceiling(-seconds) : (long)Math.Floor(seconds);
+            return (seconds < 0 ? "T" + Minus + " " : "T+ ") + (whole / 3600).ToString("00", Invariant) + ":" + (whole / 60 % 60).ToString("00", Invariant) + ":" +
+                   (whole % 60).ToString("00", Invariant);
+        }
+
+        public string Altitude(double metres) => Math.Abs(metres) >= 10000 ? Grouped(Math.Round(metres / 1000.0)) + " km" : Grouped(Math.Round(Math.Max(0, metres))) + " m";
+
+        public string FlightSpeed(double metresPerSecond) => SpeedNumber(metresPerSecond) + " m/s";
+
+        public string SpeedNumber(double metresPerSecond) => Grouped(Math.Round(Math.Abs(metresPerSecond)));
+
+        public string Orbit(double periapsisAltitude, double apoapsisAltitude, double inclination) =>
+            Grouped(Math.Round(periapsisAltitude / 1000.0)) + " × " + Grouped(Math.Round(apoapsisAltitude / 1000.0)) + " km, " +
+            (inclination * 180.0 / Math.PI).ToString("0.0", Invariant) + "°";
+
+        public string Rate(double rate) => "×" + rate.ToString(rate < 10 && Math.Abs(rate - Math.Round(rate)) > 0.05 ? "0.#" : "0", Invariant);
 
         public string Date(int dayOfYear)
         {

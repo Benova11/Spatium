@@ -380,6 +380,9 @@ namespace Spatium.UI.Company
             _placeholderBody.text = placeholderBody;
         }
 
+        /// <summary>The whole Board, top bar and all: off while a flight is watched (UX §1.1: Watch hides it).</summary>
+        public void SetShown(bool shown) => _screen.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+
         public void SetHighContrast(bool on) => _screen?.EnableInClassList("board-root--high-contrast", on);
 
         public void SetReduceMotion(bool on) => _screen?.EnableInClassList("board-root--reduce-motion", on);

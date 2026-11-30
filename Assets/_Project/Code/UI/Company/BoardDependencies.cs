@@ -94,8 +94,9 @@ namespace Spatium.UI.Company
     /// <summary>What the Board can do: the company's commands, the moves between screens, the way out.</summary>
     public sealed class BoardActions
     {
-        public BoardActions(ICompanyCommands commands, ICompanyFlow flow, ICompanyExit exit)
+        public BoardActions(ICompanyCommands commands, ICompanyFlow flow, ICompanyExit exit, Spatium.Gameplay.Company.Watch.IWatchDesk watch)
         {
+            Watch = watch;
             Commands = commands;
             Flow = flow;
             Exit = exit;
@@ -104,6 +105,9 @@ namespace Spatium.UI.Company
         public ICompanyCommands Commands { get; }
         public ICompanyFlow Flow { get; }
         public ICompanyExit Exit { get; }
+
+        /// <summary>The go for a flight: a first flight is watched before it is booked.</summary>
+        public Spatium.Gameplay.Company.Watch.IWatchDesk Watch { get; }
     }
 
     /// <summary>The Board's commands for scripted runs (captures, tests): what its keys and buttons do.</summary>

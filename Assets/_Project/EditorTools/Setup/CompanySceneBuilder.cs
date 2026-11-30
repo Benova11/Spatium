@@ -34,6 +34,10 @@ namespace Spatium.EditorTools.Setup
             volume.isGlobal = true;
             volume.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(UniverseContentBuilder.MapVolumeProfilePath);
 
+            // The scene's own picture as one switch: off while the launch scene is up beside it (S8 T6).
+            var backdrop = new GameObject("Company Backdrop").AddComponent<Spatium.Gameplay.Company.Watch.CompanyBackdropView>();
+            ContentUtil.WriteList(backdrop, "_objects", new Object[] { cameraObject, volume.gameObject });
+
             var boardObject = new GameObject("Board");
             var document = boardObject.AddComponent<UIDocument>();
             document.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(UiContentBuilder.PanelSettingsPath);
@@ -53,7 +57,8 @@ namespace Spatium.EditorTools.Setup
                 ("_planningSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Planning.PlanningSettingsAsset>(PresentationContentBuilder.PlanningSettingsPath)),
                 ("_flightControl", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Flight.FlightControlSettings>(VehicleContentBuilder.FlightControlPath)),
                 ("_board", view),
-                ("_desk", desk));
+                ("_desk", desk),
+                ("_backdrop", backdrop));
 
             EditorSceneManager.SaveScene(scene, scenePath);
         }

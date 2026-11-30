@@ -114,6 +114,24 @@ namespace Spatium.App.Installers
             builder.Register<ProvenFlightResolver>(Lifetime.Scoped).As<IFlightResolver>();
             builder.Register<SheetDesignCostInputs>(Lifetime.Scoped).As<IDesignCostInputs>();
             builder.Register<SimulationProofFlights>(Lifetime.Scoped).As<IProofFlights>();
+
+            // A watched flight (S8 T6): its tunables, the day it flies on, the art an engine variant wears, and the planner that turns
+            // the company's draw into the flight the simulation flies.
+            builder.Register(_ => Spatium.Gameplay.Company.Watch.WatchSettings.Default, Lifetime.Scoped);
+            builder.Register<Spatium.Gameplay.Company.Watch.IWatchCalendar>(
+                resolver => new Spatium.Gameplay.Company.Watch.WatchCalendar(assets.Universe.StartTime, resolver.Resolve<Spatium.Gameplay.Company.Watch.WatchSettings>()),
+                Lifetime.Scoped);
+            builder.Register(resolver =>
+            {
+                var templates = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (EngineVariant variant in resolver.Resolve<FlightSideData>().Side.EngineVariants)
+                {
+                    templates[variant.PartId] = variant.BasePartId;
+                }
+
+                return new Spatium.Gameplay.Company.Watch.WatchArt(templates);
+            }, Lifetime.Scoped);
+            builder.Register<Spatium.Gameplay.Company.Watch.WatchPlanner>(Lifetime.Scoped).As<Spatium.Gameplay.Company.Watch.IWatchPlanner>();
         }
 
         /// <summary>A scenario's flight-side table and the catalogue it is flown with (its engine variants added).</summary>

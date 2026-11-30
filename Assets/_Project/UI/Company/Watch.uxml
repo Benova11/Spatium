@@ -1,0 +1,90 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- A company flight watched (year-one UX §5, §1.2; S8 T6): the pad at dawn with the new company's panel, the webcast strip with the
+         margins, the result card. Layout only: WatchPresenter fills it through WatchView. The picture behind it is the launch scene. -->
+    <Style src="../Styles/tokens.uss" />
+    <Style src="../Styles/watch.uss" />
+    <ui:VisualElement name="watch-root" class="sp-root watch-root" picking-mode="Ignore">
+        <ui:Label name="watch-first" class="watch-first" picking-mode="Ignore" />
+        <ui:VisualElement name="watch-pad" class="watch-panel watch-pad" picking-mode="Ignore">
+            <ui:Label name="watch-pad-date" class="watch-pad-date" />
+            <ui:Label name="watch-pad-site" class="watch-pad-site" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="watch-dawn" class="watch-panel watch-dawn">
+            <ui:Label name="watch-dawn-label" class="watch-lab" />
+            <ui:Label name="watch-dawn-name-hint" class="watch-hint-line" />
+            <ui:TextField name="watch-dawn-name" class="watch-name" max-length="32" />
+            <ui:Label name="watch-dawn-flight" class="watch-dawn-flight" />
+            <ui:Label name="watch-dawn-cargo" class="watch-dawn-cargo" />
+            <ui:Label name="watch-dawn-status" class="watch-dawn-status" />
+            <ui:VisualElement class="watch-dawn-row">
+                <ui:Label name="watch-dawn-count" class="watch-dawn-count" />
+                <ui:VisualElement class="watch-fill" />
+                <ui:Button name="watch-dawn-launch" class="watch-button watch-button--primary" />
+            </ui:VisualElement>
+            <ui:Label name="watch-dawn-footer" class="watch-hint-line" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="watch-result" class="watch-panel watch-result">
+            <ui:Label name="watch-result-kicker" class="watch-lab" />
+            <ui:Label name="watch-result-headline" class="watch-result-headline" />
+            <ui:Label name="watch-result-detail" class="watch-result-detail" />
+            <ui:Label name="watch-result-money" class="watch-result-money" />
+            <ui:VisualElement name="watch-result-rows" class="watch-result-rows" />
+            <ui:VisualElement class="watch-dawn-row">
+                <ui:VisualElement class="watch-fill" />
+                <ui:Button name="watch-result-board" class="watch-button watch-button--primary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:Label name="watch-hint" class="watch-flight-hint" picking-mode="Ignore" />
+
+        <ui:VisualElement name="watch-strip" class="watch-strip">
+            <ui:VisualElement name="watch-chapters" class="watch-chapters" picking-mode="Ignore" />
+            <ui:VisualElement class="watch-strip-row">
+                <ui:VisualElement class="watch-block watch-block--live">
+                    <ui:VisualElement class="watch-live-row">
+                        <ui:Label name="watch-live" class="watch-live" />
+                        <ui:Label name="watch-rate" class="watch-rate" />
+                    </ui:VisualElement>
+                    <ui:Label name="watch-name" class="watch-flight-name" />
+                    <ui:Label name="watch-shot" class="watch-sub" />
+                </ui:VisualElement>
+                <ui:VisualElement class="watch-block">
+                    <ui:Label name="watch-clock-label" class="watch-lab" />
+                    <ui:Label name="watch-clock" class="watch-figure" />
+                </ui:VisualElement>
+                <ui:VisualElement class="watch-block">
+                    <ui:Label name="watch-altitude-label" class="watch-lab" />
+                    <ui:Label name="watch-altitude" class="watch-figure" />
+                </ui:VisualElement>
+                <ui:VisualElement class="watch-block">
+                    <ui:Label name="watch-speed-label" class="watch-lab" />
+                    <ui:Label name="watch-speed" class="watch-figure" />
+                    <ui:Label name="watch-speed-of" class="watch-sub" />
+                </ui:VisualElement>
+                <ui:VisualElement class="watch-block watch-block--reserve">
+                    <ui:Label name="watch-reserve-label" class="watch-lab" />
+                    <ui:VisualElement class="watch-reserve-row">
+                        <ui:VisualElement name="watch-reserve-bar" class="watch-reserve-bar">
+                            <ui:VisualElement name="watch-reserve-fill" class="watch-reserve-fill" />
+                            <ui:VisualElement name="watch-reserve-tick" class="watch-reserve-tick" />
+                        </ui:VisualElement>
+                        <ui:Label name="watch-reserve-value" class="watch-figure watch-reserve-value" />
+                    </ui:VisualElement>
+                    <ui:Label name="watch-reserve-sub" class="watch-sub" />
+                    <ui:Label name="watch-spare" class="watch-sub" />
+                </ui:VisualElement>
+                <ui:VisualElement class="watch-block watch-block--director">
+                    <ui:Label name="watch-director-label" class="watch-lab" />
+                    <ui:Label name="watch-director" class="watch-director" />
+                    <ui:VisualElement class="watch-buttons">
+                        <ui:Button name="watch-skip" class="watch-button" />
+                        <ui:Button name="watch-to-result" class="watch-button" />
+                        <ui:Button name="watch-camera" class="watch-button" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

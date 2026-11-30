@@ -129,14 +129,42 @@ namespace Spatium.Gameplay.Company.Flow
         public override CompanyScreen Screen => CompanyScreen.Design;
     }
 
-    /// <summary>A flight watched (S8 T6 fills it; a placeholder that returns to the Board until then).</summary>
-    public sealed class WatchFlowState : CompanyScreenState
+    /// <summary>
+    /// Where a company flight is watched (S8 T6): the launch scene, opened beside the company's own and taken away again. Implemented in
+    /// the composition root (it loads a scene and parents its scope); the Watch state only asks.
+    /// </summary>
+    public interface IWatchStage
     {
-        public WatchFlowState(ICompanyScreenControl screens) : base(screens)
+        void Open();
+
+        void Close();
+    }
+
+    /// <summary>A flight watched (UX year-one §5): the launch scene is up for as long as the state is.</summary>
+    public sealed class WatchFlowState : ICompanyFlowState
+    {
+        readonly ICompanyScreenControl _screens;
+        readonly IWatchStage _stage;
+
+        public WatchFlowState(ICompanyScreenControl screens, IWatchStage stage)
         {
+            _screens = screens ?? throw new ArgumentNullException(nameof(screens));
+            _stage = stage ?? throw new ArgumentNullException(nameof(stage));
         }
 
-        public override CompanyScreen Screen => CompanyScreen.Watch;
+        public CompanyScreen Screen => CompanyScreen.Watch;
+
+        public void OnEnter()
+        {
+            _screens.Show(Screen);
+            _stage.Open();
+        }
+
+        public void OnExit() => _stage.Close();
+
+        public void Tick(float deltaTime)
+        {
+        }
     }
 
     /// <summary>The Record, and the year's end (S8 T5 fills it; a placeholder until then).</summary>

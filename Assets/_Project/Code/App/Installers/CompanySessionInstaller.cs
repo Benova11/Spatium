@@ -27,7 +27,7 @@ namespace Spatium.App.Installers
     /// </summary>
     static class CompanySessionInstaller
     {
-        public static void Register(IContainerBuilder builder, BoardView board)
+        public static void Register(IContainerBuilder builder, BoardView board, Spatium.Gameplay.Company.Watch.CompanyBackdropView backdrop)
         {
             // The year: every writer goes through the tracked session; the screens through the commands.
             builder.Register<TrackedCompanySession>(Lifetime.Scoped).As<ICompanySession, ICompanyRevision>();
@@ -73,15 +73,28 @@ namespace Spatium.App.Installers
             builder.Register<CompanyFlow>(Lifetime.Scoped).As<ICompanyFlow>();
             builder.Register<CompanyExit>(Lifetime.Scoped).As<ICompanyExit>();
 
-            // The startup list, written out: the year (new, or from its save), the screens, then the proofs the year awaits.
+            // A first flight watched (S8 T6): the desk that takes its go to the pad and books it when it has flown, what it leaves in
+            // orbit, and the stage — the launch scene beside this one, its scope a child of this scope.
+            builder.Register<Spatium.Gameplay.Company.Watch.WatchAssetLog>(Lifetime.Scoped).As<Spatium.Gameplay.Company.Watch.IWatchAssetLog>();
+            builder.Register<Spatium.Gameplay.Company.Watch.WatchCompanySide>(Lifetime.Scoped);
+            builder.Register<Spatium.Gameplay.Company.Watch.WatchFlightSide>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<Spatium.Gameplay.Company.Watch.WatchDesk>()
+                .As<Spatium.Gameplay.Company.Watch.IWatchDesk, Spatium.Gameplay.Company.Watch.IWatchDeskReader>();
+            builder.RegisterComponent(backdrop);
+            builder.Register<WatchStage>(Lifetime.Scoped).As<IWatchStage>();
+
+            // The startup list, written out: the year (new, or from its save), the screens, the proofs the year awaits, then — a new
+            // company — its opening flight on the pad at dawn.
             builder.Register<StartCompanyYearCommand>(Lifetime.Scoped);
             builder.Register<BuildCompanyFlowCommand>(Lifetime.Scoped);
             builder.Register<RequestProofsCommand>(Lifetime.Scoped);
+            builder.Register<OfferOpeningFlightCommand>(Lifetime.Scoped);
             builder.Register<ICompanyStartCommand>(resolver => new CompanyStartCommand(new IAsyncCommand[]
             {
                 resolver.Resolve<StartCompanyYearCommand>(),
                 resolver.Resolve<BuildCompanyFlowCommand>(),
                 resolver.Resolve<RequestProofsCommand>(),
+                resolver.Resolve<OfferOpeningFlightCommand>(),
             }), Lifetime.Scoped);
 
             // The Board (Spatium.UI): a passive view and its presenter over the read models.

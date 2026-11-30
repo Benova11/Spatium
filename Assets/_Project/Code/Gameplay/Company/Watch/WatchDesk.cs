@@ -48,13 +48,20 @@ namespace Spatium.Gameplay.Company.Watch
         /// </summary>
         IReadOnlyList<string> Go(string manifestEntryId);
 
+        /// <summary>
+        /// Puts a flight already in the company's books on the pad to be watched (the opening flight; a flight from the Record seen
+        /// again): nothing is booked when it ends. False when another flight is on the desk or the parts cannot draw it.
+        /// </summary>
+        bool Show(WatchTicket ticket);
+
         /// <summary>True when the new company's opening flight has not been watched yet: it is put on the pad and the Watch screen comes up.</summary>
         bool OfferOpening();
 
         /// <summary>
         /// The flight is over (watched to its end, or skipped to its result — the same thing to the company): the go is given, the
         /// payload and the upper stage are written to the orbital registry when the flight of record reached its orbit, the year is
-        /// saved and the Board comes back. Nothing happens unless the plan is ready.
+        /// saved and the Board comes back. Leaving before the day's flight is planned changes nothing for the company (its result never
+        /// depended on the scene); the orbital records follow when the flight of record has been flown (<see cref="WatchStage.Filing"/>).
         /// </summary>
         void Conclude();
     }
@@ -63,8 +70,9 @@ namespace Spatium.Gameplay.Company.Watch
     public sealed class WatchCompanySide
     {
         public WatchCompanySide(ICompanyStateSource source, ICompanyCommandProcessor processor, ICompanyCommands commands, ScenarioDefinition scenario,
-            ICompanyRevision revision, ICompanyAutosave autosave)
+            ICompanyRevision revision, ICompanyAutosave autosave, IWatchCalendar calendar)
         {
+            Calendar = calendar ?? throw new ArgumentNullException(nameof(calendar));
             Source = source ?? throw new ArgumentNullException(nameof(source));
             Processor = processor ?? throw new ArgumentNullException(nameof(processor));
             Commands = commands ?? throw new ArgumentNullException(nameof(commands));
@@ -79,6 +87,7 @@ namespace Spatium.Gameplay.Company.Watch
         public ScenarioDefinition Scenario { get; }
         public ICompanyRevision Revision { get; }
         public ICompanyAutosave Autosave { get; }
+        public IWatchCalendar Calendar { get; }
     }
 
     /// <summary>
@@ -124,8 +133,12 @@ namespace Spatium.Gameplay.Company.Watch
         /// <summary>True when the records for <paramref name="assetKey"/> are already held.</summary>
         bool Holds(string assetKey);
 
-        /// <summary>Adds the two records; false when the flight left nothing in orbit.</summary>
-        bool Write(string assetKey, Spatium.Core.Proving.AscentOutcome flight);
+        /// <summary>
+        /// Adds the two records; false when the flight left nothing in orbit. The flight of record was flown in a headless world of its
+        /// own clock: its end is turned about the body's axis to the launch it stands for — the program engaged at
+        /// <paramref name="engagedAt"/> (simulation time, s) — so the orbit's plane and the record's epoch are the company's day's.
+        /// </summary>
+        bool Write(string assetKey, Spatium.Core.Proving.AscentOutcome flight, double engagedAt);
     }
 
     public sealed class WatchAssetLog : IWatchAssetLog
@@ -134,11 +147,13 @@ namespace Spatium.Gameplay.Company.Watch
 
         readonly IOrbitalAssetRegistry _registry;
         readonly IAssetRecorder _recorder;
+        readonly Spatium.Core.Bodies.IBodyFrames _frames;
 
-        public WatchAssetLog(IOrbitalAssetRegistry registry, IAssetRecorder recorder)
+        public WatchAssetLog(IOrbitalAssetRegistry registry, IAssetRecorder recorder, Spatium.Core.Bodies.IBodyFrames frames)
         {
             _registry = registry ?? throw new ArgumentNullException(nameof(registry));
             _recorder = recorder ?? throw new ArgumentNullException(nameof(recorder));
+            _frames = frames ?? throw new ArgumentNullException(nameof(frames));
         }
 
         /// <summary>"satellite:relay-1".</summary>
@@ -159,22 +174,25 @@ namespace Spatium.Gameplay.Company.Watch
             return false;
         }
 
-        public bool Write(string assetKey, Spatium.Core.Proving.AscentOutcome flight)
+        public bool Write(string assetKey, Spatium.Core.Proving.AscentOutcome flight, double engagedAt)
         {
             if (flight == null || !flight.ReachedOrbit || !flight.End.Known || Holds(assetKey))
             {
                 return false;
             }
 
+            // The record's own clock: its program engaged the lift-off delay and the flight time before its end.
+            Spatium.Core.Proving.AscentEndState end = flight.End;
+            double delay = double.IsNaN(flight.Timeline.LiftOffDelay) ? 0 : flight.Timeline.LiftOffDelay;
+            double recordEngaged = end.Time - flight.FlightTime - delay;
+            double time = engagedAt + (end.Time - recordEngaged);
+            // Gravity and air do not care which way the Earth faces: the same flight from the same pad at another hour is this one turned
+            // with the body, from where its axes stood at the record's end to where they stand at the launch's.
+            Spatium.Core.Math.QuaternionD turn = _frames.BodyFixedToInertial(end.Body, time) * _frames.BodyFixedToInertial(end.Body, end.Time).Inverse;
+            var state = new Spatium.Core.Orbits.StateVector(turn.Rotate(end.State.Position), turn.Rotate(end.State.Velocity));
             OrbitalAssetId first = _registry.Reserve(2);
-            if (!_recorder.TryFromAscent(first, Kind(SatelliteKind, assetKey), flight, out OrbitalAssetRecord satellite) ||
-                !_recorder.TryFromAscent(first.Offset(1), Kind(UpperStageKind, assetKey), flight, out OrbitalAssetRecord stage))
-            {
-                return false;
-            }
-
-            _registry.Add(satellite);
-            _registry.Add(stage);
+            _registry.Add(_recorder.FromState(first, Kind(SatelliteKind, assetKey), end.Body, state, time));
+            _registry.Add(_recorder.FromState(first.Offset(1), Kind(UpperStageKind, assetKey), end.Body, state, time));
             return true;
         }
     }
@@ -196,6 +214,8 @@ namespace Spatium.Gameplay.Company.Watch
         CancellationTokenSource _cancel;
         Task<WatchPlan> _planning;
         int _revision = -1;
+        WatchStage _stage;
+        bool _filing;
 
         public WatchDesk(WatchCompanySide company, WatchFlightSide flight, IWatchAssetLog assets, ICompanyFlow flow, ILogService log)
         {
@@ -206,7 +226,7 @@ namespace Spatium.Gameplay.Company.Watch
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
 
-        public WatchStage Stage { get; private set; }
+        public WatchStage Stage => _filing && _stage != WatchStage.None ? WatchStage.Filing : _stage;
         public WatchTicket Ticket { get; private set; }
         public WatchVehicle Vehicle { get; private set; }
         public WatchPlan Plan { get; private set; }
@@ -266,9 +286,21 @@ namespace Spatium.Gameplay.Company.Watch
                 return false;
             }
 
-            if (!Hold(new WatchTicket(string.Empty, record, Title(record), opening.AssetName, _company.Scenario.Destination(record.DestinationId).Name, opening.AssetId)))
+            return Show(new WatchTicket(string.Empty, record, Title(record), opening.AssetName, _company.Scenario.Destination(record.DestinationId).Name, opening.AssetId,
+                opening.TrialIncomeMPerMonth, opening.Description));
+        }
+
+        public bool Show(WatchTicket ticket)
+        {
+            if (ticket == null) throw new ArgumentNullException(nameof(ticket));
+            if (Stage != WatchStage.None || !ticket.Booked)
             {
-                _log.Warning(nameof(WatchDesk), $"The opening flight cannot be shown ({Problem}).");
+                return false;
+            }
+
+            if (!Hold(ticket))
+            {
+                _log.Warning(nameof(WatchDesk), $"{ticket.Title} cannot be shown ({Problem}).");
                 Clear();
                 return false;
             }
@@ -279,14 +311,12 @@ namespace Spatium.Gameplay.Company.Watch
 
         public void Conclude()
         {
-            if (Stage != WatchStage.Ready)
+            if (_filing || (_stage != WatchStage.Ready && _stage != WatchStage.AwaitingProof && _stage != WatchStage.Planning))
             {
                 return;
             }
 
             WatchTicket ticket = Ticket;
-            WatchPlan plan = Plan;
-            Clear();
             if (!ticket.Booked)
             {
                 CommandResult result = _company.Commands.Do(new GoForLaunch(ticket.ManifestEntryId));
@@ -296,29 +326,44 @@ namespace Spatium.Gameplay.Company.Watch
                 }
             }
 
+            if (_stage == WatchStage.Ready)
+            {
+                File(ticket, Plan);
+                Clear();
+            }
+            else
+            {
+                // The flight of record is not flown yet: the desk keeps the ticket until it is, then files what it left in orbit.
+                _filing = true;
+            }
+
+            _flow.Go(CompanyScreen.Board);
+        }
+
+        /// <summary>What the flight left in orbit goes into the registry (and the year is saved with it).</summary>
+        void File(WatchTicket ticket, WatchPlan plan)
+        {
             if (!plan.Agrees)
             {
                 _log.Error(nameof(WatchDesk), $"{ticket.Title}: the flight of record ({plan.Record}) does not end as the company's resolution says " +
                     $"(succeeded: {ticket.Record.Succeeded}).");
             }
 
-            if (ticket.Record.Succeeded && _assets.Write(ticket.AssetKey, plan.Record))
+            if (ticket.Record.Succeeded && _assets.Write(ticket.AssetKey, plan.Record, _company.Calendar.EngageTime(ticket.Record.DayOfYear)))
             {
                 _company.Autosave.Request();
             }
-
-            _flow.Go(CompanyScreen.Board);
         }
 
         public void Tick()
         {
-            if (Stage == WatchStage.AwaitingProof && _company.Revision.Revision != _revision)
+            if (_stage == WatchStage.AwaitingProof && _company.Revision.Revision != _revision)
             {
                 _revision = _company.Revision.Revision;
                 StartPlanning();
             }
 
-            if (Stage != WatchStage.Planning || _planning == null || !_planning.IsCompleted)
+            if (_stage != WatchStage.Planning || _planning == null || !_planning.IsCompleted)
             {
                 return;
             }
@@ -328,14 +373,21 @@ namespace Spatium.Gameplay.Company.Watch
             if (planned.Status == TaskStatus.RanToCompletion)
             {
                 Plan = planned.Result;
-                Stage = WatchStage.Ready;
+                _stage = WatchStage.Ready;
+                if (_filing)
+                {
+                    File(Ticket, Plan);
+                    Clear();
+                    return;
+                }
+
                 _log.Info(nameof(WatchDesk), $"{Ticket.Title}: the day's flight is ready after {Plan.Flights} headless flights — engines ×{Plan.EngineFactor:F4}, " +
                     $"record: {Plan.Record}; the company says {(Ticket.Record.Succeeded ? "delivered" : "lost")} with {Ticket.Record.ActualSpeedToSpareMs:F0} m/s to spare.");
             }
             else if (!planned.IsCanceled)
             {
                 Problem = planned.Exception?.GetBaseException().Message ?? "the flight could not be planned";
-                Stage = WatchStage.Refused;
+                _stage = WatchStage.Refused;
                 _log.Error(nameof(WatchDesk), "Planning the watched flight failed: " + Problem);
             }
         }
@@ -370,7 +422,7 @@ namespace Spatium.Gameplay.Company.Watch
             Vehicle = new WatchVehicle(drawn, drawn.At(ticket.Record.PayloadKg), templates);
             Plan = null;
             Problem = string.Empty;
-            Stage = WatchStage.AwaitingProof;
+            _stage = WatchStage.AwaitingProof;
             _revision = -1;
             return true;
         }
@@ -387,7 +439,7 @@ namespace Spatium.Gameplay.Company.Watch
 
             _cancel = new CancellationTokenSource();
             _planning = _flight.Planner.Plan(Ticket, Vehicle, proof.Program, _cancel.Token);
-            Stage = WatchStage.Planning;
+            _stage = WatchStage.Planning;
         }
 
         void Clear()
@@ -403,7 +455,8 @@ namespace Spatium.Gameplay.Company.Watch
             Ticket = null;
             Vehicle = null;
             Plan = null;
-            Stage = WatchStage.None;
+            _stage = WatchStage.None;
+            _filing = false;
         }
 
         static string Title(FlightRecord record) =>

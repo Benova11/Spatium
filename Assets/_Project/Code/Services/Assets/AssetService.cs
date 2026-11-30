@@ -13,9 +13,10 @@ namespace Spatium.Services.Assets
     /// released by address, and everything released on dispose. A load that fails or is cancelled
     /// is evicted and released, so the next request retries instead of reading a dead handle.
     /// </summary>
-    public sealed class AssetService : IAssetService, IAssetServiceInitializer, IDisposable
+    public sealed class AssetService : IAssetService, IAssetServiceInitializer, IAdditiveScenes, IDisposable
     {
         readonly Dictionary<string, AsyncOperationHandle> _handles = new(StringComparer.Ordinal);
+        readonly Dictionary<string, AsyncOperationHandle<UnityEngine.ResourceManagement.ResourceProviders.SceneInstance>> _scenes = new(StringComparer.Ordinal);
         bool _initialized;
 
         public async UniTask InitializeAsync(CancellationToken cancellationToken = default)
@@ -72,6 +73,41 @@ namespace Spatium.Services.Assets
         public async UniTask LoadSceneAsync(string address, CancellationToken cancellationToken = default)
         {
             await Addressables.LoadSceneAsync(address, LoadSceneMode.Single).ToUniTask(cancellationToken: cancellationToken);
+        }
+
+        async UniTask IAdditiveScenes.LoadAsync(string address, CancellationToken cancellationToken)
+        {
+            if (_scenes.ContainsKey(address))
+            {
+                return;
+            }
+
+            AsyncOperationHandle<UnityEngine.ResourceManagement.ResourceProviders.SceneInstance> handle = Addressables.LoadSceneAsync(address, LoadSceneMode.Additive);
+            _scenes.Add(address, handle);
+            try
+            {
+                await handle.ToUniTask(cancellationToken: cancellationToken);
+            }
+            catch
+            {
+                _scenes.Remove(address);
+                throw;
+            }
+        }
+
+        async UniTask IAdditiveScenes.UnloadAsync(string address)
+        {
+            if (!_scenes.TryGetValue(address, out AsyncOperationHandle<UnityEngine.ResourceManagement.ResourceProviders.SceneInstance> handle))
+            {
+                return;
+            }
+
+            _scenes.Remove(address);
+            // A single-mode load in between has already taken the scene: its handle is then no longer valid.
+            if (handle.IsValid() && handle.Result.Scene.isLoaded)
+            {
+                await Addressables.UnloadSceneAsync(handle).ToUniTask();
+            }
         }
 
         public void Dispose()
