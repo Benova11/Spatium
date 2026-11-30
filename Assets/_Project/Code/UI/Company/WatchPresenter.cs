@@ -78,7 +78,6 @@ namespace Spatium.UI.Company
         bool _bound, _named, _hinted, _resultShown;
         float _hint;
         PadKey _pad;
-        StripKey _strip;
 
         /// <summary>What the pad's panel last said, as the values its words come from.</summary>
         readonly struct PadKey : IEquatable<PadKey>
@@ -98,42 +97,33 @@ namespace Spatium.UI.Company
             public bool Equals(PadKey other) => _set == other._set && _stage == other._stage && _flights == other._flights && _planned == other._planned;
         }
 
-        /// <summary>What the strip last showed, as the values its words come from (each rounded to what is shown).</summary>
-        readonly struct StripKey : IEquatable<StripKey>
+        /// <summary>
+        /// What one element of the strip last showed, as the values its words come from, each rounded to what is shown: the element is
+        /// worded again only when they moved (gate-4 B-5 — the clock once a second, the altitude once a kilometre; nothing every frame).
+        /// </summary>
+        struct Shown
         {
-            readonly WatchPhase _phase;
-            readonly long _clock, _altitude, _speed, _reserve, _spare, _callValue, _rate, _target;
-            readonly int _tone, _call, _passed, _lost, _shot, _rehearsals;
-            readonly bool _live, _manual, _set;
+            long _a, _b, _c, _d;
+            bool _set;
 
-            public StripKey(WatchPhase phase, long clock, long altitude, long speed, long reserve, long spare, int tone, bool live, int call, long callValue, int passed,
-                int lost, long rate, int shot, bool manual, int rehearsals, long target)
+            public bool Moved(long a, long b = 0, long c = 0, long d = 0)
             {
-                _phase = phase;
-                _clock = clock;
-                _altitude = altitude;
-                _speed = speed;
-                _reserve = reserve;
-                _spare = spare;
-                _tone = tone;
-                _live = live;
-                _call = call;
-                _callValue = callValue;
-                _passed = passed;
-                _lost = lost;
-                _rate = rate;
-                _shot = shot;
-                _manual = manual;
-                _rehearsals = rehearsals;
-                _target = target;
-                _set = true;
-            }
+                if (_set && a == _a && b == _b && c == _c && d == _d)
+                {
+                    return false;
+                }
 
-            public bool Equals(StripKey o) => _set == o._set && _phase == o._phase && _clock == o._clock && _altitude == o._altitude && _speed == o._speed &&
-                                              _reserve == o._reserve && _spare == o._spare && _tone == o._tone && _live == o._live && _call == o._call &&
-                                              _callValue == o._callValue && _passed == o._passed && _lost == o._lost && _rate == o._rate && _shot == o._shot &&
-                                              _manual == o._manual && _rehearsals == o._rehearsals && _target == o._target;
+                _a = a;
+                _b = b;
+                _c = c;
+                _d = d;
+                _set = true;
+                return true;
+            }
         }
+
+        Shown _chaptersShown, _liveShown, _clockShown, _altitudeShown, _speedShown, _targetShown, _reserveShown, _directorShown;
+        string _nameLine = string.Empty, _clockText = string.Empty, _altitudeText = string.Empty, _speedText = string.Empty, _targetText = string.Empty;
 
         public WatchPresenter(WatchView view, WatchScreenFlight flight, WatchScreenCompany company, IWatchInput input)
         {
@@ -234,6 +224,7 @@ namespace Spatium.UI.Company
             _view.SetFirstTime(ticket.Record.FirstTimeItems.Count > 0 ? "First time · " + string.Join(" · ", ticket.Record.FirstTimeItems) : string.Empty);
             _view.SetHint(string.Empty);
             _view.SetDirector(string.Empty);
+            _nameLine = ticket.Title + " · " + ticket.Cargo;
             _view.LaunchClicked += Primary;
             _view.BoardClicked += Primary;
             _view.SkipClicked += _flight.Commands.SkipToNextBeat;
@@ -312,30 +303,67 @@ namespace Spatium.UI.Company
             bool result = phase == WatchPhase.Result;
             double rate = flight.Rate;
             double clock = result && flight.Skipped && _company.Desk.Plan != null ? _company.Desk.Plan.Record.FlightTime : flight.MissionTime;
-            // The strip is worded again only when a figure it shows moved by what it shows (a second, a metre, a tenth of a per cent).
-            ProofActivity proofs = _company.Proofs.Current;
-            var shown = new StripKey(phase, (long)Math.Floor(clock), (long)Math.Round(readout.Altitude), (long)Math.Round(readout.Speed),
-                (long)Math.Round(readout.Reserve * 10000.0), (long)Math.Round(readout.SpeedToSpare), (int)readout.Tone, readout.ReserveIsLive, (int)readout.Call,
-                (long)Math.Round(readout.CallValue * 1000.0), flight.BeatsPassed, flight.LostAtBeat, (long)Math.Round(rate * 10.0), (int)_flight.Camera.Shot, _flight.Camera.Manual,
-                proofs.Flights, double.IsNaN(readout.TargetSpeed) ? -1 : (long)Math.Round(readout.TargetSpeed));
-            if (shown.Equals(_strip))
+            if (_chaptersShown.Moved(flight.BeatsPassed, flight.LostAtBeat))
             {
-                return;
+                _view.SetChapters(WatchText.Chapters, flight.BeatsPassed, flight.LostAtBeat);
             }
 
-            _strip = shown;
-            _view.SetChapters(WatchText.Chapters, flight.BeatsPassed, flight.LostAtBeat);
-            _view.SetLive(result ? WatchText.Result : WatchText.Live, rate > 1.01 && !result ? format.Rate(rate) : string.Empty, ticket.Title + " · " + ticket.Cargo,
-                WatchText.CameraLine(_flight.Camera.Shot, _flight.Camera.Manual));
-            _view.SetFigures(format.MissionClock(clock), format.Altitude(readout.Altitude), format.FlightSpeed(readout.Speed), WatchText.SpeedOf(format, readout.TargetSpeed));
+            if (_liveShown.Moved(result ? 1 : 0, (long)Math.Round(rate * 10.0), (long)_flight.Camera.Shot, _flight.Camera.Manual ? 1 : 0))
+            {
+                _view.SetLive(result ? WatchText.Result : WatchText.Live, rate > 1.01 && !result ? format.Rate(rate) : string.Empty, _nameLine,
+                    WatchText.CameraLine(_flight.Camera.Shot, _flight.Camera.Manual));
+            }
 
-            // The bar: zero at its left edge, Prove's forecast at its middle (UX §5.2).
+            // The figures: each as the formatter shows it — whole seconds, whole kilometres (metres under ten), whole metres a second.
+            bool figures = false;
+            if (_clockShown.Moved(clock < 0 ? -(long)Math.Ceiling(-clock) : (long)Math.Floor(clock), clock < 0 ? 1 : 0))
+            {
+                _clockText = format.MissionClock(clock);
+                figures = true;
+            }
+
+            double altitude = readout.Altitude;
+            if (_altitudeShown.Moved(Math.Abs(altitude) >= 10000 ? (long)Math.Round(altitude / 1000.0) : (long)Math.Round(Math.Max(0, altitude)), Math.Abs(altitude) >= 10000 ? 1 : 0))
+            {
+                _altitudeText = format.Altitude(altitude);
+                figures = true;
+            }
+
+            if (_speedShown.Moved((long)Math.Round(Math.Abs(readout.Speed))))
+            {
+                _speedText = format.FlightSpeed(readout.Speed);
+                figures = true;
+            }
+
+            long target = double.IsNaN(readout.TargetSpeed) ? -1 : (long)Math.Round(readout.TargetSpeed);
+            if (_targetShown.Moved(target))
+            {
+                _targetText = WatchText.SpeedOf(format, readout.TargetSpeed);
+                figures = true;
+            }
+
+            if (figures)
+            {
+                _view.SetFigures(_clockText, _altitudeText, _speedText, _targetText);
+            }
+
+            // The bar: zero at its left edge, Prove's forecast at its middle (UX §5.2). A tenth of a per cent is what its figure shows.
             double proven = readout.ProvenReserve;
-            double scale = proven > 0 ? 2.0 * proven : 0.05;
-            _view.SetReserve(WatchText.ReserveValue(format, readout.Reserve, readout.Tone),
-                WatchText.ReserveSub(readout.ReserveIsLive, result || phase == WatchPhase.Orbit || phase == WatchPhase.Released, format, proven),
-                WatchText.SpareLine(format, readout.SpeedToSpare), (float)(readout.Reserve / scale), (float)(proven / scale), (int)readout.Tone);
-            _view.SetDirector(WatchText.Call(readout.Call, readout.CallValue, ticket, readout, _company.Proofs.Current, format, ticket.Record.Sheet.Booster.EngineCount));
+            bool final = result || phase == WatchPhase.Orbit || phase == WatchPhase.Released;
+            if (_reserveShown.Moved((long)Math.Round(readout.Reserve * 1000.0), (long)Math.Round(proven * 1000.0), (long)Math.Round(readout.SpeedToSpare),
+                    (int)readout.Tone * 4 + (readout.ReserveIsLive ? 2 : 0) + (final ? 1 : 0)))
+            {
+                double scale = proven > 0 ? 2.0 * proven : 0.05;
+                _view.SetReserve(WatchText.ReserveValue(format, readout.Reserve, readout.Tone), WatchText.ReserveSub(readout.ReserveIsLive, final, format, proven),
+                    WatchText.SpareLine(format, readout.SpeedToSpare), (float)(readout.Reserve / scale), (float)(proven / scale), (int)readout.Tone);
+            }
+
+            ProofActivity proofs = _company.Proofs.Current;
+            if (_directorShown.Moved((long)readout.Call, WatchText.CallKey(readout.Call, readout.CallValue), proofs.Flights * 1000L + proofs.Planned,
+                    target * 4 + (int)readout.Tone))
+            {
+                _view.SetDirector(WatchText.Call(readout.Call, readout.CallValue, ticket, readout, proofs, format, ticket.Record.Sheet.Booster.EngineCount));
+            }
         }
 
         void Result(WatchTicket ticket, ICompanyFormatter format)
