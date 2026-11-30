@@ -158,6 +158,24 @@ namespace Spatium.Company.Commands
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Manifest.Plan(s, DesignId, DestinationId, JobIds, SpareRoom);
     }
 
+    /// <summary>The company's name, as the founder typed it on the pad at dawn (UX §1.2). An empty name is refused.</summary>
+    public sealed class NameCompany : ICompanyCommand
+    {
+        public NameCompany(string name) => Name = (name ?? string.Empty).Trim();
+        public string Name { get; }
+        public string Kind => "name";
+        public CommandSource Source => CommandSource.Player;
+        public string Describe() => "Name the company " + Name;
+
+        public RuleResult Execute(CompanyState s, ICompanyRules r)
+        {
+            if (Name.Length == 0)
+                return RuleResult.Refused("A company needs a name.");
+            s.Identity.Name = Name;
+            return RuleResult.Done;
+        }
+    }
+
     /// <summary>The go for a flight on the Manifest: it flies now.</summary>
     public sealed class GoForLaunch : ICompanyCommand
     {

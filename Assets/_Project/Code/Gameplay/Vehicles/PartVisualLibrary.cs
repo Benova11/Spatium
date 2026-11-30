@@ -31,6 +31,8 @@ namespace Spatium.Gameplay.Vehicles
 
         public float CentreAbovePivot(string partId) => _centres.TryGetValue(partId, out float centre) ? centre : 0f;
 
+        public float AxialScale(string partId) => 1f;
+
         public async UniTask ExecuteAsync(CancellationToken cancellationToken = default)
         {
             for (int i = 0; i < _library.Parts.Count; i++)

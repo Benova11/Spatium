@@ -84,7 +84,10 @@ namespace Spatium.Core.Proving
 
         public void Publish(in VehicleCreated e) { }
         public void Publish(in VehicleDestroyed e) { }
-        public void Publish(in StageSeparated e) { }
+        /// <summary>Every separation, in order (simulation time, the part that let go).</summary>
+        public System.Collections.Generic.List<StageSeparated> Separations { get; } = new System.Collections.Generic.List<StageSeparated>();
+
+        public void Publish(in StageSeparated e) => Separations.Add(e);
         public void Publish(in EngineStateChanged e) { }
         public void Publish(in SituationChanged e) { }
         public void Publish(in WarpRateChanged e) { }

@@ -13,7 +13,7 @@ namespace Spatium.Tests.EditMode.Core.Headless
     /// <summary>
     /// The guard against a third composition root drifting (S7 T1): the headless world's step (<see cref="HeadlessWorld"/>, the one the tests
     /// and the proofs fly) must run the sandbox scope's phases in the scope's order. In the fast loop the scope's order is read from its source
-    /// (<c>SandboxLifetimeScope</c>'s <c>new SimulationPhaseOrder(…)</c>: the types it resolves, in order); the Unity suite also compares the
+    /// (<c>FlightSceneInstaller</c>'s <c>new SimulationPhaseOrder(…)</c>, which <c>SandboxLifetimeScope</c> registers: the types it resolves, in order); the Unity suite also compares the
     /// resolved scope (<c>SandboxScopeResolveTests</c>). The headless world's step probe is its one extra phase and is left out.
     /// </summary>
     public sealed class HeadlessPhaseOrderGuardTests
@@ -61,9 +61,10 @@ namespace Spatium.Tests.EditMode.Core.Headless
 
         static string ScopeSource([CallerFilePath] string here = "")
         {
-            // Tests/EditMode/Core/Headless/<this file> → Assets/_Project/Code/App/SandboxLifetimeScope.cs (relative paths from the project root in Unity).
+            // Tests/EditMode/Core/Headless/<this file> → Assets/_Project/Code/App/Installers/FlightSceneInstaller.cs (relative paths from the project root in
+            // Unity): the flight scene's simulation — the sandbox scope's and the watched flight's — is registered there (S8 T6).
             string project = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here) ?? ".", "..", "..", "..", ".."));
-            return Path.Combine(project, "Code", "App", "SandboxLifetimeScope.cs");
+            return Path.Combine(project, "Code", "App", "Installers", "FlightSceneInstaller.cs");
         }
     }
 }

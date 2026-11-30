@@ -52,62 +52,16 @@ namespace Spatium.App
     /// <see cref="RootLifetimeScope"/> through <c>VContainerSettings</c>. The scene and these references are
     /// written by <c>SandboxSceneBuilder</c> (Spatium / Setup / Set up project).
     /// </summary>
-    public sealed class SandboxLifetimeScope : LifetimeScope
+    public sealed class SandboxLifetimeScope : FlightSceneScope
     {
-        [Header("Data")]
-        [SerializeField] UniverseAsset _universe;
-        [SerializeField] PartLibraryAsset _partLibrary;
-        [SerializeField] SimulationSettingsAsset _simulation;
-        [SerializeField] CameraRigSettings _cameraRig;
-        [SerializeField] FlightControlSettings _flightControl;
-        [SerializeField] MapSettings _mapSettings;
-        [SerializeField] PlanningSettingsAsset _planningSettings;
-        [SerializeField] ScenePresentationSettings _scenePresentation;
-        [SerializeField] SkySettings _skySettings;
-        [Tooltip("Low, Medium, High: the player's choice picks one (living-vehicle UX §12).")]
-        [SerializeField] GraphicsQualityTier[] _graphicsQualityTiers;
-        [SerializeField] LaunchFacilityLibraryAsset _launchFacilities;
-        [SerializeField] VehicleEffectsAsset _vehicleEffects;
-        [SerializeField] TerrainSettings _terrain;
-        [SerializeField] CockpitSettings _cockpit;
-        [SerializeField] Spatium.Gameplay.Entry.EntryEffectsSettings _entryEffects;
-        [SerializeField] Spatium.Gameplay.Sea.OceanSettings _ocean;
-        [SerializeField] LaunchLookSettings _launchLook;
-
-        [Header("Scene")]
-        [SerializeField] HdrpSkyRenderer _sky;
-        [SerializeField] HdrpGraphicsQualityService _graphicsQualityService;
-        [SerializeField] CameraView _camera;
-        [SerializeField] VehicleRoot _vehicleRoot;
-        [SerializeField] MapView _map;
-        [SerializeField] LaunchSiteView _launchSite;
-
-        [Header("HUD")]
-        [SerializeField] HudSettings _hudSettings;
-        [SerializeField] FlightHudView _hud;
-        [SerializeField] MapOverlayView _mapOverlay;
-        [SerializeField] FlightMenuView _flightMenu;
-        [SerializeField] PlanningHudView _planningHud;
-        [SerializeField] MapPlanningView _mapPlanning;
-        [SerializeField] ProgramHudView _programHud;
-        [SerializeField] LandingHudView _landingHud;
-        [SerializeField] EntryHudView _entryHud;
-        [SerializeField] SystemsHudView _systemsHud;
-        [SerializeField] CockpitPanelView _cockpitPanel;
-        [SerializeField] Spatium.UI.Saves.SaveScreenView _saveScreen;
-        [SerializeField] Spatium.UI.Settings.SettingsScreenView _settingsScreen;
-
-        [Header("Audio")]
-        [SerializeField] FlightAudioSettings _flightAudioSettings;
-        [SerializeField] UnityAudioService _audio;
-
         protected override void Configure(IContainerBuilder builder)
         {
-            RequireReferences();
+            FlightSceneAssets scene = RequireScene();
 
-            RegisterData(builder);
-            RegisterSimulation(builder);
-            RegisterPresentation(builder);
+            FlightSceneInstaller.RegisterData(builder, scene);
+            FlightSceneInstaller.RegisterSimulation(builder, scene);
+            FlightSceneInstaller.RegisterPresentation(builder, scene);
+            RegisterFrameOrder(builder);
             RegisterStartup(builder);
 
             builder.RegisterEntryPoint<SandboxLoop>();
@@ -117,142 +71,8 @@ namespace Spatium.App
 #endif
         }
 
-        void RequireReferences()
+        static void RegisterFrameOrder(IContainerBuilder builder)
         {
-            if (_universe == null || _partLibrary == null || _simulation == null || _cameraRig == null || _flightControl == null
-                || _mapSettings == null || _planningSettings == null || _planningHud == null || _mapPlanning == null || _scenePresentation == null || _skySettings == null || _graphicsQualityTiers == null || _graphicsQualityTiers.Length != 3 || _launchFacilities == null
-                || _vehicleEffects == null || _terrain == null || _graphicsQualityService == null || _sky == null || _camera == null || _vehicleRoot == null || _map == null || _launchSite == null
-                || _hudSettings == null || _hud == null || _mapOverlay == null || _flightMenu == null || _programHud == null || _landingHud == null || _flightAudioSettings == null || _audio == null
-                || _cockpit == null || _cockpitPanel == null || _saveScreen == null || _settingsScreen == null || _entryHud == null || _systemsHud == null || _entryEffects == null || _ocean == null || _launchLook == null)
-            {
-                throw new InvalidOperationException(
-                    $"{nameof(SandboxLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
-            }
-        }
-
-        void RegisterData(IContainerBuilder builder)
-        {
-            builder.RegisterInstance(_universe);
-            builder.RegisterInstance(_partLibrary);
-            builder.RegisterInstance(_cameraRig);
-            builder.RegisterInstance(_flightControl);
-            builder.RegisterInstance(_mapSettings);
-            builder.RegisterInstance(_scenePresentation);
-            builder.RegisterInstance(_skySettings);
-            // The tier the session starts with: the player's choice (UX §12); a change in flight applies through GraphicsQualityPresenter.
-            builder.Register(resolver => resolver.Resolve<GraphicsQualityTiers>().Tier(resolver.Resolve<Spatium.Services.Settings.IUserSettings>().Quality),
-                Lifetime.Scoped);
-            builder.RegisterInstance(_launchFacilities);
-            builder.RegisterInstance(_vehicleEffects);
-
-            // Definitions cross into Core as plain records, built once by the mappers (rules §9).
-            builder.Register<IBodyCatalog>(_ => BodyDefinitionMapper.ToCatalog(_universe), Lifetime.Scoped);
-            builder.Register<IPartCatalog>(_ => VehicleDefinitionMapper.ToCatalog(_partLibrary), Lifetime.Scoped);
-            builder.Register<BodyPresentationCatalog>(Lifetime.Scoped).As<IBodyPresentationCatalog>();
-            builder.Register<SolarSystem>(Lifetime.Scoped).As<ISolarSystem>();
-        }
-
-        void RegisterSimulation(IContainerBuilder builder)
-        {
-            // The simulation's tunables come from their asset (rules §9), mapped into Core's records once.
-            builder.RegisterInstance(_simulation.ToSimulationSettings());
-            builder.Register(_ =>
-            {
-                var state = new UniverseState { Seed = 1 };
-                state.Restore(_universe.StartTime, 0, 0);
-                return state;
-            }, Lifetime.Scoped);
-            builder.Register<UniverseReader>(Lifetime.Scoped).As<IUniverseReader>();
-            builder.Register<SimulationClock>(Lifetime.Scoped).As<ISimulationClock, ISimulationClockControl, ISimulationClockDriver>();
-            builder.Register<MessagePipeSimulationEvents>(Lifetime.Scoped).As<ISimulationEventSink, ISimulationEventQueue>();
-            builder.Register<ILaunchSite>(_ => BodyDefinitionMapper.ToLaunchSite(_universe), Lifetime.Scoped);
-
-            builder.Register<KeplerOrbitMath>(Lifetime.Scoped).As<IOrbitMath>();
-            builder.Register<KeplerEphemeris>(Lifetime.Scoped).As<IEphemeris>();
-            builder.Register<BodyFrames>(Lifetime.Scoped).As<IBodyFrames>();
-            builder.Register<PatchedConicsGravityModel>(Lifetime.Scoped).As<IGravityModel>();
-            builder.Register<OrbitReader>(Lifetime.Scoped).As<IOrbitReader>();
-            // Prediction and planning (Sprint 4 T2), their tunables from the planning asset (one home).
-            PlanningInstaller.RegisterSettings(builder, _planningSettings);
-            PlanningInstaller.RegisterCore(builder);
-
-            // One installer per feature (S5 T8, review E8); each registers its own step phases, ordered below.
-            VehicleInstaller.Register(builder, _flightControl);
-            FlightPhysicsInstaller.Register(builder, _simulation);
-            ContactInstaller.Register(builder, _simulation);
-            FlightProgramInstaller.Register(builder, _flightControl);
-            // Sprint 5 T4: ASCENT from a surface, ENTRY, the return planners, the mission record and the checkpoints.
-            ReturnInstaller.Register(builder, _flightControl);
-            FlightProgramInstaller.RegisterProgramTable(builder);
-            // Sprint 6 T4: the living vehicle — power, life support, attitude propellant, comms.
-            VehicleSystemsInstaller.Register(builder, _simulation);
-            // Sprint 6 T5: flight saves on disk (quicksave, autosaves at the checkpoint moments, load).
-            SaveInstaller.Register(builder);
-
-            // The phase order, written out (rules §11.2). This list is the simulation step.
-            builder.Register(
-                resolver => new SimulationPhaseOrder(
-                    resolver.Resolve<CheckpointPhase>(),
-                    resolver.Resolve<HeightFieldCommitPhase>(),
-                    resolver.Resolve<Spatium.Core.VehicleSystems.VehicleSystemsPhase>(),
-                    resolver.Resolve<GuidancePhase>(),
-                    resolver.Resolve<ControlPhase>(),
-                    resolver.Resolve<RailsHandoffPhase>(),
-                    resolver.Resolve<PropulsionPhase>(),
-                    resolver.Resolve<AerodynamicsPhase>(),
-                    resolver.Resolve<ParachutePhase>(),
-                    resolver.Resolve<GravityPhase>(),
-                    resolver.Resolve<ContactPhase>(),
-                    resolver.Resolve<StructurePhase>(),
-                    resolver.Resolve<IntegrationPhase>(),
-                    resolver.Resolve<ThermalPhase>(),
-                    resolver.Resolve<CoastPhase>(),
-                    resolver.Resolve<ReferenceFramePhase>(),
-                    resolver.Resolve<Spatium.Core.Mission.MissionRecorderPhase>(),
-                    resolver.Resolve<Spatium.Core.Mission.MissionSystemsRecorderPhase>()),
-                Lifetime.Scoped);
-
-            // Built here, not auto-wired: Core's coordinator takes its phases as a list, which comes from the named order.
-            builder.Register(
-                resolver => new SimulationCoordinator(
-                    resolver.Resolve<UniverseState>(),
-                    resolver.Resolve<SimulationPhaseOrder>().Phases,
-                    resolver.Resolve<SimulationSettings>(),
-                    resolver.Resolve<ISimulationClockDriver>(),
-                    resolver.Resolve<IRailsPolicy>(),
-                    resolver.Resolve<IWarpLimits>(),
-                    resolver.Resolve<ISimulationEventSink>()),
-                Lifetime.Scoped).As<ISimulationCoordinator, ISimulationCoordinatorCarry>();
-        }
-
-        void RegisterPresentation(IContainerBuilder builder)
-        {
-            builder.RegisterComponent(_sky).As<ISkyRenderer, ISkyRendererSetup, IShadowRangeReader>();
-            builder.RegisterComponent(_graphicsQualityService).As<IGraphicsQualityService>();
-            builder.RegisterComponent(_camera);
-            builder.RegisterComponent(_vehicleRoot);
-            builder.RegisterComponent(_map);
-            builder.RegisterComponent(_launchSite);
-            SessionInstaller.Register(builder);
-            // The flight camera's views (CHASE → COCKPIT → DOWN) and the cockpit (Sprint 5 T6).
-            CockpitInstaller.RegisterCamera(builder);
-            CockpitInstaller.Register(builder, _cockpit, _cockpitPanel);
-            PlanningInstaller.RegisterPresentation(builder, _planningHud, _mapPlanning);
-            HudInstaller.Register(builder, _hudSettings, _hud, _mapOverlay);
-            HudInstaller.RegisterSystems(builder, _systemsHud);
-            EntryInstaller.Register(builder, _entryHud);
-            FlightComputerInstaller.Register(builder, _programHud, _landingHud);
-            // The flight menu (Esc): resume, the reverts, exit (vehicle-assembly UX §12).
-            builder.RegisterComponent(_flightMenu);
-            builder.Register<FlightMenuPresenter>(Lifetime.Scoped).AsSelf().As<IFlightMenu>();
-            // S6 T6b: saves and settings on screen (F5/F9, the save and settings pages, the indicator, the periodic autosave, the settings applied).
-            SaveScreenInstaller.RegisterFlight(builder, _saveScreen, _settingsScreen, _graphicsQualityTiers);
-            AudioInstaller.Register(builder, _flightAudioSettings, _audio);
-            TerrainInstaller.Register(builder, _terrain);
-            ReturnLookInstaller.Register(builder, _entryEffects, _ocean);
-            LaunchLookInstaller.Register(builder, _launchLook);
-            ExposureInstaller.Register(builder);
-
             // The presentation order, written out: session keys → warp (and warp to next event) → input (and redesignation) → focus (moves
             // the origin) → sky → the Sun at the focus and the light it gives the effects → the sea (waves and the ocean surface) → the
             // launch site and its floodlights → vehicles (then their plumes' light and the pad's steam, afloat on the swell, their

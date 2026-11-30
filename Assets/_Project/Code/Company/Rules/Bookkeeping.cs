@@ -71,6 +71,9 @@ namespace Spatium.Company.Rules
             CompanyEventType.RivalBidSoon, CompanyEventType.DeadlineSoon, CompanyEventType.NewJob, CompanyEventType.DesignReady,
             CompanyEventType.QualificationDone, CompanyEventType.FlightFailed, CompanyEventType.RivalFirstAchieved, CompanyEventType.CashLow,
             CompanyEventType.YearEnded, CompanyEventType.Bankrupt, CompanyEventType.DeadlineMissed,
+            // UX §2.6 stop 9 (S8 T6): a first flight's end is a stop whether it reached its orbit or not, and so is a first of yours —
+            // the watched flight's result is the halt the Board comes back to. A routine launch that succeeds is not (RoutineLaunch).
+            CompanyEventType.FlightSucceeded, CompanyEventType.FirstAchieved,
         };
 
         public bool StopsByDefault(CompanyEventType type) => Stops.Contains(type);

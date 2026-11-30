@@ -81,8 +81,10 @@ namespace Spatium.Core.Proving
     {
         public AscentOutcome(AscentOutcomeKind kind, string reason, double apoapsisAltitude, double periapsisAltitude, double inclination,
             double residualDeltaV, double shortfall, double maxDynamicPressure, double maxDynamicPressureAltitude, double maxUtilisation,
-            string worstJoint, AscentBreak? breakup, AscentLosses losses, long steps, double flightTime, LaunchFacts facts, int engineOutPart, AscentEndState end)
+            string worstJoint, AscentBreak? breakup, AscentLosses losses, long steps, double flightTime, LaunchFacts facts, int engineOutPart, AscentEndState end,
+            AscentTimeline timeline = null)
         {
+            Timeline = timeline ?? AscentTimeline.Empty;
             End = end;
             Kind = kind;
             Reason = reason;
@@ -153,6 +155,70 @@ namespace Spatium.Core.Proving
         /// <summary>The vehicle's body-relative state vector and the time when the flight ended (the true orbit it was left on, node and phase included).</summary>
         public AscentEndState End { get; }
 
+        /// <summary>When the flight's events happened (lift-off, max-q, each separation, the end).</summary>
+        public AscentTimeline Timeline { get; }
+
         public override string ToString() => $"{Kind}: {Reason}";
+    }
+
+    /// <summary>One separation of a flight: when (from lift-off, s) and the part that let go (a stage's joint, the fairing).</summary>
+    public readonly struct AscentSeparation
+    {
+        public AscentSeparation(double time, int partInstanceId)
+        {
+            Time = time;
+            PartInstanceId = partInstanceId;
+        }
+
+        public double Time { get; }
+        public int PartInstanceId { get; }
+    }
+
+    /// <summary>
+    /// When a headless ascent's events happened (immutable, s; S8 T6: the webcast's timeline of a flight flown again live): how long after
+    /// the program engaged it left the pad, then from lift-off: the largest dynamic pressure, each separation in order, the propulsion
+    /// lost (NaN when none was) and the end.
+    /// </summary>
+    public sealed class AscentTimeline
+    {
+        public static readonly AscentTimeline Empty = new AscentTimeline(double.NaN, double.NaN, System.Array.Empty<AscentSeparation>(), double.NaN, 0);
+
+        public AscentTimeline(double liftOffDelay, double maxDynamicPressureTime, System.Collections.Generic.IReadOnlyList<AscentSeparation> separations,
+            double propulsionLostTime, double endTime)
+        {
+            LiftOffDelay = liftOffDelay;
+            MaxDynamicPressureTime = maxDynamicPressureTime;
+            Separations = separations ?? System.Array.Empty<AscentSeparation>();
+            PropulsionLostTime = propulsionLostTime;
+            EndTime = endTime;
+        }
+
+        /// <summary>From the program's engagement to lift-off, s (NaN when it never left the pad).</summary>
+        public double LiftOffDelay { get; }
+
+        /// <summary>From lift-off, s (NaN when it never flew).</summary>
+        public double MaxDynamicPressureTime { get; }
+
+        public System.Collections.Generic.IReadOnlyList<AscentSeparation> Separations { get; }
+
+        /// <summary>From lift-off, s; NaN when no propulsion loss was planned or it never came to it.</summary>
+        public double PropulsionLostTime { get; }
+
+        /// <summary>From lift-off to the flight's end, s.</summary>
+        public double EndTime { get; }
+
+        /// <summary>The time of the separation of part <paramref name="partInstanceId"/>, s from lift-off; NaN when it never separated.</summary>
+        public double SeparationOf(int partInstanceId)
+        {
+            for (int i = 0; i < Separations.Count; i++)
+            {
+                if (Separations[i].PartInstanceId == partInstanceId)
+                {
+                    return Separations[i].Time;
+                }
+            }
+
+            return double.NaN;
+        }
     }
 }

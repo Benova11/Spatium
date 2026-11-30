@@ -151,6 +151,13 @@ namespace Spatium.Gameplay.Vehicles
 
             visual.localPosition = new Vector3(0f, -centreAbovePivot, 0f);
             visual.localRotation = Quaternion.identity;
+            float axial = _visuals.AxialScale(partId);
+            if (axial != 1f)
+            {
+                // A part wearing another's art, stretched along its axis about the part's centre.
+                visual.localScale = new Vector3(visual.localScale.x, visual.localScale.y * axial, visual.localScale.z);
+                visual.localPosition = new Vector3(0f, -centreAbovePivot * axial, 0f);
+            }
             return view;
         }
     }
