@@ -42,3 +42,21 @@ Nits: registry lift-off time off by the lift-off delay; tunables outside `WatchS
 0.92/1.08); wasted plan flights at the clamp; `WatchSceneStage` (`_backdrop` unchecked, duplicate summary); a
 non-first flight's go now says nothing on the Board (ask UX); presenter-side vehicle edits (`ReleasePayload`,
 `LoseEngines`) are candidates for queued simulation commands.
+
+## C. T10 (fixes) and T4 (Board, Jobs, Record) — second pass, `development` at `96e8f3a6`
+
+T10: every claim closed except A-S7 (partly: under Design or Record the Board still reads the company, factory and
+designs each revision for the top bar — cheap). No new bug. T4: stepping months gives the same state and log as the
+instant run; stops are neither skipped nor repeated; no per-frame cost; presenters hold no rules; disposal clean.
+**Verdict: changes required** — one blocker, then approve with nits. Fixes go to T7.
+
+| # | Finding | Where | Fix |
+|---|---------|-------|-----|
+| C-B1 (blocker) | A signed job on a Manifest flight dated after its deadline gets no warning; it is charged the penalty and can go to the rival (UX §2.6 stop 1 has no rule in the model) | `Company/Rules/Lookahead.cs:66-67`, `JobMarket.cs:108-122` | `Lookahead.Scan` warns when the planned flight is after the deadline; a late flag on `ManifestRowView`; the row amber; a golden test |
+| C-S1 | `TimeRun` relies on `BoardPresenter` to stop it on a screen change; one more month can end in that frame | `BoardPresenter.cs:84-88` | `TimeRun.Tick` reads the screen itself |
+
+Nits: N1 `WatchFiling.TakeUp` matches a plan to a flight by number only (wrong after an Undo of a go — fix before Undo
+ships); N2 a filing plan can run beside the pad's; N3 the strip's keys copy the formatter's 10 km threshold; N4 two
+scopes can write the save slot at once; N5 the wire's rotation resets every refresh so it never turns while time runs;
+N6 `BoardMap.Draw` computes apsides inline (behind `IOrbitMath`); N7 tab indices still magic numbers, two
+`CompanyInputFrame` constructors. Note: the Record opens on a second Enter after the year-end stop, not by itself.
