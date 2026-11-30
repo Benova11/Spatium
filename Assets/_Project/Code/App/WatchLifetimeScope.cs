@@ -51,7 +51,7 @@ namespace Spatium.App
 {
     /// <summary>
     /// The composition root of a company flight being watched (S8 T6; year-one UX §5): the launch scene loaded beside the company scene,
-    /// its scope a child of <see cref="CompanyLifetimeScope"/> (<see cref="WatchStage"/> parents it). It is the Test Range's flight —
+    /// its scope a child of <see cref="CompanyLifetimeScope"/> (<see cref="WatchSceneStage"/> parents it). It is the Test Range's flight —
     /// the same simulation, phase for phase, and the same views, registered by the same installer (<see cref="FlightSceneInstaller"/>)
     /// — with four things of its own: the vehicle comes from the block's sheet and its parts from the flight's own catalogue; the
     /// program is the proof's, engaged by <see cref="WatchDirector"/> and by nothing else — no input wrapper is read, so no key reaches
@@ -92,7 +92,7 @@ namespace Spatium.App
         {
             if (Parent == null || Parent.Container == null || !Parent.Container.TryResolve(out WatchCompanyLink link))
             {
-                throw new InvalidOperationException($"{nameof(WatchLifetimeScope)} opens under the company scene's scope ({nameof(WatchStage)} parents it).");
+                throw new InvalidOperationException($"{nameof(WatchLifetimeScope)} opens under the company scene's scope ({nameof(WatchSceneStage)} parents it).");
             }
 
             builder.RegisterInstance(link.Desk).As<IWatchDesk, IWatchDeskReader>();

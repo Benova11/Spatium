@@ -29,6 +29,13 @@ not only third-party wrappers.
   `SandboxLifetimeScope` (the sandbox scene: simulation, floating origin, views, camera, controllers). Every other
   scene has its own scope: `EntryLifetimeScope`, `AssemblyLifetimeScope`, `CompanyLifetimeScope` (the company game:
   its rules, the flight side behind its contracts, saves, screens).
+- **A flight scene is registered once.** The Test Range (`SandboxLifetimeScope`) and a company flight being watched
+  (`WatchLifetimeScope`) both derive from `FlightSceneScope` and register the same simulation and views through
+  `FlightSceneInstaller`; each writes out only its own frame order, startup list and entry points. Watch registers no
+  input for the vehicle: the proof's program, engaged by `WatchDirector`, is all it gets.
+- **A child scope takes its parent through one link.** The Watch scene loads beside the company scene with its scope a
+  child of the company's. A child that asks for a parent's `Scoped` service is given a *new copy* (VContainer), so the
+  child takes one `Singleton` link object (`WatchCompanyLink`) and registers its members as instances.
 - Registration lives only in `Spatium.App`. Large scopes split into `Installers/` (one per feature).
 - One constructor per class; more than 7 dependencies is a split-or-justify trigger — group related deps
   behind a facade.
@@ -54,7 +61,8 @@ not only third-party wrappers.
 
 - Generic `IState { OnEnter, OnExit, Tick }` + `StateMachine`, ticked only by `StateMachineManager`.
 - Game flow: `Boot → Entry → Assembly ⇄ Sandbox` (the Test Range) and `Entry ⇄ Company`; inside the company scene its
-  own machine, `Board ⇄ Design ⇄ Watch → Record` (`ICompanyFlowStateMachine`).
+  own machine, `Board ⇄ Design ⇄ Watch → Record` (`ICompanyFlowStateMachine`). The Watch state opens the launch scene
+  through `IWatchStage` and closes it on exit; a new company starts in it (the opening flight on the pad).
 - Each machine has its own contract (`IGameFlowStateMachine`, …) and its states a marker interface
   (`IGameFlowState`). Never register a bare `IStateMachine`/`IState`.
 - States orchestrate only — **no physics or orbit math in a state.**
@@ -224,6 +232,11 @@ Editor-only: Spatium.EditorTools · Tests: Spatium.Tests.EditMode, Spatium.Tests
   engineer's search) is read off the main thread on a copy of the state made on it, and handed back there (`IDeskReadings`).
   A screen's own working state (the desk's draft) is not company state; a proof's verdict is a kind and its numbers, worded
   by the UI text tables, and company numbers are formatted by `ICompanyFormatter` only.
+- **A watched flight is the company's flight** (`Gameplay/Company/Watch`). The record watched is the go command applied to
+  a copy of the year; the same command is applied for real when the flight has been watched or skipped (`IWatchDesk`), so
+  the year after is the same bit for bit. The draw reaches the simulation as inputs only — the engines' day (one factor
+  on specific impulse) found so the flight ends with the Δv to spare the resolution says, and the propulsion lost at the
+  beat when a part fails (`IWatchPlanner`) — flown once headlessly as the flight of record, then again in the scene.
 - Diagnostics and dev/test tooling live in their own assemblies, out of shipping builds. Editor tooling and
   test assemblies may reference `Spatium.App` and Addressables when they need to (the scaffold builds the scope
   prefabs); no shipped assembly may.

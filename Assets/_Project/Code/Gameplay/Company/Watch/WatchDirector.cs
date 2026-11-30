@@ -131,7 +131,7 @@ namespace Spatium.Gameplay.Company.Watch
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _count = settings.Countdown;
             // A first flight's go has been given on the Board; the opening flight waits for "Watch the launch".
-            LaunchRequested = desk.Ticket != null && !desk.Ticket.Booked;
+            LaunchRequested = desk.Ticket != null && desk.Ticket.Occasion != WatchOccasion.Opening;
         }
 
         public WatchPhase Phase { get; private set; }

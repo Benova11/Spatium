@@ -15,7 +15,7 @@ namespace Spatium.App
     /// the company's commands — turns the company scene's own picture off while it is up, and takes the scene away again. Opening and
     /// closing are queued one behind the other: a close asked for while the scene still loads waits for the load.
     /// </summary>
-    public sealed class WatchStage : IWatchStage, IDisposable
+    public sealed class WatchSceneStage : IWatchStage, IDisposable
     {
         readonly IAdditiveScenes _scenes;
         readonly GameFlowConfig _config;
@@ -25,7 +25,7 @@ namespace Spatium.App
         UniTask _last = UniTask.CompletedTask;
         bool _disposed;
 
-        public WatchStage(IAdditiveScenes scenes, GameFlowConfig config, LifetimeScope company, CompanyBackdropView backdrop, ILogService log)
+        public WatchSceneStage(IAdditiveScenes scenes, GameFlowConfig config, LifetimeScope company, CompanyBackdropView backdrop, ILogService log)
         {
             _scenes = scenes ?? throw new ArgumentNullException(nameof(scenes));
             _config = config ?? throw new ArgumentNullException(nameof(config));
@@ -71,7 +71,7 @@ namespace Spatium.App
             }
             catch (Exception exception)
             {
-                _log.Exception(nameof(WatchStage), exception);
+                _log.Exception(nameof(WatchSceneStage), exception);
             }
         }
     }

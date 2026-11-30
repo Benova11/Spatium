@@ -18,8 +18,10 @@ namespace Spatium.Gameplay.Company.Watch
     public sealed class WatchTicket
     {
         public WatchTicket(string manifestEntryId, FlightRecord record, string title, string cargo, string destinationName, string assetKey,
-            double monthlyIncomeM = 0, string note = null)
+            double monthlyIncomeM = 0, string note = null, WatchOccasion occasion = WatchOccasion.FirstFlight)
         {
+            // A flight with no go to give is not a first flight being flown: it is one seen again.
+            Occasion = string.IsNullOrEmpty(manifestEntryId) && occasion == WatchOccasion.FirstFlight ? WatchOccasion.Replay : occasion;
             MonthlyIncomeM = monthlyIncomeM;
             Note = note ?? string.Empty;
             ManifestEntryId = manifestEntryId ?? string.Empty;
@@ -34,6 +36,10 @@ namespace Spatium.Gameplay.Company.Watch
         public string ManifestEntryId { get; }
 
         public bool Booked => ManifestEntryId.Length == 0;
+
+        /// <summary>What kind of watching this is (how it starts).</summary>
+        public WatchOccasion Occasion { get; }
+
 
         /// <summary>The flight as the company records it.</summary>
         public FlightRecord Record { get; }
@@ -148,5 +154,18 @@ namespace Spatium.Gameplay.Company.Watch
         /// being flown, for the orbital records it leaves.
         /// </summary>
         Filing = 5,
+    }
+
+    /// <summary>What kind of watching a ticket is for: how the flight starts and whether its end books anything.</summary>
+    public enum WatchOccasion
+    {
+        /// <summary>A first flight given its go on the Board: the count runs as soon as the day's flight is ready.</summary>
+        FirstFlight = 0,
+
+        /// <summary>A new company's opening flight: the pad at dawn, the founder's name, "Watch the launch" (UX §1.2).</summary>
+        Opening = 1,
+
+        /// <summary>A flight from the books seen again: the count runs as soon as it is ready; nothing is booked.</summary>
+        Replay = 2,
     }
 }

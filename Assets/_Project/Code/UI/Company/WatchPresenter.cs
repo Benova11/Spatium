@@ -96,7 +96,7 @@ namespace Spatium.UI.Company
 
             Keys(frameSeconds);
             WatchPhase phase = _flight.Flight.Phase;
-            bool dawn = ticket.Booked && phase == WatchPhase.Standby && !_flight.Flight.LaunchRequested;
+            bool dawn = ticket.Occasion == WatchOccasion.Opening && phase == WatchPhase.Standby && !_flight.Flight.LaunchRequested;
             bool result = phase == WatchPhase.Result;
             _view.SetFaces(dawn, !dawn, result, result && !ticket.Record.Succeeded);
             ICompanyFormatter format = _company.Format;

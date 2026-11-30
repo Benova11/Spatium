@@ -115,7 +115,7 @@ namespace Spatium.UI.Company
                 case WatchCall.PartFailed:
                     return "We have lost the engines " + BeatWords[Math.Min(BeatWords.Length - 1, Math.Max(0, (int)value))] + ". The vehicle will not reach orbit.";
                 case WatchCall.FellShort:
-                    return "The upper stage ran out of fuel " + format.FlightSpeed(value) + " short of orbit.";
+                    return "Guidance: the upper stage cannot reach orbit. It ends " + format.FlightSpeed(value) + " short.";
                 default:
                     return string.Empty;
             }
@@ -131,7 +131,7 @@ namespace Spatium.UI.Company
         /// <summary>Cause first, in physical terms (UX §5.4).</summary>
         public static string WhatHappened(FlightRecord record, ICompanyFormatter format) =>
             record.FailureKind == FlightFailureKind.Shortfall
-                ? "The upper stage ran out of fuel " + format.FlightSpeed(-record.ActualSpeedToSpareMs) + " short of orbit. " + "The payload came back down with it."
+                ? "The upper stage did not have the fuel to reach orbit: it ends " + format.FlightSpeed(-record.ActualSpeedToSpareMs) + " short. The payload comes back down with it."
                 : Capital(record.FailurePart) + ": " + record.FailureCause + ". The rocket could not reach orbit.";
 
         public static string Money(WatchTicket ticket, ICompanyFormatter format) =>

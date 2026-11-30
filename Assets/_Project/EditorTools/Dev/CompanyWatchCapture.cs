@@ -20,7 +20,6 @@ using Spatium.UI.Company;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
-using WatchStage = Spatium.Gameplay.Company.Watch.WatchStage;
 using Object = UnityEngine.Object;
 
 namespace Spatium.EditorTools.Dev
@@ -132,9 +131,8 @@ namespace Spatium.EditorTools.Dev
             Then(Skip, 0, () => Past(WatchBeatKind.MaxQ, 3));
             Then(Skip, 0, () => Past(WatchBeatKind.Staging, 6));
             Then(Skip, 0, () => Past(WatchBeatKind.NoseCover, 6));
-            Shot("17_short_reserve_falling", () => Past(WatchBeatKind.CutOff, -20), 0);
-            Shot("18_short_stage_runs_dry", () => Phase(WatchPhase.Lost), 60);
-            Shot("19_short_failure_card", () => Phase(WatchPhase.Result), 30);
+            Shot("17_short_guidance_calls_it", () => Phase(WatchPhase.Lost), 90);
+            Shot("18_short_failure_card", () => Phase(WatchPhase.Result), 30);
             Then(() =>
             {
                 LogCheck(Flight());
@@ -142,7 +140,18 @@ namespace Spatium.EditorTools.Dev
                 Watch().Resolve<IWatchScreenCommands>().Primary();
                 Debug.Log($"PlayCapture: the shown shortfall booked nothing — state hash {before} before, {Company().Resolve<ICompanyStateHasher>().Hash(State())} after.");
             }, 2, () => Phase(WatchPhase.Result));
-            Shot("20_board_again", OnBoard, 30);
+            // A part that fails: the same full load with a draw that loses the booster's engines at max-q.
+            Then(() => ShowPartFailure(), 20, () => OnBoard() && Company().Resolve<IWatchDeskReader>().Stage == WatchStage.None);
+            Then(() => LogPlan(Desk()), 0, () => Phase(WatchPhase.Ascent));
+            Then(Skip, 0, () => Phase(WatchPhase.Ascent) && Flight().MissionTime >= 3);
+            Shot("19_failure_engines_lost_at_max_q", () => Started() && Flight().PropulsionLost, 60);
+            Shot("20_failure_card", () => Phase(WatchPhase.Result), 30);
+            Then(() =>
+            {
+                LogCheck(Flight());
+                Watch().Resolve<IWatchScreenCommands>().Primary();
+            }, 2, () => Phase(WatchPhase.Result));
+            Shot("21_board_again", OnBoard, 30);
             return steps;
         }
 
@@ -186,6 +195,30 @@ namespace Spatium.EditorTools.Dev
                 c.Resolve<Spatium.Company.Definitions.ScenarioDefinition>().Destination(flown.DestinationId).Name, "capture-short");
             bool shown = c.Resolve<IWatchDesk>().Show(ticket);
             Debug.Log($"PlayCapture: a draw that falls short by {ShortBy:F0} m/s put on the pad: {(shown ? "shown" : "REFUSED")}.");
+        }
+
+        static void ShowPartFailure()
+        {
+            IObjectResolver c = Company();
+            FlightRecord flown = c.Resolve<ICompanyStateCopier>().CopyOf(State().Flights)[0];
+            DesignProof proof = State().Proofs.First(p => p.DestinationId == flown.DestinationId && p.Status == ProofStatus.Proven && p.DesignId == flown.DesignId);
+            flown.PayloadKg = proof.DesignPayloadKg;
+            flown.NominalSpeedToSpareMs = proof.ReserveMs;
+            flown.NominalReserveFraction = proof.ReserveFraction;
+            flown.ReserveAfterLiftoff = proof.ReserveFraction;
+            flown.ReserveAfterStaging = proof.ReserveFraction;
+            flown.ActualSpeedToSpareMs = proof.ReserveMs;
+            flown.ActualReserveFraction = proof.ReserveFraction;
+            flown.Number = State().Flights.Count + 2;
+            flown.Succeeded = false;
+            flown.FailureKind = FlightFailureKind.Routine;
+            flown.FailureBeat = FlightBeat.MaxQ;
+            flown.FailurePart = "first-stage engine";
+            flown.FailureCause = "a turbopump bearing wore through and the engines shut down at max-q";
+            flown.CostM = 42.7;
+            var ticket = new WatchTicket(string.Empty, flown, flown.DesignName + " B" + flown.Block + " · Flight " + flown.Number, "a full load (a scripted draw)",
+                c.Resolve<Spatium.Company.Definitions.ScenarioDefinition>().Destination(flown.DestinationId).Name, "capture-failure");
+            Debug.Log($"PlayCapture: a draw that loses the engines at max-q put on the pad: {(c.Resolve<IWatchDesk>().Show(ticket) ? "shown" : "REFUSED")}.");
         }
 
         static void LogPlan(IWatchDeskReader desk)

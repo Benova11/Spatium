@@ -118,7 +118,15 @@ namespace Spatium.UI.Company
         public string CompanyName => _dawnName.value;
 
         /// <summary>True while the name field has the keyboard (the screen's keys wait).</summary>
-        public bool Typing => _dawnName.focusController != null && _dawnName.focusController.focusedElement == _dawnName;
+        public bool Typing
+        {
+            get
+            {
+                // The field hands its focus to the text input inside it: either counts.
+                var focused = _dawnName.focusController?.focusedElement as VisualElement;
+                return focused != null && (focused == _dawnName || _dawnName.Contains(focused));
+            }
+        }
 
         public void SetCompanyName(string name) => _dawnName.SetValueWithoutNotify(name);
 

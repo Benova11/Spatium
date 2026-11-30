@@ -287,7 +287,7 @@ namespace Spatium.Gameplay.Company.Watch
             }
 
             return Show(new WatchTicket(string.Empty, record, Title(record), opening.AssetName, _company.Scenario.Destination(record.DestinationId).Name, opening.AssetId,
-                opening.TrialIncomeMPerMonth, opening.Description));
+                opening.TrialIncomeMPerMonth, opening.Description, WatchOccasion.Opening));
         }
 
         public bool Show(WatchTicket ticket)

@@ -163,7 +163,7 @@ namespace Spatium.Tests.EditMode.App
                 Task<WatchPlan> nominalPlanning = planner.Plan(nominalTicket, vehicle, proof.Program, CancellationToken.None);
                 yield return Until(() => nominalPlanning.IsCompleted, PlanLimitSeconds, "the nominal day's flight is planned");
                 WatchPlan nominal = nominalPlanning.Result;
-                TestContext.WriteLine($"nominal: company {opening.ActualSpeedToSpareMs:F1} m/s to spare; engines ×{nominal.EngineFactor:F5} after {nominal.Flights} flights; record {nominal.Record}");
+                NUnit.Framework.TestContext.WriteLine($"nominal: company {opening.ActualSpeedToSpareMs:F1} m/s to spare; engines ×{nominal.EngineFactor:F5} after {nominal.Flights} flights; record {nominal.Record}");
                 Assert.That(nominal.Agrees, Is.True, "the flight of record ends as the company's resolution says");
                 Assert.That(nominal.Record.ReachedOrbit, Is.True);
                 Assert.That(WatchPlanner.Spare(nominal.Record), Is.EqualTo(opening.ActualSpeedToSpareMs).Within(settings.ReserveTolerance),
@@ -172,7 +172,7 @@ namespace Spatium.Tests.EditMode.App
                 // Watched to the end: the scene's flight is its record.
                 var nominalDesk = new HeldDesk(nominalTicket, vehicle, nominal);
                 WatchDirector watched = Watch(scope, nominalDesk, double.PositiveInfinity);
-                TestContext.WriteLine($"watched: {watched.Check.ApoapsisAltitude / 1000:F2} × {watched.Check.PeriapsisAltitude / 1000:F2} km, {watched.Check.Spare:F1} m/s left, " +
+                NUnit.Framework.TestContext.WriteLine($"watched: {watched.Check.ApoapsisAltitude / 1000:F2} × {watched.Check.PeriapsisAltitude / 1000:F2} km, {watched.Check.Spare:F1} m/s left, " +
                                       $"T+{watched.Check.FlightTime:F1} s (record T+{nominal.Record.FlightTime:F1} s)");
                 Assert.That(watched.Skipped, Is.False);
                 Assert.That(watched.Check.ReachedOrbit, Is.True);
@@ -181,7 +181,7 @@ namespace Spatium.Tests.EditMode.App
                 Assert.That(watched.BeatsPassed, Is.EqualTo(watched.Beats.Count), "every beat passed, the release included");
 
                 // Skipped at three points: the result is the record's, whatever the scene had got to.
-                foreach (double at in new[] { 5.0, 100.0, 300.0 })
+                foreach (double at in new[] { 5.0, 100.0, 250.0 })
                 {
                     WatchDirector skipped = Watch(scope, nominalDesk, at);
                     Assert.That(skipped.Skipped, Is.True, $"skipped at T+{at}");
@@ -204,7 +204,7 @@ namespace Spatium.Tests.EditMode.App
                 Task<WatchPlan> shortPlanning = planner.Plan(shortTicket, heavy, proof.Program, CancellationToken.None);
                 yield return Until(() => shortPlanning.IsCompleted, PlanLimitSeconds, "the short day's flight is planned");
                 WatchPlan shortPlan = shortPlanning.Result;
-                TestContext.WriteLine($"short: engines ×{shortPlan.EngineFactor:F5} after {shortPlan.Flights} flights; record {shortPlan.Record}");
+                NUnit.Framework.TestContext.WriteLine($"short: engines ×{shortPlan.EngineFactor:F5} after {shortPlan.Flights} flights; record {shortPlan.Record}");
                 Assert.That(shortPlan.Agrees, Is.True);
                 Assert.That(shortPlan.Record.ReachedOrbit, Is.False, "a draw that falls short is a flight that falls short");
                 WatchDirector watchedShort = Watch(scope, new HeldDesk(shortTicket, heavy, shortPlan), double.PositiveInfinity);
