@@ -4,24 +4,23 @@
 > milestone or task changes state, and add a dated Activity Log entry. It carries only what is **currently true**;
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
-- **Last updated:** 2026-11-29
-- **Current phase:** **Change of direction ([ADR-0025](adr/0025-the-builder-a-launch-company-game.md)).** The GM
-  played the flight slice: watching is fun, operating is not. Spatium becomes a launch-company **builder** —
-  concept: [`specs/2026-11-25-company-game-concept.md`](specs/2026-11-25-company-game-concept.md). Sprint 7 built
-  the foundations of the year-one prototype; Sprint 8 puts it on screen.
-- **Current plan:** [`plans/2026-11-30-sprint-8-year-one-on-screen.md`](plans/2026-11-30-sprint-8-year-one-on-screen.md) (drafted) ·
+- **Last updated:** 2026-11-30
+- **Current phase:** **The builder ([ADR-0025](adr/0025-the-builder-a-launch-company-game.md)).** Spatium is a
+  launch-company game — concept: [`specs/2026-11-25-company-game-concept.md`](specs/2026-11-25-company-game-concept.md).
+  The year-one prototype is built (Sprints 7–8) and **waits for the GM to play a year** (gate 6).
+- **Current plan:** [`plans/2026-11-30-sprint-8-year-one-on-screen.md`](plans/2026-11-30-sprint-8-year-one-on-screen.md) ·
   foundations: [7](plans/2026-11-29-sprint-7-year-one-foundations.md) ·
   Sprints 1–6 are built and kept as the Test Range's content: [6](plans/2026-11-25-sprint-6-living-vehicle.md),
   [5](plans/2026-11-24-sprint-5-and-back.md), [4](plans/2026-11-23-sprint-4-to-the-moon.md),
   [3](plans/2026-11-22-sprint-3-assembly.md), [2](plans/2026-11-21-sprint-2-atmosphere.md), [1](plans/2026-11-20-sprint-1-orbit.md)
-- **Current focus:** Sprint 7 — Prove (fly any sheet design unattended and find its payload), the pure company
-  game, and the prototype's UX spec. Mock-ups the GM approved: `tools/paper/screens/index.html`; the decisions
-  playtest: `tools/paper/year-one.html`.
-- **Overall health:** 🟢 The whole first-slice mission runs in the game in one continuous scripted flight: pick or
-  assemble LV-9 → launch window → orbit → TLI → lunar orbit → landing → lunar lift-off → return burn → guided entry →
-  parachutes → splashdown → mission summary, matching the Core mission (peak 7.4 g, splash 8.6 m/s, T+6 d 21 h 38 m).
-  Power, life support, communications and attitude propellant run through it; a flight saves and resumes
-  bit-identically. Verified by scripted headless captures and reviews only; nothing has been played by hand yet.
+- **Current focus:** the GM's playtest of year one — sheet: [`ux/2026-11-30-year-one-playtest-sheet.md`](ux/2026-11-30-year-one-playtest-sheet.md);
+  build: `Builds/macOS/Spatium.app`; the session log (JSONL) lands in the app's data folder under `playtest/` (the
+  Record screen shows the path). His answer decides Sprint 9: another year, or challenge flights with a light company.
+- **Overall health:** 🟢 A year of the company plays from the pad to the Record in scripted headless captures:
+  opening flight watched live → Board with the map → Jobs and Manifest → Design desk with Prove → first flights flown
+  in the launch scene by the proof's program → rival, stops, news → Record. Every payload and reserve comes from a
+  stored proof flown on the real simulation. The Test Range still flies the whole Earth–Moon–Earth mission. Nothing
+  has been played by hand: real keys, clicks, audio and the standalone app are unverified.
 
 ---
 
@@ -59,6 +58,11 @@
   (three 16 m tanks, 495 t, 15.5 t to LEO), settings, the Entry/Assembly/Sandbox scenes, UI assets. Art from
   `tools/blender/` (procedural, validated): batch 1 (LV-1 parts, 3.7 m pad), batch 2 (9 m launcher family,
   spacecraft, 9 m pad — imported, not yet catalogue data); NASA imagery; CC0 textures; synthesised audio.
+- **The company game (ADR-0025):** pure `Spatium.Company` (year one on real numbers — `year-one-real`; commands,
+  proofs in state, rival, events; the command log replays bit for bit); `Core/Headless`, `Core/Proving`,
+  `Core/Sheets`, `Core/OrbitalAssets`; in the app: company scope and saves, flow Board ⇄ Jobs ⇄ Design ⇄ Watch →
+  Record, proofs flown on background threads, the Watch scene, playtest telemetry (`IPlaytestLog`). Screens:
+  `docs/ux/2026-11-29-year-one.md`. Captures: `tools/art/play-capture.sh company_year|company_board|company_desk|company_watch`.
 - **Tooling:** `tools/sim/core-test.sh` (Core tests without Unity, ~10 s), `tools/sim/engine-check.sh`,
   `tools/sim/run-mission.sh` (shipping-asset missions in Unity), `tools/art/unity-run.sh`,
   `tools/art/play-capture.sh <scenario>` (scenarios in `EditorTools/Dev/PlayCapture.cs`),
@@ -79,8 +83,16 @@
 | 8 | `IAssetService` refcount | No reference counting per address; add before a second consumer shares an address. |
 | 9 | Player build | Builds and smoke-flies in batch mode (`tools/player/`). Open: a windowed run for frame cost at 1440p (needs the Mac unlocked); the scripted round trip cannot run in a player. |
 | 10 | Untested by automation | Real key presses and clicks; anything audible. |
+| 11 | **Year-one prototype — gate 6 (the GM plays a year)** | Measured against the concept §7 bar. Known: year two is not modelled; high orbit is arithmetic, not flown; the Halcyon line does not pay back in year one; the rival's assets and route payloads are not on the map; no Cinemachine; a shortfall ends at staging; 16:10 and ultrawide never captured. Reviews: `docs/archive/reviews/2026-11-30-sprint-8-*.md`. |
+| 12 | Company debts | The fairing-load note (moves every recorded number — its own task); a flight save named `company` collides with the company slot; Undo is on no screen (and `WatchFiling` matches by flight number only); `WatchSettings`/`BoardSettings` are code defaults; review nits A-N2/3/4/6/7, C-N1–N7; UX gate's recommended list. |
 
 ## Activity Log
+
+- **2026-11-30** — Sprint 8 built and merged (gauntlet 1018 tests, 17 simulation guards): proofs behind every company
+  number, the year on real numbers (a 400 t Wren, 11.4 t to low orbit), the company in the app with saves, Board with
+  a map, Jobs and Manifest, Design desk, Watch (a first flight flown live by the proof's program), the Record,
+  playtest telemetry. Three gate-4 passes and a UX gate; all blockers fixed (a stranded Watch, a go booked late,
+  desk Cancel and Undo, a late Manifest slot with no warning). Waiting for the GM's year.
 
 - **2026-11-29** — Sprint 7 foundations built and merged (gauntlet 920 tests, LongRun 72 + 8): Prove (`Core/Headless`,
   `Core/Proving` — 24 of 49 sheet designs fly, 25 refused with a reason), sheet → vehicle with load-sized structure and
@@ -104,9 +116,3 @@
   cockpit view, entry/sea/splash look. `mission_round_trip` flies Earth → Moon → Earth in the game matching Core
   (splash 8.58 m/s in the ocean at T+6 d 21 h 38 m, return stage +0.45 t over reserve). Gauntlet 663 tests, 16
   simulation guards, 54 LongRun missions; two code reviews, an astrodynamics review and a UX gate (not yet passed).
-
-- **2026-11-21** — Sprint 4 (M4 To the Moon) built: one continuous mission from the Earth pad to the lunar surface runs
-  in the game and in Core with the same numbers (landed 28 m from the site at 1.00 m/s, T+3 d 20:28); two code
-  reviews and a physics review fixed; gauntlet 553 tests, 16 simulation guards. The vehicle closes the
-  Earth–Moon–Earth budget with 0.03 t over the 10 % reserve.
-

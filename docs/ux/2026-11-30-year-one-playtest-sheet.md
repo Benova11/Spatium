@@ -1,11 +1,13 @@
 # Year one: your playtest sheet
 
 Play alone, 30–45 minutes. Keep this page next to the keyboard. The game writes its own log, so you don't need to
-time or count anything the log can count. (Sprint 8 T7; the F8 note key and the log arrive with the telemetry task.)
+time or count anything the log can count.
 
 ## 1. Before you start
 
-- Launch: main menu → **New company** → Enter at dawn on the pad. Press **F8** any time to type a one-line note.
+- Launch: main menu → **New company** → Enter at dawn on the pad. Press **F8** any time to type a one-line note
+  (on a Mac laptop: **fn + F8**, unless the function keys are set to standard). The Record screen shows where the
+  log file is.
 - Don't judge: the look, the art, the sound or how polished it feels. That is next sprint. Judge whether the choices
   are worth making.
 - If it breaks or you get stuck: write what you were doing on the line below, press F8 if you can, then quit and

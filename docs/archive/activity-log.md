@@ -2,6 +2,11 @@
 
 Entries moved out of `docs/PROJECT-STATUS.md` once they fall out of the current state of play. Newest first.
 
+- **2026-11-21** — Sprint 4 (M4 To the Moon) built: one continuous mission from the Earth pad to the lunar surface runs
+  in the game and in Core with the same numbers (landed 28 m from the site at 1.00 m/s, T+3 d 20:28); two code
+  reviews and a physics review fixed; gauntlet 553 tests, 16 simulation guards. The vehicle closes the
+  Earth–Moon–Earth budget with 0.03 t over the 10 % reserve.
+
 - **2026-11-21** — Sprint 4 (M4) nearly built: ascent guidance across stages, manoeuvre nodes and multi-patch planning
   on the map, flight computer (EXEC, DESCENT) with its UI, lunar terrain from LOLA with per-leg contact, the Moon
   drawn from orbit to the surface (ADR-0024). In game: TLI by EXEC + MCC → periselene 110 km; descent lands 30 m
