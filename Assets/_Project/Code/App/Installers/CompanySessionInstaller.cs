@@ -6,6 +6,7 @@ using Spatium.Core.OrbitalAssets;
 using Spatium.Core.Orbits;
 using Spatium.Core.Simulation;
 using Spatium.Gameplay.Company;
+using Spatium.Gameplay.Company.Board;
 using Spatium.Gameplay.Company.Flow;
 using Spatium.Gameplay.Company.Session;
 using Spatium.Meta.Saves;
@@ -25,16 +26,31 @@ namespace Spatium.App.Installers
     /// awaits, the orbital asset registry, the company save (its two sections, in order), the machine of screens, the startup list and
     /// the Board. The rules are <see cref="CompanyRulesInstaller"/>'s, the flight side <see cref="CompanyFlightInstaller"/>'s.
     /// </summary>
+    /// <summary>The company scene's screen views (the scene's own components), as one argument.</summary>
+    readonly struct CompanyScreenViews
+    {
+        public CompanyScreenViews(BoardView board, JobsView jobs, RecordView record)
+        {
+            Board = board;
+            Jobs = jobs;
+            Record = record;
+        }
+
+        public BoardView Board { get; }
+        public JobsView Jobs { get; }
+        public RecordView Record { get; }
+    }
+
     static class CompanySessionInstaller
     {
-        public static void Register(IContainerBuilder builder, BoardView board, Spatium.Gameplay.Company.Watch.CompanyBackdropView backdrop)
+        public static void Register(IContainerBuilder builder, CompanyScreenViews views, Spatium.Gameplay.Company.Watch.CompanyBackdropView backdrop)
         {
             // The year: every writer goes through the tracked session; the screens through the commands.
             builder.Register<TrackedCompanySession>(Lifetime.Scoped).As<ICompanySession, ICompanyRevision>();
             builder.Register<YearRun>(Lifetime.Scoped).As<IYearRun, IYearRunReader>();
             builder.Register<ProofService>(Lifetime.Scoped).As<IProofService, IProofActivityReader>();
             builder.Register<ProofPump>(Lifetime.Scoped).As<IProofPump>();
-            builder.Register<CompanyCommands>(Lifetime.Scoped).As<ICompanyCommands>();
+            builder.Register<CompanyCommands>(Lifetime.Scoped).As<ICompanyCommands, ICompanyTimeStep>();
 
             // What was launched stays, as light records (ADR-0025). Two-body for now: the bodies' oblateness has no asset yet, so no
             // secular drift is modelled (the map's planes will not regress until it has one).
@@ -63,9 +79,10 @@ namespace Spatium.App.Installers
             builder.Register<CompanyAutosave>(Lifetime.Scoped).As<ICompanyAutosave>();
             builder.Register<CompanyResume>(Lifetime.Scoped).As<ICompanyResume>();
 
-            // The screens: Board ⇄ Design ⇄ Watch → Record (rules §4), the Board built, the others placeholders until their tasks.
+            // The screens: Board ⇄ Jobs ⇄ Design ⇄ Watch → Record (rules §4).
             builder.Register<CompanyFlowStateMachine>(Lifetime.Scoped).As<ICompanyFlowStateMachine, ICompanyFlowStateMachineSetup>();
             builder.Register<BoardFlowState>(Lifetime.Scoped).As<ICompanyFlowState>();
+            builder.Register<JobsFlowState>(Lifetime.Scoped).As<ICompanyFlowState>();
             builder.Register<DesignFlowState>(Lifetime.Scoped).As<ICompanyFlowState>();
             builder.Register<WatchFlowState>(Lifetime.Scoped).As<ICompanyFlowState>();
             builder.Register<RecordFlowState>(Lifetime.Scoped).As<ICompanyFlowState>();
@@ -100,16 +117,36 @@ namespace Spatium.App.Installers
                 resolver.Resolve<OfferOpeningFlightCommand>(),
             }), Lifetime.Scoped);
 
-            // The Board (Spatium.UI): a passive view and its presenter over the read models.
-            builder.RegisterComponent(board).As<IBoardView>().AsSelf();
+            // The Board's own working parts (Spatium.Gameplay): its tunables, time as it is shown running, and the map's read model
+            // over the orbital registry.
+            builder.Register(_ => BoardSettings.Default, Lifetime.Scoped);
+            builder.RegisterEntryPoint<TimeRun>().As<ITimeRun, ITimeRunReader>();
+            builder.Register<BoardMapSky>(Lifetime.Scoped);
+            builder.Register<BoardMapCompany>(Lifetime.Scoped);
+            builder.Register<BoardMap>(Lifetime.Scoped).As<IBoardMapReader>();
+
+            // The screens (Spatium.UI): passive views and their presenters over the read models — the Board, Jobs and the Manifest
+            // (which also words the Board's two short lists), the Record.
+            builder.RegisterComponent(views.Board).As<IBoardView, IBoardListsView>().AsSelf();
+            builder.RegisterComponent(views.Jobs).As<IJobsView>();
+            builder.RegisterComponent(views.Record).As<IRecordView>();
             builder.Register<InputSystemCompanyControls>(Lifetime.Scoped).As<ICompanyInput>();
-            // The company screens' numbers as words: one formatter for the Board and the design desk.
+            // The company screens' numbers as words: one formatter for every screen.
             builder.Register<Spatium.UI.Formatting.CompanyFormatter>(Lifetime.Scoped).As<Spatium.UI.Formatting.ICompanyFormatter>();
             builder.Register<BoardNames>(Lifetime.Scoped);
             builder.Register<BoardReaders>(Lifetime.Scoped);
             builder.Register<BoardLive>(Lifetime.Scoped);
             builder.Register<BoardActions>(Lifetime.Scoped);
+            builder.Register<BoardWire>(Lifetime.Scoped).As<IBoardWire>();
+            builder.Register<BoardMapPanel>(Lifetime.Scoped).As<IBoardMapPanel>();
+            builder.Register<BoardPanels>(Lifetime.Scoped);
             builder.RegisterEntryPoint<BoardPresenter>().AsSelf().As<IBoardCommands>();
+            builder.Register<JobsReaders>(Lifetime.Scoped);
+            builder.Register<JobsActions>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<JobsPresenter>().AsSelf().As<IJobsCommands>();
+            builder.Register<RecordReaders>(Lifetime.Scoped);
+            builder.Register<RecordActions>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<RecordPresenter>().AsSelf().As<IRecordCommands>();
             builder.RegisterEntryPoint<DisplaySettingsPresenter>(
                 resolver => new DisplaySettingsPresenter(resolver.Resolve<BoardView>(), resolver.Resolve<Spatium.Services.Settings.IUserSettings>()), Lifetime.Scoped);
         }

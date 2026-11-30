@@ -31,6 +31,8 @@ namespace Spatium.App
 
         [Header("Scene")]
         [SerializeField] BoardView _board;
+        [SerializeField] JobsView _jobs;
+        [SerializeField] RecordView _record;
         [SerializeField] DesignDeskView _desk;
         [Tooltip("The scene's own camera and volume: off while the launch scene is up for a watched flight.")]
         [SerializeField] Spatium.Gameplay.Company.Watch.CompanyBackdropView _backdrop;
@@ -38,14 +40,14 @@ namespace Spatium.App
         protected override void Configure(IContainerBuilder builder)
         {
             if (_universe == null || _partLibrary == null || _simulation == null || _planningSettings == null || _flightControl == null || _board == null ||
-                _desk == null || _backdrop == null)
+                _jobs == null || _record == null || _desk == null || _backdrop == null)
             {
                 throw new InvalidOperationException($"{nameof(CompanyLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
             }
 
             CompanyRulesInstaller.Register(builder);
             CompanyFlightInstaller.Register(builder, new CompanyFlightAssets(_universe, _partLibrary, _simulation, _planningSettings, _flightControl));
-            CompanySessionInstaller.Register(builder, _board, _backdrop);
+            CompanySessionInstaller.Register(builder, new CompanyScreenViews(_board, _jobs, _record), _backdrop);
             // The Watch scene's scope is a child of this one (WatchSceneStage parents it).
             builder.RegisterInstance(new WatchSceneParent(this));
             CompanyDeskInstaller.Register(builder, _desk);

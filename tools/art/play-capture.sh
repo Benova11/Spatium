@@ -3,7 +3,9 @@
 # Scenarios are PlayCapture's (flight), AssemblyCapture's (assembly_*, entry_ui) and CompanyCapture's: company_board — the title screen, New
 # company, the Board while the starting rocket is proven (frame times logged), stops, a job signed, a first flight, Continue (allow ~4 min);
 # company_watch — a new company's opening flight watched from dawn on the pad to the Board, then a flight that falls short (allow ~12 min; pass 1200);
-# company_desk — the design desk: a draft and its estimate, Prove with its rehearsals, the report, a proof stopped, Build (allow ~6 min; pass 900).
+# company_desk — the design desk: a draft and its estimate, Prove with its rehearsals, the report, a proof stopped, Build (allow ~6 min; pass 900);
+# company_year — the Board with its map, Jobs and the Manifest, a decline, time shown running, the news wire, then a whole year played to the
+# Record (allow ~10 min; pass 1200).
 # Silent (BatchModeAudioMute). Needs the editor closed. Usage: tools/art/play-capture.sh <scenario> [timeout-seconds] [extra Unity args, e.g. -captureSize 2560x1440]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

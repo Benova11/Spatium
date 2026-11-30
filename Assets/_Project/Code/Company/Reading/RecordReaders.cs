@@ -101,6 +101,12 @@ namespace Spatium.Company.Reading
         IReadOnlyList<DecisionRecord> Decisions();
 
         YearSummary Summary();
+
+        /// <summary>
+        /// The year along its timeline, in day order: every flight of the company's and of the rival's on the day it flew, and each
+        /// first on the day of the flight that achieved it.
+        /// </summary>
+        IReadOnlyList<RecordMarkView> Timeline();
     }
 
     public sealed class RecordReader : IRecordReader
@@ -111,10 +117,12 @@ namespace Spatium.Company.Reading
         readonly IFlightCostModel _cost;
         readonly IEngineLinesQuery _engines;
         readonly IConstellationQuery _constellation;
+        readonly ICompanyCalendar _calendar;
 
         public RecordReader(ScenarioDefinition scenario, ICompanyStateSource source, ICompanyStateCopier copier, IFlightCostModel cost, IEngineLinesQuery engines,
-            IConstellationQuery constellation)
+            IConstellationQuery constellation, ICompanyCalendar calendar)
         {
+            _calendar = calendar ?? throw new ArgumentNullException(nameof(calendar));
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _source = source ?? throw new ArgumentNullException(nameof(source));
             _copier = copier ?? throw new ArgumentNullException(nameof(copier));
@@ -134,6 +142,56 @@ namespace Spatium.Company.Reading
             foreach (var f in s.Flights)
                 if (f.CostPerKgLowOrbit > 0)
                     list.Add(new PricePoint { Day = f.DayOfYear, CostPerKg = f.CostPerKgLowOrbit });
+            return list;
+        }
+
+        public IReadOnlyList<RecordMarkView> Timeline()
+        {
+            var s = _source.Current;
+            var list = new List<RecordMarkView>();
+            foreach (var f in s.Flights)
+            {
+                var names = new List<string>();
+                foreach (var job in f.JobIds)
+                    names.Add(_scenario.Job(job).Name);
+                var own = s.Assets.Find(a => a.Id == f.OwnAssetId);
+                if (own != null)
+                    names.Add(own.Name);
+                list.Add(new RecordMarkView
+                {
+                    Day = f.DayOfYear, Owner = Party.You, Kind = f.Succeeded ? RecordMarkKind.Flight : RecordMarkKind.FlightLost, FlightNumber = f.Number,
+                    DestinationId = f.DestinationId, Subject = string.Join(" + ", names), Cause = f.Succeeded ? string.Empty : f.FailureCause,
+                });
+            }
+            foreach (var f in s.Rival.Flights)
+                list.Add(new RecordMarkView
+                {
+                    Day = _calendar.MonthEndDay(f.Month), Owner = Party.Rival, Kind = f.Succeeded ? RecordMarkKind.Flight : RecordMarkKind.FlightLost,
+                    DestinationId = f.DestinationId, Subject = f.JobId.Length > 0 ? _scenario.Job(f.JobId).Name : f.Label, Cause = string.Empty,
+                });
+            foreach (var first in s.Firsts)
+            {
+                // A first stands on the day of the flight that made it. Yours is dated by its own event, raised as that flight is booked;
+                // the rival flies at its month's end (as its flights are dated here — its event carries the day the month was closed on).
+                var e = first.By == Party.You ? s.Events.Find(x => x.Type == CompanyEventType.FirstAchieved && x.Subject == first.DestinationId) : null;
+                list.Add(new RecordMarkView
+                {
+                    Day = e != null ? e.DayOfYear : _calendar.MonthEndDay(first.Month), Owner = first.By, Kind = RecordMarkKind.First,
+                    DestinationId = first.DestinationId, Subject = first.Label, Cause = string.Empty,
+                });
+            }
+            // A stable order: by day, the lists' own order within one (List.Sort is not stable).
+            for (var i = 1; i < list.Count; i++)
+            {
+                var x = list[i];
+                var k = i - 1;
+                while (k >= 0 && list[k].Day > x.Day)
+                {
+                    list[k + 1] = list[k];
+                    k--;
+                }
+                list[k + 1] = x;
+            }
             return list;
         }
 

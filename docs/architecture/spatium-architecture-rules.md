@@ -61,7 +61,7 @@ not only third-party wrappers.
 
 - Generic `IState { OnEnter, OnExit, Tick }` + `StateMachine`, ticked only by `StateMachineManager`.
 - Game flow: `Boot → Entry → Assembly ⇄ Sandbox` (the Test Range) and `Entry ⇄ Company`; inside the company scene its
-  own machine, `Board ⇄ Design ⇄ Watch → Record` (`ICompanyFlowStateMachine`). The Watch state opens the launch scene
+  own machine, `Board ⇄ Jobs ⇄ Design ⇄ Watch → Record` (`ICompanyFlowStateMachine`). The Watch state opens the launch scene
   through `IWatchStage` and closes it on exit; a new company starts in it (the opening flight on the pad).
 - Each machine has its own contract (`IGameFlowStateMachine`, …) and its states a marker interface
   (`IGameFlowState`). Never register a bare `IStateMachine`/`IState`.

@@ -70,7 +70,7 @@ namespace Spatium.Tests.EditMode.Guards
             Assert.That(scope.Resolve<Spatium.Company.Flight.IFlightEstimator>().ModelId, Does.StartWith("sim:"));
             Assert.That(scope.Resolve<Spatium.Company.Flight.IFlightResolver>(), Is.InstanceOf<Spatium.Company.Flight.ProvenFlightResolver>());
             Assert.That(scope.Resolve<Spatium.Company.Definitions.ScenarioDefinition>().Id, Is.EqualTo("year-one-real"));
-            Assert.That(scope.Resolve<IReadOnlyList<Spatium.Gameplay.Company.Flow.ICompanyFlowState>>().Count, Is.EqualTo(4), "Board, Design, Watch, Record");
+            Assert.That(scope.Resolve<IReadOnlyList<Spatium.Gameplay.Company.Flow.ICompanyFlowState>>().Count, Is.EqualTo(5), "Board, Jobs, Design, Watch, Record");
             Assert.That(scope.Resolve<Spatium.Services.Storage.IFlightSaveSections>().All[0].Key, Is.EqualTo(Spatium.Gameplay.Company.Session.CompanySaveSection.SectionKey),
                 "the company is the first section restored");
         });

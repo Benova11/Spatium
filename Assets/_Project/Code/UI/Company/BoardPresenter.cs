@@ -1,15 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Spatium.Company.Commands;
-using Spatium.Company.Definitions;
 using Spatium.Company.Reading;
 using Spatium.Company.Rules;
 using Spatium.Company.Session;
 using Spatium.Company.State;
-using Spatium.Gameplay.Company;
+using Spatium.Gameplay.Company.Board;
 using Spatium.Gameplay.Company.Flow;
 using Spatium.Gameplay.Company.Proving;
-using Spatium.Gameplay.Company.Session;
 using Spatium.Services.Input;
 using Spatium.UI.Formatting;
 using VContainer.Unity;
@@ -17,40 +15,49 @@ using VContainer.Unity;
 namespace Spatium.UI.Company
 {
     /// <summary>
-    /// Fills the Board from the company's read models (year-one UX §2; S8 T3) and turns its keys and buttons into commands. The read
-    /// models are read again only when the company changed (<see cref="ICompanyRevision"/>), the halt on screen moved or another screen
-    /// came up — never every frame, and only for what shows: nothing while a flight is watched (the Board is hidden; it is filled when
-    /// it comes back), the top bar alone under the design desk. The proof line follows the proof's own stream, which costs nothing to
-    /// read: a rehearsal re-words that line and the one Manifest status that names it, and builds nothing. Words are
-    /// <see cref="BoardText"/>'s. Unsubscribes with the scope.
+    /// Fills the Board from the company's read models (year-one UX §2; S8 T3, T4) and turns its keys and clicks into intents: the top
+    /// bar, the map and the selected asset's card, the stop on screen, the questions, the notifications, the news wire, the calendar
+    /// strip and time as it runs. The read models are read again only when the company changed (<see cref="ICompanyRevision"/>), the
+    /// halt on screen moved, a run of time started or ended, or another screen came up — never every frame, and only for what shows:
+    /// nothing while a flight is watched, the top bar alone under the other screens. While time runs a frame costs a date compared and
+    /// the strip's transform set. It holds no rule: Enter is <see cref="ITimeRun"/>'s, the numbers the read models', the words
+    /// <see cref="BoardText"/>'s. The news wire and the map with its card are worded by its panels (<see cref="BoardPanels"/>); the jobs
+    /// and the Manifest are <see cref="JobsPresenter"/>'s, wherever they show.
     /// </summary>
     public sealed class BoardPresenter : ITickable, IDisposable, IBoardCommands
     {
-        /// <summary>The calendar strip's span, days (UX §2.6), its ticks, and the Manifest rows and wire items the thin Board shows.</summary>
-        const int CalendarDays = 60, TickDays = 10, ManifestRows = 5;
-
         readonly IBoardView _view;
         readonly BoardReaders _readers;
         readonly BoardLive _live;
         readonly BoardActions _actions;
         readonly ICompanyInput _input;
-        readonly HashSet<string> _declined = new HashSet<string>(StringComparer.Ordinal);
-        readonly List<ManifestRowView> _manifest = new List<ManifestRowView>();
+        readonly BoardPanels _panels;
+        readonly BoardSettings _settings;
         readonly Dictionary<string, string> _designs = new Dictionary<string, string>(StringComparer.Ordinal);
+        readonly List<KeyedLine> _halt = new List<KeyedLine>();
+        readonly List<QuestionCard> _questions = new List<QuestionCard>();
+        readonly List<NoticeCard> _notices = new List<NoticeCard>();
+        readonly List<CalendarMark> _marks = new List<CalendarMark>();
         bool _bound, _screenMoved = true;
-        int _revision = -1, _shown = -1;
+        int _revision = -1, _shown = -1, _time = -1, _today, _dayShown = -1;
         CompanyScreen _screen;
         ProofActivity _activity;
-        string _refusal = string.Empty;
+        TimelineMarker _next;
+        string _rival = string.Empty;
 
-        public BoardPresenter(IBoardView view, BoardReaders readers, BoardLive live, BoardActions actions, ICompanyInput input)
+        public BoardPresenter(IBoardView view, BoardReaders readers, BoardLive live, BoardActions actions, ICompanyInput input, BoardPanels panels,
+            BoardSettings settings)
         {
             _view = view;
             _readers = readers;
             _live = live;
             _actions = actions;
             _input = input;
+            _panels = panels;
+            _settings = settings;
         }
+
+        ICompanyFormatter F => _readers.Names.Format;
 
         public void Tick()
         {
@@ -68,7 +75,7 @@ namespace Spatium.UI.Company
             // ticks second must not act on the key that changed it (Esc on the desk is not also Esc on the Board).
             CompanyScreen screen = _live.Screens.Screen;
             CompanyInputFrame keys = _input.Read();
-            if (screen == _screen)
+            if (screen == _screen && screen == CompanyScreen.Board)
             {
                 Keys(keys);
                 screen = _live.Screens.Screen;
@@ -76,14 +83,16 @@ namespace Spatium.UI.Company
 
             if (screen != _screen)
             {
+                // Time runs on the Board only: leaving it stops the run where the company's day is.
+                _actions.Time.Stop();
                 _screen = screen;
                 _screenMoved = true;
             }
 
             if (_screen == CompanyScreen.Watch)
             {
-                // Hidden (gate-4 A-S7): no read model is read and nothing is worded until the Board shows again — the screen coming
-                // back fills it, so whatever moved meanwhile (the watched flight's own result) is read then, once.
+                // Hidden: no read model is read and nothing is worded until the Board shows again — the screen coming back fills it,
+                // so whatever moved meanwhile (the watched flight's own result) is read then, once.
                 if (_screenMoved)
                 {
                     _screenMoved = false;
@@ -93,11 +102,12 @@ namespace Spatium.UI.Company
                 return;
             }
 
-            if (_screenMoved || _live.Revision.Revision != _revision || _live.Run.EventsShown != _shown)
+            if (_screenMoved || _live.Revision.Revision != _revision || _live.Run.EventsShown != _shown || _live.Time.Version != _time)
             {
                 _screenMoved = false;
                 _revision = _live.Revision.Revision;
                 _shown = _live.Run.EventsShown;
+                _time = _live.Time.Version;
                 Refresh();
             }
 
@@ -106,10 +116,12 @@ namespace Spatium.UI.Company
             {
                 _activity = activity;
                 ShowProof();
-                if (_screen == CompanyScreen.Board)
-                {
-                    ShowManifestStatus();
-                }
+            }
+
+            if (_screen == CompanyScreen.Board)
+            {
+                ShowTimePassing();
+                _panels.Wire.Tick(_view);
             }
         }
 
@@ -121,18 +133,22 @@ namespace Spatium.UI.Company
             }
 
             _bound = true;
-            _view.SetLabels(BoardText.TabBoard, BoardText.TabDesign, BoardText.TabRecord, BoardText.TabMenu, BoardText.Manifest, BoardText.Jobs, BoardText.Questions,
-                BoardText.NewsWire, BoardText.Next, BoardText.Run);
-            _view.SetButtonLabels(BoardText.GoForLaunch, BoardText.TakeTheJob, BoardText.Decline);
-            _view.SetScreen(0, string.Empty, string.Empty);
+            _rival = _readers.Names.RivalShortName;
+            _view.SetLabels(new BoardLabels
+            {
+                TabBoard = BoardText.TabBoard, TabJobs = BoardText.TabJobs, TabDesign = BoardText.TabDesign, TabRecord = BoardText.TabRecord, TabMenu = BoardText.TabMenu,
+                Questions = BoardText.Questions, News = BoardText.NewsWire, NewsPanel = BoardText.NewsPanel(F, _settings.NewsShown), Next = BoardText.Next,
+                Now = BoardText.Now, LegendYours = BoardText.LegendYours, LegendRival = _rival, LegendScale = BoardText.LegendScale,
+            });
+            _view.SetMapLook((float)_settings.MapViewElevation, (float)_settings.MapSunOffset, (float)_settings.MapNearestEdge, (float)_settings.MapFurthestEdge);
+            _view.SetScreen(0);
             _view.SetRefusal(string.Empty);
             _view.SetProof(string.Empty);
             _view.RunClicked += Run;
             _view.TabClicked += OnTab;
-            _view.GoClicked += Go;
-            _view.SignClicked += Sign;
-            _view.DeclineClicked += OnDecline;
             _view.AnswerClicked += OnAnswer;
+            _view.AssetPicked += Select;
+            _view.NewsClicked += ToggleNews;
             return true;
         }
 
@@ -145,79 +161,58 @@ namespace Spatium.UI.Company
 
             _view.RunClicked -= Run;
             _view.TabClicked -= OnTab;
-            _view.GoClicked -= Go;
-            _view.SignClicked -= Sign;
-            _view.DeclineClicked -= OnDecline;
             _view.AnswerClicked -= OnAnswer;
+            _view.AssetPicked -= Select;
+            _view.NewsClicked -= ToggleNews;
         }
+
+        // ------------------------------------------------------------------ keys and clicks
 
         void Keys(CompanyInputFrame keys)
         {
-            if (_live.Screens.Screen == CompanyScreen.Design)
-            {
-                // The design desk has its own keys (DesignDeskPresenter).
-                return;
-            }
-
-            if (_live.Screens.Screen == CompanyScreen.Watch)
-            {
-                // The Watch screen has its own keys (WatchPresenter).
-                return;
-            }
-
-            if (_live.Screens.Screen != CompanyScreen.Board)
-            {
-                // A placeholder's only way is back.
-                if (keys.Board || keys.Back || keys.Run)
-                {
-                    _actions.Flow.Go(CompanyScreen.Board);
-                }
-
-                return;
-            }
-
             if (keys.Run) Run();
-            if (keys.Design) _actions.Flow.Go(CompanyScreen.Design);
-            if (keys.Record) _actions.Flow.Go(CompanyScreen.Record);
-            if (keys.Back) _actions.Exit.ToMenu();
+            else if (keys.Stop) StopRun();
+            else if (keys.Jobs) _actions.Flow.Go(CompanyScreen.Jobs);
+            else if (keys.Design) _actions.Flow.Go(CompanyScreen.Design);
+            else if (keys.Record) _actions.Flow.Go(CompanyScreen.Record);
+            else if (keys.Back) Back();
+        }
+
+        /// <summary>Esc backs out a layer at a time (UX §1.1): a run of time, the wire's panel, the card — and from the bare Board, the menu.</summary>
+        void Back()
+        {
+            if (_live.Time.Running) StopRun();
+            else if (_panels.Wire.Open) ToggleNews();
+            else if (_panels.Map.Selected.Length > 0) Select(string.Empty);
+            else _actions.Exit.ToMenu();
         }
 
         void OnTab(int tab)
         {
-            if (tab == 3)
+            if (tab == 4)
             {
                 _actions.Exit.ToMenu();
                 return;
             }
 
-            _actions.Flow.Go(tab == 1 ? CompanyScreen.Design : tab == 2 ? CompanyScreen.Record : CompanyScreen.Board);
+            _actions.Flow.Go(tab == 1 ? CompanyScreen.Jobs : tab == 2 ? CompanyScreen.Design : tab == 3 ? CompanyScreen.Record : CompanyScreen.Board);
         }
 
         public void Run()
         {
-            RunResult result = _actions.Commands.Run();
-            Refused(result.Reasons);
-            // The year's end opens the Record on its own (UX §6) once its last halt has been read.
-            if (!_live.Run.Current.Waits && _readers.Overview.Company().Outcome != CompanyOutcome.Running)
+            if (!_live.Time.Running)
             {
-                _actions.Flow.Go(CompanyScreen.Record);
+                _panels.Wire.BeforeARun();
             }
+
+            _actions.Time.Press();
         }
 
-        public void Sign(string jobId) => Refused(_actions.Commands.Do(new SignJob(jobId)).Reasons);
+        public void StopRun() => _actions.Time.Stop();
 
-        /// <summary>
-        /// The go: a first flight goes to the pad and is watched (S8 T6: its result is booked when it has flown, and comes back as the
-        /// model's own stop — a first flight's end halts the run, by the events' table); any other flight flies at once.
-        /// </summary>
-        public void Go(string manifestEntryId) => Refused(_actions.Watch.Go(manifestEntryId));
+        public void Select(string assetKey) => _panels.Map.Select(_view, assetKey);
 
-        /// <summary>A job the player passes over leaves the Board for this sitting (the model has no decline: the job stays open to the rival's bid).</summary>
-        void OnDecline(string jobId)
-        {
-            _declined.Add(jobId);
-            _revision = -1;
-        }
+        public void ToggleNews() => _panels.Wire.Toggle(_view);
 
         void OnAnswer(string questionId, int answer)
         {
@@ -225,28 +220,29 @@ namespace Spatium.UI.Company
             {
                 if (question.Id == questionId && answer >= 0 && answer < question.Options.Count)
                 {
-                    Refused(_actions.Commands.Do(new AnswerQuestion(questionId, question.Options[answer])).Reasons);
+                    IReadOnlyList<string> reasons = _actions.Commands.Do(new AnswerQuestion(questionId, question.Options[answer])).Reasons;
+                    _view.SetRefusal(reasons.Count > 0 ? string.Join(" ", reasons) : string.Empty);
                     return;
                 }
             }
         }
 
-        void Refused(IReadOnlyList<string> reasons)
-        {
-            _refusal = reasons.Count > 0 ? string.Join(" ", reasons) : string.Empty;
-            _view.SetRefusal(_refusal);
-        }
+        // ------------------------------------------------------------------ the Board, when something moved
 
         void Refresh()
         {
-            ICompanyFormatter calendar = _readers.Names.Format;
             CompanyView company = _readers.Overview.Company();
             FactoryAndPadView factory = _readers.Factory.FactoryAndPad();
-            int today = company.Today;
-            _view.SetTopBar(company.Name.ToUpperInvariant(), BoardText.Cash + " " + calendar.Money(company.CashM),
-                BoardText.Net + " " + BoardText.NetAMonth(calendar, company.NetMPerMonth),
-                BoardText.Rockets + " " + BoardText.RocketsLine(calendar, factory), BoardText.Pad + " " + BoardText.PadLine(calendar, factory, today),
-                calendar.IsoDate(today));
+            _today = company.Today;
+            _view.SetShown(true);
+            _view.SetScreen(_screen == CompanyScreen.Jobs ? 1 : _screen == CompanyScreen.Design ? 2 : _screen == CompanyScreen.Record ? 3 : 0);
+            _view.SetTopBar(company.Name.ToUpperInvariant(), BoardText.Cash + " " + F.Money(company.CashM), BoardText.Net + " " + BoardText.NetAMonth(F, company.NetMPerMonth),
+                BoardText.Rockets + " " + BoardText.RocketsLine(F, factory), BoardText.Pad + " " + BoardText.PadLine(F, factory, _today));
+            if (!_live.Time.Running)
+            {
+                _dayShown = _today;
+                _view.SetDate(F.IsoDate(_today));
+            }
 
             _designs.Clear();
             foreach (DesignView design in _readers.Names.Desk.Designs())
@@ -254,56 +250,55 @@ namespace Spatium.UI.Company
                 _designs[design.Id] = design.Name;
             }
 
-            ShowScreen(company);
             _activity = _live.Proofs.Current;
             ShowProof();
-            if (_screen == CompanyScreen.Design)
+            if (_screen != CompanyScreen.Board)
             {
-                // Under the design desk only the top bar shows (UX §1.1): the Board's body is read when the Board comes back
-                // (gate-4 A-S7 — a screen change always fills it).
+                // Under another screen only the top bar shows (UX §1.1): the Board's body is read when the Board comes back.
                 return;
             }
 
-            ShowHalt(company, calendar);
-            ShowQuestions(calendar);
-            _manifest.Clear();
-            foreach (ManifestRowView row in _readers.Manifest.Rows())
-            {
-                if (_manifest.Count < ManifestRows)
-                {
-                    _manifest.Add(row);
-                }
-            }
+            // Why the last Enter moved nothing (an open question), until one does.
+            IReadOnlyList<string> refusal = _live.Time.Refusal;
+            _view.SetRefusal(refusal.Count > 0 ? string.Join(" ", refusal) : string.Empty);
 
-            ShowJobs(company, calendar, today);
-            IReadOnlyList<NewsView> news = _readers.Events.News();
-            _view.SetNews(news.Count > 0 ? BoardText.News(calendar, news[news.Count - 1], company.RivalShortName) : BoardText.NoNews);
-            ShowCalendar(calendar, today, company);
-            ShowManifest();
+            ShowHalt(company);
+            ShowQuestions();
+            ShowNotices(company);
+            _panels.Wire.Show(_view);
+            ShowCalendar(company);
+            _panels.Map.Show(_view, _today, company.LaunchSite);
         }
 
-        void ShowHalt(CompanyView company, ICompanyFormatter calendar)
+        void ShowHalt(CompanyView company)
         {
             StopHalt halt = _live.Run.Current;
-            var lines = new List<string>();
+            _halt.Clear();
+            if (_live.Time.Running)
+            {
+                _halt.Add(new KeyedLine("running", BoardText.TimeRunning));
+                _view.SetHalt(string.Empty, _halt, string.Empty, false);
+                return;
+            }
+
             if (!halt.Waits)
             {
-                lines.Add(company.Outcome == CompanyOutcome.Running ? BoardText.RunHint : BoardText.YearOverHint);
-                _view.SetHalt(string.Empty, lines, string.Empty, false);
+                _halt.Add(new KeyedLine("hint", company.Outcome == CompanyOutcome.Running ? BoardText.RunHint : BoardText.YearOverHint));
+                _view.SetHalt(string.Empty, _halt, string.Empty, false);
                 return;
             }
 
             foreach (CompanyEvent e in halt.Events)
             {
-                lines.Add(e.Text);
+                _halt.Add(new KeyedLine(F.Count(e.Number), e.Text));
             }
 
-            _view.SetHalt(BoardText.HaltTitle(calendar, halt.DayOfYear, halt.Events.Count), lines, BoardText.HaltHint, true);
+            _view.SetHalt(BoardText.HaltTitle(F, halt.DayOfYear, halt.Events.Count), _halt, BoardText.HaltHint, true);
         }
 
-        void ShowQuestions(ICompanyFormatter calendar)
+        void ShowQuestions()
         {
-            var cards = new List<QuestionCard>();
+            _questions.Clear();
             foreach (QuestionView question in _readers.Events.Questions())
             {
                 var answers = new List<string>(question.Options.Count);
@@ -312,151 +307,101 @@ namespace Spatium.UI.Company
                     answers.Add(BoardText.Answer(answer));
                 }
 
-                cards.Add(new QuestionCard(question.Id, BoardText.Question(calendar, question,
+                _questions.Add(new QuestionCard(question.Id, BoardText.Question(F, question,
                     string.IsNullOrEmpty(question.EngineId) ? string.Empty : _readers.Names.Engine(question.EngineId),
                     string.IsNullOrEmpty(question.JobId) ? string.Empty : _readers.Names.Job(question.JobId)), answers));
             }
 
-            _view.SetQuestions(cards);
+            _view.SetQuestions(_questions);
         }
 
-        /// <summary>The Manifest's list, built from the rows read at this refresh.</summary>
-        void ShowManifest()
+        /// <summary>What happened in the last run of time without stopping it (UX §2.4): the newest few, newest on top.</summary>
+        void ShowNotices(CompanyView company)
         {
-            ICompanyFormatter calendar = _readers.Names.Format;
-            ProofActivity activity = _live.Proofs.Current;
-            var lines = new List<ManifestLine>(_manifest.Count);
-            foreach (ManifestRowView row in _manifest)
+            _notices.Clear();
+            foreach (NoticeView notice in _readers.Events.Notices(_live.Time.EventsBefore, _settings.MostNotices))
             {
-                lines.Add(new ManifestLine(row.EntryId, BoardText.ManifestRow(calendar, row, _readers.Names.Destination(row.DestinationId)), Status(row, activity, calendar),
-                    row.FirstFlight, row.FirstFlight && row.CanFlyNow));
+                _notices.Add(new NoticeCard(F.Count(notice.Number), notice.From == Party.Rival ? Tone.Rival : Tone.Yours,
+                    BoardText.NoticeWho(F, notice, company.Name, company.Rival), notice.Text));
             }
 
-            _view.SetManifest(lines, BoardText.NoFlights);
+            _view.SetNotices(_notices);
         }
 
-        /// <summary>
-        /// A rehearsal landed (gate-4 A-S5): the status words of the rows read at the last refresh are worded again in place — only the
-        /// row the proof is of says anything new — without asking the read models and without building a row.
-        /// </summary>
-        void ShowManifestStatus()
+        void ShowCalendar(CompanyView company)
         {
-            ICompanyFormatter calendar = _readers.Names.Format;
-            ProofActivity activity = _live.Proofs.Current;
-            for (int i = 0; i < _manifest.Count; i++)
+            ITimeRunReader time = _live.Time;
+            int span = _settings.CalendarDays, tick = _settings.CalendarTickDays;
+            // While a run is shown the strip is still behind the company's day: its marks reach back to the day on screen.
+            int from = time.Running ? Math.Min(_today, (int)time.ShownDay) : _today;
+            _marks.Clear();
+            for (int day = _today - tick * ((_today - from) / tick); day <= _today + span && day <= company.YearEndDay; day += tick)
             {
-                ManifestRowView row = _manifest[i];
-                // Only a first flight still waiting for its proof names the proof under way.
-                if (row.FirstFlight && !row.CanFlyNow)
+                if (day != _today)
                 {
-                    _view.SetManifestStatus(i, Status(row, activity, calendar));
+                    _marks.Add(new CalendarMark("tick-" + F.Count(day), (day - _today) / (float)span, F.Date(day), CalendarMarkKind.Tick));
                 }
             }
-        }
 
-        static string Status(ManifestRowView row, ProofActivity activity, ICompanyFormatter calendar)
-        {
-            // A flight that has its go offered is proven already: a proof under way for the same rocket is a draft's on the desk.
-            bool proving = !row.CanFlyNow && activity.Running && activity.DesignId == row.DesignId && activity.DestinationId == row.DestinationId;
-            return row.FirstFlight
-                ? BoardText.FirstFlight + " · " + (proving ? BoardText.Proving(calendar, activity) : row.CanFlyNow ? BoardText.FlightWaitsForGo : First(row.Reasons))
-                : BoardText.RouteFlight + (row.Hold == ManifestHold.Held ? " · " + BoardText.Held : string.Empty) +
-                  (row.CanFlyNow || row.Reasons.Count == 0 ? string.Empty : " · " + First(row.Reasons));
-        }
-
-        static string First(IReadOnlyList<string> reasons) => reasons.Count > 0 ? reasons[0] : string.Empty;
-
-        void ShowJobs(CompanyView company, ICompanyFormatter calendar, int today)
-        {
-            var cards = new List<JobCard>();
-            foreach (JobView job in _readers.Jobs.Jobs())
+            _next = null;
+            foreach (TimelineMarker marker in _readers.Timeline.Markers(from, _today + span))
             {
-                bool signed = job.Status == JobStatus.Signed;
-                if (!signed && (job.Status != JobStatus.Open || _declined.Contains(job.Id)))
-                {
-                    continue;
-                }
-
-                var lines = new List<string> { BoardText.JobCustomer(job), BoardText.JobPayload(calendar, job), BoardText.JobTerms(calendar, job) };
-                if (signed)
-                {
-                    lines.Add(BoardText.Signed + " · " + BoardText.SignedOn(job));
-                }
-
-                FitTone tone = job.Fit.State == FitState.Fits ? FitTone.Fits : job.Fit.State == FitState.Marginal ? FitTone.Marginal : FitTone.Short;
-                cards.Add(new JobCard(job.Id, BoardText.JobHeading(job), job.Title, lines, signed ? string.Empty : BoardText.RivalBid(calendar, job, company.RivalShortName, today),
-                    BoardText.Fit(calendar, job.Fit), tone, signed));
-            }
-
-            _view.SetJobs(cards, BoardText.NoJobs);
-        }
-
-        void ShowCalendar(ICompanyFormatter calendar, int today, CompanyView company)
-        {
-            var marks = new List<CalendarMark>();
-            for (int day = today + TickDays; day <= today + CalendarDays && day <= company.YearEndDay; day += TickDays)
-            {
-                marks.Add(new CalendarMark((day - today) / (float)CalendarDays, calendar.Date(day), CalendarMarkKind.Tick));
-            }
-
-            TimelineMarker next = null;
-            foreach (TimelineMarker marker in _readers.Timeline.Markers(today, today + CalendarDays))
-            {
-                if (marker.Day < today)
-                {
-                    continue;
-                }
-
                 // What is next is still to come: a flight already flown today is on the strip, not in the chip.
-                next = marker.Kind != TimelineMarkerKind.FlightFlown && (next == null || marker.Day < next.Day) ? marker : next;
-                marks.Add(new CalendarMark((marker.Day - today) / (float)CalendarDays, marker.Label,
+                _next = marker.Day >= _today && marker.Kind != TimelineMarkerKind.FlightFlown && (_next == null || marker.Day < _next.Day) ? marker : _next;
+                _marks.Add(new CalendarMark(F.Count((int)marker.Kind) + ":" + marker.Subject + ":" + F.Count(marker.Day), (marker.Day - _today) / (float)span,
+                    BoardText.MarkerName(marker, _rival),
                     marker.Kind == TimelineMarkerKind.Deadline ? CalendarMarkKind.Due : marker.Owner == Party.Rival ? CalendarMarkKind.Rival : CalendarMarkKind.Yours));
             }
 
-            _view.SetCalendar(marks);
-            _view.SetNext(next != null ? BoardText.NextLine(calendar, next, today, company.RivalShortName) : BoardText.RunningToNextStop);
+            _view.SetCalendar(_marks);
+            _view.SetCalendarShift(time.Running ? (float)((_today - time.ShownDay) / span) : 0f);
+            _view.SetMapRunning(time.Running);
+            if (company.Outcome != CompanyOutcome.Running && !time.Running)
+            {
+                _view.SetRun(BoardText.YearOver, BoardText.TheRecord, false);
+                return;
+            }
+
+            _view.SetRun(time.Running ? BoardText.RunningTo(F, _next, _rival) : _next != null ? BoardText.NextLine(F, _next, _today, _rival) : BoardText.RunningToNextStop,
+                time.Running ? BoardText.StopRun : BoardText.Run, time.Running);
         }
 
-        void ShowScreen(CompanyView company)
+        /// <summary>A frame of time running (UX §2.6): the date when its day turns, and the strip slid to the day on screen. Nothing is read or built.</summary>
+        void ShowTimePassing()
         {
-            _view.SetShown(true);
-            if (_screen == CompanyScreen.Board)
+            ITimeRunReader time = _live.Time;
+            if (!time.Running)
             {
-                _view.SetScreen(0, string.Empty, string.Empty);
                 return;
             }
 
-            if (_screen == CompanyScreen.Design)
+            int day = (int)time.ShownDay;
+            if (day != _dayShown)
             {
-                // The design desk is its own view over the Board's body; the top bar stays (UX §1.1).
-                _view.SetScreen(1, string.Empty, string.Empty);
-                return;
+                _dayShown = day;
+                _view.SetDate(F.IsoDate(day));
             }
 
-            string body = _screen == CompanyScreen.Record
-                ? BoardText.RecordBody(_readers.Names.Format, _readers.Names.Record.Summary(), company.Outcome) + " " + BoardText.PlaceholderBody
-                : BoardText.PlaceholderBody;
-            _view.SetScreen(_screen == CompanyScreen.Record ? 2 : -1, BoardText.PlaceholderTitle(_screen), body);
+            _view.SetCalendarShift((float)((_today - time.ShownDay) / _settings.CalendarDays));
         }
 
         void ShowProof()
         {
             ProofActivity activity = _live.Proofs.Current;
-            if (!_live.Screens.Ready || !activity.Running)
+            if (!activity.Running)
             {
                 _view.SetProof(string.Empty);
+                return;
             }
-            else
-            {
-                if (!_designs.TryGetValue(activity.DesignId, out string design))
-                {
-                    design = activity.DesignId;
-                }
 
-                // The block is the proof's own: a draft on the desk is proven as the design's next block, not the one built.
-                design += " Block " + _readers.Names.Format.Count(activity.Block);
-                _view.SetProof(BoardText.ProofLine(_readers.Names.Format, activity, design, _readers.Names.Destination(activity.DestinationId)));
+            if (!_designs.TryGetValue(activity.DesignId, out string design))
+            {
+                design = activity.DesignId;
             }
+
+            // The block is the proof's own: a draft on the desk is proven as the design's next block, not the one built.
+            design += " Block " + F.Count(activity.Block);
+            _view.SetProof(BoardText.ProofLine(F, activity, design, _readers.Names.Destination(activity.DestinationId)));
         }
     }
 }

@@ -27,7 +27,9 @@ namespace Spatium.Tests.EditMode.Company
         /// year is the old fingerprint exactly: nothing else moved.</para>
         /// <para>S8 T10: moved from 2708604118246807604 on purpose — a flight record gained two notes of the app's (<c>Watched</c>,
         /// <c>Filed</c>: gate-4 B-3). Hashed without the two fields the year is the old fingerprint exactly: nothing else moved.</para>
-        const ulong GoldenFingerprint = 16610871823889917332UL;
+        /// <para>S8 T4: moved from 16610871823889917332 on purpose — a job's state gained <c>Declined</c> (decline is a command now). Hashed
+        /// without the field the year is the old fingerprint exactly: nothing else moved (the bots decline nothing).</para>
+        const ulong GoldenFingerprint = 13776696343147352980UL;
 
         [Test]
         public void The_same_seed_and_commands_give_the_same_state_hash()

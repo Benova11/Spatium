@@ -11,6 +11,12 @@ namespace Spatium.Company.Rules
     {
         /// <summary>Sign an open job (not a prize): it goes on the Manifest on the first flight that can carry it.</summary>
         RuleResult Sign(CompanyState state, string jobId);
+
+        /// <summary>
+        /// Pass on an open job: it is noted as declined (off the player's list, no stop for the rival's bid on it) and stays on the
+        /// market for the rival. A prize is nobody's to decline — the first to fly wins it.
+        /// </summary>
+        RuleResult Decline(CompanyState state, string jobId);
     }
 
     public sealed class JobDesk : IJobDesk
@@ -33,7 +39,23 @@ namespace Spatium.Company.Rules
                 return RuleResult.Refused("Not open.");
             j.Status = JobStatus.Signed;
             j.SignedMonth = state.Month;
+            j.Declined = false;
             _manifest.PlaceSignedJobs(state);
+            return RuleResult.Done;
+        }
+
+        public RuleResult Decline(CompanyState state, string jobId)
+        {
+            if (!state.HasJob(jobId))
+                return RuleResult.Refused("Not open.");
+            var j = state.Job(jobId);
+            if (j.Status != JobStatus.Open)
+                return RuleResult.Refused("Not open.");
+            if (_scenario.Job(jobId).IsPrize)
+                return RuleResult.Refused("A prize is not signed or declined. The first to fly it wins.");
+            if (j.Declined)
+                return RuleResult.Refused("Already declined.");
+            j.Declined = true;
             return RuleResult.Done;
         }
     }

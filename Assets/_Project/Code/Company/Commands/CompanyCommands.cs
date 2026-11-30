@@ -50,6 +50,17 @@ namespace Spatium.Company.Commands
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Jobs.Sign(s, JobId);
     }
 
+    /// <summary>Pass on an open job (it stays on the market for the rival): a decision like any other, so the log replays it and Undo takes it back.</summary>
+    public sealed class DeclineJob : ICompanyCommand
+    {
+        public DeclineJob(string jobId) => JobId = jobId;
+        public string JobId { get; }
+        public string Kind => "decline";
+        public CommandSource Source => CommandSource.Player;
+        public string Describe() => "Decline " + JobId;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Jobs.Decline(s, JobId);
+    }
+
     /// <summary>Build a new block of a design from a sheet.</summary>
     public sealed class CommitDesignBlock : ICompanyCommand
     {

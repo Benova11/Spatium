@@ -6,8 +6,14 @@ namespace Spatium.Services.Input
     /// <summary>The company screens' keys pressed this frame (UX year-one §1.1; defaults, rebinding comes with the settings page).</summary>
     public readonly struct CompanyInputFrame
     {
-        public CompanyInputFrame(bool run, bool board, bool design, bool record, bool watch, bool back)
+        public CompanyInputFrame(bool run, bool board, bool design, bool record, bool watch, bool back) : this(run, board, design, record, watch, back, false, false)
         {
+        }
+
+        public CompanyInputFrame(bool run, bool board, bool design, bool record, bool watch, bool back, bool jobs, bool stop)
+        {
+            Jobs = jobs;
+            Stop = stop;
             Run = run;
             Board = board;
             Design = design;
@@ -33,6 +39,12 @@ namespace Spatium.Services.Input
 
         /// <summary><c>Esc</c>: back a layer; from the Board, to the title screen.</summary>
         public bool Back { get; }
+
+        /// <summary><c>J</c>: Jobs and the Manifest.</summary>
+        public bool Jobs { get; }
+
+        /// <summary><c>Space</c> or <c>/</c>: stops time running.</summary>
+        public bool Stop { get; }
     }
 
     /// <summary>The company screens' keys, wrapped (rules §10).</summary>
@@ -45,7 +57,7 @@ namespace Spatium.Services.Input
     public sealed class InputSystemCompanyControls : ICompanyInput, IDisposable
     {
         readonly InputActionMap _map = new InputActionMap("Company");
-        readonly InputAction _run, _board, _design, _record, _watch, _back;
+        readonly InputAction _run, _board, _design, _record, _watch, _back, _jobs, _stop;
 
         public InputSystemCompanyControls()
         {
@@ -56,11 +68,14 @@ namespace Spatium.Services.Input
             _record = _map.AddAction("CompanyRecord", InputActionType.Button, "<Keyboard>/r");
             _watch = _map.AddAction("CompanyWatch", InputActionType.Button, "<Keyboard>/w");
             _back = _map.AddAction("CompanyBack", InputActionType.Button, "<Keyboard>/escape");
+            _jobs = _map.AddAction("CompanyJobs", InputActionType.Button, "<Keyboard>/j");
+            _stop = _map.AddAction("CompanyStop", InputActionType.Button, "<Keyboard>/space");
+            _stop.AddBinding("<Keyboard>/slash");
             _map.Enable();
         }
 
         public CompanyInputFrame Read() => new CompanyInputFrame(_run.WasPressedThisFrame(), _board.WasPressedThisFrame(), _design.WasPressedThisFrame(),
-            _record.WasPressedThisFrame(), _watch.WasPressedThisFrame(), _back.WasPressedThisFrame());
+            _record.WasPressedThisFrame(), _watch.WasPressedThisFrame(), _back.WasPressedThisFrame(), _jobs.WasPressedThisFrame(), _stop.WasPressedThisFrame());
 
         public void Dispose()
         {

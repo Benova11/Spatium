@@ -271,6 +271,12 @@ namespace Spatium.Company.State
         public bool PromisedEarly;
 
         public double PenaltyPaidM;
+
+        /// <summary>
+        /// The player passed on it while it was open (<c>DeclineJob</c>): it leaves the player's list and no longer stops a run when the
+        /// rival's bid nears. The market does not know — it stays open to the rival's bid. Cleared if it is signed after all.
+        /// </summary>
+        public bool Declined;
     }
 
     [Serializable]
