@@ -25,6 +25,9 @@ namespace Spatium.UI.Company
 
         /// <summary>Fills every panel of the view from the desk as it stands, with the presenter's last message.</summary>
         void Fill(IDesignDeskView view, string message, DeskTone tone);
+
+        /// <summary>Fills the proof panel only (a rehearsal landed: nothing else on the desk moved).</summary>
+        void FillProof(IDesignDeskView view);
     }
 
     public sealed class DeskPanels : IDeskPanels
@@ -103,6 +106,14 @@ namespace Spatium.UI.Company
             view.SetProof(Proof(current));
             view.SetActions(Actions(current, proving));
             view.SetMessage(message, tone);
+        }
+
+        public void FillProof(IDesignDeskView view)
+        {
+            if (_desk.Draft != null)
+            {
+                view.SetProof(Proof(Current));
+            }
         }
 
         // ---- The sheet and the drawing ---------------------------------------------------------------------------------------------------

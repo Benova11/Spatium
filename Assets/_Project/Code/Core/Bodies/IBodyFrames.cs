@@ -22,6 +22,15 @@ namespace Spatium.Core.Bodies
         /// <summary>The rotation body-fixed → inertial axes at <paramref name="time"/>.</summary>
         QuaternionD BodyFixedToInertial(BodyId body, double time);
 
+        /// <summary>
+        /// A BCI state carried with the body's rotation from <paramref name="fromTime"/> to <paramref name="toTime"/>: the state that is,
+        /// at <paramref name="toTime"/>, what <paramref name="state"/> was at <paramref name="fromTime"/> to an observer turning with the
+        /// body (position and inertial velocity both turned about the pole by the angle the body turned through). Gravity and air do not
+        /// care which way the body faces, so the same flight from the same pad at another hour is that flight carried this way: its
+        /// orbit keeps its size and its tilt to the equator; its node moves with the body.
+        /// </summary>
+        Orbits.StateVector CarriedWithRotation(BodyId body, Orbits.StateVector state, double fromTime, double toTime);
+
         /// <summary>The BCI position of a geodetic coordinate at <paramref name="time"/>.</summary>
         Vector3d SurfacePosition(BodyId body, GeodeticCoordinate where, double time);
 

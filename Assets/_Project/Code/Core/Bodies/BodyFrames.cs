@@ -29,6 +29,12 @@ namespace Spatium.Core.Bodies
             return _equatorAtZeroAngle[body] * QuaternionD.AxisAngle(Vector3d.UnitZ, angle);
         }
 
+        public Orbits.StateVector CarriedWithRotation(BodyId body, Orbits.StateVector state, double fromTime, double toTime)
+        {
+            QuaternionD turn = BodyFixedToInertial(body, toTime) * BodyFixedToInertial(body, fromTime).Inverse;
+            return new Orbits.StateVector(turn.Rotate(state.Position), turn.Rotate(state.Velocity));
+        }
+
         public Vector3d SurfacePosition(BodyId body, GeodeticCoordinate where, double time) =>
             BodyFixedToInertial(body, time).Rotate(BodyFixed(_catalog.Get(body).Radius, where));
 

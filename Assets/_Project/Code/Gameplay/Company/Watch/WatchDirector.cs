@@ -120,7 +120,9 @@ namespace Spatium.Gameplay.Company.Watch
         readonly ILogService _log;
         readonly List<WatchBeat> _beats = new List<WatchBeat>();
         WatchPlan _plan;
-        double _count, _liftOff = double.NaN, _cutOff = double.NaN, _hold, _skipTo = double.NaN;
+        // The count runs on the simulation's clock to _zero, the time lift-off is due (NaN until the count starts): the scene lifts off
+        // when the calendar — and so the orbital records — say it does, whatever the frames did.
+        double _count, _zero = double.NaN, _liftOff = double.NaN, _cutOff = double.NaN, _hold, _skipTo = double.NaN;
         bool _engaged, _concluded;
 
         public WatchDirector(IWatchDesk desk, IWatchSimulation sim, WatchSettings settings, ILogService log)
@@ -186,7 +188,7 @@ namespace Spatium.Gameplay.Company.Watch
             switch (Phase)
             {
                 case WatchPhase.Countdown:
-                    _count = Math.Min(_count, LiftOffDelay + 1.0);
+                    _zero = Math.Min(_zero, _sim.Time + LiftOffDelay + 1.0);
                     break;
                 case WatchPhase.Ascent:
                     _skipTo = NextBeatTime() - SkipLead;
@@ -253,12 +255,13 @@ namespace Spatium.Gameplay.Company.Watch
                     _sim.SetRate(1);
                     if (LaunchRequested)
                     {
+                        _zero = _sim.Time + _settings.Countdown;
                         Phase = WatchPhase.Countdown;
                     }
 
                     break;
                 case WatchPhase.Countdown:
-                    Count(frameSeconds);
+                    Count();
                     break;
                 case WatchPhase.Ascent:
                     Fly();
@@ -281,10 +284,10 @@ namespace Spatium.Gameplay.Company.Watch
 
         double LiftOffDelay => double.IsNaN(_plan.Nominal.Timeline.LiftOffDelay) ? 0 : _plan.Nominal.Timeline.LiftOffDelay;
 
-        void Count(float frameSeconds)
+        void Count()
         {
             _sim.SetRate(1);
-            _count -= frameSeconds;
+            _count = _zero - _sim.Time;
             if (!_engaged && _count <= LiftOffDelay)
             {
                 _engaged = true;

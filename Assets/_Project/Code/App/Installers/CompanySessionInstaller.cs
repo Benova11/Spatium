@@ -73,11 +73,12 @@ namespace Spatium.App.Installers
             builder.Register<CompanyFlow>(Lifetime.Scoped).As<ICompanyFlow>();
             builder.Register<CompanyExit>(Lifetime.Scoped).As<ICompanyExit>();
 
-            // A first flight watched (S8 T6): the desk that takes its go to the pad and books it when it has flown, what it leaves in
-            // orbit, and the stage — the launch scene beside this one, its scope a child of this scope.
+            // A first flight watched (S8 T6): the desk that books its go and takes it to the pad, the filing of what it leaves in
+            // orbit (owed by the year until it is marked filed), and the stage — the launch scene beside this one, its scope a child of this scope.
             builder.Register<Spatium.Gameplay.Company.Watch.WatchAssetLog>(Lifetime.Scoped).As<Spatium.Gameplay.Company.Watch.IWatchAssetLog>();
             builder.Register<Spatium.Gameplay.Company.Watch.WatchCompanySide>(Lifetime.Scoped);
             builder.Register<Spatium.Gameplay.Company.Watch.WatchFlightSide>(Lifetime.Scoped);
+            builder.Register<Spatium.Gameplay.Company.Watch.WatchFiling>(Lifetime.Scoped).As<Spatium.Gameplay.Company.Watch.IWatchFiling>();
             builder.RegisterEntryPoint<Spatium.Gameplay.Company.Watch.WatchDesk>()
                 .As<Spatium.Gameplay.Company.Watch.IWatchDesk, Spatium.Gameplay.Company.Watch.IWatchDeskReader>();
             builder.RegisterComponent(backdrop);
@@ -100,7 +101,7 @@ namespace Spatium.App.Installers
             }), Lifetime.Scoped);
 
             // The Board (Spatium.UI): a passive view and its presenter over the read models.
-            builder.RegisterComponent(board);
+            builder.RegisterComponent(board).As<IBoardView>().AsSelf();
             builder.Register<InputSystemCompanyControls>(Lifetime.Scoped).As<ICompanyInput>();
             // The company screens' numbers as words: one formatter for the Board and the design desk.
             builder.Register<Spatium.UI.Formatting.CompanyFormatter>(Lifetime.Scoped).As<Spatium.UI.Formatting.ICompanyFormatter>();

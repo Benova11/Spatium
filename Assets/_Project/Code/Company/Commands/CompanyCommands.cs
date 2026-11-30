@@ -13,6 +13,13 @@ namespace Spatium.Company.Commands
 
         /// <summary>The flight side reporting a result (a finished proof): part of the command log, not a decision of the player's.</summary>
         FlightSide = 1,
+
+        /// <summary>
+        /// The app's own bookkeeping (a design's proofs asked again on new flight-side data, a draft's request taken back, a flight
+        /// watched, its orbital records filed): in the command log, so the year replays with it — not a decision of the player's, so
+        /// it is not in the decision log and Undo never takes it back in a decision's place (gate-4 A-S2).
+        /// </summary>
+        App = 2,
     }
 
     /// <summary>
@@ -108,9 +115,27 @@ namespace Spatium.Company.Commands
         public string DesignId { get; }
         public DesignSheet Sheet { get; }
         public string Kind => "prove-cancel";
-        public CommandSource Source => CommandSource.Player;
+
+        // Not a decision: undoing it would bring a proof the player stopped back (gate-4 A-S2). Undo takes back the Prove it answers.
+        public CommandSource Source => CommandSource.App;
         public string Describe() => "Stop proving a sheet of " + DesignId;
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Engineering.Proofs.Withdraw(s, DesignId, Sheet);
+    }
+
+    /// <summary>
+    /// A design's proofs asked again for the block as built (its records are stale: the flight side's data changed, or a save from
+    /// another build's parts). The proof service's own request — nobody decided it.
+    /// </summary>
+    public sealed class RenewProofs : ICompanyCommand
+    {
+        public RenewProofs(string designId) => DesignId = designId;
+        public string DesignId { get; }
+        public string Kind => "prove-again";
+        public CommandSource Source => CommandSource.App;
+        public string Describe() => "Prove " + DesignId + " again";
+
+        public RuleResult Execute(CompanyState s, ICompanyRules r) =>
+            s.HasDesign(DesignId) ? r.Engineering.Proofs.Request(s, DesignId, s.Design(DesignId).Sheet) : RuleResult.Refused("No rocket.");
     }
 
     /// <summary>
@@ -185,6 +210,54 @@ namespace Spatium.Company.Commands
         public CommandSource Source => CommandSource.Player;
         public string Describe() => "Go for launch " + EntryId;
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Operations.Launches.Go(s, EntryId);
+    }
+
+    /// <summary>
+    /// A flight of the company's was watched, or skipped to its result — the same thing to the company (S8 T6; gate-4 B-3). The
+    /// opening flight is offered on the pad until this is in the year; nothing else reads it.
+    /// </summary>
+    public sealed class MarkFlightWatched : ICompanyCommand
+    {
+        public MarkFlightWatched(int number) => Number = number;
+        public int Number { get; }
+        public string Kind => "watched";
+        public CommandSource Source => CommandSource.App;
+        public string Describe() => "Flight " + Number + " watched";
+
+        public RuleResult Execute(CompanyState s, ICompanyRules r)
+        {
+            var flight = s.FlightOrNull(Number);
+            if (flight == null)
+                return RuleResult.Refused("No such flight.");
+            if (flight.Watched)
+                return RuleResult.Refused("That flight was watched already.");
+            flight.Watched = true;
+            return RuleResult.Done;
+        }
+    }
+
+    /// <summary>
+    /// What a flight left in orbit has been settled with the orbital registry — written, or found to be nothing (gate-4 B-3). Until
+    /// this is in the year the flight's records are still owed, whatever the registry holds and however the session ended.
+    /// </summary>
+    public sealed class MarkFlightFiled : ICompanyCommand
+    {
+        public MarkFlightFiled(int number) => Number = number;
+        public int Number { get; }
+        public string Kind => "filed";
+        public CommandSource Source => CommandSource.App;
+        public string Describe() => "Flight " + Number + " filed";
+
+        public RuleResult Execute(CompanyState s, ICompanyRules r)
+        {
+            var flight = s.FlightOrNull(Number);
+            if (flight == null)
+                return RuleResult.Refused("No such flight.");
+            if (flight.Filed)
+                return RuleResult.Refused("That flight is filed already.");
+            flight.Filed = true;
+            return RuleResult.Done;
+        }
     }
 
     public sealed class MoveManifestEntry : ICompanyCommand

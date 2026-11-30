@@ -78,6 +78,13 @@ namespace Spatium.UI.Company
         public static string ReserveValue(ICompanyFormatter format, double reserve, ReserveTone tone) =>
             format.Percent(Math.Max(0, reserve)) + "  " + (tone == ReserveTone.Short ? Short : tone == ReserveTone.Low ? Low : Good);
 
+        /// <summary>
+        /// The number a call's line is worded from, as the line shows it (beside <see cref="Call"/>, whose words it keys): the last
+        /// seconds are counted in whole seconds, so that line is worded once a second and not once a frame.
+        /// </summary>
+        public static long CallKey(WatchCall call, double value) =>
+            call == WatchCall.LastSeconds ? (long)Math.Ceiling(value) : (long)Math.Round(value * 1000.0);
+
         /// <summary>The flight director's line for a call (≤ 90 characters, sentence case).</summary>
         public static string Call(WatchCall call, double value, WatchTicket ticket, IWatchReadout readout, ProofActivity proof, ICompanyFormatter format, int boosterEngines)
         {

@@ -117,5 +117,35 @@ namespace Spatium.Tests.EditMode.Core.OrbitalAssets
             var lost = new AscentOutcome(AscentOutcomeKind.ReachedOrbit, "test", 200e3, 200e3, 0, 0, 0, 0, 0, 0, string.Empty, null, default, 0, 512, null, -1, default);
             Assert.That(rig.Recorder.TryFromAscent(rig.Registry.Reserve(1), "upper-stage", lost, out record), Is.False, "no end state, no record");
         }
+        /// <summary>
+        /// Gate-4 B-6: a flight of record flown on its own world's clock is recorded as the launch it stands for by carrying its end with
+        /// the Earth's rotation. A quarter of a sidereal day later the Earth has turned 90°: the same flight's orbit has the same size and
+        /// the same tilt to the equator, its node 90° further east, and it is as far past its node as it was; the record's epoch is the
+        /// flight time after the new lift-off.
+        /// </summary>
+        [Test]
+        public void An_ascent_lifted_off_a_quarter_sidereal_day_later_leaves_the_same_orbit_with_its_node_90_degrees_on()
+        {
+            var rig = new AssetRig();
+            StateVector end = rig.Ephemeris.StateOf(rig.Recorder.FromOrbit(rig.Registry.Reserve(1), "satellite", TestBodies.Earth,
+                new EquatorialOrbit(320e3, 280e3, 51.6 * Deg, new OrbitPlacement(40 * Deg, 70 * Deg, 25 * Deg)), Epoch), Epoch);
+            const double flightTime = 512, recordLiftOff = Epoch - flightTime;
+            var flown = new AscentOutcome(AscentOutcomeKind.ReachedOrbit, "test", 320e3, 280e3, 51.6 * Deg, 0, 0, 0, 0, 0, string.Empty, null, default, 0, flightTime, null,
+                -1, new AscentEndState(TestBodies.Earth, end, Epoch));
+            double liftOff = recordLiftOff + 0.25 * TestBodies.EarthSiderealDay;
+
+            Assert.That(rig.Recorder.TryFromAscent(rig.Registry.Reserve(1), "satellite", flown, liftOff, out OrbitalAssetRecord record), Is.True);
+            Assert.That(record.Elements.Epoch, Is.EqualTo(liftOff + flightTime).Within(1e-6));
+            StateVector carried = rig.Ephemeris.StateOf(record, liftOff + flightTime);
+            Assert.That(carried.Position.Magnitude, Is.EqualTo(end.Position.Magnitude).Within(1e-3));
+            Assert.That(carried.Velocity.Magnitude, Is.EqualTo(end.Velocity.Magnitude).Within(1e-6));
+            Assert.That(System.Math.Acos(Vector3d.Dot(AssetRig.Normal(carried), rig.Pole)), Is.EqualTo(51.6 * Deg).Within(1e-9));
+            Assert.That(AssetRig.AngleAbout(rig.Pole, AssetRig.Node(end, rig.Pole), AssetRig.Node(carried, rig.Pole)), Is.EqualTo(90 * Deg).Within(1e-6));
+            Assert.That(AssetRig.AngleFromNode(carried, rig.Pole, carried.Position), Is.EqualTo(AssetRig.AngleFromNode(end, rig.Pole, end.Position)).Within(1e-9));
+
+            // The same lift-off as the record's own: the record is the plain one.
+            Assert.That(rig.Recorder.TryFromAscent(rig.Registry.Reserve(1), "satellite", flown, recordLiftOff, out OrbitalAssetRecord same), Is.True);
+            Assert.That(Vector3d.Distance(rig.Ephemeris.StateOf(same, Epoch).Position, end.Position), Is.LessThan(1e-3));
+        }
     }
 }

@@ -56,6 +56,12 @@ namespace Spatium.Company.State
 
         /// <summary>This design's price per kg to low orbit when it flew (k$/kg): the Record's stepped line.</summary>
         public double CostPerKgLowOrbit;
+
+        /// <summary>Watched, or skipped to its result (the app's own note, by command: <c>MarkFlightWatched</c>). No rule reads it.</summary>
+        public bool Watched;
+
+        /// <summary>What it left in orbit is settled with the orbital registry (<c>MarkFlightFiled</c>). No rule reads it.</summary>
+        public bool Filed;
     }
 
     public enum ManifestHold

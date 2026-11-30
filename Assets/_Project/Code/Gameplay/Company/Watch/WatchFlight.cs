@@ -9,9 +9,9 @@ using Spatium.Core.Sheets;
 namespace Spatium.Gameplay.Company.Watch
 {
     /// <summary>
-    /// A company flight to be watched (immutable; S8 T6): the flight's record exactly as the company resolves it — for a first flight on
-    /// the Manifest, the record its go <i>will</i> book (the go command applied to a copy of the year: the same command applied when the
-    /// flight has been watched books the same record, bit for bit); for the opening flight, the record the new company already holds.
+    /// A company flight to be watched (immutable; S8 T6): the flight's record exactly as the company booked it — a first flight's when
+    /// its go was given (gate-4 B-2: the go is booked at once; only its reveal and its orbital records wait for the watching), the
+    /// opening flight's when the company was founded.
     /// Its draw — how the day's variation left the reserve, and whether a part fails and at which beat — is what the simulation is then
     /// made to fly (<see cref="IWatchPlanner"/>).
     /// </summary>
@@ -32,10 +32,12 @@ namespace Spatium.Gameplay.Company.Watch
             AssetKey = assetKey ?? string.Empty;
         }
 
-        /// <summary>The Manifest entry whose go is given when the flight has been watched; empty for a flight already booked (the opening).</summary>
-        public string ManifestEntryId { get; }
+        /// <summary>"Wren B1 · Flight 1": a flight's title, in one place.</summary>
+        public static string TitleOf(FlightRecord record) => record.DesignName + " B" + record.Block.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                                                             " · Flight " + record.Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-        public bool Booked => ManifestEntryId.Length == 0;
+        /// <summary>The Manifest entry whose go put the flight on the pad; empty for a flight shown from the books (the opening, a replay).</summary>
+        public string ManifestEntryId { get; }
 
         /// <summary>What kind of watching this is (how it starts).</summary>
         public WatchOccasion Occasion { get; }
@@ -145,21 +147,12 @@ namespace Spatium.Gameplay.Company.Watch
 
         /// <summary>Ready to fly: <see cref="IWatchDeskReader.Plan"/> is in.</summary>
         Ready = 3,
-
-        /// <summary>The flight cannot be shown (<see cref="IWatchDeskReader.Problem"/>): it resolves without a scene.</summary>
-        Refused = 4,
-
-        /// <summary>
-        /// The spectator left before the day's flight was planned: the company has its result already; the flight of record is still
-        /// being flown, for the orbital records it leaves.
-        /// </summary>
-        Filing = 5,
     }
 
     /// <summary>What kind of watching a ticket is for: how the flight starts and whether its end books anything.</summary>
     public enum WatchOccasion
     {
-        /// <summary>A first flight given its go on the Board: the count runs as soon as the day's flight is ready.</summary>
+        /// <summary>A first flight given its go on the Board (and booked there): the count runs as soon as the day's flight is ready.</summary>
         FirstFlight = 0,
 
         /// <summary>A new company's opening flight: the pad at dawn, the founder's name, "Watch the launch" (UX §1.2).</summary>

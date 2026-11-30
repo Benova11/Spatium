@@ -45,8 +45,13 @@ namespace Spatium.Tests.EditMode.App
     /// (0.002 rad) — for a nominal draw and for a draw that falls short; and the record is the company's resolution: delivered with
     /// the Δv to spare it books within <see cref="WatchSettings.ReserveTolerance"/>, or short.</item>
     /// <item>"Skip to the result" at any point takes the same record.</item>
-    /// <item>The year after a first flight was watched is, bit for bit, the year after the same go resolved unwatched; what it left
-    /// in orbit is in the registry.</item>
+    /// <item>A first flight's go is booked when it is given: from that moment the year is, bit for bit, the year after the same go
+    /// unwatched, and nothing that lands while the flight is watched — a proof coming in — changes the record booked (gate-4 B-2).
+    /// When it has been watched the year differs from that one only by the two notes that it was watched and filed; what it left in
+    /// orbit is in the registry.</item>
+    /// <item>A flight whose day cannot be planned is concluded and the Board comes back (gate-4 B-1); its orbital records, and those of
+    /// any flight left before its plan was in, are owed by the year until they are filed off-screen (gate-4 B-3); the launch scene's
+    /// parts outlive the desk letting the flight go (gate-4 B-4).</item>
     /// </list>
     /// </summary>
     public sealed class WatchedFlightTests
@@ -88,12 +93,64 @@ namespace Spatium.Tests.EditMode.App
             public WatchTicket Ticket { get; }
             public WatchVehicle Vehicle { get; }
             public WatchPlan Plan { get; }
-            public string Problem => string.Empty;
             public int Concluded { get; private set; }
             public IReadOnlyList<string> Go(string manifestEntryId) => Array.Empty<string>();
             public bool Show(WatchTicket ticket) => false;
             public bool OfferOpening() => false;
             public void Conclude() => Concluded++;
+        }
+
+        /// <summary>A desk as the launch scene reads it, which lets its flight go.</summary>
+        sealed class LeavingDesk : IWatchDeskReader
+        {
+            public WatchStage Stage => Vehicle != null ? WatchStage.AwaitingProof : WatchStage.None;
+            public WatchTicket Ticket => null;
+            public WatchVehicle Vehicle { get; set; }
+            public WatchPlan Plan => null;
+        }
+
+        /// <summary>A planner whose flights cannot be flown.</summary>
+        sealed class FailingPlanner : IWatchPlanner
+        {
+            public Task<WatchPlan> Plan(WatchTicket ticket, WatchVehicle vehicle, ProofProgram program, CancellationToken cancellation) =>
+                Task.FromException<WatchPlan>(new InvalidOperationException("the day's flight could not be planned"));
+        }
+
+        /// <summary>A filing that files nothing (the desk under test is watched alone).</summary>
+        sealed class NoFiling : IWatchFiling
+        {
+            public void File(FlightRecord record, WatchPlan plan)
+            {
+            }
+
+            public void Tick(int onPad, bool padBusy)
+            {
+            }
+        }
+
+        /// <summary>Keeps what the desk says went wrong (a fault it reports is this test's subject, not a failure of it).</summary>
+        sealed class Faults : ILogService
+        {
+            public readonly List<string> Errors = new List<string>();
+
+            public void Info(string source, string message)
+            {
+            }
+
+            public void Warning(string source, string message)
+            {
+            }
+
+            public void Error(string source, string message) => Errors.Add(message);
+
+            public void Exception(string source, Exception exception) => throw exception;
+        }
+
+        static CompanyState After(ICompanyCommandProcessor processor, CompanyState state, ICompanyCommand command)
+        {
+            CommandResult result = processor.Apply(state, command);
+            Assert.That(result.Accepted, Is.True, command.Describe() + ": " + string.Join(" ", result.Reasons));
+            return result.State;
         }
 
         /// <summary>The flight as a spectator sees it: the director flying a world of its own, 60 frames a second, to the result (or to a skip).</summary>
@@ -213,7 +270,52 @@ namespace Spatium.Tests.EditMode.App
                 Assert.That(watchedShort.LostAtBeat, Is.GreaterThanOrEqualTo((int)WatchBeatKind.Staging), "it is lost on the upper stage (the guidance's verdict comes with the staging), not on the booster");
                 Assert.That(watchedShort.BeatsPassed, Is.LessThan(watchedShort.Beats.Count), "and never reaches its cut-off");
 
-                // ---- A first flight from the Manifest: watched, the year is the year of the same go given unwatched.
+                // ---- The launch scene outlives the desk's hold on the flight by a few frames (gate-4 B-4): its parts are still there.
+                var leaving = new LeavingDesk { Vehicle = vehicle };
+                var sceneParts = new WatchPartCatalog(leaving);
+                int partCount = sceneParts.Parts.Count;
+                Assert.That(partCount, Is.GreaterThan(0));
+                leaving.Vehicle = null;
+                Assert.That(sceneParts.Parts.Count, Is.EqualTo(partCount), "the scene's vehicle reads its parts while it unloads");
+
+                // ---- A flight whose day cannot be planned (gate-4 B-1): the spectator is not left on the pad — it is concluded, noted as
+                // watched (so the opening flight is not offered again), and the Board comes back.
+                var processor = scope.Resolve<ICompanyCommandProcessor>();
+                var companySide = scope.Resolve<WatchCompanySide>();
+                var flightSide = scope.Resolve<WatchFlightSide>();
+                var faults = new Faults();
+                var unplannable = new WatchFlightSide(scope.Resolve<ISheetMapper>(), scope.Resolve<ISheetDesigns>(), scope.Resolve<IProofFingerprint>(), new FailingPlanner(),
+                    scope.Resolve<WatchArt>());
+                var strandedFlow = new NoFlow();
+                var stranded = new WatchDesk(companySide, unplannable, new NoFiling(), strandedFlow, faults);
+                Assert.That(stranded.OfferOpening(), Is.True, "a new company's opening flight is offered on the pad");
+                stranded.Tick();
+                stranded.Tick();
+                Assert.That(stranded.Stage, Is.EqualTo(WatchStage.None), "the pad is free again");
+                Assert.That(strandedFlow.Moves, Is.EqualTo(new[] { CompanyScreen.Watch, CompanyScreen.Board }), "and the Board came back");
+                Assert.That(faults.Errors.Count, Is.EqualTo(1), "the fault is reported, once");
+                Assert.That(source.Current.Flights[0].Watched, Is.True);
+                Assert.That(source.Current.Flights[0].Filed, Is.False, "its orbital records are still owed");
+                Assert.That(stranded.OfferOpening(), Is.False, "watched is in the year: it is not offered again");
+
+                // ---- What it left in orbit is owed by the year, not by a session (gate-4 B-3): a filing that never saw the flight on
+                // a pad — a year taken up from its save — flies its record off-screen and writes the two records.
+                IOrbitalAssetReader inOrbit = scope.Resolve<IOrbitalAssetReader>();
+                int recordsBefore = inOrbit.Records.Count;
+                var filing = new WatchFiling(companySide, flightSide, scope.Resolve<IWatchAssetLog>(), faults);
+                yield return Until(() =>
+                {
+                    filing.Tick(0, false);
+                    return source.Current.Flights[0].Filed;
+                }, PlanLimitSeconds, "the opening flight's records are filed off-screen");
+                string openingKey = WatchAssetLog.KeyOf(source.Current.Flights[0]);
+                Assert.That(inOrbit.Records.Count, Is.EqualTo(recordsBefore + 2), "the payload and the upper stage");
+                Assert.That(inOrbit.Records.Select(r => r.Kind), Has.Member(WatchAssetLog.Kind(WatchAssetLog.SatelliteKind, openingKey)));
+                filing.Tick(0, false);
+                Assert.That(inOrbit.Records.Count, Is.EqualTo(recordsBefore + 2), "filed once");
+                Assert.That(faults.Errors.Count, Is.EqualTo(1), "nothing else went wrong");
+
+                // ---- A first flight from the Manifest: its go is booked when it is given, and it is watched.
                 foreach (JobView job in scope.Resolve<IJobsBoardReader>().Jobs())
                 {
                     if (job.Status == JobStatus.Open && (job.Fit.State == FitState.Fits || job.Fit.State == FitState.Marginal))
@@ -234,32 +336,59 @@ namespace Spatium.Tests.EditMode.App
                 }
 
                 Assert.That(entry, Is.Not.Null, "a first flight is offered its go within the year");
-                ulong before = hasher.Hash(source.Current);
                 int eventsBefore = source.Current.Events.Count;
-                CommandResult unwatched = scope.Resolve<ICompanyCommandProcessor>().Apply(source.Current, new GoForLaunch(entry));
-                Assert.That(unwatched.Accepted, Is.True);
-                ulong unwatchedHash = hasher.Hash(unwatched.State);
+                CompanyState unwatched = After(processor, source.Current, new GoForLaunch(entry));
 
                 var flow = new NoFlow();
-                var desk = new WatchDesk(scope.Resolve<WatchCompanySide>(), scope.Resolve<WatchFlightSide>(), scope.Resolve<IWatchAssetLog>(), flow, scope.Resolve<ILogService>());
+                var desk = new WatchDesk(companySide, flightSide, filing, flow, faults);
                 Assert.That(desk.Go(entry), Is.Empty);
                 Assert.That(flow.Moves, Is.EqualTo(new[] { CompanyScreen.Watch }), "a first flight's go goes to the pad");
-                Assert.That(hasher.Hash(source.Current), Is.EqualTo(before), "nothing is booked while it is watched");
+                Assert.That(hasher.Hash(source.Current), Is.EqualTo(hasher.Hash(unwatched)), "the go is booked when it is given: the year of the same go unwatched");
+                int number = desk.Ticket.Record.Number;
+                bool delivered = desk.Ticket.Record.Succeeded;
+                double spare = desk.Ticket.Record.ActualSpeedToSpareMs;
+
+                // A proof lands between the go and the end of the watching (gate-4 B-2): a draft asked for on the desk and answered. The
+                // same commands applied to the unwatched year are the year to compare with.
+                DesignSheet draft = source.Current.Design(desk.Ticket.Record.DesignId).Sheet.Copy();
+                draft.Upper.TankSteps += 1;
+                var landed = new List<ICompanyCommand> { new RequestProof(desk.Ticket.Record.DesignId, draft) };
+                Assert.That(session.Apply(landed[0]).Accepted, Is.True);
+                foreach (ProofTicket awaited in scope.Resolve<IProofQueue>().Pending(source.Current))
+                {
+                    var answer = new AcceptProof(new ProofReport(awaited.Fingerprint, awaited.DestinationId, false, 0, 1000, -120, -0.03, 3500, ProofProgramSettings.None,
+                        new ProofVerdict(ProofVerdictKind.NotEnoughSpeed, 120, 0, 0, 2, string.Empty), 78));
+                    Assert.That(session.Apply(answer).Accepted, Is.True);
+                    landed.Add(answer);
+                }
+
+                Assert.That(landed.Count, Is.GreaterThan(1), "a proof came in while the flight was on the pad");
+                foreach (ICompanyCommand command in landed)
+                {
+                    unwatched = After(processor, unwatched, command);
+                }
+
                 yield return Until(() =>
                 {
                     desk.Tick();
-                    return desk.Stage == WatchStage.Ready || desk.Stage == WatchStage.Refused;
+                    return desk.Stage == WatchStage.Ready || desk.Stage == WatchStage.None;
                 }, PlanLimitSeconds, "the first flight's day is planned");
-                Assert.That(desk.Stage, Is.EqualTo(WatchStage.Ready), desk.Problem);
+                Assert.That(desk.Stage, Is.EqualTo(WatchStage.Ready), string.Join(" ", faults.Errors));
                 Assert.That(desk.Plan.Agrees, Is.True);
-                bool delivered = desk.Ticket.Record.Succeeded;
-                string key = desk.Ticket.AssetKey;
-                int records = scope.Resolve<IOrbitalAssetReader>().Records.Count;
+                Assert.That(desk.Ticket.Record.Number, Is.EqualTo(number));
+                int records = inOrbit.Records.Count;
                 desk.Conclude();
-                Assert.That(hasher.Hash(source.Current), Is.EqualTo(unwatchedHash), "the year after the watched flight is the year after the same go unwatched");
+                FlightRecord booked = source.Current.FlightOrNull(number);
+                Assert.That(booked.Succeeded, Is.EqualTo(delivered), "the record in the books is the record that was watched");
+                Assert.That(booked.ActualSpeedToSpareMs, Is.EqualTo(spare));
+                Assert.That(booked.Watched && booked.Filed, Is.True);
+                unwatched = After(processor, After(processor, unwatched, new MarkFlightWatched(number)), new MarkFlightFiled(number));
+                Assert.That(hasher.Hash(source.Current), Is.EqualTo(hasher.Hash(unwatched)),
+                    "the year after the watched flight is the year after the same go unwatched, with the notes that it was watched and filed");
                 Assert.That(flow.Moves.Last(), Is.EqualTo(CompanyScreen.Board));
                 Assert.That(desk.Stage, Is.EqualTo(WatchStage.None));
-                IReadOnlyList<OrbitalAssetRecord> registry = scope.Resolve<IOrbitalAssetReader>().Records;
+                IReadOnlyList<OrbitalAssetRecord> registry = inOrbit.Records;
+                string key = WatchAssetLog.KeyOf(booked);
                 if (delivered)
                 {
                     Assert.That(registry.Count, Is.EqualTo(records + 2), "the payload and the upper stage are in the registry");

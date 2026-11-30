@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using Spatium.Company.Commands;
 using Spatium.Company.Session;
 using Spatium.Company.State;
 using Spatium.Gameplay.Company.Proving;
@@ -78,12 +77,18 @@ namespace Spatium.Gameplay.Company.Desk
 
         IReadOnlyList<string> Refusals { get; }
 
-        /// <summary>Moves when the status or a leg did.</summary>
+        /// <summary>Moves when the status did (asked, done, stopped, forgotten): everything the desk shows may have.</summary>
         int Version { get; }
+
+        /// <summary>Moves when a rehearsal landed: only the list of rehearsals did (gate-4 A-S6).</summary>
+        int RehearsalVersion { get; }
 
         void Prove(string designId, DesignSheet sheet);
 
-        /// <summary>Stops a proof under way: its flights end at their next step and the request is taken back, so nobody flies it later.</summary>
+        /// <summary>
+        /// Stops the draft's proof: the request is taken back, so nobody flies it later, and its flight under way ends at its next
+        /// step. Proofs of anything else — a block built meanwhile — fly on (<see cref="IProofService.Withdraw"/>).
+        /// </summary>
         void Cancel();
 
         /// <summary>Forgets the last proof's rehearsals (the draft changed); a proof under way is cancelled first.</summary>
@@ -102,7 +107,6 @@ namespace Spatium.Gameplay.Company.Desk
     {
         readonly IProofService _proofs;
         readonly IProofActivityReader _activity;
-        readonly ICompanyCommands _commands;
         readonly ICompanyStateSource _source;
         readonly ILogService _log;
         readonly List<DeskProofLeg> _legs = new List<DeskProofLeg>();
@@ -112,11 +116,10 @@ namespace Spatium.Gameplay.Company.Desk
         ProofActivity _seen = ProofActivity.Idle;
         int _run;
 
-        public DeskProving(IProofService proofs, IProofActivityReader activity, ICompanyCommands commands, ICompanyStateSource source, ILogService log)
+        public DeskProving(IProofService proofs, IProofActivityReader activity, ICompanyStateSource source, ILogService log)
         {
             _proofs = proofs ?? throw new ArgumentNullException(nameof(proofs));
             _activity = activity ?? throw new ArgumentNullException(nameof(activity));
-            _commands = commands ?? throw new ArgumentNullException(nameof(commands));
             _source = source ?? throw new ArgumentNullException(nameof(source));
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
@@ -127,6 +130,7 @@ namespace Spatium.Gameplay.Company.Desk
         public IReadOnlyList<DeskProofLeg> Legs => _legs;
         public IReadOnlyList<string> Refusals { get; private set; } = Array.Empty<string>();
         public int Version { get; private set; }
+        public int RehearsalVersion { get; private set; }
 
         public void Prove(string designId, DesignSheet sheet)
         {
@@ -200,9 +204,10 @@ namespace Spatium.Gameplay.Company.Desk
 
             Status = DeskProofStatus.Cancelled;
             Version++;
+            // The desk's token ends the desk's own wait and nothing else (gate-4 A-S1); the proof service takes the request back by
+            // command and stops this draft's flight, not the run.
             _cancel.Cancel();
-            // Taken back by command: without it the next thing the company did would have the draft flown after all.
-            _commands.Do(new WithdrawProof(DesignId, Sheet));
+            _proofs.Withdraw(DesignId, Sheet);
         }
 
         public void Clear()
@@ -230,14 +235,16 @@ namespace Spatium.Gameplay.Company.Desk
 
         void Forget()
         {
-            // A run let go while it flies keeps its token (it is the proof service's to end): only a finished one's is disposed.
+            // The token is only the desk's wait: a run let go while it flies is waited for no longer, and flies on.
             _run++;
-            if (Status != DeskProofStatus.Running)
+            CancellationTokenSource wait = _cancel;
+            _cancel = null;
+            if (wait != null)
             {
-                _cancel?.Dispose();
+                wait.Cancel();
+                wait.Dispose();
             }
 
-            _cancel = null;
             _legs.Clear();
             _fingerprints.Clear();
             Refusals = Array.Empty<string>();
@@ -287,7 +294,7 @@ namespace Spatium.Gameplay.Company.Desk
 
             if (leg.Take(newest, _scratch))
             {
-                Version++;
+                RehearsalVersion++;
             }
         }
 

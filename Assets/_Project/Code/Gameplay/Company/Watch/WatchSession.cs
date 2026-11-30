@@ -12,16 +12,16 @@ namespace Spatium.Gameplay.Company.Watch
 {
     /// <summary>
     /// When a watched flight flies (S8 T6): the launch scene opens on the company's day — the universe's start moved on by whole mean
-    /// solar days, so the pad stands at the same hour of the morning whatever the date — and lift-off is the count later. One home: the
-    /// scene's clock starts from it and the orbital records are dated by it, watched or skipped.
+    /// solar days, so the pad stands at the same hour of the morning whatever the date — and lift-off is the count later, on the
+    /// simulation's clock. One home: the scene's clock starts from it and the orbital records are dated by it, watched or skipped.
     /// </summary>
     public interface IWatchCalendar
     {
         /// <summary>The simulation time the launch scene opens at for a flight on <paramref name="dayOfYear"/>, s.</summary>
         double SceneTime(int dayOfYear);
 
-        /// <summary>The simulation time the flight's program engages (the scene's opening plus the count), s.</summary>
-        double EngageTime(int dayOfYear);
+        /// <summary>The simulation time of lift-off (the scene's opening plus the count: the count runs to T−0), s.</summary>
+        double LiftOffTime(int dayOfYear);
     }
 
     public sealed class WatchCalendar : IWatchCalendar
@@ -40,7 +40,7 @@ namespace Spatium.Gameplay.Company.Watch
 
         public double SceneTime(int dayOfYear) => _universeStart + Math.Max(0, dayOfYear) * SolarDay;
 
-        public double EngageTime(int dayOfYear) => SceneTime(dayOfYear) + _settings.Countdown;
+        public double LiftOffTime(int dayOfYear) => SceneTime(dayOfYear) + _settings.Countdown;
     }
 
     /// <summary>
@@ -70,10 +70,13 @@ namespace Spatium.Gameplay.Company.Watch
     /// <summary>
     /// The parts a watched flight flies with: the vehicle's own catalogue — the stock parts and the design's sized ones — and, once the
     /// day's flight is planned, the same parts with the engines' day applied (only specific impulses differ: nothing on the pad changes).
+    /// The desk lets the flight go the moment it is concluded, a few frames before the scene is gone: the catalogue it last had stays
+    /// (gate-4 B-4: the scene's vehicle still reads its parts while it unloads).
     /// </summary>
     public sealed class WatchPartCatalog : IPartCatalog
     {
         readonly IWatchDeskReader _desk;
+        IPartCatalog _last;
 
         public WatchPartCatalog(IWatchDeskReader desk)
         {
@@ -85,13 +88,17 @@ namespace Spatium.Gameplay.Company.Watch
             get
             {
                 WatchPlan plan = _desk.Plan;
+                WatchVehicle vehicle = _desk.Vehicle;
                 if (plan != null)
                 {
-                    return plan.Vehicle.Parts;
+                    _last = plan.Vehicle.Parts;
+                }
+                else if (vehicle != null)
+                {
+                    _last = vehicle.AsDrawn.Parts;
                 }
 
-                WatchVehicle vehicle = _desk.Vehicle ?? throw new InvalidOperationException("The Watch scene has no flight on the desk.");
-                return vehicle.AsDrawn.Parts;
+                return _last ?? throw new InvalidOperationException("The Watch scene has no flight on the desk.");
             }
         }
 
@@ -112,7 +119,22 @@ namespace Spatium.Gameplay.Company.Watch
             _desk = desk ?? throw new ArgumentNullException(nameof(desk));
         }
 
-        public AscentParameters Program => (_desk.Plan ?? throw new InvalidOperationException("The watched flight's plan is not in yet.")).Program;
+        AscentParameters _last;
+
+        /// <summary>The plan's program; the one last read once the desk has let the flight go (the scene is unloading).</summary>
+        public AscentParameters Program
+        {
+            get
+            {
+                WatchPlan plan = _desk.Plan;
+                if (plan != null)
+                {
+                    _last = plan.Program;
+                }
+
+                return _last ?? throw new InvalidOperationException("The watched flight's plan is not in yet.");
+            }
+        }
     }
 
     /// <summary>

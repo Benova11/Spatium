@@ -10,12 +10,6 @@ using VContainer.Unity;
 namespace Spatium.App
 {
     /// <summary>
-    /// The Watch state's stage (S8 T6): loads the launch scene beside the company scene with its scope
-    /// (<see cref="WatchLifetimeScope"/>) as a child of the company's — so the flight's scene reads the watch desk, the proofs' stream and
-    /// the company's commands — turns the company scene's own picture off while it is up, and takes the scene away again. Opening and
-    /// closing are queued one behind the other: a close asked for while the scene still loads waits for the load.
-    /// </summary>
-    /// <summary>
     /// The scope the Watch scene's own is parented to: the company scene's, handed over by that scope itself (a plain instance in its
     /// registrations, so a container built from them without the scope's own build — the resolve guard's — has it too).
     /// </summary>
@@ -29,6 +23,12 @@ namespace Spatium.App
         public LifetimeScope Scope { get; }
     }
 
+    /// <summary>
+    /// The Watch state's stage (S8 T6): loads the launch scene beside the company scene with its scope
+    /// (<see cref="WatchLifetimeScope"/>) as a child of the company's — so the flight's scene reads the watch desk, the proofs' stream and
+    /// the company's commands — turns the company scene's own picture off while it is up, and takes the scene away again. Opening and
+    /// closing are queued one behind the other: a close asked for while the scene still loads waits for the load.
+    /// </summary>
     public sealed class WatchSceneStage : IWatchStage, IDisposable
     {
         readonly IAdditiveScenes _scenes;
@@ -44,7 +44,7 @@ namespace Spatium.App
             _scenes = scenes ?? throw new ArgumentNullException(nameof(scenes));
             _config = config ?? throw new ArgumentNullException(nameof(config));
             _company = (company ?? throw new ArgumentNullException(nameof(company))).Scope;
-            _backdrop = backdrop;
+            _backdrop = backdrop != null ? backdrop : throw new ArgumentNullException(nameof(backdrop));
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
 

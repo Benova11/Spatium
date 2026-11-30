@@ -56,8 +56,11 @@ namespace Spatium.Gameplay.Company.Desk
     /// </summary>
     public interface IDesignDesk
     {
-        /// <summary>Moves when anything a screen shows of the desk did.</summary>
+        /// <summary>Moves when anything a screen shows of the desk did — but a rehearsal landing, which is <see cref="ProofVersion"/>'s.</summary>
         int Version { get; }
+
+        /// <summary>Moves when a rehearsal of the draft's proof landed: only the proof panel's list changed (gate-4 A-S6).</summary>
+        int ProofVersion { get; }
 
         /// <summary>Empty until the desk was first shown.</summary>
         string DesignId { get; }

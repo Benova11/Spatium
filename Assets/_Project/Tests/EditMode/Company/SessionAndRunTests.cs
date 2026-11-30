@@ -40,6 +40,42 @@ namespace Spatium.Tests.EditMode.Company
             Assert.That(rig.Session.Undo(), Is.False, "no decision is left to undo: a proof alone is not one");
         }
 
+        /// <summary>
+        /// Gate-4 A-S2: what the app does on its own is in the log and is no decision. A proof asked for and then stopped on the desk:
+        /// Undo takes back the asking — the year is the one before it — and never the stopping, which would bring the proof back to be
+        /// flown. A flight noted as watched after a decision: Undo takes back the decision, and the note is still there.
+        /// </summary>
+        [Test]
+        public void Undo_takes_back_a_decision_and_never_the_apps_own_bookkeeping_in_its_place()
+        {
+            CompanyRig rig = CompanyRig.Real();
+            rig.ProvesAtOnce = false;
+            rig.Start("undo-app");
+            ulong before = rig.Walker.Hash(rig.State);
+            int awaited = rig.ProofQueue.Pending(rig.State).Count;
+            DesignSheet draft = rig.State.Design("d1").Sheet.Copy();
+            draft.Upper.TankSteps += 1;
+            Assert.That(rig.Do(new RequestProof("d1", draft)).Accepted);
+            Assert.That(rig.Do(new WithdrawProof("d1", draft)).Accepted);
+            Assert.That(rig.Session.History[rig.Session.History.Count - 1].Source, Is.EqualTo(CommandSource.App));
+
+            Assert.That(rig.Session.Undo(), Is.True);
+            Assert.That(rig.ProofQueue.Pending(rig.State).Count, Is.EqualTo(awaited), "the stopped proof did not come back");
+            Assert.That(rig.Walker.Hash(rig.State), Is.EqualTo(before), "the year before the proof was asked for");
+
+            Assert.That(rig.State.Flights, Is.Not.Empty, "the opening flight is in the books");
+            int flight = rig.State.Flights[0].Number;
+            string job = FirstOpenJob(rig);
+            Assert.That(rig.Do(new SignJob(job)).Accepted);
+            Assert.That(rig.Do(new MarkFlightWatched(flight)).Accepted);
+            Assert.That(rig.State.Decisions.Count, Is.EqualTo(1), "the note is not in the decision log");
+
+            Assert.That(rig.Session.Undo(), Is.True);
+            Assert.That(rig.State.Jobs.First(j => j.JobId == job).Status, Is.EqualTo(JobStatus.Open), "the signing is undone");
+            Assert.That(rig.State.Flights[0].Watched, Is.True, "and the flight is still noted as watched");
+            Assert.That(rig.Session.Undo(), Is.False, "no decision is left");
+        }
+
         [Test]
         public void A_restored_year_is_taken_up_where_it_stood_and_undo_goes_back_no_further()
         {
@@ -82,8 +118,9 @@ namespace Spatium.Tests.EditMode.Company
 
             Assert.That(rig.ProofQueue.Pending(rig.State), Is.Empty, "nobody flies a proof whose answer no reader would find");
             Assert.That(rig.ProofQueue.DesignsToRequest(rig.State), Is.EqualTo(new[] { "d1" }));
-            Assert.That(rig.Do(new RequestProof("d1", rig.State.Design("d1").Sheet)).Accepted);
+            Assert.That(rig.Do(new RenewProofs("d1")).Accepted);
             Assert.That(rig.ProofQueue.Pending(rig.State).Count, Is.EqualTo(awaited), "asked again under today's fingerprint");
+            Assert.That(rig.State.Decisions, Is.Empty, "by the proof service, not the player: no decision (gate-4 A-S2)");
         }
 
         [Test]
