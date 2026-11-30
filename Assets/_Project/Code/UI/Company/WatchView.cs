@@ -31,7 +31,7 @@ namespace Spatium.UI.Company
             _resultDetail, _resultMoney, _hint, _live, _rate, _name, _shot, _clockLabel, _clock, _altitudeLabel, _altitude, _speedLabel, _speed, _speedOf,
             _reserveLabel, _reserveValue, _reserveSub, _spare, _directorLabel, _director;
         TextField _dawnName;
-        Button _launch, _board, _skip, _toResult, _camera;
+        Button _launch, _board, _desk, _skip, _toResult, _camera;
         readonly List<VisualElement> _chapterItems = new List<VisualElement>();
 
         /// <summary>"Watch the launch".</summary>
@@ -39,6 +39,9 @@ namespace Spatium.UI.Company
 
         /// <summary>"Go to the Board".</summary>
         public event Action BoardClicked;
+
+        /// <summary>"Open design desk" on a lost flight's result card.</summary>
+        public event Action DeskClicked;
 
         public event Action SkipClicked;
         public event Action ResultClicked;
@@ -79,6 +82,8 @@ namespace Spatium.UI.Company
             _resultMoney = root.Q<Label>("watch-result-money");
             _resultRows = root.Q("watch-result-rows");
             _board = root.Q<Button>("watch-result-board");
+            _desk = root.Q<Button>("watch-result-desk");
+            _desk.clicked += () => DeskClicked?.Invoke();
             _hint = root.Q<Label>("watch-hint");
             _strip = root.Q("watch-strip");
             _chapters = root.Q("watch-chapters");
@@ -142,9 +147,10 @@ namespace Spatium.UI.Company
             _dawnFooter.text = footer;
         }
 
-        public void SetButtons(string launch, string board, string skip, string result, string camera)
+        public void SetButtons(string launch, string board, string skip, string result, string camera, string desk)
         {
             _launch.text = launch;
+            _desk.text = desk;
             _board.text = board;
             _skip.text = skip;
             _toResult.text = result;
@@ -255,8 +261,10 @@ namespace Spatium.UI.Company
             _hint.EnableInClassList("watch-none", string.IsNullOrEmpty(text));
         }
 
-        public void SetResult(string kicker, string headline, string detail, string money, IReadOnlyList<WatchRow> rows)
+        /// <summary>The result card; <paramref name="offersDesk"/> shows the way to the design desk beside the Board's (a lost flight).</summary>
+        public void SetResult(string kicker, string headline, string detail, string money, IReadOnlyList<WatchRow> rows, bool offersDesk)
         {
+            _desk.EnableInClassList("watch-none", !offersDesk);
             Write(_resultKicker, kicker);
             Write(_resultHeadline, headline);
             Write(_resultDetail, detail);

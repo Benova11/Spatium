@@ -11,5 +11,8 @@ namespace Spatium.Services.Runtime
 
         /// <summary>The folder the player's settings file lives in (absolute; S6 T6b): under the same root, so a headless run's is isolated too.</summary>
         string SettingsDirectory { get; }
+
+        /// <summary>The folder playtest session logs go in (absolute; S8 T7): <c>playtest/</c> under the same root.</summary>
+        string PlaytestDirectory { get; }
     }
 }

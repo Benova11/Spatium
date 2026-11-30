@@ -109,9 +109,9 @@ namespace Spatium.Tests.EditMode.Company
             Questions = new QuestionDesk(s, ledger, news, Rival, events, Calendar);
             var outcome = new FlightOutcome(s, ledger, news, heritage, records, Questions, Calendar);
             Flights = new FlightOperations(Planner, Resolver, Random, Mapper, outcome, Reliability, new RouteBook(Performance));
-            Manifest = new Manifest(s, Performance, Mapper, Engines);
-            var dispatcher = new ManifestDispatcher(Manifest, Planner, Flights);
             Factory = new Factory(s, ledger);
+            Manifest = new Manifest(s, Performance, Mapper, Engines, Factory);
+            var dispatcher = new ManifestDispatcher(Manifest, Planner, Flights);
             Constellation = new ConstellationRules(s, ledger);
             var market = new JobMarket(s, ledger, Rival, news, events, Questions, Calendar);
             var finance = new CompanyFinance(s, ledger, Engines, Constellation);
@@ -131,8 +131,8 @@ namespace Spatium.Tests.EditMode.Company
 
             Overview = new CompanyOverviewReader(s, session, Calendar, Constellation, finance);
             FactoryAndPad = new FactoryAndPadReader(s, session, Factory, Calendar);
-            Jobs = new JobsBoardReader(s, session, Calendar, Fit, Performance, Mapper);
-            ManifestRows = new ManifestReader(session, Manifest, Planner, Factory, Calendar);
+            Jobs = new JobsBoardReader(s, session, Calendar, Fit, Performance, Mapper, Manifest);
+            ManifestRows = new ManifestReader(session, Manifest, Planner, Calendar);
             var facts = new DesignFacts(Office, Engines, Reliability, Cost, Performance, Mapper, new StageReader(s, CostInputs, Mapper));
             Desk = new DesignDeskReader(s, session, facts, new PerformanceReader(s, Performance, Mapper, Cost, Calendar), Chief, Fit);
             EngineLines = new EngineLinesReader(s, session, Engines, Calendar);

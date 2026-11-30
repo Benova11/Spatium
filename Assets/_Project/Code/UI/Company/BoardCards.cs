@@ -34,8 +34,9 @@ namespace Spatium.UI.Company
     /// <summary>A Manifest row: its words, its status words, and what may be done with it.</summary>
     public readonly struct ManifestLine
     {
-        public ManifestLine(string entryId, string text, string status, bool firstFlight, bool offersGo, bool held)
+        public ManifestLine(string entryId, string text, string status, bool firstFlight, bool offersGo, bool held, string late)
         {
+            Late = late ?? string.Empty;
             EntryId = entryId;
             Text = text;
             Status = status;
@@ -50,6 +51,9 @@ namespace Spatium.UI.Company
         public bool FirstFlight { get; }
         public bool OffersGo { get; }
         public bool Held { get; }
+
+        /// <summary>The amber line of a flight planned after a deadline it carries ("flies 1 Sep · due 31 Jul"); empty when in time.</summary>
+        public string Late { get; }
     }
 
     /// <summary>A tone with its shape (no colour-only meaning: UX §13.5): ✓ fits, ◆ marginal, ✕ short, ▲ the rival's, ● yours.</summary>
@@ -75,8 +79,10 @@ namespace Spatium.UI.Company
     public sealed class JobCard
     {
         public JobCard(string jobId, JobCardState state, string heading, string title, string tag, IReadOnlyList<string> lines, string rival, Tone rivalTone, string fit,
-            Tone fitTone, bool offersDecline)
+            Tone fitTone, bool offersDecline, string late, string advice)
         {
+            Late = late ?? string.Empty;
+            Advice = advice ?? string.Empty;
             JobId = jobId;
             State = state;
             Heading = heading;
@@ -109,6 +115,12 @@ namespace Spatium.UI.Company
 
         /// <summary>An open job that is not a prize: it can be taken or passed over.</summary>
         public bool OffersDecline { get; }
+
+        /// <summary>A signed job whose flight is planned after its deadline: both dates, amber ◆; empty otherwise.</summary>
+        public string Late { get; }
+
+        /// <summary>What to do about a job the rocket cannot fly yet; empty otherwise.</summary>
+        public string Advice { get; }
     }
 
     /// <summary>An open question's words and its answers' buttons, in the model's order.</summary>

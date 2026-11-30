@@ -33,6 +33,7 @@
             <ui:VisualElement name="watch-result-rows" class="watch-result-rows" />
             <ui:VisualElement class="watch-dawn-row">
                 <ui:VisualElement class="watch-fill" />
+                <ui:Button name="watch-result-desk" class="watch-button" />
                 <ui:Button name="watch-result-board" class="watch-button watch-button--primary" />
             </ui:VisualElement>
         </ui:VisualElement>

@@ -41,14 +41,19 @@ namespace Spatium.Services.Input
         WatchInputFrame Read();
     }
 
-    /// <summary>The Input System adapter for the Watch screen: its own small map, disposed with its scope.</summary>
+    /// <summary>
+    /// The Input System adapter for the Watch screen: its own small map, disposed with its scope. While a line of text has the
+    /// keyboard (<see cref="IKeyboardCapture"/>: the playtest note) it reads nothing as pressed.
+    /// </summary>
     public sealed class InputSystemWatchControls : IWatchInput, IDisposable
     {
         readonly InputActionMap _map = new InputActionMap("Watch");
         readonly InputAction _primary, _next, _result, _camera, _leave, _flight;
+        readonly IKeyboardCapture _keyboard;
 
-        public InputSystemWatchControls()
+        public InputSystemWatchControls(IKeyboardCapture keyboard)
         {
+            _keyboard = keyboard ?? throw new ArgumentNullException(nameof(keyboard));
             _primary = _map.AddAction("WatchPrimary", InputActionType.Button, "<Keyboard>/enter");
             _primary.AddBinding("<Keyboard>/numpadEnter");
             _next = _map.AddAction("WatchNext", InputActionType.Button, "<Keyboard>/n");
@@ -69,7 +74,7 @@ namespace Spatium.Services.Input
             _map.Enable();
         }
 
-        public WatchInputFrame Read() => new WatchInputFrame(_primary.WasPressedThisFrame(), _next.WasPressedThisFrame(), _result.WasPressedThisFrame(),
+        public WatchInputFrame Read() => _keyboard.Captured ? default : new WatchInputFrame(_primary.WasPressedThisFrame(), _next.WasPressedThisFrame(), _result.WasPressedThisFrame(),
             _camera.WasPressedThisFrame(), _leave.WasPressedThisFrame(), _flight.WasPressedThisFrame());
 
         public void Dispose()

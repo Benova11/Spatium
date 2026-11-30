@@ -7,6 +7,7 @@ using Spatium.Company.Session;
 using Spatium.Company.State;
 using Spatium.Gameplay.Company.Board;
 using Spatium.Gameplay.Company.Flow;
+using Spatium.Gameplay.Company.Playtest;
 using Spatium.Gameplay.Company.Proving;
 using Spatium.Services.Input;
 using Spatium.UI.Formatting;
@@ -34,12 +35,10 @@ namespace Spatium.UI.Company
         readonly BoardPanels _panels;
         readonly BoardSettings _settings;
         readonly Dictionary<string, string> _designs = new Dictionary<string, string>(StringComparer.Ordinal);
-        readonly List<KeyedLine> _halt = new List<KeyedLine>();
-        readonly List<QuestionCard> _questions = new List<QuestionCard>();
         readonly List<NoticeCard> _notices = new List<NoticeCard>();
         readonly List<CalendarMark> _marks = new List<CalendarMark>();
         bool _bound, _screenMoved = true;
-        int _revision = -1, _shown = -1, _time = -1, _today, _dayShown = -1;
+        int _revision = -1, _shown = -1, _time = -1, _today, _dayShown = -1, _refusalSaid = -1;
         CompanyScreen _screen;
         ProofActivity _activity;
         TimelineMarker _next;
@@ -85,6 +84,17 @@ namespace Spatium.UI.Company
             {
                 // Time runs on the Board only: leaving it stops the run where the company's day is.
                 _actions.Time.Stop();
+                if (_screen == CompanyScreen.Board)
+                {
+                    _panels.Stops.Left();
+                }
+
+                if (screen == CompanyScreen.Jobs)
+                {
+                    // The opening cue is dismissed by doing what it names (UX §1.2).
+                    _actions.Cues.DismissOpening();
+                }
+
                 _screen = screen;
                 _screenMoved = true;
             }
@@ -149,6 +159,8 @@ namespace Spatium.UI.Company
             _view.AnswerClicked += OnAnswer;
             _view.AssetPicked += Select;
             _view.NewsClicked += ToggleNews;
+            _view.AnswerHovered += _panels.Stops.AnswerHovered;
+            _view.CueClicked += OnCue;
             return true;
         }
 
@@ -164,6 +176,8 @@ namespace Spatium.UI.Company
             _view.AnswerClicked -= OnAnswer;
             _view.AssetPicked -= Select;
             _view.NewsClicked -= ToggleNews;
+            _view.AnswerHovered -= _panels.Stops.AnswerHovered;
+            _view.CueClicked -= OnCue;
         }
 
         // ------------------------------------------------------------------ keys and clicks
@@ -171,9 +185,9 @@ namespace Spatium.UI.Company
         void Keys(CompanyInputFrame keys)
         {
             if (keys.Run) Run();
-            else if (keys.Stop) StopRun();
+            else if (keys.Stop) Space();
             else if (keys.Jobs) _actions.Flow.Go(CompanyScreen.Jobs);
-            else if (keys.Design) _actions.Flow.Go(CompanyScreen.Design);
+            else if (keys.Design) ToDesk(DeskVia.Key);
             else if (keys.Record) _actions.Flow.Go(CompanyScreen.Record);
             else if (keys.Back) Back();
         }
@@ -195,10 +209,50 @@ namespace Spatium.UI.Company
                 return;
             }
 
-            _actions.Flow.Go(tab == 1 ? CompanyScreen.Jobs : tab == 2 ? CompanyScreen.Design : tab == 3 ? CompanyScreen.Record : CompanyScreen.Board);
+            if (tab == 2)
+            {
+                ToDesk(DeskVia.Tab);
+                return;
+            }
+
+            _actions.Flow.Go(tab == 1 ? CompanyScreen.Jobs : tab == 3 ? CompanyScreen.Record : CompanyScreen.Board);
         }
 
+        void ToDesk(DeskVia via)
+        {
+            _actions.Facts.Desk.OpeningVia(via);
+            _actions.Flow.Go(CompanyScreen.Design);
+        }
+
+        void OnCue() => _actions.Flow.Go(CompanyScreen.Jobs);
+
         public void Run()
+        {
+            if (!_live.Time.Running && _panels.Stops.GoEntry.Length > 0)
+            {
+                // The stop on screen offers a first flight its go, and says Enter gives it (UX gate, must-fix 4).
+                _panels.Stops.GoAnswered("go");
+                Refused(_actions.Watch.Go(_panels.Stops.GoEntry, FlightOfferVia.Stop));
+                return;
+            }
+
+            Press();
+        }
+
+        public void NotNow()
+        {
+            _panels.Stops.GoAnswered("not now");
+            Press();
+        }
+
+        /// <summary>Space: stops time running; on a stop that offers a go, "not now" — on past it.</summary>
+        void Space()
+        {
+            if (!_live.Time.Running && _panels.Stops.GoEntry.Length > 0) NotNow();
+            else StopRun();
+        }
+
+        void Press()
         {
             if (!_live.Time.Running)
             {
@@ -206,6 +260,13 @@ namespace Spatium.UI.Company
             }
 
             _actions.Time.Press();
+        }
+
+        void Refused(IReadOnlyList<string> reasons)
+        {
+            string text = reasons.Count > 0 ? string.Join(" ", reasons) : string.Empty;
+            _view.SetRefusal(text);
+            _actions.Facts.Prompts.Refused(text);
         }
 
         public void StopRun() => _actions.Time.Stop();
@@ -220,8 +281,8 @@ namespace Spatium.UI.Company
             {
                 if (question.Id == questionId && answer >= 0 && answer < question.Options.Count)
                 {
-                    IReadOnlyList<string> reasons = _actions.Commands.Do(new AnswerQuestion(questionId, question.Options[answer])).Reasons;
-                    _view.SetRefusal(reasons.Count > 0 ? string.Join(" ", reasons) : string.Empty);
+                    _panels.Stops.Answered(questionId, BoardText.Answer(question.Options[answer]));
+                    Refused(_actions.Commands.Do(new AnswerQuestion(questionId, question.Options[answer])).Reasons);
                     return;
                 }
             }
@@ -260,59 +321,22 @@ namespace Spatium.UI.Company
 
             // Why the last Enter moved nothing (an open question), until one does.
             IReadOnlyList<string> refusal = _live.Time.Refusal;
-            _view.SetRefusal(refusal.Count > 0 ? string.Join(" ", refusal) : string.Empty);
+            string why = refusal.Count > 0 ? string.Join(" ", refusal) : string.Empty;
+            _view.SetRefusal(why);
+            if (why.Length > 0 && _refusalSaid != _live.Time.Version)
+            {
+                // Said once a press, however often the Board is filled while it stands.
+                _refusalSaid = _live.Time.Version;
+                _actions.Facts.Prompts.Refused(why);
+            }
 
-            ShowHalt(company);
-            ShowQuestions();
+            _panels.Stops.ShowCue(_view, factory);
+            _panels.Stops.ShowHalt(_view, company, _live.Time.Running);
+            _panels.Stops.ShowQuestions(_view);
             ShowNotices(company);
             _panels.Wire.Show(_view);
             ShowCalendar(company);
             _panels.Map.Show(_view, _today, company.LaunchSite);
-        }
-
-        void ShowHalt(CompanyView company)
-        {
-            StopHalt halt = _live.Run.Current;
-            _halt.Clear();
-            if (_live.Time.Running)
-            {
-                _halt.Add(new KeyedLine("running", BoardText.TimeRunning));
-                _view.SetHalt(string.Empty, _halt, string.Empty, false);
-                return;
-            }
-
-            if (!halt.Waits)
-            {
-                _halt.Add(new KeyedLine("hint", company.Outcome == CompanyOutcome.Running ? BoardText.RunHint : BoardText.YearOverHint));
-                _view.SetHalt(string.Empty, _halt, string.Empty, false);
-                return;
-            }
-
-            foreach (CompanyEvent e in halt.Events)
-            {
-                _halt.Add(new KeyedLine(F.Count(e.Number), e.Text));
-            }
-
-            _view.SetHalt(BoardText.HaltTitle(F, halt.DayOfYear, halt.Events.Count), _halt, BoardText.HaltHint, true);
-        }
-
-        void ShowQuestions()
-        {
-            _questions.Clear();
-            foreach (QuestionView question in _readers.Events.Questions())
-            {
-                var answers = new List<string>(question.Options.Count);
-                foreach (QuestionAnswer answer in question.Options)
-                {
-                    answers.Add(BoardText.Answer(answer));
-                }
-
-                _questions.Add(new QuestionCard(question.Id, BoardText.Question(F, question,
-                    string.IsNullOrEmpty(question.EngineId) ? string.Empty : _readers.Names.Engine(question.EngineId),
-                    string.IsNullOrEmpty(question.JobId) ? string.Empty : _readers.Names.Job(question.JobId)), answers));
-            }
-
-            _view.SetQuestions(_questions);
         }
 
         /// <summary>What happened in the last run of time without stopping it (UX §2.4): the newest few, newest on top.</summary>
@@ -363,7 +387,7 @@ namespace Spatium.UI.Company
             }
 
             _view.SetRun(time.Running ? BoardText.RunningTo(F, _next, _rival) : _next != null ? BoardText.NextLine(F, _next, _today, _rival) : BoardText.RunningToNextStop,
-                time.Running ? BoardText.StopRun : BoardText.Run, time.Running);
+                time.Running ? BoardText.StopRun : _panels.Stops.GoEntry.Length > 0 ? BoardText.GoForLaunchEnter : BoardText.Run, time.Running);
         }
 
         /// <summary>A frame of time running (UX §2.6): the date when its day turns, and the strip slid to the day on screen. Nothing is read or built.</summary>

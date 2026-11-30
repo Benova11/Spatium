@@ -54,9 +54,25 @@ namespace Spatium.EditorTools.Dev
             ITimeRunReader Time() => Company().Resolve<ITimeRunReader>();
             IBoardCommands Board() => Company().Resolve<IBoardCommands>();
             IJobsCommands Jobs() => Company().Resolve<IJobsCommands>();
+            INoteCommands Note() => Company().Resolve<INoteCommands>();
+            bool OnThePad() => Company() != null && Watch() != null && Watch().Resolve<Spatium.Gameplay.Session.ISessionGate>().IsOpen;
 
             Then(() => Entry().Resolve<IGameFlowService>().EnterCompanyAsync(CompanyRequest.New(Seed), System.Threading.CancellationToken.None).Forget(), 2,
                 () => Entry() != null);
+            // S8 T7: F8 over the pad while the flight is checked in the simulation — the note's line shows over Watch too, and the pad's
+            // keys wait while it is typed in. Enter saves it to the playtest log.
+            Then(() =>
+            {
+                Note().Open();
+                Note().Type("the wait on the pad — what am I waiting for?");
+            }, 2, () => OnThePad() && (Company().Resolve<IProofActivityReader>().Current.Flights >= 2 || Company().Resolve<IWatchDeskReader>().Stage != WatchStage.AwaitingProof));
+            Shot("00_pad_the_note_line_while_the_flight_is_checked", OnThePad, 40);
+            Then(() =>
+            {
+                bool captured = Company().Resolve<Spatium.Services.Input.IKeyboardCapture>().Captured;
+                Note().Enter("the wait on the pad — what am I waiting for?");
+                Debug.Log($"PlayCapture: a note typed over the pad (the keyboard was the line's: {captured}) and saved; log at {Company().Resolve<Spatium.Services.Playtest.IPlaytestLogLocation>().Location}.");
+            }, 4, OnThePad);
             // The opening flight is skipped to its result (company_watch watches it); what it left in orbit is filed once its proof is in.
             Then(() => { }, 2, SkipOpening);
             Then(() =>
@@ -98,6 +114,13 @@ namespace Spatium.EditorTools.Dev
             Shot("06_jobs_one_declined", () => OnScreen(CompanyScreen.Jobs));
             Then(() => Company().Resolve<ICompanyFlow>().Go(CompanyScreen.Board), 2, () => OnScreen(CompanyScreen.Jobs));
             Shot("07_board_before_time_runs", Settled);
+            Then(() =>
+            {
+                Note().Open();
+                Note().Type("took the easy job without thinking");
+            }, 2, Settled);
+            Shot("07b_board_the_note_line", Settled, 30);
+            Then(() => Note().Enter("took the easy job without thinking"), 4, Settled);
 
             // Enter: time is shown running — caught on the way, then at the stop it comes to.
             Then(() =>
@@ -176,7 +199,7 @@ namespace Spatium.EditorTools.Dev
             // A first flight on the pad is skipped to its result: the go is booked by the desk (company_watch watches one).
             if (c.Resolve<IWatchDeskReader>().Stage != WatchStage.None)
             {
-                c.Resolve<IWatchDesk>().Conclude();
+                c.Resolve<IWatchDesk>().Conclude(Spatium.Gameplay.Company.Watch.WatchLeave.Unseen);
                 return false;
             }
 
@@ -210,7 +233,9 @@ namespace Spatium.EditorTools.Dev
                 if (job.Status == JobStatus.Open && !job.Declined && !job.IsPrize && (job.Fit.State == FitState.Fits || job.Fit.State == FitState.Marginal))
                 {
                     c.Resolve<IJobsCommands>().Sign(job.Id);
-                    Debug.Log($"PlayCapture: day {Today()}: took {job.Title} ({BoardText.Fit(Format(), job.Fit)}).");
+                    JobView signed = c.Resolve<IJobsBoardReader>().Jobs().First(j => j.Id == job.Id);
+                    Debug.Log($"PlayCapture: day {Today()}: took {job.Title} ({BoardText.Fit(Format(), job.Fit)})" +
+                              (signed.FliesLate ? $" — onto a late slot: {JobsText.Late(Format(), signed.FlightDay, signed.FliesAfterTheYear, signed.DeadlineDay)}." : "."));
                     return false;
                 }
             }
@@ -229,7 +254,7 @@ namespace Spatium.EditorTools.Dev
                     c.Resolve<IJobsCommands>().Go(row.EntryId);
                     if (c.Resolve<IWatchDeskReader>().Stage != WatchStage.None)
                     {
-                        c.Resolve<IWatchDesk>().Conclude();
+                        c.Resolve<IWatchDesk>().Conclude(Spatium.Gameplay.Company.Watch.WatchLeave.Unseen);
                     }
 
                     FlightRecord flown = State().Flights.Count > flights ? State().Flights[State().Flights.Count - 1] : null;
@@ -237,6 +262,23 @@ namespace Spatium.EditorTools.Dev
                               (flown == null ? "refused" : flown.Succeeded ? "delivered" : "lost: " + flown.FailureCause) + ".");
                     return false;
                 }
+            }
+
+            // S8 T7 (gate-4 C-B1): a signed job on a slot after its deadline — amber on the Manifest and its card, and the stop that says so.
+            StopHalt halt = c.Resolve<IYearRunReader>().Current;
+            if (halt.Waits && halt.Events.Any(e => e.Type == CompanyEventType.DeadlineSoon && e.Text.Contains("is planned")) && TakeShot("17_board_the_late_slot_stop"))
+            {
+                Debug.Log("PlayCapture: day " + Today() + ": a late-slot stop: " + string.Join(" | ", halt.Events.Where(e => e.Type == CompanyEventType.DeadlineSoon).Select(e => e.Text)));
+                return false;
+            }
+
+            ManifestRowView late = c.Resolve<IManifestReader>().Rows().FirstOrDefault(r => r.Late);
+            if (late != null && !s_shotsTaken.Contains("16_jobs_a_late_slot_amber"))
+            {
+                Debug.Log($"PlayCapture: day {Today()}: a late slot on the Manifest: {JobsText.LateRow(Format(), late, late.LateJobId)}.");
+                c.Resolve<ICompanyFlow>().Go(CompanyScreen.Jobs);
+                TakeShot("16_jobs_a_late_slot_amber");
+                return false;
             }
 
             // Along the way: the notifications after a run, and the Board at mid-year.

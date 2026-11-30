@@ -1,0 +1,8 @@
+{"t_wall":"2026-11-30T05:51:00.616Z","game_date":"2031-01-01","screen":"watch","event":"session_start","company":"Saltmarsh Launch","seed":"capture-year-one","build":"0.5+editor"}
+{"t_wall":"2026-11-30T05:51:00.615Z","game_date":"2031-01-01","screen":"watch","event":"flight_offer","flight_id":1,"first":true,"first_index":1,"owner":"you","via":"start","forced":true}
+{"t_wall":"2026-11-30T05:52:21.228Z","game_date":"2031-01-01","screen":"watch","event":"watch","flight_id":1,"first_index":1,"choice":"watch","seconds_watched":83.467,"left_early":false}
+{"t_wall":"2026-11-30T05:52:21.243Z","game_date":"2031-01-01","screen":"board","event":"cue_shown","cue_id":"factory"}
+{"t_wall":"2026-11-30T05:52:21.243Z","game_date":"2031-01-01","screen":"board","event":"cue_shown","cue_id":"rival"}
+{"t_wall":"2026-11-30T05:52:51.635Z","game_date":"2031-01-01","screen":"watch","event":"watch","flight_id":2,"first_index":0,"choice":"watch","seconds_watched":36.033,"left_early":false}
+{"t_wall":"2026-11-30T05:53:08.302Z","game_date":"2031-01-01","screen":"watch","event":"watch","flight_id":3,"first_index":0,"choice":"watch","seconds_watched":22.3,"left_early":false}
+{"t_wall":"2026-11-30T05:53:09.499Z","game_date":"2031-01-01","screen":"board","event":"session_end","record_shown":false,"seconds_total":128.882,"first_flights_offered":1,"first_flights_watched":3}

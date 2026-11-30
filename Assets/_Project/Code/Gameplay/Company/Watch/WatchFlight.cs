@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Spatium.Company.Flight;
+using Spatium.Company.Reading;
 using Spatium.Company.State;
+using Spatium.Gameplay.Company.Flow;
 using Spatium.Core.Flight;
 using Spatium.Core.Proving;
 using Spatium.Core.Sheets;
@@ -18,8 +20,9 @@ namespace Spatium.Gameplay.Company.Watch
     public sealed class WatchTicket
     {
         public WatchTicket(string manifestEntryId, FlightRecord record, string title, string cargo, string destinationName, string assetKey,
-            double monthlyIncomeM = 0, string note = null, WatchOccasion occasion = WatchOccasion.FirstFlight)
+            double monthlyIncomeM = 0, string note = null, WatchOccasion occasion = WatchOccasion.FirstFlight, FlightAftermathView aftermath = null)
         {
+            Aftermath = aftermath;
             // A flight with no go to give is not a first flight being flown: it is one seen again.
             Occasion = string.IsNullOrEmpty(manifestEntryId) && occasion == WatchOccasion.FirstFlight ? WatchOccasion.Replay : occasion;
             MonthlyIncomeM = monthlyIncomeM;
@@ -35,6 +38,9 @@ namespace Spatium.Gameplay.Company.Watch
         /// <summary>"Wren B1 · Flight 1": a flight's title, in one place.</summary>
         public static string TitleOf(FlightRecord record) => record.DesignName + " B" + record.Block.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                                                              " · Flight " + record.Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>What the flight, lost, left the company with when it was booked (the result card's consequence); null when nobody read it (a replay).</summary>
+        public FlightAftermathView Aftermath { get; }
 
         /// <summary>The Manifest entry whose go put the flight on the pad; empty for a flight shown from the books (the opening, a replay).</summary>
         public string ManifestEntryId { get; }
@@ -65,6 +71,32 @@ namespace Spatium.Gameplay.Company.Watch
 
         /// <summary>True when a part fails on the way (the draw's failure is not a mere shortfall).</summary>
         public bool PartFails => Record.FailureKind == FlightFailureKind.FirstTimeItem || Record.FailureKind == FlightFailureKind.Routine;
+    }
+
+    /// <summary>How the spectator left a watched flight: what of it was seen, and the screen asked for next.</summary>
+    public readonly struct WatchLeave
+    {
+        /// <summary>Left without the flight having been seen at all (it could not be shown, or a scripted run moved on): the Board comes back.</summary>
+        public static WatchLeave Unseen => new WatchLeave(0, false, true, CompanyScreen.Board);
+
+        public WatchLeave(double secondsWatched, bool sawLiftOff, bool leftEarly, CompanyScreen next)
+        {
+            SecondsWatched = secondsWatched;
+            SawLiftOff = sawLiftOff;
+            LeftEarly = leftEarly;
+            Next = next;
+        }
+
+        /// <summary>Seconds the flight itself was on screen, from the count to the result (the wait on the pad is not watching).</summary>
+        public double SecondsWatched { get; }
+
+        public bool SawLiftOff { get; }
+
+        /// <summary>Skipped to the result before the flight's own end.</summary>
+        public bool LeftEarly { get; }
+
+        /// <summary>The Board, or the design desk (a lost flight's card offers both).</summary>
+        public CompanyScreen Next { get; }
     }
 
     /// <summary>

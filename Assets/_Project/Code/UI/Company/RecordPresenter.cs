@@ -4,8 +4,9 @@ using Spatium.Company.Reading;
 using Spatium.Company.Rules;
 using Spatium.Company.State;
 using Spatium.Gameplay.Company.Flow;
+using Spatium.Gameplay.Company.Playtest;
 using Spatium.Gameplay.Company.Session;
-using Spatium.Services.Diagnostics;
+using Spatium.Services.Playtest;
 using Spatium.Services.Input;
 using Spatium.UI.Formatting;
 using VContainer.Unity;
@@ -31,19 +32,23 @@ namespace Spatium.UI.Company
         public BoardNames Names { get; }
     }
 
-    /// <summary>What the Record can do: back to the Board, out to the title screen, a new company — and a note of what was asked for.</summary>
+    /// <summary>What the Record can do: back to the Board, on to the desk, out to the title screen, a new company — and what it reports to the playtest log, and where that is.</summary>
     public sealed class RecordActions
     {
-        public RecordActions(ICompanyFlow flow, ICompanyExit exit, ILogService log)
+        public RecordActions(ICompanyFlow flow, ICompanyExit exit, IRecordFacts facts, IDeskFacts desk, IPlaytestLogLocation log)
         {
             Flow = flow;
             Exit = exit;
+            Facts = facts;
+            Desk = desk;
             Log = log;
         }
 
         public ICompanyFlow Flow { get; }
         public ICompanyExit Exit { get; }
-        public ILogService Log { get; }
+        public IRecordFacts Facts { get; }
+        public IDeskFacts Desk { get; }
+        public IPlaytestLogLocation Log { get; }
     }
 
     /// <summary>The Record's buttons for scripted runs (captures, tests).</summary>
@@ -163,7 +168,11 @@ namespace Spatium.UI.Company
         {
             if (keys.Board || keys.Record) OnBack();
             else if (keys.Jobs) _actions.Flow.Go(CompanyScreen.Jobs);
-            else if (keys.Design) _actions.Flow.Go(CompanyScreen.Design);
+            else if (keys.Design)
+            {
+                _actions.Desk.OpeningVia(DeskVia.Key);
+                _actions.Flow.Go(CompanyScreen.Design);
+            }
             else if (keys.Back) OnEscape();
         }
 
@@ -183,7 +192,7 @@ namespace Spatium.UI.Company
         /// <summary>Year two is not modelled (UX §6): the button says so, and the asking is noted (the playtest's "asks for another year").</summary>
         public void ContinueIntoYearTwo()
         {
-            _actions.Log.Info(nameof(RecordPresenter), "The player asked to continue into year two.");
+            _actions.Facts.ContinueAsked();
             _answer = RecordText.YearTwo;
             _stale = true;
         }
@@ -195,7 +204,7 @@ namespace Spatium.UI.Company
             IReadOnlyList<RecordMarkView> timeline = _readers.Record.Timeline();
             string rival = company.RivalShortName;
 
-            int yourFirsts = 0, rivalFlights = 0;
+            int rivalFlights = 0;
             _marks.Clear();
             _rival.Clear();
             // A tick a month, then the year's marks in day order (the strip gives each a row with room for its words).
@@ -211,7 +220,6 @@ namespace Spatium.UI.Company
                 RecordMarkView mark = timeline[i];
                 string destination = _readers.Names.Destination(mark.DestinationId), key = F.Count(i);
                 bool theirs = mark.Owner == Party.Rival;
-                yourFirsts += mark.Kind == RecordMarkKind.First && !theirs ? 1 : 0;
                 _marks.Add(new CalendarMark(key, mark.Day / days, RecordText.Mark(F, mark, destination, rival), MarkKind(mark)));
                 if (theirs && mark.Kind != RecordMarkKind.First)
                 {
@@ -229,11 +237,11 @@ namespace Spatium.UI.Company
 
             _facts.Clear();
             _facts.Add(new CardRow(RecordText.Cash, RecordText.FromTo(F.Money(summary.StartCashM), F.Money(summary.CashM))));
-            // The flights the screen lists (the year's opening flight among them), and how many of them were lost.
-            _facts.Add(new CardRow(RecordText.FlightsFlown, RecordText.FlightsFact(F, _flights.Count, summary.Lost)));
+            // One read model for the header's tally and the summary's (the year's opening flight is a flight in both).
+            _facts.Add(new CardRow(RecordText.FlightsFlown, RecordText.FlightsFact(F, summary.Flights, summary.Lost)));
             _facts.Add(new CardRow(RecordText.JobsWon, RecordText.NamesFact(F, summary.JobsWon)));
             _facts.Add(new CardRow(RecordText.JobsLost, RecordText.NamesFact(F, summary.JobsToRival)));
-            _facts.Add(new CardRow(RecordText.Firsts, F.Count(yourFirsts)));
+            _facts.Add(new CardRow(RecordText.Firsts, F.Count(summary.YourFirsts)));
             if (summary.BestCostPerKgLowOrbit.HasValue)
             {
                 _facts.Add(new CardRow(RecordText.Price, RecordText.FromTo(F.PerKg(summary.StartCostPerKgLowOrbit), F.PerKg(summary.BestCostPerKgLowOrbit.Value))));
@@ -244,10 +252,11 @@ namespace Spatium.UI.Company
 
             ShowPrices(summary, rival);
             ShowFamily();
-            _view.SetHeader(RecordText.Company(F, company), RecordText.Tally(F, _flights.Count, summary.Lost, yourFirsts));
+            _view.SetHeader(RecordText.Company(F, company), RecordText.Tally(F, summary.Flights, summary.Lost, summary.YourFirsts));
             _view.SetTimeline(_marks);
             _view.SetFlights(_flights, RecordText.NoFlights);
             _view.SetSummary(RecordText.SummaryTitle(F, company), _facts, _answer, company.Outcome != CompanyOutcome.Running);
+            _view.SetLog(RecordText.Log(_actions.Log.Location));
             _view.SetRival(_rival);
         }
 

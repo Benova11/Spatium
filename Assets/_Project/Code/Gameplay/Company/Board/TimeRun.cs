@@ -28,6 +28,9 @@ namespace Spatium.Gameplay.Company.Board
         /// <summary>Why the last press moved nothing (an open question), in the rules' words; empty otherwise.</summary>
         IReadOnlyList<string> Refusal { get; }
 
+        /// <summary>True when the last run was stopped before the year stopped it (Space, Esc, Enter, or another screen coming up).</summary>
+        bool StoppedByPlayer { get; }
+
         /// <summary>Moves whenever a run starts, ends or is refused: screens word the run's state again when it does.</summary>
         int Version { get; }
     }
@@ -58,12 +61,15 @@ namespace Spatium.Gameplay.Company.Board
         readonly IYearRunReader _halts;
         readonly ICompanyOverviewReader _overview;
         readonly ICompanyFlow _flow;
+        readonly ICompanyScreenReader _screens;
         readonly ITimeProvider _clock;
         readonly BoardSettings _settings;
         double _from, _to, _seconds, _duration, _spent;
 
-        public TimeRun(ICompanyTimeStep time, IYearRunReader halts, ICompanyOverviewReader overview, ICompanyFlow flow, ITimeProvider clock, BoardSettings settings)
+        public TimeRun(ICompanyTimeStep time, IYearRunReader halts, ICompanyOverviewReader overview, ICompanyFlow flow, ICompanyScreenReader screens, ITimeProvider clock,
+            BoardSettings settings)
         {
+            _screens = screens ?? throw new ArgumentNullException(nameof(screens));
             _time = time ?? throw new ArgumentNullException(nameof(time));
             _halts = halts ?? throw new ArgumentNullException(nameof(halts));
             _overview = overview ?? throw new ArgumentNullException(nameof(overview));
@@ -78,6 +84,7 @@ namespace Spatium.Gameplay.Company.Board
         public int EventsBefore { get; private set; }
         public IReadOnlyList<string> Refusal { get; private set; } = Array.Empty<string>();
         public int Version { get; private set; }
+        public bool StoppedByPlayer { get; private set; }
 
         public void Press()
         {
@@ -107,6 +114,11 @@ namespace Spatium.Gameplay.Company.Board
             }
 
             Version++;
+            if (!Running && _overview.Company().Outcome != CompanyOutcome.Running && !_halts.Current.Waits)
+            {
+                // That press read the year's last stop: the Record opens by itself (UX §6), not on one more Enter.
+                _flow.Go(CompanyScreen.Record);
+            }
         }
 
         public void Stop()
@@ -117,6 +129,7 @@ namespace Spatium.Gameplay.Company.Board
             }
 
             Running = false;
+            StoppedByPlayer = true;
             ShownDay = _to;
             Version++;
         }
@@ -125,6 +138,13 @@ namespace Spatium.Gameplay.Company.Board
         {
             if (!Running)
             {
+                return;
+            }
+
+            if (_screens.Screen != CompanyScreen.Board)
+            {
+                // Time runs on the Board only (gate-4 C-S1): read here, so no month can end in the frame another screen came up.
+                Stop();
                 return;
             }
 
@@ -159,6 +179,7 @@ namespace Spatium.Gameplay.Company.Board
             _from = today;
             _to = _overview.Company().Today;
             _seconds = 0;
+            StoppedByPlayer = false;
             _duration = Math.Min(Math.Max(0.0, _to - _from) / _settings.RunDaysPerSecond, Math.Max(0.0, _settings.RunMostSeconds - _spent) * _settings.RunShareOfTheRest);
             Running = true;
             return true;

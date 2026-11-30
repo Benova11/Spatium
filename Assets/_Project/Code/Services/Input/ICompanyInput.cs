@@ -53,14 +53,19 @@ namespace Spatium.Services.Input
         CompanyInputFrame Read();
     }
 
-    /// <summary>The Input System adapter for the company screens: its own small map, disposed with its scope.</summary>
+    /// <summary>
+    /// The Input System adapter for the company screens: its own small map, disposed with its scope. While a line of text has the
+    /// keyboard (<see cref="IKeyboardCapture"/>) it reads nothing as pressed.
+    /// </summary>
     public sealed class InputSystemCompanyControls : ICompanyInput, IDisposable
     {
         readonly InputActionMap _map = new InputActionMap("Company");
         readonly InputAction _run, _board, _design, _record, _watch, _back, _jobs, _stop;
+        readonly IKeyboardCapture _keyboard;
 
-        public InputSystemCompanyControls()
+        public InputSystemCompanyControls(IKeyboardCapture keyboard)
         {
+            _keyboard = keyboard ?? throw new ArgumentNullException(nameof(keyboard));
             _run = _map.AddAction("CompanyRun", InputActionType.Button, "<Keyboard>/enter");
             _run.AddBinding("<Keyboard>/numpadEnter");
             _board = _map.AddAction("CompanyBoard", InputActionType.Button, "<Keyboard>/b");
@@ -74,7 +79,7 @@ namespace Spatium.Services.Input
             _map.Enable();
         }
 
-        public CompanyInputFrame Read() => new CompanyInputFrame(_run.WasPressedThisFrame(), _board.WasPressedThisFrame(), _design.WasPressedThisFrame(),
+        public CompanyInputFrame Read() => _keyboard.Captured ? default : new CompanyInputFrame(_run.WasPressedThisFrame(), _board.WasPressedThisFrame(), _design.WasPressedThisFrame(),
             _record.WasPressedThisFrame(), _watch.WasPressedThisFrame(), _back.WasPressedThisFrame(), _jobs.WasPressedThisFrame(), _stop.WasPressedThisFrame());
 
         public void Dispose()

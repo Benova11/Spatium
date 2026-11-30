@@ -30,6 +30,9 @@ namespace Spatium.UI.Company
         public const string NoNews = "—";
         public const string RunHint = "Nothing needs you today. Press Enter to let time run. It stops when something needs you.";
         public const string HaltHint = "Enter to go on";
+        public const string GoHint = "Enter: Go for launch · Space: not now";
+        public const string GoForLaunchEnter = "Go for launch  Enter";
+        public const string ShowMeTheJobs = "Show me the jobs  J";
         public const string YearOverHint = "The year is over. Press Enter for the Record.";
         public const string YearOver = "The year is over", TheRecord = "The Record  Enter";
         public const string FlightWaitsForGo = "waits for your go";
@@ -54,8 +57,50 @@ namespace Spatium.UI.Company
 
         // ---- Stops ---------------------------------------------------------------------------------------------------------------
 
-        public static string HaltTitle(ICompanyFormatter f, int dayOfYear, int events) =>
-            f.DateWithYear(dayOfYear) + " · " + (events == 1 ? "one thing needs you" : f.Count(events) + " things need you");
+        /// <summary>A stop's head: today's date (UX gate, must-fix 2: never a date still to come) and how much waits.</summary>
+        public static string HaltTitle(ICompanyFormatter f, int today, int events) =>
+            f.DateWithYear(today) + " · " + (events == 1 ? "one thing needs you" : f.Count(events) + " things need you");
+
+        /// <summary>A stop's line: the event in the model's words, with its own date in the sentence when that is not today.</summary>
+        public static string HaltLine(ICompanyFormatter f, CompanyEvent e, int today) =>
+            e.DayOfYear == today ? e.Text : (e.DayOfYear > today ? "On " : "") + f.Date(e.DayOfYear) + ": " + e.Text;
+
+        /// <summary>Under a first flight that waits for its go: a job it carries and that job's fit line, the card's own words.</summary>
+        public static string GoFit(ICompanyFormatter f, string jobName, FitReadout fit) => jobName + " · " + Fit(f, fit);
+
+        /// <summary>Under a first flight that waits for its go: the plan's own odds on the day, each as "1 in n"; empty when the plan has none.</summary>
+        public static string GoOdds(ICompanyFormatter f, FlightPlan plan)
+        {
+            var odds = new System.Text.StringBuilder();
+            void Add(double chance, string what)
+            {
+                if (chance > 0)
+                {
+                    odds.Append(odds.Length > 0 ? " · " : "The odds on the day: ").Append(OneIn(f, chance)).Append(' ').Append(what);
+                }
+            }
+
+            Add(plan.FirstTimeChance, "that something flying for the first time fails");
+            Add(plan.RoutineChance, "that a proven part fails");
+            Add(plan.ShortfallChance, "of falling short of the orbit");
+            return odds.ToString();
+        }
+
+        // ---- The opening cue (UX §1.2, cue 1) ------------------------------------------------------------------------------------
+
+        public static string CueWho(string chiefEngineer) => chiefEngineer.ToUpperInvariant() + " · CHIEF ENGINEER";
+
+        /// <summary>The line that teaches the factory, with the factory's own rate and next date.</summary>
+        public static string FactoryCue(ICompanyFormatter f, string designName, FactoryAndPadView factory)
+        {
+            int months = System.Math.Max(1, (int)System.Math.Round(1.0 / System.Math.Max(1e-9, factory.RocketsPerMonth)));
+            return "\"Our factory builds the rockets — a new " + designName + " about every " + (months == 1 ? "month" : f.Count(months) + " months") +
+                   ", without being asked. You design them and choose what they fly. The next one is ready on " + f.Date(factory.NextReadyDay) + ".\"";
+        }
+
+        /// <summary>Who the rival is, once (UX gate, must-fix 2).</summary>
+        public static string RivalCue(string rivalShortName) =>
+            rivalShortName + " is a rival. If nobody has signed a job by its bid date, " + rivalShortName + " takes it.";
 
         public static string NextLine(ICompanyFormatter f, TimelineMarker marker, int today, string rivalShortName) =>
             MarkerName(marker, rivalShortName) + " · " + f.Date(marker.Day) + " · in " + f.Days(System.Math.Max(0, marker.Day - today)) + " · " + RunningToNextStop;

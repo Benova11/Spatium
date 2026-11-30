@@ -195,8 +195,8 @@ namespace Spatium.EditorTools.Dev
             // The day turns bad in two steps, as a resolver's draw would tell it: a little after lift-off, more after staging.
             flown.ReserveAfterLiftoff = flown.NominalReserveFraction * 0.7;
             flown.ReserveAfterStaging = flown.NominalReserveFraction * 0.3;
-            var ticket = new WatchTicket(string.Empty, flown, flown.DesignName + " B" + flown.Block + " · Flight " + flown.Number, "a full load (a scripted draw)",
-                c.Resolve<Spatium.Company.Definitions.ScenarioDefinition>().Destination(flown.DestinationId).Name, "capture-short");
+            var ticket = new WatchTicket("capture", flown, flown.DesignName + " B" + flown.Block + " · Flight " + flown.Number, "a full load",
+                c.Resolve<Spatium.Company.Definitions.ScenarioDefinition>().Destination(flown.DestinationId).Name, "capture-short", aftermath: c.Resolve<Spatium.Company.Reading.IFlightAftermathReader>().After(flown.Number));
             bool shown = c.Resolve<IWatchDesk>().Show(ticket);
             Debug.Log($"PlayCapture: a draw that falls short by {ShortBy:F0} m/s put on the pad: {(shown ? "shown" : "REFUSED")}.");
         }
@@ -220,8 +220,8 @@ namespace Spatium.EditorTools.Dev
             flown.FailurePart = "first-stage engine";
             flown.FailureCause = "a turbopump bearing wore through and the engines shut down at max-q";
             flown.CostM = 42.7;
-            var ticket = new WatchTicket(string.Empty, flown, flown.DesignName + " B" + flown.Block + " · Flight " + flown.Number, "a full load (a scripted draw)",
-                c.Resolve<Spatium.Company.Definitions.ScenarioDefinition>().Destination(flown.DestinationId).Name, "capture-failure");
+            var ticket = new WatchTicket("capture", flown, flown.DesignName + " B" + flown.Block + " · Flight " + flown.Number, "a full load",
+                c.Resolve<Spatium.Company.Definitions.ScenarioDefinition>().Destination(flown.DestinationId).Name, "capture-failure", aftermath: c.Resolve<Spatium.Company.Reading.IFlightAftermathReader>().After(flown.Number));
             Debug.Log($"PlayCapture: a draw that loses the engines at max-q put on the pad: {(c.Resolve<IWatchDesk>().Show(ticket) ? "shown" : "REFUSED")}.");
         }
 

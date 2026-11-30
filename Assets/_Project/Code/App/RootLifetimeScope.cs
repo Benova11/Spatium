@@ -92,6 +92,14 @@ namespace Spatium.App
             // The command line and the save root are read once, here (rules §10).
             builder.Register<IStartupOptions>(_ => new StartupOptions(StartupOptionsParser.Parse(Environment.GetCommandLineArgs())), Lifetime.Singleton);
             builder.Register<UnityStoragePaths>(Lifetime.Singleton).As<IStoragePaths>();
+            // A line of text being typed has the keyboard (the playtest note, S8 T7): app-wide, so every scene's key adapters see the same answer.
+            builder.Register<Spatium.Services.Input.KeyboardCapture>(Lifetime.Singleton)
+                .As<Spatium.Services.Input.IKeyboardCapture, Spatium.Services.Input.IKeyboardCaptureControl>();
+            // Whether a playtest session is logged, and where (S8 T7): read once, here.
+            builder.Register<Spatium.Services.Playtest.IPlaytestOptions>(resolver => new Spatium.Services.Playtest.PlaytestOptions(
+                Spatium.Services.Playtest.PlaytestLogPolicy.IsEnabled(resolver.Resolve<IRuntimeEnvironment>().IsAutomatedTestSession,
+                    Environment.GetEnvironmentVariable(Spatium.Services.Playtest.PlaytestLogPolicy.EnvironmentVariable)),
+                resolver.Resolve<IStoragePaths>().PlaytestDirectory), Lifetime.Singleton);
             builder.Register<UnityApplicationLifetime>(Lifetime.Singleton).As<IApplicationLifetime>();
             // The player's settings (living-vehicle UX §12, S6 T6b): one file under the save root (SPATIUM_SAVE_ROOT isolates a headless run's).
             builder.Register(

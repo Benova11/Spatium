@@ -278,6 +278,8 @@ namespace Spatium.Tests.EditMode.UI
             public event Action BuildClicked;
             public event Action DiscardClicked;
             public event Action BackClicked;
+            public event Action<int> ProposalHovered;
+            public event Action<string> ActionHovered;
 #pragma warning restore CS0067
 
             public bool TryBind() => true;
@@ -334,7 +336,9 @@ namespace Spatium.Tests.EditMode.UI
                 var proving = new DeskProving(Proofs, Proofs, Rig.Source, new Log());
                 Model = new DesignDesk(new DeskSources(Rig.Scenario, Rig.Source, Revision, Rig.EngineLines, readings), proving, commands);
                 var names = new BoardNames(Rig.Scenario, new CompanyFormatter(Rig.Calendar), Rig.Record, Rig.Desk);
-                Presenter = new DesignDeskPresenter(View, Model, new DeskPanels(Model, names), new DeskScreen(screens, Flow, Keys));
+                var quiet = new Spatium.Gameplay.Company.Playtest.NullPlaytestFacts();
+                Presenter = new DesignDeskPresenter(View, Model, new DeskPanels(Model, names), new DeskScreen(screens, Flow, Keys,
+                    new Spatium.Gameplay.Company.Playtest.ScreenFacts(quiet, quiet, quiet)));
                 screens.Show(CompanyScreen.Design);
                 Frame();
             }

@@ -1,0 +1,59 @@
+PlayCapture: company scenario started, 39 steps.
+PlayCapture: captured 00_pad_the_note_line_while_the_flight_is_checked —  ·  · no proof under way
+PlayCapture: a note typed over the pad (the keyboard was the line's: True) and saved; log at <save root>/capture-company_year/playtest/playtest-20261130-054851-508.jsonl.
+PlayCapture: the opening flight skipped to its result (the orbital records follow the proof).
+PlayCapture: board (the opening flight is on the map) day 0 month 0 cash $120.0 M outcome Running manifest 0 halt 1: Kestrel bids on Lattice swarm at the end of January.
+PlayCapture: orbital registry — 2 records: asset-1 [satellite:relay-1] about earth: a=6578127.3826986542 e=3.4150435797621159E-06 i=0.83270601545215184 Ω=3.6181959611745187 ω=4.1433454900689952 M0=-2.0190801702353394 @ 984883576.364 | asset-2 [upper-stage:rela
+PlayCapture: the map's read model: 2 assets, 0.2 ms with every orbit drawn again (a new day), 0.0 ms with positions only; read when the company or the day moves, the element painted then — nothing per frame.
+PlayCapture: captured 01_board_the_map_after_the_opening_flight — 2031-01-01 · CASH $120.0 M · no proof under way
+PlayCapture: captured 02_board_a_satellite_selected — 2031-01-01 · CASH $120.0 M · no proof under way
+PlayCapture: captured 03_board_its_upper_stage_selected — 2031-01-01 · CASH $120.0 M · no proof under way
+PlayCapture: captured 04_jobs_and_the_manifest — 2031-01-01 · CASH $120.0 M · no proof under way
+PlayCapture: took Lattice swarm (Fits · 847 m/s to spare · room for 3.83 t more).
+PlayCapture: captured 05_jobs_a_job_taken — 2031-01-01 · CASH $120.0 M · no proof under way || 1  Wren B1 · 1 Jan · Low orbit · 7.00 t || route flight || 
+PlayCapture: declined Halo-7 comsat — decisions 1 → 2 (the last: decline, "Decline halo"), the job is Open and declined: True; the command log holds 1 decline.
+PlayCapture: captured 06_jobs_one_declined — 2031-01-01 · CASH $120.0 M · no proof under way || 1  Wren B1 · 1 Jan · Low orbit · 7.00 t || route flight || 
+PlayCapture: captured 07_board_before_time_runs — 2031-01-01 · CASH $120.0 M · no proof under way || 1  Wren B1 · 1 Jan · Low orbit · 7.00 t || route flight || 
+PlayCapture: captured 07b_board_the_note_line — 2031-01-01 · CASH $120.0 M · no proof under way || 1  Wren B1 · 1 Jan · Low orbit · 7.00 t || route flight || 
+PlayCapture: board (Enter) day 31 month 1 cash $128.9 M outcome Running manifest 0 halt 1: Saltmarsh Launch reaches low orbit first.
+PlayCapture: captured 08_board_time_running — 2031-01-10 · CASH $128.9 M · no proof under way
+PlayCapture: captured 09_board_the_stop_it_came_to — 2031-02-01 · CASH $128.9 M · no proof under way
+PlayCapture: captured 10_board_the_news_wire_open — 2031-02-01 · CASH $128.9 M · no proof under way
+PlayCapture: day 31: took Meridian imaging satellite (Marginal · 32 m/s to spare · a 1 in 6 chance of falling short).
+PlayCapture: board (Enter 1) day 31 month 1 cash $128.9 M outcome Running manifest 1 halt 1: Kestrel bids on Meridian imaging satellite at the end of February.
+PlayCapture: board (Enter 2) day 59 month 2 cash $120.5 M outcome Running manifest 1 halt 1: A first flight is ready on the pad: Wren to polar orbit. It waits for your go.
+PlayCapture: captured 12_board_a_first_flight_waits_for_its_go — 2031-03-01 · CASH $120.5 M · no proof under way || 1  Wren B1 · 1 Mar · Polar orbit · 8.40 t || FIRST FLIGHT · waits for your go || 
+PlayCapture: day 73: go for launch Wren B1 to polar — lost: it ran out of propellant 50 m/s short of the orbit.
+PlayCapture: captured 13_board_notifications_after_a_run — 2031-03-15 · CASH $79.0 M · no proof under way || 1  Wren B1 · 1 May · Polar orbit · 8.40 t || FIRST FLIGHT · No rocket is ready in the factory. || 
+PlayCapture: board (Enter 3) day 90 month 3 cash $70.6 M outcome Running manifest 1 halt 2: New job: Polar rideshare for four university and start-up teams. 3 t to polar orbit, 42.0 M, by the end of September. | New job: Tern-2 radar satellite for Tern Maritim
+PlayCapture: day 90: took Polar rideshare (Fits · 1420 m/s to spare · room for 5.01 t more).
+PlayCapture: day 90: took Tern-2 radar satellite (Fits · 218 m/s to spare · room for 0.51 t more) — onto a late slot: flies 1 Sep · due 31 Jul.
+PlayCapture: day 90: a late slot on the Manifest: tern flies 1 Sep · due 31 Jul.
+PlayCapture: captured 16_jobs_a_late_slot_amber — 2031-04-01 · CASH $70.6 M · no proof under way || 1  Wren B1 · 1 May · Polar orbit · 8.40 t || FIRST FLIGHT · No rocket is ready in the factory. ||  || 2  Wren B1 · 1 Jul · Polar orbit · 3.00 t || FIRST FLIGHT 
+PlayCapture: board (Enter 4) day 120 month 4 cash $62.2 M outcome Running manifest 3 halt 1: Kestrel reaches polar orbit first.
+PlayCapture: captured 11_board_a_question_for_you — 2031-05-01 · CASH $62.2 M · no proof under way || 1  Wren B1 · 1 May · Polar orbit · 8.40 t || FIRST FLIGHT · waits for your go ||  || 2  Wren B1 · 1 Jul · Polar orbit · 3.00 t || FIRST FLIGHT · waits for you
+PlayCapture: answered RivalUndercut with MatchPrice (accepted).
+PlayCapture: day 134: go for launch Wren B1 to polar — delivered.
+PlayCapture: board (Enter 5) day 134 month 4 cash $86.3 M outcome Running manifest 2 halt 7: New job: Weather satellite for the national weather service. 10.5 t to polar orbit, 132.0 M, by the end of October. | Kestrel cut its prices. Match it on Meridian imag
+PlayCapture: day 134: a late-slot stop: Tern-2 radar satellite is due by the end of July, but its flight is planned in September. Move it up the Manifest or build faster, or it is missed.
+PlayCapture: captured 17_board_the_late_slot_stop — 2031-05-15 · CASH $86.3 M · no proof under way || 1  Wren B1 · 1 Jul · Polar orbit · 3.00 t || route flight · No rocket is ready in the factory. ||  || 2  Wren B1 · 1 Sep · Polar orbit · 7.50 t || route fligh
+PlayCapture: board (Enter 6) day 151 month 5 cash $77.9 M outcome Running manifest 2 halt 1: Lattice Networks offers you Lattice swarm, batch 2 first: 9 t to low orbit, 72.0 M.
+PlayCapture: day 151: took Lattice swarm, batch 2 (Fits · 435 m/s to spare · room for 1.83 t more) — onto a late slot: flies 1 Nov · due 30 Sep.
+PlayCapture: board (Enter 7) day 181 month 6 cash $69.5 M outcome Running manifest 3 halt 4: New job: Kite cargo for Kite Orbital Services. 10.5 t to low orbit, 66.0 M, by the end of November. | New job: Aurora anchor satellite for the Aurora broadcasting unio
+PlayCapture: day 181: took Kite cargo (Fits · 165 m/s to spare · room for 0.33 t more) — onto a late slot: flies next year · due 30 Nov.
+PlayCapture: captured 14_board_mid_year — 2031-07-01 · CASH $69.5 M · no proof under way || 1  Wren B1 · 1 Jul · Polar orbit · 3.00 t || route flight ||  || 2  Wren B1 · 1 Sep · Polar orbit · 7.50 t || route flight || Tern-2 radar satellite flies 1 Sep · due 3
+PlayCapture: captured 15_jobs_mid_year — 2031-07-01 · CASH $69.5 M · no proof under way || 1  Wren B1 · 1 Jul · Polar orbit · 3.00 t || route flight ||  || 2  Wren B1 · 1 Sep · Polar orbit · 7.50 t || route flight || Tern-2 radar satellite flies 1 Sep · due 31
+PlayCapture: board (Enter 8) day 212 month 7 cash $47.6 M outcome Running manifest 2 halt 1: Kestrel reaches high orbit first.
+PlayCapture: board (Enter 9) day 212 month 7 cash $47.6 M outcome Running manifest 2 halt 1: You missed the Tern-2 radar satellite deadline: 15.6 M penalty, and the customer moves to Kestrel.
+PlayCapture: board (Enter 10) day 243 month 8 cash $39.2 M outcome Running manifest 2 halt none
+PlayCapture: board (Enter 11) day 364 month 12 cash $65.5 M outcome YearEnded manifest 0 halt 1: December closes. The year is over.
+PlayCapture: board (Enter 12) day 364 month 12 cash $65.5 M outcome YearEnded manifest 0 halt none
+PlayCapture: frames while time ran: 14855, median 2.4 ms, p99 3.2 ms, max 12.4 ms, over 33 ms: 0 (batch-mode editor; a month's end and the Board's refresh after it fall in these frames).
+PlayCapture: the year is played — outcome YearEnded, 12 presses of Enter, cash $120.0 M → $65.5 M, 7 flights, 1 lost, jobs delivered: Lattice swarm, Meridian imaging satellite, Polar rideshare, Lattice swarm, batch 2, Kite cargo; to the rival: Halo-7 comsat, T
+PlayCapture: captured 20_record_the_years_end — 2031-12-31 · CASH $65.5 M · no proof under way
+PlayCapture: captured 21_record_year_two_is_not_in_the_prototype — 2031-12-31 · CASH $65.5 M · no proof under way
+PlayCapture: captured 22_board_at_the_years_end — 2031-12-31 · CASH $65.5 M · no proof under way
+PlayCapture: start a new year one.
+PlayCapture: captured 23_a_new_year_one_on_the_pad —  ·  · no proof under way
+PlayCapture: a new company on seed y1-639316146391414900: month 0, cash $120.0 M, 1 flight booked.
+PlayCapture: finished with code 0

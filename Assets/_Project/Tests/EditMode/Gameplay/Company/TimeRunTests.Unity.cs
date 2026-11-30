@@ -53,13 +53,15 @@ namespace Spatium.Tests.EditMode.Gameplay.Company
             public readonly Flow Flow = new Flow();
             public readonly TimeRun Time;
             public readonly BoardSettings Settings = BoardSettings.Default;
+            public readonly CompanyScreenBoard Screens = new CompanyScreenBoard();
 
             public Rig(string seed)
             {
                 Year = new YearRun(Company.Session, Company.Source, Company.Walker);
                 Company.Start(seed);
                 Year.Begin(0);
-                Time = new TimeRun(new Steps(Year), Year, Company.Overview, Flow, new Clock(), Settings);
+                Screens.Show(CompanyScreen.Board);
+                Time = new TimeRun(new Steps(Year), Year, Company.Overview, Flow, Screens, new Clock(), Settings);
             }
 
             public int Today => Company.Overview.Company().Today;
@@ -192,14 +194,34 @@ namespace Spatium.Tests.EditMode.Gameplay.Company
             Assert.That(runs, Is.GreaterThan(3));
             Assert.That(longest, Is.LessThanOrEqualTo(shown.Settings.RunMostSeconds + 12 * Frame), "the longest run");
             Assert.That(shown.Company.Walker.Hash(shown.Company.State), Is.EqualTo(plain.Walker.Hash(plain.State)), "the same year");
-            Assert.That(shown.Flow.Went, Is.Empty, "the Record does not open while the year's last stop is still to be read");
+            // The press that read the year's last stop opened the Record by itself (UX §6) — once, and not before that stop was read.
+            Assert.That(shown.Flow.Went, Is.EqualTo(new[] { CompanyScreen.Record }));
 
-            // The year is over and its last stop read: Enter opens the Record, and moves nothing.
+            // Enter after that opens the Record again, and moves nothing.
             ulong over = shown.Company.Walker.Hash(shown.Company.State);
             shown.Time.Press();
-            Assert.That(shown.Flow.Went, Is.EqualTo(new[] { CompanyScreen.Record }));
+            Assert.That(shown.Flow.Went, Is.EqualTo(new[] { CompanyScreen.Record, CompanyScreen.Record }));
             Assert.That(shown.Time.Running, Is.False);
             Assert.That(shown.Company.Walker.Hash(shown.Company.State), Is.EqualTo(over));
+        }
+
+        /// <summary>Gate-4 C-S1: the run reads the screen itself — the frame another screen comes up it stops, and no further month ends.</summary>
+        [Test]
+        public void A_run_stops_itself_the_frame_another_screen_comes_up()
+        {
+            var rig = new Rig("run-screen");
+            rig.PressUntilItRuns();
+            int month = rig.Company.State.Month;
+            rig.Screens.Show(CompanyScreen.Jobs);
+            rig.Time.Tick();
+            Assert.That(rig.Time.Running, Is.False);
+            Assert.That(rig.Time.StoppedByPlayer, Is.True);
+            for (int i = 0; i < 600; i++)
+            {
+                rig.Time.Tick();
+            }
+
+            Assert.That(rig.Company.State.Month, Is.EqualTo(month), "no month ended under the other screen");
         }
     }
 }

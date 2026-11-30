@@ -13,14 +13,18 @@ namespace Spatium.UI.Company
     /// §6): binds to <c>Board.uxml</c> once its tree is built, takes words from the presenters, raises the player's choices as events.
     /// Every list is kept by key (<see cref="KeyedRows{TRow}"/>): an event re-words what is there and builds only what is new.
     /// </summary>
-    public sealed class BoardView : MonoBehaviour, IBoardView, IBoardListsView, Spatium.UI.Settings.IDisplayPanel
+    public sealed class BoardView : MonoBehaviour, IBoardView, IBoardListsView, INoteView, Spatium.UI.Settings.IDisplayPanel
     {
         /// <summary>Rows of words on each side of the calendar strip's line.</summary>
         const int CalendarLanes = 3;
 
         [SerializeField] UIDocument _document;
 
-        VisualElement _screen, _halt, _questions, _card, _newsPanel, _news, _calendar;
+        VisualElement _screen, _halt, _questions, _card, _newsPanel, _news, _calendar, _cue, _note;
+        Label _cueWho, _noteHint;
+        Button _cueButton;
+        TextField _noteField;
+        KeyedRows<Label> _cueLines;
         Label _company, _cash, _net, _rockets, _pad, _date, _haltTitle, _haltHint, _refusal, _proof, _newsLine, _next, _cardTitle, _openJobsTitle, _flightsNone,
             _flightsTitle;
         Button _tabBoard, _tabJobs, _tabDesign, _tabRecord, _run, _openJobs;
@@ -42,6 +46,10 @@ namespace Spatium.UI.Company
         public event Action NewsClicked;
         public event Action<string> GoClicked;
         public event Action JobsClicked;
+        public event Action<string, int> AnswerHovered;
+        public event Action CueClicked;
+        public event Action<string> NoteEntered;
+        public event Action NoteCancelled;
 
         public bool TryBind()
         {
@@ -99,7 +107,13 @@ namespace Spatium.UI.Company
             _haltLines = new KeyedRows<Label>(root.Q("board-halt-lines"), () => RowParts.Line("board-line"));
             _newsLines = new KeyedRows<Label>(root.Q<ScrollView>("board-news-list").contentContainer, () => RowParts.Line("board-news-item"));
             _openJobLines = new KeyedRows<Label>(root.Q("board-openjobs-lines"), () => RowParts.Line("board-job-line"));
-            _questionRows = new KeyedRows<QuestionElement>(root.Q("board-question-list"), () => new QuestionElement((id, answer) => AnswerClicked?.Invoke(id, answer)));
+            _questionRows = new KeyedRows<QuestionElement>(root.Q("board-question-list"),
+                () => new QuestionElement((id, answer) => AnswerClicked?.Invoke(id, answer), (id, answer) => AnswerHovered?.Invoke(id, answer)));
+            _cue = root.Q("board-cue");
+            _cueWho = root.Q<Label>("board-cue-who");
+            _cueButton = root.Q<Button>("board-cue-button");
+            _cueLines = new KeyedRows<Label>(root.Q("board-cue-lines"), () => RowParts.Line("board-line"));
+            _cueButton.clicked += () => CueClicked?.Invoke();
             _notices = new KeyedRows<NoticeElement>(root.Q("board-notices"), () => new NoticeElement());
             _flightActions.Go = entry => GoClicked?.Invoke(entry);
             _flights = new KeyedRows<ManifestRowElement>(root.Q("board-flights-list"), () => new ManifestRowElement(_flightActions));
@@ -116,8 +130,71 @@ namespace Spatium.UI.Company
             KeyboardSafety.ButtonsNonFocusable(root);
             _screen = screen;
             ClearCard();
+            SetCue(string.Empty, Array.Empty<KeyedLine>(), string.Empty);
             return true;
         }
+
+        public void SetCue(string who, IReadOnlyList<KeyedLine> lines, string button)
+        {
+            RowParts.Show(_cue, !string.IsNullOrEmpty(who));
+            _cueWho.text = who;
+            _cueButton.text = button;
+            SetKeyed(_cueLines, lines);
+        }
+
+        // ------------------------------------------------------------------ the playtest note's line (over every company screen)
+
+        public bool TryBindNote()
+        {
+            if (_note != null)
+            {
+                return true;
+            }
+
+            VisualElement note = _document != null ? _document.rootVisualElement?.Q("note-root") : null;
+            if (note == null)
+            {
+                return false;
+            }
+
+            _noteHint = note.Q<Label>("note-hint");
+            _noteField = note.Q<TextField>("note-field");
+            // Before the field's own handling: Enter gives the line, Esc gives it up, and neither goes further.
+            _noteField.RegisterCallback<KeyDownEvent>(OnNoteKey, TrickleDown.TrickleDown);
+            _note = note;
+            return true;
+        }
+
+        void OnNoteKey(KeyDownEvent e)
+        {
+            if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)
+            {
+                e.StopPropagation();
+                NoteEntered?.Invoke(_noteField.value);
+            }
+            else if (e.keyCode == KeyCode.Escape)
+            {
+                e.StopPropagation();
+                NoteCancelled?.Invoke();
+            }
+        }
+
+        public void ShowNote(string hint)
+        {
+            _noteHint.text = hint;
+            _noteField.SetValueWithoutNotify(string.Empty);
+            RowParts.Show(_note, true);
+            // Once it is laid out: the keyboard is the line's.
+            _noteField.schedule.Execute(() => _noteField.Focus());
+        }
+
+        public void HideNote()
+        {
+            _noteField.Blur();
+            RowParts.Show(_note, false);
+        }
+
+        public void SetNoteText(string text) => _noteField.SetValueWithoutNotify(text ?? string.Empty);
 
         public void SetLabels(BoardLabels labels)
         {

@@ -1,0 +1,26 @@
+{"t_wall":"2026-11-30T05:53:21.083Z","game_date":"2031-01-01","screen":"watch","event":"session_start","company":"Saltmarsh Launch","seed":"capture-year-one","build":"0.5+editor"}
+{"t_wall":"2026-11-30T05:53:21.082Z","game_date":"2031-01-01","screen":"watch","event":"flight_offer","flight_id":1,"first":true,"first_index":1,"owner":"you","via":"start","forced":true}
+{"t_wall":"2026-11-30T05:53:26.438Z","game_date":"2031-01-01","screen":"watch","event":"watch","flight_id":1,"first_index":1,"choice":"later","seconds_watched":0,"left_early":true}
+{"t_wall":"2026-11-30T05:53:26.469Z","game_date":"2031-01-01","screen":"board","event":"cue_shown","cue_id":"factory"}
+{"t_wall":"2026-11-30T05:53:26.469Z","game_date":"2031-01-01","screen":"board","event":"cue_shown","cue_id":"rival"}
+{"t_wall":"2026-11-30T05:54:15.104Z","game_date":"2031-01-01","screen":"design","event":"decision_presented","decision_id":"proposals:d1|1|meridian|1|0|0","kind":"proposal","options":["cheap","capable","reliable"]}
+{"t_wall":"2026-11-30T05:54:15.495Z","game_date":"2031-01-01","screen":"design","event":"decision_presented","decision_id":"prove","kind":"prove","options":["prove"]}
+{"t_wall":"2026-11-30T05:54:15.495Z","game_date":"2031-01-01","screen":"design","event":"decision_presented","decision_id":"build","kind":"build","options":["build","discard"]}
+{"t_wall":"2026-11-30T05:54:16.073Z","game_date":"2031-01-01","screen":"design","event":"decision_made","decision_id":"build","choice":"discard","seconds":0.578,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:54:16.114Z","game_date":"2031-01-01","screen":"design","event":"decision_made","decision_id":"prove","choice":"prove","seconds":0.62,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:55:16.889Z","game_date":"2031-01-01","screen":"design","event":"decision_made","decision_id":"build","choice":"discard","seconds":60.816,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:55:17.236Z","game_date":"2031-01-01","screen":"design","event":"decision_made","decision_id":"build","choice":"discard","seconds":0.347,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:55:17.626Z","game_date":"2031-01-01","screen":"design","event":"decision_made","decision_id":"prove","choice":"prove","seconds":61.512,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:55:22.476Z","game_date":"2031-01-01","screen":"board","event":"desk_open","prompted":false,"via":"unknown","seconds":68.68,"prove_runs":2,"built":false}
+{"t_wall":"2026-11-30T05:56:53.925Z","game_date":"2031-01-01","screen":"design","event":"decision_presented","decision_id":"proposals:d1|1|meridian|1|0|0","kind":"proposal","options":["cheap","capable","reliable"]}
+{"t_wall":"2026-11-30T05:56:53.943Z","game_date":"2031-01-01","screen":"design","event":"decision_presented","decision_id":"build","kind":"build","options":["build","discard"]}
+{"t_wall":"2026-11-30T05:56:54.277Z","game_date":"2031-01-01","screen":"design","event":"decision_made","decision_id":"build","choice":"discard","seconds":0.334,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:56:54.299Z","game_date":"2031-01-01","screen":"design","event":"decision_presented","decision_id":"prove","kind":"prove","options":["prove"]}
+{"t_wall":"2026-11-30T05:56:54.313Z","game_date":"2031-01-01","screen":"design","event":"decision_made","decision_id":"prove","choice":"prove","seconds":0.014,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:56:59.056Z","game_date":"2031-01-01","screen":"design","event":"decision_made","decision_id":"build","choice":"discard","seconds":4.779,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:56:59.057Z","game_date":"2031-01-01","screen":"design","event":"decision_made","decision_id":"proposals:d1|1|meridian|1|0|0","choice":"capable","seconds":5.132,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:56:59.468Z","game_date":"2031-01-01","screen":"design","event":"decision_made","decision_id":"build","choice":"discard","seconds":0.412,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:56:59.509Z","game_date":"2031-01-01","screen":"design","event":"decision_made","decision_id":"build","choice":"build","seconds":0.041,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:56:59.509Z","game_date":"2031-01-01","screen":"design","event":"proposal","tag":"capable","tuned_after":true}
+{"t_wall":"2026-11-30T05:56:59.510Z","game_date":"2031-01-01","screen":"board","event":"desk_open","prompted":false,"via":"unknown","seconds":5.588,"prove_runs":1,"built":true}
+{"t_wall":"2026-11-30T05:57:00.254Z","game_date":"2031-01-01","screen":"board","event":"session_end","record_shown":false,"seconds_total":219.171,"first_flights_offered":1,"first_flights_watched":0}

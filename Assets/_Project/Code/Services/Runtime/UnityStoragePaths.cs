@@ -12,6 +12,7 @@ namespace Spatium.Services.Runtime
             CraftDirectory = StoragePathPolicy.CraftDirectory(saveRoot, UnityEngine.Application.persistentDataPath);
             SaveDirectory = StoragePathPolicy.SaveDirectory(saveRoot, UnityEngine.Application.persistentDataPath);
             SettingsDirectory = StoragePathPolicy.SettingsDirectory(saveRoot, UnityEngine.Application.persistentDataPath);
+            PlaytestDirectory = StoragePathPolicy.PlaytestDirectory(saveRoot, UnityEngine.Application.persistentDataPath);
         }
 
         public string CraftDirectory { get; }
@@ -19,5 +20,7 @@ namespace Spatium.Services.Runtime
         public string SaveDirectory { get; }
 
         public string SettingsDirectory { get; }
+
+        public string PlaytestDirectory { get; }
     }
 }

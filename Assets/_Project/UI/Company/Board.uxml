@@ -30,6 +30,13 @@
                 <ui:Label name="board-legend-scale" class="board-legend-line" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement class="board-column board-column--left" picking-mode="Ignore">
+                <ui:VisualElement name="board-cue" class="board-panel board-cue">
+                    <ui:Label name="board-cue-who" class="board-panel-title" />
+                    <ui:VisualElement name="board-cue-lines" />
+                    <ui:VisualElement class="board-job-buttons">
+                        <ui:Button name="board-cue-button" class="board-button board-button--primary" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 <ui:VisualElement name="board-notices" picking-mode="Ignore" />
                 <ui:VisualElement name="board-halt" class="board-panel board-halt">
                     <ui:Label name="board-halt-title" class="board-panel-title" />
@@ -142,6 +149,7 @@
                             <ui:Button name="record-menu" class="board-button" />
                             <ui:Button name="record-back" class="board-button board-button--primary" />
                         </ui:VisualElement>
+                        <ui:Label name="record-log" class="record-log" />
                     </ui:VisualElement>
                     <ui:VisualElement class="board-panel">
                         <ui:Label name="record-prices-title" class="board-panel-title" />
@@ -216,6 +224,13 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <!-- The playtest note's line (S8 T7): F8 over any company screen, the Board's own or not. Outside board-root, which is hidden while a flight is watched. -->
+    <ui:VisualElement name="note-root" class="sp-root note-root" picking-mode="Ignore">
+        <ui:VisualElement class="board-panel note-panel">
+            <ui:Label name="note-hint" class="board-panel-title" />
+            <ui:TextField name="note-field" class="note-field" max-length="240" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

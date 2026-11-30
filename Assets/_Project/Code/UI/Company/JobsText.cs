@@ -19,6 +19,22 @@ namespace Spatium.UI.Company
         public const string NoJobs = "No open jobs. New ones come with the months.";
         public const string Prize = "PRIZE · the first to fly it wins";
 
+        /// <summary>On a job the rocket cannot reach or carry (UX gate, must-fix 4): taking it is still the move.</summary>
+        public const string StretchAdvice = "Take it, then stretch the rocket — open the design desk";
+
+        /// <summary>A slot after the deadline, both dates in plain words: <c>flies 1 Sep · due 31 Jul</c>.</summary>
+        public static string Late(ICompanyFormatter f, int flightDay, bool afterTheYear, int deadlineDay) =>
+            "flies " + (afterTheYear ? "next year" : f.Date(flightDay)) + " · due " + f.Date(deadlineDay);
+
+        /// <summary>A Manifest row's amber line: the job it would miss, and both dates.</summary>
+        public static string LateRow(ICompanyFormatter f, ManifestRowView row, string jobName) =>
+            jobName + " " + Late(f, row.EstimatedDay, row.FliesAfterTheYear, row.LateDeadlineDay);
+
+        /// <summary>Said under the cards the moment a job is signed onto a slot that is already late.</summary>
+        public static string SignedLate(ICompanyFormatter f, JobView job) =>
+            job.Title + " is signed, but its only slot is late: " + Late(f, job.FlightDay, job.FliesAfterTheYear, job.DeadlineDay) +
+            ". Move it up the Manifest or build faster, or it is missed.";
+
         /// <summary><c>Your rocket: Wren Block 1 · from Sable Point, 28.5° N</c>.</summary>
         public static string Rocket(ICompanyFormatter f, DesignView design, CompanyView company) =>
             "Your rocket: " + design.Name + " Block " + f.Count(design.Block) + " · from " + company.LaunchSite + ", " + f.Latitude(company.LaunchSiteLatitudeDeg);

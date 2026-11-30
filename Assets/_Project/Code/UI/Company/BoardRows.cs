@@ -26,6 +26,9 @@ namespace Spatium.UI.Company
             return button;
         }
 
+        /// <summary>Tells when the pointer comes over an element (the playtest log counts the options looked at).</summary>
+        public static void OnHover(VisualElement element, Action entered) => element.RegisterCallback<PointerEnterEvent>(_ => entered());
+
         public static void Show(VisualElement element, bool shown) => element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
 
         /// <summary>The one table from a tone to its class (the colour; <see cref="MarkElement"/> is the shape).</summary>
@@ -88,12 +91,17 @@ namespace Spatium.UI.Company
     sealed class ManifestRowActions
     {
         public Action<string> Go, Up, Down, Hold;
+
+        /// <summary>The pointer came over one of a row's order buttons: which ("up", "down", "hold").</summary>
+        public Action<string> Hover;
+
         public string GoLabel = string.Empty, UpLabel = string.Empty, DownLabel = string.Empty, HoldLabel = string.Empty, ReleaseLabel = string.Empty;
     }
 
     sealed class ManifestRowElement : VisualElement
     {
         readonly Label _text = RowParts.Line("board-row-text"), _status = RowParts.Line("board-row-status");
+        readonly TonedLine _late = new TonedLine("board-row-late");
         readonly Button _go, _up, _down, _hold;
         readonly ManifestRowActions _actions;
         string _entry = string.Empty;
@@ -106,12 +114,16 @@ namespace Spatium.UI.Company
             words.AddToClassList("board-row-words");
             words.Add(_text);
             words.Add(_status);
+            words.Add(_late);
             Add(words);
             if (actions.Up != null)
             {
                 _up = RowParts.NewButton(() => _actions.Up(_entry), false);
                 _down = RowParts.NewButton(() => _actions.Down(_entry), false);
                 _hold = RowParts.NewButton(() => _actions.Hold(_entry), false);
+                RowParts.OnHover(_up, () => _actions.Hover?.Invoke("up"));
+                RowParts.OnHover(_down, () => _actions.Hover?.Invoke("down"));
+                RowParts.OnHover(_hold, () => _actions.Hover?.Invoke("hold"));
                 Add(_up);
                 Add(_down);
                 Add(_hold);
@@ -126,6 +138,8 @@ namespace Spatium.UI.Company
             _entry = line.EntryId;
             _text.text = line.Text;
             SetStatus(line.Status);
+            _late.Set(line.Late, Tone.Marginal);
+            EnableInClassList("board-row--late", line.Late.Length > 0);
             _status.EnableInClassList("board-row-status--first", line.FirstFlight);
             _go.text = _actions.GoLabel;
             RowParts.Show(_go, line.OffersGo);
@@ -144,6 +158,10 @@ namespace Spatium.UI.Company
     sealed class JobCardActions
     {
         public Action<string> Sign, Decline, Design;
+
+        /// <summary>The pointer came over one of a card's buttons: the job, and which ("take", "decline", "design").</summary>
+        public Action<string, string> Hover;
+
         public string SignLabel = string.Empty, DeclineLabel = string.Empty, DesignLabel = string.Empty;
     }
 
@@ -151,7 +169,8 @@ namespace Spatium.UI.Company
     {
         readonly Label _heading = RowParts.Line("board-job-heading"), _title = RowParts.Line("board-job-title"), _tag = RowParts.Line("board-job-tag");
         readonly VisualElement _lines = new VisualElement(), _buttons = new VisualElement();
-        readonly TonedLine _rival = new TonedLine("board-job-rival"), _fit = new TonedLine("board-fit");
+        readonly TonedLine _rival = new TonedLine("board-job-rival"), _fit = new TonedLine("board-fit"), _late = new TonedLine("board-job-late");
+        readonly Label _advice = RowParts.Line("board-job-advice");
         readonly Button _sign, _decline, _design;
         readonly JobCardActions _actions;
         string _job = string.Empty;
@@ -169,10 +188,15 @@ namespace Spatium.UI.Company
             Add(_lines);
             Add(_rival);
             Add(_fit);
+            Add(_late);
+            Add(_advice);
             _buttons.AddToClassList("board-job-buttons");
             _sign = RowParts.NewButton(() => _actions.Sign(_job), true);
             _design = RowParts.NewButton(() => _actions.Design(_job), false);
             _decline = RowParts.NewButton(() => _actions.Decline(_job), false);
+            RowParts.OnHover(_sign, () => _actions.Hover?.Invoke(_job, "take"));
+            RowParts.OnHover(_design, () => _actions.Hover?.Invoke(_job, "design"));
+            RowParts.OnHover(_decline, () => _actions.Hover?.Invoke(_job, "decline"));
             _buttons.Add(_sign);
             _buttons.Add(_design);
             _buttons.Add(_decline);
@@ -189,6 +213,10 @@ namespace Spatium.UI.Company
             RowParts.SetLines(_lines, card.Lines, "board-job-line");
             _rival.Set(card.Rival, card.RivalTone);
             _fit.Set(card.Fit, card.FitTone);
+            _late.Set(card.Late, Tone.Marginal);
+            _advice.text = card.Advice;
+            RowParts.Show(_advice, card.Advice.Length > 0);
+            EnableInClassList("board-job--late", card.Late.Length > 0);
             EnableInClassList("board-job--signed", card.State == JobCardState.Signed);
             EnableInClassList("board-job--rival", card.State == JobCardState.Rival);
             _sign.text = _actions.SignLabel;
@@ -205,12 +233,13 @@ namespace Spatium.UI.Company
     {
         readonly Label _text = RowParts.Line("board-line");
         readonly VisualElement _buttons = new VisualElement();
-        readonly Action<string, int> _answer;
+        readonly Action<string, int> _answer, _hover;
         string _question = string.Empty;
 
-        public QuestionElement(Action<string, int> answer)
+        public QuestionElement(Action<string, int> answer, Action<string, int> hover)
         {
             _answer = answer;
+            _hover = hover;
             _buttons.AddToClassList("board-job-buttons");
             Add(_text);
             Add(_buttons);
@@ -223,7 +252,9 @@ namespace Spatium.UI.Company
             for (int a = _buttons.childCount; a < card.Answers.Count; a++)
             {
                 int answer = a;
-                _buttons.Add(RowParts.NewButton(() => _answer(_question, answer), false));
+                Button button = RowParts.NewButton(() => _answer(_question, answer), false);
+                RowParts.OnHover(button, () => _hover(_question, answer));
+                _buttons.Add(button);
             }
 
             for (int a = 0; a < _buttons.childCount; a++)
