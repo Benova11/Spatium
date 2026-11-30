@@ -125,7 +125,7 @@ namespace Spatium.Company.Reading
                 {
                     Id = d.Id, Name = d.Name, Block = d.Block, VariantOf = d.VariantOf, Booster = _facts.Stages.Stage(d.Sheet, 0), Upper = _facts.Stages.Stage(d.Sheet, 1),
                     FairingId = d.Sheet.FairingId, CostToBuild = _facts.Cost.Cost(s, d.Sheet), Proven = new List<string>(d.Proven), Flights = d.Flights,
-                    Failures = d.Failures, ReadyMonth = d.ReadyMonth, History = history, OneEngineOnEverything = d.Sheet.Booster.EngineId == d.Sheet.Upper.EngineId,
+                    Failures = d.Failures, ReadyMonth = d.ReadyMonth, BuiltMonth = d.BuiltMonth, History = history, OneEngineOnEverything = d.Sheet.Booster.EngineId == d.Sheet.Upper.EngineId,
                 });
             }
             return list;

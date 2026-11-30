@@ -103,9 +103,14 @@ namespace Spatium.Company.Reading
         readonly ICompanyStateSource _source;
         readonly ICompanyCalendar _calendar;
         readonly IFitRules _fit;
+        readonly IDesignPerformance _performance;
+        readonly ISheetMapper _mapper;
 
-        public JobsBoardReader(ScenarioDefinition scenario, ICompanyStateSource source, ICompanyCalendar calendar, IFitRules fit)
+        public JobsBoardReader(ScenarioDefinition scenario, ICompanyStateSource source, ICompanyCalendar calendar, IFitRules fit, IDesignPerformance performance,
+            ISheetMapper mapper)
         {
+            _performance = performance ?? throw new ArgumentNullException(nameof(performance));
+            _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _source = source ?? throw new ArgumentNullException(nameof(source));
             _calendar = calendar ?? throw new ArgumentNullException(nameof(calendar));
@@ -123,16 +128,18 @@ namespace Spatium.Company.Reading
                     continue;
                 var def = _scenario.Job(j.JobId);
                 var entry = s.Manifest.Find(e => e.JobIds.Contains(def.Id));
+                var bidDay = j.RivalBidMonth >= 0 && !def.IsPrize ? _calendar.MonthEndDay(j.RivalBidMonth) : -1;
                 list.Add(new JobView
                 {
                     Id = def.Id, Title = def.Name, Customer = def.Customer, What = def.What, DestinationId = def.DestinationId,
                     DestinationName = _scenario.Destination(def.DestinationId).Name, Difficulty = _scenario.Destination(def.DestinationId).Difficulty,
                     PayloadKg = def.PayloadKg, FairingId = def.FairingId, PayM = j.PayM, DeadlineDay = _calendar.MonthEndDay(j.DeadlineMonth),
-                    RivalBidDay = j.RivalBidMonth >= 0 && !def.IsPrize ? _calendar.MonthEndDay(j.RivalBidMonth) : -1,
-                    RivalFlyDay = j.RivalFlyMonth >= 0 ? _calendar.MonthStartDay(j.RivalFlyMonth) : -1, Status = j.Status, IsPrize = def.IsPrize,
+                    RivalBidDay = bidDay, RivalBidNear = j.Status == JobStatus.Open && bidDay >= 0 && bidDay - _calendar.Today(s) <= Lookahead.BidWarningDays,
+                    RivalFlyDay = j.RivalFlyMonth >= 0 ? _calendar.MonthStartDay(j.RivalFlyMonth) : -1, Status = j.Status, Declined = j.Declined, IsPrize = def.IsPrize,
                     Rideshare = def.Rideshare, FollowOnOf = def.FollowOnOf, PenaltyM = CompanyMath.Round2(j.BasePayM * t.MissPenaltyFraction), BreakFeeM = t.BreakFeeM,
                     ReflightPayFraction = t.ReflightPayFraction, ReflightUsed = j.Reflown, ManifestEntryId = entry?.Id ?? string.Empty,
-                    Fit = _fit.Fit(s, s.Designs[0], def.DestinationId, def.PayloadKg, def.FairingId), Blurb = def.Blurb,
+                    Fit = _fit.Fit(s, s.Designs[0], def.DestinationId, def.PayloadKg, def.FairingId),
+                    CarriesKg = Math.Max(0, _performance.MaxPayloadKg(s, _mapper.ToFlight(s.Designs[0].Sheet), def.DestinationId)), Blurb = def.Blurb,
                 });
             }
             return list;

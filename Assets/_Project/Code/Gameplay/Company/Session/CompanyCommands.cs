@@ -61,7 +61,16 @@ namespace Spatium.Gameplay.Company.Session
         RunResult Run();
     }
 
-    public sealed class CompanyCommands : ICompanyCommands
+    /// <summary>
+    /// Time a step at a time, for a run that is shown as it goes (<see cref="IYearRun.Step"/>): past the halt on screen, or one month
+    /// ended. The Board's time run is its one caller.
+    /// </summary>
+    public interface ICompanyTimeStep
+    {
+        RunResult Step();
+    }
+
+    public sealed class CompanyCommands : ICompanyCommands, ICompanyTimeStep
     {
         readonly ICompanySession _session;
         readonly IYearRun _run;
@@ -100,9 +109,12 @@ namespace Spatium.Gameplay.Company.Session
             return undone;
         }
 
-        public RunResult Run()
+        public RunResult Run() => After(_run.Run());
+
+        public RunResult Step() => After(_run.Step());
+
+        RunResult After(RunResult result)
         {
-            RunResult result = _run.Run();
             if (result.Moved)
             {
                 _proofs.Request();

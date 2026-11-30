@@ -15,7 +15,8 @@ namespace Spatium.Company.Rules
 
     public sealed class Lookahead : ILookahead
     {
-        const int BidWarningDays = 7, DeadlineWarningDays = 14;
+        /// <summary>Days before the rival's bid, and before a deadline, that the warning of it is dated (UX spec §2.6 stops 5 and 6): their one home.</summary>
+        public const int BidWarningDays = 7, DeadlineWarningDays = 14;
 
         readonly ScenarioDefinition _scenario;
         readonly IFlightPlanner _planner;
@@ -58,7 +59,8 @@ namespace Spatium.Company.Rules
             foreach (var j in s.Jobs)
             {
                 var def = _scenario.Job(j.JobId);
-                if (j.Status == JobStatus.Open && !def.IsPrize && j.RivalBidMonth == m && CouldFly(s, def))
+                // A job the player declined is the rival's to bid on in peace: no stop for it.
+                if (j.Status == JobStatus.Open && !j.Declined && !def.IsPrize && j.RivalBidMonth == m && CouldFly(s, def))
                     _events.RaiseOn(s, Math.Max(_calendar.MonthStartDay(m), end - BidWarningDays), CompanyEventType.RivalBidSoon,
                         _scenario.Names.RivalShortName + " bids on " + def.Name + " at the end of " + _calendar.MonthName(m) + ".", def.Id);
                 if (j.Status == JobStatus.Signed && j.DeadlineMonth == m && !s.Manifest.Exists(x => x.JobIds.Contains(def.Id)))

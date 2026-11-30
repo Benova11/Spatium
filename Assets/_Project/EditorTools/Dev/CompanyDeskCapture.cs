@@ -199,7 +199,7 @@ namespace Spatium.EditorTools.Dev
                 if (job.Status == JobStatus.Open && (job.Fit.State == FitState.Fits || job.Fit.State == FitState.Marginal))
                 {
                     string id = job.Id;
-                    double sign = Milliseconds(() => Company().Resolve<IBoardCommands>().Sign(id));
+                    double sign = Milliseconds(() => Company().Resolve<IJobsCommands>().Sign(id));
                     double tick = Milliseconds(() => Company().Resolve<BoardPresenter>().Tick());
                     Debug.Log($"PlayCapture: board main thread signing {job.Title}: the command {Ms(sign)}, the refresh after it {Ms(tick)}.");
                 }

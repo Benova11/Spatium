@@ -187,6 +187,9 @@ namespace Spatium.Gameplay.Company.Session
     public interface ICompanyExit
     {
         void ToMenu();
+
+        /// <summary>The Record's "Start a new year one": a new company is founded in this one's place (the prototype has one save slot, and the new year takes it).</summary>
+        void ToNewCompany();
     }
 
     public sealed class CompanyExit : ICompanyExit
@@ -194,26 +197,34 @@ namespace Spatium.Gameplay.Company.Session
         readonly IGameFlowService _flow;
         readonly ICompanyAutosave _autosave;
         readonly ILogService _log;
+        readonly IFlowRequests _requests;
 
-        public CompanyExit(IGameFlowService flow, ICompanyAutosave autosave, ILogService log)
+        public CompanyExit(IGameFlowService flow, ICompanyAutosave autosave, ILogService log, IFlowRequests requests)
         {
+            _requests = requests ?? throw new ArgumentNullException(nameof(requests));
             _flow = flow ?? throw new ArgumentNullException(nameof(flow));
             _autosave = autosave ?? throw new ArgumentNullException(nameof(autosave));
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
 
+        // CancellationToken.None: loading a scene destroys this scope, and the load must still complete.
         public void ToMenu()
         {
             _autosave.Request();
-            Leave().Forget();
+            Leave(_flow.EnterEntryAsync(CancellationToken.None)).Forget();
         }
 
-        async UniTaskVoid Leave()
+        public void ToNewCompany()
+        {
+            // Not saved first: the new company takes the one save slot, and a save of the old year still being written could land on it.
+            Leave(_flow.EnterCompanyAsync(_requests.NewCompany(), CancellationToken.None)).Forget();
+        }
+
+        async UniTaskVoid Leave(UniTask<bool> move)
         {
             try
             {
-                // CancellationToken.None: loading the entry scene destroys this scope, and the load must still complete.
-                await _flow.EnterEntryAsync(CancellationToken.None);
+                await move;
             }
             catch (Exception exception)
             {

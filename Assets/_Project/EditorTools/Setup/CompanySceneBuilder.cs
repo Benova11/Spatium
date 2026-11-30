@@ -11,9 +11,10 @@ using UnityEngine.UIElements;
 namespace Spatium.EditorTools.Setup
 {
     /// <summary>
-    /// Writes the company scene (S8 T3; year-one UX §2): a camera clearing to the panel colour under the map view's fixed-exposure
-    /// volume, the Board's UI document (<c>Board.uxml</c>) and the scope with the game's own data assets (the flight side flies what the
-    /// sandbox flies). No 3D yet: the map and the watched flight join it in later tasks. Generated artefact: change this builder, not the scene.
+    /// Writes the company scene (S8 T3, T4; year-one UX §2): a camera clearing to the panel colour under the map view's fixed-exposure
+    /// volume, the company screens' UI document (<c>Board.uxml</c>) with a passive view a screen, and the scope with the game's own data
+    /// assets (the flight side flies what the sandbox flies). No 3D: the Board's map is drawn in the panel, and a watched flight loads
+    /// its own scene beside this one. Generated artefact: change this builder, not the scene.
     /// </summary>
     public static class CompanySceneBuilder
     {
@@ -45,7 +46,11 @@ namespace Spatium.EditorTools.Setup
                 ?? throw new System.InvalidOperationException($"{BoardPath} is not imported.");
             var view = boardObject.AddComponent<BoardView>();
             ContentUtil.Write(view, ("_document", document));
-            // The design desk lives in the Board's document (over its body, under its top bar): a second passive view on the same tree.
+            // Jobs, the Record and the design desk live in the Board's document (over its body, under its top bar): more passive views on the same tree.
+            var jobs = boardObject.AddComponent<JobsView>();
+            ContentUtil.Write(jobs, ("_document", document));
+            var record = boardObject.AddComponent<RecordView>();
+            ContentUtil.Write(record, ("_document", document));
             var desk = boardObject.AddComponent<DesignDeskView>();
             ContentUtil.Write(desk, ("_document", document));
 
@@ -57,6 +62,8 @@ namespace Spatium.EditorTools.Setup
                 ("_planningSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Planning.PlanningSettingsAsset>(PresentationContentBuilder.PlanningSettingsPath)),
                 ("_flightControl", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Flight.FlightControlSettings>(VehicleContentBuilder.FlightControlPath)),
                 ("_board", view),
+                ("_jobs", jobs),
+                ("_record", record),
                 ("_desk", desk),
                 ("_backdrop", backdrop));
 

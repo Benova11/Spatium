@@ -28,9 +28,11 @@ namespace Spatium.EditorTools.Dev
     /// <see cref="PlayCapture"/>'s company scenario (<c>company_board</c>, S8 T3): the title screen, New company, the Board while the
     /// starting rocket is proven by flying (with the frame times measured while the proofs fly and as each is accepted on the main
     /// thread), the Board proven, Enter to the first stops, a job signed, a first flight given its go, then out to the title screen and
-    /// back in through Continue — the loaded year's hash against the one that was left. Scripted through the Board's own commands
-    /// (<see cref="IBoardCommands"/>) and the game flow; every capture logs the Board's words. The design desk's scenario
-    /// (<c>company_desk</c>, S8 T5) is this driver's other half, in <c>CompanyDeskCapture.cs</c>.
+    /// back in through Continue — the loaded year's hash against the one that was left. Scripted through the screens' own commands
+    /// (<see cref="IJobsCommands"/>; Enter here is the model's run in one go) and the game flow; every capture logs the Board's words.
+    /// The driver's other scenarios are its other files: the design desk (<c>company_desk</c>, <c>CompanyDeskCapture.cs</c>), a watched
+    /// flight (<c>company_watch</c>, <c>CompanyWatchCapture.cs</c>) and a whole year from the Board to the Record with time shown
+    /// running (<c>company_year</c>, <c>CompanyYearCapture.cs</c>).
     /// </summary>
     static partial class CompanyCapture
     {
@@ -67,7 +69,7 @@ namespace Spatium.EditorTools.Dev
         static ulong s_leftHash;
         static double s_longest, s_longestAt;
 
-        public static bool Handles(string scenario) => scenario == Scenario || scenario == DeskScenario || scenario == WatchScenario;
+        public static bool Handles(string scenario) => scenario == Scenario || scenario == DeskScenario || scenario == WatchScenario || scenario == YearScenario;
 
         /// <summary>Runs one editor update; false while it is still running, true when done.</summary>
         public static bool Drive(string scenario, int width, int height)
@@ -80,7 +82,7 @@ namespace Spatium.EditorTools.Dev
                 Directory.CreateDirectory(s_outDir);
                 s_target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
                 s_uiTarget = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-                s_steps = scenario == DeskScenario ? BuildDesk() : scenario == WatchScenario ? BuildWatch() : Build();
+                s_steps = scenario == DeskScenario ? BuildDesk() : scenario == WatchScenario ? BuildWatch() : scenario == YearScenario ? BuildYear() : Build();
                 s_waitStarted = Time.realtimeSinceStartupAsDouble;
                 Debug.Log($"PlayCapture: company scenario started, {s_steps.Count} steps.");
             }
@@ -88,6 +90,7 @@ namespace Spatium.EditorTools.Dev
             Rebind();
             Measure();
             MeasureWatch();
+            MeasureRun();
             LogReadings();
             if (s_next >= s_steps.Count)
             {
@@ -197,7 +200,7 @@ namespace Spatium.EditorTools.Dev
 
         static void Press()
         {
-            Company().Resolve<IBoardCommands>().Run();
+            Company().Resolve<ICompanyCommands>().Run();
             LogBoard("Enter");
         }
 
@@ -207,7 +210,7 @@ namespace Spatium.EditorTools.Dev
             for (int i = 0; i < 24; i++)
             {
                 int month = State().Month;
-                Company().Resolve<IBoardCommands>().Run();
+                Company().Resolve<ICompanyCommands>().Run();
                 if ((State().Month != month && Company().Resolve<IYearRunReader>().Current.Waits) || State().Outcome != CompanyOutcome.Running)
                 {
                     break;
@@ -223,7 +226,7 @@ namespace Spatium.EditorTools.Dev
             {
                 if (job.Status == JobStatus.Open && (job.Fit.State == FitState.Fits || job.Fit.State == FitState.Marginal))
                 {
-                    Company().Resolve<IBoardCommands>().Sign(job.Id);
+                    Company().Resolve<IJobsCommands>().Sign(job.Id);
                     Debug.Log($"PlayCapture: signed {job.Title} ({BoardText.Fit(Format(), job.Fit)}).");
                 }
             }
@@ -241,7 +244,7 @@ namespace Spatium.EditorTools.Dev
                     if (row.FirstFlight && row.CanFlyNow)
                     {
                         int flights = State().Flights.Count;
-                        Company().Resolve<IBoardCommands>().Go(row.EntryId);
+                        Company().Resolve<IJobsCommands>().Go(row.EntryId);
                         // A first flight goes to the pad (S8 T6): here it is skipped to its result at once — the go is booked by the desk.
                         if (Company().Resolve<Spatium.Gameplay.Company.Watch.IWatchDeskReader>().Stage != Spatium.Gameplay.Company.Watch.WatchStage.None)
                         {
@@ -256,7 +259,7 @@ namespace Spatium.EditorTools.Dev
                     }
                 }
 
-                Company().Resolve<IBoardCommands>().Run();
+                Company().Resolve<ICompanyCommands>().Run();
             }
 
             LogBoard("no first flight was offered its go");
@@ -389,8 +392,12 @@ namespace Spatium.EditorTools.Dev
             }
         }
 
+        /// <summary>The frame the last capture was read back in.</summary>
+        static int s_captureFrame = -1;
+
         static void Capture(string name)
         {
+            s_captureFrame = Time.frameCount;
             Color32[] pixels = PlayCapture.Read(s_target);
             PlayCapture.Composite(pixels, PlayCapture.Read(s_uiTarget));
             var texture = new Texture2D(s_target.width, s_target.height, TextureFormat.RGBA32, false);
@@ -407,7 +414,7 @@ namespace Spatium.EditorTools.Dev
                 if (date != null)
                 {
                     words.Append(date.text).Append(" · ").Append(cash?.text).Append(" · ").Append(string.IsNullOrEmpty(proof?.text) ? "no proof under way" : proof.text);
-                    document.rootVisualElement.Q("board-manifest-list")?.Query<Label>().ForEach(l => words.Append(" || ").Append(l.text));
+                    document.rootVisualElement.Q("board-flights-list")?.Query<Label>().ForEach(l => words.Append(" || ").Append(l.text));
                     DeskWords(document.rootVisualElement.Q("desk-root"), words);
                 }
             }

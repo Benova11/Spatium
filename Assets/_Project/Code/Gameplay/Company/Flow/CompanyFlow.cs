@@ -11,6 +11,9 @@ namespace Spatium.Gameplay.Company.Flow
         Design = 1,
         Watch = 2,
         Record = 3,
+
+        /// <summary>Jobs and the Manifest (UX §3): over the dimmed Board.</summary>
+        Jobs = 4,
     }
 
     /// <summary>Marker for the company machine's states, so nothing else can be enrolled in it (rules §4).</summary>
@@ -19,7 +22,7 @@ namespace Spatium.Gameplay.Company.Flow
         CompanyScreen Screen { get; }
     }
 
-    /// <summary>The company scene's machine of screens, as its consumers see it: <c>Board ⇄ Design ⇄ Watch → Record</c>.</summary>
+    /// <summary>The company scene's machine of screens, as its consumers see it: <c>Board ⇄ Jobs ⇄ Design ⇄ Watch → Record</c>.</summary>
     public interface ICompanyFlowStateMachine : IStateMachine<ICompanyFlowState>
     {
     }
@@ -80,6 +83,7 @@ namespace Spatium.Gameplay.Company.Flow
                 { CompanyScreen.Design, () => machine.ChangeTo<DesignFlowState>() },
                 { CompanyScreen.Watch, () => machine.ChangeTo<WatchFlowState>() },
                 { CompanyScreen.Record, () => machine.ChangeTo<RecordFlowState>() },
+                { CompanyScreen.Jobs, () => machine.ChangeTo<JobsFlowState>() },
             };
         }
 
@@ -119,7 +123,17 @@ namespace Spatium.Gameplay.Company.Flow
         public override CompanyScreen Screen => CompanyScreen.Board;
     }
 
-    /// <summary>The design desk (S8 T5 fills it; a placeholder that returns to the Board until then).</summary>
+    /// <summary>Jobs and the Manifest are up, over the Board (UX year-one §3).</summary>
+    public sealed class JobsFlowState : CompanyScreenState
+    {
+        public JobsFlowState(ICompanyScreenControl screens) : base(screens)
+        {
+        }
+
+        public override CompanyScreen Screen => CompanyScreen.Jobs;
+    }
+
+    /// <summary>The design desk (UX year-one §4).</summary>
     public sealed class DesignFlowState : CompanyScreenState
     {
         public DesignFlowState(ICompanyScreenControl screens) : base(screens)
@@ -167,7 +181,7 @@ namespace Spatium.Gameplay.Company.Flow
         }
     }
 
-    /// <summary>The Record, and the year's end (S8 T5 fills it; a placeholder until then).</summary>
+    /// <summary>The Record, and the year's end (UX year-one §6).</summary>
     public sealed class RecordFlowState : CompanyScreenState
     {
         public RecordFlowState(ICompanyScreenControl screens) : base(screens)

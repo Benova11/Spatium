@@ -67,6 +67,9 @@ namespace Spatium.UI.Formatting
         /// <summary>A playback rate: <c>×8</c>.</summary>
         string Rate(double rate);
 
+        /// <summary>A latitude from degrees north: <c>28.5° N</c>; <c>12.0° S</c>.</summary>
+        string Latitude(double degreesNorth);
+
         /// <summary><c>2 Jul</c>.</summary>
         string Date(int dayOfYear);
 
@@ -136,6 +139,8 @@ namespace Spatium.UI.Formatting
             (inclination * 180.0 / Math.PI).ToString("0.0", Invariant) + "°";
 
         public string Rate(double rate) => "×" + rate.ToString(rate < 10 && Math.Abs(rate - Math.Round(rate)) > 0.05 ? "0.#" : "0", Invariant);
+
+        public string Latitude(double degreesNorth) => Math.Abs(degreesNorth).ToString("0.0", Invariant) + "° " + (degreesNorth < 0 ? "S" : "N");
 
         public string Date(int dayOfYear)
         {

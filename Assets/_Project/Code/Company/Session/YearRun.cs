@@ -58,6 +58,9 @@ namespace Spatium.Company.Session
 
         /// <summary>Events up to this number have been shown (it rides in a save beside the state).</summary>
         int EventsShown { get; }
+
+        /// <summary>The number of the last event raised so far (0 for none): what a run began after, for the Board's notices.</summary>
+        int EventsRaised { get; }
     }
 
     /// <summary>
@@ -71,6 +74,13 @@ namespace Spatium.Company.Session
         void Begin(int eventsShown);
 
         RunResult Run();
+
+        /// <summary>
+        /// One step of <see cref="Run"/>, for a run that is shown as it goes: past the halt on screen, and — only when no other waits —
+        /// one month ended. <see cref="RunResult.MonthsEnded"/> is 1 when time moved. Steps taken until a halt waits, a rule refuses
+        /// or the year is over are the same year as one <see cref="Run"/>.
+        /// </summary>
+        RunResult Step();
     }
 
     public sealed class YearRun : IYearRun
@@ -90,6 +100,8 @@ namespace Spatium.Company.Session
         }
 
         public int EventsShown { get; private set; }
+
+        public int EventsRaised => _source.Current?.Events.Count ?? 0;
 
         public StopHalt Current
         {
@@ -126,6 +138,23 @@ namespace Spatium.Company.Session
 
         public RunResult Run()
         {
+            RunResult first = Step();
+            if (first.MonthsEnded == 0)
+                return first;
+            int months = 1;
+            while (months < MostMonths && !_source.Current.IsOver() && !Current.Waits)
+            {
+                RunResult next = Step();
+                if (next.MonthsEnded == 0)
+                    return new RunResult(true, months, next.Reasons);
+                months++;
+            }
+
+            return new RunResult(true, months, null);
+        }
+
+        public RunResult Step()
+        {
             StopHalt halt = Current;
             if (halt.Waits)
             {
@@ -134,18 +163,10 @@ namespace Spatium.Company.Session
                     return new RunResult(true, 0, null);
             }
 
-            int months = 0;
-            while (months < MostMonths && !_source.Current.IsOver())
-            {
-                CommandResult ended = _session.Apply(new EndMonth());
-                if (!ended.Accepted)
-                    return new RunResult(months > 0 || halt.Waits, months, ended.Reasons);
-                months++;
-                if (Current.Waits)
-                    break;
-            }
-
-            return new RunResult(months > 0 || halt.Waits, months, null);
+            if (_source.Current.IsOver())
+                return new RunResult(halt.Waits, 0, null);
+            CommandResult ended = _session.Apply(new EndMonth());
+            return ended.Accepted ? new RunResult(true, 1, null) : new RunResult(halt.Waits, 0, ended.Reasons);
         }
     }
 

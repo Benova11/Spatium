@@ -1,5 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <!-- The company's Board (year-one UX §2; S8 T3: a thin Board that proves the loop — no map yet). Layout only: BoardPresenter fills it through BoardView. -->
+    <!-- The company's screens (year-one UX §2, §3, §4, §6; S8 T3–T5): the Board with its map, Jobs and the Manifest, the Record and the
+         design desk, in one document under one top bar. Layout only: the presenters fill it through BoardView, JobsView, RecordView
+         and DesignDeskView. The map, the calendar strip and the Record's timeline are drawn elements the views add to their slots. -->
     <Style src="../Styles/tokens.uss" />
     <Style src="../Styles/company.uss" />
     <ui:VisualElement name="board-root" class="sp-root board-root" picking-mode="Ignore">
@@ -11,13 +13,24 @@
             <ui:Label name="board-pad" class="board-top-item" />
             <ui:VisualElement class="board-top-fill" />
             <ui:Button name="board-tab-board" class="board-tab" />
+            <ui:Button name="board-tab-jobs" class="board-tab" />
             <ui:Button name="board-tab-design" class="board-tab" />
             <ui:Button name="board-tab-record" class="board-tab" />
             <ui:Button name="board-tab-menu" class="board-tab" />
             <ui:Label name="board-date" class="board-date" />
         </ui:VisualElement>
         <ui:VisualElement name="board-body" class="board-body">
-            <ui:VisualElement class="board-column board-column--left">
+            <ui:VisualElement name="board-map-slot" class="board-map-slot" />
+            <ui:VisualElement name="board-legend" class="board-legend" picking-mode="Ignore">
+                <ui:VisualElement name="board-legend-rival-slot" picking-mode="Ignore" />
+                <ui:VisualElement class="board-legend-keys" picking-mode="Ignore">
+                    <ui:Label name="board-legend-yours" class="board-legend-key board-legend-key--yours" picking-mode="Ignore" />
+                    <ui:Label name="board-legend-theirs" class="board-legend-key board-legend-key--rival" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="board-legend-scale" class="board-legend-line" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="board-column board-column--left" picking-mode="Ignore">
+                <ui:VisualElement name="board-notices" picking-mode="Ignore" />
                 <ui:VisualElement name="board-halt" class="board-panel board-halt">
                     <ui:Label name="board-halt-title" class="board-panel-title" />
                     <ui:VisualElement name="board-halt-lines" />
@@ -28,22 +41,33 @@
                     <ui:VisualElement name="board-question-list" />
                 </ui:VisualElement>
                 <ui:Label name="board-refusal" class="board-refusal" />
-                <ui:VisualElement class="board-panel">
-                    <ui:Label name="board-manifest-title" class="board-panel-title" />
-                    <ui:VisualElement name="board-manifest-list" />
-                </ui:VisualElement>
                 <ui:Label name="board-proof" class="board-proof" />
             </ui:VisualElement>
-            <ui:VisualElement class="board-column board-column--right">
-                <ui:VisualElement class="board-panel board-jobs">
-                    <ui:Label name="board-jobs-title" class="board-panel-title" />
-                    <ui:ScrollView name="board-job-list" />
+            <ui:VisualElement class="board-column board-column--right" picking-mode="Ignore">
+                <ui:VisualElement name="board-card" class="board-panel board-card">
+                    <ui:VisualElement class="board-card-top">
+                        <ui:Label name="board-card-title" class="board-card-title" />
+                        <ui:VisualElement name="board-card-owner-slot" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="board-card-rows" />
+                </ui:VisualElement>
+                <ui:VisualElement class="board-panel">
+                    <ui:VisualElement class="board-card-top">
+                        <ui:Label name="board-openjobs-title" class="board-panel-title" />
+                        <ui:Button name="board-openjobs-open" class="board-button board-button--small" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="board-openjobs-lines" />
+                </ui:VisualElement>
+                <ui:VisualElement class="board-panel">
+                    <ui:Label name="board-flights-title" class="board-panel-title" />
+                    <ui:VisualElement name="board-flights-list" />
+                    <ui:Label name="board-flights-none" class="board-job-line" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="board-news" class="board-news">
-            <ui:Label name="board-news-title" class="board-news-title" />
-            <ui:Label name="board-news-line" class="board-news-line" />
+            <ui:Label name="board-news-title" class="board-news-title" picking-mode="Ignore" />
+            <ui:Label name="board-news-line" class="board-news-line" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:VisualElement name="board-calendar" class="board-calendar">
             <ui:VisualElement class="board-next">
@@ -51,15 +75,83 @@
                 <ui:Label name="board-next-line" class="board-next-line" />
                 <ui:Button name="board-run" class="board-button board-button--primary" />
             </ui:VisualElement>
-            <ui:VisualElement name="board-strip" class="board-strip">
-                <ui:VisualElement class="board-strip-line" />
-                <ui:VisualElement name="board-strip-marks" class="board-strip-marks" />
+            <ui:VisualElement class="board-strip-frame">
+                <ui:Label name="board-now" class="board-now" />
+                <ui:VisualElement name="board-strip" class="board-strip" />
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="board-placeholder" class="board-placeholder">
-            <ui:VisualElement class="board-panel board-placeholder-panel">
-                <ui:Label name="board-placeholder-title" class="board-placeholder-title" />
-                <ui:Label name="board-placeholder-body" class="board-placeholder-body" />
+        <ui:VisualElement name="board-news-panel" class="board-panel board-news-panel board-news-panel--none">
+            <ui:Label name="board-news-panel-title" class="board-panel-title" />
+            <ui:ScrollView name="board-news-list" />
+        </ui:VisualElement>
+        <!-- Jobs and the Manifest (year-one UX §3; S8 T4): over the Board's dimmed body; the top bar and the calendar stay. -->
+        <ui:VisualElement name="jobs-root" class="jobs-root jobs-root--hidden">
+            <ui:VisualElement class="jobs-head">
+                <ui:Label name="jobs-title" class="jobs-title" />
+                <ui:Label name="jobs-rocket" class="jobs-rocket" />
+                <ui:VisualElement class="board-top-fill" />
+                <ui:Label name="jobs-hint" class="jobs-hint" />
+            </ui:VisualElement>
+            <ui:ScrollView name="jobs-cards" mode="Horizontal" class="jobs-cards" />
+            <ui:Label name="jobs-none" class="board-job-line" />
+            <ui:Label name="jobs-refusal" class="board-refusal" />
+            <ui:VisualElement class="jobs-have">
+                <ui:Label name="jobs-have-title" class="board-news-title" />
+                <ui:Label name="jobs-have-pad" class="jobs-have-item" />
+                <ui:Label name="jobs-have-factory" class="jobs-have-item" />
+                <ui:Label name="jobs-have-cash" class="jobs-have-item" />
+            </ui:VisualElement>
+            <ui:VisualElement class="board-panel jobs-manifest">
+                <ui:Label name="jobs-manifest-title" class="board-panel-title" />
+                <ui:ScrollView name="jobs-manifest-list" />
+                <ui:Label name="jobs-manifest-none" class="board-job-line" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <!-- The Record (year-one UX §6; S8 T4): under the top bar, over everything else. -->
+        <ui:VisualElement name="record-root" class="record-root record-root--hidden">
+            <ui:VisualElement class="record-head">
+                <ui:Label name="record-title" class="record-title" />
+                <ui:Label name="record-company" class="record-company" />
+                <ui:VisualElement class="board-top-fill" />
+                <ui:Label name="record-tally" class="record-tally" />
+            </ui:VisualElement>
+            <ui:VisualElement class="record-body">
+                <ui:VisualElement class="record-main">
+                    <ui:VisualElement class="board-panel">
+                        <ui:Label name="record-timeline-title" class="board-panel-title" />
+                        <ui:VisualElement name="record-timeline-slot" class="record-timeline-slot" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="board-panel record-flights">
+                        <ui:Label name="record-flights-title" class="board-panel-title" />
+                        <ui:ScrollView name="record-flights-list" />
+                        <ui:Label name="record-flights-none" class="board-job-line" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="board-panel">
+                        <ui:Label name="record-rival-title" class="board-panel-title record-rival-title" />
+                        <ui:VisualElement name="record-rival-rows" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="record-side">
+                    <ui:VisualElement name="record-summary" class="board-panel record-summary">
+                        <ui:Label name="record-summary-title" class="record-summary-title" />
+                        <ui:VisualElement name="record-summary-rows" />
+                        <ui:Label name="record-answer" class="record-answer" />
+                        <ui:VisualElement class="record-buttons">
+                            <ui:Button name="record-new" class="board-button board-button--primary" />
+                            <ui:Button name="record-continue" class="board-button" />
+                            <ui:Button name="record-menu" class="board-button" />
+                            <ui:Button name="record-back" class="board-button board-button--primary" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="board-panel">
+                        <ui:Label name="record-prices-title" class="board-panel-title" />
+                        <ui:VisualElement name="record-prices-rows" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="board-panel">
+                        <ui:Label name="record-family-title" class="board-panel-title" />
+                        <ui:VisualElement name="record-family-rows" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
         <!-- The design desk (year-one UX §4; S8 T5): over the Board's body, under its top bar. Layout only: DesignDeskPresenter fills it through DesignDeskView. -->

@@ -1,31 +1,21 @@
-using System;
-using System.Collections.Generic;
-using Spatium.Company.Commands;
 using Spatium.Company.Definitions;
 using Spatium.Company.Reading;
-using Spatium.Company.Rules;
 using Spatium.Company.Session;
-using Spatium.Company.State;
 using Spatium.Gameplay.Company;
+using Spatium.Gameplay.Company.Board;
 using Spatium.Gameplay.Company.Flow;
-using Spatium.Gameplay.Company.Proving;
 using Spatium.Gameplay.Company.Session;
-using Spatium.Services.Input;
 using Spatium.UI.Formatting;
-using VContainer.Unity;
 
 namespace Spatium.UI.Company
 {
-    /// <summary>The company's read models the Board shows, as one dependency (the scenario's definitions for names only).</summary>
+    /// <summary>The read models the Board shows, as one dependency.</summary>
     public sealed class BoardReaders
     {
-        public BoardReaders(ICompanyOverviewReader overview, IFactoryAndPadReader factory, IJobsBoardReader jobs, IManifestReader manifest, IEventsReader events,
-            ITimelineReader timeline, BoardNames names)
+        public BoardReaders(ICompanyOverviewReader overview, IFactoryAndPadReader factory, IEventsReader events, ITimelineReader timeline, BoardNames names)
         {
             Overview = overview;
             Factory = factory;
-            Jobs = jobs;
-            Manifest = manifest;
             Events = events;
             Timeline = timeline;
             Names = names;
@@ -33,8 +23,6 @@ namespace Spatium.UI.Company
 
         public ICompanyOverviewReader Overview { get; }
         public IFactoryAndPadReader Factory { get; }
-        public IJobsBoardReader Jobs { get; }
-        public IManifestReader Manifest { get; }
         public IEventsReader Events { get; }
         public ITimelineReader Timeline { get; }
         public BoardNames Names { get; }
@@ -74,51 +62,58 @@ namespace Spatium.UI.Company
         public string Job(string id) => _scenario.Job(id).Name;
     }
 
-    /// <summary>What moves under the Board without a decision of the player's: the halt, the proof under way, the revision, the screen that is up.</summary>
+    /// <summary>
+    /// What moves under the company's screens without a decision of the player's: the halt, the proof under way, the revision, the
+    /// screen that is up, and time as it is shown running.
+    /// </summary>
     public sealed class BoardLive
     {
-        public BoardLive(IYearRunReader run, IProofActivityReader proofs, ICompanyRevision revision, ICompanyScreenReader screens)
+        public BoardLive(IYearRunReader run, IProofActivityReader proofs, ICompanyRevision revision, ICompanyScreenReader screens, ITimeRunReader time)
         {
             Run = run;
             Proofs = proofs;
             Revision = revision;
             Screens = screens;
+            Time = time;
         }
 
         public IYearRunReader Run { get; }
         public IProofActivityReader Proofs { get; }
         public ICompanyRevision Revision { get; }
         public ICompanyScreenReader Screens { get; }
+        public ITimeRunReader Time { get; }
     }
 
-    /// <summary>What the Board can do: the company's commands, the moves between screens, the way out.</summary>
+    /// <summary>What the Board can do: let time run and stop it, answer a question, move between screens, leave.</summary>
     public sealed class BoardActions
     {
-        public BoardActions(ICompanyCommands commands, ICompanyFlow flow, ICompanyExit exit, Spatium.Gameplay.Company.Watch.IWatchDesk watch)
+        public BoardActions(ITimeRun time, ICompanyCommands commands, ICompanyFlow flow, ICompanyExit exit)
         {
-            Watch = watch;
+            Time = time;
             Commands = commands;
             Flow = flow;
             Exit = exit;
         }
 
+        public ITimeRun Time { get; }
         public ICompanyCommands Commands { get; }
         public ICompanyFlow Flow { get; }
         public ICompanyExit Exit { get; }
-
-        /// <summary>The go for a flight: a first flight is watched before it is booked.</summary>
-        public Spatium.Gameplay.Company.Watch.IWatchDesk Watch { get; }
     }
 
-    /// <summary>The Board's commands for scripted runs (captures, tests): what its keys and buttons do.</summary>
+    /// <summary>The Board's commands for scripted runs (captures, tests): what its keys and clicks do.</summary>
     public interface IBoardCommands
     {
-        /// <summary>Enter.</summary>
+        /// <summary>Enter: past the halt on screen, or time to the next stop — or, while time runs, stop it.</summary>
         void Run();
 
-        void Sign(string jobId);
+        /// <summary>Space: stops time running.</summary>
+        void StopRun();
 
-        void Go(string manifestEntryId);
+        /// <summary>A marker on the map clicked (its key), or the empty map (an empty key).</summary>
+        void Select(string assetKey);
+
+        /// <summary>The news wire clicked: its panel opens or closes.</summary>
+        void ToggleNews();
     }
-
 }

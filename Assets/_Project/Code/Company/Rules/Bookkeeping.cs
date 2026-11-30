@@ -61,6 +61,12 @@ namespace Spatium.Company.Rules
     public interface ICompanyEventTable
     {
         bool StopsByDefault(CompanyEventType type);
+
+        /// <summary>
+        /// Whose notification an event of this kind is on the Board (UX spec §2.4) — things that happened while time ran and did not
+        /// stop it: the rival's flights and signings, your own routine launches and deliveries. <see cref="Party.Nobody"/>: none.
+        /// </summary>
+        Party NoticeFrom(CompanyEventType type);
     }
 
     public sealed class CompanyEventTable : ICompanyEventTable
@@ -76,7 +82,15 @@ namespace Spatium.Company.Rules
             CompanyEventType.FlightSucceeded, CompanyEventType.FirstAchieved,
         };
 
+        static readonly Dictionary<CompanyEventType, Party> Notices = new Dictionary<CompanyEventType, Party>
+        {
+            { CompanyEventType.RivalFlight, Party.Rival }, { CompanyEventType.RivalSigned, Party.Rival },
+            { CompanyEventType.RoutineLaunch, Party.You }, { CompanyEventType.JobDelivered, Party.You },
+        };
+
         public bool StopsByDefault(CompanyEventType type) => Stops.Contains(type);
+
+        public Party NoticeFrom(CompanyEventType type) => Notices.TryGetValue(type, out var from) ? from : Party.Nobody;
     }
 
     /// <summary>Raises typed, dated events into the state's event list.</summary>

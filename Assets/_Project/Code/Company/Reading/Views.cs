@@ -82,10 +82,17 @@ namespace Spatium.Company.Reading
         /// <summary>The day the rival signs it if nobody has; -1 when it will not.</summary>
         public int RivalBidDay { get; internal set; }
 
+        /// <summary>The rival's bid on this open job is within the warning the run stops for (UX spec §3: the card's amber line).</summary>
+        public bool RivalBidNear { get; internal set; }
+
         /// <summary>When the rival has it, the day it flies; -1 otherwise.</summary>
         public int RivalFlyDay { get; internal set; }
 
         public JobStatus Status { get; internal set; }
+
+        /// <summary>The player passed on it (it is still open to the rival's bid): off the open jobs' list.</summary>
+        public bool Declined { get; internal set; }
+
         public bool IsPrize { get; internal set; }
         public bool Rideshare { get; internal set; }
         public string FollowOnOf { get; internal set; }
@@ -102,6 +109,12 @@ namespace Spatium.Company.Reading
 
         /// <summary>The fit on the first design, the one whose block the job card speaks of.</summary>
         public FitReadout Fit { get; internal set; }
+
+        /// <summary>
+        /// The most that design carries to the job's destination, kg (0 where it cannot reach): what the rocket has against what the job
+        /// needs (<see cref="PayloadKg"/>). It rests on what the fit rests on (<see cref="FitReadout.Basis"/>).
+        /// </summary>
+        public double CarriesKg { get; internal set; }
 
         public string Blurb { get; internal set; }
     }
@@ -173,6 +186,10 @@ namespace Spatium.Company.Reading
         public int Flights { get; internal set; }
         public int Failures { get; internal set; }
         public int ReadyMonth { get; internal set; }
+
+        /// <summary>The month the current block was ordered; −1 for the block the year opened with.</summary>
+        public int BuiltMonth { get; internal set; }
+
         public IReadOnlyList<DesignBlockView> History { get; internal set; }
         public bool OneEngineOnEverything { get; internal set; }
     }
@@ -333,6 +350,16 @@ namespace Spatium.Company.Reading
         public double BreakFeeM { get; internal set; }
     }
 
+    /// <summary>§2.4 — something that happened while time ran and did not stop it: whose it is, when, and the event's words.</summary>
+    public sealed class NoticeView
+    {
+        public int Number { get; internal set; }
+        public Party From { get; internal set; }
+        public int Day { get; internal set; }
+        public CompanyEventType Type { get; internal set; }
+        public string Text { get; internal set; }
+    }
+
     public sealed class NewsView
     {
         public int Day { get; internal set; }
@@ -450,6 +477,35 @@ namespace Spatium.Company.Reading
         FactoryRocket = 4,
         QualificationDone = 5,
         FlightFlown = 6,
+    }
+
+    /// <summary>What a mark on the Record's timeline is.</summary>
+    public enum RecordMarkKind
+    {
+        Flight = 0,
+        FlightLost = 1,
+
+        /// <summary>The first flight by anyone to a destination (<see cref="RecordMarkView.Owner"/> says whose).</summary>
+        First = 2,
+    }
+
+    /// <summary>§14.18 — a mark on the Record's timeline: a flight of either company's, or a first, on its day.</summary>
+    public sealed class RecordMarkView
+    {
+        public int Day { get; internal set; }
+        public Party Owner { get; internal set; }
+        public RecordMarkKind Kind { get; internal set; }
+
+        /// <summary>The company's flight number (0 for the rival's flights and for firsts).</summary>
+        public int FlightNumber { get; internal set; }
+
+        public string DestinationId { get; internal set; }
+
+        /// <summary>What flew: the jobs' names, the company's own satellite, the rival's own label; a first's label.</summary>
+        public string Subject { get; internal set; }
+
+        /// <summary>A lost flight's cause, in the model's words; empty otherwise.</summary>
+        public string Cause { get; internal set; }
     }
 
     /// <summary>§14.18 — the year's summary for the Record's end-of-year panel.</summary>

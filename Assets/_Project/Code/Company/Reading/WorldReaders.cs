@@ -63,6 +63,13 @@ namespace Spatium.Company.Reading
         IReadOnlyList<CompanyEvent> EventsAfter(int afterNumber);
 
         IReadOnlyList<QuestionView> Questions();
+
+        /// <summary>
+        /// The newest <paramref name="most"/> notices among the events numbered after <paramref name="afterNumber"/>, newest first
+        /// (UX spec §2.4): events whose kind notifies (<c>ICompanyEventTable.NoticeFrom</c>) and that did not stop the run — a stop is
+        /// shown as a stop, not twice.
+        /// </summary>
+        IReadOnlyList<NoticeView> Notices(int afterNumber, int most);
     }
 
     public sealed class EventsReader : IEventsReader
@@ -72,9 +79,12 @@ namespace Spatium.Company.Reading
         readonly ICompanyCalendar _calendar;
         readonly IQuestionQuery _questions;
         readonly ICompanyStateCopier _copier;
+        readonly ICompanyEventTable _table;
 
-        public EventsReader(ScenarioDefinition scenario, ICompanyStateSource source, ICompanyCalendar calendar, IQuestionQuery questions, ICompanyStateCopier copier)
+        public EventsReader(ScenarioDefinition scenario, ICompanyStateSource source, ICompanyCalendar calendar, IQuestionQuery questions, ICompanyStateCopier copier,
+            ICompanyEventTable table)
         {
+            _table = table ?? throw new ArgumentNullException(nameof(table));
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _source = source ?? throw new ArgumentNullException(nameof(source));
             _calendar = calendar ?? throw new ArgumentNullException(nameof(calendar));
@@ -96,6 +106,22 @@ namespace Spatium.Company.Reading
             foreach (var e in _source.Current.Events)
                 if (e.Number > afterNumber)
                     list.Add(_copier.CopyOf(e));
+            return list;
+        }
+
+        public IReadOnlyList<NoticeView> Notices(int afterNumber, int most)
+        {
+            var list = new List<NoticeView>();
+            var events = _source.Current.Events;
+            for (var i = events.Count - 1; i >= 0 && list.Count < most; i--)
+            {
+                var e = events[i];
+                if (e.Number <= afterNumber)
+                    break;
+                var from = _table.NoticeFrom(e.Type);
+                if (from != Party.Nobody && !e.StopsByDefault)
+                    list.Add(new NoticeView { Number = e.Number, From = from, Day = e.DayOfYear, Type = e.Type, Text = e.Text });
+            }
             return list;
         }
 

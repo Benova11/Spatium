@@ -1,8 +1,11 @@
-/* The company's Board (year-one UX §2; S8 T3). Plain styling: the tokens' colours and type, the approved mock-up's panels
-   (tools/paper/screens/screens.css) and its one extra token, the rival's violet. The look is Sprint 9's. */
+/* The company's screens (year-one UX §2, §3, §6; S8 T3, T4): the Board with its map, Jobs and the Manifest, the Record. Plain styling:
+   the tokens' colours and type, the approved mock-up's panels (tools/paper/screens/screens.css) and its one extra token, the rival's
+   violet. The look is Sprint 9's. */
 
 .board-root {
     --rival: #A98BC4;
+    --map-day: #1C3B57;
+    --map-night: #0A1622;
     position: absolute;
     left: 0;
     top: 0;
@@ -16,6 +19,7 @@
     flex-direction: row;
     align-items: center;
     height: 44px;
+    flex-shrink: 0;
     padding: 0 16px;
     background-color: var(--bg-panel-strong);
     border-bottom-width: 1px;
@@ -65,32 +69,99 @@
 
 .board-date {
     margin-left: 16px;
+    min-width: 96px;
     font-size: var(--t-clock);
     -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
 }
 
+/* ---- The Board's body: the map behind, a column of panels at each side (never over the Earth's limb). */
+
 .board-body {
     flex-grow: 1;
-    flex-direction: row;
-    padding: 20px 24px 8px 24px;
+    flex-shrink: 1;
+}
+
+.board-map-slot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.board-map {
+    flex-grow: 1;
+}
+
+.board-map-label {
+    position: absolute;
+    padding: 0 4px;
+    font-size: var(--t-value);
+    color: var(--accent);
+    background-color: rgba(5, 7, 10, 0.72);
+    white-space: nowrap;
+}
+
+.board-map-label--selected {
+    color: var(--text-primary);
+}
+
+.board-map-label--site {
+    color: var(--marker);
 }
 
 .board-column {
+    position: absolute;
+    top: 16px;
+    bottom: 8px;
     flex-direction: column;
 }
 
 .board-column--left {
-    flex-grow: 1;
-    margin-right: 20px;
+    left: 24px;
+    width: 440px;
 }
 
 .board-column--right {
-    width: 620px;
+    right: 24px;
+    width: 440px;
+}
+
+.board-legend {
+    position: absolute;
+    left: 488px;
+    bottom: 6px;
+}
+
+.board-legend-keys {
+    flex-direction: row;
+    margin: 2px 0;
+}
+
+.board-legend-key {
+    margin-right: 16px;
+    padding-left: 8px;
+    border-left-width: 18px;
+    font-size: var(--t-label);
+    color: var(--text-secondary);
+}
+
+.board-legend-key--yours {
+    border-color: var(--accent);
+}
+
+.board-legend-key--rival {
+    border-color: var(--rival);
+}
+
+.board-legend-line {
+    font-size: var(--t-label);
+    color: var(--text-tertiary);
 }
 
 .board-panel {
-    margin-bottom: 14px;
-    padding: 12px 16px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
     background-color: var(--bg-panel);
     border-width: 1px;
     border-color: rgba(90, 103, 117, 0.35);
@@ -98,7 +169,7 @@
 }
 
 .board-panel-title {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     font-size: var(--t-label);
     letter-spacing: 1px;
     color: var(--text-secondary);
@@ -120,10 +191,22 @@
 }
 
 .board-hint {
-    margin-top: 8px;
+    margin-top: 6px;
     font-size: var(--t-label);
     color: var(--text-tertiary);
     white-space: normal;
+}
+
+.board-notice {
+    padding: 8px 14px;
+}
+
+.board-notice.tone--rival {
+    border-color: var(--rival);
+}
+
+.board-notice .board-line {
+    font-size: var(--t-prompt);
 }
 
 .board-questions {
@@ -135,7 +218,7 @@
 }
 
 .board-refusal {
-    margin: 0 0 12px 2px;
+    margin: 0 0 10px 2px;
     font-size: var(--t-value);
     color: var(--caution);
     white-space: normal;
@@ -145,6 +228,92 @@
     margin: 0 0 0 2px;
     font-size: var(--t-value);
     color: var(--accent);
+    white-space: normal;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+/* ---- Tones: a colour and, beside it, its shape (MarkElement) — never colour alone. */
+
+.mark {
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.toned-line {
+    flex-direction: row;
+    align-items: center;
+}
+
+.toned-line-text {
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.tone--fits {
+    color: var(--nominal);
+}
+
+.tone--marginal {
+    color: var(--caution);
+}
+
+.tone--short {
+    color: var(--warning);
+}
+
+.tone--rival {
+    color: var(--rival);
+}
+
+.tone--yours {
+    color: var(--accent);
+}
+
+/* ---- The card of what is selected, and the Board's short lists. */
+
+.board-card {
+    border-color: var(--accent);
+}
+
+.board-card-top {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.board-card-title {
+    flex-shrink: 1;
+    margin-bottom: 4px;
+    font-size: 16px;
+    white-space: normal;
+    -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
+}
+
+.board-card-owner {
+    font-size: var(--t-label);
+    letter-spacing: 1px;
+}
+
+.board-fact {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    min-height: 22px;
+}
+
+.board-fact-name {
+    margin-right: 12px;
+    font-size: var(--t-prompt);
+    color: var(--text-secondary);
+}
+
+.board-fact-value {
+    flex-shrink: 1;
+    font-size: var(--t-value);
+    white-space: normal;
+    -unity-text-align: upper-right;
     -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
 }
 
@@ -152,21 +321,23 @@
     flex-direction: row;
     align-items: center;
     min-height: 34px;
+    padding: 3px 0;
     border-top-width: 1px;
     border-color: var(--line-subtle);
 }
 
-.board-row-text {
+.board-row-words {
     flex-grow: 1;
     flex-shrink: 1;
+}
+
+.board-row-text {
     font-size: var(--t-value);
     white-space: normal;
     -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
 }
 
 .board-row-status {
-    margin: 0 12px;
-    max-width: 520px;
     font-size: var(--t-label);
     color: var(--text-secondary);
     white-space: normal;
@@ -174,6 +345,11 @@
 
 .board-row-status--first {
     color: var(--caution);
+}
+
+/* The Board's own short list: a row and its go share a narrow column. */
+.board-column--right .board-row-text {
+    font-size: 12px;
 }
 
 .board-root .board-button {
@@ -200,13 +376,23 @@
     color: var(--accent);
 }
 
-.board-jobs {
-    flex-grow: 1;
+.board-root .board-button--small {
+    height: 24px;
+    margin: 0 0 6px 8px;
 }
 
+.board-root .board-row .board-button {
+    margin: 0 0 0 8px;
+    flex-shrink: 0;
+}
+
+/* ---- A job card (the Jobs screen). */
+
 .board-job {
-    margin-bottom: 10px;
-    padding: 10px 12px;
+    width: 440px;
+    margin: 0 14px 0 0;
+    padding: 12px 14px;
+    background-color: var(--bg-panel);
     border-width: 1px;
     border-color: var(--line-subtle);
     border-radius: 2px;
@@ -216,62 +402,87 @@
     border-color: var(--accent);
 }
 
+.board-job--rival {
+    border-color: var(--rival);
+    opacity: 0.6;
+}
+
 .board-job-heading {
     font-size: var(--t-caption);
     letter-spacing: 0.8px;
     color: var(--text-secondary);
 }
 
+.board-job-top {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
 .board-job-title {
     margin: 2px 0;
-    font-size: 16px;
+    font-size: 17px;
     -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
 }
 
+.board-job-tag {
+    font-size: var(--t-label);
+    letter-spacing: 0.8px;
+    color: var(--accent);
+}
+
 .board-job-line {
+    margin: 1px 0;
     font-size: var(--t-value);
     color: var(--text-secondary);
     white-space: normal;
 }
 
 .board-job-rival {
+    margin-top: 4px;
     font-size: var(--t-value);
-    color: var(--rival);
 }
 
 .board-fit {
-    margin: 6px 0 2px 0;
-    padding: 4px 8px;
+    margin: 8px 0 4px 0;
+    padding: 5px 8px;
     border-width: 1px;
     border-radius: 2px;
+    border-color: var(--line-strong);
     font-size: var(--t-value);
-    white-space: normal;
 }
 
-.board-fit--fits {
+.board-fit.tone--fits {
     border-color: var(--nominal);
-    color: var(--nominal);
 }
 
-.board-fit--marginal {
+.board-fit.tone--marginal {
     border-color: var(--caution);
-    color: var(--caution);
 }
 
-.board-fit--short {
+.board-fit.tone--short {
     border-color: var(--warning);
-    color: var(--warning);
 }
 
 .board-job-buttons {
     flex-direction: row;
+    flex-wrap: wrap;
 }
+
+/* ---- The news wire and its panel. */
 
 .board-news {
     flex-direction: row;
     align-items: center;
-    height: 32px;
+    height: 30px;
+    flex-shrink: 0;
     padding: 0 24px;
+    border-top-width: 1px;
+    border-color: var(--line-subtle);
+}
+
+.board-news:hover {
+    background-color: var(--accent-wash);
 }
 
 .board-news-title {
@@ -285,14 +496,42 @@
     flex-shrink: 1;
     font-size: var(--t-value);
     color: var(--text-secondary);
+    overflow: hidden;
 }
+
+.board-news-panel {
+    position: absolute;
+    left: 24px;
+    bottom: 168px;
+    width: 980px;
+    max-height: 560px;
+    background-color: #0B0F14;
+    border-color: var(--line-strong);
+}
+
+.board-news-panel--none {
+    display: none;
+}
+
+.board-news-item {
+    margin: 3px 0;
+    font-size: var(--t-value);
+    color: var(--text-secondary);
+    white-space: normal;
+}
+
+/* ---- The calendar strip. */
 
 .board-calendar {
     flex-direction: row;
-    height: 92px;
+    flex-shrink: 0;
     background-color: var(--bg-panel-strong);
     border-top-width: 1px;
     border-color: var(--line-subtle);
+}
+
+.board-calendar--running .board-next-line {
+    color: var(--accent);
 }
 
 .board-next {
@@ -308,115 +547,259 @@
     white-space: normal;
 }
 
+.board-strip-frame {
+    flex-grow: 1;
+    flex-direction: row;
+    padding: 4px 24px 4px 12px;
+}
+
+.board-now {
+    width: 40px;
+    margin-top: 44px;
+    font-size: var(--t-caption);
+    letter-spacing: 1px;
+    color: var(--text-tertiary);
+}
+
 .board-strip {
     flex-grow: 1;
-    margin: 0 24px;
+    overflow: hidden;
 }
 
-.board-strip-line {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 46px;
-    height: 1px;
-    background-color: var(--line-strong);
+.board-strip-view {
+    flex-shrink: 0;
 }
 
-.board-strip-marks {
+.board-strip-content {
     position: absolute;
     left: 0;
-    right: 0;
     top: 0;
+    right: 0;
     bottom: 0;
 }
 
 .board-mark {
     position: absolute;
-    width: 220px;
+    height: 15px;
+    padding: 0 4px;
     font-size: var(--t-caption);
     color: var(--accent);
+    background-color: var(--bg-panel-strong);
     white-space: nowrap;
-    border-left-width: 1px;
-    border-color: var(--accent);
-    padding-left: 4px;
-}
-
-.board-mark--left {
-    border-left-width: 0;
-    border-right-width: 1px;
-    padding-left: 0;
-    padding-right: 4px;
-    -unity-text-align: upper-right;
-}
-
-.board-mark--yours {
-    top: 46px;
-    height: 20px;
-}
-
-.board-mark--yours-low {
-    top: 46px;
-    height: 38px;
-    -unity-text-align: lower-left;
 }
 
 .board-mark--rival {
-    top: 24px;
-    height: 22px;
     color: var(--rival);
-    border-color: var(--rival);
-}
-
-.board-mark--rival-high {
-    top: 6px;
-    height: 40px;
-    color: var(--rival);
-    border-color: var(--rival);
 }
 
 .board-mark--due {
     color: var(--caution);
-    border-color: var(--caution);
+}
+
+.board-mark--lost {
+    color: var(--warning);
 }
 
 .board-mark--tick {
-    top: 42px;
-    height: 8px;
+    padding: 0;
+    font-size: 11px;
     color: var(--text-tertiary);
-    border-color: var(--line-strong);
+    background-color: rgba(0, 0, 0, 0);
 }
 
-.board-placeholder {
+/* ---- Jobs and the Manifest (year-one UX §3): over the dimmed Board; the top bar and the calendar stay. */
+
+.jobs-root {
     position: absolute;
     left: 0;
     right: 0;
     top: 44px;
-    bottom: 0;
-    align-items: center;
-    justify-content: center;
-    background-color: rgba(5, 7, 10, 0.86);
+    bottom: 160px;
+    flex-direction: column;
+    padding: 18px 24px 8px 24px;
+    /* The Board dimmed behind (UX §3). UI Toolkit has no blur: it is dimmed far enough that its words do not read through. */
+    background-color: rgba(5, 7, 10, 0.96);
 }
 
-.board-placeholder--none {
+.jobs-root--hidden {
     display: none;
 }
 
-.board-placeholder-panel {
-    width: 720px;
-    padding: 28px 32px;
+.jobs-head {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-bottom: 12px;
 }
 
-.board-placeholder-title {
-    margin-bottom: 10px;
+.jobs-title {
+    margin-right: 20px;
     font-size: 20px;
     letter-spacing: 2px;
     -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
 }
 
-.board-placeholder-body {
+.jobs-rocket {
+    margin-bottom: 2px;
+    font-size: var(--t-prompt);
+    color: var(--text-secondary);
+}
+
+.jobs-hint {
+    margin-bottom: 2px;
+    font-size: var(--t-value);
+    color: var(--text-tertiary);
+}
+
+.jobs-cards {
+    flex-shrink: 0;
+    margin-bottom: 10px;
+}
+
+/* The cards' scroller, in the panels' colours (the runtime theme's is light). */
+.jobs-cards .unity-scroller {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.jobs-cards .unity-base-slider__tracker {
+    background-color: #11161C;
+    border-width: 0;
+}
+
+.jobs-cards .unity-base-slider__dragger {
+    background-color: var(--line-strong);
+    border-width: 0;
+}
+
+.jobs-cards .unity-repeat-button {
+    background-color: #11161C;
+    border-width: 0;
+    -unity-background-image-tint-color: var(--text-secondary);
+}
+
+.jobs-have {
+    flex-direction: row;
+    align-items: center;
+    margin: 4px 0 10px 0;
+}
+
+.jobs-have-item {
+    margin-right: 28px;
+    font-size: var(--t-value);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.jobs-manifest {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-bottom: 0;
+}
+
+/* ---- The Record (year-one UX §6): under the top bar, over everything else. */
+
+.record-root {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 44px;
+    bottom: 0;
+    flex-direction: column;
+    padding: 18px 24px 16px 24px;
+    background-color: #05070A;
+}
+
+.record-root--hidden {
+    display: none;
+}
+
+.record-head {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-bottom: 14px;
+}
+
+.record-title {
+    margin-right: 20px;
+    font-size: 22px;
+    letter-spacing: 3px;
+    -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
+}
+
+.record-company {
+    margin-bottom: 3px;
     font-size: 15px;
     color: var(--text-secondary);
+}
+
+.record-tally {
+    margin-bottom: 3px;
+    font-size: 15px;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.record-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-direction: row;
+}
+
+.record-main {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-right: 16px;
+}
+
+.record-side {
+    width: 560px;
+    flex-shrink: 0;
+}
+
+.record-timeline-slot {
+    overflow: hidden;
+}
+
+.record-flights {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.record-line {
+    min-height: 22px;
+    font-size: var(--t-value);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.record-line .toned-line-text {
+    color: var(--text-primary);
+}
+
+.record-rival-title {
+    color: var(--rival);
+}
+
+.record-summary {
+    border-color: var(--accent);
+    padding: 16px 18px;
+}
+
+.record-summary-title {
+    margin-bottom: 10px;
+    font-size: 16px;
+    letter-spacing: 1.6px;
+    -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
+}
+
+.record-answer {
+    margin-top: 10px;
+    font-size: var(--t-prompt);
+    color: var(--caution);
     white-space: normal;
+}
+
+.record-buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 10px;
 }
 
 /* ---- The design desk (year-one UX §4; S8 T5): the sheet, the rocket to scale, what it carries. After the mock-up's sheet/chip/step/ptab/prop. */

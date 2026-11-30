@@ -91,7 +91,8 @@ namespace Spatium.Tests.EditMode.Company
             Calendar = new CompanyCalendar(s);
             var ledger = new Ledger();
             var news = new NewsWire(Random);
-            var events = new CompanyEvents(Calendar, new CompanyEventTable());
+            var table = new CompanyEventTable();
+            var events = new CompanyEvents(Calendar, table);
             Mapper = new SheetMapper();
             Fingerprint = new ProofFingerprint(Estimator);
             Performance = new DesignPerformance(Estimator, Fingerprint, Mapper);
@@ -130,15 +131,15 @@ namespace Spatium.Tests.EditMode.Company
 
             Overview = new CompanyOverviewReader(s, session, Calendar, Constellation, finance);
             FactoryAndPad = new FactoryAndPadReader(s, session, Factory, Calendar);
-            Jobs = new JobsBoardReader(s, session, Calendar, Fit);
+            Jobs = new JobsBoardReader(s, session, Calendar, Fit, Performance, Mapper);
             ManifestRows = new ManifestReader(session, Manifest, Planner, Factory, Calendar);
             var facts = new DesignFacts(Office, Engines, Reliability, Cost, Performance, Mapper, new StageReader(s, CostInputs, Mapper));
             Desk = new DesignDeskReader(s, session, facts, new PerformanceReader(s, Performance, Mapper, Cost, Calendar), Chief, Fit);
             EngineLines = new EngineLinesReader(s, session, Engines, Calendar);
-            Events = new EventsReader(s, session, Calendar, Questions, Walker);
+            Events = new EventsReader(s, session, Calendar, Questions, Walker, table);
             Network = new NetworkReader(s, session, Constellation, Cost, Performance, Mapper);
             RivalView = new RivalReader(s, session, Calendar);
-            Record = new RecordReader(s, session, Walker, Cost, Engines, Constellation);
+            Record = new RecordReader(s, session, Walker, Cost, Engines, Constellation, Calendar);
             Timeline = new TimelineReader(s, session, Calendar, ManifestRows, RivalView, FactoryAndPad);
         }
 
