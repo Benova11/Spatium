@@ -23,7 +23,7 @@ namespace Spatium.Gameplay.Company.Desk
         IReadOnlyList<EngineLineView> _engines = Array.Empty<EngineLineView>();
         DeskTarget _target;
         bool _targetChosen;
-        int _revision = -1, _readings = -1, _provingVersion = -1;
+        int _revision = -1, _readings = -1, _provingVersion = -1, _rehearsals = -1;
 
         public DesignDesk(DeskSources sources, IDeskProving proving, ICompanyCommands commands)
         {
@@ -33,6 +33,7 @@ namespace Spatium.Gameplay.Company.Desk
         }
 
         public int Version { get; private set; }
+        public int ProofVersion { get; private set; }
         public string DesignId { get; private set; } = string.Empty;
         public string DesignName { get; private set; } = string.Empty;
         public int Block { get; private set; }
@@ -102,6 +103,12 @@ namespace Spatium.Gameplay.Company.Desk
             {
                 _provingVersion = _proving.Version;
                 Version++;
+            }
+
+            if (_proving.RehearsalVersion != _rehearsals)
+            {
+                _rehearsals = _proving.RehearsalVersion;
+                ProofVersion++;
             }
         }
 

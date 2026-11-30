@@ -50,7 +50,7 @@ namespace Spatium.UI.Company
     /// <summary>
     /// Runs the design desk (year-one UX §4; S8 T5): brings it up with its screen, turns the sheet's steppers, the proposals' cards, the
     /// buttons and the keys into the desk's changes (<see cref="IDesignDesk"/>) and the company's commands, and has the panels filled
-    /// (<see cref="IDeskPanels"/>) when the desk's version moves — never every frame. Up only while the Design screen is; unsubscribes
+    /// (<see cref="IDeskPanels"/>) when the desk's version moves — never every frame; a rehearsal landing fills the proof panel alone. Up only while the Design screen is; unsubscribes
     /// with the scope.
     /// </summary>
     public sealed class DesignDeskPresenter : ITickable, IDisposable, IDesignDeskCommands
@@ -60,7 +60,7 @@ namespace Spatium.UI.Company
         readonly IDeskPanels _panels;
         readonly DeskScreen _screen;
         bool _bound, _up;
-        int _shown = -1;
+        int _shown = -1, _proofShown = -1;
         string _message = string.Empty;
         DeskTone _messageTone;
 
@@ -112,7 +112,14 @@ namespace Spatium.UI.Company
             if (_desk.Version != _shown)
             {
                 _shown = _desk.Version;
+                _proofShown = _desk.ProofVersion;
                 _panels.Fill(_view, _message, _messageTone);
+            }
+            else if (_desk.ProofVersion != _proofShown)
+            {
+                // A rehearsal landed: its list, and nothing else (gate-4 A-S6: not the whole desk sixty times a proof).
+                _proofShown = _desk.ProofVersion;
+                _panels.FillProof(_view);
             }
         }
 

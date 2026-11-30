@@ -49,6 +49,9 @@ namespace Spatium.Tests.EditMode.Gameplay.Company
             public readonly List<string> Flown = new List<string>();
             public string Throws = string.Empty;
             public bool Holds;
+
+            /// <summary>Flights stopped in the air.</summary>
+            public int Stopped;
             TaskCompletionSource<bool> _gate;
 
             public ScriptedFlights(CompanyRig rig) => _rig = rig;
@@ -68,7 +71,15 @@ namespace Spatium.Tests.EditMode.Gameplay.Company
                     _gate = new TaskCompletionSource<bool>();
                     using (cancellation.Register(() => _gate.TrySetCanceled()))
                     {
-                        await _gate.Task;
+                        try
+                        {
+                            await _gate.Task;
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            Stopped++;
+                            throw;
+                        }
                     }
                 }
 
@@ -76,14 +87,24 @@ namespace Spatium.Tests.EditMode.Gameplay.Company
             }
         }
 
-        static (CompanyRig rig, ScriptedFlights flights, ProofService service, Log log) Service()
+        /// <summary>Counts the saves asked for.</summary>
+        sealed class Saves : Spatium.Gameplay.Company.Session.ICompanyAutosave
+        {
+            public int Requests;
+
+            public void Request() => Requests++;
+        }
+
+        static (CompanyRig rig, ScriptedFlights flights, ProofService service, Log log) Service() => Service(new Saves());
+
+        static (CompanyRig rig, ScriptedFlights flights, ProofService service, Log log) Service(Saves saves)
         {
             CompanyRig rig = CompanyRig.Real();
             rig.ProvesAtOnce = false;
             rig.Start("proofs");
             var flights = new ScriptedFlights(rig);
             var log = new Log();
-            return (rig, flights, new ProofService(rig.Session, rig.Source, rig.ProofQueue, flights, log), log);
+            return (rig, flights, new ProofService(rig.Session, rig.Source, rig.ProofQueue, flights, saves, log), log);
         }
 
         static IEnumerator Until(Func<bool> done)
@@ -116,8 +137,12 @@ namespace Spatium.Tests.EditMode.Gameplay.Company
             service.Dispose();
         }
 
+        /// <summary>
+        /// Gate-4 A-S1: the run is the service's. A caller's token ends that caller's wait and nothing else — whether it started the run
+        /// or joined it — and the proofs are flown to the end for everyone still waiting.
+        /// </summary>
         [UnityTest]
-        public IEnumerator A_caller_that_joined_a_run_ends_as_the_run_does_when_it_is_cancelled()
+        public IEnumerator A_callers_token_ends_its_own_wait_and_never_the_run()
         {
             (CompanyRig rig, ScriptedFlights flights, ProofService service, _) = Service();
             flights.Holds = true;
@@ -127,19 +152,92 @@ namespace Spatium.Tests.EditMode.Gameplay.Company
             Assert.That(joined.Status, Is.EqualTo(UniTaskStatus.Pending));
 
             first.Cancel();
-            yield return Until(() => started.Status != UniTaskStatus.Pending && joined.Status != UniTaskStatus.Pending);
-            Assert.That(started.Status, Is.EqualTo(UniTaskStatus.Canceled));
-            Assert.That(joined.Status, Is.EqualTo(UniTaskStatus.Canceled), "not told the proofs are in");
-            Assert.That(rig.ProofQueue.Pending(rig.State), Is.Not.Empty, "the records stay provisional");
-            Assert.That(service.Current.Running, Is.False);
+            yield return Until(() => started.Status != UniTaskStatus.Pending);
+            Assert.That(started.Status, Is.EqualTo(UniTaskStatus.Canceled), "the caller stops waiting");
+            yield return null;
+            Assert.That(joined.Status, Is.EqualTo(UniTaskStatus.Pending), "the run it started flies on");
+            Assert.That(service.Current.Running || rig.ProofQueue.Pending(rig.State).Count > 0, Is.True);
 
-            // The next call starts a new run and finishes the work.
             flights.Holds = false;
-            UniTask again = service.ProvePending(CancellationToken.None);
-            yield return Until(() => again.Status != UniTaskStatus.Pending);
-            Assert.That(rig.ProofQueue.Pending(rig.State), Is.Empty);
+            flights.Release();
+            yield return Until(() => joined.Status != UniTaskStatus.Pending);
+            Assert.That(joined.Status, Is.EqualTo(UniTaskStatus.Succeeded));
+            Assert.That(rig.ProofQueue.Pending(rig.State), Is.Empty, "every proof was flown");
             service.Dispose();
             first.Dispose();
+        }
+
+        /// <summary>
+        /// Gate-4 A-S1: stopping a draft's proof takes its request back — nobody flies it later — and stops its flight when that is the
+        /// one in the air; it never stops another proof's flight, nor the run: the block's own proofs are flown to the end.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Withdrawing_a_drafts_proof_stops_its_flight_and_no_other()
+        {
+            (CompanyRig rig, ScriptedFlights flights, ProofService service, _) = Service();
+            int built = rig.ProofQueue.Pending(rig.State).Count;
+            Assert.That(built, Is.GreaterThan(1), "the block as built awaits its proofs");
+            DesignSheet draft = rig.State.Design("d1").Sheet.Copy();
+            draft.Upper.TankSteps += 1;
+
+            // The draft is asked for while the block's own first proof is in the air (the queue is oldest first).
+            flights.Holds = true;
+            UniTask<IReadOnlyList<string>> proving = service.Prove("d1", draft, CancellationToken.None);
+            yield return null;
+            yield return null;
+            Assert.That(flights.Flown.Count, Is.EqualTo(1));
+            Assert.That(rig.ProofQueue.Pending(rig.State).Count, Is.GreaterThan(built), "the draft's proofs wait behind the block's");
+
+            Assert.That(service.Withdraw("d1", draft), Is.Empty);
+            Assert.That(rig.ProofQueue.Pending(rig.State).Count, Is.EqualTo(built), "the draft's records are gone");
+            yield return null;
+            Assert.That(flights.Stopped, Is.EqualTo(0), "the flight in the air is the block's: it is not stopped");
+            Assert.That(proving.Status, Is.EqualTo(UniTaskStatus.Pending), "and the run goes on");
+
+            flights.Holds = false;
+            flights.Release();
+            yield return Until(() => proving.Status != UniTaskStatus.Pending);
+            Assert.That(proving.Status, Is.EqualTo(UniTaskStatus.Succeeded));
+            Assert.That(rig.ProofQueue.Pending(rig.State), Is.Empty, "the block's proofs were all flown");
+            Assert.That(flights.Flown.Count, Is.EqualTo(built), "each once — the draft's never");
+
+            // Asked again, and stopped while its own flight is in the air: that flight ends, and the run with nothing left to fly.
+            flights.Holds = true;
+            proving = service.Prove("d1", draft, CancellationToken.None);
+            yield return null;
+            yield return null;
+            Assert.That(flights.Flown.Count, Is.EqualTo(built + 1), "the draft's first proof is flying");
+            Assert.That(service.Withdraw("d1", draft), Is.Empty);
+            yield return Until(() => proving.Status != UniTaskStatus.Pending);
+            Assert.That(flights.Stopped, Is.EqualTo(1), "its flight was stopped");
+            Assert.That(proving.Status, Is.EqualTo(UniTaskStatus.Succeeded), "the run ended with its work, not by cancellation");
+            Assert.That(flights.Flown.Count, Is.EqualTo(built + 1), "and no other proof of the draft was flown");
+            Assert.That(rig.State.Proofs.Any(p => p.Sheet.SameAs(draft)), Is.False);
+            Assert.That(rig.ProofQueue.Pending(rig.State), Is.Empty);
+            service.Dispose();
+        }
+
+        /// <summary>Gate-4 A-S3: what a run took into the company is saved — once a run, not once a proof, and not when it took nothing.</summary>
+        [UnityTest]
+        public IEnumerator A_run_that_accepted_proofs_asks_for_one_save()
+        {
+            var saves = new Saves();
+            (CompanyRig rig, _, ProofService service, _) = Service(saves);
+            int awaited = rig.ProofQueue.Pending(rig.State).Count;
+            Assert.That(awaited, Is.GreaterThan(1), "several proofs: one save for all of them");
+            UniTask run = service.ProvePending(CancellationToken.None);
+            yield return Until(() => run.Status != UniTaskStatus.Pending);
+            Assert.That(rig.ProofQueue.Pending(rig.State), Is.Empty);
+            Assert.That(saves.Requests, Is.EqualTo(1));
+
+            run = service.ProvePending(CancellationToken.None);
+            yield return Until(() => run.Status != UniTaskStatus.Pending);
+            Assert.That(saves.Requests, Is.EqualTo(1), "nothing was awaited: nothing to save");
+
+            // Asked after the scope went (gate-4 A-N5): a cancellation, not an ObjectDisposedException.
+            service.Dispose();
+            UniTask late = service.ProvePending(CancellationToken.None);
+            Assert.That(late.Status, Is.EqualTo(UniTaskStatus.Canceled));
         }
 
         [UnityTest]

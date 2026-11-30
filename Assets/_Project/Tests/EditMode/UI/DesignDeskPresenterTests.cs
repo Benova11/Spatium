@@ -69,10 +69,51 @@ namespace Spatium.Tests.EditMode.UI
             public void Exception(string source, Exception exception) => throw exception;
         }
 
-        /// <summary>Work done at once, on the calling thread.</summary>
+        /// <summary>Work done at once, on the calling thread; work that throws ends in <c>failed</c>, as the desk's own worker has it.</summary>
         sealed class InlineWorker : IDeskWorker
         {
-            public void Run<T>(Func<T> work, Action<T, double> done) => done(work(), 0);
+            public void Run<T>(Func<T> work, Action<T, double> done, Action failed)
+            {
+                T result;
+                try
+                {
+                    result = work();
+                }
+                catch (InvalidOperationException)
+                {
+                    failed();
+                    return;
+                }
+
+                done(result, 0);
+            }
+        }
+
+        /// <summary>The company's own desk reader, whose next reading of a draft can be made to throw.</summary>
+        sealed class FaultyReader : Spatium.Company.Reading.IDesignDeskReader
+        {
+            readonly Spatium.Company.Reading.IDesignDeskReader _inner;
+            public bool ThrowsNext;
+
+            public FaultyReader(Spatium.Company.Reading.IDesignDeskReader inner) => _inner = inner;
+
+            public IReadOnlyList<Spatium.Company.Reading.DesignView> Designs() => _inner.Designs();
+            public Spatium.Company.Reading.DraftReadout Draft(string designId, DesignSheet draft, ProposalTarget target) => _inner.Draft(designId, draft, target);
+            public IReadOnlyList<DesignProposal> Proposals(string designId, ProposalTarget target) => _inner.Proposals(designId, target);
+
+            public Spatium.Company.Reading.DraftReadout Draft(CompanyState state, string designId, DesignSheet draft, ProposalTarget target)
+            {
+                if (ThrowsNext)
+                {
+                    ThrowsNext = false;
+                    throw new InvalidOperationException("the reading could not be made");
+                }
+
+                return _inner.Draft(state, designId, draft, target);
+            }
+
+            public IReadOnlyList<DesignProposal> Proposals(CompanyState state, string designId, ProposalTarget target) => _inner.Proposals(state, designId, target);
+            public Spatium.Company.Reading.SheetOptions Options() => _inner.Options();
         }
 
         /// <summary>The company's revision as the app's tracked session counts it: moved by whoever changes the year.</summary>
@@ -135,6 +176,17 @@ namespace Spatium.Tests.EditMode.UI
             }
 
             public UniTask ProvePending(CancellationToken cancellation) => UniTask.CompletedTask;
+
+            public IReadOnlyList<string> Withdraw(string designId, DesignSheet sheet)
+            {
+                CommandResult withdrawn = _rig.Session.Apply(new WithdrawProof(designId, sheet));
+                if (withdrawn.Accepted)
+                {
+                    _revision.Value++;
+                }
+
+                return withdrawn.Reasons;
+            }
 
             public async UniTask<IReadOnlyList<string>> Prove(string designId, DesignSheet sheet, CancellationToken cancellation)
             {
@@ -211,6 +263,9 @@ namespace Spatium.Tests.EditMode.UI
             public DeskProofPanel Proof;
             public DeskActions Actions;
 
+            /// <summary>Times the sheet was filled: once per fill of the whole desk.</summary>
+            public int Fills;
+
 #pragma warning disable CS0067 // The tests drive the presenter's own commands; a view's events are the real view's to raise.
             public event Action<int, string> EngineChosen;
             public event Action<int, int> EnginesStepped;
@@ -233,7 +288,11 @@ namespace Spatium.Tests.EditMode.UI
             {
             }
 
-            public void SetSheet(DeskSheet sheet) => Sheet = sheet;
+            public void SetSheet(DeskSheet sheet)
+            {
+                Sheet = sheet;
+                Fills++;
+            }
 
             public void SetSilhouette(RocketOutline draft, RocketOutline built, double tallestMetres, string caption)
             {
@@ -258,6 +317,7 @@ namespace Spatium.Tests.EditMode.UI
             public readonly Keys Keys = new Keys();
             public readonly Revision Revision = new Revision();
             public readonly HeldProofs Proofs;
+            public readonly FaultyReader Reader;
             public readonly Flow Flow;
             public readonly IDesignDesk Model;
             public readonly DesignDeskPresenter Presenter;
@@ -269,8 +329,9 @@ namespace Spatium.Tests.EditMode.UI
                 var commands = new RigCommands(Rig, Revision);
                 var screens = new CompanyScreenBoard();
                 Flow = new Flow(screens);
-                var readings = new DeskReadings(Rig.Source, Rig.Walker, Revision, Rig.Desk, new InlineWorker());
-                var proving = new DeskProving(Proofs, Proofs, commands, Rig.Source, new Log());
+                Reader = new FaultyReader(Rig.Desk);
+                var readings = new DeskReadings(Rig.Source, Rig.Walker, Revision, Reader, new InlineWorker());
+                var proving = new DeskProving(Proofs, Proofs, Rig.Source, new Log());
                 Model = new DesignDesk(new DeskSources(Rig.Scenario, Rig.Source, Revision, Rig.EngineLines, readings), proving, commands);
                 var names = new BoardNames(Rig.Scenario, new CompanyFormatter(Rig.Calendar), Rig.Record, Rig.Desk);
                 Presenter = new DesignDeskPresenter(View, Model, new DeskPanels(Model, names), new DeskScreen(screens, Flow, Keys));
@@ -379,10 +440,12 @@ namespace Spatium.Tests.EditMode.UI
             Assert.That(desk.View.Actions.Proving, Is.True);
             Assert.That(desk.View.Actions.CanBuild, Is.False);
 
+            int fills = desk.View.Fills;
             desk.Proofs.Land(false, 0, 60);
             desk.Frame();
             desk.Proofs.Land(true, 143, 0);
             desk.Frame();
+            Assert.That(desk.View.Fills, Is.EqualTo(fills), "a rehearsal landing fills its list, not the whole desk (gate-4 A-S6)");
 
             Assert.That(desk.View.Proof.Rows.Count, Is.EqualTo(2), "a row a rehearsal");
             Assert.That(desk.View.Proof.Rows[0].Outcome, Does.Contain("fell short by 60 m/s"));
@@ -425,12 +488,33 @@ namespace Spatium.Tests.EditMode.UI
             desk.Frame();
 
             Assert.That(desk.Model.Proving.Status, Is.EqualTo(DeskProofStatus.Cancelled));
-            Assert.That(desk.Decisions.Last(), Is.InstanceOf<WithdrawProof>());
+            Assert.That(desk.Rig.Session.History.Last(), Is.InstanceOf<WithdrawProof>(), "taken back by command");
+            Assert.That(desk.Decisions.Last(), Is.InstanceOf<RequestProof>(), "the last decision is still the Prove: Undo takes that back, not the stop (gate-4 A-S2)");
             Assert.That(desk.Rig.ProofQueue.Pending(desk.Rig.State).Any(t => t.Block == 2), Is.False, "nobody flies it later");
             Assert.That(desk.Model.Draft.SameAs(draft), Is.True);
             Assert.That(desk.Flow.Went, Is.Empty);
             Assert.That(desk.View.Message, Is.EqualTo(DeskText.ProofCancelled));
             Assert.That(desk.View.Actions.CanProve, Is.True, "it can be asked again");
+        }
+
+        /// <summary>Gate-4 A-S4: one reading that throws is one reading lost — the next change to the sheet is read and shown.</summary>
+        [Test]
+        public void A_reading_that_throws_does_not_stop_the_desks_readings()
+        {
+            var desk = new Desk();
+            string before = desk.View.Performance.Rows[0].Payload;
+
+            desk.Reader.ThrowsNext = true;
+            desk.Presenter.StepTank(0, 1);
+            desk.Frame();
+            Assert.That(desk.Reader.ThrowsNext, Is.False, "the reading was asked for, and threw");
+            Assert.That(desk.Model.ReadingIsCurrent, Is.False, "the desk has no reading of the new sheet");
+
+            desk.Presenter.StepTank(0, 1);
+            desk.Frame();
+            Assert.That(desk.Model.ReadingIsCurrent, Is.True, "the next sheet is read");
+            Assert.That(desk.View.Performance.Stale, Is.False);
+            Assert.That(desk.View.Performance.Rows[0].Payload, Is.Not.EqualTo(before));
         }
 
         [Test]

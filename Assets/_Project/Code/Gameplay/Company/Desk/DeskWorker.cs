@@ -10,11 +10,13 @@ namespace Spatium.Gameplay.Company.Desk
     /// <summary>
     /// Work the design desk keeps off the frame (rules §13): the instant estimate's payload searches cost tens of milliseconds a sheet,
     /// the chief engineer's search seconds. <paramref name="work"/> runs off the calling thread; <paramref name="done"/> is called with
-    /// its result and the time the work took, ms, on the thread that ticks the worker. A test's worker runs both at once.
+    /// its result and the time the work took, ms, on the thread that ticks the worker. Work that throws is logged and
+    /// <paramref name="failed"/> is called there instead: every piece of work ends in exactly one of the two, so its asker is never left
+    /// waiting (gate-4 A-S4). A test's worker runs all of it at once.
     /// </summary>
     public interface IDeskWorker
     {
-        void Run<T>(Func<T> work, Action<T, double> done);
+        void Run<T>(Func<T> work, Action<T, double> done, Action failed);
     }
 
     /// <summary>
@@ -41,10 +43,11 @@ namespace Spatium.Gameplay.Company.Desk
             }
         }
 
-        public void Run<T>(Func<T> work, Action<T, double> done)
+        public void Run<T>(Func<T> work, Action<T, double> done, Action failed)
         {
             if (work == null) throw new ArgumentNullException(nameof(work));
             if (done == null) throw new ArgumentNullException(nameof(done));
+            if (failed == null) throw new ArgumentNullException(nameof(failed));
             if (_jobs.IsAddingCompleted)
             {
                 return;
@@ -61,7 +64,11 @@ namespace Spatium.Gameplay.Company.Desk
                 }
                 catch (Exception exception)
                 {
-                    _finished.Enqueue(() => _log.Exception(nameof(ThreadedDeskWorker), exception));
+                    _finished.Enqueue(() =>
+                    {
+                        _log.Exception(nameof(ThreadedDeskWorker), exception);
+                        failed();
+                    });
                 }
             });
         }

@@ -26,6 +26,8 @@ namespace Spatium.Company.Rules
         public static bool HasDesign(this CompanyState s, string id) => s.Designs.Exists(d => d.Id == id);
         public static bool HasJob(this CompanyState s, string id) => s.Jobs.Exists(j => j.JobId == id);
 
+        public static FlightRecord FlightOrNull(this CompanyState s, int number) => s.Flights.Find(f => f.Number == number);
+
         public static ManifestEntry ManifestEntryOrNull(this CompanyState s, string id) => s.Manifest.Find(e => e.Id == id);
 
         /// <summary>Market cargo delivered to a destination so far, kg (read-only).</summary>

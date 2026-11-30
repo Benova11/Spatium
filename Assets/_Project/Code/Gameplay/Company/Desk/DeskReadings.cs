@@ -175,6 +175,14 @@ namespace Spatium.Gameplay.Company.Desk
                 {
                     Read();
                 }
+            }, () =>
+            {
+                // The reading threw (logged by the worker): the desk keeps its last one, and the next question is read (gate-4 A-S4).
+                _reading = false;
+                if (_wanted != null)
+                {
+                    Read();
+                }
             });
             Asked(clock);
         }
@@ -198,6 +206,16 @@ namespace Spatium.Gameplay.Company.Desk
             {
                 _proposing = false;
                 Proposals = new DeskProposals(question.Key, question.DesignId, question.TargetJobId, revision, proposals, milliseconds);
+                Version++;
+                if (_wantedProposals != null)
+                {
+                    Propose();
+                }
+            }, () =>
+            {
+                // The search threw: an empty answer for its question (the desk stops waiting for her), and the next one is taken up.
+                _proposing = false;
+                Proposals = new DeskProposals(question.Key, question.DesignId, question.TargetJobId, revision, Array.Empty<DesignProposal>(), 0);
                 Version++;
                 if (_wantedProposals != null)
                 {

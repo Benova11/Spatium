@@ -33,9 +33,16 @@ namespace Spatium.Company.Rules
 
         /// <summary>
         /// The designs whose current sheet has a destination with no record under today's fingerprint (a stale record after the flight
-        /// side's data changed, or none): the proof service asks for those again with a <c>RequestProof</c> command.
+        /// side's data changed, or none): the proof service asks for those again with a <c>RenewProofs</c> command.
         /// </summary>
         IReadOnlyList<string> DesignsToRequest(CompanyState state);
+
+        /// <summary>
+        /// True when every destination already has a record under the sheet's fingerprint: asking again would write nothing
+        /// (<see cref="IProofDesk.Request"/> refuses it), and what is still awaited of them is already the proof service's work.
+        /// False for a design that is not there or a sheet that is incomplete.
+        /// </summary>
+        bool Asked(CompanyState state, string designId, DesignSheet sheet);
     }
 
     /// <summary>Asks for the proofs of a design's current block (what the design office and a new game do when a sheet is committed).</summary>
@@ -70,8 +77,8 @@ namespace Spatium.Company.Rules
         readonly IProofFingerprint _fingerprint;
         readonly ISheetMapper _mapper;
 
-        /// <summary>The one refusal of <see cref="Request"/> that is no refusal of the player's: every record of the sheet is already there.</summary>
-        public const string AlreadyAskedFor = "That sheet's proofs are already asked for.";
+        /// <summary>Every record of the sheet is already there (<see cref="Asked"/> answers that without asking; nobody compares this text).</summary>
+        const string AlreadyAskedFor = "That sheet's proofs are already asked for.";
 
         public ProofDesk(ScenarioDefinition scenario, IFlightEstimator estimator, IProofFingerprint fingerprint, ISheetMapper mapper)
         {
@@ -87,13 +94,26 @@ namespace Spatium.Company.Rules
         {
             if (!state.HasDesign(designId))
                 return RuleResult.Refused("No rocket.");
-            if (sheet == null || sheet.Booster == null || sheet.Upper == null || !_scenario.HasEngine(sheet.Booster.EngineId) ||
-                !_scenario.HasEngine(sheet.Upper.EngineId) || !_scenario.HasFairing(sheet.FairingId))
+            if (!Complete(sheet))
                 return RuleResult.Refused("The sheet is incomplete.");
             var design = state.Design(designId);
             // A draft is the design's next block; the block's own sheet asked again (stale records) is the block itself.
             var block = sheet.SameAs(design.Sheet) ? design.Block : design.Block + 1;
             return Write(state, designId, block, sheet) > 0 ? RuleResult.Done : RuleResult.Refused(AlreadyAskedFor);
+        }
+
+        bool Complete(DesignSheet sheet) => sheet != null && sheet.Booster != null && sheet.Upper != null && _scenario.HasEngine(sheet.Booster.EngineId) &&
+                                            _scenario.HasEngine(sheet.Upper.EngineId) && _scenario.HasFairing(sheet.FairingId);
+
+        public bool Asked(CompanyState state, string designId, DesignSheet sheet)
+        {
+            if (!state.HasDesign(designId) || !Complete(sheet))
+                return false;
+            var flight = _mapper.ToFlight(sheet);
+            foreach (var dest in _scenario.Destinations)
+                if (state.Proof(_fingerprint.Of(flight, dest.Id), dest.Id) == null)
+                    return false;
+            return true;
         }
 
         public RuleResult Withdraw(CompanyState state, string designId, DesignSheet sheet)
