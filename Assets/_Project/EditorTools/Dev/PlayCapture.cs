@@ -178,7 +178,7 @@ namespace Spatium.EditorTools.Dev
                 if (CompanyCapture.Handles(scenario))
                 {
                     // S8 T3: the company's Board (its own driver: title screen, company scene, back).
-                    if (CompanyCapture.Drive(Width, Height))
+                    if (CompanyCapture.Drive(scenario, Width, Height))
                     {
                         Finish(0);
                     }

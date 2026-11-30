@@ -58,14 +58,15 @@ namespace Spatium.Gameplay.Company.Proving
     /// </summary>
     public sealed class ProofActivity
     {
-        public static readonly ProofActivity Idle = new ProofActivity(string.Empty, string.Empty, string.Empty, string.Empty, 0, 0, null, double.NaN, 0);
+        public static readonly ProofActivity Idle = new ProofActivity(string.Empty, string.Empty, string.Empty, 0, string.Empty, 0, 0, null, double.NaN, 0);
 
-        public ProofActivity(string fingerprint, string destinationId, string designId, string stage, int flights, int planned, ProofRehearsal last,
+        public ProofActivity(string fingerprint, string destinationId, string designId, int block, string stage, int flights, int planned, ProofRehearsal last,
             double bestReserveMs, double bestPayloadKg)
         {
             Fingerprint = fingerprint;
             DestinationId = destinationId;
             DesignId = designId;
+            Block = block;
             Stage = stage;
             Flights = flights;
             Planned = planned;
@@ -78,6 +79,9 @@ namespace Spatium.Gameplay.Company.Proving
         public string Fingerprint { get; }
         public string DestinationId { get; }
         public string DesignId { get; }
+
+        /// <summary>The block the record is for: the design's own, or its next — a draft on the desk.</summary>
+        public int Block { get; }
 
         /// <summary>The simulation's stage name: "trim", "payload" or "engine out".</summary>
         public string Stage { get; }
@@ -138,7 +142,8 @@ namespace Spatium.Gameplay.Company.Proving
 
             if (!_designs.TryDraw(ticket.Sheet, out SheetVehicle vehicle, out string problem))
             {
-                return new ProofReport(ticket.Fingerprint, ticket.DestinationId, false, 0, 0, 0, 0, 0, ProofProgramSettings.None, "the parts cannot build it: " + problem, 0);
+                return new ProofReport(ticket.Fingerprint, ticket.DestinationId, false, 0, 0, 0, 0, 0, ProofProgramSettings.None,
+                    new ProofVerdict(ProofVerdictKind.CannotBeBuilt, 0, 0, 0, ticket.Sheet.Stages.Count, problem), 0);
             }
 
             double estimate = _estimator.MaxPayloadKg(ticket.Sheet, ticket.DestinationId);
@@ -151,14 +156,48 @@ namespace Spatium.Gameplay.Company.Proving
 
         static ProofReport Report(ProofTicket ticket, IProofDesign design, ProofResult result)
         {
-            LaunchFacts facts = result.DesignTrim.Facts;
-            double stage = facts.UpperStageExhaustVelocity * System.Math.Log(facts.UpperStageIgnitionMass / facts.UpperStageBurnoutMass);
+            // The upper stage's whole Δv has one home (gate-4 S6): the launch facts of the trim the reserve comes from.
+            double stage = result.DesignTrim.Facts.UpperStageDeltaV;
             AscentParameters program = result.Program;
             ProofProgramSettings settings = program == null ? ProofProgramSettings.None
                 : new ProofProgramSettings(program.PitchOverSpeed, program.PitchKick, program.MaxDynamicPressure, program.TargetAltitude, program.LaunchAzimuth, result.TrimPayload);
-            // A design that flies has no reason to give: the payload says it all (the trim's own payload is the adapter's, not the player's).
+            // The verdict crosses as a kind and its numbers (gate-4 S8) — a near miss too, when the design flies: the screens word it.
             return new ProofReport(ticket.Fingerprint, ticket.DestinationId, result.Flies, result.Payload, design.DesignPayload, Finite(result.Reserve),
-                Finite(result.ReserveShare), stage > 0 ? stage : 0, settings, result.Flies ? string.Empty : result.Verdict, result.Flights);
+                Finite(result.ReserveShare), stage > 0 ? stage : 0, settings, Verdict(result), result.Flights);
+        }
+
+        static ProofVerdict Verdict(ProofResult result)
+        {
+            int stages = result.DesignTrim.Facts.StageCount;
+            ProofFinding finding = result.Finding;
+            if (finding == ProofFinding.UpperStageTooWeak)
+            {
+                int weak = result.WeakStage(out double thrustToWeight);
+                return new ProofVerdict(ProofVerdictKind.UpperStageTooWeak, 0, Finite(thrustToWeight), weak + 1, stages, string.Empty);
+            }
+
+            if (finding == ProofFinding.NeverLeavesPad)
+            {
+                return new ProofVerdict(ProofVerdictKind.DoesNotLiftOff, 0, Finite(result.DesignTrim.Facts.LiftOffThrustToWeight), 1, stages, string.Empty);
+            }
+
+            return new ProofVerdict(KindOf(finding), Finite(result.ShortBy), 0, 0, stages, string.Empty);
+        }
+
+        /// <summary>The one table from what the simulation's proof found to the company's verdict kind.</summary>
+        public static ProofVerdictKind KindOf(ProofFinding finding)
+        {
+            switch (finding)
+            {
+                case ProofFinding.Flies: return ProofVerdictKind.Flies;
+                case ProofFinding.JustShort: return ProofVerdictKind.JustShort;
+                case ProofFinding.UpperStageTooWeak: return ProofVerdictKind.UpperStageTooWeak;
+                case ProofFinding.NeverLeavesPad: return ProofVerdictKind.DoesNotLiftOff;
+                case ProofFinding.BreaksUp: return ProofVerdictKind.BreaksUp;
+                case ProofFinding.GuidanceFails: return ProofVerdictKind.GuidanceFails;
+                case ProofFinding.TargetUnreachable: return ProofVerdictKind.OrbitNotReachable;
+                default: return ProofVerdictKind.NotEnoughSpeed;
+            }
         }
 
         static double Finite(double value) => double.IsNaN(value) || double.IsInfinity(value) ? 0 : value;
@@ -198,7 +237,7 @@ namespace Spatium.Gameplay.Company.Proving
                 ProofRehearsal last = o == null || program == null ? null
                     : new ProofRehearsal(p.Flights, p.Payload, program.PitchOverSpeed, program.PitchKick, program.MaxDynamicPressure, BeatOf(o.Kind), o.ReachedOrbit,
                         o.ReachedOrbit ? o.ResidualDeltaV : 0, o.Shortfall, o.Reason);
-                _progress.Report(new ProofActivity(_ticket.Fingerprint, _ticket.DestinationId, _ticket.DesignId, p.Stage, p.Flights, p.Planned, last,
+                _progress.Report(new ProofActivity(_ticket.Fingerprint, _ticket.DestinationId, _ticket.DesignId, _ticket.Block, p.Stage, p.Flights, p.Planned, last,
                     p.Best != null ? p.Best.ResidualDeltaV : double.NaN, p.BestPayload));
             }
         }

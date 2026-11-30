@@ -62,5 +62,68 @@
                 <ui:Label name="board-placeholder-body" class="board-placeholder-body" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <!-- The design desk (year-one UX §4; S8 T5): over the Board's body, under its top bar. Layout only: DesignDeskPresenter fills it through DesignDeskView. -->
+        <ui:VisualElement name="desk-root" class="desk-root desk-root--hidden">
+            <ui:VisualElement name="desk-sheet" class="board-panel desk-sheet">
+                <ui:VisualElement class="desk-head">
+                    <ui:Label name="desk-title" class="desk-title" />
+                    <ui:Label name="desk-sub" class="desk-sub" />
+                </ui:VisualElement>
+                <ui:VisualElement name="desk-stage-0" class="desk-stage" />
+                <ui:VisualElement name="desk-stage-1" class="desk-stage" />
+                <ui:VisualElement name="desk-nose" class="desk-row desk-row--ruled" />
+                <ui:VisualElement name="desk-cost" class="desk-row" />
+                <ui:Label name="desk-lines-title" class="desk-stage-heading desk-lines-title" />
+                <ui:Label name="desk-lines-note" class="desk-note" />
+                <ui:VisualElement name="desk-lines" />
+                <ui:VisualElement class="board-top-fill" />
+                <ui:Label name="desk-message" class="desk-message" />
+                <ui:VisualElement class="desk-buttons">
+                    <ui:Button name="desk-back" class="board-button" />
+                    <ui:Button name="desk-discard" class="board-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="desk-hall" class="desk-hall">
+                <ui:VisualElement name="desk-silhouette-slot" class="desk-silhouette-slot" />
+                <ui:Label name="desk-caption" class="desk-caption" />
+            </ui:VisualElement>
+            <ui:VisualElement name="desk-right" class="desk-right">
+                <ui:ScrollView name="desk-scroll" class="desk-scroll">
+                    <ui:VisualElement name="desk-performance" class="board-panel">
+                        <ui:Label name="desk-performance-title" class="board-panel-title" />
+                        <ui:VisualElement name="desk-table" />
+                        <ui:Label name="desk-footnote" class="desk-gloss" />
+                        <ui:VisualElement name="desk-facts" class="desk-facts" />
+                    </ui:VisualElement>
+                    <ui:Label name="desk-warning" class="desk-warning" />
+                    <ui:VisualElement name="desk-proof" class="board-panel desk-proof">
+                        <ui:Label name="desk-proof-title" class="board-panel-title" />
+                        <ui:VisualElement name="desk-proof-legs" />
+                        <ui:VisualElement name="desk-proof-rows" />
+                        <ui:Label name="desk-proof-progress" class="desk-proof-progress" />
+                        <ui:VisualElement name="desk-proof-report" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="desk-jobs" class="board-panel">
+                        <ui:Label name="desk-jobs-title" class="board-panel-title" />
+                        <ui:VisualElement name="desk-job-list" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="desk-proposals" class="board-panel">
+                        <ui:VisualElement class="desk-card-top">
+                            <ui:Label name="desk-proposals-heading" class="board-panel-title" />
+                            <ui:Label name="desk-proposals-target" class="desk-gloss" />
+                        </ui:VisualElement>
+                        <ui:Label name="desk-proposals-waiting" class="desk-note" />
+                        <ui:VisualElement name="desk-cards" />
+                    </ui:VisualElement>
+                </ui:ScrollView>
+                <ui:VisualElement class="desk-actions">
+                    <ui:Label name="desk-hint" class="desk-hint" />
+                    <ui:VisualElement class="desk-buttons">
+                        <ui:Button name="desk-build" class="board-button" />
+                        <ui:Button name="desk-prove" class="board-button board-button--primary desk-prove" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

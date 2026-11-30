@@ -22,7 +22,10 @@ namespace Spatium.Tests.EditMode.Company
         /// same; its stopping events went from 23 to 14, on 8 days.</para>
         /// <para>S8 T1: moved from 16937149760067210556 on purpose — the state gained its proof records (<c>CompanyState.Proofs</c>). Hashed
         /// without that one field the year is the old fingerprint exactly: nothing else moved.</para>
-        const ulong GoldenFingerprint = 853304356043426481UL;
+        /// <para>S8 T5: moved from 853304356043426481 on purpose — a proof record holds its verdict as a kind and numbers (gate-4 S8: five new
+        /// fields) and no longer the stand-in's sentence for a refusal. Hashed without the new fields and with the old words put back, the
+        /// year is the old fingerprint exactly: nothing else moved.</para>
+        const ulong GoldenFingerprint = 4090680698916888133UL;
 
         [Test]
         public void The_same_seed_and_commands_give_the_same_state_hash()

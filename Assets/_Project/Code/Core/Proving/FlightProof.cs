@@ -101,6 +101,29 @@ namespace Spatium.Core.Proving
         public AscentOutcome Outcome { get; }
     }
 
+    /// <summary>What a proof found (<see cref="ProofResult.Finding"/>): a kind, never a sentence.</summary>
+    public enum ProofFinding
+    {
+        /// <summary>It flies with the payload it was drawn for, or more.</summary>
+        Flies = 0,
+
+        /// <summary>The design payload does not reach the target; a lighter one does.</summary>
+        JustShort = 1,
+
+        /// <summary>A stage after the first cannot hold itself up.</summary>
+        UpperStageTooWeak = 2,
+
+        /// <summary>Its stages cannot give the Δv the orbit needs.</summary>
+        NotEnoughSpeed = 3,
+
+        NeverLeavesPad = 4,
+        BreaksUp = 5,
+        GuidanceFails = 6,
+
+        /// <summary>The target cannot be flown from the site directly.</summary>
+        TargetUnreachable = 7,
+    }
+
     /// <summary>
     /// A proof's report (immutable, SI): whether the design flies; the payload it really carries to the target (the heaviest flight that reached
     /// it); the program chosen (by the trim at the design payload, or — when the design payload is short of the target — at the lighter payload
@@ -150,39 +173,71 @@ namespace Spatium.Core.Proving
         public bool JustShort => Flies && !DesignTrim.Flies;
 
         /// <summary>
-        /// The verdict in plain words, for a player: "flies: carries 12.30 t" · "just short: carries 9.60 t, not 10.00 t (3 m/s short at
-        /// 10.00 t)" · "upper stage too weak: thrust-to-weight 0.45 at ignition (stage 2 of 2)" · "not enough speed: the best climb fell
-        /// short by 240 m/s" · the trim's own reason for the rest (never leaves the pad, breaks up, guidance, an orbit not reached directly).
-        /// A weak upper stage that only just misses is "just short" — the lighter payload flies; "too weak" is kept for a stage that
-        /// cannot do it at any useful payload.
+        /// What the proof found, as a kind (gate-4 S8: the screens word it from this and the numbers beside it — <see cref="Payload"/>,
+        /// <see cref="IProofDesign.DesignPayload"/>, <see cref="ShortBy"/>, <see cref="WeakStage"/>). A weak upper stage that only just
+        /// misses is <see cref="ProofFinding.JustShort"/> — the lighter payload flies; "too weak" is kept for a stage that cannot do it at
+        /// any useful payload.
         /// </summary>
-        public string Verdict
+        public ProofFinding Finding
         {
             get
             {
-                string T(double kg) => (kg / 1000).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " t";
                 if (JustShort)
                 {
-                    double shortBy = DesignTrim.Flight?.Shortfall ?? 0;
-                    return $"just short: carries {T(Payload)}, not {T(Design.DesignPayload)}" +
-                           (shortBy > 0 ? $" ({shortBy.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)} m/s short at {T(Design.DesignPayload)})" : string.Empty);
+                    return ProofFinding.JustShort;
                 }
 
                 if (Flies)
                 {
-                    return $"flies: carries {T(Payload)}";
+                    return ProofFinding.Flies;
                 }
 
+                // The one table from why a trim refused to what the proof found.
                 switch (DesignTrim.Refusal)
                 {
-                    case TrimRefusal.WeakUpperStage:
-                        int weak = DesignTrim.Facts.WeakestUpperStage(out double twr);
-                        return $"upper stage too weak: thrust-to-weight {twr.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)} at ignition (stage {weak + 1} of {DesignTrim.Facts.StageCount})";
-                    case TrimRefusal.NotEnoughDeltaV:
-                        double missing = DesignTrim.Flight?.Shortfall ?? 0;
-                        return missing > 0
-                            ? $"not enough speed: the best climb fell short by {missing.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)} m/s"
-                            : "not enough speed: no climb reached orbit";
+                    case TrimRefusal.WeakUpperStage: return ProofFinding.UpperStageTooWeak;
+                    case TrimRefusal.NotEnoughDeltaV: return ProofFinding.NotEnoughSpeed;
+                    case TrimRefusal.NeverLeavesPad: return ProofFinding.NeverLeavesPad;
+                    case TrimRefusal.BreaksUp: return ProofFinding.BreaksUp;
+                    case TrimRefusal.GuidanceFails: return ProofFinding.GuidanceFails;
+                    case TrimRefusal.TargetUnreachable: return ProofFinding.TargetUnreachable;
+                    default: return ProofFinding.NotEnoughSpeed;
+                }
+            }
+        }
+
+        /// <summary>
+        /// The Δv the design payload's best climb was short of the orbit by, m/s (0 when it reached it, or broke before the question arose):
+        /// a near miss's shortfall at the payload it was drawn for, a refusal's on its best climb.
+        /// </summary>
+        public double ShortBy => DesignTrim.Flies ? 0 : DesignTrim.Flight?.Shortfall ?? 0;
+
+        /// <summary>The weakest stage after the first at the design payload: its index (−1 for a single stage) and its thrust-to-weight at ignition.</summary>
+        public int WeakStage(out double thrustToWeight) => DesignTrim.Facts.WeakestUpperStage(out thrustToWeight);
+
+        /// <summary>
+        /// The finding as one line for logs and tools (no screen shows it — the UI words <see cref="Finding"/> itself): "flies: carries
+        /// 12.30 t" · "just short: carries 9.60 t, not 10.00 t (3 m/s short at 10.00 t)" · "upper stage too weak: thrust-to-weight 0.45 at
+        /// ignition (stage 2 of 2)" · "not enough speed: the best climb fell short by 240 m/s" · the trim's own reason for the rest.
+        /// </summary>
+        public string FindingLine
+        {
+            get
+            {
+                string T(double kg) => (kg / 1000).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " t";
+                string N(double value, string format) => value.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+                switch (Finding)
+                {
+                    case ProofFinding.JustShort:
+                        return $"just short: carries {T(Payload)}, not {T(Design.DesignPayload)}" +
+                               (ShortBy > 0 ? $" ({N(ShortBy, "F0")} m/s short at {T(Design.DesignPayload)})" : string.Empty);
+                    case ProofFinding.Flies:
+                        return $"flies: carries {T(Payload)}";
+                    case ProofFinding.UpperStageTooWeak:
+                        int weak = WeakStage(out double twr);
+                        return $"upper stage too weak: thrust-to-weight {N(twr, "F2")} at ignition (stage {weak + 1} of {DesignTrim.Facts.StageCount})";
+                    case ProofFinding.NotEnoughSpeed when DesignTrim.Refusal == TrimRefusal.NotEnoughDeltaV:
+                        return ShortBy > 0 ? $"not enough speed: the best climb fell short by {N(ShortBy, "F0")} m/s" : "not enough speed: no climb reached orbit";
                     default:
                         return DesignTrim.Reason;
                 }
@@ -215,8 +270,7 @@ namespace Spatium.Core.Proving
         {
             get
             {
-                LaunchFacts f = DesignTrim.Facts;
-                double stage = f.UpperStageExhaustVelocity * System.Math.Log(f.UpperStageIgnitionMass / f.UpperStageBurnoutMass);
+                double stage = DesignTrim.Facts.UpperStageDeltaV;
                 return stage > 0 ? Reserve / stage : 0;
             }
         }
@@ -259,8 +313,8 @@ namespace Spatium.Core.Proving
         public TimeSpan WallTime { get; }
 
         public override string ToString() => !Flies
-            ? $"{Design.Name}: cannot fly to {Target} — {Verdict}; {Reason} ({Flights} flights, {WallTime.TotalSeconds:F1} s)"
-            : $"{Design.Name}: {(JustShort ? Verdict + "; " : string.Empty)}{Payload / 1000:F2} t to {Target} (designed {Design.DesignPayload / 1000:F2} t, {PayloadMargin:P1}); first-flight reserve {Reserve:F0} m/s " +
+            ? $"{Design.Name}: cannot fly to {Target} — {FindingLine}; {Reason} ({Flights} flights, {WallTime.TotalSeconds:F1} s)"
+            : $"{Design.Name}: {(JustShort ? FindingLine + "; " : string.Empty)}{Payload / 1000:F2} t to {Target} (designed {Design.DesignPayload / 1000:F2} t, {PayloadMargin:P1}); first-flight reserve {Reserve:F0} m/s " +
               $"({ReserveShare:P1} of the upper stage); {Trim.Reason}; {Losses}; max q {Trim.Flight.MaxDynamicPressure / 1000:F1} kPa, peak joint " +
               $"{Trim.Flight.MaxUtilisation:P0} ({Trim.Flight.WorstJoint}){(TrimPayload != Design.DesignPayload ? $"; trimmed at {TrimPayload / 1000:F2} t" : "")}; engine out: {EngineOutVerdict}; {Flights} flights, {WallTime.TotalSeconds:F1} s";
     }

@@ -31,13 +31,14 @@ namespace Spatium.Gameplay.Company.Proving
             for (int i = 0; i < stages.Length; i++)
             {
                 StageSheet s = sheet.Stages[i];
-                double length = 0;
+                double length = 0, diameter = 0;
                 if (i < _mapping.Settings.Stages.Count)
                 {
                     _mapping.Settings.Stages[i].TryTankLength(s.TankSteps, out length);
+                    diameter = _mapping.Settings.Stages[i].Diameter;
                 }
 
-                stages[i] = new StageTanks(drawn && i < vehicle.Mass.Stages.Count ? vehicle.Mass.Stages[i].Propellant : 0, length);
+                stages[i] = new StageTanks(drawn && i < vehicle.Mass.Stages.Count ? vehicle.Mass.Stages[i].Propellant : 0, length, diameter);
                 int found = engines.FindIndex(e => e.EngineId == s.EngineId);
                 if (found < 0)
                 {

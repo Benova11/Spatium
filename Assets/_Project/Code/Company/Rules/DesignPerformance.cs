@@ -65,12 +65,12 @@ namespace Spatium.Company.Rules
     /// <summary>
     /// Where a sheet stands to a destination (immutable; what a screen shows beside the numbers): the basis, the payload now and the
     /// instant estimate's (the result card's "the hall estimated 1.40 t; the flight found 1.45 t"), the proof's reserve at the payload
-    /// its vehicle was drawn for, its program, and the reason in plain words for a refusal or a near miss.
+    /// its vehicle was drawn for, its program, and the proof's verdict as a kind with its numbers (a refusal's cause, a near miss).
     /// </summary>
     public sealed class PerformanceStanding
     {
         public PerformanceStanding(PerformanceBasis basis, double payloadKg, double estimatePayloadKg, double designPayloadKg, double reserveMs,
-            double reserveFraction, ProofProgramSettings program, string reason, int flights)
+            double reserveFraction, ProofProgramSettings program, ProofVerdict verdict, int flights)
         {
             Basis = basis;
             PayloadKg = payloadKg;
@@ -79,7 +79,7 @@ namespace Spatium.Company.Rules
             ReserveMs = reserveMs;
             ReserveFraction = reserveFraction;
             Program = program ?? ProofProgramSettings.None;
-            Reason = reason ?? string.Empty;
+            Verdict = verdict ?? ProofVerdict.Unstated;
             Flights = flights;
         }
 
@@ -97,7 +97,10 @@ namespace Spatium.Company.Rules
         public double ReserveMs { get; }
         public double ReserveFraction { get; }
         public ProofProgramSettings Program { get; }
-        public string Reason { get; }
+
+        /// <summary>The proof's verdict (its detail: the record's own words — see <c>DesignProof.Reason</c>); unstated without a proof.</summary>
+        public ProofVerdict Verdict { get; }
+
         public int Flights { get; }
     }
 
@@ -214,11 +217,12 @@ namespace Spatium.Company.Rules
             if (p == null)
             {
                 var kg = _estimator.MaxPayloadKg(sheet, destinationId);
-                return new PerformanceStanding(PerformanceBasis.Unrequested, kg, kg, 0, 0, 0, ProofProgramSettings.None, string.Empty, 0);
+                return new PerformanceStanding(PerformanceBasis.Unrequested, kg, kg, 0, 0, 0, ProofProgramSettings.None, ProofVerdict.Unstated, 0);
             }
             return new PerformanceStanding(BasisOf(p.Status), p.PayloadKg, p.EstimatePayloadKg, p.DesignPayloadKg, p.ReserveMs, p.ReserveFraction,
                 new ProofProgramSettings(p.Program.PitchOverSpeedMs, p.Program.PitchKickRad, p.Program.MaxDynamicPressurePa, p.Program.TargetAltitudeM,
-                    p.Program.LaunchAzimuthRad, p.Program.TrimPayloadKg), p.Reason, p.Flights);
+                    p.Program.LaunchAzimuthRad, p.Program.TrimPayloadKg),
+                new ProofVerdict(p.Verdict, p.VerdictShortByMs, p.VerdictThrustToWeight, p.VerdictStage, p.VerdictStageCount, p.Reason), p.Flights);
         }
 
         public PerformanceStanding StandingOf(CompanyState state, DesignState design, string destinationId)
@@ -229,7 +233,7 @@ namespace Spatium.Company.Rules
             foreach (var p in state.Proofs)
                 if (p.DesignId == design.Id && p.Block == design.Block && p.DestinationId == destinationId)
                     return new PerformanceStanding(PerformanceBasis.Stale, standing.PayloadKg, standing.EstimatePayloadKg, 0, 0, 0, ProofProgramSettings.None,
-                        string.Empty, 0);
+                        ProofVerdict.Unstated, 0);
             return standing;
         }
 

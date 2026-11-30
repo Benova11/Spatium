@@ -458,7 +458,7 @@ namespace Spatium.Tests.EditMode.Company.Support.RealNumbers
                 var lengths = i == 0 ? _t.BoosterTankLengthM : _t.UpperTankLengthM;
                 var propellant = i == 0 ? _boosterPropellantKg : _upperPropellantKg;
                 var step = Math.Max(1, Math.Min(lengths.Count, s.TankSteps));
-                stages[i] = new StageTanks(propellant[step], lengths[step - 1]);
+                stages[i] = new StageTanks(propellant[step], lengths[step - 1], 0);
                 var found = engines.FindIndex(e => e.EngineId == s.EngineId);
                 if (found < 0)
                     engines.Add(new EngineTally(s.EngineId, s.EngineCount));

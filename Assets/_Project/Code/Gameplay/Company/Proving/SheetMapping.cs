@@ -231,10 +231,31 @@ namespace Spatium.Gameplay.Company.Proving
                 }
             }
 
-            ModelId = Describe(settings);
+            ModelDescription = Describe(settings);
+            ModelId = "sim:" + Fnv1a64(ModelDescription).ToString("x16", CultureInfo.InvariantCulture);
         }
 
+        /// <summary>
+        /// Short (gate-4 S9): <c>sim:</c> and a 64-bit hash of <see cref="ModelDescription"/> — it is in every proof's fingerprint, so in
+        /// every record of a save and in every question the read models ask.
+        /// </summary>
         public string ModelId { get; }
+
+        /// <summary>Every figure of the table, readable (what <see cref="ModelId"/> hashes): for a log, when two models are to be told apart.</summary>
+        public string ModelDescription { get; }
+
+        /// <summary>FNV-1a 64 over the text's code units: stable across runs, builds and machines (unlike <c>string.GetHashCode</c>).</summary>
+        static ulong Fnv1a64(string text)
+        {
+            ulong hash = 14695981039346656037UL;
+            foreach (char c in text)
+            {
+                hash = (hash ^ (byte)(c & 0xFF)) * 1099511628211UL;
+                hash = (hash ^ (byte)(c >> 8)) * 1099511628211UL;
+            }
+
+            return hash;
+        }
         public SheetMappingSettings Settings { get; }
         public FlightDestination Reference { get; }
 

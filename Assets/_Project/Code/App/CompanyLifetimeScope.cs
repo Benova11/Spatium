@@ -31,10 +31,12 @@ namespace Spatium.App
 
         [Header("Scene")]
         [SerializeField] BoardView _board;
+        [SerializeField] DesignDeskView _desk;
 
         protected override void Configure(IContainerBuilder builder)
         {
-            if (_universe == null || _partLibrary == null || _simulation == null || _planningSettings == null || _flightControl == null || _board == null)
+            if (_universe == null || _partLibrary == null || _simulation == null || _planningSettings == null || _flightControl == null || _board == null ||
+                _desk == null)
             {
                 throw new InvalidOperationException($"{nameof(CompanyLifetimeScope)} is missing references. Run Spatium/Setup/Set up project.");
             }
@@ -42,6 +44,7 @@ namespace Spatium.App
             CompanyRulesInstaller.Register(builder);
             CompanyFlightInstaller.Register(builder, new CompanyFlightAssets(_universe, _partLibrary, _simulation, _planningSettings, _flightControl));
             CompanySessionInstaller.Register(builder, _board);
+            CompanyDeskInstaller.Register(builder, _desk);
 
             builder.RegisterEntryPoint<CompanySessionController>();
         }

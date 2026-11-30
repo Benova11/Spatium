@@ -53,6 +53,12 @@ namespace Spatium.Company.Rules
         /// <summary>Ask for the proofs of a sheet drawn from a design (a draft on the desk, before it is built). Refused when every record is already there.</summary>
         RuleResult Request(CompanyState state, string designId, DesignSheet sheet);
 
+        /// <summary>
+        /// Take back the request for a draft's proofs (the desk's Cancel): its records still awaited are dropped, so nobody flies them.
+        /// Only a draft's — the next block of a design; a built block's proofs are the company's to have. Refused when none is awaited.
+        /// </summary>
+        RuleResult Withdraw(CompanyState state, string designId, DesignSheet sheet);
+
         /// <summary>Take a finished proof into its record. Refused when nobody asked for it or it is already in.</summary>
         RuleResult Accept(CompanyState state, ProofReport report);
     }
@@ -90,6 +96,22 @@ namespace Spatium.Company.Rules
             return Write(state, designId, block, sheet) > 0 ? RuleResult.Done : RuleResult.Refused(AlreadyAskedFor);
         }
 
+        public RuleResult Withdraw(CompanyState state, string designId, DesignSheet sheet)
+        {
+            if (!state.HasDesign(designId) || sheet == null || sheet.Booster == null || sheet.Upper == null)
+                return RuleResult.Refused("No rocket.");
+            var block = state.Design(designId).Block + 1;
+            var flight = _mapper.ToFlight(sheet);
+            var dropped = 0;
+            foreach (var dest in _scenario.Destinations)
+            {
+                var fingerprint = _fingerprint.Of(flight, dest.Id);
+                dropped += state.Proofs.RemoveAll(x => x.Status == ProofStatus.Provisional && x.DesignId == designId && x.Block == block &&
+                                                       x.DestinationId == dest.Id && x.Fingerprint == fingerprint);
+            }
+            return dropped > 0 ? RuleResult.Done : RuleResult.Refused("No proof of that sheet is awaited.");
+        }
+
         public RuleResult Accept(CompanyState state, ProofReport report)
         {
             if (report == null)
@@ -113,7 +135,12 @@ namespace Spatium.Company.Rules
                 MaxDynamicPressurePa = report.Program.MaxDynamicPressurePa, TargetAltitudeM = report.Program.TargetAltitudeM,
                 LaunchAzimuthRad = report.Program.LaunchAzimuthRad, TrimPayloadKg = report.Program.TrimPayloadKg,
             };
-            p.Reason = report.Reason;
+            p.Reason = report.Verdict.Detail;
+            p.Verdict = report.Verdict.Kind;
+            p.VerdictShortByMs = report.Verdict.ShortByMs;
+            p.VerdictThrustToWeight = report.Verdict.ThrustToWeight;
+            p.VerdictStage = report.Verdict.Stage;
+            p.VerdictStageCount = report.Verdict.StageCount;
             p.Flights = report.Flights;
             p.AcceptedMonth = state.Month;
             return RuleResult.Done;

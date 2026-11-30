@@ -208,8 +208,52 @@ namespace Spatium.Company.Reading
         public double ReserveFraction { get; internal set; }
         public double DesignPayloadKg { get; internal set; }
 
-        /// <summary>Why the proof refused the design, or what a near miss carries; empty otherwise.</summary>
-        public string Reason { get; internal set; }
+        /// <summary>The proof's verdict as a kind with its numbers (why it was refused, what a near miss carries); unstated without a proof.</summary>
+        public ProofVerdict Verdict { get; internal set; }
+
+        /// <summary>Flights the proof flew (0 without one).</summary>
+        public int ProofFlights { get; internal set; }
+
+        /// <summary>What <see cref="PreviousPayloadKg"/> rests on (the current block's proof, or its estimate while that is awaited).</summary>
+        public PerformanceBasis PreviousBasis { get; internal set; }
+
+        /// <summary>
+        /// Speed to spare carrying what the previous sheet carries there (<see cref="PreviousPayloadKg"/>), m/s: what the change buys on
+        /// the same load. Negative: this sheet carries less than that.
+        /// </summary>
+        public double SpeedToSpareAtPreviousMs { get; internal set; }
+    }
+
+    /// <summary>How a job stands on a draft sheet, beside how it stands on the block as built.</summary>
+    public sealed class DraftJobFit
+    {
+        public string JobId { get; internal set; }
+        public string Title { get; internal set; }
+        public string DestinationId { get; internal set; }
+        public double PayloadKg { get; internal set; }
+        public string FairingId { get; internal set; }
+        public JobStatus Status { get; internal set; }
+        public FitReadout Fit { get; internal set; }
+        public FitReadout CurrentFit { get; internal set; }
+    }
+
+    /// <summary>What a stage's rows on the sheet may be set to: its engines, how many, and each tank step's length (index 0 = step 1), m.</summary>
+    public sealed class StageOptions
+    {
+        public IReadOnlyList<string> EngineIds { get; internal set; }
+        public int MaxEngines { get; internal set; }
+        public IReadOnlyList<double> TankLengthsM { get; internal set; }
+
+        /// <summary>The stage's diameter, m; 0 when the flight side does not say.</summary>
+        public double DiameterM { get; internal set; }
+    }
+
+    /// <summary>The sheet's ranges (the scenario's limits and the flight side's tank lengths): fixed for a year, read once.</summary>
+    public sealed class SheetOptions
+    {
+        public StageOptions Booster { get; internal set; }
+        public StageOptions Upper { get; internal set; }
+        public IReadOnlyList<string> FairingIds { get; internal set; }
     }
 
     /// <summary>The design desk's live read-outs for a draft sheet.</summary>
@@ -230,6 +274,15 @@ namespace Spatium.Company.Reading
         public IReadOnlyList<PerformanceRow> Performance { get; internal set; }
         public FitReadout TargetFit { get; internal set; }
         public bool OneEngineOnEverything { get; internal set; }
+
+        /// <summary>The upper stage's thrust-to-weight at ignition (with the target's payload aboard, or none).</summary>
+        public double UpperThrustToWeight { get; internal set; }
+
+        /// <summary>What the block as built costs a flight (beside <see cref="CostToBuild"/>).</summary>
+        public FlightCostBreakdown PreviousCostToBuild { get; internal set; }
+
+        /// <summary>Every job open or signed, on this sheet and on the block as built; empty for a sheet that cannot be built.</summary>
+        public IReadOnlyList<DraftJobFit> JobFits { get; internal set; }
     }
 
     /// <summary>§14.9 — an engine line.</summary>

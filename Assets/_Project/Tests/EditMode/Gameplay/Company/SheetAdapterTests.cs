@@ -227,6 +227,19 @@ namespace Spatium.Tests.EditMode.Gameplay.Company
             }
         }
 
+        [Test]
+        public void A_near_miss_that_flies_stays_a_near_miss_in_the_companys_verdict()
+        {
+            // Gate-4 S8: the adapter used to drop the simulation's "just short" whenever the design flew.
+            Assert.That(SimulationProofFlights.KindOf(ProofFinding.JustShort), Is.EqualTo(ProofVerdictKind.JustShort));
+            Assert.That(SimulationProofFlights.KindOf(ProofFinding.Flies), Is.EqualTo(ProofVerdictKind.Flies));
+            var kinds = new HashSet<ProofVerdictKind>();
+            foreach (ProofFinding finding in Enum.GetValues(typeof(ProofFinding)))
+            {
+                Assert.That(kinds.Add(SimulationProofFlights.KindOf(finding)), Is.True, finding + " has a verdict kind of its own");
+            }
+        }
+
         [TestCase("leo")]
         [TestCase("polar")]
         public void A_company_sheet_is_proven_by_flying_and_its_record_reads_proven(string destination)
@@ -257,7 +270,14 @@ namespace Spatium.Tests.EditMode.Gameplay.Company
                                   $"{report.Program.LaunchAzimuthRad * MathD.RadiansToDegrees:F1}°");
             Assert.That(rig.Desk.Accept(state, report).Accepted);
 
-            Assert.That(report.Flies, Is.True, report.Reason);
+            Assert.That(report.Flies, Is.True, report.Verdict.Kind.ToString());
+            // Gate-4 S8: the verdict crosses as a kind and its numbers, and the record keeps them — no sentence in the save.
+            Assert.That(report.Verdict.Kind, Is.EqualTo(ProofVerdictKind.Flies).Or.EqualTo(ProofVerdictKind.JustShort));
+            DesignProof record = state.Proofs.Find(p => p.DestinationId == destination);
+            Assert.That(record.Verdict, Is.EqualTo(report.Verdict.Kind));
+            Assert.That(record.Reason, Is.Empty);
+            Assert.That(report.UpperStageDeltaVMs, Is.GreaterThan(2000).And.LessThan(8000), "the upper stage's whole speed, from the launch facts (gate-4 S6)");
+            Assert.That(report.ReserveFraction, Is.EqualTo(report.ReserveMs / report.UpperStageDeltaVMs).Within(1e-9), "the reserve share is the reserve over it");
             Assert.That(report.PayloadKg, Is.EqualTo(estimate).Within(0.10 * estimate), "the hall estimate is within a tenth of the proof");
             Assert.That(report.ReserveMs, Is.GreaterThan(0), "trimmed a little under the estimate, it has something to spare");
             Assert.That(report.Program.TargetAltitudeM, Is.EqualTo(AscentMission.TargetAltitude));

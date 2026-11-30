@@ -76,7 +76,7 @@ namespace Spatium.Company.Flight.StandIn
             {
                 var s = sheet.Stages[i];
                 var st = _tunables.Stages[i];
-                stages[i] = new StageTanks(s.TankSteps * st.PropellantPerStepT * 1000.0, st.BaseLengthM + st.LengthPerStepM * s.TankSteps);
+                stages[i] = new StageTanks(s.TankSteps * st.PropellantPerStepT * 1000.0, st.BaseLengthM + st.LengthPerStepM * s.TankSteps, 0);
                 var found = -1;
                 for (var k = 0; k < engines.Count; k++)
                     if (engines[k].EngineId == s.EngineId)

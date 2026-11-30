@@ -4,14 +4,15 @@ using Spatium.Company.Rules;
 using Spatium.Company.State;
 using Spatium.Gameplay.Company.Flow;
 using Spatium.Gameplay.Company.Proving;
+using Spatium.UI.Formatting;
 
 namespace Spatium.UI.Company
 {
     /// <summary>
-    /// The company screens' words (year-one UX §9; S8 T3), the one table: the Board's labels, a job's rows and fit line, a Manifest row,
-    /// a stop, a proof under way, the questions' answers and the placeholders. The glossary's words — speed to spare, fuel reserve, nose
-    /// cover, tilt — and its number forms (<c>$21.8 M</c>, <c>1.15 t</c>, <c>260 m/s</c>, <c>2 Jul</c>): the company's units are
-    /// formatted here, their one home (the flight formatter has no money and no calendar days).
+    /// The Board's words (year-one UX §9; S8 T3), the one table: its labels, a job's rows and fit line, a Manifest row, a stop, a proof
+    /// under way, the questions' answers and the placeholders, in the glossary's words — speed to spare, fuel reserve, nose cover, tilt.
+    /// Every number in them is formatted by <see cref="ICompanyFormatter"/> (<c>$21.8 M</c>, <c>1.15 t</c>, <c>260 m/s</c>, <c>2 Jul</c>),
+    /// which the design desk's words share.
     /// </summary>
     public static class BoardText
     {
@@ -34,49 +35,23 @@ namespace Spatium.UI.Company
         public const string FlightWaitsForGo = "waits for your go";
         public const string RunningToNextStop = "Enter to run";
 
-        public static string Money(double millions) =>
-            (millions < 0 ? "−$" : "$") + System.Math.Abs(millions).ToString("0.0", CultureInfo.InvariantCulture) + " M";
+        public static string NetAMonth(ICompanyFormatter f, double millions) => f.SignedMoney(millions) + " a month";
 
-        public static string SignedMoney(double millions) => (millions < 0 ? "−$" : "+$") + System.Math.Abs(millions).ToString("0.0", CultureInfo.InvariantCulture) + " M";
+        public static string RocketsLine(ICompanyFormatter f, FactoryAndPadView factory) =>
+            f.Count(factory.RocketsReady) + " ready · next " + f.Date(factory.NextReadyDay);
 
-        public static string NetAMonth(double millions) => SignedMoney(millions) + " a month";
-
-        public static string Tonnes(double kilograms) => (kilograms / 1000.0).ToString(kilograms >= 9995 ? "0.0" : "0.00", CultureInfo.InvariantCulture) + " t";
-
-        public static string Speed(double metresPerSecond) => System.Math.Round(System.Math.Abs(metresPerSecond)).ToString("0", CultureInfo.InvariantCulture) + " m/s";
-
-        public static string Days(int days) => days.ToString(CultureInfo.InvariantCulture) + " d";
-
-        /// <summary><c>2 Jul</c>.</summary>
-        public static string Date(ICompanyCalendar calendar, int dayOfYear)
-        {
-            calendar.ToDate(dayOfYear, out int month, out int day);
-            return day.ToString(CultureInfo.InvariantCulture) + " " + calendar.ShortMonthName(month);
-        }
-
-        /// <summary><c>2031-07-02</c> (the top bar, in mono).</summary>
-        public static string IsoDate(ICompanyCalendar calendar, int dayOfYear)
-        {
-            calendar.ToDate(dayOfYear, out int month, out int day);
-            return calendar.Year.ToString("0000", CultureInfo.InvariantCulture) + "-" + (month + 1).ToString("00", CultureInfo.InvariantCulture) + "-" +
-                   day.ToString("00", CultureInfo.InvariantCulture);
-        }
-
-        public static string RocketsLine(FactoryAndPadView factory, ICompanyCalendar calendar) =>
-            factory.RocketsReady.ToString(CultureInfo.InvariantCulture) + " ready · next " + Date(calendar, factory.NextReadyDay);
-
-        public static string PadLine(FactoryAndPadView factory, ICompanyCalendar calendar, int today) =>
-            factory.PadFreeFromDay <= today ? "free" : "busy until " + Date(calendar, factory.PadFreeFromDay) +
+        public static string PadLine(ICompanyFormatter f, FactoryAndPadView factory, int today) =>
+            factory.PadFreeFromDay <= today ? "free" : "busy until " + f.Date(factory.PadFreeFromDay) +
                                                        (string.IsNullOrEmpty(factory.PadBusyReason) ? string.Empty : " (" + factory.PadBusyReason + ")");
 
         // ---- Stops ---------------------------------------------------------------------------------------------------------------
 
-        public static string HaltTitle(ICompanyCalendar calendar, int dayOfYear, int events) =>
-            Date(calendar, dayOfYear) + " " + calendar.Year.ToString(CultureInfo.InvariantCulture) + " · " +
-            (events == 1 ? "one thing needs you" : events.ToString(CultureInfo.InvariantCulture) + " things need you");
+        public static string HaltTitle(ICompanyFormatter f, int dayOfYear, int events) =>
+            f.DateWithYear(dayOfYear) + " · " + (events == 1 ? "one thing needs you" : f.Count(events) + " things need you");
 
-        public static string NextLine(ICompanyCalendar calendar, TimelineMarker marker, int today, string rivalShortName) =>
-            (marker.Owner == Party.Rival ? rivalShortName + ": " : string.Empty) + marker.Label + " · " + Date(calendar, marker.Day) + " · in " + Days(System.Math.Max(0, marker.Day - today)) + " · " + RunningToNextStop;
+        public static string NextLine(ICompanyFormatter f, TimelineMarker marker, int today, string rivalShortName) =>
+            (marker.Owner == Party.Rival ? rivalShortName + ": " : string.Empty) + marker.Label + " · " + f.Date(marker.Day) + " · in " +
+            f.Days(System.Math.Max(0, marker.Day - today)) + " · " + RunningToNextStop;
 
         // ---- Jobs ----------------------------------------------------------------------------------------------------------------
 
@@ -84,64 +59,67 @@ namespace Spatium.UI.Company
 
         public static string JobCustomer(JobView job) => job.Customer + " · " + job.What;
 
-        public static string JobPayload(JobView job) => "Payload " + Tonnes(job.PayloadKg) + " to " + job.DestinationName.ToLowerInvariant();
+        public static string JobPayload(ICompanyFormatter f, JobView job) => "Payload " + f.Tonnes(job.PayloadKg) + " to " + job.DestinationName.ToLowerInvariant();
 
-        public static string JobTerms(JobView job, ICompanyCalendar calendar) =>
-            "Pays " + Money(job.PayM) + " · Fly by " + Date(calendar, job.DeadlineDay) + " " + calendar.Year.ToString(CultureInfo.InvariantCulture);
+        public static string JobTerms(ICompanyFormatter f, JobView job) => "Pays " + f.Money(job.PayM) + " · Fly by " + f.DateWithYear(job.DeadlineDay);
 
         /// <summary>The rival's bid date on an open job; empty when it will not bid.</summary>
-        public static string RivalBid(JobView job, string rivalShortName, int today) =>
-            job.RivalBidDay < 0 ? string.Empty : rivalShortName + " bids in " + Days(System.Math.Max(0, job.RivalBidDay - today));
+        public static string RivalBid(ICompanyFormatter f, JobView job, string rivalShortName, int today) =>
+            job.RivalBidDay < 0 ? string.Empty : rivalShortName + " bids in " + f.Days(System.Math.Max(0, job.RivalBidDay - today));
 
         public static string SignedOn(JobView job) => string.IsNullOrEmpty(job.ManifestEntryId) ? "not on a flight yet" : "on a flight";
 
         /// <summary>The fit line (UX §3): the state in a word, then m/s first and tonnes second; <c>est.</c> until the design is proven.</summary>
-        public static string Fit(FitReadout fit)
+        public static string Fit(ICompanyFormatter f, FitReadout fit)
         {
             string basis = fit.Basis == PerformanceBasis.Proven ? string.Empty : " · est.";
             switch (fit.State)
             {
                 case FitState.Fits:
-                    return "Fits · " + Speed(fit.SpeedToSpareMs) + " to spare" + (fit.SpareKg > 0 ? " · room for " + Tonnes(fit.SpareKg) + " more" : string.Empty) + basis;
+                    return "Fits · " + f.Speed(fit.SpeedToSpareMs) + " to spare" + (fit.SpareKg > 0 ? " · room for " + f.Tonnes(fit.SpareKg) + " more" : string.Empty) + basis;
                 case FitState.Marginal:
-                    return "Marginal · " + Speed(fit.SpeedToSpareMs) + " to spare · " + OneIn(fit.ShortfallChance) + " of falling short" + basis;
+                    return "Marginal · " + f.Speed(fit.SpeedToSpareMs) + " to spare · " + OneIn(f, fit.ShortfallChance) + " of falling short" + basis;
                 case FitState.WillNotFit:
                     return "Cannot carry · needs another nose cover (" + fit.NeededFairingId + ")";
                 default:
-                    return "Cannot reach · " + Speed(fit.SpeedToSpareMs) + " short" + basis;
+                    return double.IsInfinity(fit.SpeedToSpareMs) ? "Cannot reach" + basis : "Cannot reach · " + f.Speed(fit.SpeedToSpareMs) + " short" + basis;
             }
         }
 
-        static string OneIn(double chance) =>
-            chance <= 0 ? "little chance" : "a 1 in " + System.Math.Max(1, (int)System.Math.Round(1 / chance)).ToString(CultureInfo.InvariantCulture) + " chance";
+        static string OneIn(ICompanyFormatter f, double chance) =>
+            chance <= 0 ? "little chance" : "a 1 in " + f.Count(System.Math.Max(1, (int)System.Math.Round(1 / chance))) + " chance";
 
         // ---- Manifest ------------------------------------------------------------------------------------------------------------
 
-        public static string ManifestRow(ManifestRowView row, ICompanyCalendar calendar, string destinationName) =>
-            row.Position.ToString(CultureInfo.InvariantCulture) + "  " + row.DesignName + " B" + row.Block.ToString(CultureInfo.InvariantCulture) + " · " +
-            Date(calendar, row.EstimatedDay) + " · " + destinationName + " · " + Tonnes(row.PayloadKg);
+        public static string ManifestRow(ICompanyFormatter f, ManifestRowView row, string destinationName) =>
+            f.Count(row.Position) + "  " + row.DesignName + " B" + f.Count(row.Block) + " · " + f.Date(row.EstimatedDay) + " · " + destinationName + " · " +
+            f.Tonnes(row.PayloadKg);
 
         /// <summary>A proof under way for a first flight: rehearsals flown of those planned, and the best so far in the glossary's words.</summary>
-        public static string Proving(ProofActivity activity) =>
-            BeingProven + " · rehearsal " + activity.Flights.ToString(CultureInfo.InvariantCulture) + " of " + activity.Planned.ToString(CultureInfo.InvariantCulture) +
-            (double.IsNaN(activity.BestReserveMs) ? " · none has reached orbit yet" : " · best so far " + Speed(activity.BestReserveMs) + " to spare");
+        public static string Proving(ICompanyFormatter f, ProofActivity activity) =>
+            BeingProven + " · " + ProvingProgress(f, activity);
 
-        /// <summary>The Board's proof line: which design and where, then <see cref="Proving"/>.</summary>
-        public static string ProofLine(ProofActivity activity, string designName, string destinationName) =>
-            "Proving " + designName + " to " + destinationName.ToLowerInvariant() + " in the simulation · " + Proving(activity).Substring(BeingProven.Length + 3);
+        /// <summary>Rehearsals flown of those planned, and the best so far (shared with the desk's progress line).</summary>
+        public static string ProvingProgress(ICompanyFormatter f, ProofActivity activity) =>
+            "rehearsal " + f.Count(activity.Flights) + " of " + f.Count(activity.Planned) +
+            (double.IsNaN(activity.BestReserveMs) ? " · none has reached orbit yet" : " · best so far " + f.Speed(activity.BestReserveMs) + " to spare");
+
+        /// <summary>The Board's proof line: which design and where, then <see cref="ProvingProgress"/>.</summary>
+        public static string ProofLine(ICompanyFormatter f, ProofActivity activity, string designName, string destinationName) =>
+            "Proving " + designName + " to " + destinationName.ToLowerInvariant() + " in the simulation · " + ProvingProgress(f, activity);
 
         // ---- Questions -----------------------------------------------------------------------------------------------------------
 
-        public static string Question(QuestionView question, ICompanyCalendar calendar, string engineName, string jobName)
+        public static string Question(ICompanyFormatter f, QuestionView question, string engineName, string jobName)
         {
             switch (question.Kind)
             {
                 case QuestionKind.ExpediteInvestigation:
-                    return engineName + " is grounded while the failure is investigated. Expedite for " + Money(question.ExpediteCostM) + " and it is back on " +
-                           Date(calendar, question.BackIfExpeditedDay) + "; at the normal pace, " + Date(calendar, question.BackAtNormalPaceDay) + ".";
+                    return engineName + " is grounded while the failure is investigated. Expedite for " + f.Money(question.ExpediteCostM) + " and it is back on " +
+                           f.Date(question.BackIfExpeditedDay) + "; at the normal pace, " + f.Date(question.BackAtNormalPaceDay) + ".";
                 default:
-                    return "The rival has cut its prices and " + jobName + "'s customer asks you to match: " + Money(question.MatchedPayM) + ", or keep the price by flying by " +
-                           Date(calendar, question.PromisedDeadlineDay) + ", or let it go for the " + Money(question.BreakFeeM) + " break fee.";
+                    return "The rival has cut its prices and " + jobName + "'s customer asks you to match: " + f.Money(question.MatchedPayM) +
+                           ", or keep the price by flying by " + f.Date(question.PromisedDeadlineDay) + ", or let it go for the " + f.Money(question.BreakFeeM) + " break fee.";
             }
         }
 
@@ -171,15 +149,14 @@ namespace Spatium.UI.Company
             }
         }
 
-        public static string News(NewsView item, ICompanyCalendar calendar, string rivalShortName) =>
-            Date(calendar, item.Day) + "  " + Sender(item.Sender, rivalShortName) + "  " + item.Text;
+        public static string News(ICompanyFormatter f, NewsView item, string rivalShortName) =>
+            f.Date(item.Day) + "  " + Sender(item.Sender, rivalShortName) + "  " + item.Text;
 
         /// <summary>The one table from a screen that is not built yet to its placeholder's title.</summary>
         public static string PlaceholderTitle(CompanyScreen screen)
         {
             switch (screen)
             {
-                case CompanyScreen.Design: return "DESIGN DESK";
                 case CompanyScreen.Watch: return "WATCH";
                 default: return "THE RECORD";
             }
@@ -187,10 +164,9 @@ namespace Spatium.UI.Company
 
         public const string PlaceholderBody = "This screen is not built yet. Press B or Esc to go back to the Board.";
 
-        public static string RecordBody(YearSummary summary, CompanyOutcome outcome) =>
+        public static string RecordBody(ICompanyFormatter f, YearSummary summary, CompanyOutcome outcome) =>
             (outcome == CompanyOutcome.Running ? "The year so far: " : outcome == CompanyOutcome.Bankrupt ? "The company ran out of money. " : "The year is over. ") +
-            summary.Flights.ToString(CultureInfo.InvariantCulture) + " flights · " + summary.Lost.ToString(CultureInfo.InvariantCulture) + " lost · cash " +
-            Money(summary.StartCashM) + " to " + Money(summary.CashM) + " · " + summary.JobsWon.Count.ToString(CultureInfo.InvariantCulture) + " jobs delivered, " +
-            summary.JobsToRival.Count.ToString(CultureInfo.InvariantCulture) + " to the rival.";
+            f.Count(summary.Flights) + " flights · " + f.Count(summary.Lost) + " lost · cash " + f.Money(summary.StartCashM) + " to " + f.Money(summary.CashM) + " · " +
+            f.Count(summary.JobsWon.Count) + " jobs delivered, " + f.Count(summary.JobsToRival.Count) + " to the rival.";
     }
 }

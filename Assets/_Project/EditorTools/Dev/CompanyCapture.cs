@@ -29,11 +29,15 @@ namespace Spatium.EditorTools.Dev
     /// starting rocket is proven by flying (with the frame times measured while the proofs fly and as each is accepted on the main
     /// thread), the Board proven, Enter to the first stops, a job signed, a first flight given its go, then out to the title screen and
     /// back in through Continue — the loaded year's hash against the one that was left. Scripted through the Board's own commands
-    /// (<see cref="IBoardCommands"/>) and the game flow; every capture logs the Board's words.
+    /// (<see cref="IBoardCommands"/>) and the game flow; every capture logs the Board's words. The design desk's scenario
+    /// (<c>company_desk</c>, S8 T5) is this driver's other half, in <c>CompanyDeskCapture.cs</c>.
     /// </summary>
-    static class CompanyCapture
+    static partial class CompanyCapture
     {
         public const string Scenario = "company_board";
+
+        /// <summary>The scenario being driven (<see cref="Scenario"/> or <see cref="DeskScenario"/>).</summary>
+        static string s_scenario = Scenario;
 
         /// <summary>The scripted year's seed (a capture is the same year every run).</summary>
         const string Seed = "capture-year-one";
@@ -63,25 +67,27 @@ namespace Spatium.EditorTools.Dev
         static ulong s_leftHash;
         static double s_longest, s_longestAt;
 
-        public static bool Handles(string scenario) => scenario == Scenario;
+        public static bool Handles(string scenario) => scenario == Scenario || scenario == DeskScenario;
 
         /// <summary>Runs one editor update; false while it is still running, true when done.</summary>
-        public static bool Drive(int width, int height)
+        public static bool Drive(string scenario, int width, int height)
         {
             if (s_steps == null)
             {
                 Time.captureFramerate = 60;
-                s_outDir = Path.Combine(Directory.GetCurrentDirectory(), "Library/captures", Scenario);
+                s_scenario = scenario;
+                s_outDir = Path.Combine(Directory.GetCurrentDirectory(), "Library/captures", scenario);
                 Directory.CreateDirectory(s_outDir);
                 s_target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
                 s_uiTarget = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-                s_steps = Build();
+                s_steps = scenario == DeskScenario ? BuildDesk() : Build();
                 s_waitStarted = Time.realtimeSinceStartupAsDouble;
                 Debug.Log($"PlayCapture: company scenario started, {s_steps.Count} steps.");
             }
 
             Rebind();
             Measure();
+            LogReadings();
             if (s_next >= s_steps.Count)
             {
                 return true;
@@ -160,9 +166,9 @@ namespace Spatium.EditorTools.Dev
             }, 2, Proven);
             Shot("06_board_a_few_stops_on", Proven);
 
-            // A placeholder screen and back.
+            // The design desk and back (its own scenario, company_desk, plays it through).
             Then(() => Company().Resolve<ICompanyFlow>().Go(CompanyScreen.Design), 2, Proven);
-            Shot("07_design_placeholder", Proven, 6);
+            Shot("07_design_desk", Proven, 30);
             Then(() => Company().Resolve<ICompanyFlow>().Go(CompanyScreen.Board), 2, Proven);
 
             // Out to the title screen (the year is saved), and back in through Continue.
@@ -215,7 +221,7 @@ namespace Spatium.EditorTools.Dev
                 if (job.Status == JobStatus.Open && (job.Fit.State == FitState.Fits || job.Fit.State == FitState.Marginal))
                 {
                     Company().Resolve<IBoardCommands>().Sign(job.Id);
-                    Debug.Log($"PlayCapture: signed {job.Title} ({BoardText.Fit(job.Fit)}).");
+                    Debug.Log($"PlayCapture: signed {job.Title} ({BoardText.Fit(Format(), job.Fit)}).");
                 }
             }
 
@@ -254,7 +260,7 @@ namespace Spatium.EditorTools.Dev
             StopHalt halt = c.Resolve<IYearRunReader>().Current;
             var text = new StringBuilder();
             text.Append("PlayCapture: board (").Append(what).Append(") day ").Append(company.Today).Append(" month ").Append(company.Month).Append(" cash ")
-                .Append(BoardText.Money(company.CashM)).Append(" outcome ").Append(company.Outcome).Append(" manifest ").Append(c.Resolve<IManifestReader>().Rows().Count)
+                .Append(Format().Money(company.CashM)).Append(" outcome ").Append(company.Outcome).Append(" manifest ").Append(c.Resolve<IManifestReader>().Rows().Count)
                 .Append(" halt ").Append(halt.Waits ? halt.Events.Count + ": " + string.Join(" | ", halt.Events.Select(e => e.Text)) : "none");
             Debug.Log(text.ToString());
         }
@@ -336,6 +342,8 @@ namespace Spatium.EditorTools.Dev
 
         static CompanyState State() => Company().Resolve<ICompanyStateSource>().Current;
 
+        static Spatium.UI.Formatting.ICompanyFormatter Format() => Company().Resolve<Spatium.UI.Formatting.ICompanyFormatter>();
+
         static void Rebind()
         {
             Camera camera = Camera.main;
@@ -391,6 +399,7 @@ namespace Spatium.EditorTools.Dev
                 {
                     words.Append(date.text).Append(" · ").Append(cash?.text).Append(" · ").Append(string.IsNullOrEmpty(proof?.text) ? "no proof under way" : proof.text);
                     document.rootVisualElement.Q("board-manifest-list")?.Query<Label>().ForEach(l => words.Append(" || ").Append(l.text));
+                    DeskWords(document.rootVisualElement.Q("desk-root"), words);
                 }
             }
 

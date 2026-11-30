@@ -195,7 +195,9 @@ namespace Spatium.Tests.EditMode.Company
         /// </summary>
         /// <para>S8 T1: moved from 13702223189823881529 on purpose — the state gained its proof records (<c>CompanyState.Proofs</c>). Hashed
         /// without that one field the year is the old fingerprint exactly: nothing else moved.</para>
-        const ulong RealGoldenFingerprint = 9718638446987285669UL;
+        /// <para>S8 T5: moved from 9718638446987285669 on purpose — a proof record holds its verdict as a kind and numbers (gate-4 S8: five
+        /// new fields). Hashed without them the year is the old fingerprint exactly: nothing else moved.</para>
+        const ulong RealGoldenFingerprint = 17905774624441306212UL;
 
         [Test]
         public void The_real_numbers_golden_year_is_unchanged_and_stops_about_twelve_times()

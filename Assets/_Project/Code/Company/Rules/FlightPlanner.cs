@@ -200,7 +200,8 @@ namespace Spatium.Company.Rules
             // Money on a flight and the numbers it rests on: a flight may be planned on the estimate, but a block's first flight to an orbit
             // gets its go only when the proof is in (the proof is also the program it flies); a design the proof refused does not fly there.
             if (standing.Basis == PerformanceBasis.Refused)
-                why.Add(d.Name + " Block " + d.Block + " cannot fly to " + _scenario.Destination(dest).Name.ToLowerInvariant() + ": " + standing.Reason + ".");
+                why.Add(d.Name + " Block " + d.Block + " cannot fly to " + _scenario.Destination(dest).Name.ToLowerInvariant() +
+                        ": its proof found no way there. The design desk has the cause.");
             else if (first && standing.AwaitsProof)
                 why.Add(d.Name + " Block " + d.Block + " is still being proven to " + _scenario.Destination(dest).Name.ToLowerInvariant() +
                         ": its first flight there waits for the proof.");

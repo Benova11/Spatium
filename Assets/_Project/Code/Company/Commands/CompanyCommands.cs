@@ -96,6 +96,23 @@ namespace Spatium.Company.Commands
         public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Engineering.Proofs.Request(s, DesignId, Sheet);
     }
 
+    /// <summary>Take back the request for a draft's proofs (the desk's Cancel while they fly): the records still awaited are dropped.</summary>
+    public sealed class WithdrawProof : ICompanyCommand
+    {
+        public WithdrawProof(string designId, DesignSheet sheet)
+        {
+            DesignId = designId;
+            Sheet = sheet?.Copy();
+        }
+
+        public string DesignId { get; }
+        public DesignSheet Sheet { get; }
+        public string Kind => "prove-cancel";
+        public CommandSource Source => CommandSource.Player;
+        public string Describe() => "Stop proving a sheet of " + DesignId;
+        public RuleResult Execute(CompanyState s, ICompanyRules r) => r.Engineering.Proofs.Withdraw(s, DesignId, Sheet);
+    }
+
     /// <summary>
     /// A finished proof, carried in as data: the company never flies anything itself, so the same command log replays to the same state.
     /// Issued by the proof service when the simulation's Prove (or the stand-in) has answered.

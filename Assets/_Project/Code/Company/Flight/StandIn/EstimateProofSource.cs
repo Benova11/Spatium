@@ -22,12 +22,14 @@ namespace Spatium.Company.Flight.StandIn
             var kg = _estimator.MaxPayloadKg(sheet, destinationId);
             var at = _estimator.Estimate(sheet, destinationId, kg);
             if (kg > 0)
-                return new ProofReport(fingerprint, destinationId, true, kg, kg, at.SpeedToSpareMs, at.ReserveFraction, 0, ProofProgramSettings.None, string.Empty, 0);
-            var reason = !at.ClearsLiftoffFloor
-                ? "lift-off thrust-to-weight " + at.LiftoffThrustToWeight.ToString("0.00", CultureInfo.InvariantCulture) + " is below the floor"
-                : "not enough push: " + Math.Floor(-at.SpeedToSpareMs + 0.5).ToString(CultureInfo.InvariantCulture) + " m/s short with nothing aboard";
+                return new ProofReport(fingerprint, destinationId, true, kg, kg, at.SpeedToSpareMs, at.ReserveFraction, 0, ProofProgramSettings.None, ProofVerdict.Flies, 0);
+            // With nothing aboard: it does not clear the lift-off floor, or it is short of the speed by the estimate's own figure.
+            var shortBy = double.IsInfinity(at.SpeedToSpareMs) ? 0 : Math.Max(0, -at.SpeedToSpareMs);
+            var verdict = !at.ClearsLiftoffFloor
+                ? new ProofVerdict(ProofVerdictKind.DoesNotLiftOff, 0, at.LiftoffThrustToWeight, 1, sheet.Stages.Count, string.Empty)
+                : new ProofVerdict(ProofVerdictKind.NotEnoughSpeed, shortBy, 0, 0, sheet.Stages.Count, string.Empty);
             return new ProofReport(fingerprint, destinationId, false, 0, 0, Math.Min(0, at.SpeedToSpareMs), Math.Min(0, at.ReserveFraction), 0,
-                ProofProgramSettings.None, reason, 0);
+                ProofProgramSettings.None, verdict, 0);
         }
     }
 }
