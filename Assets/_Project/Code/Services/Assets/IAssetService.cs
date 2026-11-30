@@ -17,7 +17,10 @@ namespace Spatium.Services.Assets
         /// </summary>
         void Release(string address);
 
-        /// <summary>Loads a scene in single mode. A scene beside the running one is <see cref="IAdditiveScenes"/>'s.</summary>
+        /// <summary>
+        /// Loads a scene in single mode. A scene beside the running one is <see cref="IAdditiveScenes"/>'s; every such scene goes with
+        /// this load and is forgotten by it, so it can be loaded again.
+        /// </summary>
         UniTask LoadSceneAsync(string address, CancellationToken cancellationToken = default);
     }
 
