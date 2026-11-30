@@ -41,7 +41,7 @@ namespace Spatium.EditorTools.Dev
         const double ShortBy = 35.0;
 
         static readonly List<double> s_watchFrames = new List<double>();
-        static bool s_watchMeasuring;
+        static bool s_watchMeasuring, s_openingSkipped;
         static int s_watchFrame = -1;
         static double s_watchFrameAt;
 
@@ -155,11 +155,18 @@ namespace Spatium.EditorTools.Dev
         /// <summary>Skips a new company's opening flight (the other company scenarios start on the Board, the proofs still flying).</summary>
         static bool SkipOpening()
         {
+            if (s_openingSkipped)
+            {
+                return true;
+            }
+
             IObjectResolver watch = Watch();
             if (watch == null || !watch.Resolve<ISessionGate>().IsOpen)
             {
                 return false;
             }
+
+            s_openingSkipped = true;
 
             watch.Resolve<IWatchCommands>().SkipToResult();
             watch.Resolve<IWatchCommands>().Continue();
