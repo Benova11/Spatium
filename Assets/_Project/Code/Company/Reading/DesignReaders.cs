@@ -210,8 +210,16 @@ namespace Spatium.Company.Reading
                 fairings.Add(f.Id);
             return new SheetOptions
             {
-                Booster = new StageOptions { EngineIds = booster, MaxEngines = t.BoosterMaxEngines, TankLengthsM = _facts.Stages.TankLengths(0, t.BoosterMaxTankSteps) },
-                Upper = new StageOptions { EngineIds = upper, MaxEngines = t.UpperMaxEngines, TankLengthsM = _facts.Stages.TankLengths(1, t.UpperMaxTankSteps) },
+                Booster = new StageOptions
+                {
+                    EngineIds = booster, MaxEngines = t.BoosterMaxEngines, TankLengthsM = _facts.Stages.TankLengths(0, t.BoosterMaxTankSteps, out var wide),
+                    DiameterM = wide,
+                },
+                Upper = new StageOptions
+                {
+                    EngineIds = upper, MaxEngines = t.UpperMaxEngines, TankLengthsM = _facts.Stages.TankLengths(1, t.UpperMaxTankSteps, out var narrow),
+                    DiameterM = narrow,
+                },
                 FairingIds = fairings,
             };
         }
@@ -222,8 +230,8 @@ namespace Spatium.Company.Reading
     {
         StageView Stage(DesignSheet sheet, int stage);
 
-        /// <summary>The length of each tank step of a stage (0 = the booster), m: index 0 is step 1.</summary>
-        IReadOnlyList<double> TankLengths(int stage, int maxSteps);
+        /// <summary>The length of each tank step of a stage (0 = the booster), m: index 0 is step 1; and the stage's diameter, m (0: not known).</summary>
+        IReadOnlyList<double> TankLengths(int stage, int maxSteps, out double diameterM);
     }
 
     public sealed class StageReader : IStageReader
@@ -250,15 +258,18 @@ namespace Spatium.Company.Reading
             };
         }
 
-        public IReadOnlyList<double> TankLengths(int stage, int maxSteps)
+        public IReadOnlyList<double> TankLengths(int stage, int maxSteps, out double diameterM)
         {
             var lengths = new double[Math.Max(0, maxSteps)];
+            diameterM = 0;
             for (var step = 1; step <= maxSteps; step++)
             {
                 // The starting rocket with this one tank changed: the bill's length is the step's, whatever the rest of the sheet.
                 var sheet = _scenario.StartingDesign.Sheet.Copy();
                 (stage == 0 ? sheet.Booster : sheet.Upper).TankSteps = step;
-                lengths[step - 1] = _inputs.Bill(_mapper.ToFlight(sheet)).Stages[stage].LengthM;
+                var tanks = _inputs.Bill(_mapper.ToFlight(sheet)).Stages[stage];
+                lengths[step - 1] = tanks.LengthM;
+                diameterM = tanks.DiameterM;
             }
             return lengths;
         }

@@ -243,6 +243,9 @@ namespace Spatium.Company.Reading
         public IReadOnlyList<string> EngineIds { get; internal set; }
         public int MaxEngines { get; internal set; }
         public IReadOnlyList<double> TankLengthsM { get; internal set; }
+
+        /// <summary>The stage's diameter, m; 0 when the flight side does not say.</summary>
+        public double DiameterM { get; internal set; }
     }
 
     /// <summary>The sheet's ranges (the scenario's limits and the flight side's tank lengths): fixed for a year, read once.</summary>

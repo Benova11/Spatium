@@ -58,14 +58,15 @@ namespace Spatium.Gameplay.Company.Proving
     /// </summary>
     public sealed class ProofActivity
     {
-        public static readonly ProofActivity Idle = new ProofActivity(string.Empty, string.Empty, string.Empty, string.Empty, 0, 0, null, double.NaN, 0);
+        public static readonly ProofActivity Idle = new ProofActivity(string.Empty, string.Empty, string.Empty, 0, string.Empty, 0, 0, null, double.NaN, 0);
 
-        public ProofActivity(string fingerprint, string destinationId, string designId, string stage, int flights, int planned, ProofRehearsal last,
+        public ProofActivity(string fingerprint, string destinationId, string designId, int block, string stage, int flights, int planned, ProofRehearsal last,
             double bestReserveMs, double bestPayloadKg)
         {
             Fingerprint = fingerprint;
             DestinationId = destinationId;
             DesignId = designId;
+            Block = block;
             Stage = stage;
             Flights = flights;
             Planned = planned;
@@ -78,6 +79,9 @@ namespace Spatium.Gameplay.Company.Proving
         public string Fingerprint { get; }
         public string DestinationId { get; }
         public string DesignId { get; }
+
+        /// <summary>The block the record is for: the design's own, or its next — a draft on the desk.</summary>
+        public int Block { get; }
 
         /// <summary>The simulation's stage name: "trim", "payload" or "engine out".</summary>
         public string Stage { get; }
@@ -233,7 +237,7 @@ namespace Spatium.Gameplay.Company.Proving
                 ProofRehearsal last = o == null || program == null ? null
                     : new ProofRehearsal(p.Flights, p.Payload, program.PitchOverSpeed, program.PitchKick, program.MaxDynamicPressure, BeatOf(o.Kind), o.ReachedOrbit,
                         o.ReachedOrbit ? o.ResidualDeltaV : 0, o.Shortfall, o.Reason);
-                _progress.Report(new ProofActivity(_ticket.Fingerprint, _ticket.DestinationId, _ticket.DesignId, p.Stage, p.Flights, p.Planned, last,
+                _progress.Report(new ProofActivity(_ticket.Fingerprint, _ticket.DestinationId, _ticket.DesignId, _ticket.Block, p.Stage, p.Flights, p.Planned, last,
                     p.Best != null ? p.Best.ResidualDeltaV : double.NaN, p.BestPayload));
             }
         }

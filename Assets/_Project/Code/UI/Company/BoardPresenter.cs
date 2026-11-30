@@ -11,103 +11,11 @@ using Spatium.Gameplay.Company.Flow;
 using Spatium.Gameplay.Company.Proving;
 using Spatium.Gameplay.Company.Session;
 using Spatium.Services.Input;
+using Spatium.UI.Formatting;
 using VContainer.Unity;
 
 namespace Spatium.UI.Company
 {
-    /// <summary>The company's read models the Board shows, as one dependency (the scenario's definitions for names only).</summary>
-    public sealed class BoardReaders
-    {
-        public BoardReaders(ICompanyOverviewReader overview, IFactoryAndPadReader factory, IJobsBoardReader jobs, IManifestReader manifest, IEventsReader events,
-            ITimelineReader timeline, BoardNames names)
-        {
-            Overview = overview;
-            Factory = factory;
-            Jobs = jobs;
-            Manifest = manifest;
-            Events = events;
-            Timeline = timeline;
-            Names = names;
-        }
-
-        public ICompanyOverviewReader Overview { get; }
-        public IFactoryAndPadReader Factory { get; }
-        public IJobsBoardReader Jobs { get; }
-        public IManifestReader Manifest { get; }
-        public IEventsReader Events { get; }
-        public ITimelineReader Timeline { get; }
-        public BoardNames Names { get; }
-    }
-
-    /// <summary>The calendar, the Record's summary and the names of things by id (definitions: immutable data).</summary>
-    public sealed class BoardNames
-    {
-        readonly ScenarioDefinition _scenario;
-
-        public BoardNames(ScenarioDefinition scenario, ICompanyCalendar calendar, IRecordReader record, IDesignDeskReader desk)
-        {
-            Desk = desk;
-            _scenario = scenario;
-            Calendar = calendar;
-            Record = record;
-        }
-
-        public ICompanyCalendar Calendar { get; }
-        public IRecordReader Record { get; }
-
-        /// <summary>The designs (their names: a proof names its design by id).</summary>
-        public IDesignDeskReader Desk { get; }
-
-        public string Destination(string id) => _scenario.Destination(id).Name;
-
-        public string Engine(string id) => _scenario.HasEngine(id) ? _scenario.Engine(id).Name : id;
-
-        public string Job(string id) => _scenario.Job(id).Name;
-    }
-
-    /// <summary>What moves under the Board without a decision of the player's: the halt, the proof under way, the revision, the screen that is up.</summary>
-    public sealed class BoardLive
-    {
-        public BoardLive(IYearRunReader run, IProofActivityReader proofs, ICompanyRevision revision, ICompanyScreenReader screens)
-        {
-            Run = run;
-            Proofs = proofs;
-            Revision = revision;
-            Screens = screens;
-        }
-
-        public IYearRunReader Run { get; }
-        public IProofActivityReader Proofs { get; }
-        public ICompanyRevision Revision { get; }
-        public ICompanyScreenReader Screens { get; }
-    }
-
-    /// <summary>What the Board can do: the company's commands, the moves between screens, the way out.</summary>
-    public sealed class BoardActions
-    {
-        public BoardActions(ICompanyCommands commands, ICompanyFlow flow, ICompanyExit exit)
-        {
-            Commands = commands;
-            Flow = flow;
-            Exit = exit;
-        }
-
-        public ICompanyCommands Commands { get; }
-        public ICompanyFlow Flow { get; }
-        public ICompanyExit Exit { get; }
-    }
-
-    /// <summary>The Board's commands for scripted runs (captures, tests): what its keys and buttons do.</summary>
-    public interface IBoardCommands
-    {
-        /// <summary>Enter.</summary>
-        void Run();
-
-        void Sign(string jobId);
-
-        void Go(string manifestEntryId);
-    }
-
     /// <summary>
     /// Fills the Board from the company's read models (year-one UX §2; S8 T3) and turns its keys and buttons into commands. The read
     /// models are read again only when the company changed (<see cref="ICompanyRevision"/>), the halt on screen moved or another screen
@@ -154,8 +62,16 @@ namespace Spatium.UI.Company
                 return;
             }
 
-            Keys(_input.Read());
+            // A key belongs to the screen that was already up when it was pressed: on the frame a screen changes, the presenter that
+            // ticks second must not act on the key that changed it (Esc on the desk is not also Esc on the Board).
             CompanyScreen screen = _live.Screens.Screen;
+            CompanyInputFrame keys = _input.Read();
+            if (screen == _screen)
+            {
+                Keys(keys);
+                screen = _live.Screens.Screen;
+            }
+
             if (_live.Revision.Revision != _revision || _live.Run.EventsShown != _shown || screen != _screen)
             {
                 _revision = _live.Revision.Revision;
@@ -212,6 +128,12 @@ namespace Spatium.UI.Company
 
         void Keys(CompanyInputFrame keys)
         {
+            if (_live.Screens.Screen == CompanyScreen.Design)
+            {
+                // The design desk has its own keys (DesignDeskPresenter).
+                return;
+            }
+
             if (_live.Screens.Screen != CompanyScreen.Board)
             {
                 // A placeholder's only way is back.
@@ -310,13 +232,14 @@ namespace Spatium.UI.Company
 
         void Refresh()
         {
-            ICompanyCalendar calendar = _readers.Names.Calendar;
+            ICompanyFormatter calendar = _readers.Names.Format;
             CompanyView company = _readers.Overview.Company();
             FactoryAndPadView factory = _readers.Factory.FactoryAndPad();
             int today = company.Today;
-            _view.SetTopBar(company.Name.ToUpperInvariant(), BoardText.Cash + " " + BoardText.Money(company.CashM), BoardText.Net + " " + BoardText.NetAMonth(company.NetMPerMonth),
-                BoardText.Rockets + " " + BoardText.RocketsLine(factory, calendar), BoardText.Pad + " " + BoardText.PadLine(factory, calendar, today),
-                BoardText.IsoDate(calendar, today));
+            _view.SetTopBar(company.Name.ToUpperInvariant(), BoardText.Cash + " " + calendar.Money(company.CashM),
+                BoardText.Net + " " + BoardText.NetAMonth(calendar, company.NetMPerMonth),
+                BoardText.Rockets + " " + BoardText.RocketsLine(calendar, factory), BoardText.Pad + " " + BoardText.PadLine(calendar, factory, today),
+                calendar.IsoDate(today));
 
             ShowHalt(company, calendar);
             ShowQuestions(calendar);
@@ -332,18 +255,18 @@ namespace Spatium.UI.Company
             _designs.Clear();
             foreach (DesignView design in _readers.Names.Desk.Designs())
             {
-                _designs[design.Id] = design.Name + " Block " + design.Block.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                _designs[design.Id] = design.Name;
             }
 
             ShowJobs(company, calendar, today);
             IReadOnlyList<NewsView> news = _readers.Events.News();
-            _view.SetNews(news.Count > 0 ? BoardText.News(news[news.Count - 1], calendar, company.RivalShortName) : BoardText.NoNews);
+            _view.SetNews(news.Count > 0 ? BoardText.News(calendar, news[news.Count - 1], company.RivalShortName) : BoardText.NoNews);
             ShowCalendar(calendar, today, company);
             ShowScreen(company);
             ShowProof();
         }
 
-        void ShowHalt(CompanyView company, ICompanyCalendar calendar)
+        void ShowHalt(CompanyView company, ICompanyFormatter calendar)
         {
             if (_report.Count > 0)
             {
@@ -368,7 +291,7 @@ namespace Spatium.UI.Company
             _view.SetHalt(BoardText.HaltTitle(calendar, halt.DayOfYear, halt.Events.Count), lines, BoardText.HaltHint, true);
         }
 
-        void ShowQuestions(ICompanyCalendar calendar)
+        void ShowQuestions(ICompanyFormatter calendar)
         {
             var cards = new List<QuestionCard>();
             foreach (QuestionView question in _readers.Events.Questions())
@@ -379,7 +302,7 @@ namespace Spatium.UI.Company
                     answers.Add(BoardText.Answer(answer));
                 }
 
-                cards.Add(new QuestionCard(question.Id, BoardText.Question(question, calendar,
+                cards.Add(new QuestionCard(question.Id, BoardText.Question(calendar, question,
                     string.IsNullOrEmpty(question.EngineId) ? string.Empty : _readers.Names.Engine(question.EngineId),
                     string.IsNullOrEmpty(question.JobId) ? string.Empty : _readers.Names.Job(question.JobId)), answers));
             }
@@ -390,17 +313,18 @@ namespace Spatium.UI.Company
         /// <summary>From the rows read at the last refresh: the proof's stream re-words them without asking the read models again.</summary>
         void ShowManifest()
         {
-            ICompanyCalendar calendar = _readers.Names.Calendar;
+            ICompanyFormatter calendar = _readers.Names.Format;
             ProofActivity activity = _live.Proofs.Current;
             var lines = new List<ManifestLine>(_manifest.Count);
             foreach (ManifestRowView row in _manifest)
             {
-                bool proving = activity.Running && activity.DesignId == row.DesignId && activity.DestinationId == row.DestinationId;
+                // A flight that has its go offered is proven already: a proof under way for the same rocket is a draft's on the desk.
+                bool proving = !row.CanFlyNow && activity.Running && activity.DesignId == row.DesignId && activity.DestinationId == row.DestinationId;
                 string status = row.FirstFlight
-                    ? BoardText.FirstFlight + " · " + (proving ? BoardText.Proving(activity) : row.CanFlyNow ? BoardText.FlightWaitsForGo : First(row.Reasons))
+                    ? BoardText.FirstFlight + " · " + (proving ? BoardText.Proving(calendar, activity) : row.CanFlyNow ? BoardText.FlightWaitsForGo : First(row.Reasons))
                     : BoardText.RouteFlight + (row.Hold == ManifestHold.Held ? " · " + BoardText.Held : string.Empty) +
                       (row.CanFlyNow || row.Reasons.Count == 0 ? string.Empty : " · " + First(row.Reasons));
-                lines.Add(new ManifestLine(row.EntryId, BoardText.ManifestRow(row, calendar, _readers.Names.Destination(row.DestinationId)), status, row.FirstFlight,
+                lines.Add(new ManifestLine(row.EntryId, BoardText.ManifestRow(calendar, row, _readers.Names.Destination(row.DestinationId)), status, row.FirstFlight,
                     row.FirstFlight && row.CanFlyNow));
             }
 
@@ -409,7 +333,7 @@ namespace Spatium.UI.Company
 
         static string First(IReadOnlyList<string> reasons) => reasons.Count > 0 ? reasons[0] : string.Empty;
 
-        void ShowJobs(CompanyView company, ICompanyCalendar calendar, int today)
+        void ShowJobs(CompanyView company, ICompanyFormatter calendar, int today)
         {
             var cards = new List<JobCard>();
             foreach (JobView job in _readers.Jobs.Jobs())
@@ -420,26 +344,26 @@ namespace Spatium.UI.Company
                     continue;
                 }
 
-                var lines = new List<string> { BoardText.JobCustomer(job), BoardText.JobPayload(job), BoardText.JobTerms(job, calendar) };
+                var lines = new List<string> { BoardText.JobCustomer(job), BoardText.JobPayload(calendar, job), BoardText.JobTerms(calendar, job) };
                 if (signed)
                 {
                     lines.Add(BoardText.Signed + " · " + BoardText.SignedOn(job));
                 }
 
                 FitTone tone = job.Fit.State == FitState.Fits ? FitTone.Fits : job.Fit.State == FitState.Marginal ? FitTone.Marginal : FitTone.Short;
-                cards.Add(new JobCard(job.Id, BoardText.JobHeading(job), job.Title, lines, signed ? string.Empty : BoardText.RivalBid(job, company.RivalShortName, today),
-                    BoardText.Fit(job.Fit), tone, signed));
+                cards.Add(new JobCard(job.Id, BoardText.JobHeading(job), job.Title, lines, signed ? string.Empty : BoardText.RivalBid(calendar, job, company.RivalShortName, today),
+                    BoardText.Fit(calendar, job.Fit), tone, signed));
             }
 
             _view.SetJobs(cards, BoardText.NoJobs);
         }
 
-        void ShowCalendar(ICompanyCalendar calendar, int today, CompanyView company)
+        void ShowCalendar(ICompanyFormatter calendar, int today, CompanyView company)
         {
             var marks = new List<CalendarMark>();
             for (int day = today + TickDays; day <= today + CalendarDays && day <= company.YearEndDay; day += TickDays)
             {
-                marks.Add(new CalendarMark((day - today) / (float)CalendarDays, BoardText.Date(calendar, day), CalendarMarkKind.Tick));
+                marks.Add(new CalendarMark((day - today) / (float)CalendarDays, calendar.Date(day), CalendarMarkKind.Tick));
             }
 
             TimelineMarker next = null;
@@ -468,10 +392,17 @@ namespace Spatium.UI.Company
                 return;
             }
 
+            if (_screen == CompanyScreen.Design)
+            {
+                // The design desk is its own view over the Board's body; the top bar stays (UX §1.1).
+                _view.SetScreen(1, string.Empty, string.Empty);
+                return;
+            }
+
             string body = _screen == CompanyScreen.Record
-                ? BoardText.RecordBody(_readers.Names.Record.Summary(), company.Outcome) + " " + BoardText.PlaceholderBody
+                ? BoardText.RecordBody(_readers.Names.Format, _readers.Names.Record.Summary(), company.Outcome) + " " + BoardText.PlaceholderBody
                 : BoardText.PlaceholderBody;
-            _view.SetScreen(_screen == CompanyScreen.Design ? 1 : _screen == CompanyScreen.Record ? 2 : -1, BoardText.PlaceholderTitle(_screen), body);
+            _view.SetScreen(_screen == CompanyScreen.Record ? 2 : -1, BoardText.PlaceholderTitle(_screen), body);
         }
 
         void ShowProof()
@@ -488,7 +419,9 @@ namespace Spatium.UI.Company
                     design = activity.DesignId;
                 }
 
-                _view.SetProof(BoardText.ProofLine(activity, design, _readers.Names.Destination(activity.DestinationId)));
+                // The block is the proof's own: a draft on the desk is proven as the design's next block, not the one built.
+                design += " Block " + _readers.Names.Format.Count(activity.Block);
+                _view.SetProof(BoardText.ProofLine(_readers.Names.Format, activity, design, _readers.Names.Destination(activity.DestinationId)));
             }
 
             ShowManifest();

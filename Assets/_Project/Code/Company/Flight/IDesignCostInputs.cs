@@ -16,17 +16,21 @@ namespace Spatium.Company.Flight
         public int Count { get; }
     }
 
-    /// <summary>One stage's tanks: propellant held and tank length.</summary>
+    /// <summary>One stage's tanks: propellant held, tank length, and how wide they are (0 when the flight side does not say).</summary>
     public sealed class StageTanks
     {
-        public StageTanks(double propellantKg, double lengthM)
+        public StageTanks(double propellantKg, double lengthM, double diameterM)
         {
             PropellantKg = propellantKg;
             LengthM = lengthM;
+            DiameterM = diameterM;
         }
 
         public double PropellantKg { get; }
         public double LengthM { get; }
+
+        /// <summary>The stage's diameter, m (what a drawing to scale needs); 0 when not known.</summary>
+        public double DiameterM { get; }
     }
 
     /// <summary>

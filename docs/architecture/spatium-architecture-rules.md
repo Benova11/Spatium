@@ -220,7 +220,10 @@ Editor-only: Spatium.EditorTools · Tests: Spatium.Tests.EditMode, Spatium.Tests
   in Company or Core. A contract returns a refusal in plain words; an adapter never throws for a sheet the parts cannot build.
 - Company state changes only by command through the session (`ICompanyCommands` for screens); a result that arrives from
   the flight side (a proof) is itself a command, applied on the main thread. Screens read the company's read models
-  when its revision moves, never per frame.
+  when its revision moves, never per frame. A read model too slow for a frame (a draft's instant estimate, the chief
+  engineer's search) is read off the main thread on a copy of the state made on it, and handed back there (`IDeskReadings`).
+  A screen's own working state (the desk's draft) is not company state; a proof's verdict is a kind and its numbers, worded
+  by the UI text tables, and company numbers are formatted by `ICompanyFormatter` only.
 - Diagnostics and dev/test tooling live in their own assemblies, out of shipping builds. Editor tooling and
   test assemblies may reference `Spatium.App` and Addressables when they need to (the scaffold builds the scope
   prefabs); no shipped assembly may.

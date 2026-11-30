@@ -38,6 +38,13 @@ namespace Spatium.Gameplay.Company
     public interface IProofActivityReader
     {
         ProofActivity Current { get; }
+
+        /// <summary>
+        /// The rehearsals of the newest proof flown — the one under way, or the last that finished — copied into <paramref name="into"/> in
+        /// the order they landed (a frame can see several land; none is lost between two reads). Returns the newest snapshot of that proof:
+        /// which record it is, and where it stood; <see cref="ProofActivity.Idle"/> when none has flown yet.
+        /// </summary>
+        ProofActivity Rehearsals(List<ProofRehearsal> into);
     }
 
     public sealed class ProofService : IProofService, IProofActivityReader, IDisposable
@@ -62,6 +69,8 @@ namespace Spatium.Gameplay.Company
         }
 
         public ProofActivity Current => _latest.Value;
+
+        public ProofActivity Rehearsals(List<ProofRehearsal> into) => _latest.CopyRehearsals(into);
 
         /// <summary>The scope is going: the run under way is cancelled (its flights stop at their next step) and nothing is accepted after.</summary>
         public void Dispose()
@@ -219,7 +228,39 @@ namespace Spatium.Gameplay.Company
                 set => _value = value;
             }
 
-            public void Report(ProofActivity value) => _value = value;
+            // The rehearsals of the newest proof, kept as they land (worker threads) for the desk's list (the main thread).
+            readonly List<ProofRehearsal> _rehearsals = new List<ProofRehearsal>();
+            ProofActivity _logged = ProofActivity.Idle;
+
+            public void Report(ProofActivity value)
+            {
+                lock (_rehearsals)
+                {
+                    if (value.Fingerprint != _logged.Fingerprint || value.DestinationId != _logged.DestinationId)
+                    {
+                        _rehearsals.Clear();
+                    }
+
+                    if (value.Last != null && (_rehearsals.Count == 0 || _rehearsals[_rehearsals.Count - 1].Index != value.Last.Index))
+                    {
+                        _rehearsals.Add(value.Last);
+                    }
+
+                    _logged = value;
+                }
+
+                _value = value;
+            }
+
+            public ProofActivity CopyRehearsals(List<ProofRehearsal> into)
+            {
+                lock (_rehearsals)
+                {
+                    into.Clear();
+                    into.AddRange(_rehearsals);
+                    return _logged;
+                }
+            }
         }
     }
 }

@@ -41,6 +41,9 @@ namespace Spatium.EditorTools.Setup
                 ?? throw new System.InvalidOperationException($"{BoardPath} is not imported.");
             var view = boardObject.AddComponent<BoardView>();
             ContentUtil.Write(view, ("_document", document));
+            // The design desk lives in the Board's document (over its body, under its top bar): a second passive view on the same tree.
+            var desk = boardObject.AddComponent<DesignDeskView>();
+            ContentUtil.Write(desk, ("_document", document));
 
             var scope = new GameObject("CompanyLifetimeScope").AddComponent<CompanyLifetimeScope>();
             ContentUtil.Write(scope,
@@ -49,7 +52,8 @@ namespace Spatium.EditorTools.Setup
                 ("_simulation", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Session.SimulationSettingsAsset>(PresentationContentBuilder.SimulationSettingsPath)),
                 ("_planningSettings", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Planning.PlanningSettingsAsset>(PresentationContentBuilder.PlanningSettingsPath)),
                 ("_flightControl", AssetDatabase.LoadAssetAtPath<Spatium.Gameplay.Flight.FlightControlSettings>(VehicleContentBuilder.FlightControlPath)),
-                ("_board", view));
+                ("_board", view),
+                ("_desk", desk));
 
             EditorSceneManager.SaveScene(scene, scenePath);
         }
