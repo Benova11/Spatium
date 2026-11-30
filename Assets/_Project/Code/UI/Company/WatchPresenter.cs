@@ -77,6 +77,63 @@ namespace Spatium.UI.Company
         readonly List<WatchRow> _rows = new List<WatchRow>();
         bool _bound, _named, _hinted, _resultShown;
         float _hint;
+        PadKey _pad;
+        StripKey _strip;
+
+        /// <summary>What the pad's panel last said, as the values its words come from.</summary>
+        readonly struct PadKey : IEquatable<PadKey>
+        {
+            readonly WatchStage _stage;
+            readonly int _flights, _planned;
+            readonly bool _set;
+
+            public PadKey(WatchStage stage, int flights, int planned)
+            {
+                _stage = stage;
+                _flights = flights;
+                _planned = planned;
+                _set = true;
+            }
+
+            public bool Equals(PadKey other) => _set == other._set && _stage == other._stage && _flights == other._flights && _planned == other._planned;
+        }
+
+        /// <summary>What the strip last showed, as the values its words come from (each rounded to what is shown).</summary>
+        readonly struct StripKey : IEquatable<StripKey>
+        {
+            readonly WatchPhase _phase;
+            readonly long _clock, _altitude, _speed, _reserve, _spare, _callValue, _rate, _target;
+            readonly int _tone, _call, _passed, _lost, _shot, _rehearsals;
+            readonly bool _live, _manual, _set;
+
+            public StripKey(WatchPhase phase, long clock, long altitude, long speed, long reserve, long spare, int tone, bool live, int call, long callValue, int passed,
+                int lost, long rate, int shot, bool manual, int rehearsals, long target)
+            {
+                _phase = phase;
+                _clock = clock;
+                _altitude = altitude;
+                _speed = speed;
+                _reserve = reserve;
+                _spare = spare;
+                _tone = tone;
+                _live = live;
+                _call = call;
+                _callValue = callValue;
+                _passed = passed;
+                _lost = lost;
+                _rate = rate;
+                _shot = shot;
+                _manual = manual;
+                _rehearsals = rehearsals;
+                _target = target;
+                _set = true;
+            }
+
+            public bool Equals(StripKey o) => _set == o._set && _phase == o._phase && _clock == o._clock && _altitude == o._altitude && _speed == o._speed &&
+                                              _reserve == o._reserve && _spare == o._spare && _tone == o._tone && _live == o._live && _call == o._call &&
+                                              _callValue == o._callValue && _passed == o._passed && _lost == o._lost && _rate == o._rate && _shot == o._shot &&
+                                              _manual == o._manual && _rehearsals == o._rehearsals && _target == o._target;
+        }
 
         public WatchPresenter(WatchView view, WatchScreenFlight flight, WatchScreenCompany company, IWatchInput input)
         {
@@ -102,8 +159,16 @@ namespace Spatium.UI.Company
             ICompanyFormatter format = _company.Format;
             if (dawn)
             {
-                _view.SetDawn(ticket.Title, WatchText.Carrying(ticket), WatchText.PadStatus(_company.Desk.Stage, _company.Proofs.Current, format),
-                    WatchText.LiftOffIn(format, _flight.Flight.MissionTime), true);
+                // Worded again only when what it says moved (a rehearsal landed, the desk's stage changed): never every frame.
+                ProofActivity proof = _company.Proofs.Current;
+                var pad = new PadKey(_company.Desk.Stage, proof.Flights, proof.Planned);
+                if (!pad.Equals(_pad))
+                {
+                    _pad = pad;
+                    _view.SetDawn(ticket.Title, WatchText.Carrying(ticket), WatchText.PadStatus(_company.Desk.Stage, proof, format),
+                        WatchText.LiftOffIn(format, _flight.Flight.MissionTime), true);
+                }
+
                 return;
             }
 
@@ -247,6 +312,18 @@ namespace Spatium.UI.Company
             bool result = phase == WatchPhase.Result;
             double rate = flight.Rate;
             double clock = result && flight.Skipped && _company.Desk.Plan != null ? _company.Desk.Plan.Record.FlightTime : flight.MissionTime;
+            // The strip is worded again only when a figure it shows moved by what it shows (a second, a metre, a tenth of a per cent).
+            ProofActivity proofs = _company.Proofs.Current;
+            var shown = new StripKey(phase, (long)Math.Floor(clock), (long)Math.Round(readout.Altitude), (long)Math.Round(readout.Speed),
+                (long)Math.Round(readout.Reserve * 10000.0), (long)Math.Round(readout.SpeedToSpare), (int)readout.Tone, readout.ReserveIsLive, (int)readout.Call,
+                (long)Math.Round(readout.CallValue * 1000.0), flight.BeatsPassed, flight.LostAtBeat, (long)Math.Round(rate * 10.0), (int)_flight.Camera.Shot, _flight.Camera.Manual,
+                proofs.Flights, double.IsNaN(readout.TargetSpeed) ? -1 : (long)Math.Round(readout.TargetSpeed));
+            if (shown.Equals(_strip))
+            {
+                return;
+            }
+
+            _strip = shown;
             _view.SetChapters(WatchText.Chapters, flight.BeatsPassed, flight.LostAtBeat);
             _view.SetLive(result ? WatchText.Result : WatchText.Live, rate > 1.01 && !result ? format.Rate(rate) : string.Empty, ticket.Title + " · " + ticket.Cargo,
                 WatchText.CameraLine(_flight.Camera.Shot, _flight.Camera.Manual));

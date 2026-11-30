@@ -37,7 +37,8 @@ namespace Spatium.UI.Company
 
         static readonly string[] Tens = { string.Empty, "ten", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety" };
 
-        static readonly string[] BeatWords = { "at lift-off", "at max-q", "at staging", "on the upper stage", "on the upper stage", "at orbit" };
+        /// <summary>Where a part failed, by the company's beat (<c>FlightBeat</c>: lift-off, max-q, staging, the upper stage's burn, orbit).</summary>
+        static readonly string[] BeatWords = { "at lift-off", "at max-q", "at staging", "on the upper stage", "just short of orbit" };
 
         public static string CameraLine(DirectorShotKind shot, bool manual) => "Camera: " + ShotNames[(int)shot] + (manual ? " (yours)" : string.Empty);
 

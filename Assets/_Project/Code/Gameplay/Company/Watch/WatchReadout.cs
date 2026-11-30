@@ -48,7 +48,7 @@ namespace Spatium.Gameplay.Company.Watch
         Orbit = 12,
         Released = 13,
 
-        /// <summary>A part failed: <see cref="IWatchReadout.CallValue"/> is the beat index it was lost at.</summary>
+        /// <summary>A part failed: <see cref="IWatchReadout.CallValue"/> is the company's beat it failed at (a <c>FlightBeat</c>).</summary>
         PartFailed = 14,
 
         /// <summary>The stage ran dry: <see cref="IWatchReadout.CallValue"/> is the speed it was short by, m/s.</summary>
@@ -106,7 +106,6 @@ namespace Spatium.Gameplay.Company.Watch
         readonly IBodyCatalog _bodies;
         readonly WatchSettings _settings;
         double _calledReserve = double.NaN, _atOrbit = double.NaN;
-        bool _frozen;
 
         public WatchReadout(IWatchDeskReader desk, IWatchFlight flight, IWatchSimulation sim, IBodyCatalog bodies, WatchSettings settings)
         {
@@ -155,12 +154,13 @@ namespace Spatium.Gameplay.Company.Watch
 
             TargetSpeed = plan != null ? plan.TargetSpeed : double.NaN;
             ProvenReserve = record.NominalReserveFraction;
-            if (!_frozen)
+            // A part's failure freezes the bar where it stood (UX §5.4); a shortfall is the bar's own story and goes on to its end.
+            bool frozen = ticket.PartFails && (_flight.PropulsionLost || _flight.Phase == WatchPhase.Lost);
+            if (!frozen)
             {
                 Margins(record, plan, flying ? vehicle : null, result);
             }
 
-            _frozen = _flight.PropulsionLost || _flight.Phase == WatchPhase.Lost;
             Say(record, plan, flying ? vehicle : null);
         }
 
@@ -173,8 +173,9 @@ namespace Spatium.Gameplay.Company.Watch
             double reserve = proven;
             bool live = false;
             WatchPhase phase = _flight.Phase;
-            if (result || phase == WatchPhase.Result)
+            if (result || phase == WatchPhase.Result || phase == WatchPhase.Lost)
             {
+                // The flight is over: what the company books (a flight lost for want of fuel reads short).
                 reserve = record.ActualReserveFraction;
             }
             else if (phase == WatchPhase.Orbit || phase == WatchPhase.Released)
@@ -233,7 +234,7 @@ namespace Spatium.Gameplay.Company.Watch
                     {
                         if (_desk.Ticket.PartFails)
                         {
-                            Set(WatchCall.PartFailed, Math.Max(0, _flight.LostAtBeat));
+                            Set(WatchCall.PartFailed, (int)record.FailureBeat);
                         }
                         else
                         {
@@ -250,7 +251,7 @@ namespace Spatium.Gameplay.Company.Watch
 
             if (_flight.PropulsionLost)
             {
-                Set(WatchCall.PartFailed, Math.Max(0, _flight.LostAtBeat));
+                Set(WatchCall.PartFailed, (int)record.FailureBeat);
                 return;
             }
 

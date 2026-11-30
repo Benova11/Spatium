@@ -95,18 +95,17 @@ namespace Spatium.EditorTools.Dev
             }, 0, () => Phase(WatchPhase.Ascent) && Flight().MissionTime >= 30);
             Shot("06_max_q", () => Past(WatchBeatKind.MaxQ, 0.5), 0);
             Then(Skip, 30, () => Past(WatchBeatKind.MaxQ, 4));
-            Shot("07_staging_onboard", () => Past(WatchBeatKind.Staging, 1.2), 0);
-            Shot("08_staging_second_engine", () => Past(WatchBeatKind.Staging, 6), 0);
-            Then(Skip, 2, () => Past(WatchBeatKind.Staging, 8));
-            Shot("09_nose_cover_release", () => Past(WatchBeatKind.NoseCover, 0.8), 0);
-            Shot("10_upper_stage_with_the_margins", () => Past(WatchBeatKind.NoseCover, 40), 0);
+            Shot("07_staging_onboard", () => Past(WatchBeatKind.Staging, -0.6), 0);
+            Shot("08_separation_and_nose_cover", () => Past(WatchBeatKind.Staging, 1.6), 0);
+            Shot("09_second_engine_nose_cover_away", () => Past(WatchBeatKind.Staging, 6), 0);
+            Shot("10_upper_stage_with_the_margins", () => Past(WatchBeatKind.NoseCover, 24), 0);
             Then(() =>
             {
                 Watch().Resolve<IDirectorCameraCommands>().CycleShot();
                 Debug.Log($"PlayCapture: camera cycled by hand to {Watch().Resolve<IDirectorCameraCommands>().Shot}.");
-            }, 2, () => Past(WatchBeatKind.NoseCover, 42));
-            Shot("11_manual_camera", () => Past(WatchBeatKind.NoseCover, 44), 10);
-            Then(Skip, 2, () => Past(WatchBeatKind.NoseCover, 46));
+            }, 2, () => Past(WatchBeatKind.NoseCover, 26));
+            Shot("11_manual_camera", () => Past(WatchBeatKind.NoseCover, 28), 10);
+            Then(Skip, 2, () => Past(WatchBeatKind.NoseCover, 30));
             Shot("12_last_seconds", () => Past(WatchBeatKind.CutOff, -8), 0);
             Shot("13_cut_off_in_orbit", () => Phase(WatchPhase.Orbit), 30);
             Shot("14_payload_release", () => Phase(WatchPhase.Released), 100);
@@ -129,8 +128,6 @@ namespace Spatium.EditorTools.Dev
             Then(() => LogPlan(Desk()), 0, () => Phase(WatchPhase.Ascent));
             Then(Skip, 0, () => Phase(WatchPhase.Ascent) && Flight().MissionTime >= 3);
             Then(Skip, 0, () => Past(WatchBeatKind.MaxQ, 3));
-            Then(Skip, 0, () => Past(WatchBeatKind.Staging, 6));
-            Then(Skip, 0, () => Past(WatchBeatKind.NoseCover, 6));
             Shot("17_short_guidance_calls_it", () => Phase(WatchPhase.Lost), 90);
             Shot("18_short_failure_card", () => Phase(WatchPhase.Result), 30);
             Then(() =>

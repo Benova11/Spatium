@@ -210,7 +210,7 @@ namespace Spatium.Tests.EditMode.App
                 WatchDirector watchedShort = Watch(scope, new HeldDesk(shortTicket, heavy, shortPlan), double.PositiveInfinity);
                 Assert.That(watchedShort.Check.ReachedOrbit, Is.False, "and it visibly falls short when watched");
                 Assert.That(watchedShort.Check.SameVerdict, Is.True);
-                Assert.That(watchedShort.LostAtBeat, Is.GreaterThan((int)WatchBeatKind.Staging), "it is lost on the upper stage, not before");
+                Assert.That(watchedShort.LostAtBeat, Is.GreaterThanOrEqualTo((int)WatchBeatKind.Staging), "it is lost on the upper stage (the guidance's verdict comes with the staging), not on the booster");
                 Assert.That(watchedShort.BeatsPassed, Is.LessThan(watchedShort.Beats.Count), "and never reaches its cut-off");
 
                 // ---- A first flight from the Manifest: watched, the year is the year of the same go given unwatched.

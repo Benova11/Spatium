@@ -339,6 +339,10 @@ namespace Spatium.Gameplay.Company.Watch
                 PropulsionLost = true;
                 LostAtBeat = BeatsPassed;
                 _sim.LoseEngines();
+                // The flight is lost here (UX §5.4: the moment is held, then the card): what the dead vehicle does next — a stage
+                // dropped, a long fall — is the record's to finish, not the spectator's to sit through.
+                End(AscentVerdict.Ended);
+                return false;
             }
 
             AscentVerdict verdict = _sim.Verdict(_plan.Program);
