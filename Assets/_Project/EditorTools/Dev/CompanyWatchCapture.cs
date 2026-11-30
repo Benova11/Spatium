@@ -165,6 +165,11 @@ namespace Spatium.EditorTools.Dev
         {
             IObjectResolver c = Company();
             FlightRecord flown = c.Resolve<ICompanyStateCopier>().CopyOf(State().Flights)[0];
+            // A flight with little to spare: the rocket carrying what its proof was flown with, where the proof's own reserve is the nominal.
+            DesignProof proof = State().Proofs.First(p => p.DestinationId == flown.DestinationId && p.Status == ProofStatus.Proven && p.DesignId == flown.DesignId);
+            flown.PayloadKg = proof.DesignPayloadKg;
+            flown.NominalSpeedToSpareMs = proof.ReserveMs;
+            flown.NominalReserveFraction = proof.ReserveFraction;
             double share = flown.NominalSpeedToSpareMs > 0 ? flown.NominalReserveFraction / flown.NominalSpeedToSpareMs : 0;
             flown.Number = State().Flights.Count + 1;
             flown.Succeeded = false;
@@ -177,7 +182,7 @@ namespace Spatium.EditorTools.Dev
             // The day turns bad in two steps, as a resolver's draw would tell it: a little after lift-off, more after staging.
             flown.ReserveAfterLiftoff = flown.NominalReserveFraction * 0.7;
             flown.ReserveAfterStaging = flown.NominalReserveFraction * 0.3;
-            var ticket = new WatchTicket(string.Empty, flown, flown.DesignName + " B" + flown.Block + " · Flight " + flown.Number, "Relay-2 (a scripted draw)",
+            var ticket = new WatchTicket(string.Empty, flown, flown.DesignName + " B" + flown.Block + " · Flight " + flown.Number, "a full load (a scripted draw)",
                 c.Resolve<Spatium.Company.Definitions.ScenarioDefinition>().Destination(flown.DestinationId).Name, "capture-short");
             bool shown = c.Resolve<IWatchDesk>().Show(ticket);
             Debug.Log($"PlayCapture: a draw that falls short by {ShortBy:F0} m/s put on the pad: {(shown ? "shown" : "REFUSED")}.");

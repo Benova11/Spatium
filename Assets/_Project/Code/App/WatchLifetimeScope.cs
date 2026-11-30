@@ -74,6 +74,7 @@ namespace Spatium.App
             FlightSceneInstaller.RegisterData(builder, scene);
             FlightSceneInstaller.RegisterSimulation(builder, scene);
             FlightSceneInstaller.RegisterPresentation(builder, scene);
+            RegisterCompany(builder);
             RegisterFlight(builder, scene);
             RegisterScreen(builder);
             RegisterFrameOrder(builder);
@@ -81,6 +82,26 @@ namespace Spatium.App
 
             builder.RegisterEntryPoint<SandboxLoop>();
             builder.RegisterEntryPoint<SandboxSessionController>();
+        }
+
+        /// <summary>
+        /// The company's side, taken through its one link (<see cref="WatchCompanyLink"/>) and registered here as the instances they
+        /// are: asked of the parent scope directly, each scoped service would come back as a new copy made for this scope.
+        /// </summary>
+        void RegisterCompany(IContainerBuilder builder)
+        {
+            if (Parent == null || Parent.Container == null || !Parent.Container.TryResolve(out WatchCompanyLink link))
+            {
+                throw new InvalidOperationException($"{nameof(WatchLifetimeScope)} opens under the company scene's scope ({nameof(WatchStage)} parents it).");
+            }
+
+            builder.RegisterInstance(link.Desk).As<IWatchDesk, IWatchDeskReader>();
+            builder.RegisterInstance(link.Proofs);
+            builder.RegisterInstance(link.Commands);
+            builder.RegisterInstance(link.Overview);
+            builder.RegisterInstance(link.Calendar);
+            builder.RegisterInstance(link.Settings);
+            builder.Register<Spatium.UI.Formatting.ICompanyFormatter>(_ => new Spatium.UI.Formatting.CompanyFormatter(link.CompanyCalendar), Lifetime.Scoped);
         }
 
         /// <summary>

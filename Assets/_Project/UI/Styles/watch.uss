@@ -249,7 +249,7 @@
     height: 196px;
     padding: 18px 40px 18px 40px;
     /* UI Toolkit has no gradient fill: a plain plate until the look pass draws the mock-up's fade. */
-    background-color: rgba(5, 7, 10, 0.88);
+    background-color: rgba(5, 7, 10, 0.96);
     border-top-width: 1px;
     border-color: var(--line-subtle);
     justify-content: flex-end;

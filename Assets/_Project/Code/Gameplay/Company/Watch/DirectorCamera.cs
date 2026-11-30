@@ -194,9 +194,10 @@ namespace Spatium.Gameplay.Company.Watch
 
         public CameraShot Frame(in DirectorFrame f, out float fieldOfView)
         {
-            Vector3 position = f.Focus + f.Nose * (f.Extent * 1.1f + 9f) + f.Side * (f.Extent * 0.9f + 6f) + f.Up * 3f;
+            // From the side, level with the top of the stage: the payload drifts out along the nose, across the frame.
+            Vector3 position = f.Focus + f.Nose * (f.Extent * 1.5f) + f.Side * (f.Extent * 2.4f + 12f) + f.Up * (f.Extent * 0.4f);
             fieldOfView = 42f;
-            return new CameraShot(position, Shots.Look(position, f.Focus + f.Nose * f.Extent * 0.9f, f.Up));
+            return new CameraShot(position, Shots.Look(position, f.Focus + f.Nose * (f.Extent * 1.4f), f.Up));
         }
     }
 
@@ -251,6 +252,9 @@ namespace Spatium.Gameplay.Company.Watch
     {
         /// <summary>The cuts' timing, s: the pad shot holds this long after lift-off; the onboard and nose shots lead and trail their beats by these.</summary>
         const double PadHold = 8.0, StagingLead = 10.0, StagingTrail = 14.0, NoseLead = 6.0, NoseTrail = 10.0;
+
+        /// <summary>The onboard shot holds the separation this long before a cut to the nose (a nose cover that goes right after the staging), s.</summary>
+        const double SeparationHold = 0.4;
 
         readonly CameraView _view;
         readonly ICameraFocus _focus;
@@ -335,14 +339,17 @@ namespace Spatium.Gameplay.Company.Watch
                 return DirectorShotKind.PadWide;
             }
 
+            // The nose cover's shot never cuts into the separation itself: on a vehicle that drops its cover a second after staging, the
+            // onboard view holds the separation and the cut to the nose comes right behind it (both events in one external view).
+            double noseFrom = double.IsNaN(staging) ? nose - NoseLead : System.Math.Max(nose - NoseLead, System.Math.Min(nose, staging + SeparationHold));
+            if (!double.IsNaN(nose) && time >= noseFrom && time < nose + NoseTrail)
+            {
+                return DirectorShotKind.Nose;
+            }
+
             if (!double.IsNaN(staging) && time >= staging - StagingLead && time < staging + StagingTrail)
             {
                 return DirectorShotKind.Onboard;
-            }
-
-            if (!double.IsNaN(nose) && time >= nose - NoseLead && time < nose + NoseTrail)
-            {
-                return DirectorShotKind.Nose;
             }
 
             if (double.IsNaN(staging) || time < staging)

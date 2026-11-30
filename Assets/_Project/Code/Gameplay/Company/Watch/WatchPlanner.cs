@@ -102,6 +102,11 @@ namespace Spatium.Gameplay.Company.Watch
 
         /// <summary>The payload leaves the stage at this speed, m/s.</summary>
         public double ReleaseSpeed { get; }
+
+        /// <summary>The bounds of an engine's day: the factor on specific impulse a plan may use (0.92–1.08).</summary>
+        public double MinEngineFactor => 0.92;
+
+        public double MaxEngineFactor => 1.08;
     }
 
     /// <summary>
@@ -183,8 +188,9 @@ namespace Spatium.Gameplay.Company.Watch
                     next = factor + (target - spare) * (factor - previousFactor) / (spare - previousSpare);
                 }
 
-                // An engine's day is a few per cent at most: a wilder step is the secant leaving the curve (a break-up, a guidance failure).
-                next = Math.Min(1.25, Math.Max(0.8, next));
+                // An engine's day is a few per cent at most: a wilder step is the secant leaving the curve (a break-up, a guidance failure),
+                // or a resolution the vehicle cannot fly at all — the plan then says it does not agree.
+                next = Math.Min(_settings.MaxEngineFactor, Math.Max(_settings.MinEngineFactor, next));
                 previousFactor = factor;
                 previousSpare = spare;
                 factor = next;

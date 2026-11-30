@@ -35,6 +35,8 @@ namespace Spatium.UI.Company
             "seventeen", "eighteen", "nineteen", "twenty",
         };
 
+        static readonly string[] Tens = { string.Empty, "ten", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety" };
+
         static readonly string[] BeatWords = { "at lift-off", "at max-q", "at staging", "on the upper stage", "on the upper stage", "at orbit" };
 
         public static string CameraLine(DirectorShotKind shot, bool manual) => "Camera: " + ShotNames[(int)shot] + (manual ? " (yours)" : string.Empty);
@@ -138,8 +140,21 @@ namespace Spatium.UI.Company
             : ticket.Record.PaidM > 0 ? format.SignedMoney(ticket.Record.PaidM)
             : string.Empty;
 
-        /// <summary>A whole number as the flight director says it: words to twenty, figures above.</summary>
-        static string Number(int value) => value >= 0 && value < Small.Length ? Small[value] : value.ToString(CultureInfo.InvariantCulture);
+        /// <summary>A whole number as the flight director says it: words to ninety-nine, figures above.</summary>
+        static string Number(int value)
+        {
+            if (value >= 0 && value < Small.Length)
+            {
+                return Small[value];
+            }
+
+            if (value > 0 && value < 100)
+            {
+                return Tens[value / 10] + (value % 10 == 0 ? string.Empty : "-" + Small[value % 10]);
+            }
+
+            return value.ToString(CultureInfo.InvariantCulture);
+        }
 
         /// <summary>"one point four" — a number to one decimal, digit by digit.</summary>
         static string Spoken(double value)

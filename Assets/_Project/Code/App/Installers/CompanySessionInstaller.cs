@@ -82,6 +82,8 @@ namespace Spatium.App.Installers
                 .As<Spatium.Gameplay.Company.Watch.IWatchDesk, Spatium.Gameplay.Company.Watch.IWatchDeskReader>();
             builder.RegisterComponent(backdrop);
             builder.Register<WatchStage>(Lifetime.Scoped).As<IWatchStage>();
+            // Singleton on purpose: the Watch scope (a child) must be handed this scope's own instances, not scoped copies of them.
+            builder.Register<Spatium.Gameplay.Company.Watch.WatchCompanyLink>(Lifetime.Singleton);
 
             // The startup list, written out: the year (new, or from its save), the screens, the proofs the year awaits, then — a new
             // company — its opening flight on the pad at dawn.

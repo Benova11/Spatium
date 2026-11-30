@@ -95,7 +95,7 @@ namespace Spatium.Gameplay.Company.Watch
     public sealed class WatchReadout : IFramePresenter, IWatchReadout
     {
         /// <summary>A beat's call stays this long before reserve calls take over, s of mission time; the tower is clear this long after lift-off.</summary>
-        const double CallHold = 10.0, TowerClear = 8.0;
+        const double CallHold = 10.0, TowerClear = 8.0, StagingCallHold = 5.0;
 
         /// <summary>Reserve calls step by this much (UX §5.3: every 0.5 %).</summary>
         const double ReserveCallStep = 0.005;
@@ -105,7 +105,7 @@ namespace Spatium.Gameplay.Company.Watch
         readonly IWatchSimulation _sim;
         readonly IBodyCatalog _bodies;
         readonly WatchSettings _settings;
-        double _calledReserve = double.NaN;
+        double _calledReserve = double.NaN, _atOrbit = double.NaN;
         bool _frozen;
 
         public WatchReadout(IWatchDeskReader desk, IWatchFlight flight, IWatchSimulation sim, IBodyCatalog bodies, WatchSettings settings)
@@ -179,7 +179,13 @@ namespace Spatium.Gameplay.Company.Watch
             }
             else if (phase == WatchPhase.Orbit || phase == WatchPhase.Released)
             {
-                reserve = proven + (_sim.Residual() - nominal) * share;
+                // What the stage had left at cut-off: read once (the payload's release changes what it could still do, not what was left).
+                if (double.IsNaN(_atOrbit))
+                {
+                    _atOrbit = proven + (_sim.Residual() - nominal) * share;
+                }
+
+                reserve = _atOrbit;
                 live = true;
             }
             else if (phase == WatchPhase.Ascent && vehicle != null)
@@ -267,7 +273,10 @@ namespace Spatium.Gameplay.Company.Watch
 
             if (passed > 0 && since < CallHold)
             {
-                Set(last.Kind == WatchBeatKind.MaxQ ? WatchCall.MaxQ : last.Kind == WatchBeatKind.Staging ? WatchCall.Staging : WatchCall.NoseCover, 0);
+                // A nose cover that goes right behind the staging waits for the staging's call to be heard.
+                double staging = _flight.Beats.Count > (int)WatchBeatKind.Staging ? _flight.Beats[(int)WatchBeatKind.Staging].Time : double.NaN;
+                bool stagingStillFresh = last.Kind == WatchBeatKind.NoseCover && !double.IsNaN(staging) && time - staging < StagingCallHold;
+                Set(last.Kind == WatchBeatKind.MaxQ ? WatchCall.MaxQ : last.Kind == WatchBeatKind.Staging || stagingStillFresh ? WatchCall.Staging : WatchCall.NoseCover, 0);
                 _calledReserve = double.NaN;
                 return;
             }
