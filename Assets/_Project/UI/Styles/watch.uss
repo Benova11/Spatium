@@ -1,0 +1,419 @@
+/* A company flight watched (year-one UX §5; S8 T6): the webcast strip, the pad's panel at dawn, the result card. The tokens' colours and
+   type and the approved mock-up's strip (tools/paper/screens/screens.css .webcast). Plain: the look is Sprint 9's. */
+
+.watch-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.watch-root--none {
+    display: none;
+}
+
+.watch-none {
+    display: none;
+}
+
+.watch-panel {
+    position: absolute;
+    background-color: var(--bg-panel-strong);
+    border-width: 1px;
+    border-color: var(--line-subtle);
+    border-radius: var(--radius-panel);
+}
+
+.watch-lab {
+    font-size: 12px;
+    letter-spacing: 1.4px;
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+}
+
+.watch-sub {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.watch-hint-line {
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.watch-fill {
+    flex-grow: 1;
+}
+
+.watch-first {
+    position: absolute;
+    left: 40px;
+    top: 36px;
+    padding: 6px 12px;
+    font-size: 14px;
+    color: var(--caution);
+    background-color: var(--bg-panel);
+    border-width: 1px;
+    border-color: var(--caution);
+    border-radius: var(--radius-panel);
+}
+
+/* The pad's place and date, top right (mock-up 1). */
+.watch-pad {
+    right: 40px;
+    top: 32px;
+    padding: 10px 14px;
+    align-items: flex-end;
+}
+
+.watch-pad-date {
+    font-size: 16px;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.watch-pad-site {
+    margin-top: 4px;
+    font-size: 14px;
+    color: var(--text-secondary);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+/* Dawn on the pad (mock-up 1): the new company's one panel. */
+.watch-dawn {
+    left: 64px;
+    bottom: 64px;
+    width: 760px;
+    padding: 22px 26px;
+}
+
+.watch-name {
+    margin: 6px 0 0 0;
+    height: 46px;
+    font-size: 22px;
+}
+
+.watch-name > .unity-text-field__input {
+    padding: 0 14px;
+    background-color: rgba(0, 0, 0, 0.35);
+    border-width: 1px;
+    border-color: var(--line-strong);
+    border-radius: 2px;
+    color: var(--text-primary);
+}
+
+.watch-name:focus > .unity-text-field__input {
+    border-color: var(--accent);
+}
+
+.watch-dawn-flight {
+    margin-top: 18px;
+    font-size: 20px;
+    -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
+}
+
+.watch-dawn-cargo {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--text-secondary);
+    white-space: normal;
+}
+
+.watch-dawn-status {
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--nominal);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.watch-dawn-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 16px;
+}
+
+.watch-dawn-count {
+    font-size: 20px;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.watch-button {
+    height: 34px;
+    margin: 0 0 0 10px;
+    padding: 0 14px;
+    font-size: 14px;
+    color: var(--text-primary);
+    background-color: rgba(0, 0, 0, 0.35);
+    border-width: 1px;
+    border-color: var(--line-strong);
+    border-radius: 2px;
+}
+
+.watch-button:hover {
+    border-color: var(--accent);
+}
+
+.watch-button--primary {
+    height: 52px;
+    padding: 0 24px;
+    font-size: 17px;
+    color: #06282D;
+    background-color: var(--accent);
+    border-color: var(--accent);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
+}
+
+/* The result (mock-up 3) and the failure card (UX §5.4). */
+.watch-result {
+    left: 120px;
+    top: 220px;
+    width: 780px;
+    padding: 22px 26px;
+}
+
+.watch-result-headline {
+    margin-top: 10px;
+    font-size: 30px;
+    letter-spacing: 1.6px;
+    white-space: normal;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.watch-result-detail {
+    margin-top: 8px;
+    font-size: 16px;
+    color: var(--text-secondary);
+    white-space: normal;
+}
+
+.watch-result-money {
+    margin-top: 14px;
+    font-size: 44px;
+    color: var(--nominal);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.watch-result--lost .watch-result-money {
+    display: none;
+}
+
+.watch-result--lost .watch-lab {
+    color: var(--warning);
+}
+
+.watch-result-rows {
+    margin-top: 14px;
+    border-top-width: 1px;
+    border-color: var(--line-subtle);
+    padding-top: 10px;
+}
+
+.watch-result-row {
+    flex-direction: row;
+    margin-top: 6px;
+}
+
+.watch-result-key {
+    width: 230px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.watch-result-value {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 14px;
+    white-space: normal;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.watch-flight-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 214px;
+    -unity-text-align: middle-center;
+    font-size: 15px;
+    color: var(--text-primary);
+}
+
+/* The webcast strip: 196 px over the picture's foot (UX §5.1). */
+.watch-strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 196px;
+    padding: 18px 40px 18px 40px;
+    /* UI Toolkit has no gradient fill: a plain plate until the look pass draws the mock-up's fade. */
+    background-color: rgba(5, 7, 10, 0.96);
+    border-top-width: 1px;
+    border-color: var(--line-subtle);
+    justify-content: flex-end;
+}
+
+.watch-chapters {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.watch-chapter {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 10px;
+}
+
+.watch-chapter-name {
+    font-size: 13px;
+    letter-spacing: 1.6px;
+    color: var(--text-tertiary);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-Medium.ttf");
+}
+
+.watch-chapter-line {
+    width: 54px;
+    height: 2px;
+    margin-left: 10px;
+    background-color: var(--line-subtle);
+}
+
+.watch-chapter--done .watch-chapter-name {
+    color: rgba(91, 194, 207, 0.7);
+}
+
+.watch-chapter--done .watch-chapter-line {
+    background-color: rgba(91, 194, 207, 0.7);
+}
+
+.watch-chapter--now .watch-chapter-name {
+    color: var(--text-primary);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
+}
+
+.watch-chapter--lost .watch-chapter-name {
+    color: var(--warning);
+}
+
+.watch-strip-row {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.watch-block {
+    margin-right: 44px;
+    min-width: 120px;
+}
+
+.watch-block--live {
+    min-width: 250px;
+}
+
+.watch-live-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.watch-live {
+    font-size: 13px;
+    letter-spacing: 1.4px;
+    color: var(--warning);
+    -unity-font-definition: url("../Fonts/IBMPlexSans-SemiBold.ttf");
+}
+
+.watch-rate {
+    margin-left: 10px;
+    font-size: 14px;
+    color: var(--caution);
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.watch-flight-name {
+    margin-top: 6px;
+    font-size: 15px;
+    white-space: normal;
+}
+
+.watch-figure {
+    margin-top: 4px;
+    font-size: 30px;
+    -unity-font-definition: url("../Fonts/IBMPlexMono-Regular.ttf");
+}
+
+.watch-block--reserve {
+    min-width: 390px;
+}
+
+.watch-reserve-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.watch-reserve-bar {
+    width: 260px;
+    height: 14px;
+    margin-top: 6px;
+    background-color: rgba(255, 255, 255, 0.08);
+    border-left-width: 3px;
+    border-color: var(--warning);
+}
+
+.watch-reserve-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background-color: var(--accent);
+}
+
+.watch-reserve--low .watch-reserve-fill {
+    background-color: var(--caution);
+}
+
+.watch-reserve--short .watch-reserve-fill {
+    background-color: var(--warning);
+}
+
+.watch-reserve--low .watch-reserve-value {
+    color: var(--caution);
+}
+
+.watch-reserve--short .watch-reserve-value {
+    color: var(--warning);
+}
+
+.watch-reserve-tick {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    background-color: var(--marker);
+}
+
+.watch-reserve-value {
+    margin-left: 14px;
+    margin-top: 0;
+    font-size: 26px;
+}
+
+.watch-block--director {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-right: 0;
+}
+
+.watch-director {
+    margin-top: 6px;
+    min-height: 44px;
+    font-size: 17px;
+    white-space: normal;
+}
+
+.watch-buttons {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 6px;
+}

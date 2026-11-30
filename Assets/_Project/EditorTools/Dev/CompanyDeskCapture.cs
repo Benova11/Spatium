@@ -48,6 +48,8 @@ namespace Spatium.EditorTools.Dev
 
             Then(() => Entry().Resolve<IGameFlowService>().EnterCompanyAsync(CompanyRequest.New(Seed), System.Threading.CancellationToken.None).Forget(), 2,
                 () => Entry() != null);
+            // A new company opens on the pad at dawn (S8 T6): this scenario's subject is the Board — the opening flight is skipped (company_watch plays it).
+            Then(() => { }, 2, SkipOpening);
 
             // The Board's long frames (T3's log): what signing a job and the refresh after it cost on the main thread, first time and again.
             Then(() =>

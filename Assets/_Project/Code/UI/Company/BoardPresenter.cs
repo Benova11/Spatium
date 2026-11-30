@@ -134,6 +134,12 @@ namespace Spatium.UI.Company
                 return;
             }
 
+            if (_live.Screens.Screen == CompanyScreen.Watch)
+            {
+                // The Watch screen has its own keys (WatchPresenter).
+                return;
+            }
+
             if (_live.Screens.Screen != CompanyScreen.Board)
             {
                 // A placeholder's only way is back.
@@ -148,7 +154,6 @@ namespace Spatium.UI.Company
             if (keys.Run) Run();
             if (keys.Design) _actions.Flow.Go(CompanyScreen.Design);
             if (keys.Record) _actions.Flow.Go(CompanyScreen.Record);
-            if (keys.Watch) _actions.Flow.Go(CompanyScreen.Watch);
             if (keys.Back) _actions.Exit.ToMenu();
         }
 
@@ -165,14 +170,6 @@ namespace Spatium.UI.Company
 
         public void Run()
         {
-            if (_report.Count > 0)
-            {
-                // A flight's result is a stop of its own: Enter reads past it before anything else moves.
-                _report.Clear();
-                _revision = -1;
-                return;
-            }
-
             RunResult result = _actions.Commands.Run();
             Refused(result.Reasons);
             // The year's end opens the Record on its own (UX §6) once its last halt has been read.
@@ -185,25 +182,10 @@ namespace Spatium.UI.Company
         public void Sign(string jobId) => Refused(_actions.Commands.Do(new SignJob(jobId)).Reasons);
 
         /// <summary>
-        /// The go: the flight is resolved at once (no scene yet; S8 T6 watches it) and what it raised — delivered or lost, the money, a
-        /// first — is shown as a stop, whether or not the model would halt a run for it (a success does not, by its table).
+        /// The go: a first flight goes to the pad and is watched (S8 T6: its result is booked when it has flown, and comes back as the
+        /// model's own stop — a first flight's end halts the run, by the events' table); any other flight flies at once.
         /// </summary>
-        public void Go(string manifestEntryId)
-        {
-            int before = _readers.Events.EventsAfter(0).Count;
-            CommandResult result = _actions.Commands.Do(new GoForLaunch(manifestEntryId));
-            Refused(result.Reasons);
-            _report.Clear();
-            if (result.Accepted)
-            {
-                foreach (CompanyEvent raised in _readers.Events.EventsAfter(before))
-                {
-                    _report.Add(raised.Text);
-                }
-            }
-        }
-
-        readonly List<string> _report = new List<string>();
+        public void Go(string manifestEntryId) => Refused(_actions.Watch.Go(manifestEntryId));
 
         /// <summary>A job the player passes over leaves the Board for this sitting (the model has no decline: the job stays open to the rival's bid).</summary>
         void OnDecline(string jobId)
@@ -268,12 +250,6 @@ namespace Spatium.UI.Company
 
         void ShowHalt(CompanyView company, ICompanyFormatter calendar)
         {
-            if (_report.Count > 0)
-            {
-                _view.SetHalt(BoardText.FlightResult, _report, BoardText.HaltHint, true);
-                return;
-            }
-
             StopHalt halt = _live.Run.Current;
             var lines = new List<string>();
             if (!halt.Waits)
@@ -386,6 +362,12 @@ namespace Spatium.UI.Company
 
         void ShowScreen(CompanyView company)
         {
+            _view.SetShown(_screen != CompanyScreen.Watch);
+            if (_screen == CompanyScreen.Watch)
+            {
+                return;
+            }
+
             if (_screen == CompanyScreen.Board)
             {
                 _view.SetScreen(0, string.Empty, string.Empty);

@@ -67,7 +67,7 @@ namespace Spatium.EditorTools.Dev
         static ulong s_leftHash;
         static double s_longest, s_longestAt;
 
-        public static bool Handles(string scenario) => scenario == Scenario || scenario == DeskScenario;
+        public static bool Handles(string scenario) => scenario == Scenario || scenario == DeskScenario || scenario == WatchScenario;
 
         /// <summary>Runs one editor update; false while it is still running, true when done.</summary>
         public static bool Drive(string scenario, int width, int height)
@@ -80,13 +80,14 @@ namespace Spatium.EditorTools.Dev
                 Directory.CreateDirectory(s_outDir);
                 s_target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
                 s_uiTarget = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-                s_steps = scenario == DeskScenario ? BuildDesk() : Build();
+                s_steps = scenario == DeskScenario ? BuildDesk() : scenario == WatchScenario ? BuildWatch() : Build();
                 s_waitStarted = Time.realtimeSinceStartupAsDouble;
                 Debug.Log($"PlayCapture: company scenario started, {s_steps.Count} steps.");
             }
 
             Rebind();
             Measure();
+            MeasureWatch();
             LogReadings();
             if (s_next >= s_steps.Count)
             {
@@ -127,6 +128,8 @@ namespace Spatium.EditorTools.Dev
             Shot("00_title_new_company", () => Entry() != null);
             Then(() => Entry().Resolve<IGameFlowService>().EnterCompanyAsync(CompanyRequest.New(Seed), System.Threading.CancellationToken.None).Forget(), 2,
                 () => Entry() != null);
+            // A new company opens on the pad at dawn (S8 T6): this scenario's subject is the Board — the opening flight is skipped (company_watch plays it).
+            Then(() => { }, 2, SkipOpening);
             Then(() =>
             {
                 s_measuring = true;
@@ -146,7 +149,7 @@ namespace Spatium.EditorTools.Dev
             }, 2, Proven);
             Shot("03_board_proven_first_flight_waits_for_its_go", Proven);
 
-            // The go: resolved without a 3D scene for now, the result a stop.
+            // The go: skipped to its result here (company_watch watches one), the result the model's own stop.
             Then(() => GoWhenOffered(12), 2, Proven);
             Shot("04_board_first_flight_result_as_a_stop", Proven);
 
@@ -239,6 +242,12 @@ namespace Spatium.EditorTools.Dev
                     {
                         int flights = State().Flights.Count;
                         Company().Resolve<IBoardCommands>().Go(row.EntryId);
+                        // A first flight goes to the pad (S8 T6): here it is skipped to its result at once — the go is booked by the desk.
+                        if (Company().Resolve<Spatium.Gameplay.Company.Watch.IWatchDeskReader>().Stage != Spatium.Gameplay.Company.Watch.WatchStage.None)
+                        {
+                            Company().Resolve<Spatium.Gameplay.Company.Watch.IWatchDesk>().Conclude();
+                        }
+
                         FlightRecord flown = State().Flights.Count > flights ? State().Flights[State().Flights.Count - 1] : null;
                         Debug.Log($"PlayCapture: go for launch {row.DesignName} B{row.Block} to {row.DestinationId} — " +
                                   (flown == null ? "refused" : flown.Succeeded ? "delivered" : "lost") + ".");

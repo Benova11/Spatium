@@ -32,6 +32,7 @@ namespace Spatium.EditorTools.Setup
         const string EntryScenePath = Root + "/Scenes/Entry.unity";
         const string AssemblyScenePath = Root + "/Scenes/Assembly.unity";
         const string CompanyScenePath = Root + "/Scenes/Company.unity";
+        const string WatchScenePath = Root + "/Scenes/Watch.unity";
 
         [MenuItem("Spatium/Setup/Set up project")]
         public static void Run()
@@ -74,6 +75,27 @@ namespace Spatium.EditorTools.Setup
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[SpatiumProjectSetup] Company scene built.");
+        }
+
+        /// <summary>
+        /// The Watch scene and the company scene that opens it (S8 T6): written from their builders and made addressable, nothing else
+        /// regenerated. Headless: <c>-executeMethod Spatium.EditorTools.Setup.SpatiumProjectSetup.BuildWatchScene</c>.
+        /// </summary>
+        [MenuItem("Spatium/Setup/Build watch scene")]
+        public static void BuildWatchScene()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+
+            var config = EnsureAsset<GameFlowConfig>(ConfigPath);
+            WatchSceneBuilder.Build(WatchScenePath);
+            CompanySceneBuilder.Build(CompanyScenePath);
+            EnsureAddressables(config);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[SpatiumProjectSetup] Watch and company scenes built.");
         }
 
         static SerializedProperty Property(SerializedObject owner, string name)
@@ -202,6 +224,7 @@ namespace Spatium.EditorTools.Setup
             EntrySceneBuilder.Build(EntryScenePath);
             AssemblySceneBuilder.Build(AssemblyScenePath);
             CompanySceneBuilder.Build(CompanyScenePath);
+            WatchSceneBuilder.Build(WatchScenePath);
 
             // Only Boot is a build scene; the sandbox loads through Addressables (rules Sec.8).
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(BootScenePath, true) };
@@ -226,6 +249,7 @@ namespace Spatium.EditorTools.Setup
                      {
                          (SandboxScenePath, config.SandboxSceneAddress), (EntryScenePath, config.EntrySceneAddress),
                          (AssemblyScenePath, config.AssemblySceneAddress), (CompanyScenePath, config.CompanySceneAddress),
+                         (WatchScenePath, config.WatchSceneAddress),
                      })
             {
                 var guid = AssetDatabase.AssetPathToGUID(path);

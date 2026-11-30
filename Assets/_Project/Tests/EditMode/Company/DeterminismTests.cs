@@ -25,7 +25,7 @@ namespace Spatium.Tests.EditMode.Company
         /// <para>S8 T5: moved from 853304356043426481 on purpose — a proof record holds its verdict as a kind and numbers (gate-4 S8: five new
         /// fields) and no longer the stand-in's sentence for a refusal. Hashed without the new fields and with the old words put back, the
         /// year is the old fingerprint exactly: nothing else moved.</para>
-        const ulong GoldenFingerprint = 4090680698916888133UL;
+        const ulong GoldenFingerprint = 2708604118246807604UL;
 
         [Test]
         public void The_same_seed_and_commands_give_the_same_state_hash()

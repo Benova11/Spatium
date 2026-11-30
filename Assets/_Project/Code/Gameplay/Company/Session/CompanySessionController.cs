@@ -86,6 +86,26 @@ namespace Spatium.Gameplay.Company.Session
         }
     }
 
+    /// <summary>
+    /// Startup step (UX §1.2, S8 T6): a new company opens on the pad at dawn — its opening flight, booked by the scenario, is watched
+    /// before the Board. A year taken up after that (its satellite is in the registry) stays on the Board.
+    /// </summary>
+    public sealed class OfferOpeningFlightCommand : IAsyncCommand
+    {
+        readonly Spatium.Gameplay.Company.Watch.IWatchDesk _watch;
+
+        public OfferOpeningFlightCommand(Spatium.Gameplay.Company.Watch.IWatchDesk watch)
+        {
+            _watch = watch ?? throw new ArgumentNullException(nameof(watch));
+        }
+
+        public UniTask ExecuteAsync(CancellationToken cancellationToken = default)
+        {
+            _watch.OfferOpening();
+            return UniTask.CompletedTask;
+        }
+    }
+
     /// <summary>The company scene's startup list, written out by its scope: the year, the screens, then the proofs it awaits.</summary>
     public interface ICompanyStartCommand : IAsyncCommand
     {

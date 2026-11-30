@@ -47,6 +47,8 @@ namespace Spatium.Core.Proving
             int engineOutPart = flight.EngineOut.AfterLiftOff < double.PositiveInfinity ? FirstStageEngine(blueprint, flight.Vehicle.Parts) : -1;
             bool engineLost = false;
             int engineOut = -1;
+            double propulsionLost = double.NaN;
+            double engaged = world.Universe.Time;
 
             world.Universe.TryGetVehicle(id, out VehicleState onPad);
             LaunchFacts facts = LaunchFacts.Read(world, onPad, flight.Site);
@@ -73,6 +75,13 @@ namespace Spatium.Core.Proving
                     engineOut = shutdown.ShutDown(burning, engineOutPart, world.Universe.Time) ? engineOutPart : -1;
                 }
 
+                if (double.IsNaN(propulsionLost) && !double.IsNaN(launch) && world.Universe.Time - launch >= flight.PropulsionLoss.AfterLiftOff
+                    && world.Universe.TryGetVehicle(id, out VehicleState failing))
+                {
+                    propulsionLost = world.Universe.Time - launch;
+                    PropulsionLoss.Apply(shutdown, failing, world.Universe.Time);
+                }
+
                 world.Coordinator.Advance(step);
                 if (world.Coordinator.StepsLastFrame != 1)
                 {
@@ -87,14 +96,15 @@ namespace Spatium.Core.Proving
                 }
 
                 FlightProgramState state = vehicle.Program;
-                if (!state.Engaged && state.Outcome == ProgramOutcome.Completed && world.Guidance.IsComplete(world.Reader(vehicle), program))
+                AscentVerdict verdict = AscentEnd.Of(world.Reader(vehicle), world.Guidance, program);
+                if (verdict == AscentVerdict.ReachedOrbit)
                 {
                     end = AscentOutcomeKind.ReachedOrbit;
                     steps++;
                     break;
                 }
 
-                if (state.Outcome != ProgramOutcome.None || vehicle.Situation == Situation.Destroyed)
+                if (verdict == AscentVerdict.Ended)
                 {
                     steps++;
                     end = Kind(state.Outcome, vehicle, events, program);
@@ -109,7 +119,7 @@ namespace Spatium.Core.Proving
                 }
             }
 
-            return Outcome(world, id, end ?? AscentOutcomeKind.TimedOut, recorder, events, program, facts, steps, engineOut);
+            return Outcome(world, id, end ?? AscentOutcomeKind.TimedOut, recorder, events, program, facts, steps, engineOut, engaged, propulsionLost);
         }
 
         /// <summary>The kind of an end other than completion: the program's verdict first, then a failure seen by the structure, then the state.</summary>
@@ -134,7 +144,7 @@ namespace Spatium.Core.Proving
         }
 
         AscentOutcome Outcome(IFlightWorld world, VehicleId id, AscentOutcomeKind kind, AscentRecorder recorder, FlightEventLog events,
-            AscentParameters program, LaunchFacts facts, long steps, int engineOutPart)
+            AscentParameters program, LaunchFacts facts, long steps, int engineOutPart, double engaged, double propulsionLost)
         {
             world.Universe.TryGetVehicle(id, out VehicleState vehicle);
             double apoapsis = double.NaN, periapsis = double.NaN, inclination = double.NaN;
@@ -166,7 +176,24 @@ namespace Spatium.Core.Proving
             string reason = Reason(kind, apoapsis, periapsis, inclination, residual, shortfall, breakup, vehicle, facts, flightTime);
             return new AscentOutcome(kind, reason, apoapsis, periapsis, inclination, residual, shortfall, maxQ.DynamicPressure, maxQ.Altitude,
                 recorder.MaxUtilisation, recorder.WorstJoint, breakup, recorder.Budget.Losses, steps, flightTime, facts, engineOutPart,
-                vehicle != null && vehicle.Situation != Situation.Destroyed ? new AscentEndState(vehicle.ReferenceBody, vehicle.State, world.Universe.Time) : default);
+                vehicle != null && vehicle.Situation != Situation.Destroyed ? new AscentEndState(vehicle.ReferenceBody, vehicle.State, world.Universe.Time) : default,
+                Timeline(events, launch, engaged, maxQ, propulsionLost, flightTime));
+        }
+
+        static AscentTimeline Timeline(FlightEventLog events, double launch, double engaged, DynamicPressurePeak maxQ, double propulsionLost, double flightTime)
+        {
+            if (double.IsNaN(launch))
+            {
+                return AscentTimeline.Empty;
+            }
+
+            var separations = new AscentSeparation[events.Separations.Count];
+            for (int i = 0; i < separations.Length; i++)
+            {
+                separations[i] = new AscentSeparation(events.Separations[i].Time - launch, events.Separations[i].PartInstanceId);
+            }
+
+            return new AscentTimeline(launch - engaged, maxQ.DynamicPressure > 0 ? maxQ.Time - launch : double.NaN, separations, propulsionLost, flightTime);
         }
 
         static string Reason(AscentOutcomeKind kind, double apoapsis, double periapsis, double inclination, double residual, double shortfall,
@@ -199,18 +226,7 @@ namespace Spatium.Core.Proving
         static double Residual(IFlightWorld world, VehicleState vehicle)
         {
             var stages = new StageSummary[8];
-            int count = StageBuffer.Fill(world.Stages, vehicle.Id, ref stages);
-            double sum = 0;
-            for (int k = 0; k < count; k++)
-            {
-                StageSummary stage = stages[k];
-                if ((stage.Burning || stage.Activation <= vehicle.AscentStageLimit) && stage.CanFire && stage.Thrust > 0)
-                {
-                    sum += stage.DeltaV;
-                }
-            }
-
-            return sum;
+            return AscentEnd.Residual(world.Stages, vehicle.Id, vehicle.AscentStageLimit, ref stages);
         }
 
         /// <summary>

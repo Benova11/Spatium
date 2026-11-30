@@ -29,7 +29,17 @@ namespace Spatium.EditorTools.Setup
         public static void Build(string scenePath)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Populate<SandboxLifetimeScope>("SandboxLifetimeScope", out _);
+            EditorSceneManager.SaveScene(scene, scenePath);
+        }
 
+        /// <summary>
+        /// Fills the open scene with a flight scene's objects and its scope (S8 T6: the Test Range's scene and the company's Watch scene
+        /// are the same objects under two scopes of one base, <see cref="FlightSceneScope"/>). <paramref name="screens"/> are the Test
+        /// Range's own screens — the HUD, the map and its overlay, the menus, the cockpit's displays — which the Watch scene keeps switched off.
+        /// </summary>
+        public static TScope Populate<TScope>(string scopeName, out GameObject[] screens) where TScope : FlightSceneScope
+        {
             Light sun = CreateSun();
             Light companion = CreateCompanion(sun);
             Light bounce = CreateGroundBounce();
@@ -87,7 +97,7 @@ namespace Spatium.EditorTools.Setup
 
             var audio = new GameObject("Audio").AddComponent<Spatium.Services.Audio.UnityAudioService>();
 
-            var scope = new GameObject("SandboxLifetimeScope").AddComponent<SandboxLifetimeScope>();
+            TScope scope = new GameObject(scopeName).AddComponent<TScope>();
             ContentUtil.Write(scope,
                 ("_universe", AssetDatabase.LoadAssetAtPath<UniverseAsset>(UniverseContentBuilder.UniversePath)),
                 ("_partLibrary", AssetDatabase.LoadAssetAtPath<PartLibraryAsset>(VehicleContentBuilder.PartLibraryPath)),
@@ -121,7 +131,11 @@ namespace Spatium.EditorTools.Setup
             }
 
             ContentUtil.WriteList(scope, "_graphicsQualityTiers", tiers);
-            EditorSceneManager.SaveScene(scene, scenePath);
+            screens = new[]
+            {
+                hud.gameObject, mapOverlay.gameObject, flightMenu.gameObject, saveScreen.gameObject, settingsScreen.gameObject, cockpitPanel.gameObject, map.gameObject,
+            };
+            return scope;
         }
 
         public const string MapLayerName = "Map";
