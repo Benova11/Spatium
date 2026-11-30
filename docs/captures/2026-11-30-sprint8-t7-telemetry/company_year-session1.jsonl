@@ -1,0 +1,34 @@
+{"t_wall":"2026-11-30T05:48:51.599Z","game_date":"2031-01-01","screen":"watch","event":"session_start","company":"Saltmarsh Launch","seed":"capture-year-one","build":"0.5+editor"}
+{"t_wall":"2026-11-30T05:48:51.598Z","game_date":"2031-01-01","screen":"watch","event":"flight_offer","flight_id":1,"first":true,"first_index":1,"owner":"you","via":"start","forced":true}
+{"t_wall":"2026-11-30T05:48:57.676Z","game_date":"2031-01-01","screen":"watch","event":"note","text":"the wait on the pad — what am I waiting for?"}
+{"t_wall":"2026-11-30T05:48:57.685Z","game_date":"2031-01-01","screen":"watch","event":"watch","flight_id":1,"first_index":1,"choice":"later","seconds_watched":0,"left_early":true}
+{"t_wall":"2026-11-30T05:48:57.697Z","game_date":"2031-01-01","screen":"board","event":"cue_shown","cue_id":"factory"}
+{"t_wall":"2026-11-30T05:48:57.697Z","game_date":"2031-01-01","screen":"board","event":"cue_shown","cue_id":"rival"}
+{"t_wall":"2026-11-30T05:49:44.754Z","game_date":"2031-01-01","screen":"jobs","event":"decision_presented","decision_id":"job:lattice1","kind":"sign","options":["take","decline","design"]}
+{"t_wall":"2026-11-30T05:49:44.754Z","game_date":"2031-01-01","screen":"jobs","event":"decision_presented","decision_id":"job:meridian","kind":"sign","options":["take","decline","design"]}
+{"t_wall":"2026-11-30T05:49:44.754Z","game_date":"2031-01-01","screen":"jobs","event":"decision_presented","decision_id":"job:halo","kind":"sign","options":["take","decline","design"]}
+{"t_wall":"2026-11-30T05:49:45.154Z","game_date":"2031-01-01","screen":"jobs","event":"decision_made","decision_id":"job:lattice1","choice":"take","seconds":0.4,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:49:45.163Z","game_date":"2031-01-01","screen":"jobs","event":"decision_presented","decision_id":"manifest","kind":"manifest order","options":["up","down","hold"]}
+{"t_wall":"2026-11-30T05:49:45.554Z","game_date":"2031-01-01","screen":"jobs","event":"decision_made","decision_id":"job:halo","choice":"decline","seconds":0.799,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:49:46.641Z","game_date":"2031-01-01","screen":"board","event":"note","text":"took the easy job without thinking"}
+{"t_wall":"2026-11-30T05:49:51.082Z","game_date":"2031-02-01","screen":"board","event":"run","from_date":"2031-01-01","to_date":"2031-02-01","seconds":4.426,"skipped":false}
+{"t_wall":"2026-11-30T05:49:55.741Z","game_date":"2031-03-01","screen":"board","event":"decision_presented","decision_id":"go:m2","kind":"go","options":["go","not now"]}
+{"t_wall":"2026-11-30T05:49:55.747Z","game_date":"2031-03-01","screen":"board","event":"run","from_date":"2031-02-01","to_date":"2031-03-01","seconds":4.003,"skipped":false}
+{"t_wall":"2026-11-30T05:49:56.067Z","game_date":"2031-03-01","screen":"board","event":"decision_made","decision_id":"go:m2","choice":"go","seconds":0.326,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:49:56.069Z","game_date":"2031-03-15","screen":"board","event":"flight_offer","flight_id":3,"first":true,"first_index":2,"owner":"you","via":"card","forced":false}
+{"t_wall":"2026-11-30T05:49:56.080Z","game_date":"2031-03-15","screen":"watch","event":"watch","flight_id":3,"first_index":2,"choice":"later","seconds_watched":0,"left_early":true}
+{"t_wall":"2026-11-30T05:49:59.466Z","game_date":"2031-04-01","screen":"board","event":"run","from_date":"2031-03-15","to_date":"2031-04-01","seconds":2.429,"skipped":false}
+{"t_wall":"2026-11-30T05:49:59.491Z","game_date":"2031-04-01","screen":"jobs","event":"decision_presented","decision_id":"manifest","kind":"manifest order","options":["up","down","hold"]}
+{"t_wall":"2026-11-30T05:49:59.895Z","game_date":"2031-05-01","screen":"board","event":"decision_presented","decision_id":"question:q1","kind":"question","options":["Match the price","Promise it earlier","Let it go"]}
+{"t_wall":"2026-11-30T05:50:04.160Z","game_date":"2031-05-01","screen":"board","event":"run","from_date":"2031-04-01","to_date":"2031-05-01","seconds":4.267,"skipped":false}
+{"t_wall":"2026-11-30T05:50:04.501Z","game_date":"2031-05-01","screen":"board","event":"decision_made","decision_id":"go:m3","choice":"go","seconds":0,"options_hovered":0,"pointer_moves":0}
+{"t_wall":"2026-11-30T05:50:04.502Z","game_date":"2031-05-15","screen":"board","event":"flight_offer","flight_id":4,"first":true,"first_index":3,"owner":"you","via":"card","forced":false}
+{"t_wall":"2026-11-30T05:50:04.502Z","game_date":"2031-05-15","screen":"watch","event":"watch","flight_id":4,"first_index":3,"choice":"later","seconds_watched":0,"left_early":true}
+{"t_wall":"2026-11-30T05:50:18.091Z","game_date":"2031-06-01","screen":"board","event":"run","from_date":"2031-05-15","to_date":"2031-06-01","seconds":2.43,"skipped":false}
+{"t_wall":"2026-11-30T05:50:22.393Z","game_date":"2031-07-01","screen":"board","event":"run","from_date":"2031-06-01","to_date":"2031-07-01","seconds":4.287,"skipped":false}
+{"t_wall":"2026-11-30T05:50:22.738Z","game_date":"2031-07-01","screen":"jobs","event":"decision_presented","decision_id":"job:weather","kind":"sign","options":["take","decline","design"]}
+{"t_wall":"2026-11-30T05:50:22.738Z","game_date":"2031-07-01","screen":"jobs","event":"decision_presented","decision_id":"manifest","kind":"manifest order","options":["up","down","hold"]}
+{"t_wall":"2026-11-30T05:50:27.593Z","game_date":"2031-08-01","screen":"board","event":"run","from_date":"2031-07-01","to_date":"2031-08-01","seconds":4.423,"skipped":false}
+{"t_wall":"2026-11-30T05:50:37.866Z","game_date":"2031-12-31","screen":"record","event":"run","from_date":"2031-08-01","to_date":"2031-12-31","seconds":10.263,"skipped":false}
+{"t_wall":"2026-11-30T05:50:38.352Z","game_date":"2031-12-31","screen":"record","event":"continue_year_two","clicked":true,"seconds_after_year_end":0.486}
+{"t_wall":"2026-11-30T05:50:39.149Z","game_date":"2031-12-31","screen":"record","event":"session_end","record_shown":true,"seconds_total":107.55,"first_flights_offered":3,"first_flights_watched":0}

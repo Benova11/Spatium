@@ -1,0 +1,3 @@
+{"t_wall":"2026-11-30T05:50:41.094Z","game_date":"2031-01-01","screen":"watch","event":"session_start","company":"Saltmarsh Launch","seed":"y1-639316146391414900","build":"0.5+editor"}
+{"t_wall":"2026-11-30T05:50:41.094Z","game_date":"2031-01-01","screen":"watch","event":"flight_offer","flight_id":1,"first":true,"first_index":1,"owner":"you","via":"start","forced":true}
+{"t_wall":"2026-11-30T05:50:48.066Z","game_date":"2031-01-01","screen":"watch","event":"session_end","record_shown":false,"seconds_total":6.972,"first_flights_offered":1,"first_flights_watched":0}
