@@ -191,6 +191,12 @@ namespace Spatium.Gameplay.Company.Watch
                 // An engine's day is a few per cent at most: a wilder step is the secant leaving the curve (a break-up, a guidance failure),
                 // or a resolution the vehicle cannot fly at all — the plan then says it does not agree.
                 next = Math.Min(_settings.MaxEngineFactor, Math.Max(_settings.MinEngineFactor, next));
+                if (next == factor)
+                {
+                    // Held at the bound it already stands on: the same flight again would say the same. The best so far is the plan.
+                    break;
+                }
+
                 previousFactor = factor;
                 previousSpare = spare;
                 factor = next;

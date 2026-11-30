@@ -227,14 +227,17 @@ Editor-only: Spatium.EditorTools · Tests: Spatium.Tests.EditMode, Spatium.Tests
   (`CompanyFlightInstaller`) and fills their settings from the game's assets; no adapter logic in a composition root, none
   in Company or Core. A contract returns a refusal in plain words; an adapter never throws for a sheet the parts cannot build.
 - Company state changes only by command through the session (`ICompanyCommands` for screens); a result that arrives from
-  the flight side (a proof) is itself a command, applied on the main thread. Screens read the company's read models
+  the flight side (a proof) is itself a command, applied on the main thread. A command says whose it is (`CommandSource`):
+  only the player's are decisions — Undo takes back those, never the app's own bookkeeping. Screens read the company's read models
   when its revision moves, never per frame. A read model too slow for a frame (a draft's instant estimate, the chief
   engineer's search) is read off the main thread on a copy of the state made on it, and handed back there (`IDeskReadings`).
   A screen's own working state (the desk's draft) is not company state; a proof's verdict is a kind and its numbers, worded
   by the UI text tables, and company numbers are formatted by `ICompanyFormatter` only.
-- **A watched flight is the company's flight** (`Gameplay/Company/Watch`). The record watched is the go command applied to
-  a copy of the year; the same command is applied for real when the flight has been watched or skipped (`IWatchDesk`), so
-  the year after is the same bit for bit. The draw reaches the simulation as inputs only — the engines' day (one factor
+- **A watched flight is the company's flight** (`Gameplay/Company/Watch`). Its go is booked when it is given, like any go
+  (`IWatchDesk`); the record booked is the flight watched, and only its reveal and its orbital records wait for the
+  watching. That a flight was watched, and that what it left in orbit is filed, are notes in the year, by command
+  (`MarkFlightWatched`, `MarkFlightFiled`): `IWatchFiling` files what the year still owes, never what the registry
+  happens to lack. The draw reaches the simulation as inputs only — the engines' day (one factor
   on specific impulse) found so the flight ends with the Δv to spare the resolution says, and the propulsion lost at the
   beat when a part fails (`IWatchPlanner`) — flown once headlessly as the flight of record, then again in the scene.
 - Diagnostics and dev/test tooling live in their own assemblies, out of shipping builds. Editor tooling and
