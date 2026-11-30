@@ -33,6 +33,12 @@ namespace Spatium.UI.Company
         /// <summary>A Manifest row held or released.</summary>
         event Action<string> HoldClicked;
 
+        /// <summary>The pointer came over one of a job card's buttons: the job, and which ("take", "decline", "design").</summary>
+        event Action<string, string> JobOptionHovered;
+
+        /// <summary>The pointer came over one of a Manifest row's order buttons: which ("up", "down", "hold").</summary>
+        event Action<string> ManifestOptionHovered;
+
         bool TryBind();
 
         void SetLabels(JobsLabels labels);
@@ -52,7 +58,7 @@ namespace Spatium.UI.Company
         /// <summary>The status words of one row of the Manifest last set, re-worded in place. A row that is not there is ignored.</summary>
         void SetManifestStatus(int row, string status);
 
-        /// <summary>Why the last action was refused, in the rules' words, under the cards; empty clears it.</summary>
+        /// <summary>Why the last action was refused, in the rules' words — or what it led to that needs saying (a slot already late) — under the cards; empty clears it.</summary>
         void SetRefusal(string text);
     }
 
@@ -74,6 +80,8 @@ namespace Spatium.UI.Company
         public event Action<string> GoClicked;
         public event Action<string, int> MoveClicked;
         public event Action<string> HoldClicked;
+        public event Action<string, string> JobOptionHovered;
+        public event Action<string> ManifestOptionHovered;
 
         public bool TryBind()
         {
@@ -103,6 +111,8 @@ namespace Spatium.UI.Company
             _rowActions.Up = entry => MoveClicked?.Invoke(entry, -1);
             _rowActions.Down = entry => MoveClicked?.Invoke(entry, 1);
             _rowActions.Hold = entry => HoldClicked?.Invoke(entry);
+            _cardActions.Hover = (job, option) => JobOptionHovered?.Invoke(job, option);
+            _rowActions.Hover = option => ManifestOptionHovered?.Invoke(option);
             _cards = new KeyedRows<JobCardElement>(root.Q<ScrollView>("jobs-cards").contentContainer, () => new JobCardElement(_cardActions));
             _rows = new KeyedRows<ManifestRowElement>(root.Q<ScrollView>("jobs-manifest-list").contentContainer, () => new ManifestRowElement(_rowActions));
             KeyboardSafety.ButtonsNonFocusable(root);

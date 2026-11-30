@@ -107,6 +107,15 @@ namespace Spatium.Company.Reading
         /// <summary>The Manifest flight it is on, or empty ("not on a flight yet").</summary>
         public string ManifestEntryId { get; internal set; }
 
+        /// <summary>The day its flight is expected to fly (the Manifest row's own date); -1 when it is on no flight.</summary>
+        public int FlightDay { get; internal set; }
+
+        /// <summary>Its flight is planned for after the year's last month (<see cref="FlightDay"/> then stands at the last month's start).</summary>
+        public bool FliesAfterTheYear { get; internal set; }
+
+        /// <summary>Signed, and its flight is planned after <see cref="DeadlineDay"/>: unless the Manifest changes it is missed (the card's amber line).</summary>
+        public bool FliesLate { get; internal set; }
+
         /// <summary>The fit on the first design, the one whose block the job card speaks of.</summary>
         public FitReadout Fit { get; internal set; }
 
@@ -146,6 +155,18 @@ namespace Spatium.Company.Reading
         public bool CanFlyNow { get; internal set; }
         public IReadOnlyList<string> Reasons { get; internal set; }
         public FlightPlan Plan { get; internal set; }
+
+        /// <summary>It is planned for after the year's last month (<see cref="EstimatedDay"/> then stands at the last month's start).</summary>
+        public bool FliesAfterTheYear { get; internal set; }
+
+        /// <summary>It carries a signed job whose deadline falls before <see cref="EstimatedDay"/>: the row is amber and says both dates.</summary>
+        public bool Late { get; internal set; }
+
+        /// <summary>The job it would miss (the one due first); empty when not <see cref="Late"/>.</summary>
+        public string LateJobId { get; internal set; }
+
+        /// <summary>That job's deadline; -1 when not <see cref="Late"/>.</summary>
+        public int LateDeadlineDay { get; internal set; }
     }
 
     /// <summary>§14.7 — one stage on the sheet.</summary>
@@ -514,15 +535,29 @@ namespace Spatium.Company.Reading
         public double StartCashM { get; internal set; }
         public double CashM { get; internal set; }
         public CompanyOutcome Outcome { get; internal set; }
+        /// <summary>Every flight of the company's this year, the opening flight among them (the Record's header and its summary both say this).</summary>
         public int Flights { get; internal set; }
+
         public int Succeeded { get; internal set; }
         public int Lost { get; internal set; }
+
+        /// <summary>The firsts that are the company's (the rival's are in <see cref="Firsts"/> too).</summary>
+        public int YourFirsts { get; internal set; }
+
         public IReadOnlyList<string> JobsWon { get; internal set; }
         public IReadOnlyList<string> JobsToRival { get; internal set; }
         public IReadOnlyList<FirstRecord> Firsts { get; internal set; }
         public double StartCostPerKgLowOrbit { get; internal set; }
         public double? BestCostPerKgLowOrbit { get; internal set; }
+        /// <summary>The company's own satellites in orbit: those launched singly (the opening flight's) and those of the band.</summary>
+        public int OwnSatellitesInOrbit { get; internal set; }
+
+        /// <summary>What they earn a month, $ M: trial contracts and the band's service.</summary>
+        public double OwnSatelliteIncomeMPerMonth { get; internal set; }
+
+        /// <summary>The band's satellites alone (the band is not offered in the year-one prototype's screens).</summary>
         public int SatellitesUp { get; internal set; }
+
         public double SatelliteIncomeMPerMonth { get; internal set; }
         public int RivalSuccesses { get; internal set; }
         public int RivalFailures { get; internal set; }

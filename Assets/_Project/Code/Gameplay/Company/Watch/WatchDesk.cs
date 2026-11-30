@@ -6,11 +6,13 @@ using System.Threading.Tasks;
 using Spatium.Company.Commands;
 using Spatium.Company.Definitions;
 using Spatium.Company.Flight;
+using Spatium.Company.Reading;
 using Spatium.Company.Rules;
 using Spatium.Company.Session;
 using Spatium.Company.State;
 using Spatium.Core.Sheets;
 using Spatium.Gameplay.Company.Flow;
+using Spatium.Gameplay.Company.Playtest;
 using Spatium.Gameplay.Company.Proving;
 using Spatium.Gameplay.Company.Session;
 using Spatium.Services.Diagnostics;
@@ -43,9 +45,9 @@ namespace Spatium.Gameplay.Company.Watch
         /// The go for a flight on the Manifest: the command is applied now, whatever follows (gate-4 B-2: the record watched is the
         /// record booked, and nothing that lands while it is watched can change it). A first flight then goes to the pad — the Watch
         /// screen comes up, and the Board with the result behind it; any other flight has simply flown. The reasons when the rules
-        /// refuse the go; empty when it was given.
+        /// refuse the go; empty when it was given. <paramref name="via"/> says where the go was given (the playtest log's).
         /// </summary>
-        IReadOnlyList<string> Go(string manifestEntryId);
+        IReadOnlyList<string> Go(string manifestEntryId, FlightOfferVia via);
 
         /// <summary>
         /// Puts a flight from the company's books on the pad to be watched (the opening flight; a flight from the Record seen again).
@@ -59,16 +61,19 @@ namespace Spatium.Gameplay.Company.Watch
         /// <summary>
         /// The flight is over for the spectator (watched to its end, or skipped to its result — the same thing to the company, at any
         /// point): the year notes it was watched (<see cref="MarkFlightWatched"/>), what it left in orbit is filed — now, when its
-        /// flight of record is flown; off-screen when it is not (<see cref="IWatchFiling"/>) — and the Board comes back.
+        /// flight of record is flown; off-screen when it is not (<see cref="IWatchFiling"/>) — and the Board comes back, or the screen
+        /// <paramref name="leave"/> asks for.
         /// </summary>
-        void Conclude();
+        void Conclude(WatchLeave leave);
     }
 
     /// <summary>The company year as the watch desk uses it, as one dependency.</summary>
     public sealed class WatchCompanySide
     {
-        public WatchCompanySide(ICompanyStateSource source, ICompanyCommands commands, ScenarioDefinition scenario, ICompanyRevision revision, IWatchCalendar calendar)
+        public WatchCompanySide(ICompanyStateSource source, ICompanyCommands commands, ScenarioDefinition scenario, ICompanyRevision revision, IWatchCalendar calendar,
+            IFlightAftermathReader aftermath)
         {
+            Aftermath = aftermath ?? throw new ArgumentNullException(nameof(aftermath));
             Source = source ?? throw new ArgumentNullException(nameof(source));
             Commands = commands ?? throw new ArgumentNullException(nameof(commands));
             Scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
@@ -81,6 +86,20 @@ namespace Spatium.Gameplay.Company.Watch
         public ScenarioDefinition Scenario { get; }
         public ICompanyRevision Revision { get; }
         public IWatchCalendar Calendar { get; }
+        public IFlightAftermathReader Aftermath { get; }
+    }
+
+    /// <summary>What the watch desk reports to the playtest log, as one dependency: first flights offered and watched, and the desk reached from a result card.</summary>
+    public sealed class WatchDeskFacts
+    {
+        public WatchDeskFacts(IFlightWatchFacts flights, IDeskFacts desk)
+        {
+            Flights = flights ?? throw new ArgumentNullException(nameof(flights));
+            Desk = desk ?? throw new ArgumentNullException(nameof(desk));
+        }
+
+        public IFlightWatchFacts Flights { get; }
+        public IDeskFacts Desk { get; }
     }
 
     /// <summary>
@@ -163,12 +182,14 @@ namespace Spatium.Gameplay.Company.Watch
         readonly IWatchFiling _filing;
         readonly ICompanyFlow _flow;
         readonly ILogService _log;
+        readonly WatchDeskFacts _facts;
         CancellationTokenSource _cancel;
         Task<WatchPlan> _planning;
         int _revision = -1;
 
-        public WatchDesk(WatchCompanySide company, WatchFlightSide flight, IWatchFiling filing, ICompanyFlow flow, ILogService log)
+        public WatchDesk(WatchCompanySide company, WatchFlightSide flight, IWatchFiling filing, ICompanyFlow flow, ILogService log, WatchDeskFacts facts)
         {
+            _facts = facts ?? throw new ArgumentNullException(nameof(facts));
             _company = company ?? throw new ArgumentNullException(nameof(company));
             _flight = flight ?? throw new ArgumentNullException(nameof(flight));
             _filing = filing ?? throw new ArgumentNullException(nameof(filing));
@@ -181,7 +202,7 @@ namespace Spatium.Gameplay.Company.Watch
         public WatchVehicle Vehicle { get; private set; }
         public WatchPlan Plan { get; private set; }
 
-        public IReadOnlyList<string> Go(string manifestEntryId)
+        public IReadOnlyList<string> Go(string manifestEntryId, FlightOfferVia via)
         {
             int flown = _company.Source.Current.Flights.Count;
             CommandResult go = _company.Commands.Do(new GoForLaunch(manifestEntryId));
@@ -199,7 +220,7 @@ namespace Spatium.Gameplay.Company.Watch
             }
 
             var ticket = new WatchTicket(manifestEntryId, record, WatchTicket.TitleOf(record), Cargo(record), _company.Scenario.Destination(record.DestinationId).Name,
-                WatchAssetLog.KeyOf(record));
+                WatchAssetLog.KeyOf(record), aftermath: _company.Aftermath.After(record.Number));
             if (!Hold(ticket, out string problem))
             {
                 // The parts cannot draw it (they drew it for its proof: this is a fault, not a rule): its result stands without a scene.
@@ -207,8 +228,24 @@ namespace Spatium.Gameplay.Company.Watch
                 return Array.Empty<string>();
             }
 
+            _facts.Flights.Offered(record.Number, FirstIndex(now, record), via);
             _flow.Go(CompanyScreen.Watch);
             return Array.Empty<string>();
+        }
+
+        /// <summary>Which of the year's first flights this is, the opening flight being 1.</summary>
+        static int FirstIndex(CompanyState state, FlightRecord record)
+        {
+            int index = 0;
+            foreach (FlightRecord flown in state.Flights)
+            {
+                if (flown.Number <= record.Number && (flown.First || flown.Origin == FlightOrigin.Opening))
+                {
+                    index++;
+                }
+            }
+
+            return index;
         }
 
         public bool OfferOpening()
@@ -238,6 +275,7 @@ namespace Spatium.Gameplay.Company.Watch
             if (Show(new WatchTicket(string.Empty, record, WatchTicket.TitleOf(record), opening.AssetName, _company.Scenario.Destination(record.DestinationId).Name,
                     WatchAssetLog.KeyOf(record), opening.TrialIncomeMPerMonth, opening.Description, WatchOccasion.Opening)))
             {
+                _facts.Flights.Offered(record.Number, FirstIndex(state, record), FlightOfferVia.Start);
                 return true;
             }
 
@@ -264,7 +302,7 @@ namespace Spatium.Gameplay.Company.Watch
             return true;
         }
 
-        public void Conclude()
+        public void Conclude(WatchLeave leave)
         {
             if (Stage == WatchStage.None)
             {
@@ -272,6 +310,11 @@ namespace Spatium.Gameplay.Company.Watch
             }
 
             WatchTicket ticket = Ticket;
+            if (ticket.Occasion != WatchOccasion.Replay)
+            {
+                _facts.Flights.Watched(ticket.Record.Number, leave.SecondsWatched, leave.SawLiftOff, leave.LeftEarly);
+            }
+
             WatchPlan plan = Stage == WatchStage.Ready ? Plan : null;
             // The pad is free before anything else is asked of the year (the filing below looks at who holds it).
             Clear();
@@ -282,6 +325,13 @@ namespace Spatium.Gameplay.Company.Watch
             }
 
             // Otherwise the flight of record is not flown yet: the year still owes the flight's records, and the filing takes it up.
+            if (leave.Next == CompanyScreen.Design)
+            {
+                _facts.Desk.OpeningVia(DeskVia.ResultCard);
+                _flow.Go(CompanyScreen.Design);
+                return;
+            }
+
             _flow.Go(CompanyScreen.Board);
         }
 
@@ -358,7 +408,7 @@ namespace Spatium.Gameplay.Company.Watch
         void Refuse(string problem)
         {
             _log.Error(nameof(WatchDesk), $"{Ticket.Title} cannot be shown ({problem}); its result stands and the Board comes back.");
-            Conclude();
+            Conclude(WatchLeave.Unseen);
         }
 
         void MarkWatched(int number)

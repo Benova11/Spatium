@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Spatium.Company.Flight;
+using Spatium.Company.Reading;
 using Spatium.Company.State;
 using Spatium.Gameplay.Company.Proving;
 using Spatium.Gameplay.Company.Watch;
@@ -17,7 +18,8 @@ namespace Spatium.UI.Company
     {
         public const string NewCompany = "NEW COMPANY", NameHint = "Name", Clock = "MISSION TIME", Altitude = "ALTITUDE", Speed = "SPEED",
             Reserve = "UPPER-STAGE FUEL RESERVE", Director = "FLIGHT DIRECTOR", Footer = "The rocket flies itself. You watch.",
-            WatchTheLaunch = "Watch the launch  Enter", GoToTheBoard = "Go to the Board  Enter", Skip = "Skip ▸  N", ToResult = "Result  End", Camera = "Camera  V",
+            WatchTheLaunch = "Watch the launch  Enter", GoToTheBoard = "Go to the Board  Enter", Skip = "Skip ▸  N", ToResult = "Skip to result  End", Camera = "Camera  V",
+            OpenDesignDesk = "Open design desk", Board = "Board  Enter", NotCounting = "—", Lost = "✕ LOST", NotReached = "orbit not reached",
             Live = "● LIVE", Result = "RESULT", PadReady = "Weather: go · Range: go · Rocket: go",
             FlightKeys = "Company flights fly themselves. Hand-flying is in the Test Range.",
             ForecastAtOrbit = "forecast at orbit", AtOrbit = "at orbit", Low = "◆ LOW", Short = "✕ SHORT", Good = "✓";
@@ -56,16 +58,42 @@ namespace Spatium.UI.Company
             {
                 case WatchStage.AwaitingProof:
                     return proof != null && proof.Running && proof.Planned > 0
-                        ? "Rehearsal " + format.Count(proof.Flights) + " of " + format.Count(proof.Planned) + " in the simulation · the count follows the last"
-                        : "Rehearsing the climb in the simulation · the count follows";
+                        ? "Checking the flight in the simulation (" + format.Count(proof.Flights) + " of " + format.Count(proof.Planned) + "). Lift-off follows when it is done."
+                        : "Checking the flight in the simulation. Lift-off follows when it is done.";
                 case WatchStage.Planning:
-                    return "Rehearsals done · loading today's numbers";
+                    return "The check is done · loading today's numbers";
                 default:
                     return PadReady;
             }
         }
 
-        public static string LiftOffIn(ICompanyFormatter format, double seconds) => "Lift-off in " + format.MissionClock(-Math.Abs(seconds));
+        /// <summary>The pad's own count line: nothing counts before the launch is asked for, so it shows no frozen number (UX gate, must-fix 1).</summary>
+        public static string LiftOffIn(WatchStage stage) => stage == WatchStage.Ready ? "Lift-off on your word" : "Lift-off in " + NotCounting;
+
+        /// <summary>The reserve's figure on a flight that was lost: what it stood at, struck through, and that it is lost — never "to spare".</summary>
+        public static string ReserveLost(ICompanyFormatter format, double reserve) => "<s>" + format.Percent(Math.Max(0, reserve)) + "</s>  " + Lost;
+
+        /// <summary>
+        /// What a lost flight leaves the company with, from the model (UX gate, must-fix 3): what is grounded and until when, or that
+        /// nothing is; and what the customers on board decided.
+        /// </summary>
+        public static string WhatFollows(FlightAftermathView aftermath, ICompanyFormatter format)
+        {
+            if (aftermath == null)
+            {
+                return "The Board has the customers' answers and what stands down.";
+            }
+
+            string grounded = aftermath.GroundedThroughDay >= 0
+                ? "Every rocket with " + aftermath.GroundedEngineName + " engines is grounded through " + format.Date(aftermath.GroundedThroughDay) + " (" +
+                  string.Join(", ", aftermath.GroundedDesigns) + "). The Board asks whether to pay to shorten that."
+                : aftermath.StandsDownThroughDay >= 0
+                    ? aftermath.DesignName + " stands down through " + format.Date(aftermath.StandsDownThroughDay) + " while the failure is looked into. No engine is grounded."
+                    : "Nothing is grounded: the next rocket can fly.";
+            string again = aftermath.JobsFlyingAgain.Count > 0 ? " " + string.Join(", ", aftermath.JobsFlyingAgain) + " will fly again with you, at a lower price." : string.Empty;
+            string gone = aftermath.JobsGone.Count > 0 ? " " + string.Join(", ", aftermath.JobsGone) + (aftermath.JobsGone.Count == 1 ? " has" : " have") + " gone elsewhere." : string.Empty;
+            return grounded + again + gone;
+        }
 
         public static string SpeedOf(ICompanyFormatter format, double target) => double.IsNaN(target) ? string.Empty : "of " + format.SpeedNumber(target);
 
@@ -92,8 +120,8 @@ namespace Spatium.UI.Company
             {
                 case WatchCall.AwaitingProof:
                     return proof != null && proof.Running && proof.Planned > 0
-                        ? "Rehearsal " + Number(proof.Flights) + " of " + Number(proof.Planned) + ". We count when the last one is down."
-                        : "Rehearsing the climb. We count when the last one is down.";
+                        ? "Checking the flight in the simulation, " + Number(proof.Flights) + " of " + Number(proof.Planned) + ". Lift-off follows when it is done."
+                        : "Checking the flight in the simulation. Lift-off follows when it is done.";
                 case WatchCall.Planning:
                     return "Loading today's numbers into the flight computer.";
                 case WatchCall.Ready:

@@ -211,7 +211,11 @@ namespace Spatium.Tests.EditMode.Company
             Assert.That(summary.CashM, Is.EqualTo(start + s.Ledger.Sum(e => e.AmountM)).Within(1e-6), "cash is the start plus the ledger");
             Assert.That(summary.LedgerTotals.Sum(t => t.Value), Is.EqualTo(summary.CashM - start).Within(1e-6));
 
-            List<FlightRecord> own = s.Flights.Where(f => f.Origin == FlightOrigin.Company).ToList();
+            // The opening flight is a flight: the summary counts what the Record lists.
+            List<FlightRecord> own = s.Flights.ToList();
+            Assert.That(own.Count(f => f.Origin == FlightOrigin.Opening), Is.EqualTo(1));
+            Assert.That(summary.OwnSatellitesInOrbit, Is.EqualTo(s.Assets.Count + s.Constellation.Up), "Relay-1 is a satellite in orbit");
+            Assert.That(summary.OwnSatellitesInOrbit, Is.GreaterThanOrEqualTo(1));
             Assert.That(own, Is.Not.Empty);
             Assert.That(summary.Flights, Is.EqualTo(own.Count));
             Assert.That(summary.Succeeded + summary.Lost, Is.EqualTo(summary.Flights));

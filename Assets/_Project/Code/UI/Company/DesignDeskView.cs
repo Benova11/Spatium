@@ -35,6 +35,8 @@ namespace Spatium.UI.Company
         public event Action BuildClicked;
         public event Action DiscardClicked;
         public event Action BackClicked;
+        public event Action<int> ProposalHovered;
+        public event Action<string> ActionHovered;
 
         public bool TryBind()
         {
@@ -90,6 +92,9 @@ namespace Spatium.UI.Company
             _build.clicked += () => BuildClicked?.Invoke();
             _discard.clicked += () => DiscardClicked?.Invoke();
             _back.clicked += () => BackClicked?.Invoke();
+            RowParts.OnHover(_prove, () => ActionHovered?.Invoke("prove"));
+            RowParts.OnHover(_build, () => ActionHovered?.Invoke("build"));
+            RowParts.OnHover(_discard, () => ActionHovered?.Invoke("discard"));
             _silhouette = new RocketSilhouetteElement();
             _silhouette.AddToClassList("desk-silhouette");
             root.Q("desk-silhouette-slot").Add(_silhouette);
@@ -338,6 +343,7 @@ namespace Spatium.UI.Company
                 DeskProposalCard card = cards[i];
                 int index = i;
                 var box = new Button(() => ProposalChosen?.Invoke(index));
+                RowParts.OnHover(box, () => ProposalHovered?.Invoke(index));
                 KeyboardSafety.NonFocusable(box);
                 box.SetEnabled(card.Found);
                 box.AddToClassList("desk-card");

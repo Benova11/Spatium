@@ -38,6 +38,19 @@ namespace Spatium.Company.Rules
     {
         /// <summary>The order a Manifest entry stands for.</summary>
         FlightOrder OrderOf(ManifestEntry entry);
+
+        /// <summary>
+        /// The month the flight at <paramref name="position"/> (0 = first in pad order) is expected to fly: this month when a rocket
+        /// is ready for it, else the month after the factory finishes the one it needs. The one home of that estimate — the Manifest's
+        /// dates and the late-slot warning both read it. Not clamped to the year: a flight past December has a month past it.
+        /// </summary>
+        int FlightMonth(CompanyState state, int position);
+
+        /// <summary>
+        /// True when a signed job is on a flight expected to fly after its deadline (UX spec §2.6: "a deadline you will miss");
+        /// <paramref name="flightMonth"/> is that flight's month. False for a job on no flight, or on one in time.
+        /// </summary>
+        bool FliesLate(CompanyState state, JobState job, out int flightMonth);
     }
 
     public sealed class Manifest : IManifest
@@ -46,9 +59,11 @@ namespace Spatium.Company.Rules
         readonly IDesignPerformance _performance;
         readonly ISheetMapper _mapper;
         readonly IEngineLinesQuery _engines;
+        readonly IFactory _factory;
 
-        public Manifest(ScenarioDefinition scenario, IDesignPerformance performance, ISheetMapper mapper, IEngineLinesQuery engines)
+        public Manifest(ScenarioDefinition scenario, IDesignPerformance performance, ISheetMapper mapper, IEngineLinesQuery engines, IFactory factory)
         {
+            _factory = factory ?? throw new ArgumentNullException(nameof(factory));
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
             _performance = performance ?? throw new ArgumentNullException(nameof(performance));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
@@ -56,6 +71,26 @@ namespace Spatium.Company.Rules
         }
 
         public FlightOrder OrderOf(ManifestEntry entry) => new FlightOrder(entry.DesignId, entry.DestinationId, entry.JobIds, entry.SpareRoom);
+
+        public int FlightMonth(CompanyState s, int position)
+        {
+            // The i-th flight needs the (i+1)-th rocket: ready ones fly now, later ones when the factory finishes them.
+            var waiting = position + 1 - s.Factory.RocketsReady;
+            var months = waiting <= 0 ? 0 : (int)Math.Ceiling((waiting - s.Factory.Progress) / _factory.RocketsPerMonth(s) - 1e-9);
+            return s.Month + Math.Max(0, months);
+        }
+
+        public bool FliesLate(CompanyState s, JobState job, out int flightMonth)
+        {
+            flightMonth = -1;
+            if (job.Status != JobStatus.Signed)
+                return false;
+            var position = s.Manifest.FindIndex(e => e.JobIds.Contains(job.JobId));
+            if (position < 0)
+                return false;
+            flightMonth = FlightMonth(s, position);
+            return flightMonth > job.DeadlineMonth;
+        }
 
         public void PlaceSignedJobs(CompanyState s)
         {

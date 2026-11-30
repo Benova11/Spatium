@@ -45,6 +45,12 @@ namespace Spatium.UI.Company
         /// <summary>The news wire's line clicked: its panel opens or closes.</summary>
         event Action NewsClicked;
 
+        /// <summary>The pointer came over one of a question's answers: its id and the answer's index.</summary>
+        event Action<string, int> AnswerHovered;
+
+        /// <summary>The opening cue's button.</summary>
+        event Action CueClicked;
+
         /// <summary>True once the view's tree is built and bound; until then nothing else may be called.</summary>
         bool TryBind();
 
@@ -62,6 +68,9 @@ namespace Spatium.UI.Company
         void SetHalt(string title, IReadOnlyList<KeyedLine> lines, string hint, bool waits);
 
         void SetQuestions(IReadOnlyList<QuestionCard> questions);
+
+        /// <summary>The teaching cue, the first card of the column: who speaks, the lines, its button's words. An empty <paramref name="who"/> hides it.</summary>
+        void SetCue(string who, IReadOnlyList<KeyedLine> lines, string button);
 
         /// <summary>Why the last action was refused, in the rules' words; empty clears it.</summary>
         void SetRefusal(string text);

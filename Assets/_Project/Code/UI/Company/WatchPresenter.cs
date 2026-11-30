@@ -156,7 +156,7 @@ namespace Spatium.UI.Company
                 {
                     _pad = pad;
                     _view.SetDawn(ticket.Title, WatchText.Carrying(ticket), WatchText.PadStatus(_company.Desk.Stage, proof, format),
-                        WatchText.LiftOffIn(format, _flight.Flight.MissionTime), true);
+                        WatchText.LiftOffIn(_company.Desk.Stage), true);
                 }
 
                 return;
@@ -202,6 +202,7 @@ namespace Spatium.UI.Company
 
             _view.LaunchClicked -= Primary;
             _view.BoardClicked -= Primary;
+            _view.DeskClicked -= _flight.Commands.ContinueToDesk;
             _view.SkipClicked -= _flight.Commands.SkipToNextBeat;
             _view.ResultClicked -= _flight.Commands.SkipToResult;
             _view.CameraClicked -= _flight.Camera.CycleShot;
@@ -218,7 +219,8 @@ namespace Spatium.UI.Company
             CompanyView company = _company.Overview.Company();
             _view.SetLabels(WatchText.NewCompany, WatchText.NameHint, WatchText.Clock, WatchText.Altitude, WatchText.Speed, WatchText.Reserve, WatchText.Director,
                 WatchText.Footer);
-            _view.SetButtons(WatchText.WatchTheLaunch, WatchText.GoToTheBoard, WatchText.Skip, WatchText.ToResult, WatchText.Camera);
+            _view.SetButtons(WatchText.WatchTheLaunch, WatchText.GoToTheBoard, WatchText.Skip, WatchText.ToResult, WatchText.Camera,
+                WatchText.OpenDesignDesk);
             _view.SetCompanyName(company.Name);
             _view.SetPad(_company.Format.IsoDate(ticket.Record.DayOfYear), WatchText.PadSite(company.LaunchSite, company.LaunchSiteLatitudeDeg));
             _view.SetFirstTime(ticket.Record.FirstTimeItems.Count > 0 ? "First time · " + string.Join(" · ", ticket.Record.FirstTimeItems) : string.Empty);
@@ -227,6 +229,7 @@ namespace Spatium.UI.Company
             _nameLine = ticket.Title + " · " + ticket.Cargo;
             _view.LaunchClicked += Primary;
             _view.BoardClicked += Primary;
+            _view.DeskClicked += _flight.Commands.ContinueToDesk;
             _view.SkipClicked += _flight.Commands.SkipToNextBeat;
             _view.ResultClicked += _flight.Commands.SkipToResult;
             _view.CameraClicked += _flight.Camera.CycleShot;
@@ -316,9 +319,11 @@ namespace Spatium.UI.Company
 
             // The figures: each as the formatter shows it — whole seconds, whole kilometres (metres under ten), whole metres a second.
             bool figures = false;
-            if (_clockShown.Moved(clock < 0 ? -(long)Math.Ceiling(-clock) : (long)Math.Floor(clock), clock < 0 ? 1 : 0))
+            // Nothing counts while the rocket waits on the pad for its check: the clock says so, not a frozen T−10 (UX gate, must-fix 1).
+            bool waiting = phase == WatchPhase.Standby;
+            if (_clockShown.Moved(clock < 0 ? -(long)Math.Ceiling(-clock) : (long)Math.Floor(clock), (clock < 0 ? 1 : 0) + (waiting ? 2 : 0)))
             {
-                _clockText = format.MissionClock(clock);
+                _clockText = waiting ? WatchText.NotCounting : format.MissionClock(clock);
                 figures = true;
             }
 
@@ -350,12 +355,23 @@ namespace Spatium.UI.Company
             // The bar: zero at its left edge, Prove's forecast at its middle (UX §5.2). A tenth of a per cent is what its figure shows.
             double proven = readout.ProvenReserve;
             bool final = result || phase == WatchPhase.Orbit || phase == WatchPhase.Released;
+            // A flight that was lost: the bar is struck through and red, whatever it stood at — never left green with "to spare".
+            bool lost = result && !ticket.Record.Succeeded;
             if (_reserveShown.Moved((long)Math.Round(readout.Reserve * 1000.0), (long)Math.Round(proven * 1000.0), (long)Math.Round(readout.SpeedToSpare),
-                    (int)readout.Tone * 4 + (readout.ReserveIsLive ? 2 : 0) + (final ? 1 : 0)))
+                    (int)readout.Tone * 8 + (lost ? 4 : 0) + (readout.ReserveIsLive ? 2 : 0) + (final ? 1 : 0)))
             {
                 double scale = proven > 0 ? 2.0 * proven : 0.05;
-                _view.SetReserve(WatchText.ReserveValue(format, readout.Reserve, readout.Tone), WatchText.ReserveSub(readout.ReserveIsLive, final, format, proven),
-                    WatchText.SpareLine(format, readout.SpeedToSpare), (float)(readout.Reserve / scale), (float)(proven / scale), (int)readout.Tone);
+                if (lost)
+                {
+                    _view.SetReserve(WatchText.ReserveLost(format, readout.Reserve), WatchText.ReserveSub(readout.ReserveIsLive, final, format, proven),
+                        readout.SpeedToSpare < 0 ? WatchText.SpareLine(format, readout.SpeedToSpare) : WatchText.NotReached, (float)(readout.Reserve / scale),
+                        (float)(proven / scale), (int)ReserveTone.Short);
+                }
+                else
+                {
+                    _view.SetReserve(WatchText.ReserveValue(format, readout.Reserve, readout.Tone), WatchText.ReserveSub(readout.ReserveIsLive, final, format, proven),
+                        WatchText.SpareLine(format, readout.SpeedToSpare), (float)(readout.Reserve / scale), (float)(proven / scale), (int)readout.Tone);
+                }
             }
 
             ProofActivity proofs = _company.Proofs.Current;
@@ -391,15 +407,17 @@ namespace Spatium.UI.Company
                     plan != null && plan.Record.ReachedOrbit
                         ? "Orbit " + format.Orbit(plan.Record.PeriapsisAltitude, plan.Record.ApoapsisAltitude, plan.Record.Inclination) + " · in orbit and in contact"
                         : string.Empty,
-                    WatchText.Money(ticket, format), _rows);
+                    WatchText.Money(ticket, format), _rows, false);
                 return;
             }
 
             double lostAt = plan != null ? plan.Record.FlightTime : 0;
             _rows.Add(new WatchRow("What happened", WatchText.WhatHappened(record, format)));
             _rows.Add(new WatchRow("What it costs", "Rocket " + format.Money(record.CostM) + " · " + ticket.Cargo + " not delivered"));
-            _rows.Add(new WatchRow("What follows", "The Board has the customers' answers and what stands down."));
-            _view.SetResult(WatchText.ResultKicker(record, format, lostAt), WatchText.ResultHeadline(ticket), string.Empty, string.Empty, _rows);
+            _rows.Add(new WatchRow("What follows", WatchText.WhatFollows(ticket.Aftermath, format)));
+            // A flight seen again books nothing: its card has only the way back.
+            _view.SetResult(WatchText.ResultKicker(record, format, lostAt), WatchText.ResultHeadline(ticket), string.Empty, string.Empty, _rows,
+                ticket.Occasion != WatchOccasion.Replay);
         }
     }
 }

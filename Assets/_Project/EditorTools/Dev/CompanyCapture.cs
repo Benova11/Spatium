@@ -248,7 +248,7 @@ namespace Spatium.EditorTools.Dev
                         // A first flight goes to the pad (S8 T6): here it is skipped to its result at once — the go is booked by the desk.
                         if (Company().Resolve<Spatium.Gameplay.Company.Watch.IWatchDeskReader>().Stage != Spatium.Gameplay.Company.Watch.WatchStage.None)
                         {
-                            Company().Resolve<Spatium.Gameplay.Company.Watch.IWatchDesk>().Conclude();
+                            Company().Resolve<Spatium.Gameplay.Company.Watch.IWatchDesk>().Conclude(Spatium.Gameplay.Company.Watch.WatchLeave.Unseen);
                         }
 
                         FlightRecord flown = State().Flights.Count > flights ? State().Flights[State().Flights.Count - 1] : null;

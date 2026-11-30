@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Spatium.Core.Proving;
 using Spatium.Core.Vehicles;
+using Spatium.Gameplay.Company.Flow;
 using Spatium.Gameplay.Session;
 using Spatium.Services.Diagnostics;
 
@@ -97,6 +98,9 @@ namespace Spatium.Gameplay.Company.Watch
 
         /// <summary>Leave the result for the Board (the flight is booked to the company).</summary>
         void Continue();
+
+        /// <summary>Leave the result for the design desk (a lost flight's card offers it).</summary>
+        void ContinueToDesk();
     }
 
     /// <summary>
@@ -124,6 +128,7 @@ namespace Spatium.Gameplay.Company.Watch
         // when the calendar — and so the orbital records — say it does, whatever the frames did.
         double _count, _zero = double.NaN, _liftOff = double.NaN, _cutOff = double.NaN, _hold, _skipTo = double.NaN;
         bool _engaged, _concluded;
+        double _watched;
 
         public WatchDirector(IWatchDesk desk, IWatchSimulation sim, WatchSettings settings, ILogService log)
         {
@@ -220,7 +225,11 @@ namespace Spatium.Gameplay.Company.Watch
             _sim.SetRate(1);
         }
 
-        public void Continue()
+        public void Continue() => Leave(CompanyScreen.Board);
+
+        public void ContinueToDesk() => Leave(CompanyScreen.Design);
+
+        void Leave(CompanyScreen next)
         {
             if (Phase != WatchPhase.Result || _concluded)
             {
@@ -228,7 +237,7 @@ namespace Spatium.Gameplay.Company.Watch
             }
 
             _concluded = true;
-            _desk.Conclude();
+            _desk.Conclude(new WatchLeave(_watched, !double.IsNaN(_liftOff), Skipped, next));
         }
 
         public void Present(float frameSeconds)
@@ -247,6 +256,12 @@ namespace Spatium.Gameplay.Company.Watch
 
                 _plan = _desk.Plan;
                 BuildBeats();
+            }
+
+            if (Phase != WatchPhase.Standby)
+            {
+                // The flight itself is on screen: what the spectator watched of it, in their own seconds.
+                _watched += frameSeconds;
             }
 
             switch (Phase)

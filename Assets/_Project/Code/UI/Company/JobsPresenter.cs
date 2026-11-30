@@ -8,6 +8,7 @@ using Spatium.Gameplay.Company;
 using Spatium.Gameplay.Company.Board;
 using Spatium.Gameplay.Company.Desk;
 using Spatium.Gameplay.Company.Flow;
+using Spatium.Gameplay.Company.Playtest;
 using Spatium.Gameplay.Company.Proving;
 using Spatium.Gameplay.Company.Session;
 using Spatium.Gameplay.Company.Watch;
@@ -17,52 +18,6 @@ using VContainer.Unity;
 
 namespace Spatium.UI.Company
 {
-    /// <summary>The read models the jobs and the Manifest are worded from.</summary>
-    public sealed class JobsReaders
-    {
-        public JobsReaders(IJobsBoardReader jobs, IManifestReader manifest, ICompanyOverviewReader overview, IFactoryAndPadReader factory, BoardNames names)
-        {
-            Jobs = jobs;
-            Manifest = manifest;
-            Overview = overview;
-            Factory = factory;
-            Names = names;
-        }
-
-        public IJobsBoardReader Jobs { get; }
-        public IManifestReader Manifest { get; }
-        public ICompanyOverviewReader Overview { get; }
-        public IFactoryAndPadReader Factory { get; }
-        public BoardNames Names { get; }
-    }
-
-    /// <summary>What the Jobs screen can do: the company's commands, a first flight's go, the moves between screens, the desk's target.</summary>
-    public sealed class JobsActions
-    {
-        public JobsActions(ICompanyCommands commands, IWatchDesk watch, ICompanyFlow flow, IDesignDesk desk)
-        {
-            Commands = commands;
-            Watch = watch;
-            Flow = flow;
-            Desk = desk;
-        }
-
-        public ICompanyCommands Commands { get; }
-        public IWatchDesk Watch { get; }
-        public ICompanyFlow Flow { get; }
-        public IDesignDesk Desk { get; }
-    }
-
-    /// <summary>The Jobs screen's commands for scripted runs (captures, tests): what its buttons do.</summary>
-    public interface IJobsCommands
-    {
-        void Sign(string jobId);
-
-        void Decline(string jobId);
-
-        void Go(string manifestEntryId);
-    }
-
     /// <summary>
     /// Words the jobs and the Manifest wherever they show (year-one UX §3; S8 T4) — the Jobs screen whole, the Board's two short lists
     /// — and turns their buttons into commands: sign, decline, the go, a Manifest row moved or held, the design desk opened on a job.
@@ -83,7 +38,8 @@ namespace Spatium.UI.Company
         readonly List<JobCard> _cards = new List<JobCard>();
         readonly List<KeyedLine> _open = new List<KeyedLine>();
         readonly List<string> _names = new List<string>();
-        bool _bound, _stale = true;
+        readonly List<string> _presented = new List<string>(), _offered = new List<string>();
+        bool _bound, _stale = true, _manifestPresented;
         int _revision = -1;
         CompanyScreen _screen;
         ProofActivity _activity;
@@ -124,6 +80,11 @@ namespace Spatium.UI.Company
 
             if (screen != _screen)
             {
+                if (_screen == CompanyScreen.Jobs)
+                {
+                    WithdrawChoices();
+                }
+
                 _screen = screen;
                 _stale = true;
                 _view.SetShown(screen == CompanyScreen.Jobs);
@@ -174,6 +135,8 @@ namespace Spatium.UI.Company
             _view.GoClicked += Go;
             _view.MoveClicked += OnMove;
             _view.HoldClicked += OnHold;
+            _view.JobOptionHovered += OnJobHovered;
+            _view.ManifestOptionHovered += OnManifestHovered;
             _lists.GoClicked += Go;
             _lists.JobsClicked += OnOpenJobs;
             return true;
@@ -192,6 +155,8 @@ namespace Spatium.UI.Company
             _view.GoClicked -= Go;
             _view.MoveClicked -= OnMove;
             _view.HoldClicked -= OnHold;
+            _view.JobOptionHovered -= OnJobHovered;
+            _view.ManifestOptionHovered -= OnManifestHovered;
             _lists.GoClicked -= Go;
             _lists.JobsClicked -= OnOpenJobs;
         }
@@ -199,29 +164,69 @@ namespace Spatium.UI.Company
         void Keys(CompanyInputFrame keys)
         {
             if (keys.Back || keys.Board || keys.Jobs) _actions.Flow.Go(CompanyScreen.Board);
-            else if (keys.Design) _actions.Flow.Go(CompanyScreen.Design);
+            else if (keys.Design)
+            {
+                _actions.Facts.Desk.OpeningVia(DeskVia.Key);
+                _actions.Flow.Go(CompanyScreen.Design);
+            }
             else if (keys.Record) _actions.Flow.Go(CompanyScreen.Record);
         }
 
         void OnOpenJobs() => _actions.Flow.Go(CompanyScreen.Jobs);
 
-        public void Sign(string jobId) => Refused(_actions.Commands.Do(new SignJob(jobId)).Reasons);
+        public void Sign(string jobId)
+        {
+            CommandResult signed = _actions.Commands.Do(new SignJob(jobId));
+            Refused(signed.Reasons);
+            if (!signed.Accepted)
+            {
+                return;
+            }
 
-        public void Decline(string jobId) => Refused(_actions.Commands.Do(new DeclineJob(jobId)).Reasons);
+            Chose(jobId, "take");
+            // Signed onto a slot that is already late (gate-4 C-B1): said now, not only by the stop that comes with the months.
+            foreach (JobView job in _readers.Jobs.Jobs())
+            {
+                if (job.Id == jobId && job.FliesLate)
+                {
+                    _view.SetRefusal(JobsText.SignedLate(F, job));
+                }
+            }
+        }
+
+        public void Decline(string jobId)
+        {
+            CommandResult declined = _actions.Commands.Do(new DeclineJob(jobId));
+            Refused(declined.Reasons);
+            if (declined.Accepted)
+            {
+                Chose(jobId, "decline");
+            }
+        }
 
         /// <summary>
         /// The go: a first flight goes to the pad and is watched (its result comes back as the model's own stop); any other flies at once.
         /// </summary>
-        public void Go(string manifestEntryId) => Refused(_actions.Watch.Go(manifestEntryId));
+        public void Go(string manifestEntryId)
+        {
+            // The same choice the Board's stop offers on Enter ("go:" and the entry), given here by its button.
+            _actions.Facts.Decisions.Made("go:" + manifestEntryId, "go");
+            Refused(_actions.Watch.Go(manifestEntryId, _screen == CompanyScreen.Jobs ? FlightOfferVia.Manifest : FlightOfferVia.Card));
+        }
 
         void OnDesign(string jobId)
         {
+            Chose(jobId, "design");
             _actions.Desk.SetTarget(jobId);
+            _actions.Facts.Desk.OpeningVia(DeskVia.JobCard);
             _actions.Flow.Go(CompanyScreen.Design);
         }
 
-        void OnMove(string entryId, int by) =>
+        void OnMove(string entryId, int by)
+        {
+            _actions.Facts.Decisions.Made(ManifestChoice, (by < 0 ? "up:" : "down:") + entryId);
             Refused(_actions.Commands.Do(new MoveManifestEntry(entryId, by < 0 ? ManifestMove.Earlier : ManifestMove.Later)).Reasons);
+        }
 
         void OnHold(string entryId)
         {
@@ -229,13 +234,80 @@ namespace Spatium.UI.Company
             {
                 if (row.EntryId == entryId)
                 {
-                    Refused(_actions.Commands.Do(new SetManifestHold(entryId, row.Hold == ManifestHold.Held ? ManifestHold.Active : ManifestHold.Held)).Reasons);
+                    bool held = row.Hold == ManifestHold.Held;
+                    _actions.Facts.Decisions.Made(ManifestChoice, (held ? "release:" : "hold:") + entryId);
+                    Refused(_actions.Commands.Do(new SetManifestHold(entryId, held ? ManifestHold.Active : ManifestHold.Held)).Reasons);
                     return;
                 }
             }
         }
 
-        void Refused(IReadOnlyList<string> reasons) => _view.SetRefusal(reasons.Count > 0 ? string.Join(" ", reasons) : string.Empty);
+        void Refused(IReadOnlyList<string> reasons)
+        {
+            string text = reasons.Count > 0 ? string.Join(" ", reasons) : string.Empty;
+            _view.SetRefusal(text);
+            _actions.Facts.Prompts.Refused(text);
+        }
+
+        // ---- What is reported of the screen's choices (the playtest log's; no rule) ----------------------------------------------------
+
+        const string ManifestChoice = "manifest";
+        static readonly string[] JobOptions = { "take", "decline", "design" }, ManifestOptions = { "up", "down", "hold" };
+
+        static string ChoiceOf(string jobId) => "job:" + jobId;
+
+        void OnJobHovered(string jobId, string option) => _actions.Facts.Decisions.Hovered(ChoiceOf(jobId), option);
+
+        void OnManifestHovered(string option) => _actions.Facts.Decisions.Hovered(ManifestChoice, option);
+
+        /// <summary>A choice made on an open job's card (a signed job's "Open design desk" is no choice about the job).</summary>
+        void Chose(string jobId, string choice)
+        {
+            if (_presented.Contains(jobId))
+            {
+                _actions.Facts.Decisions.Made(ChoiceOf(jobId), choice);
+            }
+        }
+
+        /// <summary>The choices on the Jobs screen as it now shows: each open job's card, and the Manifest's order when it has rows.</summary>
+        void PresentChoices()
+        {
+            foreach (string jobId in _presented)
+            {
+                if (!_offered.Contains(jobId))
+                {
+                    _actions.Facts.Decisions.Withdrawn(ChoiceOf(jobId));
+                }
+            }
+
+            _presented.Clear();
+            foreach (string jobId in _offered)
+            {
+                _presented.Add(jobId);
+                _actions.Facts.Decisions.Presented(ChoiceOf(jobId), DecisionKind.Sign, JobOptions);
+            }
+
+            if (_manifest.Count > 0 && !_manifestPresented)
+            {
+                _manifestPresented = true;
+                _actions.Facts.Decisions.Presented(ManifestChoice, DecisionKind.ManifestOrder, ManifestOptions);
+            }
+        }
+
+        void WithdrawChoices()
+        {
+            foreach (string jobId in _presented)
+            {
+                _actions.Facts.Decisions.Withdrawn(ChoiceOf(jobId));
+            }
+
+            _presented.Clear();
+            if (_manifestPresented)
+            {
+                _manifestPresented = false;
+                _actions.Facts.Decisions.Withdrawn(ManifestChoice);
+            }
+        }
 
         void Refresh()
         {
@@ -258,10 +330,12 @@ namespace Spatium.UI.Company
 
             // Open first, then signed, then the rival's (UX §3: a job the rival has moves to the end).
             _cards.Clear();
+            _offered.Clear();
             AddCards(jobs, JobStatus.Open, design, company, today);
             AddCards(jobs, JobStatus.Signed, design, company, today);
             AddCards(jobs, JobStatus.RivalSigned, design, company, today);
             _view.SetJobs(_cards, JobsText.NoJobs);
+            PresentChoices();
         }
 
         void AddCards(IReadOnlyList<JobView> jobs, JobStatus status, DesignView design, CompanyView company, int today)
@@ -274,10 +348,18 @@ namespace Spatium.UI.Company
                 }
 
                 var lines = new List<string> { JobsText.Customer(job), JobsText.Payload(F, job), JobsText.Carries(F, job, design), JobsText.Terms(F, job) };
-                bool open = status == JobStatus.Open;
+                bool open = status == JobStatus.Open, offered = open && !job.IsPrize;
+                if (offered)
+                {
+                    _offered.Add(job.Id);
+                }
+
+                // The model says which fits cannot fly as the rocket stands (FitTone's own table: short of the orbit, or too wide).
+                bool cannot = BoardText.FitTone(job.Fit.State) == Tone.Short;
                 _cards.Add(new JobCard(job.Id, open ? JobCardState.Open : status == JobStatus.Signed ? JobCardState.Signed : JobCardState.Rival, BoardText.JobHeading(job),
                     job.Title, JobsText.Tag(F, job, FlightOf(job)), lines, JobsText.Rival(F, job, company.RivalShortName, today), RivalTone(job), BoardText.Fit(F, job.Fit),
-                    BoardText.FitTone(job.Fit.State), open && !job.IsPrize));
+                    BoardText.FitTone(job.Fit.State), offered, job.FliesLate ? JobsText.Late(F, job.FlightDay, job.FliesAfterTheYear, job.DeadlineDay) : string.Empty,
+                    offered && cannot ? JobsText.StretchAdvice : string.Empty));
             }
         }
 
@@ -334,10 +416,11 @@ namespace Spatium.UI.Company
 
                 string destination = _readers.Names.Destination(row.DestinationId), status = BoardText.ManifestStatus(F, row, _activity);
                 bool go = row.FirstFlight && row.CanFlyNow, held = row.Hold == ManifestHold.Held;
-                _rows.Add(new ManifestLine(row.EntryId, JobsText.ManifestRow(F, row, destination, _names), status, row.FirstFlight, go, held));
+                string late = row.Late ? JobsText.LateRow(F, row, _readers.Names.Job(row.LateJobId)) : string.Empty;
+                _rows.Add(new ManifestLine(row.EntryId, JobsText.ManifestRow(F, row, destination, _names), status, row.FirstFlight, go, held, late));
                 if (_short.Count < _settings.BoardManifestRows)
                 {
-                    _short.Add(new ManifestLine(row.EntryId, BoardText.ManifestRow(F, row, destination), status, row.FirstFlight, go, held));
+                    _short.Add(new ManifestLine(row.EntryId, BoardText.ManifestRow(F, row, destination), status, row.FirstFlight, go, held, late));
                 }
             }
 

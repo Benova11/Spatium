@@ -94,10 +94,10 @@ namespace Spatium.Tests.EditMode.App
             public WatchVehicle Vehicle { get; }
             public WatchPlan Plan { get; }
             public int Concluded { get; private set; }
-            public IReadOnlyList<string> Go(string manifestEntryId) => Array.Empty<string>();
+            public IReadOnlyList<string> Go(string manifestEntryId, Spatium.Gameplay.Company.Playtest.FlightOfferVia via) => Array.Empty<string>();
             public bool Show(WatchTicket ticket) => false;
             public bool OfferOpening() => false;
-            public void Conclude() => Concluded++;
+            public void Conclude(WatchLeave leave) => Concluded++;
         }
 
         /// <summary>A desk as the launch scene reads it, which lets its flight go.</summary>
@@ -287,7 +287,9 @@ namespace Spatium.Tests.EditMode.App
                 var unplannable = new WatchFlightSide(scope.Resolve<ISheetMapper>(), scope.Resolve<ISheetDesigns>(), scope.Resolve<IProofFingerprint>(), new FailingPlanner(),
                     scope.Resolve<WatchArt>());
                 var strandedFlow = new NoFlow();
-                var stranded = new WatchDesk(companySide, unplannable, new NoFiling(), strandedFlow, faults);
+                var quiet = new Spatium.Gameplay.Company.Playtest.NullPlaytestFacts();
+                var facts = new WatchDeskFacts(quiet, quiet);
+                var stranded = new WatchDesk(companySide, unplannable, new NoFiling(), strandedFlow, faults, facts);
                 Assert.That(stranded.OfferOpening(), Is.True, "a new company's opening flight is offered on the pad");
                 stranded.Tick();
                 stranded.Tick();
@@ -340,8 +342,8 @@ namespace Spatium.Tests.EditMode.App
                 CompanyState unwatched = After(processor, source.Current, new GoForLaunch(entry));
 
                 var flow = new NoFlow();
-                var desk = new WatchDesk(companySide, flightSide, filing, flow, faults);
-                Assert.That(desk.Go(entry), Is.Empty);
+                var desk = new WatchDesk(companySide, flightSide, filing, flow, faults, facts);
+                Assert.That(desk.Go(entry, Spatium.Gameplay.Company.Playtest.FlightOfferVia.Manifest), Is.Empty);
                 Assert.That(flow.Moves, Is.EqualTo(new[] { CompanyScreen.Watch }), "a first flight's go goes to the pad");
                 Assert.That(hasher.Hash(source.Current), Is.EqualTo(hasher.Hash(unwatched)), "the go is booked when it is given: the year of the same go unwatched");
                 int number = desk.Ticket.Record.Number;
@@ -377,7 +379,7 @@ namespace Spatium.Tests.EditMode.App
                 Assert.That(desk.Plan.Agrees, Is.True);
                 Assert.That(desk.Ticket.Record.Number, Is.EqualTo(number));
                 int records = inOrbit.Records.Count;
-                desk.Conclude();
+                desk.Conclude(WatchLeave.Unseen);
                 FlightRecord booked = source.Current.FlightOrNull(number);
                 Assert.That(booked.Succeeded, Is.EqualTo(delivered), "the record in the books is the record that was watched");
                 Assert.That(booked.ActualSpeedToSpareMs, Is.EqualTo(spare));

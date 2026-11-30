@@ -46,6 +46,9 @@ namespace Spatium.UI.Company
         /// </summary>
         void SetSummary(string title, IReadOnlyList<CardRow> facts, string answer, bool yearOver);
 
+        /// <summary>Where this session's playtest log is (or that there is none), under the summary.</summary>
+        void SetLog(string line);
+
         void SetPrices(IReadOnlyList<KeyedLine> lines);
 
         void SetFamily(IReadOnlyList<KeyedLine> lines);
@@ -62,7 +65,7 @@ namespace Spatium.UI.Company
         [SerializeField] UIDocument _document;
 
         VisualElement _root;
-        Label _company, _tally, _summaryTitle, _answer, _flightsNone;
+        Label _company, _tally, _summaryTitle, _answer, _flightsNone, _log;
         Button _back, _newYear, _continue, _menu;
         CalendarStripElement _timeline;
         KeyedRows<TonedLine> _flights, _rival;
@@ -91,6 +94,7 @@ namespace Spatium.UI.Company
             _tally = root.Q<Label>("record-tally");
             _summaryTitle = root.Q<Label>("record-summary-title");
             _answer = root.Q<Label>("record-answer");
+            _log = root.Q<Label>("record-log");
             _flightsNone = root.Q<Label>("record-flights-none");
             _back = root.Q<Button>("record-back");
             _newYear = root.Q<Button>("record-new");
@@ -182,6 +186,8 @@ namespace Spatium.UI.Company
             RowParts.Show(_menu, yearOver);
             RowParts.Show(_back, !yearOver);
         }
+
+        public void SetLog(string line) => _log.text = line;
 
         public void SetPrices(IReadOnlyList<KeyedLine> lines) => SetKeyed(_prices, lines);
 

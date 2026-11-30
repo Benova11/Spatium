@@ -105,10 +105,12 @@ namespace Spatium.Company.Reading
         readonly IFitRules _fit;
         readonly IDesignPerformance _performance;
         readonly ISheetMapper _mapper;
+        readonly IManifestQuery _manifest;
 
         public JobsBoardReader(ScenarioDefinition scenario, ICompanyStateSource source, ICompanyCalendar calendar, IFitRules fit, IDesignPerformance performance,
-            ISheetMapper mapper)
+            ISheetMapper mapper, IManifestQuery manifest)
         {
+            _manifest = manifest ?? throw new ArgumentNullException(nameof(manifest));
             _performance = performance ?? throw new ArgumentNullException(nameof(performance));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _scenario = scenario ?? throw new ArgumentNullException(nameof(scenario));
@@ -128,6 +130,7 @@ namespace Spatium.Company.Reading
                     continue;
                 var def = _scenario.Job(j.JobId);
                 var entry = s.Manifest.Find(e => e.JobIds.Contains(def.Id));
+                var late = _manifest.FliesLate(s, j, out var flightMonth);
                 var bidDay = j.RivalBidMonth >= 0 && !def.IsPrize ? _calendar.MonthEndDay(j.RivalBidMonth) : -1;
                 list.Add(new JobView
                 {
@@ -138,6 +141,9 @@ namespace Spatium.Company.Reading
                     RivalFlyDay = j.RivalFlyMonth >= 0 ? _calendar.MonthStartDay(j.RivalFlyMonth) : -1, Status = j.Status, Declined = j.Declined, IsPrize = def.IsPrize,
                     Rideshare = def.Rideshare, FollowOnOf = def.FollowOnOf, PenaltyM = CompanyMath.Round2(j.BasePayM * t.MissPenaltyFraction), BreakFeeM = t.BreakFeeM,
                     ReflightPayFraction = t.ReflightPayFraction, ReflightUsed = j.Reflown, ManifestEntryId = entry?.Id ?? string.Empty,
+                    FliesLate = late, FliesAfterTheYear = flightMonth > _calendar.LastMonth,
+                    FlightDay = entry == null || flightMonth < 0 ? -1
+                        : flightMonth <= s.Month ? _calendar.Today(s) : _calendar.MonthStartDay(Math.Min(_calendar.LastMonth, flightMonth)),
                     Fit = _fit.Fit(s, s.Designs[0], def.DestinationId, def.PayloadKg, def.FairingId),
                     CarriesKg = Math.Max(0, _performance.MaxPayloadKg(s, _mapper.ToFlight(s.Designs[0].Sheet), def.DestinationId)), Blurb = def.Blurb,
                 });
@@ -164,15 +170,13 @@ namespace Spatium.Company.Reading
         readonly ICompanyStateSource _source;
         readonly IManifestQuery _manifest;
         readonly IFlightPlanner _planner;
-        readonly IFactory _factory;
         readonly ICompanyCalendar _calendar;
 
-        public ManifestReader(ICompanyStateSource source, IManifestQuery manifest, IFlightPlanner planner, IFactory factory, ICompanyCalendar calendar)
+        public ManifestReader(ICompanyStateSource source, IManifestQuery manifest, IFlightPlanner planner, ICompanyCalendar calendar)
         {
             _source = source ?? throw new ArgumentNullException(nameof(source));
             _manifest = manifest ?? throw new ArgumentNullException(nameof(manifest));
             _planner = planner ?? throw new ArgumentNullException(nameof(planner));
-            _factory = factory ?? throw new ArgumentNullException(nameof(factory));
             _calendar = calendar ?? throw new ArgumentNullException(nameof(calendar));
         }
 
@@ -180,22 +184,32 @@ namespace Spatium.Company.Reading
         {
             var s = _source.Current;
             var rows = new List<ManifestRowView>();
-            var rate = _factory.RocketsPerMonth(s);
             for (var i = 0; i < s.Manifest.Count; i++)
             {
                 var e = s.Manifest[i];
                 var plan = _planner.Plan(s, _manifest.OrderOf(e));
                 var d = s.Design(e.DesignId);
-                // The i-th flight needs the (i+1)-th rocket: ready ones fly now, later ones when the factory finishes them.
-                var waiting = i + 1 - s.Factory.RocketsReady;
-                var months = waiting <= 0 ? 0 : (int)Math.Ceiling((waiting - s.Factory.Progress) / rate - 1e-9);
-                var day = months <= 0 ? _calendar.Today(s) : _calendar.MonthStartDay(Math.Min(_calendar.LastMonth, s.Month + months));
+                var month = _manifest.FlightMonth(s, i);
+                var day = month <= s.Month ? _calendar.Today(s) : _calendar.MonthStartDay(Math.Min(_calendar.LastMonth, month));
+                // The earliest deadline among the jobs it carries that it would miss (the row's amber words name that one).
+                var lateJob = string.Empty;
+                var due = int.MaxValue;
+                foreach (var id in e.JobIds)
+                {
+                    var j = s.Job(id);
+                    if (_manifest.FliesLate(s, j, out _) && j.DeadlineMonth < due)
+                    {
+                        due = j.DeadlineMonth;
+                        lateJob = id;
+                    }
+                }
                 rows.Add(new ManifestRowView
                 {
                     EntryId = e.Id, Position = i + 1, DesignId = d.Id, DesignName = d.Name, Block = d.Block, DestinationId = e.DestinationId, EstimatedDay = day,
                     JobIds = plan.JobIds, OwnSatellites = plan.OwnSatellites, MarketCargoKg = plan.MarketCargoKg, PayloadKg = plan.PayloadKg, FirstFlight = plan.First,
                     LaunchesOnReady = !plan.First && e.Hold == ManifestHold.Active, Hold = e.Hold, SpareRoom = e.SpareRoom, CanFlyNow = plan.CanFly,
-                    Reasons = plan.Reasons, Plan = plan,
+                    Reasons = plan.Reasons, Plan = plan, Late = lateJob.Length > 0, LateJobId = lateJob, FliesAfterTheYear = month > _calendar.LastMonth,
+                    LateDeadlineDay = lateJob.Length > 0 ? _calendar.MonthEndDay(due) : -1,
                 });
             }
             return rows;

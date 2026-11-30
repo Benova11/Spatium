@@ -6,7 +6,7 @@ namespace Spatium.Company.Rules
 {
     /// <summary>
     /// The stops the player should see coming (UX spec §2.6), raised as a month opens: a first flight ready for its go, a rocket
-    /// with nothing to fly, the rival's bid on a job you could fly, a deadline on a job on no flight, cash about to go negative.
+    /// with nothing to fly, the rival's bid on a job you could fly, a deadline on a job on no flight or on one planned after it, cash about to go negative.
     /// </summary>
     public interface ILookahead
     {
@@ -63,7 +63,20 @@ namespace Spatium.Company.Rules
                 if (j.Status == JobStatus.Open && !j.Declined && !def.IsPrize && j.RivalBidMonth == m && CouldFly(s, def))
                     _events.RaiseOn(s, Math.Max(_calendar.MonthStartDay(m), end - BidWarningDays), CompanyEventType.RivalBidSoon,
                         _scenario.Names.RivalShortName + " bids on " + def.Name + " at the end of " + _calendar.MonthName(m) + ".", def.Id);
-                if (j.Status == JobStatus.Signed && j.DeadlineMonth == m && !s.Manifest.Exists(x => x.JobIds.Contains(def.Id)))
+                if (j.Status != JobStatus.Signed)
+                    continue;
+                if (_manifest.FliesLate(s, j, out var flightMonth))
+                {
+                    // A slot after the deadline (gate-4 C-B1). The months are whole, so nothing is gained by waiting for the deadline's
+                    // last fortnight: it is said as a month opens, twice at most — the month after it was signed (signing says it itself)
+                    // and the month it is due, the last in which the Manifest can still be moved.
+                    if (m == j.SignedMonth + 1 || m == j.DeadlineMonth)
+                        _events.Raise(s, CompanyEventType.DeadlineSoon,
+                            def.Name + " is due by the end of " + _calendar.MonthName(j.DeadlineMonth) + ", but its flight is planned " +
+                            (flightMonth > _calendar.LastMonth ? "next year" : "in " + _calendar.MonthName(flightMonth)) +
+                            ". Move it up the Manifest or build faster, or it is missed.", def.Id);
+                }
+                else if (j.DeadlineMonth == m && !s.Manifest.Exists(x => x.JobIds.Contains(def.Id)))
                     _events.RaiseOn(s, Math.Max(_calendar.MonthStartDay(m), end - DeadlineWarningDays), CompanyEventType.DeadlineSoon,
                         def.Name + " is due by the end of " + _calendar.MonthName(m) + " and is not on a flight.", def.Id);
             }

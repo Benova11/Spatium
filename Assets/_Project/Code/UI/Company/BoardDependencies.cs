@@ -4,7 +4,9 @@ using Spatium.Company.Session;
 using Spatium.Gameplay.Company;
 using Spatium.Gameplay.Company.Board;
 using Spatium.Gameplay.Company.Flow;
+using Spatium.Gameplay.Company.Playtest;
 using Spatium.Gameplay.Company.Session;
+using Spatium.Gameplay.Company.Watch;
 using Spatium.UI.Formatting;
 
 namespace Spatium.UI.Company
@@ -12,8 +14,11 @@ namespace Spatium.UI.Company
     /// <summary>The read models the Board shows, as one dependency.</summary>
     public sealed class BoardReaders
     {
-        public BoardReaders(ICompanyOverviewReader overview, IFactoryAndPadReader factory, IEventsReader events, ITimelineReader timeline, BoardNames names)
+        public BoardReaders(ICompanyOverviewReader overview, IFactoryAndPadReader factory, IEventsReader events, ITimelineReader timeline, BoardNames names,
+            IManifestReader manifest, IJobsBoardReader jobs)
         {
+            Manifest = manifest;
+            Jobs = jobs;
             Overview = overview;
             Factory = factory;
             Events = events;
@@ -26,6 +31,11 @@ namespace Spatium.UI.Company
         public IEventsReader Events { get; }
         public ITimelineReader Timeline { get; }
         public BoardNames Names { get; }
+
+        /// <summary>The Manifest and the jobs' fits: what a first flight waiting for its go carries, and how it stands (the stop repeats it).</summary>
+        public IManifestReader Manifest { get; }
+
+        public IJobsBoardReader Jobs { get; }
     }
 
     /// <summary>The company's number formatter, the Record's summary and the names of things by id (definitions: immutable data).</summary>
@@ -84,11 +94,14 @@ namespace Spatium.UI.Company
         public ITimeRunReader Time { get; }
     }
 
-    /// <summary>What the Board can do: let time run and stop it, answer a question, move between screens, leave.</summary>
+    /// <summary>What the Board can do: let time run and stop it, answer a question, give a first flight its go, move between screens, leave — and what it reports of its use.</summary>
     public sealed class BoardActions
     {
-        public BoardActions(ITimeRun time, ICompanyCommands commands, ICompanyFlow flow, ICompanyExit exit)
+        public BoardActions(ITimeRun time, ICompanyCommands commands, ICompanyFlow flow, ICompanyExit exit, IWatchDesk watch, IBoardCues cues, ScreenFacts facts)
         {
+            Watch = watch;
+            Cues = cues;
+            Facts = facts;
             Time = time;
             Commands = commands;
             Flow = flow;
@@ -99,13 +112,22 @@ namespace Spatium.UI.Company
         public ICompanyCommands Commands { get; }
         public ICompanyFlow Flow { get; }
         public ICompanyExit Exit { get; }
+        public IWatchDesk Watch { get; }
+        public IBoardCues Cues { get; }
+        public ScreenFacts Facts { get; }
     }
 
     /// <summary>The Board's commands for scripted runs (captures, tests): what its keys and clicks do.</summary>
     public interface IBoardCommands
     {
-        /// <summary>Enter: past the halt on screen, or time to the next stop — or, while time runs, stop it.</summary>
+        /// <summary>
+        /// Enter: the go for a first flight the stop on screen says is waiting — otherwise past the halt on screen, or time to the next
+        /// stop; while time runs, it stops it.
+        /// </summary>
         void Run();
+
+        /// <summary>Space on a stop that offers a go: not now — on past it, like Enter on any other stop.</summary>
+        void NotNow();
 
         /// <summary>Space: stops time running.</summary>
         void StopRun();

@@ -82,6 +82,7 @@ namespace Spatium.App.Installers
             Rule<NetworkReader>(builder);
             Rule<RivalReader>(builder);
             Rule<RecordReader>(builder);
+            Rule<FlightAftermathReader>(builder);
             Rule<TimelineReader>(builder);
         }
 

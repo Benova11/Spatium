@@ -126,6 +126,57 @@ namespace Spatium.Tests.EditMode.Company
             Assert.That(rig.State.Events.Any(e => e.Type == CompanyEventType.FirstFlightAwaitingGo), Is.False, "no rocket is ready in February");
         }
 
+        /// <summary>
+        /// Gate-4 C-B1, by hand. January, no rocket ready and none begun; the factory builds half a rocket a month, so the first flight
+        /// on the Manifest gets its rocket at the end of February and flies in March (1 Mar = day 31 + 28 = 59). Lattice is signed in
+        /// January and made due at the end of February (day 58): its only slot is a month late.
+        /// </summary>
+        [Test]
+        public void A_signed_job_on_a_flight_planned_after_its_deadline_is_flagged_and_stops_the_run()
+        {
+            var rig = new CompanyRig(new PaperYearOneScenario(), new ScriptedResolver(FlightFailure.None));
+            rig.Start("1");
+            Assert.That(rig.Scenario.Tunables.Factory.RocketsPerMonth, Is.EqualTo(0.5), "the case's premise");
+            rig.State.Factory.RocketsReady = 0;
+            rig.State.Factory.Progress = 0;
+            Assert.That(rig.Do(new SignJob("lattice1")).Accepted);
+            rig.State.Job("lattice1").DeadlineMonth = 1;
+
+            var row = rig.ManifestRows.Rows().Single();
+            Assert.That(row.EstimatedDay, Is.EqualTo(59), "flies 1 Mar");
+            Assert.That((row.Late, row.LateJobId, row.LateDeadlineDay), Is.EqualTo((true, "lattice1", 58)), "due 28 Feb");
+            var card = rig.Jobs.Jobs().Single(j => j.Id == "lattice1");
+            Assert.That((card.FliesLate, card.FlightDay, card.DeadlineDay), Is.EqualTo((true, 59, 58)), "the card says it at the moment of signing");
+
+            Assert.That(rig.Do(new EndMonth()).Accepted);
+            // February opens (1 Feb = day 31): half a rocket built, the flight is still March's. One warning, as the month opens.
+            var warning = rig.State.Events.Single(e => e.Type == CompanyEventType.DeadlineSoon);
+            Assert.That((warning.Subject, warning.DayOfYear, warning.StopsByDefault), Is.EqualTo(("lattice1", 31, true)));
+            Assert.That(warning.Text, Is.EqualTo("Lattice swarm is due by the end of February, but its flight is planned in March. Move it up the Manifest or build faster, or it is missed."));
+
+            Assert.That(rig.Do(new EndMonth()).Accepted);
+            Assert.That(rig.State.Job("lattice1").PenaltyPaidM, Is.GreaterThan(0), "and it was true: the deadline is missed");
+        }
+
+        /// <summary>The same case with half a rocket already built: it is ready at the end of January, flies in February, in time — no flag, no warning.</summary>
+        [Test]
+        public void A_signed_job_on_a_flight_planned_in_its_deadline_month_is_not_flagged()
+        {
+            var rig = new CompanyRig(new PaperYearOneScenario(), new ScriptedResolver(FlightFailure.None));
+            rig.Start("1");
+            rig.State.Factory.RocketsReady = 0;
+            rig.State.Factory.Progress = 0.5;
+            Assert.That(rig.Do(new SignJob("lattice1")).Accepted);
+            rig.State.Job("lattice1").DeadlineMonth = 1;
+
+            var row = rig.ManifestRows.Rows().Single();
+            Assert.That((row.EstimatedDay, row.Late), Is.EqualTo((31, false)), "flies 1 Feb");
+            Assert.That(rig.Do(new EndMonth()).Accepted);
+            Assert.That(rig.State.Events.Any(e => e.Type == CompanyEventType.DeadlineSoon), Is.False);
+            Assert.That(rig.Do(new EndMonth()).Accepted);
+            Assert.That(rig.State.Job("lattice1").DeliveredBy, Is.EqualTo(Party.You));
+        }
+
         [Test]
         public void Each_invalid_plan_says_why_in_plain_words()
         {

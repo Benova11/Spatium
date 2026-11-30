@@ -37,6 +37,16 @@ namespace Spatium.Services.Runtime
             return Path.Combine(root, SettingsFolder);
         }
 
+        /// <summary>The playtest logs' folder's name under the save root.</summary>
+        public const string PlaytestFolder = "playtest";
+
+        /// <summary>The playtest logs' folder for this save-root override and persistent data path (S8 T7): a headless run's logs stay with its saves.</summary>
+        public static string PlaytestDirectory(string saveRootOverride, string persistentDataPath)
+        {
+            string root = string.IsNullOrWhiteSpace(saveRootOverride) ? persistentDataPath : saveRootOverride.Trim();
+            return Path.Combine(root, PlaytestFolder);
+        }
+
         /// <summary>The craft folder for this save-root override (null or blank when unset) and persistent data path.</summary>
         public static string CraftDirectory(string saveRootOverride, string persistentDataPath)
         {

@@ -209,13 +209,17 @@ namespace Spatium.Company.Reading
             }
             var ok = 0;
             var flights = 0;
+            // Every flight the Record lists is a flight: the year's opening flight among them (the header's tally and the summary's are this one count).
             foreach (var f in s.Flights)
-                if (f.Origin == FlightOrigin.Company)
-                {
-                    flights++;
-                    if (f.Succeeded)
-                        ok++;
-                }
+            {
+                flights++;
+                if (f.Succeeded)
+                    ok++;
+            }
+            var yourFirsts = 0;
+            foreach (var first in s.Firsts)
+                if (first.By == Party.You)
+                    yourFirsts++;
             double? best = null;
             foreach (var d in s.Designs)
             {
@@ -243,6 +247,8 @@ namespace Spatium.Company.Reading
             {
                 StartCashM = _scenario.Tunables.Economy.StartCashM, CashM = s.CashM, Outcome = s.Outcome, Flights = flights, Succeeded = ok, Lost = flights - ok,
                 JobsWon = won, JobsToRival = toRival, Firsts = _copier.CopyOf(s.Firsts), StartCostPerKgLowOrbit = s.StartCostPerKgLowOrbit, BestCostPerKgLowOrbit = best,
+                YourFirsts = yourFirsts, OwnSatellitesInOrbit = s.Assets.Count + s.Constellation.Up,
+                OwnSatelliteIncomeMPerMonth = _constellation.BandIncomeM(s) + _constellation.TrialIncomeM(s),
                 SatellitesUp = s.Constellation.Up, SatelliteIncomeMPerMonth = _constellation.BandIncomeM(s), RivalSuccesses = s.Rival.Successes,
                 RivalFailures = s.Rival.Failures, LedgerTotals = totals,
             };

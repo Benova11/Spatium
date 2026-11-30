@@ -37,6 +37,7 @@ namespace Spatium.UI.Company
         readonly List<string> _fresh = new List<string>();
         int _turn, _count, _before = int.MaxValue;
         double _since;
+        string _newest = string.Empty;
 
         public BoardWire(IEventsReader events, BoardNames names, ITimeProvider clock, BoardSettings settings)
         {
@@ -78,9 +79,17 @@ namespace Spatium.UI.Company
                 }
             }
 
-            _turn = 0;
-            _since = 0;
-            view.SetNews(_fresh.Count > 0 ? _fresh[0] : BoardText.NoNews);
+            // The wire's turn is its own: a refresh that brings nothing new (a month ending while time runs) leaves the line and its
+            // clock where they were, so the items still take their turns (gate-4 N5). Something new goes on the line at once.
+            string newest = _fresh.Count > 0 ? _fresh[0] : string.Empty;
+            if (newest != _newest || _turn >= _fresh.Count)
+            {
+                _newest = newest;
+                _turn = 0;
+                _since = 0;
+            }
+
+            view.SetNews(_fresh.Count > 0 ? _fresh[_turn] : BoardText.NoNews);
             view.SetNewsPanel(_panel, Open);
         }
 
@@ -192,13 +201,15 @@ namespace Spatium.UI.Company
     /// <summary>The Board's panels that are worded apart from its presenter, as one dependency.</summary>
     public sealed class BoardPanels
     {
-        public BoardPanels(IBoardWire wire, IBoardMapPanel map)
+        public BoardPanels(IBoardWire wire, IBoardMapPanel map, IBoardStops stops)
         {
             Wire = wire;
             Map = map;
+            Stops = stops;
         }
 
         public IBoardWire Wire { get; }
         public IBoardMapPanel Map { get; }
+        public IBoardStops Stops { get; }
     }
 }

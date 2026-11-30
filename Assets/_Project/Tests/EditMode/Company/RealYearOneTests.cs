@@ -201,7 +201,11 @@ namespace Spatium.Tests.EditMode.Company
         /// <c>Filed</c>: gate-4 B-3). Hashed without the two fields the year is the old fingerprint exactly: nothing else moved.</para>
         /// <para>S8 T4: moved from 7662931370517861733 on purpose — a job's state gained <c>Declined</c> (decline is a command now). Hashed
         /// without the field the year is the old fingerprint exactly: nothing else moved (the bots decline nothing).</para>
-        const ulong RealGoldenFingerprint = 8339535193740247749UL;
+        /// <para>S8 T7: moved from 8339535193740247749 on purpose — a signed job on a flight planned after its deadline now raises the
+        /// deadline's warning (gate-4 C-B1). The engineering-led bot signs five jobs onto late slots and misses three: the year gained
+        /// eight <c>DeadlineSoon</c> events (51 → 59) and two stop days (13 → 15: 1 Aug and 1 Nov). With the new rule switched off the
+        /// year is the old fingerprint exactly; cash, flights and decisions are the same either way (142.642 M, 8, 44).</para>
+        const ulong RealGoldenFingerprint = 14639719037945860662UL;
 
         [Test]
         public void The_real_numbers_golden_year_is_unchanged_and_stops_about_twelve_times()

@@ -8,10 +8,12 @@ using Spatium.Core.Simulation;
 using Spatium.Gameplay.Company;
 using Spatium.Gameplay.Company.Board;
 using Spatium.Gameplay.Company.Flow;
+using Spatium.Gameplay.Company.Playtest;
 using Spatium.Gameplay.Company.Session;
 using Spatium.Meta.Saves;
 using Spatium.Services.Commands;
 using Spatium.Services.Input;
+using Spatium.Services.Playtest;
 using Spatium.Services.Runtime;
 using Spatium.Services.Storage;
 using Spatium.UI.Company;
@@ -90,6 +92,21 @@ namespace Spatium.App.Installers
             builder.Register<CompanyFlow>(Lifetime.Scoped).As<ICompanyFlow>();
             builder.Register<CompanyExit>(Lifetime.Scoped).As<ICompanyExit>();
 
+            // The playtest log (S8 T7): one file a session when logging is on, the Null Object when it is off; the recorder turns the
+            // screens' facts into its events and answers to each of the small interfaces they report through.
+            builder.Register<JsonlPlaytestLog>(Lifetime.Scoped);
+            builder.Register<NullPlaytestLog>(Lifetime.Scoped);
+            builder.Register<IPlaytestLog>(resolver => resolver.Resolve<IPlaytestOptions>().Enabled
+                ? resolver.Resolve<JsonlPlaytestLog>() : (IPlaytestLog)resolver.Resolve<NullPlaytestLog>(), Lifetime.Scoped);
+            builder.Register<IPlaytestLogLocation>(resolver => resolver.Resolve<IPlaytestOptions>().Enabled
+                ? resolver.Resolve<JsonlPlaytestLog>() : (IPlaytestLogLocation)resolver.Resolve<NullPlaytestLog>(), Lifetime.Scoped);
+            builder.Register(_ => PlaytestSettings.Default, Lifetime.Scoped);
+            builder.Register<PlaytestCompany>(Lifetime.Scoped);
+            builder.Register<PlaytestSession>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<PlaytestRecorder>().As<IDecisionFacts, IDeskFacts, IPromptFacts>().As<IFlightWatchFacts, IRecordFacts, INoteFacts>();
+            builder.Register<ScreenFacts>(Lifetime.Scoped);
+            builder.Register<Spatium.Gameplay.Company.Watch.WatchDeskFacts>(Lifetime.Scoped);
+
             // A first flight watched (S8 T6): the desk that books its go and takes it to the pad, the filing of what it leaves in
             // orbit (owed by the year until it is marked filed), and the stage — the launch scene beside this one, its scope a child of this scope.
             builder.Register<Spatium.Gameplay.Company.Watch.WatchAssetLog>(Lifetime.Scoped).As<Spatium.Gameplay.Company.Watch.IWatchAssetLog>();
@@ -121,16 +138,20 @@ namespace Spatium.App.Installers
             // over the orbital registry.
             builder.Register(_ => BoardSettings.Default, Lifetime.Scoped);
             builder.RegisterEntryPoint<TimeRun>().As<ITimeRun, ITimeRunReader>();
+            builder.Register<BoardCues>(Lifetime.Scoped).As<IBoardCues>();
             builder.Register<BoardMapSky>(Lifetime.Scoped);
             builder.Register<BoardMapCompany>(Lifetime.Scoped);
             builder.Register<BoardMap>(Lifetime.Scoped).As<IBoardMapReader>();
 
             // The screens (Spatium.UI): passive views and their presenters over the read models — the Board, Jobs and the Manifest
             // (which also words the Board's two short lists), the Record.
-            builder.RegisterComponent(views.Board).As<IBoardView, IBoardListsView>().AsSelf();
+            builder.RegisterComponent(views.Board).As<IBoardView, IBoardListsView, INoteView>().AsSelf();
             builder.RegisterComponent(views.Jobs).As<IJobsView>();
             builder.RegisterComponent(views.Record).As<IRecordView>();
             builder.Register<InputSystemCompanyControls>(Lifetime.Scoped).As<ICompanyInput>();
+            // The playtest note (F8) over every company screen: its line lives in the Board's document, outside the Board itself.
+            builder.Register<InputSystemNoteControls>(Lifetime.Scoped).As<INoteInput>();
+            builder.RegisterEntryPoint<NotePresenter>().AsSelf().As<INoteCommands>();
             // The company screens' numbers as words: one formatter for every screen.
             builder.Register<Spatium.UI.Formatting.CompanyFormatter>(Lifetime.Scoped).As<Spatium.UI.Formatting.ICompanyFormatter>();
             builder.Register<BoardNames>(Lifetime.Scoped);
@@ -139,6 +160,7 @@ namespace Spatium.App.Installers
             builder.Register<BoardActions>(Lifetime.Scoped);
             builder.Register<BoardWire>(Lifetime.Scoped).As<IBoardWire>();
             builder.Register<BoardMapPanel>(Lifetime.Scoped).As<IBoardMapPanel>();
+            builder.Register<BoardStops>(Lifetime.Scoped).As<IBoardStops>();
             builder.Register<BoardPanels>(Lifetime.Scoped);
             builder.RegisterEntryPoint<BoardPresenter>().AsSelf().As<IBoardCommands>();
             builder.Register<JobsReaders>(Lifetime.Scoped);

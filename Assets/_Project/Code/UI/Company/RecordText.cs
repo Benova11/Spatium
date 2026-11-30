@@ -15,8 +15,11 @@ namespace Spatium.UI.Company
         public const string Back = "Back to the Board  B", NewYear = "Start a new year one", Continue = "Continue into year two", Menu = "Menu  Esc";
         public const string NoFlights = "No flight yet this year.";
         public const string YearTwo = "Year two is not in this prototype — noted.";
+
+        /// <summary>Where the session's playtest log is written; that it is off when there is none.</summary>
+        public static string Log(string location) => string.IsNullOrEmpty(location) ? "Playtest log: off" : "Playtest log: " + location;
         public const string Cash = "Cash", JobsWon = "Jobs delivered", JobsLost = "Jobs to the rival", FlightsFlown = "Flights", Firsts = "Firsts", Price = "Price per kg",
-            Satellites = "Band satellites up", RivalFlights = "The rival's flights";
+            Satellites = "Own satellites in orbit", RivalFlights = "The rival's flights";
 
         public static string Rival(string rivalShortName) => rivalShortName.ToUpperInvariant() + "'S YEAR";
 
@@ -47,7 +50,7 @@ namespace Spatium.UI.Company
         public static string RivalFlightsFact(ICompanyFormatter f, int flights, int lost) => f.Count(flights) + " · " + f.Count(lost) + " lost";
 
         public static string SatellitesFact(ICompanyFormatter f, YearSummary summary) =>
-            f.Count(summary.SatellitesUp) + " · " + BoardText.NetAMonth(f, summary.SatelliteIncomeMPerMonth);
+            f.Count(summary.OwnSatellitesInOrbit) + " · " + BoardText.NetAMonth(f, summary.OwnSatelliteIncomeMPerMonth);
 
         // ---- Flights and the timeline --------------------------------------------------------------------------------------------
 
@@ -88,7 +91,8 @@ namespace Spatium.UI.Company
             rivalShortName + " · " + f.PerKg(first.CostPerKg) + (last.Day > first.Day ? " → " + f.PerKg(last.CostPerKg) + " from " + f.Date(last.Day) : " all year");
 
         public static string Block(ICompanyFormatter f, string designName, int block, int flights, int failures, string built) =>
-            designName + " Block " + f.Count(block) + " · " + built + " · " + f.Count(flights) + (flights == 1 ? " flight · " : " flights · ") + f.Count(failures) + " lost";
+            designName + " Block " + f.Count(block) + " · " + built + " · in its lifetime " + f.Count(flights) + (flights == 1 ? " flight · " : " flights · ") + f.Count(failures) +
+            " lost";
 
         public const string BuiltBeforeTheYear = "built before the year";
 

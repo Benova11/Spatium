@@ -359,5 +359,11 @@ namespace Spatium.UI.Company
         event Action BuildClicked;
         event Action DiscardClicked;
         event Action BackClicked;
+
+        /// <summary>The pointer came over a proposal's card: its index.</summary>
+        event Action<int> ProposalHovered;
+
+        /// <summary>The pointer came over one of the desk's action buttons: which ("prove", "build", "discard").</summary>
+        event Action<string> ActionHovered;
     }
 }

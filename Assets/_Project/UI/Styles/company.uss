@@ -1341,3 +1341,72 @@
 .board-root .desk-prove:disabled {
     opacity: 0.35;
 }
+
+/* ---- S8 T7: the opening cue, a late slot, the stretch advice, the playtest note's line. */
+
+.board-cue {
+    border-color: var(--accent);
+}
+
+.board-row-late {
+    margin-top: 2px;
+    font-size: var(--t-label);
+}
+
+.board-row--late .board-row-text {
+    color: var(--caution);
+}
+
+.board-job-late {
+    margin: 2px 0 4px 0;
+    font-size: var(--t-value);
+}
+
+.board-job--late {
+    border-color: var(--caution);
+}
+
+.board-job-advice {
+    margin: 0 0 4px 0;
+    font-size: var(--t-value);
+    color: var(--accent);
+    white-space: normal;
+}
+
+.record-log {
+    margin-top: 8px;
+    font-size: var(--t-label);
+    color: var(--text-tertiary);
+    white-space: normal;
+}
+
+.note-root {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 64px;
+    align-items: center;
+    display: none;
+}
+
+.note-panel {
+    width: 760px;
+    padding: 10px 14px;
+    border-color: var(--accent);
+    background-color: rgb(10, 14, 20);
+}
+
+.note-field {
+    margin: 4px 0 0 0;
+    font-size: var(--t-prompt);
+}
+
+.note-field > .unity-text-field__input {
+    height: 34px;
+    padding: 0 10px;
+    background-color: rgba(0, 0, 0, 0.35);
+    border-width: 1px;
+    border-color: var(--accent);
+    border-radius: 2px;
+    color: var(--text-primary);
+}
