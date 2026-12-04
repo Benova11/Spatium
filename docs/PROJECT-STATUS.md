@@ -4,7 +4,7 @@
 > milestone or task changes state, and add a dated Activity Log entry. It carries only what is **currently true**;
 > finished work moves to `docs/archive/`, rationale lives in ADRs. Size budget: `tools/docs/check-doc-budget.sh`.
 
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-04
 - **Current phase:** **The builder ([ADR-0025](adr/0025-the-builder-a-launch-company-game.md)).** Spatium is a
   launch-company game — concept: [`specs/2026-11-25-company-game-concept.md`](specs/2026-11-25-company-game-concept.md).
   The year-one prototype is built (Sprints 7–8) and **waits for the GM to play a year** (gate 6).
@@ -16,6 +16,11 @@
 - **Current focus:** the GM's playtest of year one — sheet: [`ux/2026-11-30-year-one-playtest-sheet.md`](ux/2026-11-30-year-one-playtest-sheet.md);
   build: `Builds/macOS/Spatium.app`; the session log (JSONL) lands in the app's data folder under `playtest/` (the
   Record screen shows the path). His answer decides Sprint 9: another year, or challenge flights with a light company.
+- **Next session starts here:** nothing is running and no worktree is open. Wait for the GM's verdict, then plan
+  Sprint 9 with the `producer` skill. Until then, safe work: a `unity-reviewer` pass on T7's diff
+  (`be9b2a70^2`), item 12, the UX gate's recommended list.
+- **The repository is public** (github.com/Benova11/Spatium, default branch `development`, `README.md` is its front
+  page): commit nothing private; keep the README's test counts and limits true when they change.
 - **Overall health:** 🟢 A year of the company plays from the pad to the Record in scripted headless captures:
   opening flight watched live → Board with the map → Jobs and Manifest → Design desk with Prove → first flights flown
   in the launch scene by the proof's program → rival, stops, news → Record. Every payload and reserve comes from a
@@ -87,6 +92,9 @@
 | 12 | Company debts | The fairing-load note (moves every recorded number — its own task); a flight save named `company` collides with the company slot; Undo is on no screen (and `WatchFiling` matches by flight number only); `WatchSettings`/`BoardSettings` are code defaults; review nits A-N2/3/4/6/7, C-N1–N7; UX gate's recommended list. |
 
 ## Activity Log
+
+- **2026-12-04** — The repository went public as the GM's portfolio piece: `README.md` added, default branch set to
+  `development`, description and topics set. LongRun on merged `development`: Core 85/85, Company 9/9.
 
 - **2026-11-30** — Sprint 8 built and merged (gauntlet 1018 tests, 17 simulation guards): proofs behind every company
   number, the year on real numbers (a 400 t Wren, 11.4 t to low orbit), the company in the app with saves, Board with
